@@ -1,0 +1,673 @@
+/* Shared tokens (radius, gap, border, shadow, bg, caption-color,
+   caption-size, accent, border-width/color/opacity, hover-intensity,
+   easing, duration-fast/smooth, hover-duration, max-width) now live in
+   shared/figure-base.css's :host block, imported alongside this file -
+   see Figure.tsx. Only Figure-specific tokens remain here. */
+:host {
+  --dw-figure-ratio: 16/9;
+  --dw-figure-caption-bg: transparent;
+  --dw-figure-title-color: #17171a;
+  --dw-figure-title-size: clamp(0.875rem, 0.8rem + 0.3vw, 1rem);
+  --dw-figure-overlay-blur: 14px;
+  --dw-figure-overlay-gradient: linear-gradient(to top, rgba(0, 0, 0, 0.75) 0%, rgba(0, 0, 0, 0.38) 55%, rgba(0, 0, 0, 0) 100%);
+  /* Material Design's "standard" easing curve - decelerates gently and
+     evenly throughout, rather than braking hard in the first few
+     milliseconds like the previous expo-out curve did, which read as an
+     abrupt snap rather than a smooth glide.
+     Defined on :host (the shadow root's host element - the ultimate
+     common ancestor of EVERYTHING in the shadow tree), not on .dw-figure.
+     This one matters: the lightbox is rendered as a SIBLING of
+     .dw-figure, not a descendant of it (see Figure.tsx's return - a
+     fragment with the visible figure and the conditionally-rendered
+     lightbox as separate top-level children). CSS custom properties only
+     inherit DOWN the DOM tree from wherever they're defined, so a
+     property scoped to .dw-figure was never visible to the lightbox at
+     all - confirmed empirically: getComputedStyle on a lightbox element
+     showed these custom properties resolving to the EMPTY STRING, which
+     is exactly why var()-based animation/transition declarations there
+     were silently falling back to their initial values (animation-name:
+     none, transition-duration: 0s) - a real bug, not a false alarm,
+     found by directly inspecting computed custom property values rather
+     than assuming. Defining them on :host instead makes them visible to
+     the entire shadow tree regardless of DOM sibling structure. This is
+     also why the truly-shared tokens (easing, durations, etc.) moved to
+     shared/figure-base.css's OWN :host block rather than being deleted -
+     multiple :host blocks in the same shadow root's stylesheet(s) all
+     apply normally, same as any other selector appearing more than once. */
+}
+
+.dw-figure {
+  display: block;
+  position: relative;
+  width: 100%;
+  max-width: var(--dw-figure-max-width);
+}
+
+/* Query container for the @container rules below (side, float) - lives
+   on this dedicated wrapper (see the comment in Figure.tsx on why: an
+   element can't validly query a container it establishes itself, and
+   :host can't hold containment while it stays the default `inline`).
+   Purely structural - no margin/padding/display quirks of its own, a
+   plain block box that fills its available width exactly like .dw-figure
+   used to before this wrapper existed, so nothing about the rendered
+   layout changes for anyone not using the container-query-gated
+   modifiers. Viewport-width media queries are the wrong tool for a
+   reusable, embeddable component in general: a Figure sitting in a
+   narrow sidebar on a wide desktop monitor still reports a "wide
+   viewport" to a media query, incorrectly triggering a wide-screen
+   layout it has no room for. Container queries ask the right question
+   ("how much room do I actually have?") instead of a proxy that can be
+   wrong in exactly the embedding contexts a reusable DokuWiki component
+   is built for. Broadly supported since 2023 (Chrome 105+, Firefox 110+,
+   Safari 16+) - safe to rely on without a fallback for a component built
+   in 2026. */
+.dw-figure-container {
+  container-type: inline-size;
+  /* Centering (auto) and the vertical rhythm (2rem) now live here rather
+     than on .dw-figure itself - this wrapper is what actually carries the
+     effective width constraint now (see the max-width comment below), so
+     it's what needs the auto margins to center within whatever space the
+     page gives it. Matches FigureGrid's own .dw-figure-grid margin
+     exactly. Confirmed as a real, reported regression: without this,
+     any width-constrained Figure rendered flush left instead of
+     centered, the moment this wrapper was introduced. */
+  margin: 2rem auto;
+  /* Must match .dw-figure's own max-width, or the container query below
+     would measure THIS element's width (unconstrained, since only
+     .dw-figure itself carried the width prop's max-width) rather than
+     the actual effective width .dw-figure ends up rendered at - which
+     defeats the whole point of a container query answering "how much
+     room does this figure actually have". Confirmed empirically: without
+     this, a Figure with width="400" (well under the 640px side/float
+     threshold) still matched the query, because the wrapper itself was
+     still reporting the full page width. */
+  max-width: var(--dw-figure-max-width);
+}
+
+.dw-figure__media {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  box-sizing: border-box;
+  border-radius: var(--dw-figure-radius);
+  background: var(--dw-figure-bg);
+  aspect-ratio: var(--dw-figure-ratio);
+  /* Applied unconditionally - this is the actual fix. Both resolve to
+     genuinely invisible values (none / 0px width) unless a shadow preset,
+     borderWidth, or the "outline"/"card" modifiers set them to something
+     visible, so nothing changes for figures that don't ask for either. */
+  box-shadow: var(--dw-figure-shadow);
+  border: var(--dw-figure-border-width) solid color-mix(in srgb, var(--dw-figure-border-color) calc(var(--dw-figure-border-opacity) * 100%), transparent);
+}
+
+.dw-figure__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--dw-figure-hover-duration) var(--dw-figure-easing), opacity var(--dw-figure-duration-smooth) var(--dw-figure-easing);
+}
+
+.dw-figure__img--loading {
+  opacity: 0;
+}
+
+.dw-figure__error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 8rem;
+  padding: 1rem;
+  color: var(--dw-figure-caption-color);
+  background: var(--dw-figure-bg);
+  font-size: var(--dw-figure-caption-size);
+  text-align: center;
+  word-break: break-all;
+}
+
+.dw-figure--natural .dw-figure__media { aspect-ratio: auto; }
+.dw-figure--natural .dw-figure__img { height: auto; object-fit: initial; }
+
+.dw-figure--fit {
+  width: fit-content;
+  margin-left: auto;
+  margin-right: auto;
+}
+.dw-figure--fit .dw-figure__media {
+  aspect-ratio: auto;
+  max-width: 100%;
+}
+.dw-figure--fit .dw-figure__img {
+  height: auto;
+  object-fit: initial;
+  max-width: 100%;
+}
+
+/* Convenience shorthand for a sensible default 1px border. An explicit
+   borderWidth prop always overrides this value - inline styles take
+   precedence over class rules at the same element. */
+.dw-figure--outline {
+  --dw-figure-border-width: 1px;
+}
+
+.dw-figure__title {
+  display: block;
+  font-weight: 600;
+  font-size: var(--dw-figure-title-size);
+  color: var(--dw-figure-title-color);
+  margin-bottom: 0.2em;
+}
+
+.dw-figure__text {
+  display: block;
+  font-size: var(--dw-figure-caption-size);
+  line-height: 1.5;
+}
+
+/* Rich caption content: links, inline icons. Links use the accent color
+   so they automatically follow whatever accentColor is set, rather than
+   needing their own separate color prop. Inline <svg> icons default to a
+   compact, text-relative size (1em) instead of whatever fixed size an
+   author's pasted icon snippet happened to specify, so a 24x24 icon
+   snippet doesn't dwarf the caption text next to it. */
+.dw-figure__text a {
+  color: var(--dw-figure-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.dw-figure__text a:hover,
+.dw-figure__text a:focus-visible {
+  text-decoration-thickness: 2px;
+}
+.dw-figure__text svg {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
+}
+.dw-figure__text img {
+  height: 1em;
+  width: auto;
+  vertical-align: -0.15em;
+  display: inline-block;
+}
+
+.dw-figure:not(.dw-figure--overlay) .dw-figure__caption {
+  margin-top: var(--dw-figure-gap);
+  padding: 0;
+  background: var(--dw-figure-caption-bg);
+  color: var(--dw-figure-caption-color);
+  font-size: var(--dw-figure-caption-size);
+}
+
+.dw-figure--center-text .dw-figure__caption { text-align: center; }
+
+.dw-figure__caption--left { text-align: left; }
+.dw-figure__caption--center { text-align: center; }
+.dw-figure__caption--right { text-align: right; }
+
+/* captionStyle="minimal": quieter, smaller, lighter-weight title - for
+   captions that shouldn't compete visually with the image.
+   Deliberately scoped with the same :not(.dw-figure--overlay) ancestor
+   as the base caption rule (Figure.css line ~153) - a plain single-class
+   selector here would lose to that rule's higher specificity and
+   silently do nothing, which is exactly what happened until this was
+   verified in a real browser. */
+.dw-figure:not(.dw-figure--overlay) .dw-figure__caption--style-minimal {
+  font-size: calc(var(--dw-figure-caption-size) * 0.92);
+  opacity: 0.82;
+}
+.dw-figure__caption--style-minimal .dw-figure__text strong {
+  font-weight: 500;
+}
+
+/* captionStyle="badge": title as a filled accent-colored pill, rather
+   than plain bold text - a distinct "museum label" look. Automatically
+   follows accentColor since it reuses the same token.
+   vertical-align:baseline is an inline-block's CSS default, and it was
+   the actual cause of "looks like it doesn't belong" - confirmed by
+   checking the real computed style: the pill's own bottom edge was
+   sitting on the surrounding text's baseline, which reads as slightly
+   too high given the pill's own internal padding, making it look
+   pasted-on rather than set into the line. middle alignment plus a
+   deliberately larger, more confident size fixes both the position and
+   the slightly-too-timid original proportions. */
+.dw-figure__caption--style-badge .dw-figure__text strong {
+  display: inline-block;
+  vertical-align: middle;
+  background: var(--dw-figure-accent);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.78em;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 1.9;
+  padding: 0 0.65em;
+  border-radius: 999px;
+  margin-right: 0.5em;
+}
+
+/* captionStyle="quote": a left accent bar, like a blockquote - suited to
+   longer, more substantial descriptive captions.
+   Scoped with the same :not(.dw-figure--overlay) ancestor as the base
+   caption rule for the same reason as minimal above - confirmed via a
+   real browser that padding-left was computing to 0px despite this rule,
+   because the base rule's higher-specificity `padding: 0` shorthand was
+   winning and silently zeroing it back out, putting the caption text
+   flush against the border with no visible gap. */
+.dw-figure:not(.dw-figure--overlay) .dw-figure__caption--style-quote {
+  border-left: 3px solid var(--dw-figure-accent);
+  padding-left: 0.85em;
+}
+
+/* captionStyle="eyebrow": the title sits on its own line above the
+   caption, small and letter-spaced - the "kicker" pattern used across
+   editorial design (NYT, most newspaper/magazine layouts put a short
+   label above the main text rather than inline before it). Sidesteps
+   badge's inline-alignment complexity entirely by construction: an
+   inline element switched to display:block always starts a new line,
+   both before and after itself, so this needs no layout trickery beyond
+   that one property. */
+.dw-figure__caption--style-eyebrow .dw-figure__text strong {
+  display: block;
+  font-weight: 600;
+  font-size: 0.72em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dw-figure-accent);
+  margin-bottom: 0.35em;
+}
+
+/* captionStyle="underline": a colored underline beneath just the title -
+   the most understated of the title treatments, a single typographic
+   accent rather than a shape (pill) or a block (eyebrow). */
+.dw-figure__caption--style-underline .dw-figure__text strong {
+  text-decoration: underline;
+  text-decoration-color: var(--dw-figure-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+/* captionStyle="serif": a serif typeface for the caption text - the
+   convention used in most academic journals and print publications for
+   figure captions specifically, even in papers whose body text is sans-
+   serif. Targets .dw-figure__text (not .dw-figure__caption) so this
+   naturally out-specifies the base .dw-figure__text rule (two classes vs
+   one) without needing the :not() workaround used above. */
+.dw-figure__caption--style-serif .dw-figure__text {
+  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+  line-height: 1.6;
+}
+
+/* captionStyle="boxed": the caption sits in its own subtly bordered,
+   softly shaded panel - the Material Design "outlined card" pattern
+   applied to just the caption rather than the whole figure (that's what
+   the frame/card modifiers already do to the image). Deliberately given
+   the same :not() scoping as minimal/quote above, proactively this time -
+   background and padding are properties the base rule also sets, so
+   without this scoping the panel would silently render with zero padding
+   and no background, exactly like the quote bug above. */
+.dw-figure:not(.dw-figure--overlay) .dw-figure__caption--style-boxed {
+  background: rgba(0, 0, 0, 0.03);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 6px;
+  padding: 0.7em 0.9em;
+}
+
+.dw-figure--overlay .dw-figure__caption {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 1.75rem 1rem 0.9rem;
+  color: #ffffff;
+  background: var(--dw-figure-overlay-gradient);
+  -webkit-backdrop-filter: blur(var(--dw-figure-overlay-blur));
+  backdrop-filter: blur(var(--dw-figure-overlay-blur));
+}
+.dw-figure--overlay .dw-figure__title,
+.dw-figure--overlay .dw-figure__text { color: #ffffff; }
+
+.dw-figure--reveal.dw-figure--overlay .dw-figure__caption {
+  opacity: 0;
+  transform: translateY(100%);
+  transition: opacity var(--dw-figure-duration-fast) var(--dw-figure-easing), transform var(--dw-figure-duration-fast) var(--dw-figure-easing);
+}
+.dw-figure--reveal.dw-figure--overlay:hover .dw-figure__caption,
+.dw-figure--reveal.dw-figure--overlay:focus-within .dw-figure__caption {
+  opacity: 1;
+  transform: translateY(0);
+}
+@media (hover: none) {
+  .dw-figure--reveal.dw-figure--overlay .dw-figure__caption {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dw-figure--card {
+  /* Card's own default - an explicit shadow prop still overrides this,
+     since inline styles beat class rules at equal specificity. */
+  --dw-figure-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.07);
+  border: var(--dw-figure-border);
+  border-radius: var(--dw-figure-radius);
+  box-shadow: var(--dw-figure-shadow);
+  background: #ffffff;
+  padding: 0.75rem 0.75rem 1rem;
+}
+.dw-figure--card .dw-figure__media {
+  border-radius: calc(var(--dw-figure-radius) - 4px);
+  /* The card wrapper already shows the shadow above - an identical shadow
+     on the image inside it as well would just look like a shadow inside
+     a shadow. Border still applies normally if requested. */
+  box-shadow: none;
+}
+.dw-figure--card .dw-figure__caption { padding-left: 0.15rem; padding-right: 0.15rem; }
+
+/* frame: traditional picture-frame mat - generous even padding, a
+   hairline border, square-ish corners, and a much softer shadow than
+   card's. Meant to read as "gallery label" rather than "web card". */
+.dw-figure--frame {
+  padding: 1.1rem;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+.dw-figure--frame .dw-figure__media {
+  border-radius: 2px;
+  box-shadow: none;
+}
+.dw-figure--frame .dw-figure__caption {
+  margin-top: 0.85rem;
+}
+
+/* quiet: the opposite of card/frame - zero chrome anywhere, blends into
+   surrounding prose instead of reading as a distinct block. Overrides
+   shadow/border props on purpose (with !important, the same deliberate
+   pattern already used for prefers-reduced-motion elsewhere in this
+   file) - quiet's entire point is guaranteeing nothing shows, regardless
+   of what else was set. */
+.dw-figure--quiet {
+  margin: 1.25rem 0;
+}
+.dw-figure--quiet .dw-figure__media {
+  background: transparent;
+  box-shadow: none !important;
+  border: none !important;
+}
+.dw-figure--quiet .dw-figure__caption {
+  font-size: calc(var(--dw-figure-caption-size) * 0.9);
+  opacity: 0.85;
+}
+
+@container (min-width: 640px) {
+  .dw-figure--float-left,
+  .dw-figure--float-right {
+    max-width: var(--dw-figure-max-width, 320px);
+  }
+  .dw-figure--float-left { float: left; margin: 0 1.25rem 1rem 0; }
+  .dw-figure--float-right { float: right; margin: 0 0 1rem 1.25rem; }
+}
+
+.dw-figure a.dw-figure__link {
+  display: block;
+  outline-offset: 3px;
+  border-radius: var(--dw-figure-radius);
+}
+.dw-figure a.dw-figure__link:focus-visible {
+  outline: 2px solid var(--dw-figure-accent);
+}
+
+/*
+@media (prefers-color-scheme: dark) {
+  .dw-figure {
+    --dw-figure-bg: #27272a;
+    --dw-figure-caption-color: #d4d4d8;
+    --dw-figure-title-color: #fafafa;
+    --dw-figure-border: 1px solid rgba(255, 255, 255, 0.08);
+    --dw-figure-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.4);
+  }
+  .dw-figure--card { background: #18181b; }
+} */
+
+@media (prefers-reduced-motion: reduce) {
+  .dw-figure__img,
+  .dw-figure--reveal.dw-figure--overlay .dw-figure__caption {
+    transition: none !important;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   hoverEffect prop - each one independent, all scaled by the single
+   --dw-figure-hover-intensity multiplier (default 1 = the tuned value
+   below; 0.5 = half as pronounced; 2 = double). Combine any number:
+   hover-effect="zoom lift"
+--------------------------------------------------------------------- */
+
+.dw-figure--hover-zoom .dw-figure__img {
+  transition: transform var(--dw-figure-hover-duration) var(--dw-figure-easing), opacity var(--dw-figure-duration-smooth) var(--dw-figure-easing);
+  will-change: transform;
+}
+.dw-figure--hover-zoom .dw-figure__media:hover .dw-figure__img,
+.dw-figure--hover-zoom .dw-figure__media:focus-within .dw-figure__img {
+  transform: scale(calc(1 + 0.045 * var(--dw-figure-hover-intensity)));
+}
+
+.dw-figure--hover-lift .dw-figure__media {
+  transition: transform var(--dw-figure-hover-duration) var(--dw-figure-easing), box-shadow var(--dw-figure-hover-duration) var(--dw-figure-easing);
+  will-change: transform, box-shadow;
+}
+.dw-figure--hover-lift:hover .dw-figure__media,
+.dw-figure--hover-lift:focus-within .dw-figure__media {
+  transform: translateY(calc(-3px * var(--dw-figure-hover-intensity)));
+  /* Deliberately its own value, not var(--dw-figure-shadow) - that token
+     defaults to invisible (see the shadow prop fix above), which would
+     make lift's whole point (an elevation shadow appearing on hover)
+     silently do nothing unless a shadow prop happened to also be set. */
+  box-shadow: 0 calc(4px * var(--dw-figure-hover-intensity)) calc(14px * var(--dw-figure-hover-intensity)) rgba(0, 0, 0, 0.16);
+}
+
+/* glow: a soft ring in the accent color on hover/focus - pairs naturally
+   with the accentColor prop, since that's exactly what colors this. */
+.dw-figure--hover-glow .dw-figure__media {
+  transition: box-shadow var(--dw-figure-hover-duration) var(--dw-figure-easing);
+  will-change: box-shadow;
+}
+.dw-figure--hover-glow:hover .dw-figure__media,
+.dw-figure--hover-glow:focus-within .dw-figure__media {
+  box-shadow: 0 0 0 calc(3px * var(--dw-figure-hover-intensity)) color-mix(in srgb, var(--dw-figure-accent) 35%, transparent), var(--dw-figure-shadow);
+}
+
+/* brighten: a gentle highlight, no movement at all - the most restrained
+   hover option, appropriate anywhere lift/zoom feel like too much. */
+.dw-figure--hover-brighten .dw-figure__img {
+  transition: filter var(--dw-figure-hover-duration) var(--dw-figure-easing), transform var(--dw-figure-duration-fast) var(--dw-figure-easing), opacity var(--dw-figure-duration-smooth) var(--dw-figure-easing);
+  will-change: filter;
+}
+.dw-figure--hover-brighten .dw-figure__media:hover .dw-figure__img,
+.dw-figure--hover-brighten .dw-figure__media:focus-within .dw-figure__img {
+  filter: brightness(calc(1 + 0.06 * var(--dw-figure-hover-intensity))) saturate(calc(1 + 0.08 * var(--dw-figure-hover-intensity)));
+}
+
+/* desaturate: grayscale at rest (amount set by intensity - 1 = fully
+   grayscale, 0.5 = half), full color on hover/focus regardless. */
+.dw-figure--hover-desaturate .dw-figure__img {
+  filter: grayscale(min(var(--dw-figure-hover-intensity), 1));
+  transition: filter var(--dw-figure-hover-duration) var(--dw-figure-easing), transform var(--dw-figure-duration-fast) var(--dw-figure-easing), opacity var(--dw-figure-duration-smooth) var(--dw-figure-easing);
+  will-change: filter;
+}
+.dw-figure--hover-desaturate .dw-figure__media:hover .dw-figure__img,
+.dw-figure--hover-desaturate .dw-figure__media:focus-within .dw-figure__img {
+  filter: grayscale(0);
+}
+
+/* ---------------------------------------------------------------------
+   clickAction="lightbox" - deliberately restrained: a small icon fades in
+   on hover, nothing moves or flashes until actually clicked.
+--------------------------------------------------------------------- */
+.dw-figure--lightbox .dw-figure__media {
+  cursor: zoom-in;
+}
+.dw-figure--lightbox .dw-figure__media:focus-visible {
+  outline: 2px solid var(--dw-figure-accent);
+  outline-offset: 2px;
+}
+.dw-figure__zoom-hint {
+  position: absolute;
+  inset: auto auto 0.6rem 0.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #ffffff;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity var(--dw-figure-duration-fast) var(--dw-figure-easing), transform var(--dw-figure-duration-fast) var(--dw-figure-easing);
+  pointer-events: none;
+}
+.dw-figure--lightbox .dw-figure__media:hover .dw-figure__zoom-hint,
+.dw-figure--lightbox .dw-figure__media:focus-visible .dw-figure__zoom-hint {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* .dw-lightbox / .dw-lightbox--closing / .dw-lightbox-backdrop and the
+   fade/scale keyframes now live in shared/figure-base.css - identical
+   values in both this file and FigureGrid.css before the extraction, and
+   exactly the kind of thing that caused a real "fixed one, forgot the
+   other" bug this session. See that file for the closing-animation
+   rationale (separate exit keyframes, not animation-direction:reverse). */
+.dw-figure__lightbox-figure {
+  position: relative;
+  z-index: 1;
+  max-width: 92vw;
+  max-height: 92vh;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  /* stretch (not center) so the caption below can match the image's
+     actual rendered width - see .dw-figure__lightbox-img's align-self
+     for why the image itself doesn't also stretch and distort. */
+  align-items: stretch;
+  animation: dw-lightbox-scale-in var(--dw-figure-duration-smooth) var(--dw-figure-easing);
+}
+.dw-lightbox--closing .dw-figure__lightbox-figure {
+  animation: dw-lightbox-scale-out var(--dw-figure-duration-smooth) var(--dw-figure-easing) forwards;
+}
+.dw-figure__lightbox-img {
+  display: block;
+  max-width: 92vw;
+  max-height: 80vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: var(--dw-figure-radius);
+  /* Propagates the same background prop the thumbnail already uses (see
+     .dw-figure__media above) to the lightbox image too. Previously this
+     was missing entirely: a transparent-background PNG (a diagram,
+     schematic, or scan with alpha-channel transparency) would show the
+     lightbox's own dark blurred backdrop showing through, often making
+     light-colored content unreadable. For an opaque image (the common
+     case - photos, JPEGs) this has zero visible effect, since the
+     background is fully covered by the image content; it only changes
+     anything for images that actually have transparency, which is
+     exactly the case that needed fixing. */
+  background: var(--dw-figure-bg);
+  /* No longer needs align-self:center - the image is now nested inside
+     .dw-lightbox-viewport (shared/figure-base.css), which handles its own
+     centering via flex (or, once zoomed, via useLightboxZoom explicitly
+     centering the scroll position - see that file for why flex-centering
+     an overflowing child isn't used for the zoomed case). */
+}
+/* width:0/min-width:100%/box-sizing (the long-caption fix) now lives in
+   shared/figure-base.css as .dw-fill-width - see the comment
+   there and in FigureGrid.css for the root cause. */
+.dw-figure__lightbox-caption {
+  margin-top: 0.9rem;
+  color: #f4f4f5;
+  font-size: var(--dw-figure-caption-size);
+}
+.dw-figure__lightbox-caption--left { text-align: left; }
+.dw-figure__lightbox-caption--center { text-align: center; }
+.dw-figure__lightbox-caption--right { text-align: right; }
+.dw-figure__lightbox-caption a {
+  color: #ffffff;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.dw-figure__lightbox-caption svg,
+.dw-figure__lightbox-caption img {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
+}
+/* Base icon-button look (background, hover/focus, shape) now lives in
+   shared/figure-base.css as .dw-lightbox-icon-btn - this only sets this
+   particular button's POSITION, the one thing that legitimately differs
+   per button. */
+.dw-figure__lightbox-close {
+  top: 1.25rem;
+  right: 1.25rem;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dw-figure--hover-lift .dw-figure__media,
+  .dw-figure--hover-glow .dw-figure__media,
+  .dw-figure--hover-zoom .dw-figure__img,
+  .dw-figure--hover-brighten .dw-figure__img,
+  .dw-figure--hover-desaturate .dw-figure__img,
+  .dw-figure__zoom-hint,
+  .dw-figure__lightbox-figure {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* full-bleed: no rounding, no inset - flush edges within its own box.
+   (Does not break out of the wiki page's content column - that would
+   depend on the surrounding template's layout in ways this component
+   can't safely assume.) */
+.dw-figure--full-bleed {
+  --dw-figure-radius: 0;
+}
+.dw-figure--full-bleed .dw-figure__caption {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* ---------------------------------------------------------------------
+   Layout - where the caption sits relative to the image
+--------------------------------------------------------------------- */
+
+/* caption-top: figure/caption order is swapped in the component's actual
+   markup (not just visually via CSS order), so screen-reader reading
+   order matches what's seen on screen. */
+.dw-figure--caption-top .dw-figure__caption {
+  margin-top: 0;
+  margin-bottom: var(--dw-figure-gap);
+}
+
+/* side: image and caption as two columns when there's ENOUGH ROOM (a
+   container query, not a viewport check - see .dw-figure's container-type
+   comment), stacking back to the normal top-to-bottom layout otherwise.
+   Combine with caption-top to put the caption column on the left instead
+   of the right - no extra CSS needed, the markup is already reordered by
+   caption-top. */
+@container (min-width: 640px) {
+  .dw-figure--side {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+  }
+  .dw-figure--side .dw-figure__media {
+    flex: 1 1 55%;
+    min-width: 0;
+  }
+  .dw-figure--side .dw-figure__caption {
+    flex: 1 1 45%;
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+}

@@ -1,0 +1,37 @@
+# Serves your REAL local site (the actual spp2115 or realpep folder your
+# sync script pulls down) via real Apache in a container - not a generic
+# empty DokuWiki install.
+#
+# Why plain PHP+Apache instead of the official dokuwiki/dokuwiki image:
+# your local site folder is already a complete, self-contained DokuWiki
+# install (it has its own inc/, lib/, doku.php - everything). It doesn't
+# need a purpose-built image; it just needs PHP and a web server pointed
+# at it. This also gets you real Apache + .htaccess processing, which
+# `php -S` never does.
+#
+# NOTE: doku_inc.php (see lib/tpl/bootstrap3/) is still required here too -
+# that bug is bootstrap3 guessing a hardcoded absolute path list in PHP,
+# unrelated to which web server is running it.
+#
+# Usage:
+#   1. Edit the volume path below to point at whichever site you want to
+#      test (spp2115 or realpep).
+#   2. docker compose up -d
+#   3. http://localhost:8080
+#
+# Deploying the components plugin here is IDENTICAL to the php -S workflow
+# in the guide (section 5, Path A) - build, then copy/rsync
+# dokuwiki-plugin/wikicomponents/ into this same site folder. Because the
+# whole site is bind-mounted, there is no separate plugin-only mount to
+# think about anymore.
+services:
+  dokuwiki:
+    image: php:8.2-apache
+    ports:
+      - "8080:80"
+    volumes:
+      # <-- point this at your real local site folder
+      - ../../spp2115:/var/www/html
+      - ./apache-dokuwiki.conf:/etc/apache2/conf-enabled/dokuwiki.conf:ro
+    command: >
+      bash -c "echo '<?php define(\"DOKU_INC\", \"/var/www/html/\");' > /var/www/html/lib/tpl/bootstrap3/doku_inc.php && a2enmod rewrite && apache2-foreground"

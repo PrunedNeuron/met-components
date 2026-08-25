@@ -1,0 +1,98 @@
+import { useEffect } from "react";
+
+// Module-level (not per-instance) ref count: if a Figure lightbox and a
+// FigureGrid gallery could ever both be locking scroll at once - or two
+// Figure instances on the same page, each with their own lightbox state -
+// the second one to close must NOT restore scrolling while the first is
+// still open. Counting instances rather than treating it as a plain
+// boolean is what makes this safe to call from multiple independent
+// component instances without them stepping on each other.
+let lockCount = 0;
+let savedScrollY = 0;
+let previousBodyStyle: {
+  position: string;
+  top: string;
+  width: string;
+  overflow: string;
+} | null = null;
+
+function lock() {
+  if (lockCount === 0) {
+    // Plain `document.body.style.overflow = "hidden"` LOOKS like it
+    // should be sufficient, and does hide the scrollbar, but does not
+    // reliably block every form of scrolling - confirmed empirically
+    // with Playwright: window.scrollTo() (and by extension, arrow
+    // keys/Page Down/spacebar, which the browser implements the same
+    // way) still moved window.scrollY even with body overflow set to
+    // hidden. The position:fixed technique below is what actually
+    // prevents ALL of it: pulling body out of normal flow via
+    // position:fixed means there is no scrollable content left in the
+    // document at all for any scroll mechanism - wheel, touch, keyboard,
+    // or programmatic - to act on.
+    savedScrollY = window.scrollY;
+    previousBodyStyle = {
+      position: document.body.style.position,
+      top: document.body.style.top,
+      width: document.body.style.width,
+      overflow: document.body.style.overflow,
+    };
+
+    const scrollbarWidth =
+      window.innerWidth - document.documentElement.clientWidth;
+
+    document.body.style.position = "fixed";
+    document.body.style.top = `-${savedScrollY}px`;
+    document.body.style.width = "100%";
+    document.body.style.overflow = "hidden";
+    // Compensates for the scrollbar disappearing, which would otherwise
+    // shift the whole page a few pixels sideways the instant the overlay
+    // opens - a small but noticeable jump on desktop browsers that show a
+    // reserved-width scrollbar.
+    if (scrollbarWidth > 0) {
+      const currentPaddingRight =
+        Number.parseFloat(getComputedStyle(document.body).paddingRight) || 0;
+      document.body.style.paddingRight = `${currentPaddingRight + scrollbarWidth}px`;
+    }
+  }
+  lockCount++;
+}
+
+function unlock() {
+  lockCount = Math.max(0, lockCount - 1);
+  if (lockCount === 0 && previousBodyStyle) {
+    document.body.style.position = previousBodyStyle.position;
+    document.body.style.top = previousBodyStyle.top;
+    document.body.style.width = previousBodyStyle.width;
+    document.body.style.overflow = previousBodyStyle.overflow;
+    document.body.style.paddingRight = "";
+    // Restore the exact scroll position - taking body out of flow via
+    // position:fixed resets window.scrollY to 0 while locked, so without
+    // this the page would silently jump to the top the moment the
+    // overlay closes.
+    window.scrollTo(0, savedScrollY);
+    previousBodyStyle = null;
+  }
+}
+
+/**
+ * Locks page scroll while `active` is true - for use while a
+ * lightbox/gallery overlay is open. Ref-counted at module scope (see
+ * `lockCount` above) so multiple simultaneously-mounted instances - or
+ * one instance's open/close cycling while React batches updates - never
+ * restore scrolling while another is still relying on it being locked.
+ *
+ * Deliberately keyed off a plain `active` boolean rather than
+ * useDismissableOverlay's isOpen/isClosing split: scroll should stay
+ * locked through the whole close ANIMATION too (the page behind a
+ * still-visible, still-animating-out overlay shouldn't be scrollable),
+ * so callers should pass `isOpen` from useDismissableOverlay directly -
+ * its `isOpen` already stays true through the "closing" state, only
+ * flipping false once the overlay is actually gone.
+ */
+export function useScrollLock(active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    lock();
+    return () => unlock();
+  }, [active]);
+}

@@ -1,0 +1,571 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { Figure } from "./Figure";
+
+afterEach(() => {
+  document.body.style.position = "";
+  document.body.style.top = "";
+  document.body.style.width = "";
+  document.body.style.overflow = "";
+  document.body.style.paddingRight = "";
+  window.scrollTo(0, 0);
+});
+
+describe("Figure", () => {
+  it("renders the image", () => {
+    render(<Figure src="img.png" title="Figure 1" caption="A test caption" />);
+    expect(screen.getByRole("img")).toHaveAttribute("src", "img.png");
+  });
+
+  it("falls back to caption for alt text when alt isn't given", () => {
+    render(<Figure src="img.png" caption="A test caption" />);
+    expect(screen.getByRole("img")).toHaveAttribute("alt", "A test caption");
+  });
+
+  it("prefers an explicit alt over caption/title", () => {
+    render(
+      <Figure
+        src="img.png"
+        title="Figure 1"
+        caption="Caption text"
+        alt="Explicit alt"
+      />,
+    );
+    expect(screen.getByRole("img")).toHaveAttribute("alt", "Explicit alt");
+  });
+
+  it("renders title and caption inline, bold title followed by a colon", () => {
+    const { container } = render(
+      <Figure src="img.png" title="Figure 1" caption="A test caption" />,
+    );
+    const text = container.querySelector(".dw-figure__text");
+    expect(text?.innerHTML).toBe("<strong>Figure 1</strong>: A test caption");
+  });
+
+  it("omits the colon when only a title or only a caption is given", () => {
+    const { container: titleOnly } = render(
+      <Figure src="img.png" title="Figure 1" />,
+    );
+    expect(titleOnly.querySelector(".dw-figure__text")?.innerHTML).toBe(
+      "<strong>Figure 1</strong>",
+    );
+
+    const { container: captionOnly } = render(
+      <Figure src="img.png" caption="Just a caption" />,
+    );
+    expect(captionOnly.querySelector(".dw-figure__text")?.textContent).toBe(
+      "Just a caption",
+    );
+  });
+
+  it("applies only known modifier classes, ignoring unknown ones", () => {
+    const { container } = render(
+      <Figure
+        src="img.png"
+        caption="x"
+        modifiers="natural fit not-a-real-one"
+      />,
+    );
+    const figure = container.querySelector("figure");
+    expect(figure).toHaveClass(
+      "dw-figure",
+      "dw-figure--natural",
+      "dw-figure--fit",
+    );
+    expect(figure?.className).not.toContain("not-a-real-one");
+  });
+
+  it("wraps the media in a link when href is given", () => {
+    const { container } = render(
+      <Figure src="img.png" caption="x" href="https://example.com" />,
+    );
+    const link = container.querySelector("a.dw-figure__link");
+    expect(link).toHaveAttribute("href", "https://example.com");
+  });
+
+  it("shows a fallback message instead of a broken image icon when the image fails to load", () => {
+    render(<Figure src="bad-url.png" caption="x" />);
+    const img = screen.getByRole("img");
+    fireEvent.error(img);
+    expect(screen.getByRole("alert")).toHaveTextContent("bad-url.png");
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
+  it("warns in the console on an unknown modifier, but still applies the known ones", () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { container } = render(
+      <Figure src="img.png" caption="x" modifiers="fit typoo" />,
+    );
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("typoo"));
+    expect(container.querySelector("figure")).toHaveClass("dw-figure--fit");
+    warnSpy.mockRestore();
+  });
+
+  it("opens the lightbox on click, and defers closing it until the exit animation finishes", async () => {
+    render(
+      <Figure
+        src="img.png"
+        title="Figure 1"
+        caption="A caption"
+        clickAction="lightbox"
+      />,
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    // Still present immediately - it should NOT vanish synchronously, that
+    // was the original bug report (the lightbox "just jumps", no exit
+    // animation). It should be marked as closing while it plays one.
+    expect(screen.getByRole("dialog")).toHaveClass("dw-lightbox--closing");
+
+    await vi.waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+  });
+
+  it("locks page scroll while the lightbox is open, and restores it once the close animation finishes", async () => {
+    render(<Figure src="img.png" caption="x" clickAction="lightbox" />);
+    expect(document.body.style.position).toBe("");
+
+    fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
+    expect(document.body.style.position).toBe("fixed");
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    // Still locked while the exit animation plays - only actually restored
+    // once the overlay fully unmounts.
+    expect(document.body.style.position).toBe("fixed");
+
+    await vi.waitFor(() => {
+      expect(document.body.style.position).toBe("");
+    });
+  });
+
+  it("keeps KaTeX/rich-caption rendering intact through a zoom toggle - regression test: the collapse class must not be part of RichCaption's own memoized className, or a zoom-triggered re-render resets dangerouslySetInnerHTML back to raw unprocessed html (the KaTeX effect is keyed on html alone, which doesn't change when only zoom does, so it would never re-run)", () => {
+    render(
+      <Figure
+        src="img.png"
+        caption="Formula: $x^2$"
+        clickAction="lightbox"
+        zoomPan={true}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
+
+    const richCaptionHost = () =>
+      document.querySelector(".dw-figure__lightbox-caption");
+    // Sanity check: the raw "$x^2$" delimiter text should not be sitting
+    // there unprocessed even before any zoom happens.
+    expect(richCaptionHost()?.innerHTML).not.toContain("$x^2$");
+    const beforeZoomHtml = richCaptionHost()?.innerHTML;
+
+    // The real trigger: a wheel event on the viewport flips isZoomed,
+    // which is exactly what added the "--collapsed" class to the
+    // caption's className in the buggy version.
+    const viewport = document.querySelector(".dw-lightbox-viewport");
+    expect(viewport).toBeInTheDocument();
+    fireEvent.wheel(viewport as Element, { deltaY: -500 });
+
+    expect(richCaptionHost()).toHaveClass("dw-lightbox-caption--collapsed");
+    // The actual regression: content must still be the processed KaTeX
+    // output, NOT reset back to the raw "$x^2$" source text.
+    expect(richCaptionHost()?.innerHTML).not.toContain("$x^2$");
+    expect(richCaptionHost()?.innerHTML).toBe(beforeZoomHtml);
+  });
+
+  it("closes the lightbox via the close button and via the backdrop, both deferred the same way", async () => {
+    const { container } = render(
+      <Figure src="img.png" caption="x" clickAction="lightbox" />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await vi.waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
+    const backdrop = container.querySelector(".dw-lightbox-backdrop");
+    if (!backdrop) throw new Error("backdrop not found");
+    fireEvent.click(backdrop);
+    await vi.waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+  });
+
+  it("ignores href and warns when clickAction is lightbox", () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { container } = render(
+      <Figure
+        src="img.png"
+        caption="x"
+        href="https://example.com"
+        clickAction="lightbox"
+      />,
+    );
+    expect(
+      container.querySelector("a.dw-figure__link"),
+    ).not.toBeInTheDocument();
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining("mutually exclusive"),
+    );
+    warnSpy.mockRestore();
+  });
+
+  it("moves the caption before the media in the actual markup when caption-top is set", () => {
+    const { container } = render(
+      <Figure src="img.png" caption="x" modifiers="caption-top" />,
+    );
+    const figure = container.querySelector("figure.dw-figure");
+    const children = Array.from(figure?.children ?? []);
+    const captionIndex = children.findIndex(
+      (el) => el.tagName === "FIGCAPTION",
+    );
+    const mediaIndex = children.findIndex((el) =>
+      el.classList.contains("dw-figure__media"),
+    );
+    expect(captionIndex).toBeLessThan(mediaIndex);
+  });
+
+  it("applies hover-effect classes independently of modifiers, and combines multiple", () => {
+    const { container } = render(
+      <Figure src="img.png" caption="x" hoverEffect="zoom lift" />,
+    );
+    const figure = container.querySelector("figure");
+    expect(figure).toHaveClass(
+      "dw-figure--hover-zoom",
+      "dw-figure--hover-lift",
+    );
+    // hoverEffect values must NOT leak into the plain modifiers namespace
+    expect(figure?.className).not.toContain("dw-figure--zoom ");
+  });
+
+  it("warns on an unknown hover-effect value without affecting known ones", () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { container } = render(
+      <Figure src="img.png" caption="x" hoverEffect="glow not-a-real-effect" />,
+    );
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining("not-a-real-effect"),
+    );
+    expect(container.querySelector("figure")).toHaveClass(
+      "dw-figure--hover-glow",
+    );
+    warnSpy.mockRestore();
+  });
+
+  it("sets --dw-figure-hover-intensity and --dw-figure-hover-duration from their own dedicated props", () => {
+    const { container } = render(
+      <Figure
+        src="img.png"
+        caption="x"
+        hoverEffect="lift"
+        hoverIntensity={2}
+        hoverDuration={0.4}
+      />,
+    );
+    const figure = container.firstChild as HTMLElement; // inline style lives on the wrapper - see the :host comment in Figure.css
+    expect(figure.style.getPropertyValue("--dw-figure-hover-intensity")).toBe(
+      "2",
+    );
+    expect(figure.style.getPropertyValue("--dw-figure-hover-duration")).toBe(
+      "0.4s",
+    );
+  });
+
+  it("clickAction='lightbox' produces the dw-figure--lightbox class needed for its CSS", () => {
+    const { container } = render(
+      <Figure src="img.png" caption="x" clickAction="lightbox" />,
+    );
+    expect(container.querySelector("figure")).toHaveClass(
+      "dw-figure--lightbox",
+    );
+  });
+
+  it("renders explicit HTML links in captions as real, clickable anchors", () => {
+    const { container } = render(
+      <Figure
+        src="img.png"
+        caption='See <a href="https://example.com">this station</a> for details.'
+      />,
+    );
+    const link = container.querySelector(".dw-figure__text a");
+    expect(link).toHaveAttribute("href", "https://example.com");
+    expect(link).toHaveTextContent("this station");
+  });
+
+  it("auto-linkifies a bare URL in a caption without any HTML written by the author", async () => {
+    const { container } = render(
+      <Figure src="img.png" caption="Data: https://example.com/dataset.csv" />,
+    );
+    // auto-linkify runs in an effect after mount - wait for it.
+    await vi.waitFor(() => {
+      expect(container.querySelector(".dw-figure__text a")).toBeInTheDocument();
+    });
+    const link = container.querySelector(".dw-figure__text a");
+    expect(link).toHaveAttribute("href", "https://example.com/dataset.csv");
+  });
+
+  it("strips script tags and event-handler attributes from captions, but keeps safe markup", () => {
+    const { container } = render(
+      <Figure
+        src="img.png"
+        caption='<strong>Bold</strong><script>alert(1)</script><a href="https://x.com" onclick="alert(2)">link</a>'
+      />,
+    );
+    const text = container.querySelector(".dw-figure__text");
+    expect(text?.querySelector("script")).not.toBeInTheDocument();
+    expect(text?.querySelector("a")).not.toHaveAttribute("onclick");
+    expect(text?.querySelector("strong")).toBeInTheDocument();
+    expect(text?.querySelector("a")).toHaveAttribute("href", "https://x.com");
+  });
+
+  it("renders inline SVG icons in captions", () => {
+    const { container } = render(
+      <Figure
+        src="img.png"
+        caption='Download <svg viewBox="0 0 24 24"><path d="M1 1h2v2H1z"/></svg>'
+      />,
+    );
+    expect(
+      container.querySelector(".dw-figure__text svg path"),
+    ).toBeInTheDocument();
+  });
+
+  it("applies a shadow directly to the media box from the shadow prop, without requiring the card modifier", () => {
+    const { container } = render(
+      <Figure src="img.png" caption="x" shadow="strong" />,
+    );
+    const figure = container.firstChild as HTMLElement; // inline style lives on the wrapper - see the :host comment in Figure.css
+    // Set on the outer figure element as an inline style; .dw-figure__media
+    // then picks it up via ordinary CSS inheritance (not its own inline
+    // style, which is why this checks `figure`, not `.dw-figure__media`).
+    expect(figure.style.getPropertyValue("--dw-figure-shadow")).toContain(
+      "0.14",
+    );
+  });
+
+  it("sets border-width/color/opacity from their own dedicated props", () => {
+    const { container } = render(
+      <Figure
+        src="img.png"
+        caption="x"
+        borderWidth={3}
+        borderColor="#ff0000"
+        borderOpacity={0.5}
+      />,
+    );
+    const figure = container.firstChild as HTMLElement; // inline style lives on the wrapper - see the :host comment in Figure.css
+    expect(figure.style.getPropertyValue("--dw-figure-border-width")).toBe(
+      "3px",
+    );
+    expect(figure.style.getPropertyValue("--dw-figure-border-color")).toBe(
+      "#ff0000",
+    );
+    expect(figure.style.getPropertyValue("--dw-figure-border-opacity")).toBe(
+      "0.5",
+    );
+  });
+
+  it("auto-linkified content survives an unrelated re-render (e.g. the image finishing loading) - regression test for a real bug found via browser testing, where dangerouslySetInnerHTML's reconciliation was wiping out the post-processing effect's DOM changes on the very next render", async () => {
+    render(
+      <Figure src="img.png" caption="Data: https://example.com/data.csv" />,
+    );
+
+    await vi.waitFor(() => {
+      expect(screen.getByRole("link")).toHaveAttribute(
+        "href",
+        "https://example.com/data.csv",
+      );
+    });
+
+    // Simulate the exact trigger that caused the original bug: the image
+    // finishing loading, which flips Figure's own imgStatus state and
+    // re-renders the component for reasons entirely unrelated to the
+    // caption.
+    fireEvent.load(screen.getByRole("img"));
+
+    // The link must still be there - a broken RichCaption memoization
+    // would have silently reset it back to plain unlinked text here.
+    expect(screen.getByRole("link")).toHaveAttribute(
+      "href",
+      "https://example.com/data.csv",
+    );
+  });
+
+  it("resolves imgStatus via .complete/.naturalWidth when the image was already finished loading before onLoad could attach - regression test for the cached-image race: onLoad can fire (or the browser can have already fired it) before React's listener attaches, most commonly for an already-cached image, which without this fallback left imgStatus stuck on 'loading' forever", () => {
+    const completeSpy = vi
+      .spyOn(window.HTMLImageElement.prototype, "complete", "get")
+      .mockReturnValue(true);
+    const widthSpy = vi
+      .spyOn(window.HTMLImageElement.prototype, "naturalWidth", "get")
+      .mockReturnValue(400);
+
+    const { container } = render(<Figure src="img.png" caption="x" />);
+    // No fireEvent.load(...) at all - onLoad is never dispatched, exactly
+    // like the real race. The .complete-based effect must be what
+    // resolves this, not the onLoad handler.
+    const img = container.querySelector(".dw-figure__img");
+    expect(img?.className).not.toContain("dw-figure__img--loading");
+
+    completeSpy.mockRestore();
+    widthSpy.mockRestore();
+  });
+
+  it("treats a cached-but-broken image (.complete true, naturalWidth 0) as an error, not a silent success", () => {
+    const completeSpy = vi
+      .spyOn(window.HTMLImageElement.prototype, "complete", "get")
+      .mockReturnValue(true);
+    const widthSpy = vi
+      .spyOn(window.HTMLImageElement.prototype, "naturalWidth", "get")
+      .mockReturnValue(0);
+
+    render(<Figure src="bad-cached.png" caption="x" />);
+    expect(screen.getByRole("alert")).toHaveTextContent("bad-cached.png");
+
+    completeSpy.mockRestore();
+    widthSpy.mockRestore();
+  });
+
+  it("uses fullSrc for the lightbox image when set, but the small src for the on-page thumbnail", () => {
+    render(
+      <Figure
+        src="thumb.jpg"
+        fullSrc="full-res.jpg"
+        caption="x"
+        clickAction="lightbox"
+      />,
+    );
+    expect(screen.getByRole("img")).toHaveAttribute("src", "thumb.jpg");
+
+    fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
+    const lightboxImg = document.querySelector(".dw-figure__lightbox-img");
+    expect(lightboxImg).toHaveAttribute("src", "full-res.jpg");
+  });
+
+  it("falls back to src in the lightbox when fullSrc isn't given", () => {
+    render(<Figure src="only.jpg" caption="x" clickAction="lightbox" />);
+    fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
+    const lightboxImg = document.querySelector(".dw-figure__lightbox-img");
+    expect(lightboxImg).toHaveAttribute("src", "only.jpg");
+  });
+
+  it("does not render the zoom viewport wrapper class change when zoomPan is off (default)", () => {
+    render(<Figure src="img.png" caption="x" clickAction="lightbox" />);
+    fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
+    const viewport = document.querySelector(".dw-lightbox-viewport");
+    expect(viewport).toBeInTheDocument();
+    expect(viewport).not.toHaveClass("dw-lightbox-viewport--zoomed");
+  });
+
+  it("resets zoom (no --zoomed class) when the lightbox is reopened after being closed", async () => {
+    render(
+      <Figure
+        src="img.png"
+        caption="x"
+        clickAction="lightbox"
+        zoomPan={true}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
+    expect(document.querySelector(".dw-lightbox-viewport")).not.toHaveClass(
+      "dw-lightbox-viewport--zoomed",
+    );
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    await vi.waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
+    expect(document.querySelector(".dw-lightbox-viewport")).not.toHaveClass(
+      "dw-lightbox-viewport--zoomed",
+    );
+  });
+
+  it("applies frame and quiet as independent structural modifiers, distinct from card", () => {
+    const { container: frameContainer } = render(
+      <Figure src="img.png" caption="x" modifiers="frame" />,
+    );
+    expect(frameContainer.querySelector("figure")).toHaveClass(
+      "dw-figure--frame",
+    );
+
+    const { container: quietContainer } = render(
+      <Figure src="img.png" caption="x" modifiers="quiet" />,
+    );
+    expect(quietContainer.querySelector("figure")).toHaveClass(
+      "dw-figure--quiet",
+    );
+  });
+
+  it("uses a plain space (not a colon) as the title/caption separator for captionStyle='badge', since the pill already visually separates them", () => {
+    const { container } = render(
+      <Figure
+        src="img.png"
+        title="Figure 1"
+        caption="A caption"
+        captionStyle="badge"
+      />,
+    );
+    const text = container.querySelector(".dw-figure__text");
+    expect(text?.innerHTML).toBe("<strong>Figure 1</strong> A caption");
+  });
+
+  it("keeps the colon separator for the other three caption styles", () => {
+    for (const style of ["default", "minimal", "quote"] as const) {
+      const { container } = render(
+        <Figure
+          src="img.png"
+          title="Figure 1"
+          caption="A caption"
+          captionStyle={style}
+        />,
+      );
+      const text = container.querySelector(".dw-figure__text");
+      expect(text?.innerHTML).toBe("<strong>Figure 1</strong>: A caption");
+    }
+  });
+
+  it("applies the correct captionStyle class to the figcaption, and applies no extra class for the default style", () => {
+    const { container: defaultContainer } = render(
+      <Figure src="img.png" caption="x" />,
+    );
+    expect(
+      defaultContainer.querySelector(".dw-figure__caption")?.className,
+    ).not.toContain("style-");
+
+    const { container: badgeContainer } = render(
+      <Figure src="img.png" caption="x" captionStyle="badge" />,
+    );
+    expect(badgeContainer.querySelector(".dw-figure__caption")).toHaveClass(
+      "dw-figure__caption--style-badge",
+    );
+  });
+
+  it("applies the eyebrow, underline, serif, and boxed caption style classes", () => {
+    for (const style of ["eyebrow", "underline", "serif", "boxed"] as const) {
+      const { container } = render(
+        <Figure src="img.png" caption="x" captionStyle={style} />,
+      );
+      expect(container.querySelector(".dw-figure__caption")).toHaveClass(
+        `dw-figure__caption--style-${style}`,
+      );
+    }
+  });
+
+  it("uses a plain space (not a colon) for captionStyle='eyebrow', same reasoning as badge - the title is already visually separated by sitting on its own line", () => {
+    const { container } = render(
+      <Figure
+        src="img.png"
+        title="Figure 1"
+        caption="A caption"
+        captionStyle="eyebrow"
+      />,
+    );
+    const text = container.querySelector(".dw-figure__text");
+    expect(text?.innerHTML).toBe("<strong>Figure 1</strong> A caption");
+  });
+});

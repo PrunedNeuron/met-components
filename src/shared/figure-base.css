@@ -1,0 +1,221 @@
+/*
+ * Shared between Figure.css and FigureGrid.css. Both components inject
+ * this into their own separate Shadow DOM root (imported via ?inline and
+ * rendered as their own <style> tag), so there is no global collision risk
+ * in giving genuinely-identical rules the SAME selector names here rather
+ * than keeping two BEM-prefixed copies in sync by hand.
+ *
+ * Scope is deliberately conservative: only things that were byte-for-byte
+ * identical in both files' actual VALUES (not just similar-looking) are
+ * here. Figure.css and FigureGrid.css each still carry the design tokens
+ * and rules that are genuinely THEIRS ONLY (Figure's overlay/float/side
+ * layout tokens, FigureGrid's --dw-grid-columns and gallery prev/next/
+ * counter controls, each component's own lightbox max-width/max-height
+ * sizing, which intentionally differ slightly between the two) - forcing
+ * those into a shared file too would just be duplication in the other
+ * direction, coupling two things that are allowed to diverge.
+ *
+ * This is the direct fix for a real, repeated bug this session: a fix
+ * applied to one file and forgotten in the other, more than once. A
+ * CSS-in-JS migration was considered and explicitly rejected (see
+ * REFERENCE.md/handoff notes) - the actual root cause is solved just as
+ * well by this plain shared file, with much less risk.
+ */
+
+:host {
+  --dw-figure-radius: 6px;
+  --dw-figure-gap: 0.65rem;
+  --dw-figure-border: 1px solid rgba(0, 0, 0, 0.08);
+  --dw-figure-shadow: 0 0 0 0 rgba(0, 0, 0, 0);
+  --dw-figure-bg: #eeeeef;
+  --dw-figure-caption-color: #45454b;
+  --dw-figure-caption-size: clamp(0.8125rem, 0.75rem + 0.3vw, 0.9375rem);
+  --dw-figure-accent: #2f6feb;
+  --dw-figure-border-width: 0px;
+  --dw-figure-border-color: rgba(0, 0, 0, 1);
+  --dw-figure-border-opacity: 0.08;
+  --dw-figure-hover-intensity: 1;
+  --dw-figure-easing: cubic-bezier(0.4, 0, 0.2, 1);
+  --dw-figure-duration-fast: 260ms;
+  --dw-figure-duration-smooth: 420ms;
+  --dw-figure-hover-duration: var(--dw-figure-duration-fast);
+  /* Fill the embedding page's available width by default, for both
+     Figure and FigureGrid alike - a reusable component shouldn't guess at
+     a viewport-relative width (e.g. a flat 60vw), since the SAME viewport
+     width can mean very different available space depending on where the
+     component is actually embedded (full content column vs. a narrow
+     sidebar). Trusting the container and letting authors opt into an
+     explicit cap via the width prop (like every other size-related prop
+     in this project) is both simpler and more correct. */
+  --dw-figure-max-width: 100%;
+}
+
+/* ---------------------------------------------------------------------
+   Lightbox scrim - the fixed full-viewport overlay shell both Figure's
+   single-image lightbox and FigureGrid's gallery lightbox use. Each
+   component's own CSS still defines its own -figure/-img sizing (these
+   intentionally differ: FigureGrid reserves a little extra room for its
+   prev/next controls) and its own extra controls (FigureGrid's
+   prev/next/counter have no Figure equivalent).
+--------------------------------------------------------------------- */
+.dw-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+}
+.dw-lightbox--closing {
+  pointer-events: none;
+}
+.dw-lightbox-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 20, 24, 0.55);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  animation: dw-lightbox-fade var(--dw-figure-duration-smooth) var(--dw-figure-easing);
+}
+.dw-lightbox--closing .dw-lightbox-backdrop {
+  animation: dw-lightbox-fade-out var(--dw-figure-duration-smooth) var(--dw-figure-easing) forwards;
+}
+
+/* Shared base for every round icon button in a lightbox (close, and
+   FigureGrid's prev/next) - each component's own CSS still sets the
+   button's actual position (top/left/right, width/height), since that's
+   the one thing that legitimately differs per button/component. */
+.dw-lightbox-icon-btn {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  cursor: pointer;
+  transition: background var(--dw-figure-duration-fast) var(--dw-figure-easing);
+}
+.dw-lightbox-icon-btn:hover,
+.dw-lightbox-icon-btn:focus-visible {
+  background: rgba(255, 255, 255, 0.24);
+}
+.dw-lightbox-icon-btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* Generic utility: makes a flex item (in a column-direction flex
+   container) fill the container's cross-axis (width) exactly, WITHOUT
+   the item's own preferred content size influencing that container's own
+   auto/shrink-to-fit width in the first place. Root cause this solves:
+   a flex item with align-items:stretch still contributes its own
+   max-content preferred width to the container's sizing calculation - a
+   long text child (a caption) could pull the whole container wider than
+   intended, even though it visually appears to just wrap and stay
+   narrow. Confirmed empirically, more than once, in different contexts
+   (see the individual usages: Figure's lightbox caption, FigureGrid's
+   gallery lightbox caption, and FigureGrid's row-layout captions, both
+   the shared grid caption and each per-image caption). `width: 0`
+   removes the item from that shrink-to-fit calculation entirely;
+   `min-width: 100%` (percentages on a flex item's min-width resolve
+   against the CONTAINER's resulting width, not this item's own content)
+   then makes it fill whatever width the container ends up at from its
+   OTHER item(s) instead - typically an image, sized by its own intrinsic
+   dimensions rather than shrink-to-fit ambiguity. */
+.dw-fill-width {
+  width: 0;
+  min-width: 100%;
+  box-sizing: border-box;
+}
+
+/* ---------------------------------------------------------------------
+   zoomPan feature (opt-in, off by default) - see shared/useLightboxZoom.ts
+   for the full design rationale (native scroll for panning, explicit
+   layout-size changes for zoom, why the wheel listener is native rather
+   than React's JSX onWheel). Shared between Figure and FigureGrid since
+   both wrap their lightbox image in the same .dw-lightbox-viewport
+   structure and want identical zoom/pan visuals.
+--------------------------------------------------------------------- */
+.dw-lightbox-viewport {
+  position: relative;
+  flex: 1 1 auto;
+  /* Without min-height:0, a flex item's default min-height:auto refuses
+     to let it shrink below its own content's intrinsic height - which
+     would defeat the whole point of this being a flex:1 growing/shrinking
+     item that gives up space to the caption below it. Same underlying
+     flexbox default-min-size gotcha as the row-layout min-width:0 fix in
+     FigureGrid.css, just the vertical axis instead of horizontal. */
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  touch-action: none;
+}
+.dw-lightbox-viewport--zoomed {
+  /* Switches off flex-centering once zoomed: centering an overflowing
+     flex child via align-items/justify-content is inconsistent across
+     browsers once the child is larger than the container (the exact kind
+     of cross-browser flex behavior this project's own lessons warn
+     against trusting without checking) - useLightboxZoom instead
+     centers the initial view explicitly via scrollLeft/scrollTop once,
+     then leaves the browser's native scroll to take over from there. */
+  display: block;
+  overflow: auto;
+  cursor: grab;
+}
+.dw-lightbox-viewport--zoomed:active {
+  cursor: grabbing;
+}
+
+/* Caption collapse when zoomed (item 6) - fades out AND shrinks
+   (opacity, max-height, margin-top all to 0), letting
+   .dw-lightbox-viewport's flex:1 automatically grow into the freed
+   space - pure CSS, no JS-computed sizing needed. max-height needs a
+   finite starting value (not "none") for the transition to actually
+   animate rather than snap - 16rem comfortably covers ordinary caption
+   lengths; a caption longer than that clips during the collapse/expand
+   transition itself, which is an acceptable tradeoff for a rare edge
+   case rather than a correctness bug. */
+.dw-lightbox-caption-collapsible {
+  max-height: 16rem;
+  overflow: hidden;
+  transition: opacity var(--dw-figure-duration-fast) var(--dw-figure-easing), max-height var(--dw-figure-duration-fast) var(--dw-figure-easing), margin-top var(--dw-figure-duration-fast) var(--dw-figure-easing);
+}
+.dw-lightbox-caption--collapsed {
+  opacity: 0;
+  max-height: 0;
+  margin-top: 0;
+}
+
+@keyframes dw-lightbox-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes dw-lightbox-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes dw-lightbox-scale-in {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes dw-lightbox-scale-out {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.97); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dw-lightbox-backdrop {
+    transition: none !important;
+    animation: none !important;
+  }
+  .dw-lightbox-caption-collapsible {
+    transition: none !important;
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "name": "wiki-components",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "React component library compiled to native Custom Elements, embedded into the DokuWiki site via a single script tag.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "build:watch": "vite build --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format --write ."
+  },
+  "dependencies": {
+    "@r2wc/react-to-web-component": "^2.0.4",
+    "dompurify": "^3.4.13",
+    "katex": "^0.18.4",
+    "linkify-it": "^6.1.0",
+    "motion": "^13.1.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.3.0",
+    "@testing-library/jest-dom": "^7.0.0",
+    "@testing-library/react": "^16.1.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "jsdom": "^25.0.1",
+    "lightningcss": "^1.33.0",
+    "playwright": "^1.62.1",
+    "typescript": "^5.9.0",
+    "vite": "^8.0.0",
+    "vitest": "^3.2.0"
+  },
+  "packageManager": "pnpm@10.11.0"
+}

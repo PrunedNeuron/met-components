@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>wiki-components harness</title>
+    <!--
+      This page is NOT shipped anywhere. It's a stand-in for a real DokuWiki
+      page, so you can iterate with Vite's dev server + hot reload without
+      touching the actual wiki. Everything below the divider is exactly the
+      markup you'd paste into a wiki page's <html>...</html> block via the
+      html plugin - copy/paste it verbatim once it looks right.
+
+      Run: pnpm dev   ->  http://localhost:5173
+    -->
+    <style>
+      body { max-width: 720px; margin: 3rem auto; font-family: system-ui, sans-serif; }
+      hr { margin: 3rem 0; }
+    </style>
+  </head>
+  <body>
+    <h1>DokuWiki page simulation</h1>
+    <p>Some ordinary wiki paragraph text, unrelated to any component.</p>
+
+    <hr />
+
+    <wiki-figure
+      src="https://picsum.photos/seed/station/900/500"
+      title="Figure 1"
+      caption="Clean room at NASA GSFC with satellite instruments."
+      width="900"
+      modifiers="natural fit"
+    ></wiki-figure>
+
+    <wiki-figure
+      src="https://picsum.photos/seed/card/900/500"
+      title="Figure 2"
+      caption="Card style with a subtle border and shadow."
+      width="600"
+      modifiers="card outline zoom"
+    ></wiki-figure>
+
+    <wiki-figure
+      src="https://picsum.photos/seed/overlay/900/500"
+      title="Figure 3"
+      caption="Caption revealed on hover, overlaid on the image."
+      width="600"
+      modifiers="overlay reveal"
+    ></wiki-figure>
+
+    <wiki-figure
+      src="https://picsum.photos/seed/lightbox/1200/700"
+      title="Figure 4"
+      caption="Click to view full-size, in a dismissable overlay."
+      width="600"
+      modifiers="fit lightbox lift"
+    ></wiki-figure>
+
+    <wiki-figure
+      src="https://picsum.photos/seed/side/900/500"
+      title="Figure 5"
+      caption="Side-by-side layout: image and caption as two columns on wider screens."
+      modifiers="side card"
+    ></wiki-figure>
+
+    <wiki-carousel
+      slides='[
+        {"src":"https://picsum.photos/seed/a/700/420","caption":"Slide one"},
+        {"src":"https://picsum.photos/seed/b/700/420","caption":"Slide two"},
+        {"src":"https://picsum.photos/seed/c/700/420","caption":"Slide three"}
+      ]'
+    ></wiki-carousel>
+
+    <hr />
+
+    <wiki-figure
+      src="https://picsum.photos/seed/mathfig/900/500"
+      title="Figure 6"
+      caption="Radiative flux follows $F = \sigma T^4$, the Stefan-Boltzmann law."
+      width="700"
+      modifiers="card"
+      caption-align="center"
+    ></wiki-figure>
+
+    <wiki-math tex="\frac{\partial T}{\partial t} = -\nabla \cdot (\mathbf{v} T) + Q" display="true"></wiki-math>
+
+    <wiki-figure-grid
+      images='[
+        {"src":"https://picsum.photos/seed/d1/300/300","alt":"Dendrite 1"},
+        {"src":"https://picsum.photos/seed/d2/300/300","alt":"Dendrite 2"},
+        {"src":"https://picsum.photos/seed/d3/300/300","alt":"Dendrite 3"},
+        {"src":"https://picsum.photos/seed/d4/300/300","alt":"Dendrite 4"},
+        {"src":"https://picsum.photos/seed/d5/300/300","alt":"Dendrite 5"},
+        {"src":"https://picsum.photos/seed/d6/300/300","alt":"Dendrite 6"}
+      ]'
+      title="Figure 7"
+      caption="Simulated dendrites and plates."
+      caption-align="center"
+      columns="6"
+      modifiers="outline lightbox"
+      load-animation="fade-up"
+    ></wiki-figure-grid>
+
+    <hr />
+
+    <wiki-figure
+      src="https://picsum.photos/seed/anim1/900/500"
+      title="Figure 8"
+      caption="Scroll-triggered entrance, real spring physics, scroll down to see it."
+      width="700"
+      modifiers="card"
+      load-animation="fade-up"
+    ></wiki-figure>
+
+    <wiki-figure
+      src="https://picsum.photos/seed/anim2/900/500"
+      title="Figure 9"
+      caption="Design tokens overridden per-instance via props, not just modifiers."
+      width="700"
+      modifiers="card lift"
+      radius="16"
+      shadow="strong"
+      accent-color="#c0392b"
+      load-animation="fade-scale"
+    ></wiki-figure>
+
+    <wiki-figure
+      src="https://picsum.photos/seed/anim3/900/500"
+      title="Figure 10"
+      caption="Desaturated by default, full color on hover - an editorial touch."
+      width="700"
+      modifiers="card desaturate"
+      load-animation="zoom-in"
+    ></wiki-figure>
+
+    <hr />
+
+    <wiki-figure
+      data-testid="hover-zoom"
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
+      title="Hover: zoom"
+      caption="Image scales up on hover. Adjustable via hover-intensity."
+      width="600"
+      modifiers="card"
+      hover-effect="zoom"
+      hover-intensity="1.8"
+      hover-duration="0.3"
+    ></wiki-figure>
+
+    <wiki-figure
+      data-testid="hover-lift"
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
+      title="Hover: lift"
+      caption="Whole card rises with a shadow on hover. Adjustable via hover-intensity."
+      width="600"
+      modifiers="card"
+      hover-effect="lift"
+      hover-intensity="2.5"
+      hover-duration="0.3"
+    ></wiki-figure>
+
+    <wiki-figure
+      data-testid="hover-glow"
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
+      title="Hover: glow"
+      caption="Soft accent-colored ring on hover, follows accent-color."
+      width="600"
+      modifiers="card"
+      hover-effect="glow"
+      accent-color="#2f6feb"
+      hover-duration="0.3"
+    ></wiki-figure>
+
+    <wiki-figure
+      data-testid="hover-brighten"
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
+      title="Hover: brighten"
+      caption="The most restrained option - a gentle brightness lift, no movement."
+      width="600"
+      modifiers="card"
+      hover-effect="brighten"
+      hover-duration="0.3"
+    ></wiki-figure>
+
+    <wiki-figure
+      data-testid="hover-combo"
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
+      title="Hover: combined"
+      caption="Multiple hover effects combined - zoom, lift, and glow together."
+      width="600"
+      modifiers="card"
+      hover-effect="zoom lift glow"
+      accent-color="#c0392b"
+    ></wiki-figure>
+
+    <wiki-figure
+      data-testid="click-lightbox"
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
+      title="Click: lightbox"
+      caption="Click opens a full-size dismissable overlay - a click-triggered action, distinct from hover-effect entirely."
+      width="600"
+      modifiers="card"
+      click-action="lightbox"
+    ></wiki-figure>
+
+    <hr />
+
+    <wiki-figure
+      data-testid="rich-link"
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
+      title="Rich caption: explicit link"
+      caption='See <a href="https://example.com">this station</a> for calibration details.'
+      width="600"
+    ></wiki-figure>
+
+    <wiki-figure
+      data-testid="rich-autolink"
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
+      title="Rich caption: bare URL"
+      caption="Dataset: https://example.com/data.csv - auto-linked without writing any HTML."
+      width="600"
+    ></wiki-figure>
+
+    <wiki-figure
+      data-testid="rich-icon"
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
+      title="Rich caption: inline icon"
+      caption='Download <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg> the raw data.'
+      width="600"
+    ></wiki-figure>
+
+    <wiki-figure
+      data-testid="rich-xss"
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
+      title="Rich caption: sanitization"
+      caption='<strong>Bold survives</strong><script>window.__xss_fired = true;</script><a href="https://x.com" onclick="window.__xss_fired = true">this stays a plain link</a>'
+      width="600"
+    ></wiki-figure>
+
+    <wiki-figure
+      data-testid="shadow-no-card"
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23ffffff'/%3E%3C/svg%3E"
+      title="Shadow without card"
+      caption="shadow=strong, no card modifier - this used to silently do nothing."
+      width="500"
+      shadow="strong"
+    ></wiki-figure>
+
+    <wiki-figure
+      data-testid="border-adjustable"
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23ffffff'/%3E%3C/svg%3E"
+      title="Adjustable border"
+      caption="A fully white image with a visible, adjustable border - width, color, and opacity all set via props."
+      width="500"
+      border-width="3"
+      border-color="#c0392b"
+      border-opacity="0.8"
+    ></wiki-figure>
+
+    <hr />
+
+    <wiki-figure
+      data-testid="layout-frame"
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
+      title="Modifier: frame"
+      caption="Traditional picture-frame mat - generous padding, hairline border, soft shadow. Distinct from card, which is more modern/minimal."
+      width="500"
+      modifiers="frame"
+    ></wiki-figure>
+
+    <wiki-figure
+      data-testid="layout-quiet"
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
+      title="Modifier: quiet"
+      caption="Zero chrome anywhere - blends into surrounding prose rather than reading as a distinct block."
+      width="500"
+      modifiers="quiet"
+    ></wiki-figure>
+
+    <wiki-figure
+      data-testid="caption-minimal"
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
+      title="captionStyle: minimal"
+      caption="Smaller, quieter typography that doesn't compete with the image."
+      width="500"
+      caption-style="minimal"
+    ></wiki-figure>
+
+    <wiki-figure
+      data-testid="caption-badge"
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
+      title="Figure 1"
+      caption="Title rendered as a filled accent-colored pill - a museum-label look. Automatically follows accent-color."
+      width="500"
+      caption-style="badge"
+      accent-color="#2f6feb"
+    ></wiki-figure>
+
+    <wiki-figure
+      data-testid="caption-quote"
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
+      title="captionStyle: quote"
+      caption="A left accent bar, like a blockquote - suited to longer, more substantial descriptive captions that need visual weight."
+      width="500"
+      caption-style="quote"
+    ></wiki-figure>
+
+    <wiki-figure-grid
+      data-testid="grid-frame"
+      images='[
+        {"src":"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27200%27 height=%27200%27%3E%3Crect width=%27200%27 height=%27200%27 fill=%27%23a8c4e0%27/%3E%3C/svg%3E","alt":"A"},
+        {"src":"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27200%27 height=%27200%27%3E%3Crect width=%27200%27 height=%27200%27 fill=%27%23c4a8e0%27/%3E%3C/svg%3E","alt":"B"},
+        {"src":"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27200%27 height=%27200%27%3E%3Crect width=%27200%27 height=%27200%27 fill=%27%23e0c4a8%27/%3E%3C/svg%3E","alt":"C"}
+      ]'
+      title="FigureGrid: frame"
+      caption="The whole grid wrapped as one framed unit, not per-thumbnail."
+      columns="3"
+      modifiers="frame"
+    ></wiki-figure-grid>
+
+    <wiki-figure
+      data-testid="caption-eyebrow"
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
+      title="Figure 1"
+      caption="The title sits on its own line above, small and letter-spaced - the editorial kicker pattern."
+      width="500"
+      caption-style="eyebrow"
+      accent-color="#2f6feb"
+    ></wiki-figure>
+
+    <wiki-figure
+      data-testid="caption-underline"
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
+      title="Figure 1"
+      caption="A single colored underline beneath the title - understated, a typographic accent rather than a shape."
+      width="500"
+      caption-style="underline"
+      accent-color="#2f6feb"
+    ></wiki-figure>
+
+    <wiki-figure
+      data-testid="caption-serif"
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
+      title="Figure 1"
+      caption="Serif type for the caption - the convention used in most academic journals, even when the body text is sans-serif."
+      width="500"
+      caption-style="serif"
+    ></wiki-figure>
+
+    <wiki-figure
+      data-testid="caption-boxed"
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
+      title="Figure 1"
+      caption="The caption sits in its own subtly bordered, softly shaded panel - a Material-style outlined card, applied just to the text block."
+      width="500"
+      caption-style="boxed"
+    ></wiki-figure>
+
+    <hr />
+    <p>More ordinary wiki paragraph text below the components.</p>
+
+    <script type="module" src="/src/register.ts"></script>
+  </body>
+</html>
