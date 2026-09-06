@@ -2,6 +2,18 @@
 
 use dokuwiki\Extension\SyntaxPlugin;
 
+// Polyfill for str_starts_with() to ensure compatibility with PHP 7.x.
+// This prevents a fatal error on older server environments since the
+// native str_starts_with() function was only introduced in PHP 8.0.
+if (!function_exists('str_starts_with')) {
+    function str_starts_with($haystack, $needle) {
+        // We use strncmp to safely and quickly compare the first N characters
+        // (where N is the length of the needle) of the haystack.
+        // A return value of 0 means the beginning of the haystack exactly matches the needle.
+        return (string)$needle !== '' && strncmp($haystack, $needle, strlen($needle)) === 0;
+    }
+}
+
 /**
  * Wiki-native shorthand for the component library. Instead of:
  *
