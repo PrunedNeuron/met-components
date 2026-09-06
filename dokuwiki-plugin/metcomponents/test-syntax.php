@@ -1,0 +1,270 @@
+<?php
+/**
+ * Standalone regression test for syntax.php's <met ...>/<wc ...> tag-matching
+ * regex AND its attribute-handling/escaping logic - NOT a DokuWiki-framework
+ * PHPUnit test (this project has no other PHP test infrastructure, so
+ * this avoids introducing one just for a single file). Run directly
+ * against a local DokuWiki checkout:
+ *
+ *   cp syntax.php action.php plugin.info.txt \
+ *     /path/to/dokuwiki/lib/plugins/metcomponents/
+ *   php -d DOKUWIKI_INC=/path/to/dokuwiki test-syntax.php /path/to/dokuwiki
+ *
+ * Covers three historically real bugs, not hypothetical ones:
+ *
+ * 1. Tag matching (quote-awareness). The ORIGINAL regex, `<wc [^>]*>`,
+ * matched up to the FIRST literal '>' anywhere in the text - with no
+ * concept of quoting, a '>' character INSIDE a quoted attribute value
+ * (e.g. caption="...<br>...", or any other embedded HTML tag) was
+ * indistinguishable from the tag's own closing '>'. This silently
+ * truncated the whole tag right after that embedded '>', dropping every
+ * attribute after it - including the real closing '>' - and left the
+ * remainder as garbage DokuWiki tried to render as ordinary wiki text.
+ * This broke EVERY caption containing embedded HTML, not just <br>
+ * specifically - confirmed by running the real DokuWiki parsing
+ * pipeline, not assumed from reading the regex. Fixed with a
+ * quote-aware pattern that matches a complete '...'/"..."-quoted span as
+ * a single unit.
+ *
+ * 2. Attribute security. The render() step used to splice the raw
+ * attribute string from wiki markup directly into the output HTML with
+ * NO escaping and no restriction at all - confirmed via direct code
+ * reading. That meant a wiki editor could write onclick="..." (or any
+ * other DOM event-handler attribute) and have it execute as real
+ * JavaScript for every reader of the page, and a crafted attribute VALUE
+ * containing a quote character could break out of its own attribute
+ * boundary and inject a new one. Fixed by parsing into individual
+ * attributes, dropping anything whose name starts with "on", and
+ * escaping the value's quote character on reconstruction - while
+ * deliberately NOT escaping < and > in values, since that would break
+ * the legitimate embedded-HTML-in-captions feature bug #1 above exists
+ * to support.
+ *
+ * 3. Multi-line caption values silently dropped - see the DOTALL-modifier
+ * comment on parseAttrs() in syntax.php for the full root-cause writeup.
+ *
+ * BACKWARD COMPATIBILITY (the `met-` naming migration, PROJECT_PLAN.md §5
+ * Phase 1): the original authoring shorthand was `<wc ...>`; the canonical
+ * one is now `<met ...>`. Both are accepted indefinitely and both now emit
+ * the same `<met-figure>`-style output tag - covered explicitly below.
+ */
+
+$dokuwikiPath = $argv[1] ?? null;
+if (!$dokuwikiPath || !is_dir($dokuwikiPath)) {
+    fwrite(STDERR, "Usage: php test-syntax.php /path/to/dokuwiki\n");
+    fwrite(STDERR, "(the metcomponents plugin must already be installed there)\n");
+    exit(1);
+}
+
+define('DOKU_INC', rtrim($dokuwikiPath, '/') . '/');
+chdir(DOKU_INC);
+require_once(DOKU_INC . 'inc/init.php');
+
+$failures = 0;
+
+function assertRenders(string $label, string $wikitext, string $mustContain, array $mustNotContain = []): void
+{
+    global $failures;
+    $instructions = p_get_instructions($wikitext);
+    $info = [];
+    $html = p_render('xhtml', $instructions, $info);
+
+    $ok = str_contains($html, $mustContain);
+    foreach ($mustNotContain as $forbidden) {
+        if (str_contains($html, $forbidden)) {
+            $ok = false;
+        }
+    }
+
+    if ($ok) {
+        echo "  PASS  $label\n";
+    } else {
+        $failures++;
+        echo "  FAIL  $label\n";
+        echo "        expected to contain: $mustContain\n";
+        echo "        got: $html\n";
+    }
+}
+
+echo "syntax.php <met ...> / <wc ...> tag matching\n";
+
+assertRenders(
+    'the new <met ...> shorthand renders to <met-figure>',
+    '<met figure src="a.png" caption="x">',
+    '<met-figure src="a.png" caption="x"></met-figure>',
+    ['<pre'],
+);
+
+assertRenders(
+    'the legacy <wc ...> shorthand still works, unmodified, and ALSO renders to the new <met-figure> tag - not the old <wiki-figure> one',
+    '<wc figure src="a.png" caption="x">',
+    '<met-figure src="a.png" caption="x"></met-figure>',
+    ['<pre', 'wiki-figure'],
+);
+
+assertRenders(
+    'a <br> inside a caption does not truncate the tag',
+    '<met figure src="a.png" caption="Line one.<br>Line two.">',
+    '<met-figure src="a.png" caption="Line one.<br>Line two."></met-figure>',
+    ['<pre'],
+);
+
+assertRenders(
+    'multiple embedded tags (strong, a href) do not truncate the tag',
+    '<wc figure src="a.png" caption="Bold: <strong>x</strong>, break:<br>next.">',
+    'caption="Bold: <strong>x</strong>, break:<br>next."',
+    ['<pre'],
+);
+
+assertRenders(
+    "single-quoted attribute value survives, including a nested double-quoted href",
+    "<wc figure src='a.png' caption='See <a href=\"https://example.com\">link</a> here.'>",
+    // Output is always double-quoted regardless of the source's own quote
+    // style (part of the security fix below - attributes are now
+    // reconstructed one at a time rather than preserving the raw source
+    // string verbatim, which is what makes the escaping guarantee below
+    // hold for EVERY attribute, not just ones that happened to already
+    // use double quotes). The nested double quotes from the embedded
+    // href are therefore escaped to &quot; so they can't be mistaken for
+    // the outer attribute's own closing quote.
+    'caption="See <a href=&quot;https://example.com&quot;>link</a> here."',
+    ['<pre'],
+);
+
+assertRenders(
+    // Deliberately asserts on the CAPTION CONTENT itself, not just a
+    // later sibling attribute like caption-align surviving. An earlier
+    // version of this test only checked for 'caption-align="left"',
+    // which still passed even during a real regression where the
+    // caption attribute's regex lacked the 's' (DOTALL) modifier and so
+    // silently dropped the entire multi-line caption value - the
+    // sibling attribute survived untouched because it was parsed by a
+    // separate regex match, masking the caption's disappearance
+    // completely. Confirmed this weaker assertion would NOT have caught
+    // that bug; checking the actual caption text is what makes this a
+    // real regression test for it.
+    'a multi-line caption with blank lines between paragraphs is captured whole, not silently dropped',
+    "<wc figure src=\"a.png\" caption=\"\n    Para one.<br>\n\n\n    Para two.\n\" caption-align=\"left\">",
+    "caption=\"\n    Para one.<br>\n\n\n    Para two.\n\" caption-align=\"left\"",
+    ['<pre'],
+);
+
+assertRenders(
+    // The exact real-world shape that surfaced the DOTALL bug: a long,
+    // multi-line, multi-paragraph caption containing embedded
+    // SINGLE-quoted HTML attributes (<span style='...'>) inside the
+    // OUTER double-quoted caption value. Without the 's' modifier, the
+    // caption vanished entirely and the embedded style='...' leaked out
+    // as if it were its own stray top-level attribute instead.
+    'a multi-line caption with an embedded single-quoted style attribute is captured whole, and no stray "style" attribute leaks out',
+    "<wc figure src=\"a.png\" title=\"Figure 1\" caption=\"\n    <br><span style='text-decoration:underline'>Panel (a)</span>: some text.\n    <br><br>\n    <span style='text-decoration:underline'>Panel (b)</span>: more text.\n\" caption-align=\"left\">",
+    "<span style='text-decoration:underline'>Panel (a)</span>: some text.",
+    ['<pre', 'style="text-decoration'],
+);
+
+assertRenders(
+    'a tag with no attributes at all still matches',
+    '<wc figure>',
+    // No trailing space before the closing '>' when there are zero
+    // attributes - attributes are now reconstructed one at a time (see
+    // the security fix below), not spliced in as a raw string, so an
+    // empty attribute list naturally produces no leading space either.
+    '<met-figure></met-figure>',
+);
+
+assertRenders(
+    'a bare (valueless) boolean attribute is treated as ="true" - real HTML boolean-attribute semantics for wiki authors',
+    '<met figure src="a.png" zoom-pan>',
+    '<met-figure src="a.png" zoom-pan="true"></met-figure>',
+    ['<pre'],
+);
+
+assertRenders(
+    'a bare attribute coexists correctly with normal name="value" pairs in any position',
+    '<met figure zoom-pan src="a.png" lightbox caption="x">',
+    '<met-figure zoom-pan="true" src="a.png" lightbox="true" caption="x"></met-figure>',
+    ['<pre'],
+);
+
+assertRenders(
+    'explicit ="true"/"false" still works exactly as before - the bare form is additive, not a replacement',
+    '<met figure src="a.png" zoom-pan="false">',
+    '<met-figure src="a.png" zoom-pan="false"></met-figure>',
+    ['<pre'],
+);
+
+echo "\nsyntax.php attribute security (raw passthrough fixed)\n";
+
+assertRenders(
+    'an onclick attribute is dropped entirely, not passed through',
+    '<wc figure src="a.png" onclick="alert(1)">',
+    '<met-figure src="a.png"></met-figure>',
+    ['onclick', 'alert'],
+);
+
+assertRenders(
+    'on* attributes are dropped case-insensitively (ONCLICK, onError, etc.)',
+    '<wc figure src="a.png" ONCLICK="evil()" onError="evil()" onmouseover="evil()">',
+    '<met-figure src="a.png"></met-figure>',
+    ['evil', 'onclick', 'onerror', 'onmouseover'],
+);
+
+assertRenders(
+    'a value containing a literal quote cannot smuggle in a new attribute',
+    // Deliberately adversarial input: an attacker-controlled caption
+    // value trying to close the attribute early and inject a fresh
+    // onclick. The quote-aware parsing means this simply can't parse
+    // into anything containing onclick as a recognized attribute name.
+    '<wc figure src="a.png" caption="foo" onclick="evil()" x="y">',
+    '',
+    ['onclick', 'evil()'],
+);
+
+assertRenders(
+    'a legitimate literal quote inside a value (via single-quoted source) is escaped, not stripped',
+    "<wc figure caption='She said \"hello\" to me'>",
+    'caption="She said &quot;hello&quot; to me"',
+    ['<pre'],
+);
+
+echo "\nsyntax.php entity corruption fix (&copy no longer becomes ©)\n";
+
+assertRenders(
+    'a bare & followed by a legacy semicolon-optional entity name (copy, amp, reg, etc.) is no longer silently corrupted by the browser\'s own parser',
+    '<wc figure src="a.png" caption="see &copy above, price is 5 &amp up">',
+    'caption="see &amp;copy above, price is 5 &amp;amp up"',
+    ['©', '&up'],
+);
+
+echo "\nsyntax.php URL protocol allowlist (src/full-src/href)\n";
+
+assertRenders(
+    'a javascript: scheme in src is dropped entirely, not merely escaped',
+    '<wc figure src="javascript:alert(1)" caption="x">',
+    '<met-figure caption="x"></met-figure>',
+    ['javascript', 'src='],
+);
+
+assertRenders(
+    'a javascript: scheme in href is dropped entirely',
+    '<wc figure src="a.png" href="javascript:alert(1)">',
+    '<met-figure src="a.png"></met-figure>',
+    ['javascript', 'href='],
+);
+
+assertRenders(
+    'a data: URL is allowed for src (small inline images are legitimate) but not for href (a clickable data: link is a meaningfully different, higher-risk case)',
+    '<wc figure src="data:image/png;base64,AAAA" href="data:text/html,evil">',
+    'src="data:image/png;base64,AAAA"',
+    ['href=', 'text/html'],
+);
+
+assertRenders(
+    'ordinary https/relative/mailto URLs are completely unaffected',
+    '<wc figure src="https://example.com/a.png" href="mailto:x@example.com">',
+    'src="https://example.com/a.png" href="mailto:x@example.com"',
+    ['<pre'],
+);
+
+echo $failures === 0 ? "\nALL CHECKS PASSED\n" : "\n$failures CHECK(S) FAILED\n";
+exit($failures === 0 ? 0 : 1);

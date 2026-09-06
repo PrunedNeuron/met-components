@@ -9,7 +9,7 @@
  * identical in both files' actual VALUES (not just similar-looking) are
  * here. Figure.css and FigureGrid.css each still carry the design tokens
  * and rules that are genuinely THEIRS ONLY (Figure's overlay/float/side
- * layout tokens, FigureGrid's --dw-grid-columns and gallery prev/next/
+ * layout tokens, FigureGrid's --met-grid-columns and gallery prev/next/
  * counter controls, each component's own lightbox max-width/max-height
  * sizing, which intentionally differ slightly between the two) - forcing
  * those into a shared file too would just be duplication in the other
@@ -23,22 +23,97 @@
  */
 
 :host {
-  --dw-figure-radius: 6px;
-  --dw-figure-gap: 0.65rem;
-  --dw-figure-border: 1px solid rgba(0, 0, 0, 0.08);
-  --dw-figure-shadow: 0 0 0 0 rgba(0, 0, 0, 0);
-  --dw-figure-bg: #eeeeef;
-  --dw-figure-caption-color: #45454b;
-  --dw-figure-caption-size: clamp(0.8125rem, 0.75rem + 0.3vw, 0.9375rem);
-  --dw-figure-accent: #2f6feb;
-  --dw-figure-border-width: 0px;
-  --dw-figure-border-color: rgba(0, 0, 0, 1);
-  --dw-figure-border-opacity: 0.08;
-  --dw-figure-hover-intensity: 1;
-  --dw-figure-easing: cubic-bezier(0.4, 0, 0.2, 1);
-  --dw-figure-duration-fast: 260ms;
-  --dw-figure-duration-smooth: 420ms;
-  --dw-figure-hover-duration: var(--dw-figure-duration-fast);
+  /* --- Tier 1: global design tokens -------------------------------
+     Semantic, reusable across ANY component (not "figure"-specific) -
+     the base layer the tier-2 --met-figure-* tokens below default to
+     referencing. Override one of these to affect every component
+     token that hasn't been independently overridden itself - e.g.
+     changing --met-color-accent here changes the default link color,
+     focus-ring color, and hover-glow color everywhere at once, without
+     needing to separately override each --met-figure-* token that
+     happens to use it today. Component tokens remain independently
+     overridable too - overriding --met-figure-accent alone still works
+     exactly as before, unaffected by this addition. Values are
+     UNCHANGED from what they already were, just given a shared name
+     one layer up - this is a tokenizing pass, not a visual change. */
+  --met-color-text: #17171a;
+  --met-color-text-muted: #45454b;
+  --met-color-surface: #eeeeef;
+  --met-color-accent: #2f6feb;
+  /* Defaults to accent, but kept as its own token (not just reused
+     inline) since a focus ring and a brand accent color are
+     conceptually different things that happen to share a value today -
+     overriding one shouldn't have to mean overriding the other. */
+  --met-color-focus: var(--met-color-accent);
+
+  --met-radius-sm: 4px;
+  --met-radius-md: 6px;
+  --met-radius-lg: 12px;
+
+  --met-duration-instant: 100ms;
+  --met-duration-fast: 260ms;
+  --met-duration-normal: 420ms;
+  --met-easing-standard: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* --- Tier 2: component tokens ------------------------------------
+     Default to referencing tier 1 above. */
+  --met-figure-radius: var(--met-radius-md);
+  --met-figure-gap: 0.65rem;
+  --met-figure-border: 1px solid rgba(0, 0, 0, 0.08);
+  --met-figure-shadow: 0 0 0 0 rgba(0, 0, 0, 0);
+  --met-figure-bg: var(--met-color-surface);
+  --met-figure-caption-color: var(--met-color-text-muted);
+  --met-figure-caption-size: clamp(0.8125rem, 0.75rem + 0.3vw, 0.9375rem);
+  --met-figure-accent: var(--met-color-accent);
+  --met-figure-border-width: 0px;
+  --met-figure-border-color: rgba(0, 0, 0, 1);
+  --met-figure-border-opacity: 0.08;
+  --met-figure-hover-intensity: 1;
+  /* ---------------------------------------------------------------------
+     THE animation system for this whole project - every transition and
+     animation anywhere in Figure/FigureGrid/Math should
+     reference one of these tokens, never a new hardcoded duration or
+     easing curve. This is what "consistent, redundancy-free animation
+     language" actually means in practice: one curve, three durations,
+     used everywhere, rather than each new feature quietly introducing
+     its own slightly-different timing that never quite matches anything
+     else. If a new animation seems to need a genuinely different feel,
+     that's a signal to reconsider the animation, not to add a fourth
+     duration token nobody else will remember to use.
+
+     --met-figure-easing: the ONE easing curve, for everything - hover,
+       press, entrances, exits alike. A single consistent curve
+       (Material Design's "standard" ease, a well-established, neutral
+       choice - decelerates smoothly, doesn't overshoot) is itself part
+       of what makes a set of animations feel like one coherent system
+       rather than several unrelated ones; deliberately not using
+       different curves for different situations (e.g. a "bouncier"
+       ease for entrances) even though that's common practice elsewhere -
+       for an academic/scientific context, one quietly consistent curve
+       reads as more considered than a showcase of different easing
+       personalities.
+
+     --met-figure-duration-instant: micro-feedback ONLY - a button/icon
+       reacting to being actively pressed (:active), where the response
+       needs to feel immediate rather than animated. Not for anything a
+       user watches happen; for something that should feel like it
+       already happened by the time they notice.
+
+     --met-figure-duration-fast: the default for almost everything -
+       hover states, icon micro-interactions, toggles, small state
+       changes. If unsure which duration to use, use this one.
+
+     --met-figure-duration-smooth: entrances/exits and anything spanning a
+       real, noticeable distance or size change (the lightbox opening/
+       closing, the backdrop fading) - slow enough to read as deliberate
+       motion rather than a snap, still quick enough not to feel sluggish
+       waiting for it.
+  --------------------------------------------------------------------- */
+  --met-figure-easing: var(--met-easing-standard);
+  --met-figure-duration-instant: var(--met-duration-instant);
+  --met-figure-duration-fast: var(--met-duration-fast);
+  --met-figure-duration-smooth: var(--met-duration-normal);
+  --met-figure-hover-duration: var(--met-figure-duration-fast);
   /* Fill the embedding page's available width by default, for both
      Figure and FigureGrid alike - a reusable component shouldn't guess at
      a viewport-relative width (e.g. a flat 60vw), since the SAME viewport
@@ -47,7 +122,16 @@
      sidebar). Trusting the container and letting authors opt into an
      explicit cap via the width prop (like every other size-related prop
      in this project) is both simpler and more correct. */
-  --dw-figure-max-width: 100%;
+  --met-figure-max-width: 100%;
+  /* Sensible default reading-width floor for a figure/grid WITH a
+     caption - see .met-figure--has-caption below. Author-configurable via
+     the captionMinWidth prop (both Figure and FigureGrid), since "how
+     narrow is too narrow before a caption gets uncomfortable" genuinely
+     depends on the specific caption's own typical length - a component
+     with mostly short one-line captions can reasonably use a smaller
+     floor, a component whose captions are usually full sentences may
+     want a larger one. */
+  --met-caption-min-width: 20rem;
 }
 
 /* ---------------------------------------------------------------------
@@ -58,7 +142,7 @@
    prev/next controls) and its own extra controls (FigureGrid's
    prev/next/counter have no Figure equivalent).
 --------------------------------------------------------------------- */
-.dw-lightbox {
+.met-lightbox {
   position: fixed;
   inset: 0;
   z-index: 2147483647;
@@ -66,28 +150,52 @@
   align-items: center;
   justify-content: center;
   padding: 2rem;
+  /* Lets the whole modal scroll if its content (image + a long caption)
+     is taller than the viewport, rather than silently pushing the top of
+     the image above the visible area with no way to reach it - a real
+     reported bug with long multi-paragraph captions. Centered content
+     that's SHORTER than the viewport (the common case) is unaffected;
+     this only matters once content actually overflows. */
+  overflow-y: auto;
 }
-.dw-lightbox--closing {
+.met-lightbox--closing {
   pointer-events: none;
 }
-.dw-lightbox-backdrop {
+.met-lightbox-backdrop {
   position: absolute;
   inset: 0;
   background: rgba(20, 20, 24, 0.55);
   -webkit-backdrop-filter: blur(20px) saturate(1.4);
   backdrop-filter: blur(20px) saturate(1.4);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  animation: dw-lightbox-fade var(--dw-figure-duration-smooth) var(--dw-figure-easing);
+  animation: met-lightbox-fade var(--met-figure-duration-smooth) var(--met-figure-easing);
 }
-.dw-lightbox--closing .dw-lightbox-backdrop {
-  animation: dw-lightbox-fade-out var(--dw-figure-duration-smooth) var(--dw-figure-easing) forwards;
+.met-lightbox--closing .met-lightbox-backdrop {
+  animation: met-lightbox-fade-out var(--met-figure-duration-smooth) var(--met-figure-easing) forwards;
 }
 
-/* Shared base for every round icon button in a lightbox (close, and
-   FigureGrid's prev/next) - each component's own CSS still sets the
-   button's actual position (top/left/right, width/height), since that's
-   the one thing that legitimately differs per button/component. */
-.dw-lightbox-icon-btn {
+/* Shared base for every round icon button in a lightbox (close, download,
+   zoom in/out, and FigureGrid's prev/next) - each component's own CSS
+   still sets a button's actual position where one still needs explicit
+   positioning (FigureGrid's prev/next remain position:absolute at the
+   viewport's left/right edge - everything else now lives in the toolbar
+   below, in normal flow).
+
+   This is the canonical icon-button animation pattern for the whole
+   project - every property that changes on interaction is deliberately
+   layered so each one animates independently without fighting the
+   others: background and box-shadow live on the BUTTON (safe to animate
+   there since neither ever conflicts with a button's own positioning
+   transform), while scale and stroke-width live on the ICON itself
+   (some buttons - FigureGrid's prev/next - already carry their own
+   transform:translateY(-50%) for centering; a hover transform on the
+   button would silently REPLACE that whole value rather than combine
+   with it, breaking their position, so anything scale-related belongs
+   on the icon, never the button). All four properties share the same
+   duration/easing tokens (--met-figure-duration-fast/instant,
+   --met-figure-easing) so they read as one coordinated motion rather
+   than several independently-timed effects. */
+.met-lightbox-icon-btn {
   position: absolute;
   z-index: 2;
   display: flex;
@@ -98,15 +206,106 @@
   background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
   cursor: pointer;
-  transition: background var(--dw-figure-duration-fast) var(--dw-figure-easing);
+  transition: background var(--met-figure-duration-fast) var(--met-figure-easing), box-shadow var(--met-figure-duration-fast) var(--met-figure-easing);
 }
-.dw-lightbox-icon-btn:hover,
-.dw-lightbox-icon-btn:focus-visible {
+.met-lightbox-icon-btn:hover,
+.met-lightbox-icon-btn:focus-visible {
   background: rgba(255, 255, 255, 0.24);
+  /* A soft, subtle lift - not a hard drop shadow, just enough glow to
+     read as "raised" without looking like a UI showcase effect. */
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15), 0 4px 12px rgba(0, 0, 0, 0.18);
 }
-.dw-lightbox-icon-btn:focus-visible {
+.met-lightbox-icon-btn:active {
+  background: rgba(255, 255, 255, 0.32);
+  box-shadow: none;
+  transition-duration: var(--met-figure-duration-instant);
+}
+.met-lightbox-icon-btn:focus-visible {
   outline: 2px solid #ffffff;
   outline-offset: 2px;
+}
+.met-lightbox-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.met-lightbox-icon-btn:disabled:hover {
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: none;
+}
+/* The icon-level half of the same interaction: a subtle scale AND a
+   slightly bolder stroke on hover - the stroke shift is deliberately
+   small (2 -> 2.4) so it reads as the icon becoming a touch more
+   confident/defined under the cursor, not a visibly different icon.
+   Both properties share one transition declaration so they're always
+   perfectly in sync, never drifting apart if one is edited later. */
+.met-lightbox-icon-btn svg {
+  transition: transform var(--met-figure-duration-fast) var(--met-figure-easing), stroke-width var(--met-figure-duration-fast) var(--met-figure-easing);
+}
+.met-lightbox-icon-btn:hover svg,
+.met-lightbox-icon-btn:focus-visible svg {
+  transform: scale(1.12);
+  stroke-width: 2.4;
+}
+.met-lightbox-icon-btn:active svg {
+  transform: scale(0.92);
+  stroke-width: 2.4;
+  transition-duration: var(--met-figure-duration-instant);
+}
+.met-lightbox-icon-btn:disabled:hover svg {
+  transform: none;
+  stroke-width: 2;
+}
+
+/* ---------------------------------------------------------------------
+   Toolbar - close, download, and zoom in/out ALL live here now, never
+   positioned over the image itself. Earlier versions positioned these
+   individually (close/download relative to the whole lightbox scrim,
+   zoom controls relative to the image viewport) - all absolutely, all
+   assuming there'd always be enough empty backdrop around the image for
+   them to land on. That assumption doesn't hold: a figure box sized
+   close to its own max-width/max-height cap can leave very little margin
+   before the screen edge, and a large or oddly-proportioned image can
+   fill nearly the entire viewport - either way, a button "positioned
+   near the corner" can end up sitting ON the image rather than beside
+   it, with no way to guarantee otherwise from a fixed corner offset
+   alone. A real, reported bug, not a hypothetical: confirmed the image's
+   own background could show through directly behind these buttons,
+   making a white icon invisible against a light image, and the same
+   button could land on the image in one case and the dark backdrop in
+   another purely depending on that image's own size and aspect ratio.
+   A dedicated grid row (auto minmax(0,1fr) auto on the figure - see
+   Figure.css/FigureGrid.css) is what actually GUARANTEES this can never
+   happen again, for any image at any size: the viewport row can never
+   grow into the toolbar row's own reserved space, so every button here
+   is structurally always on the same, predictable, always-dark backdrop
+   background - not just usually. */
+.met-lightbox-toolbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.75rem;
+}
+.met-lightbox-toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+/* Overrides the base .met-lightbox-icon-btn's own position:absolute -
+   every button here sits in normal flow within the toolbar row, which is
+   itself what's actually positioned (as a grid row, not via top/left). */
+.met-lightbox-toolbar .met-lightbox-icon-btn {
+  position: static;
+  /* 44x44 - a common touch-target-size guideline (WCAG 2.2's own AA
+     minimum is smaller, 24x24, but this project holds itself to the
+     stricter, more comfortable bar) - matches the prev/next buttons
+     below, which were already sized this way; these toolbar buttons
+     (download/zoom/close) were the one inconsistent set, previously
+     36x36. */
+  width: 2.75rem;
+  height: 2.75rem;
 }
 
 /* Generic utility: makes a flex item (in a column-direction flex
@@ -127,7 +326,7 @@
    then makes it fill whatever width the container ends up at from its
    OTHER item(s) instead - typically an image, sized by its own intrinsic
    dimensions rather than shrink-to-fit ambiguity. */
-.dw-fill-width {
+.met-fill-width {
   width: 0;
   min-width: 100%;
   box-sizing: border-box;
@@ -138,84 +337,353 @@
    for the full design rationale (native scroll for panning, explicit
    layout-size changes for zoom, why the wheel listener is native rather
    than React's JSX onWheel). Shared between Figure and FigureGrid since
-   both wrap their lightbox image in the same .dw-lightbox-viewport
+   both wrap their lightbox image in the same .met-lightbox-viewport
    structure and want identical zoom/pan visuals.
 --------------------------------------------------------------------- */
-.dw-lightbox-viewport {
+.met-lightbox-viewport {
   position: relative;
-  flex: 1 1 auto;
-  /* Without min-height:0, a flex item's default min-height:auto refuses
-     to let it shrink below its own content's intrinsic height - which
-     would defeat the whole point of this being a flex:1 growing/shrinking
-     item that gives up space to the caption below it. Same underlying
-     flexbox default-min-size gotcha as the row-layout min-width:0 fix in
-     FigureGrid.css, just the vertical axis instead of horizontal. */
-  min-height: 0;
+  /* Rounded corners on the CLIPPING boundary itself, not just on the
+     <img> inside it (Figure.css/FigureGrid.css's .met-figure__lightbox-img
+     already has this) - matching the on-page .met-figure__media frame
+     (shared/figure-base.css doesn't define that one; see Figure.css),
+     which pairs border-radius with overflow:hidden the same way. Without
+     this, the viewport's own straight-cornered overflow:hidden edge is
+     what's actually visible whenever the image is larger than the
+     viewport (any time zoomPan is engaged past 1x, or any image whose
+     rendered size exceeds the viewport's own box) - the image's rounded
+     corners are then either scaled away or entirely out of view, clipped
+     by this element's own sharp corners instead. A real, reported gap:
+     the lightbox's "frame" didn't match the component's usual rounded
+     look the moment an image was actually being panned/zoomed. */
+  border-radius: var(--met-figure-radius);
+  /* A grid item, not a flex item (see .met-figure__lightbox-figure in
+     Figure.css/FigureGrid.css) - the grid-template-rows:minmax(0,1fr)
+     auto on the parent is what actually sizes this item; min-height
+     below is the one thing still needed here directly (a genuine floor
+     guaranteeing the image always keeps at least this much room, even if
+     a caption asks for its own full max-height (min(40vh,24rem)) at the
+     same time - this is what actually GUARANTEES the image is never
+     clipped by a large caption). min-height:0 would be flexbox's usual
+     fix for the analogous "child refuses to shrink below its own content
+     size" gotcha, but grid's minmax(0,1fr) track definition already
+     handles that at the track level - flexbox's max-height on a column
+     container turned out NOT to reliably force its children to
+     re-resolve their own flex-basis against that clamped size, which is
+     specifically why this moved to grid: confirmed repeatedly, across
+     several attempted flexbox-only fixes (flex-shrink, flex-basis:0),
+     that a large source image (1500px+ tall) could still render close to
+     its own width-constrained intrinsic height, overflowing the figure's
+     max-height rather than correctly shrinking to fit within it. */
+  min-height: min(30vh, 280px);
   display: flex;
   align-items: center;
   justify-content: center;
+  /* Always hidden, never auto - panning is done via CSS transform
+     (useLightboxZoom.ts), not native scroll, so there's never a
+     scrollable overflow to expose a scrollbar for. Flex-centering stays
+     on permanently too (previously switched off once zoomed to work
+     around native-scroll centering quirks - transform-based zoom has no
+     such quirk, since the image's LAYOUT size and position never change,
+     only its paint transform does). */
   overflow: hidden;
   touch-action: none;
 }
-.dw-lightbox-viewport--zoomed {
-  /* Switches off flex-centering once zoomed: centering an overflowing
-     flex child via align-items/justify-content is inconsistent across
-     browsers once the child is larger than the container (the exact kind
-     of cross-browser flex behavior this project's own lessons warn
-     against trusting without checking) - useLightboxZoom instead
-     centers the initial view explicitly via scrollLeft/scrollTop once,
-     then leaves the browser's native scroll to take over from there. */
-  display: block;
-  overflow: auto;
+.met-lightbox-viewport--zoomed {
   cursor: grab;
 }
-.dw-lightbox-viewport--zoomed:active {
+.met-lightbox-viewport--zoomed:active {
   cursor: grabbing;
 }
+/* Hints "click to zoom in" before the user has zoomed at all - a
+   standard cursor keyword browsers already render as a magnifying glass
+   with a plus, no custom icon needed. Mutually exclusive with --zoomed
+   at the JSX level (never both classes at once), so there's no
+   specificity ordering to worry about between the two cursor values. */
+.met-lightbox-viewport--zoom-enabled {
+  cursor: zoom-in;
+}
+.met-lightbox-viewport img {
+  /* transform-origin defaults to 50% 50% (center) - zoom always anchors
+     on the image's own center, never a corner. will-change hints the
+     browser to keep this layer GPU-composited, since scale/translate
+     change on every pointermove during a drag. */
+  will-change: transform;
+  /* An <img> is draggable by default in every browser - mousedown+move
+     on one normally starts the browser's OWN native "drag this image"
+     operation (the semi-transparent ghost-image preview you see
+     dragging any image on the web), which is a COMPLETELY different,
+     browser-owned interaction from this project's own pointer-based pan
+     logic (useLightboxZoom.ts) - and it can win the race for the
+     pointer, since starting a native drag captures input differently
+     than a plain pointermove sequence. A real, reported bug, not
+     hypothetical: panning felt like "the cursor just drags the image"
+     rather than a smooth pan, and moved in tiny, inconsistent
+     increments - exactly what native image drag looks and feels like
+     when it's fighting a custom pointermove handler for the same
+     gesture, not the pan math itself being wrong (that was verified
+     correct separately, via direct pointer-event dispatch that
+     doesn't go through the browser's native drag detection at all -
+     confirmed this only reproduces with a REAL mouse drag). The
+     draggable="false" attribute (Figure.tsx/FigureGrid.tsx) is the
+     primary fix; -webkit-user-drag:none and user-select:none here are
+     defense-in-depth for browsers with quirks around the attribute
+     alone not fully suppressing every drag-related behavior for images
+     specifically. */
+  -webkit-user-drag: none;
+  user-select: none;
+}
 
-/* Caption collapse when zoomed (item 6) - fades out AND shrinks
-   (opacity, max-height, margin-top all to 0), letting
-   .dw-lightbox-viewport's flex:1 automatically grow into the freed
-   space - pure CSS, no JS-computed sizing needed. max-height needs a
-   finite starting value (not "none") for the transition to actually
-   animate rather than snap - 16rem comfortably covers ordinary caption
-   lengths; a caption longer than that clips during the collapse/expand
-   transition itself, which is an acceptable tradeoff for a rare edge
-   case rather than a correctness bug. */
-.dw-lightbox-caption-collapsible {
-  max-height: 16rem;
+/* min(40vh, 24rem) - NOT a small fixed value - is deliberately generous:
+   a fixed 16rem here previously CLIPPED long captions permanently (not
+   just mid-transition), a real reported bug with genuinely long
+   multi-paragraph figure captions (common in academic figures with
+   several panels). overflow-y:auto means a caption that's STILL taller
+   than this cap scrolls internally instead of clipping silently or
+   pushing the image off the top of the viewport.
+   (An earlier version of this rule also collapsed to nothing while
+   zoomed, fading out via opacity/max-height/margin-top - removed as a
+   real, reported bug: with zoom implemented as a pure CSS transform, the
+   viewport's own layout size never changes regardless of zoom level, so
+   collapsing the caption never actually freed up any usable space - it
+   just hid it for no functional reason, including when the zoomed
+   region was nowhere near large enough to need the caption's space at
+   all. The caption's own size no longer reacts to zoom state at all
+   now - only to the "Show more" toggle below, which is what the
+   remaining max-height transition is for.) */
+.met-lightbox-caption-collapsible {
+  max-height: min(40vh, 24rem);
+  /* Guarantees the caption is ALWAYS at least somewhat visible,
+     regardless of how much space a large image claims - without this,
+     the caption's "automatic minimum size" for flex-shrink purposes is
+     effectively ZERO (per the flexbox spec, an item with overflow other
+     than "visible" - this has overflow-y:auto - gets an automatic
+     minimum size of 0), meaning it could be squeezed away to nothing at
+     all. Confirmed as a real, reported bug: a naturally large image
+     (clickAction=lightbox without zoomPan) could consume all available
+     height, making the caption disappear completely. ~2 lines - enough
+     to always show at least the start of the caption, a strong signal
+     there's more to read via the "Show more" toggle if truncated. */
+  min-height: 2.6em;
+  overflow-y: auto;
+  transition: max-height var(--met-figure-duration-fast) var(--met-figure-easing);
+}
+
+/* "Show more"/"Show less" for a caption too long to comfortably show all
+   at once (shared/useExpandableCaption.ts drives the toggle itself, this
+   is purely the visual side). Preview clamps to a short, fixed height (a
+   few lines) - a plain hard clip, no gradient/vignette overlay (an
+   earlier version had one; it read as a heavy, out-of-place dark smudge
+   rather than a subtle hint, so it's gone) - the "Show more" text link is
+   the sole, clear affordance that there's more to read. Expanding falls
+   back to .met-lightbox-caption-collapsible's own larger cap
+   (min(40vh,24rem)), which still scrolls internally as a last resort if
+   the caption is genuinely enormous even at that size - the
+   preview/toggle handles the common case, the scroll cap is just a
+   safety net underneath it. */
+.met-lightbox-caption-body--preview {
+  max-height: 4.5em;
   overflow: hidden;
-  transition: opacity var(--dw-figure-duration-fast) var(--dw-figure-easing), max-height var(--dw-figure-duration-fast) var(--dw-figure-easing), margin-top var(--dw-figure-duration-fast) var(--dw-figure-easing);
 }
-.dw-lightbox-caption--collapsed {
-  opacity: 0;
-  max-height: 0;
-  margin-top: 0;
+.met-lightbox-caption-toggle {
+  display: block;
+  margin-top: 0.4em;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: 0.85em;
+  color: #ffffff;
+  opacity: 0.75;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  transition: opacity var(--met-figure-duration-fast) var(--met-figure-easing);
+}
+.met-lightbox-caption-toggle:hover,
+.met-lightbox-caption-toggle:focus-visible {
+  opacity: 1;
 }
 
-@keyframes dw-lightbox-fade {
+/* ---------------------------------------------------------------------
+   Download button and scroll-to-zoom hint - see .met-lightbox-toolbar
+   above for close/download/zoom-controls positioning, which now all
+   live together there. No positioning rule needed here anymore - the
+   toolbar's own flex layout places this button, same as close/zoom.
+--------------------------------------------------------------------- */
+/* Animates on click (a brief pop as the icon swaps to a checkmark) - see
+   shared/useImageDownload.ts for the download-then-revert-after-a-moment
+   state this class name tracks. */
+.met-lightbox-download-icon {
+  animation: met-download-pop var(--met-figure-duration-smooth) var(--met-figure-easing);
+}
+@keyframes met-download-pop {
+  0% { transform: scale(0.5); opacity: 0; }
+  65% { transform: scale(1.2); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+/* The checkmark's own stroke "draws itself" in, layered on top of the
+   scale/opacity pop above rather than replacing it - a concrete example
+   of an icon animating through its stroke, not just its size/position.
+   26 comfortably exceeds the actual path's length (confirmed: lucide's
+   Check icon is a single path, "M20 6 9 17l-5-5" in its own 24x24
+   viewBox coordinate space, two segments totaling ~22.6 units - measured
+   from its literal coordinates, not guessed) - SVG coordinates scale
+   proportionally with the icon's rendered pixel size, so this value
+   stays correct regardless of what size prop the icon is actually given. */
+.met-lightbox-download-icon path {
+  stroke-dasharray: 26;
+  stroke-dashoffset: 26;
+  animation: met-checkmark-draw var(--met-figure-duration-smooth) var(--met-figure-easing) forwards;
+}
+@keyframes met-checkmark-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Positioned relative to the whole lightbox FIGURE (.met-figure__lightbox-
+   figure / .met-figure-grid__lightbox-figure - both `position: relative`,
+   see Figure.css/FigureGrid.css), not .met-lightbox-viewport. This is a
+   real fix, not a style tweak: the viewport has `overflow: hidden` (
+   required for zoom/pan clipping), so this hint previously sat OVER the
+   image, inside that same clipped box - which for the very common case
+   of a height-constrained image (the figure box now sized to exactly
+   match the image's own rendered width, see the earlier lightbox-width
+   fix in useLightboxZoom.ts) meant it visually overlapped the image's
+   own bottom edge and, on any image with content or color busy enough
+   there, was effectively never legible against it - a real, reported bug,
+   not merely a hypothetical contrast concern. Sitting OUTSIDE the image
+   entirely, to its right, removes the problem at the source instead of
+   trying to out-contrast arbitrary image content underneath it. Being a
+   sibling of .met-lightbox-viewport (not a descendant) inside the
+   figure's CSS Grid is what makes this possible: an absolutely
+   positioned grid child is removed from grid flow entirely (spec
+   behavior, not a hack) and positions purely relative to the grid
+   container's own padding box, so it can extend past the figure's
+   right edge without being clipped by anything. */
+.met-lightbox-scroll-hint {
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  transform: translate(0.85rem, -50%);
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  color: #ffffff;
+  opacity: 0.85;
+  pointer-events: none;
+  white-space: nowrap;
+  animation: met-scroll-hint-fade-in var(--met-figure-duration-smooth) var(--met-figure-easing);
+}
+.met-lightbox-scroll-hint svg {
+  animation: met-scroll-hint-bounce 1.8s ease-in-out infinite;
+}
+.met-lightbox-scroll-hint-label {
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+/* "Scroll to zoom" is a mouse-specific gesture hint - on a touch device
+   there's no scroll wheel to hint at in the first place (a proper touch
+   equivalent, e.g. pinch-to-zoom, is tracked as separate future work -
+   see PROJECT_PLAN.md's mobile responsiveness phase), so showing this
+   hint there isn't just unnecessary, it's actively misleading. Also
+   covers the layout risk of a wide, width-constrained image leaving too
+   little side margin to comfortably fit this hint outside it - narrow
+   viewports correlate heavily with touch input anyway, so the same rule
+   handles both concerns without needing two separate media queries. */
+@media (pointer: coarse), (max-width: 700px) {
+  .met-lightbox-scroll-hint {
+    display: none;
+  }
+}
+@keyframes met-scroll-hint-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(4px); }
+}
+@keyframes met-scroll-hint-fade-in {
+  from { opacity: 0; }
+  to { opacity: 0.85; }
+}
+
+@keyframes met-lightbox-fade {
   from { opacity: 0; }
   to { opacity: 1; }
 }
-@keyframes dw-lightbox-fade-out {
+@keyframes met-lightbox-fade-out {
   from { opacity: 1; }
   to { opacity: 0; }
 }
-@keyframes dw-lightbox-scale-in {
+@keyframes met-lightbox-scale-in {
   from { opacity: 0; transform: scale(0.97); }
   to { opacity: 1; transform: scale(1); }
 }
-@keyframes dw-lightbox-scale-out {
+@keyframes met-lightbox-scale-out {
   from { opacity: 1; transform: scale(1); }
   to { opacity: 0; transform: scale(0.97); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dw-lightbox-backdrop {
+  .met-lightbox-backdrop {
     transition: none !important;
     animation: none !important;
   }
-  .dw-lightbox-caption-collapsible {
+  .met-lightbox-caption-collapsible {
     transition: none !important;
+  }
+  .met-lightbox-scroll-hint,
+  .met-lightbox-scroll-hint svg,
+  .met-lightbox-download-icon,
+  .met-lightbox-download-icon path {
+    animation: none !important;
+  }
+  .met-lightbox-download-icon path {
+    stroke-dashoffset: 0 !important;
+  }
+  .met-lightbox-icon-btn,
+  .met-lightbox-icon-btn svg {
+    transition: none !important;
+  }
+  .met-lightbox-icon-btn:hover,
+  .met-lightbox-icon-btn:focus-visible,
+  .met-lightbox-icon-btn:active {
+    box-shadow: none !important;
+  }
+  .met-lightbox-icon-btn:hover svg,
+  .met-lightbox-icon-btn:focus-visible svg,
+  .met-lightbox-icon-btn:active svg {
+    transform: none !important;
+    stroke-width: 2 !important;
+  }
+}
+
+/* The lightbox is a rare thing to still be open at the moment someone
+   prints (Ctrl+P mid-viewing) or saves a page as PDF, but "rare" isn't
+   "impossible" - a full-viewport overlay with a translucent backdrop is
+   exactly the kind of thing that looks broken on paper (a grey wash over
+   everything, an image the print layout never asked for) if it happens
+   to still be in the DOM. Defensive, not something normal figure/caption
+   printing depends on. */
+@media print {
+  .met-lightbox {
+    display: none !important;
+  }
+}
+
+/* Windows High Contrast Mode (and other forced-colors user styles)
+   replaces author colors with a small system palette and, critically,
+   often suppresses background-color-only affordances entirely - an
+   outline is one of the few things forced-colors mode reliably respects
+   as-is. CanvasText (not a hardcoded color) is deliberate: it resolves
+   to whatever the user's own forced-colors palette uses for ordinary
+   text, so this stays legible under ANY such palette, not just the
+   common dark-background/light-text one this project's own lightbox
+   otherwise assumes. */
+@media (forced-colors: active) {
+  .met-lightbox-icon-btn:focus-visible {
+    outline: 2px solid CanvasText;
+    outline-offset: 2px;
   }
 }

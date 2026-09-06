@@ -72,4 +72,15 @@ describe("useScrollLock", () => {
     expect(document.body.style.top).toBe("-240px");
     Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
   });
+
+  it("restores the page's own pre-existing paddingRight on unlock, rather than wiping it - a real, previously-shipping bug: unlock() used to unconditionally clear paddingRight to empty string regardless of what was there before this hook ever touched it", () => {
+    document.body.style.paddingRight = "12px";
+    const { unmount } = render(<Harness active={true} />);
+    // While locked, paddingRight may legitimately be increased further
+    // for scrollbar compensation (jsdom reports 0 scrollbar width, so no
+    // change is expected here specifically) - the real assertion is what
+    // happens on UNLOCK.
+    unmount();
+    expect(document.body.style.paddingRight).toBe("12px");
+  });
 });

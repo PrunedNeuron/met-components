@@ -1,4 +1,4 @@
-name: Build and deploy wiki-components
+name: Build and deploy met-components
 
 on:
   push:
@@ -12,7 +12,7 @@ jobs:
 
       - uses: pnpm/action-setup@v4
         with:
-          version: 10.11.0
+          version: 10.34.5
 
       - uses: actions/setup-node@v4
         with:
@@ -23,16 +23,30 @@ jobs:
       - run: pnpm run lint
       - run: pnpm run test
       - run: pnpm run build
+      - run: pnpm run check:bundle-size
 
-      # dist/wiki-components.js now exists locally on the runner.
-      # Ship it straight into the plugin's dist/ folder on the server -
-      # npm never runs anywhere near the server itself.
+      # dist/met-components.js is built into
+      # dokuwiki-plugin/metcomponents/dist/, not a root-level dist/ - there
+      # is no root dist/ in this project at all.
+      #
+      # NAMING MIGRATION NOTE (PROJECT_PLAN.md §5 Phase 1): this repo's
+      # plugin directory was renamed wikicomponents -> metcomponents this
+      # session. This workflow now rsyncs FROM that new local path, but it
+      # still deploys TO whatever ${{ secrets.DOKUWIKI_PLUGIN_PATH }}
+      # already points at on the server - that secret is NOT something
+      # this repo change can update by itself. Before this workflow can
+      # deploy successfully again, the actual live DokuWiki plugin folder
+      # needs to be renamed to lib/plugins/metcomponents/ (or the secret
+      # updated to a path that already exists), or this step will rsync
+      # into a path that either doesn't match the installed plugin's PHP
+      # class names, or doesn't exist at all yet.
       - name: Deploy over SSH
         uses: burnett01/rsync-deployments@7.0.2
         with:
           switches: -avz --delete
-          path: dist/
+          path: dokuwiki-plugin/metcomponents/dist/
           remote_path: ${{ secrets.DOKUWIKI_PLUGIN_PATH }}/dist/
           remote_host: ${{ secrets.DOKUWIKI_SSH_HOST }}
           remote_user: ${{ secrets.DOKUWIKI_SSH_USER }}
           remote_key: ${{ secrets.DOKUWIKI_SSH_KEY }}
+

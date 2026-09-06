@@ -1,8 +1,9 @@
 import DOMPurify from "dompurify";
-import renderMathInElement from "katex/contrib/auto-render";
 import { LinkifyIt } from "linkify-it";
 import type { ElementType } from "react";
 import { memo, useEffect, useRef } from "react";
+import { loadKatexCss } from "./katexStyles";
+import { getSheet } from "./stylesheets";
 
 /**
  * Captions/titles are hand-typed by wiki authors with edit rights - the
@@ -83,6 +84,19 @@ DOMPurify.addHook("afterSanitizeAttributes", (node) => {
 
 export function sanitizeRichText(html: string): string {
   return DOMPurify.sanitize(html, { ALLOWED_TAGS, ALLOWED_ATTR });
+}
+
+/**
+ * Cheap heuristic for "does this text contain LaTeX delimiters" - used to
+ * decide both whether the (nontrivial, lazily-loaded) KaTeX module needs
+ * loading at all, and whether its stylesheet needs adopting. Lives here
+ * (not in useCaptionHtml.ts, which re-exports it for existing callers)
+ * because postProcess below - the actual place these delimiters get
+ * interpreted - needs it directly, and useCaptionHtml.ts already imports
+ * FROM this file; importing it back the other way would be circular.
+ */
+export function mightContainMath(text: string): boolean {
+  return /\$|\\\(|\\\[/.test(text);
 }
 
 export type CaptionStyle =
@@ -173,24 +187,52 @@ function autoLinkifyUrls(root: HTMLElement): void {
   }
 }
 
-function postProcess(el: HTMLElement) {
+function postProcess(el: HTMLElement, html: string): void {
   autoLinkifyUrls(el);
-  renderMathInElement(el, {
-    delimiters: [
-      { left: "$$", right: "$$", display: true },
-      { left: "\\[", right: "\\]", display: true },
-      { left: "$", right: "$", display: false },
-      { left: "\\(", right: "\\)", display: false },
-    ],
-    throwOnError: false,
-    errorCallback: (message) => console.warn(`KaTeX: ${message}`),
-  });
+  if (!mightContainMath(html)) return;
+  // Both the auto-render module AND its CSS are loaded together here,
+  // dynamically - a static top-level import of either would mean the
+  // bundler includes them (KaTeX's CSS alone carries ~1.4MB of embedded
+  // font data) regardless of whether this specific caption ever needs
+  // them. Loaded in parallel since they're both needed together and
+  // neither depends on the other.
+  Promise.all([import("katex/contrib/auto-render"), loadKatexCss()]).then(
+    ([{ default: renderMathInElement }, css]) => {
+      renderMathInElement(el, {
+        delimiters: [
+          { left: "$$", right: "$$", display: true },
+          { left: "\\[", right: "\\]", display: true },
+          { left: "$", right: "$", display: false },
+          { left: "\\(", right: "\\)", display: false },
+        ],
+        throwOnError: false,
+        errorCallback: (message) => console.warn(`KaTeX: ${message}`),
+      });
+      // Adopts the katex stylesheet onto whichever shadow root this
+      // element actually lives in, so the math just rendered above is
+      // correctly styled. Only meaningful for on-page (shadow-DOM)
+      // content - the lightbox's own copy of this component is portaled
+      // to document.body (not inside a shadow root at all), where
+      // adoptedStyleSheets doesn't apply; that path gets its KaTeX CSS
+      // via LightboxPortal's css prop instead (see Figure.tsx/
+      // FigureGrid.tsx, which proactively call loadKatexCss() themselves
+      // for exactly that string-concatenation path).
+      const root = el.getRootNode();
+      if (root instanceof ShadowRoot) {
+        const sheet = getSheet("katex", css);
+        if (!root.adoptedStyleSheets.includes(sheet)) {
+          root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+        }
+      }
+    },
+  );
 }
 
 export type RichCaptionProps = {
   html: string;
   as?: ElementType;
   className?: string;
+  part?: string;
 };
 
 /**
@@ -216,19 +258,20 @@ export const RichCaption = memo(function RichCaption({
   html,
   as,
   className,
+  part,
 }: RichCaptionProps) {
   const Tag = (as ?? "span") as ElementType;
   const ref = useRef<HTMLElement>(null);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: html is an intentional trigger dependency - the effect reads the DOM via ref.current (which reflects the new html after render), not the html string directly, but must still re-run whenever html changes
   useEffect(() => {
     if (!ref.current) return;
-    postProcess(ref.current);
+    postProcess(ref.current, html);
   }, [html]);
 
   return (
     <Tag
       className={className}
+      part={part}
       // biome-ignore lint/suspicious/noExplicitAny: ref type intentionally varies with the dynamic `as` tag
       ref={ref as any}
       // biome-ignore lint/security/noDangerouslySetInnerHtml: sanitized by the caller via sanitizeRichText before this component ever receives it

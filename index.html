@@ -2,7 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>wiki-components harness</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>met-components harness</title>
     <!--
       This page is NOT shipped anywhere. It's a stand-in for a real DokuWiki
       page, so you can iterate with Vite's dev server + hot reload without
@@ -23,67 +24,59 @@
 
     <hr />
 
-    <wiki-figure
+    <met-figure
       src="https://picsum.photos/seed/station/900/500"
       title="Figure 1"
       caption="Clean room at NASA GSFC with satellite instruments."
       width="900"
       modifiers="natural fit"
-    ></wiki-figure>
+    ></met-figure>
 
-    <wiki-figure
+    <met-figure
       src="https://picsum.photos/seed/card/900/500"
       title="Figure 2"
       caption="Card style with a subtle border and shadow."
       width="600"
       modifiers="card outline zoom"
-    ></wiki-figure>
+    ></met-figure>
 
-    <wiki-figure
+    <met-figure
       src="https://picsum.photos/seed/overlay/900/500"
       title="Figure 3"
       caption="Caption revealed on hover, overlaid on the image."
       width="600"
       modifiers="overlay reveal"
-    ></wiki-figure>
+    ></met-figure>
 
-    <wiki-figure
+    <met-figure
       src="https://picsum.photos/seed/lightbox/1200/700"
       title="Figure 4"
       caption="Click to view full-size, in a dismissable overlay."
       width="600"
       modifiers="fit lightbox lift"
-    ></wiki-figure>
+    ></met-figure>
 
-    <wiki-figure
+    <met-figure
       src="https://picsum.photos/seed/side/900/500"
       title="Figure 5"
       caption="Side-by-side layout: image and caption as two columns on wider screens."
       modifiers="side card"
-    ></wiki-figure>
-
-    <wiki-carousel
-      slides='[
-        {"src":"https://picsum.photos/seed/a/700/420","caption":"Slide one"},
-        {"src":"https://picsum.photos/seed/b/700/420","caption":"Slide two"},
-        {"src":"https://picsum.photos/seed/c/700/420","caption":"Slide three"}
-      ]'
-    ></wiki-carousel>
+    ></met-figure>
 
     <hr />
 
-    <wiki-figure
+    <met-figure
       src="https://picsum.photos/seed/mathfig/900/500"
       title="Figure 6"
       caption="Radiative flux follows $F = \sigma T^4$, the Stefan-Boltzmann law."
       width="700"
       modifiers="card"
       caption-align="center"
-    ></wiki-figure>
+    ></met-figure>
 
-    <wiki-math tex="\frac{\partial T}{\partial t} = -\nabla \cdot (\mathbf{v} T) + Q" display="true"></wiki-math>
+    <met-math tex="\frac{\partial T}{\partial t} = -\nabla \cdot (\mathbf{v} T) + Q" display="true"></met-math>
 
-    <wiki-figure-grid
+    <met-figure-grid
       images='[
         {"src":"https://picsum.photos/seed/d1/300/300","alt":"Dendrite 1"},
         {"src":"https://picsum.photos/seed/d2/300/300","alt":"Dendrite 2"},
@@ -98,20 +91,20 @@
       columns="6"
       modifiers="outline lightbox"
       load-animation="fade-up"
-    ></wiki-figure-grid>
+    ></met-figure-grid>
 
     <hr />
 
-    <wiki-figure
+    <met-figure
       src="https://picsum.photos/seed/anim1/900/500"
       title="Figure 8"
       caption="Scroll-triggered entrance, real spring physics, scroll down to see it."
       width="700"
       modifiers="card"
       load-animation="fade-up"
-    ></wiki-figure>
+    ></met-figure>
 
-    <wiki-figure
+    <met-figure
       src="https://picsum.photos/seed/anim2/900/500"
       title="Figure 9"
       caption="Design tokens overridden per-instance via props, not just modifiers."
@@ -121,20 +114,20 @@
       shadow="strong"
       accent-color="#c0392b"
       load-animation="fade-scale"
-    ></wiki-figure>
+    ></met-figure>
 
-    <wiki-figure
+    <met-figure
       src="https://picsum.photos/seed/anim3/900/500"
       title="Figure 10"
       caption="Desaturated by default, full color on hover - an editorial touch."
       width="700"
       modifiers="card desaturate"
       load-animation="zoom-in"
-    ></wiki-figure>
+    ></met-figure>
 
     <hr />
 
-    <wiki-figure
+    <met-figure
       data-testid="hover-zoom"
       src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
       title="Hover: zoom"
@@ -144,9 +137,9 @@
       hover-effect="zoom"
       hover-intensity="1.8"
       hover-duration="0.3"
-    ></wiki-figure>
+    ></met-figure>
 
-    <wiki-figure
+    <met-figure
       data-testid="hover-lift"
       src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
       title="Hover: lift"
@@ -156,9 +149,9 @@
       hover-effect="lift"
       hover-intensity="2.5"
       hover-duration="0.3"
-    ></wiki-figure>
+    ></met-figure>
 
-    <wiki-figure
+    <met-figure
       data-testid="hover-glow"
       src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
       title="Hover: glow"
@@ -168,9 +161,9 @@
       hover-effect="glow"
       accent-color="#2f6feb"
       hover-duration="0.3"
-    ></wiki-figure>
+    ></met-figure>
 
-    <wiki-figure
+    <met-figure
       data-testid="hover-brighten"
       src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
       title="Hover: brighten"
@@ -179,9 +172,9 @@
       modifiers="card"
       hover-effect="brighten"
       hover-duration="0.3"
-    ></wiki-figure>
+    ></met-figure>
 
-    <wiki-figure
+    <met-figure
       data-testid="hover-combo"
       src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
       title="Hover: combined"
@@ -190,9 +183,9 @@
       modifiers="card"
       hover-effect="zoom lift glow"
       accent-color="#c0392b"
-    ></wiki-figure>
+    ></met-figure>
 
-    <wiki-figure
+    <met-figure
       data-testid="click-lightbox"
       src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
       title="Click: lightbox"
@@ -200,52 +193,52 @@
       width="600"
       modifiers="card"
       click-action="lightbox"
-    ></wiki-figure>
+    ></met-figure>
 
     <hr />
 
-    <wiki-figure
+    <met-figure
       data-testid="rich-link"
       src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
       title="Rich caption: explicit link"
       caption='See <a href="https://example.com">this station</a> for calibration details.'
       width="600"
-    ></wiki-figure>
+    ></met-figure>
 
-    <wiki-figure
+    <met-figure
       data-testid="rich-autolink"
       src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
       title="Rich caption: bare URL"
       caption="Dataset: https://example.com/data.csv - auto-linked without writing any HTML."
       width="600"
-    ></wiki-figure>
+    ></met-figure>
 
-    <wiki-figure
+    <met-figure
       data-testid="rich-icon"
       src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
       title="Rich caption: inline icon"
       caption='Download <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg> the raw data.'
       width="600"
-    ></wiki-figure>
+    ></met-figure>
 
-    <wiki-figure
+    <met-figure
       data-testid="rich-xss"
       src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
       title="Rich caption: sanitization"
       caption='<strong>Bold survives</strong><script>window.__xss_fired = true;</script><a href="https://x.com" onclick="window.__xss_fired = true">this stays a plain link</a>'
       width="600"
-    ></wiki-figure>
+    ></met-figure>
 
-    <wiki-figure
+    <met-figure
       data-testid="shadow-no-card"
       src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23ffffff'/%3E%3C/svg%3E"
       title="Shadow without card"
       caption="shadow=strong, no card modifier - this used to silently do nothing."
       width="500"
       shadow="strong"
-    ></wiki-figure>
+    ></met-figure>
 
-    <wiki-figure
+    <met-figure
       data-testid="border-adjustable"
       src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23ffffff'/%3E%3C/svg%3E"
       title="Adjustable border"
@@ -254,38 +247,38 @@
       border-width="3"
       border-color="#c0392b"
       border-opacity="0.8"
-    ></wiki-figure>
+    ></met-figure>
 
     <hr />
 
-    <wiki-figure
+    <met-figure
       data-testid="layout-frame"
       src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
       title="Modifier: frame"
       caption="Traditional picture-frame mat - generous padding, hairline border, soft shadow. Distinct from card, which is more modern/minimal."
       width="500"
       modifiers="frame"
-    ></wiki-figure>
+    ></met-figure>
 
-    <wiki-figure
+    <met-figure
       data-testid="layout-quiet"
       src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
       title="Modifier: quiet"
       caption="Zero chrome anywhere - blends into surrounding prose rather than reading as a distinct block."
       width="500"
       modifiers="quiet"
-    ></wiki-figure>
+    ></met-figure>
 
-    <wiki-figure
+    <met-figure
       data-testid="caption-minimal"
       src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
       title="captionStyle: minimal"
       caption="Smaller, quieter typography that doesn't compete with the image."
       width="500"
       caption-style="minimal"
-    ></wiki-figure>
+    ></met-figure>
 
-    <wiki-figure
+    <met-figure
       data-testid="caption-badge"
       src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
       title="Figure 1"
@@ -293,18 +286,18 @@
       width="500"
       caption-style="badge"
       accent-color="#2f6feb"
-    ></wiki-figure>
+    ></met-figure>
 
-    <wiki-figure
+    <met-figure
       data-testid="caption-quote"
       src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
       title="captionStyle: quote"
       caption="A left accent bar, like a blockquote - suited to longer, more substantial descriptive captions that need visual weight."
       width="500"
       caption-style="quote"
-    ></wiki-figure>
+    ></met-figure>
 
-    <wiki-figure-grid
+    <met-figure-grid
       data-testid="grid-frame"
       images='[
         {"src":"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27200%27 height=%27200%27%3E%3Crect width=%27200%27 height=%27200%27 fill=%27%23a8c4e0%27/%3E%3C/svg%3E","alt":"A"},
@@ -315,9 +308,9 @@
       caption="The whole grid wrapped as one framed unit, not per-thumbnail."
       columns="3"
       modifiers="frame"
-    ></wiki-figure-grid>
+    ></met-figure-grid>
 
-    <wiki-figure
+    <met-figure
       data-testid="caption-eyebrow"
       src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
       title="Figure 1"
@@ -325,9 +318,9 @@
       width="500"
       caption-style="eyebrow"
       accent-color="#2f6feb"
-    ></wiki-figure>
+    ></met-figure>
 
-    <wiki-figure
+    <met-figure
       data-testid="caption-underline"
       src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
       title="Figure 1"
@@ -335,25 +328,25 @@
       width="500"
       caption-style="underline"
       accent-color="#2f6feb"
-    ></wiki-figure>
+    ></met-figure>
 
-    <wiki-figure
+    <met-figure
       data-testid="caption-serif"
       src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
       title="Figure 1"
       caption="Serif type for the caption - the convention used in most academic journals, even when the body text is sans-serif."
       width="500"
       caption-style="serif"
-    ></wiki-figure>
+    ></met-figure>
 
-    <wiki-figure
+    <met-figure
       data-testid="caption-boxed"
       src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='340'%3E%3Crect width='600' height='340' fill='%23a8c4e0'/%3E%3C/svg%3E"
       title="Figure 1"
       caption="The caption sits in its own subtly bordered, softly shaded panel - a Material-style outlined card, applied just to the text block."
       width="500"
       caption-style="boxed"
-    ></wiki-figure>
+    ></met-figure>
 
     <hr />
     <p>More ordinary wiki paragraph text below the components.</p>

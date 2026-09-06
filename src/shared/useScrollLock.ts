@@ -14,6 +14,7 @@ let previousBodyStyle: {
   top: string;
   width: string;
   overflow: string;
+  paddingRight: string;
 } | null = null;
 
 function lock() {
@@ -35,6 +36,14 @@ function lock() {
       top: document.body.style.top,
       width: document.body.style.width,
       overflow: document.body.style.overflow,
+      // Captured even though the very next lines below may overwrite
+      // it - a real, previously-shipping bug: unlock() unconditionally
+      // reset paddingRight to "", which meant a page with its own
+      // pre-existing inline paddingRight (unrelated to this scrollbar
+      // compensation entirely) had that value permanently wiped the
+      // first time a lightbox opened and closed, not merely restored to
+      // whatever this function itself had set.
+      paddingRight: document.body.style.paddingRight,
     };
 
     const scrollbarWidth =
@@ -64,7 +73,7 @@ function unlock() {
     document.body.style.top = previousBodyStyle.top;
     document.body.style.width = previousBodyStyle.width;
     document.body.style.overflow = previousBodyStyle.overflow;
-    document.body.style.paddingRight = "";
+    document.body.style.paddingRight = previousBodyStyle.paddingRight;
     // Restore the exact scroll position - taking body out of flow via
     // position:fixed resets window.scrollY to 0 while locked, so without
     // this the page would silently jump to the top the moment the
@@ -82,10 +91,10 @@ function unlock() {
  * restore scrolling while another is still relying on it being locked.
  *
  * Deliberately keyed off a plain `active` boolean rather than
- * useDismissableOverlay's isOpen/isClosing split: scroll should stay
+ * useLightboxState's isOpen/isClosing split: scroll should stay
  * locked through the whole close ANIMATION too (the page behind a
  * still-visible, still-animating-out overlay shouldn't be scrollable),
- * so callers should pass `isOpen` from useDismissableOverlay directly -
+ * so callers should pass `isOpen` from useLightboxState directly -
  * its `isOpen` already stays true through the "closing" state, only
  * flipping false once the overlay is actually gone.
  */

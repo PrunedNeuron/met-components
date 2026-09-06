@@ -2,7 +2,7 @@
  * Shadow presets shared by Figure and FigureGrid - previously an
  * identical, separately-maintained copy of this exact object in each
  * file. Both components apply this the same way: `shadow` prop -> preset
- * name -> this lookup -> `--dw-figure-shadow` custom property.
+ * name -> this lookup -> `--met-figure-shadow` custom property.
  */
 export const SHADOW_PRESETS: Record<string, string> = {
   none: "0 0 0 0 rgba(0, 0, 0, 0)",

@@ -1,22 +1,25 @@
 /**
- * The lightbox close icon - identical in Figure and FigureGrid (both
- * previously defined this same component separately). Figure's search
- * icon and FigureGrid's chevrons stay component-local since each is only
- * used in one place.
+ * Every icon used anywhere in this project comes from lucide-react - a
+ * single, comprehensive, actively-maintained icon set (MIT licensed),
+ * rather than a collection of separately hand-drawn inline SVGs (close
+ * icon, chevrons, search icon) that were each subtly different in stroke
+ * weight/style and had to be kept in sync by hand across files. Using one
+ * real icon library gives consistent visual weight everywhere, and gives
+ * access to well-designed icons for new features (zoom, download, mouse/
+ * scroll hints) without hand-drawing more SVGs.
+ *
+ * Re-exported (rather than importing lucide-react directly in every
+ * component) so there's one place that documents which icons this
+ * project actually uses and why - see the usage comment on each.
  */
-export function CloseIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="20"
-      height="20"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      aria-hidden="true"
-    >
-      <line x1="4" y1="4" x2="20" y2="20" />
-      <line x1="20" y1="4" x2="4" y2="20" />
-    </svg>
-  );
-}
+export {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Mouse,
+  Search,
+  X as CloseIcon,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";

@@ -1,37 +1,68 @@
-# Serves your REAL local site (the actual spp2115 or realpep folder your
-# sync script pulls down) via real Apache in a container - not a generic
-# empty DokuWiki install.
+# Serves a self-contained, complete local DokuWiki site (e.g., spp2115 or realpep)
+# via Apache/PHP. We use the standard php-apache image instead of the official
+# DokuWiki image because your local sync already includes the full DokuWiki core.
 #
-# Why plain PHP+Apache instead of the official dokuwiki/dokuwiki image:
-# your local site folder is already a complete, self-contained DokuWiki
-# install (it has its own inc/, lib/, doku.php - everything). It doesn't
-# need a purpose-built image; it just needs PHP and a web server pointed
-# at it. This also gets you real Apache + .htaccess processing, which
-# `php -S` never does.
+# Key Features:
+# - Full Apache & .htaccess support (unlike `php -S`).
+# - Dynamic UID/GID alignment prevents local file ownership mutation.
+# - Automatically patches the Bootstrap3 template absolute-path bug on boot.
 #
-# NOTE: doku_inc.php (see lib/tpl/bootstrap3/) is still required here too -
-# that bug is bootstrap3 guessing a hardcoded absolute path list in PHP,
-# unrelated to which web server is running it.
+# Workflow Note:
+# Deploying plugins here is identical to your existing workflow. Build your plugin,
+# then rsync it directly into the bind-mounted site folder.
 #
 # Usage:
-#   1. Edit the volume path below to point at whichever site you want to
-#      test (spp2115 or realpep).
-#   2. docker compose up -d
-#   3. http://localhost:8080
-#
-# Deploying the components plugin here is IDENTICAL to the php -S workflow
-# in the guide (section 5, Path A) - build, then copy/rsync
-# dokuwiki-plugin/wikicomponents/ into this same site folder. Because the
-# whole site is bind-mounted, there is no separate plugin-only mount to
-# think about anymore.
+#   SITE_PATH=../../spp2115 HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up -d
+#   Access at http://localhost:8080
+
 services:
   dokuwiki:
     image: php:8.2-apache
+    init: true
     ports:
-      - "8080:80"
+      - "${PORT:-8080}:80"
+    environment:
+      SITE_PATH: ${SITE_PATH:-../../spp2115}
+      HOST_UID: ${HOST_UID:-1000}
+      HOST_GID: ${HOST_GID:-1000}
+      APACHE_RUN_USER: www-data
+      APACHE_RUN_GROUP: www-data
+      PHP_MEMORY_LIMIT: ${PHP_MEMORY_LIMIT:-256M}
+      PHP_UPLOAD_LIMIT: ${PHP_UPLOAD_LIMIT:-64M}
+      DEBUG_MODE: ${DEBUG_MODE:-false}
     volumes:
-      # <-- point this at your real local site folder
-      - ../../spp2115:/var/www/html
+      - ${SITE_PATH:-../../spp2115}:/var/www/html
       - ./apache-dokuwiki.conf:/etc/apache2/conf-enabled/dokuwiki.conf:ro
-    command: >
-      bash -c "echo '<?php define(\"DOKU_INC\", \"/var/www/html/\");' > /var/www/html/lib/tpl/bootstrap3/doku_inc.php && a2enmod rewrite && apache2-foreground"
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    command:
+      - bash
+      - -euc
+      - |
+        [ "$$DEBUG_MODE" = "true" ] && set -x
+
+        echo "[INFO] Aligning www-data (UID/GID) to host ($$HOST_UID:$$HOST_GID)..."
+        groupmod -o -g "$$HOST_GID" www-data 2>/dev/null || true
+        usermod -o -u "$$HOST_UID" -g "$$HOST_GID" www-data 2>/dev/null || true
+
+        echo "[INFO] Applying PHP limits (Memory: $$PHP_MEMORY_LIMIT, Uploads: $$PHP_UPLOAD_LIMIT)..."
+        printf "memory_limit=%s\nupload_max_filesize=%s\npost_max_size=%s\n" \
+          "$$PHP_MEMORY_LIMIT" "$$PHP_UPLOAD_LIMIT" "$$PHP_UPLOAD_LIMIT" > /usr/local/etc/php/conf.d/dokuwiki.ini
+
+        if [ -d "/var/www/html/lib/tpl/bootstrap3" ]; then
+          echo "[INFO] Patching Bootstrap3 template paths..."
+          echo '<?php define("DOKU_INC", "/var/www/html/");' > /var/www/html/lib/tpl/bootstrap3/doku_inc.php
+        fi
+
+        echo "[INFO] Enabling mod_rewrite & launching Apache..."
+        a2enmod rewrite >/dev/null 2>&1
+        exec apache2-foreground

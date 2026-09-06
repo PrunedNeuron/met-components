@@ -16,40 +16,98 @@ export default defineConfig({
     transformer: "lightningcss",
   },
 
-  // React itself reads process.env.NODE_ENV internally. In a normal Vite
-  // app build this gets replaced automatically; in library mode it does
-  // NOT, because library mode assumes some other downstream bundler will
-  // handle it. Nothing downstream ever runs here - this bundle ships
-  // straight to the browser - so we do the replacement ourselves, or the
-  // browser hits a literal `process is not defined` at runtime.
+  // React itself reads process.env.NODE_ENV internally. Vite's normal app
+  // build replaces this automatically; it's set explicitly here because
+  // this build has no separate downstream bundler consuming its output -
+  // this ships straight to the browser, so the replacement has to happen
+  // here or the browser hits a literal `process is not defined` at runtime.
   define: {
     "process.env.NODE_ENV": JSON.stringify("production"),
   },
 
   // `vite` (dev server) serves index.html at the project root as the local
-  // test harness - open http://localhost:5173 while developing.
+  // test harness (which loads src/register.ts directly, eagerly - see that
+  // file's own comment for why the dev-only path stays eager) - open
+  // http://localhost:5173 while developing.
   //
-  // `vite build` ignores index.html entirely because build.lib is set below:
-  // it only cares about src/register.ts, and produces the single file that
-  // actually gets shipped to the DokuWiki server.
+  // `vite build` ignores index.html/register.ts entirely: the single real
+  // entry point is src/bootstrap.ts, which is deliberately NOT an eager,
+  // "bundle everything into one file" build (register.ts's job) but a
+  // page-aware loader that dynamically imports only whichever components
+  // are actually present on a given page - see bootstrap.ts's own comment
+  // for the full mechanism. That means real multi-chunk output, which is
+  // why the previous `build.lib` (single-entry, forced-IIFE) config is
+  // gone - lib mode's IIFE output can't do real code-splitting at all
+  // (a self-contained IIFE has no module loader to fetch a SEPARATE file
+  // from at runtime - confirmed empirically: dynamic import() calls
+  // inside a previous IIFE-mode build were silently inlined right back
+  // into the same single file, defeating the entire point).
   build: {
-    lib: {
-      entry: "src/register.ts",
-      name: "WikiComponents",
-      formats: ["iife"],
-      fileName: () => "wiki-components.js",
-    },
+    // Matches tsconfig.json's own `target: "ES2022"` - without this,
+    // Vite/Rolldown's own build target defaults to a more conservative
+    // "widely-available baseline" and would down-level ES2022 syntax
+    // (e.g. class static blocks, Array.prototype.at) to older
+    // equivalents unnecessarily. That conservatism buys nothing here:
+    // every browser old enough to lack ES2022 support ALSO lacks Shadow
+    // DOM's adoptedStyleSheets and Container Queries, both of which this
+    // project already depends on outright (no polyfill, no fallback) -
+    // so aligning the syntax target with the APIs already assumed avoids
+    // pointless transpilation overhead for a browser floor that was
+    // already unreachable regardless.
+    target: "es2022",
+    // Vite's generic "chunk over 500kB" warning is a reasonable default
+    // for most projects, but fires on KaTeX's own minified library file
+    // (~1.46 MB) every single build - a chunk that's LARGE ON PURPOSE:
+    // it's lazily loaded only when a page actually uses math (see
+    // Math.element.ts/katexStyles.ts), never downloaded by pages that
+    // don't. The real, meaningful check for this is
+    // scripts/check-bundle-size.mjs (run via `pnpm run check:bundle-size`,
+    // and in CI - see .github/workflows/deploy.yml), which explicitly
+    // asserts KaTeX stays isolated to its own chunk(s) and that every
+    // OTHER chunk stays within its own specific budget - a far more
+    // precise check than "any single chunk over a flat 500kB", and
+    // unaffected by this setting. This just raises Vite's own generic
+    // warning threshold enough to stop repeating something already-known
+    // and already-verified on every build, while still comfortably
+    // catching a genuinely new, unexpected bloat in any non-KaTeX chunk
+    // (anything else approaching 1.5 MB would be a real red flag).
+    chunkSizeWarningLimit: 1600,
     rollupOptions: {
+      input: {
+        // "bootstrap" is the ONLY entry action.php ever references
+        // directly (by its fixed, un-hashed filename - see output.
+        // entryFileNames below). Every other chunk this build produces
+        // (each component, plus whatever they share, like React) is
+        // reached exclusively through bootstrap's own dynamic import()
+        // calls, whose correct (content-hashed) URLs Vite bakes directly
+        // into bootstrap's own compiled code at build time - PHP never
+        // needs to know those names, or that they exist at all.
+        bootstrap: "src/bootstrap.ts",
+      },
       output: {
-        // keep any extracted CSS predictably named
-        assetFileNames: (asset) =>
-          asset.name?.endsWith(".css")
-            ? "wiki-components.css"
-            : "[name][extname]",
+        // The loader keeps ONE fixed, predictable filename across builds
+        // (action.php's own cache-busting - a `?v=<file mtime>` query
+        // param - depends on referencing a name that doesn't change).
+        // Every other chunk gets a content hash instead: since a changed
+        // file gets a brand new URL automatically, THAT'S what makes
+        // long-term caching safe for chunks nobody server-side ever
+        // references by name - no manual cache-busting needed for them
+        // at all.
+        entryFileNames: (chunk) =>
+          chunk.name === "bootstrap"
+            ? "met-components.js"
+            : "chunks/[name]-[hash].js",
+        chunkFileNames: "chunks/[name]-[hash].js",
       },
     },
-    // React + ReactDOM are bundled IN (this file has to be self-contained -
-    // the DokuWiki page has no module loader / import map of its own).
+    // React + ReactDOM are bundled IN (this build has to be fully
+    // self-contained - the DokuWiki page has no import map of its own for
+    // bare specifiers like "react" to resolve against). Vite/Rollup's
+    // normal multi-entry chunking automatically extracts shared
+    // dependencies like this into their OWN chunk once there's more than
+    // one real entry point pulling them in - so React is fetched once and
+    // shared across whichever components a given page actually uses,
+    // never duplicated per component.
     //
     // Building STRAIGHT INTO the plugin folder (instead of a top-level
     // dist/ that then has to be copied somewhere) means the copy step
@@ -57,8 +115,27 @@ export default defineConfig({
     // real local site checkout) already points at this exact folder, so
     // `pnpm run build` alone is enough - nothing to cp/rsync until you're
     // deploying to the actual remote server.
-    outDir: "dokuwiki-plugin/wikicomponents/dist",
+    outDir: "dokuwiki-plugin/metcomponents/dist",
     emptyOutDir: true,
-    cssCodeSplit: false,
+    // KaTeX's CSS references its own font files via url(...) - previously
+    // a non-issue since the single-bundle build happened to base64-embed
+    // everything the ?inline CSS import touched. The new multi-chunk
+    // build instead emitted them as real, separate asset files referenced
+    // by a root-relative /assets/... path - confirmed by inspecting the
+    // actual built output, and confirmed broken: this bundle gets
+    // deployed under /lib/plugins/metcomponents/dist/, not the domain
+    // root, and the wiki page embedding it can be at any path at all, so
+    // a root-relative reference resolves to the wrong place regardless.
+    // More fundamentally, this CSS is never loaded as a real external
+    // stylesheet with a browser-tracked base URL to resolve relative
+    // paths against in the first place - it's parsed from a plain string
+    // via CSSStyleSheet.replaceSync() (see shared/stylesheets.ts) and
+    // adopted onto shadow roots, a context with no "base URL" concept at
+    // all. Raising the inline threshold well above the largest KaTeX font
+    // file's size (confirmed ~64KB) restores true self-containment - the
+    // fonts become base64 data URLs baked directly into the CSS string,
+    // which works correctly regardless of where that string is parsed or
+    // adopted.
+    assetsInlineLimit: 100_000,
   },
 });

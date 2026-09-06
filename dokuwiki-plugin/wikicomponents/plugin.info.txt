@@ -1,7 +1,0 @@
-base   wikicomponents
-author Ayush
-email  you@example.com
-date   2026-08-25
-name   Wiki Components
-desc   Injects the site-wide component bundle (built from the wiki-components React/TS project) into every page's <head>.
-url    https://github.com/you/wiki-components

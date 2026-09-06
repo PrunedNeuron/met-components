@@ -1,4 +1,4 @@
-# wiki-components — complete reference
+# met-components — complete reference
 
 Everything below is copied directly from the current source files, not from memory. If this document and the code ever disagree, the code wins — but as of this writing they match.
 
@@ -7,28 +7,28 @@ Everything below is copied directly from the current source files, not from memo
 ## How to actually test this yourself
 
 ```bash
-cd wiki-components
+cd met-components
 pnpm install        # first time only
 pnpm dev             # starts a local dev server
 ```
 
 Open **http://localhost:5173** in your browser. That page (`index.html`) already contains a live example of every feature described below — scroll through it, hover over things, click things, resize your browser window. Edit `index.html` directly to try your own combinations; the page hot-reloads on save, no rebuild needed.
 
-When you're happy with something, copy the exact `<wiki-figure ...>` block you tested and translate it into wiki syntax:
+When you're happy with something, copy the exact `<met-figure ...>` block you tested and translate it into wiki syntax:
 
 ```
-<wc figure src="..." title="..." caption="..." modifiers="card" hover-effect="lift">
+<met figure src="..." title="..." caption="..." modifiers="card" hover-effect="lift">
 ```
 
-(`<wc ...>` is the DokuWiki shorthand — same attributes, no closing tag needed.)
+(`<met ...>` is the DokuWiki shorthand — same attributes, no closing tag needed. The original `<wc ...>` shorthand still works too, indefinitely, for any already-published page - both forms produce identical output.)
 
-To deploy for real: `pnpm run build`, then copy `dokuwiki-plugin/wikicomponents/` to your DokuWiki server's `lib/plugins/wikicomponents/`.
+To deploy for real: `pnpm run build`, then copy `dokuwiki-plugin/metcomponents/` to your DokuWiki server's `lib/plugins/metcomponents/`.
 
 **One rule that applies to every attribute below:** any prop name with more than one word is written in kebab-case in actual HTML/wiki markup — `captionAlign` (the underlying prop) is written `caption-align` (the attribute you type). Single-word props (`radius`, `shadow`, `columns`) don't change.
 
 ---
 
-## `<wiki-figure>` — every prop
+## `<met-figure>` — every prop
 
 ```
 src              string, required     — image URL (any format the browser supports: PNG, JPEG, SVG, WebP, GIF, AVIF, data: URIs, ...)
@@ -39,14 +39,29 @@ width            number                — max width in px
 ratio            string                — aspect-ratio, e.g. "16/9", "4/3"
 href             string                — wraps the image in a link (ignored if click-action="lightbox" is also set)
 full-src         string                — separate, higher-resolution image shown ONLY in the lightbox (click-action="lightbox"); the on-page thumbnail keeps using src. Falls back to src when omitted.
+lightbox-caption string                — separate caption text shown ONLY in the lightbox, overriding the normal caption there. Falls back to the regular title/caption when omitted. Set to the literal string "false" to hide the lightbox caption entirely, or use hide-lightbox-caption (below) instead.
+hide-lightbox-caption boolean, default false   — hides the lightbox caption entirely. A plain boolean alternative to lightbox-caption="false" - see "Boolean attributes" below.
+caption-min-width number (px), default 320 (20rem)   — the reading-width floor applied to the whole figure whenever a caption is present (see "Narrow figures and captions" below). Override for captions that are typically shorter or longer than an ordinary sentence.
 
 caption-align    "left" | "center" | "right"
 caption-style    "default" | "minimal" | "badge" | "quote" | "eyebrow" | "underline" | "serif" | "boxed"
+caption-position "top" | "bottom", default "bottom"   — recommended alternative to modifiers="caption-top"
 
-modifiers        space-separated, combine any number:
+fit              "natural" | "fit"                     — recommended alternative to modifiers="natural"/"fit"
+variant          "outline" | "card" | "frame" | "quiet" — recommended alternative to modifiers="outline"/"card"/"frame"/"quiet"
+position         "float-left" | "float-right" | "side" | "full-bleed"   — recommended alternative to the same-named modifiers tokens
+caption-overlay  "none" | "always" | "hover", default "none"   — "always" is the old modifiers="overlay"; "hover" is modifiers="overlay reveal" together (reveal never did anything without overlay also being set, so this expresses the real relationship directly as one choice of three, not two separately-combinable tokens)
+
+modifiers        legacy, still fully supported - space-separated, combine any number:
                  natural, fit, outline, overlay, reveal, card, frame, quiet,
                  float-left, float-right, caption-top, side, full-bleed
                  (center-text also works, kept for backward compatibility — prefer caption-align="center")
+                 Prefer the dedicated props above for new content - they're
+                 equivalent (modifiers="card" and variant="card" produce the
+                 identical result), just more discoverable and typo-proof
+                 than a string of tokens to memorize. Both forms can be used
+                 together without conflict; there's no reason to, but
+                 nothing breaks if you do.
 
 radius           number (px)           — corner rounding
 shadow           "none" | "soft" | "medium" | "strong"
@@ -63,7 +78,7 @@ hover-duration   number (seconds)      — transition speed for hover-effect
 
 load-animation   "none" | "fade" | "fade-up" | "fade-scale" | "zoom-in"   — plays once on scroll into view
 click-action     "none" | "lightbox"   — click to open a full-size dismissable overlay
-zoom-pan         boolean, default false   — mousewheel zoom + drag-to-pan inside the lightbox. Only meaningful together with click-action="lightbox". Resets to 1x whenever the lightbox closes. Write zoom-pan="true" explicitly - a bare zoom-pan (no value) does not activate it.
+zoom-pan         boolean, default false   — mousewheel zoom + drag-to-pan inside the lightbox. Only meaningful together with click-action="lightbox". Resets to 1x whenever the lightbox closes. Can be written as either zoom-pan="true" or the bare zoom-pan (real HTML boolean-attribute semantics - see "Boolean attributes" below).
 max-zoom         number, default 4        — only applies when zoom-pan is true
 ```
 
@@ -114,7 +129,7 @@ Combine any number: `hover-effect="zoom lift glow"` runs all three at once.
 ### Example — several features combined
 
 ```
-<wc figure
+<met figure
   src="https://your-wiki.example/photo.jpg"
   title="Figure 2"
   caption="Station for calibration of aerosol photometers on the roof at NASA GSFC."
@@ -128,32 +143,35 @@ Combine any number: `hover-effect="zoom lift glow"` runs all three at once.
 
 ---
 
-## `<wiki-figure-grid>` — every prop
+## `<met-figure-grid>` — every prop
 
-Same design as `<wiki-figure>`, with these differences:
+Same design as `<met-figure>`, with these differences:
 
 ```
 images           JSON array, required — [{"src":"a.jpg","alt":"Dendrite 1"},{"src":"b.jpg","alt":"Dendrite 2"}]
-                 each entry also accepts optional per-image overrides: "fullSrc" (higher-res image for the lightbox), "width"/"height" (px, forces that image's rendered size regardless of layout), and "title"/"caption"/"captionAlign"/"captionStyle" (a caption under that one image, independent of the grid's shared caption below - defaults to captionStyle "default" regardless of the grid-level captionStyle)
+                 each entry also accepts optional per-image overrides: "fullSrc" (higher-res image for the lightbox), "width"/"height" (px, forces that image's rendered size regardless of layout), "title"/"caption"/"captionAlign"/"captionStyle" (a caption under that one image, independent of the grid's shared caption below - defaults to captionStyle "default" regardless of the grid-level captionStyle), and "lightboxCaption" (overrides what shows in the gallery lightbox for that image specifically - falls back to that image's own title/caption, then alt, when omitted; "false" or "hideLightboxCaption": true hides it entirely for that image - the latter a plain boolean alternative, since GridImage entries are JSON, not HTML attributes, so a real boolean was always just as easy to write)
 width            number (px)          — caps the whole grid's rendered width, matching Figure's own width prop exactly. Defaults to filling 100% of the embedding page's available width, not a fixed viewport-relative fraction - see "Responsive design" below for why.
+caption-min-width number (px), default 320 (20rem)   — same purpose as Figure's caption-min-width, applied both to the grid's shared caption and (at 70% of this value) individual per-image captions in layout="row".
 columns          number, default 6    — max columns at full width; reflows continuously as the grid narrows (see "Responsive design" below), not at fixed breakpoints. Only applies in layout="grid" (the default).
 layout           "grid" | "row", default "grid"   — "grid" is the existing column-count behavior, unchanged. "row" scales every image in a row to one shared height (row-height below), with width following each image's own aspect ratio - a simple flex-row pattern, not a full justified-gallery algorithm.
 row-height       number (px), default 220   — only applies in layout="row"
-modifiers        outline, card, frame, caption-top   (no natural/fit/overlay/side — those are per-image concepts)
+modifiers        legacy, still fully supported - outline, card, frame, caption-top   (no natural/fit/overlay/side — those are Figure-only per-image concepts)
+variant          "outline" | "card" | "frame"   — recommended alternative to the modifiers tokens above
+caption-position "top" | "bottom", default "bottom"   — recommended alternative to modifiers="caption-top"
 hover-effect     zoom   (only one exists for grid thumbnails today)
 click-action     "none" | "lightbox"  — opens a navigable gallery (arrow keys, wraparound, counter), not just a single image
-zoom-pan         boolean, default false   — mousewheel zoom + drag-to-pan inside the gallery lightbox. Resets to 1x on every navigation (prev/next/close), so the next photo never opens already zoomed in. Write zoom-pan="true" explicitly - a bare zoom-pan (no value) does not activate it.
+zoom-pan         boolean, default false   — mousewheel zoom + drag-to-pan inside the gallery lightbox. Resets to 1x on every navigation (prev/next/close), so the next photo never opens already zoomed in. Can be written as either zoom-pan="true" or the bare zoom-pan (real HTML boolean-attribute semantics - see "Boolean attributes" below).
 max-zoom         number, default 4        — only applies when zoom-pan is true
 ```
 
-Everything else — `title`, `caption`, `caption-align`, `caption-style`, `radius`, `shadow`, `accent-color`, `background`, `border-width`, `border-color`, `border-opacity`, `hover-intensity`, `hover-duration`, `load-animation` — works identically to `<wiki-figure>` and applies to the shared caption / whole grid.
+Everything else — `title`, `caption`, `caption-align`, `caption-style`, `radius`, `shadow`, `accent-color`, `background`, `border-width`, `border-color`, `border-opacity`, `hover-intensity`, `hover-duration`, `load-animation` — works identically to `<met-figure>` and applies to the shared caption / whole grid.
 
 **Note:** `frame` on a grid wraps the *whole grid* as one framed unit (not each thumbnail individually — that's what `card` does instead).
 
 ### Example
 
 ```
-<wc figure-grid
+<met figure-grid
   images='[{"src":"...d1.png","alt":"Dendrite 1"},{"src":"...d2.png","alt":"Dendrite 2"},{"src":"...d3.png","alt":"Dendrite 3"}]'
   title="Figure 1"
   caption="Simulated dendrites and plates."
@@ -167,7 +185,7 @@ Everything else — `title`, `caption`, `caption-align`, `caption-style`, `radiu
 ### Row layout with per-image captions and overrides
 
 ```
-<wc figure-grid
+<met figure-grid
   images='[
     {"src":"...wide.jpg","alt":"Wide shot","caption":"The full array"},
     {"src":"...tall.jpg","alt":"Tall shot","fullSrc":"...tall-fullres.jpg"},
@@ -181,7 +199,7 @@ Everything else — `title`, `caption`, `caption-align`, `caption-style`, `radiu
 ### Lightbox with mousewheel zoom + drag-to-pan
 
 ```
-<wc figure
+<met figure
   src="...micrograph.jpg"
   full-src="...micrograph-fullres.jpg"
   caption="High-resolution scan - scroll to zoom, drag to pan."
@@ -190,7 +208,7 @@ Everything else — `title`, `caption`, `caption-align`, `caption-style`, `radiu
   max-zoom="6">
 ```
 
-**Note:** unlike native HTML boolean attributes, `zoom-pan` needs an explicit `="true"` — a bare `zoom-pan` (no value) does not activate it.
+**Boolean attributes:** `zoom-pan` (and every other boolean prop) can be written either way - `zoom-pan="true"` or the bare `zoom-pan` - both mean true, matching native HTML boolean-attribute semantics. This works for any `<met ...>`/`<wc ...>`-authored wiki markup (the actual authoring surface); it's handled server-side by the PHP syntax layer, not the browser, so it does not extend to someone hand-writing raw `<met-figure zoom-pan>` HTML directly (a real, documented platform limitation of the underlying Custom Elements wrapper - see syntax.php's own comment for the full explanation, if curious).
 
 ---
 
@@ -199,19 +217,19 @@ Everything else — `title`, `caption`, `caption-align`, `caption-style`, `radiu
 `caption` and `title` accept real HTML, sanitized through DOMPurify (links, bold/italic, inline `<svg>`/`<img>` icons — nothing that can execute script or navigate via an unsafe scheme):
 
 ```
-<wc figure src="..." caption='See <a href="https://example.com">this station</a> for details.'>
+<met figure src="..." caption='See <a href="https://example.com">this station</a> for details.'>
 ```
 
 A bare URL is auto-linkified even with no HTML written at all:
 
 ```
-<wc figure src="..." caption="Dataset: https://example.com/data.csv">
+<met figure src="..." caption="Dataset: https://example.com/data.csv">
 ```
 
 LaTeX math renders automatically anywhere in `title` or `caption` — `$...$`, `$$...$$`, `\(...\)`, `\[...\]`:
 
 ```
-<wc figure src="..." caption="Radiative flux follows $F = \sigma T^4$.">
+<met figure src="..." caption="Radiative flux follows $F = \sigma T^4$.">
 ```
 
 All three — links, icons, math — work together in the same caption, and continue working inside the lightbox.
@@ -221,7 +239,7 @@ All three — links, icons, math — work together in the same caption, and cont
 Use `<br>` for a line break, and `<br><br>` (or two in a row) for a paragraph gap - both are allowed tags:
 
 ```
-<wc figure src="..." caption="First paragraph.<br><br>Second paragraph.">
+<met figure src="..." caption="First paragraph.<br><br>Second paragraph.">
 ```
 
 You can spread a long caption across multiple lines in the wiki source for
@@ -231,7 +249,7 @@ spaces when rendered, same as HTML always does - only `<br>` produces a
 visible break):
 
 ```
-<wc figure src="..."
+<met figure src="..."
     caption="
         Panel (a): first part of the caption.<br><br>
         Panel (b): second part of the caption.
@@ -247,12 +265,12 @@ character anywhere in the tag, with no awareness of quoting, so a `>`
 inside a quoted attribute value (from an embedded `<br>` or any other tag)
 was indistinguishable from the tag's own closing `>` and silently
 truncated everything after it. Re-deploy `syntax.php` from this package to
-pick up the fix; `dokuwiki-plugin/wikicomponents/test-syntax.php` is a
+pick up the fix; `dokuwiki-plugin/metcomponents/test-syntax.php` is a
 standalone regression test for it if you ever touch that file again.
 
 ---
 
-## `<wiki-math>` — standalone equations
+## `<met-math>` — standalone equations
 
 ```
 tex        string, required   — raw LaTeX, e.g. "F = \sigma T^4"
@@ -260,22 +278,10 @@ display    boolean            — true renders as a centered block equation; omi
 ```
 
 ```
-<wc math tex="\frac{\partial T}{\partial t} = -\nabla \cdot (\mathbf{v} T) + Q" display="true">
+<met math tex="\frac{\partial T}{\partial t} = -\nabla \cdot (\mathbf{v} T) + Q" display="true">
 ```
 
 Invalid LaTeX shows a small red inline error message instead of crashing the page.
-
----
-
-## `<wiki-carousel>` — image slideshow
-
-```
-slides     JSON array, required — [{"src":"a.jpg","caption":"Slide one"},{"src":"b.jpg","caption":"Slide two"}]
-```
-
-```
-<wc carousel slides='[{"src":"a.jpg","caption":"Slide one"},{"src":"b.jpg","caption":"Slide two"}]'>
-```
 
 ---
 
@@ -287,15 +293,14 @@ available room depending on where a component ends up embedded (a full wiki
 content column vs. a narrow sidebar). Two different techniques do this,
 depending on the situation:
 
-- **`<wiki-figure-grid>`'s column count** reflows continuously via plain
+- **`<met-figure-grid>`'s column count** reflows continuously via plain
   flexbox math (an ideal-column-width formula tied to the grid's own
   rendered width), not fixed breakpoints. A `columns="2"` grid stays at 2
   columns down to whatever width still gives each thumbnail a sensible
   minimum size (200px by default), then drops to 1 - smoothly, at whatever
   width that turns out to be for that specific embedding, not a hardcoded
   pixel value.
-- **`<wiki-figure>`'s `side` and `float` modifiers**, and **`<wiki-figure-grid>`'s
-  `layout="row"` row-height**, use real
+- **`<met-figure>`'s `side` and `float` modifiers** use real
   [CSS Container Queries](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_containment/Container_queries)
   (`@container`) rather than viewport media queries - each component
   establishes a size query context on its own rendered width, so `side`/
@@ -303,9 +308,80 @@ depending on the situation:
   how wide the browser window itself is. Supported in all evergreen
   browsers since 2022–2023 (Chrome 105+, Firefox 110+, Safari 16+) - no
   fallback is provided, matching this project's baseline browser
-  assumptions elsewhere.
+  assumptions elsewhere. (`layout="row"`'s row-height scaling uses a
+  plain viewport media query instead - `@container` needs size
+  containment on an ancestor, which is fundamentally incompatible with
+  `layout="row"`'s own `width: fit-content` shrink-wrap.)
 
-Both `<wiki-figure>` and `<wiki-figure-grid>` default to filling 100% of
+### Narrow figures and captions
+
+A small image (a tiny width prop, or a genuinely small source image) with
+a full-sentence caption would otherwise crush that caption into an
+unreadable single-word-per-line column, since the caption is a block
+child that inherits the figure's own width. Both `<met-figure>` and
+`<met-figure-grid>` give the whole figure a sensible minimum reading
+width (`caption-min-width` prop, default `320px`/`20rem`, or 70% of that
+for individual per-image captions in `layout="row"`) whenever a caption is
+actually present - a captionless small image is completely unaffected.
+It's `min()`-capped at 100%, so this can never force horizontal overflow
+on a narrow embed or mobile viewport; it only ever widens the figure
+within room it already has.
+
+What happens to the *image* when the figure widens depends on the layout
+mode:
+- **Default (cover-crop) mode** - the image already fills its container's
+  width regardless of source resolution (that's the pre-existing,
+  unrelated behavior of `object-fit: cover`), so it fills the widened
+  figure too. Nothing new here.
+- **`modifiers="fit"`** (and `layout="row"` per-image captions in
+  `<met-figure-grid>`) - the image stays at its own natural size and is
+  centered within the widened figure/item, rather than being stretched to
+  match the caption's width or left stranded against one edge. This is
+  the same "never upscale beyond the image's own resolution" principle
+  the lightbox uses (see below) applied to the on-page figure too.
+
+### Huge captions and image sizing in the lightbox
+
+The lightbox image is guaranteed to never be clipped, no matter how long
+the caption is: the image always keeps at least a `min(30vh, 280px)`
+share of the lightbox's height, and the caption is what gives up space
+under pressure, never the image. A caption long enough that it wouldn't
+comfortably fit gets a "Show more" toggle instead of either an easy-to-miss
+internal scrollbar or silently clipped text - it clamps to a short preview
+until clicked, then expands to a generous cap (`min(40vh, 24rem)`) with
+its own internal scroll as a last-resort safety net if it's still
+enormous even at that size. The toggle only ever appears when a caption
+actually needs it - a short caption never shows a no-op button.
+
+The lightbox image itself never renders larger than its own natural
+resolution (an ordinary `<img>` with no explicit size already behaves
+this way - nothing new needed there), but a genuinely tiny source image
+(an icon, a small logo) gets scaled up to a sensible minimum (220px on
+its smaller dimension) rather than looking lost in a large dark modal.
+Zooming (see below) can still go beyond either of these - both are just
+the *starting* size before any zoom.
+
+### Lightbox zoom and pan (`zoom-pan="true"`)
+
+- **Scroll wheel** zooms in/out, always anchored on the image's own
+  center.
+- **Click** toggles zoom: at 1x, zooms in to 2x anchored on the exact
+  point you clicked; while zoomed, resets back to 1x. A genuine drag
+  (moved more than a few pixels between press and release) is never
+  mistaken for a click.
+- **Drag** pans freely once zoomed, 1:1 with the pointer, clamped so the
+  image can never be dragged completely out of view.
+- **+/- buttons** in the lightbox do the same zoom in/out for anyone who'd
+  rather not use the wheel or click gestures.
+- An animated "scroll to zoom" hint appears near the image until you
+  actually zoom in for the first time, then disappears.
+- A **download button** saves the full-resolution image (`full-src` if
+  set, otherwise `src`) via a fetched blob, so it actually downloads
+  rather than just opening in a new tab even for cross-origin media
+  servers; falls back to opening the image in a new tab if the fetch
+  fails (e.g. no CORS headers), so the button never just does nothing.
+
+Both `<met-figure>` and `<met-figure-grid>` default to filling 100% of
 their embedding page's available width (`width` prop unset) rather than a
 fixed viewport-relative fraction, for the same reason - trust the
 container, let the wiki page's own template decide the reading width.
@@ -314,4 +390,45 @@ container, let the wiki page's own template decide the reading width.
 
 ## Sane defaults, confirmed
 
-Every one of `modifiers`, `hover-effect`, `load-animation`, `click-action`, and `zoom-pan` defaults to doing nothing — no animation, no hover effect, no click behavior, no zoom — unless you explicitly set it. A bare `<wc figure src="..." caption="...">` looks and behaves exactly as it did before any of these props existed.
+Every one of `modifiers`, `hover-effect`, `load-animation`, `click-action`, and `zoom-pan` defaults to doing nothing — no animation, no hover effect, no click behavior, no zoom — unless you explicitly set it. A bare `<met figure src="..." caption="...">` looks and behaves exactly as it did before any of these props existed.
+
+---
+
+## Styling from outside: design tokens and `::part()`
+
+Two supported ways to adjust the visual look from the embedding page's own CSS, beyond the built-in props (`radius`, `shadow`, `accent-color`, etc.):
+
+**CSS custom properties**, two tiers. Global tokens affect every component at once unless a more specific one overrides them; component tokens default to referencing the global ones but stay independently overridable:
+
+```
+--met-color-text, --met-color-text-muted, --met-color-surface, --met-color-accent, --met-color-focus
+--met-radius-sm, --met-radius-md, --met-radius-lg
+--met-duration-instant, --met-duration-fast, --met-duration-normal
+--met-easing-standard
+```
+
+Set on any ancestor of a component (or globally, e.g. on `:root` or your theme's own top-level selector) — custom properties inherit down through Shadow DOM boundaries same as anywhere else:
+
+```css
+met-figure, met-figure-grid {
+  --met-color-accent: #a0153e;
+}
+```
+
+changes the default link/glow/focus-ring color for every figure on the page at once, without touching each one's `accent-color` prop individually.
+
+**`::part()`** exposes a few internal elements as a sanctioned styling hook, for anything the props don't already cover:
+
+```
+<met-figure>       part="media" (the clickable/hover area), part="image", part="caption"
+<met-figure-grid>  part="items" (the thumbnail list), part="caption" (the shared caption)
+```
+
+```css
+met-figure::part(image) {
+  filter: grayscale(1);
+}
+```
+
+**Not currently exposed via `::part()`**: anything inside the lightbox (close button, zoom controls, lightbox image/caption). The lightbox is rendered into a portal outside the custom element's own Shadow DOM (to correctly escape `position: fixed` containment issues - see `shared/LightboxPortal.tsx`), and `::part()` can only reach elements that are still inside the shadow tree of the element you're selecting from - portaled content falls outside that regardless of any `part` attribute it might carry. If the lightbox migrates to a native `<dialog>` in a future phase, this may become reachable then.
+
