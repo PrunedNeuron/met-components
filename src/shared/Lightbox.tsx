@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import { useEffect, useRef } from "react";
 import {
   Check,
@@ -9,8 +8,6 @@ import {
   ZoomIn,
   ZoomOut,
 } from "./icons";
-import { getCachedKatexCss } from "./katexStyles";
-import { LightboxPortal, withoutDisplayContents } from "./LightboxPortal";
 import { RichCaption } from "./RichCaption";
 import { ScrollZoomHint } from "./ScrollZoomHint";
 import { useExpandableCaption } from "./useExpandableCaption";
@@ -50,8 +47,6 @@ export interface LightboxProps {
   // (met-lightbox, met-lightbox-toolbar, met-lightbox-viewport, met-
   // lightbox-icon-btn, etc.) is already fully shared and unprefixed.
   classPrefix: "met-figure" | "met-figure-grid";
-  portalStyleKey: string;
-  portalCss: string;
   images: LightboxImage[];
   index: number;
   isOpen: boolean;
@@ -63,16 +58,20 @@ export interface LightboxProps {
   // button was actually clicked, so it updates this ref right before
   // calling open(). Either way this component just needs a ref it can
   // call .focus() on, not the logic for choosing which element that is.
+  //
+  // Kept as an explicit, manual restore rather than relying on
+  // showModal()'s own spec'd "remember and restore the previously
+  // focused element" behavior - confirmed empirically (real Chromium,
+  // via Playwright) that this native restoration does NOT actually fire
+  // for a <dialog> hosted inside an open Shadow DOM: closing such a
+  // dialog (whether via Escape or an explicit .close() call) leaves
+  // focus wherever it was INSIDE the dialog, it never returns to
+  // whatever was focused before showModal() was called. A real, confirmed
+  // platform gap in this browser, not a hypothetical - Phase 7's own
+  // migration notes (PROJECT_PLAN.md §5) document the measurement.
   restoreFocusRef: React.RefObject<HTMLElement | null>;
   zoomPan: boolean;
   maxZoom?: number;
-  // The caller's own figureStyle/gridStyle (from
-  // shared/frameStyleVars.ts's buildFrameStyleVars) - re-applied here
-  // (minus display:contents) because the lightbox portals OUTSIDE the
-  // element that normally carries these custom-property overrides. See
-  // withoutDisplayContents's own doc comment for why display:contents
-  // specifically must never reach this element.
-  styleVars: CSSProperties;
 }
 
 /**
@@ -87,11 +86,53 @@ export interface LightboxProps {
  * keys, scroll lock, zoom-reset-on-navigate) that previously existed
  * separately in Figure.tsx and FigureGrid.tsx - see PROJECT_PLAN.md §5
  * Phase 2 for the full before/after rationale.
+ *
+ * Phase 7 migrated this from a hand-rolled `position: fixed` overlay
+ * portaled to document.body (shared/LightboxPortal.tsx, now deleted) to a
+ * native <dialog> rendered directly inside the custom element's own
+ * Shadow DOM, shown via `.showModal()`. Confirmed empirically (real
+ * Chromium, via Playwright, before touching this file - see
+ * PROJECT_PLAN.md §5 Phase 7) that a <dialog> promoted to the browser's
+ * top layer resolves its `position: fixed` box against the TRUE viewport
+ * regardless of any ancestor's `transform`/`filter`/`contain` - the exact
+ * containment hazard the portal existed to work around - so the portal,
+ * its `:host`-rewriting global-stylesheet-injection hack, and the
+ * `withoutDisplayContents` custom-property reapplication it needed are
+ * all gone: this dialog is a normal descendant of the same shadow root
+ * (and the same `styleVars`-carrying wrapper div - see Figure.tsx/
+ * FigureGrid.tsx) as the on-page figure, so it inherits every design
+ * token and gets its CSS from the shadow root's already-adopted
+ * stylesheets exactly like everything else - confirmed top-layer
+ * promotion does NOT affect normal DOM-tree CSS inheritance, only
+ * painting/stacking order. The same applies to KaTeX/MathJax's caption
+ * CSS: RichCaption's own `adoptIntoShadowRoot` (shared/stylesheets.ts)
+ * now reaches the lightbox's caption automatically, the same way it
+ * already does for the on-page caption - no lightbox-specific plumbing
+ * needed anymore (contrast the old `getCachedKatexCss()`/`portalCss`
+ * string-concatenation this file used to do).
+ *
+ * What Phase 7 did NOT get to remove, confirmed empirically rather than
+ * assumed from the platform's marketing:
+ * - `useScrollLock` - a real modal dialog does not, by itself, prevent
+ *   the REST of the page from scrolling via wheel/keyboard. Confirmed via
+ *   a real-browser measurement: even with the dialog covering the full
+ *   viewport (backdrop included) and `overscroll-behavior: contain` set
+ *   on it, a wheel/PageDown/ArrowDown input still scroll-chained straight
+ *   through to the real document when the dialog's own box had nothing
+ *   to scroll internally - "inert" background content stops focus/click,
+ *   it does not stop scroll-chaining. `useScrollLock`'s `position: fixed`
+ *   body technique remains the only technique confirmed to actually
+ *   prevent all of it (matching that hook's own pre-existing findings for
+ *   the ORIGINAL portal-based overlay).
+ * - Explicit initial/restore focus management - see restoreFocusRef's own
+ *   doc comment above for the confirmed native-restore gap. Native
+ *   autofocus-on-open also isn't good enough on its own: it targets the
+ *   first focusable DESCENDANT in DOM order, which in this markup is the
+ *   prev/next or download button, not the close button this project
+ *   deliberately focuses first - so that's kept explicit too.
  */
 export function Lightbox({
   classPrefix,
-  portalStyleKey,
-  portalCss,
   images,
   index,
   isOpen,
@@ -101,8 +142,8 @@ export function Lightbox({
   restoreFocusRef,
   zoomPan,
   maxZoom,
-  styleVars,
 }: LightboxProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const current = images[index];
   const count = images.length;
@@ -127,8 +168,29 @@ export function Lightbox({
 
   // Scroll stays locked through the whole close ANIMATION too, not just
   // while fully open - see useScrollLock's own comment for why `isOpen`
-  // (not `isOpen && !isClosing`) is the correct thing to pass here.
+  // (not `isOpen && !isClosing`) is the correct thing to pass here. Still
+  // needed post-Phase-7 - see this file's own header comment for the
+  // real-browser measurement confirming a native modal dialog alone
+  // doesn't prevent background scroll-chaining.
   useScrollLock(isOpen);
+
+  // Opens/closes the native dialog in sync with isOpen - mirrors this
+  // exact effect-with-cleanup shape used elsewhere in this project
+  // (useScrollLock's own lock()/unlock() pair) so the SAME effect
+  // instance that calls showModal() is guaranteed to call close() again,
+  // whether isOpen flips back to false or the component unmounts outright.
+  // Guarded with `dlg.open`/`!dlg.open` since React StrictMode's
+  // dev-only double-invoke would otherwise call showModal() twice (throws
+  // InvalidStateError on an already-open dialog) or close() on one that
+  // was never opened.
+  useEffect(() => {
+    const dlg = dialogRef.current;
+    if (!dlg || !isOpen) return;
+    if (!dlg.open) dlg.showModal();
+    return () => {
+      if (dlg.open) dlg.close();
+    };
+  }, [isOpen]);
 
   // Zoom resets whenever the lightbox closes OR the shown index changes
   // for any reason (opening, prev/next, arrow keys) - staying zoomed in
@@ -152,8 +214,13 @@ export function Lightbox({
     // which fights with useScrollLock's position:fixed technique - a
     // real, confirmed interaction (see useScrollLock's own history).
     closeButtonRef.current?.focus({ preventScroll: true });
+    // Only ArrowLeft/ArrowRight navigation lives here now - Escape is
+    // handled by the dialog's own native `cancel` event (see the
+    // onCancel prop below), which is the platform-correct hook for "the
+    // user asked to dismiss this dialog" and fires for every way a real
+    // browser can trigger it, not just a keydown this project happens to
+    // listen for itself.
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
       if (count > 1) {
         if (e.key === "ArrowLeft") onNavigate((index - 1 + count) % count);
         if (e.key === "ArrowRight") onNavigate((index + 1) % count);
@@ -164,153 +231,161 @@ export function Lightbox({
       document.removeEventListener("keydown", onKeyDown);
       restoreFocusRef.current?.focus({ preventScroll: true });
     };
-  }, [isOpen, index, count, onClose, onNavigate, restoreFocusRef]);
+  }, [isOpen, index, count, onNavigate, restoreFocusRef]);
 
   if (!isOpen || !current) return null;
 
   return (
-    <LightboxPortal
-      styleKey={portalStyleKey}
-      // getCachedKatexCss() only ever returns non-empty in KaTeX mode
-      // (build.config.yaml's math.font: null) - loadKatexCss() is never
-      // called at all when MathJax is configured, so this is already a
-      // correct no-op there. No MathJax equivalent belongs here: its CSS
-      // reaches this portaled content for free, via a real <style> tag
-      // MathJax itself inserts into document.head as an ordinary part of
-      // typesetting - see mathjax/engine.ts and RichCaption.tsx's own
-      // comments on addStyleSheet().
-      css={portalCss + getCachedKatexCss()}
+    // biome-ignore lint/a11y/useKeyWithClickEvents: onClick below is backdrop-dismiss, a pointer-only convenience; Escape (onCancel below) and the close button already cover keyboard/AT users.
+    <dialog
+      ref={dialogRef}
+      className={`met-lightbox${isClosing ? " met-lightbox--closing" : ""}`}
+      aria-label={current.alt || "Image"}
+      part="lightbox"
+      // The dialog's own default action for a `cancel` event (fired by
+      // the browser when the user presses Escape while this is the open
+      // modal) is to close it immediately, synchronously - preventDefault
+      // is what routes that through the SAME animated-exit path
+      // (onClose -> isClosing -> a timed unmount) every other dismissal
+      // uses, instead of the image just vanishing instantly.
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      // Backdrop-click-to-dismiss: a click that lands on the dialog's own
+      // box (its padding area, or - since there's no element covering
+      // it - the native ::backdrop pseudo-element behind it) reports the
+      // dialog itself as e.target, never a descendant. Anything the user
+      // actually clicked ON (the toolbar, the image, the caption) is a
+      // descendant, so this only ever fires for a genuine "outside click".
+      onClick={(e) => {
+        if (e.target === dialogRef.current) onClose();
+      }}
     >
-      <div
-        className={`met-lightbox${isClosing ? " met-lightbox--closing" : ""}`}
-        role="dialog"
-        aria-modal="true"
-        aria-label={current.alt || "Image"}
-        style={withoutDisplayContents(styleVars)}
-      >
-        {/** biome-ignore lint/a11y/useKeyWithClickEvents: backdrop dismiss is a pointer-only convenience; Escape (handled above) and the close button already cover keyboard/AT users. */}
-        {/** biome-ignore lint/a11y/noStaticElementInteractions: purely a dismiss target, not content. */}
-        <div className="met-lightbox-backdrop" onClick={onClose} />
-
-        {count > 1 && (
-          <>
-            <button
-              type="button"
-              className={`met-lightbox-icon-btn ${classPrefix}__lightbox-prev`}
-              onClick={() => onNavigate((index - 1 + count) % count)}
-              aria-label="Previous image"
-            >
-              <ChevronLeft size={22} strokeWidth={2} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className={`met-lightbox-icon-btn ${classPrefix}__lightbox-next`}
-              onClick={() => onNavigate((index + 1) % count)}
-              aria-label="Next image"
-            >
-              <ChevronRight size={22} strokeWidth={2} aria-hidden="true" />
-            </button>
-          </>
-        )}
-
-        <figure className={`${classPrefix}__lightbox-figure`}>
-          <div className="met-lightbox-toolbar">
-            <div className="met-lightbox-toolbar-group">
-              <button
-                type="button"
-                className="met-lightbox-icon-btn met-lightbox-download"
-                onClick={() => download(current.fullSrc || current.src)}
-                aria-label="Download image"
-              >
-                {downloadState === "done" ? (
-                  <Check
-                    key="done"
-                    className="met-lightbox-download-icon"
-                    size={18}
-                    strokeWidth={2}
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <Download size={18} strokeWidth={2} aria-hidden="true" />
-                )}
-              </button>
-              {zoomPan && (
-                <>
-                  <button
-                    type="button"
-                    className="met-lightbox-icon-btn"
-                    onClick={zoomOut}
-                    disabled={zoom <= 1}
-                    aria-label="Zoom out"
-                  >
-                    <ZoomOut size={18} strokeWidth={2} aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    className="met-lightbox-icon-btn"
-                    onClick={zoomIn}
-                    disabled={zoom >= (maxZoom ?? DEFAULT_MAX_ZOOM)}
-                    aria-label="Zoom in"
-                  >
-                    <ZoomIn size={18} strokeWidth={2} aria-hidden="true" />
-                  </button>
-                </>
-              )}
-            </div>
-            <div className="met-lightbox-toolbar-group">
-              <button
-                ref={closeButtonRef}
-                type="button"
-                className={`met-lightbox-icon-btn ${classPrefix}__lightbox-close`}
-                onClick={onClose}
-                aria-label="Close"
-              >
-                <CloseIcon size={18} strokeWidth={2} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-          <div
-            className={`met-lightbox-viewport${isZoomed ? " met-lightbox-viewport--zoomed" : zoomPan ? " met-lightbox-viewport--zoom-enabled" : ""}`}
-            ref={zoomViewportRef}
+      {count > 1 && (
+        <>
+          <button
+            type="button"
+            className={`met-lightbox-icon-btn ${classPrefix}__lightbox-prev`}
+            onClick={() => onNavigate((index - 1 + count) % count)}
+            aria-label="Previous image"
           >
-            <img
-              ref={zoomImgRef}
-              className={`${classPrefix}__lightbox-img`}
-              style={zoomImgStyle}
-              src={current.fullSrc || current.src}
-              alt={current.alt}
-              draggable={false}
-            />
-          </div>
-          {zoomPan && !isZoomed && <ScrollZoomHint />}
-          {current.captionHtml && (
-            <figcaption
-              className={`${classPrefix}__lightbox-caption met-fill-width met-lightbox-caption-collapsible${current.captionAlign ? ` ${classPrefix}__lightbox-caption--${current.captionAlign}` : ""}`}
+            <ChevronLeft size={22} strokeWidth={2} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className={`met-lightbox-icon-btn ${classPrefix}__lightbox-next`}
+            onClick={() => onNavigate((index + 1) % count)}
+            aria-label="Next image"
+          >
+            <ChevronRight size={22} strokeWidth={2} aria-hidden="true" />
+          </button>
+        </>
+      )}
+
+      <figure
+        className={`${classPrefix}__lightbox-figure`}
+        part="lightbox-frame"
+      >
+        <div className="met-lightbox-toolbar">
+          <div className="met-lightbox-toolbar-group">
+            <button
+              type="button"
+              className="met-lightbox-icon-btn met-lightbox-download"
+              onClick={() => download(current.fullSrc || current.src)}
+              aria-label="Download image"
             >
-              <div
-                ref={captionContentRef}
-                className={`met-lightbox-caption-body${!captionExpanded ? " met-lightbox-caption-body--preview" : ""}`}
-              >
-                <RichCaption html={current.captionHtml} as="span" />
-              </div>
-              {captionIsTruncated && (
+              {downloadState === "done" ? (
+                <Check
+                  key="done"
+                  className="met-lightbox-download-icon"
+                  size={18}
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
+              ) : (
+                <Download size={18} strokeWidth={2} aria-hidden="true" />
+              )}
+            </button>
+            {zoomPan && (
+              <>
                 <button
                   type="button"
-                  className="met-lightbox-caption-toggle"
-                  onClick={toggleCaptionExpanded}
+                  className="met-lightbox-icon-btn"
+                  onClick={zoomOut}
+                  disabled={zoom <= 1}
+                  aria-label="Zoom out"
                 >
-                  {captionExpanded ? "Show less" : "Show more"}
+                  <ZoomOut size={18} strokeWidth={2} aria-hidden="true" />
                 </button>
-              )}
-            </figcaption>
-          )}
-          {count > 1 && (
-            <div className={`${classPrefix}__lightbox-counter`}>
-              {index + 1} / {count}
+                <button
+                  type="button"
+                  className="met-lightbox-icon-btn"
+                  onClick={zoomIn}
+                  disabled={zoom >= (maxZoom ?? DEFAULT_MAX_ZOOM)}
+                  aria-label="Zoom in"
+                >
+                  <ZoomIn size={18} strokeWidth={2} aria-hidden="true" />
+                </button>
+              </>
+            )}
+          </div>
+          <div className="met-lightbox-toolbar-group">
+            <button
+              ref={closeButtonRef}
+              type="button"
+              className={`met-lightbox-icon-btn ${classPrefix}__lightbox-close`}
+              part="lightbox-close"
+              onClick={onClose}
+              aria-label="Close"
+            >
+              <CloseIcon size={18} strokeWidth={2} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+        <div
+          className={`met-lightbox-viewport${isZoomed ? " met-lightbox-viewport--zoomed" : zoomPan ? " met-lightbox-viewport--zoom-enabled" : ""}`}
+          ref={zoomViewportRef}
+        >
+          <img
+            ref={zoomImgRef}
+            className={`${classPrefix}__lightbox-img`}
+            part="lightbox-image"
+            style={zoomImgStyle}
+            src={current.fullSrc || current.src}
+            alt={current.alt}
+            draggable={false}
+          />
+        </div>
+        {zoomPan && !isZoomed && <ScrollZoomHint />}
+        {current.captionHtml && (
+          <figcaption
+            className={`${classPrefix}__lightbox-caption met-fill-width met-lightbox-caption-collapsible${current.captionAlign ? ` ${classPrefix}__lightbox-caption--${current.captionAlign}` : ""}`}
+            part="lightbox-caption"
+          >
+            <div
+              ref={captionContentRef}
+              className={`met-lightbox-caption-body${!captionExpanded ? " met-lightbox-caption-body--preview" : ""}`}
+            >
+              <RichCaption html={current.captionHtml} as="span" />
             </div>
-          )}
-        </figure>
-      </div>
-    </LightboxPortal>
+            {captionIsTruncated && (
+              <button
+                type="button"
+                className="met-lightbox-caption-toggle"
+                onClick={toggleCaptionExpanded}
+              >
+                {captionExpanded ? "Show less" : "Show more"}
+              </button>
+            )}
+          </figcaption>
+        )}
+        {count > 1 && (
+          <div className={`${classPrefix}__lightbox-counter`}>
+            {index + 1} / {count}
+          </div>
+        )}
+      </figure>
+    </dialog>
   );
 }

@@ -120,8 +120,19 @@
 }
 
 /* ---------------------------------------------------------------------
-   Lightbox scrim - the fixed full-viewport overlay shell both Figure's
-   single-image lightbox and FigureGrid's gallery lightbox use. Each
+   Lightbox scrim - now the native <dialog> element itself (Phase 7 - see
+   shared/Lightbox.tsx), shown via .showModal() and promoted to the
+   browser's top layer. Rendered directly inside the custom element's own
+   Shadow DOM rather than portaled to document.body: confirmed empirically
+   (real Chromium, via Playwright, before this migration - see
+   PROJECT_PLAN.md §5 Phase 7) that top-layer promotion resolves this
+   element's `position: fixed` box against the TRUE viewport regardless of
+   any ancestor's transform/filter/contain, which is the exact hazard the
+   old document.body portal existed to route around - so it's no longer
+   needed. Every rule below overrides the browser's own UA default <dialog>
+   styling (which otherwise gives it a visible border, a Canvas background,
+   fit-content sizing, and auto margins) to reproduce the identical
+   full-viewport, flex-centered shell this project already had. Each
    component's own CSS still defines its own -figure/-img sizing (these
    intentionally differ: FigureGrid reserves a little extra room for its
    prev/next controls) and its own extra controls (FigureGrid's
@@ -130,7 +141,20 @@
 .met-lightbox {
   position: fixed;
   inset: 0;
-  z-index: 2147483647;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: none;
+  background: transparent;
+  color: inherit;
+  /* Top-layer elements always paint above the entire regular document
+     regardless of z-index (confirmed - see this block's own header
+     comment); a value here would only ever matter for ordering this
+     against ANOTHER top-layer element (a second, simultaneously open
+     dialog/popover), which this project never has - deliberately omitted
+     rather than kept as a misleading, functionally-inert leftover. */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -143,19 +167,35 @@
      this only matters once content actually overflows. */
   overflow-y: auto;
 }
+/* Belt-and-braces only - shared/Lightbox.tsx's own effect already calls
+   .close() (removing this from the DOM/top-layer entirely) at the exact
+   moment isOpen flips false, so this rule should never actually be
+   observed in practice; kept because relying on JS alone to hide a
+   native, natively-focusable, natively-showable element would be a real
+   gap if that effect ever failed to run for any reason. */
+.met-lightbox:not([open]) {
+  display: none;
+}
 .met-lightbox--closing {
   pointer-events: none;
 }
-.met-lightbox-backdrop {
-  position: absolute;
-  inset: 0;
+/* The real scrim/blur, via the dialog's own native ::backdrop pseudo-
+   element - replaces the old .met-lightbox-backdrop div entirely. A
+   pseudo-element isn't part of the DOM (Testing Library/jsdom-based unit
+   tests can't query it - see Figure.test.tsx/FigureGrid.test.tsx's
+   updated backdrop-click tests, which click the dialog's own box
+   instead), but is fully paintable/animatable like a real element -
+   confirmed directly (real Chromium, via Playwright) that background,
+   backdrop-filter, border, and animation all apply to it exactly as they
+   did on the old div. */
+.met-lightbox::backdrop {
   background: rgba(20, 20, 24, 0.55);
   -webkit-backdrop-filter: blur(20px) saturate(1.4);
   backdrop-filter: blur(20px) saturate(1.4);
   border: 1px solid rgba(255, 255, 255, 0.08);
   animation: met-lightbox-fade var(--met-figure-duration-smooth) var(--met-figure-easing);
 }
-.met-lightbox--closing .met-lightbox-backdrop {
+.met-lightbox--closing::backdrop {
   animation: met-lightbox-fade-out var(--met-figure-duration-smooth) var(--met-figure-easing) forwards;
 }
 
@@ -611,7 +651,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .met-lightbox-backdrop {
+  .met-lightbox::backdrop {
     transition: none !important;
     animation: none !important;
   }

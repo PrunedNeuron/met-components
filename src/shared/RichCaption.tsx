@@ -208,13 +208,13 @@ function postProcessWithKatex(el: HTMLElement): void {
       // adopting first closes that window entirely rather than shrinking
       // it.
       //
-      // Only meaningful for on-page (shadow-DOM) content - the
-      // lightbox's own copy of this component is portaled to
-      // document.body (not inside a shadow root at all), where
-      // adoptedStyleSheets doesn't apply; that path gets its KaTeX CSS
-      // via LightboxPortal's css prop instead (see Figure.tsx/
-      // FigureGrid.tsx, which proactively call loadKatexCss()
-      // themselves for exactly that string-concatenation path).
+      // adoptIntoShadowRoot is a no-op for any content NOT inside a
+      // shadow root - not a concern this component needs to special-case
+      // for the lightbox's own copy of a caption: since Phase 7 migrated
+      // the lightbox from a document.body portal to a native <dialog>
+      // rendered directly inside the shadow root (see shared/Lightbox.tsx),
+      // that copy IS inside a shadow root too, same as an on-page caption,
+      // so this one call already covers both.
       adoptIntoShadowRoot(el, getSheet("katex", css));
       renderMathInElement(el, {
         delimiters: [
@@ -241,17 +241,17 @@ function postProcessWithMathJax(el: HTMLElement): void {
       // Unlike KaTeX's fixed CSS, MathJax's is adaptive (grows as more
       // math is typeset anywhere on the page) - updateSheet, not
       // getSheet, keeps every shadow root that has already adopted it
-      // in sync on every call, not just the first. Also only meaningful
-      // for on-page (shadow-DOM) content - the lightbox's portaled copy
-      // needs no equivalent wiring at all here: MathJax's own
-      // renderPromise() already inserted/updated a <style> in the real
-      // document.head as an ordinary part of typesetting (confirmed by
-      // reading HTMLDocument's addStyleSheet() directly), and the
-      // lightbox's portal container lives in that same real document,
-      // outside any shadow root - so it's reached by that global
-      // stylesheet for free, with no LightboxPortal css-prop plumbing
-      // needed the way KaTeX's mode requires (see Figure.tsx/
-      // FigureGrid.tsx).
+      // in sync on every call, not just the first. Reaches the lightbox's
+      // own copy of a caption exactly the same way it reaches an on-page
+      // one (see the matching comment in postProcessWithKatex above) now
+      // that Phase 7 moved the lightbox inside the shadow root - before
+      // that, the lightbox's portaled-to-document.body content got
+      // MathJax's CSS "for free" a different way (a real <style> tag
+      // MathJax itself inserts into document.head as an ordinary part of
+      // typesetting, reaching the portal since it lived in that same real
+      // document, outside any shadow root); that alternate path no longer
+      // applies, but is also no longer needed, since this call already
+      // covers it.
       adoptIntoShadowRoot(el, updateSheet("mathjax", css));
     })
     .catch((err) => {

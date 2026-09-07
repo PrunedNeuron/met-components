@@ -626,12 +626,13 @@ button.met-figure__media {
   transform: translateY(0);
 }
 
-/* .met-lightbox / .met-lightbox--closing / .met-lightbox-backdrop and the
-   fade/scale keyframes now live in shared/figure-base.css - identical
-   values in both this file and FigureGrid.css before the extraction, and
-   exactly the kind of thing that caused a real "fixed one, forgot the
-   other" bug this session. See that file for the closing-animation
-   rationale (separate exit keyframes, not animation-direction:reverse). */
+/* .met-lightbox (the native <dialog> itself, since Phase 7) / its
+   ::backdrop / .met-lightbox--closing and the fade/scale keyframes now
+   live in shared/figure-base.css - identical values in both this file and
+   FigureGrid.css before the extraction, and exactly the kind of thing
+   that caused a real "fixed one, forgot the other" bug this session. See
+   that file for the closing-animation rationale (separate exit keyframes,
+   not animation-direction:reverse). */
 .met-figure__lightbox-figure {
   position: relative;
   z-index: 1;
