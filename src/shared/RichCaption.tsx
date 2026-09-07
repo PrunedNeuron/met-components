@@ -198,6 +198,30 @@ function postProcess(el: HTMLElement, html: string): void {
   // neither depends on the other.
   Promise.all([import("katex/contrib/auto-render"), loadKatexCss()]).then(
     ([{ default: renderMathInElement }, css]) => {
+      // The stylesheet is adopted BEFORE rendering, not after - a real,
+      // previously-shipping ordering bug: KaTeX's DOM output is only
+      // ever correct once its CSS is applied (unstyled KaTeX markup
+      // collapses into overlapping, garbled sub/superscripts - it has no
+      // usable fallback appearance, unlike a plain image or a web font
+      // falling back to system serif). Rendering first and adopting the
+      // stylesheet after left a real window, however brief, where the
+      // freshly-inserted KaTeX HTML could paint without its stylesheet -
+      // adopting first closes that window entirely rather than shrinking
+      // it.
+      const root = el.getRootNode();
+      if (root instanceof ShadowRoot) {
+        // Only meaningful for on-page (shadow-DOM) content - the
+        // lightbox's own copy of this component is portaled to
+        // document.body (not inside a shadow root at all), where
+        // adoptedStyleSheets doesn't apply; that path gets its KaTeX CSS
+        // via LightboxPortal's css prop instead (see Figure.tsx/
+        // FigureGrid.tsx, which proactively call loadKatexCss()
+        // themselves for exactly that string-concatenation path).
+        const sheet = getSheet("katex", css);
+        if (!root.adoptedStyleSheets.includes(sheet)) {
+          root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+        }
+      }
       renderMathInElement(el, {
         delimiters: [
           { left: "$$", right: "$$", display: true },
@@ -208,22 +232,6 @@ function postProcess(el: HTMLElement, html: string): void {
         throwOnError: false,
         errorCallback: (message) => console.warn(`KaTeX: ${message}`),
       });
-      // Adopts the katex stylesheet onto whichever shadow root this
-      // element actually lives in, so the math just rendered above is
-      // correctly styled. Only meaningful for on-page (shadow-DOM)
-      // content - the lightbox's own copy of this component is portaled
-      // to document.body (not inside a shadow root at all), where
-      // adoptedStyleSheets doesn't apply; that path gets its KaTeX CSS
-      // via LightboxPortal's css prop instead (see Figure.tsx/
-      // FigureGrid.tsx, which proactively call loadKatexCss() themselves
-      // for exactly that string-concatenation path).
-      const root = el.getRootNode();
-      if (root instanceof ShadowRoot) {
-        const sheet = getSheet("katex", css);
-        if (!root.adoptedStyleSheets.includes(sheet)) {
-          root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
-        }
-      }
     },
   );
 }

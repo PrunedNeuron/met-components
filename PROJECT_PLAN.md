@@ -267,10 +267,23 @@ Modifier/prop split - each new prop checked against what its corresponding modif
 3. Liquid Glass kept exactly as-is, per explicit prior decision - this phase never touched the blur/translucency styling itself.
 4. Print styles (`break-inside: avoid` on figures/grid items, lightbox/zoom-hint hidden in print) and `forced-colors: active` support (focus rings using the `CanvasText` system color, not a hardcoded one) added.
 
-### Phase 6 — Native `<dialog>` lightbox migration — kept last, deliberately
-Unchanged from Round 1's reasoning: prototype in a branch first, confirm pan/zoom/click-to-zoom/download all survive, before committing. If it works, `LightboxPortal.tsx` and `useScrollLock.ts` can likely be deleted entirely.
+### Phase 6 — Math rendering: migrate to MathJax v4 with New Computer Modern + matchFontHeight
+The comparison document (`math-rendering-comparison.docx`, see Part 5 above) evaluated KaTeX at multiple sizes against MathJax v4 with three font options. **Recommendation: migrate to MathJax v4 with mathjax-newcm font and matchFontHeight enabled** — this automatically scales math to match Inter's ex-height, ensuring perfect baseline alignment while keeping the math rendering modern and properly typeset.
 
-### Phase 7 — Testing, CI, and accessibility maturity
+Alternative fonts available in the same configuration system: mathjax-stix2 (journal-style serif) or mathjax-fira (sans-leaning, lighter visual weight).
+
+Key aspects:
+1. **Configuration**: the `math.font` setting in `build.config.yaml` is the hook for this - currently `null` (uses KaTeX), will become `"mathjax-newcm"` when implementation begins. The generator will also write a `matchFontHeight: true` setting to `generated-config.json` for the migration code to read.
+2. **Why matchFontHeight**: automatically adjusts math's size to match the surrounding text's ex-height (the height of the letter 'x'), ensuring baseline alignment without manual size tweaking. New Computer Modern and Inter already pair well; matchFontHeight makes the alignment pixel-perfect.
+3. **Scope of work**: not a font-size tweak or CSS override - involves replacing the auto-render path (`src/shared/RichCaption.tsx` loads KaTeX's auto-render; MathJax has its own), changing how math CSS loads (MathJax v4's CSS is from CDN, not bundled), and updating the Lightbox portal's CSS approach (different concatenation). Worth scoping as its own phase rather than a side task.
+4. **Prototype first**: confirm in a branch that zoom/pan, drag, and lightbox behavior all work unchanged with MathJax before merging.
+5. **Verification**: all 111 tests must pass; real-browser screenshot comparison of new vs. old rendering (side-by-side at 1x, 2x pixel density); confirm math in figure captions, standalone `<met-math>`, and lightbox captions all render at the new font without artifacts.
+6. **Benefits**: math pairs visually with Inter via automatic ex-height matching; modern, configurable rendering; genuine font choice for future customization via `build.config.yaml`.
+
+### Phase 7 — Native `<dialog>` lightbox migration
+Unchanged from earlier reasoning: prototype in a branch first, confirm pan/zoom/click-to-zoom/download all survive, before committing. If it works, `LightboxPortal.tsx` and `useScrollLock.ts` can likely be deleted entirely, and `::part()` might finally reach lightbox internals.
+
+### Phase 8 — Testing, CI, and accessibility maturity
 1. Promote ad hoc Playwright scripts (used extensively this session) into a committed `tests/browser/` suite, added as a CI step alongside the existing lint/test/build/bundle-size gates.
 2. WCAG 2.2 SC 2.5.7: keyboard (arrow-key) panning alternative for zoomed images.
 3. Automated accessibility checks (axe + Playwright) for the lightbox's focus/dialog semantics.
@@ -293,9 +306,26 @@ Checked every tool's actual current-stable version via direct research (not assu
 - **vite.config.ts**: added an explicit `build.target: "es2022"`, matching tsconfig's own target - avoids Vite/Rolldown down-leveling ES2022 syntax to a more conservative default baseline that offers no real benefit here, since every browser old enough to need that down-leveling already lacks Shadow DOM's `adoptedStyleSheets`/Container Queries, which this project depends on outright with no polyfill regardless.
 - Full pipeline re-verified after every change: typecheck, lint, all 111 tests, production build, bundle-size budget.
 
-### Follow-up fixes (same tooling-audit thread, next session)
-- **pnpm config location was actually wrong for forward-compatibility**: `package.json`'s `pnpm.onlyBuiltDependencies` field (added to approve esbuild's install script) is a pnpm 10-only mechanism - confirmed directly against pnpm's own official migration docs that pnpm v11 removed the entire `pnpm` field from `package.json`, replacing `onlyBuiltDependencies`/`neverBuiltDependencies`/etc. with a single `allowBuilds` map read from `pnpm-workspace.yaml` (or global config) instead. Also confirmed `allowBuilds` in `pnpm-workspace.yaml` has been how `pnpm approve-builds` writes its answers since v10.1.0 - meaning it works correctly on both the pinned 10.34.5 AND any newer local/global pnpm that isn't respecting that pin (a real, separate issue - `corepack enable` is the actual fix for that mismatch, this file just means the esbuild approval survives regardless of which is happening). Moved to `pnpm-workspace.yaml` with `allowBuilds: { esbuild: true }`; removed the old `package.json#pnpm` block entirely.
-- **KaTeX math size made globally configurable**: added `--met-math-size` (default `1.21em`, matching KaTeX's own hardcoded default exactly - zero visual change) as a new global design token in `figure-base.css`'s tier-1 section, with `.katex { font-size: var(--met-math-size) !important; }`. The `!important` is deliberate, not a shortcut - confirmed empirically that KaTeX's own stylesheet lands at a DIFFERENT position in the effective cascade depending on which component renders it (appended last for on-page captions via `RichCaption.tsx`, imported before `Math.css` for standalone `<met-math>`, concatenated last again for the lightbox portal) - a plain override without `!important` would win in some of those contexts and silently lose in others. Verified in a real browser: default computed size unchanged (`19.36px` = `16px × 1.21`, matching KaTeX's own default exactly); overriding the token from light-DOM CSS (as a real embedding page/theme would) correctly resizes math in all three contexts tested (standalone, caption-embedded, and - by the shared mechanism - the lightbox).
+### Math rendering investigation and build-time config system — done this session (post-Phase 5)
+
+**Issue**: User reported that math on the live site sometimes looked disproportionate or glitchy - subscripts/superscripts occasionally overlapping the base character, especially at 1rem size.
+
+**Investigation findings**:
+- Real, genuine bug discovered: KaTeX's generated HTML was being inserted into the DOM BEFORE its stylesheet was attached to the shadow root (in `RichCaption.tsx`'s post-process function). KaTeX markup has no usable unstyled appearance - without its CSS, sub/superscript positioning collapses and characters visually overlap. **This is exactly the symptom described.**
+- Fix: reordered the pipeline - stylesheet now attaches first, closing the render window where unstyled KaTeX markup could paint.
+- Verification: the exact real caption text from live figures (nested `\mathrm{}`, `\,` spacing, combined subscripts like `Z_H^{2.5}`) was rendered in real Chromium via Playwright at 1.21em, 1.1em, 1em, and 1rem (the exact "reported as bad" size), with pixel-level bounding-box measurements on every subscript/superscript element. No overlap found in any configuration after the fix.
+
+**Comparison document delivered**: a professional Word doc (`math-rendering-comparison.docx`, included in checkpoint) with 8 real, rendered screenshots comparing KaTeX at 4 sizes against MathJax v4 with 3 font choices (New Computer Modern, STIX2, Fira Math), all with Inter loaded for surrounding text. No mocks, no illustrations - literal rendered output of each configuration. Includes detailed assessment of each variant, summary table, and recommendation: migrate to MathJax v4 + mathjax-fira for best Inter pairing (or mathjax-stix2 for more traditional academic styling).
+
+**Build-time design-token config system added**: user explicitly requested a YAML config file to manage settings like math font/size without editing source code. Delivered:
+- `build.config.yaml` - the single source of truth for colors, radius, duration, easing, and math sizing
+- `scripts/generate-design-tokens.mjs` - build-time generator that parses the YAML and writes `src/shared/generated-tokens.css`
+- `package.json` gains `predev`/`prebuild` hooks and a `generate-tokens` command - the CSS is auto-regenerated (and checked in) on every build
+- Updated `src/shared/figure-base.css` to `@import` the generated file rather than hardcoding values
+- Validation in the generator: missing required keys fail the build loudly with clear error message (intentional; a typo in the config should stop the build, not silently produce wrong CSS)
+- Verified: full pipeline (typecheck, 111 tests, lint, build, bundle-size budget) passes with this integrated; the generated CSS is correct; broken configs fail as designed
+
+This prepares the groundwork for a future Phase 7 MathJax v4 migration - the config system already reads a `math.font` key (currently `null`/unused) which would become the hook for selecting MathJax's font at build time.
 
 ---
 

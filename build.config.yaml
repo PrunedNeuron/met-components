@@ -1,0 +1,62 @@
+# Single source of truth for the project's build-time configuration - colors,
+# radii, durations, math rendering settings, and so on. Edit values here; 
+# nothing else needs to change by hand.
+#
+# This file is read at BUILD TIME ONLY (scripts/generate-design-tokens.mjs,
+# run automatically before every `vite build`/`vite dev` - see package.json's
+# "predev"/"prebuild" scripts). It is never fetched at runtime and never 
+# shipped to the browser - by the time a page loads, its contents already 
+# exist as plain CSS custom properties in src/shared/generated-tokens.css 
+# (CSS tier) and src/shared/generated-config.json (JS config tier).
+#
+# Renaming a key here means updating its one reference in
+# scripts/generate-design-tokens.mjs's TOKEN_MAP or JSON_CONFIG_MAP - 
+# deliberately explicit rather than auto-derived, so a typo here fails 
+# the build loudly (via that script's validation) instead of silently 
+# producing a missing CSS variable or missing config key.
+
+colors:
+  # The default accent used for links, focus rings, hover glows, etc.
+  # across every component - override --met-color-accent per-page instead
+  # of editing this if you just need a one-off different color; change it
+  # here when you actually want the site-wide default to move.
+  accent: "#2f6feb"
+  text: "#17171a"
+  text-muted: "#45454b"
+  surface: "#eeeeef"
+
+radius:
+  sm: 4px
+  md: 6px
+  lg: 12px
+
+duration:
+  instant: 100ms
+  fast: 260ms
+  normal: 420ms
+
+easing:
+  standard: cubic-bezier(0.4, 0, 0.2, 1)
+
+math:
+  # Multiplies the surrounding text's font-size - NOT an absolute unit
+  # (rem/px) - so math stays correctly proportional to whatever font-size
+  # the caption/context it's sitting in actually uses. 1.21 matches
+  # KaTeX's own built-in default; see REFERENCE.md and
+  # PROJECT_PLAN.md's math-rendering-comparison writeup for the reasoning
+  # and the measured alternatives before changing this.
+  size: 1.21em
+  # Math rendering engine font selection. Currently unused (KaTeX's font
+  # is fixed/non-swappable), but this field is the HOOK for Phase 6:
+  # migration to MathJax v4 with New Computer Modern font and
+  # matchFontHeight enabled (auto-scales math to match surrounding text's
+  # ex-height for perfect baseline alignment with Inter).
+  #
+  # Options:
+  # - "mathjax-newcm" (New Computer Modern, RECOMMENDED - see Phase 6)
+  # - "mathjax-stix2" (STIX Two Math, journal-style serif)
+  # - "mathjax-fira" (Fira Math, sans-leaning, lighter weight)
+  #
+  # Set to null to keep the current KaTeX renderer; set to one of the
+  # above when Phase 6's MathJax v4 migration is implemented.
+  font: null

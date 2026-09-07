@@ -65,6 +65,9 @@ Two-tier CSS custom properties in `shared/figure-base.css`: global (`--met-color
 ### The lightbox portal (context for Phase 6)
 The lightbox renders via `shared/LightboxPortal.tsx`, which portals its content to `document.body`, entirely outside the custom element's own Shadow DOM. This exists because a `position: fixed` lightbox INSIDE a Shadow DOM gets broken by any ancestor with `transform`/`filter`/`contain` set (a real, confirmed browser behavior) - portaling to `document.body` sidesteps that. It's also why `useScrollLock.ts` exists (manual scroll-locking, since there's no native modal to do it for us) and why `::part()` can't reach lightbox internals (see above). **Phase 6's native `<dialog>` migration might eliminate the need for all of this** - see §4.
 
+### Math rendering investigation (this session)
+A bug was found and fixed: KaTeX's generated HTML was being inserted into the DOM *before* its stylesheet attached to the shadow root - unstyled KaTeX has no usable fallback, so subscripts/superscripts could visually overlap. Fixed by reordering: stylesheet now attaches first. Investigated the user's report of disproportionate/glitchy math extensively with real rendered screenshots of real captions in real Chromium at every candidate size (1.21em, 1.1em, 1em, 1rem) - no overlap found in controlled testing after the fix. A professional comparison document (`.docx`, included in checkpoint) covers KaTeX at 4 sizes vs. MathJax v4 at 3 font choices (New Computer Modern, STIX2, Fira Math), with assessment and recommendation for future migration if desired. The build-time config system (see §6) has a `math.font` key waiting for that eventual switch to MathJax v4.
+
 ---
 
 ## 3. Backward-compatibility philosophy (apply this to any future change)
@@ -79,36 +82,47 @@ This is why, e.g., `modifiers="card"` and `variant="card"` both exist and do the
 
 ---
 
-## 4. Immediate next step: Phase 6 — native `<dialog>` migration
+## 4. Immediate next step: Phase 6 — Math rendering migration to MathJax v4
 
-This is the next item on the roadmap (`PROJECT_PLAN.md` §5, Phase 6) and the largest remaining piece of architectural work. Not started yet.
+This is the next item on the roadmap (`PROJECT_PLAN.md` §5, Phase 6). Not started yet.
 
-**What it is**: replace the hand-rolled lightbox (portal to `document.body`, manual scroll-lock, manual focus management, manual Escape/arrow-key handling - all in `shared/Lightbox.tsx` and its supporting hooks) with the browser's native `<dialog>` element and `.showModal()`. Native dialogs get focus trapping, top-layer rendering (no more `position:fixed`-breaks-inside-Shadow-DOM problem), a `::backdrop` pseudo-element, and `Escape`-to-close for free.
+**What it is**: migrate from KaTeX (current, fixed font, no runtime configuration) to MathJax v4 with New Computer Modern font and `matchFontHeight` enabled. MathJax automatically scales math to match the surrounding text's ex-height (the height of the letter 'x'), ensuring perfect baseline alignment with Inter without manual size tweaking.
 
-**Why it's last**: if it works, it's a genuine simplification - `LightboxPortal.tsx` and `useScrollLock.ts` could likely both be deleted entirely, and `::part()` might finally be able to reach lightbox internals since there'd be no portal taking them outside the shadow tree. But it's also the highest-risk remaining change, since it touches the most load-bearing, most-recently-unified piece of the whole codebase (the shared `Lightbox.tsx` from Phase 2).
+**Why it's next**: the math rendering bug investigation (this session) delivered empirical evidence via side-by-side screenshots of KaTeX at 4 sizes vs. MathJax v4 at 3 font choices. New Computer Modern with matchFontHeight emerged as the recommended configuration for the best Inter integration. The config system (`build.config.yaml` → `generated-config.json`) is already in place with the `math.font` hook ready. This is the natural next step before the larger lightbox refactor in Phase 7.
 
-**How to approach it** (per the project's own established caution, repeated across multiple planning rounds): prototype in isolation first - confirm a `<dialog>` rendered *inside* a Shadow DOM actually behaves correctly (focus trap, `::backdrop`, `showModal()`/`close()`) before touching the real `Lightbox.tsx`. Specifically verify, empirically, in a real browser:
-- Does `<dialog>` work correctly when it's a descendant of a Shadow DOM at all, or does it need to be a direct child of `document`/`document.body` too (in which case the portal might still be needed, just simplified)?
-- Does zoom/pan (mouse wheel + drag, from `shared/useLightboxZoom.ts`) still work inside a `<dialog>`?
-- Does the existing entrance/exit animation approach (CSS `animation`, `isClosing` state from `useLightboxState.ts`) still work, given `<dialog>` has its own open/close lifecycle that doesn't natively support a "closing" animated state - the current `useLightboxState` hook's whole reason for existing is to keep the DOM node around long enough to animate closed, which `dialog.close()` doesn't do by itself.
-- Does FigureGrid's prev/next/counter navigation (changing which image is "current" while the SAME dialog instance stays open) still work correctly?
+**How to approach it** (per the project's own caution): prototype in isolation first on a branch, confirming that zoom/pan, drag-to-pan, click-to-toggle-zoom, download, and lightbox navigation all work unchanged with MathJax before merging. Specifically verify, empirically, in a real browser:
+- Does MathJax v4's auto-render work correctly inside the lightbox portal (currently `document.body` outside the Shadow DOM)?
+- Do pan/zoom interactions still work on zoomed math?
+- Does the entrance/exit animation approach (CSS `animation`, `isClosing` state) still work with MathJax?
+- Are subscripts/superscripts correctly positioned and scaled at the new size?
+- Do figure captions, standalone `<met-math>`, and lightbox captions all render correctly?
 
-**Do not start rewriting `Lightbox.tsx` outright.** Prototype the `<dialog>` behavior standalone first, verify it holds up, THEN migrate - and if it turns out `<dialog>` doesn't cleanly solve the Shadow DOM + portal problem, it's fine to conclude this phase isn't worth doing and say so, rather than forcing it.
+**Configuration hook**: set `math.font: "mathjax-newcm"` in `build.config.yaml` when implementation begins. The generator will write this to `generated-config.json` for the migration code to read at build time.
 
 ---
 
-## 5. Everything after Phase 6
+## 5. After Phase 6: Phase 7 — Native `<dialog>` lightbox migration
 
-From `PROJECT_PLAN.md` §5 - not started, lower priority than Phase 6:
+From `PROJECT_PLAN.md` §5 - not started, will follow the MathJax migration:
 
-- **Phase 7 - Testing/CI/accessibility maturity**: promote the many ad hoc Playwright verification scripts used throughout this project's history into a committed `tests/browser/` suite in CI; WCAG 2.2 SC 2.5.7 keyboard-pan alternative for zoomed images; automated a11y checks (axe); real DokuWiki integration tests (source → PHP → HTML → upgraded element); typed Custom Element declarations + a few meaningful custom events (`met-figure-open`, etc.).
-- **Phase 8 - longer-term polish (P2)**: first-party Custom Element adapter (replacing the `@r2wc/core` internals bypass in `r2wcWithStyles.ts`); responsive image API (`srcset`/`sizes`/`fetchpriority`); optional `source`/`credit`/`license` metadata fields; dependency-update automation (Renovate/Dependabot); formal semver/backward-compat rules for the public API.
+This is the largest remaining architectural work. If it works, it's a genuine simplification - `LightboxPortal.tsx` and `useScrollLock.ts` could likely both be deleted entirely, and `::part()` might finally be able to reach lightbox internals. But it's also high-risk, since it touches the most load-bearing piece of the codebase (the shared `Lightbox.tsx`).
+
+Replace the hand-rolled lightbox (portal to `document.body`, manual scroll-lock, manual focus management, manual Escape/arrow-key handling) with the browser's native `<dialog>` element and `.showModal()`. Native dialogs get focus trapping, top-layer rendering (no more `position:fixed`-breaks-inside-Shadow-DOM), a `::backdrop` pseudo-element, and `Escape`-to-close for free.
+
+Approach: prototype in isolation first on a branch - confirm a `<dialog>` rendered *inside* a Shadow DOM actually behaves correctly before touching the real `Lightbox.tsx`.
+
+---
+
+## 6. Everything after Phase 7
+
+- **Phase 8 - Testing/CI/accessibility maturity**: promote the many ad hoc Playwright verification scripts used throughout this project's history into a committed `tests/browser/` suite in CI; WCAG 2.2 SC 2.5.7 keyboard-pan alternative for zoomed images; automated a11y checks (axe); real DokuWiki integration tests (source → PHP → HTML → upgraded element); typed Custom Element declarations + a few meaningful custom events (`met-figure-open`, etc.).
+- **Phase 9 - longer-term polish (P2)**: first-party Custom Element adapter (replacing the `@r2wc/core` internals bypass); responsive image API (`srcset`/`sizes`/`fetchpriority`); optional `source`/`credit`/`license` metadata fields; dependency-update automation (Renovate/Dependabot); formal semver/backward-compat rules for the public API.
 
 None of these are urgent; do them in roughly this order unless told otherwise.
 
 ---
 
-## 6. Tooling & dependency state (just audited)
+## 7. Tooling & dependency state (just audited)
 
 Checked directly against current registry data, not assumed. Current, safe, and left alone: Vite (8.2.x via Rolldown, already the default bundler), React (19.2.x), TypeScript (5.9.x) - all resolve to current-enough versions via their existing `^` ranges, no changes needed. Just bumped: Biome (`biome.json` schema was stale at 2.5.7 despite the CLI already being 2.5.12 - fixed; the newer CLI's stricter `noNonNullAssertion` rule was applied properly, not suppressed), pnpm (10.11.0 → 10.34.5, staying on the supported 10.x line). `tsconfig.json` gained `noUncheckedIndexedAccess` (tested first - only 4 genuine, fixed issues, no noise). `vite.config.ts` gained an explicit `build.target: "es2022"` matching tsconfig.
 
@@ -120,9 +134,17 @@ Checked directly against current registry data, not assumed. Current, safe, and 
 
 General policy going forward, stated explicitly because it's easy to forget: **verify a package's actual current-stable status via real lookup before bumping it, prefer the newest version within an already-adopted major/line over jumping majors, and don't adopt something released in the last few days just because it's newer.**
 
+### Build-time design-token configuration (added this session)
+
+A YAML config system was added to manage design tokens without editing source code. `build.config.yaml` is the single source of truth; `scripts/generate-design-tokens.mjs` reads it at build time and writes `src/shared/generated-tokens.css` (checked in, so CSS values are always visible). The generator runs automatically via `predev`/`prebuild` in `package.json`, and also via `npm run generate-tokens` if needed manually.
+
+Currently manages: colors (accent, text, text-muted, surface), border radii (sm/md/lg), animation durations (instant/fast/normal), easing curves, and `--met-math-size` (default 1.21em). The `math.font` key exists but is unused (`null`) - a hook for future MathJax v4 migration to select the math font at build time.
+
+Never edit the generated CSS file. The generator validates: missing required keys fail the build loudly with a clear error message.
+
 ---
 
-## 7. How to actually work on this repo
+## 8. How to actually work on this repo
 
 ```bash
 pnpm install          # or npm install - both lockfiles are kept in sync
@@ -146,7 +168,7 @@ pnpm run check:bundle-size   # asserts KaTeX stays isolated + per-chunk budgets 
 
 **This file must be updated at the end of every work session, before the final checkpoint of that session is delivered** - treat it as part of "done," not an optional extra. Specifically update:
 - §2 (Current state) - what's newly done, moved from §4/§5 into "done."
-- §4 (Immediate next step) - replace with whatever the new next step actually is.
+- §4 (Immediate next step) - currently Phase 6 (MathJax migration); replace when
 - §6 (Tooling) - only if a dependency/tooling change was made.
 - Anything in §1-3 that's no longer accurate (a philosophy/pattern that changed, a constraint that got resolved).
 

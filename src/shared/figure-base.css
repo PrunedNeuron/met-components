@@ -22,50 +22,23 @@
  * well by this plain shared file, with much less risk.
  */
 
+/* Tier-1 global tokens (colors, radius, duration, easing, math size) are
+   generated from build.config.yaml at build time - see
+   scripts/generate-design-tokens.mjs and that file's own comments. This
+   import is the ONLY place that generated file is pulled in; every
+   component reaches these tokens transitively through this shared file.
+   Edit build.config.yaml, not this line or the generated file itself. */
+@import "./generated-tokens.css";
+
 :host {
-  /* --- Tier 1: global design tokens -------------------------------
-     Semantic, reusable across ANY component (not "figure"-specific) -
-     the base layer the tier-2 --met-figure-* tokens below default to
-     referencing. Override one of these to affect every component
-     token that hasn't been independently overridden itself - e.g.
-     changing --met-color-accent here changes the default link color,
-     focus-ring color, and hover-glow color everywhere at once, without
-     needing to separately override each --met-figure-* token that
-     happens to use it today. Component tokens remain independently
-     overridable too - overriding --met-figure-accent alone still works
-     exactly as before, unaffected by this addition. Values are
-     UNCHANGED from what they already were, just given a shared name
-     one layer up - this is a tokenizing pass, not a visual change. */
-  --met-color-text: #17171a;
-  --met-color-text-muted: #45454b;
-  --met-color-surface: #eeeeef;
-  --met-color-accent: #2f6feb;
-  /* Defaults to accent, but kept as its own token (not just reused
-     inline) since a focus ring and a brand accent color are
-     conceptually different things that happen to share a value today -
-     overriding one shouldn't have to mean overriding the other. */
+  /* --met-color-focus defaults to --met-color-accent (imported above),
+     but is kept as its own token - not just reused inline - since a
+     focus ring and a brand accent color are conceptually different
+     things that happen to share a value today; overriding one shouldn't
+     have to mean overriding the other. This is structural (a relationship
+     between two tokens), not a configurable value itself, which is why
+     it lives here rather than in build.config.yaml. */
   --met-color-focus: var(--met-color-accent);
-
-  --met-radius-sm: 4px;
-  --met-radius-md: 6px;
-  --met-radius-lg: 12px;
-
-  --met-duration-instant: 100ms;
-  --met-duration-fast: 260ms;
-  --met-duration-normal: 420ms;
-  --met-easing-standard: cubic-bezier(0.4, 0, 0.2, 1);
-
-  /* KaTeX's own stylesheet sets .katex's font-size to 1.21em by design -
-     not an arbitrary choice, but a deliberate compensation: KaTeX's math
-     glyphs are drawn smaller within their own em-box than ordinary text
-     is, so it bumps its OWN base size up to visually match surrounding
-     prose at "the same" nominal size. 1.21em here is that same value,
-     exposed as an overridable token, so a wiki author (or the library
-     itself, later) can adjust math size globally - override this
-     anywhere (a specific component, or globally on `:root`) rather than
-     needing to know KaTeX's own internal stylesheet exists at all. */
-  /*--met-math-size: 1.21em;*/
-  --met-math-size: 1rem;
 
   /* --- Tier 2: component tokens ------------------------------------
      Default to referencing tier 1 above. */
