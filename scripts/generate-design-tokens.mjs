@@ -49,6 +49,13 @@ const JSON_CONFIG_MAP = [
   ["math.font", "mathFont", false], // false = optional, not required
 ];
 
+/** The only values math.font may take - see src/shared/mathjax/engine.ts's
+ * FONTS map, which has one entry per non-null option here. Validated here
+ * (not just left to fail confusingly deep inside engine.ts at runtime) so a
+ * typo in the YAML is a loud build-time error, matching this script's own
+ * stated policy for every other key. */
+const VALID_MATH_FONTS = ["mathjax-newcm", "mathjax-stix2", "mathjax-fira"];
+
 function getPath(obj, path) {
   return path.split(".").reduce((o, k) => (o == null ? undefined : o[k]), obj);
 }
@@ -96,15 +103,28 @@ ${cssLines.join("\n")}
 
   // Generate JSON config for non-CSS settings
   const jsonConfig = {};
-  for (const [path, jsonKey, required] of JSON_CONFIG_MAP) {
+  for (const [path, jsonKey] of JSON_CONFIG_MAP) {
     const value = getPath(config, path);
     if (value !== undefined && value !== null) {
       jsonConfig[jsonKey] = value;
     }
   }
 
+  if (
+    jsonConfig.mathFont !== undefined &&
+    !VALID_MATH_FONTS.includes(jsonConfig.mathFont)
+  ) {
+    console.error(
+      `\ngenerate-design-tokens: build.config.yaml's math.font is ${JSON.stringify(jsonConfig.mathFont)}, ` +
+        `which is not a recognized value.\n\nSet it to null (KaTeX) or one of:\n` +
+        VALID_MATH_FONTS.map((f) => `  - ${f}`).join("\n") +
+        "\n",
+    );
+    process.exit(1);
+  }
+
   const jsonOutput = JSON.stringify(jsonConfig, null, 2);
-  writeFileSync(JSON_OUTPUT, jsonOutput + "\n");
+  writeFileSync(JSON_OUTPUT, `${jsonOutput}\n`);
   console.log(
     `generate-design-tokens: wrote config to src/shared/generated-config.json`,
   );

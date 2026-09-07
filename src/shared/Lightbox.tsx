@@ -171,6 +171,14 @@ export function Lightbox({
   return (
     <LightboxPortal
       styleKey={portalStyleKey}
+      // getCachedKatexCss() only ever returns non-empty in KaTeX mode
+      // (build.config.yaml's math.font: null) - loadKatexCss() is never
+      // called at all when MathJax is configured, so this is already a
+      // correct no-op there. No MathJax equivalent belongs here: its CSS
+      // reaches this portaled content for free, via a real <style> tag
+      // MathJax itself inserts into document.head as an ordinary part of
+      // typesetting - see mathjax/engine.ts and RichCaption.tsx's own
+      // comments on addStyleSheet().
       css={portalCss + getCachedKatexCss()}
     >
       <div

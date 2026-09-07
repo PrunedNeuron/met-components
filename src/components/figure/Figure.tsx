@@ -10,8 +10,8 @@ import { RichCaption } from "../../shared/RichCaption";
 import { mightContainMath, useCaptionHtml } from "../../shared/useCaptionHtml";
 import { useEntranceAnimation } from "../../shared/useEntranceAnimation";
 import { useImageLoadStatus } from "../../shared/useImageLoadStatus";
-import { useKatexPreload } from "../../shared/useKatexPreload";
 import { useLightboxState } from "../../shared/useLightboxState";
+import { useMathPreload } from "../../shared/useMathPreload";
 import styles from "./Figure.css?inline";
 
 // Pure layout/style modifiers ONLY - static, not tied to any interaction.
@@ -245,14 +245,15 @@ export function Figure({
   // unsafe scheme), render it as real HTML, then post-process for bare
   // URLs (auto-linkify) and LaTeX (KaTeX).
   const captionHtml = useCaptionHtml(title, caption, captionStyle);
-  const captionMightNeedKatexCss = mightContainMath(
+  const captionMightNeedMath = mightContainMath(
     `${title ?? ""} ${caption ?? ""} ${lightboxCaption ?? ""}`,
   );
 
-  // Proactively starts loading KaTeX's CSS as soon as ANY caption text on
-  // this instance (on-page or lightbox-only) might contain math - see
-  // shared/useKatexPreload.ts for the full rationale.
-  useKatexPreload(captionMightNeedKatexCss);
+  // Proactively starts warming up whichever math engine is configured, as
+  // soon as ANY caption text on this instance (on-page or lightbox-only)
+  // might contain math - see shared/useMathPreload.ts for the full
+  // rationale.
+  useMathPreload(captionMightNeedMath);
 
   // See the lightboxCaption prop doc above. "false" (the literal string)
   // hides the lightbox caption entirely.

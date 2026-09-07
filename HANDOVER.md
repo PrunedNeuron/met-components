@@ -24,12 +24,12 @@ A React + TypeScript component library, compiled to native browser Custom Elemen
 
 ## 2. Current state (as of this handover)
 
-**Everything through Phase 5 of the roadmap is done, verified, and shipped.** A tooling/dependency audit has also just been completed. Phase 6 (native `<dialog>` migration) has **not** been started - see §4 below.
+**Everything through Phase 6 of the roadmap is done, verified, and shipped.** Math rendering now defaults to MathJax v4 (New Computer Modern + matchFontHeight) instead of KaTeX - see §4 below for the full detail, and PROJECT_PLAN.md §5's Phase 6 entry for the complete implementation writeup. Phase 7 (native `<dialog>` migration) has **not** been started - see §5 below.
 
 ### The three public components
 - `<met-figure>` - a single image with caption, optional lightbox (zoom/pan), many styling props.
 - `<met-figure-grid>` - a grid/row of images sharing a gallery lightbox (prev/next navigation, counter).
-- `<met-math>` - standalone LaTeX rendering via KaTeX.
+- `<met-math>` - standalone LaTeX rendering, via MathJax v4 by default (KaTeX as a build-time fallback - see §4).
 - Carousel **was removed entirely this project's lifetime** (not deferred) - if ever wanted again, design it fresh under current conventions rather than resurrecting old code.
 
 ### Naming (all of this is done - do not redo it)
@@ -47,7 +47,7 @@ Figure and FigureGrid used to duplicate ~24 props and ~150 lines of lightbox JSX
 - **`shared/useLightboxState.ts`** - the open/close/navigate state machine both use (index-based: "open" means "index is not null").
 - **`shared/frameStyleVars.ts`** - the CSS-custom-property builder for the ~10 shared styling props (radius, shadow, accent, background, border, hover intensity/duration).
 - **`shared/frameProps.ts`** - the shared TypeScript prop type (`FrameProps`) and r2wc attribute schema (`FRAME_PROP_SCHEMA`) for the ~18 props both components declare identically. Spread this into a new component's `.element.ts` rather than re-listing the props.
-- **`shared/useKatexPreload.ts`** - shared KaTeX-CSS-preloading pattern.
+- **`shared/useMathPreload.ts`** - shared math-engine-warmup pattern (was `useKatexPreload.ts`; generalized in Phase 6 to warm up whichever engine is configured).
 - Directory structure is kebab-case matching the public tags: `src/components/figure/`, `src/components/figure-grid/`, `src/components/math/` (PascalCase filenames kept inside: `Figure.tsx`, `FigureGrid.tsx`, `Math.tsx`).
 
 **If you're about to change something in Figure or FigureGrid and find yourself editing the same logic in both files, stop - that logic almost certainly belongs in `shared/` instead, and probably already partially does.**
@@ -58,15 +58,15 @@ Every prop that used to require the flat `modifiers="natural fit outline"` strin
 **Boolean attributes** (`zoomPan`, etc.) support real HTML boolean-attribute semantics - `<met figure zoom-pan>` works, not just `zoom-pan="true"` - but **only through the DokuWiki `<met>`/`<wc>` authoring layer** (handled server-side in `syntax.php`'s `parseAttrs()`). This does NOT work for raw hand-written `<met-figure zoom-pan>` HTML bypassing that layer - a real, confirmed, permanent constraint in `@r2wc/core`'s internals (its constructor never even calls the attribute parser for a bare/valueless attribute), not something worth forking the library over. This doesn't matter in practice since 100% of real content goes through the DokuWiki layer.
 
 ### Design tokens & styling
-Two-tier CSS custom properties in `shared/figure-base.css`: global (`--met-color-*`, `--met-radius-*`, `--met-duration-*`, `--met-easing-standard`, `--met-math-size`) and component tokens (`--met-figure-*`) that default to referencing the globals but stay independently overridable. `::part()` is exposed on `media`/`image`/`caption` (Figure) and `items`/`caption` (FigureGrid) - verified working from real light-DOM CSS. **Lightbox-internal parts (close button, zoom controls, lightbox image/caption) cannot be exposed via `::part()`** - the lightbox portals outside the custom element's Shadow DOM entirely (see next section), and `::part()` fundamentally can't reach content outside the shadow tree it's selecting from, regardless of any `part` attribute. This may become possible if Phase 6 removes the need for the portal.
+Two-tier CSS custom properties in `shared/figure-base.css`: global (`--met-color-*`, `--met-radius-*`, `--met-duration-*`, `--met-easing-standard`, `--met-math-size`) and component tokens (`--met-figure-*`) that default to referencing the globals but stay independently overridable. `::part()` is exposed on `media`/`image`/`caption` (Figure) and `items`/`caption` (FigureGrid) - verified working from real light-DOM CSS. **Lightbox-internal parts (close button, zoom controls, lightbox image/caption) cannot be exposed via `::part()`** - the lightbox portals outside the custom element's Shadow DOM entirely (see next section), and `::part()` fundamentally can't reach content outside the shadow tree it's selecting from, regardless of any `part` attribute. This may become possible if Phase 7 removes the need for the portal.
 
-`--met-math-size` (default `1.21em`, matching KaTeX's own built-in default) controls math size globally across every context math can appear in (standalone `<met-math>`, inside a caption, inside the lightbox) - overridable from any embedding page's own CSS without needing `::part()`, since custom properties already pierce Shadow DOM. The underlying rule's `!important` is deliberate and verified-necessary: KaTeX's own stylesheet lands at a different position in the effective cascade depending on which component renders it, so a plain override would inconsistently win or lose depending on context.
+`--met-math-size` (default `1.21em`, matching KaTeX's own built-in default) controls math size in KaTeX mode only (`build.config.yaml`'s `math.font: null`) - it has no effect under the new MathJax default (Phase 6, see §4), whose sizing is automatic via `matchFontHeight` instead. The underlying KaTeX-mode rule's `!important` is deliberate and verified-necessary: KaTeX's own stylesheet lands at a different position in the effective cascade depending on which component renders it, so a plain override would inconsistently win or lose depending on context.
 
-### The lightbox portal (context for Phase 6)
-The lightbox renders via `shared/LightboxPortal.tsx`, which portals its content to `document.body`, entirely outside the custom element's own Shadow DOM. This exists because a `position: fixed` lightbox INSIDE a Shadow DOM gets broken by any ancestor with `transform`/`filter`/`contain` set (a real, confirmed browser behavior) - portaling to `document.body` sidesteps that. It's also why `useScrollLock.ts` exists (manual scroll-locking, since there's no native modal to do it for us) and why `::part()` can't reach lightbox internals (see above). **Phase 6's native `<dialog>` migration might eliminate the need for all of this** - see §4.
+### The lightbox portal (context for Phase 7)
+The lightbox renders via `shared/LightboxPortal.tsx`, which portals its content to `document.body`, entirely outside the custom element's own Shadow DOM. This exists because a `position: fixed` lightbox INSIDE a Shadow DOM gets broken by any ancestor with `transform`/`filter`/`contain` set (a real, confirmed browser behavior) - portaling to `document.body` sidesteps that. It's also why `useScrollLock.ts` exists (manual scroll-locking, since there's no native modal to do it for us) and why `::part()` can't reach lightbox internals (see above). **Phase 7's native `<dialog>` migration might eliminate the need for all of this** - see §5. (This same portal-to-document.body behavior is incidentally why MathJax's math renders correctly inside the lightbox with zero extra wiring - see §4's Phase 6 writeup.)
 
-### Math rendering investigation (this session)
-A bug was found and fixed: KaTeX's generated HTML was being inserted into the DOM *before* its stylesheet attached to the shadow root - unstyled KaTeX has no usable fallback, so subscripts/superscripts could visually overlap. Fixed by reordering: stylesheet now attaches first. Investigated the user's report of disproportionate/glitchy math extensively with real rendered screenshots of real captions in real Chromium at every candidate size (1.21em, 1.1em, 1em, 1rem) - no overlap found in controlled testing after the fix. A professional comparison document (`.docx`, included in checkpoint) covers KaTeX at 4 sizes vs. MathJax v4 at 3 font choices (New Computer Modern, STIX2, Fira Math), with assessment and recommendation for future migration if desired. The build-time config system (see §6) has a `math.font` key waiting for that eventual switch to MathJax v4.
+### Math rendering: KaTeX ordering bug (a prior session) and the Phase 6 migration (this session)
+A prior session found and fixed a real bug: KaTeX's generated HTML was being inserted into the DOM *before* its stylesheet attached to the shadow root - unstyled KaTeX has no usable fallback, so subscripts/superscripts could visually overlap. Fixed by reordering: stylesheet now attaches first. That session also delivered a professional comparison document (`.docx`) evaluating KaTeX at 4 sizes against MathJax v4 at 3 font choices, recommending New Computer Modern + matchFontHeight - see §4 for what was actually implemented from that recommendation this session (both engines now coexist, dispatched by `build.config.yaml`'s `math.font`, defaulting to MathJax).
 
 ---
 
@@ -82,26 +82,29 @@ This is why, e.g., `modifiers="card"` and `variant="card"` both exist and do the
 
 ---
 
-## 4. Immediate next step: Phase 6 — Math rendering migration to MathJax v4
+## 4. Phase 6 — Math rendering migration to MathJax v4 (DONE this session)
 
-This is the next item on the roadmap (`PROJECT_PLAN.md` §5, Phase 6). Not started yet.
+**What changed**: math now renders via MathJax v4 (New Computer Modern font, `matchFontHeight` enabled) by default, instead of KaTeX. `matchFontHeight` automatically scales math to match the surrounding text's ex-height - confirmed via a real Playwright run that a caption's math correctly computed `font-size: 135.7%` relative to its context, no manual tuning.
 
-**What it is**: migrate from KaTeX (current, fixed font, no runtime configuration) to MathJax v4 with New Computer Modern font and `matchFontHeight` enabled. MathJax automatically scales math to match the surrounding text's ex-height (the height of the letter 'x'), ensuring perfect baseline alignment with Inter without manual size tweaking.
+**KaTeX was NOT removed** - both engines' code stays in the codebase, dispatched by a build-time config value:
+- `build.config.yaml`'s `math.font` now defaults to `"mathjax-newcm"` (was `null`). Set it back to `null` to fully restore the previous KaTeX-only behavior - genuinely a live switch, not a one-way migration flag.
+- `src/shared/mathConfig.ts` reads that value from `generated-config.json` once, at module scope (`MATH_FONT`).
+- `src/shared/mathRenderer.ts` dispatches `<met-math>`'s single-expression rendering to whichever engine is configured; `src/shared/RichCaption.tsx` has its own, separate dispatch for scanning mixed prose+math caption text (a different underlying primitive per engine - KaTeX's auto-render contrib vs. MathJax's findMath-in-scope).
+- Both branches are reached only via dynamic `import()`, so only the ONE configured engine's code (and, for MathJax, only the ONE configured font's assets) ever ships in a real build - verified directly by inspecting the built chunks (`pnpm run check:bundle-size`, extended this session to check for MathJax leakage the same way it already checked for KaTeX).
 
-**Why it's next**: the math rendering bug investigation (this session) delivered empirical evidence via side-by-side screenshots of KaTeX at 4 sizes vs. MathJax v4 at 3 font choices. New Computer Modern with matchFontHeight emerged as the recommended configuration for the best Inter integration. The config system (`build.config.yaml` → `generated-config.json`) is already in place with the `math.font` hook ready. This is the natural next step before the larger lightbox refactor in Phase 7.
+**If you need to touch math rendering, read `src/shared/mathjax/engine.ts` first** - it documents (from directly reading `@mathjax/src`'s installed source, since MathJax's docs site was unreachable from the session that wrote this) several non-obvious things: why the direct/modular API is used instead of MathJax's "combined component" bundles, the exact `clearMathItemsWithin`/`options.elements`/`reset`/`renderPromise()` recipe (copied from MathJax's own internal `typesetPromise` implementation, not invented), why MathJax's CSS is adaptive and needs `stylesheets.ts`'s new `updateSheet()` instead of `getSheet()`, and two real bugs that were found and fixed empirically (a Vite `new URL(..., import.meta.url)` static-asset-rewriting gotcha that mangled the self-hosted font URL, and a MathJax internal-state crash when `<met-math>`'s `convertPromise()` path runs before any caption's `renderPromise()` path has - both documented in PROJECT_PLAN.md §5's Phase 6 entry in full, with the exact fix and how each was confirmed).
 
-**How to approach it** (per the project's own caution): prototype in isolation first on a branch, confirming that zoom/pan, drag-to-pan, click-to-toggle-zoom, download, and lightbox navigation all work unchanged with MathJax before merging. Specifically verify, empirically, in a real browser:
-- Does MathJax v4's auto-render work correctly inside the lightbox portal (currently `document.body` outside the Shadow DOM)?
-- Do pan/zoom interactions still work on zoomed math?
-- Does the entrance/exit animation approach (CSS `animation`, `isClosing` state) still work with MathJax?
-- Are subscripts/superscripts correctly positioned and scaled at the new size?
-- Do figure captions, standalone `<met-math>`, and lightbox captions all render correctly?
+**Fonts are self-hosted**, not pulled from MathJax's own jsdelivr CDN default - `vite.config.ts`'s `mathjaxFontAssets` plugin copies the configured font's woff2 files into `dist/mathjax-fonts/<font>/` at build time (and serves the same files during `pnpm dev` too), for the same "deploy path unknown at build time, no external runtime dependency" reason KaTeX's fonts are base64-embedded.
 
-**Configuration hook**: set `math.font: "mathjax-newcm"` in `build.config.yaml` when implementation begins. The generator will write this to `generated-config.json` for the migration code to read at build time.
+**`--met-math-size` (the CSS token from the build-time config system, see §7) now only takes effect in KaTeX mode** - it's a CSS override of KaTeX's own hardcoded font-size rule, which has no equivalent under MathJax (sizing is automatic via `matchFontHeight` instead). Documented in `REFERENCE.md`.
+
+**Error handling is intentionally asymmetric**: KaTeX mode keeps `<met-math>`'s original custom "LaTeX error: ..." red-bordered UI, unchanged. MathJax mode uses the engine's own default (non-throwing) error handling, which renders its own inline highlighted error indicator naming the specific problem (e.g. "Missing close brace") - confirmed via Playwright, not a hypothetical fallback.
+
+**Verified, not assumed**: full pipeline (115 tests, typecheck via both `tsconfig.json` and the new `tsconfig.node.json`, lint, production build, bundle-size budget) passes. Real-browser Playwright verification against the actual built `dist/` output confirmed standalone `<met-math>`, inline math in prose, a figure caption's math, and that same math re-rendered inside the portaled lightbox all produce genuine New-Computer-Modern-rendered MathJax output with no console errors (beyond an unrelated browser-default favicon 404), and that zoom/pan/lightbox interactions are completely unaffected by the migration.
 
 ---
 
-## 5. After Phase 6: Phase 7 — Native `<dialog>` lightbox migration
+## 5. Immediate next step: Phase 7 — Native `<dialog>` lightbox migration
 
 From `PROJECT_PLAN.md` §5 - not started, will follow the MathJax migration:
 
@@ -122,9 +125,11 @@ None of these are urgent; do them in roughly this order unless told otherwise.
 
 ---
 
-## 7. Tooling & dependency state (just audited)
+## 7. Tooling & dependency state
 
-Checked directly against current registry data, not assumed. Current, safe, and left alone: Vite (8.2.x via Rolldown, already the default bundler), React (19.2.x), TypeScript (5.9.x) - all resolve to current-enough versions via their existing `^` ranges, no changes needed. Just bumped: Biome (`biome.json` schema was stale at 2.5.7 despite the CLI already being 2.5.12 - fixed; the newer CLI's stricter `noNonNullAssertion` rule was applied properly, not suppressed), pnpm (10.11.0 → 10.34.5, staying on the supported 10.x line). `tsconfig.json` gained `noUncheckedIndexedAccess` (tested first - only 4 genuine, fixed issues, no noise). `vite.config.ts` gained an explicit `build.target: "es2022"` matching tsconfig.
+Checked directly against current registry data, not assumed. Current, safe, and left alone: Vite (8.2.x via Rolldown, already the default bundler), React (19.2.x), TypeScript (5.9.x) - all resolve to current-enough versions via their existing `^` ranges, no changes needed. Bumped in an earlier session: Biome (`biome.json` schema was stale at 2.5.7 despite the CLI already being 2.5.12 - fixed; the newer CLI's stricter `noNonNullAssertion` rule was applied properly, not suppressed), pnpm (10.11.0 → 10.34.5, staying on the supported 10.x line). `tsconfig.json` gained `noUncheckedIndexedAccess` (tested first - only 4 genuine, fixed issues, no noise) and, this session, `resolveJsonModule` (for `mathConfig.ts`'s typed `generated-config.json` import). `vite.config.ts` gained an explicit `build.target: "es2022"` matching tsconfig.
+
+**This session (Phase 6)**: `@mathjax/src@^4.1.3` + one font package each for newcm/stix2/fira (all confirmed current via a real `pnpm install`, not documentation - see PROJECT_PLAN.md §5's Phase 6 entry), `@types/node@^22.0.0` (matches CI's Node 22 - `vite.config.ts` gained its first real Node-side logic), and a new `tsconfig.node.json` (type-checks `vite.config.ts` separately, since it needs Node types/no DOM - wired into `package.json`'s `build` script).
 
 **pnpm build-script approval lives in `pnpm-workspace.yaml` now, not `package.json`** - confirmed directly against pnpm's own migration docs that pnpm v11 removed the `pnpm` field from `package.json` entirely (`onlyBuiltDependencies` and friends → a single `allowBuilds` map, read from `pnpm-workspace.yaml`/global config only). `allowBuilds` in `pnpm-workspace.yaml` has also been how `pnpm approve-builds` writes its answers since v10.1.0, so this location works correctly regardless of whether the pinned 10.34.5 or some newer local/global pnpm actually runs `install` (if you're seeing the "ignored build scripts" warning despite this file existing, that's a separate issue - your shell isn't respecting the `packageManager` pin, fixed by running `corepack enable`, not by editing this file further).
 
@@ -138,7 +143,7 @@ General policy going forward, stated explicitly because it's easy to forget: **v
 
 A YAML config system was added to manage design tokens without editing source code. `build.config.yaml` is the single source of truth; `scripts/generate-design-tokens.mjs` reads it at build time and writes `src/shared/generated-tokens.css` (checked in, so CSS values are always visible). The generator runs automatically via `predev`/`prebuild` in `package.json`, and also via `npm run generate-tokens` if needed manually.
 
-Currently manages: colors (accent, text, text-muted, surface), border radii (sm/md/lg), animation durations (instant/fast/normal), easing curves, and `--met-math-size` (default 1.21em). The `math.font` key exists but is unused (`null`) - a hook for future MathJax v4 migration to select the math font at build time.
+Currently manages: colors (accent, text, text-muted, surface), border radii (sm/md/lg), animation durations (instant/fast/normal), easing curves, `--met-math-size` (default 1.21em, KaTeX mode only - see §4), and `math.font` (now actually used - see §4's Phase 6 writeup; `scripts/generate-design-tokens.mjs` validates it against the known engine list, failing loudly on a typo).
 
 Never edit the generated CSS file. The generator validates: missing required keys fail the build loudly with a clear error message.
 
@@ -153,7 +158,7 @@ pnpm build            # tsc --noEmit + vite build -> dokuwiki-plugin/metcomponen
 pnpm test             # vitest run - full unit suite
 pnpm lint             # biome check .
 pnpm lint:fix         # biome check --write .
-pnpm run check:bundle-size   # asserts KaTeX stays isolated + per-chunk budgets - run after any build
+pnpm run check:bundle-size   # asserts both math engines stay isolated + per-chunk budgets - run after any build
 ```
 
 **Before any code change**: read the relevant section of `PROJECT_PLAN.md` §3 (Current Status) if touching something with non-obvious history (the lightbox, the caption pipeline, the width-tracking fix, anything with a long comment explaining "why" - those comments exist because the reasoning wasn't obvious the first time either).
@@ -168,8 +173,8 @@ pnpm run check:bundle-size   # asserts KaTeX stays isolated + per-chunk budgets 
 
 **This file must be updated at the end of every work session, before the final checkpoint of that session is delivered** - treat it as part of "done," not an optional extra. Specifically update:
 - §2 (Current state) - what's newly done, moved from §4/§5 into "done."
-- §4 (Immediate next step) - currently Phase 6 (MathJax migration); replace when
-- §6 (Tooling) - only if a dependency/tooling change was made.
+- §5 (Immediate next step) - currently Phase 7 (native `<dialog>` migration); replace when that's done.
+- §7 (Tooling) - only if a dependency/tooling change was made.
 - Anything in §1-3 that's no longer accurate (a philosophy/pattern that changed, a constraint that got resolved).
 
 If you're an LLM finishing a session: do this update yourself, as one of the last things you do, before the final checkpoint zip - don't leave it for "next time." A stale HANDOVER.md is worse than a slightly-too-long one; when in doubt, include the detail.

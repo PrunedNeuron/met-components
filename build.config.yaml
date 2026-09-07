@@ -46,17 +46,28 @@ math:
   # PROJECT_PLAN.md's math-rendering-comparison writeup for the reasoning
   # and the measured alternatives before changing this.
   size: 1.21em
-  # Math rendering engine font selection. Currently unused (KaTeX's font
-  # is fixed/non-swappable), but this field is the HOOK for Phase 6:
-  # migration to MathJax v4 with New Computer Modern font and
-  # matchFontHeight enabled (auto-scales math to match surrounding text's
-  # ex-height for perfect baseline alignment with Inter).
+  # Math rendering engine + font selection (Phase 6). MathJax v4 is the
+  # default as of this migration - it renders through its "direct/modular"
+  # API (src/shared/mathjax/engine.ts), self-hosting the chosen font's
+  # woff2 files (see vite.config.ts's copyMathJaxFonts plugin) rather than
+  # pulling them from MathJax's own jsdelivr CDN default, for the same
+  # "arbitrary deploy base path, no external runtime dependency" reason
+  # KaTeX's fonts are base64-embedded rather than referenced by URL (see
+  # vite.config.ts's assetsInlineLimit comment). matchFontHeight is
+  # enabled unconditionally in engine.ts (CHTML's own default, in fact) -
+  # it auto-scales math to match the surrounding text's ex-height, giving
+  # pixel-perfect baseline alignment with Inter without manual size
+  # tweaking.
   #
   # Options:
-  # - "mathjax-newcm" (New Computer Modern, RECOMMENDED - see Phase 6)
+  # - "mathjax-newcm" (New Computer Modern, DEFAULT - pairs well with Inter,
+  #   see the math-rendering-comparison writeup referenced in
+  #   PROJECT_PLAN.md's Phase 6 section for the rendered comparison)
   # - "mathjax-stix2" (STIX Two Math, journal-style serif)
   # - "mathjax-fira" (Fira Math, sans-leaning, lighter weight)
   #
-  # Set to null to keep the current KaTeX renderer; set to one of the
-  # above when Phase 6's MathJax v4 migration is implemented.
-  font: null
+  # Set to null to fall back to the previous KaTeX renderer instead - both
+  # engines' code stays in the codebase; this key is a real, live switch,
+  # not a one-way migration flag. Useful if MathJax's slightly different
+  # error-rendering or a font choice ever needs reverting quickly.
+  font: mathjax-newcm

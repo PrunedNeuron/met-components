@@ -281,13 +281,27 @@ display    boolean            — true renders as a centered block equation; omi
 <met math tex="\frac{\partial T}{\partial t} = -\nabla \cdot (\mathbf{v} T) + Q" display="true">
 ```
 
-Invalid LaTeX shows a small red inline error message instead of crashing the page.
+Invalid LaTeX never crashes the page - what it shows instead depends on which rendering engine is configured (see "Math rendering engine" below): KaTeX mode shows a small red "LaTeX error: ..." message; MathJax mode shows its own inline highlighted error indicator, inline within the math itself, naming the specific parse problem (e.g. "Missing close brace").
 
-**Math size is a global design token**, not a per-component prop, since math can appear standalone (`<met-math>`), inside a Figure/FigureGrid caption, or inside the lightbox - one setting affects it everywhere consistently:
+### Math rendering engine
+
+Set in `build.config.yaml`'s `math.font` key (build-time only - not a runtime/per-page choice):
+
+```yaml
+math:
+  font: mathjax-newcm   # default - New Computer Modern, pairs well with Inter
+  # font: mathjax-stix2 # journal-style serif
+  # font: mathjax-fira  # sans-leaning, lighter weight
+  # font: null          # falls back to KaTeX instead
+```
+
+**MathJax v4 (the default)** auto-scales math to match the surrounding text's ex-height (`matchFontHeight`, CHTML's own default - see `src/shared/mathjax/engine.ts`), so it stays visually proportioned to whatever font-size the caption/context it's sitting in actually uses, with no manual tuning. Its fonts are self-hosted (copied into `dist/mathjax-fonts/<font>/` at build time - see `vite.config.ts`), not pulled from MathJax's own CDN default, for the same "deploy path is unknown at build time" reason KaTeX's fonts are base64-embedded rather than referenced by URL.
+
+**`--met-math-size`** is a global CSS custom property, but **only takes effect in KaTeX mode** (`math.font: null`) - it overrides KaTeX's own hardcoded `.katex { font-size: 1.21em; }` rule. It has no effect under MathJax, whose sizing is automatic via `matchFontHeight` instead:
 
 ```css
 :root {
-  --met-math-size: 1em; /* default: 1.21em, matching KaTeX's own built-in default */
+  --met-math-size: 1em; /* KaTeX mode only - default: 1.21em, matching KaTeX's own built-in default */
 }
 ```
 
