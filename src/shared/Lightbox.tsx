@@ -356,8 +356,8 @@ export function Lightbox({
             alt={current.alt}
             draggable={false}
           />
+          {zoomPan && !isZoomed && <ScrollZoomHint />}
         </div>
-        {zoomPan && !isZoomed && <ScrollZoomHint />}
         {current.captionHtml && (
           <figcaption
             className={`${classPrefix}__lightbox-caption met-fill-width met-lightbox-caption-collapsible${current.captionAlign ? ` ${classPrefix}__lightbox-caption--${current.captionAlign}` : ""}`}
