@@ -2,6 +2,32 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Figure } from "./Figure";
 
+// Only the "keeps math/rich-caption rendering intact through a zoom
+// toggle" test below actually needs math processing to happen at all -
+// its regression concern (a re-render must never reset already-processed
+// caption HTML back to raw source text) is engine-agnostic, so it's
+// mocked here rather than depending on whichever real engine
+// build.config.yaml's math.font currently selects finishing a real render
+// inside jsdom. Real MathJax rendering needs a DOM/CSSOM/font-loading
+// environment jsdom doesn't meaningfully provide - that's verified for
+// real via Playwright instead (see PROJECT_PLAN.md's Phase 6 section).
+// The mock performs the same kind of in-place DOM mutation the real
+// engine would (replacing the delimited source text with processed
+// markup), which is exactly what this regression test needs to exercise.
+vi.mock("../../shared/mathjax/engine", () => ({
+  renderMathInScope: vi.fn(async (el: HTMLElement) => {
+    el.innerHTML = el.innerHTML.replace(
+      /\$x\^2\$/,
+      '<span class="fake-math">x²</span>',
+    );
+    return "";
+  }),
+  // Also called by shared/useMathPreload.ts on every Figure mount - needs
+  // a mock too, or vitest's module mock complains about the missing
+  // export the moment that effect runs.
+  warmUpEngine: vi.fn().mockResolvedValue(undefined),
+}));
+
 afterEach(() => {
   document.body.style.position = "";
   document.body.style.top = "";
@@ -155,7 +181,7 @@ describe("Figure", () => {
     });
   });
 
-  it("keeps KaTeX/rich-caption rendering intact through a zoom toggle - regression test: a zoom-triggered re-render must not reset dangerouslySetInnerHTML back to raw unprocessed html (the KaTeX effect is keyed on html alone, which doesn't change when only zoom does, so it would never re-run)", async () => {
+  it("keeps math/rich-caption rendering intact through a zoom toggle - regression test: a zoom-triggered re-render must not reset dangerouslySetInnerHTML back to raw unprocessed html (RichCaption's postProcess effect is keyed on html alone, which doesn't change when only zoom does, so it would never re-run)", async () => {
     render(
       <Figure
         src="img.png"
@@ -169,12 +195,13 @@ describe("Figure", () => {
     const richCaptionHost = () =>
       document.querySelector(".met-figure__lightbox-caption");
     // Sanity check: the raw "$x^2$" delimiter text should not be sitting
-    // there unprocessed once KaTeX has finished rendering it. KaTeX
-    // itself is now lazily loaded (a dynamic import, not a static one -
-    // see shared/RichCaption.tsx/katexStyles.ts), so this no longer
-    // happens synchronously within the same render pass; waitFor lets
-    // that microtask/chunk-load actually resolve before asserting on it,
-    // rather than asserting on a mid-flight state.
+    // there unprocessed once the math engine has finished rendering it
+    // (mocked above - see this file's own header comment). Both real
+    // engines are lazily loaded (a dynamic import, not a static one - see
+    // shared/RichCaption.tsx), so this doesn't happen synchronously
+    // within the same render pass even for the mock; waitFor lets that
+    // microtask actually resolve before asserting on it, rather than
+    // asserting on a mid-flight state.
     await vi.waitFor(() => {
       expect(richCaptionHost()?.innerHTML).not.toContain("$x^2$");
     });
@@ -191,12 +218,12 @@ describe("Figure", () => {
     // independent of that visual behavior: SOME re-render happening
     // during zoom (regardless of whether it's the collapse class or
     // anything else) must never reset RichCaption's already-processed
-    // KaTeX output back to raw source text.
+    // math output back to raw source text.
     const viewport = document.querySelector(".met-lightbox-viewport");
     expect(viewport).toBeInTheDocument();
     fireEvent.wheel(viewport as Element, { deltaY: -500 });
 
-    // The actual regression: content must still be the processed KaTeX
+    // The actual regression: content must still be the processed math
     // output, NOT reset back to the raw "$x^2$" source text.
     expect(richCaptionHost()?.innerHTML).not.toContain("$x^2$");
     expect(richCaptionHost()?.innerHTML).toBe(beforeZoomHtml);

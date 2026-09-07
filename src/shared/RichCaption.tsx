@@ -3,7 +3,8 @@ import { LinkifyIt } from "linkify-it";
 import type { ElementType } from "react";
 import { memo, useEffect, useRef } from "react";
 import { loadKatexCss } from "./katexStyles";
-import { getSheet } from "./stylesheets";
+import { MATH_FONT } from "./mathConfig";
+import { adoptIntoShadowRoot, getSheet, updateSheet } from "./stylesheets";
 
 /**
  * Captions/titles are hand-typed by wiki authors with edit rights - the
@@ -187,9 +188,7 @@ function autoLinkifyUrls(root: HTMLElement): void {
   }
 }
 
-function postProcess(el: HTMLElement, html: string): void {
-  autoLinkifyUrls(el);
-  if (!mightContainMath(html)) return;
+function postProcessWithKatex(el: HTMLElement): void {
   // Both the auto-render module AND its CSS are loaded together here,
   // dynamically - a static top-level import of either would mean the
   // bundler includes them (KaTeX's CSS alone carries ~1.4MB of embedded
@@ -208,20 +207,15 @@ function postProcess(el: HTMLElement, html: string): void {
       // freshly-inserted KaTeX HTML could paint without its stylesheet -
       // adopting first closes that window entirely rather than shrinking
       // it.
-      const root = el.getRootNode();
-      if (root instanceof ShadowRoot) {
-        // Only meaningful for on-page (shadow-DOM) content - the
-        // lightbox's own copy of this component is portaled to
-        // document.body (not inside a shadow root at all), where
-        // adoptedStyleSheets doesn't apply; that path gets its KaTeX CSS
-        // via LightboxPortal's css prop instead (see Figure.tsx/
-        // FigureGrid.tsx, which proactively call loadKatexCss()
-        // themselves for exactly that string-concatenation path).
-        const sheet = getSheet("katex", css);
-        if (!root.adoptedStyleSheets.includes(sheet)) {
-          root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
-        }
-      }
+      //
+      // Only meaningful for on-page (shadow-DOM) content - the
+      // lightbox's own copy of this component is portaled to
+      // document.body (not inside a shadow root at all), where
+      // adoptedStyleSheets doesn't apply; that path gets its KaTeX CSS
+      // via LightboxPortal's css prop instead (see Figure.tsx/
+      // FigureGrid.tsx, which proactively call loadKatexCss()
+      // themselves for exactly that string-concatenation path).
+      adoptIntoShadowRoot(el, getSheet("katex", css));
       renderMathInElement(el, {
         delimiters: [
           { left: "$$", right: "$$", display: true },
@@ -234,6 +228,47 @@ function postProcess(el: HTMLElement, html: string): void {
       });
     },
   );
+}
+
+function postProcessWithMathJax(el: HTMLElement): void {
+  // Reached only via dynamic import() so MathJax's core + the configured
+  // font's own module (see mathjax/fonts.ts) never ship in a build
+  // configured for KaTeX - mirrors postProcessWithKatex's own reasoning
+  // above for why this can't be a static import.
+  import("./mathjax/engine")
+    .then(({ renderMathInScope }) => renderMathInScope(el))
+    .then((css) => {
+      // Unlike KaTeX's fixed CSS, MathJax's is adaptive (grows as more
+      // math is typeset anywhere on the page) - updateSheet, not
+      // getSheet, keeps every shadow root that has already adopted it
+      // in sync on every call, not just the first. Also only meaningful
+      // for on-page (shadow-DOM) content - the lightbox's portaled copy
+      // needs no equivalent wiring at all here: MathJax's own
+      // renderPromise() already inserted/updated a <style> in the real
+      // document.head as an ordinary part of typesetting (confirmed by
+      // reading HTMLDocument's addStyleSheet() directly), and the
+      // lightbox's portal container lives in that same real document,
+      // outside any shadow root - so it's reached by that global
+      // stylesheet for free, with no LightboxPortal css-prop plumbing
+      // needed the way KaTeX's mode requires (see Figure.tsx/
+      // FigureGrid.tsx).
+      adoptIntoShadowRoot(el, updateSheet("mathjax", css));
+    })
+    .catch((err) => {
+      console.warn(
+        `MathJax: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    });
+}
+
+function postProcess(el: HTMLElement, html: string): void {
+  autoLinkifyUrls(el);
+  if (!mightContainMath(html)) return;
+  if (MATH_FONT) {
+    postProcessWithMathJax(el);
+  } else {
+    postProcessWithKatex(el);
+  }
 }
 
 export type RichCaptionProps = {

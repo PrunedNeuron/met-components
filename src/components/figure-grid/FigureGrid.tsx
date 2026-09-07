@@ -12,8 +12,8 @@ import { mightContainMath, useCaptionHtml } from "../../shared/useCaptionHtml";
 import type { AnimationStyle } from "../../shared/useEntranceAnimation";
 import { useEntranceAnimation } from "../../shared/useEntranceAnimation";
 import { useImageLoadStatus } from "../../shared/useImageLoadStatus";
-import { useKatexPreload } from "../../shared/useKatexPreload";
 import { useLightboxState } from "../../shared/useLightboxState";
+import { useMathPreload } from "../../shared/useMathPreload";
 import styles from "./FigureGrid.css?inline";
 
 // Pure layout/style modifiers only - see Figure.tsx for the same
@@ -275,10 +275,10 @@ export function FigureGrid({
   // attributes are supposed to be a plain description, HTML there
   // wouldn't make semantic sense.
   const captionHtml = useCaptionHtml(title, caption, captionStyle);
-  const captionMightNeedKatexCss = mightContainMath(
+  const captionMightNeedMath = mightContainMath(
     `${title ?? ""} ${caption ?? ""} ${images?.map((img) => `${img.title ?? ""} ${img.caption ?? ""} ${img.lightboxCaption ?? ""}`).join(" ") ?? ""}`,
   );
-  useKatexPreload(captionMightNeedKatexCss);
+  useMathPreload(captionMightNeedMath);
 
   // Same lightboxCaption fallback chain as Figure, applied to whichever
   // image is CURRENTLY open - not precomputed for every image up front.

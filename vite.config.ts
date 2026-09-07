@@ -1,10 +1,94 @@
+import { createReadStream, existsSync, readFileSync, rmSync } from "node:fs";
+import { cp as cpAsync } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const DIST_DIR = "dokuwiki-plugin/metcomponents/dist";
+
+/**
+ * self-hosts the ONE MathJax font build.config.yaml's math.font selects
+ * (src/shared/mathjax/fonts.ts) instead of MathJax's own jsdelivr CDN
+ * default - same "unknown deploy base path, no external runtime
+ * dependency" reasoning as this file's own assetsInlineLimit comment for
+ * KaTeX's fonts, below. Font packages ship their woff2 glyph data as real
+ * files (chtml/woff2/ + chtml/dynamic/, confirmed by inspecting the
+ * installed @mathjax/*-font packages directly) rather than a CSS-embeddable
+ * string, so unlike KaTeX's fonts this can't just be an `?inline` import -
+ * it needs actual files at a real, fetchable URL, in both `vite build`
+ * (closeBundle: copy them into dist/) and `vite dev` (configureServer: a
+ * middleware serving the same files at the same relative-to-fonts.ts path,
+ * so local iteration isn't a special case that only "works once deployed").
+ * A no-op in either mode when math.font is null (KaTeX mode) - nothing to
+ * copy or serve.
+ */
+function mathjaxFontAssets(): Plugin {
+  function resolveSelectedFont(): { mathFont: string; pkgDir: string } | null {
+    const configPath = resolve(__dirname, "src/shared/generated-config.json");
+    if (!existsSync(configPath)) return null;
+    const { mathFont } = JSON.parse(readFileSync(configPath, "utf8"));
+    if (!mathFont) return null;
+    const pkgJsonUrl = import.meta.resolve(
+      `@mathjax/${mathFont}-font/package.json`,
+    );
+    return { mathFont, pkgDir: dirname(fileURLToPath(pkgJsonUrl)) };
+  }
+
+  return {
+    name: "met-components:mathjax-font-assets",
+    configureServer(server) {
+      const font = resolveSelectedFont();
+      if (!font) return;
+      const chtmlDir = resolve(font.pkgDir, "chtml");
+      const prefix = "/src/shared/mathjax-fonts/";
+      server.middlewares.use((req, res, next) => {
+        if (!req.url?.startsWith(prefix)) return next();
+        // Strip the "<font-name>/" segment fonts.ts's own URL includes
+        // (it names the font explicitly so switching fonts never serves
+        // stale files from a previous selection) before joining onto
+        // this ONE resolved font's own chtml/ directory.
+        const afterPrefix = req.url.slice(prefix.length).split("?")[0];
+        const rel = afterPrefix.slice(afterPrefix.indexOf("/") + 1);
+        const filePath = resolve(chtmlDir, rel);
+        if (!filePath.startsWith(chtmlDir) || !existsSync(filePath)) {
+          return next();
+        }
+        res.setHeader("Content-Type", "font/woff2");
+        createReadStream(filePath).pipe(res);
+      });
+    },
+    async closeBundle() {
+      const font = resolveSelectedFont();
+      if (!font) return;
+      const destBase = resolve(
+        __dirname,
+        DIST_DIR,
+        "mathjax-fonts",
+        font.mathFont,
+      );
+      rmSync(destBase, { recursive: true, force: true });
+      for (const sub of ["woff2", "dynamic"]) {
+        await cpAsync(
+          resolve(font.pkgDir, "chtml", sub),
+          resolve(destBase, sub),
+          {
+            recursive: true,
+          },
+        );
+      }
+      console.log(
+        `met-components:mathjax-font-assets copied ${font.mathFont}'s chtml/{woff2,dynamic} -> ${DIST_DIR}/mathjax-fonts/${font.mathFont}/`,
+      );
+    },
+  };
+}
 
 // Vite 8 ships Rolldown as its bundler by default - no extra config needed,
 // `vite build` is already the fast Rust-based build.
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), mathjaxFontAssets()],
 
   // Lightning CSS (Rust-based, same performance tier as the Rolldown
   // bundler above) replaces the default esbuild CSS transform: real
