@@ -1,2 +1,14 @@
+# Confirmed (pnpm.io official docs, checked directly, not assumed): pnpm
+# v11 removed package.json's "pnpm" field entirely - onlyBuiltDependencies
+# and friends stopped being read from there, replaced by a single
+# `allowBuilds` map, read from this file (or a global config), not
+# package.json. `allowBuilds` has ALSO been how `pnpm approve-builds`
+# writes its answers since v10.1.0, so this file works whether the
+# machine actually running `pnpm install` is on the 10.34.x this project
+# is pinned to (see package.json's "packageManager"), or a newer local/
+# global pnpm that isn't respecting that pin (common when corepack isn't
+# enabled - `corepack enable` is the real fix for THAT, not this file,
+# but this file means the esbuild approval survives either way without
+# needing to diagnose which situation you're in).
 allowBuilds:
   esbuild: true

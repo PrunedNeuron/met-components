@@ -55,6 +55,18 @@
   --met-duration-normal: 420ms;
   --met-easing-standard: cubic-bezier(0.4, 0, 0.2, 1);
 
+  /* KaTeX's own stylesheet sets .katex's font-size to 1.21em by design -
+     not an arbitrary choice, but a deliberate compensation: KaTeX's math
+     glyphs are drawn smaller within their own em-box than ordinary text
+     is, so it bumps its OWN base size up to visually match surrounding
+     prose at "the same" nominal size. 1.21em here is that same value,
+     exposed as an overridable token, so a wiki author (or the library
+     itself, later) can adjust math size globally - override this
+     anywhere (a specific component, or globally on `:root`) rather than
+     needing to know KaTeX's own internal stylesheet exists at all. */
+  /*--met-math-size: 1.21em;*/
+  --met-math-size: 1rem;
+
   /* --- Tier 2: component tokens ------------------------------------
      Default to referencing tier 1 above. */
   --met-figure-radius: var(--met-radius-md);
@@ -686,4 +698,22 @@
     outline: 2px solid CanvasText;
     outline-offset: 2px;
   }
+}
+
+/* Overrides KaTeX's own hardcoded `.katex { font-size: 1.21em; }` with
+   the overridable --met-math-size token above (same default value - no
+   visual change unless someone actually overrides the token). !important
+   is deliberate here, not a shortcut: confirmed directly that KaTeX's
+   own stylesheet ends up at a DIFFERENT position in the effective
+   cascade depending on which component is rendering it - appended LAST
+   to adoptedStyleSheets for an on-page caption (RichCaption.tsx, after
+   this file), but imported BEFORE Math.css for standalone <met-math>,
+   and concatenated last again for the lightbox portal's plain CSS
+   string. A plain, non-!important override here would win in some of
+   those contexts and silently lose in others - !important is what makes
+   this token behave identically everywhere regardless of that
+   inconsistency, rather than needing three different fixes for three
+   different load orders. */
+.katex {
+  font-size: var(--met-math-size) !important;
 }

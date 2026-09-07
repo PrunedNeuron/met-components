@@ -283,6 +283,16 @@ display    boolean            — true renders as a centered block equation; omi
 
 Invalid LaTeX shows a small red inline error message instead of crashing the page.
 
+**Math size is a global design token**, not a per-component prop, since math can appear standalone (`<met-math>`), inside a Figure/FigureGrid caption, or inside the lightbox - one setting affects it everywhere consistently:
+
+```css
+:root {
+  --met-math-size: 1em; /* default: 1.21em, matching KaTeX's own built-in default */
+}
+```
+
+Set on `:root` for the whole page, or on specific `met-figure`/`met-figure-grid`/`met-math` selectors for a narrower scope - custom properties inherit through Shadow DOM boundaries either way, no `::part()` needed.
+
 ---
 
 ## Responsive design
