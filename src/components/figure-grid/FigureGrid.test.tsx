@@ -84,7 +84,16 @@ describe("FigureGrid", () => {
     fireEvent.keyDown(document, { key: "ArrowRight" });
     expect(screen.getByText("2 / 3")).toBeInTheDocument();
 
-    fireEvent.keyDown(document, { key: "Escape" });
+    // Simulates the real browser firing a cancelable `cancel` event on the
+    // open modal <dialog> when the user presses Escape (see
+    // shared/Lightbox.tsx's onCancel handler) - jsdom's HTMLDialogElement
+    // doesn't implement real modal keyboard semantics at all (see
+    // src/test-setup.ts), so a plain keydown wouldn't trigger anything on
+    // its own.
+    fireEvent(
+      screen.getByRole("dialog"),
+      new Event("cancel", { cancelable: true }),
+    );
     expect(screen.getByRole("dialog")).toHaveClass("met-lightbox--closing");
 
     await vi.waitFor(() => {

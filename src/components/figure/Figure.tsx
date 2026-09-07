@@ -1,6 +1,5 @@
 import { useRef } from "react";
 import { makeVarSetter } from "../../shared/cssVars";
-import baseStyles from "../../shared/figure-base.css?inline";
 import type { FrameProps } from "../../shared/frameProps";
 import { buildFrameStyleVars } from "../../shared/frameStyleVars";
 import { Search } from "../../shared/icons";
@@ -12,7 +11,6 @@ import { useEntranceAnimation } from "../../shared/useEntranceAnimation";
 import { useImageLoadStatus } from "../../shared/useImageLoadStatus";
 import { useLightboxState } from "../../shared/useLightboxState";
 import { useMathPreload } from "../../shared/useMathPreload";
-import styles from "./Figure.css?inline";
 
 // Pure layout/style modifiers ONLY - static, not tied to any interaction.
 // Hover-triggered effects live in hoverEffect. Click behavior lives in
@@ -365,8 +363,6 @@ export function Figure({
 
       <Lightbox
         classPrefix="met-figure"
-        portalStyleKey="figure"
-        portalCss={baseStyles + styles}
         images={[
           {
             src,
@@ -384,7 +380,6 @@ export function Figure({
         restoreFocusRef={triggerRef}
         zoomPan={zoomPan}
         maxZoom={maxZoom}
-        styleVars={figureStyle}
       />
     </div>
   );

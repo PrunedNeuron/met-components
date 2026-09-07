@@ -1,7 +1,6 @@
 import type { CSSProperties } from "react";
 import { useRef } from "react";
 import { isPositive, makeVarSetter } from "../../shared/cssVars";
-import baseStyles from "../../shared/figure-base.css?inline";
 import type { FrameProps } from "../../shared/frameProps";
 import { buildFrameStyleVars } from "../../shared/frameStyleVars";
 import { Lightbox } from "../../shared/Lightbox";
@@ -14,7 +13,6 @@ import { useEntranceAnimation } from "../../shared/useEntranceAnimation";
 import { useImageLoadStatus } from "../../shared/useImageLoadStatus";
 import { useLightboxState } from "../../shared/useLightboxState";
 import { useMathPreload } from "../../shared/useMathPreload";
-import styles from "./FigureGrid.css?inline";
 
 // Pure layout/style modifiers only - see Figure.tsx for the same
 // trigger-based split (modifiers = static, hoverEffect = hover,
@@ -366,8 +364,6 @@ export function FigureGrid({
 
       <Lightbox
         classPrefix="met-figure-grid"
-        portalStyleKey="figure-grid"
-        portalCss={baseStyles + styles}
         images={lightboxImages}
         index={galleryIndex ?? 0}
         isOpen={isOpen}
@@ -377,7 +373,6 @@ export function FigureGrid({
         restoreFocusRef={lastTriggerRef}
         zoomPan={zoomPan}
         maxZoom={maxZoom}
-        styleVars={gridStyle}
       />
     </div>
   );

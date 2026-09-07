@@ -37,6 +37,20 @@ afterEach(() => {
   window.scrollTo(0, 0);
 });
 
+// Simulates the real browser firing a cancelable `cancel` event on the
+// open modal <dialog> when the user presses Escape (see shared/Lightbox.tsx's
+// onCancel handler) - jsdom's HTMLDialogElement doesn't implement real
+// modal keyboard semantics at all (see src/test-setup.ts's own comment),
+// so a plain `fireEvent.keyDown(document, { key: "Escape" })` wouldn't
+// trigger anything on its own; dispatching the event a real browser would
+// have synthesized is what actually exercises the onCancel handler here.
+function pressEscapeOnLightbox() {
+  fireEvent(
+    screen.getByRole("dialog"),
+    new Event("cancel", { cancelable: true }),
+  );
+}
+
 describe("Figure", () => {
   it("renders the image", () => {
     render(<Figure src="img.png" title="Figure 1" caption="A test caption" />);
@@ -141,7 +155,7 @@ describe("Figure", () => {
     fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
-    fireEvent.keyDown(document, { key: "Escape" });
+    pressEscapeOnLightbox();
     // Still present immediately - it should NOT vanish synchronously, that
     // was the original bug report (the lightbox "just jumps", no exit
     // animation). It should be marked as closing while it plays one.
@@ -171,7 +185,7 @@ describe("Figure", () => {
     fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
     expect(document.body.style.position).toBe("fixed");
 
-    fireEvent.keyDown(document, { key: "Escape" });
+    pressEscapeOnLightbox();
     // Still locked while the exit animation plays - only actually restored
     // once the overlay fully unmounts.
     expect(document.body.style.position).toBe("fixed");
@@ -239,14 +253,15 @@ describe("Figure", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
-    // The lightbox now renders via a portal to document.body (see
-    // shared/LightboxPortal.tsx - necessary so position:fixed reliably
-    // resolves to the true viewport regardless of the host page's own
-    // CSS), so it's no longer a descendant of `container` - query the
-    // whole document instead.
-    const backdrop = document.querySelector(".met-lightbox-backdrop");
-    if (!backdrop) throw new Error("backdrop not found");
-    fireEvent.click(backdrop);
+    // The lightbox is a native <dialog> now (Phase 7 - see
+    // shared/Lightbox.tsx) - there's no separate backdrop element to
+    // click anymore (the real backdrop is the browser-drawn ::backdrop
+    // pseudo-element, which isn't part of the DOM at all). A click that
+    // lands on the dialog's own box reports the dialog itself as the
+    // event target - clicking the dialog element directly reproduces
+    // exactly that, the same way a real backdrop click would.
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(dialog);
     await vi.waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
@@ -533,7 +548,7 @@ describe("Figure", () => {
       "met-lightbox-viewport--zoomed",
     );
 
-    fireEvent.keyDown(document, { key: "Escape" });
+    pressEscapeOnLightbox();
     await vi.waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
