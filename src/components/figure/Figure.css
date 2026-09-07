@@ -182,6 +182,26 @@ button.met-figure__media {
   text-align: inherit;
   cursor: pointer;
   appearance: none;
+  /* A <div> naturally fills 100% of its containing block's width by
+     default (ordinary block-box behavior) - a <button> does NOT, even
+     with display:flex applied here: browsers size form controls
+     (button/input/select/textarea) via their own intrinsic "shrink to
+     content" algorithm rather than the normal block-level "fill
+     available width" rule, unless an explicit width says otherwise -
+     confirmed empirically, real regression: with clickAction="lightbox"
+     (this element is a <button>, not a <div>), fit="fit" on an image
+     narrower than the figure's own width prop (has-caption's min-width,
+     or a caption's own natural line length, can both widen the whole
+     figure well past the image's actual rendered size) left the media
+     box shrunk to the image's own smaller size while the caption (a
+     plain <figcaption>/div, sized normally) correctly filled the wider
+     figure - visibly wider than the image sitting above it. Explicit
+     100% is what makes a button behave exactly like the div it replaces
+     for sizing purposes, matching FigureGrid's own thumbnail button
+     (which has never shown this - fit="fit" doesn't exist for
+     FigureGrid, so its button was never asked to size against a wider
+     sibling in the first place). */
+  width: 100%;
 }
 
 .met-figure__img {
