@@ -117,6 +117,13 @@
      floor, a component whose captions are usually full sentences may
      want a larger one. */
   --met-caption-min-width: 20rem;
+  /* The lightbox caption's real space budget - shared between
+     .met-lightbox-caption-collapsible (the outer scroll boundary) and
+     .met-lightbox-caption-body--preview (the collapsed-state clamp), so
+     "how much room is actually available" is defined in exactly ONE
+     place rather than as two numbers that have to be kept in sync by
+     hand. See both rules' own comments for why they need to match. */
+  --met-lightbox-caption-cap: min(30vh, 20rem);
 }
 
 /* ---------------------------------------------------------------------
@@ -144,6 +151,23 @@
   margin: 0;
   width: 100%;
   height: 100%;
+  /* Without this, `padding` below is ADDED on top of the 100%/100% content
+     box instead of being carved out of it (CSS's own content-box default) -
+     a real, confirmed bug: with `inset:0` ALSO pinning all four edges, the
+     resulting over-constrained box drops `bottom`/`right` rather than
+     `width`/`height` to resolve the conflict, so the dialog's rendered box
+     ends up 2x the padding (64px) TALLER and WIDER than the actual
+     viewport, overflowing past the bottom/right edges rather than being
+     centered within them. This is exactly why the whole modal - toolbar,
+     image, caption together - measured as vertically centered by every
+     internal margin calculation, yet still visually read as "sitting at
+     the bottom of the window": the dialog's own BOTTOM EDGE was 64px past
+     the real viewport bottom the entire time, silently eating into what
+     should have been the bottom margin. Confirmed via a real-browser
+     measurement: getBoundingClientRect() on the dialog reported a height
+     of 964px in a 900px-tall viewport before this fix, exactly 64px (2 x
+     2rem) too tall. */
+  box-sizing: border-box;
   max-width: none;
   max-height: none;
   border: none;
@@ -469,19 +493,21 @@
   user-select: none;
 }
 
-/* min(30vh, 20rem) (was min(40vh, 24rem) - lowered together with
-   .met-lightbox-viewport's own min-height increase, see that rule's
-   comment for why they're tuned as a pair) - still deliberately generous:
-   a fixed 16rem here once CLIPPED long captions permanently (not just
-   mid-transition), a real reported bug with genuinely long multi-
-   paragraph figure captions (common in academic figures with several
-   panels). overflow-y:auto means a caption that's STILL taller than this
-   cap scrolls internally instead of clipping silently or pushing the
-   image off the top of the viewport - expected and fine for a genuinely
-   long caption (this is a real, deliberate fallback, not the primary
-   mechanism - the preview/toggle above handles the common case; this
-   scroll cap is only what a caption long enough to exceed even the
-   EXPANDED budget falls back to).
+/* --met-lightbox-caption-cap (min(30vh, 20rem) - was min(40vh, 24rem),
+   lowered together with .met-lightbox-viewport's own min-height increase,
+   see that rule's comment for why they're tuned as a pair) is this
+   caption's real space budget, shared with .met-lightbox-caption-body
+   --preview below so both agree on what "insufficient space" actually
+   means - still deliberately generous: a fixed 16rem here once CLIPPED
+   long captions permanently (not just mid-transition), a real reported
+   bug with genuinely long multi-paragraph figure captions (common in
+   academic figures with several panels). overflow-y:auto means a caption
+   that's STILL taller than this cap scrolls internally instead of
+   clipping silently or pushing the image off the top of the viewport -
+   expected and fine for a caption long enough to exceed even this
+   already-generous budget; this scroll cap is a deliberate last-resort
+   fallback, not something the common case (a caption that fits, or the
+   "Show more" preview below) is expected to ever reach.
    (An earlier version of this rule also collapsed to nothing while
    zoomed, fading out via opacity/max-height/margin-top - removed as a
    real, reported bug: with zoom implemented as a pure CSS transform, the
@@ -493,7 +519,7 @@
    now - only to the "Show more" toggle below, which is what the
    remaining max-height transition is for.) */
 .met-lightbox-caption-collapsible {
-  max-height: min(30vh, 20rem);
+  max-height: var(--met-lightbox-caption-cap);
   /* Guarantees the caption is ALWAYS at least somewhat visible,
      regardless of how much space a large image claims - without this,
      the caption's "automatic minimum size" for flex-shrink purposes is
@@ -539,13 +565,25 @@
 
 /* "Show more"/"Show less" for a caption too long to comfortably show all
    at once (shared/useExpandableCaption.ts drives the toggle itself, this
-   is purely the visual side). Preview clamps to a short, fixed height (a
-   few lines) - the "Show more" text link is the sole, clear affordance
-   that there's more to read. Expanding falls back to
-   .met-lightbox-caption-collapsible's own larger cap (min(40vh,24rem)),
-   which still scrolls internally as a last resort if the caption is
-   genuinely enormous even at that size - the preview/toggle handles the
-   common case, the scroll cap is just a safety net underneath it.
+   is purely the visual side).
+
+   The collapsed clamp below deliberately matches
+   --met-lightbox-caption-cap - the SAME budget .met-lightbox-caption-
+   collapsible itself is bounded by (minus a little room for the toggle
+   line) - rather than a small, fixed, arbitrary height. This is a real,
+   previously-shipping bug, reported directly from testing the live site:
+   an earlier version clamped to a flat 4.5em (~3 lines) UNCONDITIONALLY,
+   regardless of how much room was actually free - a caption several
+   lines long got collapsed behind a "Show more" click even when the
+   image left plenty of empty space below it to show the whole thing.
+   Matching the SAME cap here means useExpandableCaption's own
+   scrollHeight/clientHeight measurement (see that hook) now asks the
+   right question - "does this caption fit in the space this lightbox
+   actually has?" - instead of "is this caption longer than an arbitrary
+   3-line minimum?": a caption that fits within the real budget renders
+   at its own natural height with no toggle at all; the toggle appears
+   ONLY once a caption is long enough to need the exact same scroll-cap
+   fallback .met-lightbox-caption-collapsible already provides regardless.
 
    The clamped edge fades via `mask-image` on --truncated below, rather
    than clipping the last line off hard mid-sentence (which read as
@@ -560,7 +598,7 @@
    other pixel of the caption already sits on, rather than being sliced
    through. */
 .met-lightbox-caption-body--preview {
-  max-height: 4.5em;
+  max-height: calc(var(--met-lightbox-caption-cap) - 1.8em);
   overflow: hidden;
 }
 /* Deliberately a SEPARATE class from --preview above, applied only once

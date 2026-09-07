@@ -257,6 +257,22 @@ button.met-figure__media {
      not just theoretical, gap once that interaction was worked through
      carefully. */
 }
+/* Overrides the width:auto/height:auto pair directly above - same
+   specificity (two classes), so this MUST come after that rule in the
+   stylesheet for source order to correctly decide the tie. Applied only
+   once Figure.tsx's own naturalWidth/naturalHeight check (see that file,
+   and shared/imageIntrinsicSize.ts) has detected the browser's SVG
+   "default object size" fallback - a real, deterministic, spec'd
+   behavior for a viewBox-only SVG with no width/height attributes, which
+   has no genuine intrinsic pixel size to preserve in the first place.
+   Falls back to exactly what fit="natural" already does for every image:
+   fill the available width, let height follow via the image's own
+   (real) aspect ratio - the one sane choice once there's no true
+   resolution left to respect. */
+.met-figure--fit .met-figure__img--fill-intrinsic {
+  width: 100%;
+  height: auto;
+}
 
 /* Convenience shorthand for a sensible default 1px border. An explicit
    borderWidth prop always overrides this value - inline styles take
