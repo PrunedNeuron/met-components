@@ -44,9 +44,26 @@ export function useExpandableCaption(html: string) {
     setIsTruncated(contentEl.scrollHeight - contentEl.clientHeight > 1);
   }, [html, expanded, contentEl]);
 
+  // Matches useLightboxZoom's own reset() - both its identity (useCallback,
+  // for a stable reference an effect can safely depend on) and its
+  // purpose: called from the SAME "lightbox just closed" effect in
+  // Lightbox.tsx so a reopened lightbox always starts back in the
+  // collapsed "Show more" preview state, never still expanded from a
+  // previous viewing. This hook's internal state would otherwise persist
+  // indefinitely across opens/closes of the SAME image: Lightbox.tsx only
+  // ever conditionally returns null from its own render when closed, it
+  // never actually unmounts (its parent - Figure.tsx/FigureGrid.tsx -
+  // always renders <Lightbox> unconditionally), so React never gives this
+  // hook a fresh instance the way a real unmount/remount would - a real,
+  // previously-shipping bug, confirmed via Playwright: closing an
+  // expanded caption and reopening the exact same figure showed it still
+  // expanded.
+  const reset = useCallback(() => setExpanded(false), []);
+
   return {
     expanded,
     toggle: () => setExpanded((e) => !e),
+    reset,
     isTruncated,
     contentRef,
   };

@@ -386,20 +386,31 @@
      auto on the parent is what actually sizes this item; min-height
      below is the one thing still needed here directly (a genuine floor
      guaranteeing the image always keeps at least this much room, even if
-     a caption asks for its own full max-height (min(40vh,24rem)) at the
-     same time - this is what actually GUARANTEES the image is never
-     clipped by a large caption). min-height:0 would be flexbox's usual
-     fix for the analogous "child refuses to shrink below its own content
-     size" gotcha, but grid's minmax(0,1fr) track definition already
-     handles that at the track level - flexbox's max-height on a column
-     container turned out NOT to reliably force its children to
-     re-resolve their own flex-basis against that clamped size, which is
-     specifically why this moved to grid: confirmed repeatedly, across
-     several attempted flexbox-only fixes (flex-shrink, flex-basis:0),
-     that a large source image (1500px+ tall) could still render close to
-     its own width-constrained intrinsic height, overflowing the figure's
-     max-height rather than correctly shrinking to fit within it. */
-  min-height: min(30vh, 280px);
+     a caption asks for its own full expanded max-height (see
+     .met-lightbox-caption-collapsible) at the same time - this is what
+     actually GUARANTEES the image is never clipped by a large caption).
+     min-height:0 would be flexbox's usual fix for the analogous "child
+     refuses to shrink below its own content size" gotcha, but grid's
+     minmax(0,1fr) track definition already handles that at the track
+     level - flexbox's max-height on a column container turned out NOT to
+     reliably force its children to re-resolve their own flex-basis
+     against that clamped size, which is specifically why this moved to
+     grid: confirmed repeatedly, across several attempted flexbox-only
+     fixes (flex-shrink, flex-basis:0), that a large source image
+     (1500px+ tall) could still render close to its own width-constrained
+     intrinsic height, overflowing the figure's max-height rather than
+     correctly shrinking to fit within it.
+
+     Raised from min(30vh, 280px) - real user feedback on a real long
+     caption: expanding "Show more" could shrink the image down toward
+     that old floor enough to look genuinely cramped, since the caption's
+     own expanded budget (see .met-lightbox-caption-collapsible, ALSO
+     reduced in the same pass) was competing hard for the same limited
+     height. The two numbers were tuned together, not independently -
+     giving the image a firmer floor while asking less of it from the
+     caption's side is what actually fixes "the image gets tiny", rather
+     than just moving the same problem from one side to the other. */
+  min-height: min(36vh, 320px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -458,13 +469,19 @@
   user-select: none;
 }
 
-/* min(40vh, 24rem) - NOT a small fixed value - is deliberately generous:
-   a fixed 16rem here previously CLIPPED long captions permanently (not
-   just mid-transition), a real reported bug with genuinely long
-   multi-paragraph figure captions (common in academic figures with
-   several panels). overflow-y:auto means a caption that's STILL taller
-   than this cap scrolls internally instead of clipping silently or
-   pushing the image off the top of the viewport.
+/* min(30vh, 20rem) (was min(40vh, 24rem) - lowered together with
+   .met-lightbox-viewport's own min-height increase, see that rule's
+   comment for why they're tuned as a pair) - still deliberately generous:
+   a fixed 16rem here once CLIPPED long captions permanently (not just
+   mid-transition), a real reported bug with genuinely long multi-
+   paragraph figure captions (common in academic figures with several
+   panels). overflow-y:auto means a caption that's STILL taller than this
+   cap scrolls internally instead of clipping silently or pushing the
+   image off the top of the viewport - expected and fine for a genuinely
+   long caption (this is a real, deliberate fallback, not the primary
+   mechanism - the preview/toggle above handles the common case; this
+   scroll cap is only what a caption long enough to exceed even the
+   EXPANDED budget falls back to).
    (An earlier version of this rule also collapsed to nothing while
    zoomed, fading out via opacity/max-height/margin-top - removed as a
    real, reported bug: with zoom implemented as a pure CSS transform, the
@@ -476,7 +493,7 @@
    now - only to the "Show more" toggle below, which is what the
    remaining max-height transition is for.) */
 .met-lightbox-caption-collapsible {
-  max-height: min(40vh, 24rem);
+  max-height: min(30vh, 20rem);
   /* Guarantees the caption is ALWAYS at least somewhat visible,
      regardless of how much space a large image claims - without this,
      the caption's "automatic minimum size" for flex-shrink purposes is
@@ -491,6 +508,33 @@
   min-height: 2.6em;
   overflow-y: auto;
   transition: max-height var(--met-figure-duration-fast) var(--met-figure-easing);
+  /* A thin, translucent scrollbar rather than the browser's default
+     chrome - real feedback on a genuinely long caption's internal
+     scrollbar looking out of place against the rest of this project's
+     otherwise deliberately styled lightbox chrome. `scrollbar-color`'s
+     first value is the thumb, second the track - `transparent` for the
+     track lets the caption's own background show through rather than
+     adding a visible rail. Firefox-native; the `::-webkit-scrollbar`
+     rules just below give the same look in Chromium/Safari, which don't
+     support this property. Only ever visible at all when a caption
+     genuinely exceeds this cap even while expanded - the common case
+     (fits within the preview or the expanded cap) never shows a
+     scrollbar of any kind. */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+}
+.met-lightbox-caption-collapsible::-webkit-scrollbar {
+  width: 6px;
+}
+.met-lightbox-caption-collapsible::-webkit-scrollbar-track {
+  background: transparent;
+}
+.met-lightbox-caption-collapsible::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.3);
+  border-radius: 3px;
+}
+.met-lightbox-caption-collapsible::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.45);
 }
 
 /* "Show more"/"Show less" for a caption too long to comfortably show all
@@ -503,20 +547,35 @@
    genuinely enormous even at that size - the preview/toggle handles the
    common case, the scroll cap is just a safety net underneath it.
 
-   The clamped edge fades via `mask-image`, rather than clipping the last
-   line off hard mid-sentence (which read as visibly broken - a plain
-   `overflow: hidden` cut characters in half at whatever pixel the
-   max-height landed on, with no visual cue that anything was
-   intentional). This is NOT the same thing as the gradient/vignette
-   overlay a much earlier version of this tried and rejected (a heavy,
-   out-of-place dark smudge painted ON TOP of the text) - a mask paints
-   nothing at all; it only makes the text's own pixels progressively
-   transparent as they approach the bottom edge, so the last visible
-   line dissolves into the same plain backdrop every other pixel of the
-   caption already sits on, rather than being sliced through. */
+   The clamped edge fades via `mask-image` on --truncated below, rather
+   than clipping the last line off hard mid-sentence (which read as
+   visibly broken - a plain `overflow: hidden` cut characters in half at
+   whatever pixel the max-height landed on, with no visual cue that
+   anything was intentional). This is NOT the same thing as the
+   gradient/vignette overlay a much earlier version of this tried and
+   rejected (a heavy, out-of-place dark smudge painted ON TOP of the
+   text) - a mask paints nothing at all; it only makes the text's own
+   pixels progressively transparent as they approach the bottom edge, so
+   the last visible line dissolves into the same plain backdrop every
+   other pixel of the caption already sits on, rather than being sliced
+   through. */
 .met-lightbox-caption-body--preview {
   max-height: 4.5em;
   overflow: hidden;
+}
+/* Deliberately a SEPARATE class from --preview above, applied only once
+   shared/useExpandableCaption.ts's own scrollHeight/clientHeight
+   measurement has actually confirmed real content is being cut off (see
+   Lightbox.tsx's own comment on this class) - --preview alone doesn't
+   imply that; it's applied to every collapsed caption regardless of
+   length, including ones short enough to fit with room to spare. A real,
+   previously-shipping bug: this mask used to live directly on --preview,
+   so its gradient stops (percentages of THIS element's own rendered
+   height) still fired on a SHORT caption rendered well under the 4.5em
+   cap - visibly, incorrectly dimming real, fully-visible text near the
+   bottom of a caption that was never actually truncated at all. Reported
+   directly from testing the live site. */
+.met-lightbox-caption-body--truncated {
   -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 1.3em), transparent 100%);
   mask-image: linear-gradient(to bottom, black calc(100% - 1.3em), transparent 100%);
 }
@@ -633,6 +692,18 @@
      somewhere less inherently safe than inside the clipped viewport. */
   max-width: min(100%, max(9rem, 100% - 1.5rem));
   animation: met-scroll-hint-fade-in var(--met-figure-duration-smooth) var(--met-figure-easing);
+  /* Only ever actually triggered by --leaving below, added a few seconds
+     after this hint first appears (see ScrollZoomHint.tsx) - a transition,
+     not another keyframe animation, since this is a one-time "fade away
+     and stay gone" rather than something that ever plays again. Doesn't
+     interfere with the entrance animation above: a property already being
+     driven by `animation` on an element ignores `transition` for that
+     same property for the animation's own duration, per spec - this only
+     ever takes effect once the entrance animation has already finished. */
+  transition: opacity var(--met-figure-duration-fast) var(--met-figure-easing);
+}
+.met-lightbox-scroll-hint--leaving {
+  opacity: 0;
 }
 /* The mouse "body" - a plain rounded box, not an icon library's SVG (see
    ScrollZoomHint.tsx's own header comment for why): full control over
@@ -726,6 +797,14 @@
   .met-lightbox-download-icon path {
     animation: none !important;
   }
+  /* Belt-and-braces alongside ScrollZoomHint.tsx's own reduced-motion
+     check (which skips the --leaving transitional phase entirely,
+     jumping straight from shown to unmounted) - never animate the
+     auto-hide fade via CSS either, in case that class ever gets applied
+     some other way. */
+  .met-lightbox-scroll-hint--leaving {
+    transition: none !important;
+  }
   /* Without this, the wheel dot would freeze mid-animation at whatever
      frame `animation: none` happened to catch it at (including, roughly
      half the time, faded fully out) - reduced motion should mean a
@@ -782,14 +861,14 @@
     outline-offset: 2px;
   }
   /* The caption preview's fade-to-transparent (see
-     .met-lightbox-caption-body--preview above) is a purely decorative
+     .met-lightbox-caption-body--truncated above) is a purely decorative
      transition, not a contrast/legibility mechanism - the full text is
      always present, just visually dissolving at the clamped edge. Under
      forced-colors, where every bit of legibility genuinely matters, drop
      the mask entirely rather than risk a system palette rendering that
      fade less predictably than the author-chosen colors it was designed
      against. */
-  .met-lightbox-caption-body--preview {
+  .met-lightbox-caption-body--truncated {
     -webkit-mask-image: none;
     mask-image: none;
   }

@@ -162,6 +162,7 @@ export function Lightbox({
   const {
     expanded: captionExpanded,
     toggle: toggleCaptionExpanded,
+    reset: resetCaptionExpanded,
     isTruncated: captionIsTruncated,
     contentRef: captionContentRef,
   } = useExpandableCaption(current?.captionHtml ?? "");
@@ -192,16 +193,24 @@ export function Lightbox({
     };
   }, [isOpen]);
 
-  // Zoom resets whenever the lightbox closes OR the shown index changes
-  // for any reason (opening, prev/next, arrow keys) - staying zoomed in
-  // while flipping to a different image would be confusing, since the
-  // zoomed-in region only ever meant something relative to the PREVIOUS
-  // image. One effect keyed on `index` covers open/navigate/close
-  // uniformly rather than needing a separate resetZoom() call at every
-  // call site that can change it.
+  // Zoom AND the caption's expanded/collapsed state both reset whenever
+  // the lightbox closes - staying zoomed in, or stuck on "Show less" from
+  // a previous viewing, would be confusing/wrong the next time this exact
+  // image opens. Needed for the caption specifically because
+  // useExpandableCaption's OWN internal reset (keyed on its `html` prop)
+  // only fires when the caption's CONTENT changes - reopening the SAME
+  // image after closing never changes `html`, and Lightbox itself never
+  // unmounts across an open/close cycle (see useExpandableCaption's own
+  // reset() doc comment for why), so nothing else would ever reset it. A
+  // real, previously-shipping bug, confirmed via Playwright: closing an
+  // expanded caption and reopening the same figure showed it still
+  // expanded.
   useEffect(() => {
-    if (!isOpen) resetZoom();
-  }, [isOpen, resetZoom]);
+    if (!isOpen) {
+      resetZoom();
+      resetCaptionExpanded();
+    }
+  }, [isOpen, resetZoom, resetCaptionExpanded]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: index is an intentional trigger dependency, not read inside the effect body - resetZoom() should re-run every time it changes for ANY reason (open, navigate), which is exactly what this dependency achieves.
   useEffect(() => {
     if (isOpen) resetZoom();
@@ -365,7 +374,24 @@ export function Lightbox({
           >
             <div
               ref={captionContentRef}
-              className={`met-lightbox-caption-body${!captionExpanded ? " met-lightbox-caption-body--preview" : ""}`}
+              // --preview (the max-height clamp useExpandableCaption's
+              // scrollHeight/clientHeight comparison depends on to detect
+              // truncation at all - see that hook's own header comment)
+              // applies whenever collapsed, REGARDLESS of whether the
+              // caption is actually long enough to need it - a short
+              // caption just renders at its own natural (smaller) height
+              // with nothing clipped. --truncated (the fade-to-transparent
+              // mask - see figure-base.css) is intentionally a SEPARATE,
+              // narrower condition: only once captionIsTruncated has
+              // actually confirmed there's real content being cut off.
+              // Applying the mask unconditionally alongside --preview was
+              // a real, previously-shipping bug: mask-image's gradient
+              // stops are percentages of THIS element's own rendered
+              // height, so on a short, non-truncated caption (rendered
+              // height well under the 4.5em cap) the same fade fraction
+              // still visibly dimmed real, fully-visible text near the
+              // bottom - reported directly from testing the live site.
+              className={`met-lightbox-caption-body${!captionExpanded ? " met-lightbox-caption-body--preview" : ""}${captionIsTruncated && !captionExpanded ? " met-lightbox-caption-body--truncated" : ""}`}
             >
               <RichCaption html={current.captionHtml} as="span" />
             </div>
