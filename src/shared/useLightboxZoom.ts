@@ -206,16 +206,20 @@ export function useLightboxZoom(
   // anything larger, leaving the lightbox permanently stuck small after
   // shrinking the window (e.g. opening devtools) and growing it back.
   //
-  // The actual fix was architectural, not a smarter measurement: the
-  // lightbox frame (now called the "stage" - see
-  // Figure.css/FigureGrid.css's .met-figure__lightbox-stage /
-  // .met-figure-grid__lightbox-stage) no longer needs the toolbar or
-  // caption to match the image's width at all - the toolbar moved out to
-  // its own full-width row (shared/figure-base.css's
-  // .met-lightbox-toolbar), and the caption now has its own independent
-  // reading-width column (.met-lightbox-caption-collapsible) instead of
-  // stretching to match a sibling. With nothing left that needs to be
-  // kept in sync, there's nothing left to measure here.
+  // The fix was architectural: the lightbox frame (now called the
+  // "stage" - see Figure.css/FigureGrid.css's .met-figure__lightbox-stage
+  // / .met-figure-grid__lightbox-stage) no longer needs the TOOLBAR to
+  // match the image's width at all - it moved out to its own full-width
+  // row, pinned to the dialog's own edge (shared/figure-base.css's
+  // .met-lightbox-toolbar). The CAPTION still needs to match the image's
+  // width (reported directly as a regression when this session briefly
+  // tried decoupling the two instead), so that measurement still exists -
+  // see shared/useLightboxCaptionWidth.ts - just moved to write onto the
+  // caption directly rather than onto this hook's own frame/ancestor
+  // element, which is what actually avoids the ratchet: the caption is a
+  // plain flex SIBLING of the image's viewport, never an ancestor of
+  // anything the image's own sizing depends on, so a written caption
+  // width has no path back into what gets measured here next time.
 
   useEffect(() => {
     if (!enabled || !viewportEl) return;
@@ -299,5 +303,10 @@ export function useLightboxZoom(
     reset,
     zoomIn: () => zoomBy(1),
     zoomOut: () => zoomBy(-1),
+    // Exposes the raw element (not just the callback ref) so a caller can
+    // measure it directly - see Lightbox.tsx's own caption-width-matching
+    // effect, which needs to read this element's rendered size without
+    // itself owning the ref.
+    imgEl,
   };
 }

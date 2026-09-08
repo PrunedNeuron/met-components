@@ -400,6 +400,14 @@ caption itself is short) renders in full every time, with no toggle at
 all, whatever its length. One that's still too long even inside that real
 budget gets its own internal scroll as a last-resort safety net.
 
+The caption's own WIDTH is kept matched to the image's actual rendered
+width (measured live, via `ResizeObserver` - not stretched to a
+separate, independently-capped reading column), so it never reads as
+narrower or wider than the figure sitting right above it, whatever the
+image's own aspect ratio. The toolbar (download/zoom/close) is pinned to
+the dialog's own top edge regardless of the stage's size - it never
+shifts position depending on how large or small the current image is.
+
 The lightbox image itself never renders larger than its own natural
 resolution (an ordinary `<img>` with no explicit size already behaves
 this way - nothing new needed there), but a genuinely tiny source image
@@ -482,7 +490,7 @@ met-figure::part(image) {
 
 ```
 part="lightbox"        the <dialog> itself (the full-viewport modal shell)
-part="lightbox-frame"  the inner frame (toolbar + image + caption)
+part="lightbox-frame"  the "stage" (image + caption) - the toolbar is a separate, unparted element pinned to the dialog's own top edge
 part="lightbox-image"  the lightbox's own <img>
 part="lightbox-caption" the lightbox's caption, when one is shown
 part="lightbox-close"  the close button

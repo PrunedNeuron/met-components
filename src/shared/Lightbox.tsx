@@ -12,6 +12,7 @@ import { RichCaption } from "./RichCaption";
 import { ScrollZoomHint } from "./ScrollZoomHint";
 import { useExpandableCaption } from "./useExpandableCaption";
 import { useImageDownload } from "./useImageDownload";
+import { useLightboxCaptionWidth } from "./useLightboxCaptionWidth";
 import { DEFAULT_MAX_ZOOM, useLightboxZoom } from "./useLightboxZoom";
 import { useScrollLock } from "./useScrollLock";
 
@@ -157,6 +158,7 @@ export function Lightbox({
     reset: resetZoom,
     zoomIn,
     zoomOut,
+    imgEl,
   } = useLightboxZoom(zoomPan, maxZoom);
   const { state: downloadState, download } = useImageDownload();
   const {
@@ -166,6 +168,10 @@ export function Lightbox({
     isTruncated: captionIsTruncated,
     contentRef: captionContentRef,
   } = useExpandableCaption(current?.captionHtml ?? "");
+  // Keeps the caption's own rendered width matched to the image's - see
+  // that hook's own header comment for why this is safe from the "stuck
+  // small after a resize" bug an ancestor-width sync used to have.
+  const captionWidthRef = useLightboxCaptionWidth(imgEl);
 
   // Scroll stays locked through the whole close ANIMATION too, not just
   // while fully open - see useScrollLock's own comment for why `isOpen`
@@ -381,6 +387,7 @@ export function Lightbox({
         </div>
         {current.captionHtml && (
           <figcaption
+            ref={captionWidthRef}
             className={`${classPrefix}__lightbox-caption met-lightbox-caption-collapsible${current.captionAlign ? ` ${classPrefix}__lightbox-caption--${current.captionAlign}` : ""}`}
             part="lightbox-caption"
           >

@@ -131,11 +131,11 @@
      that height and the cap silently drifts from reality again, exactly
      the bug this token set exists to prevent.
        - --met-lightbox-chrome-h: everything ABOVE the stage that isn't
-         image or caption - the dialog's own top+bottom padding (2rem each,
-         see .met-lightbox) plus the toolbar row's reserved height
-         (min-height 2.75rem + margin-bottom 1rem, see
-         .met-lightbox-toolbar) plus the one stage-internal gap between the
-         image and the caption (--met-figure-gap). 4rem + 3.75rem + 0.65rem.
+         image or caption - the dialog's own padding-top (5.75rem, which
+         already reserves the absolutely-positioned toolbar's own
+         footprint - see .met-lightbox) plus its padding-bottom (2rem)
+         plus the one stage-internal gap between the image and the
+         caption (--met-figure-gap). 5.75rem + 2rem + 0.65rem.
        - --met-lightbox-image-floor: the minimum height the image is
          GUARANTEED, even while a long caption is expanded - this is the
          actual mechanism behind "only collapse the caption when there
@@ -210,24 +210,38 @@
      against ANOTHER top-layer element (a second, simultaneously open
      dialog/popover), which this project never has - deliberately omitted
      rather than kept as a misleading, functionally-inert leftover. */
-  /* A vertical stack, not a single centered child - the toolbar is now a
-     genuine in-flow row (see .met-lightbox-toolbar below) spanning this
-     box's own full width, with the image+caption "stage" (see
-     Figure.css/FigureGrid.css's __lightbox-stage) below it. Both are
-     centered as ONE group via justify-content:center - the stage itself
-     deliberately does NOT flex-grow to fill whatever room is left (see
-     its own comment for why), so for a small image the whole toolbar+
-     stage package reads as a compact, centered card, rather than the
-     toolbar pinning to the literal top edge with a small image left
-     dangling awkwardly far below it. See this file's :host block
-     (--met-lightbox-chrome-h et al.) for why this specific structure is
-     also what makes the caption's available-space math actually
-     correct. */
+  /* The toolbar (close/download/zoom - see .met-lightbox-toolbar below)
+     is pinned with `position: absolute` to this box's own top edge, NOT
+     part of this flex flow at all - a real, reported bug: an earlier
+     version made it an in-flow row sharing this flex column with the
+     stage, both centered together via justify-content:center, which
+     meant the toolbar's own on-screen position shifted up/down depending
+     on the STAGE's height (a small image centers the pair higher; a tall
+     one pushes the toolbar toward the true top) - exactly the "buttons
+     move around depending on the image" behavior that was reported as
+     broken. Real app toolbars don't do this: they stay glued to the
+     window's own edge regardless of what content is showing beneath
+     them, which is what pinning it via `position: absolute` (relative to
+     this dialog's own padding box - the nearest positioned ancestor, see
+     `position: fixed` above) now guarantees unconditionally - its
+     position depends on nothing but the viewport itself.
+     `padding-top` below is intentionally LARGER than the other three
+     sides specifically to reserve the toolbar's own on-screen footprint
+     (see .met-lightbox-toolbar's `top`/height) - since the toolbar is no
+     longer in flow, nothing else would otherwise stop the stage from
+     growing tall enough to render underneath it; this reserved padding
+     is what still GUARANTEES that can never happen, the same guarantee
+     the toolbar's own header comment describes, just enforced via a
+     fixed padding reservation instead of a shared grid/flex row now that
+     the two are positioned independently. See this file's :host block
+     (--met-lightbox-chrome-h) - it already accounts for this exact
+     reservation, unchanged, since the TOTAL vertical space reserved
+     above the stage is the same either way. */
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 2rem;
+  padding: 5.75rem 2rem 2rem;
   /* Lets the whole modal scroll if its content (image + a long caption)
      is taller than the viewport, rather than silently pushing the top of
      the image above the visible area with no way to reach it - a real
@@ -389,16 +403,26 @@
    dialog's own backdrop unconditionally, for every image at every size,
    not just "whichever row the grid happened to reserve". */
 .met-lightbox-toolbar {
-  align-self: stretch;
-  flex: 0 0 auto;
-  position: relative;
+  /* Pinned to the dialog's own top edge via absolute positioning - see
+     .met-lightbox's own comment on why this is deliberately NOT part of
+     the flex column with the stage anymore: an in-flow toolbar centered
+     as a group with the stage moved up/down depending on the image's own
+     height, a real, reported "buttons shouldn't move based on the image"
+     bug. `top`/`left`/`right` here match the SAME 2rem inset the dialog's
+     own padding already uses everywhere else (close/prev/next), so this
+     bar sits exactly where it always visually has - only its containing
+     mechanism changed, not its on-screen position for any given viewport
+     size. */
+  position: absolute;
+  top: 2rem;
+  left: 2rem;
+  right: 2rem;
   z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
   min-height: 2.75rem;
-  margin-bottom: 1rem;
 }
 .met-lightbox-toolbar-group {
   display: flex;
@@ -588,19 +612,28 @@
      floor (--met-lightbox-image-floor) is exactly what this element's own
      max-height calc() below already reserves room for. */
   flex: 0 0 auto;
-  /* A stable, independent reading width - centered under the image via
-     the auto margins, rather than stretched to match the image's own
-     rendered width (the old .met-fill-width trick, which needed a
-     JS-measured pixel width on the whole frame to work at all - see
-     .met-lightbox-toolbar's own comment for why that measurement is gone
-     now). A caption never needs to be as wide as a large panorama to read
-     comfortably, and never needs to be squeezed to match a narrow
-     portrait image either - decoupling the two is also what makes the
-     image's own width fully free to be resolved by ordinary CSS
-     (object-fit: contain against a real, live height), with nothing left
-     that needs a JS-measured pixel value synced onto anything else. */
+  /* Width is matched to the image's own rendered width by
+     shared/useLightboxCaptionWidth.ts, which sets this as an inline
+     style - see that hook's own header comment for why measuring the
+     IMAGE and writing the result onto the CAPTION (a plain flex sibling,
+     never an ancestor of anything the image's own sizing depends on) is
+     safe from the ratchet bug an earlier ancestor-width sync had. A
+     stable-but-independent reading width (min(100%, 40rem), decoupled
+     from the image entirely) was tried here instead, briefly, in this
+     same session - reported directly as a visible regression the moment
+     the image was noticeably wider than that cap, since the caption then
+     read as randomly narrower than the figure sitting right above it.
+     width:100% and margin:0 auto below are only the FALLBACK, in effect
+     for the brief instant before that hook's own effect has run at all
+     (and defense-in-depth if it every doesn't, e.g. no caption content) -
+     the hook's inline width, once set, wins over this class rule at equal
+     specificity as inline styles always do. max-width:100% is NOT a
+     fallback - it's a hard, permanent ceiling that clamps the JS-measured
+     width back down if the image somehow ever measures wider than the
+     stage actually has room for, which the JS side has no way to know
+     about directly. */
   width: 100%;
-  max-width: min(100%, 40rem);
+  max-width: 100%;
   margin: 0 auto;
   box-sizing: border-box;
   max-height: var(--met-lightbox-caption-cap);

@@ -476,10 +476,12 @@
      comment in Figure.css. */
 }
 /* Width/max-width/centering now live directly on
-   .met-lightbox-caption-collapsible in shared/figure-base.css - an
-   independent reading-width column, no longer stretched via
-   .met-fill-width to match the image's own rendered width. See that
-   rule's own comment in figure-base.css for the full "why". */
+   .met-lightbox-caption-collapsible in shared/figure-base.css, kept
+   matched to the image's own rendered width by shared/
+   useLightboxCaptionWidth.ts (no longer via the old .met-fill-width
+   trick, which needed the frame's own width JS-synced to work at all -
+   see that hook's own header comment for the full "why" of the current
+   approach). */
 .met-figure-grid__lightbox-caption {
   /* Matches --met-lightbox-chrome-h's own accounting in
      shared/figure-base.css's :host block (one stage-internal gap between

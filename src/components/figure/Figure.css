@@ -59,6 +59,29 @@
   position: relative;
   width: 100%;
   max-width: var(--met-figure-max-width);
+  /* Chromium/Firefox/Safari all give a bare <figure> a UA-stylesheet
+     default of `margin: 1em 40px` (confirmed directly: a plain
+     <figure>x</figure> with zero authored CSS computes to exactly
+     that). Nothing here ever reset it - a few specific modes happened to
+     overwrite it incidentally (`.met-figure--fit` sets its own
+     margin-left/right:auto below; `.met-figure--quiet` sets its own
+     margin) and masked the gap, but the plain default figure and
+     `.met-figure--natural` (`fit="responsive"`) do not, so the UA's 40px
+     side margins leaked straight through: with `width:100%` already
+     claiming the FULL width of `.met-figure-container`, those extra
+     non-auto 40px margins on each side over-constrain the box (its total
+     footprint becomes 80px wider than the container actually has), which
+     pushes the figure noticeably off-center relative to the page rather
+     than erroring or visibly overflowing - confirmed via a real-browser
+     measurement, not assumed: a `width="500"` figure's own content box
+     was offset 40px right of its centered container, the other 40px
+     silently overflowing the container's right edge with nothing to
+     make that visible. A real, previously-existing bug, not something
+     this session's lightbox work introduced - it was simply never
+     visible before because most real usage either sets no `width` prop
+     at all (no room for the offset to matter) or happens to land in one
+     of the modes that already override margin incidentally. */
+  margin: 0;
 }
 /* A narrow image (a small icon-sized figure, or an explicit small width
    prop) with a full-sentence caption otherwise crushes that caption into
@@ -697,20 +720,31 @@ button.met-figure__media {
    ceiling) - a real, reported "the lightbox stays stuck small after
    closing devtools" bug, not a hypothetical.
 
-   The actual fix is to stop needing that width match at all: the
-   caption no longer stretches to fill this box's width (see
-   .met-figure__lightbox-caption's own max-width below) - it has its own
-   independent, comfortable reading width instead - so nothing here needs
-   to be measured or synced via JS anymore. This box's WIDTH is just an
-   ordinary, and now GENUINELY correct, CSS max-width (92vw, unchanged);
-   its HEIGHT comes from flex:1 1 auto against the dialog's own real, live
-   viewport height (shared/figure-base.css's .met-lightbox is now a
-   column flex layout: toolbar row, then this stage) - which recomputes
-   from scratch on every layout pass (a window resize, devtools opening
-   or closing, anything), so there is no stored/stale state left to get
-   stuck on. See shared/figure-base.css's :host block
+   The fix keeps THIS box's own width-matching problem gone for good -
+   its WIDTH is just an ordinary, and now genuinely correct, CSS
+   max-width (92vw, unchanged); its HEIGHT comes from flex:1 1 auto
+   against the dialog's own real, live viewport height (shared/
+   figure-base.css's .met-lightbox is a column flex layout: an
+   absolutely-positioned toolbar, then this stage - see
+   .met-lightbox-toolbar's own comment for why the toolbar is pinned
+   separately now too) - which recomputes from scratch on every layout
+   pass (a window resize, devtools opening or closing, anything), so
+   there is no stored/stale state left for THIS box to get stuck on.
+   The CAPTION still needs to match the image's own rendered width
+   though - reported directly as a regression when an earlier version of
+   this session tried decoupling the two into an independent reading
+   column instead - so shared/useLightboxCaptionWidth.ts measures the
+   image and writes its width onto the caption directly. That's safe
+   from the SAME ratchet bug this box's own width used to have, for a
+   structural reason specific to it: the caption is a plain flex SIBLING
+   of the image's viewport inside this stage, never an ancestor of
+   anything the image's own sizing depends on, so there's no path left
+   for a written caption width to ever feed back into what the image
+   measures next time - see that hook's own header comment for the full
+   argument. See shared/figure-base.css's :host block
    (--met-lightbox-image-floor et al.) for how the image and caption
-   split that height between them without JS either. */
+   split this box's HEIGHT between them, which is a separate concern
+   from width and still needs no JS at all. */
 .met-figure__lightbox-stage {
   position: relative;
   z-index: 1;
@@ -781,15 +815,16 @@ button.met-figure__media {
      centering the scroll position - see that file for why flex-centering
      an overflowing child isn't used for the zoomed case). */
 }
-/* Spacing above the caption now comes from the stage's own `gap` (see
-   .met-figure__lightbox-stage) rather than a margin here, since the
-   caption is a plain flex sibling of the viewport now instead of a grid
-   row - one spacing declaration instead of two that could drift apart.
-   Width/max-width/centering now live directly on
-   .met-lightbox-caption-collapsible in shared/figure-base.css (an
-   independent reading-width column, no longer stretched to match the
-   image's own rendered width - see that rule's own comment for the full
-   "why"). */
+/* Spacing above the caption is this element's own margin-top below
+   (matching --met-lightbox-chrome-h's accounting - see that rule's own
+   comment), since the caption is a plain flex sibling of the viewport
+   now instead of a grid row. Width/max-width/centering live directly on
+   .met-lightbox-caption-collapsible in shared/figure-base.css, kept
+   matched to the image's own rendered width by shared/
+   useLightboxCaptionWidth.ts - see that hook's own header comment for
+   the full "why" (an independent, image-decoupled reading column was
+   tried here instead, briefly, in this same session, and reported
+   directly as a regression). */
 .met-figure__lightbox-caption {
   /* Matches --met-lightbox-chrome-h's own accounting in
      shared/figure-base.css's :host block (one stage-internal gap between
