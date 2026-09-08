@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect } from "react";
 
 // A floor under how narrow the caption is ever allowed to match the
 // image - matches the on-page figure's own --met-caption-min-width
@@ -40,19 +40,19 @@ const MIN_CAPTION_WIDTH_PX = 320;
  * written to the caption alone), so there is no path left for the
  * caption's width to ever feed back into what gets measured next time.
  *
- * `captionRef` is a CALLBACK ref (backed by state), matching every other
- * measurement-driven ref in this project (see useExpandableCaption's
- * contentRef, useLightboxZoom's own imgRef/viewportRef) - the caption
- * element only exists in the DOM while the lightbox is open and a
- * caption is actually present, so a plain useRef's .current would stay
- * null through the first render that could use it.
+ * Takes `captionEl` as a plain argument rather than owning its own ref -
+ * shared/useLightboxCaptionHeight.ts needs the exact same element for an
+ * unrelated measurement, so Lightbox.tsx owns ONE callback ref (backed by
+ * state, matching every other measurement-driven ref in this project -
+ * see useExpandableCaption's contentRef, useLightboxZoom's own imgRef/
+ * viewportRef) for the caption element and passes the resulting node into
+ * both hooks, rather than each hook managing a redundant ref to the same
+ * DOM node.
  */
-export function useLightboxCaptionWidth(imgEl: HTMLImageElement | null) {
-  const [captionEl, setCaptionEl] = useState<HTMLElement | null>(null);
-  const captionRef = useCallback((node: HTMLElement | null) => {
-    setCaptionEl(node);
-  }, []);
-
+export function useLightboxCaptionWidth(
+  imgEl: HTMLImageElement | null,
+  captionEl: HTMLElement | null,
+) {
   useEffect(() => {
     if (!imgEl || !captionEl) return;
 
@@ -94,6 +94,4 @@ export function useLightboxCaptionWidth(imgEl: HTMLImageElement | null) {
       captionEl.style.width = "";
     };
   }, [imgEl, captionEl]);
-
-  return captionRef;
 }

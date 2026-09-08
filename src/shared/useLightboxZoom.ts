@@ -303,10 +303,11 @@ export function useLightboxZoom(
     reset,
     zoomIn: () => zoomBy(1),
     zoomOut: () => zoomBy(-1),
-    // Exposes the raw element (not just the callback ref) so a caller can
-    // measure it directly - see Lightbox.tsx's own caption-width-matching
-    // effect, which needs to read this element's rendered size without
-    // itself owning the ref.
+    // Exposes the raw elements (not just the callback refs) so a caller
+    // can measure them directly - see Lightbox.tsx's own caption-width-
+    // and caption-height-matching effects, which need to read these
+    // elements' rendered sizes without themselves owning the refs.
     imgEl,
+    viewportEl,
   };
 }

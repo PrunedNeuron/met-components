@@ -443,8 +443,9 @@
 .met-figure-grid__lightbox-stage {
   position: relative;
   z-index: 1;
-  flex: 0 1 auto;
-  min-height: 0;
+  /* A grid ITEM of .met-lightbox's row 2 now - see Figure.css's own
+     equivalent rule and shared/figure-base.css's .met-lightbox for the
+     full three-row structure this centers within. */
   width: 100%;
   max-width: 88vw;
   margin: 0;

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Check,
   ChevronLeft,
@@ -9,9 +9,9 @@ import {
   ZoomOut,
 } from "./icons";
 import { RichCaption } from "./RichCaption";
-import { ScrollZoomHint } from "./ScrollZoomHint";
 import { useExpandableCaption } from "./useExpandableCaption";
 import { useImageDownload } from "./useImageDownload";
+import { useLightboxCaptionHeight } from "./useLightboxCaptionHeight";
 import { useLightboxCaptionWidth } from "./useLightboxCaptionWidth";
 import { DEFAULT_MAX_ZOOM, useLightboxZoom } from "./useLightboxZoom";
 import { useScrollLock } from "./useScrollLock";
@@ -159,6 +159,7 @@ export function Lightbox({
     zoomIn,
     zoomOut,
     imgEl,
+    viewportEl,
   } = useLightboxZoom(zoomPan, maxZoom);
   const { state: downloadState, download } = useImageDownload();
   const {
@@ -168,10 +169,28 @@ export function Lightbox({
     isTruncated: captionIsTruncated,
     contentRef: captionContentRef,
   } = useExpandableCaption(current?.captionHtml ?? "");
-  // Keeps the caption's own rendered width matched to the image's - see
+  // One shared callback ref for the caption element - both measurement
+  // hooks below need it (see useLightboxCaptionWidth's own comment on
+  // why it takes this as a plain argument rather than owning its own
+  // ref).
+  const [captionEl, setCaptionEl] = useState<HTMLElement | null>(null);
+  const captionRef = useCallback((node: HTMLElement | null) => {
+    setCaptionEl(node);
+  }, []);
+  // Keeps the caption's own rendered WIDTH matched to the image's - see
   // that hook's own header comment for why this is safe from the "stuck
   // small after a resize" bug an ancestor-width sync used to have.
-  const captionWidthRef = useLightboxCaptionWidth(imgEl);
+  useLightboxCaptionWidth(imgEl, captionEl);
+  // Keeps the caption's collapse threshold (its available HEIGHT) matched
+  // to the real, measured layout rather than a pure-CSS calc() - see that
+  // hook's own header comment for why the calc() alone wasn't reliable
+  // enough in practice.
+  useLightboxCaptionHeight(
+    dialogRef.current,
+    viewportEl,
+    captionEl,
+    captionExpanded,
+  );
 
   // Scroll stays locked through the whole close ANIMATION too, not just
   // while fully open - see useScrollLock's own comment for why `isOpen`
@@ -383,11 +402,10 @@ export function Lightbox({
             alt={current.alt}
             draggable={false}
           />
-          {zoomPan && !isZoomed && <ScrollZoomHint />}
         </div>
         {current.captionHtml && (
           <figcaption
-            ref={captionWidthRef}
+            ref={captionRef}
             className={`${classPrefix}__lightbox-caption met-lightbox-caption-collapsible${current.captionAlign ? ` ${classPrefix}__lightbox-caption--${current.captionAlign}` : ""}`}
             part="lightbox-caption"
           >

@@ -748,23 +748,12 @@ button.met-figure__media {
 .met-figure__lightbox-stage {
   position: relative;
   z-index: 1;
-  /* flex-grow:0 deliberately - this box should hug its own content (the
-     image at its natural/available size, plus the caption), not stretch
-     to consume every remaining pixel of the dialog whenever an image
-     happens to be small. flex-shrink:1 (the "1" here) is what still lets
-     it compress down to fit when content DOESN'T fit - flexbox's shrink
-     algorithm resolves that to the exact same "available space" value
-     flex-grow:1 would have produced, so a large image still correctly
-     gets the full remaining room; only the "content is smaller than
-     available space" case behaves differently (correctly, staying
-     compact) between the two. min-height:0 is what makes the shrink
-     itself actually possible - without it, a flex item's own automatic
-     minimum size in a column defaults to its content's height, which for
-     a box containing a full-resolution source image is effectively "as
-     tall as the image wants to be", silently preventing any shrink at
-     all. */
-  flex: 0 1 auto;
-  min-height: 0;
+  /* A grid ITEM of .met-lightbox's row 2 now (see that rule's own
+     comment for the full three-row structure) - `align-items: center` on
+     the dialog is what centers this within that row's own
+     `minmax(0,1fr)` track, the grid equivalent of flexbox's
+     align-items:center + flex:0 1 auto this used before dialog itself
+     became a grid rather than a flex column. */
   width: 100%;
   max-width: 92vw;
   margin: 0;

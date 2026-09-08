@@ -376,37 +376,49 @@ mode:
 
 ### The lightbox "stage" - how the image and caption share space
 
-The lightbox lays out the image and caption as a plain vertical stack (the
-"stage") that sizes itself to its own content - a small image gets a
-compact, centered card rather than a mostly-empty full-screen box - while
-staying bounded by the real, live viewport height at all times. This is
-plain CSS (a flex column with `min-height:0`), not a JavaScript
-measurement: it recomputes correctly on every resize (including a
-devtools panel opening or closing) with nothing left over from before,
-which is also what fixes an older, real bug where the lightbox could get
-stuck rendered smaller than it should be after the browser window was
-resized down and back up again.
+The lightbox lays out its content in three rows: a toolbar pinned to the
+top edge, the "stage" (image + caption) centered in the space below it,
+and an empty row mirroring the toolbar's own height on the opposite side
+- purely so the stage centers against the *true* viewport, not just the
+space left over after an asymmetric header. Toolbar position never
+depends on the current image's size (confirmed via Playwright: the close
+button lands at the identical on-screen position for a tiny image and a
+huge one), and the stage is vertically centered as one unit (confirmed:
+equal space above and below it, not just equal-ish).
 
-The image is **guaranteed** to never be clipped and never squeezed
-smaller than a protected floor (`min(320px, 36vh)`), no matter how long
-the caption is - the caption is what gives up space under pressure, never
-the image. Critically, the caption's own space budget is computed from
-*this exact floor* (real viewport height, minus the toolbar, minus that
-floor) rather than a flat, arbitrary fraction of the screen - so a caption
-only ever collapses behind a "Show more" toggle once it genuinely
-wouldn't fit without shrinking the image below its protected minimum. A
-caption that comfortably fits (a small image leaves lots of room; the
-caption itself is short) renders in full every time, with no toggle at
-all, whatever its length. One that's still too long even inside that real
-budget gets its own internal scroll as a last-resort safety net.
+**The image is always the dominant element.** It's guaranteed at least a
+protected floor (`min(320px, 36vh)`) and, more importantly, a *ceiling*
+that leaves the caption a fixed, modest share of the dialog - computed
+once from the dialog's own real size, so the image never visibly resizes
+just because a caption is toggled open or closed. A caption's own
+collapsed view is capped to a small, fixed number of lines (about 4,
+measured from the caption's own real font metrics, not guessed) -
+**regardless of how much technical room might exist**, so a genuinely
+long caption (several sentences, or several paragraphs across a
+multi-panel figure) collapses early rather than shrinking the image down
+to a sliver. A caption that's actually short still renders in full with
+no toggle at all - the fixed budget is generous enough for an ordinary
+one-or-two-sentence caption, so this never manifests as clipping normal
+content. "Show more" reveals more of a longer caption (up to whatever
+room the image's own fixed ceiling leaves free, then an internal scroll
+for anything past that) without changing the image's size at all - no
+resize, no jank.
+
+Every one of these numbers is computed live in JavaScript from the real
+rendered layout (the dialog's real height, the image's real current
+size, the caption's own real font metrics) rather than trusted from a
+CSS formula alone - a pure-CSS version of this collapsed a caption after
+only 3-4 lines with visibly empty space still below it on a real
+deployed page, for reasons that couldn't be diagnosed from outside that
+page's own environment (a different root font-size, a different
+viewport context). Measuring the real, live layout instead means it's
+correct regardless of any of that.
 
 The caption's own WIDTH is kept matched to the image's actual rendered
 width (measured live, via `ResizeObserver` - not stretched to a
 separate, independently-capped reading column), so it never reads as
 narrower or wider than the figure sitting right above it, whatever the
-image's own aspect ratio. The toolbar (download/zoom/close) is pinned to
-the dialog's own top edge regardless of the stage's size - it never
-shifts position depending on how large or small the current image is.
+image's own aspect ratio.
 
 The lightbox image itself never renders larger than its own natural
 resolution (an ordinary `<img>` with no explicit size already behaves
@@ -428,9 +440,12 @@ the *starting* size before any zoom.
   image can never be dragged completely out of view.
 - **+/- buttons** in the lightbox do the same zoom in/out for anyone who'd
   rather not use the wheel or click gestures.
-- A brief, glassy "scroll to zoom" hint appears near the image, dissolving
-  away on its own after a couple of seconds (or immediately once you
-  actually zoom in) - a one-time orientation cue, not a persistent label.
+- The viewport's own cursor changes to a magnifying-glass "zoom in"
+  pointer before you've zoomed - no separate hint overlay is shown. An
+  earlier animated "scroll to zoom" pill was removed entirely: real
+  feedback was that it was either not noticed at all or sat over part of
+  the image as an obstruction, and no tuning of its timing or styling
+  fixed both complaints at once.
 - A **download button** saves the full-resolution image (`full-src` if
   set, otherwise `src`) via a fetched blob, so it actually downloads
   rather than just opening in a new tab even for cross-origin media
