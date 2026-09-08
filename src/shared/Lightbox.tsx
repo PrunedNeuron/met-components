@@ -39,13 +39,13 @@ export type LightboxImage = {
 export interface LightboxProps {
   // "met-figure" | "met-figure-grid" - builds the few class names that
   // remain intentionally distinct per component (`${prefix}__lightbox-
-  // figure/-img/-close/-caption/-prev/-next/-counter`) because Figure.css
-  // and FigureGrid.css still define different max-width/max-height for
-  // their own `__lightbox-figure` (FigureGrid reserves extra room for
-  // prev/next) - keeping the selectors distinct means neither stylesheet
-  // needed to change for this extraction. Every OTHER class here
-  // (met-lightbox, met-lightbox-toolbar, met-lightbox-viewport, met-
-  // lightbox-icon-btn, etc.) is already fully shared and unprefixed.
+  // stage/-img/-close/-caption/-prev/-next/-counter`) because Figure.css
+  // and FigureGrid.css still define a different max-width for their own
+  // `__lightbox-stage` (FigureGrid reserves extra room for prev/next) -
+  // keeping the selectors distinct means neither stylesheet needed to
+  // change for this extraction. Every OTHER class here (met-lightbox,
+  // met-lightbox-toolbar, met-lightbox-viewport, met-lightbox-icon-btn,
+  // etc.) is already fully shared and unprefixed.
   classPrefix: "met-figure" | "met-figure-grid";
   images: LightboxImage[];
   index: number;
@@ -292,66 +292,78 @@ export function Lightbox({
         </>
       )}
 
+      {/* A full-width row, not nested inside the "stage" figure below -
+          see shared/figure-base.css's .met-lightbox-toolbar for why: it
+          used to be a grid row inside that figure sized to match the
+          image's own JS-measured width, which was both unnecessary
+          (nothing here actually needs to match the image) and the direct
+          cause of a real "lightbox stays stuck small after a resize" bug
+          (see useLightboxZoom.ts's own historical-note comment). */}
+      <div className="met-lightbox-toolbar">
+        <div className="met-lightbox-toolbar-group">
+          <button
+            type="button"
+            className="met-lightbox-icon-btn met-lightbox-download"
+            onClick={() => download(current.fullSrc || current.src)}
+            aria-label="Download image"
+          >
+            {downloadState === "done" ? (
+              <Check
+                key="done"
+                className="met-lightbox-download-icon"
+                size={18}
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+            ) : (
+              <Download size={18} strokeWidth={2} aria-hidden="true" />
+            )}
+          </button>
+          {zoomPan && (
+            <>
+              <button
+                type="button"
+                className="met-lightbox-icon-btn"
+                onClick={zoomOut}
+                disabled={zoom <= 1}
+                aria-label="Zoom out"
+              >
+                <ZoomOut size={18} strokeWidth={2} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="met-lightbox-icon-btn"
+                onClick={zoomIn}
+                disabled={zoom >= (maxZoom ?? DEFAULT_MAX_ZOOM)}
+                aria-label="Zoom in"
+              >
+                <ZoomIn size={18} strokeWidth={2} aria-hidden="true" />
+              </button>
+            </>
+          )}
+        </div>
+        <div className="met-lightbox-toolbar-group">
+          <button
+            ref={closeButtonRef}
+            type="button"
+            className={`met-lightbox-icon-btn ${classPrefix}__lightbox-close`}
+            part="lightbox-close"
+            onClick={onClose}
+            aria-label="Close"
+          >
+            <CloseIcon size={18} strokeWidth={2} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      {/* The "stage" - image plus caption, laid out as a plain flex
+          column that sizes to its own content instead of stretching to
+          fill the dialog (see Figure.css/FigureGrid.css's own
+          `__lightbox-stage` rule for the full rationale). */}
       <figure
-        className={`${classPrefix}__lightbox-figure`}
+        className={`${classPrefix}__lightbox-stage`}
         part="lightbox-frame"
       >
-        <div className="met-lightbox-toolbar">
-          <div className="met-lightbox-toolbar-group">
-            <button
-              type="button"
-              className="met-lightbox-icon-btn met-lightbox-download"
-              onClick={() => download(current.fullSrc || current.src)}
-              aria-label="Download image"
-            >
-              {downloadState === "done" ? (
-                <Check
-                  key="done"
-                  className="met-lightbox-download-icon"
-                  size={18}
-                  strokeWidth={2}
-                  aria-hidden="true"
-                />
-              ) : (
-                <Download size={18} strokeWidth={2} aria-hidden="true" />
-              )}
-            </button>
-            {zoomPan && (
-              <>
-                <button
-                  type="button"
-                  className="met-lightbox-icon-btn"
-                  onClick={zoomOut}
-                  disabled={zoom <= 1}
-                  aria-label="Zoom out"
-                >
-                  <ZoomOut size={18} strokeWidth={2} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className="met-lightbox-icon-btn"
-                  onClick={zoomIn}
-                  disabled={zoom >= (maxZoom ?? DEFAULT_MAX_ZOOM)}
-                  aria-label="Zoom in"
-                >
-                  <ZoomIn size={18} strokeWidth={2} aria-hidden="true" />
-                </button>
-              </>
-            )}
-          </div>
-          <div className="met-lightbox-toolbar-group">
-            <button
-              ref={closeButtonRef}
-              type="button"
-              className={`met-lightbox-icon-btn ${classPrefix}__lightbox-close`}
-              part="lightbox-close"
-              onClick={onClose}
-              aria-label="Close"
-            >
-              <CloseIcon size={18} strokeWidth={2} aria-hidden="true" />
-            </button>
-          </div>
-        </div>
         <div
           className={`met-lightbox-viewport${isZoomed ? " met-lightbox-viewport--zoomed" : zoomPan ? " met-lightbox-viewport--zoom-enabled" : ""}`}
           ref={zoomViewportRef}
@@ -369,7 +381,7 @@ export function Lightbox({
         </div>
         {current.captionHtml && (
           <figcaption
-            className={`${classPrefix}__lightbox-caption met-fill-width met-lightbox-caption-collapsible${current.captionAlign ? ` ${classPrefix}__lightbox-caption--${current.captionAlign}` : ""}`}
+            className={`${classPrefix}__lightbox-caption met-lightbox-caption-collapsible${current.captionAlign ? ` ${classPrefix}__lightbox-caption--${current.captionAlign}` : ""}`}
             part="lightbox-caption"
           >
             <div

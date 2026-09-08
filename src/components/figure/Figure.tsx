@@ -84,8 +84,27 @@ export type FigureProps = FrameProps & {
   // header comment for the full rationale. `modifiers` keeps working
   // completely unchanged for any already-published content using it.
 
-  // Object-fit/sizing behavior - the modifiers="natural"/"fit" tokens.
-  fit?: "natural" | "fit";
+  // How the image itself is sized within the figure - named after the
+  // real CSS `object-fit` vocabulary developers already know, rather than
+  // this project's own previous modifiers="natural"/"fit" token names
+  // (kept working forever, unchanged, for already-published content -
+  // see below - but never renamed to this because a modifiers TOKEN is
+  // permanent published-content syntax, while a discoverable PROP's
+  // accepted values are free to be named well from the start).
+  // "fit=\"fit\"" told a reader nothing about what actually fit what;
+  // these three read as what they do on first glance:
+  //   "cover" (default, same as omitting this prop): crops to fill the
+  //     figure's own aspect-ratio box (the `ratio` prop, or 16/9) -
+  //     matches CSS object-fit:cover exactly.
+  //   "responsive": no cropping - the image keeps its own natural aspect
+  //     ratio, scaled to fill the figure's width (was modifiers="natural").
+  //   "original": the image renders at its own true pixel size, never
+  //     enlarged past it, centered within the figure (was
+  //     modifiers="fit"). For an SVG authored with only a `viewBox` (no
+  //     real intrinsic pixel size to preserve) this automatically falls
+  //     back to the same behavior as "responsive" instead - see the
+  //     imgHasNoIntrinsicSize effect below.
+  fit?: "cover" | "responsive" | "original";
   // Page-flow positioning - the modifiers="float-left"/"float-right"/
   // "side"/"full-bleed" tokens. Figure-only: FigureGrid has no
   // equivalent (a whole grid floating alongside text isn't a supported
@@ -141,8 +160,16 @@ export function Figure({
   const applied = parseModifiers(modifiers, KNOWN_MODIFIERS, "met-figure");
   // Discoverable-prop alternatives to modifiers="..." tokens (Phase 2b) -
   // purely additive to whatever the modifiers string already produced,
-  // see FigureProps' own doc comments for the full rationale.
-  if (fit) addKnownModifier(applied, fit, KNOWN_MODIFIERS, "met-figure", "fit");
+  // see FigureProps' own doc comments for the full rationale. `fit`
+  // specifically needs its own translation (rather than a direct
+  // addKnownModifier call like variant/position below) because its
+  // values were deliberately renamed to real object-fit vocabulary - see
+  // FigureProps' own comment on `fit` - while the underlying modifier
+  // TOKENS ("natural"/"fit") stay exactly as published content already
+  // uses them, permanently. "cover" (the default) maps to no modifier at
+  // all, since the unmodified figure already crops/covers by default.
+  if (fit === "responsive") applied.add("natural");
+  if (fit === "original") applied.add("fit");
   if (variant) {
     addKnownModifier(
       applied,
@@ -197,7 +224,7 @@ export function Figure({
     imgRef,
   } = useImageLoadStatus(src);
 
-  // fit="fit" is meant to respect a raster image's own true pixel
+  // fit="original" is meant to respect a raster image's own true pixel
   // resolution rather than stretching it (see the CSS rule this class
   // overrides) - but that has no real meaning for an SVG authored with
   // only a viewBox (no width/height attributes on its root element),
@@ -213,12 +240,12 @@ export function Figure({
   // way to know - CSS has no way to distinguish "has a real intrinsic
   // size" from "browser guessed one" via a selector) and, once detected,
   // falls back to the same "fill the available width, preserve aspect
-  // ratio" behavior fit="natural" already gives every image - the one
+  // ratio" behavior fit="responsive" already gives every image - the one
   // sane choice when there's no real size to preserve in the first
   // place.
   const [imgHasNoIntrinsicSize, setImgHasNoIntrinsicSize] = useState(false);
   useEffect(() => {
-    if (fit !== "fit" || imgStatus !== "loaded" || !imgRef.current) {
+    if (fit !== "original" || imgStatus !== "loaded" || !imgRef.current) {
       setImgHasNoIntrinsicSize(false);
       return;
     }

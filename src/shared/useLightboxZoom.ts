@@ -191,68 +191,31 @@ export function useLightboxZoom(
     return () => imgEl.removeEventListener("load", applyMinSize);
   }, [imgEl, applyMinSize]);
 
-  // Keeps the lightbox FRAME (toolbar + caption, via the ancestor
-  // .met-figure__lightbox-figure / .met-figure-grid__lightbox-figure grid
-  // box - reached via viewportEl.parentElement, since the JSX in both
-  // Figure.tsx and FigureGrid.tsx nests .met-lightbox-viewport as that
-  // element's direct child, immediately after the toolbar row) matched to
-  // the image's ACTUAL rendered width - not its natural/intrinsic pixel
-  // width, which is what the browser's own CSS Grid auto-sizing otherwise
-  // falls back to.
+  // Historical note: this hook used to ALSO carry a ResizeObserver here
+  // that measured the image's rendered width and wrote it back as an
+  // explicit inline `width` on the lightbox's outer frame, so the
+  // toolbar/caption above and below it would visually match the image's
+  // own edges (CSS Grid's own shrink-to-fit width calculation falls back
+  // to a height-constrained image's INTRINSIC width, not its eventual
+  // rendered one - confirmed via Playwright - so plain CSS alone couldn't
+  // do this). That measurement was also the direct cause of a real,
+  // reported bug: the frame's width could only ever ratchet SMALLER,
+  // never back up - once a small browser window pinned a small measured
+  // value as the frame's own hard ceiling, the image itself became capped
+  // by that same ceiling, so the next measurement could never report
+  // anything larger, leaving the lightbox permanently stuck small after
+  // shrinking the window (e.g. opening devtools) and growing it back.
   //
-  // Root cause, confirmed via a real-browser Playwright measurement, not
-  // assumed from reading the CSS: for a HEIGHT-constrained image (the
-  // common case for a portrait-oriented or multi-panel figure, where
-  // max-height, not max-width, is what actually limits its rendered
-  // size), the grid container's own "auto" column-width sizing pass has
-  // no way to know the image's eventual height-resolved width in
-  // advance - that resolution is itself circular (it depends on how much
-  // vertical room the toolbar/caption rows leave, which depends on the
-  // container's own height, which is what's being solved for) - so
-  // browsers fall back to the image's intrinsic/natural size as its
-  // max-content contribution instead. Confirmed concretely: a 1000x1800
-  // test image, height-constrained down to a 404px rendered width inside
-  // the viewport, produced a 1000px-wide toolbar/caption/figure box - not
-  // 404px - matching the user-reported symptom (buttons "far away" from
-  // a tall image's actual edges) exactly, and confirmed unrelated to zoom
-  // state (identical box width before and after a click-to-zoom, since
-  // zoom is a pure paint-only CSS transform, never a layout change - see
-  // this file's own top-level comment).
-  //
-  // Fixed here, not in CSS, because there is no pure-CSS way to hand the
-  // GRID CONTAINER an already-resolved width once the height constraint
-  // is known - CSS has no mechanism to feed a descendant's resolved paint
-  // size back into an ancestor's own intrinsic-sizing pass. A
-  // ResizeObserver on the image itself is the direct fix: it reports the
-  // image's REAL, already-layout-resolved box size (whatever actually
-  // determined it - height constraint, natural size, the tiny-image
-  // floor in applyMinSize above, a window resize, anything), so setting
-  // the ancestor's width from that measurement can never be wrong,
-  // without needing to reimplement the browser's own sizing math. The
-  // matching CSS `transition: width ...` on the ancestor (Figure.css/
-  // FigureGrid.css) is what makes this animate smoothly - on the initial
-  // open (in sync with the existing scale-in entrance) and on any later
-  // change, such as a window resize altering how much height (and so
-  // width) the image actually gets - rather than snapping.
-  useEffect(() => {
-    if (!imgEl) return;
-    const figureEl = imgEl.closest<HTMLElement>(
-      ".met-figure__lightbox-figure, .met-figure-grid__lightbox-figure",
-    );
-    if (!figureEl) return;
-
-    const observer = new ResizeObserver((entries) => {
-      const entry = entries[0];
-      if (!entry) return;
-      const width =
-        entry.borderBoxSize?.[0]?.inlineSize ?? entry.contentRect.width;
-      if (width > 0) {
-        figureEl.style.width = `${width}px`;
-      }
-    });
-    observer.observe(imgEl);
-    return () => observer.disconnect();
-  }, [imgEl]);
+  // The actual fix was architectural, not a smarter measurement: the
+  // lightbox frame (now called the "stage" - see
+  // Figure.css/FigureGrid.css's .met-figure__lightbox-stage /
+  // .met-figure-grid__lightbox-stage) no longer needs the toolbar or
+  // caption to match the image's width at all - the toolbar moved out to
+  // its own full-width row (shared/figure-base.css's
+  // .met-lightbox-toolbar), and the caption now has its own independent
+  // reading-width column (.met-lightbox-caption-collapsible) instead of
+  // stretching to match a sibling. With nothing left that needs to be
+  // kept in sync, there's nothing left to measure here.
 
   useEffect(() => {
     if (!enabled || !viewportEl) return;

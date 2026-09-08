@@ -429,29 +429,31 @@
    pieces that are genuinely FigureGrid-only remain here: the slightly
    different lightbox max-width/height (a little extra room reserved for
    the prev/next controls), the counter, and prev/next themselves. */
-.met-figure-grid__lightbox-figure {
+/* Renamed from .met-figure-grid__lightbox-figure to .met-figure-grid__
+   lightbox-stage - same rename, same reasoning, and the same underlying
+   layout-model change (CSS Grid + a JS-measured width sync -> a plain
+   flex column that needs no JS at all) as Figure.css's
+   .met-figure__lightbox-stage. See that rule's own comment for the full
+   "why", including the two real bugs (a grid container can't correctly
+   shrink-wrap a height-constrained image's width, and the JS workaround
+   for that could only ever ratchet narrower, never back up after a
+   resize) this replaces. Only the max-width differs from Figure's own
+   stage (88vw vs 92vw - a little extra room reserved for the prev/next
+   controls, unchanged from before). */
+.met-figure-grid__lightbox-stage {
   position: relative;
   z-index: 1;
+  flex: 0 1 auto;
+  min-height: 0;
+  width: 100%;
   max-width: 88vw;
-  max-height: 90vh;
   margin: 0;
-  /* Grid, not flexbox - same fix and same rationale as Figure.css's
-     .met-figure__lightbox-figure. See there for the full explanation of
-     why flexbox's max-height on a column container didn't reliably
-     constrain its children's own sizing for a large source image.
-     Three rows (toolbar, viewport, caption), not two - see the fuller
-     explanation on Figure.css's own equivalent rule for why the toolbar
-     needs its own reserved row rather than being positioned over the
-     image. */
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   animation: met-lightbox-scale-in var(--met-figure-duration-smooth) var(--met-figure-easing);
-  /* Same width-correction transition as Figure.css's
-     .met-figure__lightbox-figure - see shared/useLightboxZoom.ts's
-     ResizeObserver comment for the full root-cause explanation. */
-  transition: width var(--met-figure-duration-smooth) var(--met-figure-easing);
 }
-.met-lightbox--closing .met-figure-grid__lightbox-figure {
+.met-lightbox--closing .met-figure-grid__lightbox-stage {
   animation: met-lightbox-scale-out var(--met-figure-duration-smooth) var(--met-figure-easing) forwards;
 }
 .met-figure-grid__lightbox-img {
@@ -473,10 +475,18 @@
      .met-lightbox-viewport (shared/figure-base.css). See the matching
      comment in Figure.css. */
 }
-/* width:0/min-width:100%/box-sizing (the long-caption fix) now lives in
-   shared/figure-base.css as .met-fill-width. */
+/* Width/max-width/centering now live directly on
+   .met-lightbox-caption-collapsible in shared/figure-base.css - an
+   independent reading-width column, no longer stretched via
+   .met-fill-width to match the image's own rendered width. See that
+   rule's own comment in figure-base.css for the full "why". */
 .met-figure-grid__lightbox-caption {
-  margin-top: 0.75rem;
+  /* Matches --met-lightbox-chrome-h's own accounting in
+     shared/figure-base.css's :host block (one stage-internal gap between
+     the image and the caption, using this exact token, same as Figure's
+     own equivalent rule) - keep the two in sync if this value ever
+     changes. */
+  margin-top: var(--met-figure-gap);
   color: #f4f4f5;
   font-size: var(--met-figure-caption-size);
   text-align: center;
@@ -506,7 +516,7 @@
 .met-figure-grid__lightbox-next { right: 1rem; }
 
 @media (prefers-reduced-motion: reduce) {
-  .met-figure-grid__lightbox-figure {
+  .met-figure-grid__lightbox-stage {
     transition: none !important;
     animation: none !important;
   }

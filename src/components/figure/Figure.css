@@ -669,50 +669,77 @@ button.met-figure__media {
    that caused a real "fixed one, forgot the other" bug this session. See
    that file for the closing-animation rationale (separate exit keyframes,
    not animation-direction:reverse). */
-.met-figure__lightbox-figure {
+/* Renamed from .met-figure__lightbox-figure - "figure" was ambiguous
+   against the on-page <figure className="met-figure"> element, and no
+   longer describes what this actually is now that the toolbar has moved
+   out to shared/figure-base.css's .met-lightbox-toolbar (a sibling, not a
+   row inside this box - see that rule's own comment for the full "why").
+   This is now purely the "stage": the image plus its caption, laid out as
+   a plain vertical flex stack instead of the previous CSS Grid.
+
+   That change of layout model is the direct fix for two related, real
+   bugs, both traced to the SAME root cause: this box used to need its
+   WIDTH pinned to match the image's own rendered width (so the toolbar/
+   caption above and below it never ended up wider or narrower than the
+   image), and CSS alone cannot compute that for a height-constrained
+   image - confirmed empirically (real Chromium): a grid/flex container's
+   own shrink-to-fit width calculation falls back to the image's intrinsic
+   (unconstrained) pixel width rather than its eventual height-resolved
+   rendered width, since a grid item's cross-axis contribution is worked
+   out before its constrained main-axis size is known. shared/
+   useLightboxZoom.ts used to plug that gap with a ResizeObserver that
+   measured the image after layout and wrote its width back onto this
+   element via an explicit inline style - which is what caused the SECOND
+   bug: that inline width could only ever ratchet SMALLER, never back up
+   (shrinking the browser window pinned a small value as this element's
+   new hard ceiling; growing the window back couldn't produce a larger
+   measurement, because the image itself was now capped by that same
+   ceiling) - a real, reported "the lightbox stays stuck small after
+   closing devtools" bug, not a hypothetical.
+
+   The actual fix is to stop needing that width match at all: the
+   caption no longer stretches to fill this box's width (see
+   .met-figure__lightbox-caption's own max-width below) - it has its own
+   independent, comfortable reading width instead - so nothing here needs
+   to be measured or synced via JS anymore. This box's WIDTH is just an
+   ordinary, and now GENUINELY correct, CSS max-width (92vw, unchanged);
+   its HEIGHT comes from flex:1 1 auto against the dialog's own real, live
+   viewport height (shared/figure-base.css's .met-lightbox is now a
+   column flex layout: toolbar row, then this stage) - which recomputes
+   from scratch on every layout pass (a window resize, devtools opening
+   or closing, anything), so there is no stored/stale state left to get
+   stuck on. See shared/figure-base.css's :host block
+   (--met-lightbox-image-floor et al.) for how the image and caption
+   split that height between them without JS either. */
+.met-figure__lightbox-stage {
   position: relative;
   z-index: 1;
+  /* flex-grow:0 deliberately - this box should hug its own content (the
+     image at its natural/available size, plus the caption), not stretch
+     to consume every remaining pixel of the dialog whenever an image
+     happens to be small. flex-shrink:1 (the "1" here) is what still lets
+     it compress down to fit when content DOESN'T fit - flexbox's shrink
+     algorithm resolves that to the exact same "available space" value
+     flex-grow:1 would have produced, so a large image still correctly
+     gets the full remaining room; only the "content is smaller than
+     available space" case behaves differently (correctly, staying
+     compact) between the two. min-height:0 is what makes the shrink
+     itself actually possible - without it, a flex item's own automatic
+     minimum size in a column defaults to its content's height, which for
+     a box containing a full-resolution source image is effectively "as
+     tall as the image wants to be", silently preventing any shrink at
+     all. */
+  flex: 0 1 auto;
+  min-height: 0;
+  width: 100%;
   max-width: 92vw;
-  max-height: 92vh;
   margin: 0;
-  /* CSS Grid, not flexbox, for the image-viewport-vs-caption split.
-     Flexbox's max-height on a column flex container turned out NOT to
-     reliably constrain its children's own flex-basis resolution - the
-     viewport (and the image inside it) could still end up sized close to
-     the image's own width-constrained intrinsic height, overflowing the
-     figure's max-height rather than being correctly shrunk to fit within
-     it. Confirmed this empirically, repeatedly, across several attempted
-     flexbox fixes (flex-shrink, flex-basis:0, min-height) - none of them
-     reliably fixed it for a genuinely large source image (a real
-     multi-panel scientific figure export, 1500px+ tall). Grid's
-     minmax(0,1fr) track sizing is the standard, reliable pattern for
-     exactly this "flexible content area + auto-sized footer, all bounded
-     by a max-height container" layout - the 0 minimum explicitly allows
-     the row to shrink as far as needed to fit, without flexbox's
-     "automatic minimum size" ambiguity ever entering the picture.
-     grid-template-rows: auto minmax(0,1fr) auto - a fixed-size toolbar
-     row (close/download/zoom controls - see .met-lightbox-toolbar in
-     figure-base.css - always occupies this row's own reserved space,
-     which is exactly what GUARANTEES the image viewport below it can
-     never grow into that space and end up underneath those buttons,
-     regardless of the image's own size or aspect ratio), the viewport
-     (second child) getting whatever's left after both the toolbar AND
-     the caption (third child, auto-sized to its own content) take their
-     share, shrinking below its own content size if that's what fitting
-     within max-height requires. */
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   animation: met-lightbox-scale-in var(--met-figure-duration-smooth) var(--met-figure-easing);
-  /* Animates the width correction from shared/useLightboxZoom.ts's
-     ResizeObserver (see that file's own comment for the full root-cause
-     explanation) - the toolbar/caption/frame smoothly resize to hug the
-     image's actual rendered edges, in sync with the entrance animation
-     on open and smoothly on any later change (e.g. a window resize
-     altering how much height, and so width, a height-constrained image
-     actually gets), rather than visibly snapping into place. */
-  transition: width var(--met-figure-duration-smooth) var(--met-figure-easing);
 }
-.met-lightbox--closing .met-figure__lightbox-figure {
+.met-lightbox--closing .met-figure__lightbox-stage {
   animation: met-lightbox-scale-out var(--met-figure-duration-smooth) var(--met-figure-easing) forwards;
 }
 .met-figure__lightbox-img {
@@ -754,11 +781,21 @@ button.met-figure__media {
      centering the scroll position - see that file for why flex-centering
      an overflowing child isn't used for the zoomed case). */
 }
-/* width:0/min-width:100%/box-sizing (the long-caption fix) now lives in
-   shared/figure-base.css as .met-fill-width - see the comment
-   there and in FigureGrid.css for the root cause. */
+/* Spacing above the caption now comes from the stage's own `gap` (see
+   .met-figure__lightbox-stage) rather than a margin here, since the
+   caption is a plain flex sibling of the viewport now instead of a grid
+   row - one spacing declaration instead of two that could drift apart.
+   Width/max-width/centering now live directly on
+   .met-lightbox-caption-collapsible in shared/figure-base.css (an
+   independent reading-width column, no longer stretched to match the
+   image's own rendered width - see that rule's own comment for the full
+   "why"). */
 .met-figure__lightbox-caption {
-  margin-top: 0.9rem;
+  /* Matches --met-lightbox-chrome-h's own accounting in
+     shared/figure-base.css's :host block (one stage-internal gap between
+     the image and the caption, using this exact token) - keep the two in
+     sync if this value ever changes. */
+  margin-top: var(--met-figure-gap);
   color: #f4f4f5;
   font-size: var(--met-figure-caption-size);
 }
@@ -790,7 +827,7 @@ button.met-figure__media {
   .met-figure--hover-brighten .met-figure__img,
   .met-figure--hover-desaturate .met-figure__img,
   .met-figure__zoom-hint,
-  .met-figure__lightbox-figure {
+  .met-figure__lightbox-stage {
     transition: none !important;
     animation: none !important;
   }

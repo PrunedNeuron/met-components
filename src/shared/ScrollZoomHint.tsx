@@ -7,10 +7,13 @@ import { useEffect, useState } from "react";
 const FADE_OUT_MS = 260;
 // Long enough to actually register as a hint (not a flash), short enough
 // to stop being an obstruction over the image once the point's been made -
-// real feedback: a hint that persists until the user discovers the
-// gesture themselves reads as nagging for anyone who never intends to
-// zoom at all, sitting over the image indefinitely for no reason.
-const AUTO_HIDE_MS = 3500;
+// real feedback: a hint that persists for several seconds reads as
+// nagging for anyone who never intends to zoom at all, sitting over the
+// image for far longer than it takes to notice and read seven words.
+// Lowered from 3500ms after the same feedback ("lasts too long, rather
+// disruptive") - this is roughly how long a glanced-at UI toast needs to
+// register, not how long it takes to fully read and act on it.
+const AUTO_HIDE_MS = 1800;
 
 /**
  * A brief, subtle animated hint (a small mouse glyph with its scroll wheel

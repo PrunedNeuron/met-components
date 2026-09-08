@@ -47,7 +47,7 @@ caption-align    "left" | "center" | "right"
 caption-style    "default" | "minimal" | "badge" | "quote" | "eyebrow" | "underline" | "serif" | "boxed"
 caption-position "top" | "bottom", default "bottom"   — recommended alternative to modifiers="caption-top"
 
-fit              "natural" | "fit"                     — recommended alternative to modifiers="natural"/"fit"
+fit              "cover" | "responsive" | "original", default "cover"   — how the image is sized within the figure (see below); "responsive" is the recommended alternative to modifiers="natural", "original" to modifiers="fit"
 variant          "outline" | "card" | "frame" | "quiet" — recommended alternative to modifiers="outline"/"card"/"frame"/"quiet"
 position         "float-left" | "float-right" | "side" | "full-bleed"   — recommended alternative to the same-named modifiers tokens
 caption-overlay  "none" | "always" | "hover", default "none"   — "always" is the old modifiers="overlay"; "hover" is modifiers="overlay reveal" together (reveal never did anything without overlay also being set, so this expresses the real relationship directly as one choice of three, not two separately-combinable tokens)
@@ -82,12 +82,22 @@ zoom-pan         boolean, default false   — mousewheel zoom + drag-to-pan insi
 max-zoom         number, default 4        — only applies when zoom-pan is true
 ```
 
+### `fit` reference — how the image is sized
+
+Named after the real CSS `object-fit` vocabulary, not this project's own previous modifier token names (which stay supported forever, unchanged - see the table below) - `fit="fit"` told a reader nothing about what actually fit what; these three read as what they do on first glance.
+
+| `fit` value | Effect |
+|---|---|
+| `cover` (default) | Crops to fill the figure's own aspect-ratio box (the `ratio` prop, or 16/9) — same as omitting `fit` entirely |
+| `responsive` | No cropping — the image keeps its own natural aspect ratio, scaled to fill the figure's width |
+| `original` | The image renders at its own true pixel size, never enlarged past it, centered within the figure. For an SVG authored with only a `viewBox` (no `width`/`height` attributes on its root element, which has no real intrinsic pixel size at all) — this automatically falls back to `responsive` instead, since there's no true resolution to preserve in the first place |
+
 ### Modifier reference — what each one actually does
 
 | Modifier | Effect |
 |---|---|
-| `natural` | Image keeps its natural aspect ratio instead of the default 16/9 crop |
-| `fit` | Box shrinks to the image's own size instead of stretching full-width. For an SVG authored with only a `viewBox` (no `width`/`height` attributes on its root element, which has no real intrinsic pixel size at all) - this automatically falls back to filling the available width instead, the same as `natural`, since there's no true resolution to preserve in the first place. |
+| `natural` | Legacy name for `fit="responsive"` (see above) — image keeps its natural aspect ratio instead of the default 16/9 crop |
+| `fit` | Legacy name for `fit="original"` (see above) — box shrinks to the image's own size instead of stretching full-width |
 | `outline` | Adds a subtle 1px border (shorthand for `border-width="1"`) |
 | `overlay` | Caption sits on top of the image instead of below it |
 | `reveal` | Combined with `overlay`: caption fades in only on hover |
@@ -364,18 +374,31 @@ mode:
   the same "never upscale beyond the image's own resolution" principle
   the lightbox uses (see below) applied to the on-page figure too.
 
-### Huge captions and image sizing in the lightbox
+### The lightbox "stage" - how the image and caption share space
 
-The lightbox image is guaranteed to never be clipped, no matter how long
-the caption is: the image always keeps at least a `min(30vh, 280px)`
-share of the lightbox's height, and the caption is what gives up space
-under pressure, never the image. A caption long enough that it wouldn't
-comfortably fit gets a "Show more" toggle instead of either an easy-to-miss
-internal scrollbar or silently clipped text - it clamps to a short preview
-until clicked, then expands to a generous cap (`min(40vh, 24rem)`) with
-its own internal scroll as a last-resort safety net if it's still
-enormous even at that size. The toggle only ever appears when a caption
-actually needs it - a short caption never shows a no-op button.
+The lightbox lays out the image and caption as a plain vertical stack (the
+"stage") that sizes itself to its own content - a small image gets a
+compact, centered card rather than a mostly-empty full-screen box - while
+staying bounded by the real, live viewport height at all times. This is
+plain CSS (a flex column with `min-height:0`), not a JavaScript
+measurement: it recomputes correctly on every resize (including a
+devtools panel opening or closing) with nothing left over from before,
+which is also what fixes an older, real bug where the lightbox could get
+stuck rendered smaller than it should be after the browser window was
+resized down and back up again.
+
+The image is **guaranteed** to never be clipped and never squeezed
+smaller than a protected floor (`min(320px, 36vh)`), no matter how long
+the caption is - the caption is what gives up space under pressure, never
+the image. Critically, the caption's own space budget is computed from
+*this exact floor* (real viewport height, minus the toolbar, minus that
+floor) rather than a flat, arbitrary fraction of the screen - so a caption
+only ever collapses behind a "Show more" toggle once it genuinely
+wouldn't fit without shrinking the image below its protected minimum. A
+caption that comfortably fits (a small image leaves lots of room; the
+caption itself is short) renders in full every time, with no toggle at
+all, whatever its length. One that's still too long even inside that real
+budget gets its own internal scroll as a last-resort safety net.
 
 The lightbox image itself never renders larger than its own natural
 resolution (an ordinary `<img>` with no explicit size already behaves
@@ -397,8 +420,9 @@ the *starting* size before any zoom.
   image can never be dragged completely out of view.
 - **+/- buttons** in the lightbox do the same zoom in/out for anyone who'd
   rather not use the wheel or click gestures.
-- An animated "scroll to zoom" hint appears near the image until you
-  actually zoom in for the first time, then disappears.
+- A brief, glassy "scroll to zoom" hint appears near the image, dissolving
+  away on its own after a couple of seconds (or immediately once you
+  actually zoom in) - a one-time orientation cue, not a persistent label.
 - A **download button** saves the full-resolution image (`full-src` if
   set, otherwise `src`) via a fetched blob, so it actually downloads
   rather than just opening in a new tab even for cross-origin media
