@@ -44,6 +44,35 @@ export function useExpandableCaption(html: string) {
     setIsTruncated(contentEl.scrollHeight - contentEl.clientHeight > 1);
   }, [html, expanded, contentEl]);
 
+  // Re-measures whenever this element's own rendered WIDTH changes, not
+  // just when html/expanded do - a real, confirmed bug, the same root
+  // cause already documented (and fixed, for the image itself) in
+  // shared/useLightboxZoom.ts: for a height-constrained image, the
+  // lightbox figure's CSS Grid box initially renders at the browser's
+  // max-content fallback width (the image's own natural, often much
+  // WIDER, intrinsic width) before that same file's ResizeObserver
+  // corrects it down to the image's actual, narrower rendered width a
+  // moment later. This caption sits in that same width-changing box (via
+  // .met-fill-width) - the layout effect above can and does run against
+  // the WIDE, transient initial layout, measuring "fits!" for text that
+  // wraps into far fewer lines at that width than it will once the
+  // figure narrows - after which nothing re-measured it, permanently
+  // stuck on that now-stale reading. Confirmed via Playwright: a caption
+  // long enough to genuinely overflow its final, narrower column never
+  // showed "Show more" at all. ResizeObserver's own first callback fires
+  // with the CURRENT size immediately upon observe() (asynchronously,
+  // unlike the synchronous layout effect above), so this doesn't replace
+  // that effect - it's what catches every width change AFTER the point
+  // that one already ran.
+  useEffect(() => {
+    if (expanded || !contentEl) return;
+    const observer = new ResizeObserver(() => {
+      setIsTruncated(contentEl.scrollHeight - contentEl.clientHeight > 1);
+    });
+    observer.observe(contentEl);
+    return () => observer.disconnect();
+  }, [expanded, contentEl]);
+
   // Matches useLightboxZoom's own reset() - both its identity (useCallback,
   // for a stable reference an effect can safely depend on) and its
   // purpose: called from the SAME "lightbox just closed" effect in

@@ -87,7 +87,7 @@ max-zoom         number, default 4        — only applies when zoom-pan is true
 | Modifier | Effect |
 |---|---|
 | `natural` | Image keeps its natural aspect ratio instead of the default 16/9 crop |
-| `fit` | Box shrinks to the image's own size instead of stretching full-width |
+| `fit` | Box shrinks to the image's own size instead of stretching full-width. For an SVG authored with only a `viewBox` (no `width`/`height` attributes on its root element, which has no real intrinsic pixel size at all) - this automatically falls back to filling the available width instead, the same as `natural`, since there's no true resolution to preserve in the first place. |
 | `outline` | Adds a subtle 1px border (shorthand for `border-width="1"`) |
 | `overlay` | Caption sits on top of the image instead of below it |
 | `reveal` | Combined with `overlay`: caption fades in only on hover |
