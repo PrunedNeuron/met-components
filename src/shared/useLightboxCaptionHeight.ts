@@ -195,18 +195,41 @@ export function useLightboxCaptionHeight(
         totalAvailable * EXPANDED_RESERVE_FRACTION,
       );
       const imageCeiling = totalAvailable - expandedReserve - captionMarginTop;
-      if (img && imageCeiling > 0) {
-        img.style.maxHeight = `${imageCeiling}px`;
+      if (imageCeiling > 0) {
+        if (img) img.style.maxHeight = `${imageCeiling}px`;
+        // The VIEWING AREA itself is also pinned to this same height, not
+        // just capped - a real, requested change: without this, a wide/
+        // short image and a tall/narrow one produce visibly different
+        // total modal sizes (the viewport shrinks to hug whatever the
+        // current image's own natural height happens to be), which reads
+        // as the whole lightbox "jumping" size between figures rather
+        // than behaving like a stable viewing stage. A real fixed height
+        // for every image regardless of aspect ratio isn't achievable
+        // without breaking the width constraint for a very wide image
+        // (forcing height would force width past the available room) -
+        // this is the achievable, correct version of that idea: the
+        // STAGE's viewing area is a consistent size, and object-fit:
+        // contain (already on the image, via max-width/max-height/width:
+        // auto/height:auto) centers whatever the image's own real
+        // rendered size turns out to be within it - the same pattern a
+        // professional photo/figure viewer uses (a stable stage, not a
+        // modal that resizes to match each image). `min-height` in
+        // figure-base.css's own --met-lightbox-image-floor is kept as a
+        // CSS-only fallback in case this ever computes smaller than that
+        // floor on a pathologically short viewport.
+        viewportEl.style.height = `${imageCeiling}px`;
       }
 
-      // Read: now that the image can't grow past that independent
-      // ceiling, reading the VIEWPORT's actual height (which simply
-      // wraps/centers the image with no height of its own beyond it -
-      // forces a synchronous reflow against the maxHeight just set on
-      // the image) tells us exactly how much of its guaranteed room the
-      // image is really using - a small/short image won't need the
-      // full ceiling, and whatever it leaves unused becomes available
-      // to the caption once expanded.
+      // Read: the viewport's actual height, forcing a synchronous reflow
+      // against the height just set on it above. In the common case this
+      // just reads back the SAME imageCeiling value (the viewing area is
+      // now a fixed-height stage, not something that shrinks to hug a
+      // shorter image - see the comment above) - reading the real DOM
+      // value here instead of reusing imageCeiling directly still matters
+      // for the one case that constant doesn't cover: a pathologically
+      // short dialog where imageCeiling computed to 0 or less and nothing
+      // was written, leaving the viewport at its CSS min-height
+      // (--met-lightbox-image-floor) fallback instead.
       const viewportHeight = viewportEl.offsetHeight;
       const trueAvailableForCaption =
         totalAvailable - viewportHeight - captionMarginTop - SAFETY_MARGIN_PX;
@@ -272,6 +295,7 @@ export function useLightboxCaptionHeight(
     return () => {
       observer.disconnect();
       if (img) (img as HTMLElement).style.maxHeight = "";
+      viewportEl.style.height = "";
       captionEl.style.removeProperty("--met-lightbox-caption-cap");
     };
   }, [dialogEl, viewportEl, captionEl, expanded]);

@@ -522,30 +522,38 @@
      look the moment an image was actually being panned/zoomed. */
   border-radius: var(--met-figure-radius);
   /* A flex item in the stage's column (see .met-figure__lightbox-stage /
-     .met-figure-grid__lightbox-stage in Figure.css/FigureGrid.css):
-     `flex: 1 1 auto` is what lets this grow to fill whatever room the
-     caption ISN'T using, and this element's own min-height is a CSS-only
-     floor under how far it can be squeezed the other way (the same token,
-     --met-lightbox-image-floor, this file's :host block defines).
+     .met-figure-grid__lightbox-stage in Figure.css/FigureGrid.css). This
+     element's own min-height is a CSS-only floor for the brief instant
+     before JS has run (--met-lightbox-image-floor, this file's :host
+     block) - in normal operation, shared/useLightboxCaptionHeight.ts sets
+     an explicit inline `height` on this element directly, making it a
+     STABLE viewing stage rather than a box that shrinks to hug whatever
+     the current image's own natural height happens to be. That's
+     deliberate, not incidental: a real, requested change - without it, a
+     wide/short image and a tall/narrow one produced visibly different
+     total modal sizes, which read as the whole lightbox "jumping" size
+     between figures. The image inside centers via this element's own
+     `align-items: center; justify-content: center` below (object-fit-
+     contain-shaped centering - a short image simply has empty backdrop
+     space above/below it within this box, exactly like a real photo/
+     figure viewer's stage, rather than the box itself resizing to match).
 
-     The matching CEILING - how far this is allowed to grow, so a very
-     tall image can't claim so much room that even a short caption gets
-     clipped - is NOT set here in CSS at all, deliberately: it's an inline
-     `max-height` written by shared/useLightboxCaptionHeight.ts - applied
-     directly to the `<img>` element itself, not to this wrapper (a real,
-     confirmed bug in an earlier version of that hook: this wrapper's own
-     box measured exactly right, but the image inside it, sized via
-     `max-height: 100%`, did not reliably resolve a percentage height
-     against a flex item whose own height came from an externally-applied
-     max-height rather than genuine flex distribution - see that hook's
-     own header comment for the full story). That hook's own header
-     comment also has the full story of why a plain CSS calc() ceiling
-     here (mirroring the min-height above) isn't good enough on its own -
-     the short version is that this element's `flex: 1 1 auto` means its
-     actual rendered height and the caption's own available space
-     circularly define each other unless something computes the ceiling
-     from a value that depends on NEITHER of them (the dialog's own real
-     size, in that hook).
+     That SAME height value is also what caps how tall this is ever
+     allowed to grow, so a very tall image can't claim so much room that
+     even a short caption gets clipped - but it's applied as an inline
+     `max-height` on the `<img>` element itself, not on this wrapper (a
+     real, confirmed bug in an earlier version of the hook: this
+     wrapper's own box measured exactly right when only a max-height was
+     applied here, but the image inside it, sized via `max-height: 100%`,
+     did not reliably resolve a percentage height against a flex item
+     whose own height came from an externally-applied max-height rather
+     than genuine flex distribution - see that hook's own header comment
+     for the full story, including why a plain CSS calc() ceiling here
+     isn't good enough on its own: this element's `flex: 1 1 auto` would
+     otherwise mean its actual rendered height and the caption's own
+     available space circularly define each other, unless something
+     computes both from a value that depends on NEITHER of them - the
+     dialog's own real size, in that hook.
 
      This used to be CSS Grid (grid-template-rows: auto minmax(0,1fr)
      auto), not flexbox - confirmed, repeatedly, via real-browser testing

@@ -386,6 +386,17 @@ button lands at the identical on-screen position for a tiny image and a
 huge one), and the stage is vertically centered as one unit (confirmed:
 equal space above and below it, not just equal-ish).
 
+**The image's viewing area is a stable stage, not a box that resizes per
+image.** Its height is fixed for the whole time the lightbox is open -
+computed once from the dialog's own real size - so a wide/short figure
+and a narrow/tall one don't produce visibly different total modal sizes
+(confirmed: the same viewing-area height across a landscape, a portrait,
+and a square test image). The image itself centers within that stage via
+the usual "never crop, never upscale" contain behavior, so a short image
+simply has some empty backdrop space above and below it, the same way a
+real photo/figure viewer's stage works, rather than the modal shrinking
+to match.
+
 **The image is always the dominant element.** It's guaranteed at least a
 protected floor (`min(320px, 36vh)`) and, more importantly, a *ceiling*
 that leaves the caption a fixed, modest share of the dialog - computed
@@ -418,7 +429,16 @@ The caption's own WIDTH is kept matched to the image's actual rendered
 width (measured live, via `ResizeObserver` - not stretched to a
 separate, independently-capped reading column), so it never reads as
 narrower or wider than the figure sitting right above it, whatever the
-image's own aspect ratio.
+image's own aspect ratio - with a floor (320px) it's never pushed
+narrower than, no matter how narrow the image itself renders, so a
+caption never wraps down to one word per line next to a tall, skinny
+figure.
+
+A caption long enough to need its own internal scroll (once expanded
+past even the generous expanded budget) gets a deliberately styled thin,
+translucent scrollbar matching the lightbox's own dark glass look
+(`scrollbar-width`/`scrollbar-color` on Firefox, `::-webkit-scrollbar`
+rules for Chromium/Safari) rather than the browser's plain default chrome.
 
 The lightbox image itself never renders larger than its own natural
 resolution (an ordinary `<img>` with no explicit size already behaves
