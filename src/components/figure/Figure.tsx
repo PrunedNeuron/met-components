@@ -93,17 +93,33 @@ export type FigureProps = FrameProps & {
   // accepted values are free to be named well from the start).
   // "fit=\"fit\"" told a reader nothing about what actually fit what;
   // these three read as what they do on first glance:
-  //   "cover" (default, same as omitting this prop): crops to fill the
-  //     figure's own aspect-ratio box (the `ratio` prop, or 16/9) -
-  //     matches CSS object-fit:cover exactly.
-  //   "responsive": no cropping - the image keeps its own natural aspect
-  //     ratio, scaled to fill the figure's width (was modifiers="natural").
+  //   "cover": crops to fill the figure's own aspect-ratio box (the
+  //     `ratio` prop, or 16/9) - matches CSS object-fit:cover exactly.
+  //   "responsive" (DEFAULT as of round 8, was "cover" through round 7):
+  //     no cropping - the image keeps its own natural aspect ratio,
+  //     scaled to fill the figure's width (was modifiers="natural").
+  //     Made the default because cropping risks cutting off panel
+  //     labels/data in scientific figures, which is never acceptable for
+  //     this project's content - explicit `fit="cover"` is still
+  //     available for anyone who genuinely wants a crop.
   //   "original": the image renders at its own true pixel size, never
   //     enlarged past it, centered within the figure (was
   //     modifiers="fit"). For an SVG authored with only a `viewBox` (no
   //     real intrinsic pixel size to preserve) this automatically falls
   //     back to the same behavior as "responsive" instead - see the
   //     imgHasNoIntrinsicSize effect below.
+  // Legacy values: before this prop existed in this vocabulary, its
+  // accepted string values WERE literally "natural"/"fit" (the same
+  // words as the old modifiers="..." tokens) - so already-published
+  // content may set fit="natural" or fit="fit" directly, as a plain
+  // HTML attribute, not just via modifiers="...". Both are still
+  // accepted, forever, resolved in Figure() below rather than in this
+  // type (which only advertises the current vocabulary to new authors).
+  // fit="natural" always meant the same thing "responsive" does today,
+  // so it's unchanged. fit="fit" used to mean the true-pixel-size/
+  // centered look ("original" today) - deliberately RE-POINTED to
+  // "responsive" instead (round 8, explicit instruction: never crop),
+  // not a bug and not the same as fit="original"'s own behavior.
   fit?: "cover" | "responsive" | "original";
   // Page-flow positioning - the modifiers="float-left"/"float-right"/
   // "side"/"full-bleed" tokens. Figure-only: FigureGrid has no
@@ -166,10 +182,39 @@ export function Figure({
   // values were deliberately renamed to real object-fit vocabulary - see
   // FigureProps' own comment on `fit` - while the underlying modifier
   // TOKENS ("natural"/"fit") stay exactly as published content already
-  // uses them, permanently. "cover" (the default) maps to no modifier at
-  // all, since the unmodified figure already crops/covers by default.
-  if (fit === "responsive") applied.add("natural");
-  if (fit === "original") applied.add("fit");
+  // uses them, permanently. r2wc declares `fit` as a bare "string" (no
+  // enum validation - see Figure.element.ts), so an unrecognized value
+  // silently falls through every branch below to whatever the base CSS
+  // does unmodified - this is exactly how a legacy value going
+  // unhandled would silently misrender, rather than error, so every
+  // legacy string this prop has ever accepted must stay listed here.
+  //
+  // `fit` is typed today as "cover" | "responsive" | "original", but
+  // this prop's very first shipped vocabulary (before it was renamed to
+  // real object-fit terms) used the literal strings "natural" and
+  // "fit" - so already-published content may set fit="natural" or
+  // fit="fit" directly as a plain attribute. Both are handled here via
+  // a widened cast, forever, same as the type's own comment says.
+  const rawFit = fit as string | undefined;
+  const explicitFitModifier = applied.has("natural") || applied.has("fit");
+  if (rawFit === "responsive" || rawFit === "natural") {
+    applied.add("natural");
+  } else if (rawFit === "original") {
+    applied.add("fit");
+  } else if (rawFit === "fit") {
+    // Deliberate re-point (round 8, explicit instruction): this legacy
+    // value used to mean the true-pixel-size/centered look ("original"
+    // today), which never cropped either - but the ask was specifically
+    // to alias it to "responsive"'s behavior, not preserve its old one.
+    applied.add("natural");
+  } else if (rawFit === undefined && !explicitFitModifier) {
+    // No fit prop AND no modifiers="natural"/"fit" token set either -
+    // round 8 changed the true default (previously "cover", i.e. crop)
+    // to "responsive" (no crop), since cropping risks cutting off
+    // panel labels/data in scientific figures. `fit="cover"` remains
+    // explicitly available for anyone who wants the old default back.
+    applied.add("natural");
+  }
   if (variant) {
     addKnownModifier(
       applied,

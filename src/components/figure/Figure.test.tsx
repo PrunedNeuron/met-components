@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { FigureProps } from "./Figure";
 import { Figure } from "./Figure";
 
 // Only the "keeps math/rich-caption rendering intact through a zoom
@@ -139,6 +140,61 @@ describe("Figure", () => {
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("typoo"));
     expect(container.querySelector("figure")).toHaveClass("met-figure--fit");
     warnSpy.mockRestore();
+  });
+
+  it('defaults to fit="responsive" (no crop) when neither fit nor modifiers is set', () => {
+    const { container } = render(<Figure src="img.png" caption="x" />);
+    const figure = container.querySelector("figure");
+    expect(figure).toHaveClass("met-figure--natural");
+    expect(figure?.className).not.toContain("met-figure--fit");
+  });
+
+  it('fit="cover" opts back into the old cropping default explicitly', () => {
+    const { container } = render(
+      <Figure src="img.png" caption="x" fit="cover" />,
+    );
+    const figure = container.querySelector("figure");
+    expect(figure?.className).not.toContain("met-figure--natural");
+    expect(figure?.className).not.toContain("met-figure--fit");
+  });
+
+  it('fit="original" applies the true-pixel-size look', () => {
+    const { container } = render(
+      <Figure src="img.png" caption="x" fit="original" />,
+    );
+    expect(container.querySelector("figure")).toHaveClass("met-figure--fit");
+  });
+
+  it('accepts the legacy pre-rename fit="natural"/fit="fit" attribute values, both aliased to responsive', () => {
+    // Exercises values this prop accepted before it was typed to today's
+    // cover/responsive/original vocabulary - already-published content
+    // may still send them as a raw attribute string (see Figure.tsx's
+    // own comment). Cast via `unknown`, not `any`, to reach past the
+    // current type without disabling type checking on the rest of the
+    // call.
+    const legacyFitProp = (value: string) =>
+      ({ fit: value }) as unknown as { fit: FigureProps["fit"] };
+
+    const { container: natural } = render(
+      <Figure src="img.png" caption="x" {...legacyFitProp("natural")} />,
+    );
+    expect(natural.querySelector("figure")).toHaveClass("met-figure--natural");
+
+    const { container: legacyFit } = render(
+      <Figure src="img.png" caption="x" {...legacyFitProp("fit")} />,
+    );
+    const legacyFigure = legacyFit.querySelector("figure");
+    expect(legacyFigure).toHaveClass("met-figure--natural");
+    expect(legacyFigure?.className).not.toContain("met-figure--fit");
+  });
+
+  it('does not override an explicit modifiers="fit" token with the new fit-prop default', () => {
+    const { container } = render(
+      <Figure src="img.png" caption="x" modifiers="fit" />,
+    );
+    const figure = container.querySelector("figure");
+    expect(figure).toHaveClass("met-figure--fit");
+    expect(figure?.className).not.toContain("met-figure--natural");
   });
 
   it("opens the lightbox on click, and defers closing it until the exit animation finishes", async () => {

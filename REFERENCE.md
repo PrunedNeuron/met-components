@@ -88,9 +88,11 @@ Named after the real CSS `object-fit` vocabulary, not this project's own previou
 
 | `fit` value | Effect |
 |---|---|
-| `cover` (default) | Crops to fill the figure's own aspect-ratio box (the `ratio` prop, or 16/9) — same as omitting `fit` entirely |
-| `responsive` | No cropping — the image keeps its own natural aspect ratio, scaled to fill the figure's width |
+| `responsive` (default) | No cropping — the image keeps its own natural aspect ratio, scaled to fill the figure's width — same as omitting `fit` entirely. Default since this crops nothing, which matters for scientific figures where cropping risks cutting off panel labels or data |
+| `cover` | Crops to fill the figure's own aspect-ratio box (the `ratio` prop, or 16/9) — the old default; still fully available, just no longer implicit |
 | `original` | The image renders at its own true pixel size, never enlarged past it, centered within the figure. For an SVG authored with only a `viewBox` (no `width`/`height` attributes on its root element, which has no real intrinsic pixel size at all) — this automatically falls back to `responsive` instead, since there's no true resolution to preserve in the first place |
+
+**Legacy `fit` values** — before `fit` used the vocabulary above, its accepted values *were* `"natural"`/`"fit"` (the same words as the `modifiers="..."` tokens below, but as a direct `fit="..."` attribute). Both are still accepted, forever, for already-published content: `fit="natural"` behaves exactly like `fit="responsive"` (unchanged meaning), and `fit="fit"` also behaves like `fit="responsive"` (deliberately re-pointed, not restored to its old `original`-like meaning, since cropping is never wanted here regardless of which legacy spelling was used).
 
 ### Modifier reference — what each one actually does
 
