@@ -422,20 +422,26 @@ guaranteed at least a protected floor (`min(320px, 36vh)`) on the small
 end.
 
 **A caption only ever collapses once it genuinely runs out of its own
-real, measured space - never before, and never by an arbitrary line
-count.** The room reserved for the caption isn't a flat constant either:
-a short caption reserves only what its own real content needs, freeing
-the rest to the image; a genuinely long one (several sentences, or
-several paragraphs across a multi-panel figure) is capped at a fixed
-share of the dialog so it can't shrink the image down to a sliver. Given
-that real allotment, a caption renders in FULL, with no toggle at all,
-as long as it fits - whether that's one sentence or several - and "Show
-more" only appears for a caption long enough to genuinely exceed even
-that generous share. Toggling it doesn't resize anything (the image's
-own share is independent of the caption's collapsed/expanded state, so
-there's never a resize/jank on toggle): collapsed shows a fade-masked
-preview at the real cap; expanded turns that same-height box scrollable
-instead, to reach the rest.
+real, measured default space - never before, and never by an arbitrary
+line count.** The room reserved for the caption by DEFAULT isn't a flat
+constant either: a short caption reserves only what its own real content
+needs, freeing the rest to the image; a genuinely long one (several
+sentences, or several paragraphs across a multi-panel figure) is capped
+at a modest, fixed share of the dialog so it can't shrink the image down
+to a sliver by default. Given that real allotment, a caption renders in
+FULL, with no toggle at all, as long as it fits - whether that's one
+sentence or several - and "Show more" only appears for a caption long
+enough to genuinely exceed that default share.
+
+"Show more" then genuinely means more: it's not just a fade being
+removed, the caption grows to its own real, full content height,
+revealing everything - the image's own size stays completely
+independent of this (its ceiling is fixed the moment the lightbox opens,
+never recomputed from the caption's toggle state), so it never resizes
+or jumps when you expand a caption. If the now-taller caption pushes the
+whole figure past the visible viewport, the LIGHTBOX ITSELF scrolls (the
+same way it already would for an unusually tall image) rather than the
+caption growing an internal scrollbar of its own.
 
 "Show less" (once expanded) is never scrolled out of reach - it sits
 just below the caption text, outside the scrollable region, so reading a
