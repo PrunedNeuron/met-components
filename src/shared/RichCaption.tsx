@@ -2,9 +2,19 @@ import DOMPurify from "dompurify";
 import { LinkifyIt } from "linkify-it";
 import type { ElementType } from "react";
 import { memo, useEffect, useRef } from "react";
+import {
+  ensureCopyMathAsTexListener,
+  tagRenderedMathWithSources,
+} from "./copyableMath";
 import { loadKatexCss } from "./katexStyles";
 import { MATH_FONT } from "./mathConfig";
 import { adoptIntoShadowRoot, getSheet, updateSheet } from "./stylesheets";
+
+// Registered once, at module load, rather than per-mount - see that
+// function's own header comment for why one document-level listener
+// covers every caption/math instance on the page regardless of which
+// shadow root it lives in.
+ensureCopyMathAsTexListener();
 
 /**
  * Captions/titles are hand-typed by wiki authors with edit rights - the
@@ -188,7 +198,7 @@ function autoLinkifyUrls(root: HTMLElement): void {
   }
 }
 
-function postProcessWithKatex(el: HTMLElement): void {
+function postProcessWithKatex(el: HTMLElement, html: string): void {
   // Both the auto-render module AND its CSS are loaded together here,
   // dynamically - a static top-level import of either would mean the
   // bundler includes them (KaTeX's CSS alone carries ~1.4MB of embedded
@@ -226,11 +236,14 @@ function postProcessWithKatex(el: HTMLElement): void {
         throwOnError: false,
         errorCallback: (message) => console.warn(`KaTeX: ${message}`),
       });
+      // Lets a copied caption paste back out as real LaTeX instead of
+      // KaTeX's rendered HTML - see copyableMath.ts's own header comment.
+      tagRenderedMathWithSources(el, html, ".katex");
     },
   );
 }
 
-function postProcessWithMathJax(el: HTMLElement): void {
+function postProcessWithMathJax(el: HTMLElement, html: string): void {
   // Reached only via dynamic import() so MathJax's core + the configured
   // font's own module (see mathjax/fonts.ts) never ship in a build
   // configured for KaTeX - mirrors postProcessWithKatex's own reasoning
@@ -238,6 +251,12 @@ function postProcessWithMathJax(el: HTMLElement): void {
   import("./mathjax/engine")
     .then(({ renderMathInScope }) => renderMathInScope(el))
     .then((css) => {
+      // Lets a copied caption paste back out as real LaTeX instead of
+      // MathJax's rendered CHTML markup - see copyableMath.ts's own
+      // header comment. Done before the stylesheet adoption below since
+      // neither depends on the other and this one's synchronous (no
+      // reason to make it wait).
+      tagRenderedMathWithSources(el, html, "mjx-container");
       // Unlike KaTeX's fixed CSS, MathJax's is adaptive (grows as more
       // math is typeset anywhere on the page) - updateSheet, not
       // getSheet, keeps every shadow root that has already adopted it
@@ -265,9 +284,9 @@ function postProcess(el: HTMLElement, html: string): void {
   autoLinkifyUrls(el);
   if (!mightContainMath(html)) return;
   if (MATH_FONT) {
-    postProcessWithMathJax(el);
+    postProcessWithMathJax(el, html);
   } else {
-    postProcessWithKatex(el);
+    postProcessWithKatex(el, html);
   }
 }
 

@@ -83,6 +83,20 @@ export function Math({ tex, display = false }: MathProps) {
     <span
       ref={ref}
       className={`met-math${display ? " met-math--display" : ""}`}
+      // Lets a copied <met-math> expression paste back out as its real
+      // LaTeX source rather than the rendered markup/glyphs - the same
+      // copy-as-LaTeX mechanism RichCaption.tsx uses for math embedded in
+      // captions (see shared/copyableMath.ts). No scanning/pairing
+      // needed here the way RichCaption needs it: this component IS one
+      // whole expression, so the source is just `tex` itself, wrapped in
+      // the same delimiters an author would type by hand.
+      data-tex={
+        state.status === "ready"
+          ? display
+            ? `\\[${tex}\\]`
+            : `\\(${tex}\\)`
+          : undefined
+      }
       // biome-ignore lint/security/noDangerouslySetInnerHtml: the engine's own generated markup, not user HTML - neither katex.renderToString nor MathJax's CHTML output ever emit <script> or event-handler attributes.
       dangerouslySetInnerHTML={{
         __html: state.status === "ready" ? state.html : "",

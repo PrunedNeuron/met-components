@@ -252,6 +252,8 @@ LaTeX math renders automatically anywhere in `title` or `caption` — `$...$`, `
 
 All three — links, icons, math — work together in the same caption, and continue working inside the lightbox.
 
+**Copying math as LaTeX.** Selecting and copying a caption (or a standalone `<met-math>` expression) that contains rendered math copies the original LaTeX source for that math, not the rendered glyphs/markup — paste it into a `.tex` file, another wiki page, or a chat and you get back real, usable `$F = \sigma T^4$`-style source, exactly as it was authored. Works for either math engine (see below) off one shared mechanism, not something specific to KaTeX. Only the plain-text clipboard payload is affected — pasting into a rich-text app still gets the normal HTML fallback for everything outside the math.
+
 ### Line breaks and multi-paragraph captions
 
 Use `<br>` for a line break, and `<br><br>` (or two in a row) for a paragraph gap - both are allowed tags:
@@ -405,11 +407,19 @@ simply has some empty backdrop space above and below it, the same way a
 real photo/figure viewer's stage works, rather than the modal shrinking
 to match.
 
-**The image is always the dominant element.** It's guaranteed at least a
-protected floor (`min(320px, 36vh)`) and, more importantly, a *ceiling*
-that leaves the caption a fixed, modest share of the dialog - computed
-once from the dialog's own real size, so the image never visibly resizes
-just because a caption is toggled open or closed. A caption's own
+**The image uses all the room it can get, in both directions.** Its
+height is bounded by a *ceiling* that leaves the caption a fixed, modest
+share of the dialog (see below) - computed once from the dialog's own
+real size, so the image never visibly resizes just because a caption is
+toggled open or closed - and its width is independently bounded by the
+real available width of the dialog itself, not just whatever its aspect
+ratio happens to produce once scaled to fit that height. A wide/short
+image grows to use the available width; a tall/narrow one is governed by
+height, same as always - whichever axis is actually the tighter
+constraint for that specific image wins, the same way `object-fit:
+contain` picks the tighter axis against a bounding box. It's also
+guaranteed at least a protected floor (`min(320px, 36vh)`) on the small
+end. A caption's own
 collapsed view is capped to a small, fixed number of lines (about 4,
 measured from the caption's own real font metrics, not guessed) -
 **regardless of how much technical room might exist**, so a genuinely

@@ -150,6 +150,26 @@ const EXPANDED_RESERVE_FRACTION = 0.32;
  * a real, requested behavior for extreme/mobile constraints ("simply
  * disable the caption"), not a fallback being tolerated. See the
  * `captionFits` check near the top of apply() below.
+ *
+ * A SEVENTH change: the image's WIDTH was never explicitly bounded by
+ * anything - only its HEIGHT was (imageCeiling above), so its rendered
+ * width was purely a side effect of scaling a (possibly wide) image down
+ * to fit that height budget, regardless of how much real horizontal room
+ * the dialog actually had. Reported directly ("the image could be
+ * bigger... so much free space all around"): on a wide viewport, a
+ * landscape image stayed comparatively small because nothing was asking
+ * it to grow toward the width available. Now also sets an explicit
+ * `maxWidth` on the image, read from the STAGE's own real clientWidth
+ * (independent of the image, same non-circular pattern as everything
+ * else here) - with both `max-width` and `max-height` set (and
+ * `width:auto; height:auto` already in Figure.css/FigureGrid.css), the
+ * browser picks whichever axis is the real constraint for THIS image's
+ * own aspect ratio, the same way `object-fit:contain` would against a
+ * bounding box. A wide/short image now grows toward the available width;
+ * a tall/narrow one is unaffected (height was already its real limit).
+ * The caption's own width (shared/useLightboxCaptionWidth.ts) already
+ * tracks the image's actual rendered width live via ResizeObserver, so
+ * it adapts to a wider image with no separate change needed there.
  */
 export function useLightboxCaptionHeight(
   dialogEl: HTMLDialogElement | null,
@@ -192,6 +212,34 @@ export function useLightboxCaptionHeight(
         paddingBottom -
         toolbarRowH -
         phantomRowH;
+
+      // How much WIDTH the image is allowed to use - previously nothing
+      // ever set this explicitly, so the image's rendered width was just
+      // whatever its own aspect ratio produced once scaled down to fit
+      // the HEIGHT ceiling below, regardless of how much real width the
+      // dialog actually had to spare. Reported directly ("the image
+      // could be bigger... so much free space all around"): on a wide
+      // viewport, a landscape image stayed comparatively small because
+      // nothing was ever asking it to grow toward the width the stage
+      // actually has room for. `stageEl` (the flex column wrapping the
+      // viewport+caption - Figure.css/FigureGrid.css's `__lightbox-stage`)
+      // is already correctly bounded by the dialog's real width via CSS
+      // (`width:100%; max-width:92vw`, an independent, non-circular
+      // measurement the same way `totalAvailable` above is derived from
+      // the dialog rather than from anything this hook itself writes) -
+      // reading its OWN clientWidth, rather than re-deriving that
+      // percentage by hand, means this can't disagree with what that
+      // element's CSS already guarantees. Setting this alongside
+      // max-height (both `width:auto; height:auto` on the image - see
+      // Figure.css's own `__lightbox-img` rule) is exactly how
+      // `object-fit:contain` behaves against a bounding box: the browser
+      // picks whichever axis is actually the tighter constraint for THIS
+      // image's own aspect ratio, so a wide/short image now grows toward
+      // the available WIDTH instead of staying capped by a height budget
+      // that was never its real limit, while a tall/narrow image is
+      // unaffected (height was already its real limit).
+      const stageEl = viewportEl.parentElement;
+      const stageWidthPx = stageEl?.clientWidth ?? 0;
 
       // Real, measured font metrics for the caption - not a guessed rem
       // value, so this stays correct regardless of the embedding page's
@@ -237,7 +285,10 @@ export function useLightboxCaptionHeight(
         // contributes no margin, so the image is free to use literally
         // everything the stage has.
         if (totalAvailable > 0) {
-          if (img) img.style.maxHeight = `${totalAvailable}px`;
+          if (img) {
+            img.style.maxHeight = `${totalAvailable}px`;
+            if (stageWidthPx > 0) img.style.maxWidth = `${stageWidthPx}px`;
+          }
           viewportEl.style.height = `${totalAvailable}px`;
         }
         return;
@@ -300,7 +351,10 @@ export function useLightboxCaptionHeight(
       );
       const imageCeiling = totalAvailable - expandedReserve - captionMarginTop;
       if (imageCeiling > 0) {
-        if (img) img.style.maxHeight = `${imageCeiling}px`;
+        if (img) {
+          img.style.maxHeight = `${imageCeiling}px`;
+          if (stageWidthPx > 0) img.style.maxWidth = `${stageWidthPx}px`;
+        }
         // The VIEWING AREA itself is also pinned to this same height, not
         // just capped - a real, requested change: without this, a wide/
         // short image and a tall/narrow one produce visibly different
@@ -398,7 +452,10 @@ export function useLightboxCaptionHeight(
     if (captionBodyEl) observer.observe(captionBodyEl);
     return () => {
       observer.disconnect();
-      if (img) (img as HTMLElement).style.maxHeight = "";
+      if (img) {
+        (img as HTMLElement).style.maxHeight = "";
+        (img as HTMLElement).style.maxWidth = "";
+      }
       viewportEl.style.height = "";
       captionEl.style.display = "";
       captionEl.style.removeProperty("--met-lightbox-caption-cap");

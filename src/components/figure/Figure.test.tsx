@@ -264,16 +264,23 @@ describe("Figure", () => {
 
     const richCaptionHost = () =>
       document.querySelector(".met-figure__lightbox-caption");
-    // Sanity check: the raw "$x^2$" delimiter text should not be sitting
+    // Sanity check: the raw "$x^2$" delimiter text should not be VISIBLE
     // there unprocessed once the math engine has finished rendering it
-    // (mocked above - see this file's own header comment). Both real
+    // (mocked above - see this file's own header comment). Checked via
+    // textContent, not innerHTML - a rendered math element can carry the
+    // original source in a non-visible attribute (shared/copyableMath.ts's
+    // `data-tex`, feeding the copy-as-LaTeX feature), which would still
+    // contain the literal "$x^2$" substring in innerHTML's serialization
+    // despite the caption itself being fully, correctly rendered; only
+    // textContent reflects what's actually VISIBLE to someone reading the
+    // caption, which is what this check is actually about. Both real
     // engines are lazily loaded (a dynamic import, not a static one - see
     // shared/RichCaption.tsx), so this doesn't happen synchronously
     // within the same render pass even for the mock; waitFor lets that
     // microtask actually resolve before asserting on it, rather than
     // asserting on a mid-flight state.
     await vi.waitFor(() => {
-      expect(richCaptionHost()?.innerHTML).not.toContain("$x^2$");
+      expect(richCaptionHost()?.textContent).not.toContain("$x^2$");
     });
     const beforeZoomHtml = richCaptionHost()?.innerHTML;
 
@@ -294,8 +301,9 @@ describe("Figure", () => {
     fireEvent.wheel(viewport as Element, { deltaY: -500 });
 
     // The actual regression: content must still be the processed math
-    // output, NOT reset back to the raw "$x^2$" source text.
-    expect(richCaptionHost()?.innerHTML).not.toContain("$x^2$");
+    // output, NOT reset back to the raw "$x^2$" source text. textContent,
+    // not innerHTML - see this test's own comment above on why.
+    expect(richCaptionHost()?.textContent).not.toContain("$x^2$");
     expect(richCaptionHost()?.innerHTML).toBe(beforeZoomHtml);
   });
 
