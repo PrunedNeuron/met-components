@@ -8,30 +8,21 @@ import { useEffect } from "react";
 // own cap, forcing an unnecessary internal scrollbar.
 const SAFETY_MARGIN_PX = 4;
 
-// How many lines the COLLAPSED caption is allowed, at most, ever -
-// deliberately a small, fixed number of lines rather than "whatever
-// fraction of the dialog happens to be free". A caption paired with a
-// large, multi-panel figure (several sentences of description PER PANEL)
-// can genuinely need far more vertical room than any image should ever
-// be asked to give up by default - reported directly: the image
-// shrank to a sliver while a long caption filled most of the dialog, with
-// no toggle offering a smaller default and no breathing room below it.
-// Fixed at a small line count instead means the collapsed view is always
-// modest and the image is always the dominant element, REGARDLESS of how
-// long the caption's full text turns out to be - a caption that's short
-// enough to fit within this budget still renders in full with no toggle
-// at all (this project's own example captions - "Figure 2: Application
-// of the BA-CVP method...", "Figure 3: Measured mean Doppler
-// velocity..." - both fit comfortably inside 4 lines), and only a
-// caption that's genuinely longer than that shows "Show more", which is
-// exactly the point: collapse EARLY for a long caption, not only once
-// the dialog is completely out of room.
-const COLLAPSED_LINES = 4;
-// Extra room reserved on top of those lines for the "Show more" toggle
-// itself (a smaller font, 0.85em, plus its own margin-top, 0.4em) - so
-// the collapsed cap comfortably fits the toggle without eating into the
-// text's own allotted lines.
-const COLLAPSED_TOGGLE_ALLOWANCE_LINES = 1.3;
+// Extra room reserved, on top of a caption's own real content height,
+// for the "Show more"/"Show less" toggle itself (a smaller font, 0.85em,
+// plus its own margin-top, 0.4em) - part of the image's reserve
+// calculation below, so the reserve comfortably fits a toggle without
+// having to shrink the text's own share to make room for it.
+const TOGGLE_ALLOWANCE_LINES = 1.3;
+
+// The smallest amount of caption space worth keeping at all under
+// extreme constraints (a phone in portrait, a heavily embedded/iframed
+// context) before just hiding the caption entirely instead - see
+// `captionFits` below. Matches the SAME floor .met-lightbox-caption-
+// collapsible's own `min-height: 2.6em` (figure-base.css) already
+// guarantees at the CSS level, so this JS check can never disagree with
+// what that CSS promises.
+const MIN_VIABLE_CAPTION_LINES = 2.6;
 
 // The image's PERMANENT ceiling on how much of the dialog the caption is
 // ever allowed to grow into, even fully expanded - a CAP, not a fixed
@@ -122,10 +113,11 @@ const EXPANDED_RESERVE_FRACTION = 0.32;
  * Both writes are still exactly the two guarantees this mechanism has
  * always promised: the image is guaranteed AT LEAST --met-lightbox-
  * image-floor (that min-height is untouched, in figure-base.css) and AT
- * MOST `dialog - EXPANDED_RESERVE_PX`; the caption is guaranteed the
- * rest, budgeted small by default and larger once expanded. Both bounds
- * come from the SAME independent measurement (the dialog's real size),
- * never from each other, which is what keeps this acyclic.
+ * MOST `dialog - EXPANDED_RESERVE_PX`; the caption is guaranteed
+ * whatever's genuinely left (see the EIGHTH change below for how that's
+ * actually budgeted today). Both bounds come from the SAME independent
+ * measurement (the dialog's real size), never from each other, which is
+ * what keeps this acyclic.
  *
  * A FIFTH issue, reported directly ("the figure could be bigger, since
  * there's plenty of unused space"): EXPANDED_RESERVE_PX was being
@@ -170,12 +162,37 @@ const EXPANDED_RESERVE_FRACTION = 0.32;
  * The caption's own width (shared/useLightboxCaptionWidth.ts) already
  * tracks the image's actual rendered width live via ResizeObserver, so
  * it adapts to a wider image with no separate change needed there.
+ *
+ * An EIGHTH change reverses part of the THIRD one above: reported
+ * directly, again, as still wrong - "the caption collapses despite
+ * plenty of space available... collapse based on actual space
+ * available, don't collapse before consuming it." The THIRD fix's
+ * COLLAPSED_LINES budget (a flat ~4 lines, regardless of how much real
+ * room existed) was solving a real problem - a long caption dominating
+ * the dialog - but overshot into a different one: a MODERATE caption
+ * (6-8 lines, say) got clipped behind "Show more" even when the space
+ * this SAME hook had already reserved for it (the SEVENTH/original
+ * expandedReserve calculation, already capped and already
+ * content-aware as of round 11) had genuine room to spare. The two
+ * problems turn out not to need two different budgets: the image's own
+ * reserve (expandedReserve, above) was ALREADY capped at
+ * EXPANDED_RESERVE_PX regardless of collapse state by the SEVENTH
+ * change - so a long caption still can't claim more than that from the
+ * image, toggle or no toggle. What was wrong was giving the COLLAPSED
+ * state a SEPARATE, SMALLER budget on top of that. Fixed by deleting
+ * COLLAPSED_LINES entirely and using trueAvailableForCaption (the
+ * caption's real, measured share of the dialog) for BOTH collapsed and
+ * expanded - see the "Write 2" section below for how the toggle still
+ * means something even with identical caps (removing a clip, not
+ * growing a box). The old floor on the image's OWN reserve
+ * (`Math.max(collapsedBudget, ...)`) is gone too, for the same reason -
+ * a short caption's reserve now shrinks all the way to what it actually
+ * needs, not an artificial minimum.
  */
 export function useLightboxCaptionHeight(
   dialogEl: HTMLDialogElement | null,
   viewportEl: HTMLElement | null,
   captionEl: HTMLElement | null,
-  expanded: boolean,
 ) {
   useEffect(() => {
     if (!dialogEl || !viewportEl || !captionEl) return;
@@ -253,15 +270,14 @@ export function useLightboxCaptionHeight(
       const lineHeightPx = Number.isFinite(lineHeight)
         ? lineHeight
         : (Number.parseFloat(captionStyle.fontSize) || 16) * 1.2;
-      const collapsedBudget =
-        lineHeightPx * (COLLAPSED_LINES + COLLAPSED_TOGGLE_ALLOWANCE_LINES);
+      const minViableCaptionPx = lineHeightPx * MIN_VIABLE_CAPTION_LINES;
 
       // Extreme-constraint fallback: this hook's other guarantee has
       // always been that the image gets AT LEAST --met-lightbox-image-
       // floor (figure-base.css's :host block) - on a small enough
       // viewport (a phone in portrait, a heavily embedded/iframed
       // context), honoring BOTH that floor and even the caption's own
-      // small COLLAPSED_LINES minimum at the same time may simply not be
+      // smallest-viable minimum at the same time may simply not be
       // possible. Rather than let the caption's own min-height (2.6em,
       // figure-base.css) win that fight and push the image below its
       // protected floor - or shrink the caption to something unreadable
@@ -276,7 +292,7 @@ export function useLightboxCaptionHeight(
         getComputedStyle(viewportEl).minHeight,
       );
       const captionFits =
-        totalAvailable - collapsedBudget - captionMarginTop >=
+        totalAvailable - minViableCaptionPx - captionMarginTop >=
         (Number.isFinite(imageFloorPx) ? imageFloorPx : 0);
       if (!captionFits) {
         captionEl.style.display = "none";
@@ -331,22 +347,26 @@ export function useLightboxCaptionHeight(
       // reported directly ("the figure could be bigger, there's plenty of
       // unused space"): a short one-or-two-line caption left most of that
       // reserve genuinely empty, both collapsed AND expanded, when it
-      // could have gone to the image instead. Clamped to never go BELOW
-      // collapsedBudget (the caption's own guaranteed minimum, checked
-      // above) or ABOVE EXPANDED_RESERVE_PX (so a genuinely long caption
-      // still gets exactly the same reserve as before - no regression for
-      // the case this constant was originally sized for).
+      // could have gone to the image instead. Clamped to never exceed
+      // EXPANDED_RESERVE_PX (so a genuinely long caption still can't claim
+      // more than that from the image, whatever its own real content
+      // height is) - and NOT floored at any artificial minimum either: a
+      // caption whose real content is genuinely tiny reserves genuinely
+      // little, giving the rest straight to the image. The reported "the
+      // caption collapses even though there's plenty of space" bug was
+      // this exact floor's fault in an earlier version of this file - see
+      // the caption-cap section below for the other half of that fix.
       const captionBodyEl = captionEl.querySelector<HTMLElement>(
         ".met-lightbox-caption-body",
       );
       const captionNaturalHeight = captionBodyEl?.scrollHeight ?? 0;
-      const toggleAllowancePx = lineHeightPx * COLLAPSED_TOGGLE_ALLOWANCE_LINES;
+      const toggleAllowancePx = lineHeightPx * TOGGLE_ALLOWANCE_LINES;
       const neededReserve = Math.min(
         EXPANDED_RESERVE_PX,
         captionNaturalHeight + toggleAllowancePx,
       );
       const expandedReserve = Math.min(
-        Math.max(collapsedBudget, neededReserve),
+        neededReserve,
         totalAvailable * EXPANDED_RESERVE_FRACTION,
       );
       const imageCeiling = totalAvailable - expandedReserve - captionMarginTop;
@@ -392,22 +412,28 @@ export function useLightboxCaptionHeight(
       const trueAvailableForCaption =
         totalAvailable - viewportHeight - captionMarginTop - SAFETY_MARGIN_PX;
 
-      // Write 2: the caption's actual cap. COLLAPSED is the same small,
-      // fixed line-count budget (collapsedBudget, computed above -
-      // already reused for the image's own reserve calculation). EXPANDED
-      // uses whatever's genuinely free beyond the image's real footprint
-      // (which can exceed the reserve if the image didn't need all of
-      // it), clamped to never exceed that real measurement either way.
-      let captionCap: number;
-      if (expanded) {
-        captionCap = trueAvailableForCaption;
-      } else {
-        // Never actually asks for more than what's truly free (a
-        // pathologically short dialog could have less than even this
-        // small budget) - min() with the real measurement keeps this
-        // consistent with the expanded case's own ceiling.
-        captionCap = Math.min(collapsedBudget, trueAvailableForCaption);
-      }
+      // Write 2: the caption's actual cap - the SAME value whether
+      // collapsed or expanded, deliberately. This used to differ (a
+      // small, fixed ~4-line budget when collapsed, this real
+      // measurement only once expanded) - reported directly as wrong:
+      // "the caption collapses despite plenty of space available...
+      // collapse based on actual space available, don't collapse before
+      // consuming it." A caption that genuinely fits within
+      // trueAvailableForCaption now simply renders in full, collapsed or
+      // not, with no toggle at all - useExpandableCaption's own
+      // scrollHeight/clientHeight comparison only shows "Show more" once
+      // content truly exceeds this real, measured budget, never before.
+      //
+      // The toggle still means something for a caption that DOES exceed
+      // this cap (a genuinely oversized one): collapsed applies the
+      // fade-masked, non-scrolling preview (met-lightbox-caption-body
+      // --preview/--truncated, figure-base.css); expanded removes that
+      // clamp's overflow:hidden in favor of the base rule's
+      // overflow-y:auto, making the SAME-height box scrollable to reach
+      // the rest - not taller, since the image's own reserve above is
+      // deliberately independent of this toggle (no resize/jank on
+      // toggle, same guarantee as before).
+      const captionCap = trueAvailableForCaption;
 
       if (captionCap > 0) {
         captionEl.style.setProperty(
@@ -460,5 +486,5 @@ export function useLightboxCaptionHeight(
       captionEl.style.display = "";
       captionEl.style.removeProperty("--met-lightbox-caption-cap");
     };
-  }, [dialogEl, viewportEl, captionEl, expanded]);
+  }, [dialogEl, viewportEl, captionEl]);
 }

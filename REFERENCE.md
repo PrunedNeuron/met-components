@@ -419,23 +419,23 @@ height, same as always - whichever axis is actually the tighter
 constraint for that specific image wins, the same way `object-fit:
 contain` picks the tighter axis against a bounding box. It's also
 guaranteed at least a protected floor (`min(320px, 36vh)`) on the small
-end. A caption's own
-collapsed view is capped to a small, fixed number of lines (about 4,
-measured from the caption's own real font metrics, not guessed) -
-**regardless of how much technical room might exist**, so a genuinely
-long caption (several sentences, or several paragraphs across a
-multi-panel figure) collapses early rather than shrinking the image down
-to a sliver. A caption that's actually short still renders in full with
-no toggle at all - the fixed budget is generous enough for an ordinary
-one-or-two-sentence caption, so this never manifests as clipping normal
-content. "Show more" reveals more of a longer caption (up to whatever
-room the image's own fixed ceiling leaves free, then an internal scroll
-for anything past that) without changing the image's size at all - no
-resize, no jank. The room reserved for the caption also isn't a flat
-constant regardless of what the caption actually needs - a short caption
-only reserves what its own real content needs (down to that same small
-4-line minimum), freeing the rest for the image, while a genuinely long
-caption still reserves the same generous share it always has.
+end.
+
+**A caption only ever collapses once it genuinely runs out of its own
+real, measured space - never before, and never by an arbitrary line
+count.** The room reserved for the caption isn't a flat constant either:
+a short caption reserves only what its own real content needs, freeing
+the rest to the image; a genuinely long one (several sentences, or
+several paragraphs across a multi-panel figure) is capped at a fixed
+share of the dialog so it can't shrink the image down to a sliver. Given
+that real allotment, a caption renders in FULL, with no toggle at all,
+as long as it fits - whether that's one sentence or several - and "Show
+more" only appears for a caption long enough to genuinely exceed even
+that generous share. Toggling it doesn't resize anything (the image's
+own share is independent of the caption's collapsed/expanded state, so
+there's never a resize/jank on toggle): collapsed shows a fade-masked
+preview at the real cap; expanded turns that same-height box scrollable
+instead, to reach the rest.
 
 "Show less" (once expanded) is never scrolled out of reach - it sits
 just below the caption text, outside the scrollable region, so reading a
