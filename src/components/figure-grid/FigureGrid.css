@@ -452,7 +452,19 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  /* See Figure.css's identical rule/comment on .met-figure__lightbox-
+     stage - this box is nearly full-dialog-width so a height-constrained
+     image's shrink-to-fit calculation never runs, which otherwise left
+     an invisible click-eating dead zone either side of the actual
+     image/caption (reported as "have to click way off to the side" to
+     close the lightbox). pointer-events:none here + auto on direct
+     children lets a click on that empty space fall through to the
+     dialog's own backdrop-click handler instead. */
+  pointer-events: none;
   animation: met-lightbox-scale-in var(--met-figure-duration-smooth) var(--met-figure-easing);
+}
+.met-figure-grid__lightbox-stage > * {
+  pointer-events: auto;
 }
 .met-lightbox--closing .met-figure-grid__lightbox-stage {
   animation: met-lightbox-scale-out var(--met-figure-duration-smooth) var(--met-figure-easing) forwards;

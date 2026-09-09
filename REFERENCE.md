@@ -37,8 +37,8 @@ title            string                — short label, e.g. "Figure 1"
 caption          string                — the description; may contain HTML (see "Rich captions" below)
 width            number                — max width in px
 ratio            string                — aspect-ratio, e.g. "16/9", "4/3"
-href             string                — wraps the image in a link (ignored if click-action="lightbox" is also set)
-full-src         string                — separate, higher-resolution image shown ONLY in the lightbox (click-action="lightbox"); the on-page thumbnail keeps using src. Falls back to src when omitted.
+href             string                — wraps the image in a link (ignored if lightbox is also set)
+full-src         string                — separate, higher-resolution image shown ONLY in the lightbox (lightbox); the on-page thumbnail keeps using src. Falls back to src when omitted.
 lightbox-caption string                — separate caption text shown ONLY in the lightbox, overriding the normal caption there. Falls back to the regular title/caption when omitted. Set to the literal string "false" to hide the lightbox caption entirely, or use hide-lightbox-caption (below) instead.
 hide-lightbox-caption boolean, default false   — hides the lightbox caption entirely. A plain boolean alternative to lightbox-caption="false" - see "Boolean attributes" below.
 caption-min-width number (px), default 320 (20rem)   — the reading-width floor applied to the whole figure whenever a caption is present (see "Narrow figures and captions" below). Override for captions that are typically shorter or longer than an ordinary sentence.
@@ -77,9 +77,12 @@ hover-intensity  number, default 1.0   — multiplier: 0.5 = half as pronounced,
 hover-duration   number (seconds)      — transition speed for hover-effect
 
 load-animation   "none" | "fade" | "fade-up" | "fade-scale" | "zoom-in"   — plays once on scroll into view
-click-action     "none" | "lightbox"   — click to open a full-size dismissable overlay
-zoom-pan         boolean, default false   — mousewheel zoom + drag-to-pan inside the lightbox. Only meaningful together with click-action="lightbox". Resets to 1x whenever the lightbox closes. Can be written as either zoom-pan="true" or the bare zoom-pan (real HTML boolean-attribute semantics - see "Boolean attributes" below).
-max-zoom         number, default 4        — only applies when zoom-pan is true
+lightbox         boolean, default false   — click to open a full-size dismissable overlay. Preferred over click-action="lightbox" (still fully supported - see DEPRECATIONS.md) since it's a plain toggle, not a string with one meaningful setting. Can be written as either lightbox="true" or the bare lightbox (real HTML boolean-attribute semantics - see "Boolean attributes" below).
+zoomable         boolean, default false   — mousewheel zoom + drag-to-pan inside the lightbox. Only meaningful together with lightbox. Resets to 1x whenever the lightbox closes. Preferred over zoom-pan (still fully supported - see DEPRECATIONS.md). Can be written as either zoomable="true" or the bare zoomable (real HTML boolean-attribute semantics - see "Boolean attributes" below).
+max-zoom         number, default 4        — only applies when zoomable is true
+
+click-action     "none" | "lightbox"   — DEPRECATED, use lightbox instead (see DEPRECATIONS.md) - still fully supported for already-published content
+zoom-pan         boolean, default false   — DEPRECATED, use zoomable instead (see DEPRECATIONS.md) - still fully supported for already-published content
 ```
 
 ### `fit` reference — how the image is sized
@@ -171,9 +174,12 @@ modifiers        legacy, still fully supported - outline, card, frame, caption-t
 variant          "outline" | "card" | "frame"   — recommended alternative to the modifiers tokens above
 caption-position "top" | "bottom", default "bottom"   — recommended alternative to modifiers="caption-top"
 hover-effect     zoom   (only one exists for grid thumbnails today)
-click-action     "none" | "lightbox"  — opens a navigable gallery (arrow keys, wraparound, counter), not just a single image
-zoom-pan         boolean, default false   — mousewheel zoom + drag-to-pan inside the gallery lightbox. Resets to 1x on every navigation (prev/next/close), so the next photo never opens already zoomed in. Can be written as either zoom-pan="true" or the bare zoom-pan (real HTML boolean-attribute semantics - see "Boolean attributes" below).
-max-zoom         number, default 4        — only applies when zoom-pan is true
+lightbox         boolean, default false   — opens a navigable gallery (arrow keys, wraparound, counter), not just a single image. Preferred over click-action="lightbox" (still fully supported - see DEPRECATIONS.md). Can be written as either lightbox="true" or the bare lightbox (real HTML boolean-attribute semantics - see "Boolean attributes" below).
+zoomable         boolean, default false   — mousewheel zoom + drag-to-pan inside the gallery lightbox. Resets to 1x on every navigation (prev/next/close), so the next photo never opens already zoomed in. Preferred over zoom-pan (still fully supported - see DEPRECATIONS.md). Can be written as either zoomable="true" or the bare zoomable (real HTML boolean-attribute semantics - see "Boolean attributes" below).
+max-zoom         number, default 4        — only applies when zoomable is true
+
+click-action     "none" | "lightbox"  — DEPRECATED, use lightbox instead (see DEPRECATIONS.md) - still fully supported for already-published content
+zoom-pan         boolean, default false   — DEPRECATED, use zoomable instead (see DEPRECATIONS.md) - still fully supported for already-published content
 ```
 
 Everything else — `title`, `caption`, `caption-align`, `caption-style`, `radius`, `shadow`, `accent-color`, `background`, `border-width`, `border-color`, `border-opacity`, `hover-intensity`, `hover-duration`, `load-animation` — works identically to `<met-figure>` and applies to the shared caption / whole grid.
@@ -190,7 +196,7 @@ Everything else — `title`, `caption`, `caption-align`, `caption-style`, `radiu
   caption-align="center"
   columns="3"
   modifiers="outline"
-  click-action="lightbox"
+  lightbox
   load-animation="fade-up">
 ```
 
@@ -205,7 +211,7 @@ Everything else — `title`, `caption`, `caption-align`, `caption-style`, `radiu
   ]'
   layout="row"
   row-height="200"
-  click-action="lightbox">
+  lightbox>
 ```
 
 ### Lightbox with mousewheel zoom + drag-to-pan
@@ -215,12 +221,12 @@ Everything else — `title`, `caption`, `caption-align`, `caption-style`, `radiu
   src="...micrograph.jpg"
   full-src="...micrograph-fullres.jpg"
   caption="High-resolution scan - scroll to zoom, drag to pan."
-  click-action="lightbox"
-  zoom-pan="true"
+  lightbox
+  zoomable
   max-zoom="6">
 ```
 
-**Boolean attributes:** `zoom-pan` (and every other boolean prop) can be written either way - `zoom-pan="true"` or the bare `zoom-pan` - both mean true, matching native HTML boolean-attribute semantics. This works for any `<met ...>`/`<wc ...>`-authored wiki markup (the actual authoring surface); it's handled server-side by the PHP syntax layer, not the browser, so it does not extend to someone hand-writing raw `<met-figure zoom-pan>` HTML directly (a real, documented platform limitation of the underlying Custom Elements wrapper - see syntax.php's own comment for the full explanation, if curious).
+**Boolean attributes:** `lightbox`, `zoomable` (and every other boolean prop) can be written either way - `zoomable="true"` or the bare `zoomable` - both mean true, matching native HTML boolean-attribute semantics. This works for any `<met ...>`/`<wc ...>`-authored wiki markup (the actual authoring surface); it's handled server-side by the PHP syntax layer, not the browser, so it does not extend to someone hand-writing raw `<met-figure zoomable>` HTML directly (a real, documented platform limitation of the underlying Custom Elements wrapper - see syntax.php's own comment for the full explanation, if curious).
 
 ---
 
@@ -415,7 +421,22 @@ one-or-two-sentence caption, so this never manifests as clipping normal
 content. "Show more" reveals more of a longer caption (up to whatever
 room the image's own fixed ceiling leaves free, then an internal scroll
 for anything past that) without changing the image's size at all - no
-resize, no jank.
+resize, no jank. The room reserved for the caption also isn't a flat
+constant regardless of what the caption actually needs - a short caption
+only reserves what its own real content needs (down to that same small
+4-line minimum), freeing the rest for the image, while a genuinely long
+caption still reserves the same generous share it always has.
+
+"Show less" (once expanded) is never scrolled out of reach - it sits
+just below the caption text, outside the scrollable region, so reading a
+long expanded caption never requires scrolling all the way to its end
+just to collapse it again.
+
+On a viewport short enough that even a collapsed caption's own small
+minimum can't fit without shrinking the image below its own protected
+floor (a phone in portrait, a small embedded/iframed context), the
+caption is dropped from the lightbox entirely and the image gets the
+whole stage - a deliberate fallback for extreme constraints, not a bug.
 
 Every one of these numbers is computed live in JavaScript from the real
 rendered layout (the dialog's real height, the image's real current
@@ -450,7 +471,7 @@ its smaller dimension) rather than looking lost in a large dark modal.
 Zooming (see below) can still go beyond either of these - both are just
 the *starting* size before any zoom.
 
-### Lightbox zoom and pan (`zoom-pan="true"`)
+### Lightbox zoom and pan (`zoomable="true"`)
 
 - **Scroll wheel** zooms in/out, always anchored on the image's own
   center.
@@ -483,7 +504,7 @@ container, let the wiki page's own template decide the reading width.
 
 ## Sane defaults, confirmed
 
-Every one of `modifiers`, `hover-effect`, `load-animation`, `click-action`, and `zoom-pan` defaults to doing nothing — no animation, no hover effect, no click behavior, no zoom — unless you explicitly set it. A bare `<met figure src="..." caption="...">` looks and behaves exactly as it did before any of these props existed.
+Every one of `modifiers`, `hover-effect`, `load-animation`, `lightbox`, and `zoomable` defaults to doing nothing — no animation, no hover effect, no click behavior, no zoom — unless you explicitly set it. A bare `<met figure src="..." caption="...">` looks and behaves exactly as it did before any of these props existed.
 
 ---
 

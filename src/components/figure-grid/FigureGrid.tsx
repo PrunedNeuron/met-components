@@ -193,10 +193,16 @@ export function FigureGrid({
   hoverIntensity,
   hoverDuration,
   loadAnimation = "none",
-  clickAction = "none",
-  zoomPan = false,
+  clickAction,
+  zoomPan,
+  lightbox,
+  zoomable,
   maxZoom,
 }: FigureGridProps) {
+  // See Figure.tsx's own comment on this same pattern - the new-name
+  // prop wins whenever explicitly set, falling back to the legacy prop
+  // only when genuinely absent.
+  const isZoomable = zoomable ?? zoomPan ?? false;
   const applied = parseModifiers(modifiers, KNOWN_MODIFIERS, "met-figure-grid");
   // Discoverable-prop alternatives to modifiers="..." tokens (Phase 2b) -
   // see shared/frameProps.ts and Figure.tsx for the full rationale.
@@ -217,7 +223,7 @@ export function FigureGrid({
     KNOWN_HOVER_EFFECTS,
     "met-figure-grid (hover-effect)",
   );
-  const isLightbox = clickAction === "lightbox";
+  const isLightbox = lightbox ?? clickAction === "lightbox";
   const isCaptionTop = applied.has("caption-top");
 
   const {
@@ -371,7 +377,7 @@ export function FigureGrid({
         onClose={close}
         onNavigate={(i) => goTo(i, count)}
         restoreFocusRef={lastTriggerRef}
-        zoomPan={zoomPan}
+        zoomable={isZoomable}
         maxZoom={maxZoom}
       />
     </div>

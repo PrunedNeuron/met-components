@@ -760,10 +760,32 @@ button.met-figure__media {
   display: flex;
   flex-direction: column;
   align-items: center;
+  /* This box is nearly full-dialog-width (width:100%, up to 92vw) so
+     that a height-constrained image's shrink-to-fit width calculation
+     never has to run at all (see this file's own history on that exact
+     browser bug, and .met-lightbox-viewport's comment in figure-base.css
+     for the matching image-sizing story) - but that means most of its
+     own box, to either side of the actual centered image/caption, is
+     genuinely empty. Without this, that empty area silently ate clicks
+     that should have closed the lightbox: e.target reported this
+     <figure> (or nothing further, since it has no onClick), never the
+     <dialog> itself, so Lightbox.tsx's own backdrop-click check
+     (e.target === dialogRef.current) never fired there - reported
+     directly as "have to click way off to the side" to close it.
+     pointer-events:none removes this element from hit-testing itself,
+     so a click anywhere in that empty space now falls straight through
+     to whatever's actually beneath it (the dialog's own box), while
+     `> *` restores normal click handling for every actual child
+     (the image viewport, the caption, the counter) - nothing about
+     their own interactivity changes, only this wrapper's. */
+  pointer-events: none;
   animation: met-lightbox-scale-in var(--met-figure-duration-smooth) var(--met-figure-easing);
 }
 .met-lightbox--closing .met-figure__lightbox-stage {
   animation: met-lightbox-scale-out var(--met-figure-duration-smooth) var(--met-figure-easing) forwards;
+}
+.met-figure__lightbox-stage > * {
+  pointer-events: auto;
 }
 .met-figure__lightbox-img {
   display: block;

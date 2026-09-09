@@ -691,43 +691,32 @@
      regardless of how much space a large image claims - without this,
      the caption's "automatic minimum size" for flex-shrink purposes is
      effectively ZERO (per the flexbox spec, an item with overflow other
-     than "visible" - this has overflow-y:auto - gets an automatic
-     minimum size of 0), meaning it could be squeezed away to nothing at
-     all. Confirmed as a real, reported bug: a naturally large image
-     (clickAction=lightbox without zoomPan) could consume all available
-     height, making the caption disappear completely. ~2 lines - enough
-     to always show at least the start of the caption, a strong signal
-     there's more to read via the "Show more" toggle if truncated. */
+     than "visible" gets an automatic minimum size of 0 - true here of
+     .met-lightbox-caption-body below, which is what actually scrolls
+     now), meaning it could be squeezed away to nothing at all. Confirmed
+     as a real, reported bug: a naturally large image (lightbox without
+     zoomable) could consume all available height, making the caption
+     disappear completely. ~2 lines - enough to always show at least the
+     start of the caption, a strong signal there's more to read via the
+     "Show more" toggle if truncated. */
   min-height: 2.6em;
-  overflow-y: auto;
+  /* A flex COLUMN, not just a sized box - this element used to be the
+     one that scrolled (max-height + overflow-y:auto here), which meant
+     .met-lightbox-caption-toggle below (a plain sibling of the scrollable
+     body, inside this same element) scrolled along with it: reading a
+     long caption fully required scrolling all the way to its very end
+     just to find "Show less" again, since the button had followed the
+     text there. Reported directly. Fixed by moving the scroll (and its
+     custom scrollbar styling) down to .met-lightbox-caption-body only -
+     this element is now just a column with a fixed max-height budget
+     that flexbox distributes between the body (flex:1 1 auto, so it
+     takes whatever's left) and the toggle (flex:0 0 auto, so it always
+     keeps its own natural size) - the toggle is therefore NEVER inside
+     the scrolling region, staying visible immediately below the caption
+     text regardless of how long that text is or how far it's scrolled. */
+  display: flex;
+  flex-direction: column;
   transition: max-height var(--met-figure-duration-fast) var(--met-figure-easing);
-  /* A thin, translucent scrollbar rather than the browser's default
-     chrome - real feedback on a genuinely long caption's internal
-     scrollbar looking out of place against the rest of this project's
-     otherwise deliberately styled lightbox chrome. `scrollbar-color`'s
-     first value is the thumb, second the track - `transparent` for the
-     track lets the caption's own background show through rather than
-     adding a visible rail. Firefox-native; the `::-webkit-scrollbar`
-     rules just below give the same look in Chromium/Safari, which don't
-     support this property. Only ever visible at all when a caption
-     genuinely exceeds this cap even while expanded - the common case
-     (fits within the preview or the expanded cap) never shows a
-     scrollbar of any kind. */
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
-}
-.met-lightbox-caption-collapsible::-webkit-scrollbar {
-  width: 6px;
-}
-.met-lightbox-caption-collapsible::-webkit-scrollbar-track {
-  background: transparent;
-}
-.met-lightbox-caption-collapsible::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.3);
-  border-radius: 3px;
-}
-.met-lightbox-caption-collapsible::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.45);
 }
 
 /* "Show more"/"Show less" for a caption too long to comfortably show all
@@ -764,8 +753,60 @@
    the last visible line dissolves into the same plain backdrop every
    other pixel of the caption already sits on, rather than being sliced
    through. */
+.met-lightbox-caption-body {
+  /* The scrollable region, now separate from .met-lightbox-caption-
+     collapsible's own toggle-excluding flex column above - flex:1 1 auto
+     with min-height:0 is what actually lets this shrink below its own
+     content size to fit whatever the column's fixed max-height leaves
+     once the toggle button (flex:0 0 auto, a sibling) takes its share;
+     without min-height:0 a flex item's automatic minimum size is its
+     content size, which would push the column taller than its own cap
+     instead of scrolling. overflow-y:auto only matters once EXPANDED
+     content is still taller than that remaining space (--preview below
+     overrides this to overflow:hidden for the collapsed case, which
+     clips+masks instead of scrolling - see that rule's own comment). */
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  /* A thin, translucent scrollbar rather than the browser's default
+     chrome - real feedback on a genuinely long caption's internal
+     scrollbar looking out of place against the rest of this project's
+     otherwise deliberately styled lightbox chrome. `scrollbar-color`'s
+     first value is the thumb, second the track - `transparent` for the
+     track lets the caption's own background show through rather than
+     adding a visible rail. Firefox-native; the `::-webkit-scrollbar`
+     rules just below give the same look in Chromium/Safari, which don't
+     support this property. Only ever visible at all when a caption
+     genuinely exceeds this cap even while expanded - the common case
+     (fits within the preview or the expanded cap) never shows a
+     scrollbar of any kind. */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+}
+.met-lightbox-caption-body::-webkit-scrollbar {
+  width: 6px;
+}
+.met-lightbox-caption-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+.met-lightbox-caption-body::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.3);
+  border-radius: 3px;
+}
+.met-lightbox-caption-body::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.45);
+}
 .met-lightbox-caption-body--preview {
-  max-height: calc(var(--met-lightbox-caption-cap) - 1.8em);
+  /* No explicit max-height needed here (an earlier version subtracted a
+     guessed 1.8em "room for the toggle line" from the shared cap by
+     hand) - now that the toggle is a flex:0 0 auto sibling in a column
+     with its own hard max-height (.met-lightbox-caption-collapsible
+     above), flexbox itself gives this element exactly "the cap minus
+     whatever the toggle's real, measured height actually is", which is
+     both more accurate and removes a magic number. overflow:hidden
+     (rather than the base rule's overflow-y:auto) is what makes a
+     collapsed caption clip+mask instead of scroll - scrolling a preview
+     that's deliberately showing only a few lines would be confusing. */
   overflow: hidden;
 }
 /* Deliberately a SEPARATE class from --preview above, applied only once
@@ -785,6 +826,14 @@
   mask-image: linear-gradient(to bottom, black calc(100% - 1.3em), transparent 100%);
 }
 .met-lightbox-caption-toggle {
+  /* flex:0 0 auto (a sibling of the scrollable .met-lightbox-caption-body
+     above, inside .met-lightbox-caption-collapsible's own flex column) -
+     always keeps its own natural size and is NEVER part of the
+     scrolling region, so "Show less" stays visible right below the
+     caption text regardless of how long that text is or how far it's
+     scrolled - see .met-lightbox-caption-collapsible's own comment for
+     the reported bug this fixes. */
+  flex: 0 0 auto;
   display: block;
   margin-top: 0.4em;
   background: none;

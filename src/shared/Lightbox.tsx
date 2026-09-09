@@ -71,7 +71,7 @@ export interface LightboxProps {
   // platform gap in this browser, not a hypothetical - Phase 7's own
   // migration notes (PROJECT_PLAN.md §5) document the measurement.
   restoreFocusRef: React.RefObject<HTMLElement | null>;
-  zoomPan: boolean;
+  zoomable: boolean;
   maxZoom?: number;
 }
 
@@ -141,7 +141,7 @@ export function Lightbox({
   onClose,
   onNavigate,
   restoreFocusRef,
-  zoomPan,
+  zoomable,
   maxZoom,
 }: LightboxProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -160,7 +160,7 @@ export function Lightbox({
     zoomOut,
     imgEl,
     viewportEl,
-  } = useLightboxZoom(zoomPan, maxZoom);
+  } = useLightboxZoom(zoomable, maxZoom);
   const { state: downloadState, download } = useImageDownload();
   const {
     expanded: captionExpanded,
@@ -344,7 +344,7 @@ export function Lightbox({
               <Download size={18} strokeWidth={2} aria-hidden="true" />
             )}
           </button>
-          {zoomPan && (
+          {zoomable && (
             <>
               <button
                 type="button"
@@ -390,7 +390,7 @@ export function Lightbox({
         part="lightbox-frame"
       >
         <div
-          className={`met-lightbox-viewport${isZoomed ? " met-lightbox-viewport--zoomed" : zoomPan ? " met-lightbox-viewport--zoom-enabled" : ""}`}
+          className={`met-lightbox-viewport${isZoomed ? " met-lightbox-viewport--zoomed" : zoomable ? " met-lightbox-viewport--zoom-enabled" : ""}`}
           ref={zoomViewportRef}
         >
           <img

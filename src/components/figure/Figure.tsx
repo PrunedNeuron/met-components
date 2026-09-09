@@ -74,8 +74,9 @@ export type FigureProps = FrameProps & {
   // Optional separate, higher-resolution image shown ONLY in the
   // lightbox - lets the on-page thumbnail stay a small/optimized asset
   // (fast page load) while the lightbox shows the real full-size
-  // original. Only meaningful together with clickAction="lightbox"; has
-  // no effect otherwise, since there's no lightbox to show it in. Falls
+  // original. Only meaningful together with the `lightbox` prop (or the
+  // legacy clickAction="lightbox"); has no effect otherwise, since
+  // there's no lightbox to show it in. Falls
   // back to `src` when omitted - existing usage is unaffected.
   fullSrc?: string;
 
@@ -169,10 +170,17 @@ export function Figure({
   hoverIntensity,
   hoverDuration,
   loadAnimation = "none",
-  clickAction = "none",
-  zoomPan = false,
+  clickAction,
+  zoomPan,
+  lightbox,
+  zoomable,
   maxZoom,
 }: FigureProps) {
+  // New-name prop wins whenever it's explicitly set (including an
+  // explicit `false`/`lightbox={false}`) - `??` only falls through to
+  // the legacy prop when the new one is genuinely absent. See
+  // DEPRECATIONS.md.
+  const isZoomable = zoomable ?? zoomPan ?? false;
   const applied = parseModifiers(modifiers, KNOWN_MODIFIERS, "met-figure");
   // Discoverable-prop alternatives to modifiers="..." tokens (Phase 2b) -
   // purely additive to whatever the modifiers string already produced,
@@ -243,19 +251,19 @@ export function Figure({
     KNOWN_HOVER_EFFECTS,
     "met-figure (hover-effect)",
   );
-  const isLightbox = clickAction === "lightbox";
+  const isLightbox = lightbox ?? clickAction === "lightbox";
   const isCaptionTop = applied.has("caption-top");
   const resolvedAlign =
     captionAlign ?? (applied.has("center-text") ? "center" : undefined);
 
   // <a href> and the lightbox's own click handler would nest two
   // interactive elements inside one another, which is invalid and
-  // confusing. clickAction="lightbox" wins; href is silently dropped and
-  // flagged.
+  // confusing. lightbox (or the legacy clickAction="lightbox") wins;
+  // href is silently dropped and flagged.
   const useLink = !!href && !isLightbox;
   if (href && isLightbox) {
     console.warn(
-      '<met-figure>: "href" is ignored when clickAction="lightbox" is set - the two are mutually exclusive interactions.',
+      '<met-figure>: "href" is ignored when the lightbox is enabled (lightbox prop, or the legacy clickAction="lightbox") - the two are mutually exclusive interactions.',
     );
   }
 
@@ -522,7 +530,7 @@ export function Figure({
         onClose={close}
         onNavigate={(i) => goTo(i, 1)}
         restoreFocusRef={triggerRef}
-        zoomPan={zoomPan}
+        zoomable={isZoomable}
         maxZoom={maxZoom}
       />
     </div>
