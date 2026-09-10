@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { FigureProps } from "./Figure";
 import { Figure } from "./Figure";
 
 // Only the "keeps math/rich-caption rendering intact through a zoom
@@ -141,6 +142,61 @@ describe("Figure", () => {
     warnSpy.mockRestore();
   });
 
+  it('defaults to fit="responsive" (no crop) when neither fit nor modifiers is set', () => {
+    const { container } = render(<Figure src="img.png" caption="x" />);
+    const figure = container.querySelector("figure");
+    expect(figure).toHaveClass("met-figure--natural");
+    expect(figure?.className).not.toContain("met-figure--fit");
+  });
+
+  it('fit="cover" opts back into the old cropping default explicitly', () => {
+    const { container } = render(
+      <Figure src="img.png" caption="x" fit="cover" />,
+    );
+    const figure = container.querySelector("figure");
+    expect(figure?.className).not.toContain("met-figure--natural");
+    expect(figure?.className).not.toContain("met-figure--fit");
+  });
+
+  it('fit="original" applies the true-pixel-size look', () => {
+    const { container } = render(
+      <Figure src="img.png" caption="x" fit="original" />,
+    );
+    expect(container.querySelector("figure")).toHaveClass("met-figure--fit");
+  });
+
+  it('accepts the legacy pre-rename fit="natural"/fit="fit" attribute values, both aliased to responsive', () => {
+    // Exercises values this prop accepted before it was typed to today's
+    // cover/responsive/original vocabulary - already-published content
+    // may still send them as a raw attribute string (see Figure.tsx's
+    // own comment). Cast via `unknown`, not `any`, to reach past the
+    // current type without disabling type checking on the rest of the
+    // call.
+    const legacyFitProp = (value: string) =>
+      ({ fit: value }) as unknown as { fit: FigureProps["fit"] };
+
+    const { container: natural } = render(
+      <Figure src="img.png" caption="x" {...legacyFitProp("natural")} />,
+    );
+    expect(natural.querySelector("figure")).toHaveClass("met-figure--natural");
+
+    const { container: legacyFit } = render(
+      <Figure src="img.png" caption="x" {...legacyFitProp("fit")} />,
+    );
+    const legacyFigure = legacyFit.querySelector("figure");
+    expect(legacyFigure).toHaveClass("met-figure--natural");
+    expect(legacyFigure?.className).not.toContain("met-figure--fit");
+  });
+
+  it('does not override an explicit modifiers="fit" token with the new fit-prop default', () => {
+    const { container } = render(
+      <Figure src="img.png" caption="x" modifiers="fit" />,
+    );
+    const figure = container.querySelector("figure");
+    expect(figure).toHaveClass("met-figure--fit");
+    expect(figure?.className).not.toContain("met-figure--natural");
+  });
+
   it("opens the lightbox on click, and defers closing it until the exit animation finishes", async () => {
     render(
       <Figure
@@ -202,22 +258,30 @@ describe("Figure", () => {
         caption="Formula: $x^2$"
         clickAction="lightbox"
         zoomPan={true}
+        showLightboxCaption
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
 
     const richCaptionHost = () =>
       document.querySelector(".met-figure__lightbox-caption");
-    // Sanity check: the raw "$x^2$" delimiter text should not be sitting
+    // Sanity check: the raw "$x^2$" delimiter text should not be VISIBLE
     // there unprocessed once the math engine has finished rendering it
-    // (mocked above - see this file's own header comment). Both real
+    // (mocked above - see this file's own header comment). Checked via
+    // textContent, not innerHTML - a rendered math element can carry the
+    // original source in a non-visible attribute (shared/copyableMath.ts's
+    // `data-tex`, feeding the copy-as-LaTeX feature), which would still
+    // contain the literal "$x^2$" substring in innerHTML's serialization
+    // despite the caption itself being fully, correctly rendered; only
+    // textContent reflects what's actually VISIBLE to someone reading the
+    // caption, which is what this check is actually about. Both real
     // engines are lazily loaded (a dynamic import, not a static one - see
     // shared/RichCaption.tsx), so this doesn't happen synchronously
     // within the same render pass even for the mock; waitFor lets that
     // microtask actually resolve before asserting on it, rather than
     // asserting on a mid-flight state.
     await vi.waitFor(() => {
-      expect(richCaptionHost()?.innerHTML).not.toContain("$x^2$");
+      expect(richCaptionHost()?.textContent).not.toContain("$x^2$");
     });
     const beforeZoomHtml = richCaptionHost()?.innerHTML;
 
@@ -238,8 +302,9 @@ describe("Figure", () => {
     fireEvent.wheel(viewport as Element, { deltaY: -500 });
 
     // The actual regression: content must still be the processed math
-    // output, NOT reset back to the raw "$x^2$" source text.
-    expect(richCaptionHost()?.innerHTML).not.toContain("$x^2$");
+    // output, NOT reset back to the raw "$x^2$" source text. textContent,
+    // not innerHTML - see this test's own comment above on why.
+    expect(richCaptionHost()?.textContent).not.toContain("$x^2$");
     expect(richCaptionHost()?.innerHTML).toBe(beforeZoomHtml);
   });
 
@@ -524,6 +589,62 @@ describe("Figure", () => {
     fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
     const lightboxImg = document.querySelector(".met-figure__lightbox-img");
     expect(lightboxImg).toHaveAttribute("src", "only.jpg");
+  });
+
+  describe("lightbox caption visibility (default flipped to hidden)", () => {
+    function openLightbox(props: Partial<FigureProps> = {}) {
+      render(
+        <Figure src="img.png" caption="the caption" lightbox {...props} />,
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: "View larger image" }),
+      );
+    }
+    const lightboxCaptionSelector = ".met-figure__lightbox-caption";
+
+    it("hides the lightbox caption by default - neither hideLightboxCaption nor showLightboxCaption set", () => {
+      openLightbox();
+      expect(
+        document.querySelector(lightboxCaptionSelector),
+      ).not.toBeInTheDocument();
+    });
+
+    it("shows the lightbox caption when showLightboxCaption is set", () => {
+      openLightbox({ showLightboxCaption: true });
+      expect(document.querySelector(lightboxCaptionSelector)).toHaveTextContent(
+        "the caption",
+      );
+    });
+
+    it("shows the lightbox caption when hideLightboxCaption is explicitly false - an alternative to showLightboxCaption", () => {
+      openLightbox({ hideLightboxCaption: false });
+      expect(document.querySelector(lightboxCaptionSelector)).toHaveTextContent(
+        "the caption",
+      );
+    });
+
+    it("an explicit hideLightboxCaption={true} still hides it even alongside showLightboxCaption - an explicit hide wins", () => {
+      openLightbox({ hideLightboxCaption: true, showLightboxCaption: true });
+      expect(
+        document.querySelector(lightboxCaptionSelector),
+      ).not.toBeInTheDocument();
+    });
+
+    it('the legacy lightboxCaption="false" string still hides it even alongside showLightboxCaption', () => {
+      openLightbox({ lightboxCaption: "false", showLightboxCaption: true });
+      expect(
+        document.querySelector(lightboxCaptionSelector),
+      ).not.toBeInTheDocument();
+    });
+
+    it("does not crash, and lets the image render, when the lightbox caption is hidden (default) - regression test for the image rendering unbounded past the dialog when there was no caption element to size around", () => {
+      openLightbox();
+      const dialog = screen.getByRole("dialog");
+      expect(dialog).toBeInTheDocument();
+      expect(
+        document.querySelector(".met-figure__lightbox-img"),
+      ).toBeInTheDocument();
+    });
   });
 
   it("does not render the zoom viewport wrapper class change when zoomPan is off (default)", () => {

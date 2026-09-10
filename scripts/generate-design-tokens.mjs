@@ -47,6 +47,38 @@ const CSS_TOKEN_MAP = [
 /** yaml path -> JSON key (not CSS) - these don't go into CSS, only JSON config */
 const JSON_CONFIG_MAP = [
   ["math.font", "mathFont", false], // false = optional, not required
+  [
+    "lightbox.caption.max-share-of-available",
+    "lightboxCaptionMaxShareOfAvailable",
+    false,
+  ],
+  [
+    "lightbox.caption.toggle-allowance-lines",
+    "lightboxCaptionToggleAllowanceLines",
+    false,
+  ],
+  [
+    "lightbox.caption.min-viable-lines",
+    "lightboxCaptionMinViableLines",
+    false,
+  ],
+  ["lightbox.caption.safety-margin-px", "lightboxCaptionSafetyMarginPx", false],
+];
+
+/** Every lightbox.caption.* key is a plain positive number (a share 0-1,
+ * a line count, or a px margin) - validated here the same way math.font's
+ * enum is, so a typo (a stray unit suffix, a negative value) fails the
+ * build loudly instead of silently producing NaN deep inside
+ * shared/useLightboxCaptionHeight.ts's arithmetic. max-share-of-available
+ * gets its own extra bound (0-1, it's a fraction of the total) - the
+ * other three are just "must be a positive number", any magnitude is at
+ * least structurally valid for them even if an extreme value would look
+ * strange in practice. */
+const NUMERIC_JSON_CONFIG_KEYS = [
+  "lightboxCaptionMaxShareOfAvailable",
+  "lightboxCaptionToggleAllowanceLines",
+  "lightboxCaptionMinViableLines",
+  "lightboxCaptionSafetyMarginPx",
 ];
 
 /** The only values math.font may take - see src/shared/mathjax/engine.ts's
@@ -118,6 +150,34 @@ ${cssLines.join("\n")}
       `\ngenerate-design-tokens: build.config.yaml's math.font is ${JSON.stringify(jsonConfig.mathFont)}, ` +
         `which is not a recognized value.\n\nSet it to null (KaTeX) or one of:\n` +
         VALID_MATH_FONTS.map((f) => `  - ${f}`).join("\n") +
+        "\n",
+    );
+    process.exit(1);
+  }
+
+  const numericErrors = [];
+  for (const key of NUMERIC_JSON_CONFIG_KEYS) {
+    const value = jsonConfig[key];
+    if (value === undefined) continue;
+    if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
+      numericErrors.push(
+        `  - ${key}: ${JSON.stringify(value)} (must be a plain positive number)`,
+      );
+    }
+  }
+  if (
+    jsonConfig.lightboxCaptionMaxShareOfAvailable !== undefined &&
+    (jsonConfig.lightboxCaptionMaxShareOfAvailable <= 0 ||
+      jsonConfig.lightboxCaptionMaxShareOfAvailable >= 1)
+  ) {
+    numericErrors.push(
+      `  - lightboxCaptionMaxShareOfAvailable: ${JSON.stringify(jsonConfig.lightboxCaptionMaxShareOfAvailable)} (must be between 0 and 1, exclusive - it's a share of the total)`,
+    );
+  }
+  if (numericErrors.length > 0) {
+    console.error(
+      `\ngenerate-design-tokens: build.config.yaml has invalid lightbox.caption value(s):\n` +
+        numericErrors.join("\n") +
         "\n",
     );
     process.exit(1);

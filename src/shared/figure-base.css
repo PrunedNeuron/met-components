@@ -117,13 +117,44 @@
      floor, a component whose captions are usually full sentences may
      want a larger one. */
   --met-caption-min-width: 20rem;
-  /* The lightbox caption's real space budget - shared between
-     .met-lightbox-caption-collapsible (the outer scroll boundary) and
-     .met-lightbox-caption-body--preview (the collapsed-state clamp), so
-     "how much room is actually available" is defined in exactly ONE
-     place rather than as two numbers that have to be kept in sync by
-     hand. See both rules' own comments for why they need to match. */
-  --met-lightbox-caption-cap: min(30vh, 20rem);
+
+  /* ---------------------------------------------------------------------
+     Lightbox "stage" sizing - the image and caption are laid out as a
+     plain vertical flex stack (.met-figure__lightbox-stage /
+     .met-figure-grid__lightbox-stage - see that rule's own comment for why
+     this replaced the previous CSS-Grid-plus-JS-ResizeObserver approach),
+     bounded by the dialog's own real, live viewport height.
+
+     --met-lightbox-toolbar-row-h sizes BOTH the toolbar's own grid row
+     AND the empty phantom row that mirrors it on the opposite side (see
+     .met-lightbox's own comment on why a matched pair of rows, not
+     padding, is what makes the stage center correctly) - one token,
+     not two hand-tuned values that could quietly drift apart.
+
+     --met-lightbox-image-floor is the minimum height the image is ever
+     guaranteed, no matter how the caption is behaving - not really used
+     as a CSS constraint of its own weight anymore (shared/
+     useLightboxCaptionHeight.ts computes the real, live budget in JS,
+     using real measurements rather than trusting this or any other
+     rem/vh-based constant - a real, reported bug when an earlier,
+     pure-CSS version of this got it wrong on a real deployed page with
+     different environment assumptions than expected here), but still
+     applied directly to .met-lightbox-viewport's own min-height as a
+     CSS-only fallback for the brief instant before that JS has run, or
+     if it somehow can't.
+
+     --met-lightbox-caption-cap is the SAME kind of CSS-only fallback for
+     the caption's own max-height, in the same spirit as the image floor
+     above - real viewport height minus every fixed-size sibling this
+     formula happens to know about, which is deliberately generous (JS
+     tightens the COLLAPSED case down further once it runs - see that
+     hook's own header comment for why "whatever's technically free" and
+     "what the collapsed view should actually show by default" are two
+     different questions with two different answers). */
+  --met-lightbox-toolbar-row-h: 3.75rem;
+  --met-lightbox-chrome-h: calc(2 * var(--met-lightbox-toolbar-row-h) + 4rem + 0.65rem);
+  --met-lightbox-image-floor: min(320px, 36vh);
+  --met-lightbox-caption-cap: calc(100vh - var(--met-lightbox-chrome-h) - var(--met-lightbox-image-floor));
 }
 
 /* ---------------------------------------------------------------------
@@ -179,9 +210,61 @@
      against ANOTHER top-layer element (a second, simultaneously open
      dialog/popover), which this project never has - deliberately omitted
      rather than kept as a misleading, functionally-inert leftover. */
-  display: flex;
+  /* Three explicit grid ROWS - toolbar / stage / an empty phantom row -
+     rather than a flex column, which is what makes this dialog's
+     centering GENUINELY symmetric instead of an approximation. Two
+     earlier attempts at "the toolbar shouldn't move depending on the
+     image, but the stage should still be centered" both failed the SAME
+     way for opposite reasons, and this is why neither was good enough:
+
+     - Toolbar IN-FLOW, sharing a flex column with the stage, both
+       centered together via justify-content:center (the original
+       design): the toolbar's own on-screen position shifted up/down
+       depending on the STAGE's height - a small image centers the pair
+       higher, a tall one pushes the toolbar toward the true top -
+       reported directly as "buttons move around depending on the image".
+
+     - Toolbar pinned via `position: absolute` with the dialog's own
+       padding-top widened to reserve its footprint (the fix that
+       followed): this DID stop the toolbar from moving, but made the
+       padding asymmetric (padding-top 5.75rem vs padding-bottom 2rem) -
+       so centering the stage within the PADDING-EXCLUDED content box
+       (what justify-content:center actually centers within) visually
+       reads as sitting closer to the top of the FULL dialog, by exactly
+       that padding difference - confirmed directly via Playwright:
+       measured 158px of space above the stage vs 98px below it, a 60px
+       imbalance matching the 5.75rem-2rem padding gap exactly. Reported
+       directly as "not centered as a unit".
+
+     Grid's explicit row tracks fix BOTH at once, structurally: row 1
+     (the toolbar) and row 3 (nothing - an intentionally EMPTY track,
+     the classic "phantom spacer" technique for true centering when a
+     fixed-size header would otherwise skew it) are given the IDENTICAL
+     track size (--met-lightbox-toolbar-row-h, this file's :host block) -
+     an explicit grid track reserves its defined size whether or not
+     anything is placed in it, so row 3 stays reserved-but-empty with NO
+     extra markup needed. Row 1's size can never depend on row 2's
+     content (grid rows are positioned by their OWN track definitions,
+     never by a sibling's size), which is what keeps the toolbar pinned
+     regardless of image size - the same guarantee `position: absolute`
+     gave, without needing padding asymmetry to reserve its space. And
+     because row 1 and row 3 are IDENTICAL by construction (one shared
+     token, not two hand-tuned values that could drift apart), the stage
+     centering itself in row 2's own track (`align-items: center` below)
+     is now centered in the TRUE viewport, not just the padding-excluded
+     content box - confirmed via Playwright: space above and below the
+     stage now match to within a few px of rounding, for both a small and
+     a very large caption.
+     `justify-items: center` is the grid analogue of the old flex
+     `align-items: center` (grid's "align" is the block/row axis; its
+     "justify" is the inline/column axis) - horizontally centers the
+     stage within the grid's single column; the toolbar overrides this
+     back to spanning the full width via `justify-self: stretch` on
+     itself (see .met-lightbox-toolbar). */
+  display: grid;
+  grid-template-rows: var(--met-lightbox-toolbar-row-h) minmax(0, 1fr) var(--met-lightbox-toolbar-row-h);
   align-items: center;
-  justify-content: center;
+  justify-items: center;
   padding: 2rem;
   /* Lets the whole modal scroll if its content (image + a long caption)
      is taller than the viewport, rather than silently pushing the top of
@@ -306,7 +389,7 @@
 }
 
 /* ---------------------------------------------------------------------
-   Toolbar - close, download, and zoom in/out ALL live here now, never
+   Toolbar - close, download, and zoom in/out ALL live here, never
    positioned over the image itself. Earlier versions positioned these
    individually (close/download relative to the whole lightbox scrim,
    zoom controls relative to the image viewport) - all absolutely, all
@@ -322,20 +405,51 @@
    making a white icon invisible against a light image, and the same
    button could land on the image in one case and the dark backdrop in
    another purely depending on that image's own size and aspect ratio.
-   A dedicated grid row (auto minmax(0,1fr) auto on the figure - see
-   Figure.css/FigureGrid.css) is what actually GUARANTEES this can never
-   happen again, for any image at any size: the viewport row can never
-   grow into the toolbar row's own reserved space, so every button here
-   is structurally always on the same, predictable, always-dark backdrop
-   background - not just usually. */
+
+   Previously this lived INSIDE the same CSS-Grid box as the image and
+   caption (a dedicated grid row, sized to match the image's own
+   JS-measured width) specifically so it would always span exactly the
+   image's rendered width. That JS measurement (a ResizeObserver setting
+   an explicit inline width on the frame - shared/useLightboxZoom.ts) was
+   also the direct cause of a separate, real bug: the frame's width could
+   only ever ratchet SMALLER, never back up, because once it was pinned to
+   a small measured value it became the frame's own hard ceiling, so the
+   next measurement (bounded by that same ceiling) could never report
+   anything larger - shrinking the browser window (e.g. opening devtools)
+   and then growing it back left the lightbox permanently stuck small.
+
+   Pulling the toolbar OUT of that box entirely - a plain in-flow row at
+   the top of the dialog, spanning the dialog's own full (always-known,
+   never image-dependent) width - removes the need for that JS
+   measurement altogether: nothing here ever needs to match the image's
+   width, so there's nothing left to get stuck. It also strengthens the
+   original guarantee this rule exists for: these buttons now sit on the
+   dialog's own backdrop unconditionally, for every image at every size,
+   not just "whichever row the grid happened to reserve". */
 .met-lightbox-toolbar {
-  position: relative;
+  /* A real grid row (row 1 of .met-lightbox's own three explicit rows -
+     see that rule's own comment for the full "why" of this structure),
+     not `position: absolute` - an earlier version of this used absolute
+     positioning specifically to stop the toolbar's position from
+     depending on the stage's size, which worked, but needed asymmetric
+     dialog padding to reserve its footprint that then threw off true
+     vertical centering (see .met-lightbox's own comment for the measured
+     numbers). A grid row gives the SAME "position never depends on a
+     sibling's size" guarantee - grid rows are placed by their own track
+     definitions, never by what else is in the grid - without needing
+     that padding asymmetry at all, since row 3 (the phantom spacer)
+     reserves the matching space on the opposite side instead.
+     `justify-self: stretch` overrides .met-lightbox's own
+     `justify-items: center` (which centers the STAGE horizontally in its
+     row) so this specific row still spans the grid's full width, exactly
+     as it needs to for its own space-between icon-group layout below. */
+  justify-self: stretch;
   z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding-bottom: 0.75rem;
+  min-height: 2.75rem;
 }
 .met-lightbox-toolbar-group {
   display: flex;
@@ -366,9 +480,11 @@
    long text child (a caption) could pull the whole container wider than
    intended, even though it visually appears to just wrap and stay
    narrow. Confirmed empirically, more than once, in different contexts
-   (see the individual usages: Figure's lightbox caption, FigureGrid's
-   gallery lightbox caption, and FigureGrid's row-layout captions, both
-   the shared grid caption and each per-image caption). `width: 0`
+   (see the remaining usages: FigureGrid's shared/row-layout captions,
+   both the shared grid caption and each per-image caption - the
+   lightbox's OWN caption no longer needs this: it has its own
+   independent max-width now instead of stretching to match a sibling,
+   see .met-lightbox-caption-collapsible above). `width: 0`
    removes the item from that shrink-to-fit calculation entirely;
    `min-width: 100%` (percentages on a flex item's min-width resolve
    against the CONTAINER's resulting width, not this item's own content)
@@ -405,36 +521,56 @@
      the lightbox's "frame" didn't match the component's usual rounded
      look the moment an image was actually being panned/zoomed. */
   border-radius: var(--met-figure-radius);
-  /* A grid item, not a flex item (see .met-figure__lightbox-figure in
-     Figure.css/FigureGrid.css) - the grid-template-rows:minmax(0,1fr)
-     auto on the parent is what actually sizes this item; min-height
-     below is the one thing still needed here directly (a genuine floor
-     guaranteeing the image always keeps at least this much room, even if
-     a caption asks for its own full expanded max-height (see
-     .met-lightbox-caption-collapsible) at the same time - this is what
-     actually GUARANTEES the image is never clipped by a large caption).
-     min-height:0 would be flexbox's usual fix for the analogous "child
-     refuses to shrink below its own content size" gotcha, but grid's
-     minmax(0,1fr) track definition already handles that at the track
-     level - flexbox's max-height on a column container turned out NOT to
-     reliably force its children to re-resolve their own flex-basis
-     against that clamped size, which is specifically why this moved to
-     grid: confirmed repeatedly, across several attempted flexbox-only
-     fixes (flex-shrink, flex-basis:0), that a large source image
-     (1500px+ tall) could still render close to its own width-constrained
-     intrinsic height, overflowing the figure's max-height rather than
-     correctly shrinking to fit within it.
+  /* A flex item in the stage's column (see .met-figure__lightbox-stage /
+     .met-figure-grid__lightbox-stage in Figure.css/FigureGrid.css). This
+     element's own min-height is a CSS-only floor for the brief instant
+     before JS has run (--met-lightbox-image-floor, this file's :host
+     block) - in normal operation, shared/useLightboxCaptionHeight.ts sets
+     an explicit inline `height` on this element directly, making it a
+     STABLE viewing stage rather than a box that shrinks to hug whatever
+     the current image's own natural height happens to be. That's
+     deliberate, not incidental: a real, requested change - without it, a
+     wide/short image and a tall/narrow one produced visibly different
+     total modal sizes, which read as the whole lightbox "jumping" size
+     between figures. The image inside centers via this element's own
+     `align-items: center; justify-content: center` below (object-fit-
+     contain-shaped centering - a short image simply has empty backdrop
+     space above/below it within this box, exactly like a real photo/
+     figure viewer's stage, rather than the box itself resizing to match).
 
-     Raised from min(30vh, 280px) - real user feedback on a real long
-     caption: expanding "Show more" could shrink the image down toward
-     that old floor enough to look genuinely cramped, since the caption's
-     own expanded budget (see .met-lightbox-caption-collapsible, ALSO
-     reduced in the same pass) was competing hard for the same limited
-     height. The two numbers were tuned together, not independently -
-     giving the image a firmer floor while asking less of it from the
-     caption's side is what actually fixes "the image gets tiny", rather
-     than just moving the same problem from one side to the other. */
-  min-height: min(36vh, 320px);
+     That SAME height value is also what caps how tall this is ever
+     allowed to grow, so a very tall image can't claim so much room that
+     even a short caption gets clipped - but it's applied as an inline
+     `max-height` on the `<img>` element itself, not on this wrapper (a
+     real, confirmed bug in an earlier version of the hook: this
+     wrapper's own box measured exactly right when only a max-height was
+     applied here, but the image inside it, sized via `max-height: 100%`,
+     did not reliably resolve a percentage height against a flex item
+     whose own height came from an externally-applied max-height rather
+     than genuine flex distribution - see that hook's own header comment
+     for the full story, including why a plain CSS calc() ceiling here
+     isn't good enough on its own: this element's `flex: 1 1 auto` would
+     otherwise mean its actual rendered height and the caption's own
+     available space circularly define each other, unless something
+     computes both from a value that depends on NEITHER of them - the
+     dialog's own real size, in that hook.
+
+     This used to be CSS Grid (grid-template-rows: auto minmax(0,1fr)
+     auto), not flexbox - confirmed, repeatedly, via real-browser testing
+     that a flex column's own max-height did NOT reliably propagate down
+     to force a child to re-resolve its flex-basis against the clamped
+     size, so a large source image could render past the intended cap.
+     That finding still holds; what's different now is that the STAGE
+     itself is no longer the element carrying max-height at all - its
+     height comes from flex:1 1 auto against the DIALOG's own already-
+     definite (real, live, viewport-derived) height, and the earlier
+     "does a child correctly shrink against a definite ancestor" case is
+     exactly what flexbox's min-height:0 + flex:1 pattern is built for.
+     This was re-verified directly (a real, height-constrained image
+     inside this exact structure, at several simulated viewport sizes)
+     before making the change, not just assumed to be fine this time. */
+  min-height: var(--met-lightbox-image-floor);
+  flex: 1 1 auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -493,21 +629,21 @@
   user-select: none;
 }
 
-/* --met-lightbox-caption-cap (min(30vh, 20rem) - was min(40vh, 24rem),
-   lowered together with .met-lightbox-viewport's own min-height increase,
-   see that rule's comment for why they're tuned as a pair) is this
-   caption's real space budget, shared with .met-lightbox-caption-body
-   --preview below so both agree on what "insufficient space" actually
-   means - still deliberately generous: a fixed 16rem here once CLIPPED
-   long captions permanently (not just mid-transition), a real reported
-   bug with genuinely long multi-paragraph figure captions (common in
-   academic figures with several panels). overflow-y:auto means a caption
-   that's STILL taller than this cap scrolls internally instead of
-   clipping silently or pushing the image off the top of the viewport -
-   expected and fine for a caption long enough to exceed even this
-   already-generous budget; this scroll cap is a deliberate last-resort
-   fallback, not something the common case (a caption that fits, or the
-   "Show more" preview below) is expected to ever reach.
+/* --met-lightbox-caption-cap (see this file's :host block - a real
+   calc() from the viewport height minus every fixed-size sibling minus
+   the image's protected floor, not a flat fraction of the screen) is this
+   caption's real space budget - and, because it's derived from real
+   layout rather than an arbitrary constant, a caption that genuinely fits
+   without encroaching on the image's floor now renders in full with no
+   clamp at all, whatever its length. overflow-y:auto (on
+   .met-lightbox-caption-body below) means a caption that's STILL taller
+   than this cap (long enough that even honoring the image's floor doesn't
+   leave room for all of it) scrolls internally instead of clipping
+   silently or pushing the image off the top of the viewport - expected
+   and fine for a caption long enough to exceed even this already-real
+   budget; this scroll cap is a deliberate last-resort fallback, not
+   something the common case (a caption that fits) is expected to ever
+   reach.
    (An earlier version of this rule also collapsed to nothing while
    zoomed, fading out via opacity/max-height/margin-top - removed as a
    real, reported bug: with zoom implemented as a pure CSS transform, the
@@ -515,25 +651,92 @@
    collapsing the caption never actually freed up any usable space - it
    just hid it for no functional reason, including when the zoomed
    region was nowhere near large enough to need the caption's space at
-   all. The caption's own size no longer reacts to zoom state at all
-   now - only to the "Show more" toggle below, which is what the
-   remaining max-height transition is for.) */
+   all. The caption's own size no longer reacts to zoom state at all.) */
 .met-lightbox-caption-collapsible {
+  /* An auto-sized flex item in the stage's column (see
+     .met-figure__lightbox-stage/.met-figure-grid__lightbox-stage) - never
+     shrinks to make room for the image, since the image's own protected
+     floor (--met-lightbox-image-floor) is exactly what this element's own
+     max-height calc() below already reserves room for. */
+  flex: 0 0 auto;
+  /* Width is matched to the image's own rendered width by
+     shared/useLightboxCaptionWidth.ts, which sets this as an inline
+     style - see that hook's own header comment for why measuring the
+     IMAGE and writing the result onto the CAPTION (a plain flex sibling,
+     never an ancestor of anything the image's own sizing depends on) is
+     safe from the ratchet bug an earlier ancestor-width sync had. A
+     stable-but-independent reading width (min(100%, 40rem), decoupled
+     from the image entirely) was tried here instead, briefly, in this
+     same session - reported directly as a visible regression the moment
+     the image was noticeably wider than that cap, since the caption then
+     read as randomly narrower than the figure sitting right above it.
+     width:100% and margin:0 auto below are only the FALLBACK, in effect
+     for the brief instant before that hook's own effect has run at all
+     (and defense-in-depth if it every doesn't, e.g. no caption content) -
+     the hook's inline width, once set, wins over this class rule at equal
+     specificity as inline styles always do. max-width:100% is NOT a
+     fallback - it's a hard, permanent ceiling that clamps the JS-measured
+     width back down if the image somehow ever measures wider than the
+     stage actually has room for, which the JS side has no way to know
+     about directly. */
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+  box-sizing: border-box;
   max-height: var(--met-lightbox-caption-cap);
   /* Guarantees the caption is ALWAYS at least somewhat visible,
      regardless of how much space a large image claims - without this,
      the caption's "automatic minimum size" for flex-shrink purposes is
      effectively ZERO (per the flexbox spec, an item with overflow other
-     than "visible" - this has overflow-y:auto - gets an automatic
-     minimum size of 0), meaning it could be squeezed away to nothing at
-     all. Confirmed as a real, reported bug: a naturally large image
-     (clickAction=lightbox without zoomPan) could consume all available
-     height, making the caption disappear completely. ~2 lines - enough
-     to always show at least the start of the caption, a strong signal
-     there's more to read via the "Show more" toggle if truncated. */
+     than "visible" gets an automatic minimum size of 0 - true here of
+     .met-lightbox-caption-body below, which is what actually scrolls),
+     meaning it could be squeezed away to nothing at all. Confirmed as a
+     real, reported bug: a naturally large image (lightbox without
+     zoomable) could consume all available height, making the caption
+     disappear completely. ~2 lines - enough to always show at least the
+     start of the caption, a strong signal there's more to scroll to if
+     truncated. */
   min-height: 2.6em;
-  overflow-y: auto;
+  /* A flex COLUMN - .met-lightbox-caption-body (below) is its one flex
+     child, taking the full max-height budget above via flex:1 1 auto;
+     the scroll hint is a second child but position:absolute takes it
+     completely out of flex flow, so it never competes for any of that
+     budget. */
+  display: flex;
+  flex-direction: column;
   transition: max-height var(--met-figure-duration-fast) var(--met-figure-easing);
+}
+
+/* The caption body itself - always capped at the SAME height
+   (--met-lightbox-caption-cap above) and always scrollable via
+   overflow-y:auto below; there is no separate "collapsed preview" state
+   to switch between (a "Show more"/"Show less" toggle drove one, in an
+   earlier version of this component - removed, a direct, explicit ask:
+   the toggle produced only a minimal visual change, since the box was
+   already sized identically whether "collapsed" or "expanded", so a click
+   to reveal the rest wasn't earning its place as a required step - see
+   shared/Lightbox.tsx's own comment on what replaced it). A caption that
+   genuinely fits within the cap renders at its own natural height with
+   nothing clipped, whatever its length; one that doesn't just scrolls,
+   with the SAME cap this element's own useLightboxCaptionHeight.ts-driven
+   ancestor already provides regardless - not an arbitrary fixed clamp.
+
+   The clamped edge fades via `mask-image` on --truncated below, rather
+   than clipping the last line off hard mid-sentence (which read as
+   visibly broken - a plain `overflow: hidden` cut characters in half at
+   whatever pixel the max-height landed on, with no visual cue that
+   anything was intentional). This is NOT the same thing as the
+   gradient/vignette overlay a much earlier version of this tried and
+   rejected (a heavy, out-of-place dark smudge painted ON TOP of the
+   text) - a mask paints nothing at all; it only makes the text's own
+   pixels progressively transparent as they approach the bottom edge, so
+   the last visible line dissolves into the same plain backdrop every
+   other pixel of the caption already sits on, rather than being sliced
+   through. */
+.met-lightbox-caption-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
   /* A thin, translucent scrollbar rather than the browser's default
      chrome - real feedback on a genuinely long caption's internal
      scrollbar looking out of place against the rest of this project's
@@ -549,92 +752,129 @@
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
 }
-.met-lightbox-caption-collapsible::-webkit-scrollbar {
+.met-lightbox-caption-body::-webkit-scrollbar {
   width: 6px;
 }
-.met-lightbox-caption-collapsible::-webkit-scrollbar-track {
+.met-lightbox-caption-body::-webkit-scrollbar-track {
   background: transparent;
 }
-.met-lightbox-caption-collapsible::-webkit-scrollbar-thumb {
+.met-lightbox-caption-body::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.3);
   border-radius: 3px;
 }
-.met-lightbox-caption-collapsible::-webkit-scrollbar-thumb:hover {
+.met-lightbox-caption-body::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.45);
 }
-
-/* "Show more"/"Show less" for a caption too long to comfortably show all
-   at once (shared/useExpandableCaption.ts drives the toggle itself, this
-   is purely the visual side).
-
-   The collapsed clamp below deliberately matches
-   --met-lightbox-caption-cap - the SAME budget .met-lightbox-caption-
-   collapsible itself is bounded by (minus a little room for the toggle
-   line) - rather than a small, fixed, arbitrary height. This is a real,
-   previously-shipping bug, reported directly from testing the live site:
-   an earlier version clamped to a flat 4.5em (~3 lines) UNCONDITIONALLY,
-   regardless of how much room was actually free - a caption several
-   lines long got collapsed behind a "Show more" click even when the
-   image left plenty of empty space below it to show the whole thing.
-   Matching the SAME cap here means useExpandableCaption's own
-   scrollHeight/clientHeight measurement (see that hook) now asks the
-   right question - "does this caption fit in the space this lightbox
-   actually has?" - instead of "is this caption longer than an arbitrary
-   3-line minimum?": a caption that fits within the real budget renders
-   at its own natural height with no toggle at all; the toggle appears
-   ONLY once a caption is long enough to need the exact same scroll-cap
-   fallback .met-lightbox-caption-collapsible already provides regardless.
-
-   The clamped edge fades via `mask-image` on --truncated below, rather
-   than clipping the last line off hard mid-sentence (which read as
-   visibly broken - a plain `overflow: hidden` cut characters in half at
-   whatever pixel the max-height landed on, with no visual cue that
-   anything was intentional). This is NOT the same thing as the
-   gradient/vignette overlay a much earlier version of this tried and
-   rejected (a heavy, out-of-place dark smudge painted ON TOP of the
-   text) - a mask paints nothing at all; it only makes the text's own
-   pixels progressively transparent as they approach the bottom edge, so
-   the last visible line dissolves into the same plain backdrop every
-   other pixel of the caption already sits on, rather than being sliced
-   through. */
-.met-lightbox-caption-body--preview {
-  max-height: calc(var(--met-lightbox-caption-cap) - 1.8em);
-  overflow: hidden;
-}
-/* Deliberately a SEPARATE class from --preview above, applied only once
-   shared/useExpandableCaption.ts's own scrollHeight/clientHeight
-   measurement has actually confirmed real content is being cut off (see
-   Lightbox.tsx's own comment on this class) - --preview alone doesn't
-   imply that; it's applied to every collapsed caption regardless of
-   length, including ones short enough to fit with room to spare. A real,
-   previously-shipping bug: this mask used to live directly on --preview,
-   so its gradient stops (percentages of THIS element's own rendered
-   height) still fired on a SHORT caption rendered well under the 4.5em
-   cap - visibly, incorrectly dimming real, fully-visible text near the
-   bottom of a caption that was never actually truncated at all. Reported
-   directly from testing the live site. */
+/* Applied only once shared/useExpandableCaption.ts's own
+   scrollHeight/clientHeight measurement has actually confirmed real
+   content is being cut off, AND the user hasn't already scrolled all the
+   way to the bottom (Lightbox.tsx's own captionAtScrollEnd) - not applied
+   unconditionally to every caption regardless of length, which was a
+   real, previously-shipping bug: an earlier version's gradient stops
+   (percentages of THIS element's own rendered height) fired on a SHORT
+   caption well under its own cap, visibly, incorrectly dimming real,
+   fully-visible text near the bottom of a caption that was never actually
+   truncated at all. Reported directly from testing the live site. This
+   persistent, low-key mask is one of two cues this project uses to convey
+   "there's more below, scroll to see it" - see
+   .met-lightbox-caption-scroll-hint below for the second, a brief,
+   one-time animated nudge. */
 .met-lightbox-caption-body--truncated {
   -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 1.3em), transparent 100%);
   mask-image: linear-gradient(to bottom, black calc(100% - 1.3em), transparent 100%);
 }
-.met-lightbox-caption-toggle {
-  display: block;
-  margin-top: 0.4em;
-  background: none;
-  border: none;
-  padding: 0;
-  font: inherit;
-  font-size: 0.85em;
+
+/* A small, one-time "you can scroll here" cue - the second of the two
+   cues mentioned above, and the direct replacement for what used to be a
+   "Show more"/"Show less" toggle (removed - a direct, explicit ask: the
+   toggle produced only a minimal visual change, since the caption box was
+   already sized identically whichever state it was in, so a click to
+   reveal the rest wasn't earning its place).
+
+   A plain flex child AFTER .met-lightbox-caption-collapsible now (see
+   Lightbox.tsx), not layered on top of the caption's own text - it used
+   to be absolutely positioned over the caption's bottom-fade region,
+   which was reported directly as a real problem twice over: overlapping
+   the caption's own dimming/fading text made the icon hard to actually
+   see, AND made it read as disappearing far sooner than the animation
+   actually ran (competing for attention with text fading right behind
+   it, not a real timing bug - see the keyframe's own comment below for
+   the ACTUAL timing bug this round also found and fixed). Sitting in the
+   stage's own flex column (Figure.css/FigureGrid.css's __lightbox-stage)
+   as a normal sibling puts it in the plain leftover space BELOW the
+   caption instead - the same space .met-lightbox's own true centering
+   already leaves between the stage's bottom and the dialog's edge (see
+   that rule's own comment) - where it's clearly legible against a plain
+   backdrop for its whole visible window, not fighting the text for
+   attention. `align-items:center` on the stage centers it horizontally,
+   the same way it already centers the viewport/caption above it.
+
+   A lucide Mouse icon (Lightbox.tsx) - the conventional,
+   immediately-recognizable "this area scrolls" glyph, clearer at a
+   glance than a bare chevron (which reads more as "there's more content"
+   than specifically "you can scroll to reach it"). Sits on the same
+   small frosted-glass circle (.met-lightbox-icon-btn's own
+   rgba(255,255,255,0.12) background, reused here rather than inventing a
+   second visual language for "a small round translucent chip") this
+   project already uses for every toolbar icon.
+
+   pointer-events:none and aria-hidden (Lightbox.tsx) - purely decorative,
+   never a click target; the fade mask on the caption body already
+   conveys the same information persistently and accessibly for anyone
+   who doesn't see or notice a brief animation. */
+.met-lightbox-caption-scroll-hint {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.8em;
+  height: 1.8em;
+  margin-top: 0.5em;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
-  opacity: 0.75;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  cursor: pointer;
-  transition: opacity var(--met-figure-duration-fast) var(--met-figure-easing);
+  /* !important: this element is now a direct child of
+     .met-figure__lightbox-stage/.met-figure-grid__lightbox-stage (a plain
+     sibling of the caption, not nested inside it anymore - see
+     Lightbox.tsx), which means Figure.css/FigureGrid.css's own
+     `__lightbox-stage > *` rule (restoring pointer-events:auto to every
+     direct child, so real content isn't accidentally click-through - see
+     that rule's own comment) now matches this element directly too, at
+     equal selector specificity. Pinning this here guarantees it stays
+     genuinely inert regardless of adopted-stylesheet order, matching what
+     aria-hidden already promises assistive tech. */
+  pointer-events: none !important;
+  /* Fades in, nudges downward twice (a gentle "scroll this way" motion,
+     not a jarring bounce), HOLDS at that visible opacity through the
+     whole nudge sequence, then fades out only in the final stretch -
+     `forwards` keeps the final (invisible) frame rather than snapping
+     back to fully visible once the animation completes, so this never
+     lingers as a static, purposeless icon once its one-time job is done.
+     ~2.2s total, matching the reported ask ("fades after maybe 2
+     seconds"). A real, confirmed bug in an earlier version of this exact
+     keyframe: opacity was only ever set explicitly at 0%/15%/83% (not at
+     the 32%/49%/66% nudge stops in between), so the browser linearly
+     interpolated opacity across that ENTIRE 15%-83% span rather than
+     holding it - the icon was already down to roughly half-strength by
+     just ~1s in and nearly invisible well before 2s, which is exactly
+     why it was reported as "disappears in less than a second" even
+     though the animation itself was genuinely still running for the
+     full 2.2s. Fixed by setting the SAME opacity explicitly at every one
+     of those intermediate stops too, so it only actually starts fading
+     in the last ~20% of the duration. Replays every time a fresh
+     instance of this element mounts - keyed by `index` in Lightbox.tsx,
+     so navigating to a different image in a gallery (not just the first
+     open) gets its own fresh nudge too. */
+  animation: met-caption-scroll-hint 2.2s var(--met-figure-easing) forwards;
 }
-.met-lightbox-caption-toggle:hover,
-.met-lightbox-caption-toggle:focus-visible {
-  opacity: 1;
+@keyframes met-caption-scroll-hint {
+  0% { opacity: 0; transform: translateY(-4px); }
+  15% { opacity: 0.9; transform: translateY(0); }
+  32% { opacity: 0.9; transform: translateY(4px); }
+  49% { opacity: 0.9; transform: translateY(0); }
+  66% { opacity: 0.9; transform: translateY(4px); }
+  80% { opacity: 0.9; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(0); }
 }
 
 /* ---------------------------------------------------------------------
@@ -674,136 +914,6 @@
   }
 }
 
-/* Second attempt at where this hint lives, with a different fix for the
-   same underlying tension each time: it needs to sit somewhere it can
-   never be mistaken for part of the image, yet never get clipped either.
-
-   Originally an overlay directly on the image, inside .met-lightbox-
-   viewport's own clipped box - abandoned because a bare label with only a
-   text-shadow for contrast was, on plenty of real images, genuinely
-   illegible against whatever happened to be underneath it.
-
-   Moved OUTSIDE the image entirely (a sibling of .met-lightbox-viewport,
-   positioned to the figure's right via left:100%) to fix that - but this
-   traded one real bug for another, also reported: for any image wide
-   enough to approach the figure's own max-width (92vw for Figure, 88vw
-   for FigureGrid - see Figure.css/FigureGrid.css), there was no room left
-   to its right at all, and the hint (or, if the browser doesn't clip it,
-   its TEXT specifically, being wider than the icon) ran off the edge of
-   the viewport - a real, confirmed regression on any sufficiently wide
-   source image, not a hypothetical.
-
-   Back inside .met-lightbox-viewport now (a child of it, not a sibling -
-   see shared/Lightbox.tsx), which structurally cannot overflow past the
-   image for ANY image width or aspect ratio, since the viewport is
-   exactly what's already sized/clipped to fit the available space - but
-   this time as a small, mostly-opaque frosted pill (matching this
-   project's existing "Liquid Glass" language - the same blur/translucency
-   already used for .met-lightbox::backdrop) rather than bare text. A real
-   background layer of its own is what guarantees legibility against ANY
-   image content underneath it, which is the actual problem the FIRST
-   move was trying to solve - solving it this way instead of by relocating
-   entirely is what lets this also fix the second bug at the same time. */
-.met-lightbox-scroll-hint {
-  position: absolute;
-  left: 50%;
-  bottom: 0.85rem;
-  transform: translateX(-50%);
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.4rem 0.75rem 0.4rem 0.6rem;
-  border-radius: 999px;
-  background: rgba(20, 20, 24, 0.55);
-  -webkit-backdrop-filter: blur(12px) saturate(1.4);
-  backdrop-filter: blur(12px) saturate(1.4);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
-  color: #ffffff;
-  pointer-events: none;
-  white-space: nowrap;
-  /* max-width + a max() floor: never wider than the viewport actually
-     has room for, with a comfortable minimum before it's forced to wrap -
-     defends the exact "ran off the edge" failure mode above from ever
-     recurring, structurally, even if a future change moved this element
-     somewhere less inherently safe than inside the clipped viewport. */
-  max-width: min(100%, max(9rem, 100% - 1.5rem));
-  animation: met-scroll-hint-fade-in var(--met-figure-duration-smooth) var(--met-figure-easing);
-  /* Only ever actually triggered by --leaving below, added a few seconds
-     after this hint first appears (see ScrollZoomHint.tsx) - a transition,
-     not another keyframe animation, since this is a one-time "fade away
-     and stay gone" rather than something that ever plays again. Doesn't
-     interfere with the entrance animation above: a property already being
-     driven by `animation` on an element ignores `transition` for that
-     same property for the animation's own duration, per spec - this only
-     ever takes effect once the entrance animation has already finished. */
-  transition: opacity var(--met-figure-duration-fast) var(--met-figure-easing);
-}
-.met-lightbox-scroll-hint--leaving {
-  opacity: 0;
-}
-/* The mouse "body" - a plain rounded box, not an icon library's SVG (see
-   ScrollZoomHint.tsx's own header comment for why): full control over
-   the wheel dot's exact geometry and animation is what makes the
-   remaining motion below pixel-precise rather than an approximation of
-   whatever a generic icon's internal path happens to allow. */
-.met-lightbox-scroll-hint-mouse {
-  position: relative;
-  flex-shrink: 0;
-  width: 14px;
-  height: 22px;
-  border: 1.5px solid rgba(255, 255, 255, 0.92);
-  border-radius: 7px;
-}
-.met-lightbox-scroll-hint-wheel {
-  position: absolute;
-  top: 4px;
-  left: 50%;
-  width: 2.5px;
-  height: 6px;
-  margin-left: -1.25px;
-  border-radius: 1.25px;
-  background: rgba(255, 255, 255, 0.92);
-  animation: met-scroll-hint-wheel 1.8s ease-in-out infinite;
-}
-.met-lightbox-scroll-hint-label {
-  font-size: 0.75rem;
-  line-height: 1;
-  letter-spacing: 0.01em;
-  /* No text-shadow needed anymore - the pill's own background/blur is
-     what guarantees contrast now, against any image content, rather than
-     the shadow trying to fight arbitrary colors directly. */
-  opacity: 0.92;
-}
-/* "Scroll to zoom" is a mouse-specific gesture hint - on a touch device
-   there's no scroll wheel to hint at in the first place (a proper touch
-   equivalent, e.g. pinch-to-zoom, is tracked as separate future work -
-   see PROJECT_PLAN.md's mobile responsiveness phase), so showing this
-   hint there isn't just unnecessary, it's actively misleading. (The
-   previous, now-obsolete `max-width: 700px` clause here existed only to
-   patch the old off-the-right-edge overflow bug this hint no longer has,
-   now that it's structurally confined to the always-visible viewport -
-   removed rather than kept as dead weight.) */
-@media (pointer: coarse) {
-  .met-lightbox-scroll-hint {
-    display: none;
-  }
-}
-/* Slides down and fades within the wheel's own small slot, then resets
-   instantly (61%/100% share the same reset frame) rather than reversing -
-   a scroll cue should read as "this repeats downward", not bounce back
-   up, which would look like the opposite gesture. */
-@keyframes met-scroll-hint-wheel {
-  0% { transform: translateY(0); opacity: 1; }
-  55% { transform: translateY(6px); opacity: 0; }
-  56%, 100% { transform: translateY(0); opacity: 1; }
-}
-@keyframes met-scroll-hint-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
 @keyframes met-lightbox-fade {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -829,27 +939,17 @@
   .met-lightbox-caption-collapsible {
     transition: none !important;
   }
-  .met-lightbox-scroll-hint,
-  .met-lightbox-scroll-hint-wheel,
+  /* The persistent fade mask (unaffected - it's not an animation, just a
+     static mask-image) already conveys "there's more below" accessibly;
+     the animated nudge is purely decorative motion on top of that, so it
+     simply doesn't render at all here rather than showing a static,
+     purposeless icon with its animation stripped. */
+  .met-lightbox-caption-scroll-hint {
+    display: none;
+  }
   .met-lightbox-download-icon,
   .met-lightbox-download-icon path {
     animation: none !important;
-  }
-  /* Belt-and-braces alongside ScrollZoomHint.tsx's own reduced-motion
-     check (which skips the --leaving transitional phase entirely,
-     jumping straight from shown to unmounted) - never animate the
-     auto-hide fade via CSS either, in case that class ever gets applied
-     some other way. */
-  .met-lightbox-scroll-hint--leaving {
-    transition: none !important;
-  }
-  /* Without this, the wheel dot would freeze mid-animation at whatever
-     frame `animation: none` happened to catch it at (including, roughly
-     half the time, faded fully out) - reduced motion should mean a
-     settled, fully-visible resting state, not a randomly-paused one. */
-  .met-lightbox-scroll-hint-wheel {
-    opacity: 1 !important;
-    transform: none !important;
   }
   .met-lightbox-download-icon path {
     stroke-dashoffset: 0 !important;
@@ -909,6 +1009,12 @@
   .met-lightbox-caption-body--truncated {
     -webkit-mask-image: none;
     mask-image: none;
+  }
+  /* Same reasoning as the mask above - purely decorative, hardcoded to
+     white regardless of the active palette, so it's dropped entirely
+     rather than risk poor contrast under a system forced-colors theme. */
+  .met-lightbox-caption-scroll-hint {
+    display: none;
   }
 }
 
