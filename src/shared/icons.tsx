@@ -14,8 +14,10 @@
  */
 export {
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Download,
   Search,
   X as CloseIcon,

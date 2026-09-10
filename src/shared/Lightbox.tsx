@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   CloseIcon,
   Download,
   ZoomIn,
@@ -177,6 +179,28 @@ export function Lightbox({
   const captionRef = useCallback((node: HTMLElement | null) => {
     setCaptionEl(node);
   }, []);
+  // Low-priority polish: once expanded, a caption long enough to still
+  // need its own internal scroll (the same --met-lightbox-caption-cap
+  // budget applies to both collapsed and expanded - see
+  // shared/useLightboxCaptionHeight.ts) gave no visual hint that there
+  // was more to scroll to beyond the "Show less" toggle itself - reported
+  // directly as "sometimes unclear that we can now scroll". Tracks
+  // whether the caption body's scroll position has reached its own
+  // bottom, so the SAME fade-to-transparent mask the collapsed preview
+  // already uses (figure-base.css's --truncated class) can also apply
+  // once expanded, for as long as there's genuinely more below - and
+  // disappear once the user actually scrolls there, rather than staying
+  // on indefinitely and implying more content than is left.
+  const [captionAtScrollEnd, setCaptionAtScrollEnd] = useState(false);
+  const handleCaptionBodyScroll = useCallback(
+    (e: React.UIEvent<HTMLDivElement>) => {
+      const el = e.currentTarget;
+      setCaptionAtScrollEnd(
+        el.scrollTop + el.clientHeight >= el.scrollHeight - 1,
+      );
+    },
+    [],
+  );
   // Keeps the caption's own rendered WIDTH matched to the image's - see
   // that hook's own header comment for why this is safe from the "stuck
   // small after a resize" bug an ancestor-width sync used to have.
@@ -229,6 +253,7 @@ export function Lightbox({
     if (!isOpen) {
       resetZoom();
       resetCaptionExpanded();
+      setCaptionAtScrollEnd(false);
     }
   }, [isOpen, resetZoom, resetCaptionExpanded]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: index is an intentional trigger dependency, not read inside the effect body - resetZoom() should re-run every time it changes for ANY reason (open, navigate), which is exactly what this dependency achieves.
@@ -423,7 +448,8 @@ export function Lightbox({
               // height well under the 4.5em cap) the same fade fraction
               // still visibly dimmed real, fully-visible text near the
               // bottom - reported directly from testing the live site.
-              className={`met-lightbox-caption-body${!captionExpanded ? " met-lightbox-caption-body--preview" : ""}${captionIsTruncated && !captionExpanded ? " met-lightbox-caption-body--truncated" : ""}`}
+              className={`met-lightbox-caption-body${!captionExpanded ? " met-lightbox-caption-body--preview" : ""}${captionIsTruncated && (!captionExpanded || !captionAtScrollEnd) ? " met-lightbox-caption-body--truncated" : ""}`}
+              onScroll={captionExpanded ? handleCaptionBodyScroll : undefined}
             >
               <RichCaption html={current.captionHtml} as="span" />
             </div>
@@ -434,6 +460,21 @@ export function Lightbox({
                 onClick={toggleCaptionExpanded}
               >
                 {captionExpanded ? "Show less" : "Show more"}
+                {captionExpanded ? (
+                  <ChevronUp
+                    className="met-lightbox-caption-toggle-icon"
+                    size={14}
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <ChevronDown
+                    className="met-lightbox-caption-toggle-icon"
+                    size={14}
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                )}
               </button>
             )}
           </figcaption>

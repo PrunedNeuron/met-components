@@ -825,6 +825,29 @@
   -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 1.3em), transparent 100%);
   mask-image: linear-gradient(to bottom, black calc(100% - 1.3em), transparent 100%);
 }
+/* Low-priority polish: this same class also now applies once EXPANDED
+   (see Lightbox.tsx's own comment on `captionAtScrollEnd`), for as long
+   as the caption body still has more content below the current scroll
+   position - reported directly as "sometimes unclear that we can now
+   scroll" once "Show more" is clicked. The fade mask alone (the rule
+   above) already gives a real, persistent hint there's more to see; this
+   adds one brief downward nudge the MOMENT it appears - specifically
+   scoped to :not(--preview), so it only ever plays on the EXPAND
+   transition (this class already applies, unanimated, to a collapsed-and-
+   truncated preview on first mount - the bounce would be a distracting,
+   unearned motion there, not a meaningful cue). Replays each time this
+   class is freshly added to the element (an expand after a previous
+   collapse, or after switching to a different truncated caption) since
+   CSS restarts an `animation` whenever it newly applies to an element
+   that didn't already carry it, without needing any JS-driven key/remount
+   trick. */
+.met-lightbox-caption-body--truncated:not(.met-lightbox-caption-body--preview) {
+  animation: met-caption-scroll-hint var(--met-figure-duration-smooth) var(--met-figure-easing);
+}
+@keyframes met-caption-scroll-hint {
+  0%, 100% { transform: translateY(0); }
+  35% { transform: translateY(4px); }
+}
 .met-lightbox-caption-toggle {
   /* flex:0 0 auto (a sibling of the scrollable .met-lightbox-caption-body
      above, inside .met-lightbox-caption-collapsible's own flex column) -
@@ -834,7 +857,17 @@
      scrolled - see .met-lightbox-caption-collapsible's own comment for
      the reported bug this fixes. */
   flex: 0 0 auto;
-  display: block;
+  /* inline-flex + a small gap, rather than plain block text, now that
+     this button also carries a lucide chevron icon (Lightbox.tsx) instead
+     of a plain "↓" character appended to the label - see that file's own
+     comment on why: an icon reads clearly at any font/zoom level and
+     matches every other icon in this project's chrome, where a bare
+     Unicode arrow glyph's exact shape/weight is font-dependent. The
+     chevron's direction itself (down when collapsed, up when expanded)
+     doubles as a second, wordless cue for what the click does. */
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
   margin-top: 0.4em;
   background: none;
   border: none;
@@ -851,6 +884,13 @@
 .met-lightbox-caption-toggle:hover,
 .met-lightbox-caption-toggle:focus-visible {
   opacity: 1;
+}
+.met-lightbox-caption-toggle-icon {
+  /* Not underlined, unlike the text label above - an icon with a line
+     through it reads as broken/crossed-out rather than as a link-style
+     affordance. */
+  text-decoration: none;
+  flex-shrink: 0;
 }
 
 /* ---------------------------------------------------------------------
@@ -914,6 +954,9 @@
   }
   .met-lightbox-caption-collapsible {
     transition: none !important;
+  }
+  .met-lightbox-caption-body--truncated {
+    animation: none !important;
   }
   .met-lightbox-download-icon,
   .met-lightbox-download-icon path {

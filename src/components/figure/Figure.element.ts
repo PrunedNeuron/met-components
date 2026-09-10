@@ -42,6 +42,7 @@ defineElementWithAliases(
       fullSrc: "string",
       lightboxCaption: "string",
       hideLightboxCaption: "boolean",
+      showLightboxCaption: "boolean",
       fit: "string",
       position: "string",
       captionOverlay: "string",

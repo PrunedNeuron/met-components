@@ -66,10 +66,28 @@ export type FigureProps = FrameProps & {
   // convention above, now that bare-presence boolean attributes
   // (<met-figure hide-lightbox-caption>) work via the DokuWiki authoring
   // layer (see PROJECT_PLAN.md §5 Phase 1) - no longer meaningfully more
-  // awkward to write than a string sentinel. Both forms are checked and
-  // either hides the lightbox caption; lightboxCaption="false" keeps
-  // working unchanged for anything already written that way.
+  // awkward to write than a string sentinel. lightboxCaption="false"
+  // keeps working unchanged for anything already written that way.
+  //
+  // The DEFAULT flipped this round: the lightbox caption is now hidden
+  // by default (explicit ask - most lightbox usage in practice is a
+  // figure whose on-page caption is already long/detailed, and repeating
+  // it at full size over the zoomed image was the less common intent,
+  // not the more common one). `hideLightboxCaption` is kept, unchanged in
+  // spelling and meaning, purely for symmetry/explicitness and for
+  // `hideLightboxCaption={false}` (or `hide-lightbox-caption="false"`) to
+  // still read naturally as one way to opt back in. `showLightboxCaption`
+  // below is the other, more directly-named way to do the same thing.
   hideLightboxCaption?: boolean;
+  // Opts back into showing the lightbox caption now that hiding it is the
+  // default (see hideLightboxCaption above) - `<met-figure
+  // show-lightbox-caption lightbox>`. Purely additive: has no effect if
+  // `lightboxCaption` is the literal string `"false"` (that string
+  // convention always wins, the same as it always has) or if
+  // `hideLightboxCaption` is explicitly `true` - an explicit "hide" beats
+  // an explicit "show" rather than the two silently fighting over which
+  // was written last.
+  showLightboxCaption?: boolean;
   href?: string;
   // Optional separate, higher-resolution image shown ONLY in the
   // lightbox - lets the on-page thumbnail stay a small/optimized asset
@@ -150,7 +168,8 @@ export function Figure({
   captionStyle = "default",
   captionPosition,
   lightboxCaption,
-  hideLightboxCaption = false,
+  hideLightboxCaption,
+  showLightboxCaption,
   captionMinWidth,
   href,
   fullSrc,
@@ -405,19 +424,22 @@ export function Figure({
   // rationale.
   useMathPreload(captionMightNeedMath);
 
-  // See the lightboxCaption prop doc above. "false" (the literal string)
-  // hides the lightbox caption entirely.
-  const lightboxDisabled = lightboxCaption === "false" || hideLightboxCaption;
-  const lightboxOverrideActive =
-    lightboxCaption !== undefined || hideLightboxCaption;
-  const lightboxOverrideHtml = useCaptionHtml(
+  // See the hideLightboxCaption/showLightboxCaption prop docs above.
+  // "false" (the literal lightboxCaption string) always hides the
+  // lightbox caption, same as always. An explicit hideLightboxCaption={true}
+  // hides it too. Otherwise it's shown only when explicitly opted back
+  // into (hideLightboxCaption={false} or showLightboxCaption) - the
+  // lightbox caption is hidden by DEFAULT now (neither prop present),
+  // a flip from this component's earlier behavior.
+  const lightboxDisabled =
+    lightboxCaption === "false" ||
+    hideLightboxCaption === true ||
+    !(hideLightboxCaption === false || showLightboxCaption === true);
+  const lightboxCaptionHtml = useCaptionHtml(
     lightboxDisabled ? "" : title,
     lightboxDisabled ? "" : (lightboxCaption ?? caption),
     captionStyle,
   );
-  const lightboxCaptionHtml = lightboxOverrideActive
-    ? lightboxOverrideHtml
-    : captionHtml;
 
   const mediaContent = (
     <>

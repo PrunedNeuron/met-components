@@ -39,8 +39,9 @@ width            number                — max width in px
 ratio            string                — aspect-ratio, e.g. "16/9", "4/3"
 href             string                — wraps the image in a link (ignored if lightbox is also set)
 full-src         string                — separate, higher-resolution image shown ONLY in the lightbox (lightbox); the on-page thumbnail keeps using src. Falls back to src when omitted.
-lightbox-caption string                — separate caption text shown ONLY in the lightbox, overriding the normal caption there. Falls back to the regular title/caption when omitted. Set to the literal string "false" to hide the lightbox caption entirely, or use hide-lightbox-caption (below) instead.
-hide-lightbox-caption boolean, default false   — hides the lightbox caption entirely. A plain boolean alternative to lightbox-caption="false" - see "Boolean attributes" below.
+lightbox-caption string                — separate caption text shown ONLY in the lightbox, overriding the normal caption there. Falls back to the regular title/caption when omitted (but see show-lightbox-caption below - the lightbox caption is hidden by default). Set to the literal string "false" to hide the lightbox caption entirely, or use hide-lightbox-caption (below) instead.
+hide-lightbox-caption boolean, default true   — hides the lightbox caption entirely. The lightbox caption is hidden by DEFAULT (this prop mainly exists for explicitness, and for hide-lightbox-caption="false" as an alternative to show-lightbox-caption below).
+show-lightbox-caption boolean, default false   — shows the lightbox caption, opting back out of the default hide-lightbox-caption behavior above - <met-figure show-lightbox-caption lightbox>. Has no effect if lightbox-caption="false" or hide-lightbox-caption="true" is also set (an explicit hide always wins).
 caption-min-width number (px), default 320 (20rem)   — the reading-width floor applied to the whole figure whenever a caption is present (see "Narrow figures and captions" below). Override for captions that are typically shorter or longer than an ordinary sentence.
 
 caption-align    "left" | "center" | "right"
