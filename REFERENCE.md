@@ -37,8 +37,8 @@ title            string                — short label, e.g. "Figure 1"
 caption          string                — the description; may contain HTML (see "Rich captions" below)
 width            number                — max width in px
 ratio            string                — aspect-ratio, e.g. "16/9", "4/3"
-href             string                — wraps the image in a link (ignored if click-action="lightbox" is also set)
-full-src         string                — separate, higher-resolution image shown ONLY in the lightbox (click-action="lightbox"); the on-page thumbnail keeps using src. Falls back to src when omitted.
+href             string                — wraps the image in a link (ignored if lightbox is also set)
+full-src         string                — separate, higher-resolution image shown ONLY in the lightbox (lightbox); the on-page thumbnail keeps using src. Falls back to src when omitted.
 lightbox-caption string                — separate caption text shown ONLY in the lightbox, overriding the normal caption there. Falls back to the regular title/caption when omitted. Set to the literal string "false" to hide the lightbox caption entirely, or use hide-lightbox-caption (below) instead.
 hide-lightbox-caption boolean, default false   — hides the lightbox caption entirely. A plain boolean alternative to lightbox-caption="false" - see "Boolean attributes" below.
 caption-min-width number (px), default 320 (20rem)   — the reading-width floor applied to the whole figure whenever a caption is present (see "Narrow figures and captions" below). Override for captions that are typically shorter or longer than an ordinary sentence.
@@ -47,7 +47,7 @@ caption-align    "left" | "center" | "right"
 caption-style    "default" | "minimal" | "badge" | "quote" | "eyebrow" | "underline" | "serif" | "boxed"
 caption-position "top" | "bottom", default "bottom"   — recommended alternative to modifiers="caption-top"
 
-fit              "natural" | "fit"                     — recommended alternative to modifiers="natural"/"fit"
+fit              "cover" | "responsive" | "original", default "cover"   — how the image is sized within the figure (see below); "responsive" is the recommended alternative to modifiers="natural", "original" to modifiers="fit"
 variant          "outline" | "card" | "frame" | "quiet" — recommended alternative to modifiers="outline"/"card"/"frame"/"quiet"
 position         "float-left" | "float-right" | "side" | "full-bleed"   — recommended alternative to the same-named modifiers tokens
 caption-overlay  "none" | "always" | "hover", default "none"   — "always" is the old modifiers="overlay"; "hover" is modifiers="overlay reveal" together (reveal never did anything without overlay also being set, so this expresses the real relationship directly as one choice of three, not two separately-combinable tokens)
@@ -77,17 +77,32 @@ hover-intensity  number, default 1.0   — multiplier: 0.5 = half as pronounced,
 hover-duration   number (seconds)      — transition speed for hover-effect
 
 load-animation   "none" | "fade" | "fade-up" | "fade-scale" | "zoom-in"   — plays once on scroll into view
-click-action     "none" | "lightbox"   — click to open a full-size dismissable overlay
-zoom-pan         boolean, default false   — mousewheel zoom + drag-to-pan inside the lightbox. Only meaningful together with click-action="lightbox". Resets to 1x whenever the lightbox closes. Can be written as either zoom-pan="true" or the bare zoom-pan (real HTML boolean-attribute semantics - see "Boolean attributes" below).
-max-zoom         number, default 4        — only applies when zoom-pan is true
+lightbox         boolean, default false   — click to open a full-size dismissable overlay. Preferred over click-action="lightbox" (still fully supported - see DEPRECATIONS.md) since it's a plain toggle, not a string with one meaningful setting. Can be written as either lightbox="true" or the bare lightbox (real HTML boolean-attribute semantics - see "Boolean attributes" below).
+zoomable         boolean, default false   — mousewheel zoom + drag-to-pan inside the lightbox. Only meaningful together with lightbox. Resets to 1x whenever the lightbox closes. Preferred over zoom-pan (still fully supported - see DEPRECATIONS.md). Can be written as either zoomable="true" or the bare zoomable (real HTML boolean-attribute semantics - see "Boolean attributes" below).
+max-zoom         number, default 4        — only applies when zoomable is true
+
+click-action     "none" | "lightbox"   — DEPRECATED, use lightbox instead (see DEPRECATIONS.md) - still fully supported for already-published content
+zoom-pan         boolean, default false   — DEPRECATED, use zoomable instead (see DEPRECATIONS.md) - still fully supported for already-published content
 ```
+
+### `fit` reference — how the image is sized
+
+Named after the real CSS `object-fit` vocabulary, not this project's own previous modifier token names (which stay supported forever, unchanged - see the table below) - `fit="fit"` told a reader nothing about what actually fit what; these three read as what they do on first glance.
+
+| `fit` value | Effect |
+|---|---|
+| `responsive` (default) | No cropping — the image keeps its own natural aspect ratio, scaled to fill the figure's width — same as omitting `fit` entirely. Default since this crops nothing, which matters for scientific figures where cropping risks cutting off panel labels or data |
+| `cover` | Crops to fill the figure's own aspect-ratio box (the `ratio` prop, or 16/9) — the old default; still fully available, just no longer implicit |
+| `original` | The image renders at its own true pixel size, never enlarged past it, centered within the figure. For an SVG authored with only a `viewBox` (no `width`/`height` attributes on its root element, which has no real intrinsic pixel size at all) — this automatically falls back to `responsive` instead, since there's no true resolution to preserve in the first place |
+
+**Legacy `fit` values** — before `fit` used the vocabulary above, its accepted values *were* `"natural"`/`"fit"` (the same words as the `modifiers="..."` tokens below, but as a direct `fit="..."` attribute). Both are still accepted, forever, for already-published content: `fit="natural"` behaves exactly like `fit="responsive"` (unchanged meaning), and `fit="fit"` also behaves like `fit="responsive"` (deliberately re-pointed, not restored to its old `original`-like meaning, since cropping is never wanted here regardless of which legacy spelling was used).
 
 ### Modifier reference — what each one actually does
 
 | Modifier | Effect |
 |---|---|
-| `natural` | Image keeps its natural aspect ratio instead of the default 16/9 crop |
-| `fit` | Box shrinks to the image's own size instead of stretching full-width. For an SVG authored with only a `viewBox` (no `width`/`height` attributes on its root element, which has no real intrinsic pixel size at all) - this automatically falls back to filling the available width instead, the same as `natural`, since there's no true resolution to preserve in the first place. |
+| `natural` | Legacy name for `fit="responsive"` (see above) — image keeps its natural aspect ratio instead of the default 16/9 crop |
+| `fit` | Legacy name for `fit="original"` (see above) — box shrinks to the image's own size instead of stretching full-width |
 | `outline` | Adds a subtle 1px border (shorthand for `border-width="1"`) |
 | `overlay` | Caption sits on top of the image instead of below it |
 | `reveal` | Combined with `overlay`: caption fades in only on hover |
@@ -159,9 +174,12 @@ modifiers        legacy, still fully supported - outline, card, frame, caption-t
 variant          "outline" | "card" | "frame"   — recommended alternative to the modifiers tokens above
 caption-position "top" | "bottom", default "bottom"   — recommended alternative to modifiers="caption-top"
 hover-effect     zoom   (only one exists for grid thumbnails today)
-click-action     "none" | "lightbox"  — opens a navigable gallery (arrow keys, wraparound, counter), not just a single image
-zoom-pan         boolean, default false   — mousewheel zoom + drag-to-pan inside the gallery lightbox. Resets to 1x on every navigation (prev/next/close), so the next photo never opens already zoomed in. Can be written as either zoom-pan="true" or the bare zoom-pan (real HTML boolean-attribute semantics - see "Boolean attributes" below).
-max-zoom         number, default 4        — only applies when zoom-pan is true
+lightbox         boolean, default false   — opens a navigable gallery (arrow keys, wraparound, counter), not just a single image. Preferred over click-action="lightbox" (still fully supported - see DEPRECATIONS.md). Can be written as either lightbox="true" or the bare lightbox (real HTML boolean-attribute semantics - see "Boolean attributes" below).
+zoomable         boolean, default false   — mousewheel zoom + drag-to-pan inside the gallery lightbox. Resets to 1x on every navigation (prev/next/close), so the next photo never opens already zoomed in. Preferred over zoom-pan (still fully supported - see DEPRECATIONS.md). Can be written as either zoomable="true" or the bare zoomable (real HTML boolean-attribute semantics - see "Boolean attributes" below).
+max-zoom         number, default 4        — only applies when zoomable is true
+
+click-action     "none" | "lightbox"  — DEPRECATED, use lightbox instead (see DEPRECATIONS.md) - still fully supported for already-published content
+zoom-pan         boolean, default false   — DEPRECATED, use zoomable instead (see DEPRECATIONS.md) - still fully supported for already-published content
 ```
 
 Everything else — `title`, `caption`, `caption-align`, `caption-style`, `radius`, `shadow`, `accent-color`, `background`, `border-width`, `border-color`, `border-opacity`, `hover-intensity`, `hover-duration`, `load-animation` — works identically to `<met-figure>` and applies to the shared caption / whole grid.
@@ -178,7 +196,7 @@ Everything else — `title`, `caption`, `caption-align`, `caption-style`, `radiu
   caption-align="center"
   columns="3"
   modifiers="outline"
-  click-action="lightbox"
+  lightbox
   load-animation="fade-up">
 ```
 
@@ -193,7 +211,7 @@ Everything else — `title`, `caption`, `caption-align`, `caption-style`, `radiu
   ]'
   layout="row"
   row-height="200"
-  click-action="lightbox">
+  lightbox>
 ```
 
 ### Lightbox with mousewheel zoom + drag-to-pan
@@ -203,12 +221,12 @@ Everything else — `title`, `caption`, `caption-align`, `caption-style`, `radiu
   src="...micrograph.jpg"
   full-src="...micrograph-fullres.jpg"
   caption="High-resolution scan - scroll to zoom, drag to pan."
-  click-action="lightbox"
-  zoom-pan="true"
+  lightbox
+  zoomable
   max-zoom="6">
 ```
 
-**Boolean attributes:** `zoom-pan` (and every other boolean prop) can be written either way - `zoom-pan="true"` or the bare `zoom-pan` - both mean true, matching native HTML boolean-attribute semantics. This works for any `<met ...>`/`<wc ...>`-authored wiki markup (the actual authoring surface); it's handled server-side by the PHP syntax layer, not the browser, so it does not extend to someone hand-writing raw `<met-figure zoom-pan>` HTML directly (a real, documented platform limitation of the underlying Custom Elements wrapper - see syntax.php's own comment for the full explanation, if curious).
+**Boolean attributes:** `lightbox`, `zoomable` (and every other boolean prop) can be written either way - `zoomable="true"` or the bare `zoomable` - both mean true, matching native HTML boolean-attribute semantics. This works for any `<met ...>`/`<wc ...>`-authored wiki markup (the actual authoring surface); it's handled server-side by the PHP syntax layer, not the browser, so it does not extend to someone hand-writing raw `<met-figure zoomable>` HTML directly (a real, documented platform limitation of the underlying Custom Elements wrapper - see syntax.php's own comment for the full explanation, if curious).
 
 ---
 
@@ -233,6 +251,8 @@ LaTeX math renders automatically anywhere in `title` or `caption` — `$...$`, `
 ```
 
 All three — links, icons, math — work together in the same caption, and continue working inside the lightbox.
+
+**Copying math as LaTeX.** Selecting and copying a caption (or a standalone `<met-math>` expression) that contains rendered math copies the original LaTeX source for that math, not the rendered glyphs/markup — paste it into a `.tex` file, another wiki page, or a chat and you get back real, usable `$F = \sigma T^4$`-style source, exactly as it was authored. Works for either math engine (see below) off one shared mechanism, not something specific to KaTeX. Only the plain-text clipboard payload is affected — pasting into a rich-text app still gets the normal HTML fallback for everything outside the math.
 
 ### Line breaks and multi-paragraph captions
 
@@ -364,18 +384,100 @@ mode:
   the same "never upscale beyond the image's own resolution" principle
   the lightbox uses (see below) applied to the on-page figure too.
 
-### Huge captions and image sizing in the lightbox
+### The lightbox "stage" - how the image and caption share space
 
-The lightbox image is guaranteed to never be clipped, no matter how long
-the caption is: the image always keeps at least a `min(30vh, 280px)`
-share of the lightbox's height, and the caption is what gives up space
-under pressure, never the image. A caption long enough that it wouldn't
-comfortably fit gets a "Show more" toggle instead of either an easy-to-miss
-internal scrollbar or silently clipped text - it clamps to a short preview
-until clicked, then expands to a generous cap (`min(40vh, 24rem)`) with
-its own internal scroll as a last-resort safety net if it's still
-enormous even at that size. The toggle only ever appears when a caption
-actually needs it - a short caption never shows a no-op button.
+The lightbox lays out its content in three rows: a toolbar pinned to the
+top edge, the "stage" (image + caption) centered in the space below it,
+and an empty row mirroring the toolbar's own height on the opposite side
+- purely so the stage centers against the *true* viewport, not just the
+space left over after an asymmetric header. Toolbar position never
+depends on the current image's size (confirmed via Playwright: the close
+button lands at the identical on-screen position for a tiny image and a
+huge one), and the stage is vertically centered as one unit (confirmed:
+equal space above and below it, not just equal-ish).
+
+**The image's viewing area is a stable stage, not a box that resizes per
+image.** Its height is fixed for the whole time the lightbox is open -
+computed once from the dialog's own real size - so a wide/short figure
+and a narrow/tall one don't produce visibly different total modal sizes
+(confirmed: the same viewing-area height across a landscape, a portrait,
+and a square test image). The image itself centers within that stage via
+the usual "never crop, never upscale" contain behavior, so a short image
+simply has some empty backdrop space above and below it, the same way a
+real photo/figure viewer's stage works, rather than the modal shrinking
+to match.
+
+**The image uses all the room it can get, in both directions.** Its
+height is bounded by a *ceiling* that leaves the caption a fixed, modest
+share of the dialog (see below) - computed once from the dialog's own
+real size, so the image never visibly resizes just because a caption is
+toggled open or closed - and its width is independently bounded by the
+real available width of the dialog itself, not just whatever its aspect
+ratio happens to produce once scaled to fit that height. A wide/short
+image grows to use the available width; a tall/narrow one is governed by
+height, same as always - whichever axis is actually the tighter
+constraint for that specific image wins, the same way `object-fit:
+contain` picks the tighter axis against a bounding box. It's also
+guaranteed at least a protected floor (`min(320px, 36vh)`) on the small
+end.
+
+**A caption only ever collapses once it genuinely runs out of its own
+real, measured default space - never before, and never by an arbitrary
+line count.** The room reserved for the caption by DEFAULT isn't a flat
+constant either: a short caption reserves only what its own real content
+needs, freeing the rest to the image; a genuinely long one (several
+sentences, or several paragraphs across a multi-panel figure) is capped
+at a modest, fixed share of the dialog so it can't shrink the image down
+to a sliver by default. Given that real allotment, a caption renders in
+FULL, with no toggle at all, as long as it fits - whether that's one
+sentence or several - and "Show more" only appears for a caption long
+enough to genuinely exceed that default share.
+
+"Show more" then genuinely means more: it's not just a fade being
+removed, the caption grows to its own real, full content height,
+revealing everything - the image's own size stays completely
+independent of this (its ceiling is fixed the moment the lightbox opens,
+never recomputed from the caption's toggle state), so it never resizes
+or jumps when you expand a caption. If the now-taller caption pushes the
+whole figure past the visible viewport, the LIGHTBOX ITSELF scrolls (the
+same way it already would for an unusually tall image) rather than the
+caption growing an internal scrollbar of its own.
+
+"Show less" (once expanded) is never scrolled out of reach - it sits
+just below the caption text, outside the scrollable region, so reading a
+long expanded caption never requires scrolling all the way to its end
+just to collapse it again.
+
+On a viewport short enough that even a collapsed caption's own small
+minimum can't fit without shrinking the image below its own protected
+floor (a phone in portrait, a small embedded/iframed context), the
+caption is dropped from the lightbox entirely and the image gets the
+whole stage - a deliberate fallback for extreme constraints, not a bug.
+
+Every one of these numbers is computed live in JavaScript from the real
+rendered layout (the dialog's real height, the image's real current
+size, the caption's own real font metrics) rather than trusted from a
+CSS formula alone - a pure-CSS version of this collapsed a caption after
+only 3-4 lines with visibly empty space still below it on a real
+deployed page, for reasons that couldn't be diagnosed from outside that
+page's own environment (a different root font-size, a different
+viewport context). Measuring the real, live layout instead means it's
+correct regardless of any of that.
+
+The caption's own WIDTH is kept matched to the image's actual rendered
+width (measured live, via `ResizeObserver` - not stretched to a
+separate, independently-capped reading column), so it never reads as
+narrower or wider than the figure sitting right above it, whatever the
+image's own aspect ratio - with a floor (320px) it's never pushed
+narrower than, no matter how narrow the image itself renders, so a
+caption never wraps down to one word per line next to a tall, skinny
+figure.
+
+A caption long enough to need its own internal scroll (once expanded
+past even the generous expanded budget) gets a deliberately styled thin,
+translucent scrollbar matching the lightbox's own dark glass look
+(`scrollbar-width`/`scrollbar-color` on Firefox, `::-webkit-scrollbar`
+rules for Chromium/Safari) rather than the browser's plain default chrome.
 
 The lightbox image itself never renders larger than its own natural
 resolution (an ordinary `<img>` with no explicit size already behaves
@@ -385,7 +487,7 @@ its smaller dimension) rather than looking lost in a large dark modal.
 Zooming (see below) can still go beyond either of these - both are just
 the *starting* size before any zoom.
 
-### Lightbox zoom and pan (`zoom-pan="true"`)
+### Lightbox zoom and pan (`zoomable="true"`)
 
 - **Scroll wheel** zooms in/out, always anchored on the image's own
   center.
@@ -397,8 +499,12 @@ the *starting* size before any zoom.
   image can never be dragged completely out of view.
 - **+/- buttons** in the lightbox do the same zoom in/out for anyone who'd
   rather not use the wheel or click gestures.
-- An animated "scroll to zoom" hint appears near the image until you
-  actually zoom in for the first time, then disappears.
+- The viewport's own cursor changes to a magnifying-glass "zoom in"
+  pointer before you've zoomed - no separate hint overlay is shown. An
+  earlier animated "scroll to zoom" pill was removed entirely: real
+  feedback was that it was either not noticed at all or sat over part of
+  the image as an obstruction, and no tuning of its timing or styling
+  fixed both complaints at once.
 - A **download button** saves the full-resolution image (`full-src` if
   set, otherwise `src`) via a fetched blob, so it actually downloads
   rather than just opening in a new tab even for cross-origin media
@@ -414,7 +520,7 @@ container, let the wiki page's own template decide the reading width.
 
 ## Sane defaults, confirmed
 
-Every one of `modifiers`, `hover-effect`, `load-animation`, `click-action`, and `zoom-pan` defaults to doing nothing — no animation, no hover effect, no click behavior, no zoom — unless you explicitly set it. A bare `<met figure src="..." caption="...">` looks and behaves exactly as it did before any of these props existed.
+Every one of `modifiers`, `hover-effect`, `load-animation`, `lightbox`, and `zoomable` defaults to doing nothing — no animation, no hover effect, no click behavior, no zoom — unless you explicitly set it. A bare `<met figure src="..." caption="...">` looks and behaves exactly as it did before any of these props existed.
 
 ---
 
@@ -458,7 +564,7 @@ met-figure::part(image) {
 
 ```
 part="lightbox"        the <dialog> itself (the full-viewport modal shell)
-part="lightbox-frame"  the inner frame (toolbar + image + caption)
+part="lightbox-frame"  the "stage" (image + caption) - the toolbar is a separate, unparted element pinned to the dialog's own top edge
 part="lightbox-image"  the lightbox's own <img>
 part="lightbox-caption" the lightbox's caption, when one is shown
 part="lightbox-close"  the close button

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Check,
   ChevronLeft,
@@ -9,9 +9,10 @@ import {
   ZoomOut,
 } from "./icons";
 import { RichCaption } from "./RichCaption";
-import { ScrollZoomHint } from "./ScrollZoomHint";
 import { useExpandableCaption } from "./useExpandableCaption";
 import { useImageDownload } from "./useImageDownload";
+import { useLightboxCaptionHeight } from "./useLightboxCaptionHeight";
+import { useLightboxCaptionWidth } from "./useLightboxCaptionWidth";
 import { DEFAULT_MAX_ZOOM, useLightboxZoom } from "./useLightboxZoom";
 import { useScrollLock } from "./useScrollLock";
 
@@ -39,13 +40,13 @@ export type LightboxImage = {
 export interface LightboxProps {
   // "met-figure" | "met-figure-grid" - builds the few class names that
   // remain intentionally distinct per component (`${prefix}__lightbox-
-  // figure/-img/-close/-caption/-prev/-next/-counter`) because Figure.css
-  // and FigureGrid.css still define different max-width/max-height for
-  // their own `__lightbox-figure` (FigureGrid reserves extra room for
-  // prev/next) - keeping the selectors distinct means neither stylesheet
-  // needed to change for this extraction. Every OTHER class here
-  // (met-lightbox, met-lightbox-toolbar, met-lightbox-viewport, met-
-  // lightbox-icon-btn, etc.) is already fully shared and unprefixed.
+  // stage/-img/-close/-caption/-prev/-next/-counter`) because Figure.css
+  // and FigureGrid.css still define a different max-width for their own
+  // `__lightbox-stage` (FigureGrid reserves extra room for prev/next) -
+  // keeping the selectors distinct means neither stylesheet needed to
+  // change for this extraction. Every OTHER class here (met-lightbox,
+  // met-lightbox-toolbar, met-lightbox-viewport, met-lightbox-icon-btn,
+  // etc.) is already fully shared and unprefixed.
   classPrefix: "met-figure" | "met-figure-grid";
   images: LightboxImage[];
   index: number;
@@ -70,7 +71,7 @@ export interface LightboxProps {
   // platform gap in this browser, not a hypothetical - Phase 7's own
   // migration notes (PROJECT_PLAN.md §5) document the measurement.
   restoreFocusRef: React.RefObject<HTMLElement | null>;
-  zoomPan: boolean;
+  zoomable: boolean;
   maxZoom?: number;
 }
 
@@ -140,7 +141,7 @@ export function Lightbox({
   onClose,
   onNavigate,
   restoreFocusRef,
-  zoomPan,
+  zoomable,
   maxZoom,
 }: LightboxProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -157,7 +158,9 @@ export function Lightbox({
     reset: resetZoom,
     zoomIn,
     zoomOut,
-  } = useLightboxZoom(zoomPan, maxZoom);
+    imgEl,
+    viewportEl,
+  } = useLightboxZoom(zoomable, maxZoom);
   const { state: downloadState, download } = useImageDownload();
   const {
     expanded: captionExpanded,
@@ -166,6 +169,23 @@ export function Lightbox({
     isTruncated: captionIsTruncated,
     contentRef: captionContentRef,
   } = useExpandableCaption(current?.captionHtml ?? "");
+  // One shared callback ref for the caption element - both measurement
+  // hooks below need it (see useLightboxCaptionWidth's own comment on
+  // why it takes this as a plain argument rather than owning its own
+  // ref).
+  const [captionEl, setCaptionEl] = useState<HTMLElement | null>(null);
+  const captionRef = useCallback((node: HTMLElement | null) => {
+    setCaptionEl(node);
+  }, []);
+  // Keeps the caption's own rendered WIDTH matched to the image's - see
+  // that hook's own header comment for why this is safe from the "stuck
+  // small after a resize" bug an ancestor-width sync used to have.
+  useLightboxCaptionWidth(imgEl, captionEl);
+  // Keeps the caption's collapse threshold (its available HEIGHT) matched
+  // to the real, measured layout rather than a pure-CSS calc() - see that
+  // hook's own header comment for why the calc() alone wasn't reliable
+  // enough in practice.
+  useLightboxCaptionHeight(dialogRef.current, viewportEl, captionEl);
 
   // Scroll stays locked through the whole close ANIMATION too, not just
   // while fully open - see useScrollLock's own comment for why `isOpen`
@@ -292,68 +312,80 @@ export function Lightbox({
         </>
       )}
 
+      {/* A full-width row, not nested inside the "stage" figure below -
+          see shared/figure-base.css's .met-lightbox-toolbar for why: it
+          used to be a grid row inside that figure sized to match the
+          image's own JS-measured width, which was both unnecessary
+          (nothing here actually needs to match the image) and the direct
+          cause of a real "lightbox stays stuck small after a resize" bug
+          (see useLightboxZoom.ts's own historical-note comment). */}
+      <div className="met-lightbox-toolbar">
+        <div className="met-lightbox-toolbar-group">
+          <button
+            type="button"
+            className="met-lightbox-icon-btn met-lightbox-download"
+            onClick={() => download(current.fullSrc || current.src)}
+            aria-label="Download image"
+          >
+            {downloadState === "done" ? (
+              <Check
+                key="done"
+                className="met-lightbox-download-icon"
+                size={18}
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+            ) : (
+              <Download size={18} strokeWidth={2} aria-hidden="true" />
+            )}
+          </button>
+          {zoomable && (
+            <>
+              <button
+                type="button"
+                className="met-lightbox-icon-btn"
+                onClick={zoomOut}
+                disabled={zoom <= 1}
+                aria-label="Zoom out"
+              >
+                <ZoomOut size={18} strokeWidth={2} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="met-lightbox-icon-btn"
+                onClick={zoomIn}
+                disabled={zoom >= (maxZoom ?? DEFAULT_MAX_ZOOM)}
+                aria-label="Zoom in"
+              >
+                <ZoomIn size={18} strokeWidth={2} aria-hidden="true" />
+              </button>
+            </>
+          )}
+        </div>
+        <div className="met-lightbox-toolbar-group">
+          <button
+            ref={closeButtonRef}
+            type="button"
+            className={`met-lightbox-icon-btn ${classPrefix}__lightbox-close`}
+            part="lightbox-close"
+            onClick={onClose}
+            aria-label="Close"
+          >
+            <CloseIcon size={18} strokeWidth={2} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      {/* The "stage" - image plus caption, laid out as a plain flex
+          column that sizes to its own content instead of stretching to
+          fill the dialog (see Figure.css/FigureGrid.css's own
+          `__lightbox-stage` rule for the full rationale). */}
       <figure
-        className={`${classPrefix}__lightbox-figure`}
+        className={`${classPrefix}__lightbox-stage`}
         part="lightbox-frame"
       >
-        <div className="met-lightbox-toolbar">
-          <div className="met-lightbox-toolbar-group">
-            <button
-              type="button"
-              className="met-lightbox-icon-btn met-lightbox-download"
-              onClick={() => download(current.fullSrc || current.src)}
-              aria-label="Download image"
-            >
-              {downloadState === "done" ? (
-                <Check
-                  key="done"
-                  className="met-lightbox-download-icon"
-                  size={18}
-                  strokeWidth={2}
-                  aria-hidden="true"
-                />
-              ) : (
-                <Download size={18} strokeWidth={2} aria-hidden="true" />
-              )}
-            </button>
-            {zoomPan && (
-              <>
-                <button
-                  type="button"
-                  className="met-lightbox-icon-btn"
-                  onClick={zoomOut}
-                  disabled={zoom <= 1}
-                  aria-label="Zoom out"
-                >
-                  <ZoomOut size={18} strokeWidth={2} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className="met-lightbox-icon-btn"
-                  onClick={zoomIn}
-                  disabled={zoom >= (maxZoom ?? DEFAULT_MAX_ZOOM)}
-                  aria-label="Zoom in"
-                >
-                  <ZoomIn size={18} strokeWidth={2} aria-hidden="true" />
-                </button>
-              </>
-            )}
-          </div>
-          <div className="met-lightbox-toolbar-group">
-            <button
-              ref={closeButtonRef}
-              type="button"
-              className={`met-lightbox-icon-btn ${classPrefix}__lightbox-close`}
-              part="lightbox-close"
-              onClick={onClose}
-              aria-label="Close"
-            >
-              <CloseIcon size={18} strokeWidth={2} aria-hidden="true" />
-            </button>
-          </div>
-        </div>
         <div
-          className={`met-lightbox-viewport${isZoomed ? " met-lightbox-viewport--zoomed" : zoomPan ? " met-lightbox-viewport--zoom-enabled" : ""}`}
+          className={`met-lightbox-viewport${isZoomed ? " met-lightbox-viewport--zoomed" : zoomable ? " met-lightbox-viewport--zoom-enabled" : ""}`}
           ref={zoomViewportRef}
         >
           <img
@@ -365,11 +397,11 @@ export function Lightbox({
             alt={current.alt}
             draggable={false}
           />
-          {zoomPan && !isZoomed && <ScrollZoomHint />}
         </div>
         {current.captionHtml && (
           <figcaption
-            className={`${classPrefix}__lightbox-caption met-fill-width met-lightbox-caption-collapsible${current.captionAlign ? ` ${classPrefix}__lightbox-caption--${current.captionAlign}` : ""}`}
+            ref={captionRef}
+            className={`${classPrefix}__lightbox-caption met-lightbox-caption-collapsible${current.captionAlign ? ` ${classPrefix}__lightbox-caption--${current.captionAlign}` : ""}`}
             part="lightbox-caption"
           >
             <div

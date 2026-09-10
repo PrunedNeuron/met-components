@@ -66,7 +66,36 @@ export type FrameProps = {
   hoverIntensity?: number;
   hoverDuration?: number;
   loadAnimation?: AnimationStyle;
+  // Bare boolean attributes, matching how zoomable/lightbox actually read
+  // as toggles rather than a value to choose from a small set of strings
+  // - `<met-figure lightbox zoomable>` rather than `<met-figure
+  // click-action="lightbox" zoom-pan>`. Both are purely additive: the
+  // legacy string/boolean props below (`clickAction`, `zoomPan`) keep
+  // working completely unchanged for already-published content, and are
+  // still what these two resolve to internally.
+  //
+  // These two ARE planned for eventual removal, unlike this project's
+  // other compatibility layers (tag aliases, `modifiers="..."`) which
+  // stay supported permanently by explicit project policy - see
+  // DEPRECATIONS.md for the one place that distinction (and the actual
+  // removal criteria) is tracked, rather than scattered across prop
+  // comments.
+  lightbox?: boolean;
+  zoomable?: boolean;
+  /**
+   * @deprecated Use the `lightbox` boolean prop instead
+   * (`<met-figure lightbox>`) - reads better as a bare toggle than a
+   * string value with only one meaningful non-default setting. Still
+   * fully supported, unchanged, for already-published content: see
+   * DEPRECATIONS.md.
+   */
   clickAction?: "none" | "lightbox";
+  /**
+   * @deprecated Use the `zoomable` boolean prop instead
+   * (`<met-figure zoomable>`) - same toggle, a clearer name. Still fully
+   * supported, unchanged, for already-published content: see
+   * DEPRECATIONS.md.
+   */
   zoomPan?: boolean;
   maxZoom?: number;
 };
@@ -90,6 +119,8 @@ export const FRAME_PROP_SCHEMA = {
   hoverIntensity: "number",
   hoverDuration: "number",
   loadAnimation: "string",
+  lightbox: "boolean",
+  zoomable: "boolean",
   clickAction: "string",
   zoomPan: "boolean",
   maxZoom: "number",

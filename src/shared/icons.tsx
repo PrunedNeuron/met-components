@@ -5,8 +5,8 @@
  * icon, chevrons, search icon) that were each subtly different in stroke
  * weight/style and had to be kept in sync by hand across files. Using one
  * real icon library gives consistent visual weight everywhere, and gives
- * access to well-designed icons for new features (zoom, download, mouse/
- * scroll hints) without hand-drawing more SVGs.
+ * access to well-designed icons for new features (zoom, download) without
+ * hand-drawing more SVGs.
  *
  * Re-exported (rather than importing lucide-react directly in every
  * component) so there's one place that documents which icons this
@@ -17,7 +17,6 @@ export {
   ChevronLeft,
   ChevronRight,
   Download,
-  Mouse,
   Search,
   X as CloseIcon,
   ZoomIn,

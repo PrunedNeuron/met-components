@@ -59,6 +59,29 @@
   position: relative;
   width: 100%;
   max-width: var(--met-figure-max-width);
+  /* Chromium/Firefox/Safari all give a bare <figure> a UA-stylesheet
+     default of `margin: 1em 40px` (confirmed directly: a plain
+     <figure>x</figure> with zero authored CSS computes to exactly
+     that). Nothing here ever reset it - a few specific modes happened to
+     overwrite it incidentally (`.met-figure--fit` sets its own
+     margin-left/right:auto below; `.met-figure--quiet` sets its own
+     margin) and masked the gap, but the plain default figure and
+     `.met-figure--natural` (`fit="responsive"`) do not, so the UA's 40px
+     side margins leaked straight through: with `width:100%` already
+     claiming the FULL width of `.met-figure-container`, those extra
+     non-auto 40px margins on each side over-constrain the box (its total
+     footprint becomes 80px wider than the container actually has), which
+     pushes the figure noticeably off-center relative to the page rather
+     than erroring or visibly overflowing - confirmed via a real-browser
+     measurement, not assumed: a `width="500"` figure's own content box
+     was offset 40px right of its centered container, the other 40px
+     silently overflowing the container's right edge with nothing to
+     make that visible. A real, previously-existing bug, not something
+     this session's lightbox work introduced - it was simply never
+     visible before because most real usage either sets no `width` prop
+     at all (no room for the offset to matter) or happens to land in one
+     of the modes that already override margin incidentally. */
+  margin: 0;
 }
 /* A narrow image (a small icon-sized figure, or an explicit small width
    prop) with a full-sentence caption otherwise crushes that caption into
@@ -669,51 +692,100 @@ button.met-figure__media {
    that caused a real "fixed one, forgot the other" bug this session. See
    that file for the closing-animation rationale (separate exit keyframes,
    not animation-direction:reverse). */
-.met-figure__lightbox-figure {
+/* Renamed from .met-figure__lightbox-figure - "figure" was ambiguous
+   against the on-page <figure className="met-figure"> element, and no
+   longer describes what this actually is now that the toolbar has moved
+   out to shared/figure-base.css's .met-lightbox-toolbar (a sibling, not a
+   row inside this box - see that rule's own comment for the full "why").
+   This is now purely the "stage": the image plus its caption, laid out as
+   a plain vertical flex stack instead of the previous CSS Grid.
+
+   That change of layout model is the direct fix for two related, real
+   bugs, both traced to the SAME root cause: this box used to need its
+   WIDTH pinned to match the image's own rendered width (so the toolbar/
+   caption above and below it never ended up wider or narrower than the
+   image), and CSS alone cannot compute that for a height-constrained
+   image - confirmed empirically (real Chromium): a grid/flex container's
+   own shrink-to-fit width calculation falls back to the image's intrinsic
+   (unconstrained) pixel width rather than its eventual height-resolved
+   rendered width, since a grid item's cross-axis contribution is worked
+   out before its constrained main-axis size is known. shared/
+   useLightboxZoom.ts used to plug that gap with a ResizeObserver that
+   measured the image after layout and wrote its width back onto this
+   element via an explicit inline style - which is what caused the SECOND
+   bug: that inline width could only ever ratchet SMALLER, never back up
+   (shrinking the browser window pinned a small value as this element's
+   new hard ceiling; growing the window back couldn't produce a larger
+   measurement, because the image itself was now capped by that same
+   ceiling) - a real, reported "the lightbox stays stuck small after
+   closing devtools" bug, not a hypothetical.
+
+   The fix keeps THIS box's own width-matching problem gone for good -
+   its WIDTH is just an ordinary, and now genuinely correct, CSS
+   max-width (92vw, unchanged); its HEIGHT comes from flex:1 1 auto
+   against the dialog's own real, live viewport height (shared/
+   figure-base.css's .met-lightbox is a column flex layout: an
+   absolutely-positioned toolbar, then this stage - see
+   .met-lightbox-toolbar's own comment for why the toolbar is pinned
+   separately now too) - which recomputes from scratch on every layout
+   pass (a window resize, devtools opening or closing, anything), so
+   there is no stored/stale state left for THIS box to get stuck on.
+   The CAPTION still needs to match the image's own rendered width
+   though - reported directly as a regression when an earlier version of
+   this session tried decoupling the two into an independent reading
+   column instead - so shared/useLightboxCaptionWidth.ts measures the
+   image and writes its width onto the caption directly. That's safe
+   from the SAME ratchet bug this box's own width used to have, for a
+   structural reason specific to it: the caption is a plain flex SIBLING
+   of the image's viewport inside this stage, never an ancestor of
+   anything the image's own sizing depends on, so there's no path left
+   for a written caption width to ever feed back into what the image
+   measures next time - see that hook's own header comment for the full
+   argument. See shared/figure-base.css's :host block
+   (--met-lightbox-image-floor et al.) for how the image and caption
+   split this box's HEIGHT between them, which is a separate concern
+   from width and still needs no JS at all. */
+.met-figure__lightbox-stage {
   position: relative;
   z-index: 1;
+  /* A grid ITEM of .met-lightbox's row 2 now (see that rule's own
+     comment for the full three-row structure) - `align-items: center` on
+     the dialog is what centers this within that row's own
+     `minmax(0,1fr)` track, the grid equivalent of flexbox's
+     align-items:center + flex:0 1 auto this used before dialog itself
+     became a grid rather than a flex column. */
+  width: 100%;
   max-width: 92vw;
-  max-height: 92vh;
   margin: 0;
-  /* CSS Grid, not flexbox, for the image-viewport-vs-caption split.
-     Flexbox's max-height on a column flex container turned out NOT to
-     reliably constrain its children's own flex-basis resolution - the
-     viewport (and the image inside it) could still end up sized close to
-     the image's own width-constrained intrinsic height, overflowing the
-     figure's max-height rather than being correctly shrunk to fit within
-     it. Confirmed this empirically, repeatedly, across several attempted
-     flexbox fixes (flex-shrink, flex-basis:0, min-height) - none of them
-     reliably fixed it for a genuinely large source image (a real
-     multi-panel scientific figure export, 1500px+ tall). Grid's
-     minmax(0,1fr) track sizing is the standard, reliable pattern for
-     exactly this "flexible content area + auto-sized footer, all bounded
-     by a max-height container" layout - the 0 minimum explicitly allows
-     the row to shrink as far as needed to fit, without flexbox's
-     "automatic minimum size" ambiguity ever entering the picture.
-     grid-template-rows: auto minmax(0,1fr) auto - a fixed-size toolbar
-     row (close/download/zoom controls - see .met-lightbox-toolbar in
-     figure-base.css - always occupies this row's own reserved space,
-     which is exactly what GUARANTEES the image viewport below it can
-     never grow into that space and end up underneath those buttons,
-     regardless of the image's own size or aspect ratio), the viewport
-     (second child) getting whatever's left after both the toolbar AND
-     the caption (third child, auto-sized to its own content) take their
-     share, shrinking below its own content size if that's what fitting
-     within max-height requires. */
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* This box is nearly full-dialog-width (width:100%, up to 92vw) so
+     that a height-constrained image's shrink-to-fit width calculation
+     never has to run at all (see this file's own history on that exact
+     browser bug, and .met-lightbox-viewport's comment in figure-base.css
+     for the matching image-sizing story) - but that means most of its
+     own box, to either side of the actual centered image/caption, is
+     genuinely empty. Without this, that empty area silently ate clicks
+     that should have closed the lightbox: e.target reported this
+     <figure> (or nothing further, since it has no onClick), never the
+     <dialog> itself, so Lightbox.tsx's own backdrop-click check
+     (e.target === dialogRef.current) never fired there - reported
+     directly as "have to click way off to the side" to close it.
+     pointer-events:none removes this element from hit-testing itself,
+     so a click anywhere in that empty space now falls straight through
+     to whatever's actually beneath it (the dialog's own box), while
+     `> *` restores normal click handling for every actual child
+     (the image viewport, the caption, the counter) - nothing about
+     their own interactivity changes, only this wrapper's. */
+  pointer-events: none;
   animation: met-lightbox-scale-in var(--met-figure-duration-smooth) var(--met-figure-easing);
-  /* Animates the width correction from shared/useLightboxZoom.ts's
-     ResizeObserver (see that file's own comment for the full root-cause
-     explanation) - the toolbar/caption/frame smoothly resize to hug the
-     image's actual rendered edges, in sync with the entrance animation
-     on open and smoothly on any later change (e.g. a window resize
-     altering how much height, and so width, a height-constrained image
-     actually gets), rather than visibly snapping into place. */
-  transition: width var(--met-figure-duration-smooth) var(--met-figure-easing);
 }
-.met-lightbox--closing .met-figure__lightbox-figure {
+.met-lightbox--closing .met-figure__lightbox-stage {
   animation: met-lightbox-scale-out var(--met-figure-duration-smooth) var(--met-figure-easing) forwards;
+}
+.met-figure__lightbox-stage > * {
+  pointer-events: auto;
 }
 .met-figure__lightbox-img {
   display: block;
@@ -754,11 +826,22 @@ button.met-figure__media {
      centering the scroll position - see that file for why flex-centering
      an overflowing child isn't used for the zoomed case). */
 }
-/* width:0/min-width:100%/box-sizing (the long-caption fix) now lives in
-   shared/figure-base.css as .met-fill-width - see the comment
-   there and in FigureGrid.css for the root cause. */
+/* Spacing above the caption is this element's own margin-top below
+   (matching --met-lightbox-chrome-h's accounting - see that rule's own
+   comment), since the caption is a plain flex sibling of the viewport
+   now instead of a grid row. Width/max-width/centering live directly on
+   .met-lightbox-caption-collapsible in shared/figure-base.css, kept
+   matched to the image's own rendered width by shared/
+   useLightboxCaptionWidth.ts - see that hook's own header comment for
+   the full "why" (an independent, image-decoupled reading column was
+   tried here instead, briefly, in this same session, and reported
+   directly as a regression). */
 .met-figure__lightbox-caption {
-  margin-top: 0.9rem;
+  /* Matches --met-lightbox-chrome-h's own accounting in
+     shared/figure-base.css's :host block (one stage-internal gap between
+     the image and the caption, using this exact token) - keep the two in
+     sync if this value ever changes. */
+  margin-top: var(--met-figure-gap);
   color: #f4f4f5;
   font-size: var(--met-figure-caption-size);
 }
@@ -790,7 +873,7 @@ button.met-figure__media {
   .met-figure--hover-brighten .met-figure__img,
   .met-figure--hover-desaturate .met-figure__img,
   .met-figure__zoom-hint,
-  .met-figure__lightbox-figure {
+  .met-figure__lightbox-stage {
     transition: none !important;
     animation: none !important;
   }

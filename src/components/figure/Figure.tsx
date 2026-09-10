@@ -74,8 +74,9 @@ export type FigureProps = FrameProps & {
   // Optional separate, higher-resolution image shown ONLY in the
   // lightbox - lets the on-page thumbnail stay a small/optimized asset
   // (fast page load) while the lightbox shows the real full-size
-  // original. Only meaningful together with clickAction="lightbox"; has
-  // no effect otherwise, since there's no lightbox to show it in. Falls
+  // original. Only meaningful together with the `lightbox` prop (or the
+  // legacy clickAction="lightbox"); has no effect otherwise, since
+  // there's no lightbox to show it in. Falls
   // back to `src` when omitted - existing usage is unaffected.
   fullSrc?: string;
 
@@ -84,8 +85,43 @@ export type FigureProps = FrameProps & {
   // header comment for the full rationale. `modifiers` keeps working
   // completely unchanged for any already-published content using it.
 
-  // Object-fit/sizing behavior - the modifiers="natural"/"fit" tokens.
-  fit?: "natural" | "fit";
+  // How the image itself is sized within the figure - named after the
+  // real CSS `object-fit` vocabulary developers already know, rather than
+  // this project's own previous modifiers="natural"/"fit" token names
+  // (kept working forever, unchanged, for already-published content -
+  // see below - but never renamed to this because a modifiers TOKEN is
+  // permanent published-content syntax, while a discoverable PROP's
+  // accepted values are free to be named well from the start).
+  // "fit=\"fit\"" told a reader nothing about what actually fit what;
+  // these three read as what they do on first glance:
+  //   "cover": crops to fill the figure's own aspect-ratio box (the
+  //     `ratio` prop, or 16/9) - matches CSS object-fit:cover exactly.
+  //   "responsive" (DEFAULT as of round 8, was "cover" through round 7):
+  //     no cropping - the image keeps its own natural aspect ratio,
+  //     scaled to fill the figure's width (was modifiers="natural").
+  //     Made the default because cropping risks cutting off panel
+  //     labels/data in scientific figures, which is never acceptable for
+  //     this project's content - explicit `fit="cover"` is still
+  //     available for anyone who genuinely wants a crop.
+  //   "original": the image renders at its own true pixel size, never
+  //     enlarged past it, centered within the figure (was
+  //     modifiers="fit"). For an SVG authored with only a `viewBox` (no
+  //     real intrinsic pixel size to preserve) this automatically falls
+  //     back to the same behavior as "responsive" instead - see the
+  //     imgHasNoIntrinsicSize effect below.
+  // Legacy values: before this prop existed in this vocabulary, its
+  // accepted string values WERE literally "natural"/"fit" (the same
+  // words as the old modifiers="..." tokens) - so already-published
+  // content may set fit="natural" or fit="fit" directly, as a plain
+  // HTML attribute, not just via modifiers="...". Both are still
+  // accepted, forever, resolved in Figure() below rather than in this
+  // type (which only advertises the current vocabulary to new authors).
+  // fit="natural" always meant the same thing "responsive" does today,
+  // so it's unchanged. fit="fit" used to mean the true-pixel-size/
+  // centered look ("original" today) - deliberately RE-POINTED to
+  // "responsive" instead (round 8, explicit instruction: never crop),
+  // not a bug and not the same as fit="original"'s own behavior.
+  fit?: "cover" | "responsive" | "original";
   // Page-flow positioning - the modifiers="float-left"/"float-right"/
   // "side"/"full-bleed" tokens. Figure-only: FigureGrid has no
   // equivalent (a whole grid floating alongside text isn't a supported
@@ -134,15 +170,59 @@ export function Figure({
   hoverIntensity,
   hoverDuration,
   loadAnimation = "none",
-  clickAction = "none",
-  zoomPan = false,
+  clickAction,
+  zoomPan,
+  lightbox,
+  zoomable,
   maxZoom,
 }: FigureProps) {
+  // New-name prop wins whenever it's explicitly set (including an
+  // explicit `false`/`lightbox={false}`) - `??` only falls through to
+  // the legacy prop when the new one is genuinely absent. See
+  // DEPRECATIONS.md.
+  const isZoomable = zoomable ?? zoomPan ?? false;
   const applied = parseModifiers(modifiers, KNOWN_MODIFIERS, "met-figure");
   // Discoverable-prop alternatives to modifiers="..." tokens (Phase 2b) -
   // purely additive to whatever the modifiers string already produced,
-  // see FigureProps' own doc comments for the full rationale.
-  if (fit) addKnownModifier(applied, fit, KNOWN_MODIFIERS, "met-figure", "fit");
+  // see FigureProps' own doc comments for the full rationale. `fit`
+  // specifically needs its own translation (rather than a direct
+  // addKnownModifier call like variant/position below) because its
+  // values were deliberately renamed to real object-fit vocabulary - see
+  // FigureProps' own comment on `fit` - while the underlying modifier
+  // TOKENS ("natural"/"fit") stay exactly as published content already
+  // uses them, permanently. r2wc declares `fit` as a bare "string" (no
+  // enum validation - see Figure.element.ts), so an unrecognized value
+  // silently falls through every branch below to whatever the base CSS
+  // does unmodified - this is exactly how a legacy value going
+  // unhandled would silently misrender, rather than error, so every
+  // legacy string this prop has ever accepted must stay listed here.
+  //
+  // `fit` is typed today as "cover" | "responsive" | "original", but
+  // this prop's very first shipped vocabulary (before it was renamed to
+  // real object-fit terms) used the literal strings "natural" and
+  // "fit" - so already-published content may set fit="natural" or
+  // fit="fit" directly as a plain attribute. Both are handled here via
+  // a widened cast, forever, same as the type's own comment says.
+  const rawFit = fit as string | undefined;
+  const explicitFitModifier = applied.has("natural") || applied.has("fit");
+  if (rawFit === "responsive" || rawFit === "natural") {
+    applied.add("natural");
+  } else if (rawFit === "original") {
+    applied.add("fit");
+  } else if (rawFit === "fit") {
+    // Deliberate re-point (round 8, explicit instruction): this legacy
+    // value used to mean the true-pixel-size/centered look ("original"
+    // today), which never cropped either - but the ask was specifically
+    // to alias it to "responsive"'s behavior, not preserve its old one.
+    applied.add("natural");
+  } else if (rawFit === undefined && !explicitFitModifier) {
+    // No fit prop AND no modifiers="natural"/"fit" token set either -
+    // round 8 changed the true default (previously "cover", i.e. crop)
+    // to "responsive" (no crop), since cropping risks cutting off
+    // panel labels/data in scientific figures. `fit="cover"` remains
+    // explicitly available for anyone who wants the old default back.
+    applied.add("natural");
+  }
   if (variant) {
     addKnownModifier(
       applied,
@@ -171,19 +251,19 @@ export function Figure({
     KNOWN_HOVER_EFFECTS,
     "met-figure (hover-effect)",
   );
-  const isLightbox = clickAction === "lightbox";
+  const isLightbox = lightbox ?? clickAction === "lightbox";
   const isCaptionTop = applied.has("caption-top");
   const resolvedAlign =
     captionAlign ?? (applied.has("center-text") ? "center" : undefined);
 
   // <a href> and the lightbox's own click handler would nest two
   // interactive elements inside one another, which is invalid and
-  // confusing. clickAction="lightbox" wins; href is silently dropped and
-  // flagged.
+  // confusing. lightbox (or the legacy clickAction="lightbox") wins;
+  // href is silently dropped and flagged.
   const useLink = !!href && !isLightbox;
   if (href && isLightbox) {
     console.warn(
-      '<met-figure>: "href" is ignored when clickAction="lightbox" is set - the two are mutually exclusive interactions.',
+      '<met-figure>: "href" is ignored when the lightbox is enabled (lightbox prop, or the legacy clickAction="lightbox") - the two are mutually exclusive interactions.',
     );
   }
 
@@ -197,7 +277,7 @@ export function Figure({
     imgRef,
   } = useImageLoadStatus(src);
 
-  // fit="fit" is meant to respect a raster image's own true pixel
+  // fit="original" is meant to respect a raster image's own true pixel
   // resolution rather than stretching it (see the CSS rule this class
   // overrides) - but that has no real meaning for an SVG authored with
   // only a viewBox (no width/height attributes on its root element),
@@ -213,12 +293,12 @@ export function Figure({
   // way to know - CSS has no way to distinguish "has a real intrinsic
   // size" from "browser guessed one" via a selector) and, once detected,
   // falls back to the same "fill the available width, preserve aspect
-  // ratio" behavior fit="natural" already gives every image - the one
+  // ratio" behavior fit="responsive" already gives every image - the one
   // sane choice when there's no real size to preserve in the first
   // place.
   const [imgHasNoIntrinsicSize, setImgHasNoIntrinsicSize] = useState(false);
   useEffect(() => {
-    if (fit !== "fit" || imgStatus !== "loaded" || !imgRef.current) {
+    if (fit !== "original" || imgStatus !== "loaded" || !imgRef.current) {
       setImgHasNoIntrinsicSize(false);
       return;
     }
@@ -450,7 +530,7 @@ export function Figure({
         onClose={close}
         onNavigate={(i) => goTo(i, 1)}
         restoreFocusRef={triggerRef}
-        zoomPan={zoomPan}
+        zoomable={isZoomable}
         maxZoom={maxZoom}
       />
     </div>
