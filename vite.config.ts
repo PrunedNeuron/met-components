@@ -146,7 +146,7 @@ export default defineConfig({
     // Math.element.ts/katexStyles.ts), never downloaded by pages that
     // don't. The real, meaningful check for this is
     // scripts/check-bundle-size.mjs (run via `pnpm run check:bundle-size`,
-    // and in CI - see .github/workflows/deploy.yml), which explicitly
+    // and in CI - see .github/workflows/ci.yml), which explicitly
     // asserts KaTeX stays isolated to its own chunk(s) and that every
     // OTHER chunk stays within its own specific budget - a far more
     // precise check than "any single chunk over a flat 500kB", and
