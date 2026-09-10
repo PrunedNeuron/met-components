@@ -48,6 +48,76 @@ export function tagRenderedMathWithSources(
   });
 }
 
+// Chrome (Blink)-only, non-standard extension - not in TS's lib.dom.d.ts.
+// See resolveSelection's own comment for why this is what actually fixes
+// the Chrome-specific bug: Selection API retargeting collapses
+// `document.getSelection()` to a useless point for a real mouse-drag
+// selection made inside a shadow root, and this is the one API that
+// returns the real, un-retargeted Selection for that shadow root.
+declare global {
+  interface ShadowRoot {
+    getSelection?(): Selection | null;
+  }
+}
+
+/**
+ * Resolves the Selection that actually contains the copied content,
+ * preferring one scoped to the innermost shadow root the `copy` event's
+ * composed path passes through (Chrome), falling back to
+ * `document.getSelection()` (Firefox, and any copy that never touches a
+ * shadow root at all).
+ *
+ * This is THE fix for the long-standing Chrome-only "copies Unicode
+ * glyphs, not LaTeX" report (Firefox never had this bug). Confirmed
+ * directly with a Playwright-driven real mouse-drag selection (not a
+ * programmatic one - see below for why that distinction is exactly what
+ * hid this) over a caption inside this project's real shadow-DOM
+ * structure: in Chrome, `document.getSelection().getRangeAt(0)` returned
+ * a RETARGETED range - both boundary points collapsed onto the shadow
+ * HOST's position in the light DOM (`<body>`, offset = the host's own
+ * child index), not the real text/math nodes inside the shadow root.
+ * This is the Selection API spec's own documented behavior for exposing
+ * a shadow-crossing selection through `document`/`Document.getSelection`
+ * (encapsulation: a shadow root's internal structure isn't supposed to
+ * leak out through the document-level Selection) - Firefox is simply
+ * more lenient here and exposes the real internal nodes anyway, which is
+ * why this only ever reproduced in Chrome.
+ *
+ * Critically, the retargeted range - real, non-collapsed selection or
+ * not - reports itself as COLLAPSED (both boundary points landed on the
+ * exact same host position), so the previous `if (range.collapsed)
+ * return` guard silently bailed out on every real mouse-drag selection
+ * in Chrome, leaving the browser's own default copy to run - which
+ * copies the rendered Unicode text, exactly the reported bug.
+ *
+ * A prior attempt at this exact fix used `Selection.getComposedRanges()`
+ * (the standards-track API meant to solve exactly this) and reverted it
+ * after finding it ALSO returned a range retargeted to `document.body`
+ * in this Chromium - apparently incomplete in this engine version.
+ * `shadowRoot.getSelection()` - Chrome's own older, non-standard
+ * extension for exactly this use case - was verified directly instead
+ * (same Playwright real-mouse-drag harness): it returns a Selection
+ * whose Range has the actual text nodes as its boundary containers, and
+ * `cloneContents()` on it correctly finds the tagged `[data-tex]`
+ * element. The shadow root to call it on is found by walking the
+ * `copy` event's own `composedPath()` (available since it's a composed,
+ * bubbling event - see ensureCopyMathAsTexListener's own comment) for
+ * the first element carrying a `.shadowRoot`, which is exactly the
+ * shadow tree the real selection lives in since the path starts at the
+ * actual (real, not retargeted) originating node.
+ */
+function resolveSelection(e: Event): Selection | null {
+  if (typeof e.composedPath === "function") {
+    for (const node of e.composedPath()) {
+      if (!(node instanceof Element) || !node.shadowRoot) continue;
+      const scoped = node.shadowRoot.getSelection?.();
+      if (scoped) return scoped;
+      break;
+    }
+  }
+  return document.getSelection();
+}
+
 let copyListenerRegistered = false;
 
 /**
@@ -69,50 +139,16 @@ let copyListenerRegistered = false;
  * composed, bubbling event that reaches `document` from inside any open
  * shadow root (confirmed directly via Playwright against this project's
  * actual shadow-DOM-per-component structure), so this is enough to
- * observe every copy anywhere in the page.
- *
- * `selection.getRangeAt(0)` - NOT `Selection.getComposedRanges()` - is
- * used to resolve the actual Range. A version of this file briefly
- * preferred `getComposedRanges()` instead, based on a real, direct
- * report ("copying still gives Unicode, not LaTeX") that reproduced in
- * Chrome and not Firefox, theorizing that `getRangeAt(0)` was
- * retargeting a selection's containers to the shadow HOST rather than
- * the real nodes inside a shadow root nested in a top-layer <dialog>.
- * That theory did not survive direct testing: built and run against a
- * real selection spanning this exact lightbox structure (a shadow root
- * inside a <dialog> promoted via showModal()) in real, current
- * Chromium, `getRangeAt(0)` resolved correctly to the actual caption
- * body element every time - and `getComposedRanges()`, even when handed
- * the exact (and only) shadow root the selection's real containers live
- * in, returned a StaticRange retargeted to `document.body` instead,
- * which `cloneContents()` then read as "no math in this selection at
- * all" (zero `[data-tex]` descendants, since the real math elements
- * never left the shadow root that clone was scoped outside of) - the
- * EXACT failure mode ("Unicode instead of LaTeX") this was meant to
- * fix, now reproduced BY the fix itself, confirmed directly rather than
- * assumed. Reverted for that reason - a demonstrated regression beats an
- * unverified theory, however well-reasoned the theory read at the time.
- *
- * The original Chrome-specific report (Unicode glyphs copied instead of
- * LaTeX, not reproducing in Firefox) remains real and is not explained
- * by this finding - `getRangeAt(0)` works correctly for every selection
- * shape testable in this environment (a full programmatic
- * selectNodeContents() across the caption body), but a genuine mouse
- * drag, which is what the user actually does, could not be reproduced
- * here at all: Playwright's synthetic mouse events do not reliably
- * create a real selection inside this shadow-DOM-in-top-layer structure
- * (confirmed separately - they land with an empty Selection, a distinct,
- * known Playwright limitation, not a finding about the real browser).
- * If the Chrome-specific gap persists after this revert, it likely lives
- * in exactly the one shape untestable here - a genuine, partial,
- * mid-text-node mouse selection - not in the full-element case this file
- * can actually verify.
+ * observe every copy anywhere in the page. See resolveSelection's own
+ * comment for how the Selection itself is resolved - NOT simply
+ * `document.getSelection()`, which is what previously made this whole
+ * mechanism silently no-op on a real Chrome mouse-drag selection.
  */
 export function ensureCopyMathAsTexListener(): void {
   if (copyListenerRegistered) return;
   copyListenerRegistered = true;
   document.addEventListener("copy", (e) => {
-    const selection = document.getSelection();
+    const selection = resolveSelection(e);
     if (!selection || selection.isCollapsed || selection.rangeCount === 0) {
       return;
     }
