@@ -33,8 +33,8 @@ const config = generatedConfig as {
 export const CAPTION_MAX_SHARE_OF_AVAILABLE: number =
   config.lightboxCaptionMaxShareOfAvailable ?? 0.2;
 
-// Extra room reserved, on top of a caption's own real content height, for
-// the "Show more"/"Show less" toggle itself, in text lines.
+// Extra breathing room reserved, on top of a caption's own real content
+// height, below the last line of text, in text lines.
 export const TOGGLE_ALLOWANCE_LINES: number =
   config.lightboxCaptionToggleAllowanceLines ?? 1.3;
 

@@ -95,10 +95,11 @@ lightbox:
     # however long it is.
     max-share-of-available: 0.2
 
-    # Extra room reserved for the "Show more"/"Show less" toggle itself,
-    # in text lines (a fraction is fine - this multiplies the caption's
-    # own real line-height). Raise this if the toggle ever looks cramped
-    # against the text right above it; most themes never need to touch
+    # Extra breathing room reserved below the caption's own last line of
+    # text, in text lines (a fraction is fine - this multiplies the
+    # caption's own real line-height), so the scroll-fade/hint at the
+    # bottom edge has a little room of its own rather than sitting flush
+    # against the very last character. Most themes never need to touch
     # this.
     toggle-allowance-lines: 1.3
 

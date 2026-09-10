@@ -14,11 +14,10 @@
  */
 export {
   Check,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ChevronUp,
   Download,
+  Mouse,
   Search,
   X as CloseIcon,
   ZoomIn,

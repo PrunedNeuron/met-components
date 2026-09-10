@@ -422,32 +422,29 @@ contain` picks the tighter axis against a bounding box. It's also
 guaranteed at least a protected floor (`min(320px, 36vh)`) on the small
 end.
 
-**A caption only ever collapses once it genuinely runs out of its own
-real, measured default space - never before, and never by an arbitrary
-line count.** The room reserved for the caption by DEFAULT isn't a flat
-constant either: a short caption reserves only what its own real content
-needs, freeing the rest to the image; a genuinely long one (several
-sentences, or several paragraphs across a multi-panel figure) is capped
-at a modest, fixed share of the dialog so it can't shrink the image down
-to a sliver by default. Given that real allotment, a caption renders in
-FULL, with no toggle at all, as long as it fits - whether that's one
-sentence or several - and "Show more" only appears for a caption long
-enough to genuinely exceed that default share.
+**A caption only ever clips into a scroll once it genuinely runs out of
+its own real, measured default space - never before, and never by an
+arbitrary line count.** The room reserved for the caption by DEFAULT
+isn't a flat constant: if there's genuinely enough room for both the
+image and the caption at their own natural size, neither is squeezed and
+the caption renders in FULL, however long it is; only once that's
+genuinely impossible does a protective split kick in, capped at a share
+of the dialog (`lightbox.caption.max-share-of-available` in
+`build.config.yaml`, default 20%) so a long caption can't shrink the
+image down to a sliver.
 
-"Show more" then genuinely means more: it's not just a fade being
-removed, the caption grows to its own real, full content height,
-revealing everything - the image's own size stays completely
-independent of this (its ceiling is fixed the moment the lightbox opens,
-never recomputed from the caption's toggle state), so it never resizes
-or jumps when you expand a caption. If the now-taller caption pushes the
-whole figure past the visible viewport, the LIGHTBOX ITSELF scrolls (the
-same way it already would for an unusually tall image) rather than the
-caption growing an internal scrollbar of its own.
-
-"Show less" (once expanded) is never scrolled out of reach - it sits
-just below the caption text, outside the scrollable region, so reading a
-long expanded caption never requires scrolling all the way to its end
-just to collapse it again.
+There is no "Show more"/"Show less" toggle to click - a caption too long
+for its allotted space is simply scrollable directly, the box always the
+same size, with two cues that there's more below: a persistent
+fade-to-transparent mask at the bottom edge (disappears once actually
+scrolled to the end), and a brief, one-time animated icon (a small
+mouse-scroll glyph in a translucent circle, matching this project's other
+toolbar icons) that fades in and back out over about two seconds, or
+disappears immediately the moment the caption is actually scrolled -
+whichever comes first. The image's own size stays completely independent
+of any of this (its ceiling is fixed the moment the lightbox opens, never
+recomputed from anything caption-related), so it never resizes or jumps
+while a caption is being scrolled.
 
 On a viewport short enough that even a collapsed caption's own small
 minimum can't fit without shrinking the image below its own protected

@@ -21,12 +21,14 @@ import {
 //   browser), so the result never comes out 1px too generous and causes
 //   the caption to just barely overflow its own cap, forcing an
 //   unnecessary internal scrollbar.
-// - TOGGLE_ALLOWANCE_LINES: extra room reserved, on top of a caption's
-//   own real content height, for the "Show more"/"Show less" toggle
-//   itself (a smaller font, 0.85em, plus its own margin-top, 0.4em) -
-//   part of the caption's own space request below, so its budget
-//   comfortably fits a toggle without having to shrink the text's own
-//   share to make room for it.
+// - TOGGLE_ALLOWANCE_LINES: extra breathing room reserved, on top of a
+//   caption's own real content height, below the last line of text - so
+//   the fade mask and scroll-hint icon (Lightbox.tsx/figure-base.css)
+//   have a little room of their own rather than sitting flush against the
+//   very last character. Named for what it used to reserve room for
+//   literally (a "Show more"/"Show less" toggle button, a real flex
+//   sibling that consumed layout space) - kept as a small allowance for
+//   the same visual purpose even now that nothing sits there anymore.
 // - MIN_VIABLE_CAPTION_LINES: the smallest amount of caption space worth
 //   keeping at all under extreme constraints (a phone in portrait, a
 //   heavily embedded/iframed context) before just hiding the caption
@@ -49,9 +51,9 @@ import {
 
 /**
  * Keeps the lightbox caption's collapse threshold (--met-lightbox-caption
- * -cap, consumed by .met-lightbox-caption-collapsible and .met-lightbox-
- * caption-body--preview in shared/figure-base.css) matched to the REAL,
- * currently rendered layout, instead of trusting a pure-CSS
+ * -cap, consumed by .met-lightbox-caption-collapsible and
+ * .met-lightbox-caption-body in shared/figure-base.css) matched to the
+ * REAL, currently rendered layout, instead of trusting a pure-CSS
  * `calc(100vh - <fixed rem/vh constants>)` to get it right on its own.
  * Also pins the image's own max-height/max-width and the viewport's
  * height - see the "no caption at all" branch below for why this hook
@@ -118,8 +120,7 @@ import {
  *    what its own content actually needs - never an arbitrary slice
  *    that's too small when there's slack, or too large when the caption
  *    outgrows even a generous share (a caption still too long for that
- *    keeps its own internal scroll once expanded, same fallback as
- *    always).
+ *    keeps its own internal scroll, same fallback as always).
  *
  * The result is still written as inline CSS (an inline `max-height` on
  * the image, an inline `--met-lightbox-caption-cap` custom property on
@@ -268,12 +269,11 @@ export function useLightboxCaptionHeight(
             )
           : totalAvailable;
 
-      // How much the caption's own real CONTENT needs, regardless of
-      // whether it's currently shown collapsed or expanded - scrollHeight
-      // reports the full, un-clamped content height even while a
-      // max-height clamp is visually hiding part of it, which is exactly
-      // what keeps the image's own ceiling stable across a toggle (see
-      // Write 1 below).
+      // How much the caption's own real CONTENT needs - scrollHeight
+      // reports the full, un-clamped content height even while the
+      // max-height clamp is visually hiding part of it (the caption is
+      // always clamped to the same cap, always scrollable - see Write 1
+      // below).
       //
       // Measured at the WIDTH the caption will have once matched to the
       // image's own natural size above - NOT whatever width a previous
@@ -371,17 +371,15 @@ export function useLightboxCaptionHeight(
       const trueAvailableForCaption =
         totalAvailable - viewportHeight - captionMarginTop - SAFETY_MARGIN_PX;
 
-      // Write 2: the caption's actual cap - the SAME value whether
-      // collapsed or expanded, deliberately (collapsed applies the
-      // fade-masked, non-scrolling preview; expanded removes that clamp
-      // in favor of the base rule's own overflow-y:auto, turning the
-      // SAME-size box into one you can scroll to reach the rest, rather
-      // than growing it and risking pushing the toolbar off-screen - see
-      // .met-lightbox-caption-collapsible in figure-base.css for the full
-      // "why" of that choice). Bounded by the real, just-measured
-      // leftover as a final defensive minimum, in case of any rounding
-      // difference between `captionCap` and what the DOM actually settled
-      // on.
+      // Write 2: the caption's actual cap - the box is always this exact
+      // size and always scrollable (figure-base.css's base
+      // .met-lightbox-caption-body rule), rather than growing to reveal
+      // more on some separate "expanded" trigger and risking pushing the
+      // toolbar off-screen - see .met-lightbox-caption-collapsible in
+      // figure-base.css for the full "why" of that choice. Bounded by the
+      // real, just-measured leftover as a final defensive minimum, in
+      // case of any rounding difference between `captionCap` and what the
+      // DOM actually settled on.
       const finalCaptionCap = Math.min(
         captionCap,
         Math.max(trueAvailableForCaption, 0),
