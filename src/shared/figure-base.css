@@ -659,11 +659,6 @@
      floor (--met-lightbox-image-floor) is exactly what this element's own
      max-height calc() below already reserves room for. */
   flex: 0 0 auto;
-  /* Positioning context for .met-lightbox-caption-scroll-hint below (a
-     small icon absolutely positioned at this element's own bottom edge,
-     not the scrollable body's - so it stays visually anchored to the
-     caption's own box regardless of how far the body has been scrolled). */
-  position: relative;
   /* Width is matched to the image's own rendered width by
      shared/useLightboxCaptionWidth.ts, which sets this as an inline
      style - see that hook's own header comment for why measuring the
@@ -794,58 +789,92 @@
    "Show more"/"Show less" toggle (removed - a direct, explicit ask: the
    toggle produced only a minimal visual change, since the caption box was
    already sized identically whichever state it was in, so a click to
-   reveal the rest wasn't earning its place). Absolutely positioned at the
-   bottom-center of .met-lightbox-caption-collapsible (not the scrollable
-   body - so it stays visually anchored to the caption's own box, not to
-   whatever the body's current scroll position happens to be), overlapping
-   the same fade-masked region the rule above already dims. A lucide Mouse
-   icon (Lightbox.tsx) - the conventional, immediately-recognizable "this
-   area scrolls" glyph, clearer at a glance than a bare chevron (which
-   reads more as "there's more content" than specifically "you can scroll
-   to reach it"). Sits on the same small frosted-glass circle
-   (.met-lightbox-icon-btn's own rgba(255,255,255,0.12) background,
-   reused here rather than inventing a second visual language for "a small
-   round translucent chip") this project already uses for every toolbar
-   icon - real contrast against dimmed caption text of any color, not just
-   a bare icon that risks blending into the very fade it's sitting inside.
+   reveal the rest wasn't earning its place).
+
+   A plain flex child AFTER .met-lightbox-caption-collapsible now (see
+   Lightbox.tsx), not layered on top of the caption's own text - it used
+   to be absolutely positioned over the caption's bottom-fade region,
+   which was reported directly as a real problem twice over: overlapping
+   the caption's own dimming/fading text made the icon hard to actually
+   see, AND made it read as disappearing far sooner than the animation
+   actually ran (competing for attention with text fading right behind
+   it, not a real timing bug - see the keyframe's own comment below for
+   the ACTUAL timing bug this round also found and fixed). Sitting in the
+   stage's own flex column (Figure.css/FigureGrid.css's __lightbox-stage)
+   as a normal sibling puts it in the plain leftover space BELOW the
+   caption instead - the same space .met-lightbox's own true centering
+   already leaves between the stage's bottom and the dialog's edge (see
+   that rule's own comment) - where it's clearly legible against a plain
+   backdrop for its whole visible window, not fighting the text for
+   attention. `align-items:center` on the stage centers it horizontally,
+   the same way it already centers the viewport/caption above it.
+
+   A lucide Mouse icon (Lightbox.tsx) - the conventional,
+   immediately-recognizable "this area scrolls" glyph, clearer at a
+   glance than a bare chevron (which reads more as "there's more content"
+   than specifically "you can scroll to reach it"). Sits on the same
+   small frosted-glass circle (.met-lightbox-icon-btn's own
+   rgba(255,255,255,0.12) background, reused here rather than inventing a
+   second visual language for "a small round translucent chip") this
+   project already uses for every toolbar icon.
+
    pointer-events:none and aria-hidden (Lightbox.tsx) - purely decorative,
-   never a click target; the fade mask alone already conveys the same
-   information persistently and accessibly for anyone who doesn't see or
-   notice a brief animation. */
+   never a click target; the fade mask on the caption body already
+   conveys the same information persistently and accessibly for anyone
+   who doesn't see or notice a brief animation. */
 .met-lightbox-caption-scroll-hint {
-  position: absolute;
-  left: 50%;
-  bottom: 0.2em;
-  transform: translateX(-50%);
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 1.8em;
   height: 1.8em;
+  margin-top: 0.5em;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
-  pointer-events: none;
+  /* !important: this element is now a direct child of
+     .met-figure__lightbox-stage/.met-figure-grid__lightbox-stage (a plain
+     sibling of the caption, not nested inside it anymore - see
+     Lightbox.tsx), which means Figure.css/FigureGrid.css's own
+     `__lightbox-stage > *` rule (restoring pointer-events:auto to every
+     direct child, so real content isn't accidentally click-through - see
+     that rule's own comment) now matches this element directly too, at
+     equal selector specificity. Pinning this here guarantees it stays
+     genuinely inert regardless of adopted-stylesheet order, matching what
+     aria-hidden already promises assistive tech. */
+  pointer-events: none !important;
   /* Fades in, nudges downward twice (a gentle "scroll this way" motion,
-     not a jarring bounce), holds briefly, then fades out permanently -
+     not a jarring bounce), HOLDS at that visible opacity through the
+     whole nudge sequence, then fades out only in the final stretch -
      `forwards` keeps the final (invisible) frame rather than snapping
      back to fully visible once the animation completes, so this never
      lingers as a static, purposeless icon once its one-time job is done.
      ~2.2s total, matching the reported ask ("fades after maybe 2
-     seconds") - long enough to register as a deliberate cue, short enough
-     to never feel like an unwanted, ongoing distraction while reading.
-     Replays every time a fresh instance of this element mounts - keyed by
-     `index` in Lightbox.tsx, so navigating to a different image in a
-     gallery (not just the first open) gets its own fresh nudge too. */
+     seconds"). A real, confirmed bug in an earlier version of this exact
+     keyframe: opacity was only ever set explicitly at 0%/15%/83% (not at
+     the 32%/49%/66% nudge stops in between), so the browser linearly
+     interpolated opacity across that ENTIRE 15%-83% span rather than
+     holding it - the icon was already down to roughly half-strength by
+     just ~1s in and nearly invisible well before 2s, which is exactly
+     why it was reported as "disappears in less than a second" even
+     though the animation itself was genuinely still running for the
+     full 2.2s. Fixed by setting the SAME opacity explicitly at every one
+     of those intermediate stops too, so it only actually starts fading
+     in the last ~20% of the duration. Replays every time a fresh
+     instance of this element mounts - keyed by `index` in Lightbox.tsx,
+     so navigating to a different image in a gallery (not just the first
+     open) gets its own fresh nudge too. */
   animation: met-caption-scroll-hint 2.2s var(--met-figure-easing) forwards;
 }
 @keyframes met-caption-scroll-hint {
-  0% { opacity: 0; transform: translate(-50%, -4px); }
-  15% { opacity: 0.85; transform: translate(-50%, 0); }
-  32% { transform: translate(-50%, 4px); }
-  49% { transform: translate(-50%, 0); }
-  66% { transform: translate(-50%, 4px); }
-  83%, 100% { opacity: 0; transform: translate(-50%, 0); }
+  0% { opacity: 0; transform: translateY(-4px); }
+  15% { opacity: 0.9; transform: translateY(0); }
+  32% { opacity: 0.9; transform: translateY(4px); }
+  49% { opacity: 0.9; transform: translateY(0); }
+  66% { opacity: 0.9; transform: translateY(4px); }
+  80% { opacity: 0.9; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(0); }
 }
 
 /* ---------------------------------------------------------------------

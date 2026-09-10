@@ -455,26 +455,37 @@ export function Lightbox({
             >
               <RichCaption html={current.captionHtml} as="span" />
             </div>
-            {captionIsTruncated && !captionHintDismissed && (
-              // A one-time, time-limited nudge (figure-base.css's own
-              // keyframe fades this out permanently after ~2s, or
-              // captionHintDismissed above removes it immediately the
-              // moment the user actually scrolls) - purely decorative
-              // (aria-hidden), since the fade mask above already conveys
-              // the same "more below" information persistently and
-              // accessibly for anyone who can't see or doesn't notice a
-              // brief animation. Keyed by `index` so a fresh instance - and
-              // therefore a fresh animation - mounts on every gallery
-              // navigation, not just the first open.
-              <span
-                key={index}
-                className="met-lightbox-caption-scroll-hint"
-                aria-hidden="true"
-              >
-                <Mouse size={16} strokeWidth={1.75} />
-              </span>
-            )}
           </figcaption>
+        )}
+        {current.captionHtml && captionIsTruncated && !captionHintDismissed && (
+          // A one-time, time-limited nudge - a plain sibling AFTER the
+          // figcaption (in the stage's own flex column, see
+          // Figure.css/FigureGrid.css's __lightbox-stage), not layered
+          // over the caption text itself. Reported directly: overlapping
+          // the caption's own fade-masked region made the hint hard to
+          // actually see (competing with the dimming text right behind
+          // it) and read as disappearing far sooner than it actually did.
+          // Sitting in the plain leftover space below the caption - the
+          // same space .met-lightbox's own true-centering already leaves
+          // between the stage's bottom and the dialog's edge (see that
+          // rule's own comment) - keeps it clearly legible against a
+          // plain backdrop for its entire visible window instead.
+          // figure-base.css's own keyframe fades this out permanently
+          // after ~2s, or captionHintDismissed above removes it
+          // immediately the moment the user actually scrolls. Purely
+          // decorative (aria-hidden), since the fade mask on the caption
+          // body already conveys the same "more below" information
+          // persistently and accessibly for anyone who can't see or
+          // doesn't notice a brief animation. Keyed by `index` so a fresh
+          // instance - and therefore a fresh animation - mounts on every
+          // gallery navigation, not just the first open.
+          <span
+            key={index}
+            className="met-lightbox-caption-scroll-hint"
+            aria-hidden="true"
+          >
+            <Mouse size={16} strokeWidth={1.75} />
+          </span>
         )}
         {count > 1 && (
           <div className={`${classPrefix}__lightbox-counter`}>
