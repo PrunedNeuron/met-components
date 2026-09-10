@@ -59,7 +59,9 @@ function commitForTag(tag) {
 function parseStableSemver(version) {
   const match = SEMVER_RE.exec(version);
   if (!match) {
-    fail(`expected a stable MAJOR.MINOR.PATCH version, got ${JSON.stringify(version)}`);
+    fail(
+      `expected a stable MAJOR.MINOR.PATCH version, got ${JSON.stringify(version)}`,
+    );
   }
   return match.slice(1).map(Number);
 }
@@ -74,9 +76,15 @@ function compareSemver(left, right) {
 }
 
 function verifyCleanWorkingTree() {
-  const status = gitCapture(["status", "--porcelain=v1", "--untracked-files=all"]);
+  const status = gitCapture([
+    "status",
+    "--porcelain=v1",
+    "--untracked-files=all",
+  ]);
   if (status !== "") {
-    fail("working tree is not clean; commit or stash every change before releasing");
+    fail(
+      "working tree is not clean; commit or stash every change before releasing",
+    );
   }
 }
 
@@ -101,19 +109,25 @@ function deleteLocalTagIfCreated(tag, createdTag) {
   try {
     git(["tag", "--delete", tag]);
   } catch (error) {
-    console.error(`Warning: could not delete local tag ${tag} during rollback.`);
+    console.error(
+      `Warning: could not delete local tag ${tag} during rollback.`,
+    );
     console.error(error instanceof Error ? error.message : String(error));
   }
 }
 
 function restoreStartState(startHead, tag, createdTag) {
-  console.error("\nRelease did not reach the remote. Restoring the clean pre-release state...");
+  console.error(
+    "\nRelease did not reach the remote. Restoring the clean pre-release state...",
+  );
   deleteLocalTagIfCreated(tag, createdTag);
   try {
     git(["reset", "--hard", startHead]);
     git(["clean", "-fd"]);
   } catch (error) {
-    console.error("Automatic rollback failed. Inspect the repository before continuing.");
+    console.error(
+      "Automatic rollback failed. Inspect the repository before continuing.",
+    );
     console.error(error instanceof Error ? error.message : String(error));
   }
 }
@@ -121,7 +135,9 @@ function restoreStartState(startHead, tag, createdTag) {
 function main() {
   const branch = gitCapture(["branch", "--show-current"]);
   if (branch !== RELEASE_BRANCH) {
-    fail(`release must be run from ${RELEASE_BRANCH}; current branch is ${branch || "detached HEAD"}`);
+    fail(
+      `release must be run from ${RELEASE_BRANCH}; current branch is ${branch || "detached HEAD"}`,
+    );
   }
 
   verifyCleanWorkingTree();
@@ -143,28 +159,38 @@ function main() {
 
     const remoteNext = gitCapture(["rev-parse", remoteNextRef]);
     if (remoteNext !== startHead) {
-      fail(`${RELEASE_BRANCH} must be fully pushed before release; local HEAD differs from ${REMOTE}/${RELEASE_BRANCH}`);
+      fail(
+        `${RELEASE_BRANCH} must be fully pushed before release; local HEAD differs from ${REMOTE}/${RELEASE_BRANCH}`,
+      );
     }
 
     if (!isAncestor(remoteMainRef, startHead)) {
-      fail(`${REMOTE}/${PRODUCTION_BRANCH} is not an ancestor of ${RELEASE_BRANCH}; resolve the divergence first`);
+      fail(
+        `${REMOTE}/${PRODUCTION_BRANCH} is not an ancestor of ${RELEASE_BRANCH}; resolve the divergence first`,
+      );
     }
 
     const expectedCurrentTag = `v${oldVersion}`;
     const currentTagCommit = commitForTag(expectedCurrentTag);
     const remoteMain = gitCapture(["rev-parse", remoteMainRef]);
     if (currentTagCommit !== remoteMain) {
-      fail(`${REMOTE}/${PRODUCTION_BRANCH} must be exactly tagged ${expectedCurrentTag} before releasing; see RELEASING.md bootstrap instructions`);
+      fail(
+        `${REMOTE}/${PRODUCTION_BRANCH} must be exactly tagged ${expectedCurrentTag} before releasing; see RELEASING.md bootstrap instructions`,
+      );
     }
 
-    console.log(`\nPreparing release from ${RELEASE_BRANCH} (${oldVersion})...`);
+    console.log(
+      `\nPreparing release from ${RELEASE_BRANCH} (${oldVersion})...`,
+    );
     command("pnpm", ["run", "changeset:status"]);
     command("pnpm", ["run", "changeset:version"]);
 
     const newVersion = readPackage().version;
     parseStableSemver(newVersion);
     if (compareSemver(newVersion, oldVersion) <= 0) {
-      fail(`Changesets did not produce a newer version (${oldVersion} -> ${newVersion}); add an unreleased changeset first`);
+      fail(
+        `Changesets did not produce a newer version (${oldVersion} -> ${newVersion}); add an unreleased changeset first`,
+      );
     }
 
     newTag = `v${newVersion}`;
@@ -206,12 +232,18 @@ function main() {
     try {
       git(["branch", "--force", PRODUCTION_BRANCH, releaseCommit]);
     } catch {
-      console.warn(`\nWarning: could not move local ${PRODUCTION_BRANCH}; ${REMOTE}/${PRODUCTION_BRANCH} is correct.`);
+      console.warn(
+        `\nWarning: could not move local ${PRODUCTION_BRANCH}; ${REMOTE}/${PRODUCTION_BRANCH} is correct.`,
+      );
     }
 
     console.log(`\nReleased ${newTag} successfully.`);
-    console.log(`${PRODUCTION_BRANCH}, ${RELEASE_BRANCH}, and ${newTag} now identify commit ${releaseCommit}.`);
-    console.log("GitHub Actions will validate the pushed release; production deployment remains manual.");
+    console.log(
+      `${PRODUCTION_BRANCH}, ${RELEASE_BRANCH}, and ${newTag} now identify commit ${releaseCommit}.`,
+    );
+    console.log(
+      "GitHub Actions will validate the pushed release; production deployment remains manual.",
+    );
   } catch (error) {
     if (!published) restoreStartState(startHead, newTag, createdTag);
     throw error;
@@ -221,6 +253,8 @@ function main() {
 try {
   main();
 } catch (error) {
-  console.error(`\nRelease aborted: ${error instanceof Error ? error.message : String(error)}`);
+  console.error(
+    `\nRelease aborted: ${error instanceof Error ? error.message : String(error)}`,
+  );
   process.exitCode = 1;
 }

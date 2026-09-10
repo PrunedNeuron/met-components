@@ -57,11 +57,7 @@ const JSON_CONFIG_MAP = [
     "lightboxCaptionToggleAllowanceLines",
     false,
   ],
-  [
-    "lightbox.caption.min-viable-lines",
-    "lightboxCaptionMinViableLines",
-    false,
-  ],
+  ["lightbox.caption.min-viable-lines", "lightboxCaptionMinViableLines", false],
   ["lightbox.caption.safety-margin-px", "lightboxCaptionSafetyMarginPx", false],
 ];
 
