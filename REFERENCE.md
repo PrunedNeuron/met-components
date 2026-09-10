@@ -87,7 +87,7 @@ max-zoom         number, default 4        — only applies when zoom-pan is true
 | Modifier | Effect |
 |---|---|
 | `natural` | Image keeps its natural aspect ratio instead of the default 16/9 crop |
-| `fit` | Box shrinks to the image's own size instead of stretching full-width |
+| `fit` | Box shrinks to the image's own size instead of stretching full-width. For an SVG authored with only a `viewBox` (no `width`/`height` attributes on its root element, which has no real intrinsic pixel size at all) - this automatically falls back to filling the available width instead, the same as `natural`, since there's no true resolution to preserve in the first place. |
 | `outline` | Adds a subtle 1px border (shorthand for `border-width="1"`) |
 | `overlay` | Caption sits on top of the image instead of below it |
 | `reveal` | Combined with `overlay`: caption fades in only on hover |
@@ -454,5 +454,24 @@ met-figure::part(image) {
 }
 ```
 
-**Not currently exposed via `::part()`**: anything inside the lightbox (close button, zoom controls, lightbox image/caption). The lightbox is rendered into a portal outside the custom element's own Shadow DOM (to correctly escape `position: fixed` containment issues - see `shared/LightboxPortal.tsx`), and `::part()` can only reach elements that are still inside the shadow tree of the element you're selecting from - portaled content falls outside that regardless of any `part` attribute it might carry. If the lightbox migrates to a native `<dialog>` in a future phase, this may become reachable then.
+**Lightbox internals are exposed too, as of the native `<dialog>` migration** (previously not possible - see below):
+
+```
+part="lightbox"        the <dialog> itself (the full-viewport modal shell)
+part="lightbox-frame"  the inner frame (toolbar + image + caption)
+part="lightbox-image"  the lightbox's own <img>
+part="lightbox-caption" the lightbox's caption, when one is shown
+part="lightbox-close"  the close button
+```
+
+```css
+met-figure::part(lightbox)::backdrop {
+  background: rgba(0, 0, 0, 0.8);
+}
+met-figure::part(lightbox-image) {
+  border-radius: 0;
+}
+```
+
+Until this migration, the lightbox rendered into a portal outside the custom element's own Shadow DOM (to correctly escape `position: fixed` containment issues), and `::part()` could only ever reach elements still inside the shadow tree of the element you're selecting from - portaled content fell outside that regardless of any `part` attribute it carried. The lightbox is now a native `<dialog>` rendered directly inside the shadow root (top-layer promotion handles the same containment problem without a portal - see `shared/Lightbox.tsx`), so it's reachable like everything else.
 

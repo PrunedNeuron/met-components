@@ -1,9 +1,9 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { makeVarSetter } from "../../shared/cssVars";
-import baseStyles from "../../shared/figure-base.css?inline";
 import type { FrameProps } from "../../shared/frameProps";
 import { buildFrameStyleVars } from "../../shared/frameStyleVars";
 import { Search } from "../../shared/icons";
+import { looksLikeSvgDefaultObjectSize } from "../../shared/imageIntrinsicSize";
 import { Lightbox } from "../../shared/Lightbox";
 import { addKnownModifier, parseModifiers } from "../../shared/modifiers";
 import { RichCaption } from "../../shared/RichCaption";
@@ -12,7 +12,6 @@ import { useEntranceAnimation } from "../../shared/useEntranceAnimation";
 import { useImageLoadStatus } from "../../shared/useImageLoadStatus";
 import { useLightboxState } from "../../shared/useLightboxState";
 import { useMathPreload } from "../../shared/useMathPreload";
-import styles from "./Figure.css?inline";
 
 // Pure layout/style modifiers ONLY - static, not tied to any interaction.
 // Hover-triggered effects live in hoverEffect. Click behavior lives in
@@ -198,6 +197,77 @@ export function Figure({
     imgRef,
   } = useImageLoadStatus(src);
 
+  // fit="fit" is meant to respect a raster image's own true pixel
+  // resolution rather than stretching it (see the CSS rule this class
+  // overrides) - but that has no real meaning for an SVG authored with
+  // only a viewBox (no width/height attributes on its root element),
+  // which has NO actual intrinsic pixel size at all, only an intrinsic
+  // aspect ratio. For such an SVG, the browser's own CSS/SVG-integration
+  // "default object size" fallback (a fixed 300x150, letterboxed to
+  // whatever aspect ratio the SVG does have) kicks in instead - a real,
+  // deterministic, spec'd behavior, confirmed via Playwright, but
+  // completely unrelated to this figure's own width prop or embedding
+  // context. A real, reported bug: such an SVG's rendered size was
+  // "unaffected by width" - stuck at that fixed fallback regardless of
+  // what the width prop said. Detected once the image loads (the ONLY
+  // way to know - CSS has no way to distinguish "has a real intrinsic
+  // size" from "browser guessed one" via a selector) and, once detected,
+  // falls back to the same "fill the available width, preserve aspect
+  // ratio" behavior fit="natural" already gives every image - the one
+  // sane choice when there's no real size to preserve in the first
+  // place.
+  const [imgHasNoIntrinsicSize, setImgHasNoIntrinsicSize] = useState(false);
+  useEffect(() => {
+    if (fit !== "fit" || imgStatus !== "loaded" || !imgRef.current) {
+      setImgHasNoIntrinsicSize(false);
+      return;
+    }
+    setImgHasNoIntrinsicSize(
+      looksLikeSvgDefaultObjectSize(
+        imgRef.current.naturalWidth,
+        imgRef.current.naturalHeight,
+      ),
+    );
+  }, [fit, imgStatus, imgRef]);
+
+  // The CSS class above alone (width:100%) turned out NOT to be enough -
+  // confirmed empirically, not assumed: a PERCENTAGE width still doesn't
+  // escape .met-figure's own width:fit-content circularity, since a
+  // percentage on a descendant of an indeterminate-size ancestor resolves
+  // AS IF it were auto for the purposes of that ancestor's own fit-content
+  // computation - which for an <img>, falls right back to its (bogus,
+  // fallback) naturalWidth, the exact problem this is meant to fix. Only
+  // an EXPLICIT, already-resolved PIXEL width genuinely breaks that
+  // circularity. Measured from .met-figure-container specifically - the
+  // one ancestor in this chain with a genuinely definite (non-fit-content,
+  // non-circular) width: it fills its own parent up to --met-figure-max-
+  // width (the width prop's cap), with no dependency on ITS children's
+  // content at all. Same ResizeObserver-driven "measure a real ancestor,
+  // apply the result as an explicit inline size" technique already used
+  // for the identical class of problem in shared/useLightboxZoom.ts (see
+  // that file's own comment for the fuller root-cause explanation of why
+  // CSS alone can't hand a descendant's resolved size back into an
+  // ancestor's own sizing pass).
+  useEffect(() => {
+    if (!imgHasNoIntrinsicSize) return;
+    const img = imgRef.current;
+    const container = img?.closest<HTMLElement>(".met-figure-container");
+    if (!img || !container) return;
+
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      const width =
+        entry.borderBoxSize?.[0]?.inlineSize ?? entry.contentRect.width;
+      if (width > 0) img.style.width = `${width}px`;
+    });
+    observer.observe(container);
+    return () => {
+      observer.disconnect();
+      img.style.width = "";
+    };
+  }, [imgHasNoIntrinsicSize, imgRef]);
+
   const { index, isOpen, isClosing, open, close, goTo } = useLightboxState();
   const triggerRef = useRef<HTMLElement>(null);
 
@@ -278,7 +348,7 @@ export function Figure({
       ) : (
         <img
           ref={imgRef}
-          className={`met-figure__img${imgStatus === "loading" ? " met-figure__img--loading" : ""}`}
+          className={`met-figure__img${imgStatus === "loading" ? " met-figure__img--loading" : ""}${imgHasNoIntrinsicSize ? " met-figure__img--fill-intrinsic" : ""}`}
           part="image"
           src={src}
           alt={resolvedAlt}
@@ -365,8 +435,6 @@ export function Figure({
 
       <Lightbox
         classPrefix="met-figure"
-        portalStyleKey="figure"
-        portalCss={baseStyles + styles}
         images={[
           {
             src,
@@ -384,7 +452,6 @@ export function Figure({
         restoreFocusRef={triggerRef}
         zoomPan={zoomPan}
         maxZoom={maxZoom}
-        styleVars={figureStyle}
       />
     </div>
   );

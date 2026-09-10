@@ -74,12 +74,13 @@ describe("<met-figure> custom element (real attribute path)", () => {
       el.shadowRoot?.querySelector(".met-figure__media") as HTMLElement
     )?.click();
 
-    // The lightbox now renders via a portal to document.body (see
-    // shared/LightboxPortal.tsx), so it's no longer inside the custom
-    // element's own shadow root - query the whole document instead.
+    // The lightbox renders as a native <dialog> directly inside the
+    // custom element's own shadow root (Phase 7 - see shared/Lightbox.tsx;
+    // it used to portal to document.body, which is why this used to query
+    // the whole document instead).
     await waitFor(() => {
       expect(
-        document.querySelector(".met-figure__lightbox-img"),
+        el.shadowRoot?.querySelector(".met-figure__lightbox-img"),
       ).toHaveAttribute("src", "full-res.jpg");
     });
 

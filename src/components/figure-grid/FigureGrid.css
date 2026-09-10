@@ -422,13 +422,13 @@
 }
 
 /* --- navigable gallery lightbox - same visual language as Figure's ---
-   .met-lightbox / .met-lightbox--closing / .met-lightbox-backdrop, the base
-   icon-button look, and the fade/scale keyframes now live in
-   shared/figure-base.css - identical values in both this file and
-   Figure.css before the extraction. Only the pieces that are genuinely
-   FigureGrid-only remain here: the slightly different lightbox
-   max-width/height (a little extra room reserved for the prev/next
-   controls), the counter, and prev/next themselves. */
+   .met-lightbox (the native <dialog> itself, since Phase 7) / its
+   ::backdrop / .met-lightbox--closing, the base icon-button look, and the
+   fade/scale keyframes now live in shared/figure-base.css - identical
+   values in both this file and Figure.css before the extraction. Only the
+   pieces that are genuinely FigureGrid-only remain here: the slightly
+   different lightbox max-width/height (a little extra room reserved for
+   the prev/next controls), the counter, and prev/next themselves. */
 .met-figure-grid__lightbox-figure {
   position: relative;
   z-index: 1;

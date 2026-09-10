@@ -97,6 +97,20 @@ function unlock() {
  * so callers should pass `isOpen` from useLightboxState directly -
  * its `isOpen` already stays true through the "closing" state, only
  * flipping false once the overlay is actually gone.
+ *
+ * Still needed after Phase 7's migration of the lightbox to a native
+ * `<dialog>` (shared/Lightbox.tsx) - confirmed empirically, not assumed,
+ * that a real modal dialog does NOT by itself stop the rest of the page
+ * from scrolling. A real-browser measurement (Chromium, via Playwright):
+ * with a full-viewport modal `<dialog>` open - its own box covering the
+ * entire visible area, `overflow-y: auto` AND `overscroll-behavior:
+ * contain` both set - a mouse-wheel or ArrowDown/PageDown input still
+ * scroll-chained straight through to the real document whenever the
+ * dialog's own content had nothing to scroll internally. "Inert"
+ * background content (the part of the spec that actually IS automatic
+ * for a modal dialog) stops focus and click, it does not stop scroll
+ * chaining - this hook's `position: fixed` body technique remains the
+ * only technique confirmed to prevent that.
  */
 export function useScrollLock(active: boolean) {
   useEffect(() => {

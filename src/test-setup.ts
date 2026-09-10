@@ -53,3 +53,38 @@ if (typeof globalThis.ResizeObserver === "undefined") {
   }
   globalThis.ResizeObserver = MockResizeObserver;
 }
+
+// jsdom's HTMLDialogElement (see shared/Lightbox.tsx, migrated to a native
+// <dialog> in Phase 7) implements none of the modal-specific behavior at
+// all - not just missing methods, but no top-layer promotion, no
+// automatic "Escape fires a cancelable cancel event", no real focus trap.
+// Confirmed directly (not assumed): jsdom 25's HTMLDialogElement-impl.js
+// is a bare `class HTMLDialogElementImpl extends HTMLElementImpl {}` -
+// `.showModal`/`.close` are simply absent, so calling either throws
+// "is not a function" outright. `.open` itself IS already a working
+// WebIDL-reflected boolean attribute in jsdom without any help (confirmed
+// separately), so only the two methods need a stand-in here.
+//
+// Same policy as the CSSStyleSheet/ResizeObserver mocks above: a genuine
+// jsdom completeness gap, not a signal to add environment-detection
+// branches to production code. This minimal stand-in only reproduces the
+// ONE piece of behavior this project's own component logic actually
+// depends on (toggling `.open`, and close() firing a real `close` event
+// so anything listening for it - including Testing Library's `fireEvent`
+// dispatching a synthetic `cancel` event to exercise the onCancel handler
+// in tests - behaves consistently) - it is not a spec-complete polyfill
+// (no real modal/top-layer/focus-trap semantics, exactly the browser
+// behavior this project's separate real-browser Playwright verification
+// covers instead).
+if (
+  typeof HTMLDialogElement !== "undefined" &&
+  !HTMLDialogElement.prototype.showModal
+) {
+  HTMLDialogElement.prototype.showModal = function showModal() {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.close = function close() {
+    this.removeAttribute("open");
+    this.dispatchEvent(new Event("close"));
+  };
+}

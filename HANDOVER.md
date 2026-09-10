@@ -24,7 +24,7 @@ A React + TypeScript component library, compiled to native browser Custom Elemen
 
 ## 2. Current state (as of this handover)
 
-**Everything through Phase 6 of the roadmap is done, verified, and shipped.** Math rendering now defaults to MathJax v4 (New Computer Modern + matchFontHeight) instead of KaTeX - see §4 below for the full detail, and PROJECT_PLAN.md §5's Phase 6 entry for the complete implementation writeup. Phase 7 (native `<dialog>` migration) has **not** been started - see §5 below.
+**Everything through Phase 7 of the roadmap is done, verified, and shipped.** Math rendering defaults to MathJax v4 (New Computer Modern + matchFontHeight) instead of KaTeX - see §4 below for the full detail, and PROJECT_PLAN.md §5's Phase 6 entry for the complete implementation writeup. The lightbox (both `<met-figure>`'s single-image lightbox and `<met-figure-grid>`'s gallery) now renders as a native `<dialog>` inside the Shadow DOM instead of a hand-rolled overlay portaled to `document.body` - see §4b below, and PROJECT_PLAN.md §5's Phase 7 entry for the complete implementation writeup, including several real, empirically-confirmed platform gaps that shaped what did and didn't change. Nothing is currently in progress - see §5 below for what comes next (Phase 8).
 
 ### The three public components
 - `<met-figure>` - a single image with caption, optional lightbox (zoom/pan), many styling props.
@@ -58,12 +58,12 @@ Every prop that used to require the flat `modifiers="natural fit outline"` strin
 **Boolean attributes** (`zoomPan`, etc.) support real HTML boolean-attribute semantics - `<met figure zoom-pan>` works, not just `zoom-pan="true"` - but **only through the DokuWiki `<met>`/`<wc>` authoring layer** (handled server-side in `syntax.php`'s `parseAttrs()`). This does NOT work for raw hand-written `<met-figure zoom-pan>` HTML bypassing that layer - a real, confirmed, permanent constraint in `@r2wc/core`'s internals (its constructor never even calls the attribute parser for a bare/valueless attribute), not something worth forking the library over. This doesn't matter in practice since 100% of real content goes through the DokuWiki layer.
 
 ### Design tokens & styling
-Two-tier CSS custom properties in `shared/figure-base.css`: global (`--met-color-*`, `--met-radius-*`, `--met-duration-*`, `--met-easing-standard`, `--met-math-size`) and component tokens (`--met-figure-*`) that default to referencing the globals but stay independently overridable. `::part()` is exposed on `media`/`image`/`caption` (Figure) and `items`/`caption` (FigureGrid) - verified working from real light-DOM CSS. **Lightbox-internal parts (close button, zoom controls, lightbox image/caption) cannot be exposed via `::part()`** - the lightbox portals outside the custom element's Shadow DOM entirely (see next section), and `::part()` fundamentally can't reach content outside the shadow tree it's selecting from, regardless of any `part` attribute. This may become possible if Phase 7 removes the need for the portal.
+Two-tier CSS custom properties in `shared/figure-base.css`: global (`--met-color-*`, `--met-radius-*`, `--met-duration-*`, `--met-easing-standard`, `--met-math-size`) and component tokens (`--met-figure-*`) that default to referencing the globals but stay independently overridable. `::part()` is exposed on `media`/`image`/`caption` (Figure), `items`/`caption` (FigureGrid), and - since Phase 7's native-`<dialog>` migration, see §4b - the lightbox internals too: `lightbox` (the dialog itself, including the chained `::part(lightbox)::backdrop` form), `lightbox-frame`, `lightbox-image`, `lightbox-caption`, `lightbox-close`. All verified working from real light-DOM CSS, including the lightbox ones (confirmed via Playwright against the real built output, not assumed from the migration alone).
 
 `--met-math-size` (default `1.21em`, matching KaTeX's own built-in default) controls math size in KaTeX mode only (`build.config.yaml`'s `math.font: null`) - it has no effect under the new MathJax default (Phase 6, see §4), whose sizing is automatic via `matchFontHeight` instead. The underlying KaTeX-mode rule's `!important` is deliberate and verified-necessary: KaTeX's own stylesheet lands at a different position in the effective cascade depending on which component renders it, so a plain override would inconsistently win or lose depending on context.
 
-### The lightbox portal (context for Phase 7)
-The lightbox renders via `shared/LightboxPortal.tsx`, which portals its content to `document.body`, entirely outside the custom element's own Shadow DOM. This exists because a `position: fixed` lightbox INSIDE a Shadow DOM gets broken by any ancestor with `transform`/`filter`/`contain` set (a real, confirmed browser behavior) - portaling to `document.body` sidesteps that. It's also why `useScrollLock.ts` exists (manual scroll-locking, since there's no native modal to do it for us) and why `::part()` can't reach lightbox internals (see above). **Phase 7's native `<dialog>` migration might eliminate the need for all of this** - see §5. (This same portal-to-document.body behavior is incidentally why MathJax's math renders correctly inside the lightbox with zero extra wiring - see §4's Phase 6 writeup.)
+### The lightbox: now a native `<dialog>`, not a portal (Phase 7, this session)
+The lightbox used to render via `shared/LightboxPortal.tsx`, which portaled its content to `document.body`, entirely outside the custom element's own Shadow DOM - needed because a `position: fixed` lightbox INSIDE a Shadow DOM gets broken by any ancestor with `transform`/`filter`/`contain` set (a real, confirmed browser behavior). **That file is deleted.** `shared/Lightbox.tsx` now renders a native `<dialog class="met-lightbox">` directly inside the shadow root, shown via `.showModal()`/`.close()` - top-layer promotion resolves the same `position: fixed` containment problem without needing to leave the shadow tree at all (confirmed empirically before this was built - see §4b). If you're touching the lightbox, read `shared/Lightbox.tsx`'s own header comment first - it documents everything that changed and, just as importantly, everything that was confirmed to NOT change (see §4b).
 
 ### Math rendering: KaTeX ordering bug (a prior session) and the Phase 6 migration (this session)
 A prior session found and fixed a real bug: KaTeX's generated HTML was being inserted into the DOM *before* its stylesheet attached to the shadow root - unstyled KaTeX has no usable fallback, so subscripts/superscripts could visually overlap. Fixed by reordering: stylesheet now attaches first. That session also delivered a professional comparison document (`.docx`) evaluating KaTeX at 4 sizes against MathJax v4 at 3 font choices, recommending New Computer Modern + matchFontHeight - see §4 for what was actually implemented from that recommendation this session (both engines now coexist, dispatched by `build.config.yaml`'s `math.font`, defaulting to MathJax).
@@ -104,21 +104,40 @@ This is why, e.g., `modifiers="card"` and `variant="card"` both exist and do the
 
 ---
 
-## 5. Immediate next step: Phase 7 — Native `<dialog>` lightbox migration
+## 4b. Phase 7 — Native `<dialog>` lightbox migration (DONE this session)
 
-From `PROJECT_PLAN.md` §5 - not started, will follow the MathJax migration:
+Prototyped in isolation first, per the plan: a standalone Playwright test - a bare custom element with an open shadow root, deliberately nested inside an ancestor with `transform` set, reproducing the exact containment hazard `LightboxPortal.tsx` existed to route around - confirmed a `<dialog>` shown via `.showModal()` from inside a Shadow DOM behaves correctly BEFORE any real code was touched. The findings from that prototype (some of them genuine surprises) decided every non-obvious call in the real migration - see PROJECT_PLAN.md §5's Phase 7 entry for the complete writeup; the essentials:
 
-This is the largest remaining architectural work. If it works, it's a genuine simplification - `LightboxPortal.tsx` and `useScrollLock.ts` could likely both be deleted entirely, and `::part()` might finally be able to reach lightbox internals. But it's also high-risk, since it touches the most load-bearing piece of the codebase (the shared `Lightbox.tsx`).
+**What changed**: `shared/Lightbox.tsx`'s outer `<div class="met-lightbox">` (portaled to `document.body`) is now a native `<dialog class="met-lightbox">`, rendered directly inside the shadow root and shown via `.showModal()`/`.close()`. `shared/LightboxPortal.tsx` is deleted outright - no replacement needed. The `Lightbox` component's `portalStyleKey`/`portalCss`/`styleVars` props are gone too: the dialog now gets its CSS from the shadow root's already-adopted stylesheets and its design tokens from ordinary DOM-tree inheritance, exactly like everything else in the shadow root - no special-casing needed anymore. `::backdrop` replaces the old separate `.met-lightbox-backdrop` div.
 
-Replace the hand-rolled lightbox (portal to `document.body`, manual scroll-lock, manual focus management, manual Escape/arrow-key handling) with the browser's native `<dialog>` element and `.showModal()`. Native dialogs get focus trapping, top-layer rendering (no more `position:fixed`-breaks-inside-Shadow-DOM), a `::backdrop` pseudo-element, and `Escape`-to-close for free.
+**Confirmed, not assumed, and it changed the plan** - three real platform gaps the prototype caught before they could become production bugs:
+1. Native "restore focus to the previously-focused element on close" does **not** actually work for a `<dialog>` inside a Shadow DOM, in this Chromium build - `restoreFocusRef`'s manual `.focus()` call is kept, unchanged.
+2. Native autofocus-on-open targets the first focusable DOM-order descendant, not necessarily the close button (which sits last in this project's toolbar markup) - the explicit `closeButtonRef.current.focus()` call is kept too.
+3. **A real modal `<dialog>` does not, by itself, stop the rest of the page from scrolling** - "inert" blocks focus/click, not scroll-chaining. Measured directly: a wheel/PageDown input still scroll-chained through to the real document even with the dialog covering the full viewport and `overscroll-behavior: contain` set. **`useScrollLock.ts` is therefore kept, unmodified** - this phase's own earlier "can likely be deleted entirely" expectation turned out to be wrong, and the real measurement is what caught that, not assumption.
 
-Approach: prototype in isolation first on a branch - confirm a `<dialog>` rendered *inside* a Shadow DOM actually behaves correctly before touching the real `Lightbox.tsx`.
+One more confirmed-but-minor finding, documented rather than silently worked around: Tab from the last focusable element inside the dialog transiently lands on `<body>` for one step (mirrored on Shift+Tab) before correctly wrapping back on the very next Tab - a real Chromium quirk for a shadow-DOM-hosted dialog's focus trap, but focus never actually escapes to page content, and it's still a strict improvement over the PREVIOUS implementation's total lack of focus trapping.
+
+**What got simpler as a direct result**: `::part()` now reaches lightbox internals (`lightbox`, `lightbox-frame`, `lightbox-image`, `lightbox-caption`, `lightbox-close`, including the chained `::part(lightbox)::backdrop` form) - documented in `REFERENCE.md`. KaTeX/MathJax CSS reaches the lightbox's caption exactly like an on-page caption now (no lightbox-specific plumbing left in `RichCaption.tsx`); `getCachedKatexCss()` was deleted from `katexStyles.ts` as genuinely dead code once nothing called it; `useMathPreload.ts`'s KaTeX branch no longer needs its own re-render trigger.
+
+**A real jsdom gap, bridged the established way**: jsdom implements `HTMLDialogElement.open` but neither `.showModal()` nor `.close()` - a minimal stand-in was added to `src/test-setup.ts` (same policy as the existing `ResizeObserver`/Constructable-Stylesheets stubs - a jsdom completeness gap, not a signal to touch production code). The pre-existing Escape/backdrop-click unit tests were updated to dispatch the same events a real browser actually fires (a `cancel` `Event` on the dialog; a click on the dialog element itself) rather than a plain `keydown`, since that's what the real `onCancel` handler and backdrop-dismiss `onClick` check are actually listening for.
+
+**Verified, not assumed**: full pipeline (113 tests, typecheck, lint, production build, bundle-size budget) passes. Real-browser Playwright verification against the actual built `dist/` output confirmed, end to end: correct positioning even nested inside a deliberately hostile `transform`-bearing ancestor; `::backdrop` and `::part()` (including the chained form) both work; a caption's math renders correctly inside the lightbox with zero extra wiring; wheel-zoom still engages; initial focus/backdrop-click-dismiss/Escape-with-animation/focus-restore-to-trigger all behave exactly as before; background `scrollY` stays pinned at 0 while the lightbox is open; FigureGrid's gallery prev/next/arrow-key navigation and wraparound are unaffected; `@media print` still hides the dialog; `prefers-reduced-motion` still disables the backdrop's animation.
 
 ---
 
-## 6. Everything after Phase 7
+## 5. Immediate next step: Phase 8 — Testing, CI, and accessibility maturity
 
-- **Phase 8 - Testing/CI/accessibility maturity**: promote the many ad hoc Playwright verification scripts used throughout this project's history into a committed `tests/browser/` suite in CI; WCAG 2.2 SC 2.5.7 keyboard-pan alternative for zoomed images; automated a11y checks (axe); real DokuWiki integration tests (source → PHP → HTML → upgraded element); typed Custom Element declarations + a few meaningful custom events (`met-figure-open`, etc.).
+From `PROJECT_PLAN.md` §5:
+1. Promote the many ad hoc Playwright verification scripts used throughout this project's history into a committed `tests/browser/` suite, added as a CI step alongside the existing lint/test/build/bundle-size gates.
+2. WCAG 2.2 SC 2.5.7: keyboard (arrow-key) panning alternative for zoomed images.
+3. Automated accessibility checks (axe + Playwright) for the lightbox's focus/dialog semantics - genuinely easier to write now that the lightbox is a real, natively-semantic `<dialog>` rather than a hand-rolled `role="dialog"` div (Phase 7).
+4. A real DokuWiki integration test: source markup → PHP parser → rendered HTML → custom element upgrade, for representative pages (quotes, Unicode, HTML-in-captions, malformed markup).
+5. Typed Custom Element declarations (`HTMLElementTagNameMap`) and a small set of meaningful custom events (`met-figure-open`, `met-figure-close`, etc.).
+
+---
+
+## 6. Everything after Phase 8
+
 - **Phase 9 - longer-term polish (P2)**: first-party Custom Element adapter (replacing the `@r2wc/core` internals bypass); responsive image API (`srcset`/`sizes`/`fetchpriority`); optional `source`/`credit`/`license` metadata fields; dependency-update automation (Renovate/Dependabot); formal semver/backward-compat rules for the public API.
 
 None of these are urgent; do them in roughly this order unless told otherwise.
@@ -173,7 +192,7 @@ pnpm run check:bundle-size   # asserts both math engines stay isolated + per-chu
 
 **This file must be updated at the end of every work session, before the final checkpoint of that session is delivered** - treat it as part of "done," not an optional extra. Specifically update:
 - §2 (Current state) - what's newly done, moved from §4/§5 into "done."
-- §5 (Immediate next step) - currently Phase 7 (native `<dialog>` migration); replace when that's done.
+- §5 (Immediate next step) - currently Phase 8 (testing/CI/accessibility maturity); replace when that's done.
 - §7 (Tooling) - only if a dependency/tooling change was made.
 - Anything in §1-3 that's no longer accurate (a philosophy/pattern that changed, a constraint that got resolved).
 
