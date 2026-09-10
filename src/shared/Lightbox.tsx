@@ -5,6 +5,7 @@ import {
   ChevronRight,
   CloseIcon,
   Download,
+  Mouse,
   ZoomIn,
   ZoomOut,
 } from "./icons";
@@ -77,8 +78,8 @@ export interface LightboxProps {
 
 /**
  * The single implementation of "a lightbox showing one or more images,
- * with zoom/pan, download, a collapsible caption, and - once there's
- * more than one image - prev/next navigation and a counter." Figure
+ * with zoom/pan, download, a height-capped scrollable caption, and - once
+ * there's more than one image - prev/next navigation and a counter." Figure
  * renders this with a one-element `images` array (prev/next and the
  * counter never appear, since `images.length > 1` is never true);
  * FigureGrid's gallery is the identical component with its full image
@@ -162,13 +163,8 @@ export function Lightbox({
     viewportEl,
   } = useLightboxZoom(zoomable, maxZoom);
   const { state: downloadState, download } = useImageDownload();
-  const {
-    expanded: captionExpanded,
-    toggle: toggleCaptionExpanded,
-    reset: resetCaptionExpanded,
-    isTruncated: captionIsTruncated,
-    contentRef: captionContentRef,
-  } = useExpandableCaption(current?.captionHtml ?? "");
+  const { isTruncated: captionIsTruncated, contentRef: captionContentRef } =
+    useExpandableCaption(current?.captionHtml ?? "");
   // One shared callback ref for the caption element - both measurement
   // hooks below need it (see useLightboxCaptionWidth's own comment on
   // why it takes this as a plain argument rather than owning its own
@@ -177,6 +173,33 @@ export function Lightbox({
   const captionRef = useCallback((node: HTMLElement | null) => {
     setCaptionEl(node);
   }, []);
+  // There is no "Show more"/"Show less" toggle anymore - the caption body
+  // is ALWAYS the same size and ALWAYS scrollable when its content doesn't
+  // fit (a direct, explicit ask: the toggle produced only a minimal visual
+  // change since the box was already sized identically either way, so a
+  // click to reveal it wasn't earning its place). Two things replace it,
+  // together: the fade-to-transparent mask at the bottom edge
+  // (figure-base.css's --truncated class, applied below) is a persistent,
+  // low-key cue that survives scrolling; `captionAtScrollEnd` additionally
+  // tracks whether the user has actually reached the bottom, so that mask
+  // disappears once there's genuinely nothing left below, rather than
+  // implying more content than is left. The second cue - a small,
+  // animated "you can scroll here" icon (`met-lightbox-caption-scroll
+  // -hint` below) - is a one-time, time-limited nudge, not persistent;
+  // `captionHintDismissed` removes it the moment the user actually
+  // scrolls, so it never lingers once its job is done.
+  const [captionAtScrollEnd, setCaptionAtScrollEnd] = useState(false);
+  const [captionHintDismissed, setCaptionHintDismissed] = useState(false);
+  const handleCaptionBodyScroll = useCallback(
+    (e: React.UIEvent<HTMLDivElement>) => {
+      const el = e.currentTarget;
+      setCaptionAtScrollEnd(
+        el.scrollTop + el.clientHeight >= el.scrollHeight - 1,
+      );
+      setCaptionHintDismissed(true);
+    },
+    [],
+  );
   // Keeps the caption's own rendered WIDTH matched to the image's - see
   // that hook's own header comment for why this is safe from the "stuck
   // small after a resize" bug an ancestor-width sync used to have.
@@ -213,28 +236,37 @@ export function Lightbox({
     };
   }, [isOpen]);
 
-  // Zoom AND the caption's expanded/collapsed state both reset whenever
-  // the lightbox closes - staying zoomed in, or stuck on "Show less" from
-  // a previous viewing, would be confusing/wrong the next time this exact
-  // image opens. Needed for the caption specifically because
-  // useExpandableCaption's OWN internal reset (keyed on its `html` prop)
-  // only fires when the caption's CONTENT changes - reopening the SAME
-  // image after closing never changes `html`, and Lightbox itself never
-  // unmounts across an open/close cycle (see useExpandableCaption's own
-  // reset() doc comment for why), so nothing else would ever reset it. A
-  // real, previously-shipping bug, confirmed via Playwright: closing an
-  // expanded caption and reopening the same figure showed it still
-  // expanded.
+  // Zoom resets whenever the lightbox closes - staying zoomed in would be
+  // confusing/wrong the next time this exact image opens. Lightbox itself
+  // never unmounts across an open/close cycle (see useLightboxZoom's own
+  // reset() doc comment for why), so nothing else would ever reset it.
   useEffect(() => {
-    if (!isOpen) {
-      resetZoom();
-      resetCaptionExpanded();
-    }
-  }, [isOpen, resetZoom, resetCaptionExpanded]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: index is an intentional trigger dependency, not read inside the effect body - resetZoom() should re-run every time it changes for ANY reason (open, navigate), which is exactly what this dependency achieves.
+    if (!isOpen) resetZoom();
+  }, [isOpen, resetZoom]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: index is an intentional trigger dependency, not read inside the effect body - resetZoom()/resetCaptionScroll() should re-run every time it changes for ANY reason (open, navigate), which is exactly what this dependency achieves.
   useEffect(() => {
-    if (isOpen) resetZoom();
-  }, [index, isOpen, resetZoom]);
+    if (!isOpen) return;
+    resetZoom();
+    // The caption's scroll state resets on every fresh open AND every
+    // gallery navigation - staying scrolled partway down (or having
+    // already dismissed the scroll hint) from a PREVIOUS viewing would be
+    // confusing/wrong for a caption the user hasn't actually looked at
+    // yet. Needed explicitly because the caption body DIV persists across
+    // opens/navigations (Lightbox itself never unmounts - same reasoning
+    // as useLightboxZoom's own reset() - and even navigating within an
+    // open gallery only ever re-renders this same component), so its real
+    // DOM scrollTop would otherwise silently carry over from whatever it
+    // was left at. A real, previously-shipping bug in the same spirit,
+    // confirmed via Playwright: closing an expanded caption and reopening
+    // the same figure showed it still expanded - this is the equivalent
+    // reset for the "always scrollable, no toggle" redesign.
+    setCaptionAtScrollEnd(false);
+    setCaptionHintDismissed(false);
+    const captionBodyEl = captionEl?.querySelector<HTMLElement>(
+      ".met-lightbox-caption-body",
+    );
+    if (captionBodyEl) captionBodyEl.scrollTop = 0;
+  }, [index, isOpen, resetZoom, captionEl]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -406,37 +438,54 @@ export function Lightbox({
           >
             <div
               ref={captionContentRef}
-              // --preview (the max-height clamp useExpandableCaption's
-              // scrollHeight/clientHeight comparison depends on to detect
-              // truncation at all - see that hook's own header comment)
-              // applies whenever collapsed, REGARDLESS of whether the
-              // caption is actually long enough to need it - a short
-              // caption just renders at its own natural (smaller) height
-              // with nothing clipped. --truncated (the fade-to-transparent
-              // mask - see figure-base.css) is intentionally a SEPARATE,
-              // narrower condition: only once captionIsTruncated has
-              // actually confirmed there's real content being cut off.
-              // Applying the mask unconditionally alongside --preview was
-              // a real, previously-shipping bug: mask-image's gradient
-              // stops are percentages of THIS element's own rendered
-              // height, so on a short, non-truncated caption (rendered
-              // height well under the 4.5em cap) the same fade fraction
-              // still visibly dimmed real, fully-visible text near the
-              // bottom - reported directly from testing the live site.
-              className={`met-lightbox-caption-body${!captionExpanded ? " met-lightbox-caption-body--preview" : ""}${captionIsTruncated && !captionExpanded ? " met-lightbox-caption-body--truncated" : ""}`}
+              // Always capped at the same height (--met-lightbox-caption-cap,
+              // shared/useLightboxCaptionHeight.ts) and always scrollable
+              // via the base .met-lightbox-caption-body rule's own
+              // overflow-y:auto - there's no separate "collapsed preview"
+              // state to switch between anymore (see this file's own
+              // comment on captionAtScrollEnd/captionHintDismissed above
+              // for why). --truncated (the fade-to-transparent mask - see
+              // figure-base.css) only applies once captionIsTruncated has
+              // actually confirmed there's real content being cut off, AND
+              // the user hasn't already scrolled all the way to the bottom
+              // - a caption that fits, or one that's already been fully
+              // scrolled through, has nothing left to hint at.
+              className={`met-lightbox-caption-body${captionIsTruncated && !captionAtScrollEnd ? " met-lightbox-caption-body--truncated" : ""}`}
+              onScroll={handleCaptionBodyScroll}
             >
               <RichCaption html={current.captionHtml} as="span" />
             </div>
-            {captionIsTruncated && (
-              <button
-                type="button"
-                className="met-lightbox-caption-toggle"
-                onClick={toggleCaptionExpanded}
-              >
-                {captionExpanded ? "Show less" : "Show more"}
-              </button>
-            )}
           </figcaption>
+        )}
+        {current.captionHtml && captionIsTruncated && !captionHintDismissed && (
+          // A one-time, time-limited nudge - a plain sibling AFTER the
+          // figcaption (in the stage's own flex column, see
+          // Figure.css/FigureGrid.css's __lightbox-stage), not layered
+          // over the caption text itself. Reported directly: overlapping
+          // the caption's own fade-masked region made the hint hard to
+          // actually see (competing with the dimming text right behind
+          // it) and read as disappearing far sooner than it actually did.
+          // Sitting in the plain leftover space below the caption - the
+          // same space .met-lightbox's own true-centering already leaves
+          // between the stage's bottom and the dialog's edge (see that
+          // rule's own comment) - keeps it clearly legible against a
+          // plain backdrop for its entire visible window instead.
+          // figure-base.css's own keyframe fades this out permanently
+          // after ~2s, or captionHintDismissed above removes it
+          // immediately the moment the user actually scrolls. Purely
+          // decorative (aria-hidden), since the fade mask on the caption
+          // body already conveys the same "more below" information
+          // persistently and accessibly for anyone who can't see or
+          // doesn't notice a brief animation. Keyed by `index` so a fresh
+          // instance - and therefore a fresh animation - mounts on every
+          // gallery navigation, not just the first open.
+          <span
+            key={index}
+            className="met-lightbox-caption-scroll-hint"
+            aria-hidden="true"
+          >
+            <Mouse size={16} strokeWidth={1.75} />
+          </span>
         )}
         {count > 1 && (
           <div className={`${classPrefix}__lightbox-counter`}>

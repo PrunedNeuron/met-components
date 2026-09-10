@@ -17,6 +17,7 @@ export {
   ChevronLeft,
   ChevronRight,
   Download,
+  Mouse,
   Search,
   X as CloseIcon,
   ZoomIn,

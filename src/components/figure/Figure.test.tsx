@@ -258,6 +258,7 @@ describe("Figure", () => {
         caption="Formula: $x^2$"
         clickAction="lightbox"
         zoomPan={true}
+        showLightboxCaption
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
@@ -588,6 +589,62 @@ describe("Figure", () => {
     fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
     const lightboxImg = document.querySelector(".met-figure__lightbox-img");
     expect(lightboxImg).toHaveAttribute("src", "only.jpg");
+  });
+
+  describe("lightbox caption visibility (default flipped to hidden)", () => {
+    function openLightbox(props: Partial<FigureProps> = {}) {
+      render(
+        <Figure src="img.png" caption="the caption" lightbox {...props} />,
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: "View larger image" }),
+      );
+    }
+    const lightboxCaptionSelector = ".met-figure__lightbox-caption";
+
+    it("hides the lightbox caption by default - neither hideLightboxCaption nor showLightboxCaption set", () => {
+      openLightbox();
+      expect(
+        document.querySelector(lightboxCaptionSelector),
+      ).not.toBeInTheDocument();
+    });
+
+    it("shows the lightbox caption when showLightboxCaption is set", () => {
+      openLightbox({ showLightboxCaption: true });
+      expect(document.querySelector(lightboxCaptionSelector)).toHaveTextContent(
+        "the caption",
+      );
+    });
+
+    it("shows the lightbox caption when hideLightboxCaption is explicitly false - an alternative to showLightboxCaption", () => {
+      openLightbox({ hideLightboxCaption: false });
+      expect(document.querySelector(lightboxCaptionSelector)).toHaveTextContent(
+        "the caption",
+      );
+    });
+
+    it("an explicit hideLightboxCaption={true} still hides it even alongside showLightboxCaption - an explicit hide wins", () => {
+      openLightbox({ hideLightboxCaption: true, showLightboxCaption: true });
+      expect(
+        document.querySelector(lightboxCaptionSelector),
+      ).not.toBeInTheDocument();
+    });
+
+    it('the legacy lightboxCaption="false" string still hides it even alongside showLightboxCaption', () => {
+      openLightbox({ lightboxCaption: "false", showLightboxCaption: true });
+      expect(
+        document.querySelector(lightboxCaptionSelector),
+      ).not.toBeInTheDocument();
+    });
+
+    it("does not crash, and lets the image render, when the lightbox caption is hidden (default) - regression test for the image rendering unbounded past the dialog when there was no caption element to size around", () => {
+      openLightbox();
+      const dialog = screen.getByRole("dialog");
+      expect(dialog).toBeInTheDocument();
+      expect(
+        document.querySelector(".met-figure__lightbox-img"),
+      ).toBeInTheDocument();
+    });
   });
 
   it("does not render the zoom viewport wrapper class change when zoomPan is off (default)", () => {

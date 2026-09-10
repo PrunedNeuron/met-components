@@ -632,19 +632,18 @@
 /* --met-lightbox-caption-cap (see this file's :host block - a real
    calc() from the viewport height minus every fixed-size sibling minus
    the image's protected floor, not a flat fraction of the screen) is this
-   caption's real space budget, shared with .met-lightbox-caption-body
-   --preview below so both agree on what "insufficient space" actually
-   means - and, because it's derived from real layout rather than an
-   arbitrary constant, a caption that genuinely fits without encroaching
-   on the image's floor now renders in full with no clamp and no "Show
-   more" at all, whatever its length. overflow-y:auto means a caption
-   that's STILL taller than this cap (long enough that even honoring the
-   image's floor doesn't leave room for all of it) scrolls internally
-   instead of clipping silently or pushing the image off the top of the
-   viewport - expected and fine for a caption long enough to exceed even
-   this already-real budget; this scroll cap is a deliberate last-resort
-   fallback, not something the common case (a caption that fits, or the
-   "Show more" preview below) is expected to ever reach.
+   caption's real space budget - and, because it's derived from real
+   layout rather than an arbitrary constant, a caption that genuinely fits
+   without encroaching on the image's floor now renders in full with no
+   clamp at all, whatever its length. overflow-y:auto (on
+   .met-lightbox-caption-body below) means a caption that's STILL taller
+   than this cap (long enough that even honoring the image's floor doesn't
+   leave room for all of it) scrolls internally instead of clipping
+   silently or pushing the image off the top of the viewport - expected
+   and fine for a caption long enough to exceed even this already-real
+   budget; this scroll cap is a deliberate last-resort fallback, not
+   something the common case (a caption that fits) is expected to ever
+   reach.
    (An earlier version of this rule also collapsed to nothing while
    zoomed, fading out via opacity/max-height/margin-top - removed as a
    real, reported bug: with zoom implemented as a pure CSS transform, the
@@ -652,9 +651,7 @@
    collapsing the caption never actually freed up any usable space - it
    just hid it for no functional reason, including when the zoomed
    region was nowhere near large enough to need the caption's space at
-   all. The caption's own size no longer reacts to zoom state at all
-   now - only to the "Show more" toggle below, which is what the
-   remaining max-height transition is for.) */
+   all. The caption's own size no longer reacts to zoom state at all.) */
 .met-lightbox-caption-collapsible {
   /* An auto-sized flex item in the stage's column (see
      .met-figure__lightbox-stage/.met-figure-grid__lightbox-stage) - never
@@ -692,54 +689,37 @@
      the caption's "automatic minimum size" for flex-shrink purposes is
      effectively ZERO (per the flexbox spec, an item with overflow other
      than "visible" gets an automatic minimum size of 0 - true here of
-     .met-lightbox-caption-body below, which is what actually scrolls
-     now), meaning it could be squeezed away to nothing at all. Confirmed
-     as a real, reported bug: a naturally large image (lightbox without
+     .met-lightbox-caption-body below, which is what actually scrolls),
+     meaning it could be squeezed away to nothing at all. Confirmed as a
+     real, reported bug: a naturally large image (lightbox without
      zoomable) could consume all available height, making the caption
      disappear completely. ~2 lines - enough to always show at least the
-     start of the caption, a strong signal there's more to read via the
-     "Show more" toggle if truncated. */
+     start of the caption, a strong signal there's more to scroll to if
+     truncated. */
   min-height: 2.6em;
-  /* A flex COLUMN, not just a sized box - this element used to be the
-     one that scrolled (max-height + overflow-y:auto here), which meant
-     .met-lightbox-caption-toggle below (a plain sibling of the scrollable
-     body, inside this same element) scrolled along with it: reading a
-     long caption fully required scrolling all the way to its very end
-     just to find "Show less" again, since the button had followed the
-     text there. Reported directly. Fixed by moving the scroll (and its
-     custom scrollbar styling) down to .met-lightbox-caption-body only -
-     this element is now just a column with a fixed max-height budget
-     that flexbox distributes between the body (flex:1 1 auto, so it
-     takes whatever's left) and the toggle (flex:0 0 auto, so it always
-     keeps its own natural size) - the toggle is therefore NEVER inside
-     the scrolling region, staying visible immediately below the caption
-     text regardless of how long that text is or how far it's scrolled. */
+  /* A flex COLUMN - .met-lightbox-caption-body (below) is its one flex
+     child, taking the full max-height budget above via flex:1 1 auto;
+     the scroll hint is a second child but position:absolute takes it
+     completely out of flex flow, so it never competes for any of that
+     budget. */
   display: flex;
   flex-direction: column;
   transition: max-height var(--met-figure-duration-fast) var(--met-figure-easing);
 }
 
-/* "Show more"/"Show less" for a caption too long to comfortably show all
-   at once (shared/useExpandableCaption.ts drives the toggle itself, this
-   is purely the visual side).
-
-   The collapsed clamp below deliberately matches
-   --met-lightbox-caption-cap - the SAME budget .met-lightbox-caption-
-   collapsible itself is bounded by (minus a little room for the toggle
-   line) - rather than a small, fixed, arbitrary height. This is a real,
-   previously-shipping bug, reported directly from testing the live site:
-   an earlier version clamped to a flat 4.5em (~3 lines) UNCONDITIONALLY,
-   regardless of how much room was actually free - a caption several
-   lines long got collapsed behind a "Show more" click even when the
-   image left plenty of empty space below it to show the whole thing.
-   Matching the SAME cap here means useExpandableCaption's own
-   scrollHeight/clientHeight measurement (see that hook) now asks the
-   right question - "does this caption fit in the space this lightbox
-   actually has?" - instead of "is this caption longer than an arbitrary
-   3-line minimum?": a caption that fits within the real budget renders
-   at its own natural height with no toggle at all; the toggle appears
-   ONLY once a caption is long enough to need the exact same scroll-cap
-   fallback .met-lightbox-caption-collapsible already provides regardless.
+/* The caption body itself - always capped at the SAME height
+   (--met-lightbox-caption-cap above) and always scrollable via
+   overflow-y:auto below; there is no separate "collapsed preview" state
+   to switch between (a "Show more"/"Show less" toggle drove one, in an
+   earlier version of this component - removed, a direct, explicit ask:
+   the toggle produced only a minimal visual change, since the box was
+   already sized identically whether "collapsed" or "expanded", so a click
+   to reveal the rest wasn't earning its place as a required step - see
+   shared/Lightbox.tsx's own comment on what replaced it). A caption that
+   genuinely fits within the cap renders at its own natural height with
+   nothing clipped, whatever its length; one that doesn't just scrolls,
+   with the SAME cap this element's own useLightboxCaptionHeight.ts-driven
+   ancestor already provides regardless - not an arbitrary fixed clamp.
 
    The clamped edge fades via `mask-image` on --truncated below, rather
    than clipping the last line off hard mid-sentence (which read as
@@ -754,17 +734,6 @@
    other pixel of the caption already sits on, rather than being sliced
    through. */
 .met-lightbox-caption-body {
-  /* The scrollable region, now separate from .met-lightbox-caption-
-     collapsible's own toggle-excluding flex column above - flex:1 1 auto
-     with min-height:0 is what actually lets this shrink below its own
-     content size to fit whatever the column's fixed max-height leaves
-     once the toggle button (flex:0 0 auto, a sibling) takes its share;
-     without min-height:0 a flex item's automatic minimum size is its
-     content size, which would push the column taller than its own cap
-     instead of scrolling. overflow-y:auto only matters once EXPANDED
-     content is still taller than that remaining space (--preview below
-     overrides this to overflow:hidden for the collapsed case, which
-     clips+masks instead of scrolling - see that rule's own comment). */
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -796,61 +765,116 @@
 .met-lightbox-caption-body::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.45);
 }
-.met-lightbox-caption-body--preview {
-  /* No explicit max-height needed here (an earlier version subtracted a
-     guessed 1.8em "room for the toggle line" from the shared cap by
-     hand) - now that the toggle is a flex:0 0 auto sibling in a column
-     with its own hard max-height (.met-lightbox-caption-collapsible
-     above), flexbox itself gives this element exactly "the cap minus
-     whatever the toggle's real, measured height actually is", which is
-     both more accurate and removes a magic number. overflow:hidden
-     (rather than the base rule's overflow-y:auto) is what makes a
-     collapsed caption clip+mask instead of scroll - scrolling a preview
-     that's deliberately showing only a few lines would be confusing. */
-  overflow: hidden;
-}
-/* Deliberately a SEPARATE class from --preview above, applied only once
-   shared/useExpandableCaption.ts's own scrollHeight/clientHeight
-   measurement has actually confirmed real content is being cut off (see
-   Lightbox.tsx's own comment on this class) - --preview alone doesn't
-   imply that; it's applied to every collapsed caption regardless of
-   length, including ones short enough to fit with room to spare. A real,
-   previously-shipping bug: this mask used to live directly on --preview,
-   so its gradient stops (percentages of THIS element's own rendered
-   height) still fired on a SHORT caption rendered well under the 4.5em
-   cap - visibly, incorrectly dimming real, fully-visible text near the
-   bottom of a caption that was never actually truncated at all. Reported
-   directly from testing the live site. */
+/* Applied only once shared/useExpandableCaption.ts's own
+   scrollHeight/clientHeight measurement has actually confirmed real
+   content is being cut off, AND the user hasn't already scrolled all the
+   way to the bottom (Lightbox.tsx's own captionAtScrollEnd) - not applied
+   unconditionally to every caption regardless of length, which was a
+   real, previously-shipping bug: an earlier version's gradient stops
+   (percentages of THIS element's own rendered height) fired on a SHORT
+   caption well under its own cap, visibly, incorrectly dimming real,
+   fully-visible text near the bottom of a caption that was never actually
+   truncated at all. Reported directly from testing the live site. This
+   persistent, low-key mask is one of two cues this project uses to convey
+   "there's more below, scroll to see it" - see
+   .met-lightbox-caption-scroll-hint below for the second, a brief,
+   one-time animated nudge. */
 .met-lightbox-caption-body--truncated {
   -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 1.3em), transparent 100%);
   mask-image: linear-gradient(to bottom, black calc(100% - 1.3em), transparent 100%);
 }
-.met-lightbox-caption-toggle {
-  /* flex:0 0 auto (a sibling of the scrollable .met-lightbox-caption-body
-     above, inside .met-lightbox-caption-collapsible's own flex column) -
-     always keeps its own natural size and is NEVER part of the
-     scrolling region, so "Show less" stays visible right below the
-     caption text regardless of how long that text is or how far it's
-     scrolled - see .met-lightbox-caption-collapsible's own comment for
-     the reported bug this fixes. */
+
+/* A small, one-time "you can scroll here" cue - the second of the two
+   cues mentioned above, and the direct replacement for what used to be a
+   "Show more"/"Show less" toggle (removed - a direct, explicit ask: the
+   toggle produced only a minimal visual change, since the caption box was
+   already sized identically whichever state it was in, so a click to
+   reveal the rest wasn't earning its place).
+
+   A plain flex child AFTER .met-lightbox-caption-collapsible now (see
+   Lightbox.tsx), not layered on top of the caption's own text - it used
+   to be absolutely positioned over the caption's bottom-fade region,
+   which was reported directly as a real problem twice over: overlapping
+   the caption's own dimming/fading text made the icon hard to actually
+   see, AND made it read as disappearing far sooner than the animation
+   actually ran (competing for attention with text fading right behind
+   it, not a real timing bug - see the keyframe's own comment below for
+   the ACTUAL timing bug this round also found and fixed). Sitting in the
+   stage's own flex column (Figure.css/FigureGrid.css's __lightbox-stage)
+   as a normal sibling puts it in the plain leftover space BELOW the
+   caption instead - the same space .met-lightbox's own true centering
+   already leaves between the stage's bottom and the dialog's edge (see
+   that rule's own comment) - where it's clearly legible against a plain
+   backdrop for its whole visible window, not fighting the text for
+   attention. `align-items:center` on the stage centers it horizontally,
+   the same way it already centers the viewport/caption above it.
+
+   A lucide Mouse icon (Lightbox.tsx) - the conventional,
+   immediately-recognizable "this area scrolls" glyph, clearer at a
+   glance than a bare chevron (which reads more as "there's more content"
+   than specifically "you can scroll to reach it"). Sits on the same
+   small frosted-glass circle (.met-lightbox-icon-btn's own
+   rgba(255,255,255,0.12) background, reused here rather than inventing a
+   second visual language for "a small round translucent chip") this
+   project already uses for every toolbar icon.
+
+   pointer-events:none and aria-hidden (Lightbox.tsx) - purely decorative,
+   never a click target; the fade mask on the caption body already
+   conveys the same information persistently and accessibly for anyone
+   who doesn't see or notice a brief animation. */
+.met-lightbox-caption-scroll-hint {
   flex: 0 0 auto;
-  display: block;
-  margin-top: 0.4em;
-  background: none;
-  border: none;
-  padding: 0;
-  font: inherit;
-  font-size: 0.85em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.8em;
+  height: 1.8em;
+  margin-top: 0.5em;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
-  opacity: 0.75;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  cursor: pointer;
-  transition: opacity var(--met-figure-duration-fast) var(--met-figure-easing);
+  /* !important: this element is now a direct child of
+     .met-figure__lightbox-stage/.met-figure-grid__lightbox-stage (a plain
+     sibling of the caption, not nested inside it anymore - see
+     Lightbox.tsx), which means Figure.css/FigureGrid.css's own
+     `__lightbox-stage > *` rule (restoring pointer-events:auto to every
+     direct child, so real content isn't accidentally click-through - see
+     that rule's own comment) now matches this element directly too, at
+     equal selector specificity. Pinning this here guarantees it stays
+     genuinely inert regardless of adopted-stylesheet order, matching what
+     aria-hidden already promises assistive tech. */
+  pointer-events: none !important;
+  /* Fades in, nudges downward twice (a gentle "scroll this way" motion,
+     not a jarring bounce), HOLDS at that visible opacity through the
+     whole nudge sequence, then fades out only in the final stretch -
+     `forwards` keeps the final (invisible) frame rather than snapping
+     back to fully visible once the animation completes, so this never
+     lingers as a static, purposeless icon once its one-time job is done.
+     ~2.2s total, matching the reported ask ("fades after maybe 2
+     seconds"). A real, confirmed bug in an earlier version of this exact
+     keyframe: opacity was only ever set explicitly at 0%/15%/83% (not at
+     the 32%/49%/66% nudge stops in between), so the browser linearly
+     interpolated opacity across that ENTIRE 15%-83% span rather than
+     holding it - the icon was already down to roughly half-strength by
+     just ~1s in and nearly invisible well before 2s, which is exactly
+     why it was reported as "disappears in less than a second" even
+     though the animation itself was genuinely still running for the
+     full 2.2s. Fixed by setting the SAME opacity explicitly at every one
+     of those intermediate stops too, so it only actually starts fading
+     in the last ~20% of the duration. Replays every time a fresh
+     instance of this element mounts - keyed by `index` in Lightbox.tsx,
+     so navigating to a different image in a gallery (not just the first
+     open) gets its own fresh nudge too. */
+  animation: met-caption-scroll-hint 2.2s var(--met-figure-easing) forwards;
 }
-.met-lightbox-caption-toggle:hover,
-.met-lightbox-caption-toggle:focus-visible {
-  opacity: 1;
+@keyframes met-caption-scroll-hint {
+  0% { opacity: 0; transform: translateY(-4px); }
+  15% { opacity: 0.9; transform: translateY(0); }
+  32% { opacity: 0.9; transform: translateY(4px); }
+  49% { opacity: 0.9; transform: translateY(0); }
+  66% { opacity: 0.9; transform: translateY(4px); }
+  80% { opacity: 0.9; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(0); }
 }
 
 /* ---------------------------------------------------------------------
@@ -915,6 +939,14 @@
   .met-lightbox-caption-collapsible {
     transition: none !important;
   }
+  /* The persistent fade mask (unaffected - it's not an animation, just a
+     static mask-image) already conveys "there's more below" accessibly;
+     the animated nudge is purely decorative motion on top of that, so it
+     simply doesn't render at all here rather than showing a static,
+     purposeless icon with its animation stripped. */
+  .met-lightbox-caption-scroll-hint {
+    display: none;
+  }
   .met-lightbox-download-icon,
   .met-lightbox-download-icon path {
     animation: none !important;
@@ -977,6 +1009,12 @@
   .met-lightbox-caption-body--truncated {
     -webkit-mask-image: none;
     mask-image: none;
+  }
+  /* Same reasoning as the mask above - purely decorative, hardcoded to
+     white regardless of the active palette, so it's dropped entirely
+     rather than risk poor contrast under a system forced-colors theme. */
+  .met-lightbox-caption-scroll-hint {
+    display: none;
   }
 }
 
