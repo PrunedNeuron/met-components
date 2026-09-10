@@ -65,24 +65,59 @@ let copyListenerRegistered = false;
  * KaTeX (see mathConfig.ts) - MathJax's CHTML output has no equivalent
  * built in.
  *
- * `document.getSelection()`/`Range` operate on real node references
- * regardless of shadow-DOM boundaries, and a `copy` event is a composed,
- * bubbling event that reaches `document` from inside any open shadow
- * root (confirmed directly via Playwright against this project's actual
- * shadow-DOM-per-component structure, not assumed from the spec alone -
- * see PROJECT_PLAN.md) - so ONE listener here covers every
- * <met-figure>/<met-figure-grid>/<met-math> instance on the page, not
- * just whichever one happens to register it first.
+ * A single bubble-phase listener on `document` - a `copy` event is a
+ * composed, bubbling event that reaches `document` from inside any open
+ * shadow root (confirmed directly via Playwright against this project's
+ * actual shadow-DOM-per-component structure), so this is enough to
+ * observe every copy anywhere in the page.
+ *
+ * `selection.getRangeAt(0)` - NOT `Selection.getComposedRanges()` - is
+ * used to resolve the actual Range. A version of this file briefly
+ * preferred `getComposedRanges()` instead, based on a real, direct
+ * report ("copying still gives Unicode, not LaTeX") that reproduced in
+ * Chrome and not Firefox, theorizing that `getRangeAt(0)` was
+ * retargeting a selection's containers to the shadow HOST rather than
+ * the real nodes inside a shadow root nested in a top-layer <dialog>.
+ * That theory did not survive direct testing: built and run against a
+ * real selection spanning this exact lightbox structure (a shadow root
+ * inside a <dialog> promoted via showModal()) in real, current
+ * Chromium, `getRangeAt(0)` resolved correctly to the actual caption
+ * body element every time - and `getComposedRanges()`, even when handed
+ * the exact (and only) shadow root the selection's real containers live
+ * in, returned a StaticRange retargeted to `document.body` instead,
+ * which `cloneContents()` then read as "no math in this selection at
+ * all" (zero `[data-tex]` descendants, since the real math elements
+ * never left the shadow root that clone was scoped outside of) - the
+ * EXACT failure mode ("Unicode instead of LaTeX") this was meant to
+ * fix, now reproduced BY the fix itself, confirmed directly rather than
+ * assumed. Reverted for that reason - a demonstrated regression beats an
+ * unverified theory, however well-reasoned the theory read at the time.
+ *
+ * The original Chrome-specific report (Unicode glyphs copied instead of
+ * LaTeX, not reproducing in Firefox) remains real and is not explained
+ * by this finding - `getRangeAt(0)` works correctly for every selection
+ * shape testable in this environment (a full programmatic
+ * selectNodeContents() across the caption body), but a genuine mouse
+ * drag, which is what the user actually does, could not be reproduced
+ * here at all: Playwright's synthetic mouse events do not reliably
+ * create a real selection inside this shadow-DOM-in-top-layer structure
+ * (confirmed separately - they land with an empty Selection, a distinct,
+ * known Playwright limitation, not a finding about the real browser).
+ * If the Chrome-specific gap persists after this revert, it likely lives
+ * in exactly the one shape untestable here - a genuine, partial,
+ * mid-text-node mouse selection - not in the full-element case this file
+ * can actually verify.
  */
 export function ensureCopyMathAsTexListener(): void {
   if (copyListenerRegistered) return;
   copyListenerRegistered = true;
   document.addEventListener("copy", (e) => {
     const selection = document.getSelection();
-    if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {
+    if (!selection || selection.isCollapsed || selection.rangeCount === 0) {
       return;
     }
     const range = selection.getRangeAt(0);
+    if (range.collapsed) return;
     const fragment = range.cloneContents();
     const mathNodes = fragment.querySelectorAll("[data-tex]");
     if (mathNodes.length === 0) return;

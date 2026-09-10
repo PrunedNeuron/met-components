@@ -202,7 +202,6 @@ export function useLightboxCaptionHeight(
   dialogEl: HTMLDialogElement | null,
   viewportEl: HTMLElement | null,
   captionEl: HTMLElement | null,
-  expanded: boolean,
 ) {
   useEffect(() => {
     if (!dialogEl || !viewportEl || !captionEl) return;
@@ -422,35 +421,38 @@ export function useLightboxCaptionHeight(
       const trueAvailableForCaption =
         totalAvailable - viewportHeight - captionMarginTop - SAFETY_MARGIN_PX;
 
-      // Write 2: the caption's actual cap. COLLAPSED uses
-      // trueAvailableForCaption (the caption's real, measured default
-      // share, derived from the SAME defaultReserve the image's own
-      // ceiling above was computed from) - a caption that genuinely fits
-      // within that real space simply renders in full, whatever its line
-      // count, with no toggle at all (useExpandableCaption's own
-      // scrollHeight/clientHeight comparison only shows "Show more" once
-      // content truly exceeds this, never before).
+      // Write 2: the caption's actual cap - the SAME value whether
+      // collapsed or expanded, deliberately, and deliberately BOUNDED at
+      // trueAvailableForCaption in BOTH states, never beyond it.
       //
-      // EXPANDED is deliberately NOT capped at that same value - reported
-      // directly as a real problem, not a style preference: "pressing
-      // show more reveals nothing new, it just removes the vignette."
-      // When collapsed and expanded shared one cap (an earlier version of
-      // this file), the toggle became pointless for any caption long
-      // enough to need it in the first place, since there was nothing
-      // left for "more" to actually reveal. EXPANDED now shows the
-      // caption's real, full natural content height instead (plus the
-      // toggle's own allowance) - uncapped by the image's reserve, since
-      // the OUTER dialog (.met-lightbox) already has its own
-      // overflow-y:auto for exactly this "content taller than the
-      // viewport" case (the same mechanism that already lets a tall
-      // image+caption stage scroll as a whole). The image's own ceiling
-      // above is computed ONLY from defaultReserve, never from this
-      // value, so it still never resizes when the caption is toggled -
-      // only the caption's own box (and, if it doesn't fit, the dialog's
-      // scroll position) changes.
-      const captionCap = expanded
-        ? captionNaturalHeight + toggleAllowancePx
-        : trueAvailableForCaption;
+      // A version of this file briefly let EXPANDED grow past this bound
+      // to the caption's own full natural height, relying on the outer
+      // dialog's own overflow-y:auto for anything that didn't fit - that
+      // was a real, confirmed regression, reported directly: expanding a
+      // caption could push the toolbar off-screen and force the whole
+      // dialog to scroll just to reveal the rest of the text ("escapes
+      // the window"). trueAvailableForCaption is already the MOST the
+      // caption can ever use without either shrinking the image or
+      // forcing exactly that outer scroll - there's no room to be more
+      // generous on expand without one of those two costs, and this
+      // project's actual, current priority (confirmed directly) is
+      // "never push the toolbar off-screen", not "always make expand
+      // grow the box".
+      //
+      // The toggle still means something even with an identical cap:
+      // collapsed applies the fade-masked, non-scrolling preview
+      // (.met-lightbox-caption-body--preview, figure-base.css - a hard
+      // dead end, no way to reach anything past the fade); expanded
+      // removes that clamp in favor of the base rule's overflow-y:auto,
+      // turning the SAME-size box into one you can scroll to reach the
+      // rest - genuinely revealing more content, just not a bigger box.
+      // A caption long enough to need this at all is expected to use
+      // that scroll; a caption that only *looked* like it needed the
+      // toggle in the first place is a separate bug, fixed in
+      // useExpandableCaption.ts's own truncation check instead (see that
+      // file's own comment on why a late MathJax/font reflow could stay
+      // undetected there).
+      const captionCap = trueAvailableForCaption;
 
       if (captionCap > 0) {
         captionEl.style.setProperty(
@@ -503,5 +505,5 @@ export function useLightboxCaptionHeight(
       captionEl.style.display = "";
       captionEl.style.removeProperty("--met-lightbox-caption-cap");
     };
-  }, [dialogEl, viewportEl, captionEl, expanded]);
+  }, [dialogEl, viewportEl, captionEl]);
 }

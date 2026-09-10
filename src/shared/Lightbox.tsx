@@ -185,12 +185,7 @@ export function Lightbox({
   // to the real, measured layout rather than a pure-CSS calc() - see that
   // hook's own header comment for why the calc() alone wasn't reliable
   // enough in practice.
-  useLightboxCaptionHeight(
-    dialogRef.current,
-    viewportEl,
-    captionEl,
-    captionExpanded,
-  );
+  useLightboxCaptionHeight(dialogRef.current, viewportEl, captionEl);
 
   // Scroll stays locked through the whole close ANIMATION too, not just
   // while fully open - see useScrollLock's own comment for why `isOpen`

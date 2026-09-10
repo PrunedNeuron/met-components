@@ -64,12 +64,54 @@ export function useExpandableCaption(html: string) {
   // unlike the synchronous layout effect above), so this doesn't replace
   // that effect - it's what catches every width change AFTER the point
   // that one already ran.
+  //
+  // Observes BOTH contentEl itself AND its first child - two different,
+  // both real, confirmed ways this measurement can go stale, each caught
+  // by only one of the two.
+  //
+  // Observing contentEl's own first child matters because contentEl is
+  // the CLAMPED element (figure-base.css's .met-lightbox-caption-body
+  // --preview gives it a max-height once collapsed) - once clamped, its
+  // own border-box size stays CONSTANT regardless of how its content
+  // reflows internally (a caption's math finishing an async MathJax/
+  // KaTeX render, swapping a fallback font for the real one, can change
+  // scrollHeight without changing the already-clamped clientHeight at
+  // all) - so a ResizeObserver watching ONLY contentEl never fires again
+  // once clamped, leaving this hook stuck on a STALE scrollHeight from
+  // before that reflow. The child RichCaption renders (an inline <span>,
+  // unclamped by anything) has no such ceiling - its own rendered size
+  // keeps reflecting the content's real, current natural height even
+  // while visually clipped by the parent's overflow:hidden, so observing
+  // IT catches exactly the reflows that observing the clamped parent
+  // misses.
+  //
+  // Observing contentEl itself ALSO still matters, separately - a real,
+  // confirmed bug found from a direct report (a caption that visibly
+  // overflowed its own clamp, scrollHeight genuinely greater than
+  // clientHeight, still rendered with no "Show more" toggle at all):
+  // useLightboxCaptionHeight's own effect (a plain useEffect, which
+  // React always runs AFTER every useLayoutEffect in the same commit -
+  // including the one above, in this file, that does the FIRST
+  // truncation check) sets the actual `--met-lightbox-caption-cap` CSS
+  // custom property this element's max-height is defined in terms of
+  // (figure-base.css) - meaning the very first truncation check above
+  // always runs against whatever the CSS-only calc() fallback happens to
+  // produce, not yet the real JS-computed cap. Once that cap is set (or
+  // later changes - a window resize, a differently-sized image on gallery
+  // navigation), contentEl's OWN clientHeight genuinely changes as a
+  // direct result, which observing only the unclamped child would never
+  // notice (the child's own natural size didn't change - only how much
+  // of it the ANCESTOR now clips did). ResizeObserver firing on
+  // contentEl itself is exactly what's needed to catch that.
   useEffect(() => {
     if (expanded || !contentEl) return;
-    const observer = new ResizeObserver(() => {
+    const recompute = () => {
       setIsTruncated(contentEl.scrollHeight - contentEl.clientHeight > 1);
-    });
+    };
+    const observer = new ResizeObserver(recompute);
     observer.observe(contentEl);
+    if (contentEl.firstElementChild)
+      observer.observe(contentEl.firstElementChild);
     return () => observer.disconnect();
   }, [expanded, contentEl]);
 
