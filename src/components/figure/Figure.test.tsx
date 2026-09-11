@@ -764,6 +764,30 @@ describe("Figure", () => {
     expect(text?.innerHTML).toBe("<strong>Figure 1</strong> A caption");
   });
 
+  it("passes srcset/sizes/fetchPriority through to the on-page thumbnail <img>", () => {
+    const { container } = render(
+      <Figure
+        src="img-480.png"
+        caption="x"
+        srcset="img-480.png 480w, img-900.png 900w"
+        sizes="(min-width: 640px) 600px, 100vw"
+        fetchPriority="high"
+      />,
+    );
+    const img = container.querySelector(".met-figure__img");
+    expect(img).toHaveAttribute("srcset", "img-480.png 480w, img-900.png 900w");
+    expect(img).toHaveAttribute("sizes", "(min-width: 640px) 600px, 100vw");
+    expect(img).toHaveAttribute("fetchpriority", "high");
+  });
+
+  it("omits srcset/sizes/fetchPriority attributes entirely when not given", () => {
+    const { container } = render(<Figure src="img.png" caption="x" />);
+    const img = container.querySelector(".met-figure__img");
+    expect(img).not.toHaveAttribute("srcset");
+    expect(img).not.toHaveAttribute("sizes");
+    expect(img).not.toHaveAttribute("fetchpriority");
+  });
+
   describe("met-figure-open/-close custom events (the container prop @r2wc/core injects)", () => {
     // Mirrors the real mount shape: r2wc renders React inside the actual
     // ShadowRoot and passes that same ShadowRoot as the `container` prop

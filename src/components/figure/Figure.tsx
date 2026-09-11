@@ -86,6 +86,34 @@ export type FigureProps = FrameProps & {
    * on-page thumbnail keeps using `src`. Falls back to `src` when omitted.
    */
   fullSrc?: string;
+  /**
+   * Standard HTML `srcset` — a comma-separated list of image candidates
+   * with a width (`"a.jpg 480w, b.jpg 900w"`) or pixel-density
+   * (`"a.jpg 1x, b.jpg 2x"`) descriptor, letting the browser pick the
+   * best-fitting file for the reader's actual viewport/DPR rather than
+   * every visitor downloading one fixed-size image. Applies to the
+   * on-page thumbnail only — the lightbox always shows `fullSrc`/`src`
+   * at full resolution. `src` remains required as the fallback for
+   * browsers that don't evaluate `srcset` at all.
+   */
+  srcset?: string;
+  /**
+   * Standard HTML `sizes` — tells the browser how wide the image will
+   * actually render at various viewport widths (e.g.
+   * `"(min-width: 640px) 600px, 100vw"`), so it can pick the right
+   * `srcset` candidate without waiting for layout. Only meaningful
+   * together with a width-descriptor `srcset` (the `w` form, not `x`).
+   */
+  sizes?: string;
+  /**
+   * Hints the browser's fetch scheduling priority for this image
+   * (`HTMLImageElement.fetchPriority`) — `"high"` for a figure that's
+   * immediately visible and important (e.g. the lead figure in a
+   * case-study page), `"low"` to deprioritize one far down a long page.
+   * Leave unset (`"auto"`, the default) for ordinary figures; the
+   * browser's own heuristics are usually already correct.
+   */
+  fetchPriority?: "high" | "low" | "auto";
 
   // --- Discoverable alternatives to modifiers="..." tokens - purely
   // additive; `modifiers` keeps working unchanged (see frameProps.ts). ---
@@ -135,6 +163,9 @@ export function Figure({
   captionMinWidth,
   href,
   fullSrc,
+  srcset,
+  sizes,
+  fetchPriority,
   modifiers,
   fit,
   variant,
@@ -362,6 +393,9 @@ export function Figure({
           className={`met-figure__img${imgStatus === "loading" ? " met-figure__img--loading" : ""}${imgHasNoIntrinsicSize ? " met-figure__img--fill-intrinsic" : ""}`}
           part="image"
           src={src}
+          srcSet={srcset}
+          sizes={sizes}
+          fetchPriority={fetchPriority}
           alt={resolvedAlt}
           // Deliberately not loading="lazy" - unreliable inside a Shadow DOM.
           decoding="async"

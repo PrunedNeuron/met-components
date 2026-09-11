@@ -36,6 +36,14 @@ export type GridImage = {
   alt?: string;
   /** Separate, higher-resolution image shown only in the gallery lightbox. */
   fullSrc?: string;
+  /**
+   * Standard HTML `srcset` for this thumbnail — see Figure's own `srcset`
+   * prop for the full explanation. Applies to the grid thumbnail only,
+   * never the gallery lightbox (which always shows `fullSrc`/`src`).
+   */
+  srcset?: string;
+  /** Standard HTML `sizes`, paired with a width-descriptor `srcset` above. */
+  sizes?: string;
   /** Per-image width override, in px - wins over either layout mode's own sizing. */
   width?: number; // px
   /** Per-image height override, in px. */
@@ -113,6 +121,8 @@ function GridItem({
         ref={imgRef}
         className={`met-figure-grid__thumb${imgStatus === "loading" ? " met-figure-grid__thumb--loading" : ""}`}
         src={img.src}
+        srcSet={img.srcset}
+        sizes={img.sizes}
         alt={img.alt ?? ""}
         style={sizeStyle}
         // See Figure.tsx: loading="lazy" is unreliable inside a Shadow DOM.

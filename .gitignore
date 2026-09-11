@@ -5,3 +5,7 @@ dist/
 
 *storybook.log
 storybook-static
+
+test-results/
+playwright-report/
+blob-report/

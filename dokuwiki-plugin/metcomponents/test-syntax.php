@@ -102,17 +102,33 @@ assertRenders(
     ['<pre', 'wiki-figure'],
 );
 
+// Every mustContain below expects <, >, and ' all escaped to their HTML
+// entity forms (&lt;/&gt;/&#039;), alongside the quote-escaping already
+// covered elsewhere - see render()'s own comment for why this is the
+// CORRECT behavior, not a bug: htmlspecialchars() escapes all of these
+// unconditionally (ENT_QUOTES only adds single-quote escaping on top of
+// that; it never disables the </> escaping htmlspecialchars() always
+// does), and a browser decodes entity references in an ATTRIBUTE VALUE
+// during HTML parsing before any JavaScript ever reads it - so
+// caption="&lt;br&gt;" and caption="<br>" produce the IDENTICAL string
+// once element.caption/getAttribute('caption') reads it back. These
+// tests assert on the actual rendered HTML *source text* (proving the
+// tag-matching regex didn't truncate early on an embedded '>' and the
+// caption content survived whole), not on what a browser hands back to
+// JavaScript after parsing - a genuinely different, already-verified
+// property (see render()'s own header comment).
+
 assertRenders(
     'a <br> inside a caption does not truncate the tag',
     '<met figure src="a.png" caption="Line one.<br>Line two.">',
-    '<met-figure src="a.png" caption="Line one.<br>Line two."></met-figure>',
+    '<met-figure src="a.png" caption="Line one.&lt;br&gt;Line two."></met-figure>',
     ['<pre'],
 );
 
 assertRenders(
     'multiple embedded tags (strong, a href) do not truncate the tag',
     '<wc figure src="a.png" caption="Bold: <strong>x</strong>, break:<br>next.">',
-    'caption="Bold: <strong>x</strong>, break:<br>next."',
+    'caption="Bold: &lt;strong&gt;x&lt;/strong&gt;, break:&lt;br&gt;next."',
     ['<pre'],
 );
 
@@ -127,7 +143,7 @@ assertRenders(
     // use double quotes). The nested double quotes from the embedded
     // href are therefore escaped to &quot; so they can't be mistaken for
     // the outer attribute's own closing quote.
-    'caption="See <a href=&quot;https://example.com&quot;>link</a> here."',
+    'caption="See &lt;a href=&quot;https://example.com&quot;&gt;link&lt;/a&gt; here."',
     ['<pre'],
 );
 
@@ -145,7 +161,7 @@ assertRenders(
     // real regression test for it.
     'a multi-line caption with blank lines between paragraphs is captured whole, not silently dropped',
     "<wc figure src=\"a.png\" caption=\"\n    Para one.<br>\n\n\n    Para two.\n\" caption-align=\"left\">",
-    "caption=\"\n    Para one.<br>\n\n\n    Para two.\n\" caption-align=\"left\"",
+    "caption=\"\n    Para one.&lt;br&gt;\n\n\n    Para two.\n\" caption-align=\"left\"",
     ['<pre'],
 );
 
@@ -158,7 +174,7 @@ assertRenders(
     // as if it were its own stray top-level attribute instead.
     'a multi-line caption with an embedded single-quoted style attribute is captured whole, and no stray "style" attribute leaks out',
     "<wc figure src=\"a.png\" title=\"Figure 1\" caption=\"\n    <br><span style='text-decoration:underline'>Panel (a)</span>: some text.\n    <br><br>\n    <span style='text-decoration:underline'>Panel (b)</span>: more text.\n\" caption-align=\"left\">",
-    "<span style='text-decoration:underline'>Panel (a)</span>: some text.",
+    "&lt;span style=&#039;text-decoration:underline&#039;&gt;Panel (a)&lt;/span&gt;: some text.",
     ['<pre', 'style="text-decoration'],
 );
 
@@ -263,6 +279,36 @@ assertRenders(
     'ordinary https/relative/mailto URLs are completely unaffected',
     '<wc figure src="https://example.com/a.png" href="mailto:x@example.com">',
     'src="https://example.com/a.png" href="mailto:x@example.com"',
+    ['<pre'],
+);
+
+echo "\nsyntax.php srcset URL protocol allowlist\n";
+
+assertRenders(
+    'a legitimate multi-candidate srcset (width descriptors) passes through unmodified',
+    '<met figure src="a-480.png" srcset="a-480.png 480w, a-900.png 900w" caption="x">',
+    'srcset="a-480.png 480w, a-900.png 900w"',
+    ['<pre'],
+);
+
+assertRenders(
+    'a legitimate srcset using pixel-density (x) descriptors passes through unmodified',
+    '<met figure src="a.png" srcset="a.png 1x, a-2x.png 2x" caption="x">',
+    'srcset="a.png 1x, a-2x.png 2x"',
+    ['<pre'],
+);
+
+assertRenders(
+    'a javascript: scheme in ANY srcset candidate drops the WHOLE srcset attribute',
+    '<met figure src="a.png" srcset="a.png 1x, javascript:alert(1) 2x" caption="x">',
+    '<met-figure src="a.png" caption="x"></met-figure>',
+    ['javascript', 'srcset='],
+);
+
+assertRenders(
+    'data: URLs are allowed in srcset, same as a plain src',
+    '<met figure src="a.png" srcset="data:image/png;base64,AAAA 1x" caption="x">',
+    'srcset="data:image/png;base64,AAAA 1x"',
     ['<pre'],
 );
 

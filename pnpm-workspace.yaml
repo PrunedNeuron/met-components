@@ -12,3 +12,17 @@
 # needing to diagnose which situation you're in).
 allowBuilds:
   esbuild: true
+
+# `pnpm audit` flags nanoid <3.3.18 (GHSA-2v37-7h3g-55p8, "custom
+# generators can loop indefinitely when size is zero") - pulled in
+# transitively by postcss (itself a vite dependency), never by anything
+# this project calls directly, and never shipped to the browser (postcss
+# only runs at build time via lightningcss/vite's own CSS pipeline - see
+# vite.config.ts). Real risk here is effectively nil, but the fix is a
+# same-major patch bump with zero behavior change, so there's no reason
+# not to take it. `overrides` lives here rather than package.json's
+# `pnpm.overrides` field for the same forward-compatibility reason
+# `allowBuilds` above does - pnpm-workspace.yaml is the location pnpm is
+# consolidating this kind of config into.
+overrides:
+  nanoid: '>=3.3.18'

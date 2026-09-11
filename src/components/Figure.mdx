@@ -310,6 +310,30 @@ see it once per page load.
   </Swatch>
 </SwatchGrid>
 
+## `srcset`, `sizes` & `fetchPriority` — responsive delivery
+
+Standard HTML responsive-image attributes, passed straight through to the
+on-page thumbnail's `<img>` — the browser picks whichever candidate
+actually fits the reader's viewport/DPR, instead of every visitor
+downloading one fixed-size file. Particularly valuable for large
+scientific figures (satellite composites, high-resolution model output)
+where a phone reader has no use for the same multi-megabyte file a
+widescreen desktop needs:
+
+```
+<met figure
+  src="panel_480.png"
+  srcset="panel_480.png 480w, panel_900.png 900w, panel_1600.png 1600w"
+  sizes="(min-width: 640px) 600px, 100vw"
+  caption="...">
+```
+
+`fetchPriority` (`"high"`/`"low"`/`"auto"`) hints the browser's own fetch
+scheduler — set `"high"` on a page's lead figure, or leave it at the
+default for everything else. Both apply to the on-page thumbnail only;
+the lightbox always shows `fullSrc`/`src` at full resolution regardless.
+`FigureGrid` supports the same two on each entry in `images`.
+
 ## Touch: pinch-to-zoom
 
 Beyond the click-to-zoom/drag-to-pan shown above, `zoomable` also supports a

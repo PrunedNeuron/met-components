@@ -319,6 +319,30 @@ describe("FigureGrid", () => {
     }
   });
 
+  it("passes each image's own srcset/sizes through to its thumbnail <img>", () => {
+    const { container } = render(
+      <FigureGrid
+        images={[
+          {
+            src: "a-480.png",
+            alt: "A",
+            srcset: "a-480.png 480w, a-900.png 900w",
+            sizes: "300px",
+          },
+          { src: "b.png", alt: "B" },
+        ]}
+      />,
+    );
+    const thumbs = container.querySelectorAll(".met-figure-grid__thumb");
+    expect(thumbs[0]).toHaveAttribute(
+      "srcset",
+      "a-480.png 480w, a-900.png 900w",
+    );
+    expect(thumbs[0]).toHaveAttribute("sizes", "300px");
+    expect(thumbs[1]).not.toHaveAttribute("srcset");
+    expect(thumbs[1]).not.toHaveAttribute("sizes");
+  });
+
   describe("met-figure-grid-open/-close/-navigate custom events (the container prop @r2wc/core injects)", () => {
     // See Figure.test.tsx's identical helper for why this renders into a
     // real ShadowRoot rather than using Testing Library's default
