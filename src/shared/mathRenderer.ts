@@ -12,21 +12,13 @@ export type MathRenderResult = {
 };
 
 /**
- * Single-expression LaTeX -> HTML, matching whichever engine
- * build.config.yaml's math.font selects (see mathConfig.ts) - the MathJax
- * equivalent of katex.renderToString(tex, {displayMode}), used by
- * Math.tsx for <met-math>'s literal `tex` prop.
+ * Single-expression LaTeX -> HTML for whichever engine `build.config.yaml`
+ * selects, used by Math.tsx for `<met-math>`'s literal `tex` prop.
+ * RichCaption.tsx has its own dispatch for scanning mixed prose+math
+ * caption text, which needs a different primitive per engine.
  *
- * RichCaption.tsx has its own, separate dispatch for scanning mixed
- * prose+math caption text - that needs a different underlying primitive
- * per engine (KaTeX's auto-render contrib vs MathJax's findMath-in-scope),
- * not a single already-known expression to render, so it isn't a good
- * fit for this same function.
- *
- * Both branches are reached only via dynamic import() specifically so
- * only the ONE configured engine's code ever ships in a real build - see
- * katexStyles.ts's own header comment for why this has to be import(),
- * not a static import, to actually achieve that split.
+ * Both branches are reached only via dynamic `import()` so only the
+ * configured engine's code ships in a real build.
  */
 export async function renderMathToHtml(
   tex: string,
@@ -34,11 +26,9 @@ export async function renderMathToHtml(
 ): Promise<MathRenderResult> {
   if (!MATH_FONT) {
     const katex = (await import("katex")).default;
-    // throwOnError:true (unchanged from Math.tsx's previous, pre-Phase-6
-    // behavior) - the caller catches this and shows its own "LaTeX
-    // error: ..." UI. MathJax's own default error handling is
-    // deliberately NOT symmetric with this - see mathjax/engine.ts's
-    // comment on why.
+    // throwOnError:true - the caller catches this and shows its own
+    // "LaTeX error: ..." UI. MathJax's default error handling (a visible
+    // inline error node instead of throwing) is deliberately asymmetric.
     const html = katex.renderToString(tex, {
       displayMode: display,
       throwOnError: true,

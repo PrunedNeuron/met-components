@@ -1,17 +1,12 @@
 /* Shared tokens (radius, gap, border, shadow, bg, caption-color,
    caption-size, accent, border-width/color/opacity, hover-intensity,
-   easing, duration-fast/smooth, hover-duration, max-width) now live in
-   shared/figure-base.css's :host block, imported alongside this file -
-   see Figure.tsx. Only Figure-specific tokens (plus display/[hidden]
-   below) remain here. */
+   easing, duration-fast/smooth, hover-duration, max-width) live in
+   shared/figure-base.css's :host block, imported alongside this file.
+   Only Figure-specific tokens remain here. */
 :host {
-  /* Custom elements default to display:inline (an "unknown element" in
-     the HTML spec's rendering rules) unless a stylesheet says otherwise
-     - confirmed directly (getComputedStyle on a real <met-figure>
-     without this rule showed exactly that). block is the correct
-     default for a figure: page authors reasonably expect to be able to
-     set width/margin on it directly, which an inline box can't
-     meaningfully do. */
+  /* Custom elements default to display:inline unless a stylesheet says
+     otherwise; block is correct for a figure, which authors expect to
+     set width/margin on directly. */
   display: block;
   --met-figure-ratio: 16/9;
   --met-figure-caption-bg: transparent;
@@ -19,37 +14,18 @@
   --met-figure-title-size: clamp(0.875rem, 0.8rem + 0.3vw, 1rem);
   --met-figure-overlay-blur: 14px;
   --met-figure-overlay-gradient: linear-gradient(to top, rgba(0, 0, 0, 0.75) 0%, rgba(0, 0, 0, 0.38) 55%, rgba(0, 0, 0, 0) 100%);
-  /* Material Design's "standard" easing curve - decelerates gently and
-     evenly throughout, rather than braking hard in the first few
-     milliseconds like the previous expo-out curve did, which read as an
-     abrupt snap rather than a smooth glide.
-     Defined on :host (the shadow root's host element - the ultimate
-     common ancestor of EVERYTHING in the shadow tree), not on .met-figure.
-     This one matters: the lightbox is rendered as a SIBLING of
-     .met-figure, not a descendant of it (see Figure.tsx's return - a
-     fragment with the visible figure and the conditionally-rendered
-     lightbox as separate top-level children). CSS custom properties only
-     inherit DOWN the DOM tree from wherever they're defined, so a
-     property scoped to .met-figure was never visible to the lightbox at
-     all - confirmed empirically: getComputedStyle on a lightbox element
-     showed these custom properties resolving to the EMPTY STRING, which
-     is exactly why var()-based animation/transition declarations there
-     were silently falling back to their initial values (animation-name:
-     none, transition-duration: 0s) - a real bug, not a false alarm,
-     found by directly inspecting computed custom property values rather
-     than assuming. Defining them on :host instead makes them visible to
-     the entire shadow tree regardless of DOM sibling structure. This is
-     also why the truly-shared tokens (easing, durations, etc.) moved to
-     shared/figure-base.css's OWN :host block rather than being deleted -
-     multiple :host blocks in the same shadow root's stylesheet(s) all
-     apply normally, same as any other selector appearing more than once. */
+  /* Defined on :host, not .met-figure: the lightbox renders as a SIBLING
+     of .met-figure, not a descendant (see Figure.tsx), and custom
+     properties only inherit down the DOM tree from where they're
+     defined - a property scoped to .met-figure is invisible to the
+     lightbox, silently falling back to initial values (e.g.
+     animation-name: none). This is also why the truly-shared tokens live
+     in figure-base.css's own :host block instead - multiple :host blocks
+     in one shadow root's stylesheets all apply normally. */
 }
-/* Not left to the UA stylesheet: a LATER :host rule setting display to
-   anything else would otherwise silently override the UA's own
-   `[hidden] { display: none }` rule at the exact same selector
-   specificity - a real, easy-to-reintroduce regression the moment the
-   :host rule above changes for any other reason, not a hypothetical
-   one, which is exactly why it's made explicit here instead. */
+/* Explicit rather than left to the UA stylesheet: a later :host rule
+   changing display would otherwise silently override the UA's own
+   `[hidden] { display: none }` at equal specificity. */
 :host([hidden]) {
   display: none;
 }
@@ -60,102 +36,45 @@
   width: 100%;
   max-width: var(--met-figure-max-width);
   /* Chromium/Firefox/Safari all give a bare <figure> a UA-stylesheet
-     default of `margin: 1em 40px` (confirmed directly: a plain
-     <figure>x</figure> with zero authored CSS computes to exactly
-     that). Nothing here ever reset it - a few specific modes happened to
-     overwrite it incidentally (`.met-figure--fit` sets its own
-     margin-left/right:auto below; `.met-figure--quiet` sets its own
-     margin) and masked the gap, but the plain default figure and
-     `.met-figure--natural` (`fit="responsive"`) do not, so the UA's 40px
-     side margins leaked straight through: with `width:100%` already
-     claiming the FULL width of `.met-figure-container`, those extra
-     non-auto 40px margins on each side over-constrain the box (its total
-     footprint becomes 80px wider than the container actually has), which
-     pushes the figure noticeably off-center relative to the page rather
-     than erroring or visibly overflowing - confirmed via a real-browser
-     measurement, not assumed: a `width="500"` figure's own content box
-     was offset 40px right of its centered container, the other 40px
-     silently overflowing the container's right edge with nothing to
-     make that visible. A real, previously-existing bug, not something
-     this session's lightbox work introduced - it was simply never
-     visible before because most real usage either sets no `width` prop
-     at all (no room for the offset to matter) or happens to land in one
-     of the modes that already override margin incidentally. */
+     default of `margin: 1em 40px`. With width:100% already claiming the
+     full width of .met-figure-container, those extra 40px side margins
+     over-constrain the box (80px wider than the container has room for),
+     pushing the figure off-center. Only visible when nothing else already
+     overrides margin (fit/quiet modes happen to). */
   margin: 0;
 }
-/* A narrow image (a small icon-sized figure, or an explicit small width
-   prop) with a full-sentence caption otherwise crushes that caption into
-   an unreadable single-word-per-line ladder, since the caption is a
-   block child that inherits the figure's own (tiny) width. Giving the
-   whole figure a sensible reading-width FLOOR - only when a caption is
-   actually present, so a small captionless image is completely
-   unaffected - fixes this directly. min() caps this at 100% so it can
-   never force horizontal overflow on a narrow embed/mobile viewport -
-   the floor only ever makes the figure WIDER within the room it already
-   has, never wider than that room allows. Configurable via the
-   captionMinWidth prop (--met-caption-min-width, default 20rem - see
-   figure-base.css) for captions that are typically shorter or longer
-   than an ordinary sentence.
-   The IMAGE itself does NOT get stretched to match in "natural"/"fit"
-   mode - see .met-figure__media's centering below, which is what actually
-   keeps a small natural-sized image looking intentional (centered)
-   rather than out of place (stretched or left-stranded) in a
-   caption-widened figure. The DEFAULT (cover-crop) mode's image already
-   fills its container's width regardless of source resolution - that's
-   pre-existing, unrelated behavior this doesn't change. */
+/* A narrow image with a full-sentence caption otherwise crushes it into
+   a single-word-per-line ladder, since the caption inherits the figure's
+   tiny width. A reading-width floor - only when a caption is present -
+   fixes this; min() caps it at 100% so it never forces horizontal
+   overflow. Configurable via captionMinWidth (--met-caption-min-width).
+   The image itself isn't stretched to match in natural/fit mode - see
+   .met-figure__media's centering below. */
 .met-figure--has-caption {
   min-width: min(var(--met-caption-min-width), 100%);
 }
-/* If an author explicitly sets a small width prop, .met-figure-container
-   (the query-container wrapper, capped by that same width via
-   --met-figure-max-width) would otherwise still constrain .met-figure to
-   the small value, causing the min-width above to overflow its own
-   parent rather than correctly widening the whole assembly. :has()
-   propagates the same floor up to the wrapper in that case - broadly
-   supported since 2023 (Chrome 105+, Safari 15.4+, Firefox 121+),
-   consistent with this project's existing container-query baseline. */
+/* If width is explicitly small, .met-figure-container would otherwise
+   still constrain .met-figure to that value, making the min-width above
+   overflow its own parent instead of widening the whole assembly. :has()
+   propagates the same floor up to the wrapper. */
 .met-figure-container:has(.met-figure--has-caption) {
   min-width: min(var(--met-caption-min-width), 100%);
 }
 
-/* Query container for the @container rules below (side, float) - lives
-   on this dedicated wrapper (see the comment in Figure.tsx on why: an
-   element can't validly query a container it establishes itself, and
-   :host can't hold containment while it stays the default `inline`).
-   Purely structural - no margin/padding/display quirks of its own, a
-   plain block box that fills its available width exactly like .met-figure
-   used to before this wrapper existed, so nothing about the rendered
-   layout changes for anyone not using the container-query-gated
-   modifiers. Viewport-width media queries are the wrong tool for a
-   reusable, embeddable component in general: a Figure sitting in a
-   narrow sidebar on a wide desktop monitor still reports a "wide
-   viewport" to a media query, incorrectly triggering a wide-screen
-   layout it has no room for. Container queries ask the right question
-   ("how much room do I actually have?") instead of a proxy that can be
-   wrong in exactly the embedding contexts a reusable DokuWiki component
-   is built for. Broadly supported since 2023 (Chrome 105+, Firefox 110+,
-   Safari 16+) - safe to rely on without a fallback for a component built
-   in 2026. */
+/* Query container for the @container rules below (side, float) - a
+   dedicated wrapper since an element can't query a container it
+   establishes itself, and :host can't hold containment while staying
+   display:inline. A container query asks "how much room do I actually
+   have?" rather than a viewport media query's proxy, which is wrong for
+   a component that might sit in a narrow sidebar on a wide monitor. */
 .met-figure-container {
   container-type: inline-size;
-  /* Centering (auto) and the vertical rhythm (2rem) now live here rather
-     than on .met-figure itself - this wrapper is what actually carries the
-     effective width constraint now (see the max-width comment below), so
-     it's what needs the auto margins to center within whatever space the
-     page gives it. Matches FigureGrid's own .met-figure-grid margin
-     exactly. Confirmed as a real, reported regression: without this,
-     any width-constrained Figure rendered flush left instead of
-     centered, the moment this wrapper was introduced. */
+  /* Centering and vertical rhythm live here (matching FigureGrid's own
+     margin) since this wrapper carries the effective width constraint now. */
   margin: 2rem auto;
   /* Must match .met-figure's own max-width, or the container query below
-     would measure THIS element's width (unconstrained, since only
-     .met-figure itself carried the width prop's max-width) rather than
-     the actual effective width .met-figure ends up rendered at - which
-     defeats the whole point of a container query answering "how much
-     room does this figure actually have". Confirmed empirically: without
-     this, a Figure with width="400" (well under the 640px side/float
-     threshold) still matched the query, because the wrapper itself was
-     still reporting the full page width. */
+     would measure this element's unconstrained width instead of the
+     effective width .met-figure actually renders at. */
   max-width: var(--met-figure-max-width);
 }
 
@@ -167,36 +86,23 @@
   border-radius: var(--met-figure-radius);
   background: var(--met-figure-bg);
   aspect-ratio: var(--met-figure-ratio);
-  /* display:flex + centering is a no-op for the DEFAULT (cover-crop)
-     mode, where the image already fills 100% of both dimensions
-     regardless - there's no extra space to center within, so nothing
-     visibly changes there. It's what makes "natural"/"fit" mode actually
-     look right once .met-figure--has-caption (above) can widen the figure
-     to fit a comfortable caption: without this, a natural-sized image
-     narrower than that widened figure would be stranded flush against
-     one edge with empty space on the other side, rather than sitting
-     centered the way a deliberately-sized figure should. Safe to apply
-     unconditionally: .met-figure__zoom-hint (the lightbox-hint overlay) is
-     position:absolute, which takes it out of flow entirely - it's
-     unaffected by its container's flex alignment either way. */
+  /* A no-op for the default cover-crop mode (image already fills both
+     dimensions). Makes natural/fit mode look right once
+     .met-figure--has-caption widens the figure past a natural-sized
+     image: without this, the image would sit flush against one edge
+     instead of centered. */
   display: flex;
   align-items: center;
   justify-content: center;
-  /* Applied unconditionally - this is the actual fix. Both resolve to
-     genuinely invisible values (none / 0px width) unless a shadow preset,
-     borderWidth, or the "outline"/"card" modifiers set them to something
-     visible, so nothing changes for figures that don't ask for either. */
+  /* Both resolve to invisible values unless a shadow preset, borderWidth,
+     or the outline/card modifiers set them, so nothing changes otherwise. */
   box-shadow: var(--met-figure-shadow);
   border: var(--met-figure-border-width) solid color-mix(in srgb, var(--met-figure-border-color) calc(var(--met-figure-border-opacity) * 100%), transparent);
 }
-/* .met-figure__media renders as a real <button> when clickAction="lightbox"
-   (a real, focusable, natively-keyboard-operable control - see Figure.tsx -
-   rather than the div role="button" it used to be, matching the pattern
-   FigureGrid's own thumbnail trigger already used). border/background are
-   already explicitly set above regardless of element type, so the only
-   UA button defaults actually needing a reset here are typography/box
-   ones - border/background overriding "for free" already is what keeps
-   this reset this short. */
+/* .met-figure__media renders as a real <button> when lightbox is set (a
+   focusable, keyboard-operable control - see Figure.tsx). border/
+   background are already set above regardless of element type, so only
+   typography/box UA defaults need resetting here. */
 button.met-figure__media {
   padding: 0;
   margin: 0;
@@ -205,25 +111,13 @@ button.met-figure__media {
   text-align: inherit;
   cursor: pointer;
   appearance: none;
-  /* A <div> naturally fills 100% of its containing block's width by
-     default (ordinary block-box behavior) - a <button> does NOT, even
-     with display:flex applied here: browsers size form controls
-     (button/input/select/textarea) via their own intrinsic "shrink to
-     content" algorithm rather than the normal block-level "fill
-     available width" rule, unless an explicit width says otherwise -
-     confirmed empirically, real regression: with clickAction="lightbox"
-     (this element is a <button>, not a <div>), fit="fit" on an image
-     narrower than the figure's own width prop (has-caption's min-width,
-     or a caption's own natural line length, can both widen the whole
-     figure well past the image's actual rendered size) left the media
-     box shrunk to the image's own smaller size while the caption (a
-     plain <figcaption>/div, sized normally) correctly filled the wider
-     figure - visibly wider than the image sitting above it. Explicit
-     100% is what makes a button behave exactly like the div it replaces
-     for sizing purposes, matching FigureGrid's own thumbnail button
-     (which has never shown this - fit="fit" doesn't exist for
-     FigureGrid, so its button was never asked to size against a wider
-     sibling in the first place). */
+  /* A <div> fills 100% of its containing block by default; a <button>
+     doesn't, even with display:flex - form controls size via their own
+     "shrink to content" algorithm unless an explicit width overrides it.
+     Without this, fit="original" on an image narrower than the figure's
+     width (which has-caption's min-width can widen past the image) left
+     the button shrunk to the image's size while the caption correctly
+     filled the wider figure. */
   width: 100%;
 }
 
@@ -269,29 +163,17 @@ button.met-figure__media {
   height: auto;
   object-fit: initial;
   max-width: 100%;
-  /* width:auto (not the inherited base width:100%) is what makes "fit"
-     actually mean "size to match the image's own natural resolution" -
-     without this, the image would still stretch to fill whatever width
-     the OUTER figure ends up being, which used to only ever equal the
-     image's own natural size anyway (via a width:100% + width:fit-content
-     circular-but-coincidentally-correct relationship) but stops being
-     true the moment .met-figure--has-caption (see above) widens the
-     figure to fit a comfortable caption - confirmed this was a real,
-     not just theoretical, gap once that interaction was worked through
-     carefully. */
+  /* width:auto is what makes fit="original" mean "size to the image's
+     own natural resolution" - without it, the image stretches to fill
+     the outer figure's width, which stops matching once
+     .met-figure--has-caption widens the figure past the image's size. */
 }
-/* Overrides the width:auto/height:auto pair directly above - same
-   specificity (two classes), so this MUST come after that rule in the
-   stylesheet for source order to correctly decide the tie. Applied only
-   once Figure.tsx's own naturalWidth/naturalHeight check (see that file,
-   and shared/imageIntrinsicSize.ts) has detected the browser's SVG
-   "default object size" fallback - a real, deterministic, spec'd
-   behavior for a viewBox-only SVG with no width/height attributes, which
-   has no genuine intrinsic pixel size to preserve in the first place.
-   Falls back to exactly what fit="natural" already does for every image:
-   fill the available width, let height follow via the image's own
-   (real) aspect ratio - the one sane choice once there's no true
-   resolution left to respect. */
+/* Overrides the width:auto/height:auto pair above at equal specificity,
+   so this must come after it in source order. Applied once Figure.tsx
+   detects the browser's SVG "default object size" fallback for a
+   viewBox-only SVG with no real intrinsic size - falls back to what
+   fit="responsive" does for every image: fill available width, height
+   follows the image's own aspect ratio. */
 .met-figure--fit .met-figure__img--fill-intrinsic {
   width: 100%;
   height: auto;
@@ -318,12 +200,9 @@ button.met-figure__media {
   line-height: 1.5;
 }
 
-/* Rich caption content: links, inline icons. Links use the accent color
-   so they automatically follow whatever accentColor is set, rather than
-   needing their own separate color prop. Inline <svg> icons default to a
-   compact, text-relative size (1em) instead of whatever fixed size an
-   author's pasted icon snippet happened to specify, so a 24x24 icon
-   snippet doesn't dwarf the caption text next to it. */
+/* Rich caption content: links follow accentColor automatically. Inline
+   <svg> icons default to a compact, text-relative size (1em) so a 24x24
+   icon snippet doesn't dwarf the caption text next to it. */
 .met-figure__text a {
   color: var(--met-figure-accent);
   text-decoration: underline;
@@ -360,12 +239,9 @@ button.met-figure__media {
 .met-figure__caption--right { text-align: right; }
 
 /* captionStyle="minimal": quieter, smaller, lighter-weight title - for
-   captions that shouldn't compete visually with the image.
-   Deliberately scoped with the same :not(.met-figure--overlay) ancestor
-   as the base caption rule (Figure.css line ~153) - a plain single-class
-   selector here would lose to that rule's higher specificity and
-   silently do nothing, which is exactly what happened until this was
-   verified in a real browser. */
+   captions that shouldn't compete visually with the image. Scoped with
+   the same :not(.met-figure--overlay) ancestor as the base caption rule
+   above, or a plain single-class selector loses to it at lower specificity. */
 .met-figure:not(.met-figure--overlay) .met-figure__caption--style-minimal {
   font-size: calc(var(--met-figure-caption-size) * 0.92);
   opacity: 0.82;
@@ -374,17 +250,10 @@ button.met-figure__media {
   font-weight: 500;
 }
 
-/* captionStyle="badge": title as a filled accent-colored pill, rather
-   than plain bold text - a distinct "museum label" look. Automatically
-   follows accentColor since it reuses the same token.
-   vertical-align:baseline is an inline-block's CSS default, and it was
-   the actual cause of "looks like it doesn't belong" - confirmed by
-   checking the real computed style: the pill's own bottom edge was
-   sitting on the surrounding text's baseline, which reads as slightly
-   too high given the pill's own internal padding, making it look
-   pasted-on rather than set into the line. middle alignment plus a
-   deliberately larger, more confident size fixes both the position and
-   the slightly-too-timid original proportions. */
+/* captionStyle="badge": title as a filled accent-colored pill - a
+   "museum label" look, following accentColor automatically. middle
+   vertical-align (not inline-block's default baseline) keeps the pill
+   from sitting slightly too high against the surrounding text. */
 .met-figure__caption--style-badge .met-figure__text strong {
   display: inline-block;
   vertical-align: middle;
@@ -400,27 +269,16 @@ button.met-figure__media {
   margin-right: 0.5em;
 }
 
-/* captionStyle="quote": a left accent bar, like a blockquote - suited to
-   longer, more substantial descriptive captions.
-   Scoped with the same :not(.met-figure--overlay) ancestor as the base
-   caption rule for the same reason as minimal above - confirmed via a
-   real browser that padding-left was computing to 0px despite this rule,
-   because the base rule's higher-specificity `padding: 0` shorthand was
-   winning and silently zeroing it back out, putting the caption text
-   flush against the border with no visible gap. */
+/* captionStyle="quote": a left accent bar, like a blockquote. Scoped
+   with the same :not(.met-figure--overlay) ancestor as minimal above -
+   the base rule's `padding: 0` would otherwise win and zero this out. */
 .met-figure:not(.met-figure--overlay) .met-figure__caption--style-quote {
   border-left: 3px solid var(--met-figure-accent);
   padding-left: 0.85em;
 }
 
 /* captionStyle="eyebrow": the title sits on its own line above the
-   caption, small and letter-spaced - the "kicker" pattern used across
-   editorial design (NYT, most newspaper/magazine layouts put a short
-   label above the main text rather than inline before it). Sidesteps
-   badge's inline-alignment complexity entirely by construction: an
-   inline element switched to display:block always starts a new line,
-   both before and after itself, so this needs no layout trickery beyond
-   that one property. */
+   caption, small and letter-spaced - the editorial "kicker" pattern. */
 .met-figure__caption--style-eyebrow .met-figure__text strong {
   display: block;
   font-weight: 600;
@@ -432,8 +290,7 @@ button.met-figure__media {
 }
 
 /* captionStyle="underline": a colored underline beneath just the title -
-   the most understated of the title treatments, a single typographic
-   accent rather than a shape (pill) or a block (eyebrow). */
+   the most understated of the title treatments. */
 .met-figure__caption--style-underline .met-figure__text strong {
   text-decoration: underline;
   text-decoration-color: var(--met-figure-accent);
@@ -441,25 +298,17 @@ button.met-figure__media {
   text-underline-offset: 3px;
 }
 
-/* captionStyle="serif": a serif typeface for the caption text - the
-   convention used in most academic journals and print publications for
-   figure captions specifically, even in papers whose body text is sans-
-   serif. Targets .met-figure__text (not .met-figure__caption) so this
-   naturally out-specifies the base .met-figure__text rule (two classes vs
-   one) without needing the :not() workaround used above. */
+/* captionStyle="serif": a serif typeface, the academic-journal
+   convention. Targets .met-figure__text (two classes) so this naturally
+   out-specifies the base rule without needing a :not() workaround. */
 .met-figure__caption--style-serif .met-figure__text {
   font-family: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
   line-height: 1.6;
 }
 
-/* captionStyle="boxed": the caption sits in its own subtly bordered,
-   softly shaded panel - the Material Design "outlined card" pattern
-   applied to just the caption rather than the whole figure (that's what
-   the frame/card modifiers already do to the image). Deliberately given
-   the same :not() scoping as minimal/quote above, proactively this time -
-   background and padding are properties the base rule also sets, so
-   without this scoping the panel would silently render with zero padding
-   and no background, exactly like the quote bug above. */
+/* captionStyle="boxed": the caption sits in its own bordered, softly
+   shaded panel. Scoped like minimal/quote above - background/padding are
+   properties the base rule also sets. */
 .met-figure:not(.met-figure--overlay) .met-figure__caption--style-boxed {
   background: rgba(0, 0, 0, 0.03);
   border: 1px solid rgba(0, 0, 0, 0.08);
@@ -515,9 +364,8 @@ button.met-figure__media {
 }
 .met-figure--card .met-figure__caption { padding-left: 0.15rem; padding-right: 0.15rem; }
 
-/* frame: traditional picture-frame mat - generous even padding, a
-   hairline border, square-ish corners, and a much softer shadow than
-   card's. Meant to read as "gallery label" rather than "web card". */
+/* frame: traditional picture-frame mat - generous padding, a hairline
+   border, and a much softer shadow than card's. */
 .met-figure--frame {
   padding: 1.1rem;
   background: #ffffff;
@@ -532,12 +380,9 @@ button.met-figure__media {
   margin-top: 0.85rem;
 }
 
-/* quiet: the opposite of card/frame - zero chrome anywhere, blends into
-   surrounding prose instead of reading as a distinct block. Overrides
-   shadow/border props on purpose (with !important, the same deliberate
-   pattern already used for prefers-reduced-motion elsewhere in this
-   file) - quiet's entire point is guaranteeing nothing shows, regardless
-   of what else was set. */
+/* quiet: the opposite of card/frame - zero chrome, blends into
+   surrounding prose. !important overrides shadow/border props on
+   purpose, since quiet's entire point is guaranteeing nothing shows. */
 .met-figure--quiet {
   margin: 1.25rem 0;
 }
@@ -569,18 +414,6 @@ button.met-figure__media {
   outline: 2px solid var(--met-figure-accent);
 }
 
-/*
-@media (prefers-color-scheme: dark) {
-  .met-figure {
-    --met-figure-bg: #27272a;
-    --met-figure-caption-color: #d4d4d8;
-    --met-figure-title-color: #fafafa;
-    --met-figure-border: 1px solid rgba(255, 255, 255, 0.08);
-    --met-figure-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.4);
-  }
-  .met-figure--card { background: #18181b; }
-} */
-
 @media (prefers-reduced-motion: reduce) {
   .met-figure__img,
   .met-figure--reveal.met-figure--overlay .met-figure__caption {
@@ -588,12 +421,9 @@ button.met-figure__media {
   }
 }
 
-/* ---------------------------------------------------------------------
-   hoverEffect prop - each one independent, all scaled by the single
-   --met-figure-hover-intensity multiplier (default 1 = the tuned value
-   below; 0.5 = half as pronounced; 2 = double). Combine any number:
-   hover-effect="zoom lift"
---------------------------------------------------------------------- */
+/* hoverEffect prop - each one independent, scaled by
+   --met-figure-hover-intensity (default 1; 0.5 = half, 2 = double).
+   Combine any number: hover-effect="zoom lift" */
 
 .met-figure--hover-zoom .met-figure__img {
   transition: transform var(--met-figure-hover-duration) var(--met-figure-easing), opacity var(--met-figure-duration-smooth) var(--met-figure-easing);
@@ -611,15 +441,13 @@ button.met-figure__media {
 .met-figure--hover-lift:hover .met-figure__media,
 .met-figure--hover-lift:focus-within .met-figure__media {
   transform: translateY(calc(-3px * var(--met-figure-hover-intensity)));
-  /* Deliberately its own value, not var(--met-figure-shadow) - that token
-     defaults to invisible (see the shadow prop fix above), which would
-     make lift's whole point (an elevation shadow appearing on hover)
-     silently do nothing unless a shadow prop happened to also be set. */
+  /* Its own value, not var(--met-figure-shadow) - that token defaults to
+     invisible, which would make lift's elevation shadow silently do
+     nothing unless a shadow prop was also set. */
   box-shadow: 0 calc(4px * var(--met-figure-hover-intensity)) calc(14px * var(--met-figure-hover-intensity)) rgba(0, 0, 0, 0.16);
 }
 
-/* glow: a soft ring in the accent color on hover/focus - pairs naturally
-   with the accentColor prop, since that's exactly what colors this. */
+/* glow: a soft ring in the accent color on hover/focus. */
 .met-figure--hover-glow .met-figure__media {
   transition: box-shadow var(--met-figure-hover-duration) var(--met-figure-easing);
   will-change: box-shadow;
@@ -629,8 +457,7 @@ button.met-figure__media {
   box-shadow: 0 0 0 calc(3px * var(--met-figure-hover-intensity)) color-mix(in srgb, var(--met-figure-accent) 35%, transparent), var(--met-figure-shadow);
 }
 
-/* brighten: a gentle highlight, no movement at all - the most restrained
-   hover option, appropriate anywhere lift/zoom feel like too much. */
+/* brighten: a gentle highlight, no movement - the most restrained hover option. */
 .met-figure--hover-brighten .met-figure__img {
   transition: filter var(--met-figure-hover-duration) var(--met-figure-easing), transform var(--met-figure-duration-fast) var(--met-figure-easing), opacity var(--met-figure-duration-smooth) var(--met-figure-easing);
   will-change: filter;
@@ -640,8 +467,8 @@ button.met-figure__media {
   filter: brightness(calc(1 + 0.06 * var(--met-figure-hover-intensity))) saturate(calc(1 + 0.08 * var(--met-figure-hover-intensity)));
 }
 
-/* desaturate: grayscale at rest (amount set by intensity - 1 = fully
-   grayscale, 0.5 = half), full color on hover/focus regardless. */
+/* desaturate: grayscale at rest (intensity: 1 = fully, 0.5 = half),
+   full color on hover/focus. */
 .met-figure--hover-desaturate .met-figure__img {
   filter: grayscale(min(var(--met-figure-hover-intensity), 1));
   transition: filter var(--met-figure-hover-duration) var(--met-figure-easing), transform var(--met-figure-duration-fast) var(--met-figure-easing), opacity var(--met-figure-duration-smooth) var(--met-figure-easing);
@@ -652,10 +479,8 @@ button.met-figure__media {
   filter: grayscale(0);
 }
 
-/* ---------------------------------------------------------------------
-   clickAction="lightbox" - deliberately restrained: a small icon fades in
-   on hover, nothing moves or flashes until actually clicked.
---------------------------------------------------------------------- */
+/* lightbox prop - deliberately restrained: a small icon fades in on
+   hover, nothing moves or flashes until actually clicked. */
 .met-figure--lightbox .met-figure__media {
   cursor: zoom-in;
 }
@@ -685,99 +510,41 @@ button.met-figure__media {
   transform: translateY(0);
 }
 
-/* .met-lightbox (the native <dialog> itself, since Phase 7) / its
-   ::backdrop / .met-lightbox--closing and the fade/scale keyframes now
-   live in shared/figure-base.css - identical values in both this file and
-   FigureGrid.css before the extraction, and exactly the kind of thing
-   that caused a real "fixed one, forgot the other" bug this session. See
-   that file for the closing-animation rationale (separate exit keyframes,
-   not animation-direction:reverse). */
-/* Renamed from .met-figure__lightbox-figure - "figure" was ambiguous
-   against the on-page <figure className="met-figure"> element, and no
-   longer describes what this actually is now that the toolbar has moved
-   out to shared/figure-base.css's .met-lightbox-toolbar (a sibling, not a
-   row inside this box - see that rule's own comment for the full "why").
-   This is now purely the "stage": the image plus its caption, laid out as
-   a plain vertical flex stack instead of the previous CSS Grid.
-
-   That change of layout model is the direct fix for two related, real
-   bugs, both traced to the SAME root cause: this box used to need its
-   WIDTH pinned to match the image's own rendered width (so the toolbar/
-   caption above and below it never ended up wider or narrower than the
-   image), and CSS alone cannot compute that for a height-constrained
-   image - confirmed empirically (real Chromium): a grid/flex container's
-   own shrink-to-fit width calculation falls back to the image's intrinsic
-   (unconstrained) pixel width rather than its eventual height-resolved
-   rendered width, since a grid item's cross-axis contribution is worked
-   out before its constrained main-axis size is known. shared/
-   useLightboxZoom.ts used to plug that gap with a ResizeObserver that
-   measured the image after layout and wrote its width back onto this
-   element via an explicit inline style - which is what caused the SECOND
-   bug: that inline width could only ever ratchet SMALLER, never back up
-   (shrinking the browser window pinned a small value as this element's
-   new hard ceiling; growing the window back couldn't produce a larger
-   measurement, because the image itself was now capped by that same
-   ceiling) - a real, reported "the lightbox stays stuck small after
-   closing devtools" bug, not a hypothetical.
-
-   The fix keeps THIS box's own width-matching problem gone for good -
-   its WIDTH is just an ordinary, and now genuinely correct, CSS
-   max-width (92vw, unchanged); its HEIGHT comes from flex:1 1 auto
-   against the dialog's own real, live viewport height (shared/
-   figure-base.css's .met-lightbox is a column flex layout: an
-   absolutely-positioned toolbar, then this stage - see
-   .met-lightbox-toolbar's own comment for why the toolbar is pinned
-   separately now too) - which recomputes from scratch on every layout
-   pass (a window resize, devtools opening or closing, anything), so
-   there is no stored/stale state left for THIS box to get stuck on.
-   The CAPTION still needs to match the image's own rendered width
-   though - reported directly as a regression when an earlier version of
-   this session tried decoupling the two into an independent reading
-   column instead - so shared/useLightboxCaptionWidth.ts measures the
-   image and writes its width onto the caption directly. That's safe
-   from the SAME ratchet bug this box's own width used to have, for a
-   structural reason specific to it: the caption is a plain flex SIBLING
-   of the image's viewport inside this stage, never an ancestor of
-   anything the image's own sizing depends on, so there's no path left
-   for a written caption width to ever feed back into what the image
-   measures next time - see that hook's own header comment for the full
-   argument. See shared/figure-base.css's :host block
-   (--met-lightbox-image-floor et al.) for how the image and caption
-   split this box's HEIGHT between them, which is a separate concern
-   from width and still needs no JS at all. */
+/* .met-lightbox (the native <dialog>) / its ::backdrop /
+   .met-lightbox--closing and the fade/scale keyframes live in
+   shared/figure-base.css - identical values here and in FigureGrid.css
+   before that extraction. */
+/* The "stage": the image plus its caption, laid out as a flex stack
+   rather than CSS Grid, since this box's width doesn't need to be pinned
+   to the image's rendered width the way an earlier grid-based design
+   needed a ResizeObserver for (a real "lightbox stuck small after
+   resize" bug, since that measurement could only ratchet smaller). Its
+   width is now an ordinary CSS max-width (92vw); its height comes from
+   flex:1 1 auto against the dialog's own live viewport height, which
+   recomputes on every layout pass, so nothing gets stuck. The caption
+   still needs to match the image's rendered width, done safely by
+   useLightboxCaptionWidth.ts writing onto the caption (a flex sibling of
+   the image, never an ancestor its own sizing depends on) rather than
+   this shared box. See figure-base.css's :host block for how image and
+   caption split this box's height. */
 .met-figure__lightbox-stage {
   position: relative;
   z-index: 1;
-  /* A grid ITEM of .met-lightbox's row 2 now (see that rule's own
-     comment for the full three-row structure) - `align-items: center` on
-     the dialog is what centers this within that row's own
-     `minmax(0,1fr)` track, the grid equivalent of flexbox's
-     align-items:center + flex:0 1 auto this used before dialog itself
-     became a grid rather than a flex column. */
+  /* A grid item of .met-lightbox's row 2 - align-items:center on the
+     dialog centers this within that row's track. */
   width: 100%;
   max-width: 92vw;
   margin: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* This box is nearly full-dialog-width (width:100%, up to 92vw) so
-     that a height-constrained image's shrink-to-fit width calculation
-     never has to run at all (see this file's own history on that exact
-     browser bug, and .met-lightbox-viewport's comment in figure-base.css
-     for the matching image-sizing story) - but that means most of its
-     own box, to either side of the actual centered image/caption, is
-     genuinely empty. Without this, that empty area silently ate clicks
-     that should have closed the lightbox: e.target reported this
-     <figure> (or nothing further, since it has no onClick), never the
-     <dialog> itself, so Lightbox.tsx's own backdrop-click check
-     (e.target === dialogRef.current) never fired there - reported
-     directly as "have to click way off to the side" to close it.
-     pointer-events:none removes this element from hit-testing itself,
-     so a click anywhere in that empty space now falls straight through
-     to whatever's actually beneath it (the dialog's own box), while
-     `> *` restores normal click handling for every actual child
-     (the image viewport, the caption, the counter) - nothing about
-     their own interactivity changes, only this wrapper's. */
+  /* This box is nearly full-dialog-width so a height-constrained image's
+     shrink-to-fit width calculation never has to run - but that leaves
+     most of the box, beside the centered image/caption, genuinely empty.
+     Without pointer-events:none, that empty area ate clicks that should
+     close the lightbox (e.target never reached the dialog for
+     Lightbox.tsx's backdrop-click check). `> *` restores normal click
+     handling for every real child. */
   pointer-events: none;
   animation: met-lightbox-scale-in var(--met-figure-duration-smooth) var(--met-figure-easing);
 }
@@ -789,58 +556,26 @@ button.met-figure__media {
 }
 .met-figure__lightbox-img {
   display: block;
-  /* 100% of the VIEWPORT (its actual flex-resolved size), not a fixed
-     vw/vh value - the viewport itself is already correctly bounded (see
-     the min-height/flex-shrink comments on .met-lightbox-viewport in
-     figure-base.css) to account for however much room the caption is
-     actually taking, so deriving the image's cap from it is what
-     actually guarantees the image is never clipped regardless of caption
-     size. A fixed max-height like the previous 80vh had no way to know
-     the caption existed at all - it could ask for more room than was
-     actually left once a large caption took its share, and the excess
-     got silently clipped by this viewport's overflow:hidden. Percentage
-     heights on a flex item's descendant resolve correctly here because a
-     flex item's post-flexing main size counts as "definite" for its own
-     children, per the flexbox spec - confirmed this actually works as
-     expected, not just assumed from reading the spec. */
+  /* 100% of the viewport's actual flex-resolved size, not a fixed vw/vh
+     value - the viewport is already bounded to account for however much
+     room the caption takes, so deriving the image's cap from it
+     guarantees the image is never clipped regardless of caption size. */
   max-width: 100%;
   max-height: 100%;
   width: auto;
   height: auto;
   object-fit: contain;
   border-radius: var(--met-figure-radius);
-  /* Propagates the same background prop the thumbnail already uses (see
-     .met-figure__media above) to the lightbox image too. Previously this
-     was missing entirely: a transparent-background PNG (a diagram,
-     schematic, or scan with alpha-channel transparency) would show the
-     lightbox's own dark blurred backdrop showing through, often making
-     light-colored content unreadable. For an opaque image (the common
-     case - photos, JPEGs) this has zero visible effect, since the
-     background is fully covered by the image content; it only changes
-     anything for images that actually have transparency, which is
-     exactly the case that needed fixing. */
+  /* Propagates the thumbnail's own background prop, so a transparent PNG
+     doesn't show the lightbox's dark blurred backdrop through it. */
   background: var(--met-figure-bg);
-  /* No longer needs align-self:center - the image is now nested inside
-     .met-lightbox-viewport (shared/figure-base.css), which handles its own
-     centering via flex (or, once zoomed, via useLightboxZoom explicitly
-     centering the scroll position - see that file for why flex-centering
-     an overflowing child isn't used for the zoomed case). */
 }
-/* Spacing above the caption is this element's own margin-top below
-   (matching --met-lightbox-chrome-h's accounting - see that rule's own
-   comment), since the caption is a plain flex sibling of the viewport
-   now instead of a grid row. Width/max-width/centering live directly on
+/* Width/max-width/centering live directly on
    .met-lightbox-caption-collapsible in shared/figure-base.css, kept
-   matched to the image's own rendered width by shared/
-   useLightboxCaptionWidth.ts - see that hook's own header comment for
-   the full "why" (an independent, image-decoupled reading column was
-   tried here instead, briefly, in this same session, and reported
-   directly as a regression). */
+   matched to the image's rendered width by useLightboxCaptionWidth.ts. */
 .met-figure__lightbox-caption {
-  /* Matches --met-lightbox-chrome-h's own accounting in
-     shared/figure-base.css's :host block (one stage-internal gap between
-     the image and the caption, using this exact token) - keep the two in
-     sync if this value ever changes. */
+  /* Matches --met-lightbox-chrome-h's own accounting in figure-base.css's
+     :host block - keep the two in sync if this value ever changes. */
   margin-top: var(--met-figure-gap);
   color: #f4f4f5;
   font-size: var(--met-figure-caption-size);
@@ -859,13 +594,6 @@ button.met-figure__media {
   height: 1em;
   vertical-align: -0.15em;
 }
-/* Now sits in normal flow within .met-lightbox-toolbar (see
-   figure-base.css) rather than being individually positioned - the
-   toolbar's own .met-lightbox-toolbar .met-lightbox-icon-btn rule sets
-   size (2.25rem) and position:static for every button inside it,
-   including this one, so no size/position override is needed here at
-   all anymore. Class kept only for the ref/test-query hook. */
-
 @media (prefers-reduced-motion: reduce) {
   .met-figure--hover-lift .met-figure__media,
   .met-figure--hover-glow .met-figure__media,
@@ -891,9 +619,7 @@ button.met-figure__media {
   padding-right: 0;
 }
 
-/* ---------------------------------------------------------------------
-   Layout - where the caption sits relative to the image
---------------------------------------------------------------------- */
+/* Layout - where the caption sits relative to the image */
 
 /* caption-top: figure/caption order is swapped in the component's actual
    markup (not just visually via CSS order), so screen-reader reading

@@ -1,12 +1,8 @@
 import { useEffect } from "react";
 
-// Module-level (not per-instance) ref count: if a Figure lightbox and a
-// FigureGrid gallery could ever both be locking scroll at once - or two
-// Figure instances on the same page, each with their own lightbox state -
-// the second one to close must NOT restore scrolling while the first is
-// still open. Counting instances rather than treating it as a plain
-// boolean is what makes this safe to call from multiple independent
-// component instances without them stepping on each other.
+// Module-level, ref-counted rather than a plain boolean: if two lightbox
+// instances were ever locked at once, the second to close must not
+// restore scrolling while the first is still open.
 let lockCount = 0;
 let savedScrollY = 0;
 let previousBodyStyle: {
@@ -19,30 +15,19 @@ let previousBodyStyle: {
 
 function lock() {
   if (lockCount === 0) {
-    // Plain `document.body.style.overflow = "hidden"` LOOKS like it
-    // should be sufficient, and does hide the scrollbar, but does not
-    // reliably block every form of scrolling - confirmed empirically
-    // with Playwright: window.scrollTo() (and by extension, arrow
-    // keys/Page Down/spacebar, which the browser implements the same
-    // way) still moved window.scrollY even with body overflow set to
-    // hidden. The position:fixed technique below is what actually
-    // prevents ALL of it: pulling body out of normal flow via
-    // position:fixed means there is no scrollable content left in the
-    // document at all for any scroll mechanism - wheel, touch, keyboard,
-    // or programmatic - to act on.
+    // overflow:hidden alone does not block every scroll input (confirmed:
+    // window.scrollTo() and arrow/Page-Down keys still moved scrollY with
+    // it set). Pulling body out of flow via position:fixed leaves nothing
+    // scrollable for wheel, touch, keyboard, or script to act on.
     savedScrollY = window.scrollY;
     previousBodyStyle = {
       position: document.body.style.position,
       top: document.body.style.top,
       width: document.body.style.width,
       overflow: document.body.style.overflow,
-      // Captured even though the very next lines below may overwrite
-      // it - a real, previously-shipping bug: unlock() unconditionally
-      // reset paddingRight to "", which meant a page with its own
-      // pre-existing inline paddingRight (unrelated to this scrollbar
-      // compensation entirely) had that value permanently wiped the
-      // first time a lightbox opened and closed, not merely restored to
-      // whatever this function itself had set.
+      // Captured even though paddingRight is overwritten below, so a
+      // page with its own pre-existing inline paddingRight gets it back
+      // on unlock rather than wiped to "".
       paddingRight: document.body.style.paddingRight,
     };
 
@@ -54,9 +39,7 @@ function lock() {
     document.body.style.width = "100%";
     document.body.style.overflow = "hidden";
     // Compensates for the scrollbar disappearing, which would otherwise
-    // shift the whole page a few pixels sideways the instant the overlay
-    // opens - a small but noticeable jump on desktop browsers that show a
-    // reserved-width scrollbar.
+    // shift the page sideways the instant the overlay opens.
     if (scrollbarWidth > 0) {
       const currentPaddingRight =
         Number.parseFloat(getComputedStyle(document.body).paddingRight) || 0;
@@ -74,43 +57,23 @@ function unlock() {
     document.body.style.width = previousBodyStyle.width;
     document.body.style.overflow = previousBodyStyle.overflow;
     document.body.style.paddingRight = previousBodyStyle.paddingRight;
-    // Restore the exact scroll position - taking body out of flow via
-    // position:fixed resets window.scrollY to 0 while locked, so without
-    // this the page would silently jump to the top the moment the
-    // overlay closes.
+    // position:fixed reset window.scrollY to 0 while locked; restore it
+    // so the page doesn't visibly jump to the top on close.
     window.scrollTo(0, savedScrollY);
     previousBodyStyle = null;
   }
 }
 
 /**
- * Locks page scroll while `active` is true - for use while a
- * lightbox/gallery overlay is open. Ref-counted at module scope (see
- * `lockCount` above) so multiple simultaneously-mounted instances - or
- * one instance's open/close cycling while React batches updates - never
- * restore scrolling while another is still relying on it being locked.
+ * Locks page scroll while `active` is true, for a lightbox/gallery
+ * overlay. Pass `isOpen` from `useLightboxState` (not `isOpen &&
+ * !isClosing`) so scroll stays locked through the close animation too.
  *
- * Deliberately keyed off a plain `active` boolean rather than
- * useLightboxState's isOpen/isClosing split: scroll should stay
- * locked through the whole close ANIMATION too (the page behind a
- * still-visible, still-animating-out overlay shouldn't be scrollable),
- * so callers should pass `isOpen` from useLightboxState directly -
- * its `isOpen` already stays true through the "closing" state, only
- * flipping false once the overlay is actually gone.
- *
- * Still needed after Phase 7's migration of the lightbox to a native
- * `<dialog>` (shared/Lightbox.tsx) - confirmed empirically, not assumed,
- * that a real modal dialog does NOT by itself stop the rest of the page
- * from scrolling. A real-browser measurement (Chromium, via Playwright):
- * with a full-viewport modal `<dialog>` open - its own box covering the
- * entire visible area, `overflow-y: auto` AND `overscroll-behavior:
- * contain` both set - a mouse-wheel or ArrowDown/PageDown input still
- * scroll-chained straight through to the real document whenever the
- * dialog's own content had nothing to scroll internally. "Inert"
- * background content (the part of the spec that actually IS automatic
- * for a modal dialog) stops focus and click, it does not stop scroll
- * chaining - this hook's `position: fixed` body technique remains the
- * only technique confirmed to prevent that.
+ * Still needed with a native `<dialog>`-based lightbox: a real modal
+ * dialog marks the rest of the page inert (blocking focus/click) but does
+ * not by itself stop wheel/keyboard scroll from chaining through to the
+ * document behind it - confirmed in Chromium even with `overscroll-
+ * behavior: contain` set on the dialog.
  */
 export function useScrollLock(active: boolean) {
   useEffect(() => {

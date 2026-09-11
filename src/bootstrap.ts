@@ -1,33 +1,18 @@
 /**
- * The ONLY script a DokuWiki page actually loads directly (see
- * dokuwiki-plugin/metcomponents/action.php) - everything else is
- * fetched on demand, based on which `<met-*>` (or legacy `<wiki-*>`)
- * tags are actually present on THIS page. A page with only figures
- * never downloads Math's KaTeX-adjacent code at all, and vice versa.
+ * The only script a DokuWiki page loads directly - everything else is
+ * fetched on demand based on which `<met-*>` (or legacy `<wiki-*>`) tags
+ * are actually present on the page, so a page with only figures never
+ * downloads Math's engine code, and vice versa.
  *
- * `import.meta.glob("./entries/*.ts")` (deliberately WITHOUT
- * `{ eager: true }`, unlike register.ts's dev-only equivalent) gives Vite
- * a map of `{ "./entries/met-figure.ts": () => import(...), ... }` -
- * each entry a lazy import function Vite turns into its own separately
- * fetchable chunk at build time. The entry FILENAME (not the file's
- * content, and not the component's own folder name - those don't always
- * match, e.g. Math's tag is "met-math") is what maps a tag name to
- * its loader here, which is what keeps this file needing ZERO changes
- * when a new component is added: create `ComponentName/ComponentName.
- * element.ts` (as always) plus one new `entries/met-newthing.ts`
- * (a single import line - see any existing one in that folder), and this
- * bootstrap picks it up automatically on the next build, exactly the
- * same "never edit the registration point" promise register.ts already
- * made for the eager/dev-only path.
+ * `import.meta.glob("./entries/*.ts")` (without `{ eager: true }`, unlike
+ * register.ts's dev-only equivalent) gives a map of tag name -> lazy
+ * import, each its own fetchable chunk. Adding a component needs no
+ * change here: create `ComponentName.element.ts` as usual plus one new
+ * `entries/met-newthing.ts` (a single import line).
  *
- * There are TWO entry files per component right now (e.g.
- * `entries/met-figure.ts` AND `entries/wiki-figure.ts`), both importing
- * the identical `.element.ts` module - this is the naming migration's
- * legacy-compatibility layer (see PROJECT_PLAN.md §5 Phase 1): whichever
- * tag name a given page actually uses, `scan()` below finds and loads
- * it correctly, and `.element.ts` itself registers BOTH tag names
- * (see shared/r2wcWithStyles.ts's `defineElementWithAliases`) so a page
- * using either - or, in principle, both at once - behaves identically.
+ * Two entry files per component (e.g. `met-figure.ts` and
+ * `wiki-figure.ts`) both import the same `.element.ts` module, which
+ * registers both tag names - the legacy naming compatibility layer.
  */
 const entryLoaders = import.meta.glob("./entries/*.ts") as Record<
   string,
@@ -67,14 +52,10 @@ function scan(root: ParentNode): void {
 
 scan(document);
 
-// Catches tags added AFTER initial page load - DokuWiki's own live edit
-// preview (see the screenshots that originally surfaced the lightbox
-// positioning bug this project fixed earlier) re-renders page content
-// into the DOM dynamically, and a static one-time scan alone would miss
-// any wiki component appearing for the first time in a preview rather
-// than a fresh page load. Cheap to keep running indefinitely - each
-// mutation is just a small Set lookup per already-known tag name, and
-// upgrade() itself is a no-op for tags already requested or defined.
+// Catches tags added after initial page load - DokuWiki's live edit
+// preview re-renders page content dynamically, which a one-time scan
+// would miss. Cheap to keep running: each mutation is a small Set lookup
+// per known tag name, and upgrade() no-ops for tags already handled.
 new MutationObserver((mutations) => {
   for (const mutation of mutations) {
     for (const node of mutation.addedNodes) {

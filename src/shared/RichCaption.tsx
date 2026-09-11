@@ -10,26 +10,18 @@ import { loadKatexCss } from "./katexStyles";
 import { MATH_FONT } from "./mathConfig";
 import { adoptIntoShadowRoot, getSheet, updateSheet } from "./stylesheets";
 
-// Registered once, at module load, rather than per-mount - see that
-// function's own header comment for why one document-level listener
-// covers every caption/math instance on the page regardless of which
-// shadow root it lives in.
+// Registered once at module load - one document-level listener covers
+// every caption/math instance regardless of which shadow root it's in.
 ensureCopyMathAsTexListener();
 
 /**
- * Captions/titles are hand-typed by wiki authors with edit rights - the
- * same trust level this whole project has used throughout (identical to
- * htmlok's raw HTML passthrough, or syntax.php's attribute passthrough).
- * Real HTML in captions is therefore consistent with the project's
- * existing threat model, not a new risk being introduced.
- *
- * DOMPurify is still used as defense-in-depth: it protects against
- * *accidental* issues (stray unescaped "<" from pasted text, a copied
- * snippet that happens to include something unintended) rather than a
- * hostile-author scenario the rest of the system doesn't defend against
- * either. The allowlist below covers exactly the stated use cases - links,
- * basic inline formatting, and inline icons (raster or vector) - and
- * nothing that can execute script or navigate via non-http(s) schemes.
+ * Captions/titles are hand-typed by wiki authors with edit rights, the
+ * same trust level this project uses for raw HTML elsewhere (syntax.php's
+ * attribute passthrough). DOMPurify here is defense-in-depth against
+ * accidental issues (a stray unescaped "<", an unintended pasted snippet),
+ * not a hostile-author threat model. The allowlist covers links, basic
+ * inline formatting, and inline icons (raster or vector) - nothing that
+ * can execute script or navigate via a non-http(s) scheme.
  */
 const ALLOWED_TAGS = [
   "a",
@@ -98,13 +90,10 @@ export function sanitizeRichText(html: string): string {
 }
 
 /**
- * Cheap heuristic for "does this text contain LaTeX delimiters" - used to
- * decide both whether the (nontrivial, lazily-loaded) KaTeX module needs
- * loading at all, and whether its stylesheet needs adopting. Lives here
- * (not in useCaptionHtml.ts, which re-exports it for existing callers)
- * because postProcess below - the actual place these delimiters get
- * interpreted - needs it directly, and useCaptionHtml.ts already imports
- * FROM this file; importing it back the other way would be circular.
+ * Cheap heuristic for "does this text contain LaTeX delimiters", used to
+ * decide whether the lazily-loaded math engine needs loading at all.
+ * Lives here (re-exported by useCaptionHtml.ts) since postProcess below
+ * needs it directly and importing the other way would be circular.
  */
 export function mightContainMath(text: string): boolean {
   return /\$|\\\(|\\\[/.test(text);
@@ -199,32 +188,13 @@ function autoLinkifyUrls(root: HTMLElement): void {
 }
 
 function postProcessWithKatex(el: HTMLElement, html: string): void {
-  // Both the auto-render module AND its CSS are loaded together here,
-  // dynamically - a static top-level import of either would mean the
-  // bundler includes them (KaTeX's CSS alone carries ~1.4MB of embedded
-  // font data) regardless of whether this specific caption ever needs
-  // them. Loaded in parallel since they're both needed together and
-  // neither depends on the other.
+  // Loaded dynamically, together - a static import would ship KaTeX's
+  // ~1.4MB CSS (embedded font data) even when a caption never needs it.
   Promise.all([import("katex/contrib/auto-render"), loadKatexCss()]).then(
     ([{ default: renderMathInElement }, css]) => {
-      // The stylesheet is adopted BEFORE rendering, not after - a real,
-      // previously-shipping ordering bug: KaTeX's DOM output is only
-      // ever correct once its CSS is applied (unstyled KaTeX markup
-      // collapses into overlapping, garbled sub/superscripts - it has no
-      // usable fallback appearance, unlike a plain image or a web font
-      // falling back to system serif). Rendering first and adopting the
-      // stylesheet after left a real window, however brief, where the
-      // freshly-inserted KaTeX HTML could paint without its stylesheet -
-      // adopting first closes that window entirely rather than shrinking
-      // it.
-      //
-      // adoptIntoShadowRoot is a no-op for any content NOT inside a
-      // shadow root - not a concern this component needs to special-case
-      // for the lightbox's own copy of a caption: since Phase 7 migrated
-      // the lightbox from a document.body portal to a native <dialog>
-      // rendered directly inside the shadow root (see shared/Lightbox.tsx),
-      // that copy IS inside a shadow root too, same as an on-page caption,
-      // so this one call already covers both.
+      // Adopted before rendering: unstyled KaTeX markup renders as
+      // overlapping, garbled sub/superscripts with no usable fallback, so
+      // the stylesheet must be in place before the math HTML paints.
       adoptIntoShadowRoot(el, getSheet("katex", css));
       renderMathInElement(el, {
         delimiters: [
@@ -236,41 +206,22 @@ function postProcessWithKatex(el: HTMLElement, html: string): void {
         throwOnError: false,
         errorCallback: (message) => console.warn(`KaTeX: ${message}`),
       });
-      // Lets a copied caption paste back out as real LaTeX instead of
-      // KaTeX's rendered HTML - see copyableMath.ts's own header comment.
+      // Lets a copied caption paste back as real LaTeX - see copyableMath.ts.
       tagRenderedMathWithSources(el, html, ".katex");
     },
   );
 }
 
 function postProcessWithMathJax(el: HTMLElement, html: string): void {
-  // Reached only via dynamic import() so MathJax's core + the configured
-  // font's own module (see mathjax/fonts.ts) never ship in a build
-  // configured for KaTeX - mirrors postProcessWithKatex's own reasoning
-  // above for why this can't be a static import.
+  // Dynamic import so MathJax's core and the configured font (see
+  // mathjax/fonts.ts) never ship in a build configured for KaTeX.
   import("./mathjax/engine")
     .then(({ renderMathInScope }) => renderMathInScope(el))
     .then((css) => {
-      // Lets a copied caption paste back out as real LaTeX instead of
-      // MathJax's rendered CHTML markup - see copyableMath.ts's own
-      // header comment. Done before the stylesheet adoption below since
-      // neither depends on the other and this one's synchronous (no
-      // reason to make it wait).
       tagRenderedMathWithSources(el, html, "mjx-container");
-      // Unlike KaTeX's fixed CSS, MathJax's is adaptive (grows as more
-      // math is typeset anywhere on the page) - updateSheet, not
-      // getSheet, keeps every shadow root that has already adopted it
-      // in sync on every call, not just the first. Reaches the lightbox's
-      // own copy of a caption exactly the same way it reaches an on-page
-      // one (see the matching comment in postProcessWithKatex above) now
-      // that Phase 7 moved the lightbox inside the shadow root - before
-      // that, the lightbox's portaled-to-document.body content got
-      // MathJax's CSS "for free" a different way (a real <style> tag
-      // MathJax itself inserts into document.head as an ordinary part of
-      // typesetting, reaching the portal since it lived in that same real
-      // document, outside any shadow root); that alternate path no longer
-      // applies, but is also no longer needed, since this call already
-      // covers it.
+      // MathJax's CSS is adaptive (grows as more math is typeset) -
+      // updateSheet keeps every shadow root that adopted it in sync on
+      // every call, not just the first.
       adoptIntoShadowRoot(el, updateSheet("mathjax", css));
     })
     .catch((err) => {
@@ -298,23 +249,16 @@ export type RichCaptionProps = {
 };
 
 /**
- * Renders sanitized rich-caption HTML (links, icons, formatting, math -
- * see sanitizeRichText/buildCaptionHtml above), then post-processes it
- * for auto-linked bare URLs and KaTeX math.
+ * Renders sanitized rich-caption HTML (links, icons, formatting, math),
+ * then post-processes it for auto-linked bare URLs and math rendering.
  *
- * This is wrapped in React.memo deliberately, not just for a minor perf
- * win: dangerouslySetInnerHTML content that's then mutated further by an
- * effect (adding <a> tags, KaTeX markup) is fragile against ANY re-render
- * of an ancestor component, because React's reconciliation resets the
- * DOM to match the __html value again on the next render pass regardless
- * of whether that value itself changed. Concretely: Figure's own
- * imgStatus state (loading -> loaded) was re-rendering the whole
- * component almost immediately after mount, silently wiping out the
- * auto-linked URLs a few milliseconds after this component's effect had
- * successfully added them - confirmed by tracing it in a real browser,
- * not assumed. React.memo's shallow prop comparison (html and className
- * are both plain strings) means this subtree only re-renders when its
- * OWN props actually change, insulating it from unrelated parent state.
+ * Wrapped in `React.memo` deliberately: `dangerouslySetInnerHTML` content
+ * that an effect then mutates further (adding `<a>` tags, math markup) is
+ * reset by React on any ancestor re-render, regardless of whether `html`
+ * itself changed - e.g. Figure's `imgStatus` transition re-rendering the
+ * tree would otherwise wipe out already-added auto-linked URLs a moment
+ * after they appeared. Memoizing on the (plain-string) props means this
+ * subtree only re-renders when its own props actually change.
  */
 export const RichCaption = memo(function RichCaption({
   html,

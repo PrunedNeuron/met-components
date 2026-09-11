@@ -6,132 +6,23 @@ import {
   TOGGLE_ALLOWANCE_LINES,
 } from "./lightboxCaptionConfig";
 
-// Every tunable this file used to hardcode now lives in
-// shared/lightboxCaptionConfig.ts, sourced from build.config.yaml's
-// `lightbox.caption` section at build time (with the exact same values as
-// in-code defaults if that section - or the whole config file - is ever
-// missing) - see that module's own header comment. Kept as local `const`
-// re-imports (not read inline at each use) purely so every comment below
-// that already referred to these by name didn't need rewriting.
-//
-// - SAFETY_MARGIN_PX: a small safety margin subtracted from the measured
-//   available space - purely to absorb sub-pixel rounding between the
-//   several getComputedStyle reads this does (dialog padding, caption
-//   margin, viewport height are each independently rounded by the
-//   browser), so the result never comes out 1px too generous and causes
-//   the caption to just barely overflow its own cap, forcing an
-//   unnecessary internal scrollbar.
-// - TOGGLE_ALLOWANCE_LINES: extra breathing room reserved, on top of a
-//   caption's own real content height, below the last line of text - so
-//   the fade mask and scroll-hint icon (Lightbox.tsx/figure-base.css)
-//   have a little room of their own rather than sitting flush against the
-//   very last character. Named for what it used to reserve room for
-//   literally (a "Show more"/"Show less" toggle button, a real flex
-//   sibling that consumed layout space) - kept as a small allowance for
-//   the same visual purpose even now that nothing sits there anymore.
-// - MIN_VIABLE_CAPTION_LINES: the smallest amount of caption space worth
-//   keeping at all under extreme constraints (a phone in portrait, a
-//   heavily embedded/iframed context) before just hiding the caption
-//   entirely instead - see `captionFits` below. Matches the SAME floor
-//   .met-lightbox-caption-collapsible's own `min-height: 2.6em`
-//   (figure-base.css) already guarantees at the CSS level, so this JS
-//   check can never disagree with what that CSS promises (both are set
-//   from the same build.config.yaml value in practice - change them
-//   together if that default ever moves).
-// - CAPTION_MAX_SHARE_OF_AVAILABLE: the caption's ceiling, as a fraction
-//   of the dialog's total available height, ONLY once there genuinely
-//   isn't room for both the image and the caption at their own natural
-//   size (see the "squeeze" branch below) - the image stays the dominant
-//   element even then, never shrunk down to a bare minimum just because
-//   the caption's real content happens to be long. Deliberately NOT
-//   applied in the "both fit" branch: a caption that genuinely fits
-//   alongside the image's own full natural size shows in full there,
-//   however long it is - this fraction only ever caps the caption once
-//   an actual trade-off against the image is unavoidable.
-
 /**
- * Keeps the lightbox caption's collapse threshold (--met-lightbox-caption
- * -cap, consumed by .met-lightbox-caption-collapsible and
- * .met-lightbox-caption-body in shared/figure-base.css) matched to the
- * REAL, currently rendered layout, instead of trusting a pure-CSS
- * `calc(100vh - <fixed rem/vh constants>)` to get it right on its own.
- * Also pins the image's own max-height/max-width and the viewport's
- * height - see the "no caption at all" branch below for why this hook
- * owns that even when there's no caption to size around.
+ * Keeps the lightbox image's max size and the caption's collapse threshold
+ * (`--met-lightbox-caption-cap`, consumed in figure-base.css) matched to
+ * the real, currently rendered layout, rather than a pure-CSS
+ * `calc(100vh - <constants>)` that can't know how much room a given
+ * image/caption pair actually needs.
  *
- * NINTH change, this round (two reports against the SAME root cause,
- * handled together): **"the caption collapses despite plenty of
- * space... don't collapse before consuming it"** and, separately, **the
- * lightbox image visibly rendering past the window entirely when the
- * caption is hidden** (`hideLightboxCaption`/`lightboxCaption="false"` -
- * see Figure.tsx). Both trace back to the same design flaw in the
- * previous version of this hook, confirmed directly via real-browser
- * measurement (Playwright, against the actual reported figure and
- * caption text) rather than assumed:
- *
- * 1. **The no-caption case was never handled at all.** This hook used to
- *    require `captionEl` to be non-null just to run (`if (!dialogEl ||
- *    !viewportEl || !captionEl) return`) - meaning whenever there's no
- *    caption in the DOM (`current.captionHtml` falsy - Lightbox.tsx only
- *    renders the `<figcaption>` when there IS one), NEITHER of this
- *    hook's two writes (the image's max-height/max-width, the viewport's
- *    height) ever ran. The image's own CSS-only fallback
- *    (`max-height:100%` of a viewport whose OWN height was never pinned
- *    to anything, since that also happens in this same hook) doesn't
- *    resolve to anything meaningful against an ancestor with no definite
- *    height of its own - confirmed directly: a real figure with
- *    `hide-lightbox-caption` rendered its lightbox image at full natural
- *    pixel size, hundreds of pixels taller than the dialog, overflowing
- *    the viewport entirely. Fixed by handling `captionEl === null` as
- *    its own branch: the image simply gets the whole stage, the same way
- *    the "extreme constraint, caption doesn't fit" branch already
- *    handles a caption that exists but has to be dropped.
- *
- * 2. **The caption's default budget was a small, FIXED constant
- *    (`DEFAULT_CAPTION_RESERVE_PX`, 150) regardless of how much of the
- *    dialog the image actually needed.** Confirmed directly against a
- *    real multi-paragraph caption next to a portrait-oriented image: at
- *    every viewport height tried (900px tall through 1400px tall), the
- *    caption's cap measured the SAME ~146px and stayed collapsed behind
- *    "Show more" every time - a taller window gave the image more room
- *    (up to its own natural, un-upscaled resolution) but never gave the
- *    caption anything extra, even once the image was already rendering
- *    at full intrinsic size with real, measurable slack left over in the
- *    dialog. A fixed constant can only ever be tuned to trade one
- *    complaint for its opposite (this project's own history already
- *    shows that pendulum swinging more than once: EXPANDED_RESERVE_PX,
- *    then a flat COLLAPSED_LINES, then this PX/FRACTION pair) - it can
- *    never answer the actual question, "how much room is genuinely free
- *    right now?"
- *
- *    Replaced with a real measurement-driven split instead of any fixed
- *    budget: first ask how tall the image genuinely WANTS to be on its
- *    own (`naturalImageHeight` - its real aspect-fit size for the
- *    available width, bounded by its own true intrinsic resolution so it
- *    never gets credit for room it would only waste by sitting inside an
- *    oversized invisible box, and never upscaled past that resolution
- *    either). If the dialog has room for the image at that natural size
- *    AND the caption at its own real, unclamped content height, both get
- *    exactly that - no artificial squeeze, no toggle, however long the
- *    caption actually is. Only once genuinely necessary (the two don't
- *    both fit) does this fall back to a protective split: the image is
- *    guaranteed its floor (`--met-lightbox-image-floor`, unchanged from
- *    before), and the caption gets whatever's genuinely left over, up to
- *    what its own content actually needs - never an arbitrary slice
- *    that's too small when there's slack, or too large when the caption
- *    outgrows even a generous share (a caption still too long for that
- *    keeps its own internal scroll, same fallback as always).
- *
- * The result is still written as inline CSS (an inline `max-height` on
- * the image, an inline `--met-lightbox-caption-cap` custom property on
- * the caption) exactly as before, and the same two structural guarantees
- * this mechanism has always made are unchanged: the image never drops
- * below `--met-lightbox-image-floor`; a caption too long for its cap even
- * once expanded scrolls internally rather than pushing anything else off
- *-screen. What changed is purely how the split between "how much of the
- * dialog defaults to the image" and "how much defaults to the caption" is
- * computed - real measurement in both directions, not a constant tuned
- * against whichever complaint arrived most recently.
+ * Sizing policy: if the image at its own natural (never-upscaled) size and
+ * the caption at its own real content height both fit, neither is
+ * squeezed - the caption shows in full, however long it is. Only once
+ * that's genuinely impossible does a protective split kick in, capping the
+ * caption at `CAPTION_MAX_SHARE_OF_AVAILABLE` of the dialog so the image
+ * stays dominant, bounded below by the image's own protected floor
+ * (`--met-lightbox-image-floor`). With no caption at all (hidden via
+ * `hideLightboxCaption`, or none given), the image simply gets the whole
+ * stage. On a viewport too short to fit even the caption's minimum without
+ * pushing the image below its floor, the caption is hidden entirely.
  */
 export function useLightboxCaptionHeight(
   dialogEl: HTMLDialogElement | null,
@@ -145,15 +36,11 @@ export function useLightboxCaptionHeight(
       const dialogStyle = getComputedStyle(dialogEl);
       const paddingTop = Number.parseFloat(dialogStyle.paddingTop) || 0;
       const paddingBottom = Number.parseFloat(dialogStyle.paddingBottom) || 0;
-      // .met-lightbox is a 3-row grid (toolbar / stage / an empty
-      // phantom row that mirrors the toolbar's row for true centering -
-      // see figure-base.css's .met-lightbox for the full "why"). Once
-      // laid out, `gridTemplateRows` reports each track's REAL, already-
-      // resolved pixel size (not the "3.75rem" token literally, which a
-      // custom property can't resolve to a length on its own) - reading
-      // it here is what lets this hook know exactly how much of the
-      // dialog those two rows take without needing to know or trust
-      // what --met-lightbox-toolbar-row-h actually resolves to in px.
+      // .met-lightbox is a 3-row grid (toolbar / stage / a phantom row
+      // mirroring the toolbar, for true centering - see figure-base.css).
+      // gridTemplateRows reports each track's resolved pixel size directly,
+      // without needing to know what --met-lightbox-toolbar-row-h resolves
+      // to itself.
       const rowSizes = dialogStyle.gridTemplateRows
         .trim()
         .split(/\s+/)
@@ -167,25 +54,14 @@ export function useLightboxCaptionHeight(
         toolbarRowH -
         phantomRowH;
 
-      // How much WIDTH the image is allowed to use - `stageEl` (the flex
-      // column wrapping the viewport+caption - Figure.css/FigureGrid.css's
-      // `__lightbox-stage`) is already correctly bounded by the dialog's
-      // real width via CSS (`width:100%; max-width:92vw`, an independent,
-      // non-circular measurement the same way `totalAvailable` above is
-      // derived from the dialog rather than from anything this hook itself
-      // writes) - reading its OWN clientWidth, rather than re-deriving
-      // that percentage by hand, means this can't disagree with what that
-      // element's CSS already guarantees.
+      // The stage (Figure.css/FigureGrid.css's `__lightbox-stage`) is
+      // already width-bounded by the dialog via CSS - read its clientWidth
+      // rather than re-deriving that percentage by hand.
       const stageEl = viewportEl.parentElement;
       const stageWidthPx = stageEl?.clientWidth ?? 0;
       const img = viewportEl.querySelector<HTMLImageElement>("img");
 
-      // No caption in the DOM at all (hidden via hideLightboxCaption/
-      // lightboxCaption="false", or none given) - nothing to split the
-      // stage with, so the image simply gets all of it. See this file's
-      // own header comment (change 1) for the real bug this fixes: this
-      // branch used to not exist, and the image rendered unconstrained as
-      // a result.
+      // No caption to split the stage with - the image gets all of it.
       if (!captionEl) {
         if (totalAvailable > 0) {
           if (img) {
@@ -197,33 +73,23 @@ export function useLightboxCaptionHeight(
         return;
       }
 
-      // Real, measured font metrics for the caption - not a guessed rem
-      // value, so this stays correct regardless of the embedding page's
-      // own font-size/zoom.
+      // Real, measured font metrics - not a guessed rem value, so this
+      // stays correct regardless of the embedding page's font-size/zoom.
       const captionStyle = getComputedStyle(captionEl);
       const captionMarginTop = Number.parseFloat(captionStyle.marginTop) || 0;
       const lineHeight = Number.parseFloat(captionStyle.lineHeight);
-      // "normal" (not a resolvable length) is common for this element -
-      // 1.2x font-size is the typical browser default for it.
+      // "normal" isn't a resolvable length; 1.2x font-size is the typical
+      // browser default for it.
       const lineHeightPx = Number.isFinite(lineHeight)
         ? lineHeight
         : (Number.parseFloat(captionStyle.fontSize) || 16) * 1.2;
       const minViableCaptionPx = lineHeightPx * MIN_VIABLE_CAPTION_LINES;
 
-      // Extreme-constraint fallback: this hook's other guarantee has
-      // always been that the image gets AT LEAST --met-lightbox-image-
-      // floor (figure-base.css's :host block) - on a small enough
-      // viewport (a phone in portrait, a heavily embedded/iframed
-      // context), honoring BOTH that floor and even the caption's own
-      // smallest-viable minimum at the same time may simply not be
-      // possible. Rather than let the caption's own min-height (2.6em,
-      // figure-base.css) win that fight and push the image below its
-      // protected floor - or shrink the caption to something unreadable
-      // instead - the caption is dropped entirely and the image gets the
-      // whole remaining stage. imageFloorPx is read from the viewport's
-      // own computed min-height rather than re-deriving the CSS var by
-      // hand, so this can never disagree with what that element's own
-      // CSS actually guarantees.
+      // Extreme-constraint fallback: honoring both the image's floor and
+      // the caption's own minimum may not be possible on a very short
+      // viewport. Drop the caption entirely rather than let it push the
+      // image below its floor. imageFloorPx is read from the viewport's
+      // own computed min-height so this can't disagree with the CSS.
       const imageFloorPx = Number.parseFloat(
         getComputedStyle(viewportEl).minHeight,
       );
@@ -243,19 +109,11 @@ export function useLightboxCaptionHeight(
       }
       captionEl.style.display = "";
 
-      // How tall the image genuinely WANTS to be, entirely on its own,
-      // with nothing reserved for the caption yet: its real aspect-fit
-      // size for the available width, bounded by its own true intrinsic
-      // resolution (naturalWidth/naturalHeight - 0 before the image has
-      // actually loaded/decoded, in which case this falls back to
-      // "the whole available height", corrected the moment the image's
-      // own ResizeObserver entry fires once it has loaded). Capping at
-      // the real resolution matters: a normal `width:auto;height:auto`
-      // image never upscales past it regardless of how generous a
-      // max-height/max-width this hook hands it, so crediting the image
-      // with more than that would only ever produce empty, invisible
-      // padding around it inside the viewport box - real space that
-      // should go to the caption instead once it's actually needed there.
+      // How tall the image wants to be on its own: real aspect-fit size
+      // for the available width, capped at its own natural resolution so
+      // it's never credited with room it would only waste as empty
+      // padding (a plain img never upscales past naturalWidth/Height
+      // anyway) - that room should go to the caption instead.
       const naturalW = img?.naturalWidth ?? 0;
       const naturalH = img?.naturalHeight ?? 0;
       const naturalImageHeight =
@@ -269,29 +127,17 @@ export function useLightboxCaptionHeight(
             )
           : totalAvailable;
 
-      // How much the caption's own real CONTENT needs - scrollHeight
-      // reports the full, un-clamped content height even while the
-      // max-height clamp is visually hiding part of it (the caption is
-      // always clamped to the same cap, always scrollable - see Write 1
-      // below).
+      // scrollHeight reports the caption's full, unclamped content height
+      // even while its max-height is visually hiding part of it.
       //
-      // Measured at the WIDTH the caption will have once matched to the
-      // image's own natural size above - NOT whatever width a previous
-      // pass already left it at (shared/useLightboxCaptionWidth.ts syncs
-      // the caption's real rendered width to the image's CURRENT rendered
-      // width on its own, independent ResizeObserver). Using the current,
-      // possibly-already-narrowed width here would set up a destructive
-      // feedback loop, confirmed directly (a real multi-paragraph caption
-      // collapsed the image all the way down to its protected floor):
-      // narrowing the image narrows the caption -> a narrower caption
-      // wraps onto more lines, inflating its measured natural height ->
-      // which this hook would read as "needs even more room", narrowing
-      // the image AGAIN on the very next ResizeObserver pass, and so on
-      // until the image floor stops it. Temporarily measuring against the
-      // width the caption is ABOUT to have (rather than whatever it
-      // already has) makes this decision depend only on the dialog's real
-      // size and the image/caption's own real content - never on this
-      // hook's own previous output - so it can no longer spiral.
+      // Measured at the width the caption is ABOUT to have (matched to
+      // naturalImageHeight below), not whatever width a previous pass left
+      // it at (useLightboxCaptionWidth.ts syncs it independently). Using
+      // the current width here would create a feedback loop: narrowing
+      // the image narrows the caption, which wraps onto more lines and
+      // reads as needing MORE room, narrowing the image again next pass.
+      // Measuring against the image's natural (not currently-squeezed)
+      // width breaks that loop.
       const naturalImageWidth =
         naturalW > 0 && naturalH > 0 && naturalImageHeight > 0
           ? (naturalImageHeight * naturalW) / naturalH
@@ -313,24 +159,13 @@ export function useLightboxCaptionHeight(
       const availableForCaptionAtNaturalImage =
         totalAvailable - naturalImageHeight - captionMarginTop;
       if (availableForCaptionAtNaturalImage >= captionWantsHeight) {
-        // Genuine room for both at their own natural size - nobody is
-        // squeezed, and the caption shows in full with no "Show more" at
-        // all, however long it actually is.
+        // Room for both at natural size - neither is squeezed.
         imageCeiling = naturalImageHeight;
         captionCap = captionWantsHeight;
       } else {
-        // Not enough room for both at their natural size - the image
-        // stays the DOMINANT element (this project's own long-standing
-        // default - see this file's own header comment history): the
-        // caption's squeeze-branch share is capped at
-        // CAPTION_MAX_SHARE_OF_AVAILABLE of the total, never "whatever's
-        // left down to the image's bare floor" - confirmed directly this
-        // round that the latter reads as broken, not generous: a
-        // genuinely long caption claimed the majority of the dialog,
-        // leaving the image conspicuously smaller than the caption text
-        // sitting below it. The floor is still the ABSOLUTE backstop for
-        // a very small dialog where even that fraction would starve the
-        // image below its protected minimum.
+        // Not enough room for both - the image stays dominant: the
+        // caption's share is capped at CAPTION_MAX_SHARE_OF_AVAILABLE of
+        // the total, floored by the image's absolute protected minimum.
         const availableForCaption = Math.max(
           minViableCaptionPx,
           Math.min(
@@ -342,16 +177,12 @@ export function useLightboxCaptionHeight(
         imageCeiling = totalAvailable - captionCap - captionMarginTop;
       }
 
-      // Write 1: cap the IMAGE's own growth - applied directly to the
-      // IMAGE, not the viewport that wraps it (a `max-height:100%` on the
-      // image does NOT reliably resolve against a flex item whose own
-      // height comes from an externally-applied `max-height` rather than
-      // genuine flex distribution - confirmed directly, see this file's
-      // git history for the original measurement). The VIEWING AREA
-      // itself is also pinned to this same height, not just capped, so
-      // every image gets a stable, consistent-feeling stage rather than
-      // the lightbox visibly resizing to hug whatever the current image's
-      // own natural height happens to be.
+      // Applied to the image itself, not just the viewport wrapping it: a
+      // percentage max-height on the image does not reliably resolve
+      // against a flex item whose own height comes from an externally
+      // applied max-height rather than genuine flex distribution. The
+      // viewport is also pinned (not just capped) to this height so the
+      // stage doesn't visibly resize between differently-shaped images.
       if (imageCeiling > 0) {
         if (img) {
           img.style.maxHeight = `${imageCeiling}px`;
@@ -360,26 +191,17 @@ export function useLightboxCaptionHeight(
         viewportEl.style.height = `${imageCeiling}px`;
       }
 
-      // Read the viewport's actual height back, forcing a synchronous
-      // reflow against the height just set on it above, rather than
-      // trusting `imageCeiling` directly - still matters for the one case
-      // that constant doesn't cover: a pathologically short dialog where
-      // `imageCeiling` computed to 0 or less and nothing was written,
-      // leaving the viewport at its CSS min-height
-      // (--met-lightbox-image-floor) fallback instead.
+      // Read the viewport's real height back (forces a reflow against the
+      // height just set) rather than trusting imageCeiling directly - it
+      // can be <=0 on a pathologically short dialog, in which case nothing
+      // was written and the viewport sits at its CSS min-height fallback.
       const viewportHeight = viewportEl.offsetHeight;
       const trueAvailableForCaption =
         totalAvailable - viewportHeight - captionMarginTop - SAFETY_MARGIN_PX;
 
-      // Write 2: the caption's actual cap - the box is always this exact
-      // size and always scrollable (figure-base.css's base
-      // .met-lightbox-caption-body rule), rather than growing to reveal
-      // more on some separate "expanded" trigger and risking pushing the
-      // toolbar off-screen - see .met-lightbox-caption-collapsible in
-      // figure-base.css for the full "why" of that choice. Bounded by the
-      // real, just-measured leftover as a final defensive minimum, in
-      // case of any rounding difference between `captionCap` and what the
-      // DOM actually settled on.
+      // The caption box is always this exact size and always scrollable
+      // (figure-base.css's base rule) rather than growing on some separate
+      // "expanded" trigger, which risks pushing the toolbar off-screen.
       const finalCaptionCap = Math.min(
         captionCap,
         Math.max(trueAvailableForCaption, 0),
@@ -391,30 +213,16 @@ export function useLightboxCaptionHeight(
         );
       }
     };
-    // Runs once immediately - a freshly mounted caption (e.g. right after
-    // navigating to a different image in a gallery) is sized correctly
-    // from its very first paint, rather than starting at whatever the
-    // fallback CSS says and visibly snapping a moment later.
+    // Runs once immediately so a freshly mounted caption (e.g. right after
+    // gallery navigation) is sized correctly from its first paint.
     apply();
 
-    // Observes the dialog (a pure window resize, a devtools panel
-    // opening/closing), the image itself (a real content-size change -
-    // navigating to a differently-sized image in a gallery, or the same
-    // image resolving its own natural size once loaded), and the caption
-    // body (its CONTENT can change size independently of a toggle - a
-    // longer/shorter caption on gallery navigation, or math finishing an
-    // async render after this effect's first run and reflowing taller).
-    // This hook also WRITES to two of these three (the image's max-height,
-    // and indirectly the caption body's rendered height via the cap it
-    // sets on its ancestor), so observing them does mean reacting to its
-    // own writes some of the time - deliberately safe rather than an
-    // oversight: `apply()` always recomputes everything fresh from the
-    // dialog's real size and the image/caption's own real content, never
-    // from either element's own currently-rendered size, so a
-    // self-triggered re-run always converges rather than spiraling
-    // (ResizeObserver's own spec'd loop handling defers a callback-caused
-    // resize to the next frame regardless, precisely for this "observing
-    // what you also write to" pattern).
+    // Observes the dialog (resize), the image (natural size resolving, or
+    // a different image after gallery navigation), and the caption body
+    // (content can change size independently, e.g. async math rendering).
+    // This hook also writes to two of these three, so a self-triggered
+    // re-run is expected - apply() always recomputes from real, current
+    // measurements rather than its own previous output, so it converges.
     const img = viewportEl.querySelector("img");
     const captionBodyEl = captionEl?.querySelector(
       ".met-lightbox-caption-body",

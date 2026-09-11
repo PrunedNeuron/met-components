@@ -1,59 +1,39 @@
-/* All design tokens except --met-grid-columns and --met-grid-row-height now
-   live in shared/figure-base.css's :host block, imported alongside this
-   file - see FigureGrid.tsx. See the matching comment in Figure.css for
-   the full rationale on why these live on :host at all (the lightbox
-   renders as a sibling of .met-figure-grid, not a descendant). */
+/* All design tokens except --met-grid-columns and --met-grid-row-height
+   live in shared/figure-base.css's :host block - see Figure.css's :host
+   comment for why (the lightbox renders as a sibling, not a descendant). */
 :host {
-  /* See Figure.css's :host rule for the full rationale - confirmed
-     directly that custom elements default to display:inline otherwise,
-     which is the wrong default for a whole grid of figures. */
   display: block;
   --met-grid-columns: 6;
   --met-grid-row-height: 220px;
 }
-/* See Figure.css's matching rule for why this is explicit rather than
-   left to the UA stylesheet. */
 :host([hidden]) {
   display: none;
 }
 
 .met-figure-grid {
-  /* flex-direction:column (not the previous plain block) so the shared
-     caption below can use .met-fill-width to match the actual rendered
-     width of .met-figure-grid__items, rather than always spanning the
-     full container width regardless of how wide the images themselves
-     ended up (the exact bug this fixes: in layout="row", where images
-     are sized by their own aspect ratio rather than stretched to fill
-     columns, the row's actual width can be far narrower than the
-     container - the caption used to ignore that and stay full-width). In
-     the default "grid" layout this changes nothing visually: .items
-     already fills the full available width there (unchanged column-flex
-     sizing below), so the caption ends up exactly as wide as before. */
+  /* flex-direction:column so the shared caption can use .met-fill-width
+     to match the actual rendered width of .met-figure-grid__items -
+     without this, in layout="row" (images sized by aspect ratio rather
+     than stretched to columns), the caption stayed full-width even when
+     the row itself was much narrower. No visual change in the default
+     grid layout, where .items already fills the full width. */
   display: flex;
   flex-direction: column;
   max-width: var(--met-figure-max-width);
   margin: 2rem auto;
 }
-/* layout="row" additionally shrink-wraps the whole grid to the row's
-   actual content width (rather than filling the full max-width) - see
-   the layout="row" section further down for why, and for the matching
-   .met-fill-width treatment that keeps the shared/per-image captions from
-   fighting that shrink-wrap.
-   NOTE: this is exactly why the row-height responsiveness rule further
-   down uses a plain viewport media query rather than a container query -
-   see the comment there for the full explanation of the conflict between
-   width:fit-content and container-type/size-containment. */
+/* layout="row" shrink-wraps the whole grid to the row's content width -
+   see the layout="row" section below. This is also why the row-height
+   responsiveness rule further down uses a viewport media query rather
+   than a container query: container-type would break the width:fit-content
+   dependency chain this shrink-wrap relies on. */
 .met-figure-grid--layout-row {
   width: fit-content;
 }
-/* Same narrow-caption min-width fix as Figure.css's .met-figure--has-caption
-   - see there for the full rationale. Only meaningfully affects
-   layout="row" (grid mode's columns already have their own 200px-per-item
-   floor from the responsive column formula, which is usually enough on
-   its own since the SHARED caption there spans the full multi-column
-   width anyway) and row mode specifically because that's the layout
-   where the rendered width is driven by the images' own aspect ratios
-   rather than stretched to fill the container. */
+/* Same narrow-caption min-width fix as Figure.css's
+   .met-figure--has-caption - meaningfully affects only layout="row",
+   where rendered width is driven by image aspect ratio rather than
+   stretched to fill columns. */
 .met-figure-grid--has-caption {
   min-width: min(var(--met-caption-min-width), 100%);
 }
@@ -68,27 +48,17 @@
   list-style: none;
 }
 
-/* Responsive column count - a single continuous formula instead of fixed
-   viewport breakpoints. --met-grid-ideal-width is "the width one column
-   would be if exactly N columns (the requested count, capped at 6) fit
-   side by side at the container's current width, accounting for the
-   (N-1) gaps between them." Using that as both the flex-basis AND (via
-   min-width) the point at which items wrap onto a new line means the
-   column count emerges naturally from whatever width this component
-   actually has - a continuous, container-driven reflow rather than
-   snapping between fixed thresholds. This is the direct fix for a real,
-   reported bug: with the previous fixed-breakpoint approach, a grid with
-   columns="2" stayed at 2 columns (each just getting smaller) all the
-   way down to 480px viewport width before finally dropping to 1 - it
-   never reflowed sooner even when 2 columns had clearly become too
-   cramped to be useful. Bounded below by an absolute 200px floor so a
-   very large requested column count can't shrink images to the point of
-   being useless before wrapping kicks in. max-width keeps the existing
-   behavior of capping how far an item can GROW past its ideal share (so
-   e.g. columns="6" with only 2 images provided still renders 2
-   consistently-sized thumbnails, not 2 thumbnails stretched to fill the
-   whole row) - unchanged from before, just computed continuously now
-   instead of only at three fixed breakpoints. */
+/* Responsive column count - a continuous formula instead of fixed
+   viewport breakpoints. --met-grid-ideal-width is the width one column
+   would be if exactly N columns (capped at 6) fit side by side at the
+   container's current width, accounting for gaps. Using that as both the
+   flex-basis and (via min-width) the wrap threshold means the column
+   count emerges naturally from the component's actual width - a
+   continuous, container-driven reflow rather than snapping at fixed
+   thresholds. Bounded below by a 200px floor so a large column count
+   can't shrink images to uselessness before wrapping. max-width caps how
+   far an item can grow past its ideal share (columns="6" with only 2
+   images still renders 2 consistently-sized thumbnails, not stretched). */
 .met-figure-grid__item {
   --met-grid-col-count: min(var(--met-grid-columns), 6);
   --met-grid-ideal-width: calc((100% - (var(--met-grid-col-count) - 1) * var(--met-figure-gap)) / var(--met-grid-col-count));
@@ -98,74 +68,46 @@
   box-sizing: border-box;
 }
 
-/* ---------------------------------------------------------------------
-   layout="row" - an opt-in alternative to the column-count grid above,
-   which stays completely unchanged (the default). Every image in a row
-   shares one common height (--met-grid-row-height); width follows each
-   image's own aspect ratio. Deliberately a simple flex-row pattern, not
-   a full justified-gallery algorithm with per-row width-fitting math -
-   matches the plain "display:flex; height:<fixed>; width:auto;
-   flex-shrink:1; min-width:0" shape asked for, just spread across the
-   li/button/img levels needed to make it actually work when the
-   lightbox button wraps the image.
---------------------------------------------------------------------- */
+/* layout="row" - an opt-in alternative to the column-count grid above,
+   which stays unchanged (the default). Every image in a row shares one
+   common height (--met-grid-row-height); width follows each image's own
+   aspect ratio. A simple flex-row pattern, not a full justified-gallery
+   algorithm. */
 .met-figure-grid--layout-row .met-figure-grid__items {
-  /* flex-start (not the default stretch) so items with a per-image
-     caption of varying length don't get stretched to match the tallest
-     item in their row - only the images themselves share a height (via
-     --met-grid-row-height below), not the whole item box. */
+  /* flex-start (not the default stretch), so items with a per-image
+     caption of varying length don't stretch to match the tallest item in
+     their row - only the images themselves share a height. */
   align-items: flex-start;
 }
 .met-figure-grid--layout-row .met-figure-grid__item {
   display: flex;
   flex-direction: column;
   flex: 0 1 auto;
-  /* min-width:0 overrides a flex item's default min-width:auto, which
-     would otherwise refuse to let the item shrink below its own
-     intrinsic (unscaled) content size - exactly the same flexbox gotcha
-     already documented for the lightbox caption elsewhere in this
-     project, just hitting a width instead of that caption's width. */
+  /* Overrides a flex item's default min-width:auto, which would
+     otherwise refuse to let the item shrink below its intrinsic size. */
   min-width: 0;
   max-width: 100%;
-  /* align-items:center (not the default stretch) - without this, once a
-     per-image caption's min-width (below) makes this item WIDER than the
-     image's own natural width, the DEFAULT stretch behavior would
-     stretch the image to fill that extra width anyway: align-items:
-     stretch stretches a flex item whenever its cross-size computes to
-     "auto", and an explicit width:auto (which the thumb/thumb-button
-     already have, for their own aspect-ratio-driven sizing) still
-     computes to "auto" - it doesn't opt a child out of stretching. This
-     went unnoticed until captionMinWidth existed, because before that
-     the item's width always exactly matched the image's own width
-     anyway (via the shrink-to-fit column-width architecture), leaving no
-     extra space for stretch to have any visible effect. */
+  /* align-items:center (not the default stretch) - once a per-image
+     caption's min-width (below) makes this item wider than the image's
+     own width, stretch would otherwise stretch the image to fill that
+     extra width too, since an explicit width:auto still computes to
+     "auto" for stretch purposes. */
   align-items: center;
 }
-/* Per-image captions in row mode - a single small image with its own
-   caption has exactly the same problem as a narrow standalone Figure.
-   A smaller floor than the whole-grid one above (70% of it) - an
-   individual grid item's caption is a shorter, more compact piece of
-   text by convention (see REFERENCE.md's row-layout example), not a
-   full figure caption. Scales with the same captionMinWidth prop rather
-   than being a second, separately-configurable value - one knob to turn
-   for both is simpler and matches how the two floors are already meant
-   to relate to each other.
-   MUST come after the base .met-figure-grid__item rule above in this
-   file - both selectors have identical specificity (two classes each),
-   so source order is what decides the tie; this rule's min-width would
-   otherwise silently lose to that rule's min-width:0. Confirmed this
-   was a real bug via computed-style inspection, not just a hypothetical
-   ordering concern. */
+/* Per-image captions in row mode have the same narrow-caption problem as
+   a standalone Figure. A smaller floor than the whole-grid one above
+   (70%) since an individual item's caption is typically shorter, scaled
+   from the same captionMinWidth prop. Must come after the base
+   .met-figure-grid__item rule above (equal specificity - source order
+   decides the tie, or this min-width silently loses to that rule's
+   min-width:0). */
 .met-figure-grid--layout-row .met-figure-grid__item--has-caption {
   min-width: min(calc(var(--met-caption-min-width) * 0.7), 100%);
 }
-/* The fixed height goes directly on whichever element is the actual
-   visible image box - the lightbox <button> wrapper when clickAction is
-   set (in which case the <img> inside just fills it via height:100%), or
-   the <img> itself otherwise. Not on the <li> - the <li> stays
-   content-sized (flex-direction:column) so an optional per-image caption
-   stacks BELOW the image at its own natural height, rather than being
-   squeezed into a fixed li height alongside it. */
+/* The fixed height goes on the actual visible image box (the lightbox
+   button wrapper, or the <img> itself), not the <li> - the <li> stays
+   content-sized so an optional per-image caption stacks below the image
+   at its own natural height. */
 .met-figure-grid--layout-row .met-figure-grid__thumb-button {
   display: block;
   height: var(--met-grid-row-height);
@@ -189,25 +131,14 @@
   aspect-ratio: 4 / 3;
 }
 
-/* Scales the row height DOWN (never up) as the VIEWPORT narrows - a fixed
-   row-height that looked fine on desktop can otherwise make each row
-   nearly as tall as it is wide on mobile, wasting vertical space and
-   forcing a lot of extra scrolling. Deliberately a viewport media query
-   here, not a container query like the rest of this file's responsive
-   behavior: container queries require establishing size containment
-   (container-type) on an ancestor, but EVERY ancestor between this rule
-   and the row-mode grid is part of the exact dependency chain
-   width:fit-content relies on (each element's intrinsic content size
-   needs to propagate up to inform the next one's fit-content
-   computation) - containment breaks that chain at whichever level it's
-   applied, collapsing the whole grid to zero width. Confirmed
-   empirically, including after trying to move containment to a
-   supposedly-safe descendant. A flat row-height cap based on viewport
-   width is a reasonable, much lower-risk compromise for this one
-   specific piece: it's not container-perfect, but the shared/per-image
-   caption width-matching fix (this file's actual reported bug) and the
-   column-count reflow formula (grid mode, unaffected by any of this)
-   both remain fully container-correct. */
+/* Scales the row height down as the viewport narrows - a fixed
+   row-height that looks fine on desktop can make each row nearly as tall
+   as it is wide on mobile. A viewport media query rather than a
+   container query here: container-type on any ancestor between this
+   rule and the row-mode grid breaks the width:fit-content dependency
+   chain the shrink-wrap relies on, collapsing the grid to zero width.
+   The column-count formula (grid mode) is unaffected and stays fully
+   container-correct. */
 @media (max-width: 640px) {
   .met-figure-grid--layout-row {
     --met-grid-row-height: min(var(--met-grid-row-height), 220px);
@@ -229,10 +160,8 @@
   will-change: transform;
   box-shadow: var(--met-figure-shadow);
   border: var(--met-figure-border-width) solid color-mix(in srgb, var(--met-figure-border-color) calc(var(--met-figure-border-opacity) * 100%), transparent);
-  /* Was missing entirely on the on-page thumbnail (only the error
-     placeholder had it) - a transparent-background image would show
-     whatever's behind the grid rather than the author's chosen
-     background prop. Zero visible effect on opaque images. */
+  /* A transparent-background image would otherwise show whatever's
+     behind the grid rather than the author's background prop. */
   background: var(--met-figure-bg);
 }
 .met-figure-grid__thumb--loading {
@@ -266,10 +195,8 @@
   box-shadow: none;
 }
 
-/* frame: unlike card (which frames each thumbnail individually), frame
-   wraps the WHOLE grid as one traditional picture-frame mat - a single
-   border/padding around the entire set of images plus the shared
-   caption, not one per thumbnail. */
+/* frame: unlike card (per-thumbnail), frame wraps the whole grid as one
+   picture-frame mat around the entire set of images plus the shared caption. */
 .met-figure-grid--frame {
   padding: 1.1rem;
   background: #ffffff;
@@ -303,10 +230,8 @@
   font-size: var(--met-figure-caption-size);
   line-height: 1.5;
 }
-/* Per-image captions get a smaller default top margin than the grid's
-   own shared caption - it's sitting right under its own thumbnail
-   (possibly at row height, possibly a small grid column), not under the
-   whole set of images. */
+/* Per-image captions get a smaller default top margin - sitting under
+   its own thumbnail, not the whole set of images. */
 .met-figure-grid__item-caption {
   margin-top: 0.4rem;
 }
@@ -331,16 +256,12 @@
 .met-figure-grid__caption--right,
 .met-figure-grid__item-caption--right { text-align: right; }
 
-/* Same captionStyle treatments as Figure - see Figure.css for the full
+/* Same captionStyle treatments as Figure - see Figure.css for the
    rationale on each. FigureGrid's base .met-figure-grid__caption rule is
-   a plain single class (not wrapped in :not() the way Figure's is), so
-   these don't need the extra specificity-matching scoping Figure.css
-   uses - same final specificity ties broken correctly by source order
-   here, verified rather than assumed given how that exact assumption
-   went wrong twice in Figure.css. Selectors below cover BOTH the grid's
-   shared caption and each per-image caption (item 9) - same visual
-   treatments, just applied to whichever element has the class, rather
-   than duplicating every rule body a second time for the per-item case. */
+   a plain single class (not :not()-wrapped like Figure's), so these
+   don't need extra specificity scoping. Each selector covers both the
+   grid's shared caption and per-image captions, rather than duplicating
+   every rule body for the per-item case. */
 .met-figure-grid__caption--style-minimal,
 .met-figure-grid__item-caption--style-minimal {
   font-size: calc(var(--met-figure-caption-size) * 0.92);
@@ -422,44 +343,31 @@
 }
 
 /* --- navigable gallery lightbox - same visual language as Figure's ---
-   .met-lightbox (the native <dialog> itself, since Phase 7) / its
-   ::backdrop / .met-lightbox--closing, the base icon-button look, and the
-   fade/scale keyframes now live in shared/figure-base.css - identical
-   values in both this file and Figure.css before the extraction. Only the
-   pieces that are genuinely FigureGrid-only remain here: the slightly
-   different lightbox max-width/height (a little extra room reserved for
-   the prev/next controls), the counter, and prev/next themselves. */
-/* Renamed from .met-figure-grid__lightbox-figure to .met-figure-grid__
-   lightbox-stage - same rename, same reasoning, and the same underlying
-   layout-model change (CSS Grid + a JS-measured width sync -> a plain
-   flex column that needs no JS at all) as Figure.css's
-   .met-figure__lightbox-stage. See that rule's own comment for the full
-   "why", including the two real bugs (a grid container can't correctly
-   shrink-wrap a height-constrained image's width, and the JS workaround
-   for that could only ever ratchet narrower, never back up after a
-   resize) this replaces. Only the max-width differs from Figure's own
-   stage (88vw vs 92vw - a little extra room reserved for the prev/next
-   controls, unchanged from before). */
+   .met-lightbox itself, its ::backdrop/closing state, the base icon-button
+   look, and the fade/scale keyframes live in shared/figure-base.css,
+   shared with Figure.css. Only what's genuinely FigureGrid-only stays
+   here: a slightly wider stage (room for prev/next), the counter, and
+   prev/next themselves. */
+/* A plain flex column, not CSS Grid - see Figure.css's
+   .met-figure__lightbox-stage for why (a grid container can't correctly
+   shrink-wrap a height-constrained image's width). Only the max-width
+   differs from Figure's own stage (88vw vs 92vw, for the prev/next
+   controls). */
 .met-figure-grid__lightbox-stage {
   position: relative;
   z-index: 1;
-  /* A grid ITEM of .met-lightbox's row 2 now - see Figure.css's own
-     equivalent rule and shared/figure-base.css's .met-lightbox for the
-     full three-row structure this centers within. */
+  /* A grid item of .met-lightbox's row 2 - see figure-base.css's
+     .met-lightbox for the three-row structure this centers within. */
   width: 100%;
   max-width: 88vw;
   margin: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* See Figure.css's identical rule/comment on .met-figure__lightbox-
-     stage - this box is nearly full-dialog-width so a height-constrained
-     image's shrink-to-fit calculation never runs, which otherwise left
-     an invisible click-eating dead zone either side of the actual
-     image/caption (reported as "have to click way off to the side" to
-     close the lightbox). pointer-events:none here + auto on direct
-     children lets a click on that empty space fall through to the
-     dialog's own backdrop-click handler instead. */
+  /* pointer-events:none + auto on children lets a click on the stage's
+     empty space (nearly full-dialog-width) fall through to the dialog's
+     backdrop-click handler instead of eating the click - see Figure.css's
+     identical rule for the full rationale. */
   pointer-events: none;
   animation: met-lightbox-scale-in var(--met-figure-duration-smooth) var(--met-figure-easing);
 }
@@ -471,36 +379,25 @@
 }
 .met-figure-grid__lightbox-img {
   display: block;
-  /* Same fix as Figure.css's .met-figure__lightbox-img - see there for
-     the full rationale. 100% of the viewport's actual (already correctly
-     bounded) size, not a fixed vh value independent of caption size. */
+  /* Same fix as Figure.css's .met-figure__lightbox-img: sized against the
+     viewport's own already-bounded box, not a fixed vh value independent
+     of caption size. */
   max-width: 100%;
   max-height: 100%;
   width: auto;
   height: auto;
   object-fit: contain;
   border-radius: var(--met-figure-radius);
-  /* Same background-propagation fix as Figure.css's
-     .met-figure__lightbox-img - see the comment there for the full "why".
-     Zero visible effect on opaque images. */
+  /* Same background-propagation fix as Figure.css - no visible effect on
+     opaque images. */
   background: var(--met-figure-bg);
-  /* No longer needs align-self:center - now nested inside
-     .met-lightbox-viewport (shared/figure-base.css). See the matching
-     comment in Figure.css. */
 }
-/* Width/max-width/centering now live directly on
-   .met-lightbox-caption-collapsible in shared/figure-base.css, kept
-   matched to the image's own rendered width by shared/
-   useLightboxCaptionWidth.ts (no longer via the old .met-fill-width
-   trick, which needed the frame's own width JS-synced to work at all -
-   see that hook's own header comment for the full "why" of the current
-   approach). */
+/* Width/max-width/centering live on .met-lightbox-caption-collapsible in
+   shared/figure-base.css, kept matched to the image's rendered width by
+   shared/useLightboxCaptionWidth.ts. */
 .met-figure-grid__lightbox-caption {
-  /* Matches --met-lightbox-chrome-h's own accounting in
-     shared/figure-base.css's :host block (one stage-internal gap between
-     the image and the caption, using this exact token, same as Figure's
-     own equivalent rule) - keep the two in sync if this value ever
-     changes. */
+  /* Matches --met-lightbox-chrome-h's accounting in figure-base.css's
+     :host block - keep the two in sync if this ever changes. */
   margin-top: var(--met-figure-gap);
   color: #f4f4f5;
   font-size: var(--met-figure-caption-size);
@@ -512,14 +409,10 @@
   font-size: 0.8125rem;
   letter-spacing: 0.02em;
 }
-/* Base icon-button look now lives in shared/figure-base.css as
-   .met-lightbox-icon-btn. Close now sits in normal flow within
-   .met-lightbox-toolbar (see figure-base.css and Figure.css's own
-   equivalent comment) rather than being individually positioned - class
-   kept only for the ref/test-query hook. prev/next still need their own
-   position here (left/right edge, vertically centered) since they're not
-   part of the toolbar - they navigate between images, a different
-   concern from the toolbar's "act on the current view" buttons. */
+/* Base icon-button look lives in figure-base.css as .met-lightbox-icon-btn;
+   close sits in normal flow within .met-lightbox-toolbar. prev/next still
+   need their own position here (edge-anchored, vertically centered) since
+   they navigate between images rather than acting on the current view. */
 .met-figure-grid__lightbox-prev,
 .met-figure-grid__lightbox-next {
   top: 50%;
@@ -537,9 +430,8 @@
   }
 }
 
-/* See the matching rule in Figure.css for the full rationale - a grid
-   image and its own per-item caption splitting across a page break is
-   just as bad here as it is for a standalone Figure. */
+/* Same rationale as Figure.css: an image and its caption shouldn't split
+   across a page break. */
 @media print {
   .met-figure-grid,
   .met-figure-grid__item {

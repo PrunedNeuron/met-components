@@ -1,16 +1,8 @@
-/* Custom elements default to display:inline (an "unknown element" in the
-   HTML spec's rendering rules) unless a stylesheet says otherwise -
-   confirmed directly (getComputedStyle on a real <met-math> without this
-   rule showed exactly that). Explicit here rather than left implicit:
-   inline is also the right default for THIS component specifically,
-   since ordinary (non-display) math is meant to flow inline within a
-   sentence - matching .met-math's own default below. [hidden] is set
-   separately, not left to the UA stylesheet, because a LATER :host rule
-   setting display to anything else would otherwise silently override
-   the UA's own `[hidden] { display: none }` rule for the exact same
-   selector specificity - a real, easy-to-reintroduce regression the
-   moment this file's :host rule changes for any other reason, not a
-   hypothetical one. */
+/* Explicit inline (matching .met-math below, since ordinary math flows
+   inline within a sentence) rather than left to the UA default. [hidden]
+   is set separately - relying on the UA stylesheet's own `[hidden] {
+   display: none }` risks it silently losing to a later :host display rule
+   at equal specificity if this file's :host rule ever changes. */
 :host {
   display: inline;
 }

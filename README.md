@@ -33,8 +33,8 @@ Quick orientation for anyone opening this repo cold:
 - `src/components/*/*.tsx` — the actual React components
 - `src/components/*/*.element.ts` — registers each component as a custom
   element (under both its canonical `met-*` tag and a legacy `wiki-*`
-  alias - see docs/PROJECT_PLAN.md §5 Phase 1); adding a new component means
-  adding one of these, nothing else
+  alias - see docs/HANDOVER.md §2); adding a new component means adding
+  one of these, nothing else
 - `src/register.ts` — auto-discovers every `*.element.ts` file; you should
   never need to edit this file
 - `dokuwiki-plugin/metcomponents/` — the entire deployable plugin;

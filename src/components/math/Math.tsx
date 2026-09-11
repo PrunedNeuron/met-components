@@ -18,43 +18,29 @@ type RenderState =
   | { status: "ready"; html: string }
   | { status: "error"; message: string };
 
-// The component is named Math (not MathTex/MathComponent) specifically so
-// its internal name matches its public tag, <met-math>, rather than
-// exposing the KaTeX implementation detail (see PROJECT_PLAN.md §5 Phase
-// 1: "Math is the API, KaTeX is the implementation" - now "...the
-// implementation" plural, since Phase 6 added MathJax v4 as a second,
-// build-time-configurable one, see shared/mathConfig.ts). Safe in
-// practice: this file never uses the global Math object, and consumers
-// always import this as a named `{ Math }` import (Math.element.ts,
-// Math.test.tsx), never alongside a bare reference to the global in the
-// same scope.
+// Named Math (not MathTex) to match the public <met-math> tag rather than
+// exposing the rendering engine as an implementation detail - see
+// mathConfig.ts for the KaTeX/MathJax build-time switch. Safe in practice:
+// this file never uses the global Math object, and consumers always
+// import this as a named `{ Math }` import.
 // biome-ignore lint/suspicious/noShadowRestrictedNames: deliberate, see comment above.
 export function Math({ tex, display = false }: MathProps) {
   const [state, setState] = useState<RenderState>({ status: "pending" });
   const ref = useRef<HTMLSpanElement>(null);
 
-  // Both engines render asynchronously now (renderMathToHtml always
-  // returns a Promise) - MathJax's font loading is inherently async
-  // (dynamic per-glyph-range woff2 fetches), and KaTeX's own synchronous
-  // renderToString is deliberately reached only via a dynamic import()
-  // too (see mathRenderer.ts's own comment) so its ~258KB module is
-  // never bundled into a page that's actually configured for MathJax.
-  // The one-tick delay this adds to the KaTeX path specifically (a
-  // previously perfectly synchronous render) is an accepted, minor
-  // tradeoff for that - real-browser verification (PROJECT_PLAN.md
-  // Phase 6) confirmed no visible flash in practice.
+  // Both engines render asynchronously - MathJax's font loading is
+  // inherently async, and KaTeX's synchronous renderToString is reached
+  // only via dynamic import() so its ~258KB module never ships in a
+  // MathJax-configured build.
   useEffect(() => {
     let cancelled = false;
     setState({ status: "pending" });
     renderMathToHtml(tex, display)
       .then(({ html, css }) => {
         if (cancelled) return;
-        // See mathRenderer.ts's own MathRenderResult doc - css is only
-        // present for the MathJax path, whose stylesheet is adaptive
-        // (grows over time) and therefore can't be adopted once,
-        // statically, by Math.element.ts the way KaTeX's fixed CSS is.
-        // Mirrors RichCaption.tsx's identical adoption logic for the
-        // same reason.
+        // css is only present for the MathJax path (adaptive stylesheet,
+        // can't be adopted once statically like KaTeX's fixed CSS) - see
+        // mathRenderer.ts's MathRenderResult.
         if (css !== null && ref.current) {
           adoptIntoShadowRoot(ref.current, updateSheet("mathjax", css));
         }
@@ -62,13 +48,10 @@ export function Math({ tex, display = false }: MathProps) {
       })
       .catch((err) => {
         if (cancelled) return;
-        // Wiki-authored LaTeX is hand-typed and untested until the page
-        // is actually viewed - showing exactly what the engine objected
-        // to is far more useful to whoever's editing than a blank space
-        // or a crash. Under MathJax, this only fires for a genuine
-        // engine/network failure, not an ordinary TeX syntax mistake -
-        // see mathRenderer.ts's comment on why the two engines aren't
-        // symmetric here.
+        // Wiki-authored LaTeX is untested until viewed - show exactly
+        // what the engine objected to. Under MathJax this only fires for
+        // a genuine engine/network failure, not an ordinary syntax
+        // mistake (which renders its own inline error node instead).
         const message = err instanceof Error ? err.message : String(err);
         setState({ status: "error", message });
       });
@@ -89,13 +72,8 @@ export function Math({ tex, display = false }: MathProps) {
     <span
       ref={ref}
       className={`met-math${display ? " met-math--display" : ""}`}
-      // Lets a copied <met-math> expression paste back out as its real
-      // LaTeX source rather than the rendered markup/glyphs - the same
-      // copy-as-LaTeX mechanism RichCaption.tsx uses for math embedded in
-      // captions (see shared/copyableMath.ts). No scanning/pairing
-      // needed here the way RichCaption needs it: this component IS one
-      // whole expression, so the source is just `tex` itself, wrapped in
-      // the same delimiters an author would type by hand.
+      // Lets a copied expression paste back as its real LaTeX source
+      // rather than rendered glyphs - see shared/copyableMath.ts.
       data-tex={
         state.status === "ready"
           ? display

@@ -19,35 +19,26 @@ import { useScrollLock } from "./useScrollLock";
 
 export type LightboxImage = {
   src: string;
-  // Falls back to src when omitted - a separate, higher-resolution image
-  // shown only in the lightbox, letting the on-page thumbnail stay a
-  // small/optimized asset (Figure's fullSrc / GridImage's fullSrc).
+  /** Higher-resolution image shown only in the lightbox. Falls back to `src`. */
   fullSrc?: string;
   alt: string;
-  // Pre-resolved, sanitized rich-caption HTML (via useCaptionHtml at the
-  // call site - see Figure.tsx/FigureGrid.tsx) - this component only
-  // ever renders already-built HTML, it doesn't know about title/caption/
-  // lightboxCaption fallback chains itself, since those differ slightly
-  // between a single figure and a per-image gallery entry.
+  /**
+   * Pre-resolved, sanitized caption HTML (built via `useCaptionHtml` at
+   * the call site) - this component only renders already-built HTML, it
+   * doesn't know about the title/caption/lightboxCaption fallback chain.
+   */
   captionHtml?: string;
-  // Only Figure currently has this (its captionAlign prop carries through
-  // to the lightbox caption) - FigureGrid's gallery lightbox caption has
-  // never had its own alignment override, so this stays undefined there,
-  // preserving that existing asymmetry rather than forcing artificial
-  // parity between the two.
+  /** Figure-only: FigureGrid's gallery caption has no alignment override. */
   captionAlign?: "left" | "center" | "right";
 };
 
 export interface LightboxProps {
-  // "met-figure" | "met-figure-grid" - builds the few class names that
-  // remain intentionally distinct per component (`${prefix}__lightbox-
-  // stage/-img/-close/-caption/-prev/-next/-counter`) because Figure.css
-  // and FigureGrid.css still define a different max-width for their own
-  // `__lightbox-stage` (FigureGrid reserves extra room for prev/next) -
-  // keeping the selectors distinct means neither stylesheet needed to
-  // change for this extraction. Every OTHER class here (met-lightbox,
-  // met-lightbox-toolbar, met-lightbox-viewport, met-lightbox-icon-btn,
-  // etc.) is already fully shared and unprefixed.
+  /**
+   * Builds the handful of class names that stay distinct per component
+   * (`${prefix}__lightbox-stage/-img/-close/-caption/-prev/-next/-counter`)
+   * since Figure.css and FigureGrid.css each size their own stage
+   * slightly differently. Every other class here is fully shared.
+   */
   classPrefix: "met-figure" | "met-figure-grid";
   images: LightboxImage[];
   index: number;
@@ -55,83 +46,40 @@ export interface LightboxProps {
   isClosing: boolean;
   onClose: () => void;
   onNavigate: (index: number) => void;
-  // The element focus should return to once the lightbox closes - Figure
-  // always has one fixed trigger; FigureGrid's is whichever thumbnail
-  // button was actually clicked, so it updates this ref right before
-  // calling open(). Either way this component just needs a ref it can
-  // call .focus() on, not the logic for choosing which element that is.
-  //
-  // Kept as an explicit, manual restore rather than relying on
-  // showModal()'s own spec'd "remember and restore the previously
-  // focused element" behavior - confirmed empirically (real Chromium,
-  // via Playwright) that this native restoration does NOT actually fire
-  // for a <dialog> hosted inside an open Shadow DOM: closing such a
-  // dialog (whether via Escape or an explicit .close() call) leaves
-  // focus wherever it was INSIDE the dialog, it never returns to
-  // whatever was focused before showModal() was called. A real, confirmed
-  // platform gap in this browser, not a hypothetical - Phase 7's own
-  // migration notes (PROJECT_PLAN.md §5) document the measurement.
+  /**
+   * Element to refocus once the lightbox closes. Kept as an explicit
+   * manual restore rather than relying on `showModal()`'s native
+   * focus-restore behavior, which does not fire for a `<dialog>` hosted
+   * inside an open Shadow DOM (confirmed empirically in Chromium).
+   */
   restoreFocusRef: React.RefObject<HTMLElement | null>;
   zoomable: boolean;
   maxZoom?: number;
 }
 
 /**
- * The single implementation of "a lightbox showing one or more images,
- * with zoom/pan, download, a height-capped scrollable caption, and - once
- * there's more than one image - prev/next navigation and a counter." Figure
- * renders this with a one-element `images` array (prev/next and the
- * counter never appear, since `images.length > 1` is never true);
- * FigureGrid's gallery is the identical component with its full image
- * list. This is what actually eliminates the ~150 lines of nearly
- * verbatim duplicated JSX and behavior (focus management, Escape/arrow
- * keys, scroll lock, zoom-reset-on-navigate) that previously existed
- * separately in Figure.tsx and FigureGrid.tsx - see PROJECT_PLAN.md §5
- * Phase 2 for the full before/after rationale.
+ * The one lightbox implementation for both Figure (a single-image array,
+ * so prev/next/counter never render) and FigureGrid's gallery (its full
+ * image list) - this is what avoids duplicating focus management,
+ * Escape/arrow-key handling, scroll lock, and zoom-reset-on-navigate
+ * across both components.
  *
- * Phase 7 migrated this from a hand-rolled `position: fixed` overlay
- * portaled to document.body (shared/LightboxPortal.tsx, now deleted) to a
- * native <dialog> rendered directly inside the custom element's own
- * Shadow DOM, shown via `.showModal()`. Confirmed empirically (real
- * Chromium, via Playwright, before touching this file - see
- * PROJECT_PLAN.md §5 Phase 7) that a <dialog> promoted to the browser's
- * top layer resolves its `position: fixed` box against the TRUE viewport
- * regardless of any ancestor's `transform`/`filter`/`contain` - the exact
- * containment hazard the portal existed to work around - so the portal,
- * its `:host`-rewriting global-stylesheet-injection hack, and the
- * `withoutDisplayContents` custom-property reapplication it needed are
- * all gone: this dialog is a normal descendant of the same shadow root
- * (and the same `styleVars`-carrying wrapper div - see Figure.tsx/
- * FigureGrid.tsx) as the on-page figure, so it inherits every design
- * token and gets its CSS from the shadow root's already-adopted
- * stylesheets exactly like everything else - confirmed top-layer
- * promotion does NOT affect normal DOM-tree CSS inheritance, only
- * painting/stacking order. The same applies to KaTeX/MathJax's caption
- * CSS: RichCaption's own `adoptIntoShadowRoot` (shared/stylesheets.ts)
- * now reaches the lightbox's caption automatically, the same way it
- * already does for the on-page caption - no lightbox-specific plumbing
- * needed anymore (contrast the old `getCachedKatexCss()`/`portalCss`
- * string-concatenation this file used to do).
+ * Renders a native `<dialog>` directly inside the custom element's own
+ * Shadow DOM, shown via `.showModal()`. Top-layer promotion resolves a
+ * `position: fixed` box against the true viewport regardless of any
+ * ancestor's `transform`/`filter`/`contain`, so this needs no portal to
+ * `document.body` - it inherits design tokens and adopted stylesheets
+ * like any other shadow-root descendant.
  *
- * What Phase 7 did NOT get to remove, confirmed empirically rather than
- * assumed from the platform's marketing:
- * - `useScrollLock` - a real modal dialog does not, by itself, prevent
- *   the REST of the page from scrolling via wheel/keyboard. Confirmed via
- *   a real-browser measurement: even with the dialog covering the full
- *   viewport (backdrop included) and `overscroll-behavior: contain` set
- *   on it, a wheel/PageDown/ArrowDown input still scroll-chained straight
- *   through to the real document when the dialog's own box had nothing
- *   to scroll internally - "inert" background content stops focus/click,
- *   it does not stop scroll-chaining. `useScrollLock`'s `position: fixed`
- *   body technique remains the only technique confirmed to actually
- *   prevent all of it (matching that hook's own pre-existing findings for
- *   the ORIGINAL portal-based overlay).
- * - Explicit initial/restore focus management - see restoreFocusRef's own
- *   doc comment above for the confirmed native-restore gap. Native
- *   autofocus-on-open also isn't good enough on its own: it targets the
- *   first focusable DESCENDANT in DOM order, which in this markup is the
- *   prev/next or download button, not the close button this project
- *   deliberately focuses first - so that's kept explicit too.
+ * Two things a native modal dialog does NOT give for free, confirmed
+ * empirically rather than assumed:
+ * - `useScrollLock` - a real `<dialog>` doesn't prevent the rest of the
+ *   page from scroll-chaining via wheel/keyboard on its own; only
+ *   `useScrollLock`'s `position: fixed` body technique does.
+ * - Explicit focus management - native autofocus targets the first
+ *   focusable descendant in DOM order (the prev/next button here, not the
+ *   close button this project focuses first), so both initial and
+ *   restore focus are handled explicitly below.
  */
 export function Lightbox({
   classPrefix,
@@ -165,29 +113,17 @@ export function Lightbox({
   const { state: downloadState, download } = useImageDownload();
   const { isTruncated: captionIsTruncated, contentRef: captionContentRef } =
     useExpandableCaption(current?.captionHtml ?? "");
-  // One shared callback ref for the caption element - both measurement
-  // hooks below need it (see useLightboxCaptionWidth's own comment on
-  // why it takes this as a plain argument rather than owning its own
-  // ref).
+  // Shared callback ref for the caption element - both measurement hooks
+  // below need it.
   const [captionEl, setCaptionEl] = useState<HTMLElement | null>(null);
   const captionRef = useCallback((node: HTMLElement | null) => {
     setCaptionEl(node);
   }, []);
-  // There is no "Show more"/"Show less" toggle anymore - the caption body
-  // is ALWAYS the same size and ALWAYS scrollable when its content doesn't
-  // fit (a direct, explicit ask: the toggle produced only a minimal visual
-  // change since the box was already sized identically either way, so a
-  // click to reveal it wasn't earning its place). Two things replace it,
-  // together: the fade-to-transparent mask at the bottom edge
-  // (figure-base.css's --truncated class, applied below) is a persistent,
-  // low-key cue that survives scrolling; `captionAtScrollEnd` additionally
-  // tracks whether the user has actually reached the bottom, so that mask
-  // disappears once there's genuinely nothing left below, rather than
-  // implying more content than is left. The second cue - a small,
-  // animated "you can scroll here" icon (`met-lightbox-caption-scroll
-  // -hint` below) - is a one-time, time-limited nudge, not persistent;
-  // `captionHintDismissed` removes it the moment the user actually
-  // scrolls, so it never lingers once its job is done.
+  // The caption body is always the same size and always scrollable when
+  // its content overflows - no expand/collapse toggle. A fade mask at the
+  // bottom edge hints at more content until `captionAtScrollEnd` confirms
+  // the user has reached it; a one-time animated scroll hint reinforces
+  // that until `captionHintDismissed` fires on the first real scroll.
   const [captionAtScrollEnd, setCaptionAtScrollEnd] = useState(false);
   const [captionHintDismissed, setCaptionHintDismissed] = useState(false);
   const handleCaptionBodyScroll = useCallback(
@@ -200,33 +136,17 @@ export function Lightbox({
     },
     [],
   );
-  // Keeps the caption's own rendered WIDTH matched to the image's - see
-  // that hook's own header comment for why this is safe from the "stuck
-  // small after a resize" bug an ancestor-width sync used to have.
   useLightboxCaptionWidth(imgEl, captionEl);
-  // Keeps the caption's collapse threshold (its available HEIGHT) matched
-  // to the real, measured layout rather than a pure-CSS calc() - see that
-  // hook's own header comment for why the calc() alone wasn't reliable
-  // enough in practice.
   useLightboxCaptionHeight(dialogRef.current, viewportEl, captionEl);
 
-  // Scroll stays locked through the whole close ANIMATION too, not just
-  // while fully open - see useScrollLock's own comment for why `isOpen`
-  // (not `isOpen && !isClosing`) is the correct thing to pass here. Still
-  // needed post-Phase-7 - see this file's own header comment for the
-  // real-browser measurement confirming a native modal dialog alone
-  // doesn't prevent background scroll-chaining.
+  // Locked through the close animation too, not just while fully open -
+  // see useScrollLock's own comment for why isOpen (not isOpen &&
+  // !isClosing) is correct here.
   useScrollLock(isOpen);
 
-  // Opens/closes the native dialog in sync with isOpen - mirrors this
-  // exact effect-with-cleanup shape used elsewhere in this project
-  // (useScrollLock's own lock()/unlock() pair) so the SAME effect
-  // instance that calls showModal() is guaranteed to call close() again,
-  // whether isOpen flips back to false or the component unmounts outright.
-  // Guarded with `dlg.open`/`!dlg.open` since React StrictMode's
-  // dev-only double-invoke would otherwise call showModal() twice (throws
-  // InvalidStateError on an already-open dialog) or close() on one that
-  // was never opened.
+  // Guarded with dlg.open/!dlg.open since React StrictMode's dev-only
+  // double-invoke would otherwise call showModal() twice (throws on an
+  // already-open dialog) or close() on one never opened.
   useEffect(() => {
     const dlg = dialogRef.current;
     if (!dlg || !isOpen) return;
@@ -236,30 +156,19 @@ export function Lightbox({
     };
   }, [isOpen]);
 
-  // Zoom resets whenever the lightbox closes - staying zoomed in would be
-  // confusing/wrong the next time this exact image opens. Lightbox itself
-  // never unmounts across an open/close cycle (see useLightboxZoom's own
-  // reset() doc comment for why), so nothing else would ever reset it.
+  // Zoom resets on close - this component never unmounts across an
+  // open/close cycle, so nothing else would reset it.
   useEffect(() => {
     if (!isOpen) resetZoom();
   }, [isOpen, resetZoom]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: index is an intentional trigger dependency, not read inside the effect body - resetZoom()/resetCaptionScroll() should re-run every time it changes for ANY reason (open, navigate), which is exactly what this dependency achieves.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: index is an intentional trigger dependency, not read in the effect body - reset should re-run on every open AND every gallery navigation.
   useEffect(() => {
     if (!isOpen) return;
     resetZoom();
-    // The caption's scroll state resets on every fresh open AND every
-    // gallery navigation - staying scrolled partway down (or having
-    // already dismissed the scroll hint) from a PREVIOUS viewing would be
-    // confusing/wrong for a caption the user hasn't actually looked at
-    // yet. Needed explicitly because the caption body DIV persists across
-    // opens/navigations (Lightbox itself never unmounts - same reasoning
-    // as useLightboxZoom's own reset() - and even navigating within an
-    // open gallery only ever re-renders this same component), so its real
-    // DOM scrollTop would otherwise silently carry over from whatever it
-    // was left at. A real, previously-shipping bug in the same spirit,
-    // confirmed via Playwright: closing an expanded caption and reopening
-    // the same figure showed it still expanded - this is the equivalent
-    // reset for the "always scrollable, no toggle" redesign.
+    // The caption's scroll position and hint state also reset on every
+    // open/navigation - the caption body DOM node persists across those
+    // (this component never unmounts), so its scrollTop would otherwise
+    // silently carry over from a previous viewing.
     setCaptionAtScrollEnd(false);
     setCaptionHintDismissed(false);
     const captionBodyEl = captionEl?.querySelector<HTMLElement>(
@@ -270,17 +179,12 @@ export function Lightbox({
 
   useEffect(() => {
     if (!isOpen) return;
-    // preventScroll:true - without it, focusing the close button triggers
-    // the browser's default "scroll the focused element into view",
-    // which fights with useScrollLock's position:fixed technique - a
-    // real, confirmed interaction (see useScrollLock's own history).
+    // preventScroll:true avoids fighting useScrollLock's position:fixed
+    // technique, which the browser's default focus-scroll would trigger.
     closeButtonRef.current?.focus({ preventScroll: true });
-    // Only ArrowLeft/ArrowRight navigation lives here now - Escape is
-    // handled by the dialog's own native `cancel` event (see the
-    // onCancel prop below), which is the platform-correct hook for "the
-    // user asked to dismiss this dialog" and fires for every way a real
-    // browser can trigger it, not just a keydown this project happens to
-    // listen for itself.
+    // Escape is handled by the dialog's native `cancel` event below, which
+    // fires for every dismissal path a browser supports - only arrow-key
+    // navigation needs a manual listener.
     const onKeyDown = (e: KeyboardEvent) => {
       if (count > 1) {
         if (e.key === "ArrowLeft") onNavigate((index - 1 + count) % count);
@@ -303,22 +207,16 @@ export function Lightbox({
       className={`met-lightbox${isClosing ? " met-lightbox--closing" : ""}`}
       aria-label={current.alt || "Image"}
       part="lightbox"
-      // The dialog's own default action for a `cancel` event (fired by
-      // the browser when the user presses Escape while this is the open
-      // modal) is to close it immediately, synchronously - preventDefault
-      // is what routes that through the SAME animated-exit path
-      // (onClose -> isClosing -> a timed unmount) every other dismissal
-      // uses, instead of the image just vanishing instantly.
+      // preventDefault routes Escape through the same animated-exit path
+      // (onClose -> isClosing -> timed unmount) every other dismissal
+      // uses, instead of the dialog's default instant close.
       onCancel={(e) => {
         e.preventDefault();
         onClose();
       }}
-      // Backdrop-click-to-dismiss: a click that lands on the dialog's own
-      // box (its padding area, or - since there's no element covering
-      // it - the native ::backdrop pseudo-element behind it) reports the
-      // dialog itself as e.target, never a descendant. Anything the user
-      // actually clicked ON (the toolbar, the image, the caption) is a
-      // descendant, so this only ever fires for a genuine "outside click".
+      // A click that lands on the dialog's own box (not a descendant)
+      // means the backdrop/padding area - anything the user actually
+      // clicked on is a descendant and won't match.
       onClick={(e) => {
         if (e.target === dialogRef.current) onClose();
       }}
@@ -344,13 +242,9 @@ export function Lightbox({
         </>
       )}
 
-      {/* A full-width row, not nested inside the "stage" figure below -
-          see shared/figure-base.css's .met-lightbox-toolbar for why: it
-          used to be a grid row inside that figure sized to match the
-          image's own JS-measured width, which was both unnecessary
-          (nothing here actually needs to match the image) and the direct
-          cause of a real "lightbox stays stuck small after a resize" bug
-          (see useLightboxZoom.ts's own historical-note comment). */}
+      {/* A full-width row outside the stage figure below - see
+          figure-base.css's .met-lightbox-toolbar: it doesn't need to
+          match the image's width, only the caption does. */}
       <div className="met-lightbox-toolbar">
         <div className="met-lightbox-toolbar-group">
           <button
@@ -408,10 +302,8 @@ export function Lightbox({
         </div>
       </div>
 
-      {/* The "stage" - image plus caption, laid out as a plain flex
-          column that sizes to its own content instead of stretching to
-          fill the dialog (see Figure.css/FigureGrid.css's own
-          `__lightbox-stage` rule for the full rationale). */}
+      {/* Image + caption as a flex column sized to its own content - see
+          Figure.css/FigureGrid.css's __lightbox-stage. */}
       <figure
         className={`${classPrefix}__lightbox-stage`}
         part="lightbox-frame"
@@ -438,18 +330,9 @@ export function Lightbox({
           >
             <div
               ref={captionContentRef}
-              // Always capped at the same height (--met-lightbox-caption-cap,
-              // shared/useLightboxCaptionHeight.ts) and always scrollable
-              // via the base .met-lightbox-caption-body rule's own
-              // overflow-y:auto - there's no separate "collapsed preview"
-              // state to switch between anymore (see this file's own
-              // comment on captionAtScrollEnd/captionHintDismissed above
-              // for why). --truncated (the fade-to-transparent mask - see
-              // figure-base.css) only applies once captionIsTruncated has
-              // actually confirmed there's real content being cut off, AND
-              // the user hasn't already scrolled all the way to the bottom
-              // - a caption that fits, or one that's already been fully
-              // scrolled through, has nothing left to hint at.
+              // --truncated (the fade mask) only applies once truncation
+              // is confirmed AND the user hasn't already scrolled to the
+              // end - nothing to hint at otherwise.
               className={`met-lightbox-caption-body${captionIsTruncated && !captionAtScrollEnd ? " met-lightbox-caption-body--truncated" : ""}`}
               onScroll={handleCaptionBodyScroll}
             >
@@ -458,27 +341,11 @@ export function Lightbox({
           </figcaption>
         )}
         {current.captionHtml && captionIsTruncated && !captionHintDismissed && (
-          // A one-time, time-limited nudge - a plain sibling AFTER the
-          // figcaption (in the stage's own flex column, see
-          // Figure.css/FigureGrid.css's __lightbox-stage), not layered
-          // over the caption text itself. Reported directly: overlapping
-          // the caption's own fade-masked region made the hint hard to
-          // actually see (competing with the dimming text right behind
-          // it) and read as disappearing far sooner than it actually did.
-          // Sitting in the plain leftover space below the caption - the
-          // same space .met-lightbox's own true-centering already leaves
-          // between the stage's bottom and the dialog's edge (see that
-          // rule's own comment) - keeps it clearly legible against a
-          // plain backdrop for its entire visible window instead.
-          // figure-base.css's own keyframe fades this out permanently
-          // after ~2s, or captionHintDismissed above removes it
-          // immediately the moment the user actually scrolls. Purely
-          // decorative (aria-hidden), since the fade mask on the caption
-          // body already conveys the same "more below" information
-          // persistently and accessibly for anyone who can't see or
-          // doesn't notice a brief animation. Keyed by `index` so a fresh
-          // instance - and therefore a fresh animation - mounts on every
-          // gallery navigation, not just the first open.
+          // A sibling after the figcaption, not layered over the caption
+          // text (overlapping it read as harder to see and disappearing
+          // sooner than it actually did). Purely decorative - the fade
+          // mask already conveys "more below" accessibly on its own.
+          // Keyed by index so a fresh animation plays on every navigation.
           <span
             key={index}
             className="met-lightbox-caption-scroll-hint"

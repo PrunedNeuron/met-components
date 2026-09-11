@@ -6,31 +6,20 @@ import { getSheet } from "../../shared/stylesheets";
 import { Math } from "./Math";
 import styles from "./Math.css?inline";
 
-// figure-base.css adopted here too - the shared animation-token :host
-// block is what actually matters for this component, not the
-// lightbox-specific rules elsewhere in the same file, which simply
-// don't match anything here and cost nothing extra since it's the same
-// cached stylesheet object every other component already adopts.
+// figure-base.css adopted here too, for its shared animation-token :host
+// block - the lightbox-specific rules elsewhere in it simply don't match
+// anything in this component, at no extra cost (same cached sheet object).
 const sheets = [getSheet("figure-base", baseStyles), getSheet("math", styles)];
 
-// KaTeX's CSS is static and known up front, so (only in KaTeX mode) it's
-// still fine to adopt it once here, eagerly, exactly as before Phase 6 -
-// <met-math> always needs SOME math CSS, unlike Figure/FigureGrid where
-// it's conditional on a caption actually containing math. A direct,
-// STATIC import (not the shared lazy loadKatexCss()) is what makes this
-// possible: there's no scenario where loading it eagerly here wastes
-// anything, since this whole chunk is itself only ever fetched when a
-// page actually uses <met-math>.
-//
-// MathJax's CSS, by contrast, is adaptive (grows as more math is
-// typeset - see shared/mathjax/engine.ts) and can't be known at element-
-// definition time, so it's adopted per-render instead, directly by
-// Math.tsx - see that file's own comment. Branching on MATH_FONT here
-// (a build-time constant, see mathConfig.ts) rather than statically
-// importing katex's CSS unconditionally is what keeps that ~1.4MB
-// payload out of this chunk entirely when MathJax is the configured
-// engine - confirmed by inspecting the real built chunk after this
-// change (see PROJECT_PLAN.md's Phase 6 section).
+// KaTeX's CSS is static and known up front, so in KaTeX mode it's fine to
+// adopt it eagerly here via a static import - <met-math> always needs
+// some math CSS, unlike Figure/FigureGrid where it's conditional on a
+// caption containing math, and this chunk itself is only ever fetched
+// when a page uses <met-math>. MathJax's CSS is adaptive (grows as more
+// math is typeset) and can't be known at element-definition time, so
+// it's adopted per-render instead, directly by Math.tsx. Branching on
+// MATH_FONT (not a static katex import unconditionally) keeps its
+// ~1.4MB payload out of this chunk when MathJax is configured.
 if (!MATH_FONT) {
   const katexCss = await import("katex/dist/katex.min.css?inline");
   sheets.push(getSheet("katex", katexCss.default));
