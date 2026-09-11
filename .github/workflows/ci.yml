@@ -58,6 +58,7 @@ jobs:
             test "$version" = "$main_version"
           fi
       - run: pnpm install --frozen-lockfile
+      - run: pnpm run plugin-info:check
       - run: pnpm run check:generated
       - run: pnpm run lint
       - run: pnpm run test

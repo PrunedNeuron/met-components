@@ -3,5 +3,5 @@ author Ayush Mishra
 email  ayush.mishra@uni-bonn.de
 date   2026-09-06
 name   Meteorology Web Components
-desc   Injects the site-wide component bundle (built from the met-components React/TS project) into every page's <head>.
+desc   React and TypeScript components compiled to native Custom Elements for DokuWiki.
 url    https://meteo.uni-bonn.de/web/met-components

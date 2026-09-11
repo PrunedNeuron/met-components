@@ -148,7 +148,7 @@ The script refuses to proceed unless all release invariants hold. It then perfor
 6. requires `origin/main` to equal the current `v<package.version>` tag;
 7. asks Changesets for the pending release plan;
 8. consumes pending Changesets, calculates the combined SemVer bump, updates `package.json`, and updates/creates `CHANGELOG.md`;
-9. runs `pnpm run check` against the final versioned source;
+9. derives one UTC `YYYY-MM-DD` release date, generates `plugin.info.txt`, and runs `pnpm run check` against the final versioned source;
 10. creates `chore(release): vX.Y.Z`;
 11. creates annotated tag `vX.Y.Z` on that exact commit;
 12. atomically pushes that one commit as both `main` and `next`, together with the tag;
@@ -228,3 +228,32 @@ Deploy that worktree's complete `dokuwiki-plugin/metcomponents/` using the norma
 At minimum, configure GitHub so `main` and `next` cannot be force-pushed or deleted accidentally.
 
 Do not enable a rule that unconditionally forbids your release process from fast-forwarding `main`: `pnpm run release` deliberately performs that promotion itself. If repository policy later requires every `main` update to arrive through a pull request with pre-merge status checks, change the release architecture to a release-PR workflow rather than adding bypass flags to this script.
+
+## Plugin manifest authority
+
+`package.json` is the metadata authority, including `author`, `homepage`,
+`description`, and the DokuWiki-specific `dokuwiki.base` / `dokuwiki.name`.
+The package version is controlled by Changesets; the immutable Git tag identifies
+released source. No extra metadata configuration file or plugin version key exists.
+
+The generator's check mode uses the manifest's committed date as historical state:
+
+```bash
+pnpm run plugin-info:check
+```
+
+A release writes metadata only after Changesets has advanced the version, using
+one explicitly supplied UTC date, before full validation and publication:
+
+```text
+node scripts/generate-plugin-info.mjs --write --date YYYY-MM-DD
+```
+
+For a reviewed static-metadata correction before release, preserve the already
+committed date when explicitly regenerating the manifest. Never substitute today's
+date during ordinary builds or CI. Invalid dates/configuration, duplicate dates,
+unsupported fields, and static/formatting drift fail validation.
+
+The manifest remains tracked. The existing pre-publication rollback resets it
+along with package/version/changelog changes to the clean starting commit. A real
+release must not be run merely to test this metadata change.
