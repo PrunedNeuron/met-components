@@ -23,7 +23,7 @@
 
 services:
   dokuwiki:
-    image: php:8.2-apache
+    image: php:8.5-apache
     init: true
     ports:
       - "${PORT:-8080}:80"
