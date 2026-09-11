@@ -115,6 +115,25 @@ export function useLightboxZoom(
     [maxZoom],
   );
 
+  // Keyboard pan (arrow keys, wired up by Lightbox.tsx while isZoomed) -
+  // the non-dragging alternative WCAG 2.2 SC 2.5.7 requires for any
+  // functionality that would otherwise be reachable only by dragging.
+  // Drag-to-pan (the pointer handlers below) stays the primary input;
+  // this is purely additive. A no-op while not actually zoomed (dx/dy
+  // would just be clamped back to 0 by clampPan() anyway, since
+  // overflowX/Y are 0 at zoom=1, but bailing out explicitly avoids a
+  // pointless style write on every otherwise-unrelated arrow-key press).
+  const panByKeyboard = useCallback(
+    (dx: number, dy: number) => {
+      if (zoomRef.current <= 1) return;
+      panRef.current.x += dx;
+      panRef.current.y += dy;
+      clampPan();
+      applyTransform();
+    },
+    [clampPan, applyTransform],
+  );
+
   useEffect(() => {
     if (!enabled || zoom > 1) return;
     panRef.current = { x: 0, y: 0 };
@@ -328,6 +347,7 @@ export function useLightboxZoom(
     reset,
     zoomIn: () => zoomBy(1),
     zoomOut: () => zoomBy(-1),
+    panByKeyboard,
     // Raw elements, not just the callback refs - Lightbox.tsx's caption
     // width/height sync hooks need to measure these directly.
     imgEl,

@@ -17,6 +17,13 @@ import { useLightboxCaptionWidth } from "./useLightboxCaptionWidth";
 import { DEFAULT_MAX_ZOOM, useLightboxZoom } from "./useLightboxZoom";
 import { useScrollLock } from "./useScrollLock";
 
+// Distance one arrow-key press pans a zoomed image, in on-screen pixels -
+// see the keyboard-pan branch of this file's own onKeyDown for why this
+// exists (WCAG 2.2 SC 2.5.7). Large enough to feel responsive without a
+// long key-repeat, small enough not to overshoot past what a reader
+// meant to inspect.
+const PAN_STEP_PX = 40;
+
 export type LightboxImage = {
   src: string;
   /** Higher-resolution image shown only in the lightbox. Falls back to `src`. */
@@ -107,6 +114,7 @@ export function Lightbox({
     reset: resetZoom,
     zoomIn,
     zoomOut,
+    panByKeyboard,
     imgEl,
     viewportEl,
   } = useLightboxZoom(zoomable, maxZoom);
@@ -184,8 +192,31 @@ export function Lightbox({
     closeButtonRef.current?.focus({ preventScroll: true });
     // Escape is handled by the dialog's native `cancel` event below, which
     // fires for every dismissal path a browser supports - only arrow-key
-    // navigation needs a manual listener.
+    // navigation/pan needs a manual listener.
     const onKeyDown = (e: KeyboardEvent) => {
+      // While zoomed, arrow keys pan instead of navigating the gallery -
+      // the WCAG 2.2 SC 2.5.7 non-dragging alternative for a gesture
+      // (drag-to-pan) that otherwise has no non-pointer equivalent.
+      // Direction matches drag semantics: pressing the key that points
+      // toward a screen edge reveals more content from that side (the
+      // same relationship as pressing Right scrolling a page's viewport
+      // right, not dragging the page itself right) - the opposite sign
+      // from a drag gesture's own raw pointer delta.
+      if (isZoomed) {
+        const step = PAN_STEP_PX;
+        const panDelta: Record<string, [number, number]> = {
+          ArrowLeft: [step, 0],
+          ArrowRight: [-step, 0],
+          ArrowUp: [0, step],
+          ArrowDown: [0, -step],
+        };
+        const delta = panDelta[e.key];
+        if (delta) {
+          e.preventDefault();
+          panByKeyboard(delta[0], delta[1]);
+          return;
+        }
+      }
       if (count > 1) {
         if (e.key === "ArrowLeft") onNavigate((index - 1 + count) % count);
         if (e.key === "ArrowRight") onNavigate((index + 1) % count);
@@ -196,7 +227,15 @@ export function Lightbox({
       document.removeEventListener("keydown", onKeyDown);
       restoreFocusRef.current?.focus({ preventScroll: true });
     };
-  }, [isOpen, index, count, onNavigate, restoreFocusRef]);
+  }, [
+    isOpen,
+    index,
+    count,
+    onNavigate,
+    restoreFocusRef,
+    isZoomed,
+    panByKeyboard,
+  ]);
 
   if (!isOpen || !current) return null;
 

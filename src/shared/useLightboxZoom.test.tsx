@@ -211,6 +211,49 @@ describe("useLightboxZoom", () => {
     expect(latest?.zoom).toBeCloseTo(pinchedZoom, 5);
   });
 
+  it("panByKeyboard is a no-op at zoom=1 - no transform gets applied at all", () => {
+    let latest: ReturnType<typeof useLightboxZoom> | undefined;
+    const { container } = render(
+      <Harness enabled={true} onState={(s) => (latest = s)} />,
+    );
+    const img = container.querySelector("img") as HTMLImageElement;
+
+    act(() => {
+      latest?.panByKeyboard(40, 0);
+    });
+
+    expect(img.style.transform).toBe("");
+  });
+
+  it("panByKeyboard applies a transform once zoomed (real pixel clamping against actual layout is covered by tests/browser/keyboard-pan.spec.ts - jsdom reports 0 for offsetWidth/clientWidth, so clampPan's overflow math can't be meaningfully exercised here)", () => {
+    let latest: ReturnType<typeof useLightboxZoom> | undefined;
+    const { container, getByTestId } = render(
+      <Harness enabled={true} maxZoom={4} onState={(s) => (latest = s)} />,
+    );
+    const viewport = getByTestId("viewport");
+    const img = container.querySelector("img") as HTMLImageElement;
+
+    firePointer(viewport, "pointerdown", {
+      pointerId: 1,
+      clientX: 50,
+      clientY: 50,
+      pointerType: "mouse",
+    });
+    firePointer(viewport, "pointerup", {
+      pointerId: 1,
+      clientX: 50,
+      clientY: 50,
+      pointerType: "mouse",
+    });
+    expect(latest?.zoom).toBeGreaterThan(1);
+
+    act(() => {
+      latest?.panByKeyboard(40, 0);
+    });
+
+    expect(img.style.transform).toContain("translate(");
+  });
+
   it("reset() clears in-progress pinch tracking, so a stale pinch baseline can't leak into the next time the lightbox opens", () => {
     let latest: ReturnType<typeof useLightboxZoom> | undefined;
     const { getByTestId } = render(
