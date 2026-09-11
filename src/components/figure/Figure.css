@@ -230,8 +230,7 @@ button.met-figure__media {
    text, slightly faded" (which reads as identical at a glance, especially
    since the caption itself already uses --met-color-text-muted - see
    figure-base.css's --met-figure-caption-color). The combination that
-   actually reads as a separate, intentional line: noticeably smaller,
-   italic (the common editorial convention for a photo/data credit line),
+   actually reads as a separate, intentional line: a touch smaller, muted,
    and set off with real vertical breathing room, rather than leaning on
    opacity alone. Consistent regardless of captionStyle, since attribution
    is a distinct kind of content from the title/caption pair those styles
@@ -249,9 +248,8 @@ button.met-figure__media {
 .met-figure .met-figure__attribution {
   display: block;
   margin-top: 0.6em;
-  font-size: 0.72em;
+  font-size: 0.88em;
   line-height: 1.45;
-  font-style: italic;
   letter-spacing: 0.01em;
   color: var(--met-color-text-muted);
   opacity: 0.75;
@@ -260,7 +258,6 @@ button.met-figure__media {
   color: var(--met-figure-accent);
   text-decoration: underline;
   text-underline-offset: 2px;
-  font-style: normal;
 }
 
 .met-figure:not(.met-figure--overlay) .met-figure__caption {

@@ -257,7 +257,7 @@
 .met-figure-grid__item-caption--right { text-align: right; }
 
 /* source/credit/license metadata line - see Figure.css's identical rule
-   for the full rationale (a distinct, italic, smaller photo-credit
+   for the full rationale (a distinct, muted, slightly smaller photo-credit
    register - not just the caption text faded via opacity, which reads as
    identical at a glance since the caption itself is already muted).
    Only ever rendered when at least one of source/credit/license is set on
@@ -269,9 +269,8 @@
 .met-figure-grid__item .met-figure-grid__item-attribution {
   display: block;
   margin-top: 0.6em;
-  font-size: 0.72em;
+  font-size: 0.88em;
   line-height: 1.45;
-  font-style: italic;
   letter-spacing: 0.01em;
   color: var(--met-color-text-muted);
   opacity: 0.75;
@@ -280,7 +279,6 @@
   color: var(--met-figure-accent);
   text-decoration: underline;
   text-underline-offset: 2px;
-  font-style: normal;
 }
 
 /* Same captionStyle treatments as Figure - see Figure.css for the
