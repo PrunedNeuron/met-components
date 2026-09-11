@@ -1,7 +1,7 @@
 <!--
 Thanks for the PR. A short description of what changed and why is more
 useful here than a long one - the diff itself, plus commit messages,
-already carry the detail. See docs/HANDOVER.md if you're picking this
+already carry the detail. See docs/ARCHITECTURE.md if you're picking this
 project up without other context.
 -->
 
@@ -22,7 +22,7 @@ project up without other context.
 
 <!--
 This project has real, already-published content depending on it (see
-docs/HANDOVER.md §3). Does this change anything a wiki author could
+docs/ARCHITECTURE.md §8). Does this change anything a wiki author could
 already have typed, or any tag/prop already registered? If so, how is
 the old form still supported?
 -->

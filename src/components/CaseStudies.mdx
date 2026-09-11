@@ -1,0 +1,255 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import { Figure } from "./figure/Figure";
+import { FigureGrid } from "./figure-grid/FigureGrid";
+
+<Meta title="Case Studies" />
+
+# Case Studies
+
+Every other reference page in this Storybook — [Figure](?path=/docs/figure--docs),
+[FigureGrid](?path=/docs/figuregrid--docs), [Math](?path=/docs/math--docs),
+[Recipes](?path=/docs/recipes--docs) — deliberately renders small,
+dependency-free generated placeholder art (see `docs/sampleImages.ts`), so
+the reference itself loads instantly, works offline, and never depends on a
+third-party host. **This page is the one deliberate exception.**
+
+The figures below are real, published research content — actual captions,
+actual imagery, actual LaTeX — pulled directly from live project pages on
+the University of Bonn's SPP 2115 research wiki
+(`www2.meteo.uni-bonn.de/spp2115`), the same DokuWiki instance these
+components are built for. Nothing here is a mockup: this is what the
+authoring pattern `<met figure ...>`/`<met figure-grid ...>` actually looks
+like once real researchers use it to describe real field campaigns, model
+evaluations, and lab experiments. Where a caption's original LaTeX used a
+package macro this project doesn't load (`\degree`, from the `gensymb`
+package), it's rewritten as the equivalent, more portable `^\circ` — the
+only intentional edit anywhere on this page; everything else, wording
+included, is quoted from the source page linked under its heading.
+
+Because this content loads from an external host, unlike the rest of this
+Storybook, a slow or offline connection will show each figure's built-in
+error state (`Figure`/`FigureGrid` degrade gracefully — see their own
+"Image failed to load" handling) rather than break the page.
+
+## CORSIPP — riming and secondary ice production in complex terrain
+
+[CORSIPP](https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=projects:corsipp)
+(Kötsche, Steinke, Ettrichrätz, Kalesse-Los, Maahn — University of Leipzig)
+studies how orographic turbulence drives riming and secondary ice
+production in snowfall, using a scanning W-band cloud radar (LIMRAD94)
+alongside the Video In-Situ Snowfall Sensor (VISSS) during an entire winter
+season of the SAIL campaign in the Colorado Rocky Mountains.
+
+A single annotated site photo — `title`/`caption`, `variant="outline"`, and
+a scroll-triggered `loadAnimation` are exactly how the live page authors it:
+
+```
+<met figure
+    src="https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:corsipp_prom_1_abstract.png"
+    width="700"
+    title="Figure 1"
+    caption="Google Earth view of the main SAIL experiment site in the Rocky Mountains. Location of W-band LIMRAD94 and the ARM-AMF2 site with the KAZR as well as the VISSS are shown."
+    caption-align="left"
+    click-action="lightbox"
+    load-animation="zoom-in"
+    zoom-pan>
+```
+
+<Figure
+  src="https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:corsipp_prom_1_abstract.png"
+  width={700}
+  title="Figure 1"
+  caption="Google Earth view of the main SAIL experiment site in the Rocky Mountains. Location of W-band LIMRAD94 and the ARM-AMF2 site with the KAZR as well as the VISSS are shown."
+  captionAlign="left"
+  lightbox
+  zoomable
+  loadAnimation="zoom-in"
+/>
+
+A denser example from the same project's 2025 results — a rich, multi-panel
+caption mixing running prose, inline LaTeX (`$K_{DP}$`, unit `\mathrm{}`
+blocks), and styled `<span>` markup for per-panel labels, exactly as
+DOMPurify-sanitized HTML in `caption` supports:
+
+<Figure
+  src="https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:corsipp_2025_1.png"
+  width={800}
+  title="Figure 1"
+  caption="<span style='text-decoration:underline; font-style:italic;'>Panel (a)</span>: Median LIMRAD94 $K_{DP}$ between 30 and 400 m AGL (red dashed line) with the 25–75th percentile (red shading). <br><br><span style='text-decoration:underline; font-style:italic;'>Panel (b)</span>: Median LIMRAD94 $Z_e$ between 30 and 400 m AGL (green dashed line) with the 25–75th percentile (green shading). Only particles with diameter $\geq 2.5\,\mathrm{mm}$ were used for the simulated ratio lines."
+  captionAlign="left"
+  variant="outline"
+  background="white"
+  lightbox
+  zoomable
+  loadAnimation="zoom-in"
+/>
+
+<p style={{ fontSize: "0.85rem", color: "var(--met-color-text-muted)" }}>
+  Source: Kötsche, A. et al., 2025: <em>Investigating K<sub>DP</sub> signatures inside and below the dendritic growth layer with W-band Doppler Radar and in situ snowfall camera</em>, Atmos. Meas. Tech.
+</p>
+
+## Operation Hydrometeors — polarimetric radar forward operators for ICON
+
+[Operation Hydrometeors](https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=projects:operation_hydrometeors)
+(University of Bonn / Deutscher Wetterdienst) extends the EMVORADO radar
+forward operator to full polarimetry, comparing synthetic and observed
+Quasi-Vertical Profiles to evaluate how well the ICON model's two-moment
+microphysics represents hydrometeor types through the melting layer. The
+caption below packs four polarimetric variables — $Z_\mathrm{H}$,
+$Z_\mathrm{DR}$, $K_\mathrm{DP}$, $\rho_\mathrm{hv}$ — as inline math, plus a
+model-generation comparison across three rows of the same figure:
+
+```
+<met figure
+    src="https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:operation_hydrometeors_2024_unibonn_1.png"
+    width="900"
+    title="Figure 1"
+    caption="QVPs (from 12° PPIs) of observed (top) and synthetic (middle: phase 1 model, bottom: phase 2 model) moments: $Z_\mathrm{H}$ (left), $Z_\mathrm{DR}$ (left center), $K_\mathrm{DP}$ (right center), and $\rho_\mathrm{hv}$ (right). The data are from July 25, 2017 at the C-band station Prötzel (near Berlin)."
+    caption-align="left"
+    background="white"
+    click-action="lightbox"
+    load-animation="zoom-in"
+    zoom-pan>
+```
+
+<Figure
+  src="https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:operation_hydrometeors_2024_unibonn_1.png"
+  width={900}
+  title="Figure 1"
+  caption="QVPs (from $12^\circ$ PPIs) of observed (top) and synthetic (middle: phase 1 model, bottom: phase 2 model) moments: $Z_\mathrm{H}$ (left), $Z_\mathrm{DR}$ (left center), $K_\mathrm{DP}$ (right center), and $\rho_\mathrm{hv}$ (right). The data are from July 25, 2017 at the C-band station Prötzel (near Berlin). Contour lines indicate $Z_\mathrm{H}$ and temperature."
+  captionAlign="left"
+  background="white"
+  lightbox
+  zoomable
+  loadAnimation="zoom-in"
+/>
+
+## IcePolCKa — convective initiation with C- and Ka-band radar
+
+[IcePolCKa](https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=projects:icepolcka)
+(LMU Munich / DLR) pairs the C-band POLDIRAD and Ka-band MIRA-35 radars, 23
+km apart, to study ice growth and convective initiation, and evaluates five
+WRF cloud-microphysics schemes against polarimetric radar observations.
+This side-by-side comparison — convective cores versus their surrounding
+stratiform region — is exactly what `<met figure-grid>` with `columns="2"`
+and a shared caption is for, with per-image `alt` text distinguishing the
+two panels and a `credit` line attributing the original figure:
+
+```
+<met figure-grid
+    images='[
+        {"src":"...icepolcka_2025_lmu_2.png", "alt":"Convective cores"},
+        {"src":"...icepolcka_2025_lmu_3.png", "alt":"Stratiform precipitation"}
+        ]'
+    columns="2"
+    caption="Left: Differential reflectivity histogram of precipitation of the convective cores. Right: Differential reflectivity histogram of precipitation of the surrounding stratiform precipitation region."
+    load-animation="zoom-in"
+    click-action="lightbox"
+    zoom-pan>
+```
+
+<FigureGrid
+  images={[
+    {
+      src: "https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:icepolcka_2025_lmu_2.png",
+      alt: "Convective cores",
+      title: "Convective cores",
+    },
+    {
+      src: "https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:icepolcka_2025_lmu_3.png",
+      alt: "Stratiform precipitation",
+      title: "Stratiform precipitation",
+    },
+  ]}
+  columns={2}
+  title="Figure 2"
+  caption="Left: Differential reflectivity histogram of precipitation of the convective cores. Right: Differential reflectivity histogram of precipitation of the surrounding stratiform precipitation region."
+  credit="Köcher and Zinner (2025)"
+  variant="outline"
+  lightbox
+  zoomable
+  loadAnimation="zoom-in"
+/>
+
+## Research stay at Mainz — ice crystal growth-regime transitions
+
+Dr. Leonie von Terzi and Dr. Stefan Kneifel (LMU Munich) spent a week in the
+cold chamber at Johannes Gutenberg University Mainz, growing dendritic ice
+crystals and then warming them into the needle-growth regime to watch how
+the habit responds. The before/after comparison is a natural fit for
+`layout="row"` — both panels share one height, and each keeps its own
+temperature label as a per-image `title`:
+
+<FigureGrid
+  images={[
+    {
+      src: "https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=excursions:exc_mainz_vonterzi_kneifel_4.png",
+      alt: "Dendritic structures at −15 °C",
+      title: "−15 °C",
+    },
+    {
+      src: "https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=excursions:exc_mainz_vonterzi_kneifel_5.png",
+      alt: "Dendritic structures after 20 minutes at −7 °C",
+      title: "−7 °C (+20 min)",
+    },
+  ]}
+  layout="row"
+  rowHeight={260}
+  title="Figure 3"
+  caption="Dendritic structures growing. First panel: dendritic structures at −15 °C. Second panel: dendritic structures after 20 minutes of growth time at −7 °C — columnar growth has begun filling the space between the dendrite's branches."
+  variant="card"
+  lightbox
+  zoomable
+  loadAnimation="fade-up"
+/>
+
+<p style={{ fontSize: "0.85rem", color: "var(--met-color-text-muted)" }}>
+  Source: von Terzi, L. and S. Kneifel, 2025 — PROM Network-funded research stay report, Johannes Gutenberg University Mainz.
+</p>
+
+## Research stay at EPFL — SLDR-mode radar polarimetry
+
+Audrey Teisseire (TROPOS) spent a month with the LTE team at EPFL
+(directed by Alexis Berne), developing a way to calculate Slanted Linear
+Depolarization Ratio (SLDR) from a hybrid-mode scanning cloud radar. Her
+report's figures use fully-formatted HTML captions per panel — bold labels,
+not just plain text — which is exactly the kind of rich, sanitized markup
+`GridImage.caption` accepts per image (each still combines with the shared
+grid `caption` below it):
+
+<FigureGrid
+  images={[
+    {
+      src: "https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=excursions:research_stay__audrey__1a.png",
+      alt: "Spectrogram of SNR",
+      caption: "<strong>Figure 1a</strong>: Spectrogram of SNR",
+    },
+    {
+      src: "https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=excursions:research_stay__audrey__1b.png",
+      alt: "Spectrogram of SLDR",
+      caption: "<strong>Figure 1b</strong>: Spectrogram of SLDR",
+    },
+  ]}
+  columns={2}
+  title="Figure 1"
+  caption="Spectrogram of (a) SNR and (b) SLDR at zenith pointing from radar measurements recorded on 28 January 2021 at 10:30 UTC during the ICEGENESIS campaign. Below the melting layer (≈300–400 m), low SLDR (≈−25 dB) is consistent with near-spherical liquid droplets."
+  source="ICEGENESIS campaign, La Chaux-de-Fonds"
+  variant="outline"
+  lightbox
+  zoomable
+  loadAnimation="zoom-in"
+/>
+
+## What this page demonstrates
+
+Reading top to bottom, these five case studies exercise nearly every
+authoring pattern documented elsewhere in this Storybook, but on content
+nobody wrote for a demo: LaTeX embedded directly in a caption (Figure,
+Math), multi-line HTML with styled inline elements, per-image captions
+independent of a grid's shared one, `source`/`credit` attribution lines,
+`layout="row"` versus `columns`-based grids, and the scroll-triggered entrance
+animations every figure on the real wiki actually uses. If something here
+renders differently than you'd expect from a prop's description on the
+[Figure](?path=/docs/figure--docs) or [FigureGrid](?path=/docs/figuregrid--docs)
+page, that's worth investigating — real content is the best regression test
+this reference has.

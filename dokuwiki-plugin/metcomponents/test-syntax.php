@@ -43,8 +43,8 @@
  * 3. Multi-line caption values silently dropped - see the DOTALL-modifier
  * comment on parseAttrs() in syntax.php for the full root-cause writeup.
  *
- * BACKWARD COMPATIBILITY (the `met-` naming migration, PROJECT_PLAN.md §5
- * Phase 1): the original authoring shorthand was `<wc ...>`; the canonical
+ * BACKWARD COMPATIBILITY (the `met-` naming migration, docs/ARCHITECTURE.md
+ * §8): the original authoring shorthand was `<wc ...>`; the canonical
  * one is now `<met ...>`. Both are accepted indefinitely and both now emit
  * the same `<met-figure>`-style output tag - covered explicitly below.
  */

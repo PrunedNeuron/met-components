@@ -4,9 +4,9 @@ const PORT = 4322;
 
 /**
  * The committed home for real-browser verification - promoting the ad hoc
- * Playwright scripts this project's history has relied on per-session
- * (see docs/PROJECT_PLAN.md's Phase 8 roadmap) into a standing,
- * repeatable suite. Covers exactly what Vitest's jsdom environment can't:
+ * Playwright scripts this project's history has relied on per-session into
+ * a standing, repeatable suite (see docs/ARCHITECTURE.md §2). Covers
+ * exactly what Vitest's jsdom environment can't:
  * real CSS layout, Shadow DOM, `<dialog>`/`::backdrop` behavior, genuine
  * pointer/touch input, and the actual built `dist/met-components.js`
  * bundle - not source code re-imported into a test file.

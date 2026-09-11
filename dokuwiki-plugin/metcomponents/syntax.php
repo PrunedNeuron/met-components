@@ -28,7 +28,7 @@ if (!function_exists('str_starts_with')) {
  *
  * BACKWARD COMPATIBILITY: the original shorthand was `<wc ...>`, expanding
  * to `<wiki-figure>`-style tags, before the project's `met-` naming
- * migration (see PROJECT_PLAN.md §5 Phase 1). `<wc ...>` is still accepted
+ * migration (see docs/ARCHITECTURE.md §8). `<wc ...>` is still accepted
  * here, indefinitely - not just through a deprecation window - so every
  * already-published wiki page using it keeps rendering correctly with zero
  * edits. Both forms parse identically and both now emit the NEW `met-*`

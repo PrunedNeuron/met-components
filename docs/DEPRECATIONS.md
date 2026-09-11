@@ -10,8 +10,8 @@ This is deliberately different from, and much narrower than, this project's
 other backward-compatibility layers - the `wiki-figure`/`wiki-figure-grid`/
 `wiki-math` tag aliases, the `<wc ...>` DokuWiki shorthand, and the
 `modifiers="..."` string syntax are all kept **permanently**, by explicit
-project policy (see HANDOVER.md's "Backward-compatibility philosophy" and
-PROJECT_PLAN.md §1) - those are not listed here, and nothing below should be
+project policy (see ARCHITECTURE.md §8, "Backward-compatibility
+philosophy") - those are not listed here, and nothing below should be
 read as calling that policy into question. What's tracked here is narrower
 and newer: a prop got a better name, the old one still works, and - unlike
 the tag aliases - there's a genuine intent to remove the old name once it's

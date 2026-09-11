@@ -1,5 +1,5 @@
 import { Meta, Unstyled } from "@storybook/addon-docs/blocks";
-import { Aperture, BookOpen, CloudSun, GitBranch, Grid3x3, NotebookText, Palette, Sigma } from "lucide-react";
+import { Aperture, BookOpen, CloudSun, GitBranch, Grid3x3, Microscope, NotebookText, Palette, Sigma } from "lucide-react";
 import { Figure } from "./figure/Figure";
 import { sampleSatelliteView } from "./docs/sampleImages";
 
@@ -93,6 +93,7 @@ change to regenerate it; CI does the same via `pnpm run check`.
       { icon: Grid3x3, name: "FigureGrid", tag: "figuregrid--docs", desc: "A grid or row of images sharing one gallery lightbox." },
       { icon: Sigma, name: "Math", tag: "math--docs", desc: "Standalone LaTeX rendering via MathJax v4 (KaTeX fallback)." },
       { icon: NotebookText, name: "Recipes", tag: "recipes--docs", desc: "Common authoring patterns, wiki markup side-by-side with the live result." },
+      { icon: Microscope, name: "Case Studies", tag: "case-studies--docs", desc: "Real published figures from the live research wiki — real captions, real imagery, real LaTeX." },
     ].map(({ icon: Icon, name, tag, desc }) => (
       <a
         key={name}
@@ -124,9 +125,9 @@ in the repository:
 <Unstyled>
   <div style={{ display: "grid", gap: "0.6rem", margin: "1rem 0 2rem" }}>
     {[
-      { icon: BookOpen, label: "docs/HANDOVER.md", desc: "Start here for project orientation." },
-      { icon: BookOpen, label: "docs/PROJECT_PLAN.md", desc: "Full architecture and roadmap detail." },
-      { icon: GitBranch, label: "docs/RELEASING.md", desc: "Release/versioning procedure." },
+      { icon: BookOpen, label: "docs/ARCHITECTURE.md", desc: "Start here — what this project is, and why it's built this way." },
+      { icon: NotebookText, label: "docs/DEVELOPER_GUIDE.md", desc: "Commands: setup, testing, updating docs, releasing." },
+      { icon: GitBranch, label: "docs/RELEASING.md", desc: "The full release/versioning procedure." },
       { icon: BookOpen, label: "docs/DEPRECATIONS.md", desc: "Props scheduled for eventual removal." },
     ].map(({ icon: Icon, label, desc }) => (
       <div key={label} style={{ display: "flex", alignItems: "baseline", gap: "0.6rem" }}>
@@ -184,6 +185,11 @@ alongside discussion text. The sample imagery throughout this reference is
 generated placeholder art (no external image host, so the reference loads
 instantly and works offline) — illustrative of the kind of content these
 components render, not real observational or model data.
+
+[Case Studies](?path=/docs/case-studies--docs) is the one deliberate
+exception: real published figures — real captions, real imagery, real
+LaTeX — pulled directly from live SPP2115 project pages, showing exactly
+what these components render in actual production use.
 
 ## Naming: React props vs. wiki attributes
 

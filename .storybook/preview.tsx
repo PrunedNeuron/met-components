@@ -77,6 +77,7 @@ const preview: Preview = {
           "FigureGrid",
           "Math",
           "Recipes",
+          "Case Studies",
         ],
       },
     },

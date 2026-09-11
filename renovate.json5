@@ -1,6 +1,7 @@
 {
-  // Dependency-update automation - the one Phase 9 item this project's own
-  // docs/PROJECT_PLAN.md flagged as still missing. Renovate opens PRs
+  // Dependency-update automation - a longer-term polish item this
+  // project's own docs/ARCHITECTURE.md flagged as worth automating.
+  // Renovate opens PRs
   // against `next` (this repo's development branch, not `main` - see
   // docs/RELEASING.md), which the existing `.github/workflows/ci.yml` gate
   // (lint/test/build/bundle-size/PHP syntax) validates like any other PR;
@@ -22,7 +23,7 @@
   commitMessagePrefix: "chore(deps):",
   // Matches this project's own "verify a package's actual current-stable
   // status before bumping it... don't adopt something released in the
-  // last few days" policy (see docs/HANDOVER.md §7) - a mechanical,
+  // last few days" policy (see docs/ARCHITECTURE.md §9) - a mechanical,
   // automatic version of the same judgment call, rather than trusting
   // every dependency's own release tagged five minutes ago.
   minimumReleaseAge: "3 days",
@@ -57,7 +58,7 @@
       matchUpdateTypes: ["patch", "minor"],
       groupName: "dev dependencies (non-major)",
     },
-    // This project's docs/HANDOVER.md §7 explicitly documents staying on
+    // This project's docs/ARCHITECTURE.md §9 explicitly documents staying on
     // Vitest's and pnpm's CURRENT major line on purpose (pnpm's own
     // from-scratch rewrite, Vitest majors only days old) - a major-version
     // Renovate PR for either is exactly the kind of update that section

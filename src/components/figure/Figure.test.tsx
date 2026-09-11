@@ -11,7 +11,7 @@ import { Figure } from "./Figure";
 // build.config.yaml's math.font currently selects finishing a real render
 // inside jsdom. Real MathJax rendering needs a DOM/CSSOM/font-loading
 // environment jsdom doesn't meaningfully provide - that's verified for
-// real via Playwright instead (see PROJECT_PLAN.md's Phase 6 section).
+// real via Playwright instead (see docs/ARCHITECTURE.md §4).
 // The mock performs the same kind of in-place DOM mutation the real
 // engine would (replacing the delimited source text with processed
 // markup), which is exactly what this regression test needs to exercise.
