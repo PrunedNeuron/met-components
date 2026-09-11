@@ -257,9 +257,21 @@ export function Playground({
           style={{
             flex: 1,
             minHeight: height,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
+            // Deliberately NOT display:flex/align-items:center - the
+            // rendered <met-figure>/<met-figure-grid> host's internal
+            // sizing (.met-figure { width: 100% }) resolves against
+            // whatever the browser treats as its containing block's
+            // available width. A flex container instead asks the browser
+            // to compute the CHILD's own intrinsic/fit-content size first
+            // - and percentage widths contribute nothing to that
+            // calculation, so a Shadow-DOM host whose internal layout is
+            // percentage-based collapses to 0 width in a flex parent
+            // (confirmed directly: naturalWidth/complete on the <img>
+            // were both fine, only the rendered box was 0×0). A plain
+            // block container gives the host a normal, definite
+            // containing-block width to resolve against - exactly like
+            // its real home in a wiki page's ordinary block-flow content
+            // column, not a shrink-to-fit flex item.
             padding: "1.25rem",
             borderRadius: "var(--met-radius-md, 8px)",
             border: "1px solid rgba(0,0,0,0.08)",
@@ -289,7 +301,7 @@ export function Playground({
             // attribute effect against it) whenever the tag itself
             // changes, e.g. switching from <met figure> to <met math>
             // mid-edit rather than trying to reuse an incompatible node.
-            <div key={tagName} style={{ maxWidth: "100%" }}>
+            <div key={tagName} style={{ width: "100%" }}>
               {createElement(`met-${tagName}`, { ref: hostRef })}
             </div>
           )}
