@@ -282,6 +282,34 @@ assertRenders(
     ['<pre'],
 );
 
+echo "\nsyntax.php Unicode content\n";
+
+assertRenders(
+    // Real meteorological notation (degree sign, micro sign, Greek theta/
+    // sigma - the same symbols this project's own Storybook reference
+    // formulas use, see src/components/Math.mdx), a multi-byte CJK
+    // string, and an emoji together in one value - a real stress test for
+    // the parseAttrs()/htmlspecialchars() pipeline, which does not use
+    // PCRE's /u (UTF-8) modifier. Safe in practice because attribute
+    // VALUES are captured as opaque byte spans up to a literal ASCII
+    // quote character (UTF-8 continuation bytes never collide with an
+    // ASCII quote byte), and htmlspecialchars() is called with the
+    // 'UTF-8' encoding explicitly - but "safe in practice, by
+    // construction" still gets a real regression test rather than staying
+    // an unverified assumption.
+    'multi-byte Unicode (meteorological symbols, CJK, emoji) survives the parse/escape pipeline unmangled',
+    '<met figure src="a.png" caption="θ = 285.4 K, −12°C, 3 µm droplets, 台風 (typhoon) ☁">',
+    'caption="θ = 285.4 K, −12°C, 3 µm droplets, 台風 (typhoon) ☁"',
+    ['<pre'],
+);
+
+assertRenders(
+    'Unicode content inside a value containing a literal quote is still correctly escaped, not corrupted',
+    "<wc figure caption='Ö. Hässleholm said \"−5°C, 50% relative humidity\"'>",
+    'caption="Ö. Hässleholm said &quot;−5°C, 50% relative humidity&quot;"',
+    ['<pre'],
+);
+
 echo "\nsyntax.php srcset URL protocol allowlist\n";
 
 assertRenders(
