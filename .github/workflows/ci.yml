@@ -103,9 +103,17 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Get installed Playwright version
         id: playwright-version
-        run: echo "version=$(node -p "require('./package.json').devDependencies['@playwright/test']")" >> "$GITHUB_OUTPUT"
+        # Reads the ACTUALLY INSTALLED package's own version (from its
+        # own package.json, post-install) rather than package.json's
+        # devDependencies range ("^1.63.0") - the range string doesn't
+        # change when pnpm-lock.yaml resolves a new patch/minor within
+        # it (exactly what Renovate's own "dev dependencies (non-major)"
+        # bucket does automatically - see renovate.json5), which would
+        # otherwise keep serving a stale cache key pointing at a
+        # mismatched Chromium revision after such a bump.
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       # Chromium (+ its OS-level deps) is a ~100+MB download - caching it
-      # keyed on the exact pinned @playwright/test version (bumping that
+      # keyed on the resolved @playwright/test version (bumping that
       # version naturally invalidates this, never serving a stale/
       # mismatched browser build) turns most runs into a cache hit instead
       # of a fresh download every single time.
