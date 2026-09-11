@@ -61,7 +61,7 @@
     "@vitejs/plugin-react": "^5.2.0",
     "cspell": "^10.3.0",
     "js-yaml": "^5.4.1",
-    "jsdom": "^25.0.1",
+    "jsdom": "^30.0.0",
     "lightningcss": "^1.33.0",
     "simple-git-hooks": "^2.14.0",
     "storybook": "^10.6.0",
