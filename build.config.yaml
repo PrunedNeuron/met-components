@@ -42,9 +42,9 @@ math:
   # Multiplies the surrounding text's font-size - NOT an absolute unit
   # (rem/px) - so math stays correctly proportional to whatever font-size
   # the caption/context it's sitting in actually uses. 1.21 matches
-  # KaTeX's own built-in default; see REFERENCE.md and
-  # PROJECT_PLAN.md's math-rendering-comparison writeup for the reasoning
-  # and the measured alternatives before changing this.
+  # KaTeX's own built-in default; see the Math story's TSDoc/Storybook docs
+  # and docs/PROJECT_PLAN.md's math-rendering-comparison writeup for the
+  # reasoning and the measured alternatives before changing this.
   size: 1.21em
   # Math rendering engine + font selection (Phase 6). MathJax v4 is the
   # default as of this migration - it renders through its "direct/modular"

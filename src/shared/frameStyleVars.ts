@@ -4,17 +4,8 @@ import { SHADOW_PRESETS } from "./shadowPresets";
 
 /**
  * The styling props Figure and FigureGrid both declare identically -
- * confirmed by direct comparison of their .element.ts prop schemas,
- * this whole set (10 props) was previously duplicated byte-for-byte in
- * both Figure.tsx and FigureGrid.tsx's own inline `setVar(...)` calls.
- * One shared type + one shared builder function means a future change
- * (a new token, a changed unit, a bug in one) is written once and
- * automatically applies to both, rather than needing the same edit
- * made twice and risking the two silently drifting apart - exactly the
- * failure mode this project's own CSS files already called out and
- * fixed once before for shared *.css rules (see figure-base.css's own
- * header comment) but hadn't yet been applied to this parallel
- * duplication in the *.tsx style-var logic.
+ * one shared type and builder so a token/unit change is written once
+ * instead of in two independently-drifting `setVar(...)` call sites.
  */
 export type FrameStyleProps = {
   width?: number;

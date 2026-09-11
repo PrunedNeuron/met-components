@@ -1,0 +1,109 @@
+import { Controls, Meta, Primary } from "@storybook/addon-docs/blocks";
+import * as FigureGridStories from "./figure-grid/FigureGrid.stories";
+import { FigureGrid } from "./figure-grid/FigureGrid";
+import { Swatch, SwatchGrid } from "./docs/Swatch";
+import { sampleRadarTile, sampleSatelliteView } from "./docs/sampleImages";
+
+<Meta of={FigureGridStories} />
+
+# FigureGrid
+
+A grid or row of images sharing one gallery lightbox (prev/next navigation,
+counter). Shares its styling props with `<met-figure>` via
+`shared/frameProps.ts` — see the [Figure](?path=/docs/figure--docs) page for
+those. The `images` prop is a JSON array in wiki markup:
+
+```
+images='[{"src":"...","alt":"...","caption":"..."}]'
+```
+
+<Primary />
+
+## All props
+
+<Controls />
+
+## In meteorology research pages
+
+`<met-figure-grid>` is the component for anything that's naturally a
+*series*: a radar loop's key frames, a satellite time series, an ensemble
+of model runs, or a set of field-campaign instrument photos. The shared
+gallery lightbox (arrow-key and swipe navigation, a counter, optional
+zoom/pan) means a reader can page through an entire case study's imagery
+without leaving the lightbox.
+
+## `layout` — grid vs. row
+
+<SwatchGrid minWidth={320}>
+  <Swatch label="grid (default)" value='layout="grid"' description="A fixed column count (the columns prop) that reflows continuously as the grid narrows — not at fixed breakpoints. Best when every image shares roughly the same aspect ratio, like sequential radar frames.">
+    <FigureGrid
+      images={Array.from({ length: 6 }, (_, i) => ({ src: sampleRadarTile(i), alt: `Frame ${i}` }))}
+      columns={3}
+      variant="outline"
+    />
+  </Swatch>
+  <Swatch label="row" value='layout="row"' description="Every image in a row shares one common height (rowHeight); widths follow each image's own aspect ratio, like a photo contact sheet. Better when images have genuinely different aspect ratios — a wide satellite swath next to a tall vertical profile.">
+    <FigureGrid
+      images={Array.from({ length: 4 }, (_, i) => ({ src: sampleRadarTile(i + 6), alt: `Frame ${i}` }))}
+      layout="row"
+      rowHeight={110}
+      variant="outline"
+    />
+  </Swatch>
+</SwatchGrid>
+
+## `variant` — chrome preset
+
+Note: `frame` wraps the *whole grid* as one framed unit, not each thumbnail
+individually — that's what per-thumbnail styling would do instead, which
+this component doesn't expose (by design: a gallery reads as one figure,
+not several).
+
+<SwatchGrid>
+  <Swatch label="outline" value='variant="outline"' description="A subtle border around the whole grid.">
+    <FigureGrid images={Array.from({ length: 4 }, (_, i) => ({ src: sampleRadarTile(i), alt: "" }))} columns={2} variant="outline" />
+  </Swatch>
+  <Swatch label="card" value='variant="card"' description="White background, border, soft shadow around the whole grid — a self-contained gallery panel.">
+    <FigureGrid images={Array.from({ length: 4 }, (_, i) => ({ src: sampleRadarTile(i), alt: "" }))} columns={2} variant="card" />
+  </Swatch>
+  <Swatch label="frame" value='variant="frame"' description="Generous mat padding around the whole grid, the traditional picture-frame look.">
+    <FigureGrid images={Array.from({ length: 4 }, (_, i) => ({ src: sampleRadarTile(i), alt: "" }))} columns={2} variant="frame" />
+  </Swatch>
+</SwatchGrid>
+
+## Gallery lightbox with per-image captions
+
+Each entry in `images` can carry its own `title`/`caption`, independent of
+the grid's shared caption — useful for a time-stamped sequence where every
+frame needs its own label:
+
+<FigureGrid
+  images={[
+    { src: sampleSatelliteView(), title: "12:00 UTC", caption: "Initial convective cells forming." },
+    { src: sampleSatelliteView(), title: "13:00 UTC", caption: "Cells merging into a cluster." },
+    { src: sampleSatelliteView(), title: "14:00 UTC", caption: "Mature convective system." },
+  ]}
+  columns={3}
+  variant="card"
+  lightbox
+  zoomable
+/>
+
+## Model / ensemble comparison
+
+A common meteorological pattern: the same field at several resolutions or
+ensemble members, side by side for direct visual comparison.
+
+<FigureGrid
+  images={[
+    { src: sampleRadarTile(2), title: "2.8 km" },
+    { src: sampleRadarTile(9), title: "1.0 km" },
+    { src: sampleRadarTile(16), title: "0.5 km" },
+  ]}
+  title="Simulated reflectivity by grid spacing"
+  caption="Finer grid spacing resolves individual convective cells the coarser runs smear together."
+  captionAlign="center"
+  columns={3}
+  variant="card"
+  loadAnimation="fade-up"
+/>

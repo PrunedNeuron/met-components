@@ -6,27 +6,18 @@ import { Figure } from "./Figure";
 import styles from "./Figure.css?inline";
 
 // One parsed CSSStyleSheet per unique CSS string, shared across every
-// <met-figure> instance's shadow root via adoptedStyleSheets - see
-// shared/stylesheets.ts and shared/r2wcWithStyles.ts. Replaces the
-// previous per-instance <style> tag injection, where N instances meant
-// the browser parsing the same CSS text N separate times.
+// <met-figure> shadow root - see shared/stylesheets.ts.
 const sheets = [
   getSheet("figure-base", baseStyles),
   getSheet("figure", styles),
 ];
 
-// "met-figure" is the canonical tag (see PROJECT_PLAN.md §5 Phase 1).
-// "wiki-figure" is kept registered as a permanent alias - not a
-// deprecation window - so any already-published wiki page using the
-// old name keeps working indefinitely. See
-// shared/r2wcWithStyles.ts's defineElementWithAliases for why this
-// needs a helper rather than a second customElements.define call.
+// "met-figure" is canonical; "wiki-figure" is a permanent alias for
+// already-published pages using the old name.
 //
-// ...FRAME_PROP_SCHEMA spreads in the ~18 props Figure and FigureGrid
-// declare identically (radius, shadow, hoverEffect, zoomPan, etc.) from
-// ONE shared schema (shared/frameProps.ts) - previously duplicated,
-// separately maintained, in both this file and FigureGrid.element.ts.
-// Only Figure's own genuinely distinct props are listed directly here.
+// FRAME_PROP_SCHEMA spreads in the props Figure and FigureGrid declare
+// identically (shared/frameProps.ts) - only Figure's own distinct props
+// are listed directly here.
 defineElementWithAliases(
   ["met-figure", "wiki-figure"],
   Figure,

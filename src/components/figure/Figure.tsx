@@ -45,115 +45,76 @@ const KNOWN_HOVER_EFFECTS = [
 ] as const;
 
 export type FigureProps = FrameProps & {
+  /** Image URL — any format the browser supports (PNG, JPEG, SVG, WebP, AVIF, `data:` URIs, ...). */
   src: string;
+  /** Accessible alt text. Falls back to `caption`, then `title`, if omitted. */
   alt?: string;
+  /** Short label, e.g. `"Figure 1"`. */
   title?: string;
+  /** The description. May contain HTML — see the "Rich captions" docs page. */
   caption?: string;
+  /** Max width in px. */
   width?: number;
+  /** CSS `aspect-ratio`, e.g. `"16/9"`, `"4/3"`. */
   ratio?: string;
-  // Separate caption text used ONLY in the lightbox, overriding the
-  // normal caption there. undefined (default) falls back to the regular
-  // title/caption - existing usage is unaffected. Pass the literal string
-  // "false" to hide the lightbox caption entirely regardless of the main
-  // caption - a plain string convention (not a boolean prop) so wiki
-  // authors can write lightbox-caption="false" directly, without the
-  // awkward extra JSON-quoting a true boolean/union prop would need for
-  // this custom-element attribute. Useful for a caption that's too
-  // long/detailed to want repeated at full size in the lightbox, or where
-  // the lightbox should just show the image.
+  /**
+   * Separate caption text shown ONLY in the lightbox, overriding the
+   * normal caption there. Falls back to the regular title/caption when
+   * omitted. Set to the literal string `"false"` to hide the lightbox
+   * caption entirely (or use `hideLightboxCaption` instead).
+   */
   lightboxCaption?: string;
-  // A real boolean alternative to the lightboxCaption="false" string
-  // convention above, now that bare-presence boolean attributes
-  // (<met-figure hide-lightbox-caption>) work via the DokuWiki authoring
-  // layer (see PROJECT_PLAN.md §5 Phase 1) - no longer meaningfully more
-  // awkward to write than a string sentinel. lightboxCaption="false"
-  // keeps working unchanged for anything already written that way.
-  //
-  // The DEFAULT flipped this round: the lightbox caption is now hidden
-  // by default (explicit ask - most lightbox usage in practice is a
-  // figure whose on-page caption is already long/detailed, and repeating
-  // it at full size over the zoomed image was the less common intent,
-  // not the more common one). `hideLightboxCaption` is kept, unchanged in
-  // spelling and meaning, purely for symmetry/explicitness and for
-  // `hideLightboxCaption={false}` (or `hide-lightbox-caption="false"`) to
-  // still read naturally as one way to opt back in. `showLightboxCaption`
-  // below is the other, more directly-named way to do the same thing.
+  /**
+   * Hides the lightbox caption entirely. Most lightbox usage repeats an
+   * already-long on-page caption over the zoomed image less often than
+   * not, hence the default; `showLightboxCaption` opts back in, and an
+   * explicit `false` here always wins over that.
+   * @default true
+   */
   hideLightboxCaption?: boolean;
-  // Opts back into showing the lightbox caption now that hiding it is the
-  // default (see hideLightboxCaption above) - `<met-figure
-  // show-lightbox-caption lightbox>`. Purely additive: has no effect if
-  // `lightboxCaption` is the literal string `"false"` (that string
-  // convention always wins, the same as it always has) or if
-  // `hideLightboxCaption` is explicitly `true` - an explicit "hide" beats
-  // an explicit "show" rather than the two silently fighting over which
-  // was written last.
+  /**
+   * Opts back into showing the lightbox caption (`<met-figure
+   * show-lightbox-caption lightbox>`).
+   * @default false
+   */
   showLightboxCaption?: boolean;
+  /** Wraps the image in a link. Ignored if `lightbox` is also set. */
   href?: string;
-  // Optional separate, higher-resolution image shown ONLY in the
-  // lightbox - lets the on-page thumbnail stay a small/optimized asset
-  // (fast page load) while the lightbox shows the real full-size
-  // original. Only meaningful together with the `lightbox` prop (or the
-  // legacy clickAction="lightbox"); has no effect otherwise, since
-  // there's no lightbox to show it in. Falls
-  // back to `src` when omitted - existing usage is unaffected.
+  /**
+   * Separate, higher-resolution image shown ONLY in the lightbox; the
+   * on-page thumbnail keeps using `src`. Falls back to `src` when omitted.
+   */
   fullSrc?: string;
 
-  // --- Discoverable alternatives to modifiers="..." tokens (Phase 2b) ---
-  // Each of these is purely additive - see shared/frameProps.ts's own
-  // header comment for the full rationale. `modifiers` keeps working
-  // completely unchanged for any already-published content using it.
+  // --- Discoverable alternatives to modifiers="..." tokens - purely
+  // additive; `modifiers` keeps working unchanged (see frameProps.ts). ---
 
-  // How the image itself is sized within the figure - named after the
-  // real CSS `object-fit` vocabulary developers already know, rather than
-  // this project's own previous modifiers="natural"/"fit" token names
-  // (kept working forever, unchanged, for already-published content -
-  // see below - but never renamed to this because a modifiers TOKEN is
-  // permanent published-content syntax, while a discoverable PROP's
-  // accepted values are free to be named well from the start).
-  // "fit=\"fit\"" told a reader nothing about what actually fit what;
-  // these three read as what they do on first glance:
-  //   "cover": crops to fill the figure's own aspect-ratio box (the
-  //     `ratio` prop, or 16/9) - matches CSS object-fit:cover exactly.
-  //   "responsive" (DEFAULT as of round 8, was "cover" through round 7):
-  //     no cropping - the image keeps its own natural aspect ratio,
-  //     scaled to fill the figure's width (was modifiers="natural").
-  //     Made the default because cropping risks cutting off panel
-  //     labels/data in scientific figures, which is never acceptable for
-  //     this project's content - explicit `fit="cover"` is still
-  //     available for anyone who genuinely wants a crop.
-  //   "original": the image renders at its own true pixel size, never
-  //     enlarged past it, centered within the figure (was
-  //     modifiers="fit"). For an SVG authored with only a `viewBox` (no
-  //     real intrinsic pixel size to preserve) this automatically falls
-  //     back to the same behavior as "responsive" instead - see the
-  //     imgHasNoIntrinsicSize effect below.
-  // Legacy values: before this prop existed in this vocabulary, its
-  // accepted string values WERE literally "natural"/"fit" (the same
-  // words as the old modifiers="..." tokens) - so already-published
-  // content may set fit="natural" or fit="fit" directly, as a plain
-  // HTML attribute, not just via modifiers="...". Both are still
-  // accepted, forever, resolved in Figure() below rather than in this
-  // type (which only advertises the current vocabulary to new authors).
-  // fit="natural" always meant the same thing "responsive" does today,
-  // so it's unchanged. fit="fit" used to mean the true-pixel-size/
-  // centered look ("original" today) - deliberately RE-POINTED to
-  // "responsive" instead (round 8, explicit instruction: never crop),
-  // not a bug and not the same as fit="original"'s own behavior.
+  // Legacy note: `fit`'s values were originally the literal strings
+  // "natural"/"fit" (matching the modifiers tokens), renamed to real
+  // object-fit vocabulary. Both legacy values are still accepted forever
+  // (resolved in Figure() below) - "natural" is unchanged, "fit" is
+  // deliberately re-pointed to "responsive" rather than kept as
+  // "original", since cropping is never the intent either way.
+  /**
+   * How the image is sized within the figure: `"cover"` crops to fill
+   * the figure's aspect-ratio box; `"responsive"` (default) never crops,
+   * scaling to the figure's width; `"original"` renders at true pixel
+   * size, centered, never enlarged.
+   * @default "responsive"
+   */
   fit?: "cover" | "responsive" | "original";
-  // Page-flow positioning - the modifiers="float-left"/"float-right"/
-  // "side"/"full-bleed" tokens. Figure-only: FigureGrid has no
-  // equivalent (a whole grid floating alongside text isn't a supported
-  // layout there).
+  /**
+   * Page-flow positioning: text wraps for `"float-left"`/`"float-right"`,
+   * `"side"` places image and caption side-by-side (≥640px), `"full-bleed"`
+   * removes corner rounding and caption side-padding.
+   */
   position?: "float-left" | "float-right" | "side" | "full-bleed";
-  // The modifiers="overlay"/"overlay reveal" pair, expressed as what
-  // they actually are - one choice of three caption-overlay behaviors -
-  // rather than two separately-combinable tokens where one only ever
-  // does anything alongside the other (reveal has no effect without
-  // overlay also being set, in the modifiers string form). "none"
-  // (default): normal caption below the image. "always": caption floats
-  // over the image at all times. "hover": caption floats over the image
-  // but only becomes visible on hover/focus. Figure-only, same reasoning
-  // as `position` above.
+  /**
+   * `"none"` (default): caption sits below the image. `"always"`:
+   * caption floats over the image. `"hover"`: caption floats over the
+   * image, visible only on hover/focus.
+   * @default "none"
+   */
   captionOverlay?: "none" | "always" | "hover";
 };
 
@@ -195,33 +156,17 @@ export function Figure({
   zoomable,
   maxZoom,
 }: FigureProps) {
-  // New-name prop wins whenever it's explicitly set (including an
-  // explicit `false`/`lightbox={false}`) - `??` only falls through to
-  // the legacy prop when the new one is genuinely absent. See
+  // `??` falls through to the legacy prop only when the new one is
+  // genuinely absent - an explicit `lightbox={false}` still wins. See
   // DEPRECATIONS.md.
   const isZoomable = zoomable ?? zoomPan ?? false;
   const applied = parseModifiers(modifiers, KNOWN_MODIFIERS, "met-figure");
-  // Discoverable-prop alternatives to modifiers="..." tokens (Phase 2b) -
-  // purely additive to whatever the modifiers string already produced,
-  // see FigureProps' own doc comments for the full rationale. `fit`
-  // specifically needs its own translation (rather than a direct
-  // addKnownModifier call like variant/position below) because its
-  // values were deliberately renamed to real object-fit vocabulary - see
-  // FigureProps' own comment on `fit` - while the underlying modifier
-  // TOKENS ("natural"/"fit") stay exactly as published content already
-  // uses them, permanently. r2wc declares `fit` as a bare "string" (no
-  // enum validation - see Figure.element.ts), so an unrecognized value
-  // silently falls through every branch below to whatever the base CSS
-  // does unmodified - this is exactly how a legacy value going
-  // unhandled would silently misrender, rather than error, so every
-  // legacy string this prop has ever accepted must stay listed here.
-  //
-  // `fit` is typed today as "cover" | "responsive" | "original", but
-  // this prop's very first shipped vocabulary (before it was renamed to
-  // real object-fit terms) used the literal strings "natural" and
-  // "fit" - so already-published content may set fit="natural" or
-  // fit="fit" directly as a plain attribute. Both are handled here via
-  // a widened cast, forever, same as the type's own comment says.
+  // `fit` needs its own translation (not a direct addKnownModifier call
+  // like variant/position below): its values were renamed to object-fit
+  // vocabulary while the underlying "natural"/"fit" modifier tokens stay
+  // as published content already uses them. Cast widened to also accept
+  // fit's own legacy string values ("natural"/"fit", predating the
+  // rename) directly as a plain attribute - see FigureProps' own comment.
   const rawFit = fit as string | undefined;
   const explicitFitModifier = applied.has("natural") || applied.has("fit");
   if (rawFit === "responsive" || rawFit === "natural") {
@@ -229,17 +174,12 @@ export function Figure({
   } else if (rawFit === "original") {
     applied.add("fit");
   } else if (rawFit === "fit") {
-    // Deliberate re-point (round 8, explicit instruction): this legacy
-    // value used to mean the true-pixel-size/centered look ("original"
-    // today), which never cropped either - but the ask was specifically
-    // to alias it to "responsive"'s behavior, not preserve its old one.
+    // Legacy value re-pointed to "responsive" rather than "original" -
+    // never crop by default, regardless of which legacy spelling is used.
     applied.add("natural");
   } else if (rawFit === undefined && !explicitFitModifier) {
-    // No fit prop AND no modifiers="natural"/"fit" token set either -
-    // round 8 changed the true default (previously "cover", i.e. crop)
-    // to "responsive" (no crop), since cropping risks cutting off
-    // panel labels/data in scientific figures. `fit="cover"` remains
-    // explicitly available for anyone who wants the old default back.
+    // Default is no-crop: cropping risks cutting off panel labels/data
+    // in scientific figures. fit="cover" remains available explicitly.
     applied.add("natural");
   }
   if (variant) {
@@ -275,10 +215,8 @@ export function Figure({
   const resolvedAlign =
     captionAlign ?? (applied.has("center-text") ? "center" : undefined);
 
-  // <a href> and the lightbox's own click handler would nest two
-  // interactive elements inside one another, which is invalid and
-  // confusing. lightbox (or the legacy clickAction="lightbox") wins;
-  // href is silently dropped and flagged.
+  // <a> and the lightbox's own click handler can't nest two interactive
+  // elements; lightbox wins and href is dropped (with a warning).
   const useLink = !!href && !isLightbox;
   if (href && isLightbox) {
     console.warn(
@@ -296,25 +234,13 @@ export function Figure({
     imgRef,
   } = useImageLoadStatus(src);
 
-  // fit="original" is meant to respect a raster image's own true pixel
-  // resolution rather than stretching it (see the CSS rule this class
-  // overrides) - but that has no real meaning for an SVG authored with
-  // only a viewBox (no width/height attributes on its root element),
-  // which has NO actual intrinsic pixel size at all, only an intrinsic
-  // aspect ratio. For such an SVG, the browser's own CSS/SVG-integration
-  // "default object size" fallback (a fixed 300x150, letterboxed to
-  // whatever aspect ratio the SVG does have) kicks in instead - a real,
-  // deterministic, spec'd behavior, confirmed via Playwright, but
-  // completely unrelated to this figure's own width prop or embedding
-  // context. A real, reported bug: such an SVG's rendered size was
-  // "unaffected by width" - stuck at that fixed fallback regardless of
-  // what the width prop said. Detected once the image loads (the ONLY
-  // way to know - CSS has no way to distinguish "has a real intrinsic
-  // size" from "browser guessed one" via a selector) and, once detected,
-  // falls back to the same "fill the available width, preserve aspect
-  // ratio" behavior fit="responsive" already gives every image - the one
-  // sane choice when there's no real size to preserve in the first
-  // place.
+  // fit="original" respects a raster image's true pixel resolution, but
+  // a viewBox-only SVG (no width/height on its root) has no intrinsic
+  // pixel size at all - the browser's CSS/SVG "default object size"
+  // fallback (a fixed 300x150, letterboxed to the SVG's aspect ratio)
+  // applies instead, ignoring the width prop entirely. Detected once the
+  // image loads (the only way to tell "has a real size" from "browser
+  // guessed one") and falls back to fit="responsive" behavior instead.
   const [imgHasNoIntrinsicSize, setImgHasNoIntrinsicSize] = useState(false);
   useEffect(() => {
     if (fit !== "original" || imgStatus !== "loaded" || !imgRef.current) {
@@ -329,24 +255,13 @@ export function Figure({
     );
   }, [fit, imgStatus, imgRef]);
 
-  // The CSS class above alone (width:100%) turned out NOT to be enough -
-  // confirmed empirically, not assumed: a PERCENTAGE width still doesn't
-  // escape .met-figure's own width:fit-content circularity, since a
-  // percentage on a descendant of an indeterminate-size ancestor resolves
-  // AS IF it were auto for the purposes of that ancestor's own fit-content
-  // computation - which for an <img>, falls right back to its (bogus,
-  // fallback) naturalWidth, the exact problem this is meant to fix. Only
-  // an EXPLICIT, already-resolved PIXEL width genuinely breaks that
-  // circularity. Measured from .met-figure-container specifically - the
-  // one ancestor in this chain with a genuinely definite (non-fit-content,
-  // non-circular) width: it fills its own parent up to --met-figure-max-
-  // width (the width prop's cap), with no dependency on ITS children's
-  // content at all. Same ResizeObserver-driven "measure a real ancestor,
-  // apply the result as an explicit inline size" technique already used
-  // for the identical class of problem in shared/useLightboxZoom.ts (see
-  // that file's own comment for the fuller root-cause explanation of why
-  // CSS alone can't hand a descendant's resolved size back into an
-  // ancestor's own sizing pass).
+  // A CSS width:100% alone doesn't escape .met-figure's own
+  // width:fit-content circularity - a percentage on a descendant of an
+  // indeterminate-size ancestor resolves as auto, falling back to the
+  // image's bogus fallback naturalWidth. Only an explicit pixel width
+  // breaks that. Measured from .met-figure-container, the one ancestor
+  // with a genuinely definite width (fills its parent up to
+  // --met-figure-max-width, independent of its children's content).
   useEffect(() => {
     if (!imgHasNoIntrinsicSize) return;
     const img = imgRef.current;
@@ -377,20 +292,14 @@ export function Figure({
     ...Array.from(applied).map((m) => `met-figure--${m}`),
     ...Array.from(activeHoverEffects).map((m) => `met-figure--hover-${m}`),
     ...(isLightbox ? ["met-figure--lightbox"] : []),
-    // Gives the whole figure a sensible minimum reading width when a
-    // caption is present - see the min-width rule in Figure.css for the
-    // full rationale. Checked directly here rather than via captionHtml
-    // (computed later) since the underlying condition is simpler to
-    // express this way without reordering.
+    // Gives the figure a minimum reading width when a caption is present
+    // (see Figure.css). Checked here rather than via captionHtml (computed
+    // later) to avoid reordering.
     ...(title || caption ? ["met-figure--has-caption"] : []),
   ].join(" ");
 
-  // Shared styling tokens (radius, shadow, accent, background, border,
-  // hover intensity/duration, width, captionMinWidth) - see
-  // shared/frameStyleVars.ts, the single implementation FigureGrid also
-  // uses. `ratio` is applied separately right after: it's Figure-only
-  // (a per-image aspect ratio; FigureGrid has no equivalent concept for
-  // a whole grid), so it doesn't belong in the genuinely-shared set.
+  // Shared styling tokens - see shared/frameStyleVars.ts (also used by
+  // FigureGrid). `ratio` is Figure-only, applied separately below.
   const figureStyle = buildFrameStyleVars({
     width,
     captionMinWidth,
@@ -408,29 +317,17 @@ export function Figure({
 
   const resolvedAlt = alt ?? caption ?? title ?? "";
 
-  // Rich caption pipeline: combine title+caption into one HTML string,
-  // sanitize it (DOMPurify - allows links, basic formatting, inline
-  // icons; strips anything that could execute script or navigate via an
-  // unsafe scheme), render it as real HTML, then post-process for bare
-  // URLs (auto-linkify) and LaTeX (KaTeX).
+  // Combines title+caption into sanitized HTML, then post-processes for
+  // auto-linked URLs and math - see shared/RichCaption.tsx.
   const captionHtml = useCaptionHtml(title, caption, captionStyle);
   const captionMightNeedMath = mightContainMath(
     `${title ?? ""} ${caption ?? ""} ${lightboxCaption ?? ""}`,
   );
-
-  // Proactively starts warming up whichever math engine is configured, as
-  // soon as ANY caption text on this instance (on-page or lightbox-only)
-  // might contain math - see shared/useMathPreload.ts for the full
-  // rationale.
   useMathPreload(captionMightNeedMath);
 
-  // See the hideLightboxCaption/showLightboxCaption prop docs above.
-  // "false" (the literal lightboxCaption string) always hides the
-  // lightbox caption, same as always. An explicit hideLightboxCaption={true}
-  // hides it too. Otherwise it's shown only when explicitly opted back
-  // into (hideLightboxCaption={false} or showLightboxCaption) - the
-  // lightbox caption is hidden by DEFAULT now (neither prop present),
-  // a flip from this component's earlier behavior.
+  // lightboxCaption="false" or hideLightboxCaption=true always hides it;
+  // otherwise it's shown only when explicitly opted back in (see the
+  // hideLightboxCaption/showLightboxCaption prop docs above).
   const lightboxDisabled =
     lightboxCaption === "false" ||
     hideLightboxCaption === true ||
@@ -454,9 +351,7 @@ export function Figure({
           part="image"
           src={src}
           alt={resolvedAlt}
-          // Deliberately NOT loading="lazy" - see PROJECT_PLAN.md for the
-          // real, confirmed Shadow-DOM-lazy-loading reliability issue
-          // this avoids.
+          // Deliberately not loading="lazy" - unreliable inside a Shadow DOM.
           decoding="async"
           onLoad={() => setImgStatus("loaded")}
           onError={() => setImgStatus("error")}
@@ -470,17 +365,10 @@ export function Figure({
     </>
   );
 
-  // A real <button> when lightbox-interactive - natively focusable,
-  // natively keyboard-operable (Enter/Space "just work", no manual
-  // onKeyDown needed), and correctly announced by assistive tech as a
-  // button rather than an imitation of one. Previously a
-  // `<div role="button" tabIndex={0}>` with hand-rolled Enter/Space
-  // handling - functionally similar but strictly worse: any subtle gap
-  // between that hand-rolled behavior and what a real button does for
-  // free is a real accessibility bug waiting to happen, not a stylistic
-  // preference. Matches the pattern FigureGrid's own thumbnail trigger
-  // already used. A plain, non-interactive <div> when there's nothing to
-  // click - a button implies an action, and there isn't one here.
+  // A real <button> when lightbox-interactive - natively focusable and
+  // keyboard-operable, correctly announced by assistive tech, rather than
+  // a hand-rolled `<div role="button">`. A plain <div> otherwise, since a
+  // button implies an action that isn't there.
   const media = isLightbox ? (
     <button
       type="button"
@@ -512,15 +400,12 @@ export function Figure({
   );
 
   return (
-    // display:contents - this wrapper carries NO visual/layout meaning of
-    // its own, it exists purely so figureStyle's prop-driven
-    // custom-property overrides are visible to BOTH the main figure AND
-    // the lightbox below (a SIBLING, not a descendant) - see the :host
-    // comment in Figure.css.
+    // display:contents - purely so figureStyle's custom-property
+    // overrides reach both the figure and the lightbox below it (a
+    // sibling, not a descendant). See Figure.css's :host rule.
     <div style={figureStyle}>
-      {/* Query container for the @container rules in Figure.css (side,
-          float) - deliberately its OWN wrapper, not .met-figure itself
-          and not :host. See Figure.css for the full rationale. */}
+      {/* The @container query root for side/float layouts (Figure.css) -
+          deliberately its own wrapper, not .met-figure or :host. */}
       <div className="met-figure-container">
         <figure className={className} ref={entranceRef}>
           {isCaptionTop && captionBlock}

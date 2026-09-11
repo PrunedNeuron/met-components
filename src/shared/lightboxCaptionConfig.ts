@@ -2,20 +2,10 @@ import generatedConfig from "./generated-config.json";
 
 /**
  * The build-time lightbox.caption.* tunables from build.config.yaml,
- * threaded through scripts/generate-design-tokens.mjs's
- * generated-config.json (never fetched or computed at runtime - see that
- * file's own header comment) - the same pattern shared/mathConfig.ts
- * already uses for math.font.
- *
- * Every export here has an in-code DEFAULT (matching this project's own
- * previously-hardcoded values in shared/useLightboxCaptionHeight.ts,
- * confirmed against real captions via Playwright before this file
- * existed) applied via `??`, so a build.config.yaml that's missing the
- * whole `lightbox` section - or just one key in it - degrades gracefully
- * to the same behavior as before this file existed, rather than the build
- * breaking or the runtime computing with `undefined`. Read once, at
- * module scope, rather than per call site - this can never change without
- * a full rebuild.
+ * baked into generated-config.json - same pattern as mathConfig.ts. Each
+ * export has an in-code default via `??`, so a build.config.yaml missing
+ * the `lightbox` section (or a key in it) degrades gracefully rather than
+ * breaking the build.
  */
 
 const config = generatedConfig as {

@@ -4,57 +4,28 @@ import { useCallback, useEffect, useRef, useState } from "react";
 const ZOOM_SENSITIVITY = 0.0022;
 export const DEFAULT_MAX_ZOOM = 4;
 const CLICK_ZOOM_LEVEL = 2;
-// Anything under this on BOTH axes is treated as a "click" rather than a
-// drag - real pointer input always jitters a pixel or two even when the
-// user's intent is a plain click, so a hard 0px threshold would make
-// clicking unreliable.
+// Pointer movement below this (px, either axis) between down/up counts as
+// a click rather than a drag - real pointer input always jitters slightly.
 const CLICK_DISTANCE_THRESHOLD = 6;
-// A genuinely tiny source image (an icon, a small logo) shown at its own
-// natural size in a big dark lightbox looks lost/broken - this is the
-// floor its SMALLER natural dimension gets scaled up to. Never applies to
-// an image that's already at least this size in both dimensions.
+// A source image smaller than this on its shorter side gets scaled up to
+// it, so an icon-sized image doesn't look lost in a large dark lightbox.
 const DEFAULT_MIN_DISPLAY_SIZE = 220;
 
 /**
- * Mousewheel-zoom + click-to-zoom + drag-to-pan for a lightbox image, via
- * CSS transform (translate + scale) applied directly to the image - NOT
- * native browser scroll (see the pan implementation notes below for why).
+ * Mousewheel-zoom, click-to-zoom, and drag-to-pan for a lightbox image via
+ * a CSS `transform` (never native scroll), plus a display-size floor for
+ * small source images. Wired up with native `addEventListener` rather than
+ * React's synthetic pointer/wheel props, which don't reliably fire in this
+ * project's Shadow DOM / custom-element rendering context.
  *
- * Also handles two related sizing concerns for the SAME image element:
- * - Never upscaling a large/normal image beyond its own natural
- *   resolution (the default <img> width:auto/height:auto behavior
- *   already does this - this hook doesn't need to do anything special
- *   for it, just avoid ever setting an explicit size LARGER than what
- *   the browser would already render).
- * - Giving a genuinely tiny image (icon-sized) a sensible MINIMUM display
- *   size instead of rendering it at its own tiny natural resolution -
- *   see applyMinSize below.
+ * The transform is `translate(x, y) scale(z)`: CSS scales first, then
+ * translates the already-scaled result by the unscaled (x, y) - so pan
+ * values here are plain on-screen pixels, not pre-divided by zoom.
  *
- * PAN MATH: transform is applied as `translate(x,y) scale(z)`. Confirmed
- * empirically (not just reasoned about - a real browser test was run) that
- * CSS applies scale to the element FIRST and then translates the
- * ALREADY-SCALED result by the UNSCALED (x,y) amount - translate(50px,...)
- * with scale(3) produces exactly 50px of on-screen movement, not 150px.
- * An earlier version of this hook divided the pointer delta by the
- * current zoom level before applying it, which is only correct for the
- * OPPOSITE transform order (`scale() translate()`) - that was the actual
- * cause of a real, reported bug: dragging barely moved the image at all,
- * under-applying the pan by a factor of the zoom level. Pan values here
- * are plain on-screen pixels, matching what the corrected math needs.
- *
- * CLICK VS DRAG: a plain click (movement below CLICK_DISTANCE_THRESHOLD
- * between pointerdown and pointerup) toggles zoom - resets to 1x if
- * already zoomed, or zooms in to CLICK_ZOOM_LEVEL anchored on the CLICKED
- * POINT (not just the image center) if not. This is a one-shot
- * computation (not a continuous per-tick adjustment like cursor-anchored
- * WHEEL-zooming would need), so it's simple to get exactly right: solve
- * for the pan that keeps the clicked point under the cursor after the
- * zoom level changes.
- *
- * Pointer AND wheel handling are wired up via NATIVE addEventListener,
- * NOT React's JSX onWheel/onPointerDown/Move/Up props - confirmed
- * empirically that the synthetic versions never fired at all in this
- * component's actual DokuWiki/Shadow-DOM/r2wc rendering context.
+ * Click vs. drag: movement under `CLICK_DISTANCE_THRESHOLD` between
+ * pointerdown/up is a click, which toggles zoom - resetting if already
+ * zoomed, or zooming to `CLICK_ZOOM_LEVEL` anchored on the clicked point
+ * (solved as a one-shot pan adjustment, not per-tick).
  */
 export function useLightboxZoom(
   enabled: boolean,
@@ -65,24 +36,15 @@ export function useLightboxZoom(
   const draggingRef = useRef(false);
   const lastPointerRef = useRef<{ x: number; y: number } | null>(null);
   const downRef = useRef<{ x: number; y: number; zoom: number } | null>(null);
-  // Pan offset in on-screen pixels (see the transform-order doc comment
-  // above) - kept in a ref and applied directly to the DOM on every
-  // pointer move for smoothness, rather than round-tripping through
-  // React state on every pixel of movement.
+  // On-screen pixel pan offset - kept in a ref and applied straight to the
+  // DOM per pointer move, rather than round-tripping through React state.
   const panRef = useRef({ x: 0, y: 0 });
   const zoomRef = useRef(1);
   zoomRef.current = zoom;
 
-  // Both the image and the viewport are callback refs (backed by state,
-  // not plain useRef) - both elements only exist in the DOM while the
-  // lightbox is actually open (inside a conditionally-rendered block), so
-  // a plain ref's .current would be null the first time any effect runs
-  // (component mount, lightbox still closed) and would never re-run once
-  // the lightbox actually opens, since none of enabled/zoom/maxZoom
-  // change at that point. Confirmed this exact bug empirically twice
-  // already in this project (this hook's own viewportRef, and
-  // useExpandableCaption's contentRef) - applying the same fix to imgRef
-  // preemptively here rather than waiting to rediscover it a third time.
+  // Callback refs (backed by state), not plain useRef: the image/viewport
+  // only exist in the DOM while the lightbox is open, so a plain ref would
+  // read null on mount and never update once the lightbox actually opens.
   const [imgEl, setImgEl] = useState<HTMLImageElement | null>(null);
   const imgRef = useCallback((node: HTMLImageElement | null) => {
     setImgEl(node);
@@ -102,13 +64,10 @@ export function useLightboxZoom(
   const clampPan = useCallback(() => {
     if (!imgEl || !viewportEl) return;
     const z = zoomRef.current;
-    // The image's own natural (unscaled) LAYOUT box size - offsetWidth/
-    // Height already reflect the fit-to-viewport (or min-display-size
-    // boosted, see applyMinSize) size at zoom=1, since transform doesn't
-    // affect layout size, only paint. overflowX/Y is in real on-screen
-    // pixels (the scaled image's size minus the viewport's), and since
-    // pan is ALSO tracked in direct on-screen pixels, the clamp bound is
-    // just that overflow directly, with no division by z.
+    // offsetWidth/Height are the unscaled layout size (transform doesn't
+    // affect layout); multiplying by z gives the scaled on-screen size, so
+    // the overflow against the viewport is already in the same pixel
+    // space pan is tracked in - no division by z needed.
     const overflowX = Math.max(
       0,
       imgEl.offsetWidth * z - viewportEl.clientWidth,
@@ -130,8 +89,7 @@ export function useLightboxZoom(
   }, [imgEl]);
 
   // Imperative step zoom for the +/- toolbar buttons - always anchored on
-  // center (a button press has no "cursor position over the image" to
-  // anchor on the way a click or wheel-tick does).
+  // center, since a button press has no cursor position to anchor on.
   const zoomBy = useCallback(
     (delta: number) => {
       setZoom((z) => Math.min(maxZoom, Math.max(1, z + delta)));
@@ -141,7 +99,6 @@ export function useLightboxZoom(
 
   useEffect(() => {
     if (!enabled || zoom > 1) return;
-    // Zoom returned to 1 (or was never engaged) - clear any leftover pan.
     panRef.current = { x: 0, y: 0 };
     if (imgEl) imgEl.style.transform = "";
   }, [zoom, enabled, imgEl]);
@@ -152,19 +109,10 @@ export function useLightboxZoom(
     applyTransform();
   }, [zoom, enabled, clampPan, applyTransform]);
 
-  // Gives a genuinely tiny source image (an icon, a small logo) a
-  // sensible minimum display size instead of rendering it at its own
-  // tiny natural resolution, where it would look lost/broken in a large
-  // dark lightbox - while never upscaling a normal/large image beyond
-  // its own natural resolution (the default browser behavior for an
-  // <img> with no explicit width/height already guarantees that; this
-  // only ever ADDS an explicit size for the specific case where the
-  // natural size is smaller than minDisplaySize). Applied once per
-  // loaded image, using its real naturalWidth/naturalHeight - not a
-  // guess. Runs BEFORE zoom's own "capture base size" logic ever could
-  // (zoom can only change via user interaction, which can't happen until
-  // after the image is visible), so the zoom feature automatically
-  // treats this boosted size as the correct starting point.
+  // Boosts a genuinely tiny source image up to minDisplaySize on its
+  // shorter side; never upscales an image already at or above it (the
+  // default browser width:auto/height:auto behavior already caps normal
+  // images at their natural size).
   const applyMinSize = useCallback(() => {
     if (!imgEl?.naturalWidth || !imgEl.naturalHeight) return;
     const smaller = Math.min(imgEl.naturalWidth, imgEl.naturalHeight);
@@ -180,9 +128,8 @@ export function useLightboxZoom(
 
   useEffect(() => {
     if (!imgEl) return;
-    // Cached-image race (same pattern as shared/useImageLoadStatus.ts) -
-    // the image may already be fully loaded by the time this callback
-    // ref fires, in which case 'load' below would never fire at all.
+    // A cached image may already be complete by the time this ref fires,
+    // in which case 'load' would never dispatch.
     if (imgEl.complete && imgEl.naturalWidth) {
       applyMinSize();
       return;
@@ -190,36 +137,6 @@ export function useLightboxZoom(
     imgEl.addEventListener("load", applyMinSize);
     return () => imgEl.removeEventListener("load", applyMinSize);
   }, [imgEl, applyMinSize]);
-
-  // Historical note: this hook used to ALSO carry a ResizeObserver here
-  // that measured the image's rendered width and wrote it back as an
-  // explicit inline `width` on the lightbox's outer frame, so the
-  // toolbar/caption above and below it would visually match the image's
-  // own edges (CSS Grid's own shrink-to-fit width calculation falls back
-  // to a height-constrained image's INTRINSIC width, not its eventual
-  // rendered one - confirmed via Playwright - so plain CSS alone couldn't
-  // do this). That measurement was also the direct cause of a real,
-  // reported bug: the frame's width could only ever ratchet SMALLER,
-  // never back up - once a small browser window pinned a small measured
-  // value as the frame's own hard ceiling, the image itself became capped
-  // by that same ceiling, so the next measurement could never report
-  // anything larger, leaving the lightbox permanently stuck small after
-  // shrinking the window (e.g. opening devtools) and growing it back.
-  //
-  // The fix was architectural: the lightbox frame (now called the
-  // "stage" - see Figure.css/FigureGrid.css's .met-figure__lightbox-stage
-  // / .met-figure-grid__lightbox-stage) no longer needs the TOOLBAR to
-  // match the image's width at all - it moved out to its own full-width
-  // row, pinned to the dialog's own edge (shared/figure-base.css's
-  // .met-lightbox-toolbar). The CAPTION still needs to match the image's
-  // width (reported directly as a regression when this session briefly
-  // tried decoupling the two instead), so that measurement still exists -
-  // see shared/useLightboxCaptionWidth.ts - just moved to write onto the
-  // caption directly rather than onto this hook's own frame/ancestor
-  // element, which is what actually avoids the ratchet: the caption is a
-  // plain flex SIBLING of the image's viewport, never an ancestor of
-  // anything the image's own sizing depends on, so a written caption
-  // width has no path back into what gets measured here next time.
 
   useEffect(() => {
     if (!enabled || !viewportEl) return;
@@ -265,11 +182,9 @@ export function useLightboxZoom(
         reset();
         return;
       }
-      // Zooming in from 1x, anchored on the clicked point: solve for the
-      // pan that keeps that exact point under the cursor after scaling.
-      // A point at local offset (ux,uy) from the image's center (the
-      // transform-origin) maps to screen position pan + zoom*(ux,uy); for
-      // that to still equal (ux,uy) after zooming, pan = (ux,uy)*(1-zoom).
+      // Solve for the pan that keeps the clicked point under the cursor
+      // after zooming: a point at offset (ux,uy) from center maps to
+      // pan + zoom*(ux,uy), so pan = (ux,uy)*(1-zoom) holds it in place.
       const rect = viewportEl.getBoundingClientRect();
       const ux = e.clientX - (rect.left + rect.width / 2);
       const uy = e.clientY - (rect.top + rect.height / 2);
@@ -303,10 +218,8 @@ export function useLightboxZoom(
     reset,
     zoomIn: () => zoomBy(1),
     zoomOut: () => zoomBy(-1),
-    // Exposes the raw elements (not just the callback refs) so a caller
-    // can measure them directly - see Lightbox.tsx's own caption-width-
-    // and caption-height-matching effects, which need to read these
-    // elements' rendered sizes without themselves owning the refs.
+    // Raw elements, not just the callback refs - Lightbox.tsx's caption
+    // width/height sync hooks need to measure these directly.
     imgEl,
     viewportEl,
   };

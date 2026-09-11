@@ -1,0 +1,162 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import { Figure } from "./figure/Figure";
+import { FigureGrid } from "./figure-grid/FigureGrid";
+import { Swatch, SwatchGrid } from "./docs/Swatch";
+import {
+  sampleRadarTile,
+  sampleSatelliteView,
+  sampleSoundingProfile,
+  sampleSynopticChart,
+} from "./docs/sampleImages";
+
+<Meta title="Recipes" />
+
+# Recipes
+
+Common authoring patterns for a meteorology research wiki page, each shown
+as the wiki markup you'd actually type alongside the live result it
+produces. Start here if you know roughly what you want on the page but not
+which props to reach for.
+
+## A case-study figure with an equation in its caption
+
+The everyday pattern: one annotated figure, captioned with the physical
+relationship it illustrates. `caption` accepts LaTeX directly — no separate
+`<met-math>` needed for a caption that's mostly one formula.
+
+```
+<met figure
+  src="analysis_2024-06-14_00z.png"
+  title="Fig. 2"
+  caption="Surface potential temperature $\theta = T(p_0/p)^{R_d/c_p}$, contoured at 2 K intervals."
+  width="700"
+  modifiers="card"
+  caption-align="center">
+```
+
+<Figure
+  src={sampleSynopticChart()}
+  title="Fig. 2"
+  caption="Surface potential temperature $\theta = T(p_0/p)^{R_d/c_p}$, contoured at 2 K intervals."
+  width={500}
+  variant="card"
+  captionAlign="center"
+/>
+
+## A field-campaign photo gallery
+
+A set of instrument or field photos, browsable as a lightbox gallery rather
+than a long vertical scroll. `lightbox` + `zoomable` together give arrow-key
+navigation, a counter, and mousewheel zoom on each photo.
+
+```
+<met figure-grid
+  images='[
+    {"src":"launch_01.jpg","alt":"Radiosonde launch","caption":"Pre-launch balloon inflation."},
+    {"src":"launch_02.jpg","alt":"Radiosonde launch","caption":"Release."},
+    {"src":"station_01.jpg","alt":"Field station","caption":"Automatic weather station, north site."}
+  ]'
+  columns="3"
+  modifiers="outline"
+  lightbox
+  zoomable>
+```
+
+<FigureGrid
+  images={[
+    { src: sampleSatelliteView(), title: "Launch", caption: "Pre-launch balloon inflation." },
+    { src: sampleSatelliteView(), title: "Launch", caption: "Release." },
+    { src: sampleSatelliteView(), title: "Station", caption: "Automatic weather station, north site." },
+  ]}
+  columns={3}
+  variant="outline"
+  lightbox
+  zoomable
+/>
+
+## Comparing model runs or ensemble members
+
+`layout="row"` keeps every panel at one shared height so a reader compares
+them at a glance, rather than a `columns`-based grid that would force
+differently-shaped panels into equal-width boxes.
+
+```
+<met figure-grid
+  images='[{"src":"run_2p8km.png","title":"2.8 km"},{"src":"run_1km.png","title":"1.0 km"},{"src":"run_0p5km.png","title":"0.5 km"}]'
+  layout="row"
+  row-height="200"
+  modifiers="card">
+```
+
+<FigureGrid
+  images={[
+    { src: sampleRadarTile(3), title: "2.8 km" },
+    { src: sampleRadarTile(11), title: "1.0 km" },
+    { src: sampleRadarTile(19), title: "0.5 km" },
+  ]}
+  layout="row"
+  rowHeight={140}
+  variant="card"
+/>
+
+## A vertical profile alongside discussion text
+
+`position="side"` keeps a tall, narrow figure (a sounding, a vertical
+cross-section) from forcing an awkward full-width gap in a text-heavy
+write-up — image and caption sit as two columns once there's genuinely
+enough width, and stack normally on a narrow embed instead.
+
+```
+<met figure
+  src="sounding_12z.png"
+  title="12 UTC sounding"
+  caption="A well-mixed boundary layer up to 850 hPa, capped by a temperature inversion."
+  modifiers="side card">
+```
+
+<Figure
+  src={sampleSoundingProfile(420, 620)}
+  title="12 UTC sounding"
+  caption="A well-mixed boundary layer up to 850 hPa, capped by a temperature inversion."
+  position="side"
+  variant="card"
+/>
+
+## A dense multi-panel appendix figure
+
+For an appendix or supplementary-material page where many small figures
+need to stay visually quiet and compact, pair `variant="quiet"` (no chrome)
+with `captionOverlay="always"` (caption doesn't add its own vertical
+space) inside a tight grid.
+
+<SwatchGrid minWidth={160}>
+  {Array.from({ length: 4 }, (_, i) => (
+    <Figure
+      key={i}
+      src={sampleRadarTile(i + 20)}
+      title={`A${i + 1}`}
+      variant="quiet"
+      captionOverlay="always"
+      radius={8}
+    />
+  ))}
+</SwatchGrid>
+
+## Linking and inline math in running prose
+
+`caption`/`title` sanitize real HTML (DOMPurify), so a caption can cite a
+source or link to methodology alongside its math, and a bare URL
+auto-linkifies with no HTML at all:
+
+```
+<met figure
+  src="hovmoller.png"
+  caption='Precipitation rate exceeds the $P > 10\,\mathrm{mm\,h^{-1}}$ threshold along the frontal band; see <a href="https://example.org/methods">methodology</a>. Data: https://example.org/data.csv'>
+```
+
+<Figure
+  src={sampleSynopticChart()}
+  caption='Precipitation rate exceeds the $P > 10\,\mathrm{mm\,h^{-1}}$ threshold along the frontal band; see <a href="https://example.org/methods">methodology</a>. Data: https://example.org/data.csv'
+  width={480}
+  variant="card"
+/>

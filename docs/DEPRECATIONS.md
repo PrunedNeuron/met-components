@@ -35,7 +35,6 @@ safe to.
 
 ### `clickAction="lightbox"` → `lightbox` (boolean prop)
 
-**Introduced:** this session (lightbox-fixes branch).
 **Applies to:** `<met-figure>`, `<met-figure-grid>` (shared via
 `shared/frameProps.ts`'s `FrameProps`).
 
@@ -59,14 +58,13 @@ ever was.
 
 ### `zoomPan` → `zoomable` (boolean prop)
 
-**Introduced:** this session (lightbox-fixes branch).
 **Applies to:** `<met-figure>`, `<met-figure-grid>` (shared via
 `shared/frameProps.ts`'s `FrameProps`).
 
-Same rename rationale as above, requested directly: "rename zoomPan to
-something more coherent." `zoomable` reads as a plain adjective describing
-the image, the same way `hideLightboxCaption` or any other boolean prop
-here does - `zoomPan` read more like a setting/mode than a toggle.
+Same rename rationale as above: `zoomable` reads as a plain adjective
+describing the image, the same way `hideLightboxCaption` or any other
+boolean prop here does - `zoomPan` read more like a setting/mode than a
+toggle.
 
 - **Old:** `zoomPan?: boolean` (default `false`).
 - **New:** `zoomable?: boolean` (default `false`).
@@ -96,9 +94,9 @@ here does - `zoomPan` read more like a setting/mode than a toggle.
   `"false"` as a legacy way to disable it) - not touched this round, not
   planned for removal.
 - **`fit="natural"`/`fit="fit"`** (legacy attribute values, distinct from
-  the `modifiers="natural"/"fit"` string tokens) - already documented in
-  REFERENCE.md's `fit` reference and PROJECT_PLAN.md's round 9 entry. Not
-  listed here as a separate entry because it predates this document and
-  follows the same "kept forever" reasoning as the modifiers string, not
-  the "eventually remove" reasoning this document tracks - revisit that
-  classification only if explicitly asked to.
+  the `modifiers="natural"/"fit"` string tokens) - documented in the `fit`
+  prop's own TSDoc comment (`Figure.tsx`) and the Storybook reference. Not
+  listed here as a separate entry because it follows the same "kept
+  forever" reasoning as the modifiers string, not the "eventually remove"
+  reasoning this document tracks - revisit that classification only if
+  explicitly asked to.

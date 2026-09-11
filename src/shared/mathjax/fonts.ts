@@ -1,44 +1,21 @@
 import type { MathFont } from "../mathConfig";
 
 /**
- * Each font package ships its glyph data as real, separately-fetchable
- * woff2 files (a "static" base set every render needs, plus a "dynamic"
- * set of additional Unicode-range files fetched only if a specific
- * character actually appears - confirmed by inspecting the installed
- * @mathjax/*-font packages directly: chtml/woff2/ and chtml/dynamic/).
- * MathJax v4's own default points fontURL/dynamicPrefix at
- * cdn.jsdelivr.net - this project instead self-hosts them (this same
- * reasoning, and the same fix, already applies to KaTeX's fonts - see
- * vite.config.ts's assetsInlineLimit comment): the deploy target's base
- * path is unknown at build time (this bundle can land under any DokuWiki
- * plugin path, embedded on a page at any URL), so a fixed CDN or
- * root-relative URL is either an unwanted external runtime dependency or
- * outright wrong, while a URL computed relative to THIS chunk's own
- * import.meta.url is correct regardless of where the whole bundle is
- * deployed - the same trick every dynamic import() in this project
- * already relies on implicitly.
+ * Each font package ships woff2 glyph data under chtml/woff2/ (a static
+ * base set) and chtml/dynamic/ (fetched only if a specific Unicode range
+ * appears). Self-hosted rather than MathJax's own jsdelivr CDN default,
+ * for the same reason as KaTeX's fonts (see vite.config.ts): the deploy
+ * base path is unknown at build time, so a URL relative to this chunk's
+ * own `import.meta.url` is what resolves correctly regardless of where
+ * the bundle ends up. `vite.config.ts`'s mathjaxFontAssets plugin copies
+ * the selected font's files to `dist/mathjax-fonts/<font>/`.
  *
- * vite.config.ts's copyMathJaxFontAssets plugin is what actually puts the
- * chosen font's files at dist/mathjax-fonts/<font>/{woff2,dynamic}/ -
- * see its own comment for the copy step. Every chunk this build produces
- * lives exactly one directory level under dist/ (dist/chunks/*.js - see
- * vite.config.ts's chunkFileNames), so "../mathjax-fonts/<font>/" from
- * THIS module's own import.meta.url always resolves to
- * dist/mathjax-fonts/<font>/, regardless of which exact chunk file this
- * module's compiled code ends up in.
- *
- * `moduleUrl` is deliberately read into its own variable rather than
- * passed as `new URL(..., import.meta.url)` directly - Vite recognizes
- * THAT exact literal syntactic shape as its own "reference a static
- * asset" convention and rewrites it at build time, which only works for
- * a literal string path, not a template with an interpolated variable
- * like `font` here. Given that shape anyway, it silently mangled this
- * into nonsense (confirmed by inspecting the real built chunk - it
- * produced `undefinedwoff2/mjx-ncm-zero.woff2`, a broken URL, not the
- * self-hosted path this function intends). Routing import.meta.url
- * through a plain local variable first is what keeps this ordinary,
- * unrewritten runtime code instead - a known, common workaround for this
- * exact Vite build-time-vs-runtime ambiguity.
+ * `moduleUrl` is read into its own variable rather than passed as
+ * `new URL(..., import.meta.url)` directly: Vite rewrites that exact
+ * literal shape as a static asset reference at build time, which only
+ * works for a literal string, not a template with an interpolated `font`
+ * variable - given that shape anyway, it silently produced a broken URL.
+ * Routing through a plain variable first keeps this ordinary runtime code.
  */
 function selfHostedUrls(font: MathFont) {
   const moduleUrl = import.meta.url;
@@ -50,12 +27,9 @@ function selfHostedUrls(font: MathFont) {
 }
 
 export interface LoadedMathFont {
-  // The font's ChtmlFontData subclass itself (not an instance) - passed
-  // as CHTML's `fontData` option, see engine.ts. @mathjax/src's own
-  // FontDataClass type varies its constructor's char/variant/delimiter
-  // option shape per font package; callers here only ever pass this
-  // straight through into `new CHTML({ fontData })`, never touch it
-  // otherwise, so a precise type buys nothing.
+  // The font's ChtmlFontData subclass itself (not an instance), passed as
+  // CHTML's `fontData` option (see engine.ts) - never touched otherwise,
+  // so a more precise type than this buys nothing.
   FontClass: new (
     options?: Record<string, unknown>,
   ) => unknown;
@@ -64,14 +38,10 @@ export interface LoadedMathFont {
 }
 
 /**
- * One dynamic import() branch per font, each its own lazily-loaded chunk
- * (mirroring shared/katexStyles.ts's own reasoning for why this has to be
- * import(), not a static import, to actually code-split) - only the ONE
- * font actually selected via build.config.yaml's math.font is ever
- * fetched by a real page. The other two branches still compile (so
- * switching the config is a one-line, zero-code-change build-time
- * choice), but sit as genuinely unreached, unfetched dead code for
- * whichever font isn't selected.
+ * One dynamic import() branch per font, each its own lazily-loaded chunk -
+ * only the font actually selected via build.config.yaml's math.font is
+ * ever fetched by a real page; the other branches compile but stay
+ * unreached, so switching the config is a zero-code-change build choice.
  */
 export async function loadMathFont(font: MathFont): Promise<LoadedMathFont> {
   const urls = selfHostedUrls(font);

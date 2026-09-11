@@ -76,18 +76,10 @@ export function useEntranceAnimation<T extends HTMLElement>(
               transform: [preset.initial.transform ?? "none", "none"],
             },
             {
-              // Deliberately NOT an overshoot/spring/bounce curve (a
-              // previous version used "backOut", which was fixed for a
-              // crash but still overshoots past the target before
-              // settling back - an inherent direction reversal partway
-              // through, which reads as a glitch rather than a smooth
-              // reveal). This is Material Design's "standard" easing as
-              // a raw bezier tuple - smooth, monotonic deceleration, no
-              // overshoot - matching the same curve used for hover
-              // transitions elsewhere in this project for a consistent
-              // feel. Motion's `ease` option takes a [x1,y1,x2,y2] tuple
-              // here, not a CSS-syntax string - confirmed against its
-              // actual type (BezierDefinition), not assumed.
+              // Material Design's "standard" easing as a bezier tuple -
+              // smooth, monotonic deceleration, no overshoot - matching
+              // the curve used for hover transitions elsewhere in this
+              // project.
               duration: 0.5,
               ease: [0.4, 0, 0.2, 1],
               delay: delaySeconds,

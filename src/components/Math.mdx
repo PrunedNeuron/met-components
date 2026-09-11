@@ -1,0 +1,86 @@
+import { Controls, Meta, Primary } from "@storybook/addon-docs/blocks";
+import * as MathStories from "./math/Math.stories";
+// biome-ignore lint/suspicious/noShadowRestrictedNames: matches the public <met-math> tag, see Math.tsx's own comment.
+import { Math } from "./math/Math";
+import { Swatch, SwatchGrid } from "./docs/Swatch";
+
+<Meta of={MathStories} />
+
+# Math
+
+Standalone LaTeX rendering, via MathJax v4 by default (KaTeX as a build-time
+fallback, see `build.config.yaml`'s `math.font`).
+
+<Primary />
+
+## All props
+
+<Controls />
+
+## `display` — inline vs. block
+
+<SwatchGrid minWidth={320}>
+  <Swatch label="inline (default)" value="display={false}" description="Renders inline with surrounding text, sized to match — the same math pipeline used for LaTeX embedded in a Figure caption.">
+    <p style={{ margin: 0 }}>
+      The saturation vapor pressure follows <Math tex="e_s(T)" />, which
+      increases roughly exponentially with temperature.
+    </p>
+  </Swatch>
+  <Swatch label="display" value="display" description="A centered, larger block equation — for a standalone formula that deserves its own line, not embedded in prose.">
+    <Math tex="\theta = T\left(\frac{p_0}{p}\right)^{R_d/c_p}" display />
+  </Swatch>
+</SwatchGrid>
+
+## Invalid LaTeX never crashes the page
+
+What renders instead depends on the configured engine — try editing the
+`tex` control above to something invalid (e.g. `\frac{1}{`) and watch the
+**Error state** story in the sidebar. KaTeX mode shows a custom red
+"LaTeX error: ..." message; MathJax mode (the default) shows its own inline
+highlighted indicator naming the specific problem, like "Missing close
+brace" — both are deliberate, not a crash or a blank space.
+
+## In meteorology: reference formulas
+
+A research wiki's figure captions and running text constantly reference
+standard atmospheric-science relationships. These are the ones this
+library's own math pipeline was built to render inline and in display mode
+— genuine textbook formulas (Holton, *An Introduction to Dynamic
+Meteorology*; Wallace & Hobbs, *Atmospheric Science*), not illustrative
+placeholders like the sample imagery on the Figure/FigureGrid pages.
+
+<SwatchGrid minWidth={340}>
+  <Swatch label="Hydrostatic balance" description="Vertical pressure gradient balances gravity — the starting point for deriving pressure-height relationships and the hypsometric equation.">
+    <Math tex="\frac{\partial p}{\partial z} = -\rho g" display />
+  </Swatch>
+  <Swatch label="Ideal gas law (moist air)" description="Relates pressure, density, and virtual temperature Tᵥ — the form used once water vapor's effect on air density matters.">
+    <Math tex="p = \rho R_d T_v" display />
+  </Swatch>
+  <Swatch label="Potential temperature" description="The temperature a parcel would have if brought adiabatically to a reference pressure p₀ — conserved for dry adiabatic motion, so it's the standard vertical coordinate for stability analysis.">
+    <Math tex="\theta = T\left(\frac{p_0}{p}\right)^{R_d/c_p}" display />
+  </Swatch>
+  <Swatch label="Clausius–Clapeyron" description="Governs how saturation vapor pressure rises with temperature — the physical basis for why a warmer atmosphere can hold more moisture, central to convection and precipitation research.">
+    <Math tex="\frac{d e_s}{dT} = \frac{L_v e_s}{R_v T^2}" display />
+  </Swatch>
+  <Swatch label="Geostrophic wind" description="The wind that exactly balances the pressure-gradient and Coriolis forces — the leading-order approximation for large-scale flow away from the equator and the surface.">
+    <Math tex="\mathbf{V_g} = \frac{1}{f \rho} \, \hat{\mathbf{k}} \times \nabla p" display />
+  </Swatch>
+  <Swatch label="Stefan–Boltzmann law" description="Radiative flux emitted by a blackbody scales with the fourth power of temperature — the basis for longwave radiation budgets in radiative-transfer figures.">
+    <Math tex="F = \sigma T^4" display />
+  </Swatch>
+</SwatchGrid>
+
+## Written inline, in a real caption
+
+This is exactly how these render when written directly into a `<met-figure>`
+caption (see the [Figure](?path=/docs/figure--docs) page's "Math in
+captions" section) — the same `useCaptionHtml` pipeline scans the caption
+text for `$...$`/`$$...$$`/`\(...\)`/`\[...\]` and renders any math it
+finds in place, inline with the surrounding prose:
+
+<p style={{ fontSize: "0.95rem", lineHeight: 1.7 }}>
+  Assuming hydrostatic balance <Math tex="\left(\frac{\partial p}{\partial z} = -\rho g\right)" />, integrating
+  from the surface to level <Math tex="z" /> gives the hypsometric relationship between the thickness of a
+  layer and its mean virtual temperature — the same relationship used to convert observed radiosonde
+  temperature and humidity profiles into geopotential height.
+</p>

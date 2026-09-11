@@ -1,0 +1,303 @@
+import { Meta, Unstyled } from "@storybook/addon-docs/blocks";
+import { Aperture, BookOpen, CloudSun, GitBranch, Grid3x3, NotebookText, Sigma } from "lucide-react";
+import { Figure } from "./figure/Figure";
+import { sampleSatelliteView } from "./docs/sampleImages";
+
+<Meta title="Introduction" />
+
+<Unstyled>
+  <div
+    style={{
+      display: "flex",
+      flexWrap: "wrap",
+      alignItems: "center",
+      gap: "2.5rem",
+      padding: "2.5rem 0 2rem",
+      borderBottom: "1px solid var(--met-figure-border, rgba(0,0,0,0.08))",
+      marginBottom: "2rem",
+    }}
+  >
+    <div style={{ flex: "1 1 320px", minWidth: 280 }}>
+      <div
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          gap: "0.5rem",
+          padding: "0.3rem 0.75rem",
+          borderRadius: 999,
+          background: "rgba(47,111,235,0.08)",
+          color: "var(--met-color-accent)",
+          fontSize: "0.8rem",
+          fontWeight: 600,
+          letterSpacing: "0.02em",
+          marginBottom: "1rem",
+        }}
+      >
+        <Aperture size={14} strokeWidth={2.5} />
+        AUTO-GENERATED REFERENCE
+      </div>
+      <h1
+        style={{
+          fontSize: "2.75rem",
+          lineHeight: 1.1,
+          margin: "0 0 0.75rem",
+          letterSpacing: "-0.02em",
+          fontWeight: 700,
+        }}
+      >
+        met-components
+      </h1>
+      <p style={{ fontSize: "1.15rem", color: "var(--met-color-text-muted)", maxWidth: 520, margin: 0 }}>
+        React + TypeScript components, compiled to native browser Custom
+        Elements, for authoring rich figures, image grids, and LaTeX math
+        directly in DokuWiki pages.
+      </p>
+      <div style={{ display: "flex", gap: "0.75rem", marginTop: "1.5rem", flexWrap: "wrap" }}>
+        <img src="https://img.shields.io/github/package-json/v/PrunedNeuron/met-components?color=2f6feb&label=version" alt="version" />
+        <img src="https://img.shields.io/github/actions/workflow/status/PrunedNeuron/met-components/ci.yml?label=CI" alt="CI status" />
+        <img src="https://img.shields.io/badge/license-MIT-2f6feb" alt="MIT license" />
+      </div>
+    </div>
+    <div style={{ flex: "0 1 380px", minWidth: 280 }}>
+      <Figure
+        src={sampleSatelliteView()}
+        title="Live, not a screenshot"
+        caption="This is the real <met-figure> React component, rendered inline — hover to try it."
+        variant="card"
+        hoverEffect="lift zoom"
+        captionStyle="eyebrow"
+        radius={12}
+      />
+    </div>
+  </div>
+</Unstyled>
+
+**This is the reference.** Every prop table on the following pages is
+generated directly from the TypeScript source (`react-docgen-typescript`)
+— it can't silently drift out of sync with the code the way a hand-written
+markdown reference could. Run `pnpm run build-storybook` after any prop
+change to regenerate it; CI does the same via `pnpm run check`.
+
+<Unstyled>
+  <div
+    style={{
+      display: "grid",
+      gap: "1rem",
+      gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+      margin: "1.75rem 0 2.25rem",
+    }}
+  >
+    {[
+      { icon: Aperture, name: "Figure", tag: "figure--docs", desc: "A single image with a caption, optional lightbox, and extensive styling." },
+      { icon: Grid3x3, name: "FigureGrid", tag: "figuregrid--docs", desc: "A grid or row of images sharing one gallery lightbox." },
+      { icon: Sigma, name: "Math", tag: "math--docs", desc: "Standalone LaTeX rendering via MathJax v4 (KaTeX fallback)." },
+      { icon: NotebookText, name: "Recipes", tag: "recipes--docs", desc: "Common authoring patterns, wiki markup side-by-side with the live result." },
+    ].map(({ icon: Icon, name, tag, desc }) => (
+      <a
+        key={name}
+        href={`?path=/docs/${tag}`}
+        style={{
+          display: "block",
+          padding: "1.1rem 1.25rem",
+          borderRadius: "var(--met-radius-lg, 12px)",
+          border: "1px solid rgba(0,0,0,0.08)",
+          textDecoration: "none",
+          color: "inherit",
+          transition: "border-color 160ms ease, transform 160ms ease",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "0.4rem" }}>
+          <Icon size={18} strokeWidth={2} color="var(--met-color-accent)" />
+          <strong style={{ fontSize: "1.05rem" }}>{name}</strong>
+        </div>
+        <div style={{ fontSize: "0.9rem", color: "var(--met-color-text-muted)" }}>{desc}</div>
+      </a>
+    ))}
+  </div>
+</Unstyled>
+
+For everything *not* about individual props — architecture, release
+process, project history — see [`docs/`](https://github.com/PrunedNeuron/met-components/tree/main/docs)
+in the repository:
+
+<Unstyled>
+  <div style={{ display: "grid", gap: "0.6rem", margin: "1rem 0 2rem" }}>
+    {[
+      { icon: BookOpen, label: "docs/HANDOVER.md", desc: "Start here for project orientation." },
+      { icon: BookOpen, label: "docs/PROJECT_PLAN.md", desc: "Full architecture and roadmap detail." },
+      { icon: GitBranch, label: "docs/RELEASING.md", desc: "Release/versioning procedure." },
+      { icon: BookOpen, label: "docs/DEPRECATIONS.md", desc: "Props scheduled for eventual removal." },
+    ].map(({ icon: Icon, label, desc }) => (
+      <div key={label} style={{ display: "flex", alignItems: "baseline", gap: "0.6rem" }}>
+        <Icon size={14} style={{ position: "relative", top: 2, flexShrink: 0 }} color="var(--met-color-text-muted)" />
+        <code style={{ fontWeight: 600 }}>{label}</code>
+        <span style={{ color: "var(--met-color-text-muted)", fontSize: "0.92rem" }}>— {desc}</span>
+      </div>
+    ))}
+  </div>
+</Unstyled>
+
+## Built for meteorology research
+
+<Unstyled>
+  <div
+    style={{
+      display: "flex",
+      gap: "1rem",
+      alignItems: "flex-start",
+      padding: "1.1rem 1.3rem",
+      borderRadius: "var(--met-radius-lg, 12px)",
+      background: "rgba(47,111,235,0.05)",
+      border: "1px solid rgba(47,111,235,0.15)",
+      margin: "1rem 0 1.5rem",
+    }}
+  >
+    <CloudSun size={22} color="var(--met-color-accent)" style={{ flexShrink: 0, marginTop: 2 }} />
+    <div style={{ fontSize: "0.92rem", lineHeight: 1.65 }}>
+      This library exists for one concrete deployment: a DokuWiki-based
+      meteorology research wiki at the University of Bonn
+      (<code>www2.meteo.uni-bonn.de</code>), serving the DFG Priority
+      Programme <strong>SPP 2115</strong> and its associated projects
+      (<strong>CORSIPP</strong>, <strong>RealPEP</strong>, <strong>PROM</strong>) — see the{" "}
+      <a href="https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=projects:projects" target="_blank" rel="noreferrer">
+        live projects page
+      </a>{" "}
+      for what each one actually studies. Every design decision on this
+      page traces back to that one audience: researchers authoring case
+      studies, field-campaign reports, and model-evaluation pages in plain
+      wiki markup, not developers writing React. That's why captions take
+      LaTeX directly, why cropping is never the default (`fit="responsive"`
+      — a model domain or satellite scene cut off at the edge can mean
+      hiding real data), and why every prop has a plain-language name
+      before an abbreviation would.
+    </div>
+  </div>
+</Unstyled>
+
+The [Figure](?path=/docs/figure--docs), [FigureGrid](?path=/docs/figuregrid--docs),
+and [Math](?path=/docs/math--docs) pages each close with a section on how
+they're actually used in this context, and [Recipes](?path=/docs/recipes--docs)
+walks through complete authoring patterns — a case-study figure, a
+field-campaign gallery, a model-resolution comparison, a sounding placed
+alongside discussion text. The sample imagery throughout this reference is
+generated placeholder art (no external image host, so the reference loads
+instantly and works offline) — illustrative of the kind of content these
+components render, not real observational or model data.
+
+## Naming: React props vs. wiki attributes
+
+Every kebab-case wiki attribute maps 1:1 to a camelCase React prop shown in
+these docs: `captionAlign` (prop) ↔ `caption-align` (attribute). Single-word
+props (`radius`, `shadow`, `columns`) don't change. In DokuWiki markup:
+
+```
+<met figure src="..." title="Figure 1" caption="..." modifiers="card" hover-effect="lift">
+```
+
+(`<met ...>` is the canonical DokuWiki shorthand; the original `<wc ...>`
+form still works identically, forever, for already-published content.)
+
+Boolean props (`lightbox`, `zoomable`, ...) support bare HTML
+boolean-attribute syntax (`<met-figure zoomable>`, not just
+`zoomable="true"`) **only** through the DokuWiki `<met>`/`<wc>` authoring
+layer (handled server-side in `syntax.php`) — not for raw hand-written
+`<met-figure zoomable>` HTML, a real, permanent constraint of the
+underlying `@r2wc/core` wrapper. This doesn't matter in practice since all
+real content goes through the DokuWiki layer.
+
+## Rich captions
+
+`caption` and `title` accept real HTML, sanitized through DOMPurify (links,
+bold/italic, inline icons — nothing that can execute script or navigate via
+an unsafe scheme). A bare URL auto-linkifies with no HTML needed. LaTeX
+math renders automatically anywhere in `title`/`caption` (`$...$`,
+`$$...$$`, `\(...\)`, `\[...\]`), and copying rendered math from a caption
+(or a standalone `<met-math>`) copies the original LaTeX source, not the
+rendered glyphs. Use `<br>` for line breaks and `<br><br>` for paragraph
+gaps; plain newlines in the wiki source collapse to spaces like any HTML.
+
+## Math rendering engine
+
+Set at build time in `build.config.yaml`'s `math.font` (not a runtime/
+per-page choice):
+
+```yaml
+math:
+  font: mathjax-newcm   # default — New Computer Modern, pairs well with Inter
+  # font: mathjax-stix2 # journal-style serif
+  # font: mathjax-fira   # sans-leaning, lighter weight
+  # font: null           # falls back to KaTeX instead
+```
+
+MathJax v4 (the default) auto-scales math to match the surrounding text's
+ex-height (`matchFontHeight`), so it stays proportioned to its context with
+no manual tuning; fonts are self-hosted, not pulled from a CDN.
+`--met-math-size` (default `1.21em`) only takes effect in KaTeX mode
+(`math.font: null`) — MathJax's sizing is automatic.
+
+## Responsive design
+
+Every component measures the space it's actually been given (its own
+rendered width), not the browser viewport:
+
+- **`FigureGrid`'s column count** reflows continuously via a plain
+  ideal-column-width formula, not fixed breakpoints.
+- **`Figure`'s `position="side"`/`"float-left"`/`"float-right"`** use real
+  [CSS Container Queries](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_containment/Container_queries)
+  (`@container`), so they only activate once there's genuinely enough
+  room in that specific embedding — evergreen browsers only, no fallback.
+- **Narrow figures with a caption** get a sensible minimum reading width
+  (`captionMinWidth`, default 320px) so a small image doesn't crush a
+  full-sentence caption into one word per line; capped at 100% so it never
+  forces horizontal overflow.
+
+### The lightbox stage
+
+The image's viewing area is a stable stage computed once per open (not
+resized per image), bounded by real, live measurements — the dialog's own
+height, the image's natural size, the caption's real content height —
+rather than a fixed CSS formula. The image uses all the room it can get on
+both axes; a caption only clips into a scroll once it genuinely runs out of
+its own measured space, never by an arbitrary line count, and is always
+directly scrollable (fade mask + a one-time scroll hint replace an earlier
+click-to-expand toggle). See `shared/useLightboxCaptionHeight.ts` and
+`shared/useLightboxCaptionWidth.ts` if you need to touch this.
+
+**Zoom/pan** (`zoomable`): scroll wheel zooms anchored on the image center;
+click toggles 2× zoom anchored on the click point; drag pans, clamped to
+keep the image in view; `+`/`-` buttons mirror the wheel. A download button
+saves the full-resolution image (`fullSrc` if set) via a fetched blob.
+
+## Styling from outside: design tokens and `::part()`
+
+Two supported ways to adjust the look beyond the built-in props, from the
+embedding page's own CSS:
+
+**CSS custom properties**, inheriting through Shadow DOM boundaries like
+anywhere else:
+
+```css
+met-figure, met-figure-grid {
+  --met-color-accent: #a0153e; /* global tokens: --met-color-text, --met-color-text-muted,
+                                   --met-color-surface, --met-color-accent, --met-color-focus,
+                                   --met-radius-sm/md/lg, --met-duration-instant/fast/normal,
+                                   --met-easing-standard */
+}
+```
+
+**`::part()`** for a few sanctioned internal hooks:
+
+```css
+met-figure::part(image) { filter: grayscale(1); }      /* Figure: media, image, caption */
+met-figure-grid::part(items) { gap: 1rem; }              /* FigureGrid: items, caption */
+met-figure::part(lightbox)::backdrop { background: rgba(0,0,0,0.8); } /* lightbox, lightbox-frame,
+                                                                          lightbox-image, lightbox-caption,
+                                                                          lightbox-close */
+```
+
+## Try it live
+
+```bash
+pnpm install && pnpm dev   # http://localhost:5173 — index.html is a DokuWiki-page stand-in
+pnpm run storybook         # http://localhost:6006 — this reference, with live controls
+```
