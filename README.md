@@ -43,17 +43,32 @@ meteo/
 └── realpep/
 ```
 
-Run either example from the repository root:
+Inspect either mirror path without starting containers, from the repository root:
 
 ```bash
-SITE_PATH=../../spp2115 HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose -f docker/docker-compose.yml up -d
-SITE_PATH=../../realpep HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose -f docker/docker-compose.yml up -d
+SITE_PATH=../../spp2115/site HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose -f docker/docker-compose.yml config
+SITE_PATH=../../realpep/site HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose -f docker/docker-compose.yml config
 ```
 
 Compose resolves these relative paths from `docker/`, where the Compose file lives.
 SPP2115 is only the configurable default; any external complete DokuWiki checkout
 can be supplied. The local host is available at `http://localhost:8080`.
 The site is mounted read/write, and startup patches Bootstrap3 paths when that
-template is present. Use a local integration copy you intend Docker to modify.
+template is present. For `docker compose up`, override `SITE_PATH` with a disposable
+integration copy. Never start this writable harness against an authoritative private
+production mirror. Configuration and authentication files must not enter test logs.
 Build with `pnpm run build`; the complete plugin is `dokuwiki-plugin/metcomponents/`.
 Production deployment is a separate manual operation.
+
+## Plugin metadata
+
+`package.json` owns project metadata; Changesets owns its SemVer version. The
+`dokuwiki` object contains only the plugin identifier and display name. Author,
+email, homepage, and description supply the corresponding DokuWiki fields.
+`scripts/generate-plugin-info.mjs` renders the seven standard manifest fields.
+
+`pnpm run plugin-info:check` checks static metadata and formatting against the
+committed historical release date without writing files. It runs in `check` and
+CI. Ordinary builds do not change plugin release metadata. During release,
+`scripts/release.mjs` determines one UTC date after Changesets versioning and
+writes the manifest before full validation, commit, and tagging. See RELEASING.md.

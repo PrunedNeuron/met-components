@@ -5,18 +5,20 @@
 # Key Features:
 # - Full Apache & .htaccess support (unlike `php -S`).
 # - Dynamic UID/GID alignment prevents local file ownership mutation.
-# - Automatically patches the Bootstrap3 template absolute-path bug on boot.
+# - Patches Bootstrap3 in the selected disposable integration copy on boot.
 #
-# Workflow Note:
-# Deploying plugins here is identical to your existing workflow. Build your plugin,
-# then rsync it directly into the bind-mounted site folder.
+# Use a disposable local integration copy for container startup. The authoritative
+# site mirrors contain private production state and must not be modified by tests.
+# The sibling paths below document mirror locations; use `docker compose config`
+# to inspect them without starting a container. Supply a disposable SITE_PATH
+# before `docker compose up`.
 #
 # SITE_PATH accepts any external complete local DokuWiki site; neither example
 # is a library dependency. Relative paths resolve from this docker/ directory,
 # so ../../ selects a sibling checkout of met-components.
 # Usage (from docker/):
-#   SITE_PATH=../../spp2115 HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up -d
-#   SITE_PATH=../../realpep HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up -d
+#   SITE_PATH=../../spp2115/site HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose config
+#   SITE_PATH=../../realpep/site HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose config
 #   Access at http://localhost:8080
 
 services:
@@ -26,7 +28,7 @@ services:
     ports:
       - "${PORT:-8080}:80"
     environment:
-      SITE_PATH: ${SITE_PATH:-../../spp2115}
+      SITE_PATH: ${SITE_PATH:-../../spp2115/site}
       HOST_UID: ${HOST_UID:-1000}
       HOST_GID: ${HOST_GID:-1000}
       APACHE_RUN_USER: www-data
@@ -35,7 +37,7 @@ services:
       PHP_UPLOAD_LIMIT: ${PHP_UPLOAD_LIMIT:-64M}
       DEBUG_MODE: ${DEBUG_MODE:-false}
     volumes:
-      - ${SITE_PATH:-../../spp2115}:/var/www/html
+      - ${SITE_PATH:-../../spp2115/site}:/var/www/html
       - ./apache-dokuwiki.conf:/etc/apache2/conf-enabled/dokuwiki.conf:ro
     restart: unless-stopped
     logging:

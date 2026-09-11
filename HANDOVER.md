@@ -42,7 +42,7 @@ A React + TypeScript component library, compiled to native browser Custom Elemen
 - CSS namespace: `.met-*` / `--met-*` throughout (was `.dw-*`/`--dw-*`).
 - PHP plugin: directory `dokuwiki-plugin/metcomponents/`, classes `syntax_plugin_metcomponents`/`action_plugin_metcomponents` (was `wikicomponents`).
 - **Production deployment is now deliberately outside GitHub Actions.** The old SSH/rsync workflow has been removed; CI only validates/builds. Any live-server plugin-folder migration (`lib/plugins/wikicomponents/` → `lib/plugins/metcomponents/`) and deployment remain explicit manual/institution-compatible operations.
-- `plugin.info.txt`'s `email`/`url` fields are still placeholders (`you@example.com`, a fake GitHub URL) - nobody has supplied real values yet. Don't fabricate them; ask, or leave as-is.
+- Plugin metadata is now derived from `package.json` by `scripts/generate-plugin-info.mjs`. Check mode preserves the committed historical date; release tooling supplies one UTC date after versioning. The existing author/email/homepage are recorded in package metadata. Ordinary builds do not rewrite release metadata.
 - `MathTex` was renamed to `Math` (component, files, directory) - matches the public `<met-math>` tag rather than exposing the KaTeX implementation detail.
 
 ### Architecture (this is the big one - read before touching Figure or FigureGrid)

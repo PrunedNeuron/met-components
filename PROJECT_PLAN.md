@@ -279,7 +279,7 @@ Modifier/prop split - each new prop checked against what its corresponding modif
 3. `useScrollLock`: now saves and restores the page's real pre-existing `paddingRight` instead of wiping it - regression test added.
 4. `:host { display: block }` (`inline` for Math) + `:host([hidden]) { display: none }` added to all three components.
 5. Figure's lightbox trigger: real `<button>` now, matching FigureGrid - verified via a real DOM tagName check, not just role-equivalence.
-6. `LICENSE` added (MIT - swap if the department needs something else). `plugin.info.txt`'s email/URL are still placeholders - real values need to come from the project owner, not fabricated.
+6. `LICENSE` added (MIT). Plugin metadata is now derived from `package.json` by `scripts/generate-plugin-info.mjs`. Check mode preserves the committed historical date; release tooling supplies one UTC date after versioning. The existing author/email/homepage are recorded in package metadata. Ordinary builds do not rewrite release metadata.
 
 ### ~~Phase 4 — Mobile responsiveness audit~~ — DONE this session
 1. Touch target sizing: toolbar buttons (download/zoom/close) were 36x36, bumped to 44x44 to match prev/next (already correct). Verified via real mobile-emulation measurement, not just reading the CSS.

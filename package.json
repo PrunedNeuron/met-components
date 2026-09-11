@@ -3,7 +3,7 @@
   "version": "0.1.2",
   "private": true,
   "type": "module",
-  "description": "React component library compiled to native Custom Elements, embedded into the DokuWiki site via a single script tag.",
+  "description": "React and TypeScript components compiled to native Custom Elements for DokuWiki.",
   "scripts": {
     "predev": "node scripts/generate-design-tokens.mjs",
     "dev": "vite",
@@ -18,11 +18,12 @@
     "format": "biome format --write .",
     "check:bundle-size": "node scripts/check-bundle-size.mjs",
     "check:generated": "pnpm run generate-tokens && git diff --exit-code -- src/shared/generated-config.json src/shared/generated-tokens.css",
-    "check": "pnpm run check:generated && pnpm run lint && pnpm run test && pnpm run build && pnpm run check:bundle-size",
+    "check": "pnpm run plugin-info:check && pnpm run check:generated && pnpm run lint && pnpm run test && pnpm run build && pnpm run check:bundle-size",
     "changeset": "pnpm dlx @changesets/cli@2.31.1",
     "changeset:status": "pnpm dlx @changesets/cli@2.31.1 status",
     "changeset:version": "pnpm dlx @changesets/cli@2.31.1 version",
-    "release": "node scripts/release.mjs"
+    "release": "node scripts/release.mjs",
+    "plugin-info:check": "node scripts/generate-plugin-info.mjs --check"
   },
   "dependencies": {
     "@mathjax/mathjax-fira-font": "^4.1.3",
@@ -56,5 +57,19 @@
     "vite": "^8.0.0",
     "vitest": "^4.1.11"
   },
-  "packageManager": "pnpm@10.34.5"
+  "packageManager": "pnpm@10.34.5",
+  "author": {
+    "name": "Ayush Mishra",
+    "email": "ayush.mishra@uni-bonn.de"
+  },
+  "homepage": "https://meteo.uni-bonn.de/web/met-components",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/PrunedNeuron/met-components.git"
+  },
+  "license": "MIT",
+  "dokuwiki": {
+    "base": "metcomponents",
+    "name": "Meteorology Web Components"
+  }
 }

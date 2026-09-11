@@ -198,6 +198,16 @@ function main() {
       fail(`tag ${newTag} already exists`);
     }
 
+    // Determine the UTC release date once, after versioning and before validation.
+    // This tracked manifest is covered by restoreStartState's reset on failure.
+    const releaseDate = new Date().toISOString().slice(0, 10);
+    command("node", [
+      "scripts/generate-plugin-info.mjs",
+      "--write",
+      "--date",
+      releaseDate,
+    ]);
+
     console.log(`\nValidating release ${oldVersion} -> ${newVersion}...`);
     command("pnpm", ["run", "check"]);
 
