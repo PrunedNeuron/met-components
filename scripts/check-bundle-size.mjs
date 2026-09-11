@@ -3,7 +3,7 @@
 // met-components.js) or any individual component chunk exceeds a
 // sane budget - catching an accidental regression back to eager-
 // bundling everything together (the exact problem this project's
-// code-splitting work fixed - see PROJECT_PLAN.md) before it ships,
+// code-splitting work fixed - see docs/ARCHITECTURE.md §2) before it ships,
 // rather than noticing after the fact that the loader mysteriously
 // grew from ~2KB back to ~2MB.
 //
@@ -28,7 +28,7 @@ const LOADER_BUDGET_KB = 15;
 // Individual, non-math-engine COMPONENT chunks (the met-figure/wiki-figure/
 // met-figure-grid/etc. entry chunks specifically - both the canonical and
 // legacy-alias tag name compile to their own near-empty chunk, see
-// PROJECT_PLAN.md §5 Phase 1) - generous relative to their current actual
+// docs/ARCHITECTURE.md §8) - generous relative to their current actual
 // size (Figure, the most feature-rich component, is ~16KB), catching an
 // accidental large dependency getting pulled into one of them, not their
 // organic growth. Shared/vendor chunks (React, utility modules used by

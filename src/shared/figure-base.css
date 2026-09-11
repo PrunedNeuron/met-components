@@ -146,7 +146,7 @@
    revisit: the lightbox caption sits directly over this scrim, and a
    bright image behind it could push real-measured contrast (verified via
    pixel-sampling a rendered screenshot, not just axe-core's own
-   ::backdrop-blind reading - see docs/HANDOVER.md) as low as 3.69:1,
+   ::backdrop-blind reading - see docs/ARCHITECTURE.md §5) as low as 3.69:1,
    under WCAG AA's 4.5:1. This value measured 5.45:1 in the same test,
    chosen by the project's stakeholder over an alternative that paired a
    lighter scrim with a text-shadow. */

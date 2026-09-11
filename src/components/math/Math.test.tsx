@@ -8,8 +8,8 @@ import { Math } from "./Math";
 // whichever math engine build.config.yaml's math.font selects - NOT
 // re-verifying that engine's actual rendering correctness, which needs a
 // real DOM/CSSOM/font-loading environment jsdom doesn't meaningfully
-// provide (especially true for MathJax - see PROJECT_PLAN.md's Phase 6
-// section). mathRenderer.ts's own dispatch-by-engine logic is covered in
+// provide (especially true for MathJax - see docs/ARCHITECTURE.md §4).
+// mathRenderer.ts's own dispatch-by-engine logic is covered in
 // mathRenderer.test.ts; real rendered output for both engines is verified
 // via Playwright. Mocking the renderer here keeps this file fast,
 // hermetic, and focused on what it actually owns.

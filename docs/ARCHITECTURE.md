@@ -1,0 +1,513 @@
+# ARCHITECTURE.md — what this project is, and why it's built this way
+
+**Read this first if you're picking this project up with no other context —
+a fresh developer or a fresh LLM session.** It answers "what is this, how is
+it built, and why does it work the way it does." For **commands** — how to
+actually run/test/release it — see [`DEVELOPER_GUIDE.md`](DEVELOPER_GUIDE.md)
+instead; that file assumes you've read this one.
+
+For the detailed history of how any given piece of behavior came to be (bug
+reports, root causes, before/after measurements), see git log and PR
+descriptions rather than this file — narrative belongs there, not here. This
+document describes the current, settled state and the reasoning behind it.
+
+---
+
+## 1. What this project is
+
+met-components is a standalone repository: repository root = package root.
+SPP2115 and RealPEP are independent consumers of the complete DokuWiki
+plugin this repository builds, not dependencies of it — see `README.md` for
+sibling-checkout examples using Docker's `SITE_PATH`.
+
+It's a small library of rich, interactive content components —
+`<met-figure>`, `<met-figure-grid>`, `<met-math>` — authored in
+React/TypeScript, compiled to native browser Custom Elements, and embedded
+in a DokuWiki-based meteorology research wiki (University of Bonn,
+SPP2115/CORSIPP/RealPEP/PROM projects — `www2.meteo.uni-bonn.de`) via a
+small PHP syntax plugin. It lets researchers author rich figures, image
+grids, and LaTeX math directly in wiki pages, using a plain-text DokuWiki
+shorthand that expands server-side (PHP) into real HTML.
+
+**Why this shape:** the deployment target is a DokuWiki server with no
+Node/npm at runtime and no build step on the server itself. The project is
+built locally/in CI, and only the build *output* ever touches the server.
+Authors write wiki markup like `<met figure src="..." caption="...">`, the
+PHP syntax plugin translates it to `<met-figure src="..." caption="..."></met-figure>`,
+and a small loader script (injected via `TPL_METAHEADER_OUTPUT`) upgrades
+that tag into a fully interactive component with its own Shadow DOM —
+fetching only the code that specific page actually needs (see §2).
+
+**Who authors content:** researchers writing wiki pages with figures, image
+galleries, and inline/display math — mostly scientific figures, plots, and
+multi-panel diagrams that benefit from lightbox viewing, captions with
+LaTeX, and responsive layout. See the Storybook "Case Studies" page
+(`pnpm run storybook`) for real examples pulled from the live wiki.
+
+**Trust model:** edit access is restricted to fully trusted individuals —
+currently almost entirely one person. This is why the caption sanitization
+allowlist (`RichCaption.tsx`) stays reasonably permissive (real HTML in
+captions is treated at the same trust level as the project's own
+`htmlok`-style passthrough elsewhere) rather than locked down further, and
+why `syntax.php`'s attribute handling is a generic safety net (blocking
+event-handler attributes, escaping quote characters) rather than a strict
+per-component allowlist.
+
+### Technologies used, and why
+
+| Technology | Used for | Why this one |
+|---|---|---|
+| React 19 | Component implementation | Hooks fit the interactive-state-heavy components (zoom/pan, lightbox, expandable captions) well |
+| TypeScript | Type safety across the whole codebase | Catches a real class of bugs before they reach a browser |
+| Vite 8 (Rolldown-based) + Lightning CSS | Build tool, bundling, CSS transform | Fast Rust-based tooling; genuine multi-entry code-splitting (see §2) |
+| `@r2wc/react-to-web-component` (+ `@r2wc/core` directly) | Wraps each React component as a native Custom Element | Small, does one job well; `@r2wc/core`'s custom-renderer hook enables constructable stylesheets without forking it — see §6 |
+| DOMPurify | Sanitizes rich caption HTML | Defense-in-depth, not a hostile-author threat model (see Trust model above) |
+| MathJax v4 (`@mathjax/src`) + KaTeX | Renders LaTeX math in captions and `<met-math>` | See §4 |
+| `lucide-react` | All icons project-wide | One consistent icon set |
+| `motion` | Entrance animations (`useEntranceAnimation`) | Small, tree-shakeable spring-physics animation, used only where scroll-triggered reveal is opted into |
+| Vitest + Testing Library | Component-logic unit tests | Fast, jsdom-based — good for logic, not real layout/Shadow-DOM/pointer-event behavior |
+| `@playwright/test` | Real-browser verification | jsdom can't see real CSS layout, `position: fixed`/`<dialog>` behavior, or genuine pointer/wheel/touch events — several real bugs in this project's history were only ever caught this way. A committed suite (`tests/browser/`, run in CI), not ad hoc scripts |
+| PHP (DokuWiki plugin API) | `syntax.php` (wiki markup → custom element tags), `action.php` (script injection) | The only two files that run on the actual server; everything else is pre-built |
+| Biome | Linting + formatting | Fast, single tool for both; its rules-of-hooks and exhaustive-deps checks have caught real bugs, not just style nits |
+| cspell | Spell-checking every `.md`/`.mdx` file | This project is documentation-heavy (a large Storybook reference, several project docs) — a typo in published content is a real defect. Project-specific vocabulary lives in `cspell.json`'s `words` list |
+| Storybook 10 | Component API reference | Reads prop types/TSDoc directly from source via `react-docgen-typescript` — can't drift out of sync with the code the way a hand-written reference could. See §7 |
+
+---
+
+## 2. Architecture
+
+```
+DokuWiki page markup
+   <met figure src="..." caption="...">
+        │
+        ▼
+dokuwiki-plugin/metcomponents/syntax.php  (PHP, parses <met ...>/<wc ...> tags,
+        │                                   whitelists/escapes attributes)
+        ▼
+<met-figure src="..." caption="..."></met-figure>   (raw HTML in the page)
+        │
+        ▼
+met-components.js  (~2KB loader, the ONLY thing every page fetches -
+        │            loaded via action.php as <script type="module">)
+        ▼
+src/bootstrap.ts → scans the page for which met-*/wiki-* tags actually exist
+        │           (+ a MutationObserver for content added later, e.g.
+        │           DokuWiki's own live edit preview)
+        ▼
+Dynamically imports ONLY the matching chunk(s) - e.g. a page with just a
+        │   figure never fetches Math's code or KaTeX/MathJax's font
+        │   payloads at all
+        ▼
+Each *.element.ts registers its component via r2wcWithStyles (a thin
+        │   wrapper around @r2wc/core with one addition: adopts shared,
+        │   pre-parsed CSSStyleSheet objects onto the new shadow root)
+        ▼
+Shadow DOM root, adoptedStyleSheets (not per-instance <style> tags),
+    React renders inside
+```
+
+`src/register.ts` is the **dev-only** entry point (`index.html` loads it
+eagerly for local iteration convenience, no code-splitting). `src/bootstrap.ts`
+is the real, lazy, page-aware production entry — this split matters because
+it's what lets a page pay only for the components it actually uses.
+
+**Components** (`src/components/`): `figure/`, `figure-grid/`, `math/` — each
+is a folder with `X.tsx` (the React component), `X.element.ts` (registers
+the custom element via `r2wcWithStyles`, builds its adopted stylesheet
+list), `X.css` (component styles, imported as an inline string), and
+`X.test.tsx` (Vitest + Testing Library).
+
+**Entry points** (`src/entries/`): one tiny file per custom element **tag
+name** (named after the tag, not the component folder — they don't always
+match). Each is a single side-effect import of its component's `.element.ts`.
+This is the layer `bootstrap.ts`'s `import.meta.glob` discovers dynamically
+— adding a new component means adding `Component/Component.element.ts` plus
+one new one-line file here, nothing else needs to change.
+
+**Shared code** (`src/shared/`): the lightbox system (`Lightbox.tsx`,
+`useLightboxState.ts`, `useLightboxZoom.ts`, `useLightboxCaptionHeight.ts`,
+`useLightboxCaptionWidth.ts`, `useScrollLock.ts`, `useExpandableCaption.ts`),
+the caption/sanitization pipeline (`RichCaption.tsx`, `useCaptionHtml.ts`,
+`copyableMath.ts`, `useAttributionHtml.ts`), math rendering
+(`mathRenderer.ts`, `mathConfig.ts`, `mathjax/`, `katexStyles.ts`), the
+constructable-stylesheets machinery (`stylesheets.ts`, `r2wcWithStyles.ts`),
+typed custom-element events (`hostEvents.ts`, `customElements.d.ts`), shared
+CSS tokens (`figure-base.css`), and small utilities (`frameProps.ts`,
+`frameStyleVars.ts`, `imageIntrinsicSize.ts`, `useEntranceAnimation.ts`,
+`useImageLoadStatus.ts`, `useImageDownload.ts`).
+
+**Build**: Vite 8, multi-entry (`src/bootstrap.ts` is the one real entry
+Rollup is told about directly; every component/vendor chunk is discovered
+automatically via the dynamic `import()` calls inside it) → many small,
+content-hashed chunks → `dokuwiki-plugin/metcomponents/dist/`. A
+bundle-size budget script (`scripts/check-bundle-size.mjs`, wired into CI)
+fails the build if the loader or any component chunk regresses toward
+eager-bundling everything, and checks that both math engines' payloads stay
+isolated to their own chunks. `scripts/prune-unused-math-engine.mjs` (the
+last step of `pnpm run build`) then deletes whichever math engine's chunks
+`build.config.yaml`'s `math.font` did NOT select — both engines' source
+stays in the repo either way, but the losing branch's `import()` is
+provably dead for a given build, so there's no reason it should ship
+(reduces the default MathJax build from ~5.1MB to ~3.4MB). `.github/workflows/ci.yml`
+performs validation/building and uploads the complete
+`dokuwiki-plugin/metcomponents/` directory on tag pushes; production
+deployment is intentionally a separate manual operation (see `RELEASING.md`).
+
+**Testing**: Vitest + Testing Library (jsdom) for component logic;
+`@playwright/test` for real-browser verification of things jsdom
+structurally can't see — real CSS layout, Shadow DOM, `<dialog>`,
+pointer/touch events, real chunk-loading behavior, `@axe-core/playwright`
+accessibility scans (`tests/browser/`, `pnpm run test:browser`, run in CI's
+own `browser` job). `dokuwiki-plugin/metcomponents/test-syntax.php` runs
+against a real, pinned-tag DokuWiki checkout in CI's `php` job — the
+maintained regression suite for `syntax.php` itself.
+
+**Documentation**: the component API reference (props/attributes/behavior,
+with live interactive examples) is auto-generated by Storybook directly
+from the TypeScript source — see §7. There is no hand-maintained prop
+reference to keep in sync.
+
+---
+
+## 3. The three public components
+
+- `<met-figure>` — a single image with caption, optional lightbox (zoom/pan), many styling props.
+- `<met-figure-grid>` — a grid/row of images sharing a gallery lightbox (prev/next navigation, counter).
+- `<met-math>` — standalone LaTeX rendering, via MathJax v4 by default (KaTeX as a build-time fallback — see §4).
+- Carousel was removed from the codebase entirely (not deferred) — it was
+  early-stage (no keyboard nav, no accessible slide semantics, no touch
+  support, no captions, no lightbox integration). If carousel-style
+  functionality is wanted again, design it fresh under current conventions
+  rather than resurrecting old code.
+
+Figure and FigureGrid share code rather than duplicating lightbox
+JSX/logic — **if you find yourself editing the same logic in both, stop:
+that logic almost certainly belongs in `shared/` instead.**
+- **`shared/Lightbox.tsx`** — the one lightbox implementation both
+  components use. Figure passes it a one-element image array (no
+  prev/next/counter ever render); FigureGrid's gallery is the identical
+  component with its full list.
+- **`shared/useLightboxState.ts`** — the open/close/navigate state machine
+  both use (index-based: "open" means "index is not null").
+- **`shared/frameStyleVars.ts`** — the CSS-custom-property builder for the
+  shared styling props (radius, shadow, accent, background, border, hover
+  intensity/duration).
+- **`shared/frameProps.ts`** — the shared TypeScript prop type
+  (`FrameProps`) and r2wc attribute schema (`FRAME_PROP_SCHEMA`) for the
+  props both components declare identically. Spread this into a new
+  component's `.element.ts` rather than re-listing props.
+- **`shared/useMathPreload.ts`** — shared math-engine-warmup pattern.
+- Directory structure is kebab-case matching the public tags:
+  `src/components/figure/`, `src/components/figure-grid/`,
+  `src/components/math/` (PascalCase filenames inside).
+
+### Props — two ways to write the same thing
+
+Every prop that used to require the flat `modifiers="natural fit outline"`
+string also has discoverable, dedicated props (`fit`, `variant`,
+`position`, `captionPosition`, `captionOverlay`) — purely additive,
+`modifiers="..."` still works. Same pattern for `lightboxCaption="false"`
+vs. the real-boolean `hideLightboxCaption`/`showLightboxCaption`. Full prop
+reference: `pnpm run storybook` (auto-generated from the TypeScript source).
+
+**Boolean attributes** (`zoomable`, etc.) support real HTML
+boolean-attribute semantics (`<met figure zoomable>`, not just
+`zoomable="true"`) — but only through the DokuWiki `<met>`/`<wc>` authoring
+layer (`syntax.php`'s `parseAttrs()`). This does not work for raw
+hand-written `<met-figure zoomable>` HTML bypassing that layer — a
+confirmed, permanent constraint in `@r2wc/core`'s internals, not worth
+forking the library over. Doesn't matter in practice since all real content
+goes through the DokuWiki layer.
+
+### Design tokens & styling
+
+Two-tier CSS custom properties in `shared/figure-base.css`: global
+(`--met-color-*`, `--met-radius-*`, `--met-duration-*`,
+`--met-easing-standard`, `--met-math-size`) and component tokens
+(`--met-figure-*`) that default to referencing the globals but stay
+independently overridable. `::part()` is exposed on `media`/`image`/`caption`
+(Figure), `items`/`caption` (FigureGrid), and the lightbox internals:
+`lightbox`, `lightbox-frame`, `lightbox-image`, `lightbox-caption`,
+`lightbox-close` (including the chained `::part(lightbox)::backdrop` form).
+
+`--met-math-size` (default `1.21em`, matching KaTeX's own default) controls
+math size in KaTeX mode only — it has no effect under MathJax, whose sizing
+is automatic via `matchFontHeight`.
+
+**Build-time design-token configuration**: `build.config.yaml` is the
+single source of truth (colors, border radii, animation durations/easing,
+`--met-math-size`, `math.font`); `scripts/generate-design-tokens.mjs` reads
+it and writes the checked-in `src/shared/generated-tokens.css`. Runs
+automatically via `predev`/`prebuild`. **Never edit the generated CSS file
+by hand.**
+
+---
+
+## 4. Math rendering: MathJax v4 by default, KaTeX as a build-time alternative
+
+Both engines' code stays in the codebase, dispatched by a build-time config value:
+- `build.config.yaml`'s `math.font` defaults to `"mathjax-newcm"`. Set it to
+  `null` to fully restore KaTeX-only behavior — a live switch, not a
+  one-way migration.
+- `src/shared/mathConfig.ts` reads that value from `generated-config.json`
+  once, at module scope (`MATH_FONT`).
+- `src/shared/mathRenderer.ts` dispatches `<met-math>`'s single-expression
+  rendering to whichever engine is configured; `src/shared/RichCaption.tsx`
+  has its own dispatch for scanning mixed prose+math caption text (a
+  different underlying primitive per engine).
+- Both branches are reached only via dynamic `import()`, so only the one
+  configured engine's code (and, for MathJax, only the one configured
+  font's assets) ships in a real build — verified via `pnpm run check:bundle-size`.
+
+**If touching math rendering, read `src/shared/mathjax/engine.ts` first** —
+it documents why the direct/modular MathJax API is used instead of the
+"combined component" bundles, the `clearMathItemsWithin`/`options.elements`/
+`reset`/`renderPromise()` recipe, why MathJax's CSS needs `stylesheets.ts`'s
+`updateSheet()` instead of `getSheet()`, and two real bugs fixed there (a
+Vite `new URL(..., import.meta.url)` asset-rewriting gotcha, and a MathJax
+internal-state crash when `<met-math>`'s `convertPromise()` path runs before
+any caption's `renderPromise()` path has).
+
+**Fonts are self-hosted**, not pulled from MathJax's jsdelivr CDN default —
+`vite.config.ts`'s `mathjaxFontAssets` plugin copies the configured font's
+woff2 files into `dist/mathjax-fonts/<font>/` at build time (and serves the
+same files during `pnpm dev`), for the same "deploy path unknown at build
+time" reason KaTeX's fonts are base64-embedded.
+
+**Error handling is intentionally asymmetric**: KaTeX mode keeps
+`<met-math>`'s original custom "LaTeX error: ..." red-bordered UI. MathJax
+mode uses the engine's own default error handling, rendering its own inline
+highlighted error indicator naming the specific problem.
+
+A prior KaTeX-only bug worth remembering if math ever renders unstyled:
+KaTeX's generated HTML must not be inserted into the DOM before its
+stylesheet attaches to the shadow root — unstyled KaTeX has no usable
+fallback and subscripts/superscripts can visually overlap. The stylesheet
+attaches first; keep that order. Note that neither engine loads a units/degree-symbol
+package (e.g. `gensymb`'s `\degree`) — write `^\circ` instead; see the
+Storybook "Case Studies" page for a real example of this substitution.
+
+---
+
+## 5. The lightbox: native `<dialog>`, not a portal
+
+`shared/Lightbox.tsx` renders a native `<dialog class="met-lightbox">`
+directly inside the shadow root, shown via `.showModal()`/`.close()`.
+Top-layer promotion resolves a real containment hazard: a `position: fixed`
+lightbox inside a Shadow DOM breaks under any ancestor with
+`transform`/`filter`/`contain` set — the previous portal-to-`document.body`
+design existed only to route around that. `::backdrop` replaces what used
+to be a separate backdrop div.
+
+**Three confirmed platform gaps that shape the current code — don't
+"simplify" these away without re-testing:**
+1. Native focus-restore-on-close does **not** work for a `<dialog>` inside a
+   Shadow DOM in Chromium — `restoreFocusRef`'s manual `.focus()` call is
+   required.
+2. Native autofocus-on-open targets the first focusable DOM-order
+   descendant, not necessarily the close button — the explicit
+   `closeButtonRef.current.focus()` call is required.
+3. A modal `<dialog>` does not, by itself, stop the rest of the page from
+   scrolling — `inert` blocks focus/click, not scroll-chaining (measured
+   directly: a wheel/PageDown input still scroll-chains through to the
+   document even with `overscroll-behavior: contain` set).
+   **`useScrollLock.ts` is required, not redundant.**
+
+One more minor, permanent quirk: Tab from the last focusable element inside
+the dialog transiently lands on `<body>` for one step (mirrored on
+Shift+Tab) before wrapping back on the next Tab — a Chromium quirk for a
+shadow-DOM-hosted dialog's focus trap. Focus never actually escapes to page
+content; still a strict improvement over no focus trapping at all.
+
+A real jsdom gap, bridged the established way: jsdom implements
+`HTMLDialogElement.open` but neither `.showModal()` nor `.close()` — see the
+stand-in in `src/test-setup.ts` (same policy as the
+`ResizeObserver`/Constructable-Stylesheets stubs there: a jsdom completeness
+gap, not a signal to touch production code).
+
+**Zoom/pan** (`zoomable`): scroll wheel zooms anchored on the image center;
+click toggles 2× zoom anchored on the click point; drag pans, clamped to
+keep the image in view; `+`/`-` buttons mirror the wheel; two-finger pinch
+(touch) and arrow-key panning (keyboard, WCAG 2.2 SC 2.5.7) are both
+implemented in `shared/useLightboxZoom.ts`. A download button saves the
+full-resolution image (`fullSrc` if set) via a fetched blob.
+
+**Current defaults worth knowing:**
+- `fit="responsive"` (no crop) is the default whenever neither the `fit`
+  prop nor `modifiers="natural"/"fit"` is set. `fit="cover"` (crops) is
+  opt-in. Legacy attribute values `fit="natural"`/`fit="fit"` are
+  permanently mapped to today's `responsive` for anything already published.
+- `hideLightboxCaption` defaults to `true`; `showLightboxCaption` opts back
+  in. The legacy `lightboxCaption="false"` string still works.
+- `clickAction="lightbox"`/`zoomPan` were renamed to boolean
+  `lightbox`/`zoomable`. Unlike the tag/prop aliases (permanent by policy),
+  these two are genuinely temporary — tracked in `DEPRECATIONS.md` with
+  their removal condition.
+- Copying a caption or `<met-math>` expression containing rendered math
+  copies the original LaTeX source, not the rendered output
+  (`shared/copyableMath.ts`). If touching this: Chrome's
+  `Selection.getComposedRanges()` retargets shadow-crossing selections to
+  `document.body` — use `shadowRoot.getSelection()`/`getRangeAt(0)`
+  instead, not `getComposedRanges()` (confirmed by direct testing, not
+  theory).
+- The lightbox caption has no expand/collapse toggle — it's always full
+  content height and scrollable, with a fade mask plus a one-time
+  scroll-hint animation when content overflows.
+  `shared/useLightboxCaptionHeight.ts` computes a real, measurement-driven
+  split between image and caption height (not a flat constant) so the
+  image stays dominant without needlessly squeezing a caption that
+  actually fits.
+
+If you're touching lightbox sizing/caption-collapse/caption-width/centering
+behavior, start from `shared/figure-base.css`'s `:host` block and
+`.met-lightbox` rule (the grid structure), `Figure.css`/`FigureGrid.css`'s
+`__lightbox-stage` rule, and `shared/useLightboxCaptionHeight.ts`/
+`useLightboxCaptionWidth.ts`. `shared/useLightboxZoom.ts` itself does no
+frame-sizing work, only zoom/pan and the image's own min-display-size floor.
+
+A recurring gotcha worth remembering when debugging a rendering issue:
+**verify the test harness before the library code.** Two real bugs traced
+to the verification script itself (not the library) cost real time in this
+project's history — a test image served with the wrong `Content-Type`,
+which Chromium silently refuses to decode (0×0 natural size, `complete:
+true`, easy to mistake for a layout bug), and a stray server/page port
+mismatch.
+
+---
+
+## 6. Custom-element integration: typed and observable
+
+`shared/customElements.d.ts` augments `HTMLElementTagNameMap`/
+`HTMLElementEventMap`; `shared/hostEvents.ts` (dispatching via the
+`container` `ShadowRoot` prop `@r2wc/core` already injects into every
+mounted component, unconditionally) fires `met-figure-open`/`-close`,
+`met-figure-grid-open`/`-navigate`/`-close`, and `met-math-error` as real,
+bubbling, shadow-crossing `CustomEvent`s. The event-timing logic (in
+particular, `onClose` firing once the exit animation actually finishes, not
+on the initial dismiss) lives in `shared/useLightboxState.ts`'s three
+optional callbacks, shared by both Figure and FigureGrid rather than
+reimplemented per component. See the Storybook Introduction page's
+"Integration: listening for events" section for the full event table.
+
+`r2wcWithStyles.ts`'s use of `@r2wc/core` (rather than the batteries-included
+`@r2wc/react-to-web-component`) is public, typed API — `@r2wc/core`'s
+default export's third parameter is a documented `R2WCRenderer<Props,
+Context>`, and `@r2wc/core` is the intentionally lower-level package
+specifically so a caller can supply a custom renderer like this one. Not an
+internals bypass, nothing to replace here.
+
+---
+
+## 7. Documentation: Storybook is the reference, `docs/` is everything else
+
+The component API reference (props/attributes/behavior, with live
+interactive examples) is auto-generated by Storybook directly from the
+TypeScript source — `pnpm run storybook` / `pnpm run build-storybook`,
+published to GitHub Pages on push to `main`. `.storybook/main.ts` uses
+`react-docgen-typescript` (not the faster default `react-docgen`) because
+every component's props type is an intersection (`FrameProps & { ... }` —
+see `frameProps.ts`), which plain `react-docgen` doesn't expand.
+
+To change what shows up there: edit the TSDoc comment (`/** ... */`) above
+the relevant prop in `Figure.tsx`/`FigureGrid.tsx`/`Math.tsx`/
+`shared/frameProps.ts`, or add a new example to that component's
+`*.stories.tsx`/`.mdx` file. `src/components/docs/Swatch.tsx` (`<Swatch>`/
+`<SwatchGrid>`) is the shared "labeled demo card" pattern used throughout —
+one live rendering of a specific prop value next to its explanation, rather
+than a name in a table alone. `src/components/docs/sampleImages.ts`
+generates the dependency-free placeholder imagery used everywhere *except*
+the "Case Studies" page, which deliberately uses real published imagery
+from the live research wiki instead (see that page's own intro for why).
+
+There is no hand-maintained prop reference to keep in sync — see
+`DEVELOPER_GUIDE.md`'s "Updating documentation" section for the practical
+workflow.
+
+**The "Playground" page** (`src/components/Playground.mdx`, plus a
+component-scoped instance embedded in each of Figure/FigureGrid/Math's own
+`.mdx` page) is a live, editable DokuWiki-markup-to-rendered-component
+demo — not the plain React component shown everywhere else in this
+Storybook, but the actual registered `<met-figure>`/`<met-figure-grid>`/
+`<met-math>` custom element. `src/components/docs/wikiMarkupParser.ts` is a
+deliberate, from-scratch client-side port of `syntax.php`'s own two regexes
+(tag matching, attribute parsing) — it exists specifically so this can run
+entirely in a browser tab with no server involved; it is NOT the
+authoritative parser and should never be treated as a spec if it and the
+real PHP ever disagree (see that file's own header comment).
+`src/components/docs/registerPlaygroundElement.ts` dynamically imports the
+real `*.element.ts` for whichever component the current markup names,
+reusing the exact same production registration path (and its
+`customElements.get()` double-registration guard, see
+`shared/r2wcWithStyles.ts`) rather than re-implementing it — the same
+attribute schema a real page uses does all the actual type coercion.
+
+---
+
+## 8. Backward-compatibility philosophy
+
+This project has real, already-published content depending on it. The
+established pattern for evolving anything wiki-authors can type:
+
+1. **Tag/syntax renames**: old form keeps working permanently — not a
+   deprecation window. (`wiki-figure`/`wiki-figure-grid`/`wiki-math` remain
+   permanent aliases for `met-figure`/`met-figure-grid`/`met-math`; `<wc
+   ...>` remains a permanent alias for `<met ...>`.)
+2. **Prop/attribute changes**: add a new, better-named prop; keep the old
+   one fully functional; make them additive/compatible, not conflicting.
+3. Only remove/break something if there's a very strong reason, stated
+   explicitly rather than done quietly.
+
+This is why, e.g., `modifiers="card"` and `variant="card"` both exist and
+do the same thing. `DEPRECATIONS.md` tracks the one narrower, genuinely
+temporary category: a prop renamed for clarity where the *old* name is
+meant to eventually be deleted once no published content still uses it —
+distinct from the tag/syntax aliases above, which are permanent by policy.
+
+---
+
+## 9. Settled decisions (do not revisit without new information)
+
+- **Visual design**: the current "Liquid Glass" (glassmorphism/blur)
+  direction is a deliberate, explicit choice — not up for unprompted
+  revision.
+- **Naming**: the `met-` namespace is adopted project-wide, with the old
+  `wiki-`/`dw-` names kept as permanent aliases for already-published
+  content — see §8.
+- **Carousel**: removed from the codebase, not merely deferred — see §3.
+- **Trust model**: wiki editors are fully trusted individuals — informs
+  `syntax.php`'s security design (a generic safety net, not a strict
+  allowlist) and `RichCaption.tsx`'s permissive sanitization.
+- **Math rendering engine**: MathJax v4 + New Computer Modern +
+  `matchFontHeight` is the live default, with KaTeX kept as a
+  fully-supported, one-line (`build.config.yaml`'s `math.font: null`)
+  alternative rather than removed outright.
+- **Institutional npm scope, promoting internal lightbox pieces to public
+  components, a dedicated Storybook-alternative playground, rearchitecting
+  `@r2wc/core`'s boolean-attribute parsing, chasing "latest" dependency
+  versions**: all considered and explicitly declined. DokuWiki's own
+  authoring syntax is `name="value"`-oriented, so explicit
+  `="true"`/`="false"` booleans are the natural convention for that
+  surface, not a gap to fix.
+- **Dependency policy**: verify a package's actual current-stable status
+  via real lookup before bumping it, prefer the newest version within an
+  already-adopted major/line over jumping majors, and don't adopt something
+  released in the last few days just because it's newer.
+  `renovate.json5` enforces the Vitest/pnpm half of this automatically
+  (both deliberately pinned to their current major line); `typescript`
+  (5.9.x, despite a real 7.0 existing) and `jsdom`/`@vitejs/plugin-react`
+  (multi-major jumps available) are likewise deliberately not bumped yet —
+  not vetted, not that they were missed.
+
+---
+
+## Keeping this file current
+
+**Update this file when an architectural decision changes** — a
+convention, a settled decision that gets revisited, a new shared module
+under `src/shared/` significant enough that a future reader would want to
+know it exists. Routine feature work, bug fixes, and anything already
+self-explanatory from the code and its own comments do **not** need an
+entry here — this file is deliberately about durable "what/why," not a
+running session log (that belongs in git history and PR descriptions).
+A stale `ARCHITECTURE.md` is worse than a slightly-too-long one — when in
+doubt, include the detail rather than assume it's obvious.

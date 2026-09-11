@@ -13,7 +13,7 @@ import { describe, expect, it, vi } from "vitest";
 // loading/ready/error state machine are covered instead) - genuine
 // rendering-correctness verification for both engines happens via
 // Playwright, per this project's established jsdom-for-logic/
-// Playwright-for-real-DOM split (see HANDOVER.md).
+// Playwright-for-real-DOM split (see docs/ARCHITECTURE.md).
 vi.mock("../../shared/mathRenderer", () => ({
   renderMathToHtml: vi.fn().mockResolvedValue({
     html: '<span class="fake-math-output">x²</span>',

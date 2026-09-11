@@ -257,16 +257,25 @@
 .met-figure-grid__item-caption--right { text-align: right; }
 
 /* source/credit/license metadata line - see Figure.css's identical rule
-   for the rationale (smaller/quieter than the caption itself, a byline
-   not a description). Only ever rendered when at least one of
-   source/credit/license is set on that image - shared/useAttributionHtml.ts. */
-.met-figure-grid__item-attribution {
+   for the full rationale (a distinct, muted, slightly smaller photo-credit
+   register - not just the caption text faded via opacity, which reads as
+   identical at a glance since the caption itself is already muted).
+   Only ever rendered when at least one of source/credit/license is set on
+   that image - shared/useAttributionHtml.ts.
+
+   Qualified with the .met-figure-grid__item ancestor - see Figure.css's
+   identical rule for why (a Storybook-docs-canvas-only specificity
+   collision, since that context has no Shadow DOM boundary). */
+.met-figure-grid__item .met-figure-grid__item-attribution {
   display: block;
-  margin-top: 0.3em;
-  font-size: calc(var(--met-figure-caption-size) * 0.82);
+  margin-top: 0.6em;
+  font-size: 0.88em;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+  color: var(--met-color-text-muted);
   opacity: 0.75;
 }
-.met-figure-grid__item-attribution a {
+.met-figure-grid__item .met-figure-grid__item-attribution a {
   color: var(--met-figure-accent);
   text-decoration: underline;
   text-underline-offset: 2px;

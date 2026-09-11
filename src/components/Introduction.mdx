@@ -1,7 +1,8 @@
 import { Meta, Unstyled } from "@storybook/addon-docs/blocks";
-import { Aperture, BookOpen, CloudSun, GitBranch, Grid3x3, NotebookText, Palette, Sigma } from "lucide-react";
+import { Aperture, BookOpen, CloudSun, GitBranch, Grid3x3, Microscope, NotebookText, Palette, SquareTerminal, Sigma } from "lucide-react";
 import { Figure } from "./figure/Figure";
 import { sampleSatelliteView } from "./docs/sampleImages";
+import pkg from "../../package.json";
 
 <Meta title="Introduction" />
 
@@ -52,10 +53,23 @@ import { sampleSatelliteView } from "./docs/sampleImages";
         Elements, for authoring rich figures, image grids, and LaTeX math
         directly in DokuWiki pages.
       </p>
-      <div style={{ display: "flex", gap: "0.75rem", marginTop: "1.5rem", flexWrap: "wrap" }}>
-        <img src="https://img.shields.io/github/package-json/v/PrunedNeuron/met-components?color=2f6feb&label=version" alt="version" />
-        <img src="https://img.shields.io/github/actions/workflow/status/PrunedNeuron/met-components/ci.yml?label=CI" alt="CI status" />
+      <div style={{ display: "flex", gap: "0.75rem", marginTop: "1.5rem", flexWrap: "wrap", alignItems: "center" }}>
+        {/*
+          Static shields.io badges only (the /badge/<label>-<message>-<color>
+          endpoint renders plain text with no API call) - the dynamic
+          github/package-json and github/actions/workflow/status endpoints
+          this used to use both call the GitHub API to read THIS repository,
+          which 404s for anyone viewing this page since the repository is
+          private and those endpoints have no way to authenticate. The
+          version badge instead reads package.json directly at build time
+          (real, always in sync - never fetched over the network), which is
+          strictly better than a live badge anyway.
+        */}
+        <img src={`https://img.shields.io/badge/version-${pkg.version.replace(/-/g, "--")}-2f6feb`} alt="version" />
         <img src="https://img.shields.io/badge/license-MIT-2f6feb" alt="MIT license" />
+        <span style={{ fontSize: "0.78rem", color: "var(--met-color-text-muted)" }}>
+          Repository is private — CI status isn't shown here since shields.io's live badges can't read a private repo without authentication.
+        </span>
       </div>
     </div>
     <div style={{ flex: "0 1 380px", minWidth: 280 }}>
@@ -89,14 +103,17 @@ change to regenerate it; CI does the same via `pnpm run check`.
   >
     {[
       { icon: Palette, name: "Foundations", tag: "foundations--docs", desc: "Design tokens — color, radius, motion — visualized live from the generated CSS." },
+      { icon: SquareTerminal, name: "Playground", tag: "playground--docs", desc: "Type real DokuWiki markup, see the actual registered custom element render live." },
       { icon: Aperture, name: "Figure", tag: "figure--docs", desc: "A single image with a caption, optional lightbox, and extensive styling." },
       { icon: Grid3x3, name: "FigureGrid", tag: "figuregrid--docs", desc: "A grid or row of images sharing one gallery lightbox." },
       { icon: Sigma, name: "Math", tag: "math--docs", desc: "Standalone LaTeX rendering via MathJax v4 (KaTeX fallback)." },
       { icon: NotebookText, name: "Recipes", tag: "recipes--docs", desc: "Common authoring patterns, wiki markup side-by-side with the live result." },
+      { icon: Microscope, name: "Case Studies", tag: "case-studies--docs", desc: "Real published figures from the live research wiki — real captions, real imagery, real LaTeX." },
     ].map(({ icon: Icon, name, tag, desc }) => (
       <a
         key={name}
-        href={`?path=/docs/${tag}`}
+        href={`./?path=/docs/${tag}`}
+        target="_top"
         style={{
           display: "block",
           padding: "1.1rem 1.25rem",
@@ -124,9 +141,9 @@ in the repository:
 <Unstyled>
   <div style={{ display: "grid", gap: "0.6rem", margin: "1rem 0 2rem" }}>
     {[
-      { icon: BookOpen, label: "docs/HANDOVER.md", desc: "Start here for project orientation." },
-      { icon: BookOpen, label: "docs/PROJECT_PLAN.md", desc: "Full architecture and roadmap detail." },
-      { icon: GitBranch, label: "docs/RELEASING.md", desc: "Release/versioning procedure." },
+      { icon: BookOpen, label: "docs/ARCHITECTURE.md", desc: "Start here — what this project is, and why it's built this way." },
+      { icon: NotebookText, label: "docs/DEVELOPER_GUIDE.md", desc: "Commands: setup, testing, updating docs, releasing." },
+      { icon: GitBranch, label: "docs/RELEASING.md", desc: "The full release/versioning procedure." },
       { icon: BookOpen, label: "docs/DEPRECATIONS.md", desc: "Props scheduled for eventual removal." },
     ].map(({ icon: Icon, label, desc }) => (
       <div key={label} style={{ display: "flex", alignItems: "baseline", gap: "0.6rem" }}>
@@ -175,15 +192,20 @@ in the repository:
   </div>
 </Unstyled>
 
-The [Figure](?path=/docs/figure--docs), [FigureGrid](?path=/docs/figuregrid--docs),
-and [Math](?path=/docs/math--docs) pages each close with a section on how
-they're actually used in this context, and [Recipes](?path=/docs/recipes--docs)
+The <a href="./?path=/docs/figure--docs" target="_top">Figure</a>, <a href="./?path=/docs/figuregrid--docs" target="_top">FigureGrid</a>,
+and <a href="./?path=/docs/math--docs" target="_top">Math</a> pages each close with a section on how
+they're actually used in this context, and <a href="./?path=/docs/recipes--docs" target="_top">Recipes</a>
 walks through complete authoring patterns — a case-study figure, a
 field-campaign gallery, a model-resolution comparison, a sounding placed
 alongside discussion text. The sample imagery throughout this reference is
 generated placeholder art (no external image host, so the reference loads
 instantly and works offline) — illustrative of the kind of content these
 components render, not real observational or model data.
+
+<a href="./?path=/docs/case-studies--docs" target="_top">Case Studies</a> is the one deliberate
+exception: real published figures — real captions, real imagery, real
+LaTeX — pulled directly from live SPP2115 project pages, showing exactly
+what these components render in actual production use.
 
 ## Naming: React props vs. wiki attributes
 

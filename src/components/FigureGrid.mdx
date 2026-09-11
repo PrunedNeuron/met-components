@@ -2,6 +2,8 @@ import { Controls, Meta, Primary } from "@storybook/addon-docs/blocks";
 import * as FigureGridStories from "./figure-grid/FigureGrid.stories";
 import { FigureGrid } from "./figure-grid/FigureGrid";
 import { Swatch, SwatchGrid } from "./docs/Swatch";
+import { Playground } from "./docs/Playground";
+import { FIGURE_GRID_PRESETS } from "./docs/playgroundPresets";
 import { sampleRadarTile, sampleSatelliteView } from "./docs/sampleImages";
 
 <Meta of={FigureGridStories} />
@@ -10,7 +12,7 @@ import { sampleRadarTile, sampleSatelliteView } from "./docs/sampleImages";
 
 A grid or row of images sharing one gallery lightbox (prev/next navigation,
 counter). Shares its styling props with `<met-figure>` via
-`shared/frameProps.ts` — see the [Figure](?path=/docs/figure--docs) page for
+`shared/frameProps.ts` — see the <a href="./?path=/docs/figure--docs" target="_top">Figure</a> page for
 those. The `images` prop is a JSON array in wiki markup:
 
 ```
@@ -22,6 +24,18 @@ images='[{"src":"...","alt":"...","caption":"..."}]'
 ## All props
 
 <Controls />
+
+## Try it: edit the markup yourself
+
+The real `<met figure-grid ...>` wiki markup, including the JSON `images`
+attribute, live-parsed and rendered as the actual registered
+`<met-figure-grid>` custom element. Try the "Broken JSON" preset to see
+how a malformed `images` value is reported without breaking the page:
+
+<Playground presets={FIGURE_GRID_PRESETS} />
+
+See the dedicated <a href="./?path=/docs/playground--docs" target="_top">Playground</a> page for
+`Figure` and `Math` too, plus how the parsing works.
 
 ## In meteorology research pages
 
@@ -104,7 +118,7 @@ a thumbnail:**
 `shadow`, `background`, `accentColor`, `borderWidth`/`borderColor`/
 `borderOpacity`, `radius`, `captionStyle`, and `hoverIntensity`/
 `hoverDuration` all work identically to `<met-figure>` — see the
-[Figure](?path=/docs/figure--docs) page for a full demonstration of each.
+<a href="./?path=/docs/figure--docs" target="_top">Figure</a> page for a full demonstration of each.
 One example combining several at once, applied to the whole grid:
 
 <FigureGrid
@@ -153,7 +167,7 @@ frame needs its own label:
 ## Per-image attribution
 
 Each entry in `images` can also carry its own `source`/`credit`/`license` —
-see [Figure → source, credit & license](?path=/docs/figure--docs#source-credit--license--attribution)
+see <a href="./?path=/docs/figure--docs#source-credit--license--attribution" target="_top">Figure → source, credit & license</a>
 for the full behavior. Renders as its own small line below that image's
 caption, independent of every other image and of the grid's shared caption:
 
@@ -170,10 +184,10 @@ caption, independent of every other image and of the grid's shared caption:
 
 `<met-figure-grid>` dispatches `met-figure-grid-open`/`-navigate`/`-close`
 custom events as the gallery lightbox opens, pages between images, and
-closes — see [Introduction → Integration](?path=/docs/introduction--docs#integration-listening-for-events)
+closes — see <a href="./?path=/docs/introduction--docs#integration-listening-for-events" target="_top">Introduction → Integration</a>
 for the full list and `detail` shapes. The gallery lightbox also supports
 two-finger pinch-to-zoom on touch devices when `zoomable` is set, same as
-Figure's (see the [Figure](?path=/docs/figure--docs) page).
+Figure's (see the <a href="./?path=/docs/figure--docs" target="_top">Figure</a> page).
 
 ## Model / ensemble comparison
 

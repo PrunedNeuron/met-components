@@ -50,7 +50,12 @@ export function useLightboxZoom(
   const pinchRef = useRef<{
     startDist: number;
     startZoom: number;
-    startPan: { x: number; y: number };
+    // The image-space point under the pinch's STARTING midpoint, solved
+    // once when the gesture begins (not recomputed from the live
+    // midpoint every move) - see the pointermove handler's own comment
+    // for why recomputing it live breaks two-finger panning.
+    ux: number;
+    uy: number;
   } | null>(null);
   // On-screen pixel pan offset - kept in a ref and applied straight to the
   // DOM per pointer move, rather than round-tripping through React state.
@@ -220,10 +225,16 @@ export function useLightboxZoom(
         downRef.current = null;
         const [a, b] = Array.from(touchPointsRef.current.values());
         if (a && b) {
+          const rect = viewportEl.getBoundingClientRect();
+          const startAnchorX = (a.x + b.x) / 2 - (rect.left + rect.width / 2);
+          const startAnchorY = (a.y + b.y) / 2 - (rect.top + rect.height / 2);
+          const startZoom = zoomRef.current;
+          const startPan = panRef.current;
           pinchRef.current = {
             startDist: Math.max(Math.hypot(a.x - b.x, a.y - b.y), 1),
-            startZoom: zoomRef.current,
-            startPan: { ...panRef.current },
+            startZoom,
+            ux: (startAnchorX - startPan.x) / startZoom,
+            uy: (startAnchorY - startPan.y) / startZoom,
           };
         }
       } else if (touchPointsRef.current.size === 1) {
@@ -246,23 +257,31 @@ export function useLightboxZoom(
         const [a, b] = Array.from(touchPointsRef.current.values());
         if (!a || !b) return;
         const dist = Math.hypot(a.x - b.x, a.y - b.y);
-        const { startDist, startZoom, startPan } = pinchRef.current;
+        const { startDist, startZoom, ux, uy } = pinchRef.current;
         const nextZoom = Math.min(
           maxZoom,
           Math.max(1, startZoom * (dist / startDist)),
         );
 
-        // Anchored on the pinch midpoint via the same math as the
-        // click-to-zoom handler below: solve for the unscaled image-space
-        // point under the midpoint at the pinch's starting zoom/pan, then
-        // re-derive the pan that keeps that same point under the midpoint
-        // at the new zoom - so the content between your fingers stays
-        // there as you pinch, rather than the image re-centering under you.
+        // Anchored on the pinch's STARTING midpoint, via the same math as
+        // the click-to-zoom handler below: ux/uy (the unscaled image-space
+        // point under the midpoint at the pinch's start) was solved once,
+        // when the gesture began (see the pointerdown handler above) - NOT
+        // recomputed from the live midpoint on every move. Using the live
+        // midpoint there too would silently cancel out any pure two-finger
+        // translation (both fingers moving together at a constant
+        // distance): with ux/uy tracking the live midpoint, the solved pan
+        // stays anchored at the gesture's starting pan regardless of how
+        // far both fingers travel together, so the image never follows a
+        // real two-finger pan - confirmed by working through the algebra,
+        // not just observed. Re-deriving the pan that keeps this SAME,
+        // fixed image-space point under the CURRENT live midpoint is what
+        // makes the content between your fingers track them - during a
+        // pinch (the distance changes) and during a plain two-finger pan
+        // (the distance doesn't) alike.
         const rect = viewportEl.getBoundingClientRect();
         const anchorX = (a.x + b.x) / 2 - (rect.left + rect.width / 2);
         const anchorY = (a.y + b.y) / 2 - (rect.top + rect.height / 2);
-        const ux = (anchorX - startPan.x) / startZoom;
-        const uy = (anchorY - startPan.y) / startZoom;
         panRef.current = {
           x: anchorX - nextZoom * ux,
           y: anchorY - nextZoom * uy,

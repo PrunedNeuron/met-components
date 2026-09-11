@@ -22,18 +22,21 @@ To change what shows up there, edit the TSDoc comment (`/** ... */`) above the r
 
 Everything else lives in [`docs/`](docs/) — start with whichever matches what you need:
 
-- **[`docs/HANDOVER.md`](docs/HANDOVER.md)** — start here if you (or a fresh LLM session) are picking this project up with no other context. A concise, self-contained orientation: current state, what's done, the immediate next step, and the operating norms this project follows. Kept up to date at the end of every work session - if it looks stale, that's a bug, fix it.
-- **[`docs/PROJECT_PLAN.md`](docs/PROJECT_PLAN.md)** — the full detail behind everything summarized in `HANDOVER.md`: project description, architecture, complete current-status writeup, the full phased roadmap, and the reasoning/verification behind past decisions. Read this when you need the "why," not just the "what."
-- **[`docs/RELEASING.md`](docs/RELEASING.md)** — the canonical release/versioning procedure: `main`/`next`, Changesets, SemVer, CI, tags, rollback, and the one-time bootstrap. Read this before changing production state.
+- **[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)** — start here if you (or a fresh LLM session) are picking this project up with no other context. What this project is, how it's built, and why it works the way it does — project description, architecture, technology choices, and the settled decisions behind past design calls. Read this for the "why."
+- **[`docs/DEVELOPER_GUIDE.md`](docs/DEVELOPER_GUIDE.md)** — the "how": every command for setup, the everyday dev loop, testing (unit/browser/PHP), updating documentation, design tokens, and the everyday release path.
+- **[`docs/RELEASING.md`](docs/RELEASING.md)** — the canonical, full release/versioning procedure: `main`/`next`, Changesets, SemVer, CI, tags, rollback, and the one-time bootstrap. Read this before changing production state.
 - **[`docs/DEPRECATIONS.md`](docs/DEPRECATIONS.md)** — props scheduled for eventual removal, and why.
 
-(An earlier version of this README pointed to a `WIKI-COMPONENTS-GUIDE.md` file that was never actually created, and later to a hand-maintained `REFERENCE.md` that has since been replaced by the generated Storybook reference above.)
+Keep these current as work lands: `ARCHITECTURE.md` when an architectural
+decision changes, `DEVELOPER_GUIDE.md` when a command or workflow changes,
+`DEPRECATIONS.md` when a prop is renamed with a compatibility shim.
+Routine feature work doesn't need any of them updated.
 
 Quick orientation for anyone opening this repo cold:
 - `src/components/*/*.tsx` — the actual React components
 - `src/components/*/*.element.ts` — registers each component as a custom
   element (under both its canonical `met-*` tag and a legacy `wiki-*`
-  alias - see docs/HANDOVER.md §2); adding a new component means adding
+  alias - see docs/ARCHITECTURE.md §8); adding a new component means adding
   one of these, nothing else
 - `src/register.ts` — auto-discovers every `*.element.ts` file; you should
   never need to edit this file

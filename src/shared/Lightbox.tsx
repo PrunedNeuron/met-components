@@ -185,11 +185,28 @@ export function Lightbox({
     if (captionBodyEl) captionBodyEl.scrollTop = 0;
   }, [index, isOpen, resetZoom, captionEl]);
 
+  // Focus lifecycle only - deliberately its own effect, keyed ONLY on
+  // isOpen (not index/isZoomed/etc.), so it runs exactly once per
+  // open/close cycle. It used to live combined with the keydown-listener
+  // effect below, sharing that effect's full dependency list - meaning
+  // toggling isZoomed (e.g. a keyboard user pressing Enter on "Zoom In")
+  // re-ran ITS cleanup (restoreFocusRef.current.focus(), jumping focus to
+  // the trigger behind the dialog) immediately followed by this effect
+  // re-running (closeButtonRef.current.focus()) - focus visibly jumped
+  // away from whatever the user just activated to the Close button on
+  // every zoom toggle, breaking repeated keyboard zoom-in presses.
   useEffect(() => {
     if (!isOpen) return;
     // preventScroll:true avoids fighting useScrollLock's position:fixed
     // technique, which the browser's default focus-scroll would trigger.
     closeButtonRef.current?.focus({ preventScroll: true });
+    return () => {
+      restoreFocusRef.current?.focus({ preventScroll: true });
+    };
+  }, [isOpen, restoreFocusRef]);
+
+  useEffect(() => {
+    if (!isOpen) return;
     // Escape is handled by the dialog's native `cancel` event below, which
     // fires for every dismissal path a browser supports - only arrow-key
     // navigation/pan needs a manual listener.
@@ -225,17 +242,8 @@ export function Lightbox({
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
-      restoreFocusRef.current?.focus({ preventScroll: true });
     };
-  }, [
-    isOpen,
-    index,
-    count,
-    onNavigate,
-    restoreFocusRef,
-    isZoomed,
-    panByKeyboard,
-  ]);
+  }, [isOpen, index, count, onNavigate, isZoomed, panByKeyboard]);
 
   if (!isOpen || !current) return null;
 

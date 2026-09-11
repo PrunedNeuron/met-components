@@ -43,10 +43,10 @@ math:
   # (rem/px) - so math stays correctly proportional to whatever font-size
   # the caption/context it's sitting in actually uses. 1.21 matches
   # KaTeX's own built-in default; see the Math story's TSDoc/Storybook docs
-  # and docs/PROJECT_PLAN.md's math-rendering-comparison writeup for the
-  # reasoning and the measured alternatives before changing this.
+  # and docs/ARCHITECTURE.md §4 for the reasoning and the measured
+  # alternatives before changing this.
   size: 1.21em
-  # Math rendering engine + font selection (Phase 6). MathJax v4 is the
+  # Math rendering engine + font selection. MathJax v4 is the
   # default as of this migration - it renders through its "direct/modular"
   # API (src/shared/mathjax/engine.ts), self-hosting the chosen font's
   # woff2 files (see vite.config.ts's copyMathJaxFonts plugin) rather than
@@ -61,8 +61,7 @@ math:
   #
   # Options:
   # - "mathjax-newcm" (New Computer Modern, DEFAULT - pairs well with Inter,
-  #   see the math-rendering-comparison writeup referenced in
-  #   PROJECT_PLAN.md's Phase 6 section for the rendered comparison)
+  #   see docs/ARCHITECTURE.md §4 for the rendered comparison)
   # - "mathjax-stix2" (STIX Two Math, journal-style serif)
   # - "mathjax-fira" (Fira Math, sans-leaning, lighter weight)
   #
