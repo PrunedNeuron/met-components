@@ -1,84 +1,94 @@
 {
-  // Dependency-update automation - a longer-term polish item this
-  // project's own docs/ARCHITECTURE.md flagged as worth automating.
-  // Renovate opens PRs
-  // against `next` (this repo's development branch, not `main` - see
-  // docs/RELEASING.md), which the existing `.github/workflows/ci.yml` gate
-  // (lint/test/build/bundle-size/PHP syntax) validates like any other PR;
-  // nothing here bypasses that or touches release/tag state.
+  // Automated dependency maintenance for the component system.
   //
-  // JSON5, not plain JSON, specifically so this file can carry comments -
-  // matching this project's own documentation conventions (see
-  // build.config.yaml's header) rather than needing a separate doc to
-  // explain non-obvious settings below.
+  // Renovate targets `next`, this repository's development branch rather
+  // than `main` (see docs/RELEASING.md). Dependency changes therefore pass
+  // through the same PR/CI gate as ordinary development work; Renovate does
+  // not bypass validation or interact with release/tag state.
+  //
+  // JSON5 is intentional: the configuration itself documents the few
+  // project-specific policy decisions that are not obvious from Renovate's
+  // defaults.
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
-  extends: ["config:recommended"],
+
+  extends: [
+    "config:recommended",
+
+    // Keep all ordinary dependency updates in one PR. This also disables
+    // Renovate's normal major/minor separation, so eligible major, minor,
+    // patch and digest updates can all participate in the same batch.
+    "group:all",
+
+    // Pin GitHub Actions to immutable commit SHAs and keep those SHAs
+    // updated automatically.
+    "helpers:pinGitHubActionDigests",
+  ],
+
+  // Dependency maintenance belongs on the development branch.
   baseBranches: ["next"],
+
   timezone: "Europe/Berlin",
-  // A quiet weekly window rather than PRs trickling in all the time -
-  // Monday morning Bonn time, before the work week's own changes start
-  // landing on `next`.
-  schedule: ["before 6am on monday"],
+
+  // One weekly dependency-maintenance window, Monday 00:00–05:59 Bonn time.
+  //
+  // Renovate recommends cron syntax over the older natural-language
+  // scheduling syntax. The six-hour window is deliberately broad enough
+  // that the hosted Renovate service is very likely to run during it.
+  schedule: ["* 0-5 * * 1"],
+
+  // Do not silently refresh an already-open dependency PR during the rest
+  // of the week. Security vulnerability PRs are exempt from normal
+  // scheduling and still surface immediately.
+  updateNotScheduled: false,
+
   labels: ["dependencies"],
-  commitMessagePrefix: "chore(deps):",
-  // Matches this project's own "verify a package's actual current-stable
-  // status before bumping it... don't adopt something released in the
-  // last few days" policy (see docs/ARCHITECTURE.md §9) - a mechanical,
-  // automatic version of the same judgment call, rather than trusting
-  // every dependency's own release tagged five minutes ago.
+
+  // Use Renovate's semantic-commit support rather than manually rewriting
+  // commitMessagePrefix.
+  semanticCommits: "enabled",
+  semanticCommitType: "chore",
+  semanticCommitScope: "deps",
+
+  // Avoid adopting a just-published release immediately. This provides a
+  // short observation period for regressions, compromised releases and
+  // hurried upstream fixes.
+  //
+  // Renovate vulnerability fixes bypass minimumReleaseAge automatically.
   minimumReleaseAge: "3 days",
-  // The full dependency dashboard issue lists every pending/rejected
-  // update in one place - useful given how many packages here are
-  // deliberately pinned to a specific line (see below) and would
-  // otherwise look "stuck" with no explanation.
+
+  // config:recommended already enables the Dependency Dashboard, but keeping
+  // this explicit documents that the dashboard is part of this repository's
+  // intended maintenance workflow.
   dependencyDashboard: true,
+
+  // Refresh transitive lockfile state periodically even when no direct
+  // dependency version needs changing.
+  //
+  // Lock-file maintenance is intrinsically a separate Renovate update and
+  // cannot be combined with ordinary dependency updates.
   lockFileMaintenance: {
     enabled: true,
-    schedule: ["before 6am on the first day of the month"],
+    schedule: ["* 0-5 1 * *"],
   },
+
   packageRules: [
-    // Every @storybook/* package must move in lockstep - a partial bump
-    // (one package ahead of the others) is a real, common source of
-    // Storybook breakage, not a hypothetical concern.
-    {
-      matchPackageNames: ["storybook", "@storybook/**"],
-      groupName: "Storybook",
-    },
-    // Same reasoning for the MathJax font/engine packages
-    // (build.config.yaml's math.font selects among these at build time -
-    // shared/mathjax/engine.ts assumes they're all the same major).
-    {
-      matchPackageNames: ["@mathjax/**"],
-      groupName: "MathJax",
-    },
-    // Routine patch/minor bumps for ordinary tooling - safe to batch into
-    // one PR rather than one each, since CI validates the result either way.
-    {
-      matchDepTypes: ["devDependencies"],
-      matchUpdateTypes: ["patch", "minor"],
-      groupName: "dev dependencies (non-major)",
-    },
-    // This project's docs/ARCHITECTURE.md §9 explicitly documents staying on
-    // Vitest's and pnpm's CURRENT major line on purpose (pnpm's own
-    // from-scratch rewrite, Vitest majors only days old) - a major-version
-    // Renovate PR for either is exactly the kind of update that section
-    // says to defer without new information, so it's disabled here rather
-    // than left to look like routine, safe-to-merge maintenance.
+    // These majors are deliberately held on their current major lines.
+    //
+    // docs/ARCHITECTURE.md §9 documents the rationale: pnpm's major-line
+    // transition and the intentionally deferred adoption of newer Vitest
+    // majors should be deliberate migrations rather than routine dependency
+    // maintenance.
     {
       matchPackageNames: ["vitest", "@vitest/**", "pnpm"],
       matchUpdateTypes: ["major"],
       enabled: false,
     },
-    // GitHub Actions pinned to a full commit SHA (not just a version tag)
-    // is the supply-chain-security best practice for third-party Actions -
-    // Renovate can both introduce and keep these pins current automatically.
-    {
-      matchManagers: ["github-actions"],
-      pinDigests: true,
-    },
   ],
-  // Security patches are worth surfacing immediately rather than waiting
-  // for the weekly schedule above - vulnerabilityAlerts bypasses it.
+
+  // Vulnerability fixes deliberately do NOT join the weekly "all
+  // dependencies" batch. Renovate's vulnerability-alert configuration
+  // bypasses the normal schedule and minimumReleaseAge, so known vulnerable
+  // dependencies are surfaced immediately.
   vulnerabilityAlerts: {
     labels: ["dependencies", "security"],
   },
