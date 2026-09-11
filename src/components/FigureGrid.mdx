@@ -150,6 +150,22 @@ frame needs its own label:
   zoomable
 />
 
+## Per-image attribution
+
+Each entry in `images` can also carry its own `source`/`credit`/`license` —
+see [Figure → source, credit & license](?path=/docs/figure--docs#source-credit--license--attribution)
+for the full behavior. Renders as its own small line below that image's
+caption, independent of every other image and of the grid's shared caption:
+
+<FigureGrid
+  images={[
+    { src: sampleSatelliteView(), title: "Visible", caption: "0.64 μm channel.", source: "NOAA/NESDIS", credit: "CIRA/RAMMB" },
+    { src: sampleSatelliteView(), title: "Infrared", caption: "10.3 μm channel.", source: "NOAA/NESDIS", license: "Public domain" },
+  ]}
+  columns={2}
+  variant="card"
+/>
+
 ## Events
 
 `<met-figure-grid>` dispatches `met-figure-grid-open`/`-navigate`/`-close`

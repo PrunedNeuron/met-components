@@ -41,6 +41,14 @@ Working conventions for this project:
 
 **The deployed plugin folder is meaningfully smaller.** `scripts/prune-unused-math-engine.mjs` (wired into `pnpm run build`, right after `vite build`) deletes whichever math engine's chunks `build.config.yaml`'s `math.font` did NOT select from the built `dist/` output - both engines' source stays in the repo either way (switching is still a one-YAML-edit + rebuild), but there's no reason the files that actually get rsynced to the production server should carry ~1.5-1.7MB of code no real page can ever reach (the losing branch's `import()` is provably, not just probably, dead for a given build). Reuses `check-bundle-size.mjs`'s own proven content-marker chunk classification, plus its own safety net (aborts loudly if pruning would remove the *active* engine's own chunks). Reduces the default (MathJax) build from ~5.1MB to ~3.4MB. Verified both directions (MathJax-active pruning KaTeX, and vice versa) via real-browser checks against the pruned output confirming math still renders correctly either way.
 
+**Phase 8 and Phase 9 are both now complete** (closes the last open roadmap items - see §5/§6). What was added this pass:
+- **Keyboard panning for zoomed images** (WCAG 2.2 SC 2.5.7's non-dragging alternative). `shared/useLightboxZoom.ts`'s `panByKeyboard` callback, wired into `Lightbox.tsx`'s `onKeyDown` (arrow keys pan in 40px steps while zoomed; otherwise still free to navigate the gallery). Verified via jsdom unit tests and a real-browser Playwright spec, `tests/browser/keyboard-pan.spec.ts`.
+- **Automated accessibility scanning.** `tests/browser/accessibility.spec.ts` runs `@axe-core/playwright` against the idle page, single-image lightbox, gallery lightbox, and open/close focus management. Fixture pages gained a `<main><h1>` landmark wrapper so axe's own region check stops flagging the demo pages themselves. **Caveat worth keeping in mind if axe ever flags a contrast issue**: axe-core cannot evaluate contrast through a `<dialog>`'s `::backdrop` pseudo-element - it isn't part of the DOM axe walks, so a caption sitting over a `::backdrop` scrim gets compared to the page behind it instead, producing a wildly inaccurate reading. A real contrast concern needs independent verification (render, screenshot, sample pixels, compute WCAG relative luminance by hand) - don't trust axe's number alone for anything involving `::backdrop`.
+- **`source`/`credit`/`license` attribution fields** (closes Phase 9's metadata item). `Figure`/`FigureGrid` both accept these as dedicated props, rendered as a distinct attribution line below the caption via the new `shared/useAttributionHtml.ts` (reusing `RichCaption.tsx`'s DOMPurify sanitization pipeline, same trust model as the caption itself).
+- **Touch target sizing / small-viewport lightbox density audit** (closes the last item in Phase 8 #6). A real-browser check at a 320px viewport (the narrowest realistic phone width) confirmed every lightbox control - toolbar buttons, prev/next - renders at its full 44×44 `.met-lightbox-icon-btn` size with no clipping or overlap against the dialog edges. No code change was needed; the existing sizing (set when prev/next were first bumped to 44×44) already holds at the extreme end.
+- **`r2wcWithStyles.ts`'s use of `@r2wc/core` is public API, not an internals bypass** — re-examined while evaluating Phase 9's "first-party adapter" item. `@r2wc/core`'s default export's third parameter is a documented, typed `R2WCRenderer<Props, Context>` (see its own `core.d.ts`) — `@r2wc/core` is the intentionally lower-level package specifically so a caller can supply a custom renderer like this one, with `@r2wc/react-to-web-component` as the batteries-included wrapper around the same mechanism. Nothing to replace; the roadmap item is resolved by this correction. See that file's own updated comment.
+- **`test-syntax.php`'s Unicode coverage was extended** with two more assertions under its existing "Unicode content" section.
+
 **`pnpm audit` is clean.** The one finding at the time (`nanoid` <3.3.18, transitive via `postcss`→`vite`, build-time only, never shipped to the browser) is pinned via `pnpm-workspace.yaml`'s `overrides`.
 
 **Release/CI governance is formalized.** `main` is the exact current production release, `next` is development, and old production states are immutable annotated `vMAJOR.MINOR.PATCH` tags. Changesets records patch/minor/major intent; `pnpm run release` performs the version/changelog update, full local quality gate, release commit/tag, and one atomic push that advances `main`, `next`, and the tag together. `.github/workflows/ci.yml` validates generated files, lint, unit tests, TypeScript/build, bundle budgets, release invariants, and PHP syntax; tag pushes also upload the complete `dokuwiki-plugin/metcomponents/` directory. Production deployment remains manual — CI has no deployment jobs. Full procedure in `RELEASING.md`.
@@ -142,24 +150,31 @@ A real jsdom gap, bridged the established way: jsdom implements `HTMLDialogEleme
 
 ---
 
-## 5. Roadmap: Phase 8 — browser/integration testing and accessibility maturity
+## 5. Roadmap: Phase 8 — browser/integration testing and accessibility maturity — complete
 
-From `PROJECT_PLAN.md` §5. Items 1, 4 (partial), and 5, and part of 6 (typed events, pinch-to-zoom) are done - see §2 above. What's actually left is narrowly accessibility-specific (items 2-3) - deprioritized per explicit instruction (accessibility is low priority for this project's stakeholder; functionality/aesthetics/responsiveness/docs/automation are the stated priorities), not forgotten.
+From `PROJECT_PLAN.md` §4. All six items are done - see §2 above.
 
 1. ~~Promote the ad hoc Playwright verification scripts used throughout this project's history into a committed `tests/browser/` suite, added to CI~~ — done, see §2 (`tests/browser/`, `playwright.config.ts`).
-2. WCAG 2.2 SC 2.5.7: keyboard (arrow-key) panning alternative for zoomed images. **Not done - deprioritized, accessibility is explicitly low-priority for this project.**
-3. Automated accessibility checks (axe + Playwright) for the lightbox's focus/dialog semantics. **Not done, same reason as #2.**
-4. A real DokuWiki integration test: source markup → PHP parser → rendered HTML → custom element upgrade, for representative pages (quotes, Unicode, HTML-in-captions, malformed markup). **Substantially done**: `test-syntax.php` (already covered quotes/embedded-HTML/malformed-markup-adjacent cases) now actually runs in CI against a real DokuWiki checkout - see §2. Not yet covered: a genuine Unicode-content case, and the full custom-element-upgrade step (test-syntax.php verifies PHP's own output HTML, not a real browser subsequently upgrading it - that half is what `tests/browser/` now covers, just not fed PHP-rendered markup specifically).
+2. ~~WCAG 2.2 SC 2.5.7: keyboard (arrow-key) panning alternative for zoomed images~~ — done, see §2 (`useLightboxZoom.ts`'s `panByKeyboard`, `tests/browser/keyboard-pan.spec.ts`).
+3. ~~Automated accessibility checks (axe + Playwright) for the lightbox's focus/dialog semantics~~ — done, see §2 (`tests/browser/accessibility.spec.ts`).
+4. A real DokuWiki integration test: source markup → PHP parser → rendered HTML → custom element upgrade, for representative pages (quotes, Unicode, HTML-in-captions, malformed markup). **Substantially done**: `test-syntax.php` runs in CI against a real DokuWiki checkout, covering quotes/embedded-HTML/malformed-markup-adjacent cases plus (as of this pass) two dedicated Unicode-content assertions. Feeding PHP-rendered markup specifically into `tests/browser/`'s real-browser upgrade check remains an open, lower-value follow-up - not scheduled, not forgotten.
 5. ~~Typed Custom Element declarations (`HTMLElementTagNameMap`) and a small set of meaningful custom events~~ — done, see §2.
-6. A dedicated mobile/touch pass: ~~true pinch-to-zoom~~ (done, see §2), a fresh audit of touch target sizing and small-viewport lightbox chrome density (still open).
+6. A dedicated mobile/touch pass: ~~true pinch-to-zoom~~ (done, see §2), ~~a fresh audit of touch target sizing and small-viewport lightbox chrome density~~ — done, see §2 (320px real-browser check, no regressions found).
+
+One item remains open, but it's a design decision gated on the project stakeholder, not engineering work: the lightbox caption's measured contrast against the image backdrop (3.69:1, below WCAG AA) has a prepared fix (a deeper `::backdrop` scrim, measured at 5.45:1) awaiting their choice, since it touches the settled "Liquid Glass" visual design - see `PROJECT_PLAN.md` §3.
 
 ---
 
 ## 6. Everything after Phase 8
 
-- **Phase 9 — longer-term polish (P2)**: first-party Custom Element adapter (replacing the `@r2wc/core` internals bypass); optional `source`/`credit`/`license` metadata fields; ~~responsive image API (`srcset`/`sizes`/`fetchpriority`)~~ (done, see §2); ~~dependency-update automation~~ (done, see §2 - `renovate.json5`); formal semver/backward-compat rules for the public API.
+**Phase 9 — longer-term polish — complete.**
+- ~~First-party Custom Element adapter (replacing the `@r2wc/core` internals bypass)~~ — **re-evaluated, not needed**: `r2wcWithStyles.ts`'s use of `@r2wc/core`'s custom-renderer parameter is public, typed API, not an internals bypass - see §2.
+- ~~Optional `source`/`credit`/`license` metadata fields~~ — done, see §2.
+- ~~Responsive image API (`srcset`/`sizes`/`fetchpriority`)~~ — done, see §2.
+- ~~Dependency-update automation~~ — done, see §2 (`renovate.json5`).
+- Formal semver/backward-compat rules for the public API are already covered by §3 (Backward-compatibility philosophy) and `RELEASING.md`'s Changesets-driven governance - no separate document needed.
 
-None of these are urgent; do them in roughly this order unless told otherwise.
+Both roadmap phases are now complete. The lightbox contrast decision (§5 above) is the one open item in this whole document.
 
 ---
 

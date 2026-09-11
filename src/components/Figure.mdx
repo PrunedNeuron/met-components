@@ -334,6 +334,32 @@ default for everything else. Both apply to the on-page thumbnail only;
 the lightbox always shows `fullSrc`/`src` at full resolution regardless.
 `FigureGrid` supports the same two on each entry in `images`.
 
+## `source`, `credit` & `license` — attribution
+
+Structured photo-credit metadata — a common need for figures sourced from
+satellite agencies, reanalysis datasets, or a named photographer, that
+previously had to be hand-typed into `caption` itself. All three are
+optional and independent; whichever are set render together as one small
+line below the caption ("Source: ... · Credit: ... · License: ..."), sanitized
+through the same pipeline as `caption`/`title` so a value may contain a real
+link (e.g. to the license text):
+
+<Swatch label="source + credit + license" value='source="..." credit="..." license="..."' description="Any subset may be set — only the ones present render, joined with a middot.">
+  <Figure
+    src={sampleSatelliteView()}
+    title="GOES-16 ABI"
+    caption="Convective initiation over the Great Plains."
+    source="NOAA/NESDIS"
+    credit="CIRA/RAMMB"
+    license="Public domain"
+    variant="card"
+    width={320}
+  />
+</Swatch>
+
+`FigureGrid` supports the same three per-image, alongside its existing
+per-image `caption`.
+
 ## Touch: pinch-to-zoom
 
 Beyond the click-to-zoom/drag-to-pan shown above, `zoomable` also supports a

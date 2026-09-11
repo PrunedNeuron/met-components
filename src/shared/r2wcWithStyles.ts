@@ -12,10 +12,14 @@ type Context<Props> = { root: Root; Component: ComponentType<Props> };
  * renders, instead of each instance injecting its own `<style>` tag.
  *
  * `@r2wc/react-to-web-component`'s public API hard-codes its renderer, so
- * this calls the lower-level `@r2wc/core` directly instead, which accepts
- * a custom renderer - replicating its default mount/update/unmount with
- * one extra line for stylesheet adoption, rather than reimplementing the
- * custom-element/shadow-DOM machinery it already provides.
+ * this calls `@r2wc/core` directly instead - its default export's third
+ * parameter, `R2WCRenderer<Props, Context>`, is a public, typed extension
+ * point (see its own `core.d.ts`), not an internals bypass: `@r2wc/core`
+ * exists as the separate, lower-level package specifically so a custom
+ * renderer like this one doesn't need to reimplement the
+ * custom-element/shadow-DOM machinery it already provides. This replicates
+ * the default mount/update/unmount with one extra line for stylesheet
+ * adoption.
  */
 export function r2wcWithStyles<Props extends object>(
   ReactComponent: ComponentType<Props>,
