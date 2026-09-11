@@ -11,8 +11,12 @@
 # Deploying plugins here is identical to your existing workflow. Build your plugin,
 # then rsync it directly into the bind-mounted site folder.
 #
-# Usage:
+# SITE_PATH accepts any external complete local DokuWiki site; neither example
+# is a library dependency. Relative paths resolve from this docker/ directory,
+# so ../../ selects a sibling checkout of met-components.
+# Usage (from docker/):
 #   SITE_PATH=../../spp2115 HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up -d
+#   SITE_PATH=../../realpep HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up -d
 #   Access at http://localhost:8080
 
 services:

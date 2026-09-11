@@ -32,6 +32,8 @@
 
 ## 1. Project Description
 
+met-components is a standalone repository; repository root = package root. SPP2115 and RealPEP are independent consumers, not dependencies. Optional local Docker integration accepts any external complete DokuWiki site through `SITE_PATH`; see `README.md` for both sibling-checkout examples. pnpm is the only package manager and `pnpm-lock.yaml` is authoritative.
+
 **wiki-components** is a small library of rich, interactive content components — `<wiki-figure>`, `<wiki-figure-grid>`, `<wiki-math>`, `<wiki-carousel>` — authored in React/TypeScript, compiled to native Custom Elements, and embedded in a DokuWiki-based meteorology research wiki (University of Bonn, SPP2115/REALPEP/PROM projects) via a small PHP syntax plugin.
 
 **Why this shape:** the deployment target is a DokuWiki server with no Node/npm at runtime and no build step on the server itself. The project is built locally/in CI, and only the build *output* ever touches the server. Authors write wiki markup like `<wc figure src="..." caption="...">`, the PHP syntax plugin translates it to `<wiki-figure src="..." caption="..."></wiki-figure>`, and a small loader script (injected via `TPL_METAHEADER_OUTPUT`) upgrades that tag into a fully interactive component with its own Shadow DOM — fetching only the code that specific page actually needs (see §2).
@@ -65,7 +67,7 @@ DokuWiki page markup
    <wc figure src="..." caption="...">
         │
         ▼
-dokuwiki-plugin/wikicomponents/syntax.php  (PHP, parses <wc ...> tags,
+dokuwiki-plugin/metcomponents/syntax.php  (PHP, parses <wc ...> tags,
         │                                   whitelists/escapes attributes)
         ▼
 <wiki-figure src="..." caption="..."></wiki-figure>   (raw HTML in the page)
@@ -98,7 +100,7 @@ Shadow DOM root, adoptedStyleSheets (not per-instance <style> tags),
 
 **Shared code** (`src/shared/`): the lightbox system (`LightboxPortal.tsx`, `useLightboxZoom.ts`, `useScrollLock.ts`, `useDismissableOverlay.ts`, `useExpandableCaption.ts`, `ScrollZoomHint.tsx`), the caption/sanitization pipeline (`RichCaption.tsx`, `useCaptionHtml.ts`), lazy KaTeX loading (`katexStyles.ts` - `loadKatexCss()` async + `getCachedKatexCss()` sync, see §3 for why both exist), the constructable-stylesheets machinery (`stylesheets.ts`'s cache, `r2wcWithStyles.ts`'s r2wc wrapper), shared CSS tokens (`figure-base.css`), small utilities (`cssVars.ts`, `shadowPresets.ts`, `modifiers.ts`, `icons.tsx`, `useImageLoadStatus.ts`, `useImageDownload.ts`).
 
-**Build**: Vite 8, multi-entry (`src/bootstrap.ts` is the one real entry Rollup is told about directly; every component/vendor chunk is discovered automatically via the dynamic `import()` calls inside it) → many small, content-hashed chunks → `dokuwiki-plugin/wikicomponents/dist/`. A bundle-size budget script (`scripts/check-bundle-size.mjs`, wired into CI) fails the build if the loader or any component chunk regresses back toward eager-bundling everything. GitHub Actions now performs validation/building only; production deployment is intentionally a separate manual SSH/institution-compatible operation (see `RELEASING.md`).
+**Build**: Vite 8, multi-entry (`src/bootstrap.ts` is the one real entry Rollup is told about directly; every component/vendor chunk is discovered automatically via the dynamic `import()` calls inside it) → many small, content-hashed chunks → `dokuwiki-plugin/metcomponents/dist/`. A bundle-size budget script (`scripts/check-bundle-size.mjs`, wired into CI) fails the build if the loader or any component chunk regresses back toward eager-bundling everything. The standalone root `.github/workflows/ci.yml` performs validation/building and uploads the complete `dokuwiki-plugin/metcomponents/` on tag pushes; production deployment is intentionally a separate manual SSH/institution-compatible operation (see `RELEASING.md`).
 
 **Testing**: Vitest + Testing Library (jsdom) for component logic (103 tests, all passing); ad hoc Playwright scripts have been used extensively this session for real-browser verification of things jsdom can't see (CSS layout, Shadow DOM, `position: fixed`, pointer events, real chunk-loading behavior over an actual HTTP server) — promoting these into a committed, repeatable suite is still pending (Phase 5 below).
 
@@ -196,7 +198,7 @@ Two further AI-authored reviews were provided this session: (A) a proposed `met-
 ### Confirmed **factually wrong** in review (B), despite its "I inspected the actual repository" framing
 | Claim | Reality |
 |---|---|
-| "The repository does not currently contain a `.github/workflows` directory... CI claims are a documentation/repository mismatch." | **False.** The repository has CI. The former deployment workflow was later replaced by `.github/workflows/ci.yml`, which validates generated files, lint, tests, build/typechecks, bundle budgets, PHP syntax, and release invariants without deploying production. |
+| "The repository does not currently contain a `.github/workflows` directory... CI claims are a documentation/repository mismatch." | The workflow was outside the extracted package tree. Standalone CI is restored at `.github/workflows/ci.yml`, which validates generated files, lint, tests, build/typechecks, bundle budgets, PHP syntax, and release invariants without deploying production. |
 
 This is the second time in this project's life an AI review has made a confident, specific, checkable claim about the repo that turned out to be false on direct inspection (the first was an earlier review's `.gitignore` claim, §4 Round 1). The lesson stands: verify, don't trust the framing.
 

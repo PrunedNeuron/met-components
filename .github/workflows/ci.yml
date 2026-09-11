@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main, next]
+    tags: ['v*']
+  pull_request:
+    branches: [main, next]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Frontend CI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Verify release invariants
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          git rev-parse --verify origin/main
+          git rev-parse --verify origin/next
+          git merge-base --is-ancestor origin/main origin/next
+          main_version=$(git show origin/main:package.json | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version")
+          test "$(git cat-file -t "refs/tags/v${main_version}")" = tag
+          test "$(git rev-parse "v${main_version}^{commit}")" = "$(git rev-parse origin/main)"
+
+          if [[ "$REF_TYPE" = tag ]]; then
+            test "$REF_NAME" = "v${version}"
+            test "$(git cat-file -t "refs/tags/${REF_NAME}")" = tag
+            test "$(git rev-parse "${REF_NAME}^{commit}")" = "$(git rev-parse HEAD)"
+            # Historical release reruns remain valid after main advances.
+            git merge-base --is-ancestor HEAD origin/main
+          elif [[ "$EVENT_NAME" != pull_request && "$REF_NAME" = main ]]; then
+            test "$(git cat-file -t "refs/tags/v${version}")" = tag
+            test "$(git rev-parse "v${version}^{commit}")" = "$(git rev-parse HEAD)"
+          elif [[ "$REF_NAME" = next || "$BASE_REF" = next ]]; then
+            git merge-base --is-ancestor origin/main HEAD
+            test "$version" = "$main_version"
+          fi
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run check:generated
+      - run: pnpm run lint
+      - run: pnpm run test
+      - run: pnpm run build
+      - run: pnpm run check:bundle-size
+      - name: Upload complete DokuWiki plugin
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: metcomponents-${{ github.ref_name }}
+          path: dokuwiki-plugin/metcomponents/
+          if-no-files-found: error
+
+  php:
+    name: PHP syntax CI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          coverage: none
+      - name: Check DokuWiki plugin PHP syntax
+        run: |
+          find dokuwiki-plugin/metcomponents \
+            -maxdepth 1 -type f -name '*.php' -print0 \
+            | xargs -0 -r -n1 php -l
