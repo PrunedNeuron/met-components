@@ -48,6 +48,7 @@ Working conventions for this project:
 - **Touch target sizing / small-viewport lightbox density audit** (closes the last item in Phase 8 #6). A real-browser check at a 320px viewport (the narrowest realistic phone width) confirmed every lightbox control - toolbar buttons, prev/next - renders at its full 44×44 `.met-lightbox-icon-btn` size with no clipping or overlap against the dialog edges. No code change was needed; the existing sizing (set when prev/next were first bumped to 44×44) already holds at the extreme end.
 - **`r2wcWithStyles.ts`'s use of `@r2wc/core` is public API, not an internals bypass** — re-examined while evaluating Phase 9's "first-party adapter" item. `@r2wc/core`'s default export's third parameter is a documented, typed `R2WCRenderer<Props, Context>` (see its own `core.d.ts`) — `@r2wc/core` is the intentionally lower-level package specifically so a caller can supply a custom renderer like this one, with `@r2wc/react-to-web-component` as the batteries-included wrapper around the same mechanism. Nothing to replace; the roadmap item is resolved by this correction. See that file's own updated comment.
 - **`test-syntax.php`'s Unicode coverage was extended** with two more assertions under its existing "Unicode content" section.
+- **The lightbox caption contrast fix is applied.** `shared/figure-base.css`'s `.met-lightbox::backdrop` background moved from `rgba(20, 20, 24, 0.55)` to `rgba(18, 18, 21, 0.66)` (the stakeholder's chosen candidate, over a text-shadow alternative) — re-verified via real pixel-sampling against both an off-white and pure-white worst-case backdrop image: 5.73:1 and 5.45:1, both clearing WCAG AA's 4.5:1 (previously as low as 3.69:1 measured the same way; axe-core's own reading of this was never trustworthy - see the accessibility-scanning entry above).
 
 **`pnpm audit` is clean.** The one finding at the time (`nanoid` <3.3.18, transitive via `postcss`→`vite`, build-time only, never shipped to the browser) is pinned via `pnpm-workspace.yaml`'s `overrides`.
 
@@ -156,12 +157,12 @@ From `PROJECT_PLAN.md` §4. All six items are done - see §2 above.
 
 1. ~~Promote the ad hoc Playwright verification scripts used throughout this project's history into a committed `tests/browser/` suite, added to CI~~ — done, see §2 (`tests/browser/`, `playwright.config.ts`).
 2. ~~WCAG 2.2 SC 2.5.7: keyboard (arrow-key) panning alternative for zoomed images~~ — done, see §2 (`useLightboxZoom.ts`'s `panByKeyboard`, `tests/browser/keyboard-pan.spec.ts`).
-3. ~~Automated accessibility checks (axe + Playwright) for the lightbox's focus/dialog semantics~~ — done, see §2 (`tests/browser/accessibility.spec.ts`).
+3. ~~Automated accessibility checks (axe + Playwright) for the lightbox's focus/dialog semantics~~ — done, see §2 (`tests/browser/accessibility.spec.ts`). Also surfaced and fixed the lightbox caption's contrast gap this scanning caught (§2's own entry).
 4. A real DokuWiki integration test: source markup → PHP parser → rendered HTML → custom element upgrade, for representative pages (quotes, Unicode, HTML-in-captions, malformed markup). **Substantially done**: `test-syntax.php` runs in CI against a real DokuWiki checkout, covering quotes/embedded-HTML/malformed-markup-adjacent cases plus (as of this pass) two dedicated Unicode-content assertions. Feeding PHP-rendered markup specifically into `tests/browser/`'s real-browser upgrade check remains an open, lower-value follow-up - not scheduled, not forgotten.
 5. ~~Typed Custom Element declarations (`HTMLElementTagNameMap`) and a small set of meaningful custom events~~ — done, see §2.
 6. A dedicated mobile/touch pass: ~~true pinch-to-zoom~~ (done, see §2), ~~a fresh audit of touch target sizing and small-viewport lightbox chrome density~~ — done, see §2 (320px real-browser check, no regressions found).
 
-One item remains open, but it's a design decision gated on the project stakeholder, not engineering work: the lightbox caption's measured contrast against the image backdrop (3.69:1, below WCAG AA) has a prepared fix (a deeper `::backdrop` scrim, measured at 5.45:1) awaiting their choice, since it touches the settled "Liquid Glass" visual design - see `PROJECT_PLAN.md` §3.
+The lightbox caption contrast fix (a deeper `::backdrop` scrim) has since been applied per the stakeholder's choice - see §2 above and `PROJECT_PLAN.md` §3. No open items remain from either phase.
 
 ---
 
