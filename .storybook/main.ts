@@ -7,6 +7,9 @@ const config: StorybookConfig = {
   ],
   addons: ["@storybook/addon-a11y", "@storybook/addon-docs"],
   framework: "@storybook/react-vite",
+  // Serves .storybook/public/ at the site root - the brand mark (theme.ts's
+  // brandImage) and favicon (manager-head.html) both reference files here.
+  staticDirs: ["./public"],
   // react-docgen-typescript (rather than the faster default react-docgen)
   // is what actually resolves this project's prop types correctly - every
   // component's props type is an intersection (`FrameProps & { ... }`,

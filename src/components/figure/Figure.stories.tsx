@@ -1,22 +1,23 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Figure } from "./Figure";
 
-/**
- * `<met-figure>` — a single image with a caption, optional lightbox
- * (zoom/pan), and extensive styling props.
- *
- * This story documents the underlying `Figure` React component — the
- * source of truth for `<met-figure>`'s props. When authored in a wiki
- * page, every prop below is written as a kebab-case HTML attribute
- * (`captionAlign` → `caption-align`) via the DokuWiki `<met figure ...>`
- * shorthand or raw `<met-figure ...>` HTML.
- */
 const meta = {
   title: "Figure",
   component: Figure,
   tags: ["autodocs"],
   parameters: {
     layout: "padded",
+    docs: {
+      description: {
+        component:
+          "A single image with a caption, optional lightbox (zoom/pan), " +
+          "and extensive styling props. This page documents the underlying " +
+          "`Figure` React component — the source of truth for `<met-figure>`'s " +
+          "props. In a wiki page, every prop below is written as a kebab-case " +
+          "HTML attribute (`captionAlign` → `caption-align`) via the DokuWiki " +
+          "`<met figure ...>` shorthand or raw `<met-figure ...>` HTML.",
+      },
+    },
   },
   args: {
     src: "https://picsum.photos/seed/station/900/500",

@@ -14,8 +14,25 @@ import mathCss from "../src/components/math/Math.css?raw";
 // `:host` to `:root` at preview time - the true production stylesheet
 // is still the only place these rules are authored.
 import figureBaseCss from "../src/shared/figure-base.css?raw";
+// figure-base.css's `@import "./generated-tokens.css"` resolves relative
+// to the built CSS file's own URL normally - but once pulled in as a raw
+// string and injected as an inline <style> tag (below), that import
+// resolves against the PAGE's URL instead, 404ing in the preview iframe.
+// Importing the generated file directly and splicing its text in place of
+// the `@import` line sidesteps that without needing two copies of the
+// token values by hand.
+import generatedTokensCss from "../src/shared/generated-tokens.css?raw";
+import theme from "./theme";
 
-const previewStyles = [figureBaseCss, figureCss, figureGridCss, mathCss]
+const previewStyles = [
+  figureBaseCss.replace(
+    '@import "./generated-tokens.css";',
+    generatedTokensCss,
+  ),
+  figureCss,
+  figureGridCss,
+  mathCss,
+]
   .map((css) => css.replaceAll(":host", ":root"))
   .join("\n");
 
@@ -33,15 +50,32 @@ const preview: Preview = {
         color: /(background|color)$/i,
         date: /Date$/i,
       },
+      sort: "requiredFirst",
     },
     a11y: {
       test: "todo",
+    },
+    docs: {
+      theme,
+      toc: {
+        headingSelector: "h2, h3",
+      },
+    },
+    backgrounds: {
+      options: {
+        light: { name: "light", value: "#ffffff" },
+        surface: { name: "surface", value: "#eeeeef" },
+        dark: { name: "dark", value: "#17171a" },
+      },
     },
     options: {
       storySort: {
         order: ["Introduction", "Figure", "FigureGrid", "Math"],
       },
     },
+  },
+  initialGlobals: {
+    backgrounds: { value: "light" },
   },
 };
 

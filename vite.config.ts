@@ -1,6 +1,6 @@
 import { createReadStream, existsSync, readFileSync, rmSync } from "node:fs";
 import { cp as cpAsync } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
@@ -36,8 +36,24 @@ function mathjaxFontAssets(): Plugin {
     return { mathFont, pkgDir: dirname(fileURLToPath(pkgJsonUrl)) };
   }
 
+  // Resolved from the ACTUAL build config in configResolved below, rather
+  // than trusted as the hardcoded DIST_DIR - this file's own vite config
+  // is reused as-is by other tools that build to a different output
+  // directory (Storybook's `build-storybook`, notably: it merges this
+  // project's vite.config.ts for its own preview bundle, so its stories
+  // get real MathJax font assets too, not just the app's own `pnpm build`).
+  // A real bug this fixes: with the hardcoded path, Storybook's build
+  // still ran this plugin (confirmed by its own console output) but wrote
+  // the copied fonts into dokuwiki-plugin/metcomponents/dist/ regardless -
+  // never where Storybook's own build actually serves static assets from -
+  // so every Math story silently 404'd on its font files there.
+  let outDir = resolve(__dirname, DIST_DIR);
+
   return {
     name: "met-components:mathjax-font-assets",
+    configResolved(config) {
+      outDir = config.build.outDir;
+    },
     configureServer(server) {
       const font = resolveSelectedFont();
       if (!font) return;
@@ -62,12 +78,7 @@ function mathjaxFontAssets(): Plugin {
     async closeBundle() {
       const font = resolveSelectedFont();
       if (!font) return;
-      const destBase = resolve(
-        __dirname,
-        DIST_DIR,
-        "mathjax-fonts",
-        font.mathFont,
-      );
+      const destBase = resolve(outDir, "mathjax-fonts", font.mathFont);
       rmSync(destBase, { recursive: true, force: true });
       for (const sub of ["woff2", "dynamic"]) {
         await cpAsync(
@@ -79,7 +90,7 @@ function mathjaxFontAssets(): Plugin {
         );
       }
       console.log(
-        `met-components:mathjax-font-assets copied ${font.mathFont}'s chtml/{woff2,dynamic} -> ${DIST_DIR}/mathjax-fonts/${font.mathFont}/`,
+        `met-components:mathjax-font-assets copied ${font.mathFont}'s chtml/{woff2,dynamic} -> ${relative(process.cwd(), destBase)}/`,
       );
     },
   };

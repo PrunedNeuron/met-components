@@ -1,28 +1,139 @@
-import { Meta } from "@storybook/addon-docs/blocks";
+import { Meta, Unstyled } from "@storybook/addon-docs/blocks";
+import { Aperture, BookOpen, GitBranch, Grid3x3, Sigma } from "lucide-react";
+import { Figure } from "./figure/Figure";
 
 <Meta title="Introduction" />
 
-# met-components
+<Unstyled>
+  <div
+    style={{
+      display: "flex",
+      flexWrap: "wrap",
+      alignItems: "center",
+      gap: "2.5rem",
+      padding: "2.5rem 0 2rem",
+      borderBottom: "1px solid var(--met-figure-border, rgba(0,0,0,0.08))",
+      marginBottom: "2rem",
+    }}
+  >
+    <div style={{ flex: "1 1 320px", minWidth: 280 }}>
+      <div
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          gap: "0.5rem",
+          padding: "0.3rem 0.75rem",
+          borderRadius: 999,
+          background: "rgba(47,111,235,0.08)",
+          color: "var(--met-color-accent)",
+          fontSize: "0.8rem",
+          fontWeight: 600,
+          letterSpacing: "0.02em",
+          marginBottom: "1rem",
+        }}
+      >
+        <Aperture size={14} strokeWidth={2.5} />
+        AUTO-GENERATED REFERENCE
+      </div>
+      <h1
+        style={{
+          fontSize: "2.75rem",
+          lineHeight: 1.1,
+          margin: "0 0 0.75rem",
+          letterSpacing: "-0.02em",
+          fontWeight: 700,
+        }}
+      >
+        met-components
+      </h1>
+      <p style={{ fontSize: "1.15rem", color: "var(--met-color-text-muted)", maxWidth: 520, margin: 0 }}>
+        React + TypeScript components, compiled to native browser Custom
+        Elements, for authoring rich figures, image grids, and LaTeX math
+        directly in DokuWiki pages.
+      </p>
+      <div style={{ display: "flex", gap: "0.75rem", marginTop: "1.5rem", flexWrap: "wrap" }}>
+        <img src="https://img.shields.io/github/package-json/v/PrunedNeuron/met-components?color=2f6feb&label=version" alt="version" />
+        <img src="https://img.shields.io/github/actions/workflow/status/PrunedNeuron/met-components/ci.yml?label=CI" alt="CI status" />
+        <img src="https://img.shields.io/badge/license-MIT-2f6feb" alt="MIT license" />
+      </div>
+    </div>
+    <div style={{ flex: "0 1 380px", minWidth: 280 }}>
+      <Figure
+        src="https://picsum.photos/seed/met-hero/800/500"
+        title="Live, not a screenshot"
+        caption="This is the real <met-figure> React component, rendered inline — hover to try it."
+        variant="card"
+        hoverEffect="lift zoom"
+        captionStyle="eyebrow"
+        radius={12}
+      />
+    </div>
+  </div>
+</Unstyled>
 
-React + TypeScript components, compiled to native browser Custom Elements,
-deployed as a static bundle into a DokuWiki plugin. Three public
-components: **Figure**, **FigureGrid**, **Math** — see their own pages in
-the sidebar for live, interactive prop tables and examples.
-
-**This is the reference.** Every prop table on the component pages is
+**This is the reference.** Every prop table on the following pages is
 generated directly from the TypeScript source (`react-docgen-typescript`)
 — it can't silently drift out of sync with the code the way a hand-written
 markdown reference could. Run `pnpm run build-storybook` after any prop
 change to regenerate it; CI does the same via `pnpm run check`.
 
+<Unstyled>
+  <div
+    style={{
+      display: "grid",
+      gap: "1rem",
+      gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+      margin: "1.75rem 0 2.25rem",
+    }}
+  >
+    {[
+      { icon: Aperture, name: "Figure", tag: "figure--docs", desc: "A single image with a caption, optional lightbox, and extensive styling." },
+      { icon: Grid3x3, name: "FigureGrid", tag: "figuregrid--docs", desc: "A grid or row of images sharing one gallery lightbox." },
+      { icon: Sigma, name: "Math", tag: "math--docs", desc: "Standalone LaTeX rendering via MathJax v4 (KaTeX fallback)." },
+    ].map(({ icon: Icon, name, tag, desc }) => (
+      <a
+        key={name}
+        href={`?path=/docs/${tag}`}
+        style={{
+          display: "block",
+          padding: "1.1rem 1.25rem",
+          borderRadius: "var(--met-radius-lg, 12px)",
+          border: "1px solid rgba(0,0,0,0.08)",
+          textDecoration: "none",
+          color: "inherit",
+          transition: "border-color 160ms ease, transform 160ms ease",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "0.4rem" }}>
+          <Icon size={18} strokeWidth={2} color="var(--met-color-accent)" />
+          <strong style={{ fontSize: "1.05rem" }}>{name}</strong>
+        </div>
+        <div style={{ fontSize: "0.9rem", color: "var(--met-color-text-muted)" }}>{desc}</div>
+      </a>
+    ))}
+  </div>
+</Unstyled>
+
 For everything *not* about individual props — architecture, release
 process, project history — see [`docs/`](https://github.com/PrunedNeuron/met-components/tree/main/docs)
 in the repository:
 
-- **`docs/HANDOVER.md`** — start here for project orientation.
-- **`docs/PROJECT_PLAN.md`** — full architecture and roadmap detail.
-- **`docs/RELEASING.md`** — release/versioning procedure.
-- **`docs/DEPRECATIONS.md`** — props scheduled for eventual removal.
+<Unstyled>
+  <div style={{ display: "grid", gap: "0.6rem", margin: "1rem 0 2rem" }}>
+    {[
+      { icon: BookOpen, label: "docs/HANDOVER.md", desc: "Start here for project orientation." },
+      { icon: BookOpen, label: "docs/PROJECT_PLAN.md", desc: "Full architecture and roadmap detail." },
+      { icon: GitBranch, label: "docs/RELEASING.md", desc: "Release/versioning procedure." },
+      { icon: BookOpen, label: "docs/DEPRECATIONS.md", desc: "Props scheduled for eventual removal." },
+    ].map(({ icon: Icon, label, desc }) => (
+      <div key={label} style={{ display: "flex", alignItems: "baseline", gap: "0.6rem" }}>
+        <Icon size={14} style={{ position: "relative", top: 2, flexShrink: 0 }} color="var(--met-color-text-muted)" />
+        <code style={{ fontWeight: 600 }}>{label}</code>
+        <span style={{ color: "var(--met-color-text-muted)", fontSize: "0.92rem" }}>— {desc}</span>
+      </div>
+    ))}
+  </div>
+</Unstyled>
 
 ## Naming: React props vs. wiki attributes
 

@@ -2,14 +2,19 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: matches the public <met-math> tag, see Math.tsx's own comment.
 import { Math } from "./Math";
 
-/**
- * `<met-math>` — standalone LaTeX rendering, via MathJax v4 by default
- * (KaTeX as a build-time fallback, see `build.config.yaml`'s `math.font`).
- */
 const meta = {
   title: "Math",
   component: Math,
   tags: ["autodocs"],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          "Standalone LaTeX rendering, via MathJax v4 by default (KaTeX as " +
+          "a build-time fallback, see `build.config.yaml`'s `math.font`).",
+      },
+    },
+  },
   args: {
     tex: "E = mc^2",
   },

@@ -1,20 +1,21 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { FigureGrid } from "./FigureGrid";
 
-/**
- * `<met-figure-grid>` — a grid or row of images sharing one gallery
- * lightbox (prev/next navigation, counter). Shares its styling props
- * with `<met-figure>` via `shared/frameProps.ts`.
- *
- * The `images` prop is a JSON array in wiki markup
- * (`images='[{"src":"...","alt":"..."}]'`).
- */
 const meta = {
   title: "FigureGrid",
   component: FigureGrid,
   tags: ["autodocs"],
   parameters: {
     layout: "padded",
+    docs: {
+      description: {
+        component:
+          "A grid or row of images sharing one gallery lightbox " +
+          "(prev/next navigation, counter). Shares its styling props with " +
+          "`<met-figure>` via `shared/frameProps.ts`. The `images` prop is a " +
+          'JSON array in wiki markup (`images=\'[{"src":"...","alt":"..."}]\'`).',
+      },
+    },
   },
   args: {
     images: Array.from({ length: 6 }, (_, i) => ({
