@@ -6,9 +6,9 @@ import { FigureGrid } from "./figure-grid/FigureGrid";
 
 # Case Studies
 
-Every other reference page in this Storybook — [Figure](?path=/docs/figure--docs),
-[FigureGrid](?path=/docs/figuregrid--docs), [Math](?path=/docs/math--docs),
-[Recipes](?path=/docs/recipes--docs) — deliberately renders small,
+Every other reference page in this Storybook — <a href="./?path=/docs/figure--docs" target="_top">Figure</a>,
+<a href="./?path=/docs/figuregrid--docs" target="_top">FigureGrid</a>, <a href="./?path=/docs/math--docs" target="_top">Math</a>,
+<a href="./?path=/docs/recipes--docs" target="_top">Recipes</a> — deliberately renders small,
 dependency-free generated placeholder art (see `docs/sampleImages.ts`), so
 the reference itself loads instantly, works offline, and never depends on a
 third-party host. **This page is the one deliberate exception.**
@@ -84,9 +84,9 @@ DOMPurify-sanitized HTML in `caption` supports:
   loadAnimation="zoom-in"
 />
 
-<p style={{ fontSize: "0.85rem", color: "var(--met-color-text-muted)" }}>
+<div style={{ fontSize: "0.85rem", color: "var(--met-color-text-muted)" }}>
   Source: Kötsche, A. et al., 2025: <em>Investigating K<sub>DP</sub> signatures inside and below the dendritic growth layer with W-band Doppler Radar and in situ snowfall camera</em>, Atmos. Meas. Tech.
-</p>
+</div>
 
 ## Operation Hydrometeors — polarimetric radar forward operators for ICON
 
@@ -95,8 +95,8 @@ DOMPurify-sanitized HTML in `caption` supports:
 forward operator to full polarimetry, comparing synthetic and observed
 Quasi-Vertical Profiles to evaluate how well the ICON model's two-moment
 microphysics represents hydrometeor types through the melting layer. The
-caption below packs four polarimetric variables — $Z_\mathrm{H}$,
-$Z_\mathrm{DR}$, $K_\mathrm{DP}$, $\rho_\mathrm{hv}$ — as inline math, plus a
+caption below packs four polarimetric variables — `$Z_\mathrm{H}$`,
+`$Z_\mathrm{DR}$`, `$K_\mathrm{DP}$`, `$\rho_\mathrm{hv}$` — as inline math, plus a
 model-generation comparison across three rows of the same figure:
 
 ```
@@ -203,9 +203,9 @@ temperature label as a per-image `title`:
   loadAnimation="fade-up"
 />
 
-<p style={{ fontSize: "0.85rem", color: "var(--met-color-text-muted)" }}>
+<div style={{ fontSize: "0.85rem", color: "var(--met-color-text-muted)" }}>
   Source: von Terzi, L. and S. Kneifel, 2025 — PROM Network-funded research stay report, Johannes Gutenberg University Mainz.
-</p>
+</div>
 
 ## Research stay at EPFL — SLDR-mode radar polarimetry
 
@@ -250,6 +250,6 @@ independent of a grid's shared one, `source`/`credit` attribution lines,
 `layout="row"` versus `columns`-based grids, and the scroll-triggered entrance
 animations every figure on the real wiki actually uses. If something here
 renders differently than you'd expect from a prop's description on the
-[Figure](?path=/docs/figure--docs) or [FigureGrid](?path=/docs/figuregrid--docs)
+<a href="./?path=/docs/figure--docs" target="_top">Figure</a> or <a href="./?path=/docs/figuregrid--docs" target="_top">FigureGrid</a>
 page, that's worth investigating — real content is the best regression test
 this reference has.

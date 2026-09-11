@@ -224,22 +224,43 @@ button.met-figure__media {
   display: inline-block;
 }
 
-/* source/credit/license metadata line - deliberately smaller and quieter
-   than the caption text itself (a byline, not part of the figure's own
-   description), consistent regardless of captionStyle since it's a
-   distinct kind of content from the title/caption pair those styles
+/* source/credit/license metadata line - a photo-credit byline, not part
+   of the figure's own description, so it needs a typographic register
+   genuinely distinct from the caption above it rather than just "the same
+   text, slightly faded" (which reads as identical at a glance, especially
+   since the caption itself already uses --met-color-text-muted - see
+   figure-base.css's --met-figure-caption-color). The combination that
+   actually reads as a separate, intentional line: noticeably smaller,
+   italic (the common editorial convention for a photo/data credit line),
+   and set off with real vertical breathing room, rather than leaning on
+   opacity alone. Consistent regardless of captionStyle, since attribution
+   is a distinct kind of content from the title/caption pair those styles
    target. Only ever rendered when at least one of source/credit/license
-   is actually set - see shared/useAttributionHtml.ts. */
-.met-figure__attribution {
+   is actually set - see shared/useAttributionHtml.ts.
+
+   Qualified with the .met-figure ancestor (matching this file's own
+   .met-figure--overlay override just below), not just the bare class -
+   real usage always renders inside a Shadow DOM where nothing else could
+   ever out-specificity a single class anyway, but Storybook's docs canvas
+   renders this same markup in the LIGHT DOM (see preview.tsx's own
+   comment on why), where a broader page-level typography rule can and
+   does have higher specificity than a lone class selector - confirmed by
+   directly inspecting computed styles in that context, not assumed. */
+.met-figure .met-figure__attribution {
   display: block;
-  margin-top: 0.3em;
-  font-size: calc(var(--met-figure-caption-size) * 0.82);
+  margin-top: 0.6em;
+  font-size: 0.72em;
+  line-height: 1.45;
+  font-style: italic;
+  letter-spacing: 0.01em;
+  color: var(--met-color-text-muted);
   opacity: 0.75;
 }
-.met-figure__attribution a {
+.met-figure .met-figure__attribution a {
   color: var(--met-figure-accent);
   text-decoration: underline;
   text-underline-offset: 2px;
+  font-style: normal;
 }
 
 .met-figure:not(.met-figure--overlay) .met-figure__caption {

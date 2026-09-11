@@ -112,7 +112,8 @@ change to regenerate it; CI does the same via `pnpm run check`.
     ].map(({ icon: Icon, name, tag, desc }) => (
       <a
         key={name}
-        href={`?path=/docs/${tag}`}
+        href={`./?path=/docs/${tag}`}
+        target="_top"
         style={{
           display: "block",
           padding: "1.1rem 1.25rem",
@@ -191,9 +192,9 @@ in the repository:
   </div>
 </Unstyled>
 
-The [Figure](?path=/docs/figure--docs), [FigureGrid](?path=/docs/figuregrid--docs),
-and [Math](?path=/docs/math--docs) pages each close with a section on how
-they're actually used in this context, and [Recipes](?path=/docs/recipes--docs)
+The <a href="./?path=/docs/figure--docs" target="_top">Figure</a>, <a href="./?path=/docs/figuregrid--docs" target="_top">FigureGrid</a>,
+and <a href="./?path=/docs/math--docs" target="_top">Math</a> pages each close with a section on how
+they're actually used in this context, and <a href="./?path=/docs/recipes--docs" target="_top">Recipes</a>
 walks through complete authoring patterns — a case-study figure, a
 field-campaign gallery, a model-resolution comparison, a sounding placed
 alongside discussion text. The sample imagery throughout this reference is
@@ -201,7 +202,7 @@ generated placeholder art (no external image host, so the reference loads
 instantly and works offline) — illustrative of the kind of content these
 components render, not real observational or model data.
 
-[Case Studies](?path=/docs/case-studies--docs) is the one deliberate
+<a href="./?path=/docs/case-studies--docs" target="_top">Case Studies</a> is the one deliberate
 exception: real published figures — real captions, real imagery, real
 LaTeX — pulled directly from live SPP2115 project pages, showing exactly
 what these components render in actual production use.

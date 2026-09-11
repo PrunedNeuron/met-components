@@ -1,29 +1,29 @@
 import type { PlaygroundPreset } from "./Playground";
+import { sampleRadarTile, sampleSatelliteView } from "./sampleImages";
 
-// Real imagery from the live SPP2115 research wiki - same rationale as
-// CaseStudies.mdx (see that file's own intro): a playground specifically
-// about typing realistic wiki markup is more convincing, and more fun to
-// experiment with, against real photographs than another generated SVG
-// placeholder. Kept short/few so the textarea stays readable while editing.
-const CORSIPP_SITE_PHOTO =
-  "https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:corsipp_prom_1_abstract.png";
-const ICEPOLCKA_CONVECTIVE =
-  "https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:icepolcka_2025_lmu_2.png";
-const ICEPOLCKA_STRATIFORM =
-  "https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:icepolcka_2025_lmu_3.png";
+// Generated, dependency-free placeholder imagery (see sampleImages.ts) -
+// NOT the real wiki imagery CaseStudies.mdx deliberately uses. The
+// Playground's whole point is demonstrating markup MECHANICS (what does
+// this attribute do?), not specific research content, so it should never
+// depend on a third-party host being reachable - unlike CaseStudies.mdx,
+// there's no value here in risking a real image failing to load and
+// making the playground itself look broken.
+const PHOTO_A = sampleSatelliteView(360, 220);
+const PHOTO_B = sampleRadarTile(4, 360, 220);
+const PHOTO_C = sampleRadarTile(11, 360, 220);
 
 export const FIGURE_PRESETS: PlaygroundPreset[] = [
   {
     label: "Minimal",
     source: `<met figure
-    src="${CORSIPP_SITE_PHOTO}"
+    src="${PHOTO_A}"
     title="Figure 1"
     caption="Edit this caption, or any attribute below, and watch the output update.">`,
   },
   {
     label: "Card + hover",
     source: `<met figure
-    src="${CORSIPP_SITE_PHOTO}"
+    src="${PHOTO_A}"
     title="Figure 1"
     caption="A styled figure — try changing variant, hover-effect, or caption-style."
     width="420"
@@ -34,7 +34,7 @@ export const FIGURE_PRESETS: PlaygroundPreset[] = [
   {
     label: "Lightbox + zoom",
     source: `<met figure
-    src="${CORSIPP_SITE_PHOTO}"
+    src="${PHOTO_A}"
     title="Figure 1"
     caption="Click to open the lightbox, then scroll to zoom or drag to pan."
     width="420"
@@ -46,7 +46,7 @@ export const FIGURE_PRESETS: PlaygroundPreset[] = [
   {
     label: "Math in caption",
     source: `<met figure
-    src="${CORSIPP_SITE_PHOTO}"
+    src="${PHOTO_A}"
     title="Figure 1"
     caption="$K_{DP} \\gt 2 ^\\circ \\mathrm{km}^{-1}$ can result from a broad range of particle number concentrations."
     width="420"
@@ -56,7 +56,7 @@ export const FIGURE_PRESETS: PlaygroundPreset[] = [
   {
     label: "Broken markup",
     source: `<met figure
-    src="${CORSIPP_SITE_PHOTO}"
+    src="${PHOTO_A}"
     caption="Missing the closing quote on purpose>`,
   },
 ];
@@ -66,8 +66,8 @@ export const FIGURE_GRID_PRESETS: PlaygroundPreset[] = [
     label: "Two-panel comparison",
     source: `<met figure-grid
     images='[
-        {"src":"${ICEPOLCKA_CONVECTIVE}","alt":"Convective cores"},
-        {"src":"${ICEPOLCKA_STRATIFORM}","alt":"Stratiform precipitation"}
+        {"src":"${PHOTO_B}","alt":"Convective cores"},
+        {"src":"${PHOTO_C}","alt":"Stratiform precipitation"}
         ]'
     columns="2"
     caption="Left: convective cores. Right: surrounding stratiform region."
@@ -77,8 +77,8 @@ export const FIGURE_GRID_PRESETS: PlaygroundPreset[] = [
     label: "Row layout",
     source: `<met figure-grid
     images='[
-        {"src":"${ICEPOLCKA_CONVECTIVE}","title":"Panel A"},
-        {"src":"${ICEPOLCKA_STRATIFORM}","title":"Panel B"}
+        {"src":"${PHOTO_B}","title":"Panel A"},
+        {"src":"${PHOTO_C}","title":"Panel B"}
         ]'
     layout="row"
     row-height="220"
@@ -88,8 +88,8 @@ export const FIGURE_GRID_PRESETS: PlaygroundPreset[] = [
     label: "Lightbox gallery",
     source: `<met figure-grid
     images='[
-        {"src":"${ICEPOLCKA_CONVECTIVE}","title":"Frame 1"},
-        {"src":"${ICEPOLCKA_STRATIFORM}","title":"Frame 2"}
+        {"src":"${PHOTO_B}","title":"Frame 1"},
+        {"src":"${PHOTO_C}","title":"Frame 2"}
         ]'
     columns="2"
     lightbox
@@ -98,7 +98,7 @@ export const FIGURE_GRID_PRESETS: PlaygroundPreset[] = [
   {
     label: "Broken JSON",
     source: `<met figure-grid
-    images='[{"src":"${ICEPOLCKA_CONVECTIVE}", "alt":"missing closing bracket"]'
+    images='[{"src":"${PHOTO_B}", "alt":"missing closing bracket"]'
     columns="2">`,
   },
 ];
@@ -125,7 +125,7 @@ export const UNIVERSAL_PRESETS: PlaygroundPreset[] = [
   {
     label: "Unknown component",
     source: `<met carousel
-    images='[{"src":"${ICEPOLCKA_CONVECTIVE}"}]'>`,
+    images='[{"src":"${PHOTO_B}"}]'>`,
   },
   FIGURE_PRESETS[FIGURE_PRESETS.length - 1],
 ].filter((preset): preset is PlaygroundPreset => preset !== undefined);

@@ -28,7 +28,7 @@ is configured for — see `build.config.yaml`'s `math.font`). Try the
 
 <Playground presets={MATH_PRESETS} height={220} />
 
-See the dedicated [Playground](?path=/docs/playground--docs) page for
+See the dedicated <a href="./?path=/docs/playground--docs" target="_top">Playground</a> page for
 `Figure` and `FigureGrid` too, plus how the parsing works.
 
 ## `display` — inline vs. block
@@ -67,7 +67,7 @@ crash or a blank space.
 
 `<met-math>` dispatches a `met-math-error` custom event when `tex` fails to
 render, carrying the engine's own error message in `detail.message` — see
-[Introduction → Integration](?path=/docs/introduction--docs#integration-listening-for-events)
+<a href="./?path=/docs/introduction--docs#integration-listening-for-events" target="_top">Introduction → Integration</a>
 for the full list of events across all three components.
 
 ## In meteorology: reference formulas
@@ -103,7 +103,7 @@ placeholders like the sample imagery on the Figure/FigureGrid pages.
 ## Written inline, in a real caption
 
 This is exactly how these render when written directly into a `<met-figure>`
-caption (see the [Figure](?path=/docs/figure--docs) page's "Math in
+caption (see the <a href="./?path=/docs/figure--docs" target="_top">Figure</a> page's "Math in
 captions" section) — the same `useCaptionHtml` pipeline scans the caption
 text for `$...$`/`$$...$$`/`\(...\)`/`\[...\]` and renders any math it
 finds in place, inline with the surrounding prose:

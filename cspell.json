@@ -182,7 +182,8 @@
     "RAMMB",
     "mathbf",
     "longwave",
-    "geopotential"
+    "geopotential",
+    "figuregrid"
   ],
   "flagWords": [],
   "overrides": [
