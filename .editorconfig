@@ -1,0 +1,22 @@
+# Cross-editor baseline for anyone whose editor isn't Biome-aware (or
+# hasn't loaded the workspace settings in .vscode/) - Biome itself
+# (biome.json) remains the single source of truth for actual
+# formatting/linting; this only keeps raw whitespace/EOL sane before
+# Biome ever runs.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+[*.md]
+# Markdown's own trailing-two-spaces-means-<br> convention depends on
+# trailing whitespace being meaningful.
+trim_trailing_whitespace = false
+
+[*.{yml,yaml}]
+indent_size = 2

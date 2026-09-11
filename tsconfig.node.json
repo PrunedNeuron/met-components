@@ -18,7 +18,9 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "types": ["node"],
-    "noEmit": true
+    "noEmit": true,
+    "noImplicitOverride": true,
+    "verbatimModuleSyntax": true
   },
   "include": ["vite.config.ts", "scripts/**/*.mjs"]
 }

@@ -11,10 +11,23 @@ on:
 permissions:
   contents: read
 
+# Cancels a still-running run for the same branch/PR the moment a newer
+# commit supersedes it - a force-push or a quick follow-up commit
+# otherwise burns a full run's worth of CI minutes on code nobody will
+# ever look at the result of. Tag pushes are excluded (falling back to a
+# run-id-unique group, i.e. never cancelled) - a release tag's CI result
+# is the one this project's own release invariants check (see the
+# "Verify release invariants" step below) later depends on existing;
+# cancelling it mid-flight would be a real, not just wasteful, problem.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref_type == 'tag' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
 jobs:
   frontend:
     name: Frontend CI
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -75,6 +88,7 @@ jobs:
   browser:
     name: Browser CI
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -86,8 +100,29 @@ jobs:
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      - name: Get installed Playwright version
+        id: playwright-version
+        run: echo "version=$(node -p "require('./package.json').devDependencies['@playwright/test']")" >> "$GITHUB_OUTPUT"
+      # Chromium (+ its OS-level deps) is a ~100+MB download - caching it
+      # keyed on the exact pinned @playwright/test version (bumping that
+      # version naturally invalidates this, never serving a stale/
+      # mismatched browser build) turns most runs into a cache hit instead
+      # of a fresh download every single time.
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
       - name: Install Chromium for Playwright
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: pnpm exec playwright install --with-deps chromium
+      # A cache hit still needs the OS-level system deps (fonts, codecs)
+      # installed on this fresh runner - only the browser binary itself
+      # is what the cache actually saves.
+      - name: Install Playwright OS dependencies
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium
       # tests/browser/*.spec.ts (playwright.config.ts) - real-browser
       # verification of what Vitest's jsdom environment structurally can't
       # see: real CSS layout, Shadow DOM, <dialog>/::backdrop behavior,
@@ -107,6 +142,7 @@ jobs:
   php:
     name: PHP CI
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
