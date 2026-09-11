@@ -18,6 +18,10 @@ const meta = {
     captionAlign: "center",
     columns: 3,
   },
+  argTypes: {
+    // See Figure.stories.tsx's identical override.
+    container: { table: { disable: true } },
+  },
 } satisfies Meta<typeof FigureGrid>;
 
 export default meta;

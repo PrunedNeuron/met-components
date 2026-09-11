@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 // Matches --met-figure-transition-smooth's duration (420ms) - see
 // Figure.css/FigureGrid.css. Kept as a plain constant rather than read
@@ -20,16 +20,41 @@ export const CLOSE_ANIMATION_MS = 420;
  *
  * Respects prefers-reduced-motion by skipping the closing wait and
  * unmounting immediately.
+ *
+ * The three optional callbacks are this hook's one integration point for
+ * `shared/hostEvents.ts`'s `met-figure-open`/`-close`/`-navigate` custom
+ * events (Figure/FigureGrid pass a `dispatchHostEvent(...)` closure for
+ * each) - notification of open/close/navigate belongs here, in the one
+ * place that already owns exactly when each of those genuinely happens
+ * (in particular, `onClose` fires once the close ANIMATION finishes, not
+ * on the initial call to `close()` - matching what a listener actually
+ * wants to know), rather than each component re-deriving that timing
+ * itself. A no-op (identical behavior to before these existed) when
+ * omitted, e.g. in a future non-custom-element use of these components.
  */
-export function useLightboxState() {
+export function useLightboxState(
+  onOpen?: (index: number) => void,
+  onClose?: (index: number) => void,
+  onNavigate?: (index: number) => void,
+) {
   const [index, setIndex] = useState<number | null>(null);
   const [isClosing, setIsClosing] = useState(false);
+  // The most recently opened/navigated-to index, kept around specifically
+  // for onClose - by the time a close animation finishes, `index` itself
+  // has already reset to null, but "which image was open" is exactly the
+  // detail worth putting in the close event.
+  const lastIndexRef = useRef(0);
 
   const isOpen = index !== null;
 
-  const open = useCallback((i: number) => {
-    setIndex(i);
-  }, []);
+  const open = useCallback(
+    (i: number) => {
+      lastIndexRef.current = i;
+      setIndex(i);
+      onOpen?.(i);
+    },
+    [onOpen],
+  );
 
   const close = useCallback(() => {
     const reduceMotion =
@@ -37,26 +62,34 @@ export function useLightboxState() {
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduceMotion) {
       setIndex(null);
+      onClose?.(lastIndexRef.current);
       return;
     }
     setIsClosing(true);
-  }, []);
+  }, [onClose]);
 
   useEffect(() => {
     if (!isClosing) return;
     const timer = setTimeout(() => {
       setIsClosing(false);
       setIndex(null);
+      onClose?.(lastIndexRef.current);
     }, CLOSE_ANIMATION_MS);
     return () => clearTimeout(timer);
-  }, [isClosing]);
+  }, [isClosing, onClose]);
 
   // Wraps in both directions (index -1 on a 5-image gallery goes to 4) -
   // reaching either end cycles back around rather than dead-ending.
-  const goTo = useCallback((i: number, count: number) => {
-    if (count === 0) return;
-    setIndex(((i % count) + count) % count);
-  }, []);
+  const goTo = useCallback(
+    (i: number, count: number) => {
+      if (count === 0) return;
+      const next = ((i % count) + count) % count;
+      lastIndexRef.current = next;
+      setIndex(next);
+      onNavigate?.(next);
+    },
+    [onNavigate],
+  );
 
   return { index, isOpen, isClosing, open, close, goTo };
 }

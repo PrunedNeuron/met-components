@@ -229,6 +229,12 @@ class syntax_plugin_metcomponents extends SyntaxPlugin
         // allowlist (validating e.g. width is a positive integer) would
         // be the natural next layer to add here.
         $urlAttributes = ['src' => true, 'full-src' => true, 'href' => false];
+        // `srcset` is a LIST of URLs (one per responsive candidate), not a
+        // single one - conceptually the same kind of value as `src` (an
+        // image-fetch target, never a navigation target), so it gets the
+        // same scheme allowlist via isSafeSrcset() below rather than a
+        // separate, looser rule for what's really the same risk category.
+        $srcsetAttributes = ['srcset' => true];
         $parsed = $this->parseAttrs($data['attrs']);
         $safeAttrs = '';
         foreach ($parsed as $name => $value) {
@@ -238,6 +244,12 @@ class syntax_plugin_metcomponents extends SyntaxPlugin
             if (
                 array_key_exists($name, $urlAttributes)
                 && !$this->isSafeUrl($value, $urlAttributes[$name])
+            ) {
+                continue;
+            }
+            if (
+                array_key_exists($name, $srcsetAttributes)
+                && !$this->isSafeSrcset($value)
             ) {
                 continue;
             }
@@ -273,5 +285,33 @@ class syntax_plugin_metcomponents extends SyntaxPlugin
             $allowed[] = 'data';
         }
         return in_array($scheme, $allowed, true);
+    }
+
+    /**
+     * Validates every URL candidate inside a `srcset` attribute value - a
+     * comma-separated list of "url descriptor" pairs
+     * (`"a.jpg 480w, b.jpg 900w"` or `"a.jpg 1x, b.jpg 2x"`). Rejects the
+     * WHOLE attribute if any single candidate fails, matching isSafeUrl's
+     * own "drop entirely, don't try to partially sanitize" behavior for
+     * src/full-src/href above - a srcset with one bad candidate is not
+     * meaningfully safer than one with several.
+     *
+     * `data:` is allowed (same as `src`/`full-src` - see isSafeUrl) since
+     * a small inline image is exactly as legitimate as a srcset candidate
+     * as it is as a plain src.
+     */
+    private function isSafeSrcset(string $value): bool
+    {
+        foreach (explode(',', $value) as $candidate) {
+            $candidate = trim($candidate);
+            if ($candidate === '') {
+                continue;
+            }
+            $url = preg_split('/\s+/', $candidate, 2)[0];
+            if (!$this->isSafeUrl($url, true)) {
+                return false;
+            }
+        }
+        return true;
     }
 }

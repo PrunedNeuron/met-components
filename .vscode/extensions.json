@@ -1,0 +1,17 @@
+{
+  // Recommended, not required - VS Code shows these as one-click installs
+  // in the Extensions view for anyone opening this workspace.
+  "recommendations": [
+    // Formatting/linting - biome.json is this project's single source of
+    // truth for both; see .vscode/settings.json for the wiring.
+    "biomejs.biome",
+    // First-party Storybook authoring support (MDX docs, *.stories.tsx).
+    "storybookjs.storybook-vscode",
+    // First-party DokuWiki plugin PHP support - relevant for
+    // dokuwiki-plugin/metcomponents/*.php.
+    "bmewburn.vscode-intelephense-client",
+    // Playwright test runner UI - run/debug tests/browser/*.spec.ts
+    // directly from the editor gutter.
+    "ms-playwright.playwright"
+  ]
+}

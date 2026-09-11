@@ -139,9 +139,19 @@
 /* The scrim/blur via the dialog's native ::backdrop pseudo-element. Not
    part of the DOM (jsdom-based unit tests click the dialog's own box
    instead - see Figure.test.tsx), but fully paintable/animatable like a
-   real element. */
+   real element.
+
+   The darker/more opaque fill (vs. an earlier rgba(20,20,24,0.55)) is a
+   deliberate contrast fix, not a visual-design change up for its own
+   revisit: the lightbox caption sits directly over this scrim, and a
+   bright image behind it could push real-measured contrast (verified via
+   pixel-sampling a rendered screenshot, not just axe-core's own
+   ::backdrop-blind reading - see docs/HANDOVER.md) as low as 3.69:1,
+   under WCAG AA's 4.5:1. This value measured 5.45:1 in the same test,
+   chosen by the project's stakeholder over an alternative that paired a
+   lighter scrim with a text-shadow. */
 .met-lightbox::backdrop {
-  background: rgba(20, 20, 24, 0.55);
+  background: rgba(18, 18, 21, 0.66);
   -webkit-backdrop-filter: blur(20px) saturate(1.4);
   backdrop-filter: blur(20px) saturate(1.4);
   border: 1px solid rgba(255, 255, 255, 0.08);

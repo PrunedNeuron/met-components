@@ -286,8 +286,13 @@ describe("FigureGrid", () => {
       ".met-figure-grid__item-caption",
     );
     expect(itemCaptions).toHaveLength(1);
+    // Wrapped in its own <span> (matching Figure's own top-level caption
+    // structure - see Figure.tsx) rather than being the figcaption's own
+    // direct innerHTML, since an item-attribution line (source/credit/
+    // license - shared/useAttributionHtml.ts) can render as a sibling
+    // within the same figcaption.
     expect(itemCaptions[0]?.innerHTML).toBe(
-      "<strong>Station A</strong>: Rooftop unit",
+      "<span><strong>Station A</strong>: Rooftop unit</span>",
     );
     // The grid's own shared caption is untouched and still present.
     expect(
@@ -317,5 +322,137 @@ describe("FigureGrid", () => {
         `met-figure-grid__caption--style-${style}`,
       );
     }
+  });
+
+  it("passes each image's own srcset/sizes through to its thumbnail <img>", () => {
+    const { container } = render(
+      <FigureGrid
+        images={[
+          {
+            src: "a-480.png",
+            alt: "A",
+            srcset: "a-480.png 480w, a-900.png 900w",
+            sizes: "300px",
+          },
+          { src: "b.png", alt: "B" },
+        ]}
+      />,
+    );
+    const thumbs = container.querySelectorAll(".met-figure-grid__thumb");
+    expect(thumbs[0]).toHaveAttribute(
+      "srcset",
+      "a-480.png 480w, a-900.png 900w",
+    );
+    expect(thumbs[0]).toHaveAttribute("sizes", "300px");
+    expect(thumbs[1]).not.toHaveAttribute("srcset");
+    expect(thumbs[1]).not.toHaveAttribute("sizes");
+  });
+
+  describe("met-figure-grid-open/-close/-navigate custom events (the container prop @r2wc/core injects)", () => {
+    // See Figure.test.tsx's identical helper for why this renders into a
+    // real ShadowRoot rather than using Testing Library's default
+    // document.body-bound `screen` (which doesn't pierce shadow
+    // boundaries) - it mirrors r2wc's real mount shape.
+    function renderIntoShadowRoot() {
+      const host = document.createElement("div");
+      const shadow = host.attachShadow({ mode: "open" });
+      document.body.appendChild(host);
+      render(<FigureGrid images={images} lightbox container={shadow} />, {
+        container: shadow as unknown as HTMLElement,
+      });
+      return host;
+    }
+
+    it("dispatches met-figure-grid-open with the clicked thumbnail's index", () => {
+      const host = renderIntoShadowRoot();
+      const shadow = host.shadowRoot as ShadowRoot;
+      const handler = vi.fn();
+      host.addEventListener("met-figure-grid-open", handler);
+
+      const thumbButtons = shadow.querySelectorAll(
+        ".met-figure-grid__thumb-button",
+      );
+      fireEvent.click(thumbButtons[1] as HTMLElement);
+
+      expect(handler).toHaveBeenCalledTimes(1);
+      const event = handler.mock.calls[0]?.[0] as CustomEvent;
+      expect(event.detail).toEqual({
+        index: 1,
+      });
+      host.remove();
+    });
+
+    it("dispatches met-figure-grid-navigate with the new index when paging via next", () => {
+      const host = renderIntoShadowRoot();
+      const shadow = host.shadowRoot as ShadowRoot;
+      const handler = vi.fn();
+      host.addEventListener("met-figure-grid-navigate", handler);
+
+      fireEvent.click(
+        shadow.querySelectorAll(
+          ".met-figure-grid__thumb-button",
+        )[0] as HTMLElement,
+      );
+      fireEvent.click(
+        shadow.querySelector('button[aria-label="Next image"]') as HTMLElement,
+      );
+
+      expect(handler).toHaveBeenCalledTimes(1);
+      const event = handler.mock.calls[0]?.[0] as CustomEvent;
+      expect(event.detail).toEqual({
+        index: 1,
+      });
+      host.remove();
+    });
+
+    it("dispatches met-figure-grid-close only once the close animation finishes", async () => {
+      const host = renderIntoShadowRoot();
+      const shadow = host.shadowRoot as ShadowRoot;
+      const handler = vi.fn();
+      host.addEventListener("met-figure-grid-close", handler);
+
+      fireEvent.click(
+        shadow.querySelectorAll(
+          ".met-figure-grid__thumb-button",
+        )[0] as HTMLElement,
+      );
+      const dialog = shadow.querySelector("dialog") as HTMLElement;
+      fireEvent(dialog, new Event("cancel", { cancelable: true }));
+
+      expect(handler).not.toHaveBeenCalled();
+      await vi.waitFor(() => {
+        expect(handler).toHaveBeenCalledTimes(1);
+      });
+      host.remove();
+    });
+  });
+
+  it("renders per-image source/credit/license as an attribution line, independent per image", () => {
+    const { container } = render(
+      <FigureGrid
+        images={[
+          { src: "a.png", alt: "A", source: "NASA GSFC" },
+          { src: "b.png", alt: "B" },
+        ]}
+      />,
+    );
+    const attributions = container.querySelectorAll(
+      ".met-figure-grid__item-attribution",
+    );
+    expect(attributions).toHaveLength(1);
+    expect(attributions[0]?.textContent).toBe("Source: NASA GSFC");
+  });
+
+  it("still renders a per-item figcaption for attribution alone, even with no per-image title/caption", () => {
+    const { container } = render(
+      <FigureGrid images={[{ src: "a.png", alt: "A", license: "CC0" }]} />,
+    );
+    expect(
+      container.querySelector(".met-figure-grid__item-caption"),
+    ).toBeInTheDocument();
+    expect(
+      container.querySelector(".met-figure-grid__item-attribution")
+        ?.textContent,
+    ).toBe("License: CC0");
   });
 });

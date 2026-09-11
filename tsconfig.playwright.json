@@ -1,0 +1,26 @@
+// Type-checks playwright.config.ts and tests/browser/*.spec.ts separately
+// from tsconfig.json (browser-shipped src/) and tsconfig.node.json
+// (Node-only build tooling, deliberately no DOM lib) - this suite is
+// neither: it's Node-run test code (process.env, @playwright/test's own
+// Node-side APIs) whose `page.evaluate(...)` callbacks also reference
+// real DOM globals (HTMLElement, CustomEvent, window) that only execute
+// in the browser but still need to type-check as ordinary TypeScript.
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "types": ["node"],
+    "noEmit": true,
+    "noImplicitOverride": true,
+    "verbatimModuleSyntax": true
+  },
+  "include": ["playwright.config.ts", "tests/browser/**/*.ts"]
+}

@@ -36,6 +36,22 @@ export function useLightboxZoom(
   const draggingRef = useRef(false);
   const lastPointerRef = useRef<{ x: number; y: number } | null>(null);
   const downRef = useRef<{ x: number; y: number; zoom: number } | null>(null);
+  // Two-finger pinch-to-zoom (touch only - mouse/pen are single-pointer by
+  // nature). Every currently-down touch point, keyed by pointerId, so a
+  // pinch's live distance can be recomputed on each move; a pinch baseline
+  // (distance/zoom/pan at the moment the second finger landed) that the
+  // live distance's ratio scales from, anchored on the two fingers'
+  // midpoint via the same "solve for the unscaled anchor point, then
+  // re-derive pan at the new zoom" math the click-to-zoom handler below
+  // already uses for a single click point.
+  const touchPointsRef = useRef<Map<number, { x: number; y: number }>>(
+    new Map(),
+  );
+  const pinchRef = useRef<{
+    startDist: number;
+    startZoom: number;
+    startPan: { x: number; y: number };
+  } | null>(null);
   // On-screen pixel pan offset - kept in a ref and applied straight to the
   // DOM per pointer move, rather than round-tripping through React state.
   const panRef = useRef({ x: 0, y: 0 });
@@ -85,6 +101,8 @@ export function useLightboxZoom(
   const reset = useCallback(() => {
     setZoom(1);
     panRef.current = { x: 0, y: 0 };
+    touchPointsRef.current.clear();
+    pinchRef.current = null;
     if (imgEl) imgEl.style.transform = "";
   }, [imgEl]);
 
@@ -95,6 +113,25 @@ export function useLightboxZoom(
       setZoom((z) => Math.min(maxZoom, Math.max(1, z + delta)));
     },
     [maxZoom],
+  );
+
+  // Keyboard pan (arrow keys, wired up by Lightbox.tsx while isZoomed) -
+  // the non-dragging alternative WCAG 2.2 SC 2.5.7 requires for any
+  // functionality that would otherwise be reachable only by dragging.
+  // Drag-to-pan (the pointer handlers below) stays the primary input;
+  // this is purely additive. A no-op while not actually zoomed (dx/dy
+  // would just be clamped back to 0 by clampPan() anyway, since
+  // overflowX/Y are 0 at zoom=1, but bailing out explicitly avoids a
+  // pointless style write on every otherwise-unrelated arrow-key press).
+  const panByKeyboard = useCallback(
+    (dx: number, dy: number) => {
+      if (zoomRef.current <= 1) return;
+      panRef.current.x += dx;
+      panRef.current.y += dy;
+      clampPan();
+      applyTransform();
+    },
+    [clampPan, applyTransform],
   );
 
   useEffect(() => {
@@ -150,16 +187,90 @@ export function useLightboxZoom(
       if (next !== zoomRef.current) setZoom(next);
     };
 
-    const onPointerDown = (e: PointerEvent) => {
-      if (e.button !== 0 && e.pointerType === "mouse") return;
-      downRef.current = { x: e.clientX, y: e.clientY, zoom: zoomRef.current };
+    // Shared by the mouse/pen path and touch's own single-finger path
+    // below (tap-to-zoom, drag-to-pan-when-zoomed) - one definition so the
+    // two can never silently drift apart.
+    const startSinglePointer = (x: number, y: number) => {
+      downRef.current = { x, y, zoom: zoomRef.current };
       if (zoomRef.current > 1) {
         draggingRef.current = true;
-        lastPointerRef.current = { x: e.clientX, y: e.clientY };
-        viewportEl.setPointerCapture(e.pointerId);
+        lastPointerRef.current = { x, y };
       }
     };
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.pointerType !== "touch") {
+        if (e.button !== 0 && e.pointerType === "mouse") return;
+        startSinglePointer(e.clientX, e.clientY);
+        if (zoomRef.current > 1) viewportEl.setPointerCapture(e.pointerId);
+        return;
+      }
+
+      // Touch: track every simultaneously-down finger. Capturing on the
+      // viewport keeps move/up events arriving even if a finger drifts
+      // outside its bounds mid-gesture - already relied on above for the
+      // when-zoomed mouse/pen drag case, extended here to every touch.
+      touchPointsRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      viewportEl.setPointerCapture(e.pointerId);
+
+      if (touchPointsRef.current.size === 2) {
+        // A second finger just landed - hand off from any single-finger
+        // tap/drag state that was in flight to a fresh pinch baseline.
+        draggingRef.current = false;
+        downRef.current = null;
+        const [a, b] = Array.from(touchPointsRef.current.values());
+        if (a && b) {
+          pinchRef.current = {
+            startDist: Math.max(Math.hypot(a.x - b.x, a.y - b.y), 1),
+            startZoom: zoomRef.current,
+            startPan: { ...panRef.current },
+          };
+        }
+      } else if (touchPointsRef.current.size === 1) {
+        startSinglePointer(e.clientX, e.clientY);
+      }
+    };
+
     const onPointerMove = (e: PointerEvent) => {
+      if (
+        e.pointerType === "touch" &&
+        touchPointsRef.current.has(e.pointerId)
+      ) {
+        touchPointsRef.current.set(e.pointerId, {
+          x: e.clientX,
+          y: e.clientY,
+        });
+      }
+
+      if (pinchRef.current && touchPointsRef.current.size === 2) {
+        const [a, b] = Array.from(touchPointsRef.current.values());
+        if (!a || !b) return;
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        const { startDist, startZoom, startPan } = pinchRef.current;
+        const nextZoom = Math.min(
+          maxZoom,
+          Math.max(1, startZoom * (dist / startDist)),
+        );
+
+        // Anchored on the pinch midpoint via the same math as the
+        // click-to-zoom handler below: solve for the unscaled image-space
+        // point under the midpoint at the pinch's starting zoom/pan, then
+        // re-derive the pan that keeps that same point under the midpoint
+        // at the new zoom - so the content between your fingers stays
+        // there as you pinch, rather than the image re-centering under you.
+        const rect = viewportEl.getBoundingClientRect();
+        const anchorX = (a.x + b.x) / 2 - (rect.left + rect.width / 2);
+        const anchorY = (a.y + b.y) / 2 - (rect.top + rect.height / 2);
+        const ux = (anchorX - startPan.x) / startZoom;
+        const uy = (anchorY - startPan.y) / startZoom;
+        panRef.current = {
+          x: anchorX - nextZoom * ux,
+          y: anchorY - nextZoom * uy,
+        };
+        setZoom(nextZoom);
+        return;
+      }
+
       if (!draggingRef.current || !lastPointerRef.current) return;
       const dx = e.clientX - lastPointerRef.current.x;
       const dy = e.clientY - lastPointerRef.current.y;
@@ -169,7 +280,23 @@ export function useLightboxZoom(
       clampPan();
       applyTransform();
     };
+
     const onPointerUp = (e: PointerEvent) => {
+      if (touchPointsRef.current.has(e.pointerId)) {
+        touchPointsRef.current.delete(e.pointerId);
+        if (touchPointsRef.current.size < 2) pinchRef.current = null;
+        if (touchPointsRef.current.size > 0) {
+          // A pinch just ended (one finger lifted, one still down) - not a
+          // tap, and the remaining finger isn't a fresh single-finger
+          // gesture either. Settle at the pinch's final zoom rather than
+          // running the mouse/pen click-vs-drag logic below for it.
+          draggingRef.current = false;
+          lastPointerRef.current = null;
+          downRef.current = null;
+          return;
+        }
+      }
+
       draggingRef.current = false;
       lastPointerRef.current = null;
       const down = downRef.current;
@@ -204,6 +331,8 @@ export function useLightboxZoom(
       viewportEl.removeEventListener("pointermove", onPointerMove);
       viewportEl.removeEventListener("pointerup", onPointerUp);
       viewportEl.removeEventListener("pointercancel", onPointerUp);
+      touchPointsRef.current.clear();
+      pinchRef.current = null;
     };
   }, [enabled, maxZoom, viewportEl, clampPan, applyTransform, reset]);
 
@@ -218,6 +347,7 @@ export function useLightboxZoom(
     reset,
     zoomIn: () => zoomBy(1),
     zoomOut: () => zoomBy(-1),
+    panByKeyboard,
     // Raw elements, not just the callback refs - Lightbox.tsx's caption
     // width/height sync hooks need to measure these directly.
     imgEl,

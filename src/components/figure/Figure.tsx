@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { makeVarSetter } from "../../shared/cssVars";
 import type { FrameProps } from "../../shared/frameProps";
 import { buildFrameStyleVars } from "../../shared/frameStyleVars";
+import { dispatchHostEvent } from "../../shared/hostEvents";
 import { Search } from "../../shared/icons";
 import { looksLikeSvgDefaultObjectSize } from "../../shared/imageIntrinsicSize";
 import { Lightbox } from "../../shared/Lightbox";
 import { addKnownModifier, parseModifiers } from "../../shared/modifiers";
 import { RichCaption } from "../../shared/RichCaption";
+import { useAttributionHtml } from "../../shared/useAttributionHtml";
 import { mightContainMath, useCaptionHtml } from "../../shared/useCaptionHtml";
 import { useEntranceAnimation } from "../../shared/useEntranceAnimation";
 import { useImageLoadStatus } from "../../shared/useImageLoadStatus";
@@ -85,6 +87,52 @@ export type FigureProps = FrameProps & {
    * on-page thumbnail keeps using `src`. Falls back to `src` when omitted.
    */
   fullSrc?: string;
+  /**
+   * Standard HTML `srcset` — a comma-separated list of image candidates
+   * with a width (`"a.jpg 480w, b.jpg 900w"`) or pixel-density
+   * (`"a.jpg 1x, b.jpg 2x"`) descriptor, letting the browser pick the
+   * best-fitting file for the reader's actual viewport/DPR rather than
+   * every visitor downloading one fixed-size image. Applies to the
+   * on-page thumbnail only — the lightbox always shows `fullSrc`/`src`
+   * at full resolution. `src` remains required as the fallback for
+   * browsers that don't evaluate `srcset` at all.
+   */
+  srcset?: string;
+  /**
+   * Standard HTML `sizes` — tells the browser how wide the image will
+   * actually render at various viewport widths (e.g.
+   * `"(min-width: 640px) 600px, 100vw"`), so it can pick the right
+   * `srcset` candidate without waiting for layout. Only meaningful
+   * together with a width-descriptor `srcset` (the `w` form, not `x`).
+   */
+  sizes?: string;
+  /**
+   * Hints the browser's fetch scheduling priority for this image
+   * (`HTMLImageElement.fetchPriority`) — `"high"` for a figure that's
+   * immediately visible and important (e.g. the lead figure in a
+   * case-study page), `"low"` to deprioritize one far down a long page.
+   * Leave unset (`"auto"`, the default) for ordinary figures; the
+   * browser's own heuristics are usually already correct.
+   */
+  fetchPriority?: "high" | "low" | "auto";
+  /**
+   * Where the imagery originates from — e.g. `"NASA GSFC"`, `"ECMWF ERA5"`.
+   * Rendered as a small "Source: ..." line under the caption. May contain
+   * HTML (a link), sanitized the same way as `caption`.
+   */
+  source?: string;
+  /**
+   * Who to credit — a photographer, data provider, or original author.
+   * Rendered as a small "Credit: ..." line under the caption. May contain
+   * HTML, sanitized the same way as `caption`.
+   */
+  credit?: string;
+  /**
+   * The usage license — e.g. `"CC BY 4.0"`, `"Public domain"`. Rendered
+   * as a small "License: ..." line under the caption. May contain HTML
+   * (e.g. a link to the license text), sanitized the same way as `caption`.
+   */
+  license?: string;
 
   // --- Discoverable alternatives to modifiers="..." tokens - purely
   // additive; `modifiers` keeps working unchanged (see frameProps.ts). ---
@@ -134,6 +182,12 @@ export function Figure({
   captionMinWidth,
   href,
   fullSrc,
+  srcset,
+  sizes,
+  fetchPriority,
+  source,
+  credit,
+  license,
   modifiers,
   fit,
   variant,
@@ -155,7 +209,15 @@ export function Figure({
   lightbox,
   zoomable,
   maxZoom,
-}: FigureProps) {
+  container,
+}: FigureProps & {
+  // @r2wc/core injects this ShadowRoot automatically as a `container`
+  // prop into every component it wraps (unconditionally, regardless of
+  // the declared attribute schema) - see shared/hostEvents.ts. Kept out
+  // of the exported FigureProps type deliberately, so it never shows up
+  // in Storybook's auto-generated Controls table as a spurious prop.
+  container?: ShadowRoot;
+}) {
   // `??` falls through to the legacy prop only when the new one is
   // genuinely absent - an explicit `lightbox={false}` still wins. See
   // DEPRECATIONS.md.
@@ -282,7 +344,10 @@ export function Figure({
     };
   }, [imgHasNoIntrinsicSize, imgRef]);
 
-  const { index, isOpen, isClosing, open, close, goTo } = useLightboxState();
+  const { index, isOpen, isClosing, open, close, goTo } = useLightboxState(
+    (i) => dispatchHostEvent(container, "met-figure-open", { index: i }),
+    (i) => dispatchHostEvent(container, "met-figure-close", { index: i }),
+  );
   const triggerRef = useRef<HTMLElement>(null);
 
   const entranceRef = useEntranceAnimation<HTMLElement>(loadAnimation);
@@ -295,7 +360,9 @@ export function Figure({
     // Gives the figure a minimum reading width when a caption is present
     // (see Figure.css). Checked here rather than via captionHtml (computed
     // later) to avoid reordering.
-    ...(title || caption ? ["met-figure--has-caption"] : []),
+    ...(title || caption || source || credit || license
+      ? ["met-figure--has-caption"]
+      : []),
   ].join(" ");
 
   // Shared styling tokens - see shared/frameStyleVars.ts (also used by
@@ -337,6 +404,7 @@ export function Figure({
     lightboxDisabled ? "" : (lightboxCaption ?? caption),
     captionStyle,
   );
+  const attributionHtml = useAttributionHtml(source, credit, license);
 
   const mediaContent = (
     <>
@@ -350,6 +418,9 @@ export function Figure({
           className={`met-figure__img${imgStatus === "loading" ? " met-figure__img--loading" : ""}${imgHasNoIntrinsicSize ? " met-figure__img--fill-intrinsic" : ""}`}
           part="image"
           src={src}
+          srcSet={srcset}
+          sizes={sizes}
+          fetchPriority={fetchPriority}
           alt={resolvedAlt}
           // Deliberately not loading="lazy" - unreliable inside a Shadow DOM.
           decoding="async"
@@ -390,12 +461,21 @@ export function Figure({
     </div>
   );
 
-  const captionBlock = captionHtml && (
+  const captionBlock = (captionHtml || attributionHtml) && (
     <figcaption
       className={`met-figure__caption${resolvedAlign ? ` met-figure__caption--${resolvedAlign}` : ""}${captionStyle !== "default" ? ` met-figure__caption--style-${captionStyle}` : ""}`}
       part="caption"
     >
-      <RichCaption html={captionHtml} className="met-figure__text" />
+      {captionHtml && (
+        <RichCaption html={captionHtml} className="met-figure__text" />
+      )}
+      {attributionHtml && (
+        <RichCaption
+          html={attributionHtml}
+          as="div"
+          className="met-figure__attribution"
+        />
+      )}
     </figcaption>
   );
 

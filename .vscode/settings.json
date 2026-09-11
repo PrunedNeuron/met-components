@@ -1,0 +1,35 @@
+{
+  // Biome (biome.json) is this project's one formatter/linter - wired
+  // explicitly per-language rather than relying on VS Code's own
+  // "guess from the file" default resolution, which can silently pick a
+  // different installed formatter (e.g. Prettier) instead.
+  "editor.defaultFormatter": "biomejs.biome",
+  "editor.formatOnSave": true,
+  "editor.codeActionsOnSave": {
+    "source.fixAll.biome": "explicit"
+  },
+  "[javascript]": { "editor.defaultFormatter": "biomejs.biome" },
+  "[typescript]": { "editor.defaultFormatter": "biomejs.biome" },
+  "[typescriptreact]": { "editor.defaultFormatter": "biomejs.biome" },
+  "[json]": { "editor.defaultFormatter": "biomejs.biome" },
+  "[jsonc]": { "editor.defaultFormatter": "biomejs.biome" },
+  "[css]": { "editor.defaultFormatter": "biomejs.biome" },
+
+  // Both the local dev harness (index.html) and the built plugin write
+  // into dokuwiki-plugin/metcomponents/dist/ - never worth indexing/
+  // searching, and generated-tokens.css/generated-config.json are
+  // machine-written (see scripts/generate-design-tokens.mjs).
+  "files.watcherExclude": {
+    "**/dokuwiki-plugin/metcomponents/dist/**": true,
+    "**/storybook-static/**": true,
+    "**/test-results/**": true,
+    "**/playwright-report/**": true
+  },
+  "search.exclude": {
+    "**/dokuwiki-plugin/metcomponents/dist/**": true,
+    "**/storybook-static/**": true,
+    "**/pnpm-lock.yaml": true
+  },
+
+  "typescript.tsdk": "node_modules/typescript/lib"
+}

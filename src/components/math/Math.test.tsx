@@ -69,4 +69,35 @@ describe("Math", () => {
       "Expected 'EOF', got '}'",
     );
   });
+
+  it("dispatches met-math-error on the host element when the engine rejects (the container prop @r2wc/core injects)", async () => {
+    mockRenderMathToHtml.mockRejectedValue(new Error("Missing close brace"));
+
+    const host = document.createElement("div");
+    const shadow = host.attachShadow({ mode: "open" });
+    document.body.appendChild(host);
+    const handler = vi.fn();
+    host.addEventListener("met-math-error", handler);
+
+    render(<Math tex="\\frac{1}{" container={shadow} />, {
+      container: shadow as unknown as HTMLElement,
+    });
+
+    await waitFor(() => {
+      expect(handler).toHaveBeenCalledTimes(1);
+    });
+    const event = handler.mock.calls[0]?.[0] as CustomEvent;
+    expect(event.detail).toEqual({
+      message: "Missing close brace",
+    });
+    host.remove();
+  });
+
+  it("never throws when container isn't provided - the plain-React-component case", async () => {
+    mockRenderMathToHtml.mockRejectedValue(new Error("boom"));
+    render(<Math tex="\\frac{1}{" />);
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+    });
+  });
 });

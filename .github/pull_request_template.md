@@ -1,0 +1,28 @@
+<!--
+Thanks for the PR. A short description of what changed and why is more
+useful here than a long one - the diff itself, plus commit messages,
+already carry the detail. See docs/HANDOVER.md if you're picking this
+project up without other context.
+-->
+
+## What changed
+
+## Why
+
+## Verification
+
+<!-- Check what you actually ran - not what you assume would pass. -->
+
+- [ ] `pnpm run check` (lint, unit tests, typecheck, build, bundle-size budgets)
+- [ ] `pnpm run test:browser` (only needed if this touches layout, Shadow DOM, the lightbox, or pointer/touch behavior)
+- [ ] Real-PHP verification via `test-syntax.php` (only needed if `dokuwiki-plugin/metcomponents/syntax.php` changed - CI's `php` job also runs this automatically)
+- [ ] Something CI can't check (a design choice, a real-browser observation, backward compatibility with already-published wiki content) - explain below
+
+## Backward compatibility
+
+<!--
+This project has real, already-published content depending on it (see
+docs/HANDOVER.md §3). Does this change anything a wiki author could
+already have typed, or any tag/prop already registered? If so, how is
+the old form still supported?
+-->

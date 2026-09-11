@@ -763,4 +763,184 @@ describe("Figure", () => {
     const text = container.querySelector(".met-figure__text");
     expect(text?.innerHTML).toBe("<strong>Figure 1</strong> A caption");
   });
+
+  it("passes srcset/sizes/fetchPriority through to the on-page thumbnail <img>", () => {
+    const { container } = render(
+      <Figure
+        src="img-480.png"
+        caption="x"
+        srcset="img-480.png 480w, img-900.png 900w"
+        sizes="(min-width: 640px) 600px, 100vw"
+        fetchPriority="high"
+      />,
+    );
+    const img = container.querySelector(".met-figure__img");
+    expect(img).toHaveAttribute("srcset", "img-480.png 480w, img-900.png 900w");
+    expect(img).toHaveAttribute("sizes", "(min-width: 640px) 600px, 100vw");
+    expect(img).toHaveAttribute("fetchpriority", "high");
+  });
+
+  it("omits srcset/sizes/fetchPriority attributes entirely when not given", () => {
+    const { container } = render(<Figure src="img.png" caption="x" />);
+    const img = container.querySelector(".met-figure__img");
+    expect(img).not.toHaveAttribute("srcset");
+    expect(img).not.toHaveAttribute("sizes");
+    expect(img).not.toHaveAttribute("fetchpriority");
+  });
+
+  describe("met-figure-open/-close custom events (the container prop @r2wc/core injects)", () => {
+    // Mirrors the real mount shape: r2wc renders React inside the actual
+    // ShadowRoot and passes that same ShadowRoot as the `container` prop
+    // (see shared/hostEvents.ts) - so the event must be observed on
+    // `host`, a real ancestor of the shadow tree, not on the shadow
+    // contents themselves. Testing Library's `screen` is bound to
+    // `document.body`, which does not pierce a shadow boundary, so this
+    // queries `shadow` directly instead.
+    function renderIntoShadowRoot(extraProps: Partial<FigureProps> = {}) {
+      const host = document.createElement("div");
+      const shadow = host.attachShadow({ mode: "open" });
+      document.body.appendChild(host);
+      render(
+        <Figure
+          src="img.png"
+          caption="x"
+          lightbox
+          container={shadow}
+          {...extraProps}
+        />,
+        // Testing Library's `container` option is typed HTMLElement, but a
+        // ShadowRoot supports everything it actually needs (appendChild,
+        // querying) - it's what @r2wc/core itself mounts React into.
+        { container: shadow as unknown as HTMLElement },
+      );
+      return host;
+    }
+
+    it("dispatches met-figure-open on the host element, with the opened index, when the lightbox opens", () => {
+      const host = renderIntoShadowRoot();
+      const shadow = host.shadowRoot as ShadowRoot;
+      const handler = vi.fn();
+      host.addEventListener("met-figure-open", handler);
+
+      const openButton = shadow.querySelector(
+        'button[aria-label="View larger image"]',
+      ) as HTMLElement;
+      fireEvent.click(openButton);
+
+      expect(handler).toHaveBeenCalledTimes(1);
+      const event = handler.mock.calls[0]?.[0] as CustomEvent;
+      expect(event.detail).toEqual({
+        index: 0,
+      });
+      host.remove();
+    });
+
+    it("dispatches met-figure-close only once the close animation actually finishes, not on the initial dismiss", async () => {
+      const host = renderIntoShadowRoot();
+      const shadow = host.shadowRoot as ShadowRoot;
+      const handler = vi.fn();
+      host.addEventListener("met-figure-close", handler);
+
+      fireEvent.click(
+        shadow.querySelector(
+          'button[aria-label="View larger image"]',
+        ) as HTMLElement,
+      );
+      const dialog = shadow.querySelector("dialog") as HTMLElement;
+      fireEvent(dialog, new Event("cancel", { cancelable: true }));
+
+      expect(handler).not.toHaveBeenCalled();
+      await vi.waitFor(() => {
+        expect(handler).toHaveBeenCalledTimes(1);
+      });
+      const closeEvent = handler.mock.calls[0]?.[0] as CustomEvent;
+      expect(closeEvent.detail).toEqual({
+        index: 0,
+      });
+      host.remove();
+    });
+
+    it("never throws when container isn't provided - the plain-React-component case (Storybook, tests, a future non-custom-element embedding)", () => {
+      render(<Figure src="img.png" caption="x" lightbox />);
+      expect(() => {
+        fireEvent.click(
+          screen.getByRole("button", { name: "View larger image" }),
+        );
+      }).not.toThrow();
+    });
+  });
+
+  describe("source/credit/license attribution", () => {
+    it("renders only the fields that are actually set, joined by a middle dot, omitting the rest", () => {
+      const { container } = render(
+        <Figure
+          src="img.png"
+          caption="x"
+          source="NASA GSFC"
+          license="CC BY 4.0"
+        />,
+      );
+      const attribution = container.querySelector(".met-figure__attribution");
+      expect(attribution?.textContent).toBe(
+        "Source: NASA GSFC · License: CC BY 4.0",
+      );
+      expect(attribution?.textContent).not.toContain("Credit");
+    });
+
+    it("renders all three fields in Source/Credit/License order", () => {
+      const { container } = render(
+        <Figure
+          src="img.png"
+          caption="x"
+          source="ECMWF ERA5"
+          credit="J. Smith"
+          license="Public domain"
+        />,
+      );
+      expect(
+        container.querySelector(".met-figure__attribution")?.textContent,
+      ).toBe("Source: ECMWF ERA5 · Credit: J. Smith · License: Public domain");
+    });
+
+    it("renders no attribution line at all, and no figcaption, when neither caption nor attribution fields are set", () => {
+      const { container } = render(<Figure src="img.png" />);
+      expect(
+        container.querySelector(".met-figure__attribution"),
+      ).not.toBeInTheDocument();
+      expect(container.querySelector("figcaption")).not.toBeInTheDocument();
+    });
+
+    it("still renders a figcaption for attribution alone, even with no title/caption", () => {
+      const { container } = render(<Figure src="img.png" source="NOAA" />);
+      expect(container.querySelector("figcaption")).toBeInTheDocument();
+      expect(
+        container.querySelector(".met-figure__text"),
+      ).not.toBeInTheDocument();
+      expect(
+        container.querySelector(".met-figure__attribution")?.textContent,
+      ).toBe("Source: NOAA");
+    });
+
+    it("applies met-figure--has-caption (the reading-width floor) when only attribution is set, no title/caption", () => {
+      const { container } = render(<Figure src="img.png" source="NOAA" />);
+      expect(container.querySelector("figure")).toHaveClass(
+        "met-figure--has-caption",
+      );
+    });
+
+    it("sanitizes attribution content the same way as caption - a script tag is stripped, a real link survives", () => {
+      const { container } = render(
+        <Figure
+          src="img.png"
+          credit='<a href="https://example.com">J. Smith</a><script>alert(1)</script>'
+        />,
+      );
+      const attribution = container.querySelector(".met-figure__attribution");
+      expect(attribution?.querySelector("script")).not.toBeInTheDocument();
+      expect(attribution?.querySelector("a")).toHaveAttribute(
+        "href",
+        "https://example.com",
+      );
+    });
+  });
 });

@@ -33,12 +33,28 @@ fallback, see `build.config.yaml`'s `math.font`).
 
 ## Invalid LaTeX never crashes the page
 
-What renders instead depends on the configured engine — try editing the
-`tex` control above to something invalid (e.g. `\frac{1}{`) and watch the
-**Error state** story in the sidebar. KaTeX mode shows a custom red
-"LaTeX error: ..." message; MathJax mode (the default) shows its own inline
-highlighted indicator naming the specific problem, like "Missing close
-brace" — both are deliberate, not a crash or a blank space.
+What renders instead depends on the configured engine — live below, from
+genuinely malformed LaTeX (an unclosed `\frac{1}{`):
+
+<SwatchGrid minWidth={280}>
+  <Swatch label="rendered live, right now" value="an unclosed \frac{1}{" description="Whichever engine this build is configured for (MathJax by default) renders its own error indicator in place — never a crash, a blank space, or a page-breaking exception.">
+    <Math tex="\frac{1}{" />
+  </Swatch>
+</SwatchGrid>
+
+You can also try this yourself: edit the **Controls** tab's `tex` field
+above to any invalid LaTeX and watch it re-render live. KaTeX mode (`build.config.yaml`'s
+`math.font: null`) shows a custom red "LaTeX error: ..." message; MathJax
+mode (the default) shows its own inline highlighted indicator naming the
+specific problem, like "Missing close brace" — both are deliberate, not a
+crash or a blank space.
+
+## Events
+
+`<met-math>` dispatches a `met-math-error` custom event when `tex` fails to
+render, carrying the engine's own error message in `detail.message` — see
+[Introduction → Integration](?path=/docs/introduction--docs#integration-listening-for-events)
+for the full list of events across all three components.
 
 ## In meteorology: reference formulas
 

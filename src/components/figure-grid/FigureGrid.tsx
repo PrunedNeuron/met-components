@@ -3,10 +3,12 @@ import { useRef } from "react";
 import { isPositive, makeVarSetter } from "../../shared/cssVars";
 import type { FrameProps } from "../../shared/frameProps";
 import { buildFrameStyleVars } from "../../shared/frameStyleVars";
+import { dispatchHostEvent } from "../../shared/hostEvents";
 import { Lightbox } from "../../shared/Lightbox";
 import { addKnownModifier, parseModifiers } from "../../shared/modifiers";
 import type { CaptionStyle } from "../../shared/RichCaption";
 import { RichCaption } from "../../shared/RichCaption";
+import { useAttributionHtml } from "../../shared/useAttributionHtml";
 import { mightContainMath, useCaptionHtml } from "../../shared/useCaptionHtml";
 import type { AnimationStyle } from "../../shared/useEntranceAnimation";
 import { useEntranceAnimation } from "../../shared/useEntranceAnimation";
@@ -35,6 +37,14 @@ export type GridImage = {
   alt?: string;
   /** Separate, higher-resolution image shown only in the gallery lightbox. */
   fullSrc?: string;
+  /**
+   * Standard HTML `srcset` for this thumbnail — see Figure's own `srcset`
+   * prop for the full explanation. Applies to the grid thumbnail only,
+   * never the gallery lightbox (which always shows `fullSrc`/`src`).
+   */
+  srcset?: string;
+  /** Standard HTML `sizes`, paired with a width-descriptor `srcset` above. */
+  sizes?: string;
   /** Per-image width override, in px - wins over either layout mode's own sizing. */
   width?: number; // px
   /** Per-image height override, in px. */
@@ -49,6 +59,12 @@ export type GridImage = {
   lightboxCaption?: string;
   /** Hides this image's gallery-lightbox caption entirely. */
   hideLightboxCaption?: boolean;
+  /** Where this image originates from — see Figure's own `source` prop. */
+  source?: string;
+  /** Who to credit for this image — see Figure's own `credit` prop. */
+  credit?: string;
+  /** This image's usage license — see Figure's own `license` prop. */
+  license?: string;
 };
 
 export type FigureGridProps = FrameProps & {
@@ -112,6 +128,8 @@ function GridItem({
         ref={imgRef}
         className={`met-figure-grid__thumb${imgStatus === "loading" ? " met-figure-grid__thumb--loading" : ""}`}
         src={img.src}
+        srcSet={img.srcset}
+        sizes={img.sizes}
         alt={img.alt ?? ""}
         style={sizeStyle}
         // See Figure.tsx: loading="lazy" is unreliable inside a Shadow DOM.
@@ -129,10 +147,16 @@ function GridItem({
     img.caption,
     itemCaptionStyle,
   );
+  const itemAttributionHtml = useAttributionHtml(
+    img.source,
+    img.credit,
+    img.license,
+  );
+  const hasCaptionContent = Boolean(itemCaptionHtml || itemAttributionHtml);
 
   return (
     <li
-      className={`met-figure-grid__item${itemCaptionHtml ? " met-figure-grid__item--has-caption" : ""}`}
+      className={`met-figure-grid__item${hasCaptionContent ? " met-figure-grid__item--has-caption" : ""}`}
       ref={entranceRef}
     >
       {isLightbox && imgStatus !== "error" ? (
@@ -147,12 +171,19 @@ function GridItem({
       ) : (
         thumb
       )}
-      {itemCaptionHtml && (
-        <RichCaption
-          html={itemCaptionHtml}
-          as="figcaption"
+      {hasCaptionContent && (
+        <figcaption
           className={`met-figure-grid__item-caption met-fill-width${img.captionAlign ? ` met-figure-grid__item-caption--${img.captionAlign}` : ""}${itemCaptionStyle !== "default" ? ` met-figure-grid__item-caption--style-${itemCaptionStyle}` : ""}`}
-        />
+        >
+          {itemCaptionHtml && <RichCaption html={itemCaptionHtml} as="span" />}
+          {itemAttributionHtml && (
+            <RichCaption
+              html={itemAttributionHtml}
+              as="div"
+              className="met-figure-grid__item-attribution"
+            />
+          )}
+        </figcaption>
       )}
     </li>
   );
@@ -188,7 +219,13 @@ export function FigureGrid({
   lightbox,
   zoomable,
   maxZoom,
-}: FigureGridProps) {
+  container,
+}: FigureGridProps & {
+  // See Figure.tsx's identical parameter for what this is (an
+  // @r2wc/core-injected ShadowRoot, deliberately excluded from the
+  // public FigureGridProps type).
+  container?: ShadowRoot;
+}) {
   const isZoomable = zoomable ?? zoomPan ?? false;
   const applied = parseModifiers(modifiers, KNOWN_MODIFIERS, "met-figure-grid");
   // FigureGrid only has variant/captionPosition equivalents to Figure's
@@ -218,7 +255,12 @@ export function FigureGrid({
     open,
     close,
     goTo,
-  } = useLightboxState();
+  } = useLightboxState(
+    (i) => dispatchHostEvent(container, "met-figure-grid-open", { index: i }),
+    (i) => dispatchHostEvent(container, "met-figure-grid-close", { index: i }),
+    (i) =>
+      dispatchHostEvent(container, "met-figure-grid-navigate", { index: i }),
+  );
   const lastTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   const count = images?.length ?? 0;

@@ -1,0 +1,171 @@
+import { useEffect, useState } from "react";
+import { Meta, Unstyled } from "@storybook/addon-docs/blocks";
+import { Swatch, SwatchGrid } from "./docs/Swatch";
+import { Replay } from "./docs/Replay";
+
+<Meta title="Foundations" />
+
+# Foundations
+
+The design tokens every component draws from — one small set of CSS custom
+properties, generated from a single YAML file
+([`build.config.yaml`](https://github.com/PrunedNeuron/met-components/blob/main/build.config.yaml))
+so there is exactly one place to change the look of every `<met-figure>`,
+`<met-figure-grid>`, and `<met-math>` on the site at once. The values shown
+below are **live** — read directly from the same generated stylesheet the
+real components use (`shared/generated-tokens.css`), not retyped by hand, so
+this page can never silently drift out of sync with the actual tokens.
+
+```yaml
+# build.config.yaml
+colors:
+  accent: "#2f6feb"
+  text: "#17171a"
+  text-muted: "#45454b"
+  surface: "#eeeeef"
+radius: { sm: 4px, md: 6px, lg: 12px }
+duration: { instant: 100ms, fast: 260ms, normal: 420ms }
+easing: { standard: cubic-bezier(0.4, 0, 0.2, 1) }
+```
+
+Any of these can also be overridden per-page or per-instance from the
+embedding site's own CSS, without touching `build.config.yaml` at all —
+see [Introduction → Styling from outside](?path=/docs/introduction--docs#styling-from-outside-design-tokens-and-part)
+for `::part()` and the full custom-property list:
+
+```css
+met-figure, met-figure-grid, met-math {
+  --met-color-accent: #a0153e; /* e.g. a department/campaign accent color */
+}
+```
+
+## Color
+
+<Unstyled>
+  <div
+    style={{
+      display: "grid",
+      gap: "1rem",
+      gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+      margin: "1.25rem 0 2rem",
+    }}
+  >
+    {[
+      { token: "--met-color-accent", label: "Accent", desc: "Links, focus rings, hover glow, badge/quote/eyebrow/underline caption accents." },
+      { token: "--met-color-text", label: "Text", desc: "Titles and other primary text set by the components." },
+      { token: "--met-color-text-muted", label: "Text muted", desc: "Captions — deliberately lower-contrast than titles." },
+      { token: "--met-color-surface", label: "Surface", desc: "Default media placeholder background, shown while an image loads or on error." },
+    ].map(({ token, label, desc }) => (
+      <div key={token} style={{ borderRadius: "var(--met-radius-lg)", border: "1px solid rgba(0,0,0,0.08)", overflow: "hidden", background: "#fff" }}>
+        <div style={{ height: 72, background: `var(${token})` }} />
+        <div style={{ padding: "0.75rem 0.9rem" }}>
+          <strong style={{ fontSize: "0.95rem" }}>{label}</strong>
+          <div style={{ margin: "0.2rem 0 0.4rem" }}>
+            <code style={{ fontSize: "0.78rem", background: "rgba(47,111,235,0.08)", color: "var(--met-color-accent)", padding: "0.1rem 0.4rem", borderRadius: 5 }}>{token}</code>
+          </div>
+          <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--met-color-text-muted)", lineHeight: 1.45 }}>{desc}</p>
+        </div>
+      </div>
+    ))}
+  </div>
+</Unstyled>
+
+A fifth token, `--met-color-focus`, exists separately from `--met-color-accent`
+(defaulting to the same value) specifically so overriding a brand accent
+color never accidentally changes focus-ring visibility — see
+`shared/figure-base.css`'s `:host` block.
+
+## Corner radius
+
+<SwatchGrid minWidth={160}>
+  <Swatch label="sm" value="--met-radius-sm" description="4px — tight corners, used by captionStyle=&quot;boxed&quot; and the frame variant's media box.">
+    <div style={{ height: 72, borderRadius: "var(--met-radius-sm)", background: "var(--met-color-accent)" }} />
+  </Swatch>
+  <Swatch label="md" value="--met-radius-md" description="6px — the default figure/media corner radius (Figure's radius prop overrides this per-instance).">
+    <div style={{ height: 72, borderRadius: "var(--met-radius-md)", background: "var(--met-color-accent)" }} />
+  </Swatch>
+  <Swatch label="lg" value="--met-radius-lg" description="12px — used by this documentation site's own cards, not the components themselves; available for consistency.">
+    <div style={{ height: 72, borderRadius: "var(--met-radius-lg)", background: "var(--met-color-accent)" }} />
+  </Swatch>
+</SwatchGrid>
+
+## Motion: duration and easing
+
+Every transition and animation in Figure, FigureGrid, and the lightbox draws
+from exactly these tokens — nothing hardcodes its own duration or curve, so
+motion reads as one coherent system rather than a patchwork of ad hoc
+tunings. Click **Replay** to watch each one:
+
+<SwatchGrid minWidth={220}>
+  <Swatch label="instant" value="--met-duration-instant (100ms)" description="Micro-feedback only — a button's :active press response. Too fast to perceive as an 'animation', which is the point.">
+    <Replay>
+      <TokenMotionDemo duration="var(--met-duration-instant)" />
+    </Replay>
+  </Swatch>
+  <Swatch label="fast" value="--met-duration-fast (260ms)" description="The default for hover, toggle, and other small state changes — a caption reveal, an icon-button hover, a zoom-on-hover image.">
+    <Replay>
+      <TokenMotionDemo duration="var(--met-duration-fast)" />
+    </Replay>
+  </Swatch>
+  <Swatch label="normal" value="--met-duration-normal (420ms)" description="Entrances, exits, and larger distance/size changes — the lightbox opening, a loadAnimation entrance.">
+    <Replay>
+      <TokenMotionDemo duration="var(--met-duration-normal)" />
+    </Replay>
+  </Swatch>
+</SwatchGrid>
+
+<Unstyled>
+  <div style={{ margin: "0.5rem 0 2rem", fontSize: "0.86rem", color: "var(--met-color-text-muted)", lineHeight: 1.6 }}>
+    All three share one easing curve, <code>--met-easing-standard</code>{" "}
+    (<code>cubic-bezier(0.4, 0, 0.2, 1)</code> — Material Design's "standard"
+    ease): a smooth, monotonic deceleration with no overshoot, so nothing on
+    the page ever bounces, springs past its target, or animates in a way
+    unrelated to the rest. Every user with <code>prefers-reduced-motion:
+    reduce</code> set skips all of this — the final state applies instantly,
+    with no partial or hidden intermediate frame ever shown (see each
+    component's own CSS for the full reduced-motion rules).
+  </div>
+</Unstyled>
+
+## Math size
+
+<Unstyled>
+  <div style={{ margin: "0.5rem 0 2rem", fontSize: "0.86rem", color: "var(--met-color-text-muted)", lineHeight: 1.6 }}>
+    <code>--met-math-size</code> (default <code>1.21em</code>, matching
+    KaTeX's own built-in default) only takes effect when the build is
+    configured for KaTeX (<code>build.config.yaml</code>'s{" "}
+    <code>math.font: null</code>). Under the default MathJax engine, sizing
+    is automatic (<code>matchFontHeight</code>) and this token has no
+    effect — see the <a href="?path=/docs/math--docs">Math</a> page.
+  </div>
+</Unstyled>
+
+export function TokenMotionDemo({ duration }) {
+  // Starts at rest (moved=false), then flips to the traveled state one
+  // frame after mount - the CSS transition (not the WebAnimations API)
+  // is what actually animates the move, timed by the real design-token
+  // duration passed in, so this demo measures the same mechanism the
+  // components themselves use.
+  const [moved, setMoved] = useState(false);
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => setMoved(true));
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  return (
+    <div style={{ position: "relative", height: 40, background: "rgba(47,111,235,0.06)", borderRadius: 8, overflow: "hidden" }}>
+      <div
+        style={{
+          position: "absolute",
+          top: 4,
+          left: 4,
+          width: 32,
+          height: 32,
+          borderRadius: "50%",
+          background: "var(--met-color-accent)",
+          transform: moved ? "translateX(calc(100% + 140px))" : "translateX(0)",
+          transition: `transform ${duration} var(--met-easing-standard)`,
+        }}
+      />
+    </div>
+  );
+}

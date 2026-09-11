@@ -1,5 +1,5 @@
 import { Meta, Unstyled } from "@storybook/addon-docs/blocks";
-import { Aperture, BookOpen, CloudSun, GitBranch, Grid3x3, NotebookText, Sigma } from "lucide-react";
+import { Aperture, BookOpen, CloudSun, GitBranch, Grid3x3, NotebookText, Palette, Sigma } from "lucide-react";
 import { Figure } from "./figure/Figure";
 import { sampleSatelliteView } from "./docs/sampleImages";
 
@@ -88,6 +88,7 @@ change to regenerate it; CI does the same via `pnpm run check`.
     }}
   >
     {[
+      { icon: Palette, name: "Foundations", tag: "foundations--docs", desc: "Design tokens — color, radius, motion — visualized live from the generated CSS." },
       { icon: Aperture, name: "Figure", tag: "figure--docs", desc: "A single image with a caption, optional lightbox, and extensive styling." },
       { icon: Grid3x3, name: "FigureGrid", tag: "figuregrid--docs", desc: "A grid or row of images sharing one gallery lightbox." },
       { icon: Sigma, name: "Math", tag: "math--docs", desc: "Standalone LaTeX rendering via MathJax v4 (KaTeX fallback)." },
@@ -267,6 +268,36 @@ click-to-expand toggle). See `shared/useLightboxCaptionHeight.ts` and
 click toggles 2× zoom anchored on the click point; drag pans, clamped to
 keep the image in view; `+`/`-` buttons mirror the wheel. A download button
 saves the full-resolution image (`fullSrc` if set) via a fetched blob.
+
+## Integration: listening for events
+
+Every custom element dispatches plain DOM `CustomEvent`s for its own
+meaningful state changes — no library-specific event bus, just
+`addEventListener` the normal way. Events bubble and cross the Shadow DOM
+boundary (`composed: true`), so they're catchable on the element itself, an
+ancestor via delegation, or `document`:
+
+```js
+document.querySelector("met-figure").addEventListener("met-figure-open", (e) => {
+  console.log("opened image index", e.detail.index);
+});
+```
+
+| Event | Fires on | `detail` |
+|---|---|---|
+| `met-figure-open` | `<met-figure>` | `{ index: 0 }` — always 0, a single-image lightbox |
+| `met-figure-close` | `<met-figure>` | `{ index: 0 }` — once the exit animation finishes, not on the initial dismiss click |
+| `met-figure-grid-open` | `<met-figure-grid>` | `{ index }` of the clicked thumbnail |
+| `met-figure-grid-navigate` | `<met-figure-grid>` | `{ index }` of the newly-shown image (prev/next, arrow keys) |
+| `met-figure-grid-close` | `<met-figure-grid>` | `{ index }` of the image showing when closed, once the exit animation finishes |
+| `met-math-error` | `<met-math>` | `{ message }` — the engine's own error text, when `tex` fails to render |
+
+TypeScript projects consuming the built plugin get these typed automatically
+via `HTMLElementEventMap`/`HTMLElementTagNameMap` augmentation
+(`shared/customElements.d.ts`) — `document.querySelector("met-figure")`
+resolves to a real element type, and `addEventListener("met-figure-open", ...)`
+resolves its callback's event parameter to `CustomEvent<{ index: number }>`
+instead of the generic `Event`, with no manual casting needed.
 
 ## Styling from outside: design tokens and `::part()`
 
