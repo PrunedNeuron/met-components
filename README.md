@@ -3,6 +3,8 @@
 A React + TypeScript component library, compiled to native Custom
 Elements, deployed as a static bundle into a DokuWiki plugin folder.
 
+This is a standalone repository: the repository root is the package root. SPP2115 and RealPEP are independent consumers of the complete DokuWiki plugin, not dependencies of this library. pnpm is the only supported package manager; `pnpm-lock.yaml` is authoritative. Run package commands from this root.
+
 **Four documents, four purposes — start with whichever matches what you need:**
 
 - **`HANDOVER.md`** — start here if you (or a fresh LLM session) are picking this project up with no other context. A concise, self-contained orientation: current state, what's done, the immediate next step, and the operating norms this project follows. Kept up to date at the end of every work session - if it looks stale, that's a bug, fix it.
@@ -27,4 +29,31 @@ Quick orientation for anyone opening this repo cold:
 
 ## Release model
 
-`main` is the current production release, `next` is development, and every historical production release is an immutable annotated `vMAJOR.MINOR.PATCH` tag. Version/changelog intent is recorded with Changesets; release bookkeeping is performed by `pnpm run release`. GitHub Actions validates builds but does not deploy to production. See `RELEASING.md` before creating or changing a release.
+`main` is the current production release, `next` is development, and every historical production release is an immutable annotated `vMAJOR.MINOR.PATCH` tag. Version/changelog intent is recorded with Changesets; release bookkeeping is performed by `pnpm run release`. GitHub Actions validates/builds and creates complete-plugin artifacts for release tags; production deployment remains manual. See `RELEASING.md` before creating or changing a release.
+
+## Local DokuWiki integration
+
+Docker can host any complete local DokuWiki site supplied through `SITE_PATH`.
+For sibling checkouts:
+
+```text
+meteo/
+├── met-components/
+├── spp2115/
+└── realpep/
+```
+
+Run either example from the repository root:
+
+```bash
+SITE_PATH=../../spp2115 HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose -f docker/docker-compose.yml up -d
+SITE_PATH=../../realpep HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose -f docker/docker-compose.yml up -d
+```
+
+Compose resolves these relative paths from `docker/`, where the Compose file lives.
+SPP2115 is only the configurable default; any external complete DokuWiki checkout
+can be supplied. The local host is available at `http://localhost:8080`.
+The site is mounted read/write, and startup patches Bootstrap3 paths when that
+template is present. Use a local integration copy you intend Docker to modify.
+Build with `pnpm run build`; the complete plugin is `dokuwiki-plugin/metcomponents/`.
+Production deployment is a separate manual operation.
