@@ -35,6 +35,34 @@ if (typeof globalThis.ResizeObserver === "undefined") {
   globalThis.ResizeObserver = MockResizeObserver;
 }
 
+// PointerEvent + Element.setPointerCapture/releasePointerCapture -
+// jsdom implements neither at all (confirmed: no global PointerEvent
+// constructor, and calling setPointerCapture throws "is not a function").
+// Needed by shared/useLightboxZoom.ts's native pointer-event wiring
+// (drag-to-pan, click/tap-to-zoom, two-finger pinch-to-zoom). This
+// stand-in only reproduces what that code actually reads
+// (pointerId/pointerType/clientX/clientY) and calls (capture/release as
+// harmless no-ops - there's no real pointer routing to preserve in a
+// synthetic test DOM to begin with).
+if (typeof globalThis.PointerEvent === "undefined") {
+  class MockPointerEvent extends MouseEvent {
+    readonly pointerId: number;
+    readonly pointerType: string;
+    constructor(type: string, params: PointerEventInit = {}) {
+      super(type, params);
+      this.pointerId = params.pointerId ?? 0;
+      this.pointerType = params.pointerType ?? "mouse";
+    }
+  }
+  // @ts-expect-error - a minimal stand-in, not a spec-complete polyfill.
+  globalThis.PointerEvent = MockPointerEvent;
+}
+if (!Element.prototype.setPointerCapture) {
+  Element.prototype.setPointerCapture = () => {};
+  Element.prototype.releasePointerCapture = () => {};
+  Element.prototype.hasPointerCapture = () => false;
+}
+
 // jsdom's HTMLDialogElement has no showModal/close at all (confirmed:
 // jsdom 25's impl is a bare subclass with neither method). `.open` is
 // already a working reflected attribute without help. This stand-in only

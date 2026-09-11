@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { isPositive, makeVarSetter } from "../../shared/cssVars";
 import type { FrameProps } from "../../shared/frameProps";
 import { buildFrameStyleVars } from "../../shared/frameStyleVars";
+import { dispatchHostEvent } from "../../shared/hostEvents";
 import { Lightbox } from "../../shared/Lightbox";
 import { addKnownModifier, parseModifiers } from "../../shared/modifiers";
 import type { CaptionStyle } from "../../shared/RichCaption";
@@ -188,7 +189,13 @@ export function FigureGrid({
   lightbox,
   zoomable,
   maxZoom,
-}: FigureGridProps) {
+  container,
+}: FigureGridProps & {
+  // See Figure.tsx's identical parameter for what this is (an
+  // @r2wc/core-injected ShadowRoot, deliberately excluded from the
+  // public FigureGridProps type).
+  container?: ShadowRoot;
+}) {
   const isZoomable = zoomable ?? zoomPan ?? false;
   const applied = parseModifiers(modifiers, KNOWN_MODIFIERS, "met-figure-grid");
   // FigureGrid only has variant/captionPosition equivalents to Figure's
@@ -218,7 +225,12 @@ export function FigureGrid({
     open,
     close,
     goTo,
-  } = useLightboxState();
+  } = useLightboxState(
+    (i) => dispatchHostEvent(container, "met-figure-grid-open", { index: i }),
+    (i) => dispatchHostEvent(container, "met-figure-grid-close", { index: i }),
+    (i) =>
+      dispatchHostEvent(container, "met-figure-grid-navigate", { index: i }),
+  );
   const lastTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   const count = images?.length ?? 0;

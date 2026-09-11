@@ -8,6 +8,10 @@ const meta = {
   args: {
     tex: "E = mc^2",
   },
+  argTypes: {
+    // See Figure.stories.tsx's identical override.
+    container: { table: { disable: true } },
+  },
 } satisfies Meta<typeof Math>;
 
 export default meta;

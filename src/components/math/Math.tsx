@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { dispatchHostEvent } from "../../shared/hostEvents";
 import { renderMathToHtml } from "../../shared/mathRenderer";
 import { adoptIntoShadowRoot, updateSheet } from "../../shared/stylesheets";
 
@@ -24,7 +25,16 @@ type RenderState =
 // this file never uses the global Math object, and consumers always
 // import this as a named `{ Math }` import.
 // biome-ignore lint/suspicious/noShadowRestrictedNames: deliberate, see comment above.
-export function Math({ tex, display = false }: MathProps) {
+export function Math({
+  tex,
+  display = false,
+  container,
+}: MathProps & {
+  // @r2wc/core-injected ShadowRoot - see Figure.tsx's identical parameter
+  // and shared/hostEvents.ts for what this is and why it's kept out of
+  // the public MathProps type.
+  container?: ShadowRoot;
+}) {
   const [state, setState] = useState<RenderState>({ status: "pending" });
   const ref = useRef<HTMLSpanElement>(null);
 
@@ -54,11 +64,12 @@ export function Math({ tex, display = false }: MathProps) {
         // mistake (which renders its own inline error node instead).
         const message = err instanceof Error ? err.message : String(err);
         setState({ status: "error", message });
+        dispatchHostEvent(container, "met-math-error", { message });
       });
     return () => {
       cancelled = true;
     };
-  }, [tex, display]);
+  }, [tex, display, container]);
 
   if (state.status === "error") {
     return (

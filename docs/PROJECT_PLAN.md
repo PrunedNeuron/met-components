@@ -92,10 +92,13 @@ Shadow DOM root, adoptedStyleSheets (not per-instance <style> tags),
 
 **Carousel was removed from the codebase entirely** (not deferred) — it was early-stage (no keyboard nav, no accessible slide semantics, no touch support, no captions, no lightbox integration) and was deleted rather than carried forward as unfinished scaffolding. If carousel-style functionality is wanted again, design it fresh under current conventions rather than resurrecting old code.
 
+**Custom-element integration is now typed and observable.** `shared/customElements.d.ts` augments `HTMLElementTagNameMap`/`HTMLElementEventMap`; `shared/hostEvents.ts` (dispatching via the `container` `ShadowRoot` prop `@r2wc/core` already injects into every mounted component) fires `met-figure-open`/`-close`, `met-figure-grid-open`/`-navigate`/`-close`, and `met-math-error` as real, bubbling, shadow-crossing `CustomEvent`s — the event-timing logic (in particular, `onClose` firing once the exit animation actually finishes, not on the initial dismiss) lives in `shared/useLightboxState.ts`'s three optional callbacks, shared by both Figure and FigureGrid rather than reimplemented per component. Verified by unit tests rendering into a real `ShadowRoot` and by a real-browser Playwright pass against the actual built `dist/met-components.js`.
+
 **Known, verified gaps, not yet addressed:**
-- **Mobile responsiveness is real but partial.** Container queries handle width-based layout adaptation, and zoom/pan is built on Pointer Events (mouse/touch/pen unified) so tap-to-zoom and drag-to-pan already work on touch. True two-finger pinch-to-zoom is not implemented. Touch target sizing and small-viewport lightbox chrome density haven't had a dedicated audit pass since the initial fix (toolbar buttons bumped to 44×44 to match prev/next).
+- **Mobile responsiveness is real and now includes two-finger pinch-to-zoom.** Container queries handle width-based layout adaptation; zoom/pan is built on Pointer Events (mouse/touch/pen unified), so tap-to-zoom, drag-to-pan, AND a real two-finger pinch gesture (anchored on the pinch midpoint, capped at `maxZoom`, persisting its final zoom rather than snapping back when fingers lift) all work on touch - see `shared/useLightboxZoom.ts`, verified via unit tests plus a Playwright pass synthesizing a real two-finger gesture via CDP `Input.dispatchTouchEvent` against the built output. Touch target sizing and small-viewport lightbox chrome density still haven't had a dedicated audit pass since the initial fix (toolbar buttons bumped to 44×44 to match prev/next) - the remaining item in Phase 8 #6.
 - **No committed browser test suite** — verification for anything touching real layout/Shadow-DOM/pointer behavior has relied on ad hoc Playwright scripts per session rather than a standing CI suite. This is Phase 8's first item.
 - **WCAG 2.2 SC 2.5.7** (a non-dragging alternative for pointer-based zoom/pan) is not yet implemented.
+- **No dependency-update automation gap anymore** — `renovate.json5` at the repo root now handles this (was Phase 9's last remaining item); see §4 below.
 
 ---
 
@@ -106,14 +109,14 @@ Shadow DOM root, adoptedStyleSheets (not per-instance <style> tags),
 2. WCAG 2.2 SC 2.5.7: keyboard (arrow-key) panning alternative for zoomed images.
 3. Automated accessibility checks (axe + Playwright) for the lightbox's focus/dialog semantics.
 4. A real DokuWiki integration test: source markup → PHP parser → rendered HTML → custom element upgrade, for representative pages (quotes, Unicode, HTML-in-captions, malformed markup).
-5. Typed Custom Element declarations (`HTMLElementTagNameMap`) and a small set of meaningful custom events (`met-figure-open`, `met-figure-close`, etc.).
-6. A dedicated mobile/touch pass: true pinch-to-zoom, a fresh audit of touch target sizing and small-viewport lightbox density.
+5. ~~Typed Custom Element declarations (`HTMLElementTagNameMap`) and a small set of meaningful custom events~~ — **done**: `shared/customElements.d.ts`, `shared/hostEvents.ts`.
+6. A dedicated mobile/touch pass: ~~true pinch-to-zoom~~ (**done**: `shared/useLightboxZoom.ts`), a fresh audit of touch target sizing and small-viewport lightbox density (still open).
 
 ### Phase 9 — Longer-term polish (P2)
 - First-party Custom Element adapter, replacing the current `@r2wc/core` internals bypass (`r2wcWithStyles.ts`) — not urgent, but removes a dependency on internals the published package doesn't officially expose.
 - Responsive image API (`srcset`/`sizes`/`fetchpriority`).
 - Optional structured `source`/`credit`/`license` metadata fields for figures.
-- Dependency update automation (Renovate/Dependabot). Formal SemVer/release governance is already implemented via Changesets + `main`/`next` + immutable release tags; see `RELEASING.md`.
+- ~~Dependency update automation~~ — **done**: `renovate.json5` at the repo root. Formal SemVer/release governance is already implemented via Changesets + `main`/`next` + immutable release tags; see `RELEASING.md`.
 
 None of the above is urgent; do them in roughly this order unless told otherwise.
 

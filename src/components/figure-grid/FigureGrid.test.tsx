@@ -318,4 +318,83 @@ describe("FigureGrid", () => {
       );
     }
   });
+
+  describe("met-figure-grid-open/-close/-navigate custom events (the container prop @r2wc/core injects)", () => {
+    // See Figure.test.tsx's identical helper for why this renders into a
+    // real ShadowRoot rather than using Testing Library's default
+    // document.body-bound `screen` (which doesn't pierce shadow
+    // boundaries) - it mirrors r2wc's real mount shape.
+    function renderIntoShadowRoot() {
+      const host = document.createElement("div");
+      const shadow = host.attachShadow({ mode: "open" });
+      document.body.appendChild(host);
+      render(<FigureGrid images={images} lightbox container={shadow} />, {
+        container: shadow as unknown as HTMLElement,
+      });
+      return host;
+    }
+
+    it("dispatches met-figure-grid-open with the clicked thumbnail's index", () => {
+      const host = renderIntoShadowRoot();
+      const shadow = host.shadowRoot as ShadowRoot;
+      const handler = vi.fn();
+      host.addEventListener("met-figure-grid-open", handler);
+
+      const thumbButtons = shadow.querySelectorAll(
+        ".met-figure-grid__thumb-button",
+      );
+      fireEvent.click(thumbButtons[1] as HTMLElement);
+
+      expect(handler).toHaveBeenCalledTimes(1);
+      const event = handler.mock.calls[0]?.[0] as CustomEvent;
+      expect(event.detail).toEqual({
+        index: 1,
+      });
+      host.remove();
+    });
+
+    it("dispatches met-figure-grid-navigate with the new index when paging via next", () => {
+      const host = renderIntoShadowRoot();
+      const shadow = host.shadowRoot as ShadowRoot;
+      const handler = vi.fn();
+      host.addEventListener("met-figure-grid-navigate", handler);
+
+      fireEvent.click(
+        shadow.querySelectorAll(
+          ".met-figure-grid__thumb-button",
+        )[0] as HTMLElement,
+      );
+      fireEvent.click(
+        shadow.querySelector('button[aria-label="Next image"]') as HTMLElement,
+      );
+
+      expect(handler).toHaveBeenCalledTimes(1);
+      const event = handler.mock.calls[0]?.[0] as CustomEvent;
+      expect(event.detail).toEqual({
+        index: 1,
+      });
+      host.remove();
+    });
+
+    it("dispatches met-figure-grid-close only once the close animation finishes", async () => {
+      const host = renderIntoShadowRoot();
+      const shadow = host.shadowRoot as ShadowRoot;
+      const handler = vi.fn();
+      host.addEventListener("met-figure-grid-close", handler);
+
+      fireEvent.click(
+        shadow.querySelectorAll(
+          ".met-figure-grid__thumb-button",
+        )[0] as HTMLElement,
+      );
+      const dialog = shadow.querySelector("dialog") as HTMLElement;
+      fireEvent(dialog, new Event("cancel", { cancelable: true }));
+
+      expect(handler).not.toHaveBeenCalled();
+      await vi.waitFor(() => {
+        expect(handler).toHaveBeenCalledTimes(1);
+      });
+      host.remove();
+    });
+  });
 });

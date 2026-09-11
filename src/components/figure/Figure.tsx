@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { makeVarSetter } from "../../shared/cssVars";
 import type { FrameProps } from "../../shared/frameProps";
 import { buildFrameStyleVars } from "../../shared/frameStyleVars";
+import { dispatchHostEvent } from "../../shared/hostEvents";
 import { Search } from "../../shared/icons";
 import { looksLikeSvgDefaultObjectSize } from "../../shared/imageIntrinsicSize";
 import { Lightbox } from "../../shared/Lightbox";
@@ -155,7 +156,15 @@ export function Figure({
   lightbox,
   zoomable,
   maxZoom,
-}: FigureProps) {
+  container,
+}: FigureProps & {
+  // @r2wc/core injects this ShadowRoot automatically as a `container`
+  // prop into every component it wraps (unconditionally, regardless of
+  // the declared attribute schema) - see shared/hostEvents.ts. Kept out
+  // of the exported FigureProps type deliberately, so it never shows up
+  // in Storybook's auto-generated Controls table as a spurious prop.
+  container?: ShadowRoot;
+}) {
   // `??` falls through to the legacy prop only when the new one is
   // genuinely absent - an explicit `lightbox={false}` still wins. See
   // DEPRECATIONS.md.
@@ -282,7 +291,10 @@ export function Figure({
     };
   }, [imgHasNoIntrinsicSize, imgRef]);
 
-  const { index, isOpen, isClosing, open, close, goTo } = useLightboxState();
+  const { index, isOpen, isClosing, open, close, goTo } = useLightboxState(
+    (i) => dispatchHostEvent(container, "met-figure-open", { index: i }),
+    (i) => dispatchHostEvent(container, "met-figure-close", { index: i }),
+  );
   const triggerRef = useRef<HTMLElement>(null);
 
   const entranceRef = useEntranceAnimation<HTMLElement>(loadAnimation);

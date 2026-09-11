@@ -1,0 +1,84 @@
+{
+  // Dependency-update automation - the one Phase 9 item this project's own
+  // docs/PROJECT_PLAN.md flagged as still missing. Renovate opens PRs
+  // against `next` (this repo's development branch, not `main` - see
+  // docs/RELEASING.md), which the existing `.github/workflows/ci.yml` gate
+  // (lint/test/build/bundle-size/PHP syntax) validates like any other PR;
+  // nothing here bypasses that or touches release/tag state.
+  //
+  // JSON5, not plain JSON, specifically so this file can carry comments -
+  // matching this project's own documentation conventions (see
+  // build.config.yaml's header) rather than needing a separate doc to
+  // explain non-obvious settings below.
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: ["config:recommended"],
+  baseBranches: ["next"],
+  timezone: "Europe/Berlin",
+  // A quiet weekly window rather than PRs trickling in all the time -
+  // Monday morning Bonn time, before the work week's own changes start
+  // landing on `next`.
+  schedule: ["before 6am on monday"],
+  labels: ["dependencies"],
+  commitMessagePrefix: "chore(deps):",
+  // Matches this project's own "verify a package's actual current-stable
+  // status before bumping it... don't adopt something released in the
+  // last few days" policy (see docs/HANDOVER.md §7) - a mechanical,
+  // automatic version of the same judgment call, rather than trusting
+  // every dependency's own release tagged five minutes ago.
+  minimumReleaseAge: "3 days",
+  // The full dependency dashboard issue lists every pending/rejected
+  // update in one place - useful given how many packages here are
+  // deliberately pinned to a specific line (see below) and would
+  // otherwise look "stuck" with no explanation.
+  dependencyDashboard: true,
+  lockFileMaintenance: {
+    enabled: true,
+    schedule: ["before 6am on the first day of the month"],
+  },
+  packageRules: [
+    // Every @storybook/* package must move in lockstep - a partial bump
+    // (one package ahead of the others) is a real, common source of
+    // Storybook breakage, not a hypothetical concern.
+    {
+      matchPackageNames: ["storybook", "@storybook/**"],
+      groupName: "Storybook",
+    },
+    // Same reasoning for the MathJax font/engine packages
+    // (build.config.yaml's math.font selects among these at build time -
+    // shared/mathjax/engine.ts assumes they're all the same major).
+    {
+      matchPackageNames: ["@mathjax/**"],
+      groupName: "MathJax",
+    },
+    // Routine patch/minor bumps for ordinary tooling - safe to batch into
+    // one PR rather than one each, since CI validates the result either way.
+    {
+      matchDepTypes: ["devDependencies"],
+      matchUpdateTypes: ["patch", "minor"],
+      groupName: "dev dependencies (non-major)",
+    },
+    // This project's docs/HANDOVER.md §7 explicitly documents staying on
+    // Vitest's and pnpm's CURRENT major line on purpose (pnpm's own
+    // from-scratch rewrite, Vitest majors only days old) - a major-version
+    // Renovate PR for either is exactly the kind of update that section
+    // says to defer without new information, so it's disabled here rather
+    // than left to look like routine, safe-to-merge maintenance.
+    {
+      matchPackageNames: ["vitest", "@vitest/**", "pnpm"],
+      matchUpdateTypes: ["major"],
+      enabled: false,
+    },
+    // GitHub Actions pinned to a full commit SHA (not just a version tag)
+    // is the supply-chain-security best practice for third-party Actions -
+    // Renovate can both introduce and keep these pins current automatically.
+    {
+      matchManagers: ["github-actions"],
+      pinDigests: true,
+    },
+  ],
+  // Security patches are worth surfacing immediately rather than waiting
+  // for the weekly schedule above - vulnerabilityAlerts bypasses it.
+  vulnerabilityAlerts: {
+    labels: ["dependencies", "security"],
+  },
+}

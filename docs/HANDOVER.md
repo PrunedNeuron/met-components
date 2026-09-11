@@ -25,6 +25,12 @@ Working conventions for this project:
 
 **The Storybook reference now demonstrates every variant of every discoverable prop, live**, not just what's reachable through the auto-generated Controls table. `Figure.mdx`/`FigureGrid.mdx`/`Math.mdx` each carry a `<Swatch>`/`<SwatchGrid>` demo per prop value (captionAlign, captionPosition, captionMinWidth, background/accentColor/border, hoverIntensity/hoverDuration, FigureGrid's columns/hoverEffect/per-image caption alignment, Math's error state rendered inline rather than only described), and a new `Foundations.mdx` page visualizes the design tokens themselves (color/radius/motion) read live from `generated-tokens.css` — never hand-retyped, so it can't drift. See `src/components/docs/Swatch.tsx`/`Replay.tsx` for the shared demo affordances this all builds on.
 
+**Typed Custom Element declarations and meaningful custom events are done** (formerly Phase 8 item 5). `shared/hostEvents.ts` dispatches bubbling, composed `CustomEvent`s on the real custom-element host (`met-figure-open`/`-close`, `met-figure-grid-open`/`-navigate`/`-close`, `met-math-error`) via the `container` (`ShadowRoot`) prop `@r2wc/core` already injects unconditionally into every mounted component — see that file's own header comment for exactly why this works and why it's a safe no-op when a component is used as a plain React component (Storybook, tests). `shared/customElements.d.ts` augments `HTMLElementTagNameMap`/`HTMLElementEventMap` so consuming TypeScript gets these typed with no manual casting. The event-firing logic itself lives in `shared/useLightboxState.ts` (its three optional `onOpen`/`onClose`/`onNavigate` callbacks), not duplicated per component, matching this file's own "shared logic belongs in shared/" rule. Verified via unit tests (`shared/hostEvents.test.ts`, plus a describe block in each component's own `.test.tsx` rendering into a real `ShadowRoot`) and a real-browser Playwright pass against the actual built `dist/met-components.js` confirming the events fire, bubble, and cross the shadow boundary as expected. Documented on the Introduction page's own "Integration: listening for events" section (Storybook) and each component's own `.mdx`.
+
+**Two-finger pinch-to-zoom on touch is done** (closes the "true pinch-to-zoom is not implemented" gap PROJECT_PLAN.md §3 used to call out). `shared/useLightboxZoom.ts` now tracks every simultaneously-down touch pointer; a second finger landing starts a pinch baseline (distance/zoom/pan at that moment), and every subsequent move rescales zoom by the live distance ratio (capped at `maxZoom`), anchored on the pinch midpoint via the same "solve for the unscaled anchor point, then re-derive pan at the new zoom" math the existing click-to-zoom handler already used for a single point. Mouse/pen behavior is untouched (the new logic is gated on `pointerType === "touch"`). Lifting one finger mid-pinch settles at the pinched zoom level rather than resetting or being misread as a tap. Verified via unit tests (`shared/useLightboxZoom.test.tsx`, using a `PointerEvent`/`setPointerCapture` jsdom polyfill added to `src/test-setup.ts` for this - a genuine jsdom gap, same policy as the existing dialog/ResizeObserver stubs there) and a real two-finger gesture synthesized via Playwright's CDP `Input.dispatchTouchEvent` against the actual built `dist/` output, confirming the live `scale(...)` transform tracks the gesture correctly and caps at `maxZoom`.
+
+**Dependency-update automation is done** (formerly Phase 9's last remaining item). `renovate.json5` (JSON5, not plain JSON, so it can carry the same kind of explanatory comments as `build.config.yaml`) - PRs open against `next`, validated by the existing CI gate like anything else. Groups Storybook/MathJax packages (must move in lockstep), batches routine dev-dependency patch/minor bumps, disables major-version PRs for `vitest`/`pnpm` specifically (matching §7's documented "stay on the current major line" policy below), pins GitHub Actions to commit SHAs, and sets a 3-day `minimumReleaseAge` (a mechanical version of §7's "don't adopt something released in the last few days" policy).
+
 **Release/CI governance is formalized.** `main` is the exact current production release, `next` is development, and old production states are immutable annotated `vMAJOR.MINOR.PATCH` tags. Changesets records patch/minor/major intent; `pnpm run release` performs the version/changelog update, full local quality gate, release commit/tag, and one atomic push that advances `main`, `next`, and the tag together. `.github/workflows/ci.yml` validates generated files, lint, unit tests, TypeScript/build, bundle budgets, release invariants, and PHP syntax; tag pushes also upload the complete `dokuwiki-plugin/metcomponents/` directory. Production deployment remains manual — CI has no deployment jobs. Full procedure in `RELEASING.md`.
 
 **Math rendering** defaults to MathJax v4 (New Computer Modern font, `matchFontHeight`) instead of KaTeX — both engines stay in the codebase, dispatched by `build.config.yaml`'s `math.font`. See §4.
@@ -126,18 +132,20 @@ A real jsdom gap, bridged the established way: jsdom implements `HTMLDialogEleme
 
 ## 5. Roadmap: Phase 8 — browser/integration testing and accessibility maturity
 
-From `PROJECT_PLAN.md` §5:
+From `PROJECT_PLAN.md` §5. Items 5 and part of 6 (typed events, pinch-to-zoom) are done - see §2 above.
+
 1. Promote the ad hoc Playwright verification scripts used throughout this project's history into a committed `tests/browser/` suite, added to CI alongside the existing generated-file/lint/test/build/bundle-size gates.
 2. WCAG 2.2 SC 2.5.7: keyboard (arrow-key) panning alternative for zoomed images.
 3. Automated accessibility checks (axe + Playwright) for the lightbox's focus/dialog semantics.
 4. A real DokuWiki integration test: source markup → PHP parser → rendered HTML → custom element upgrade, for representative pages (quotes, Unicode, HTML-in-captions, malformed markup).
-5. Typed Custom Element declarations (`HTMLElementTagNameMap`) and a small set of meaningful custom events (`met-figure-open`, `met-figure-close`, etc.).
+5. ~~Typed Custom Element declarations (`HTMLElementTagNameMap`) and a small set of meaningful custom events~~ — done, see §2.
+6. A dedicated mobile/touch pass: ~~true pinch-to-zoom~~ (done, see §2), a fresh audit of touch target sizing and small-viewport lightbox chrome density (still open).
 
 ---
 
 ## 6. Everything after Phase 8
 
-- **Phase 9 — longer-term polish (P2)**: first-party Custom Element adapter (replacing the `@r2wc/core` internals bypass); responsive image API (`srcset`/`sizes`/`fetchpriority`); optional `source`/`credit`/`license` metadata fields; dependency-update automation (Renovate/Dependabot); formal semver/backward-compat rules for the public API.
+- **Phase 9 — longer-term polish (P2)**: first-party Custom Element adapter (replacing the `@r2wc/core` internals bypass); responsive image API (`srcset`/`sizes`/`fetchpriority`); optional `source`/`credit`/`license` metadata fields; ~~dependency-update automation~~ (done, see §2 - `renovate.json5`); formal semver/backward-compat rules for the public API.
 
 None of these are urgent; do them in roughly this order unless told otherwise.
 

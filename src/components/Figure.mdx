@@ -310,6 +310,21 @@ see it once per page load.
   </Swatch>
 </SwatchGrid>
 
+## Touch: pinch-to-zoom
+
+Beyond the click-to-zoom/drag-to-pan shown above, `zoomable` also supports a
+genuine two-finger pinch gesture on touch devices — anchored on the pinch
+midpoint (the point between your fingers stays under them as you pinch,
+rather than the image re-centering), capped at `maxZoom`, and the resulting
+zoom level persists when you lift your fingers rather than snapping back.
+Try it on a touchscreen device with the `Lightbox` story above.
+
+## Events
+
+`<met-figure>` dispatches `met-figure-open`/`met-figure-close` custom events
+when its lightbox opens/closes — see [Introduction → Integration](?path=/docs/introduction--docs#integration-listening-for-events)
+for the full list across all three components, `detail` shapes, and TypeScript typing.
+
 ## Math in captions
 
 Any `title`/`caption` can contain LaTeX (`$...$`, `$$...$$`) — it renders

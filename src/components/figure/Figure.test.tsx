@@ -763,4 +763,86 @@ describe("Figure", () => {
     const text = container.querySelector(".met-figure__text");
     expect(text?.innerHTML).toBe("<strong>Figure 1</strong> A caption");
   });
+
+  describe("met-figure-open/-close custom events (the container prop @r2wc/core injects)", () => {
+    // Mirrors the real mount shape: r2wc renders React inside the actual
+    // ShadowRoot and passes that same ShadowRoot as the `container` prop
+    // (see shared/hostEvents.ts) - so the event must be observed on
+    // `host`, a real ancestor of the shadow tree, not on the shadow
+    // contents themselves. Testing Library's `screen` is bound to
+    // `document.body`, which does not pierce a shadow boundary, so this
+    // queries `shadow` directly instead.
+    function renderIntoShadowRoot(extraProps: Partial<FigureProps> = {}) {
+      const host = document.createElement("div");
+      const shadow = host.attachShadow({ mode: "open" });
+      document.body.appendChild(host);
+      render(
+        <Figure
+          src="img.png"
+          caption="x"
+          lightbox
+          container={shadow}
+          {...extraProps}
+        />,
+        // Testing Library's `container` option is typed HTMLElement, but a
+        // ShadowRoot supports everything it actually needs (appendChild,
+        // querying) - it's what @r2wc/core itself mounts React into.
+        { container: shadow as unknown as HTMLElement },
+      );
+      return host;
+    }
+
+    it("dispatches met-figure-open on the host element, with the opened index, when the lightbox opens", () => {
+      const host = renderIntoShadowRoot();
+      const shadow = host.shadowRoot as ShadowRoot;
+      const handler = vi.fn();
+      host.addEventListener("met-figure-open", handler);
+
+      const openButton = shadow.querySelector(
+        'button[aria-label="View larger image"]',
+      ) as HTMLElement;
+      fireEvent.click(openButton);
+
+      expect(handler).toHaveBeenCalledTimes(1);
+      const event = handler.mock.calls[0]?.[0] as CustomEvent;
+      expect(event.detail).toEqual({
+        index: 0,
+      });
+      host.remove();
+    });
+
+    it("dispatches met-figure-close only once the close animation actually finishes, not on the initial dismiss", async () => {
+      const host = renderIntoShadowRoot();
+      const shadow = host.shadowRoot as ShadowRoot;
+      const handler = vi.fn();
+      host.addEventListener("met-figure-close", handler);
+
+      fireEvent.click(
+        shadow.querySelector(
+          'button[aria-label="View larger image"]',
+        ) as HTMLElement,
+      );
+      const dialog = shadow.querySelector("dialog") as HTMLElement;
+      fireEvent(dialog, new Event("cancel", { cancelable: true }));
+
+      expect(handler).not.toHaveBeenCalled();
+      await vi.waitFor(() => {
+        expect(handler).toHaveBeenCalledTimes(1);
+      });
+      const closeEvent = handler.mock.calls[0]?.[0] as CustomEvent;
+      expect(closeEvent.detail).toEqual({
+        index: 0,
+      });
+      host.remove();
+    });
+
+    it("never throws when container isn't provided - the plain-React-component case (Storybook, tests, a future non-custom-element embedding)", () => {
+      render(<Figure src="img.png" caption="x" lightbox />);
+      expect(() => {
+        fireEvent.click(
+          screen.getByRole("button", { name: "View larger image" }),
+        );
+      }).not.toThrow();
+    });
+  });
 });

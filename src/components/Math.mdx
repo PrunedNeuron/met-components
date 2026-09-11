@@ -49,6 +49,13 @@ mode (the default) shows its own inline highlighted indicator naming the
 specific problem, like "Missing close brace" — both are deliberate, not a
 crash or a blank space.
 
+## Events
+
+`<met-math>` dispatches a `met-math-error` custom event when `tex` fails to
+render, carrying the engine's own error message in `detail.message` — see
+[Introduction → Integration](?path=/docs/introduction--docs#integration-listening-for-events)
+for the full list of events across all three components.
+
 ## In meteorology: reference formulas
 
 A research wiki's figure captions and running text constantly reference
