@@ -29,20 +29,27 @@ const MAX_STAGGERED_ITEMS = 8;
 const STAGGER_STEP_SECONDS = 0.06;
 
 export type GridImage = {
+  /** Image URL — any format the browser supports. */
   src: string;
+  /** Accessible alt text. */
   alt?: string;
   // Same purpose as Figure's fullSrc prop - a separate, higher-resolution
   // image shown only in the gallery lightbox, letting the grid thumbnail
   // stay a small/optimized asset. Falls back to src when omitted.
+  /** Separate, higher-resolution image shown only in the gallery lightbox. */
   fullSrc?: string;
   // Per-image size override - applied as inline styles on the <img>
   // itself, so it always wins over either layout mode's own sizing rules.
+  /** Per-image width override, in px. */
   width?: number; // px
+  /** Per-image height override, in px. */
   height?: number; // px
   // Per-image caption, independent of the grid's shared/overall caption
   // (title/caption props on FigureGrid itself) - same prop surface as
   // standalone Figure, reusing the exact same caption pipeline.
+  /** Per-image title, independent of the grid's shared caption. */
   title?: string;
+  /** Per-image caption, independent of the grid's shared caption. */
   caption?: string;
   captionAlign?: "left" | "center" | "right";
   captionStyle?: CaptionStyle;
@@ -51,27 +58,40 @@ export type GridImage = {
   // to this image's own title/caption (or, failing that, alt) when
   // omitted. The literal string "false" hides the lightbox caption for
   // this image entirely.
+  /** Overrides this image's gallery-lightbox caption. `"false"` hides it entirely. */
   lightboxCaption?: string;
   // A real boolean alternative to the "false" string convention above -
   // see Figure's hideLightboxCaption for the full rationale. Since
   // GridImage is a plain JS/JSON object (not an HTML attribute), a real
   // boolean here was always straightforward, not just newly-convenient
   // the way it is for Figure's own HTML-attribute equivalent.
+  /** Hides this image's gallery-lightbox caption entirely. */
   hideLightboxCaption?: boolean;
 };
 
 export type FigureGridProps = FrameProps & {
+  /** The images to display, in order. */
   images: GridImage[];
+  /** Shared title shown for the whole grid. */
   title?: string;
+  /** Shared caption shown for the whole grid. */
   caption?: string;
+  /** Max width in px. */
   width?: number;
+  /** Number of columns in the default `"grid"` layout. */
   columns?: number;
   // "grid" (default) is the existing column-count behavior - "row" is an
   // opt-in alternative where every image in a row shares one common
   // height and widths follow each image's own aspect ratio.
+  /**
+   * `"grid"` (default): fixed column count. `"row"`: every image in a
+   * row shares one common height, widths follow each image's own aspect ratio.
+   * @default "grid"
+   */
   layout?: "grid" | "row";
   // Only meaningful in layout="row" - the shared height every image is
   // scaled to. Has no effect in the default "grid" layout.
+  /** Shared row height in px. Only meaningful when `layout="row"`. */
   rowHeight?: number; // px
 };
 

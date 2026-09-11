@@ -3,7 +3,13 @@ import { renderMathToHtml } from "../../shared/mathRenderer";
 import { adoptIntoShadowRoot, updateSheet } from "../../shared/stylesheets";
 
 export type MathProps = {
+  /** The LaTeX source to render, e.g. `"E = mc^2"`. */
   tex: string;
+  /**
+   * Renders as a centered, larger display-mode equation instead of
+   * inline math.
+   * @default false
+   */
   display?: boolean;
 };
 

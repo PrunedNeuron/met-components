@@ -45,11 +45,17 @@ const KNOWN_HOVER_EFFECTS = [
 ] as const;
 
 export type FigureProps = FrameProps & {
+  /** Image URL — any format the browser supports (PNG, JPEG, SVG, WebP, AVIF, `data:` URIs, ...). */
   src: string;
+  /** Accessible alt text. Falls back to `caption`, then `title`, if omitted. */
   alt?: string;
+  /** Short label, e.g. `"Figure 1"`. */
   title?: string;
+  /** The description. May contain HTML — see the "Rich captions" docs page. */
   caption?: string;
+  /** Max width in px. */
   width?: number;
+  /** CSS `aspect-ratio`, e.g. `"16/9"`, `"4/3"`. */
   ratio?: string;
   // Separate caption text used ONLY in the lightbox, overriding the
   // normal caption there. undefined (default) falls back to the regular
@@ -61,6 +67,12 @@ export type FigureProps = FrameProps & {
   // this custom-element attribute. Useful for a caption that's too
   // long/detailed to want repeated at full size in the lightbox, or where
   // the lightbox should just show the image.
+  /**
+   * Separate caption text shown ONLY in the lightbox, overriding the
+   * normal caption there. Falls back to the regular title/caption when
+   * omitted. Set to the literal string `"false"` to hide the lightbox
+   * caption entirely (or use `hideLightboxCaption` instead).
+   */
   lightboxCaption?: string;
   // A real boolean alternative to the lightboxCaption="false" string
   // convention above, now that bare-presence boolean attributes
@@ -78,6 +90,10 @@ export type FigureProps = FrameProps & {
   // `hideLightboxCaption={false}` (or `hide-lightbox-caption="false"`) to
   // still read naturally as one way to opt back in. `showLightboxCaption`
   // below is the other, more directly-named way to do the same thing.
+  /**
+   * Hides the lightbox caption entirely.
+   * @default true
+   */
   hideLightboxCaption?: boolean;
   // Opts back into showing the lightbox caption now that hiding it is the
   // default (see hideLightboxCaption above) - `<met-figure
@@ -87,7 +103,13 @@ export type FigureProps = FrameProps & {
   // `hideLightboxCaption` is explicitly `true` - an explicit "hide" beats
   // an explicit "show" rather than the two silently fighting over which
   // was written last.
+  /**
+   * Opts back into showing the lightbox caption (`<met-figure
+   * show-lightbox-caption lightbox>`).
+   * @default false
+   */
   showLightboxCaption?: boolean;
+  /** Wraps the image in a link. Ignored if `lightbox` is also set. */
   href?: string;
   // Optional separate, higher-resolution image shown ONLY in the
   // lightbox - lets the on-page thumbnail stay a small/optimized asset
@@ -96,6 +118,10 @@ export type FigureProps = FrameProps & {
   // legacy clickAction="lightbox"); has no effect otherwise, since
   // there's no lightbox to show it in. Falls
   // back to `src` when omitted - existing usage is unaffected.
+  /**
+   * Separate, higher-resolution image shown ONLY in the lightbox; the
+   * on-page thumbnail keeps using `src`. Falls back to `src` when omitted.
+   */
   fullSrc?: string;
 
   // --- Discoverable alternatives to modifiers="..." tokens (Phase 2b) ---
@@ -139,11 +165,23 @@ export type FigureProps = FrameProps & {
   // centered look ("original" today) - deliberately RE-POINTED to
   // "responsive" instead (round 8, explicit instruction: never crop),
   // not a bug and not the same as fit="original"'s own behavior.
+  /**
+   * How the image is sized within the figure: `"cover"` crops to fill
+   * the figure's aspect-ratio box; `"responsive"` (default) never crops,
+   * scaling to the figure's width; `"original"` renders at true pixel
+   * size, centered, never enlarged.
+   * @default "responsive"
+   */
   fit?: "cover" | "responsive" | "original";
   // Page-flow positioning - the modifiers="float-left"/"float-right"/
   // "side"/"full-bleed" tokens. Figure-only: FigureGrid has no
   // equivalent (a whole grid floating alongside text isn't a supported
   // layout there).
+  /**
+   * Page-flow positioning: text wraps for `"float-left"`/`"float-right"`,
+   * `"side"` places image and caption side-by-side (≥640px), `"full-bleed"`
+   * removes corner rounding and caption side-padding.
+   */
   position?: "float-left" | "float-right" | "side" | "full-bleed";
   // The modifiers="overlay"/"overlay reveal" pair, expressed as what
   // they actually are - one choice of three caption-overlay behaviors -
@@ -154,6 +192,12 @@ export type FigureProps = FrameProps & {
   // over the image at all times. "hover": caption floats over the image
   // but only becomes visible on hover/focus. Figure-only, same reasoning
   // as `position` above.
+  /**
+   * `"none"` (default): caption sits below the image. `"always"`:
+   * caption floats over the image. `"hover"`: caption floats over the
+   * image, visible only on hover/focus.
+   * @default "none"
+   */
   captionOverlay?: "none" | "always" | "hover";
 };
 

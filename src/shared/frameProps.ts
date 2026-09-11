@@ -34,8 +34,23 @@ import type { AnimationStyle } from "./useEntranceAnimation";
  * already-published-content reason Phase 1's tag-name aliasing exists.
  */
 export type FrameProps = {
+  /** Text alignment for the title/caption block. */
   captionAlign?: "left" | "center" | "right";
+  /**
+   * Visual treatment of the title/caption: `default` (inline
+   * "**Title**: caption"), `minimal` (quiet, low-opacity), `badge`
+   * (filled accent-colored pill), `quote` (accent border bar), `eyebrow`
+   * (small letter-spaced kicker above the caption), `underline`
+   * (colored rule under the title), `serif` (academic-journal serif
+   * type), or `boxed` (bordered, shaded panel).
+   * @default "default"
+   */
   captionStyle?: CaptionStyle;
+  /**
+   * Minimum reading width (px) applied to the whole figure whenever a
+   * caption is present.
+   * @default 320
+   */
   captionMinWidth?: number;
   // Whether the caption renders above or below the media - the same
   // "top"/"bottom" choice the legacy `modifiers="caption-top"` token
@@ -46,7 +61,14 @@ export type FrameProps = {
   // pages using the modifiers string are completely unaffected, this is
   // simply the recommended way to write the same thing going forward.
   // See PROJECT_PLAN.md §5 Phase 2b.
+  /** Whether the caption renders above or below the media. */
   captionPosition?: "top" | "bottom";
+  /**
+   * Legacy space-separated modifier tokens (still fully supported):
+   * `natural`, `fit`, `outline`, `overlay`, `reveal`, `card`, `frame`,
+   * `quiet`, `float-left`, `float-right`, `caption-top`, `side`,
+   * `full-bleed`. Prefer the dedicated props above for new content.
+   */
   modifiers?: string;
   // The same relationship as captionPosition above, for the visual
   // chrome preset previously only reachable via modifiers="card" (etc.)
@@ -54,17 +76,38 @@ export type FrameProps = {
   // equivalent modifier); passing it there is warned about at runtime by
   // parseModifiers, the same way modifiers="quiet" already is today, not
   // silently accepted.
+  /** Visual chrome preset. `"quiet"` is Figure-only. */
   variant?: "outline" | "card" | "frame" | "quiet";
+  /** Corner rounding, in px. */
   radius?: number;
+  /** Drop-shadow strength. */
   shadow?: "none" | "soft" | "medium" | "strong";
+  /** Any CSS color — used for links, glow, badge/eyebrow/underline/quote accents. */
   accentColor?: string;
+  /** Any CSS color — media placeholder background. */
   background?: string;
+  /** Border width, in px. */
   borderWidth?: number;
+  /** Any CSS color. */
   borderColor?: string;
+  /** Multiplies `borderColor`'s alpha (0–1). */
   borderOpacity?: number;
+  /**
+   * Space-separated hover effects to combine: `zoom`, `lift`, `glow`,
+   * `brighten`, `desaturate`.
+   */
   hoverEffect?: string;
+  /**
+   * Multiplier for hover-effect strength — 0.5 = half as pronounced, 2 = double.
+   * @default 1
+   */
   hoverIntensity?: number;
+  /** Transition speed for `hoverEffect`, in seconds. */
   hoverDuration?: number;
+  /**
+   * Entrance animation played once on scroll into view.
+   * @default "none"
+   */
   loadAnimation?: AnimationStyle;
   // Bare boolean attributes, matching how zoomable/lightbox actually read
   // as toggles rather than a value to choose from a small set of strings
@@ -80,7 +123,16 @@ export type FrameProps = {
   // DEPRECATIONS.md for the one place that distinction (and the actual
   // removal criteria) is tracked, rather than scattered across prop
   // comments.
+  /**
+   * Click to open a full-size dismissable overlay.
+   * @default false
+   */
   lightbox?: boolean;
+  /**
+   * Mousewheel zoom + drag-to-pan inside the lightbox. Only meaningful
+   * together with `lightbox`.
+   * @default false
+   */
   zoomable?: boolean;
   /**
    * @deprecated Use the `lightbox` boolean prop instead
@@ -97,6 +149,10 @@ export type FrameProps = {
    * DEPRECATIONS.md.
    */
   zoomPan?: boolean;
+  /**
+   * Maximum mousewheel zoom multiplier. Only applies when `zoomable` is true.
+   * @default 4
+   */
   maxZoom?: number;
 };
 

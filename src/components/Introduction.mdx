@@ -1,0 +1,143 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Introduction" />
+
+# met-components
+
+React + TypeScript components, compiled to native browser Custom Elements,
+deployed as a static bundle into a DokuWiki plugin. Three public
+components: **Figure**, **FigureGrid**, **Math** — see their own pages in
+the sidebar for live, interactive prop tables and examples.
+
+**This is the reference.** Every prop table on the component pages is
+generated directly from the TypeScript source (`react-docgen-typescript`)
+— it can't silently drift out of sync with the code the way a hand-written
+markdown reference could. Run `pnpm run build-storybook` after any prop
+change to regenerate it; CI does the same via `pnpm run check`.
+
+For everything *not* about individual props — architecture, release
+process, project history — see [`docs/`](https://github.com/PrunedNeuron/met-components/tree/main/docs)
+in the repository:
+
+- **`docs/HANDOVER.md`** — start here for project orientation.
+- **`docs/PROJECT_PLAN.md`** — full architecture and roadmap detail.
+- **`docs/RELEASING.md`** — release/versioning procedure.
+- **`docs/DEPRECATIONS.md`** — props scheduled for eventual removal.
+
+## Naming: React props vs. wiki attributes
+
+Every kebab-case wiki attribute maps 1:1 to a camelCase React prop shown in
+these docs: `captionAlign` (prop) ↔ `caption-align` (attribute). Single-word
+props (`radius`, `shadow`, `columns`) don't change. In DokuWiki markup:
+
+```
+<met figure src="..." title="Figure 1" caption="..." modifiers="card" hover-effect="lift">
+```
+
+(`<met ...>` is the canonical DokuWiki shorthand; the original `<wc ...>`
+form still works identically, forever, for already-published content.)
+
+Boolean props (`lightbox`, `zoomable`, ...) support bare HTML
+boolean-attribute syntax (`<met-figure zoomable>`, not just
+`zoomable="true"`) **only** through the DokuWiki `<met>`/`<wc>` authoring
+layer (handled server-side in `syntax.php`) — not for raw hand-written
+`<met-figure zoomable>` HTML, a real, permanent constraint of the
+underlying `@r2wc/core` wrapper. This doesn't matter in practice since all
+real content goes through the DokuWiki layer.
+
+## Rich captions
+
+`caption` and `title` accept real HTML, sanitized through DOMPurify (links,
+bold/italic, inline icons — nothing that can execute script or navigate via
+an unsafe scheme). A bare URL auto-linkifies with no HTML needed. LaTeX
+math renders automatically anywhere in `title`/`caption` (`$...$`,
+`$$...$$`, `\(...\)`, `\[...\]`), and copying rendered math from a caption
+(or a standalone `<met-math>`) copies the original LaTeX source, not the
+rendered glyphs. Use `<br>` for line breaks and `<br><br>` for paragraph
+gaps; plain newlines in the wiki source collapse to spaces like any HTML.
+
+## Math rendering engine
+
+Set at build time in `build.config.yaml`'s `math.font` (not a runtime/
+per-page choice):
+
+```yaml
+math:
+  font: mathjax-newcm   # default — New Computer Modern, pairs well with Inter
+  # font: mathjax-stix2 # journal-style serif
+  # font: mathjax-fira   # sans-leaning, lighter weight
+  # font: null           # falls back to KaTeX instead
+```
+
+MathJax v4 (the default) auto-scales math to match the surrounding text's
+ex-height (`matchFontHeight`), so it stays proportioned to its context with
+no manual tuning; fonts are self-hosted, not pulled from a CDN.
+`--met-math-size` (default `1.21em`) only takes effect in KaTeX mode
+(`math.font: null`) — MathJax's sizing is automatic.
+
+## Responsive design
+
+Every component measures the space it's actually been given (its own
+rendered width), not the browser viewport:
+
+- **`FigureGrid`'s column count** reflows continuously via a plain
+  ideal-column-width formula, not fixed breakpoints.
+- **`Figure`'s `position="side"`/`"float-left"`/`"float-right"`** use real
+  [CSS Container Queries](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_containment/Container_queries)
+  (`@container`), so they only activate once there's genuinely enough
+  room in that specific embedding — evergreen browsers only, no fallback.
+- **Narrow figures with a caption** get a sensible minimum reading width
+  (`captionMinWidth`, default 320px) so a small image doesn't crush a
+  full-sentence caption into one word per line; capped at 100% so it never
+  forces horizontal overflow.
+
+### The lightbox stage
+
+The image's viewing area is a stable stage computed once per open (not
+resized per image), bounded by real, live measurements — the dialog's own
+height, the image's natural size, the caption's real content height —
+rather than a fixed CSS formula. The image uses all the room it can get on
+both axes; a caption only clips into a scroll once it genuinely runs out of
+its own measured space, never by an arbitrary line count, and is always
+directly scrollable (fade mask + a one-time scroll hint replace an earlier
+click-to-expand toggle). See `shared/useLightboxCaptionHeight.ts` and
+`shared/useLightboxCaptionWidth.ts` if you need to touch this.
+
+**Zoom/pan** (`zoomable`): scroll wheel zooms anchored on the image center;
+click toggles 2× zoom anchored on the click point; drag pans, clamped to
+keep the image in view; `+`/`-` buttons mirror the wheel. A download button
+saves the full-resolution image (`fullSrc` if set) via a fetched blob.
+
+## Styling from outside: design tokens and `::part()`
+
+Two supported ways to adjust the look beyond the built-in props, from the
+embedding page's own CSS:
+
+**CSS custom properties**, inheriting through Shadow DOM boundaries like
+anywhere else:
+
+```css
+met-figure, met-figure-grid {
+  --met-color-accent: #a0153e; /* global tokens: --met-color-text, --met-color-text-muted,
+                                   --met-color-surface, --met-color-accent, --met-color-focus,
+                                   --met-radius-sm/md/lg, --met-duration-instant/fast/normal,
+                                   --met-easing-standard */
+}
+```
+
+**`::part()`** for a few sanctioned internal hooks:
+
+```css
+met-figure::part(image) { filter: grayscale(1); }      /* Figure: media, image, caption */
+met-figure-grid::part(items) { gap: 1rem; }              /* FigureGrid: items, caption */
+met-figure::part(lightbox)::backdrop { background: rgba(0,0,0,0.8); } /* lightbox, lightbox-frame,
+                                                                          lightbox-image, lightbox-caption,
+                                                                          lightbox-close */
+```
+
+## Try it live
+
+```bash
+pnpm install && pnpm dev   # http://localhost:5173 — index.html is a DokuWiki-page stand-in
+pnpm run storybook         # http://localhost:6006 — this reference, with live controls
+```
