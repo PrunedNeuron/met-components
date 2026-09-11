@@ -1,0 +1,234 @@
+import { Controls, Meta, Primary } from "@storybook/addon-docs/blocks";
+import * as FigureStories from "./figure/Figure.stories";
+import { Figure } from "./figure/Figure";
+import { Swatch, SwatchGrid } from "./docs/Swatch";
+import { Replay } from "./docs/Replay";
+import {
+  sampleSynopticChart,
+  sampleSatelliteView,
+  sampleSoundingProfile,
+} from "./docs/sampleImages";
+
+<Meta of={FigureStories} />
+
+# Figure
+
+A single image with a caption, optional lightbox (zoom/pan), and extensive
+styling props. This page documents the underlying `Figure` React component —
+the source of truth for `<met-figure>`'s props. In a wiki page, every prop
+below is written as a kebab-case HTML attribute (`captionAlign` →
+`caption-align`) via the DokuWiki `<met figure ...>` shorthand or raw
+`<met-figure ...>` HTML.
+
+<Primary />
+
+## All props
+
+Every row below — name, type, default, and description — comes straight from
+the `FigureProps` TypeScript type (`Figure.tsx` and the shared
+`shared/frameProps.ts`), not a hand-copied list. Use the **Controls** tab
+above the live example to try any of them right now.
+
+<Controls />
+
+## In meteorology research pages
+
+`<met-figure>` is the everyday figure component for a research wiki: a
+satellite composite, a model-output panel, a photograph from a field
+campaign, or an instrument diagram. It exists specifically so wiki authors
+— not developers — can get consistent styling, an accessible lightbox, and
+LaTeX-capable captions from plain wiki markup, without hand-writing HTML.
+The illustrative examples on this page use generated placeholder graphics
+(no external image host), but the props and behavior are exactly what
+renders real observational and model imagery on the wiki today.
+
+## `fit` — how the image is sized
+
+Named after the real CSS `object-fit` vocabulary. This matters most when
+the image's own aspect ratio doesn't match the figure's box — common for
+meteorological imagery, where a wide model domain or a tall vertical
+profile rarely matches an arbitrary crop.
+
+<SwatchGrid>
+  <Swatch label="cover" value='fit="cover"' description="Crops to fill the figure's own aspect-ratio box. The old default — still available, but risks cutting off panel labels or data at the edges.">
+    <Figure src={sampleSynopticChart()} title="Surface analysis" fit="cover" ratio="1/1" width={240} variant="card" />
+  </Swatch>
+  <Swatch label="responsive (default)" value='fit="responsive"' description="No cropping — the image keeps its own natural aspect ratio, scaled to the figure's width. The default specifically because cropping is never acceptable for scientific figures where it might hide data.">
+    <Figure src={sampleSynopticChart()} title="Surface analysis" fit="responsive" ratio="1/1" width={240} variant="card" />
+  </Swatch>
+  <Swatch label="original" value='fit="original"' description="Renders at the image's own true pixel size, never enlarged, centered within the figure. Falls back to responsive automatically for a viewBox-only SVG with no real intrinsic size to preserve.">
+    <Figure src={sampleSynopticChart()} title="Surface analysis" fit="original" ratio="1/1" width={240} variant="card" />
+  </Swatch>
+</SwatchGrid>
+
+## `variant` — chrome preset
+
+<SwatchGrid>
+  <Swatch label="outline" value='variant="outline"' description="A subtle 1px border — the lightest-touch way to visually separate a figure from surrounding text.">
+    <Figure src={sampleSatelliteView()} title="Cloud composite" variant="outline" width={240} />
+  </Swatch>
+  <Swatch label="card" value='variant="card"' description="White background, border, soft shadow, tight padding — a modern, self-contained look. Good for a figure embedded in a dense page of text.">
+    <Figure src={sampleSatelliteView()} title="Cloud composite" variant="card" width={240} />
+  </Swatch>
+  <Swatch label="frame" value='variant="frame"' description="Generous mat padding, hairline border, softer shadow — the traditional picture-frame look, distinct from card's tighter modern feel.">
+    <Figure src={sampleSatelliteView()} title="Cloud composite" variant="frame" width={240} />
+  </Swatch>
+  <Swatch label="quiet" value='variant="quiet"' description="Zero chrome anywhere — no shadow, no border — blends into surrounding text. The opposite of card/frame.">
+    <Figure src={sampleSatelliteView()} title="Cloud composite" variant="quiet" width={240} />
+  </Swatch>
+</SwatchGrid>
+
+## `position` — page-flow placement
+
+<SwatchGrid minWidth={320}>
+  <Swatch label="float-left" value='position="float-left"' description="Surrounding text wraps around the figure on the right (desktop only). Useful for a small illustrative panel inline in a case-study writeup.">
+    <div style={{ fontSize: "0.85rem", lineHeight: 1.6 }}>
+      <Figure src={sampleSatelliteView()} title="Fig. 3" caption="Cloud shield ahead of the front." position="float-left" width={160} variant="card" />
+      Convective initiation along the leading edge of the front was captured
+      in successive satellite passes, showing rapid vertical development
+      over a two-hour window as boundary-layer moisture converged ahead of
+      the frontal boundary and destabilized the lower troposphere.
+    </div>
+  </Swatch>
+  <Swatch label="side" value='position="side"' description="Image and caption sit side-by-side once the figure's own rendered width is wide enough (a real CSS Container Query, not a viewport media query — so it activates based on the embedding column's width, not the browser window's).">
+    <Figure src={sampleSatelliteView()} title="Cloud composite" caption="Side-by-side on wide embeds." position="side" variant="card" />
+  </Swatch>
+  <Swatch label="full-bleed" value='position="full-bleed"' description="No corner rounding, no caption side-padding — the image runs to the very edge of its container.">
+    <Figure src={sampleSatelliteView()} title="Cloud composite" position="full-bleed" width={240} />
+  </Swatch>
+</SwatchGrid>
+
+## `captionOverlay` — caption placement relative to the image
+
+<SwatchGrid>
+  <Swatch label="none (default)" value='captionOverlay="none"' description="Normal caption below the image — the default, unobtrusive layout.">
+    <Figure src={sampleSynopticChart()} title="Surface analysis" caption="Standard layout." captionOverlay="none" width={240} variant="card" />
+  </Swatch>
+  <Swatch label="always" value='captionOverlay="always"' description="The caption floats over the image at all times — a compact look for a dense gallery where vertical space is limited.">
+    <Figure src={sampleSynopticChart()} title="Surface analysis" caption="Always overlaid." captionOverlay="always" width={240} variant="card" />
+  </Swatch>
+  <Swatch label="hover" value='captionOverlay="hover"' description="The caption floats over the image but stays hidden until hover/focus — hover the image below to see it appear.">
+    <Figure src={sampleSynopticChart()} title="Surface analysis" caption="Hover to reveal." captionOverlay="hover" width={240} variant="card" />
+  </Swatch>
+</SwatchGrid>
+
+## `captionStyle` — caption visual treatment
+
+<SwatchGrid minWidth={220}>
+  <Swatch label="default" value='captionStyle="default"' description='"**Title**: caption text", plain and inline — the unstyled baseline.'>
+    <Figure src={sampleSynopticChart()} title="Fig. 1" caption="Plain inline caption." captionStyle="default" width={220} />
+  </Swatch>
+  <Swatch label="minimal" value='captionStyle="minimal"' description="Smaller, 82% opacity — quiet, doesn't compete visually with the image.">
+    <Figure src={sampleSynopticChart()} title="Fig. 1" caption="Understated caption." captionStyle="minimal" width={220} />
+  </Swatch>
+  <Swatch label="badge" value='captionStyle="badge"' description="The title renders as a filled accent-colored pill above the caption text.">
+    <Figure src={sampleSynopticChart()} title="Fig. 1" caption="Badge-style title." captionStyle="badge" width={220} />
+  </Swatch>
+  <Swatch label="quote" value='captionStyle="quote"' description="A left accent-colored border bar, like a blockquote — draws the eye without heavy styling.">
+    <Figure src={sampleSynopticChart()} title="Fig. 1" caption="Quote-style caption." captionStyle="quote" width={220} />
+  </Swatch>
+  <Swatch label="eyebrow" value='captionStyle="eyebrow"' description='The title sits on its own line above the caption, small and letter-spaced — the editorial "kicker" convention.'>
+    <Figure src={sampleSynopticChart()} title="Fig. 1" caption="Eyebrow-style title." captionStyle="eyebrow" width={220} />
+  </Swatch>
+  <Swatch label="underline" value='captionStyle="underline"' description="A colored underline beneath just the title, rest of the caption unstyled.">
+    <Figure src={sampleSynopticChart()} title="Fig. 1" caption="Underlined title." captionStyle="underline" width={220} />
+  </Swatch>
+  <Swatch label="serif" value='captionStyle="serif"' description="A serif typeface for the caption — the academic-journal convention, distinct from the sans-serif UI around it.">
+    <Figure src={sampleSynopticChart()} title="Fig. 1" caption="Serif academic caption." captionStyle="serif" width={220} />
+  </Swatch>
+  <Swatch label="boxed" value='captionStyle="boxed"' description="The caption sits in its own bordered, softly shaded panel — the most visually separated option.">
+    <Figure src={sampleSynopticChart()} title="Fig. 1" caption="Boxed caption panel." captionStyle="boxed" width={220} />
+  </Swatch>
+</SwatchGrid>
+
+## `shadow` — drop-shadow strength
+
+<SwatchGrid>
+  <Swatch label="none" value='shadow="none"' description="No shadow at all.">
+    <Figure src={sampleSynopticChart()} variant="card" shadow="none" width={200} />
+  </Swatch>
+  <Swatch label="soft" value='shadow="soft"' description="A subtle, close shadow — barely lifts the figure off the page.">
+    <Figure src={sampleSynopticChart()} variant="card" shadow="soft" width={200} />
+  </Swatch>
+  <Swatch label="medium" value='shadow="medium"' description="A noticeably raised look without being heavy-handed.">
+    <Figure src={sampleSynopticChart()} variant="card" shadow="medium" width={200} />
+  </Swatch>
+  <Swatch label="strong" value='shadow="strong"' description="A pronounced, deep shadow — makes the figure feel like it's floating above the page.">
+    <Figure src={sampleSynopticChart()} variant="card" shadow="strong" width={200} />
+  </Swatch>
+</SwatchGrid>
+
+## `hoverEffect` — hover-triggered animation
+
+Space-separated: combine any number, e.g. `hover-effect="zoom lift"`. **Hover
+each image below** to see its effect (`hoverIntensity` controls strength,
+`hoverDuration` controls speed).
+
+<SwatchGrid>
+  <Swatch label="zoom" value='hover-effect="zoom"' description="The image scales up ~4.5% × intensity on hover.">
+    <Figure src={sampleSatelliteView()} variant="card" hoverEffect="zoom" width={200} />
+  </Swatch>
+  <Swatch label="lift" value='hover-effect="lift"' description="The whole media box rises with an added elevation shadow.">
+    <Figure src={sampleSatelliteView()} variant="card" hoverEffect="lift" width={200} />
+  </Swatch>
+  <Swatch label="glow" value='hover-effect="glow"' description="A soft ring in accentColor appears around the media box.">
+    <Figure src={sampleSatelliteView()} variant="card" hoverEffect="glow" width={200} />
+  </Swatch>
+  <Swatch label="brighten" value='hover-effect="brighten"' description="A gentle brightness/saturation increase, with no movement.">
+    <Figure src={sampleSatelliteView()} variant="card" hoverEffect="brighten" width={200} />
+  </Swatch>
+  <Swatch label="desaturate" value='hover-effect="desaturate"' description="Grayscale at rest, full color on hover — intensity controls how grayscale (1 = fully, 0.5 = half).">
+    <Figure src={sampleSatelliteView()} variant="card" hoverEffect="desaturate" width={200} />
+  </Swatch>
+</SwatchGrid>
+
+## `loadAnimation` — entrance animation
+
+Plays once, the first time the figure scrolls into view. Click **Replay** on
+any card to trigger it again — real published pages, of course, only ever
+see it once per page load.
+
+<SwatchGrid>
+  <Swatch label="none (default)" value='load-animation="none"' description="No entrance animation — the figure simply appears.">
+    <Replay><Figure src={sampleSynopticChart()} variant="card" loadAnimation="none" width={200} /></Replay>
+  </Swatch>
+  <Swatch label="fade" value='load-animation="fade"' description="A plain opacity fade-in.">
+    <Replay><Figure src={sampleSynopticChart()} variant="card" loadAnimation="fade" width={200} /></Replay>
+  </Swatch>
+  <Swatch label="fade-up" value='load-animation="fade-up"' description="Fades in while sliding up slightly — a common, understated entrance.">
+    <Replay><Figure src={sampleSynopticChart()} variant="card" loadAnimation="fade-up" width={200} /></Replay>
+  </Swatch>
+  <Swatch label="fade-scale" value='load-animation="fade-scale"' description="Fades in while scaling up slightly from just below full size.">
+    <Replay><Figure src={sampleSynopticChart()} variant="card" loadAnimation="fade-scale" width={200} /></Replay>
+  </Swatch>
+  <Swatch label="zoom-in" value='load-animation="zoom-in"' description="A more pronounced scale-up entrance than fade-scale.">
+    <Replay><Figure src={sampleSynopticChart()} variant="card" loadAnimation="zoom-in" width={200} /></Replay>
+  </Swatch>
+</SwatchGrid>
+
+## Lightbox and zoom
+
+<SwatchGrid minWidth={320}>
+  <Swatch label="lightbox" value="lightbox" description="Click to open a full-size, dismissable overlay — keyboard-accessible (Escape closes, focus returns to the trigger on close).">
+    <Figure src={sampleSoundingProfile(500, 700)} title="Radiosonde ascent" caption="Click to inspect at full resolution." lightbox variant="card" width={220} />
+  </Swatch>
+  <Swatch label="lightbox + zoomable" value="lightbox zoomable" description="Adds mousewheel zoom and drag-to-pan inside the lightbox — useful for a high-resolution instrument image or a dense multi-panel figure where fine detail matters.">
+    <Figure src={sampleSoundingProfile(500, 700)} title="Radiosonde ascent" caption="Scroll to zoom once open." lightbox zoomable maxZoom={6} variant="card" width={220} />
+  </Swatch>
+</SwatchGrid>
+
+## Math in captions
+
+Any `title`/`caption` can contain LaTeX (`$...$`, `$$...$$`) — it renders
+through the same math pipeline as `<met-math>` (see the [Math](?path=/docs/math--docs)
+page), including the potential-temperature and hydrostatic relationships
+common in atmospheric-science figure captions:
+
+<Figure
+  src={sampleSynopticChart()}
+  title="Fig. 4"
+  caption="Surface potential temperature $\theta = T\left(\frac{p_0}{p}\right)^{R_d/c_p}$, contoured at 2 K intervals."
+  captionAlign="center"
+  variant="card"
+  width={420}
+/>

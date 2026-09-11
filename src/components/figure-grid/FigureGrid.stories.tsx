@@ -1,29 +1,20 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { sampleRadarTile } from "../docs/sampleImages";
 import { FigureGrid } from "./FigureGrid";
 
 const meta = {
   title: "FigureGrid",
   component: FigureGrid,
-  tags: ["autodocs"],
   parameters: {
     layout: "padded",
-    docs: {
-      description: {
-        component:
-          "A grid or row of images sharing one gallery lightbox " +
-          "(prev/next navigation, counter). Shares its styling props with " +
-          "`<met-figure>` via `shared/frameProps.ts`. The `images` prop is a " +
-          'JSON array in wiki markup (`images=\'[{"src":"...","alt":"..."}]\'`).',
-      },
-    },
   },
   args: {
     images: Array.from({ length: 6 }, (_, i) => ({
-      src: `https://picsum.photos/seed/d${i + 1}/300/300`,
-      alt: `Dendrite ${i + 1}`,
+      src: sampleRadarTile(i),
+      alt: `Radar composite, +${i}0 min`,
     })),
     title: "Figure 7",
-    caption: "Simulated dendrites and plates.",
+    caption: "Reflectivity evolution over a one-hour window.",
     captionAlign: "center",
     columns: 3,
   },

@@ -1,6 +1,7 @@
 import { Meta, Unstyled } from "@storybook/addon-docs/blocks";
-import { Aperture, BookOpen, GitBranch, Grid3x3, Sigma } from "lucide-react";
+import { Aperture, BookOpen, CloudSun, GitBranch, Grid3x3, NotebookText, Sigma } from "lucide-react";
 import { Figure } from "./figure/Figure";
+import { sampleSatelliteView } from "./docs/sampleImages";
 
 <Meta title="Introduction" />
 
@@ -59,7 +60,7 @@ import { Figure } from "./figure/Figure";
     </div>
     <div style={{ flex: "0 1 380px", minWidth: 280 }}>
       <Figure
-        src="https://picsum.photos/seed/met-hero/800/500"
+        src={sampleSatelliteView()}
         title="Live, not a screenshot"
         caption="This is the real <met-figure> React component, rendered inline — hover to try it."
         variant="card"
@@ -90,6 +91,7 @@ change to regenerate it; CI does the same via `pnpm run check`.
       { icon: Aperture, name: "Figure", tag: "figure--docs", desc: "A single image with a caption, optional lightbox, and extensive styling." },
       { icon: Grid3x3, name: "FigureGrid", tag: "figuregrid--docs", desc: "A grid or row of images sharing one gallery lightbox." },
       { icon: Sigma, name: "Math", tag: "math--docs", desc: "Standalone LaTeX rendering via MathJax v4 (KaTeX fallback)." },
+      { icon: NotebookText, name: "Recipes", tag: "recipes--docs", desc: "Common authoring patterns, wiki markup side-by-side with the live result." },
     ].map(({ icon: Icon, name, tag, desc }) => (
       <a
         key={name}
@@ -134,6 +136,53 @@ in the repository:
     ))}
   </div>
 </Unstyled>
+
+## Built for meteorology research
+
+<Unstyled>
+  <div
+    style={{
+      display: "flex",
+      gap: "1rem",
+      alignItems: "flex-start",
+      padding: "1.1rem 1.3rem",
+      borderRadius: "var(--met-radius-lg, 12px)",
+      background: "rgba(47,111,235,0.05)",
+      border: "1px solid rgba(47,111,235,0.15)",
+      margin: "1rem 0 1.5rem",
+    }}
+  >
+    <CloudSun size={22} color="var(--met-color-accent)" style={{ flexShrink: 0, marginTop: 2 }} />
+    <div style={{ fontSize: "0.92rem", lineHeight: 1.65 }}>
+      This library exists for one concrete deployment: a DokuWiki-based
+      meteorology research wiki at the University of Bonn
+      (<code>www2.meteo.uni-bonn.de</code>), serving the DFG Priority
+      Programme <strong>SPP 2115</strong> and its associated projects
+      (<strong>CORSIPP</strong>, <strong>RealPEP</strong>, <strong>PROM</strong>) — see the{" "}
+      <a href="https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=projects:projects" target="_blank" rel="noreferrer">
+        live projects page
+      </a>{" "}
+      for what each one actually studies. Every design decision on this
+      page traces back to that one audience: researchers authoring case
+      studies, field-campaign reports, and model-evaluation pages in plain
+      wiki markup, not developers writing React. That's why captions take
+      LaTeX directly, why cropping is never the default (`fit="responsive"`
+      — a model domain or satellite scene cut off at the edge can mean
+      hiding real data), and why every prop has a plain-language name
+      before an abbreviation would.
+    </div>
+  </div>
+</Unstyled>
+
+The [Figure](?path=/docs/figure--docs), [FigureGrid](?path=/docs/figuregrid--docs),
+and [Math](?path=/docs/math--docs) pages each close with a section on how
+they're actually used in this context, and [Recipes](?path=/docs/recipes--docs)
+walks through complete authoring patterns — a case-study figure, a
+field-campaign gallery, a model-resolution comparison, a sounding placed
+alongside discussion text. The sample imagery throughout this reference is
+generated placeholder art (no external image host, so the reference loads
+instantly and works offline) — illustrative of the kind of content these
+components render, not real observational or model data.
 
 ## Naming: React props vs. wiki attributes
 
