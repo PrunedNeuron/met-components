@@ -3,6 +3,8 @@ import * as MathStories from "./math/Math.stories";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: matches the public <met-math> tag, see Math.tsx's own comment.
 import { Math } from "./math/Math";
 import { Swatch, SwatchGrid } from "./docs/Swatch";
+import { Playground } from "./docs/Playground";
+import { MATH_PRESETS } from "./docs/playgroundPresets";
 
 <Meta of={MathStories} />
 
@@ -16,6 +18,18 @@ fallback, see `build.config.yaml`'s `math.font`).
 ## All props
 
 <Controls />
+
+## Try it: edit the markup yourself
+
+The real `<met math ...>` wiki markup, live-parsed and rendered as the
+actual registered `<met-math>` custom element (whichever engine this build
+is configured for — see `build.config.yaml`'s `math.font`). Try the
+"Invalid LaTeX" preset to see the configured engine's real error handling:
+
+<Playground presets={MATH_PRESETS} height={220} />
+
+See the dedicated [Playground](?path=/docs/playground--docs) page for
+`Figure` and `FigureGrid` too, plus how the parsing works.
 
 ## `display` — inline vs. block
 

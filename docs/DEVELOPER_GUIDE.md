@@ -51,9 +51,18 @@ in isolation, with live Controls.
 pnpm lint                   # biome check .
 pnpm lint:fix                # biome check --write .
 pnpm format                  # biome format --write .
+pnpm run spellcheck          # cspell over every *.md/*.mdx file
 pnpm test                    # vitest run — full unit suite
 pnpm test:watch              # vitest — watch mode
 ```
+
+`pnpm run spellcheck` (`cspell`, config in `cspell.json`) checks every
+Markdown/MDX file — this project is documentation-heavy, and a typo in a
+published Storybook page or a project doc is a real, easy-to-miss defect.
+Project-specific vocabulary (component/prop names, instrument acronyms,
+researcher names, DokuWiki/tooling terms) lives in `cspell.json`'s `words`
+list — add a genuinely new term there rather than working around a false
+positive; don't add a word that's an actual typo.
 
 Before opening a PR, run the full local quality gate (the same one CI runs):
 
@@ -236,6 +245,7 @@ pnpm test                        # vitest run
 pnpm test:watch                  # vitest, watch mode
 pnpm lint / lint:fix             # biome check . / biome check --write .
 pnpm format                      # biome format --write .
+pnpm run spellcheck              # cspell over every *.md/*.mdx file
 pnpm run generate-tokens         # regenerate generated-tokens.css from build.config.yaml
 pnpm run check:bundle-size       # bundle-size + math-engine-isolation budgets (after any build)
 pnpm run check                   # full local CI-equivalent gate

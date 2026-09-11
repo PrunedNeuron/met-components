@@ -2,6 +2,8 @@ import { Controls, Meta, Primary } from "@storybook/addon-docs/blocks";
 import * as FigureGridStories from "./figure-grid/FigureGrid.stories";
 import { FigureGrid } from "./figure-grid/FigureGrid";
 import { Swatch, SwatchGrid } from "./docs/Swatch";
+import { Playground } from "./docs/Playground";
+import { FIGURE_GRID_PRESETS } from "./docs/playgroundPresets";
 import { sampleRadarTile, sampleSatelliteView } from "./docs/sampleImages";
 
 <Meta of={FigureGridStories} />
@@ -22,6 +24,18 @@ images='[{"src":"...","alt":"...","caption":"..."}]'
 ## All props
 
 <Controls />
+
+## Try it: edit the markup yourself
+
+The real `<met figure-grid ...>` wiki markup, including the JSON `images`
+attribute, live-parsed and rendered as the actual registered
+`<met-figure-grid>` custom element. Try the "Broken JSON" preset to see
+how a malformed `images` value is reported without breaking the page:
+
+<Playground presets={FIGURE_GRID_PRESETS} />
+
+See the dedicated [Playground](?path=/docs/playground--docs) page for
+`Figure` and `Math` too, plus how the parsing works.
 
 ## In meteorology research pages
 

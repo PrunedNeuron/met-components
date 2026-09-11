@@ -69,6 +69,7 @@ per-component allowlist.
 | `@playwright/test` | Real-browser verification | jsdom can't see real CSS layout, `position: fixed`/`<dialog>` behavior, or genuine pointer/wheel/touch events — several real bugs in this project's history were only ever caught this way. A committed suite (`tests/browser/`, run in CI), not ad hoc scripts |
 | PHP (DokuWiki plugin API) | `syntax.php` (wiki markup → custom element tags), `action.php` (script injection) | The only two files that run on the actual server; everything else is pre-built |
 | Biome | Linting + formatting | Fast, single tool for both; its rules-of-hooks and exhaustive-deps checks have caught real bugs, not just style nits |
+| cspell | Spell-checking every `.md`/`.mdx` file | This project is documentation-heavy (a large Storybook reference, several project docs) — a typo in published content is a real defect. Project-specific vocabulary lives in `cspell.json`'s `words` list |
 | Storybook 10 | Component API reference | Reads prop types/TSDoc directly from source via `react-docgen-typescript` — can't drift out of sync with the code the way a hand-written reference could. See §7 |
 
 ---
@@ -421,6 +422,24 @@ from the live research wiki instead (see that page's own intro for why).
 There is no hand-maintained prop reference to keep in sync — see
 `DEVELOPER_GUIDE.md`'s "Updating documentation" section for the practical
 workflow.
+
+**The "Playground" page** (`src/components/Playground.mdx`, plus a
+component-scoped instance embedded in each of Figure/FigureGrid/Math's own
+`.mdx` page) is a live, editable DokuWiki-markup-to-rendered-component
+demo — not the plain React component shown everywhere else in this
+Storybook, but the actual registered `<met-figure>`/`<met-figure-grid>`/
+`<met-math>` custom element. `src/components/docs/wikiMarkupParser.ts` is a
+deliberate, from-scratch client-side port of `syntax.php`'s own two regexes
+(tag matching, attribute parsing) — it exists specifically so this can run
+entirely in a browser tab with no server involved; it is NOT the
+authoritative parser and should never be treated as a spec if it and the
+real PHP ever disagree (see that file's own header comment).
+`src/components/docs/registerPlaygroundElement.ts` dynamically imports the
+real `*.element.ts` for whichever component the current markup names,
+reusing the exact same production registration path (and its
+`customElements.get()` double-registration guard, see
+`shared/r2wcWithStyles.ts`) rather than re-implementing it — the same
+attribute schema a real page uses does all the actual type coercion.
 
 ---
 

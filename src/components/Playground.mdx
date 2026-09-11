@@ -1,0 +1,72 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import { Playground } from "./docs/Playground";
+import {
+  FIGURE_PRESETS,
+  FIGURE_GRID_PRESETS,
+  MATH_PRESETS,
+  UNIVERSAL_PRESETS,
+} from "./docs/playgroundPresets";
+
+<Meta title="Playground" />
+
+# Playground
+
+Type real `<met ...>`/`<wc ...>` DokuWiki markup on the left; the right
+side is the actual registered `<met-figure>`/`<met-figure-grid>`/
+`<met-math>` custom element, rendered live in a real Shadow DOM — not a
+simplified stand-in. Every keystroke re-parses the markup using the same
+rules `dokuwiki-plugin/metcomponents/syntax.php` applies server-side (see
+`src/components/docs/wikiMarkupParser.ts`, a deliberate line-by-line port
+of that file's own two regexes), then applies the result as real HTML
+attributes on the real element — the same registered r2wc attribute schema
+a production page uses does all the actual type coercion (string/number/
+boolean/JSON), so there's no separate, hand-maintained copy of that logic
+here to drift out of sync.
+
+**This is the fastest way to answer "what does this markup actually
+produce?"** without touching a real wiki page — paste something you're
+about to publish, or something that isn't rendering the way you expected,
+and see exactly what it does.
+
+## Try all three components
+
+Switch between presets to see `<met-figure>`, `<met-figure-grid>`, and
+`<met-math>` in the same editor — including two intentionally broken
+examples, to see exactly how each failure mode is reported:
+
+<Playground presets={UNIVERSAL_PRESETS} height={340} />
+
+- **"Unknown component"** parses as perfectly valid markup (`<met carousel ...>`
+  is syntactically fine) but names a component that was never registered —
+  carousel was removed from this library entirely (see `docs/ARCHITECTURE.md`
+  §3). This is a different failure mode from a markup error: the tag parsed
+  fine, but nothing is listening for it.
+- **"Missing the closing quote"** fails to parse at all — an unterminated
+  attribute value is exactly the kind of malformed markup
+  `dokuwiki-plugin/metcomponents/test-syntax.php` has real regression
+  coverage for (see that file's own header comment for the production bug
+  this once caused).
+
+## Figure
+
+<Playground presets={FIGURE_PRESETS} />
+
+## FigureGrid
+
+<Playground presets={FIGURE_GRID_PRESETS} />
+
+## Math
+
+<Playground presets={MATH_PRESETS} height={220} />
+
+## What this playground is (and isn't)
+
+It's a genuine, faithful demonstration of the client-visible half of the
+pipeline described in `docs/ARCHITECTURE.md` §2 — markup in, real rendered
+custom element out. It is **not** a substitute for `test-syntax.php`'s
+real-PHP-class verification, or for `pnpm run test:browser`'s real-browser
+checks — `wikiMarkupParser.ts` is a from-scratch re-implementation of
+`syntax.php`'s parsing rules for use entirely inside a browser tab, not the
+actual PHP code path a real wiki page runs through. If this playground and
+the real wiki ever disagree about what a piece of markup produces, that's a
+bug in this playground, not a spec — see that file's own header comment.

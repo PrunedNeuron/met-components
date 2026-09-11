@@ -73,6 +73,7 @@ const preview: Preview = {
         order: [
           "Introduction",
           "Foundations",
+          "Playground",
           "Figure",
           "FigureGrid",
           "Math",

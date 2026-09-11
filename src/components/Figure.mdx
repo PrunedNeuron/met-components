@@ -3,6 +3,8 @@ import * as FigureStories from "./figure/Figure.stories";
 import { Figure } from "./figure/Figure";
 import { Swatch, SwatchGrid } from "./docs/Swatch";
 import { Replay } from "./docs/Replay";
+import { Playground } from "./docs/Playground";
+import { FIGURE_PRESETS } from "./docs/playgroundPresets";
 import {
   sampleSynopticChart,
   sampleSatelliteView,
@@ -30,6 +32,19 @@ the `FigureProps` TypeScript type (`Figure.tsx` and the shared
 above the live example to try any of them right now.
 
 <Controls />
+
+## Try it: edit the markup yourself
+
+This is the exact `<met figure ...>` wiki markup a page author would type,
+live-parsed and rendered as the real registered `<met-figure>` custom
+element — not the plain React component shown everywhere else on this
+page. Edit anything, or switch presets, including one that's deliberately
+malformed:
+
+<Playground presets={FIGURE_PRESETS} />
+
+See the dedicated [Playground](?path=/docs/playground--docs) page for
+`FigureGrid` and `Math` too, plus how the parsing works.
 
 ## In meteorology research pages
 

@@ -74,6 +74,7 @@ jobs:
       - run: pnpm run plugin-info:check
       - run: pnpm run check:generated
       - run: pnpm run lint
+      - run: pnpm run spellcheck
       - run: pnpm run test
       - run: pnpm run build
       - run: pnpm run check:bundle-size
