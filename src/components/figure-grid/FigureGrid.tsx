@@ -8,6 +8,7 @@ import { Lightbox } from "../../shared/Lightbox";
 import { addKnownModifier, parseModifiers } from "../../shared/modifiers";
 import type { CaptionStyle } from "../../shared/RichCaption";
 import { RichCaption } from "../../shared/RichCaption";
+import { useAttributionHtml } from "../../shared/useAttributionHtml";
 import { mightContainMath, useCaptionHtml } from "../../shared/useCaptionHtml";
 import type { AnimationStyle } from "../../shared/useEntranceAnimation";
 import { useEntranceAnimation } from "../../shared/useEntranceAnimation";
@@ -58,6 +59,12 @@ export type GridImage = {
   lightboxCaption?: string;
   /** Hides this image's gallery-lightbox caption entirely. */
   hideLightboxCaption?: boolean;
+  /** Where this image originates from — see Figure's own `source` prop. */
+  source?: string;
+  /** Who to credit for this image — see Figure's own `credit` prop. */
+  credit?: string;
+  /** This image's usage license — see Figure's own `license` prop. */
+  license?: string;
 };
 
 export type FigureGridProps = FrameProps & {
@@ -140,10 +147,16 @@ function GridItem({
     img.caption,
     itemCaptionStyle,
   );
+  const itemAttributionHtml = useAttributionHtml(
+    img.source,
+    img.credit,
+    img.license,
+  );
+  const hasCaptionContent = Boolean(itemCaptionHtml || itemAttributionHtml);
 
   return (
     <li
-      className={`met-figure-grid__item${itemCaptionHtml ? " met-figure-grid__item--has-caption" : ""}`}
+      className={`met-figure-grid__item${hasCaptionContent ? " met-figure-grid__item--has-caption" : ""}`}
       ref={entranceRef}
     >
       {isLightbox && imgStatus !== "error" ? (
@@ -158,12 +171,19 @@ function GridItem({
       ) : (
         thumb
       )}
-      {itemCaptionHtml && (
-        <RichCaption
-          html={itemCaptionHtml}
-          as="figcaption"
+      {hasCaptionContent && (
+        <figcaption
           className={`met-figure-grid__item-caption met-fill-width${img.captionAlign ? ` met-figure-grid__item-caption--${img.captionAlign}` : ""}${itemCaptionStyle !== "default" ? ` met-figure-grid__item-caption--style-${itemCaptionStyle}` : ""}`}
-        />
+        >
+          {itemCaptionHtml && <RichCaption html={itemCaptionHtml} as="span" />}
+          {itemAttributionHtml && (
+            <RichCaption
+              html={itemAttributionHtml}
+              as="div"
+              className="met-figure-grid__item-attribution"
+            />
+          )}
+        </figcaption>
       )}
     </li>
   );

@@ -286,8 +286,13 @@ describe("FigureGrid", () => {
       ".met-figure-grid__item-caption",
     );
     expect(itemCaptions).toHaveLength(1);
+    // Wrapped in its own <span> (matching Figure's own top-level caption
+    // structure - see Figure.tsx) rather than being the figcaption's own
+    // direct innerHTML, since an item-attribution line (source/credit/
+    // license - shared/useAttributionHtml.ts) can render as a sibling
+    // within the same figcaption.
     expect(itemCaptions[0]?.innerHTML).toBe(
-      "<strong>Station A</strong>: Rooftop unit",
+      "<span><strong>Station A</strong>: Rooftop unit</span>",
     );
     // The grid's own shared caption is untouched and still present.
     expect(
@@ -420,5 +425,34 @@ describe("FigureGrid", () => {
       });
       host.remove();
     });
+  });
+
+  it("renders per-image source/credit/license as an attribution line, independent per image", () => {
+    const { container } = render(
+      <FigureGrid
+        images={[
+          { src: "a.png", alt: "A", source: "NASA GSFC" },
+          { src: "b.png", alt: "B" },
+        ]}
+      />,
+    );
+    const attributions = container.querySelectorAll(
+      ".met-figure-grid__item-attribution",
+    );
+    expect(attributions).toHaveLength(1);
+    expect(attributions[0]?.textContent).toBe("Source: NASA GSFC");
+  });
+
+  it("still renders a per-item figcaption for attribution alone, even with no per-image title/caption", () => {
+    const { container } = render(
+      <FigureGrid images={[{ src: "a.png", alt: "A", license: "CC0" }]} />,
+    );
+    expect(
+      container.querySelector(".met-figure-grid__item-caption"),
+    ).toBeInTheDocument();
+    expect(
+      container.querySelector(".met-figure-grid__item-attribution")
+        ?.textContent,
+    ).toBe("License: CC0");
   });
 });

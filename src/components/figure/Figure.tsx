@@ -8,6 +8,7 @@ import { looksLikeSvgDefaultObjectSize } from "../../shared/imageIntrinsicSize";
 import { Lightbox } from "../../shared/Lightbox";
 import { addKnownModifier, parseModifiers } from "../../shared/modifiers";
 import { RichCaption } from "../../shared/RichCaption";
+import { useAttributionHtml } from "../../shared/useAttributionHtml";
 import { mightContainMath, useCaptionHtml } from "../../shared/useCaptionHtml";
 import { useEntranceAnimation } from "../../shared/useEntranceAnimation";
 import { useImageLoadStatus } from "../../shared/useImageLoadStatus";
@@ -114,6 +115,24 @@ export type FigureProps = FrameProps & {
    * browser's own heuristics are usually already correct.
    */
   fetchPriority?: "high" | "low" | "auto";
+  /**
+   * Where the imagery originates from — e.g. `"NASA GSFC"`, `"ECMWF ERA5"`.
+   * Rendered as a small "Source: ..." line under the caption. May contain
+   * HTML (a link), sanitized the same way as `caption`.
+   */
+  source?: string;
+  /**
+   * Who to credit — a photographer, data provider, or original author.
+   * Rendered as a small "Credit: ..." line under the caption. May contain
+   * HTML, sanitized the same way as `caption`.
+   */
+  credit?: string;
+  /**
+   * The usage license — e.g. `"CC BY 4.0"`, `"Public domain"`. Rendered
+   * as a small "License: ..." line under the caption. May contain HTML
+   * (e.g. a link to the license text), sanitized the same way as `caption`.
+   */
+  license?: string;
 
   // --- Discoverable alternatives to modifiers="..." tokens - purely
   // additive; `modifiers` keeps working unchanged (see frameProps.ts). ---
@@ -166,6 +185,9 @@ export function Figure({
   srcset,
   sizes,
   fetchPriority,
+  source,
+  credit,
+  license,
   modifiers,
   fit,
   variant,
@@ -338,7 +360,9 @@ export function Figure({
     // Gives the figure a minimum reading width when a caption is present
     // (see Figure.css). Checked here rather than via captionHtml (computed
     // later) to avoid reordering.
-    ...(title || caption ? ["met-figure--has-caption"] : []),
+    ...(title || caption || source || credit || license
+      ? ["met-figure--has-caption"]
+      : []),
   ].join(" ");
 
   // Shared styling tokens - see shared/frameStyleVars.ts (also used by
@@ -380,6 +404,7 @@ export function Figure({
     lightboxDisabled ? "" : (lightboxCaption ?? caption),
     captionStyle,
   );
+  const attributionHtml = useAttributionHtml(source, credit, license);
 
   const mediaContent = (
     <>
@@ -436,12 +461,21 @@ export function Figure({
     </div>
   );
 
-  const captionBlock = captionHtml && (
+  const captionBlock = (captionHtml || attributionHtml) && (
     <figcaption
       className={`met-figure__caption${resolvedAlign ? ` met-figure__caption--${resolvedAlign}` : ""}${captionStyle !== "default" ? ` met-figure__caption--style-${captionStyle}` : ""}`}
       part="caption"
     >
-      <RichCaption html={captionHtml} className="met-figure__text" />
+      {captionHtml && (
+        <RichCaption html={captionHtml} className="met-figure__text" />
+      )}
+      {attributionHtml && (
+        <RichCaption
+          html={attributionHtml}
+          as="div"
+          className="met-figure__attribution"
+        />
+      )}
     </figcaption>
   );
 

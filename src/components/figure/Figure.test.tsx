@@ -869,4 +869,78 @@ describe("Figure", () => {
       }).not.toThrow();
     });
   });
+
+  describe("source/credit/license attribution", () => {
+    it("renders only the fields that are actually set, joined by a middle dot, omitting the rest", () => {
+      const { container } = render(
+        <Figure
+          src="img.png"
+          caption="x"
+          source="NASA GSFC"
+          license="CC BY 4.0"
+        />,
+      );
+      const attribution = container.querySelector(".met-figure__attribution");
+      expect(attribution?.textContent).toBe(
+        "Source: NASA GSFC · License: CC BY 4.0",
+      );
+      expect(attribution?.textContent).not.toContain("Credit");
+    });
+
+    it("renders all three fields in Source/Credit/License order", () => {
+      const { container } = render(
+        <Figure
+          src="img.png"
+          caption="x"
+          source="ECMWF ERA5"
+          credit="J. Smith"
+          license="Public domain"
+        />,
+      );
+      expect(
+        container.querySelector(".met-figure__attribution")?.textContent,
+      ).toBe("Source: ECMWF ERA5 · Credit: J. Smith · License: Public domain");
+    });
+
+    it("renders no attribution line at all, and no figcaption, when neither caption nor attribution fields are set", () => {
+      const { container } = render(<Figure src="img.png" />);
+      expect(
+        container.querySelector(".met-figure__attribution"),
+      ).not.toBeInTheDocument();
+      expect(container.querySelector("figcaption")).not.toBeInTheDocument();
+    });
+
+    it("still renders a figcaption for attribution alone, even with no title/caption", () => {
+      const { container } = render(<Figure src="img.png" source="NOAA" />);
+      expect(container.querySelector("figcaption")).toBeInTheDocument();
+      expect(
+        container.querySelector(".met-figure__text"),
+      ).not.toBeInTheDocument();
+      expect(
+        container.querySelector(".met-figure__attribution")?.textContent,
+      ).toBe("Source: NOAA");
+    });
+
+    it("applies met-figure--has-caption (the reading-width floor) when only attribution is set, no title/caption", () => {
+      const { container } = render(<Figure src="img.png" source="NOAA" />);
+      expect(container.querySelector("figure")).toHaveClass(
+        "met-figure--has-caption",
+      );
+    });
+
+    it("sanitizes attribution content the same way as caption - a script tag is stripped, a real link survives", () => {
+      const { container } = render(
+        <Figure
+          src="img.png"
+          credit='<a href="https://example.com">J. Smith</a><script>alert(1)</script>'
+        />,
+      );
+      const attribution = container.querySelector(".met-figure__attribution");
+      expect(attribution?.querySelector("script")).not.toBeInTheDocument();
+      expect(attribution?.querySelector("a")).toHaveAttribute(
+        "href",
+        "https://example.com",
+      );
+    });
+  });
 });

@@ -224,6 +224,24 @@ button.met-figure__media {
   display: inline-block;
 }
 
+/* source/credit/license metadata line - deliberately smaller and quieter
+   than the caption text itself (a byline, not part of the figure's own
+   description), consistent regardless of captionStyle since it's a
+   distinct kind of content from the title/caption pair those styles
+   target. Only ever rendered when at least one of source/credit/license
+   is actually set - see shared/useAttributionHtml.ts. */
+.met-figure__attribution {
+  display: block;
+  margin-top: 0.3em;
+  font-size: calc(var(--met-figure-caption-size) * 0.82);
+  opacity: 0.75;
+}
+.met-figure__attribution a {
+  color: var(--met-figure-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .met-figure:not(.met-figure--overlay) .met-figure__caption {
   margin-top: var(--met-figure-gap);
   padding: 0;
@@ -326,7 +344,8 @@ button.met-figure__media {
   backdrop-filter: blur(var(--met-figure-overlay-blur));
 }
 .met-figure--overlay .met-figure__title,
-.met-figure--overlay .met-figure__text { color: #ffffff; }
+.met-figure--overlay .met-figure__text,
+.met-figure--overlay .met-figure__attribution { color: #ffffff; }
 
 .met-figure--reveal.met-figure--overlay .met-figure__caption {
   opacity: 0;

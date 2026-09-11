@@ -256,6 +256,22 @@
 .met-figure-grid__caption--right,
 .met-figure-grid__item-caption--right { text-align: right; }
 
+/* source/credit/license metadata line - see Figure.css's identical rule
+   for the rationale (smaller/quieter than the caption itself, a byline
+   not a description). Only ever rendered when at least one of
+   source/credit/license is set on that image - shared/useAttributionHtml.ts. */
+.met-figure-grid__item-attribution {
+  display: block;
+  margin-top: 0.3em;
+  font-size: calc(var(--met-figure-caption-size) * 0.82);
+  opacity: 0.75;
+}
+.met-figure-grid__item-attribution a {
+  color: var(--met-figure-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 /* Same captionStyle treatments as Figure - see Figure.css for the
    rationale on each. FigureGrid's base .met-figure-grid__caption rule is
    a plain single class (not :not()-wrapped like Figure's), so these
