@@ -71,6 +71,67 @@ not several).
   </Swatch>
 </SwatchGrid>
 
+## `columns` — reflow, not fixed breakpoints
+
+The column count is a continuous formula against the grid's own rendered
+width (a CSS Container Query internally), not a handful of fixed viewport
+breakpoints — resize this page to see any of the counts below reflow
+smoothly rather than jump:
+
+<SwatchGrid minWidth={280}>
+  <Swatch label="columns={2}" description="Fewer, larger thumbnails — good for a small set where detail matters more than density.">
+    <FigureGrid images={Array.from({ length: 4 }, (_, i) => ({ src: sampleRadarTile(i), alt: "" }))} columns={2} variant="outline" />
+  </Swatch>
+  <Swatch label="columns={4}" description="A denser grid for a larger time series or ensemble, still comfortably legible.">
+    <FigureGrid images={Array.from({ length: 8 }, (_, i) => ({ src: sampleRadarTile(i + 30), alt: "" }))} columns={4} variant="outline" />
+  </Swatch>
+</SwatchGrid>
+
+## `hoverEffect` — thumbnail hover
+
+FigureGrid supports `zoom` only (the others are Figure-specific — a whole
+grid lifting or glowing as one unit reads oddly at gallery scale). **Hover
+a thumbnail:**
+
+<SwatchGrid minWidth={280}>
+  <Swatch label="zoom" value='hover-effect="zoom"' description="Each thumbnail individually scales up ~4.5% × hoverIntensity on hover, matching Figure's own zoom effect.">
+    <FigureGrid images={Array.from({ length: 3 }, (_, i) => ({ src: sampleRadarTile(i), alt: "" }))} columns={3} variant="outline" hoverEffect="zoom" />
+  </Swatch>
+</SwatchGrid>
+
+## Shared styling props
+
+`shadow`, `background`, `accentColor`, `borderWidth`/`borderColor`/
+`borderOpacity`, `radius`, `captionStyle`, and `hoverIntensity`/
+`hoverDuration` all work identically to `<met-figure>` — see the
+[Figure](?path=/docs/figure--docs) page for a full demonstration of each.
+One example combining several at once, applied to the whole grid:
+
+<FigureGrid
+  images={Array.from({ length: 3 }, (_, i) => ({ src: sampleRadarTile(i + 12), alt: "" }))}
+  columns={3}
+  variant="outline"
+  accentColor="#b23a48"
+  shadow="medium"
+  radius={10}
+/>
+
+## Per-image caption alignment & style
+
+Each image's `captionAlign`/`captionStyle` is independent of the grid's
+own shared caption and of every other image — useful when one frame in a
+sequence needs its own emphasis:
+
+<FigureGrid
+  images={[
+    { src: sampleSatelliteView(), title: "T+0", caption: "Baseline.", captionAlign: "left", captionStyle: "minimal" },
+    { src: sampleSatelliteView(), title: "T+30", caption: "Onset.", captionAlign: "center", captionStyle: "quote" },
+    { src: sampleSatelliteView(), title: "T+60", caption: "Peak intensity.", captionAlign: "right", captionStyle: "badge" },
+  ]}
+  columns={3}
+  variant="card"
+/>
+
 ## Gallery lightbox with per-image captions
 
 Each entry in `images` can carry its own `title`/`caption`, independent of

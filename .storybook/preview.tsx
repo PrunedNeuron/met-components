@@ -70,7 +70,14 @@ const preview: Preview = {
     },
     options: {
       storySort: {
-        order: ["Introduction", "Figure", "FigureGrid", "Math", "Recipes"],
+        order: [
+          "Introduction",
+          "Foundations",
+          "Figure",
+          "FigureGrid",
+          "Math",
+          "Recipes",
+        ],
       },
     },
   },

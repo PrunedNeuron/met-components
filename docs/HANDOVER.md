@@ -23,6 +23,8 @@ Working conventions for this project:
 
 ## 2. Current state
 
+**The Storybook reference now demonstrates every variant of every discoverable prop, live**, not just what's reachable through the auto-generated Controls table. `Figure.mdx`/`FigureGrid.mdx`/`Math.mdx` each carry a `<Swatch>`/`<SwatchGrid>` demo per prop value (captionAlign, captionPosition, captionMinWidth, background/accentColor/border, hoverIntensity/hoverDuration, FigureGrid's columns/hoverEffect/per-image caption alignment, Math's error state rendered inline rather than only described), and a new `Foundations.mdx` page visualizes the design tokens themselves (color/radius/motion) read live from `generated-tokens.css` — never hand-retyped, so it can't drift. See `src/components/docs/Swatch.tsx`/`Replay.tsx` for the shared demo affordances this all builds on.
+
 **Release/CI governance is formalized.** `main` is the exact current production release, `next` is development, and old production states are immutable annotated `vMAJOR.MINOR.PATCH` tags. Changesets records patch/minor/major intent; `pnpm run release` performs the version/changelog update, full local quality gate, release commit/tag, and one atomic push that advances `main`, `next`, and the tag together. `.github/workflows/ci.yml` validates generated files, lint, unit tests, TypeScript/build, bundle budgets, release invariants, and PHP syntax; tag pushes also upload the complete `dokuwiki-plugin/metcomponents/` directory. Production deployment remains manual — CI has no deployment jobs. Full procedure in `RELEASING.md`.
 
 **Math rendering** defaults to MathJax v4 (New Computer Modern font, `matchFontHeight`) instead of KaTeX — both engines stay in the codebase, dispatched by `build.config.yaml`'s `math.font`. See §4.

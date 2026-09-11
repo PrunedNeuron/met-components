@@ -141,6 +141,69 @@ profile rarely matches an arbitrary crop.
   </Swatch>
 </SwatchGrid>
 
+## `captionAlign` — text alignment
+
+<SwatchGrid>
+  <Swatch label="left (default)" value='caption-align="left"' description="Left-aligned title/caption text — the plain default.">
+    <Figure src={sampleSynopticChart()} title="Fig. 1" caption="Left-aligned." captionAlign="left" width={220} variant="card" />
+  </Swatch>
+  <Swatch label="center" value='caption-align="center"' description="Centers the title/caption block — common for a figure meant to stand alone, like a formula-carrying caption (see Math in captions, below).">
+    <Figure src={sampleSynopticChart()} title="Fig. 1" caption="Centered." captionAlign="center" width={220} variant="card" />
+  </Swatch>
+  <Swatch label="right" value='caption-align="right"' description="Right-aligned — rare, but available for a figure floated on the left of running text.">
+    <Figure src={sampleSynopticChart()} title="Fig. 1" caption="Right-aligned." captionAlign="right" width={220} variant="card" />
+  </Swatch>
+</SwatchGrid>
+
+## `captionPosition` — above or below the image
+
+<SwatchGrid>
+  <Swatch label="bottom (default)" value='caption-position="bottom"' description="The normal reading order: image first, caption underneath.">
+    <Figure src={sampleSynopticChart()} title="Fig. 1" caption="Caption below the image." captionPosition="bottom" width={220} variant="card" />
+  </Swatch>
+  <Swatch label="top" value='caption-position="top"' description="Caption above the image — reordered in the actual markup (not just visually), so screen-reader reading order matches what's on screen.">
+    <Figure src={sampleSynopticChart()} title="Fig. 1" caption="Caption above the image." captionPosition="top" width={220} variant="card" />
+  </Swatch>
+</SwatchGrid>
+
+## `captionMinWidth` — reading-width floor
+
+A narrow figure with a full-sentence caption otherwise crushes the text
+into a single-word-per-line ladder. Whenever a caption is present, the
+whole figure gets a minimum width (default `320`px, capped at 100% of
+its container) so the caption stays readable even when the image itself
+is small or portrait-oriented:
+
+<SwatchGrid minWidth={200}>
+  <Swatch label="default floor" value="captionMinWidth={320}" description="A small, narrow image still reserves at least 320px so this sentence-length caption reads normally, not one word per line.">
+    <Figure src={sampleSoundingProfile(140, 260)} caption="A full sentence, still comfortable to read." width={90} variant="card" />
+  </Swatch>
+  <Swatch label="floor disabled" value="captionMinWidth={0}" description="With the floor removed, the same narrow figure lets its caption crush down to the image's own tiny width instead.">
+    <Figure src={sampleSoundingProfile(140, 260)} caption="A full sentence, still comfortable to read." width={90} captionMinWidth={0} variant="card" />
+  </Swatch>
+</SwatchGrid>
+
+## `background`, `accentColor` & border — fine-grained color control
+
+Beyond the `variant` presets, every color is independently overridable.
+`accentColor` drives links, the hover glow, and every `captionStyle`
+accent (badge/quote/eyebrow/underline); `background` shows through while
+an image loads, on error, or around a `fit="original"`/transparent-PNG
+image; `borderWidth`/`borderColor`/`borderOpacity` compose one border
+independent of any preset:
+
+<SwatchGrid>
+  <Swatch label="accentColor" value='accent-color="#b23a48"' description="Recolors links, hover-glow, and every accent-driven captionStyle at once — useful for a project/campaign-specific accent without touching build.config.yaml's site-wide default.">
+    <Figure src={sampleSynopticChart()} title="Fig. 1" caption="Recolored accent." captionStyle="quote" accentColor="#b23a48" width={220} variant="card" />
+  </Swatch>
+  <Swatch label="background" value='background="#0b1e3d"' description='Shows behind a fit="original" image narrower than its figure, or while loading/on error.'>
+    <Figure src={sampleSatelliteView()} title="Fig. 1" fit="original" background="#0b1e3d" width={220} variant="card" />
+  </Swatch>
+  <Swatch label="custom border" value="borderWidth + borderColor + borderOpacity" description="A composed border independent of the outline modifier — width, color, and opacity (multiplying the color's alpha) each vary independently.">
+    <Figure src={sampleSynopticChart()} title="Fig. 1" borderWidth={2} borderColor="#2f6feb" borderOpacity={0.4} width={220} />
+  </Swatch>
+</SwatchGrid>
+
 ## `shadow` — drop-shadow strength
 
 <SwatchGrid>
@@ -179,6 +242,36 @@ each image below** to see its effect (`hoverIntensity` controls strength,
   </Swatch>
   <Swatch label="desaturate" value='hover-effect="desaturate"' description="Grayscale at rest, full color on hover — intensity controls how grayscale (1 = fully, 0.5 = half).">
     <Figure src={sampleSatelliteView()} variant="card" hoverEffect="desaturate" width={200} />
+  </Swatch>
+</SwatchGrid>
+
+### `hoverIntensity` & `hoverDuration` — tuning the effect
+
+**Hover each image below.** Same `hoverEffect="lift"`, three different
+`hoverIntensity` multipliers (0.5×, 1× default, 2×) — every hover effect
+scales the same way:
+
+<SwatchGrid>
+  <Swatch label="0.5×" value="hover-intensity={0.5}" description="Half as pronounced — a subtler lift for a dense page with many hoverable figures.">
+    <Figure src={sampleSatelliteView()} variant="card" hoverEffect="lift" hoverIntensity={0.5} width={180} />
+  </Swatch>
+  <Swatch label="1× (default)" value="hover-intensity={1}" description="The default strength shown throughout this page.">
+    <Figure src={sampleSatelliteView()} variant="card" hoverEffect="lift" hoverIntensity={1} width={180} />
+  </Swatch>
+  <Swatch label="2×" value="hover-intensity={2}" description="Double — a more emphatic lift for a hero or feature figure.">
+    <Figure src={sampleSatelliteView()} variant="card" hoverEffect="lift" hoverIntensity={2} width={180} />
+  </Swatch>
+</SwatchGrid>
+
+`hoverDuration` (seconds) controls the transition speed independently of
+strength — a slower, more deliberate 0.6s zoom versus the 0.26s default:
+
+<SwatchGrid>
+  <Swatch label="default speed" value="hover-duration={0.26}" description="The default transition speed (matches --met-duration-fast).">
+    <Figure src={sampleSatelliteView()} variant="card" hoverEffect="zoom" hoverDuration={0.26} width={180} />
+  </Swatch>
+  <Swatch label="slower" value="hover-duration={0.6}" description="A slower, more deliberate zoom — noticeably unhurried without feeling sluggish.">
+    <Figure src={sampleSatelliteView()} variant="card" hoverEffect="zoom" hoverDuration={0.6} width={180} />
   </Swatch>
 </SwatchGrid>
 

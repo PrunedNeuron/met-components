@@ -1,5 +1,5 @@
 import { Meta, Unstyled } from "@storybook/addon-docs/blocks";
-import { Aperture, BookOpen, CloudSun, GitBranch, Grid3x3, NotebookText, Sigma } from "lucide-react";
+import { Aperture, BookOpen, CloudSun, GitBranch, Grid3x3, NotebookText, Palette, Sigma } from "lucide-react";
 import { Figure } from "./figure/Figure";
 import { sampleSatelliteView } from "./docs/sampleImages";
 
@@ -88,6 +88,7 @@ change to regenerate it; CI does the same via `pnpm run check`.
     }}
   >
     {[
+      { icon: Palette, name: "Foundations", tag: "foundations--docs", desc: "Design tokens — color, radius, motion — visualized live from the generated CSS." },
       { icon: Aperture, name: "Figure", tag: "figure--docs", desc: "A single image with a caption, optional lightbox, and extensive styling." },
       { icon: Grid3x3, name: "FigureGrid", tag: "figuregrid--docs", desc: "A grid or row of images sharing one gallery lightbox." },
       { icon: Sigma, name: "Math", tag: "math--docs", desc: "Standalone LaTeX rendering via MathJax v4 (KaTeX fallback)." },
