@@ -34,7 +34,7 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
 
       - run: pnpm install --frozen-lockfile
-      - run: pnpm run build-storybook
+      - run: pnpm run storybook:build
 
       - uses: actions/upload-pages-artifact@v3
         with:

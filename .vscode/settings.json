@@ -23,12 +23,14 @@
     "**/dokuwiki-plugin/metcomponents/dist/**": true,
     "**/storybook-static/**": true,
     "**/test-results/**": true,
-    "**/playwright-report/**": true
+    "**/playwright-report/**": true,
+    "**/coverage/**": true
   },
   "search.exclude": {
     "**/dokuwiki-plugin/metcomponents/dist/**": true,
     "**/storybook-static/**": true,
-    "**/pnpm-lock.yaml": true
+    "**/pnpm-lock.yaml": true,
+    "**/coverage/**": true
   },
 
   "typescript.tsdk": "node_modules/typescript/lib"

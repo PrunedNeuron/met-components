@@ -40,6 +40,7 @@ safe to.
 
 `clickAction` only ever had two meaningful values (`"none"`/`"lightbox"`),
 which reads as a string-enum prop for something that's really just a toggle
+
 - `<met-figure lightbox>` is more discoverable and more consistent with
 the existing `zoomable` boolean than `<met-figure click-action="lightbox">`
 ever was.

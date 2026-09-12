@@ -93,9 +93,10 @@ jobs:
           fi
 
       - run: pnpm install --frozen-lockfile
-      - run: pnpm run plugin-info:check
+      - run: pnpm run check:plugin-info
       - run: pnpm run check:generated
       - run: pnpm run lint
+      - run: pnpm run lint:md
       - run: pnpm run spellcheck
       - run: pnpm run test:coverage
 
@@ -112,7 +113,7 @@ jobs:
 
       # Documentation is part of the release. Build it on next/PRs too so a
       # broken Storybook cannot first be discovered after a release is tagged.
-      - run: pnpm run build-storybook
+      - run: pnpm run storybook:build
 
       # For release-tag runs, create exactly the artifact that will later be
       # attached permanently to the GitHub Release.

@@ -239,7 +239,7 @@ released source. No extra metadata configuration file or plugin version key exis
 The generator's check mode uses the manifest's committed date as historical state:
 
 ```bash
-pnpm run plugin-info:check
+pnpm run check:plugin-info
 ```
 
 A release writes metadata only after Changesets has advanced the version, using

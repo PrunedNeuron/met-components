@@ -33,7 +33,7 @@ function mathjaxFontAssets(): Plugin {
   // Resolved from the actual build config in configResolved below, not
   // trusted as the hardcoded DIST_DIR - this vite config is reused as-is
   // by other tools with a different output directory (Storybook's
-  // build-storybook merges it for its own preview bundle). Fixes a real
+  // storybook:build merges it for its own preview bundle). Fixes a real
   // bug: with a hardcoded path, Storybook's build ran this plugin but
   // wrote fonts to dokuwiki-plugin/metcomponents/dist/ regardless, never
   // where Storybook serves static assets from - every Math story 404'd.
