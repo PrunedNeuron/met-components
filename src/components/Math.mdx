@@ -77,8 +77,8 @@ reference.
   <Swatch label="Piecewise / cases" value="\begin{cases}...\end{cases}" description="A precipitation-type decision rule, a threshold-based regime split — anywhere a quantity is defined differently across branches.">
     <Math tex="P(T) = \begin{cases} \text{snow} & T \le 0^\circ\mathrm{C} \\ \text{sleet} & 0 < T \le 2^\circ\mathrm{C} \\ \text{rain} & T > 2^\circ\mathrm{C} \end{cases}" display />
   </Swatch>
-  <Swatch label="Matrix / tensor" value="\begin{pmatrix}...\end{pmatrix}" description="A stress or deformation tensor, a covariance matrix from an ensemble/data-assimilation write-up.">
-    <Math tex="\boldsymbol{\tau} = \begin{pmatrix} \tau_{xx} & \tau_{xy} \\ \tau_{yx} & \tau_{yy} \end{pmatrix}" display />
+  <Swatch label="Matrix / tensor" value="\begin{pmatrix}...\end{pmatrix}" description="A stress or deformation tensor, a covariance matrix from an ensemble/data-assimilation write-up. \mathbf, not \boldsymbol — this project's MathJax build doesn't register the separate boldsymbol extension (only base, ams, newcommand, noundefined), so \boldsymbol would render as an unknown command.">
+    <Math tex="\mathbf{\tau} = \begin{pmatrix} \tau_{xx} & \tau_{xy} \\ \tau_{yx} & \tau_{yy} \end{pmatrix}" display />
   </Swatch>
   <Swatch label="Units via \mathrm" value="\mathrm{mm\,h^{-1}}" description="Upright (non-italic) unit text, matching the SI/journal convention — italic letters in math mode default to variable-like slanted type, which reads wrong for a unit.">
     <Math tex="R = 12.4\ \mathrm{mm\,h^{-1}}" />

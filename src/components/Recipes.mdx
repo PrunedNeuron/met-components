@@ -355,9 +355,24 @@ resolution order surprises people the first time:
   </Swatch>
 </SwatchGrid>
 
-`FigureGrid`'s per-image `lightboxCaption`/`hideLightboxCaption` follow the
-identical rule, independently per image — see
-<a href="./?path=/docs/figuregrid--docs" target="_top">FigureGrid</a>.
+**`FigureGrid` does not share this default.** Each `GridImage` has
+`lightboxCaption`/`hideLightboxCaption`, independently per image, but no
+`showLightboxCaption` — there's nothing to opt into, because the gallery
+lightbox caption is **shown by default**, falling back through
+`lightboxCaption ?? caption ?? alt`. Only `lightboxCaption === "false"` or
+`hideLightboxCaption === true` turn it off. Don't carry Figure's
+hide-by-default assumption over to a gallery:
+
+<SwatchGrid minWidth={220}>
+  <Swatch label="FigureGrid: shown by default" value="no lightboxCaption/hideLightboxCaption set" description="Open the lightbox — the per-image caption already shows, opposite of Figure's own default above.">
+    <FigureGrid images={[{ src: sampleSatelliteView(), title: "Fig. 1", caption: "Visible in the gallery lightbox with no opt-in needed." }]} columns={1} variant="card" lightbox width={220} />
+  </Swatch>
+  <Swatch label="FigureGrid: explicitly turned off" value='hideLightboxCaption: true' description="The only way to suppress it — there is no showLightboxCaption prop on GridImage to opt back in from, because there's nothing to opt into.">
+    <FigureGrid images={[{ src: sampleSatelliteView(), title: "Fig. 1", caption: "Never shown in the lightbox for this image.", hideLightboxCaption: true }]} columns={1} variant="card" lightbox width={220} />
+  </Swatch>
+</SwatchGrid>
+
+See <a href="./?path=/docs/figuregrid--docs" target="_top">FigureGrid</a> for the rest of its props.
 
 ## Edge cases: missing, malformed, and broken input
 
@@ -505,15 +520,17 @@ ratios well beyond either sample image's normal proportions:
 
 ### A gallery with a single image
 
-`<met-figure-grid>` doesn't special-case a one-image `images` array — the
-gallery lightbox, counter, and keyboard navigation all still work, they're
-just navigating a gallery of one. Pressing next/previous wraps back to
-that same single image rather than doing nothing or erroring (the
-underlying navigation always wraps modulo the image count, and `1 % 1` is
-always `0`):
+`<met-figure-grid>` doesn't special-case a one-image `images` array, but the
+shared `Lightbox` component does: the prev/next buttons, the counter, and
+arrow-key navigation are all conditioned on `count > 1` and simply don't
+render (or respond to a keypress) for a gallery of one — rather than
+rendering controls that would wrap pointlessly back to the same image.
+`lightbox` on its own still works exactly like a single `<met-figure>`'s
+own lightbox: click to open, Escape or the close button to dismiss, zoom
+if `zoomable` is set:
 
 <FigureGrid
-  images={[{ src: sampleSatelliteView(), title: "Only frame", caption: "Prev/next both loop back here." }]}
+  images={[{ src: sampleSatelliteView(), title: "Only frame", caption: "No prev/next or counter — there's nothing to navigate to." }]}
   columns={1}
   variant="card"
   lightbox
@@ -522,9 +539,10 @@ always `0`):
 ### More columns than images
 
 Asking for more columns than there are images to fill them doesn't stretch
-the images to fill empty column tracks or leave visibly broken gaps — the
-grid simply has fewer items than its column count allows, laid out
-left-aligned like any short row:
+the images to fill empty column tracks, error, or leave a lopsided gap on
+one side — `.met-figure-grid__items` centers its row (`justify-content:
+center`), so a short row reads as deliberately centered rather than
+oddly left-heavy:
 
 <FigureGrid
   images={Array.from({ length: 2 }, (_, i) => ({ src: sampleRadarTile(i + 50), alt: "" }))}
