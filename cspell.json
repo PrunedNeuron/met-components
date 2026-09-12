@@ -181,6 +181,8 @@
     "CIRA",
     "RAMMB",
     "mathbf",
+    "pmatrix",
+    "boldsymbol",
     "longwave",
     "geopotential",
     "figuregrid"

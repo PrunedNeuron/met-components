@@ -46,6 +46,40 @@ gallery lightbox (arrow-key and swipe navigation, a counter, optional
 zoom/pan) means a reader can page through an entire case study's imagery
 without leaving the lightbox.
 
+## Loading & error states
+
+Each thumbnail tracks its own load state independently, exactly like a
+standalone `<met-figure>` — one broken image in a gallery of ten doesn't
+take down the other nine, it just shows its own inline error tile in that
+one grid cell:
+
+<Swatch label="one broken entry among several good ones" value='images: [..., { src: "" }, ...]' description="Every other thumbnail loads and behaves normally; the one with a blank src shows its own contained error state instead of a broken-image icon or a gap in the grid.">
+  <FigureGrid
+    images={[
+      { src: sampleRadarTile(80), title: "Frame 1" },
+      { src: "", title: "Frame 2 (broken)" },
+      { src: sampleRadarTile(82), title: "Frame 3" },
+    ]}
+    columns={3}
+    variant="outline"
+  />
+</Swatch>
+
+An `images` array that's empty, or wasn't actually an array at all (a
+malformed `images` JSON attribute that parsed to something else) — is a
+different failure mode from any individual image failing: there's nothing
+to lay out at all, so the whole component renders one clear, ARIA-`alert`
+error message rather than an empty, easy-to-miss `<ul>`:
+
+<FigureGrid images={[]} />
+
+See <a href="./?path=/docs/recipes--docs#edge-cases-missing-malformed-and-broken-input" target="_top">Recipes
+→ Edge cases: missing, malformed, and broken input</a> for more —
+duplicate `src` values colliding on React's list key, an unsupported
+`variant`/`modifiers` value being warned about and ignored, and
+`columns={0}`/negative falling back to automatic reflow rather than
+erroring.
+
 ## `layout` — grid vs. row
 
 <SwatchGrid minWidth={320}>
