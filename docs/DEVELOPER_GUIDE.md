@@ -243,6 +243,7 @@ pnpm dev                         # Vite dev server, http://localhost:5173
 pnpm build                       # tsc --noEmit (x2) + vite build -> dokuwiki-plugin/metcomponents/dist/
 pnpm test                        # vitest run
 pnpm test:watch                  # vitest, watch mode
+pnpm test:coverage                # vitest run --coverage — report only, no enforced threshold
 pnpm lint / lint:fix             # biome check . / biome check --write .
 pnpm format                      # biome format --write .
 pnpm run spellcheck              # cspell over every *.md/*.mdx file

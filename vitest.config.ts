@@ -16,5 +16,20 @@ export default defineConfig({
     // exclude list - specifying `exclude` at all overrides that default
     // entirely unless it's spread back in explicitly.
     exclude: [...configDefaults.exclude, "tests/browser/**"],
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "html", "lcov"],
+      exclude: [
+        ...(configDefaults.coverage.exclude ?? []),
+        "tests/browser/**",
+        "**/*.stories.{ts,tsx}",
+        "**/*.mdx",
+        "src/test-setup.ts",
+        "src/shared/generated-config.json",
+        "src/shared/generated-tokens.css",
+        ".storybook/**",
+        "scripts/**",
+      ],
+    },
   },
 });

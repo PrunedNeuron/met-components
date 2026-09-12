@@ -488,15 +488,14 @@ distinct from the tag/syntax aliases above, which are permanent by policy.
   authoring syntax is `name="value"`-oriented, so explicit
   `="true"`/`="false"` booleans are the natural convention for that
   surface, not a gap to fix.
-- **Dependency policy**: verify a package's actual current-stable status
-  via real lookup before bumping it, prefer the newest version within an
-  already-adopted major/line over jumping majors, and don't adopt something
-  released in the last few days just because it's newer.
-  `renovate.json5` enforces the Vitest/pnpm half of this automatically
-  (both deliberately pinned to their current major line); `typescript`
-  (5.9.x, despite a real 7.0 existing) and `jsdom`/`@vitejs/plugin-react`
-  (multi-major jumps available) are likewise deliberately not bumped yet —
-  not vetted, not that they were missed.
+- **Dependency policy**: verify a package's actual current-stable status via
+  real lookup before bumping it; a major jump is fine once it's actually
+  been exercised against this repo, not adopted on the strength of its
+  changelog alone. `typescript` is held at the 6.x line rather than 7.0
+  despite 7.0 being current: 7.0 shipped without a compiler API, which
+  broke Storybook's `react-docgen-typescript` build outright when tried
+  here (see §7) — worth re-attempting once 7.1 restores it or Storybook's
+  docgen no longer needs it, not before.
 
 ---
 
