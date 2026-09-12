@@ -1,6 +1,7 @@
 import { Controls, Meta, Primary } from "@storybook/addon-docs/blocks";
 import * as FigureStories from "./figure/Figure.stories";
 import { Figure } from "./figure/Figure";
+import { CodeTabs } from "./docs/CodeTabs";
 import { Swatch, SwatchGrid } from "./docs/Swatch";
 import { Replay } from "./docs/Replay";
 import { Playground } from "./docs/Playground";
@@ -63,6 +64,9 @@ Every `<met-figure>` tracks its own image's load state independently — no
 prop controls this, it's automatic. A blank or unreachable `src` never
 leaves a dead gap or a broken-image browser icon on the page:
 
+<CodeTabs source={`<met figure src="analysis.png" title="Fig. 1" caption="Normal, successfully-loaded state for comparison." width="220" variant="card">`} />
+<CodeTabs source={`<met figure src="" title="Fig. 1" caption="A template placeholder left unfilled." width="220" variant="card">`} />
+
 <SwatchGrid minWidth={220}>
   <Swatch label="loading" value="between mount and the image's load/error event" description="A subtle loading treatment while the request is in flight — barely visible for a cached or fast-loading image, more noticeable on a slow connection or a large satellite composite.">
     <Figure src={sampleSynopticChart()} title="Fig. 1" caption="Normal, successfully-loaded state for comparison." width={220} variant="card" />
@@ -92,6 +96,10 @@ the image's own aspect ratio doesn't match the figure's box — common for
 meteorological imagery, where a wide model domain or a tall vertical
 profile rarely matches an arbitrary crop.
 
+<CodeTabs source={`<met figure src="analysis.png" title="Surface analysis" fit="cover" ratio="1/1" width="240" variant="card">`} />
+<CodeTabs source={`<met figure src="analysis.png" title="Surface analysis" fit="responsive" ratio="1/1" width="240" variant="card">`} />
+<CodeTabs source={`<met figure src="analysis.png" title="Surface analysis" fit="original" ratio="1/1" width="240" variant="card">`} />
+
 <SwatchGrid>
   <Swatch label="cover" value='fit="cover"' description="Crops to fill the figure's own aspect-ratio box. The old default — still available, but risks cutting off panel labels or data at the edges.">
     <Figure src={sampleSynopticChart()} title="Surface analysis" fit="cover" ratio="1/1" width={240} variant="card" />
@@ -105,6 +113,11 @@ profile rarely matches an arbitrary crop.
 </SwatchGrid>
 
 ## `variant` — chrome preset
+
+<CodeTabs source={`<met figure src="goes16.jpg" title="Cloud composite" variant="outline" width="240">`} />
+<CodeTabs source={`<met figure src="goes16.jpg" title="Cloud composite" variant="card" width="240">`} />
+<CodeTabs source={`<met figure src="goes16.jpg" title="Cloud composite" variant="frame" width="240">`} />
+<CodeTabs source={`<met figure src="goes16.jpg" title="Cloud composite" variant="quiet" width="240">`} />
 
 <SwatchGrid>
   <Swatch label="outline" value='variant="outline"' description="A subtle 1px border — the lightest-touch way to visually separate a figure from surrounding text.">
@@ -122,6 +135,10 @@ profile rarely matches an arbitrary crop.
 </SwatchGrid>
 
 ## `position` — page-flow placement
+
+<CodeTabs source={`<met figure src="goes16.jpg" title="Fig. 3" caption="Cloud shield ahead of the front." position="float-left" width="160" variant="card">`} />
+<CodeTabs source={`<met figure src="goes16.jpg" title="Cloud composite" caption="Side-by-side on wide embeds." position="side" variant="card">`} />
+<CodeTabs source={`<met figure src="goes16.jpg" title="Cloud composite" position="full-bleed" width="240">`} />
 
 <SwatchGrid minWidth={320}>
   <Swatch label="float-left" value='position="float-left"' description="Surrounding text wraps around the figure on the right (desktop only). Useful for a small illustrative panel inline in a case-study writeup.">
@@ -143,6 +160,10 @@ profile rarely matches an arbitrary crop.
 
 ## `captionOverlay` — caption placement relative to the image
 
+<CodeTabs source={`<met figure src="analysis.png" title="Surface analysis" caption="Standard layout." caption-overlay="none" width="240" variant="card">`} />
+<CodeTabs source={`<met figure src="analysis.png" title="Surface analysis" caption="Always overlaid." caption-overlay="always" width="240" variant="card">`} />
+<CodeTabs source={`<met figure src="analysis.png" title="Surface analysis" caption="Hover to reveal." caption-overlay="hover" width="240" variant="card">`} />
+
 <SwatchGrid>
   <Swatch label="none (default)" value='captionOverlay="none"' description="Normal caption below the image — the default, unobtrusive layout.">
     <Figure src={sampleSynopticChart()} title="Surface analysis" caption="Standard layout." captionOverlay="none" width={240} variant="card" />
@@ -156,6 +177,15 @@ profile rarely matches an arbitrary crop.
 </SwatchGrid>
 
 ## `captionStyle` — caption visual treatment
+
+<CodeTabs source={`<met figure src="analysis.png" title="Fig. 1" caption="Plain inline caption." caption-style="default" width="220">`} />
+<CodeTabs source={`<met figure src="analysis.png" title="Fig. 1" caption="Understated caption." caption-style="minimal" width="220">`} />
+<CodeTabs source={`<met figure src="analysis.png" title="Fig. 1" caption="Badge-style title." caption-style="badge" width="220">`} />
+<CodeTabs source={`<met figure src="analysis.png" title="Fig. 1" caption="Quote-style caption." caption-style="quote" width="220">`} />
+<CodeTabs source={`<met figure src="analysis.png" title="Fig. 1" caption="Eyebrow-style title." caption-style="eyebrow" width="220">`} />
+<CodeTabs source={`<met figure src="analysis.png" title="Fig. 1" caption="Underlined title." caption-style="underline" width="220">`} />
+<CodeTabs source={`<met figure src="analysis.png" title="Fig. 1" caption="Serif academic caption." caption-style="serif" width="220">`} />
+<CodeTabs source={`<met figure src="analysis.png" title="Fig. 1" caption="Boxed caption panel." caption-style="boxed" width="220">`} />
 
 <SwatchGrid minWidth={220}>
   <Swatch label="default" value='captionStyle="default"' description='"**Title**: caption text", plain and inline — the unstyled baseline.'>
@@ -186,6 +216,10 @@ profile rarely matches an arbitrary crop.
 
 ## `captionAlign` — text alignment
 
+<CodeTabs source={`<met figure src="analysis.png" title="Fig. 1" caption="Left-aligned." caption-align="left" width="220" variant="card">`} />
+<CodeTabs source={`<met figure src="analysis.png" title="Fig. 1" caption="Centered." caption-align="center" width="220" variant="card">`} />
+<CodeTabs source={`<met figure src="analysis.png" title="Fig. 1" caption="Right-aligned." caption-align="right" width="220" variant="card">`} />
+
 <SwatchGrid>
   <Swatch label="left (default)" value='caption-align="left"' description="Left-aligned title/caption text — the plain default.">
     <Figure src={sampleSynopticChart()} title="Fig. 1" caption="Left-aligned." captionAlign="left" width={220} variant="card" />
@@ -199,6 +233,9 @@ profile rarely matches an arbitrary crop.
 </SwatchGrid>
 
 ## `captionPosition` — above or below the image
+
+<CodeTabs source={`<met figure src="analysis.png" title="Fig. 1" caption="Caption below the image." caption-position="bottom" width="220" variant="card">`} />
+<CodeTabs source={`<met figure src="analysis.png" title="Fig. 1" caption="Caption above the image." caption-position="top" width="220" variant="card">`} />
 
 <SwatchGrid>
   <Swatch label="bottom (default)" value='caption-position="bottom"' description="The normal reading order: image first, caption underneath.">
@@ -216,6 +253,9 @@ into a single-word-per-line ladder. Whenever a caption is present, the
 whole figure gets a minimum width (default `320`px, capped at 100% of
 its container) so the caption stays readable even when the image itself
 is small or portrait-oriented:
+
+<CodeTabs source={`<met figure src="sounding.png" caption="A full sentence, still comfortable to read." width="90" variant="card">`} />
+<CodeTabs source={`<met figure src="sounding.png" caption="A full sentence, still comfortable to read." width="90" caption-min-width="0" variant="card">`} />
 
 <SwatchGrid minWidth={200}>
   <Swatch label="default floor" value="captionMinWidth={320}" description="A small, narrow image still reserves at least 320px so this sentence-length caption reads normally, not one word per line.">
@@ -235,6 +275,10 @@ an image loads, on error, or around a `fit="original"`/transparent-PNG
 image; `borderWidth`/`borderColor`/`borderOpacity` compose one border
 independent of any preset:
 
+<CodeTabs source={`<met figure src="analysis.png" title="Fig. 1" caption="Recolored accent." caption-style="quote" accent-color="#b23a48" width="220" variant="card">`} />
+<CodeTabs source={`<met figure src="goes16.jpg" title="Fig. 1" fit="original" background="#0b1e3d" width="220" variant="card">`} />
+<CodeTabs source={`<met figure src="analysis.png" title="Fig. 1" border-width="2" border-color="#2f6feb" border-opacity="0.4" width="220">`} />
+
 <SwatchGrid>
   <Swatch label="accentColor" value='accent-color="#b23a48"' description="Recolors links, hover-glow, and every accent-driven captionStyle at once — useful for a project/campaign-specific accent without touching build.config.yaml's site-wide default.">
     <Figure src={sampleSynopticChart()} title="Fig. 1" caption="Recolored accent." captionStyle="quote" accentColor="#b23a48" width={220} variant="card" />
@@ -248,6 +292,11 @@ independent of any preset:
 </SwatchGrid>
 
 ## `shadow` — drop-shadow strength
+
+<CodeTabs source={`<met figure src="analysis.png" variant="card" shadow="none" width="200">`} />
+<CodeTabs source={`<met figure src="analysis.png" variant="card" shadow="soft" width="200">`} />
+<CodeTabs source={`<met figure src="analysis.png" variant="card" shadow="medium" width="200">`} />
+<CodeTabs source={`<met figure src="analysis.png" variant="card" shadow="strong" width="200">`} />
 
 <SwatchGrid>
   <Swatch label="none" value='shadow="none"' description="No shadow at all.">
@@ -269,6 +318,12 @@ independent of any preset:
 Space-separated: combine any number, e.g. `hover-effect="zoom lift"`. **Hover
 each image below** to see its effect (`hoverIntensity` controls strength,
 `hoverDuration` controls speed).
+
+<CodeTabs source={`<met figure src="goes16.jpg" variant="card" hover-effect="zoom" width="200">`} />
+<CodeTabs source={`<met figure src="goes16.jpg" variant="card" hover-effect="lift" width="200">`} />
+<CodeTabs source={`<met figure src="goes16.jpg" variant="card" hover-effect="glow" width="200">`} />
+<CodeTabs source={`<met figure src="goes16.jpg" variant="card" hover-effect="brighten" width="200">`} />
+<CodeTabs source={`<met figure src="goes16.jpg" variant="card" hover-effect="desaturate" width="200">`} />
 
 <SwatchGrid>
   <Swatch label="zoom" value='hover-effect="zoom"' description="The image scales up ~4.5% × intensity on hover.">
@@ -294,6 +349,10 @@ each image below** to see its effect (`hoverIntensity` controls strength,
 `hoverIntensity` multipliers (0.5×, 1× default, 2×) — every hover effect
 scales the same way:
 
+<CodeTabs source={`<met figure src="goes16.jpg" variant="card" hover-effect="lift" hover-intensity="0.5" width="180">`} />
+<CodeTabs source={`<met figure src="goes16.jpg" variant="card" hover-effect="lift" hover-intensity="1" width="180">`} />
+<CodeTabs source={`<met figure src="goes16.jpg" variant="card" hover-effect="lift" hover-intensity="2" width="180">`} />
+
 <SwatchGrid>
   <Swatch label="0.5×" value="hover-intensity={0.5}" description="Half as pronounced — a subtler lift for a dense page with many hoverable figures.">
     <Figure src={sampleSatelliteView()} variant="card" hoverEffect="lift" hoverIntensity={0.5} width={180} />
@@ -309,6 +368,9 @@ scales the same way:
 `hoverDuration` (seconds) controls the transition speed independently of
 strength — a slower, more deliberate 0.6s zoom versus the 0.26s default:
 
+<CodeTabs source={`<met figure src="goes16.jpg" variant="card" hover-effect="zoom" hover-duration="0.26" width="180">`} />
+<CodeTabs source={`<met figure src="goes16.jpg" variant="card" hover-effect="zoom" hover-duration="0.6" width="180">`} />
+
 <SwatchGrid>
   <Swatch label="default speed" value="hover-duration={0.26}" description="The default transition speed (matches --met-duration-fast).">
     <Figure src={sampleSatelliteView()} variant="card" hoverEffect="zoom" hoverDuration={0.26} width={180} />
@@ -323,6 +385,12 @@ strength — a slower, more deliberate 0.6s zoom versus the 0.26s default:
 Plays once, the first time the figure scrolls into view. Click **Replay** on
 any card to trigger it again — real published pages, of course, only ever
 see it once per page load.
+
+<CodeTabs source={`<met figure src="analysis.png" variant="card" load-animation="none" width="200">`} />
+<CodeTabs source={`<met figure src="analysis.png" variant="card" load-animation="fade" width="200">`} />
+<CodeTabs source={`<met figure src="analysis.png" variant="card" load-animation="fade-up" width="200">`} />
+<CodeTabs source={`<met figure src="analysis.png" variant="card" load-animation="fade-scale" width="200">`} />
+<CodeTabs source={`<met figure src="analysis.png" variant="card" load-animation="zoom-in" width="200">`} />
 
 <SwatchGrid>
   <Swatch label="none (default)" value='load-animation="none"' description="No entrance animation — the figure simply appears.">
@@ -343,6 +411,9 @@ see it once per page load.
 </SwatchGrid>
 
 ## Lightbox and zoom
+
+<CodeTabs source={`<met figure src="sounding.png" title="Radiosonde ascent" caption="Click to inspect at full resolution." lightbox variant="card" width="220">`} />
+<CodeTabs source={`<met figure src="sounding.png" title="Radiosonde ascent" caption="Scroll to zoom once open." lightbox zoomable max-zoom="6" variant="card" width="220">`} />
 
 <SwatchGrid minWidth={320}>
   <Swatch label="lightbox" value="lightbox" description="Click to open a full-size, dismissable overlay — keyboard-accessible (Escape closes, focus returns to the trigger on close).">
@@ -387,6 +458,16 @@ line below the caption ("Source: ... · Credit: ... · License: ..."), sanitized
 through the same pipeline as `caption`/`title` so a value may contain a real
 link (e.g. to the license text):
 
+<CodeTabs source={`<met figure
+  src="goes16_abi.jpg"
+  title="GOES-16 ABI"
+  caption="Convective initiation over the Great Plains."
+  source="NOAA/NESDIS"
+  credit="CIRA/RAMMB"
+  license="Public domain"
+  variant="card"
+  width="320">`} />
+
 <Swatch label="source + credit + license" value='source="..." credit="..." license="..."' description="Any subset may be set — only the ones present render, joined with a middot.">
   <Figure
     src={sampleSatelliteView()}
@@ -424,6 +505,14 @@ Any `title`/`caption` can contain LaTeX (`$...$`, `$$...$$`) — it renders
 through the same math pipeline as `<met-math>` (see the <a href="./?path=/docs/math--docs" target="_top">Math</a>
 page), including the potential-temperature and hydrostatic relationships
 common in atmospheric-science figure captions:
+
+<CodeTabs source={`<met figure
+  src="analysis.png"
+  title="Fig. 4"
+  caption="Surface potential temperature $\\theta = T\\left(\\frac{p_0}{p}\\right)^{R_d/c_p}$, contoured at 2 K intervals."
+  caption-align="center"
+  variant="card"
+  width="420">`} />
 
 <Figure
   src={sampleSynopticChart()}

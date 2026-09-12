@@ -5,6 +5,7 @@ import { getSheet } from "../../shared/stylesheets";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: see Math.tsx's own comment - deliberate, matches the public <met-math> tag.
 import { Math } from "./Math";
 import styles from "./Math.css?inline";
+import { MATH_PROP_SCHEMA } from "./Math.propSchema";
 
 // figure-base.css adopted here too, for its shared animation-token :host
 // block - the lightbox-specific rules elsewhere in it simply don't match
@@ -26,12 +27,13 @@ if (!MATH_FONT) {
 }
 
 // "met-math" is canonical; "wiki-math" is a permanent alias - see
-// Figure.element.ts's own comment for the full rationale.
+// Figure.element.ts's own comment for the full rationale. The props
+// schema itself lives in Math.propSchema.ts, same reasoning as Figure's.
 defineElementWithAliases(
   ["met-math", "wiki-math"],
   Math,
   {
-    props: { tex: "string", display: "boolean" },
+    props: MATH_PROP_SCHEMA,
     shadow: "open",
   },
   sheets,
