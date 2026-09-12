@@ -28,8 +28,10 @@ pnpm install --frozen-lockfile  # pnpm-lock.yaml is authoritative — never npm 
   that runs `biome check --write --staged` on every commit — auto-fixing
   what it can, blocking what it can't, before a bad commit ever lands.
 
-`.nvmrc`/`.node-version` (both — covers nvm and fnm/volta/asdf alike) pin
-the exact Node version. `.vscode/settings.json` wires Biome as the default
+`.nvmrc` pins the exact Node version (read by nvm, fnm, and
+`actions/setup-node` alike — the widest tool support a single file gets;
+there's no separate `.node-version` file to keep in sync with it).
+`.vscode/settings.json` wires Biome as the default
 formatter with format-on-save; `.vscode/extensions.json` recommends the
 matching editor extensions.
 

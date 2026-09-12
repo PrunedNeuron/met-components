@@ -25,6 +25,10 @@ jobs:
     permissions:
       contents: read
       security-events: write
+      # Required on private repos: codeql-action/analyze reads workflow-run
+      # metadata via the REST API to attach results to the right run, which
+      # 403s ("Resource not accessible by integration") without this scope.
+      actions: read
 
     strategy:
       fail-fast: false
