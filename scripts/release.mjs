@@ -106,6 +106,7 @@ function isAncestor(ancestor, descendant) {
 
 function deleteLocalTagIfCreated(tag, createdTag) {
   if (!createdTag || !tag || !refExists(`refs/tags/${tag}`)) return;
+
   try {
     git(["tag", "--delete", tag]);
   } catch (error) {
@@ -120,7 +121,9 @@ function restoreStartState(startHead, tag, createdTag) {
   console.error(
     "\nRelease did not reach the remote. Restoring the clean pre-release state...",
   );
+
   deleteLocalTagIfCreated(tag, createdTag);
+
   try {
     git(["reset", "--hard", startHead]);
     git(["clean", "-fd"]);
@@ -134,6 +137,7 @@ function restoreStartState(startHead, tag, createdTag) {
 
 function main() {
   const branch = gitCapture(["branch", "--show-current"]);
+
   if (branch !== RELEASE_BRANCH) {
     fail(
       `release must be run from ${RELEASE_BRANCH}; current branch is ${branch || "detached HEAD"}`,
@@ -141,8 +145,10 @@ function main() {
   }
 
   verifyCleanWorkingTree();
+
   const startHead = gitCapture(["rev-parse", "HEAD"]);
   const oldVersion = readPackage().version;
+
   parseStableSemver(oldVersion);
 
   let newTag = null;
@@ -154,10 +160,12 @@ function main() {
 
     const remoteNextRef = `refs/remotes/${REMOTE}/${RELEASE_BRANCH}`;
     const remoteMainRef = `refs/remotes/${REMOTE}/${PRODUCTION_BRANCH}`;
+
     verifyRemoteBranch(remoteNextRef);
     verifyRemoteBranch(remoteMainRef);
 
     const remoteNext = gitCapture(["rev-parse", remoteNextRef]);
+
     if (remoteNext !== startHead) {
       fail(
         `${RELEASE_BRANCH} must be fully pushed before release; local HEAD differs from ${REMOTE}/${RELEASE_BRANCH}`,
@@ -173,6 +181,7 @@ function main() {
     const expectedCurrentTag = `v${oldVersion}`;
     const currentTagCommit = commitForTag(expectedCurrentTag);
     const remoteMain = gitCapture(["rev-parse", remoteMainRef]);
+
     if (currentTagCommit !== remoteMain) {
       fail(
         `${REMOTE}/${PRODUCTION_BRANCH} must be exactly tagged ${expectedCurrentTag} before releasing; see RELEASING.md bootstrap instructions`,
@@ -182,11 +191,14 @@ function main() {
     console.log(
       `\nPreparing release from ${RELEASE_BRANCH} (${oldVersion})...`,
     );
+
     command("pnpm", ["run", "changeset:status"]);
     command("pnpm", ["run", "changeset:version"]);
 
     const newVersion = readPackage().version;
+
     parseStableSemver(newVersion);
+
     if (compareSemver(newVersion, oldVersion) <= 0) {
       fail(
         `Changesets did not produce a newer version (${oldVersion} -> ${newVersion}); add an unreleased changeset first`,
@@ -194,6 +206,7 @@ function main() {
     }
 
     newTag = `v${newVersion}`;
+
     if (refExists(`refs/tags/${newTag}`)) {
       fail(`tag ${newTag} already exists`);
     }
@@ -201,6 +214,7 @@ function main() {
     // Determine the UTC release date once, after versioning and before validation.
     // This tracked manifest is covered by restoreStartState's reset on failure.
     const releaseDate = new Date().toISOString().slice(0, 10);
+
     command("node", [
       "scripts/generate-plugin-info.mjs",
       "--write",
@@ -209,23 +223,38 @@ function main() {
     ]);
 
     console.log(`\nValidating release ${oldVersion} -> ${newVersion}...`);
+
     command("pnpm", ["run", "check"]);
 
     git(["add", "--all"]);
+
     const staged = gitCapture(["diff", "--cached", "--name-only"]);
-    if (staged === "") fail("versioning produced no files to commit");
+
+    if (staged === "") {
+      fail("versioning produced no files to commit");
+    }
 
     git(["commit", "--message", `chore(release): ${newTag}`]);
-    git(["tag", "--annotate", newTag, "--message", `Release ${newTag}`]);
+
+    // Create a signed annotated release tag. This uses Git's configured
+    // signing backend and signing key, just like signed commits.
+    git(["tag", "--sign", newTag, "--message", `Release ${newTag}`]);
     createdTag = true;
+
+    // Verify the tag signature before anything is published remotely.
+    // If verification fails, the normal rollback path deletes the local
+    // tag and restores the pre-release state.
+    git(["verify-tag", newTag]);
 
     const releaseCommit = gitCapture(["rev-parse", "HEAD"]);
     const taggedCommit = commitForTag(newTag);
+
     if (taggedCommit !== releaseCommit) {
       fail(`${newTag} does not resolve to the release commit`);
     }
 
     console.log(`\nPublishing ${newTag} atomically...`);
+
     git([
       "push",
       "--atomic",
@@ -234,6 +263,7 @@ function main() {
       `HEAD:refs/heads/${RELEASE_BRANCH}`,
       `refs/tags/${newTag}:refs/tags/${newTag}`,
     ]);
+
     published = true;
 
     // Keep the ordinary local main branch useful without ever checking it out.
@@ -248,14 +278,19 @@ function main() {
     }
 
     console.log(`\nReleased ${newTag} successfully.`);
+
     console.log(
       `${PRODUCTION_BRANCH}, ${RELEASE_BRANCH}, and ${newTag} now identify commit ${releaseCommit}.`,
     );
+
     console.log(
       "GitHub Actions will validate the pushed release; production deployment remains manual.",
     );
   } catch (error) {
-    if (!published) restoreStartState(startHead, newTag, createdTag);
+    if (!published) {
+      restoreStartState(startHead, newTag, createdTag);
+    }
+
     throw error;
   }
 }
@@ -266,5 +301,6 @@ try {
   console.error(
     `\nRelease aborted: ${error instanceof Error ? error.message : String(error)}`,
   );
+
   process.exitCode = 1;
 }
