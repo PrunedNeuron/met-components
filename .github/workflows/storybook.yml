@@ -5,10 +5,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Build only needs repository read access. The more powerful Pages/OIDC
+# permissions are scoped only to the deployment job below.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -19,18 +19,23 @@ jobs:
     name: Build Storybook
     runs-on: ubuntu-latest
     timeout-minutes: 10
+
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+
       - uses: pnpm/action-setup@v4
+
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
+
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build-storybook
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: storybook-static
@@ -40,9 +45,15 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 5
+
+    permissions:
+      pages: write
+      id-token: write
+
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4

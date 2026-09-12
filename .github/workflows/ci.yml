@@ -11,14 +11,8 @@ on:
 permissions:
   contents: read
 
-# Cancels a still-running run for the same branch/PR the moment a newer
-# commit supersedes it - a force-push or a quick follow-up commit
-# otherwise burns a full run's worth of CI minutes on code nobody will
-# ever look at the result of. Tag pushes are excluded (falling back to a
-# run-id-unique group, i.e. never cancelled) - a release tag's CI result
-# is the one this project's own release invariants check (see the
-# "Verify release invariants" step below) later depends on existing;
-# cancelling it mid-flight would be a real, not just wasteful, problem.
+# Superseded branch/PR runs can be cancelled. Release-tag runs must never
+# be cancelled because they validate and publish an immutable release.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref_type == 'tag' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.ref_type != 'tag' }}
@@ -28,17 +22,21 @@ jobs:
     name: Frontend CI
     runs-on: ubuntu-latest
     timeout-minutes: 15
+
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
+
       - uses: pnpm/action-setup@v4
+
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
+
       - name: Verify release invariants
         shell: bash
         env:
@@ -48,12 +46,19 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           set -euo pipefail
+
           version=$(node -p "require('./package.json').version")
           [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+
           git rev-parse --verify origin/main
           git rev-parse --verify origin/next
           git merge-base --is-ancestor origin/main origin/next
-          main_version=$(git show origin/main:package.json | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version")
+
+          main_version=$(
+            git show origin/main:package.json |
+              node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version"
+          )
+
           test "$(git cat-file -t "refs/tags/v${main_version}")" = tag
           test "$(git rev-parse "v${main_version}^{commit}")" = "$(git rev-parse origin/main)"
 
@@ -61,15 +66,19 @@ jobs:
             test "$REF_NAME" = "v${version}"
             test "$(git cat-file -t "refs/tags/${REF_NAME}")" = tag
             test "$(git rev-parse "${REF_NAME}^{commit}")" = "$(git rev-parse HEAD)"
+
             # Historical release reruns remain valid after main advances.
             git merge-base --is-ancestor HEAD origin/main
+
           elif [[ "$EVENT_NAME" != pull_request && "$REF_NAME" = main ]]; then
             test "$(git cat-file -t "refs/tags/v${version}")" = tag
             test "$(git rev-parse "v${version}^{commit}")" = "$(git rev-parse HEAD)"
+
           elif [[ "$REF_NAME" = next || "$BASE_REF" = next ]]; then
             git merge-base --is-ancestor origin/main HEAD
             test "$version" = "$main_version"
           fi
+
       - run: pnpm install --frozen-lockfile
       - run: pnpm run plugin-info:check
       - run: pnpm run check:generated
@@ -78,68 +87,81 @@ jobs:
       - run: pnpm run test
       - run: pnpm run build
       - run: pnpm run check:bundle-size
-      - name: Upload complete DokuWiki plugin
+
+      # Documentation is part of the release. Build it on next/PRs too so a
+      # broken Storybook cannot first be discovered after a release is tagged.
+      - run: pnpm run build-storybook
+
+      # For release-tag runs, create exactly the artifact that will later be
+      # attached permanently to the GitHub Release.
+      - name: Package release artifact
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          archive="metcomponents-${GITHUB_REF_NAME}.zip"
+
+          (
+            cd dokuwiki-plugin
+            zip -q -r "../${archive}" metcomponents
+          )
+
+          sha256sum "$archive" > "$archive.sha256"
+
+      - name: Upload release package
         if: github.event_name == 'push' && github.ref_type == 'tag'
         uses: actions/upload-artifact@v7
         with:
-          name: metcomponents-${{ github.ref_name }}
-          path: dokuwiki-plugin/metcomponents/
+          name: release-package-${{ github.ref_name }}
+          path: |
+            metcomponents-${{ github.ref_name }}.zip
+            metcomponents-${{ github.ref_name }}.zip.sha256
           if-no-files-found: error
 
   browser:
     name: Browser CI
     runs-on: ubuntu-latest
     timeout-minutes: 15
+
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+
       - uses: pnpm/action-setup@v4
+
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
+
       - run: pnpm install --frozen-lockfile
+
       - name: Get installed Playwright version
         id: playwright-version
-        # Reads the ACTUALLY INSTALLED package's own version (from its
-        # own package.json, post-install) rather than package.json's
-        # devDependencies range ("^1.63.0") - the range string doesn't
-        # change when pnpm-lock.yaml resolves a new patch/minor within
-        # it (exactly what Renovate's own "dev dependencies (non-major)"
-        # bucket does automatically - see renovate.json5), which would
-        # otherwise keep serving a stale cache key pointing at a
-        # mismatched Chromium revision after such a bump.
-        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-      # Chromium (+ its OS-level deps) is a ~100+MB download - caching it
-      # keyed on the resolved @playwright/test version (bumping that
-      # version naturally invalidates this, never serving a stale/
-      # mismatched browser build) turns most runs into a cache hit instead
-      # of a fresh download every single time.
+        run: |
+          echo "version=$(node -p "require('@playwright/test/package.json').version")" \
+            >> "$GITHUB_OUTPUT"
+
       - name: Cache Playwright browsers
         id: playwright-cache
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+
       - name: Install Chromium for Playwright
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: pnpm exec playwright install --with-deps chromium
-      # A cache hit still needs the OS-level system deps (fonts, codecs)
-      # installed on this fresh runner - only the browser binary itself
-      # is what the cache actually saves.
+
       - name: Install Playwright OS dependencies
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: pnpm exec playwright install-deps chromium
-      # tests/browser/*.spec.ts (playwright.config.ts) - real-browser
-      # verification of what Vitest's jsdom environment structurally can't
-      # see: real CSS layout, Shadow DOM, <dialog>/::backdrop behavior,
-      # genuine pointer/touch input, and the actual built
-      # dist/met-components.js bundle. `test:browser` builds fresh first
-      # (playwright.config.ts's webServer), so this doesn't depend on the
-      # `frontend` job's own build artifact.
+
       - run: pnpm run test:browser
+
       - name: Upload Playwright report on failure
         if: failure()
         uses: actions/upload-artifact@v7
@@ -152,39 +174,136 @@ jobs:
     name: PHP CI
     runs-on: ubuntu-latest
     timeout-minutes: 10
+
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
           coverage: none
+
       - name: Check DokuWiki plugin PHP syntax
         run: |
           find dokuwiki-plugin/metcomponents \
             -maxdepth 1 -type f -name '*.php' -print0 \
             | xargs -0 -r -n1 php -l
-      # test-syntax.php (dokuwiki-plugin/metcomponents/) is this project's
-      # real, maintained regression suite for syntax.php's tag-matching/
-      # attribute-escaping/URL-allowlist logic - see that file's own header
-      # comment for the three historically real bugs it exists to catch.
-      # It needs a genuine DokuWiki checkout to run against (it exercises
-      # the actual p_get_instructions()/p_render() parsing pipeline, not a
-      # hand-rolled stub) - until now it only ever ran ad hoc, by hand,
-      # locally. Pinned to a specific stable release tag (not a floating
-      # branch) so this job's result depends only on this repo's own
-      # changes, not on whatever DokuWiki's upstream happens to contain on
-      # a given day - bump DOKUWIKI_REF deliberately, the same way any
-      # other dependency version would be.
-      - name: Check out a real DokuWiki instance for test-syntax.php
+
+      # The readable upstream release tag is kept here, but its immutable
+      # commit SHA is also verified. If upstream ever moves the tag, CI fails
+      # instead of silently testing a different DokuWiki version.
+      - name: Check out pinned DokuWiki for test-syntax.php
         env:
           DOKUWIKI_REF: release-2026-07-14c
+          DOKUWIKI_SHA: e674707568da10ecfdba47a1c21acccefd168ff9
         run: |
+          set -euo pipefail
+
           git clone --depth 1 --branch "$DOKUWIKI_REF" \
             https://github.com/dokuwiki/dokuwiki.git /tmp/dokuwiki
+
+          test "$(git -C /tmp/dokuwiki rev-parse HEAD)" = "$DOKUWIKI_SHA"
+
           mkdir -p /tmp/dokuwiki/lib/plugins/metcomponents
-          cp dokuwiki-plugin/metcomponents/*.php dokuwiki-plugin/metcomponents/plugin.info.txt \
+
+          cp \
+            dokuwiki-plugin/metcomponents/*.php \
+            dokuwiki-plugin/metcomponents/plugin.info.txt \
             /tmp/dokuwiki/lib/plugins/metcomponents/
-      - name: Run syntax.php regression suite against it
+
+      - name: Run syntax.php regression suite
         run: php dokuwiki-plugin/metcomponents/test-syntax.php /tmp/dokuwiki
+
+  # Runs only for release tags, and only after every real validation job has
+  # succeeded. The temporary Actions artifact is converted into a permanent
+  # GitHub Release asset here.
+  release:
+    name: Publish GitHub Release
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: [frontend, browser, php]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions:
+      contents: write
+      actions: read
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: release-package-${{ github.ref_name }}
+          path: release-package
+
+      - name: Extract release notes from CHANGELOG.md
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          version="${GITHUB_REF_NAME#v}"
+
+          awk -v version="$version" '
+            $0 == "## " version {
+              found = 1
+              next
+            }
+
+            found && /^## / {
+              exit
+            }
+
+            found {
+              print
+            }
+          ' CHANGELOG.md > release-notes.md
+
+          test -s release-notes.md
+
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          tag="$GITHUB_REF_NAME"
+          archive="release-package/metcomponents-${tag}.zip"
+          checksum="${archive}.sha256"
+
+          # Make rerunning a successful tag workflow harmless.
+          if gh release view "$tag" \
+            --repo "$GITHUB_REPOSITORY" \
+            --json isDraft \
+            --jq '.isDraft' \
+            > /tmp/release-draft 2>/dev/null
+          then
+            if [ "$(cat /tmp/release-draft)" = "false" ]; then
+              echo "Release $tag is already published."
+              exit 0
+            fi
+          else
+            # Create a draft first. Assets are attached before publication,
+            # which is required for repositories using immutable releases.
+            gh release create "$tag" \
+              --repo "$GITHUB_REPOSITORY" \
+              --verify-tag \
+              --title "$tag" \
+              --notes-file release-notes.md \
+              --draft
+          fi
+
+          gh release upload "$tag" \
+            "$archive" \
+            "$checksum" \
+            --repo "$GITHUB_REPOSITORY" \
+            --clobber
+
+          gh release edit "$tag" \
+            --repo "$GITHUB_REPOSITORY" \
+            --draft=false \
+            --latest
