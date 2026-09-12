@@ -5,18 +5,30 @@ updates:
     directory: /
     schedule:
       interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+
     groups:
-      npm-minor-patch:
-        update-types:
-          - minor
-          - patch
+      npm:
+        patterns:
+          - "*"
+
+    commit-message:
+      prefix: "chore(deps)"
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+
     groups:
-      actions-minor-patch:
-        update-types:
-          - minor
-          - patch
+      github-actions:
+        patterns:
+          - "*"
+
+    commit-message:
+      prefix: "chore(deps)"
