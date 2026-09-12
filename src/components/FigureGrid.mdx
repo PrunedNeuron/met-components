@@ -1,6 +1,7 @@
 import { Controls, Meta, Primary } from "@storybook/addon-docs/blocks";
 import * as FigureGridStories from "./figure-grid/FigureGrid.stories";
 import { FigureGrid } from "./figure-grid/FigureGrid";
+import { CodeTabs } from "./docs/CodeTabs";
 import { Swatch, SwatchGrid } from "./docs/Swatch";
 import { Playground } from "./docs/Playground";
 import { FIGURE_GRID_PRESETS } from "./docs/playgroundPresets";
@@ -53,6 +54,11 @@ standalone `<met-figure>` — one broken image in a gallery of ten doesn't
 take down the other nine, it just shows its own inline error tile in that
 one grid cell:
 
+<CodeTabs source={`<met figure-grid
+  images='[{"src":"tile_1.png","title":"Frame 1"},{"src":"","title":"Frame 2 (broken)"},{"src":"tile_3.png","title":"Frame 3"}]'
+  columns="3"
+  variant="outline">`} />
+
 <Swatch label="one broken entry among several good ones" value='images: [..., { src: "" }, ...]' description="Every other thumbnail loads and behaves normally; the one with a blank src shows its own contained error state instead of a broken-image icon or a gap in the grid.">
   <FigureGrid
     images={[
@@ -71,6 +77,8 @@ different failure mode from any individual image failing: there's nothing
 to lay out at all, so the whole component renders one clear, ARIA-`alert`
 error message rather than an empty, easy-to-miss `<ul>`:
 
+<CodeTabs source={`<met figure-grid images='[]'>`} />
+
 <FigureGrid images={[]} />
 
 See <a href="./?path=/docs/recipes--docs#edge-cases-missing-malformed-and-broken-input" target="_top">Recipes
@@ -81,6 +89,16 @@ duplicate `src` values colliding on React's list key, an unsupported
 erroring.
 
 ## `layout` — grid vs. row
+
+<CodeTabs source={`<met figure-grid
+  images='[{"src":"tile_0.png","alt":"Frame 0"},{"src":"tile_1.png","alt":"Frame 1"},{"src":"tile_2.png","alt":"Frame 2"},{"src":"tile_3.png","alt":"Frame 3"},{"src":"tile_4.png","alt":"Frame 4"},{"src":"tile_5.png","alt":"Frame 5"}]'
+  columns="3"
+  variant="outline">`} />
+<CodeTabs source={`<met figure-grid
+  images='[{"src":"tile_6.png","alt":"Frame 0"},{"src":"tile_7.png","alt":"Frame 1"},{"src":"tile_8.png","alt":"Frame 2"},{"src":"tile_9.png","alt":"Frame 3"}]'
+  layout="row"
+  row-height="110"
+  variant="outline">`} />
 
 <SwatchGrid minWidth={320}>
   <Swatch label="grid (default)" value='layout="grid"' description="A fixed column count (the columns prop) that reflows continuously as the grid narrows — not at fixed breakpoints. Best when every image shares roughly the same aspect ratio, like sequential radar frames.">
@@ -107,6 +125,10 @@ individually — that's what per-thumbnail styling would do instead, which
 this component doesn't expose (by design: a gallery reads as one figure,
 not several).
 
+<CodeTabs source={`<met figure-grid images='[{"src":"tile_0.png","alt":""},{"src":"tile_1.png","alt":""},{"src":"tile_2.png","alt":""},{"src":"tile_3.png","alt":""}]' columns="2" variant="outline">`} />
+<CodeTabs source={`<met figure-grid images='[{"src":"tile_0.png","alt":""},{"src":"tile_1.png","alt":""},{"src":"tile_2.png","alt":""},{"src":"tile_3.png","alt":""}]' columns="2" variant="card">`} />
+<CodeTabs source={`<met figure-grid images='[{"src":"tile_0.png","alt":""},{"src":"tile_1.png","alt":""},{"src":"tile_2.png","alt":""},{"src":"tile_3.png","alt":""}]' columns="2" variant="frame">`} />
+
 <SwatchGrid>
   <Swatch label="outline" value='variant="outline"' description="A subtle border around the whole grid.">
     <FigureGrid images={Array.from({ length: 4 }, (_, i) => ({ src: sampleRadarTile(i), alt: "" }))} columns={2} variant="outline" />
@@ -126,6 +148,9 @@ width (a CSS Container Query internally), not a handful of fixed viewport
 breakpoints — resize this page to see any of the counts below reflow
 smoothly rather than jump:
 
+<CodeTabs source={`<met figure-grid images='[{"src":"tile_0.png","alt":""},{"src":"tile_1.png","alt":""},{"src":"tile_2.png","alt":""},{"src":"tile_3.png","alt":""}]' columns="2" variant="outline">`} />
+<CodeTabs source={`<met figure-grid images='[{"src":"tile_30.png","alt":""},{"src":"tile_31.png","alt":""},{"src":"tile_32.png","alt":""},{"src":"tile_33.png","alt":""},{"src":"tile_34.png","alt":""},{"src":"tile_35.png","alt":""},{"src":"tile_36.png","alt":""},{"src":"tile_37.png","alt":""}]' columns="4" variant="outline">`} />
+
 <SwatchGrid minWidth={280}>
   <Swatch label="columns={2}" description="Fewer, larger thumbnails — good for a small set where detail matters more than density.">
     <FigureGrid images={Array.from({ length: 4 }, (_, i) => ({ src: sampleRadarTile(i), alt: "" }))} columns={2} variant="outline" />
@@ -141,6 +166,8 @@ FigureGrid supports `zoom` only (the others are Figure-specific — a whole
 grid lifting or glowing as one unit reads oddly at gallery scale). **Hover
 a thumbnail:**
 
+<CodeTabs source={`<met figure-grid images='[{"src":"tile_0.png","alt":""},{"src":"tile_1.png","alt":""},{"src":"tile_2.png","alt":""}]' columns="3" variant="outline" hover-effect="zoom">`} />
+
 <SwatchGrid minWidth={280}>
   <Swatch label="zoom" value='hover-effect="zoom"' description="Each thumbnail individually scales up ~4.5% × hoverIntensity on hover, matching Figure's own zoom effect.">
     <FigureGrid images={Array.from({ length: 3 }, (_, i) => ({ src: sampleRadarTile(i), alt: "" }))} columns={3} variant="outline" hoverEffect="zoom" />
@@ -154,6 +181,14 @@ a thumbnail:**
 `hoverDuration` all work identically to `<met-figure>` — see the
 <a href="./?path=/docs/figure--docs" target="_top">Figure</a> page for a full demonstration of each.
 One example combining several at once, applied to the whole grid:
+
+<CodeTabs source={`<met figure-grid
+  images='[{"src":"tile_12.png","alt":""},{"src":"tile_13.png","alt":""},{"src":"tile_14.png","alt":""}]'
+  columns="3"
+  variant="outline"
+  accent-color="#b23a48"
+  shadow="medium"
+  radius="10">`} />
 
 <FigureGrid
   images={Array.from({ length: 3 }, (_, i) => ({ src: sampleRadarTile(i + 12), alt: "" }))}
@@ -170,6 +205,15 @@ Each image's `captionAlign`/`captionStyle` is independent of the grid's
 own shared caption and of every other image — useful when one frame in a
 sequence needs its own emphasis:
 
+<CodeTabs source={`<met figure-grid
+  images='[
+    {"src":"goes16_t0.jpg","title":"T+0","caption":"Baseline.","captionAlign":"left","captionStyle":"minimal"},
+    {"src":"goes16_t30.jpg","title":"T+30","caption":"Onset.","captionAlign":"center","captionStyle":"quote"},
+    {"src":"goes16_t60.jpg","title":"T+60","caption":"Peak intensity.","captionAlign":"right","captionStyle":"badge"}
+  ]'
+  columns="3"
+  variant="card">`} />
+
 <FigureGrid
   images={[
     { src: sampleSatelliteView(), title: "T+0", caption: "Baseline.", captionAlign: "left", captionStyle: "minimal" },
@@ -185,6 +229,17 @@ sequence needs its own emphasis:
 Each entry in `images` can carry its own `title`/`caption`, independent of
 the grid's shared caption — useful for a time-stamped sequence where every
 frame needs its own label:
+
+<CodeTabs source={`<met figure-grid
+  images='[
+    {"src":"goes16_1200z.jpg","title":"12:00 UTC","caption":"Initial convective cells forming."},
+    {"src":"goes16_1300z.jpg","title":"13:00 UTC","caption":"Cells merging into a cluster."},
+    {"src":"goes16_1400z.jpg","title":"14:00 UTC","caption":"Mature convective system."}
+  ]'
+  columns="3"
+  variant="card"
+  lightbox
+  zoomable>`} />
 
 <FigureGrid
   images={[
@@ -204,6 +259,14 @@ Each entry in `images` can also carry its own `source`/`credit`/`license` —
 see <a href="./?path=/docs/figure--docs#source-credit--license--attribution" target="_top">Figure → source, credit & license</a>
 for the full behavior. Renders as its own small line below that image's
 caption, independent of every other image and of the grid's shared caption:
+
+<CodeTabs source={`<met figure-grid
+  images='[
+    {"src":"goes16_vis.jpg","title":"Visible","caption":"0.64 μm channel.","source":"NOAA/NESDIS","credit":"CIRA/RAMMB"},
+    {"src":"goes16_ir.jpg","title":"Infrared","caption":"10.3 μm channel.","source":"NOAA/NESDIS","license":"Public domain"}
+  ]'
+  columns="2"
+  variant="card">`} />
 
 <FigureGrid
   images={[
@@ -227,6 +290,15 @@ Figure's (see the <a href="./?path=/docs/figure--docs" target="_top">Figure</a> 
 
 A common meteorological pattern: the same field at several resolutions or
 ensemble members, side by side for direct visual comparison.
+
+<CodeTabs source={`<met figure-grid
+  images='[{"src":"run_2p8km.png","title":"2.8 km"},{"src":"run_1km.png","title":"1.0 km"},{"src":"run_0p5km.png","title":"0.5 km"}]'
+  title="Simulated reflectivity by grid spacing"
+  caption="Finer grid spacing resolves individual convective cells the coarser runs smear together."
+  caption-align="center"
+  columns="3"
+  variant="card"
+  load-animation="fade-up">`} />
 
 <FigureGrid
   images={[

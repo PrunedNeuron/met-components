@@ -1,6 +1,7 @@
 import { Meta } from "@storybook/addon-docs/blocks";
 import { Figure } from "./figure/Figure";
 import { FigureGrid } from "./figure-grid/FigureGrid";
+import { CodeTabs } from "./docs/CodeTabs";
 
 <Meta title="Case Studies" />
 
@@ -43,8 +44,7 @@ season of the SAIL campaign in the Colorado Rocky Mountains.
 A single annotated site photo — `title`/`caption`, `variant="outline"`, and
 a scroll-triggered `loadAnimation` are exactly how the live page authors it:
 
-```
-<met figure
+<CodeTabs source={`<met figure
     src="https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:corsipp_prom_1_abstract.png"
     width="700"
     title="Figure 1"
@@ -52,8 +52,7 @@ a scroll-triggered `loadAnimation` are exactly how the live page authors it:
     caption-align="left"
     click-action="lightbox"
     load-animation="zoom-in"
-    zoom-pan>
-```
+    zoom-pan>`} />
 
 <Figure
   src="https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:corsipp_prom_1_abstract.png"
@@ -70,6 +69,18 @@ A denser example from the same project's 2025 results — a rich, multi-panel
 caption mixing running prose, inline LaTeX (`$K_{DP}$`, unit `\mathrm{}`
 blocks), and styled `<span>` markup for per-panel labels, exactly as
 DOMPurify-sanitized HTML in `caption` supports:
+
+<CodeTabs source={`<met figure
+    src="https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:corsipp_2025_1.png"
+    width="800"
+    title="Figure 1"
+    caption="<span style='text-decoration:underline; font-style:italic;'>Panel (a)</span>: Median LIMRAD94 $K_{DP}$ between 30 and 400 m AGL (red dashed line) with the 25–75th percentile (red shading). <br><br><span style='text-decoration:underline; font-style:italic;'>Panel (b)</span>: Median LIMRAD94 $Z_e$ between 30 and 400 m AGL (green dashed line) with the 25–75th percentile (green shading). Only particles with diameter $\\geq 2.5\\,\\mathrm{mm}$ were used for the simulated ratio lines."
+    caption-align="left"
+    modifiers="outline"
+    background="white"
+    click-action="lightbox"
+    load-animation="zoom-in"
+    zoom-pan>`} />
 
 <Figure
   src="https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:corsipp_2025_1.png"
@@ -99,18 +110,16 @@ caption below packs four polarimetric variables — `$Z_\mathrm{H}$`,
 `$Z_\mathrm{DR}$`, `$K_\mathrm{DP}$`, `$\rho_\mathrm{hv}$` — as inline math, plus a
 model-generation comparison across three rows of the same figure:
 
-```
-<met figure
+<CodeTabs source={`<met figure
     src="https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:operation_hydrometeors_2024_unibonn_1.png"
     width="900"
     title="Figure 1"
-    caption="QVPs (from 12° PPIs) of observed (top) and synthetic (middle: phase 1 model, bottom: phase 2 model) moments: $Z_\mathrm{H}$ (left), $Z_\mathrm{DR}$ (left center), $K_\mathrm{DP}$ (right center), and $\rho_\mathrm{hv}$ (right). The data are from July 25, 2017 at the C-band station Prötzel (near Berlin)."
+    caption="QVPs (from 12° PPIs) of observed (top) and synthetic (middle: phase 1 model, bottom: phase 2 model) moments: $Z_\\mathrm{H}$ (left), $Z_\\mathrm{DR}$ (left center), $K_\\mathrm{DP}$ (right center), and $\\rho_\\mathrm{hv}$ (right). The data are from July 25, 2017 at the C-band station Prötzel (near Berlin). Contour lines indicate $Z_\\mathrm{H}$ and temperature."
     caption-align="left"
     background="white"
     click-action="lightbox"
     load-animation="zoom-in"
-    zoom-pan>
-```
+    zoom-pan>`} />
 
 <Figure
   src="https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:operation_hydrometeors_2024_unibonn_1.png"
@@ -135,8 +144,7 @@ stratiform region — is exactly what `<met figure-grid>` with `columns="2"`
 and a shared caption is for, with per-image `alt` text distinguishing the
 two panels and a `credit` line attributing the original figure:
 
-```
-<met figure-grid
+<CodeTabs source={`<met figure-grid
     images='[
         {"src":"...icepolcka_2025_lmu_2.png", "alt":"Convective cores"},
         {"src":"...icepolcka_2025_lmu_3.png", "alt":"Stratiform precipitation"}
@@ -145,8 +153,7 @@ two panels and a `credit` line attributing the original figure:
     caption="Left: Differential reflectivity histogram of precipitation of the convective cores. Right: Differential reflectivity histogram of precipitation of the surrounding stratiform precipitation region."
     load-animation="zoom-in"
     click-action="lightbox"
-    zoom-pan>
-```
+    zoom-pan>`} />
 
 <FigureGrid
   images={[
@@ -179,6 +186,20 @@ crystals and then warming them into the needle-growth regime to watch how
 the habit responds. The before/after comparison is a natural fit for
 `layout="row"` — both panels share one height, and each keeps its own
 temperature label as a per-image `title`:
+
+<CodeTabs source={`<met figure-grid
+    images='[
+        {"src":"https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=excursions:exc_mainz_vonterzi_kneifel_4.png","alt":"Dendritic structures at −15 °C","title":"−15 °C"},
+        {"src":"https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=excursions:exc_mainz_vonterzi_kneifel_5.png","alt":"Dendritic structures after 20 minutes at −7 °C","title":"−7 °C (+20 min)"}
+        ]'
+    layout="row"
+    row-height="260"
+    title="Figure 3"
+    caption="Dendritic structures growing. First panel: dendritic structures at −15 °C. Second panel: dendritic structures after 20 minutes of growth time at −7 °C — columnar growth has begun filling the space between the dendrite's branches."
+    modifiers="card"
+    click-action="lightbox"
+    zoom-pan
+    load-animation="fade-up">`} />
 
 <FigureGrid
   images={[
@@ -216,6 +237,20 @@ report's figures use fully-formatted HTML captions per panel — bold labels,
 not just plain text — which is exactly the kind of rich, sanitized markup
 `GridImage.caption` accepts per image (each still combines with the shared
 grid `caption` below it):
+
+<CodeTabs source={`<met figure-grid
+    images='[
+        {"src":"https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=excursions:research_stay__audrey__1a.png","alt":"Spectrogram of SNR","caption":"<strong>Figure 1a</strong>: Spectrogram of SNR"},
+        {"src":"https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=excursions:research_stay__audrey__1b.png","alt":"Spectrogram of SLDR","caption":"<strong>Figure 1b</strong>: Spectrogram of SLDR"}
+        ]'
+    columns="2"
+    title="Figure 1"
+    caption="Spectrogram of (a) SNR and (b) SLDR at zenith pointing from radar measurements recorded on 28 January 2021 at 10:30 UTC during the ICEGENESIS campaign. Below the melting layer (≈300–400 m), low SLDR (≈−25 dB) is consistent with near-spherical liquid droplets."
+    source="ICEGENESIS campaign, La Chaux-de-Fonds"
+    modifiers="outline"
+    click-action="lightbox"
+    zoom-pan
+    load-animation="zoom-in">`} />
 
 <FigureGrid
   images={[

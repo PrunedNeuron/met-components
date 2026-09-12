@@ -2,6 +2,7 @@ import { Controls, Meta, Primary } from "@storybook/addon-docs/blocks";
 import * as MathStories from "./math/Math.stories";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: matches the public <met-math> tag, see Math.tsx's own comment.
 import { Math } from "./math/Math";
+import { CodeTabs } from "./docs/CodeTabs";
 import { Swatch, SwatchGrid } from "./docs/Swatch";
 import { Playground } from "./docs/Playground";
 import { MATH_PRESETS } from "./docs/playgroundPresets";
@@ -33,6 +34,9 @@ See the dedicated <a href="./?path=/docs/playground--docs" target="_top">Playgro
 
 ## `display` — inline vs. block
 
+<CodeTabs source={`<met math tex="e_s(T)">`} />
+<CodeTabs source={`<met math tex="\\theta = T\\left(\\frac{p_0}{p}\\right)^{R_d/c_p}" display>`} />
+
 <SwatchGrid minWidth={320}>
   <Swatch label="inline (default)" value="display={false}" description="Renders inline with surrounding text, sized to match — the same math pipeline used for LaTeX embedded in a Figure caption.">
     <p style={{ margin: 0 }}>
@@ -49,6 +53,8 @@ See the dedicated <a href="./?path=/docs/playground--docs" target="_top">Playgro
 
 What renders instead depends on the configured engine — live below, from
 genuinely malformed LaTeX (an unclosed `\frac{1}{`):
+
+<CodeTabs source={`<met math tex="\\frac{1}{">`} />
 
 <SwatchGrid minWidth={280}>
   <Swatch label="rendered live, right now" value="an unclosed \frac{1}{" description="Whichever engine this build is configured for (MathJax by default) renders its own error indicator in place — never a crash, a blank space, or a page-breaking exception.">
@@ -72,6 +78,13 @@ MathJax build actually registers (`base`, `ams`, `newcommand`,
 `noundefined`; KaTeX supports all of these natively too), so every one of
 these renders exactly like this in real content, not just in this
 reference.
+
+<CodeTabs source={`<met math tex="P(T) = \\begin{cases} \\text{snow} & T \\le 0^\\circ\\mathrm{C} \\\\ \\text{sleet} & 0 < T \\le 2^\\circ\\mathrm{C} \\\\ \\text{rain} & T > 2^\\circ\\mathrm{C} \\end{cases}" display>`} />
+<CodeTabs source={`<met math tex="\\mathbf{\\tau} = \\begin{pmatrix} \\tau_{xx} & \\tau_{xy} \\\\ \\tau_{yx} & \\tau_{yy} \\end{pmatrix}" display>`} />
+<CodeTabs source={`<met math tex="R = 12.4\\ \\mathrm{mm\\,h^{-1}}">`} />
+<CodeTabs source={`<met math tex="\\mathbf{V_g} = \\frac{1}{f\\rho}\\,\\hat{\\mathbf{k}} \\times \\nabla p" display>`} />
+<CodeTabs source={`<met math tex="\\hat{x}_{i,j}^{(n)} = x_{i,j}^{(n-1)} + K\\left(y_{i,j} - Hx_{i,j}^{(n-1)}\\right)" display>`} />
+<CodeTabs source={`<met math tex="T = 12^\\circ\\mathrm{C}">`} />
 
 <SwatchGrid minWidth={280}>
   <Swatch label="Piecewise / cases" value="\begin{cases}...\end{cases}" description="A precipitation-type decision rule, a threshold-based regime split — anywhere a quantity is defined differently across branches.">
@@ -117,6 +130,13 @@ library's own math pipeline was built to render inline and in display mode
 Meteorology*; Wallace & Hobbs, *Atmospheric Science*), not illustrative
 placeholders like the sample imagery on the Figure/FigureGrid pages.
 
+<CodeTabs source={`<met math tex="\\frac{\\partial p}{\\partial z} = -\\rho g" display>`} />
+<CodeTabs source={`<met math tex="p = \\rho R_d T_v" display>`} />
+<CodeTabs source={`<met math tex="\\theta = T\\left(\\frac{p_0}{p}\\right)^{R_d/c_p}" display>`} />
+<CodeTabs source={`<met math tex="\\frac{d e_s}{dT} = \\frac{L_v e_s}{R_v T^2}" display>`} />
+<CodeTabs source={`<met math tex="\\mathbf{V_g} = \\frac{1}{f \\rho} \\, \\hat{\\mathbf{k}} \\times \\nabla p" display>`} />
+<CodeTabs source={`<met math tex="F = \\sigma T^4" display>`} />
+
 <SwatchGrid minWidth={340}>
   <Swatch label="Hydrostatic balance" description="Vertical pressure gradient balances gravity — the starting point for deriving pressure-height relationships and the hypsometric equation.">
     <Math tex="\frac{\partial p}{\partial z} = -\rho g" display />
@@ -145,6 +165,8 @@ caption (see the <a href="./?path=/docs/figure--docs" target="_top">Figure</a> p
 captions" section) — the same `useCaptionHtml` pipeline scans the caption
 text for `$...$`/`$$...$$`/`\(...\)`/`\[...\]` and renders any math it
 finds in place, inline with the surrounding prose:
+
+<CodeTabs source={`<met math tex="\\left(\\frac{\\partial p}{\\partial z} = -\\rho g\\right)">`} />
 
 <p style={{ fontSize: "0.95rem", lineHeight: 1.7 }}>
   Assuming hydrostatic balance <Math tex="\left(\frac{\partial p}{\partial z} = -\rho g\right)" />, integrating

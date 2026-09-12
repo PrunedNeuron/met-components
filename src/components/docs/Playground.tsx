@@ -1,4 +1,5 @@
 import { createElement, useEffect, useMemo, useRef, useState } from "react";
+import { Message } from "./Message";
 import {
   ensurePlaygroundElementRegistered,
   PLAYGROUND_TAGS,
@@ -280,21 +281,21 @@ export function Playground({
             overflow: "auto",
           }}
         >
-          {!parsed.ok && <PlaygroundMessage tone="error" text={parsed.error} />}
+          {!parsed.ok && <Message tone="error" text={parsed.error} />}
           {parsed.ok && !isKnownTag && (
-            <PlaygroundMessage
+            <Message
               tone="error"
               text={`Unknown component "${parsed.tag.name}" — try one of: ${PLAYGROUND_TAGS.join(", ")}.`}
             />
           )}
           {parsed.ok && isKnownTag && status === "error" && (
-            <PlaygroundMessage
+            <Message
               tone="error"
               text={registrationError ?? "Failed to load this component."}
             />
           )}
           {parsed.ok && isKnownTag && status === "loading" && (
-            <PlaygroundMessage tone="info" text="Loading component…" />
+            <Message tone="info" text="Loading component…" />
           )}
           {parsed.ok && isKnownTag && status === "ready" && tagName && (
             // `key` forces React to mount a fresh DOM node (and re-run the
@@ -307,7 +308,7 @@ export function Playground({
           )}
         </div>
         {imagesJsonError && (
-          <PlaygroundMessage
+          <Message
             tone="warn"
             text={`"images" isn't valid JSON yet (${imagesJsonError}) — the grid can't render until it is.`}
           />
@@ -404,47 +405,5 @@ function StatusPill({
       />
       {label}
     </span>
-  );
-}
-
-function PlaygroundMessage({
-  tone,
-  text,
-}: {
-  tone: "error" | "info" | "warn";
-  text: string;
-}) {
-  const palette = {
-    error: {
-      bg: "rgba(192,57,43,0.08)",
-      fg: "#c0392b",
-      border: "rgba(192,57,43,0.25)",
-    },
-    warn: {
-      bg: "rgba(184,134,11,0.08)",
-      fg: "#8a6d1e",
-      border: "rgba(184,134,11,0.25)",
-    },
-    info: {
-      bg: "rgba(47,111,235,0.08)",
-      fg: "var(--met-color-accent, #2f6feb)",
-      border: "rgba(47,111,235,0.2)",
-    },
-  }[tone];
-  return (
-    <div
-      role={tone === "error" ? "alert" : undefined}
-      style={{
-        fontSize: "0.82rem",
-        lineHeight: 1.5,
-        padding: "0.6rem 0.8rem",
-        borderRadius: "var(--met-radius-md, 8px)",
-        background: palette.bg,
-        color: palette.fg,
-        border: `1px solid ${palette.border}`,
-      }}
-    >
-      {text}
-    </div>
   );
 }

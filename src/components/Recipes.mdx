@@ -1,6 +1,7 @@
 import { Meta } from "@storybook/addon-docs/blocks";
 import { Figure } from "./figure/Figure";
 import { FigureGrid } from "./figure-grid/FigureGrid";
+import { CodeTabs } from "./docs/CodeTabs";
 import { Swatch, SwatchGrid } from "./docs/Swatch";
 import {
   sampleRadarTile,
@@ -37,15 +38,13 @@ The everyday pattern: one annotated figure, captioned with the physical
 relationship it illustrates. `caption` accepts LaTeX directly — no separate
 `<met-math>` needed for a caption that's mostly one formula.
 
-```
-<met figure
+<CodeTabs source={`<met figure
   src="analysis_2024-06-14_00z.png"
   title="Fig. 2"
-  caption="Surface potential temperature $\theta = T(p_0/p)^{R_d/c_p}$, contoured at 2 K intervals."
+  caption="Surface potential temperature $\\theta = T(p_0/p)^{R_d/c_p}$, contoured at 2 K intervals."
   width="700"
   modifiers="card"
-  caption-align="center">
-```
+  caption-align="center">`} />
 
 <Figure
   src={sampleSynopticChart()}
@@ -62,8 +61,7 @@ A set of instrument or field photos, browsable as a lightbox gallery rather
 than a long vertical scroll. `lightbox` + `zoomable` together give arrow-key
 navigation, a counter, and mousewheel zoom on each photo.
 
-```
-<met figure-grid
+<CodeTabs source={`<met figure-grid
   images='[
     {"src":"launch_01.jpg","alt":"Radiosonde launch","caption":"Pre-launch balloon inflation."},
     {"src":"launch_02.jpg","alt":"Radiosonde launch","caption":"Release."},
@@ -72,8 +70,7 @@ navigation, a counter, and mousewheel zoom on each photo.
   columns="3"
   modifiers="outline"
   lightbox
-  zoomable>
-```
+  zoomable>`} />
 
 <FigureGrid
   images={[
@@ -93,13 +90,11 @@ navigation, a counter, and mousewheel zoom on each photo.
 them at a glance, rather than a `columns`-based grid that would force
 differently-shaped panels into equal-width boxes.
 
-```
-<met figure-grid
+<CodeTabs source={`<met figure-grid
   images='[{"src":"run_2p8km.png","title":"2.8 km"},{"src":"run_1km.png","title":"1.0 km"},{"src":"run_0p5km.png","title":"0.5 km"}]'
   layout="row"
   row-height="200"
-  modifiers="card">
-```
+  modifiers="card">`} />
 
 <FigureGrid
   images={[
@@ -119,13 +114,11 @@ cross-section) from forcing an awkward full-width gap in a text-heavy
 write-up — image and caption sit as two columns once there's genuinely
 enough width, and stack normally on a narrow embed instead.
 
-```
-<met figure
+<CodeTabs source={`<met figure
   src="sounding_12z.png"
   title="12 UTC sounding"
   caption="A well-mixed boundary layer up to 850 hPa, capped by a temperature inversion."
-  modifiers="side card">
-```
+  modifiers="side card">`} />
 
 <Figure
   src={sampleSoundingProfile(420, 620)}
@@ -141,6 +134,11 @@ For an appendix or supplementary-material page where many small figures
 need to stay visually quiet and compact, pair `variant="quiet"` (no chrome)
 with `captionOverlay="always"` (caption doesn't add its own vertical
 space) inside a tight grid.
+
+<CodeTabs source={`<met figure src="panel_a1.png" title="A1" modifiers="quiet" caption-overlay="always" radius="8">`} />
+<CodeTabs source={`<met figure src="panel_a2.png" title="A2" modifiers="quiet" caption-overlay="always" radius="8">`} />
+<CodeTabs source={`<met figure src="panel_a3.png" title="A3" modifiers="quiet" caption-overlay="always" radius="8">`} />
+<CodeTabs source={`<met figure src="panel_a4.png" title="A4" modifiers="quiet" caption-overlay="always" radius="8">`} />
 
 <SwatchGrid minWidth={160}>
   {Array.from({ length: 4 }, (_, i) => (
@@ -161,11 +159,9 @@ space) inside a tight grid.
 source or link to methodology alongside its math, and a bare URL
 auto-linkifies with no HTML at all:
 
-```
-<met figure
+<CodeTabs source={`<met figure
   src="hovmoller.png"
-  caption='Precipitation rate exceeds the $P > 10\,\mathrm{mm\,h^{-1}}$ threshold along the frontal band; see <a href="https://example.org/methods">methodology</a>. Data: https://example.org/data.csv'>
-```
+  caption='Precipitation rate exceeds the $P > 10\\,\\mathrm{mm\\,h^{-1}}$ threshold along the frontal band; see <a href="https://example.org/methods">methodology</a>. Data: https://example.org/data.csv'>`} />
 
 <Figure
   src={sampleSynopticChart()}
@@ -184,16 +180,14 @@ browser this is worth fetching before anything else on the page. All three
 apply to the on-page thumbnail only — the lightbox always shows
 `fullSrc`/`src` at full resolution regardless (see the next recipe).
 
-```
-<met figure
+<CodeTabs source={`<met figure
   src="composite_480.jpg"
   srcset="composite_480.jpg 480w, composite_900.jpg 900w, composite_1600.jpg 1600w"
   sizes="(min-width: 900px) 800px, 100vw"
   fetch-priority="high"
   title="Fig. 1"
   caption="GOES-16 ABI composite at case-study onset."
-  width="800">
-```
+  width="800">`} />
 
 <Figure
   src={sampleSatelliteView(480, 300)}
@@ -214,15 +208,13 @@ to every reader who never opens the lightbox would be wasteful. The
 on-page thumbnail stays `src` (or whatever `srcset` resolves to); only
 opening the lightbox fetches `fullSrc`:
 
-```
-<met figure
+<CodeTabs source={`<met figure
   src="instrument_thumb.jpg"
   full-src="instrument_full_4000px.jpg"
   title="LIMRAD94 antenna"
   caption="Click to inspect the full-resolution frame."
   lightbox
-  zoomable>
-```
+  zoomable>`} />
 
 <Figure
   src={sampleSatelliteView(320, 200)}
@@ -242,6 +234,16 @@ itself. All three are optional and independent — set whichever apply, and
 they render together as one small line ("Source: ... · Credit: ... ·
 License: ..."), sanitized the same way as `caption`/`title` so a value can
 carry a real link to the license text:
+
+<CodeTabs source={`<met figure
+  src="goes16_abi.jpg"
+  title="GOES-16 ABI"
+  caption="Convective initiation over the Great Plains."
+  source="NOAA/NESDIS"
+  credit="CIRA/RAMMB"
+  license='<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>'
+  modifiers="card"
+  width="320">`} />
 
 <Figure
   src={sampleSatelliteView()}
@@ -270,6 +272,9 @@ New content should prefer the discrete, autocomplete-friendly props
 space-separated `modifiers` string they're sugar for keeps working
 unchanged, forever. These two produce byte-for-byte the same output:
 
+<CodeTabs source={`<met figure src="fig1.png" title="Fig. 1" caption="Same result either way." variant="card" position="side">`} />
+<CodeTabs source={`<met figure src="fig1.png" title="Fig. 1" caption="Same result either way." modifiers="card side">`} />
+
 <SwatchGrid minWidth={220}>
   <Swatch label="discrete props" value='variant="card" position="side"' description="The new, discoverable form.">
     <Figure src={sampleSatelliteView()} title="Fig. 1" caption="Same result either way." variant="card" position="side" width={260} />
@@ -288,10 +293,9 @@ are set, the new one wins (`lightbox ?? clickAction === "lightbox"` in the
 component source) — but nobody needs to migrate anything for these to keep
 rendering exactly as they always have:
 
-```
-<!-- Old wiki markup, unchanged since before `lightbox`/`zoomable` existed -->
-<met figure src="sounding.png" click-action="lightbox" zoom-pan>
-```
+Old wiki markup, unchanged since before `lightbox`/`zoomable` existed:
+
+<CodeTabs source={`<met figure src="sounding.png" click-action="lightbox" zoom-pan>`} />
 
 <Figure
   src={sampleSoundingProfile(420, 620)}
@@ -312,6 +316,9 @@ like `fit="responsive"` (the default, no cropping), and `fit="fit"` is
 deliberately re-pointed to the same no-crop behavior rather than
 `"original"`, since cropping scientific imagery is never the intent
 either way:
+
+<CodeTabs source={`<met figure src="analysis.png" fit="natural" ratio="1/1" modifiers="card">`} />
+<CodeTabs source={`<met figure src="analysis.png" fit="fit" ratio="1/1" modifiers="card">`} />
 
 <SwatchGrid minWidth={180}>
   <Swatch label='fit="natural" (legacy)' value='fit="natural"' description="Identical to today's default, fit=&quot;responsive&quot;.">
@@ -340,6 +347,11 @@ resolution order surprises people the first time:
 3. When shown, its text comes from `lightboxCaption` if set, otherwise it
    falls back to the regular `title`/`caption`.
 
+<CodeTabs source={`<met figure src="goes16.jpg" title="Fig. 1" caption="On-page caption, not shown in the lightbox by default." lightbox modifiers="card">`} />
+<CodeTabs source={`<met figure src="goes16.jpg" title="Fig. 1" caption="Now visible in the lightbox too." lightbox show-lightbox-caption modifiers="card">`} />
+<CodeTabs source={`<met figure src="goes16.jpg" title="Fig. 1" caption="Short on-page caption." lightbox-caption="A longer, more technical caption shown only at full resolution in the lightbox." lightbox show-lightbox-caption modifiers="card">`} />
+<CodeTabs source={`<met figure src="goes16.jpg" title="Fig. 1" caption="Never shown in the lightbox, no matter what." lightbox-caption="false" show-lightbox-caption lightbox modifiers="card">`} />
+
 <SwatchGrid minWidth={220}>
   <Swatch label="default: hidden" value="lightbox (no other props)" description="Open the lightbox — no caption appears, even though title/caption are set. This is the default, not a bug.">
     <Figure src={sampleSatelliteView()} title="Fig. 1" caption="On-page caption, not shown in the lightbox by default." lightbox variant="card" width={200} />
@@ -362,6 +374,9 @@ lightbox caption is **shown by default**, falling back through
 `lightboxCaption ?? caption ?? alt`. Only `lightboxCaption === "false"` or
 `hideLightboxCaption === true` turn it off. Don't carry Figure's
 hide-by-default assumption over to a gallery:
+
+<CodeTabs source={`<met figure-grid images='[{"src":"goes16.jpg","title":"Fig. 1","caption":"Visible in the gallery lightbox with no opt-in needed."}]' columns="1" modifiers="card" lightbox>`} />
+<CodeTabs source={`<met figure-grid images='[{"src":"goes16.jpg","title":"Fig. 1","caption":"Never shown in the lightbox for this image.","hideLightboxCaption":true}]' columns="1" modifiers="card" lightbox>`} />
 
 <SwatchGrid minWidth={220}>
   <Swatch label="FigureGrid: shown by default" value="no lightboxCaption/hideLightboxCaption set" description="Open the lightbox — the per-image caption already shows, opposite of Figure's own default above.">
@@ -388,6 +403,8 @@ DokuWiki media-path typo that resolves to nothing — is detected
 immediately rather than only after the browser gives up waiting on a
 request that was never going anywhere:
 
+<CodeTabs source={`<met figure src="" title="Fig. 1" caption="This figure's src was left blank." modifiers="card">`} />
+
 <Swatch label="empty src" value='src=""' description="Shows the same error state a real broken image URL would eventually show, but instantly — no waiting on a network timeout.">
   <Figure src="" title="Fig. 1" caption="This figure's src was left blank." width={280} variant="card" />
 </Swatch>
@@ -405,6 +422,8 @@ renders a clear, ARIA-`alert`-marked error in place of the grid, rather
 than an empty, silently-collapsed `<ul>` a reader might mistake for a
 missing screenshot:
 
+<CodeTabs source={`<met figure-grid images='[]'>`} />
+
 <FigureGrid images={[]} />
 
 ### Two entries with the exact same `src`
@@ -419,6 +438,11 @@ in the browser console, plus a latent risk that reordering or adding more
 duplicate-keyed items later behaves unpredictably. The fix costs nothing —
 a harmless disambiguating fragment or query string on whichever `src`
 values are deliberately identical:
+
+<CodeTabs source={`<met figure-grid
+  images='[{"src":"base.png#a","title":"Before"},{"src":"base.png#b","title":"After"}]'
+  columns="2"
+  modifiers="outline">`} />
 
 <Swatch label="disambiguated on purpose" value='"base.png#a" / "base.png#b"' description="Same underlying image loaded twice, given distinct src strings so each grid item gets its own stable key — no console warning, same visual result.">
   <FigureGrid
@@ -439,6 +463,9 @@ or `NaN` are treated as **not set at all**, falling back to the grid's own
 automatic reflow formula rather than erroring or visually collapsing to
 zero columns:
 
+<CodeTabs source={`<met figure-grid images='[{"src":"tile_0.png"},{"src":"tile_1.png"},{"src":"tile_2.png"},{"src":"tile_3.png"}]' columns="0" modifiers="outline">`} />
+<CodeTabs source={`<met figure-grid images='[{"src":"tile_0.png"},{"src":"tile_1.png"},{"src":"tile_2.png"},{"src":"tile_3.png"}]' columns="-2" modifiers="outline">`} />
+
 <SwatchGrid minWidth={240}>
   <Swatch label="columns={0}" value="columns={0}" description="Treated as unset — falls back to the same continuous auto-reflow every FigureGrid uses when columns is omitted entirely.">
     <FigureGrid images={Array.from({ length: 4 }, (_, i) => ({ src: sampleRadarTile(i), alt: "" }))} columns={0} variant="outline" />
@@ -458,11 +485,9 @@ the browser console and then ignored**, not silently accepted or thrown as
 a page-breaking error — the figure still renders, just without that one
 modifier applied:
 
-```
-<met figure-grid images='[...]' variant="quiet">
-<!-- console: <met-figure-grid>: variant="quiet" is not supported here - ignored.
-     Supported values: outline, card, frame -->
-```
+<CodeTabs source={`<met figure-grid images='[{"src":"tile_40.png","alt":""},{"src":"tile_41.png","alt":""},{"src":"tile_42.png","alt":""}]' columns="3" variant="quiet">`} />
+
+Console: `<met-figure-grid>: variant="quiet" is not supported here - ignored. Supported values: outline, card, frame`
 
 <Swatch label='variant="quiet" on FigureGrid' value="ignored, warns in console" description="Renders with no variant chrome applied at all (as if variant were omitted) — open devtools to see the actual warning.">
   <FigureGrid images={Array.from({ length: 3 }, (_, i) => ({ src: sampleRadarTile(i + 40), alt: "" }))} columns={3} variant="quiet" />
@@ -494,6 +519,8 @@ prop. This is detected once the image loads (there's no way to tell "has a
 real size" from "the browser guessed one" before then) and falls back to
 ordinary `fit="responsive"` sizing automatically:
 
+<CodeTabs source={`<met figure src="no_intrinsic_size.svg" title="No intrinsic size" caption="This SVG has viewBox but no width/height attributes." fit="original" width="320" modifiers="card">`} />
+
 <Swatch label='fit="original" on a viewBox-only SVG' value="auto-falls-back to responsive sizing" description="Without this fallback the image would render at a fixed, tiny 300×150-ish box no matter how wide the figure is. Watch it correctly fill the 320px figure width instead.">
   <Figure src={noIntrinsicSizeSvg} title="No intrinsic size" caption="This SVG has viewBox but no width/height attributes." fit="original" width={320} variant="card" />
 </Swatch>
@@ -508,6 +535,9 @@ documented.
 Nothing here is a purely square/4:3 assumption — a full-width synoptic
 chart and a tall skew-T sounding are both first-class shapes, including at
 ratios well beyond either sample image's normal proportions:
+
+<CodeTabs source={`<met figure src="wide_swath.png" title="Wide swath" width="320" modifiers="card">`} />
+<CodeTabs source={`<met figure src="deep_profile.png" title="Deep profile" width="120" modifiers="card">`} />
 
 <SwatchGrid minWidth={200}>
   <Swatch label="very wide" value="a 7:1 panorama-style panel" description="fit=&quot;responsive&quot; (the default) never crops even at an extreme ratio — the figure's box follows the image, not the other way around.">
@@ -529,6 +559,12 @@ rendering controls that would wrap pointlessly back to the same image.
 own lightbox: click to open, Escape or the close button to dismiss, zoom
 if `zoomable` is set:
 
+<CodeTabs source={`<met figure-grid
+  images='[{"src":"only_frame.jpg","title":"Only frame","caption":"No prev/next or counter — nothing to navigate to."}]'
+  columns="1"
+  modifiers="card"
+  lightbox>`} />
+
 <FigureGrid
   images={[{ src: sampleSatelliteView(), title: "Only frame", caption: "No prev/next or counter — there's nothing to navigate to." }]}
   columns={1}
@@ -544,6 +580,8 @@ one side — `.met-figure-grid__items` centers its row (`justify-content:
 center`), so a short row reads as deliberately centered rather than
 oddly left-heavy:
 
+<CodeTabs source={`<met figure-grid images='[{"src":"tile_50.png","alt":""},{"src":"tile_51.png","alt":""}]' columns="5" modifiers="outline">`} />
+
 <FigureGrid
   images={Array.from({ length: 2 }, (_, i) => ({ src: sampleRadarTile(i + 50), alt: "" }))}
   columns={5}
@@ -558,6 +596,12 @@ applied as an inline style directly on that image, which always wins over
 a class-based CSS rule regardless of specificity. The two aren't mutually
 exclusive validation — combining them is a real way to make **one** frame
 in an otherwise-uniform row deliberately stand out, not a bug:
+
+<CodeTabs source={`<met figure-grid
+  images='[{"src":"run_2p8km.png","title":"2.8 km"},{"src":"run_1km.png","title":"1.0 km (highlighted)","height":220},{"src":"run_0p5km.png","title":"0.5 km"}]'
+  layout="row"
+  row-height="120"
+  modifiers="card">`} />
 
 <Swatch label="rowHeight={120} + one image's own height={220}" value="images: [{...}, {height: 220}, {...}]" description="Every other panel obeys the shared 120px row height; the middle one overrides it to 220px and visibly breaks the row's alignment — on purpose, or by an accidental leftover per-image height a wiki author forgot to remove.">
   <FigureGrid
@@ -588,6 +632,9 @@ second one. Prefer spelling out currency in a caption that's anywhere near
 real LaTeX (`"500 USD"`, `"5,000 EUR"`), or keep the two well apart in
 running prose:
 
+<CodeTabs source={`<met figure src="sensor.jpg" caption="The replacement sensor cost $500 total." modifiers="outline">`} />
+<CodeTabs source={`<met figure src="sensor.jpg" caption="The replacement sensor cost $500 and saved $5,000 over the old one." modifiers="outline">`} />
+
 <SwatchGrid minWidth={280}>
   <Swatch label="safe: no math elsewhere in this caption" value='"...cost $500 total."' description="A single, unpaired dollar sign is left as plain text — nothing to match it with.">
     <Figure src={sampleSatelliteView()} caption="The replacement sensor cost $500 total." width={260} variant="outline" />
@@ -607,6 +654,8 @@ rather than rejected outright, so a caption with an accidental (or
 malicious) tag still renders its legitimate text content instead of
 failing to render at all:
 
+<CodeTabs source={`<met figure src="rainfall.png" caption="Observed rainfall totals<script>alert(1)</script> for the event." modifiers="card">`} />
+
 <Swatch label="a caption containing a &lt;script&gt; tag" value='caption="Observed rainfall totals<script>alert(1)</script> for the event."' description="The script tag and its contents are removed entirely by DOMPurify's allowlist before this ever reaches the DOM — the surrounding text renders normally, with nothing executed.">
   <Figure src={sampleSynopticChart()} caption="Observed rainfall totals<script>alert(1)</script> for the event." width={280} variant="card" />
 </Swatch>
@@ -618,6 +667,12 @@ own `<a href>` is left completely alone (the auto-linkifier explicitly
 skips any text already inside a link) — so mixing both in one caption is
 safe, not a case of the automatic behavior double-wrapping or corrupting a
 deliberate link:
+
+<CodeTabs source={`<met figure
+  src="hovmoller.png"
+  caption='See the <a href="https://example.org/methodology">methodology write-up</a> for the retrieval algorithm; raw data at https://example.org/data/2024-06-14.nc.'
+  width="420"
+  modifiers="card">`} />
 
 <Figure
   src={sampleSynopticChart()}
@@ -635,6 +690,9 @@ it renders as a visible error or a boxed unknown-command indicator instead
 of a degree sign. The portable, package-free spelling is `^\circ`, which
 both engines already support natively:
 
+<CodeTabs source={`<met figure src="analysis.png" caption="Surface temperature reached $12^\\circ\\mathrm{C}$ by 1500 UTC." modifiers="outline">`} />
+<CodeTabs source={`<met figure src="analysis.png" caption="Surface temperature reached $12\\degree\\mathrm{C}$ by 1500 UTC." modifiers="outline">`} />
+
 <SwatchGrid minWidth={220}>
   <Swatch label="portable" value="12^\circ\mathrm{C}" description="Renders correctly under both KaTeX and this project's MathJax configuration — no extra package needed.">
     <Figure src={sampleSynopticChart()} caption="Surface temperature reached $12^\circ\mathrm{C}$ by 1500 UTC." width={280} variant="outline" />
@@ -650,6 +708,13 @@ both engines already support natively:
 in the same caption — each delimiter pair is typeset independently,
 inline math flowing with the surrounding text and display math breaking
 onto its own centered line, mid-caption:
+
+<CodeTabs source={`<met figure
+  src="analysis.png"
+  caption="Assuming geostrophic balance $\\left(f\\mathbf{V_g} = \\frac{1}{\\rho}\\hat{\\mathbf{k}} \\times \\nabla p\\right)$, the full momentum balance including ageostrophic effects is $$\\frac{D\\mathbf{V}}{Dt} = -\\frac{1}{\\rho}\\nabla p - f\\hat{\\mathbf{k}} \\times \\mathbf{V}$$ which reduces to the geostrophic case when acceleration is negligible."
+  caption-align="left"
+  width="480"
+  modifiers="card">`} />
 
 <Figure
   src={sampleSynopticChart()}
@@ -669,6 +734,9 @@ An explicit `alt` always wins. Left unset, `Figure` falls back to
 has no such fallback chain (each image is independent and usually needs
 its own distinct label), so set it explicitly per image whenever a grid's
 images aren't purely decorative:
+
+<CodeTabs source={`<met figure src="launch.jpg" alt="Radiosonde launch, 12 UTC" title="Fig. 1" caption="A different, shorter caption." modifiers="outline">`} />
+<CodeTabs source={`<met figure src="launch.jpg" title="Fig. 1" caption="This caption text is what a screen reader announces." modifiers="outline">`} />
 
 <SwatchGrid minWidth={220}>
   <Swatch label="explicit alt" value='alt="Radiosonde launch, 12 UTC"' description="Always wins when present.">
@@ -710,6 +778,13 @@ drop shadows are meaningless (nothing to hover or click on paper),
 no border, no shadow, no background — reading as if it were typeset
 directly into the surrounding document rather than embedded as a UI
 widget:
+
+<CodeTabs source={`<met figure
+  src="analysis_1200z.png"
+  title="Fig. 1"
+  caption="Surface analysis, 1200 UTC 14 June 2024."
+  modifiers="quiet"
+  width="420">`} />
 
 <Figure
   src={sampleSynopticChart()}

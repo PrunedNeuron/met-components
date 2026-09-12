@@ -103,6 +103,7 @@
     "differential",
     "hodograph",
     "geostrophic",
+    "ageostrophic",
     "adiabatically",
     "hypsometric",
     "clausius",
@@ -164,6 +165,8 @@
     "METAHEADER",
     "lightbox",
     "Lightbox",
+    "lightboxes",
+    "linkifier",
     "htmlok",
     "zoomable",
     "Zoomable",
@@ -194,6 +197,7 @@
     {
       "filename": "**/*.mdx",
       "ignoreRegExpList": [
+        "```[\\s\\S]*?```",
         "https?://\\S+",
         "\\$[^$]*\\$",
         "\\\\\\([\\s\\S]*?\\\\\\)",
