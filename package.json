@@ -2,8 +2,26 @@
   "name": "met-components",
   "version": "0.2.0",
   "private": true,
-  "type": "module",
   "description": "React and TypeScript components compiled to native Custom Elements for DokuWiki.",
+  "author": {
+    "name": "Ayush Mishra",
+    "email": "ayush.mishra@uni-bonn.de"
+  },
+  "license": "MIT",
+  "homepage": "https://met-components.pages.dev/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/PrunedNeuron/met-components.git"
+  },
+  "bugs": {
+    "url": "https://github.com/PrunedNeuron/met-components/issues"
+  },
+  "type": "module",
+  "packageManager": "pnpm@12.3.4",
+  "engines": {
+    "node": ">=24.15.0 <27",
+    "pnpm": ">=12.3.4 <13"
+  },
   "scripts": {
     "prepare": "simple-git-hooks",
     "predev": "node scripts/generate-design-tokens.mjs",
@@ -11,24 +29,26 @@
     "prebuild": "node scripts/generate-design-tokens.mjs",
     "build": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit && vite build && node scripts/prune-unused-math-engine.mjs",
     "build:watch": "vite build --watch",
-    "generate-tokens": "node scripts/generate-design-tokens.mjs",
+    "tokens:generate": "node scripts/generate-design-tokens.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "test:browser": "tsc -p tsconfig.playwright.json --noEmit && playwright test",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
+    "lint:md": "markdownlint-cli2 \"**/*.md\"",
     "format": "biome format --write .",
     "spellcheck": "cspell \"**/*.{md,mdx}\" --no-progress",
+    "check:plugin-info": "node scripts/generate-plugin-info.mjs --check",
+    "check:generated": "pnpm run tokens:generate && git diff --exit-code -- src/shared/generated-config.json src/shared/generated-tokens.css",
     "check:bundle-size": "node scripts/check-bundle-size.mjs",
-    "check:generated": "pnpm run generate-tokens && git diff --exit-code -- src/shared/generated-config.json src/shared/generated-tokens.css",
-    "check": "pnpm run plugin-info:check && pnpm run check:generated && pnpm run lint && pnpm run spellcheck && pnpm run test && pnpm run build && pnpm run check:bundle-size",
-    "changeset": "pnpm dlx @changesets/cli@2.31.1",
-    "changeset:status": "pnpm dlx @changesets/cli@2.31.1 status",
-    "changeset:version": "pnpm dlx @changesets/cli@2.31.1 version",
+    "check": "pnpm run check:plugin-info && pnpm run check:generated && pnpm run lint && pnpm run lint:md && pnpm run spellcheck && pnpm run test && pnpm run build && pnpm run check:bundle-size",
+    "changeset": "changeset",
+    "changeset:status": "changeset status",
+    "changeset:version": "changeset version",
     "release": "node scripts/release.mjs",
-    "plugin-info:check": "node scripts/generate-plugin-info.mjs --check",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build",
-    "test:browser": "tsc -p tsconfig.playwright.json --noEmit && playwright test"
+    "storybook:build": "storybook build"
   },
   "dependencies": {
     "@mathjax/mathjax-fira-font": "^4.1.3",
@@ -48,6 +68,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
     "@biomejs/biome": "^2.5.13",
+    "@changesets/cli": "^3.0.2",
     "@playwright/test": "^1.63.0",
     "@storybook/addon-a11y": "^10.6.0",
     "@storybook/addon-docs": "^10.6.0",
@@ -55,38 +76,25 @@
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@types/js-yaml": "^4.0.9",
-    "@types/node": "^22.20.2",
+    "@types/node": "^24.13.4",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.0.0",
+    "@vitest/coverage-v8": "^5.0.0",
     "cspell": "^10.3.0",
     "js-yaml": "^5.4.1",
     "jsdom": "^30.0.0",
     "lightningcss": "^1.33.0",
+    "markdownlint-cli2": "^0.23.2",
     "simple-git-hooks": "^2.14.0",
     "storybook": "^10.6.0",
-    "typescript": "^5.9.3",
+    "typescript": "^6.0.3",
     "vite": "^8.3.0",
-    "vitest": "^4.1.11"
-  },
-  "packageManager": "pnpm@10.34.5",
-  "engines": {
-    "node": ">=22",
-    "pnpm": ">=10 <11"
+    "vitest": "^5.0.0"
   },
   "simple-git-hooks": {
     "pre-commit": "sh scripts/pre-commit.sh"
   },
-  "author": {
-    "name": "Ayush Mishra",
-    "email": "ayush.mishra@uni-bonn.de"
-  },
-  "homepage": "https://meteo.uni-bonn.de/web/met-components",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/PrunedNeuron/met-components.git"
-  },
-  "license": "MIT",
   "dokuwiki": {
     "base": "metcomponents",
     "name": "Meteorology Web Components"

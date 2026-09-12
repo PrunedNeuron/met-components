@@ -79,7 +79,7 @@ pnpm install --frozen-lockfile
 
 Do not run `npm install` in this repository and do not add a `package-lock.json`.
 
-The Changesets CLI is intentionally invoked as the exact version `@changesets/cli@2.31.1` through `pnpm dlx`. That keeps release-only tooling out of the application dependency graph and leaves `pnpm-lock.yaml` unchanged. The first Changesets command on a machine therefore needs registry access; pnpm reuses its store afterward.
+The Changesets CLI is a tracked devDependency (`@changesets/cli`), pinned like every other tool in `pnpm-lock.yaml`. Run it via the `changeset`/`changeset:status`/`changeset:version` scripts in `package.json` rather than invoking it directly, so everyone on the repo resolves the same version `pnpm install` already fetched.
 
 ## 3. Everyday development
 
@@ -239,7 +239,7 @@ released source. No extra metadata configuration file or plugin version key exis
 The generator's check mode uses the manifest's committed date as historical state:
 
 ```bash
-pnpm run plugin-info:check
+pnpm run check:plugin-info
 ```
 
 A release writes metadata only after Changesets has advanced the version, using

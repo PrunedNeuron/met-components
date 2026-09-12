@@ -1,0 +1,18 @@
+{
+  "config": {
+    "default": true,
+    // Prose lines run long on purpose throughout docs/ - not a style issue.
+    "MD013": false
+  },
+  "gitignore": true,
+  "ignores": [
+    // Changesets-managed/generated content, not hand-authored prose - these
+    // are expected to repeat headings (CHANGELOG.md) or be tool boilerplate
+    // (.changeset/README.md), and get rewritten by tooling we don't control.
+    "CHANGELOG.md",
+    ".changeset/README.md",
+    // GitHub templates conventionally start with a section, not an H1 - the
+    // PR/issue title itself serves that role on GitHub's own UI.
+    ".github/**/*.md"
+  ]
+}

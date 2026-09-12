@@ -12,6 +12,7 @@
 # needing to diagnose which situation you're in).
 allowBuilds:
   esbuild: true
+  simple-git-hooks: true
 
 # `pnpm audit` flags nanoid <3.3.18 (GHSA-2v37-7h3g-55p8, "custom
 # generators can loop indefinitely when size is zero") - pulled in

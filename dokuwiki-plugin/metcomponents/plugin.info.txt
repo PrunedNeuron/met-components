@@ -4,4 +4,4 @@ email  ayush.mishra@uni-bonn.de
 date   2026-09-11
 name   Meteorology Web Components
 desc   React and TypeScript components compiled to native Custom Elements for DokuWiki.
-url    https://meteo.uni-bonn.de/web/met-components
+url    https://met-components.pages.dev/

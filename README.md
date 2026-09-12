@@ -11,12 +11,12 @@ This is a standalone repository: the repository root is the package root. SPP211
 
 ```bash
 pnpm run storybook         # http://localhost:6006 — live, interactive reference
-pnpm run build-storybook   # static build -> storybook-static/
+pnpm run storybook:build   # static build -> storybook-static/
 ```
 
 To change what shows up there, edit the TSDoc comment (`/** ... */`) above the relevant prop in `Figure.tsx`/`FigureGrid.tsx`/`Math.tsx`/`shared/frameProps.ts`, or add a new example to that component's `*.stories.tsx` file. The Storybook "Introduction" page also carries the conceptual reference material that doesn't belong in a prop table (rich captions, the math engine config, responsive design, design tokens, `::part()`).
 
-`.github/workflows/storybook.yml` builds and publishes this reference to GitHub Pages on every push to `main` (one-time setup: enable Pages → Source: GitHub Actions, in the repository settings).
+The hosted reference lives at [met-components.pages.dev](https://met-components.pages.dev/) (Cloudflare Pages, rebuilt automatically on every branch push). `.github/workflows/storybook.yml` also builds and publishes the same reference to GitHub Pages on every push to `main`, as a secondary mirror and a CI-verified build check (one-time setup: enable Pages → Source: GitHub Actions, in the repository settings).
 
 ## Project documentation
 
@@ -33,6 +33,7 @@ decision changes, `DEVELOPER_GUIDE.md` when a command or workflow changes,
 Routine feature work doesn't need any of them updated.
 
 Quick orientation for anyone opening this repo cold:
+
 - `src/components/*/*.tsx` — the actual React components
 - `src/components/*/*.element.ts` — registers each component as a custom
   element (under both its canonical `met-*` tag and a legacy `wiki-*`
@@ -43,7 +44,6 @@ Quick orientation for anyone opening this repo cold:
 - `dokuwiki-plugin/metcomponents/` — the entire deployable plugin;
   `pnpm run build` writes directly into `dokuwiki-plugin/metcomponents/dist/`
 - `docker/` — a disposable local DokuWiki for full-site testing
-
 
 ## Release model
 
@@ -85,7 +85,7 @@ Production deployment is a separate manual operation.
 email, homepage, and description supply the corresponding DokuWiki fields.
 `scripts/generate-plugin-info.mjs` renders the seven standard manifest fields.
 
-`pnpm run plugin-info:check` checks static metadata and formatting against the
+`pnpm run check:plugin-info` checks static metadata and formatting against the
 committed historical release date without writing files. It runs in `check` and
 CI. Ordinary builds do not change plugin release metadata. During release,
 `scripts/release.mjs` determines one UTC date after Changesets versioning and

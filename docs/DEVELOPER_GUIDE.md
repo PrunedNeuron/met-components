@@ -20,6 +20,7 @@ pnpm install --frozen-lockfile  # pnpm-lock.yaml is authoritative — never npm 
 ```
 
 `pnpm install` automatically:
+
 - enforces the right Node/pnpm version (`package.json`'s `engines` +
   `.npmrc`'s `engine-strict=true` — a wrong version fails loudly at install
   time, not confusingly later);
@@ -27,8 +28,10 @@ pnpm install --frozen-lockfile  # pnpm-lock.yaml is authoritative — never npm 
   that runs `biome check --write --staged` on every commit — auto-fixing
   what it can, blocking what it can't, before a bad commit ever lands.
 
-`.nvmrc`/`.node-version` (both — covers nvm and fnm/volta/asdf alike) pin
-the exact Node version. `.vscode/settings.json` wires Biome as the default
+`.nvmrc` pins the exact Node version (read by nvm, fnm, and
+`actions/setup-node` alike — the widest tool support a single file gets;
+there's no separate `.node-version` file to keep in sync with it).
+`.vscode/settings.json` wires Biome as the default
 formatter with format-on-save; `.vscode/extensions.json` recommends the
 matching editor extensions.
 
@@ -90,7 +93,7 @@ if the new component shares Figure/FigureGrid's styling surface — see
 ## 3. Testing in depth
 
 | Suite | Command | Covers |
-|---|---|---|
+| --- | --- | --- |
 | Unit (Vitest + Testing Library, jsdom) | `pnpm test` | Component logic, hooks, prop resolution — fast, no real browser |
 | Real-browser (`@playwright/test`) | `pnpm run test:browser` | Real CSS layout, Shadow DOM, `<dialog>`, pointer/touch/wheel events, real chunk-loading, `@axe-core/playwright` accessibility scans — against the actual built `dist/met-components.js`, not source re-imported into a test file |
 | PHP (`test-syntax.php`) | see below | `syntax.php`'s wiki-markup → attribute parsing/escaping, run against a real DokuWiki class |
@@ -147,7 +150,7 @@ specifically of the thing that changed.
 
 ```bash
 pnpm run storybook          # live preview while editing
-pnpm run build-storybook    # static build -> storybook-static/ (published to GitHub Pages on push to main)
+pnpm run storybook:build    # static build -> storybook-static/ (hosted at https://met-components.pages.dev/, mirrored to GitHub Pages on push to main)
 ```
 
 **Project-level docs** (this file, `ARCHITECTURE.md`, `RELEASING.md`,
@@ -166,7 +169,7 @@ workflow itself changes — not for routine feature work (see each file's own
 animation durations/easing, `--met-math-size`, and `math.font`.
 
 ```bash
-pnpm run generate-tokens    # regenerate src/shared/generated-tokens.css by hand
+pnpm run tokens:generate    # regenerate src/shared/generated-tokens.css by hand
 pnpm run check:generated    # verify it's already up to date (also runs in `check`/CI)
 ```
 
@@ -243,15 +246,18 @@ pnpm dev                         # Vite dev server, http://localhost:5173
 pnpm build                       # tsc --noEmit (x2) + vite build -> dokuwiki-plugin/metcomponents/dist/
 pnpm test                        # vitest run
 pnpm test:watch                  # vitest, watch mode
+pnpm test:coverage               # vitest run --coverage — report only, no enforced threshold
+pnpm test:browser                # real-browser suite (builds fresh, then @playwright/test)
 pnpm lint / lint:fix             # biome check . / biome check --write .
+pnpm run lint:md                 # markdownlint-cli2 over every *.md file
 pnpm format                      # biome format --write .
 pnpm run spellcheck              # cspell over every *.md/*.mdx file
-pnpm run generate-tokens         # regenerate generated-tokens.css from build.config.yaml
+pnpm run tokens:generate         # regenerate generated-tokens.css from build.config.yaml
+pnpm run check:plugin-info       # verify plugin.info.txt against package metadata
 pnpm run check:bundle-size       # bundle-size + math-engine-isolation budgets (after any build)
 pnpm run check                   # full local CI-equivalent gate
-pnpm run changeset                # record patch/minor/major intent
-pnpm run release                  # version, validate, tag, atomically promote main+next
-pnpm run storybook                # http://localhost:6006 — component reference
-pnpm run build-storybook          # static build -> storybook-static/
-pnpm run test:browser             # real-browser suite (builds fresh, then @playwright/test)
+pnpm run changeset               # record patch/minor/major intent
+pnpm run release                 # version, validate, tag, atomically promote main+next
+pnpm run storybook               # http://localhost:6006 — component reference
+pnpm run storybook:build         # static build -> storybook-static/
 ```
