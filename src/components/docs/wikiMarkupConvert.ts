@@ -75,43 +75,87 @@ export function convertWikiMarkup(source: string): TabsConversion {
 
   return {
     ok: true,
-    html: toRawHtml(parsed.tag, entry.propSchema),
+    html: toRawHtml(parsed.tag),
     jsx: toJsx(parsed.tag, entry.propSchema, entry.reactComponentName),
   };
+}
+
+// syntax.php never inspects a prop's *type* when generating HTML - it
+// applies the same generic, value-only rules to every attribute
+// regardless of which component or prop it belongs to: drop `on*`
+// handlers, drop `src`/`full-src`/`href`/`srcset` whose scheme isn't
+// allowlisted, and htmlspecialchars(..., ENT_QUOTES) everything that
+// survives. Replicating that exactly - rather than re-deriving a
+// "boolean" attribute's presence from @r2wc/core's parsing rules, which
+// is a DIFFERENT layer that only matters once the browser reads the
+// resulting HTML - is both simpler and more faithful: an explicit
+// `="false"`/`="0"` is data a real wiki author wrote (e.g.
+// `hide-lightbox-caption="false"`, which Figure.tsx treats differently
+// from the attribute being absent) and must survive unchanged, exactly
+// as PHP would emit it.
+const HAS_SCHEME = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
+const SAFE_SCHEMES_NO_DATA = /^(?:https?|mailto):/i;
+const SAFE_SCHEMES_WITH_DATA = /^(?:https?|mailto|data):/i;
+
+function isSafeUrl(raw: string, allowData: boolean): boolean {
+  const trimmed = raw.trim();
+  // No scheme at all (a relative DokuWiki media path, the common case) -
+  // nothing to exploit, always safe.
+  if (!HAS_SCHEME.test(trimmed)) return true;
+  return (allowData ? SAFE_SCHEMES_WITH_DATA : SAFE_SCHEMES_NO_DATA).test(
+    trimmed,
+  );
+}
+
+// `srcset`'s value is a comma-separated list of "url descriptor" pairs -
+// every candidate URL must pass the same check as `src` (images, so the
+// `data:` scheme is allowed same as src/full-src), or the whole
+// attribute is dropped, matching syntax.php's own all-or-nothing rule.
+function isSafeSrcset(raw: string): boolean {
+  return raw
+    .split(",")
+    .map((candidate) => candidate.trim().split(/\s+/)[0] ?? "")
+    .every((url) => isSafeUrl(url, true));
+}
+
+// Mirrors PHP's htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE,
+// 'UTF-8') - escapes both quote characters unconditionally (not just
+// the one chosen as the delimiter) since that's what actually reaches
+// the browser in real rendered wiki pages; order matters, `&` first so
+// the entities this introduces aren't themselves re-escaped.
+function htmlEscape(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
 }
 
 /**
  * Renders the real `<met-NAME ...></met-NAME>` custom-element HTML that
  * `syntax.php` would generate server-side from this wiki tag - always an
  * explicit open+close pair (DokuWiki's own single tag never becomes
- * self-closing/void HTML), with bare wiki-boolean tokens resolved to
- * `name="true"` (and omitted entirely when false) since a truly
- * presence-only boolean HTML attribute does NOT work against the real
- * @r2wc/core-wrapped element - see Introduction.mdx's "Naming: React
- * props vs. wiki attributes" section for why.
+ * self-closing/void HTML). Applies the same generic attribute-safety
+ * filters and escaping syntax.php itself applies (see the comment above
+ * `isSafeUrl`) so a value that DokuWiki would actually reject or escape
+ * never appears here looking like it survived unchanged.
  */
-export function toRawHtml(
-  tag: ParsedWikiTag,
-  schema: PropSchema,
-): ConversionResult {
+export function toRawHtml(tag: ParsedWikiTag): ConversionResult {
   const tagName = `met-${tag.name}`;
   const parts: string[] = [];
 
   for (const [attrName, raw] of Object.entries(tag.attrs)) {
-    const propName = kebabToCamel(attrName);
-    const type = schema[propName] ?? "string";
-
-    if (type === "boolean") {
-      if (parseR2wcBoolean(raw)) parts.push(`${attrName}="true"`);
+    if (attrName.startsWith("on")) continue;
+    if (
+      (attrName === "src" || attrName === "full-src") &&
+      !isSafeUrl(raw, true)
+    ) {
       continue;
     }
-
-    const hasDouble = raw.includes('"');
-    const hasSingle = raw.includes("'");
-    const quote = !hasDouble ? '"' : hasSingle ? '"' : "'";
-    const value =
-      quote === '"' && hasDouble ? raw.replaceAll('"', "&quot;") : raw;
-    parts.push(`${attrName}=${quote}${value}${quote}`);
+    if (attrName === "href" && !isSafeUrl(raw, false)) continue;
+    if (attrName === "srcset" && !isSafeSrcset(raw)) continue;
+    parts.push(`${attrName}="${htmlEscape(raw)}"`);
   }
 
   const code =
@@ -159,7 +203,13 @@ export function toJsx(
 
   for (const [attrName, raw] of Object.entries(tag.attrs)) {
     const propName = kebabToCamel(attrName);
-    const type = schema[propName] ?? "string";
+    const knownType = schema[propName];
+    if (knownType === undefined) {
+      warnings.push(
+        `"${attrName}" isn't a recognized prop on <${componentName}> — check for a typo (shown here as a plain string).`,
+      );
+    }
+    const type = knownType ?? "string";
 
     if (type === "boolean") {
       lines.push(parseR2wcBoolean(raw) ? propName : `${propName}={false}`);
