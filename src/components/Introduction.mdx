@@ -348,6 +348,31 @@ met-figure::part(lightbox)::backdrop { background: rgba(0,0,0,0.8); } /* lightbo
                                                                           lightbox-close */
 ```
 
+## Troubleshooting: "why isn't this rendering the way I expect?"
+
+A quick index into the rest of this reference for the situations that come
+up most often once real content is involved, rather than a tidy example:
+
+<Unstyled>
+  <div style={{ display: "grid", gap: "0.5rem", margin: "1rem 0 2rem", fontSize: "0.9rem", lineHeight: 1.6 }}>
+    {[
+      { q: "A figure shows nothing / a blank box where the image should be.", a: <>Check for an empty or unset <code>src</code> — see <a href="./?path=/docs/recipes--docs#a-figure-with-no-src-at-all" target="_top">Recipes → A figure with no src at all</a>.</> },
+      { q: "The lightbox opens but shows no caption, even though title/caption are set.", a: <>That's the default, not a bug — see <a href="./?path=/docs/recipes--docs#controlling-the-lightbox-caption" target="_top">Recipes → Controlling the lightbox caption</a>.</> },
+      { q: "A degree symbol, or some other LaTeX macro, shows an error/unknown-command box.", a: <>Likely a package this build doesn't load (e.g. <code>\degree</code> from <code>gensymb</code>) — see <a href="./?path=/docs/recipes--docs#portable-degree-symbols-circ-over-degree" target="_top">Recipes → Portable degree symbols</a>.</> },
+      { q: "A caption with a price or other lone dollar amount renders strangely.", a: <>Two <code>$</code> signs in one caption can be read as a math delimiter pair — see <a href="./?path=/docs/recipes--docs#a-literal-dollar-sign-next-to-math" target="_top">Recipes → A literal dollar sign next to math</a>.</> },
+      { q: "A FigureGrid renders an error message instead of any images.", a: <>Its <code>images</code> array is empty, or the JSON failed to parse — see <a href="./?path=/docs/figuregrid--docs#loading--error-states" target="_top">FigureGrid → Loading & error states</a>.</> },
+      { q: "A modifier/variant value I typed seems to do nothing.", a: <>Unrecognized values are warned about in the browser console and ignored, not applied silently or thrown as an error — check devtools, then see <a href="./?path=/docs/recipes--docs#an-unsupported-modifiers-token-or-variant-value" target="_top">Recipes → An unsupported modifiers token or variant value</a>.</> },
+      { q: "Markup I wrote against an older version of this library — is it still supported?", a: <>Almost certainly yes — see <a href="./?path=/docs/recipes--docs#compatibility--legacy-authoring" target="_top">Recipes → Compatibility & legacy authoring</a> and <a href="https://github.com/PrunedNeuron/met-components/blob/main/docs/DEPRECATIONS.md" target="_blank" rel="noreferrer">docs/DEPRECATIONS.md</a> for the one narrow category actually scheduled for removal.</> },
+      { q: "I'm not sure what a piece of markup will actually produce.", a: <>Paste it into the <a href="./?path=/docs/playground--docs" target="_top">Playground</a> — it parses and renders it exactly like a real wiki page would, including malformed input.</> },
+    ].map(({ q, a }) => (
+      <div key={q} style={{ padding: "0.75rem 1rem", borderRadius: "var(--met-radius-md, 8px)", border: "1px solid rgba(0,0,0,0.07)" }}>
+        <strong>{q}</strong>
+        <div style={{ color: "var(--met-color-text-muted)", marginTop: "0.2rem" }}>{a}</div>
+      </div>
+    ))}
+  </div>
+</Unstyled>
+
 ## Try it live
 
 ```bash

@@ -18,7 +18,20 @@ as the wiki markup you'd actually type alongside the live result it
 produces. Start here if you know roughly what you want on the page but not
 which props to reach for.
 
-## A case-study figure with an equation in its caption
+The second half of this page is deliberately different: **edge cases and
+failure modes** — missing images, malformed data, extreme aspect ratios,
+legacy markup, literal dollar signs next to LaTeX — the situations that
+don't show up in a tidy "here's the happy path" example but do show up on
+a real, years-old wiki with dozens of authors. Every one of them is
+demonstrated live against the real component, not just described, and
+every behavior described is read directly from the source (`Figure.tsx`,
+`FigureGrid.tsx`, and their shared helpers in `shared/`) — not guessed at.
+If something here disagrees with what you see on a real page, that's worth
+filing as a bug against this reference, not the wiki.
+
+## Everyday patterns
+
+### A case-study figure with an equation in its caption
 
 The everyday pattern: one annotated figure, captioned with the physical
 relationship it illustrates. `caption` accepts LaTeX directly — no separate
@@ -43,7 +56,7 @@ relationship it illustrates. `caption` accepts LaTeX directly — no separate
   captionAlign="center"
 />
 
-## A field-campaign photo gallery
+### A field-campaign photo gallery
 
 A set of instrument or field photos, browsable as a lightbox gallery rather
 than a long vertical scroll. `lightbox` + `zoomable` together give arrow-key
@@ -64,9 +77,9 @@ navigation, a counter, and mousewheel zoom on each photo.
 
 <FigureGrid
   images={[
-    { src: sampleSatelliteView(), title: "Launch", caption: "Pre-launch balloon inflation." },
-    { src: sampleSatelliteView(), title: "Launch", caption: "Release." },
-    { src: sampleSatelliteView(), title: "Station", caption: "Automatic weather station, north site." },
+    { src: sampleRadarTile(70), title: "Launch", caption: "Pre-launch balloon inflation." },
+    { src: sampleRadarTile(71), title: "Launch", caption: "Release." },
+    { src: sampleRadarTile(72), title: "Station", caption: "Automatic weather station, north site." },
   ]}
   columns={3}
   variant="outline"
@@ -74,7 +87,7 @@ navigation, a counter, and mousewheel zoom on each photo.
   zoomable
 />
 
-## Comparing model runs or ensemble members
+### Comparing model runs or ensemble members
 
 `layout="row"` keeps every panel at one shared height so a reader compares
 them at a glance, rather than a `columns`-based grid that would force
@@ -99,7 +112,7 @@ differently-shaped panels into equal-width boxes.
   variant="card"
 />
 
-## A vertical profile alongside discussion text
+### A vertical profile alongside discussion text
 
 `position="side"` keeps a tall, narrow figure (a sounding, a vertical
 cross-section) from forcing an awkward full-width gap in a text-heavy
@@ -122,7 +135,7 @@ enough width, and stack normally on a narrow embed instead.
   variant="card"
 />
 
-## A dense multi-panel appendix figure
+### A dense multi-panel appendix figure
 
 For an appendix or supplementary-material page where many small figures
 need to stay visually quiet and compact, pair `variant="quiet"` (no chrome)
@@ -142,7 +155,7 @@ space) inside a tight grid.
   ))}
 </SwatchGrid>
 
-## Linking and inline math in running prose
+### Linking and inline math in running prose
 
 `caption`/`title` sanitize real HTML (DOMPurify), so a caption can cite a
 source or link to methodology alongside its math, and a bare URL
@@ -160,3 +173,552 @@ auto-linkifies with no HTML at all:
   width={480}
   variant="card"
 />
+
+### A responsive hero figure for the top of a case-study page
+
+A lead figure worth loading eagerly and at the right resolution for the
+reader's actual screen: `srcset`/`sizes` let the browser pick the
+best-fitting file instead of every visitor downloading the same
+multi-megabyte satellite composite, and `fetchPriority="high"` tells the
+browser this is worth fetching before anything else on the page. All three
+apply to the on-page thumbnail only — the lightbox always shows
+`fullSrc`/`src` at full resolution regardless (see the next recipe).
+
+```
+<met figure
+  src="composite_480.jpg"
+  srcset="composite_480.jpg 480w, composite_900.jpg 900w, composite_1600.jpg 1600w"
+  sizes="(min-width: 900px) 800px, 100vw"
+  fetch-priority="high"
+  title="Fig. 1"
+  caption="GOES-16 ABI composite at case-study onset."
+  width="800">
+```
+
+<Figure
+  src={sampleSatelliteView(480, 300)}
+  srcset={`${sampleSatelliteView(480, 300)} 480w, ${sampleSatelliteView(900, 560)} 900w`}
+  sizes="(min-width: 900px) 800px, 100vw"
+  fetchPriority="high"
+  title="Fig. 1"
+  caption="GOES-16 ABI composite at case-study onset."
+  width={480}
+  variant="card"
+/>
+
+### A light thumbnail with a full-resolution lightbox image
+
+`fullSrc` decouples what loads on the page from what opens in the
+lightbox — useful when the source imagery is large enough that shipping it
+to every reader who never opens the lightbox would be wasteful. The
+on-page thumbnail stays `src` (or whatever `srcset` resolves to); only
+opening the lightbox fetches `fullSrc`:
+
+```
+<met figure
+  src="instrument_thumb.jpg"
+  full-src="instrument_full_4000px.jpg"
+  title="LIMRAD94 antenna"
+  caption="Click to inspect the full-resolution frame."
+  lightbox
+  zoomable>
+```
+
+<Figure
+  src={sampleSatelliteView(320, 200)}
+  fullSrc={sampleSatelliteView(1400, 900)}
+  title="LIMRAD94 antenna"
+  caption="Click to inspect the full-resolution frame."
+  variant="card"
+  lightbox
+  zoomable
+  width={320}
+/>
+
+### Full attribution: source, credit, and license together
+
+Structured photo-credit metadata that used to get hand-typed into `caption`
+itself. All three are optional and independent — set whichever apply, and
+they render together as one small line ("Source: ... · Credit: ... ·
+License: ..."), sanitized the same way as `caption`/`title` so a value can
+carry a real link to the license text:
+
+<Figure
+  src={sampleSatelliteView()}
+  title="GOES-16 ABI"
+  caption="Convective initiation over the Great Plains."
+  source="NOAA/NESDIS"
+  credit="CIRA/RAMMB"
+  license='<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>'
+  variant="card"
+  width={320}
+/>
+
+## Compatibility & legacy authoring
+
+A wiki with years of published pages accumulates markup written against
+older prop names. All of the following are still, and will remain, fully
+supported — see [`docs/DEPRECATIONS.md`](https://github.com/PrunedNeuron/met-components/blob/main/docs/DEPRECATIONS.md)
+for exactly what's tracked for eventual removal (a narrow list — none of
+the tag aliases, the `<wc ...>` shorthand, or the `modifiers="..."` string
+syntax are on it, by explicit project policy).
+
+### The `modifiers="..."` string and discrete props are two spellings of one thing
+
+New content should prefer the discrete, autocomplete-friendly props
+(`variant`, `position`, `captionPosition`, `captionOverlay`) — but the
+space-separated `modifiers` string they're sugar for keeps working
+unchanged, forever. These two produce byte-for-byte the same output:
+
+<SwatchGrid minWidth={220}>
+  <Swatch label="discrete props" value='variant="card" position="side"' description="The new, discoverable form.">
+    <Figure src={sampleSatelliteView()} title="Fig. 1" caption="Same result either way." variant="card" position="side" width={260} />
+  </Swatch>
+  <Swatch label="modifiers string" value='modifiers="card side"' description="The original, permanently-supported form — exactly what variant/position translate into internally.">
+    <Figure src={sampleSatelliteView()} title="Fig. 1" caption="Same result either way." modifiers="card side" width={260} />
+  </Swatch>
+</SwatchGrid>
+
+### Still-supported legacy props: `clickAction` and `zoomPan`
+
+`lightbox`/`zoomable` are the current, discoverable boolean toggles;
+`clickAction="lightbox"`/`zoomPan` are their predecessors, kept working
+identically for already-published content. When both the old and new prop
+are set, the new one wins (`lightbox ?? clickAction === "lightbox"` in the
+component source) — but nobody needs to migrate anything for these to keep
+rendering exactly as they always have:
+
+```
+<!-- Old wiki markup, unchanged since before `lightbox`/`zoomable` existed -->
+<met figure src="sounding.png" click-action="lightbox" zoom-pan>
+```
+
+<Figure
+  src={sampleSoundingProfile(420, 620)}
+  title="Still renders identically"
+  caption="Authored with the legacy click-action/zoom-pan attributes."
+  clickAction="lightbox"
+  zoomPan
+  variant="card"
+/>
+
+### `fit`'s legacy attribute values
+
+Before `fit` took real `object-fit` vocabulary (`cover`/`responsive`/
+`original`), its two values were the literal modifier-token spellings
+`"natural"` and `"fit"`. Both are accepted forever, resolved to the same
+behavior as their modern equivalents — `fit="natural"` behaves exactly
+like `fit="responsive"` (the default, no cropping), and `fit="fit"` is
+deliberately re-pointed to the same no-crop behavior rather than
+`"original"`, since cropping scientific imagery is never the intent
+either way:
+
+<SwatchGrid minWidth={180}>
+  <Swatch label='fit="natural" (legacy)' value='fit="natural"' description="Identical to today's default, fit=&quot;responsive&quot;.">
+    <Figure src={sampleSynopticChart()} fit="natural" ratio="1/1" width={200} variant="card" />
+  </Swatch>
+  <Swatch label='fit="fit" (legacy)' value='fit="fit"' description="Also resolves to no-crop behavior — not fit=&quot;original&quot;.">
+    <Figure src={sampleSynopticChart()} fit="fit" ratio="1/1" width={200} variant="card" />
+  </Swatch>
+</SwatchGrid>
+
+## Controlling the lightbox caption
+
+A figure's on-page caption and its lightbox caption are two independent
+things that happen to default to showing the same text — three props
+interact to decide what actually shows once the lightbox opens, and the
+resolution order surprises people the first time:
+
+1. `lightboxCaption="false"` (the literal string) or `hideLightboxCaption`
+   set to `true` — **always** hides the lightbox caption, regardless of
+   anything else.
+2. Otherwise, the lightbox caption shows **only if explicitly opted in**
+   via `showLightboxCaption` or `hideLightboxCaption={false}` — the
+   default (nothing set) hides it, on the reasoning that most lightbox
+   usage repeats an already-long on-page caption over the zoomed image
+   less often than not.
+3. When shown, its text comes from `lightboxCaption` if set, otherwise it
+   falls back to the regular `title`/`caption`.
+
+<SwatchGrid minWidth={220}>
+  <Swatch label="default: hidden" value="lightbox (no other props)" description="Open the lightbox — no caption appears, even though title/caption are set. This is the default, not a bug.">
+    <Figure src={sampleSatelliteView()} title="Fig. 1" caption="On-page caption, not shown in the lightbox by default." lightbox variant="card" width={200} />
+  </Swatch>
+  <Swatch label="opted in: showLightboxCaption" value="lightbox showLightboxCaption" description="Open the lightbox — now it shows, falling back to the same title/caption text.">
+    <Figure src={sampleSatelliteView()} title="Fig. 1" caption="Now visible in the lightbox too." lightbox showLightboxCaption variant="card" width={200} />
+  </Swatch>
+  <Swatch label="overridden text" value='lightboxCaption="..."' description="A separate, usually longer or more technical, caption text used only once zoomed in.">
+    <Figure src={sampleSatelliteView()} title="Fig. 1" caption="Short on-page caption." lightboxCaption="A longer, more technical caption shown only at full resolution in the lightbox." lightbox showLightboxCaption variant="card" width={200} />
+  </Swatch>
+  <Swatch label="explicitly forced off" value='lightboxCaption="false"' description="Wins over everything, including showLightboxCaption — useful when a caption's on-page HTML (e.g. embedded controls) shouldn't repeat in the overlay at all.">
+    <Figure src={sampleSatelliteView()} title="Fig. 1" caption="Never shown in the lightbox, no matter what." lightboxCaption="false" showLightboxCaption lightbox variant="card" width={200} />
+  </Swatch>
+</SwatchGrid>
+
+**`FigureGrid` does not share this default.** Each `GridImage` has
+`lightboxCaption`/`hideLightboxCaption`, independently per image, but no
+`showLightboxCaption` — there's nothing to opt into, because the gallery
+lightbox caption is **shown by default**, falling back through
+`lightboxCaption ?? caption ?? alt`. Only `lightboxCaption === "false"` or
+`hideLightboxCaption === true` turn it off. Don't carry Figure's
+hide-by-default assumption over to a gallery:
+
+<SwatchGrid minWidth={220}>
+  <Swatch label="FigureGrid: shown by default" value="no lightboxCaption/hideLightboxCaption set" description="Open the lightbox — the per-image caption already shows, opposite of Figure's own default above.">
+    <FigureGrid images={[{ src: sampleSatelliteView(), title: "Fig. 1", caption: "Visible in the gallery lightbox with no opt-in needed." }]} columns={1} variant="card" lightbox width={220} />
+  </Swatch>
+  <Swatch label="FigureGrid: explicitly turned off" value='hideLightboxCaption: true' description="The only way to suppress it — there is no showLightboxCaption prop on GridImage to opt back in from, because there's nothing to opt into.">
+    <FigureGrid images={[{ src: sampleSatelliteView(), title: "Fig. 1", caption: "Never shown in the lightbox for this image.", hideLightboxCaption: true }]} columns={1} variant="card" lightbox width={220} />
+  </Swatch>
+</SwatchGrid>
+
+See <a href="./?path=/docs/figuregrid--docs" target="_top">FigureGrid</a> for the rest of its props.
+
+## Edge cases: missing, malformed, and broken input
+
+Real wiki content has blank attributes, copy-pasted JSON with a missing
+bracket, and images on a server that's since gone offline. None of these
+crash the page — each degrades to a specific, visible, non-destructive
+state.
+
+### A figure with no `src` at all
+
+A blank `src` attribute — a template placeholder left unfilled, a
+DokuWiki media-path typo that resolves to nothing — is detected
+immediately rather than only after the browser gives up waiting on a
+request that was never going anywhere:
+
+<Swatch label="empty src" value='src=""' description="Shows the same error state a real broken image URL would eventually show, but instantly — no waiting on a network timeout.">
+  <Figure src="" title="Fig. 1" caption="This figure's src was left blank." width={280} variant="card" />
+</Swatch>
+
+A `src` pointing at a real but unreachable URL degrades identically once
+the browser's own image request fails — <a href="./?path=/docs/case-studies--docs" target="_top">Case Studies</a>
+loads real imagery from an external host specifically so you can see this
+happen for real on a slow or offline connection, rather than only reading
+about it here.
+
+### A gallery with zero images
+
+`images={[]}` (or an `images` array that failed to parse into anything)
+renders a clear, ARIA-`alert`-marked error in place of the grid, rather
+than an empty, silently-collapsed `<ul>` a reader might mistake for a
+missing screenshot:
+
+<FigureGrid images={[]} />
+
+### Two entries with the exact same `src`
+
+Each grid item is keyed on `img.src` (`GridItem`'s React `key`). Two
+entries that reference the literal same URL — a deliberate "before/after,
+same base map" comparison, or copy-pasted JSON where a second image's
+`src` was never actually changed — collide on that key. Visually nothing
+looks wrong (both images still show up correctly), which is exactly what
+makes it easy to ship by accident: the only symptom is a React key warning
+in the browser console, plus a latent risk that reordering or adding more
+duplicate-keyed items later behaves unpredictably. The fix costs nothing —
+a harmless disambiguating fragment or query string on whichever `src`
+values are deliberately identical:
+
+<Swatch label="disambiguated on purpose" value='"base.png#a" / "base.png#b"' description="Same underlying image loaded twice, given distinct src strings so each grid item gets its own stable key — no console warning, same visual result.">
+  <FigureGrid
+    images={[
+      { src: `${sampleRadarTile(5)}#a`, title: "Before" },
+      { src: `${sampleRadarTile(5)}#b`, title: "After" },
+    ]}
+    columns={2}
+    variant="outline"
+  />
+</Swatch>
+
+### `columns={0}` or a negative column count
+
+`columns` (and `rowHeight`, and per-image `width`/`height`) only accept a
+genuinely positive, finite number as meaningful — `0`, a negative value,
+or `NaN` are treated as **not set at all**, falling back to the grid's own
+automatic reflow formula rather than erroring or visually collapsing to
+zero columns:
+
+<SwatchGrid minWidth={240}>
+  <Swatch label="columns={0}" value="columns={0}" description="Treated as unset — falls back to the same continuous auto-reflow every FigureGrid uses when columns is omitted entirely.">
+    <FigureGrid images={Array.from({ length: 4 }, (_, i) => ({ src: sampleRadarTile(i), alt: "" }))} columns={0} variant="outline" />
+  </Swatch>
+  <Swatch label="columns={-2}" value="columns={-2}" description="Same fallback — a negative value is never meaningful for a column count.">
+    <FigureGrid images={Array.from({ length: 4 }, (_, i) => ({ src: sampleRadarTile(i), alt: "" }))} columns={-2} variant="outline" />
+  </Swatch>
+</SwatchGrid>
+
+### An unsupported `modifiers` token or `variant` value
+
+Every component validates its `modifiers` string (and the discrete
+`variant`/`position` props that feed into the same set) against a known
+list, per component — `<met-figure-grid>` in particular has no `"quiet"`
+variant (unlike `<met-figure>`). An unrecognized value is **warned about in
+the browser console and then ignored**, not silently accepted or thrown as
+a page-breaking error — the figure still renders, just without that one
+modifier applied:
+
+```
+<met figure-grid images='[...]' variant="quiet">
+<!-- console: <met-figure-grid>: variant="quiet" is not supported here - ignored.
+     Supported values: outline, card, frame -->
+```
+
+<Swatch label='variant="quiet" on FigureGrid' value="ignored, warns in console" description="Renders with no variant chrome applied at all (as if variant were omitted) — open devtools to see the actual warning.">
+  <FigureGrid images={Array.from({ length: 3 }, (_, i) => ({ src: sampleRadarTile(i + 40), alt: "" }))} columns={3} variant="quiet" />
+</Swatch>
+
+### Malformed `images` JSON in wiki markup
+
+`images` is authored as a JSON string attribute
+(`images='[{"src":"..."}]'`) — a missing closing bracket, an unescaped
+quote inside a caption, or a trailing comma is a genuine, common authoring
+mistake. The <a href="./?path=/docs/playground--docs" target="_top">Playground</a>'s
+own "Broken JSON" preset for `FigureGrid` shows exactly how this is
+reported (a clear inline message naming the parse error, not a blank grid
+or an uncaught exception) — see that page rather than duplicating the demo
+here, since it needs the real wiki-markup parsing path to reproduce
+faithfully.
+
+## Edge cases: unusual imagery
+
+### A `viewBox`-only SVG with `fit="original"`
+
+`fit="original"` means "render at the image's own true pixel size" — but
+an SVG authored with only a `viewBox` (no `width`/`height` on its root
+element) has an intrinsic *aspect ratio* but no intrinsic *pixel size* at
+all, per the CSS/SVG spec. Left alone, the browser falls back to a fixed
+300×150 "default object size," letterboxed to the SVG's aspect ratio —
+usually much smaller than intended, and unrelated to the figure's `width`
+prop. This is detected once the image loads (there's no way to tell "has a
+real size" from "the browser guessed one" before then) and falls back to
+ordinary `fit="responsive"` sizing automatically:
+
+<Swatch label='fit="original" on a viewBox-only SVG' value="auto-falls-back to responsive sizing" description="Without this fallback the image would render at a fixed, tiny 300×150-ish box no matter how wide the figure is. Watch it correctly fill the 320px figure width instead.">
+  <Figure src={noIntrinsicSizeSvg} title="No intrinsic size" caption="This SVG has viewBox but no width/height attributes." fit="original" width={320} variant="card" />
+</Swatch>
+
+A raster image, or an SVG that does declare `width`/`height` on its root
+(every generated sample image elsewhere on this page does), never hits
+this path — `fit="original"` renders it at genuine true pixel size as
+documented.
+
+### Extreme aspect ratios
+
+Nothing here is a purely square/4:3 assumption — a full-width synoptic
+chart and a tall skew-T sounding are both first-class shapes, including at
+ratios well beyond either sample image's normal proportions:
+
+<SwatchGrid minWidth={200}>
+  <Swatch label="very wide" value="a 7:1 panorama-style panel" description="fit=&quot;responsive&quot; (the default) never crops even at an extreme ratio — the figure's box follows the image, not the other way around.">
+    <Figure src={sampleSynopticChart(1400, 200)} title="Wide swath" width={320} variant="card" />
+  </Swatch>
+  <Swatch label="very tall" value="a narrow, near-full-page sounding" description="The same guarantee at the opposite extreme — a cross-section or sounding that's mostly vertical stays uncropped too.">
+    <Figure src={sampleSoundingProfile(120, 900)} title="Deep profile" width={120} variant="card" />
+  </Swatch>
+</SwatchGrid>
+
+### A gallery with a single image
+
+`<met-figure-grid>` doesn't special-case a one-image `images` array, but the
+shared `Lightbox` component does: the prev/next buttons, the counter, and
+arrow-key navigation are all conditioned on `count > 1` and simply don't
+render (or respond to a keypress) for a gallery of one — rather than
+rendering controls that would wrap pointlessly back to the same image.
+`lightbox` on its own still works exactly like a single `<met-figure>`'s
+own lightbox: click to open, Escape or the close button to dismiss, zoom
+if `zoomable` is set:
+
+<FigureGrid
+  images={[{ src: sampleSatelliteView(), title: "Only frame", caption: "No prev/next or counter — there's nothing to navigate to." }]}
+  columns={1}
+  variant="card"
+  lightbox
+/>
+
+### More columns than images
+
+Asking for more columns than there are images to fill them doesn't stretch
+the images to fill empty column tracks, error, or leave a lopsided gap on
+one side — `.met-figure-grid__items` centers its row (`justify-content:
+center`), so a short row reads as deliberately centered rather than
+oddly left-heavy:
+
+<FigureGrid
+  images={Array.from({ length: 2 }, (_, i) => ({ src: sampleRadarTile(i + 50), alt: "" }))}
+  columns={5}
+  variant="outline"
+/>
+
+### `layout="row"` with a per-image height override
+
+`rowHeight` sets every image in the row to one shared height via a CSS
+custom property — but a per-image `height` override in `images[]` is
+applied as an inline style directly on that image, which always wins over
+a class-based CSS rule regardless of specificity. The two aren't mutually
+exclusive validation — combining them is a real way to make **one** frame
+in an otherwise-uniform row deliberately stand out, not a bug:
+
+<Swatch label="rowHeight={120} + one image's own height={220}" value="images: [{...}, {height: 220}, {...}]" description="Every other panel obeys the shared 120px row height; the middle one overrides it to 220px and visibly breaks the row's alignment — on purpose, or by an accidental leftover per-image height a wiki author forgot to remove.">
+  <FigureGrid
+    images={[
+      { src: sampleRadarTile(60), title: "2.8 km" },
+      { src: sampleRadarTile(61), title: "1.0 km (highlighted)", height: 220 },
+      { src: sampleRadarTile(62), title: "0.5 km" },
+    ]}
+    layout="row"
+    rowHeight={120}
+    variant="card"
+  />
+</Swatch>
+
+## Rich captions and math: edge cases
+
+### A literal dollar sign next to math
+
+`caption`/`title` scan for `$...$` (and `\(...\)`, `\[...\]`) anywhere in
+the text to decide what to typeset as math — both the KaTeX and MathJax
+engines this project can be configured for use exactly that delimiter.
+A single, unmatched `$` (e.g. a lone price mention with no closing `$`) is
+simply left as literal text once no matching pair is found. **Two**
+separate dollar amounts in the same caption, however, form what looks like
+a complete matched pair — `"the sensor cost $500 and saved $5,000"` reads
+to the math scanner as literal math source between the first `$` and the
+second one. Prefer spelling out currency in a caption that's anywhere near
+real LaTeX (`"500 USD"`, `"5,000 EUR"`), or keep the two well apart in
+running prose:
+
+<SwatchGrid minWidth={280}>
+  <Swatch label="safe: no math elsewhere in this caption" value='"...cost $500 total."' description="A single, unpaired dollar sign is left as plain text — nothing to match it with.">
+    <Figure src={sampleSatelliteView()} caption="The replacement sensor cost $500 total." width={260} variant="outline" />
+  </Swatch>
+  <Swatch label="risk: two dollar amounts, same caption" value='"...$500 and saved $5,000..."' description="Everything between the two $ signs is handed to the math engine as LaTeX source, not left as prose — watch it render as a garbled or error expression rather than the two amounts.">
+    <Figure src={sampleSatelliteView()} caption="The replacement sensor cost $500 and saved $5,000 over the old one." width={260} variant="outline" />
+  </Swatch>
+</SwatchGrid>
+
+### Attempted HTML injection is sanitized, not blocked with an error
+
+`caption`/`title` accept real HTML on purpose (links, inline formatting,
+small inline icons) — DOMPurify's allowlist is the actual security
+boundary, not author trust. Anything outside that allowlist — a `<script>`
+tag, an `onerror` handler, a `javascript:` URL — is silently stripped
+rather than rejected outright, so a caption with an accidental (or
+malicious) tag still renders its legitimate text content instead of
+failing to render at all:
+
+<Swatch label="a caption containing a &lt;script&gt; tag" value='caption="Observed rainfall totals<script>alert(1)</script> for the event."' description="The script tag and its contents are removed entirely by DOMPurify's allowlist before this ever reaches the DOM — the surrounding text renders normally, with nothing executed.">
+  <Figure src={sampleSynopticChart()} caption="Observed rainfall totals<script>alert(1)</script> for the event." width={280} variant="card" />
+</Swatch>
+
+### Auto-linkified URLs coexist with hand-written links
+
+A bare URL in caption text becomes clickable automatically; an author's
+own `<a href>` is left completely alone (the auto-linkifier explicitly
+skips any text already inside a link) — so mixing both in one caption is
+safe, not a case of the automatic behavior double-wrapping or corrupting a
+deliberate link:
+
+<Figure
+  src={sampleSynopticChart()}
+  caption='See the <a href="https://example.org/methodology">methodology write-up</a> for the retrieval algorithm; raw data at https://example.org/data/2024-06-14.nc.'
+  width={420}
+  variant="card"
+/>
+
+### Portable degree symbols: `^\circ` over `\degree`
+
+A LaTeX package macro like `\degree` (from the `gensymb` package) has no
+meaning to either KaTeX or this project's MathJax build, which only
+registers the `base`, `ams`, `newcommand`, and `noundefined` packages —
+it renders as a visible error or a boxed unknown-command indicator instead
+of a degree sign. The portable, package-free spelling is `^\circ`, which
+both engines already support natively:
+
+<SwatchGrid minWidth={220}>
+  <Swatch label="portable" value="12^\circ\mathrm{C}" description="Renders correctly under both KaTeX and this project's MathJax configuration — no extra package needed.">
+    <Figure src={sampleSynopticChart()} caption="Surface temperature reached $12^\circ\mathrm{C}$ by 1500 UTC." width={280} variant="outline" />
+  </Swatch>
+  <Swatch label="not portable" value="12\degree\mathrm{C}" description="Requires the gensymb package, which this project doesn't load — shows an unknown-command indicator instead of a degree sign. (This project's own real-content case studies rewrite \degree to ^\circ for exactly this reason — see Case Studies.)">
+    <Figure src={sampleSynopticChart()} caption="Surface temperature reached $12\degree\mathrm{C}$ by 1500 UTC." width={280} variant="outline" />
+  </Swatch>
+</SwatchGrid>
+
+### Mixing inline and display math in one caption
+
+`$...$`/`\(...\)` (inline) and `$$...$$`/`\[...\]` (display) can appear
+in the same caption — each delimiter pair is typeset independently,
+inline math flowing with the surrounding text and display math breaking
+onto its own centered line, mid-caption:
+
+<Figure
+  src={sampleSynopticChart()}
+  caption="Assuming geostrophic balance $\left(f\mathbf{V_g} = \frac{1}{\rho}\hat{\mathbf{k}} \times \nabla p\right)$, the full momentum balance including ageostrophic effects is $$\frac{D\mathbf{V}}{Dt} = -\frac{1}{\rho}\nabla p - f\hat{\mathbf{k}} \times \mathbf{V}$$ which reduces to the geostrophic case when acceleration is negligible."
+  captionAlign="left"
+  width={480}
+  variant="card"
+/>
+
+## Accessibility & motion
+
+### The `alt` text fallback chain
+
+An explicit `alt` always wins. Left unset, `Figure` falls back to
+`caption`, then `title`, then an empty string — never a raw file path or
+`undefined` read aloud by a screen reader. `FigureGrid`'s per-image `alt`
+has no such fallback chain (each image is independent and usually needs
+its own distinct label), so set it explicitly per image whenever a grid's
+images aren't purely decorative:
+
+<SwatchGrid minWidth={220}>
+  <Swatch label="explicit alt" value='alt="Radiosonde launch, 12 UTC"' description="Always wins when present.">
+    <Figure src={sampleSatelliteView()} alt="Radiosonde launch, 12 UTC" title="Fig. 1" caption="A different, shorter caption." width={220} variant="outline" />
+  </Swatch>
+  <Swatch label="falls back to caption" value="alt unset, caption set" description="No alt given — the caption text becomes the accessible name instead of an empty alt.">
+    <Figure src={sampleSatelliteView()} title="Fig. 1" caption="This caption text is what a screen reader announces." width={220} variant="outline" />
+  </Swatch>
+</SwatchGrid>
+
+### Reduced motion is respected everywhere, automatically
+
+Every hover effect, `loadAnimation` entrance, and the lightbox's own
+open/close transition read `prefers-reduced-motion: reduce` and skip
+straight to the final state — nothing partially animates, nothing shows a
+half-transitioned intermediate frame, and no prop needs to be set per
+figure to opt out. This isn't a per-component toggle to remember, it's a
+media query every component's CSS already checks — see the
+<a href="./?path=/docs/foundations--docs#motion-duration-and-easing" target="_top">Foundations →
+Motion</a> page for how the same duration/easing tokens back every
+animation this applies to.
+
+### Keyboard-only lightbox use
+
+Every lightbox trigger is a real `<button>` (not a `<div role="button">`),
+so it's reachable by Tab and activates with Enter/Space with no extra
+work; inside the lightbox, Escape closes it and focus is restored to
+whichever thumbnail opened it — not left stranded on a now-removed
+overlay element. See <a href="./?path=/docs/introduction--docs#the-lightbox-stage" target="_top">Introduction
+→ The lightbox stage</a> for the full zoom/pan keyboard and pointer model.
+
+## Print & static export
+
+### A citation-ready quiet figure
+
+For a PDF export or print stylesheet where hover states, lightboxes, and
+drop shadows are meaningless (nothing to hover or click on paper),
+`variant="quiet"` strips all chrome down to the image and a plain caption —
+no border, no shadow, no background — reading as if it were typeset
+directly into the surrounding document rather than embedded as a UI
+widget:
+
+<Figure
+  src={sampleSynopticChart()}
+  title="Fig. 1"
+  caption="Surface analysis, 1200 UTC 14 June 2024."
+  variant="quiet"
+  width={420}
+/>
+
+export const noIntrinsicSizeSvg = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#2f6feb"/><circle cx="200" cy="150" r="90" fill="#dbe9ff"/><text x="200" y="158" text-anchor="middle" font-family="system-ui" font-size="20" fill="#123a63">viewBox only</text></svg>',
+)}`;

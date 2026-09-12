@@ -57,6 +57,34 @@ The illustrative examples on this page use generated placeholder graphics
 (no external image host), but the props and behavior are exactly what
 renders real observational and model imagery on the wiki today.
 
+## Loading & error states
+
+Every `<met-figure>` tracks its own image's load state independently — no
+prop controls this, it's automatic. A blank or unreachable `src` never
+leaves a dead gap or a broken-image browser icon on the page:
+
+<SwatchGrid minWidth={220}>
+  <Swatch label="loading" value="between mount and the image's load/error event" description="A subtle loading treatment while the request is in flight — barely visible for a cached or fast-loading image, more noticeable on a slow connection or a large satellite composite.">
+    <Figure src={sampleSynopticChart()} title="Fig. 1" caption="Normal, successfully-loaded state for comparison." width={220} variant="card" />
+  </Swatch>
+  <Swatch label="error: blank src" value='src=""' description="Detected immediately (no network round-trip needed for an empty string) — a clear, ARIA-alert-marked message naming exactly what's wrong, in place of the image.">
+    <Figure src="" title="Fig. 1" caption="A template placeholder left unfilled." width={220} variant="card" />
+  </Swatch>
+</SwatchGrid>
+
+A `src` that's non-empty but genuinely unreachable (a deleted media file, a
+typo'd DokuWiki media path, a host that's since gone offline) reaches the
+same error state once the browser's own image request fails — this only
+differs from the blank-`src` case in *when* it's detected (after a real,
+possibly slow, network attempt, rather than instantly). See
+<a href="./?path=/docs/case-studies--docs" target="_top">Case Studies</a>, which loads real
+imagery from an external host specifically so this is reproducible for
+real rather than only described, and <a href="./?path=/docs/recipes--docs#a-figure-with-no-src-at-all" target="_top">Recipes
+→ A figure with no src at all</a> for the underlying detection mechanism
+(the browser's own cached-image race is handled too — an image the browser
+already has cached can resolve before React even attaches its own load
+listener, which would otherwise leave the loading state stuck forever).
+
 ## `fit` — how the image is sized
 
 Named after the real CSS `object-fit` vocabulary. This matters most when

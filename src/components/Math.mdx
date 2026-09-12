@@ -63,6 +63,44 @@ mode (the default) shows its own inline highlighted indicator naming the
 specific problem, like "Missing close brace" — both are deliberate, not a
 crash or a blank space.
 
+## Common LaTeX patterns for atmospheric science
+
+A quick-reference cheat-sheet of constructs that come up constantly in
+figure captions and standalone equations on the wiki, beyond the single
+symbols shown above — all built only from the packages this project's
+MathJax build actually registers (`base`, `ams`, `newcommand`,
+`noundefined`; KaTeX supports all of these natively too), so every one of
+these renders exactly like this in real content, not just in this
+reference.
+
+<SwatchGrid minWidth={280}>
+  <Swatch label="Piecewise / cases" value="\begin{cases}...\end{cases}" description="A precipitation-type decision rule, a threshold-based regime split — anywhere a quantity is defined differently across branches.">
+    <Math tex="P(T) = \begin{cases} \text{snow} & T \le 0^\circ\mathrm{C} \\ \text{sleet} & 0 < T \le 2^\circ\mathrm{C} \\ \text{rain} & T > 2^\circ\mathrm{C} \end{cases}" display />
+  </Swatch>
+  <Swatch label="Matrix / tensor" value="\begin{pmatrix}...\end{pmatrix}" description="A stress or deformation tensor, a covariance matrix from an ensemble/data-assimilation write-up. \mathbf, not \boldsymbol — this project's MathJax build doesn't register the separate boldsymbol extension (only base, ams, newcommand, noundefined), so \boldsymbol would render as an unknown command.">
+    <Math tex="\mathbf{\tau} = \begin{pmatrix} \tau_{xx} & \tau_{xy} \\ \tau_{yx} & \tau_{yy} \end{pmatrix}" display />
+  </Swatch>
+  <Swatch label="Units via \mathrm" value="\mathrm{mm\,h^{-1}}" description="Upright (non-italic) unit text, matching the SI/journal convention — italic letters in math mode default to variable-like slanted type, which reads wrong for a unit.">
+    <Math tex="R = 12.4\ \mathrm{mm\,h^{-1}}" />
+  </Swatch>
+  <Swatch label="Vectors and gradients" value="\mathbf{}, \nabla, \hat{\mathbf{k}}" description="Bold for vector quantities, \nabla for gradient/divergence operators, \hat{} for unit vectors — the geostrophic-wind relationship shown on the Math page's own reference-formula section uses exactly this combination.">
+    <Math tex="\mathbf{V_g} = \frac{1}{f\rho}\,\hat{\mathbf{k}} \times \nabla p" display />
+  </Swatch>
+  <Swatch label="Stacked sub/superscripts" value="X_{i,j}^{(n)}" description="Iteration/ensemble-member indices stacked with a spatial or model-level index — common in data-assimilation and ensemble-verification notation.">
+    <Math tex="\hat{x}_{i,j}^{(n)} = x_{i,j}^{(n-1)} + K\left(y_{i,j} - Hx_{i,j}^{(n-1)}\right)" display />
+  </Swatch>
+  <Swatch label="Degree symbol: portable form" value="^\circ\mathrm{C}" description="^\circ is a plain built-in symbol under both engines — see Recipes → Portable degree symbols for why \degree (the gensymb package spelling) is NOT portable here.">
+    <Math tex="T = 12^\circ\mathrm{C}" />
+  </Swatch>
+</SwatchGrid>
+
+For the caveats around these same constructs — a literal `$` colliding
+with math delimiters, why `\degree` specifically fails under this
+project's MathJax configuration, mixing inline and display math in one
+caption — see <a href="./?path=/docs/recipes--docs#rich-captions-and-math-edge-cases" target="_top">Recipes
+→ Rich captions and math: edge cases</a>, which demonstrates each live
+against a real `<met-figure>` caption rather than a standalone `tex` prop.
+
 ## Events
 
 `<met-math>` dispatches a `met-math-error` custom event when `tex` fails to
