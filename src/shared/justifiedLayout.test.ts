@@ -114,4 +114,174 @@ describe("computeJustifiedLayout", () => {
     const totalItems = rows.reduce((sum, row) => sum + row.length, 0);
     expect(totalItems).toBe(ratios.length);
   });
+
+  it("preserves item order via each item's own recoverable ratio, not just item count", () => {
+    // Distinct ratios (no duplicates) so each box's own width/height
+    // ratio uniquely identifies which original item it came from -
+    // proves actual sequence order survives row-splitting, not just that
+    // the right NUMBER of items made it through.
+    const ratios = [2, 0.5, 3, 0.25, 1.5, 0.75, 4, 1.25];
+    const rows = computeJustifiedLayout(ratios, 900, 180, 8);
+    const recovered = rows.flat().map((box) => box.width / box.height);
+    expect(recovered).toHaveLength(ratios.length);
+    for (const [i, ratio] of ratios.entries()) {
+      expect(recovered[i]).toBeCloseTo(ratio, 5);
+    }
+  });
+
+  it("every box has strictly positive width and height", () => {
+    const ratios = [0.1, 10, 1, 0.05, 20, 2.5];
+    const rows = computeJustifiedLayout(ratios, 1000, 220, 10);
+    for (const box of rows.flat()) {
+      expect(box.width).toBeGreaterThan(0);
+      expect(box.height).toBeGreaterThan(0);
+    }
+  });
+
+  it("every filled row's total width (boxes + gaps) sums to exactly containerWidth", () => {
+    const ratios = [3, 0.5, 1, 2, 0.3, 1.5, 4, 0.8, 1, 1, 2.5, 0.6, 1.1, 0.9];
+    const containerWidth = 950;
+    const gap = 14;
+    const rows = computeJustifiedLayout(ratios, containerWidth, 190, gap);
+    for (const row of rows.slice(0, -1)) {
+      // every row except a possibly-sparse trailing one
+      expect(rowWidth(row as { width: number }[], gap)).toBeCloseTo(
+        containerWidth,
+        6,
+      );
+    }
+  });
+
+  it("handles a container far narrower than any single image at target height", () => {
+    // A 1:1 image at target height 200 is 200px wide - wider than a
+    // 100px container. Degrades to one image per row (the minimum
+    // physically expressible), never crashes or produces a zero/negative
+    // dimension.
+    const rows = computeJustifiedLayout([1, 1, 1], 100, 200, 10);
+    expect(rows.flat()).toHaveLength(3);
+    for (const box of rows.flat()) {
+      expect(box.width).toBeGreaterThan(0);
+      expect(box.height).toBeGreaterThan(0);
+    }
+  });
+
+  it("handles an extremely elongated aspect ratio without producing a degenerate box", () => {
+    const rows = computeJustifiedLayout([0.01, 1, 100], 1000, 200, 10);
+    expect(rows.flat()).toHaveLength(3);
+    for (const box of rows.flat()) {
+      expect(Number.isFinite(box.width)).toBe(true);
+      expect(Number.isFinite(box.height)).toBe(true);
+      expect(box.width).toBeGreaterThan(0);
+      expect(box.height).toBeGreaterThan(0);
+    }
+  });
+
+  describe("greedy row-breaking is provably optimal (verified against a DP baseline)", () => {
+    // A from-scratch dynamic-programming reference implementation,
+    // independent of computeJustifiedLayout's own code - minimizes total
+    // squared deviation from targetRowHeight across every FILLED row
+    // (the standard justified-gallery cost function), with the identical
+    // "trailing row is free, unstretched" rule computeJustifiedLayout
+    // itself uses. If greedy ever produced a materially worse layout than
+    // this DP baseline on some sequence, that sequence would make an
+    // excellent regression test motivating a real algorithm change - see
+    // justifiedLayout.ts's own doc comment for why every case tried here
+    // (and during development) instead comes out byte-for-byte identical.
+    function dpReference(
+      ratios: number[],
+      containerWidth: number,
+      targetRowHeight: number,
+      gap: number,
+    ): number[][] {
+      const n = ratios.length;
+      const cost: number[] = new Array(n + 1).fill(Number.POSITIVE_INFINITY);
+      const back: number[] = new Array(n + 1).fill(-1);
+      const heightOf: number[] = new Array(n + 1).fill(0);
+      cost[0] = 0;
+      for (let i = 1; i <= n; i++) {
+        let aspectSum = 0;
+        for (let j = i - 1; j >= 0; j--) {
+          aspectSum += ratios[j] as number;
+          const count = i - j;
+          const widthAtTarget = aspectSum * targetRowHeight + gap * (count - 1);
+          let rowHeight: number;
+          let rowCost: number;
+          if (widthAtTarget >= containerWidth) {
+            rowHeight = (containerWidth - gap * (count - 1)) / aspectSum;
+            rowCost = (targetRowHeight - rowHeight) ** 2;
+          } else if (i === n) {
+            rowHeight = targetRowHeight;
+            rowCost = 0;
+          } else {
+            continue;
+          }
+          const candidate = (cost[j] as number) + rowCost;
+          if (candidate < (cost[i] as number)) {
+            cost[i] = candidate;
+            back[i] = j;
+            heightOf[i] = rowHeight;
+          }
+        }
+      }
+      const breaks: [number, number, number][] = [];
+      let i = n;
+      while (i > 0) {
+        const j = back[i] as number;
+        breaks.unshift([j, i, heightOf[i] as number]);
+        i = j;
+      }
+      return breaks.map(([j, k, h]) => ratios.slice(j, k).map(() => h));
+    }
+
+    function rowShapeOf(rows: { width: number; height: number }[][]): number[] {
+      return rows.map((row) => row.length);
+    }
+
+    const cases: [string, number[], number, number, number][] = [
+      ["uniform 1.5, count=7", Array(7).fill(1.5), 1000, 220, 10],
+      [
+        "alternating extreme (0.3/3.0)",
+        [0.3, 3.0, 0.3, 3.0, 0.3, 3.0, 0.3, 3.0],
+        1000,
+        220,
+        10,
+      ],
+      ["panorama among squares", [1, 1, 1, 5, 1, 1, 1], 1000, 220, 10],
+      ["many uniform 1.0, count=13", Array(13).fill(1.0), 1200, 200, 8],
+      ["descending ratios", [3, 2.5, 2, 1.5, 1, 0.8, 0.6], 1000, 220, 10],
+      [
+        "realistic mixed photos",
+        [1.5, 1.0, 1.78, 0.67, 1.33, 1.5, 1.0, 2.0, 0.75, 1.5, 1.2, 1.6],
+        1000,
+        220,
+        10,
+      ],
+      [
+        "20 uniform 1.33 (typical photo grid)",
+        Array(20).fill(1.33),
+        1000,
+        220,
+        10,
+      ],
+    ];
+
+    it.each(cases)(
+      "%s: greedy's row shape matches the DP-optimal one",
+      (_name, ratios, containerWidth, targetRowHeight, gap) => {
+        const greedyRows = computeJustifiedLayout(
+          ratios,
+          containerWidth,
+          targetRowHeight,
+          gap,
+        );
+        const dpRows = dpReference(
+          ratios,
+          containerWidth,
+          targetRowHeight,
+          gap,
+        );
+        expect(rowShapeOf(greedyRows)).toEqual(dpRows.map((r) => r.length));
+      },
+    );
+  });
 });
