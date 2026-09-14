@@ -171,6 +171,75 @@ final class metcomponents_component_manifest
         return $result;
     }
 
+    /**
+     * The DokuWiki syntax-mode name that implements a given
+     * (content, paragraph) authoring shape - `syntax.php`
+     * (`plugin_metcomponents`) for leaf/block, `syntax/inline.php`
+     * (`plugin_metcomponents_inline`) for leaf/normal,
+     * `syntax/container.php` (`plugin_metcomponents_container`) for
+     * components/block. `null` for a shape no PHP class implements yet
+     * (e.g. a future `stack`-paragraph leaf, or `content: "flow"` - see
+     * docs/ARCHITECTURE.md's own "Not yet done" note on `syntax/flow.php`).
+     *
+     * This mapping is itself necessarily hardcoded - DokuWiki fundamentally
+     * requires one real PHP class per Lexer-registerable content/paragraph
+     * shape, so a genuinely new SHAPE (not just a new component using an
+     * existing one) always needs a new PHP file regardless of anything the
+     * manifest could express. What this function exists to avoid is a
+     * SEPARATE, independent hardcoding: which manifest-declared COMPONENTS
+     * use which shape is manifest data already, so callers resolve a
+     * component name to its owning mode through this + `self::load()`
+     * rather than also hand-listing component names again (see
+     * `nestableModesFor()` below, `syntax/container.php`'s own former
+     * `NESTABLE_MODES` constant this replaces).
+     */
+    private static function modeNameForAuthoring(string $content, string $paragraph): ?string
+    {
+        if ($content === 'leaf' && $paragraph === 'block') {
+            return 'plugin_metcomponents';
+        }
+        if ($content === 'leaf' && $paragraph === 'normal') {
+            return 'plugin_metcomponents_inline';
+        }
+        if ($content === 'components' && $paragraph === 'block') {
+            return 'plugin_metcomponents_container';
+        }
+        return null;
+    }
+
+    /**
+     * Resolves a list of manifest component NAMES (e.g. a
+     * `components/block` entry's own `authoring.allowedChildren`) to the
+     * DokuWiki mode names that actually implement them, deduplicated - the
+     * generic replacement for `syntax/container.php`'s own former
+     * hardcoded `NESTABLE_MODES` list. A child name the manifest doesn't
+     * recognize, or whose authoring shape has no implementing mode yet
+     * (`modeNameForAuthoring()` returns `null`), is silently skipped
+     * rather than treated as an error - a manifest built from a future
+     * contract this PHP version doesn't fully understand yet should
+     * degrade, not crash the parser (this project's established
+     * fail-safe policy - see `load()`'s own comment).
+     */
+    public static function nestableModesFor(array $childComponentNames): array
+    {
+        $components = self::load()['components'];
+        $modes = [];
+        foreach ($childComponentNames as $name) {
+            $entry = $components[$name] ?? null;
+            if ($entry === null) {
+                continue;
+            }
+            $mode = self::modeNameForAuthoring(
+                $entry['authoring']['content'] ?? '',
+                $entry['authoring']['paragraph'] ?? '',
+            );
+            if ($mode !== null && !in_array($mode, $modes, true)) {
+                $modes[] = $mode;
+            }
+        }
+        return $modes;
+    }
+
     /** The tag's real, safe output name: "met-" plus the component name
      * with anything outside [a-z0-9-] stripped - moved verbatim from the
      * original syntax.php::render(). Component names come from the

@@ -638,15 +638,29 @@ see §5's invariants):
   `addExitPattern('</met>', ...)` in `postConnect()`. Overrides
   `accepts($mode)` **directly** (not the `getAllowedTypes()`/category
   mechanism `SyntaxPlugin`'s own `filterAllowedModes()` uses to exclude a
-  plugin's own mode by default) to recognize exactly the other
-  met-components modes - the block-leaf parser's mode, and itself, for
-  self-nesting - per design.md §31's explicit "works across older parser
-  implementations and DokuWiki Mort" reasoning: a direct mode-name check
-  is portable to whatever internal `accepts()` resolution a given
-  DokuWiki version implements, where depending on today's specific
-  category-registry mechanics would not necessarily be. The innermost
-  open container that a bare `</met>` closes is tracked via a small name
-  stack kept in the `Doku_Handler`'s own per-parse status bag
+  plugin's own mode by default) - per design.md §31's explicit "works
+  across older parser implementations and DokuWiki Mort" reasoning: a
+  direct mode-name check is portable to whatever internal `accepts()`
+  resolution a given DokuWiki version implements, where depending on
+  today's specific category-registry mechanics would not necessarily be.
+  Which modes `accepts()` recognizes is itself manifest-derived
+  (`nestableModes()`, resolved through `inc/component.php`'s
+  `nestableModesFor()`): the union of every `components`+`block`
+  manifest entry's own `authoring.allowedChildren` (e.g. FigureGrid's
+  `["figure"]`, from `figure-grid.contract.ts`), each resolved to its
+  actual implementing DokuWiki mode name via a small, necessarily
+  hardcoded (content, paragraph) -> mode-name table - DokuWiki
+  fundamentally requires one real PHP class per Lexer-registerable
+  content/paragraph shape, so that specific mapping can't itself come
+  from the manifest, but WHICH COMPONENTS use which shape is manifest
+  data the parser now genuinely reads rather than a second, independent
+  hardcoded component list. Self-nesting (`self::OWN_MODE`) is
+  unconditionally included regardless of what any manifest entry
+  declares - a structural property of the container mechanism itself,
+  not something a component's own `allowedChildren` needs to name (a
+  FigureGrid's own list is just `["figure"]`, never itself). The
+  innermost open container that a bare `</met>` closes is tracked via a
+  small name stack kept in the `Doku_Handler`'s own per-parse status bag
   (`setStatus()`/`getStatus()`) during `handle()` - which runs once, in
   document order - not a static/instance property on the syntax class
   itself, which could leak state across unrelated parses in one

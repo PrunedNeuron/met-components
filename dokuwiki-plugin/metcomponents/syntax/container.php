@@ -51,13 +51,50 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
      * accepts() below, which must recognize it exactly. */
     private const OWN_MODE = 'plugin_metcomponents_container';
 
-    /** The other met-components modes a container may nest - the
-     * block-leaf class (Figure) and itself (design.md §31's explicit
-     * self-nesting requirement, for compatibility across DokuWiki
-     * versions/parser implementations - see accepts() below). Math
-     * (syntax/inline.php) is a phrasing-content leaf, meaningless as a
-     * FigureGrid item, and deliberately excluded. */
-    private const NESTABLE_MODES = ['plugin_metcomponents', self::OWN_MODE];
+    /** Cache for nestableModes() below - computed once per request
+     * (however many times accepts() is called during parsing), same
+     * "load/derive once, reuse" pattern the manifest class's own load()
+     * already follows. */
+    private static ?array $nestableModesCache = null;
+
+    /**
+     * The DokuWiki modes a container may nest - derived from the
+     * manifest's own `authoring.allowedChildren` (every
+     * "components"/"block" entry's own list, unioned and resolved to
+     * mode names via `metcomponents_component_manifest::nestableModesFor()`)
+     * rather than a hardcoded component list, so a future component
+     * changing its `allowedChildren` (figure-grid.contract.ts) needs no
+     * matching PHP edit here - design.md §50's "adding a future component
+     * normally requires no PHP code change" invariant, applied to nesting
+     * rules specifically, not just attribute security. Self-nesting
+     * (`self::OWN_MODE`) is unconditionally included regardless of what
+     * the manifest says - design.md §31's explicit requirement, for
+     * compatibility across DokuWiki versions/parser implementations, is a
+     * structural property of the container MECHANISM itself, not
+     * something any single component's own `allowedChildren` declares
+     * (figure-grid's own list is just `["figure"]`, never itself). Math
+     * (`syntax/inline.php`'s phrasing-content leaf) is naturally excluded
+     * simply by never appearing in any component's `allowedChildren` -
+     * nothing here needs to special-case excluding it.
+     */
+    private static function nestableModes(): array
+    {
+        if (self::$nestableModesCache !== null) {
+            return self::$nestableModesCache;
+        }
+        $childNames = [];
+        foreach (metcomponents_component_manifest::componentsByAuthoring('components', 'block') as $entry) {
+            foreach ($entry['authoring']['allowedChildren'] ?? [] as $childName) {
+                $childNames[] = $childName;
+            }
+        }
+        $modes = metcomponents_component_manifest::nestableModesFor($childNames);
+        if (!in_array(self::OWN_MODE, $modes, true)) {
+            $modes[] = self::OWN_MODE;
+        }
+        self::$nestableModesCache = $modes;
+        return $modes;
+    }
 
     public function getType(): string
     {
@@ -101,15 +138,15 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
      * every built-in mode of those types, e.g. smileys, tables): a
      * "components" content model means "nested met-components and
      * insignificant whitespace only" (design.md §6), not arbitrary wiki
-     * markup - real semantic child-type validation (e.g. FigureGrid
-     * only meaningfully containing Figure) stays contract-driven at the
-     * browser/component level per design.md §29, but the PARSER's own
-     * accepted-mode set should still match its authoring grammar as
-     * closely as the API allows.
+     * markup. `nestableModes()` (above) is genuinely manifest-derived -
+     * FigureGrid only meaningfully containing Figure is
+     * `figure-grid.contract.ts`'s own `allowedChildren`, read through to
+     * the parser here, not a second, independent PHP-side restatement of
+     * the same fact.
      */
     public function accepts($mode): bool
     {
-        return in_array($mode, self::NESTABLE_MODES, true);
+        return in_array($mode, self::nestableModes(), true);
     }
 
     public function connectTo($mode): void

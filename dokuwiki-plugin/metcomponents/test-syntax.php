@@ -422,6 +422,20 @@ assertRenders(
 );
 
 assertRenders(
+    // Math is deliberately NOT in figure-grid's own allowedChildren
+    // (figure-grid.contract.ts) - proves the manifest-derived
+    // nestableModes() (syntax/container.php, replacing a formerly
+    // hardcoded mode list) genuinely excludes it, not merely that the
+    // old hardcoded list happened to. A Figure sibling in the same
+    // container still renders normally - only the unsupported nested
+    // type is affected, not the whole container.
+    'Math is not accepted as a FigureGrid child (not in allowedChildren) - it does not render as a nested component inside one',
+    "<met figure-grid columns=\"2\">\n<met math tex=\"x^2\">\n<met figure src=\"a.png\">\n</met>",
+    '<met-figure src="a.png">',
+    ['<met-math'],
+);
+
+assertRenders(
     'a stray closing </met> with no matching open container renders as literal text, not a crash',
     "<met figure src=\"a.png\">\n</met>",
     '&lt;/met&gt;',
