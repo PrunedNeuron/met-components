@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FigureGrid } from "./FigureGrid";
 
 const images = [
@@ -625,5 +625,169 @@ describe("FigureGrid", () => {
       container.querySelector(".met-figure-grid__item-attribution")
         ?.textContent,
     ).toBe("License: CC0");
+  });
+});
+
+describe('layout="justified" (shared/justifiedLayout.ts)', () => {
+  // The global ResizeObserver mock (src/test-setup.ts) is a pure no-op -
+  // these tests need a controllable one that captures the callback for
+  // manual invocation, same pattern as useJustifiedLayout.test.tsx.
+  let resizeCallback: ResizeObserverCallback | null = null;
+
+  class ControllableResizeObserver {
+    constructor(callback: ResizeObserverCallback) {
+      resizeCallback = callback;
+    }
+    observe(): void {}
+    disconnect(): void {}
+    unobserve(): void {}
+  }
+
+  function fireResize(width: number) {
+    act(() => {
+      resizeCallback?.(
+        [
+          {
+            contentRect: { width } as DOMRectReadOnly,
+            borderBoxSize: [{ inlineSize: width, blockSize: 0 }],
+          } as unknown as ResizeObserverEntry,
+        ],
+        {} as ResizeObserver,
+      );
+    });
+  }
+
+  beforeEach(() => {
+    resizeCallback = null;
+    vi.stubGlobal("ResizeObserver", ControllableResizeObserver);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("renders without any per-item sizing before the container is first measured", () => {
+    const { container } = render(
+      <FigureGrid images={images} layout="justified" />,
+    );
+    const item = container.querySelector(
+      ".met-figure-grid__item",
+    ) as HTMLElement;
+    expect(item.style.width).toBe("");
+  });
+
+  it("applies computed per-item width/height once the container is measured, from intrinsicWidth/Height", () => {
+    const { container } = render(
+      <FigureGrid
+        images={[
+          { src: "a.png", intrinsicWidth: 1600, intrinsicHeight: 900 },
+          { src: "b.png", intrinsicWidth: 900, intrinsicHeight: 1600 },
+        ]}
+        layout="justified"
+        rowHeight={200}
+      />,
+    );
+
+    fireResize(1000);
+
+    const items = container.querySelectorAll(".met-figure-grid__item");
+    expect(items).toHaveLength(2);
+    for (const item of Array.from(items)) {
+      expect((item as HTMLElement).style.width).not.toBe("");
+    }
+    const thumbs = container.querySelectorAll(".met-figure-grid__thumb");
+    for (const thumb of Array.from(thumbs)) {
+      expect((thumb as HTMLElement).style.height).not.toBe("");
+    }
+  });
+
+  it("falls back to a square ratio for an entry with no intrinsic/width-height data, without crashing", () => {
+    const { container } = render(
+      <FigureGrid
+        images={[{ src: "a.png" }, { src: "b.png", width: 400, height: 200 }]}
+        layout="justified"
+      />,
+    );
+
+    expect(() => fireResize(800)).not.toThrow();
+    const items = container.querySelectorAll(".met-figure-grid__item");
+    expect(items).toHaveLength(2);
+  });
+
+  it("uses width/height as a ratio fallback when intrinsicWidth/Height are omitted", () => {
+    const { container } = render(
+      <FigureGrid
+        images={[{ src: "a.png", width: 400, height: 200 }]}
+        layout="justified"
+      />,
+    );
+    fireResize(1000);
+    const item = container.querySelector(
+      ".met-figure-grid__item",
+    ) as HTMLElement;
+    // A single 2:1 item in a wide container forms its own row, scaled
+    // down to fit - width should end up roughly 2x its height.
+    const thumb = container.querySelector(
+      ".met-figure-grid__thumb",
+    ) as HTMLImageElement;
+    const w = Number.parseFloat(thumb.style.width);
+    const h = Number.parseFloat(thumb.style.height);
+    expect(w / h).toBeCloseTo(2, 1);
+    expect(item.style.width).not.toBe("");
+  });
+
+  it("works with slotted <met-figure> children too, sizing from each child's own reported ratio", () => {
+    const host = document.createElement("div");
+    const shadow = host.attachShadow({ mode: "open" });
+    document.body.appendChild(host);
+    const child1 = document.createElement("met-figure");
+    const child2 = document.createElement("met-figure");
+    host.appendChild(child1);
+    host.appendChild(child2);
+
+    render(<FigureGrid layout="justified" container={shadow} />, {
+      container: shadow as unknown as HTMLElement,
+    });
+
+    fireEvent(
+      child1,
+      new CustomEvent("met-figure-state-change", {
+        detail: {
+          src: "a.png",
+          alt: "A",
+          ratio: 16 / 9,
+          lightbox: false,
+          zoomable: false,
+          maxZoom: 4,
+        },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    fireEvent(
+      child2,
+      new CustomEvent("met-figure-state-change", {
+        detail: {
+          src: "b.png",
+          alt: "B",
+          ratio: 1,
+          lightbox: false,
+          zoomable: false,
+          maxZoom: 4,
+        },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+
+    fireResize(1000);
+
+    const items = shadow.querySelectorAll(".met-figure-grid__item--slotted");
+    expect(items).toHaveLength(2);
+    for (const item of Array.from(items)) {
+      expect((item as HTMLElement).style.width).not.toBe("");
+    }
+
+    host.remove();
   });
 });

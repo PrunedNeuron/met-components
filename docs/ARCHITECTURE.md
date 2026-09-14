@@ -770,6 +770,27 @@ renders through its own `GridItem`, not `FigureCore` — reusing
 plain data objects, not real nested custom elements with their own
 descriptor events to consume.
 
+**`layout="justified"`** (design.md's grid-API-cleanup, a third layout
+mode alongside `"grid"`/`"row"`) is a real Flickr-style justified-gallery
+algorithm - `shared/justifiedLayout.ts`'s `computeJustifiedLayout()` is a
+pure function (ratios + container width + target row height + gap in →
+per-item pixel boxes out, packed into as many full-width rows as needed,
+a trailing sparse row left at target height, not stretched, rather than
+blown up) with no DOM dependency of its own, which is what makes it
+directly unit-testable; `shared/useJustifiedLayout.ts` is the
+measurement half, a `ResizeObserver` on a **callback ref** (not a plain
+`useRef` + one-time `useLayoutEffect`) - deliberately, since
+FigureGrid's own slotted-composition mode doesn't render its real `<ul>`
+on the very first commit at all (that first render is the "no images
+provided" error state, before `useFigureChildren` has found anything) -
+a one-time effect would permanently miss a container that only appears
+on a later render. Works identically across both of FigureGrid's render
+paths: a slotted child's ratio comes from its own already-reported
+`FigureDescriptor.ratio` (live-updated once its image loads); a legacy
+`FigureSpec` entry's from `intrinsicWidth`/`intrinsicHeight` (added
+alongside `width`/`height` specifically for this), falling back to
+`width`/`height` and then a plain square when neither is given.
+
 ---
 
 ## 12. The runtime-config pipeline

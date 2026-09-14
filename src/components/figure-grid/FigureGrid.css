@@ -178,6 +178,32 @@
   }
 }
 
+/* layout="justified" - shared/justifiedLayout.ts computes each item's
+   exact pixel width/height (a real Flickr-style row-packing algorithm,
+   not just "one unwrapped row" like layout="row" above) and applies it
+   as an inline style per item (width on the <li>, both dimensions on the
+   image itself - see FigureGrid.tsx's own GridItem comment for why the
+   split). This stylesheet only needs to get out of the way of those
+   inline styles: override the default grid-mode flex-basis formula (an
+   inline width always wins over any stylesheet rule regardless, but
+   flex:0 0 auto - rather than the default flex:1 1 ... - stops the
+   browser from also trying to grow/shrink each item away from its exact
+   computed size to fill leftover row space).
+   `gap` here is a fixed px value, not `--met-figure-gap` - JUSTIFIED_GAP_PX
+   in FigureGrid.tsx must exactly match whatever the browser actually
+   renders as the gap, since that's a direct input to the row-packing
+   math itself; sharing the same author-configurable, rem-based token as
+   every other layout mode would let the two silently disagree. */
+.met-figure-grid--layout-justified .met-figure-grid__items {
+  gap: 10px;
+}
+.met-figure-grid--layout-justified .met-figure-grid__item {
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
 .met-figure-grid__thumb {
   display: block;
   width: 100%;

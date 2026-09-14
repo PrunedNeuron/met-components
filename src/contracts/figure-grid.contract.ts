@@ -72,13 +72,13 @@ export const figureGridContract = defineComponentContract<FigureGridProps>()({
     layout: {
       attribute: "layout",
       kind: "enum",
-      values: ["grid", "row"],
+      values: ["grid", "row", "justified"],
       default: "grid",
       configurableDefault: true,
       inheritable: false,
       security: "none",
       description:
-        '"grid": fixed column count. "row": every image in a row shares one common height.',
+        '"grid": fixed column count. "row": every image in a row shares one common height, no wrapping. "justified": a real justified-gallery algorithm packs images into as many full-width rows as needed.',
     },
     rowHeight: {
       attribute: "row-height",

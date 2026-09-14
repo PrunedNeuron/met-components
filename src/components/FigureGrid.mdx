@@ -114,7 +114,7 @@ duplicate `src` values colliding on React's list key, an unsupported
 `columns={0}`/negative falling back to automatic reflow rather than
 erroring.
 
-## `layout` — grid vs. row
+## `layout` — grid vs. row vs. justified
 
 <CodeTabs source={`<met figure-grid
   images='[{"src":"tile_0.png","alt":"Frame 0"},{"src":"tile_1.png","alt":"Frame 1"},{"src":"tile_2.png","alt":"Frame 2"},{"src":"tile_3.png","alt":"Frame 3"},{"src":"tile_4.png","alt":"Frame 4"},{"src":"tile_5.png","alt":"Frame 5"}]'
@@ -125,6 +125,18 @@ erroring.
   layout="row"
   row-height="110"
   variant="outline">`} />
+<CodeTabs source={`<met figure-grid
+  images='[
+    {"src":"a.png","alt":"A","intrinsicWidth":800,"intrinsicHeight":450},
+    {"src":"b.png","alt":"B","intrinsicWidth":450,"intrinsicHeight":800},
+    {"src":"c.png","alt":"C","intrinsicWidth":600,"intrinsicHeight":600},
+    {"src":"d.png","alt":"D","intrinsicWidth":900,"intrinsicHeight":400},
+    {"src":"e.png","alt":"E","intrinsicWidth":500,"intrinsicHeight":650},
+    {"src":"f.png","alt":"F","intrinsicWidth":700,"intrinsicHeight":500}
+  ]'
+  layout="justified"
+  row-height="140"
+  variant="outline">`} />
 
 <SwatchGrid minWidth={320}>
   <Swatch label="grid (default)" value='layout="grid"' description="A fixed column count (the columns prop) that reflows continuously as the grid narrows — not at fixed breakpoints. Best when every image shares roughly the same aspect ratio, like sequential radar frames.">
@@ -134,7 +146,7 @@ erroring.
       variant="outline"
     />
   </Swatch>
-  <Swatch label="row" value='layout="row"' description="Every image in a row shares one common height (rowHeight); widths follow each image's own aspect ratio, like a photo contact sheet. Better when images have genuinely different aspect ratios — a wide satellite swath next to a tall vertical profile.">
+  <Swatch label="row" value='layout="row"' description="Every image in a row shares one common height (rowHeight); widths follow each image's own aspect ratio, like a photo contact sheet — a single row, no wrapping. Better when images have genuinely different aspect ratios — a wide satellite swath next to a tall vertical profile.">
     <FigureGrid
       images={Array.from({ length: 4 }, (_, i) => ({ src: sampleRadarTile(i + 6), alt: `Frame ${i}` }))}
       layout="row"
@@ -142,7 +154,24 @@ erroring.
       variant="outline"
     />
   </Swatch>
+  <Swatch label="justified" value='layout="justified"' description="Like row, but a real justified-gallery algorithm (Flickr-style) packs images into as many full-width rows as needed instead of a single un-wrapped one — the way most photo galleries with mixed aspect ratios actually look. Needs each image's real aspect ratio up front (intrinsicWidth/intrinsicHeight below, or width/height as a fallback) — without either, an image falls back to a plain square until more information is available.">
+    <FigureGrid
+      images={[
+        { src: sampleRadarTile(20, 800, 450), alt: "Wide", intrinsicWidth: 800, intrinsicHeight: 450 },
+        { src: sampleRadarTile(21, 450, 800), alt: "Tall", intrinsicWidth: 450, intrinsicHeight: 800 },
+        { src: sampleRadarTile(22, 600, 600), alt: "Square", intrinsicWidth: 600, intrinsicHeight: 600 },
+        { src: sampleRadarTile(23, 900, 400), alt: "Panorama", intrinsicWidth: 900, intrinsicHeight: 400 },
+        { src: sampleRadarTile(24, 500, 650), alt: "Portrait", intrinsicWidth: 500, intrinsicHeight: 650 },
+        { src: sampleRadarTile(25, 700, 500), alt: "Landscape", intrinsicWidth: 700, intrinsicHeight: 500 },
+      ]}
+      layout="justified"
+      rowHeight={140}
+      variant="outline"
+    />
+  </Swatch>
 </SwatchGrid>
+
+`layout="justified"` also works with nested `<met figure>` children (see the "Alternative: nested `<met figure>` children" note near the top of this page) — each child's own aspect ratio is read from its already-reported state (no `intrinsicWidth`/`intrinsicHeight` authoring needed there, since a real Figure already knows its own ratio, or learns it once its image loads).
 
 ## `variant` — chrome preset
 

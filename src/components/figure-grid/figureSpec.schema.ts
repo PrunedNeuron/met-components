@@ -37,6 +37,8 @@ export const figureSpecSchema: v.GenericSchema<unknown, FigureSpec> = v.object({
   sizes: v.optional(v.string()),
   width: v.optional(v.number()),
   height: v.optional(v.number()),
+  intrinsicWidth: v.optional(v.number()),
+  intrinsicHeight: v.optional(v.number()),
   title: v.optional(v.string()),
   caption: v.optional(v.string()),
   captionAlign: v.optional(v.picklist(CAPTION_ALIGN_VALUES)),
