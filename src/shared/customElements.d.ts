@@ -1,3 +1,6 @@
+import type { FigureDescriptor } from "./figureDescriptor";
+import type { FigureMetrics } from "./figureEvents";
+
 /**
  * Typed Custom Element declarations - lets `document.querySelector("met-figure")`
  * (and friends) resolve to a real element type instead of the generic
@@ -36,7 +39,16 @@ declare global {
     "met-figure-grid-navigate": CustomEvent<{ index: number }>;
     /** Fires when `<met-math>` fails to render its `tex` expression. */
     "met-math-error": CustomEvent<{ message: string }>;
+    /**
+     * Fires whenever something would open a Figure's lightbox - a
+     * FigureGrid that owns this Figure as a direct child calls
+     * `preventDefault()` and opens its own shared gallery instead
+     * (design.md §31). Cancelable.
+     */
+    "met-figure-request-open": CustomEvent<Record<string, never>>;
+    /** Fires on a Figure's initial readiness and whenever its gallery-relevant resolved state changes (design.md §32). */
+    "met-figure-state-change": CustomEvent<FigureDescriptor>;
+    /** Fires once a Figure's underlying image's natural dimensions are known. */
+    "met-figure-metrics": CustomEvent<FigureMetrics>;
   }
 }
-
-export {};

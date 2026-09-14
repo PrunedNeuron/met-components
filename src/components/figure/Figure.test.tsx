@@ -877,6 +877,135 @@ describe("Figure", () => {
     });
   });
 
+  describe("met-figure-request-open/-state-change/-metrics custom events (design.md Part VI parent/child coordination)", () => {
+    // Same shadow-boundary mount shape as the met-figure-open/-close
+    // describe block above - see its own comment for why.
+    function renderIntoShadowRoot(extraProps: Partial<FigureProps> = {}) {
+      const host = document.createElement("div");
+      const shadow = host.attachShadow({ mode: "open" });
+      document.body.appendChild(host);
+      render(
+        <Figure
+          src="img.png"
+          caption="x"
+          lightbox
+          container={shadow}
+          {...extraProps}
+        />,
+        { container: shadow as unknown as HTMLElement },
+      );
+      return host;
+    }
+
+    it("dispatches met-figure-request-open, cancelable, before opening its own lightbox", () => {
+      const host = renderIntoShadowRoot();
+      const shadow = host.shadowRoot as ShadowRoot;
+      const handler = vi.fn();
+      host.addEventListener("met-figure-request-open", handler);
+
+      fireEvent.click(
+        shadow.querySelector(
+          'button[aria-label="View larger image"]',
+        ) as HTMLElement,
+      );
+
+      expect(handler).toHaveBeenCalledTimes(1);
+      const event = handler.mock.calls[0]?.[0] as CustomEvent;
+      expect(event.cancelable).toBe(true);
+      expect(event.detail).toEqual({});
+      // Nothing called preventDefault(), so Figure's own lightbox still opens.
+      expect(shadow.querySelector("dialog")).not.toBeNull();
+      host.remove();
+    });
+
+    it("never opens its own lightbox when a listener calls preventDefault() on met-figure-request-open", () => {
+      const host = renderIntoShadowRoot();
+      const shadow = host.shadowRoot as ShadowRoot;
+      host.addEventListener("met-figure-request-open", (e) => {
+        e.preventDefault();
+      });
+
+      fireEvent.click(
+        shadow.querySelector(
+          'button[aria-label="View larger image"]',
+        ) as HTMLElement,
+      );
+
+      expect(shadow.querySelector("dialog")).toBeNull();
+      host.remove();
+    });
+
+    it("dispatches met-figure-state-change on mount with the resolved descriptor", () => {
+      const host = renderIntoShadowRoot({
+        title: "T",
+        caption: "C",
+        ratio: "16/9",
+      });
+      const shadow = host.shadowRoot as ShadowRoot;
+      const handler = vi.fn();
+      host.addEventListener("met-figure-state-change", handler);
+
+      // A fresh listener attached after mount won't have caught the
+      // mount-time dispatch, so trigger a re-render (a prop that feeds the
+      // descriptor actually changing) to observe the next one instead.
+      render(
+        <Figure
+          src="img.png"
+          caption="C2"
+          title="T"
+          ratio="16/9"
+          lightbox
+          container={shadow}
+        />,
+        { container: shadow as unknown as HTMLElement },
+      );
+
+      expect(handler).toHaveBeenCalled();
+      const event = handler.mock.calls.at(-1)?.[0] as CustomEvent;
+      expect(event.detail).toMatchObject({
+        src: "img.png",
+        caption: "C2",
+        title: "T",
+        ratio: 16 / 9,
+        lightbox: true,
+        zoomable: true,
+      });
+      host.remove();
+    });
+
+    it("dispatches met-figure-metrics once the image reports its natural dimensions", () => {
+      const host = renderIntoShadowRoot();
+      const shadow = host.shadowRoot as ShadowRoot;
+      const handler = vi.fn();
+      host.addEventListener("met-figure-metrics", handler);
+
+      const img = shadow.querySelector("img") as HTMLImageElement;
+      Object.defineProperty(img, "naturalWidth", { value: 1600 });
+      Object.defineProperty(img, "naturalHeight", { value: 900 });
+      fireEvent.load(img);
+
+      expect(handler).toHaveBeenCalledTimes(1);
+      const event = handler.mock.calls[0]?.[0] as CustomEvent;
+      expect(event.detail).toEqual({
+        naturalWidth: 1600,
+        naturalHeight: 900,
+        aspectRatio: 1600 / 900,
+      });
+      host.remove();
+    });
+
+    it("never throws when container isn't provided - the plain-React-component case", () => {
+      expect(() => {
+        render(<Figure src="img.png" caption="x" lightbox />);
+      }).not.toThrow();
+      expect(() => {
+        fireEvent.click(
+          screen.getByRole("button", { name: "View larger image" }),
+        );
+      }).not.toThrow();
+    });
+  });
+
   describe("source/credit/license attribution", () => {
     it("renders only the fields that are actually set, joined by a middle dot, omitting the rest", () => {
       const { container } = render(

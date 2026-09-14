@@ -1,20 +1,29 @@
 import { useEffect, useRef, useState } from "react";
 import { makeVarSetter } from "../../shared/cssVars";
+import {
+  type FigureDescriptor,
+  resolveDescriptorRatio,
+} from "../../shared/figureDescriptor";
+import {
+  dispatchMetrics,
+  dispatchRequestOpen,
+  dispatchStateChange,
+} from "../../shared/figureEvents";
 import type { FrameProps } from "../../shared/frameProps";
 import { buildFrameStyleVars } from "../../shared/frameStyleVars";
 import { dispatchHostEvent } from "../../shared/hostEvents";
-import { Search } from "../../shared/icons";
 import { looksLikeSvgDefaultObjectSize } from "../../shared/imageIntrinsicSize";
 import { Lightbox } from "../../shared/Lightbox";
 import { addKnownModifier, parseModifiers } from "../../shared/modifiers";
 import { toPlainText } from "../../shared/plainText";
-import { RichCaption } from "../../shared/RichCaption";
 import { useAttributionHtml } from "../../shared/useAttributionHtml";
 import { mightContainMath, useCaptionHtml } from "../../shared/useCaptionHtml";
 import { useEntranceAnimation } from "../../shared/useEntranceAnimation";
 import { useImageLoadStatus } from "../../shared/useImageLoadStatus";
 import { useLightboxState } from "../../shared/useLightboxState";
+import { DEFAULT_MAX_ZOOM } from "../../shared/useLightboxZoom";
 import { useMathPreload } from "../../shared/useMathPreload";
+import { FigureCore } from "./FigureCore";
 
 // Pure layout/style modifiers ONLY - static, not tied to any interaction.
 // Hover-triggered effects live in hoverEffect. Click behavior lives in
@@ -316,6 +325,7 @@ export function Figure({
   // this single line already correct for an explicit `zoomable={false}`,
   // with nothing further to special-case.
   const isZoomable = zoomable ?? zoomPan ?? true;
+  const resolvedMaxZoom = maxZoom ?? DEFAULT_MAX_ZOOM;
 
   const applied = parseModifiers(modifiers, KNOWN_MODIFIERS, "met-figure");
   // `fit` needs its own translation (not a direct addKnownModifier call
@@ -549,101 +559,108 @@ export function Figure({
   );
   const attributionHtml = useAttributionHtml(source, credit, license);
 
-  const mediaContent = (
-    <>
-      {imgStatus === "error" ? (
-        <div className="met-figure__error" role="alert">
-          Image failed to load: {src || "(no src given)"}
-        </div>
-      ) : (
-        <img
-          ref={imgRef}
-          className={`met-figure__img${imgStatus === "loading" ? " met-figure__img--loading" : ""}${imgHasNoIntrinsicSize ? " met-figure__img--fill-intrinsic" : ""}`}
-          part="image"
-          src={src}
-          width={intrinsicWidth}
-          height={intrinsicHeight}
-          srcSet={srcset}
-          sizes={sizes}
-          fetchPriority={fetchPriority}
-          alt={resolvedAlt}
-          // Deliberately not loading="lazy" - unreliable inside a Shadow DOM.
-          decoding="async"
-          onLoad={() => setImgStatus("loaded")}
-          onError={() => setImgStatus("error")}
-        />
-      )}
-      {isLightbox && imgStatus !== "error" && (
-        <span className="met-figure__zoom-hint">
-          <Search size={18} strokeWidth={2} aria-hidden="true" />
-        </span>
-      )}
-    </>
+  // Parent/child coordination (design.md Part VI) - a Figure never knows
+  // whether it's standalone or a future FigureGrid item, so it only ever
+  // reports its own resolved state/emits a cancelable open request; a
+  // listening parent decides what either means for it. Dispatched
+  // whenever the descriptor-relevant resolved values actually change
+  // (primitive dependencies, not the object itself, which would have a
+  // new reference every render) - on initial mount too, satisfying
+  // design.md §32's "on initial readiness and whenever gallery-relevant
+  // resolved state changes".
+  const descriptorRatio = resolveDescriptorRatio(
+    ratio,
+    intrinsicWidth,
+    intrinsicHeight,
   );
+  useEffect(() => {
+    const descriptor: FigureDescriptor = {
+      src,
+      fullSrc,
+      alt: resolvedAlt,
+      ratio: descriptorRatio,
+      title,
+      caption,
+      lightboxCaptionHtml,
+      captionAlign: resolvedAlign,
+      lightbox: isLightbox,
+      zoomable: isZoomable,
+      maxZoom: resolvedMaxZoom,
+    };
+    dispatchStateChange(container, descriptor);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    container,
+    src,
+    fullSrc,
+    resolvedAlt,
+    descriptorRatio,
+    title,
+    caption,
+    lightboxCaptionHtml,
+    resolvedAlign,
+    isLightbox,
+    isZoomable,
+    resolvedMaxZoom,
+  ]);
 
-  // A real <button> when lightbox-interactive - natively focusable and
-  // keyboard-operable, correctly announced by assistive tech, rather than
-  // a hand-rolled `<div role="button">`. A plain <div> otherwise, since a
-  // button implies an action that isn't there.
-  const media = isLightbox ? (
-    <button
-      type="button"
-      className="met-figure__media"
-      part="media"
-      ref={triggerRef as React.RefObject<HTMLButtonElement | null>}
-      aria-label="View larger image"
-      onClick={() => open(0)}
-    >
-      {mediaContent}
-    </button>
-  ) : (
-    <div
-      className="met-figure__media"
-      part="media"
-      ref={triggerRef as React.RefObject<HTMLDivElement | null>}
-    >
-      {mediaContent}
-    </div>
-  );
+  const handleImgLoad = () => {
+    setImgStatus("loaded");
+    const img = imgRef.current;
+    if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+      dispatchMetrics(container, {
+        naturalWidth: img.naturalWidth,
+        naturalHeight: img.naturalHeight,
+        aspectRatio: img.naturalWidth / img.naturalHeight,
+      });
+    }
+  };
 
-  const captionBlock = (captionHtml || attributionHtml) && (
-    <figcaption
-      className={`met-figure__caption${resolvedAlign ? ` met-figure__caption--${resolvedAlign}` : ""}${captionStyle !== "default" ? ` met-figure__caption--style-${captionStyle}` : ""}`}
-      part="caption"
-    >
-      {captionHtml && (
-        <RichCaption html={captionHtml} className="met-figure__text" />
-      )}
-      {attributionHtml && (
-        <RichCaption
-          html={attributionHtml}
-          as="div"
-          className="met-figure__attribution"
-        />
-      )}
-    </figcaption>
-  );
+  // The interceptable half of design.md §31's request/cancel pattern:
+  // fires met-figure-request-open first, and only opens Figure's own
+  // lightbox if nothing intercepted it - a FigureGrid that owns this
+  // Figure as a direct child (once its own slotted-composition phase
+  // lands) calls preventDefault() here and opens its shared gallery
+  // instead. A safe no-op passthrough (always proceeds) for the current,
+  // only real caller: a standalone Figure with no parent listening.
+  const handleOpen = () => {
+    if (!isLightbox) return;
+    if (dispatchRequestOpen(container)) {
+      open(0);
+    }
+  };
 
   return (
     // display:contents - purely so figureStyle's custom-property
     // overrides reach both the figure and the lightbox below it (a
     // sibling, not a descendant). See Figure.css's :host rule.
     <div style={figureStyle}>
-      {/* The @container query root for side/float layouts (Figure.css) -
-          deliberately its own wrapper, not .met-figure or :host. */}
-      <div className="met-figure-container">
-        <figure className={className} ref={entranceRef}>
-          {isCaptionTop && captionBlock}
-          {useLink ? (
-            <a className="met-figure__link" href={href}>
-              {media}
-            </a>
-          ) : (
-            media
-          )}
-          {!isCaptionTop && captionBlock}
-        </figure>
-      </div>
+      <FigureCore
+        className={className}
+        entranceRef={entranceRef}
+        isLightbox={isLightbox}
+        useLink={useLink}
+        href={href}
+        triggerRef={triggerRef}
+        onOpen={handleOpen}
+        imgRef={imgRef}
+        imgStatus={imgStatus}
+        imgHasNoIntrinsicSize={imgHasNoIntrinsicSize}
+        onImgLoad={handleImgLoad}
+        onImgError={() => setImgStatus("error")}
+        src={src}
+        alt={resolvedAlt}
+        intrinsicWidth={intrinsicWidth}
+        intrinsicHeight={intrinsicHeight}
+        srcset={srcset}
+        sizes={sizes}
+        fetchPriority={fetchPriority}
+        isCaptionTop={isCaptionTop}
+        captionHtml={captionHtml}
+        attributionHtml={attributionHtml}
+        resolvedAlign={resolvedAlign}
+        captionStyle={captionStyle}
+      />
 
       <Lightbox
         classPrefix="met-figure"
