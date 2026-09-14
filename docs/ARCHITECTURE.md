@@ -752,12 +752,21 @@ whether anything is listening (`shared/figureEvents.ts`,
 - **`met-figure-metrics`** (not cancelable) — a loaded image's natural
   pixel dimensions, once known.
 
+The legacy `images`-array path's item type is `FigureSpec` (renamed from
+`GridImage`), validated at runtime by
+`components/figure-grid/figureSpec.schema.ts` — each raw entry from the
+parsed `images` JSON is checked with Valibot; a structurally malformed
+one (missing/wrong-typed `src`, an unrecognized `captionAlign`/`captionStyle`
+value, ...) is dropped with a console diagnostic rather than rendering a
+broken `<img>` or crashing the whole grid, the same "malformed entries
+produce contained diagnostics" principle `propCoercion.ts`'s own JSON
+parse-error handling already follows for the array as a whole.
+
 **Not yet done** (later phases): the legacy `images`-array path still
 renders through its own `GridItem`, not `FigureCore` — reusing
-`FigureCore` for legacy data items (renaming `GridImage` → `FigureSpec`,
-Valibot validation) is separately scoped, since those are plain data
-objects, not real nested custom elements with their own descriptor
-events to consume.
+`FigureCore` for legacy data items is separately scoped, since those are
+plain data objects, not real nested custom elements with their own
+descriptor events to consume.
 
 ---
 

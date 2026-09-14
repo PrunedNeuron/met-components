@@ -19,6 +19,33 @@ describe("FigureGrid", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("No images");
   });
 
+  it("drops a structurally malformed images entry (figureSpec.schema.ts) but keeps the rest", () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    render(
+      <FigureGrid
+        images={[
+          { src: "a.png", alt: "A" },
+          // @ts-expect-error - deliberately malformed for this test
+          { notSrc: "oops" },
+          { src: "c.png", alt: "C" },
+        ]}
+      />,
+    );
+    expect(screen.getAllByRole("img")).toHaveLength(2);
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining("images[1]"));
+    errorSpy.mockRestore();
+  });
+
+  it("shows the 'no images' error when every entry is malformed", () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    render(
+      // @ts-expect-error - deliberately malformed for this test
+      <FigureGrid images={[{ notSrc: "oops" }]} />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent("No images");
+    errorSpy.mockRestore();
+  });
+
   it("renders the shared title/caption inline, same as Figure", () => {
     const { container } = render(
       <FigureGrid

@@ -17,6 +17,7 @@ import { useFigureChildren } from "../../shared/useFigureChildren";
 import { useImageLoadStatus } from "../../shared/useImageLoadStatus";
 import { useLightboxState } from "../../shared/useLightboxState";
 import { useMathPreload } from "../../shared/useMathPreload";
+import { parseFigureSpecs } from "./figureSpec.schema";
 
 // Pure layout/style modifiers only - see Figure.tsx for the same
 // trigger-based split (modifiers = static, hoverEffect = hover,
@@ -32,7 +33,7 @@ const KNOWN_HOVER_EFFECTS = ["zoom"] as const;
 const MAX_STAGGERED_ITEMS = 8;
 const STAGGER_STEP_SECONDS = 0.06;
 
-export type GridImage = {
+export type FigureSpec = {
   /** Image URL — any format the browser supports. */
   src: string;
   /** Accessible alt text. */
@@ -77,7 +78,7 @@ export type FigureGridProps = FrameProps & {
    * grammar) — see `useFigureChildren`. Required only when there are no
    * such children.
    */
-  images?: GridImage[];
+  images?: FigureSpec[];
   /** Shared title shown for the whole grid. */
   title?: string;
   /** Shared caption shown for the whole grid. */
@@ -103,7 +104,7 @@ function GridItem({
   loadAnimation,
   onOpen,
 }: {
-  img: GridImage;
+  img: FigureSpec;
   index: number;
   isLightbox: boolean;
   loadAnimation: AnimationStyle;
@@ -245,6 +246,13 @@ export function FigureGrid({
   // from the public FigureGridProps type).
   container?: ShadowRoot;
 }) {
+  // Validates the legacy images JSON entry-by-entry (figureSpec.schema.ts) -
+  // a malformed entry is dropped with a console diagnostic, not a
+  // gallery-wide failure. Always an array (never undefined), which is
+  // what lets every use below drop the `images?`/`images ?? []` guards
+  // the raw prop itself would otherwise need everywhere it's read.
+  const validImages = parseFigureSpecs(images);
+
   const isZoomable = zoomable ?? zoomPan ?? false;
   const applied = parseModifiers(modifiers, KNOWN_MODIFIERS, "met-figure-grid");
   // FigureGrid only has variant/captionPosition equivalents to Figure's
@@ -294,9 +302,7 @@ export function FigureGrid({
   const figureChildren = useFigureChildren(container);
   const hasSlottedChildren = figureChildren.length > 0;
 
-  const count = hasSlottedChildren
-    ? figureChildren.length
-    : (images?.length ?? 0);
+  const count = hasSlottedChildren ? figureChildren.length : validImages.length;
 
   // The interceptable half of design.md §31's request/cancel pattern
   // (see shared/figureEvents.ts, Figure.tsx's own `handleOpen`): every
@@ -361,7 +367,7 @@ export function FigureGrid({
 
   const captionHtml = useCaptionHtml(title, caption, captionStyle);
   const captionMightNeedMath = mightContainMath(
-    `${title ?? ""} ${caption ?? ""} ${images?.map((img) => `${img.title ?? ""} ${img.caption ?? ""} ${img.lightboxCaption ?? ""}`).join(" ") ?? ""}`,
+    `${title ?? ""} ${caption ?? ""} ${validImages.map((img) => `${img.title ?? ""} ${img.caption ?? ""} ${img.lightboxCaption ?? ""}`).join(" ")}`,
   );
   useMathPreload(captionMightNeedMath);
 
@@ -372,8 +378,8 @@ export function FigureGrid({
   // reports its own lightboxCaptionHtml on its descriptor (see
   // lightboxImages below), with no fallback chain to re-derive here.
   const current =
-    !hasSlottedChildren && galleryIndex !== null && images
-      ? images[galleryIndex]
+    !hasSlottedChildren && galleryIndex !== null
+      ? validImages[galleryIndex]
       : null;
   const currentLightboxDisabled =
     current?.lightboxCaption === "false" ||
@@ -390,7 +396,7 @@ export function FigureGrid({
     "default",
   );
 
-  if (!hasSlottedChildren && (!Array.isArray(images) || images.length === 0)) {
+  if (!hasSlottedChildren && validImages.length === 0) {
     return (
       <div className="met-figure-grid__error" role="alert">
         No images provided to &lt;met-figure-grid&gt;.
@@ -425,7 +431,7 @@ export function FigureGrid({
         captionHtml: child.descriptor?.lightboxCaptionHtml,
         captionAlign: child.descriptor?.captionAlign,
       }))
-    : (images ?? []).map((img, i) => ({
+    : validImages.map((img, i) => ({
         src: img.src,
         fullSrc: img.fullSrc,
         alt: img.alt ?? "",
@@ -450,7 +456,7 @@ export function FigureGrid({
                   <slot name={child.slotName} />
                 </li>
               ))
-            : (images ?? []).map((img, i) => (
+            : validImages.map((img, i) => (
                 <GridItem
                   key={img.src}
                   img={img}

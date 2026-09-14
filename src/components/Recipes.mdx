@@ -367,7 +367,7 @@ resolution order surprises people the first time:
   </Swatch>
 </SwatchGrid>
 
-**`FigureGrid` does not share this default.** Each `GridImage` has
+**`FigureGrid` does not share this default.** Each `FigureSpec` has
 `lightboxCaption`/`hideLightboxCaption`, independently per image, but no
 `showLightboxCaption` — there's nothing to opt into, because the gallery
 lightbox caption is **shown by default**, falling back through
@@ -382,7 +382,7 @@ hide-by-default assumption over to a gallery:
   <Swatch label="FigureGrid: shown by default" value="no lightboxCaption/hideLightboxCaption set" description="Open the lightbox — the per-image caption already shows, opposite of Figure's own default above.">
     <FigureGrid images={[{ src: sampleSatelliteView(), title: "Fig. 1", caption: "Visible in the gallery lightbox with no opt-in needed." }]} columns={1} variant="card" lightbox width={220} />
   </Swatch>
-  <Swatch label="FigureGrid: explicitly turned off" value='hideLightboxCaption: true' description="The only way to suppress it — there is no showLightboxCaption prop on GridImage to opt back in from, because there's nothing to opt into.">
+  <Swatch label="FigureGrid: explicitly turned off" value='hideLightboxCaption: true' description="The only way to suppress it — there is no showLightboxCaption prop on FigureSpec to opt back in from, because there's nothing to opt into.">
     <FigureGrid images={[{ src: sampleSatelliteView(), title: "Fig. 1", caption: "Never shown in the lightbox for this image.", hideLightboxCaption: true }]} columns={1} variant="card" lightbox width={220} />
   </Swatch>
 </SwatchGrid>

@@ -101,7 +101,7 @@ toggle.
 
 ## Not deprecated (listed here only to head off confusion)
 
-- **`hideLightboxCaption`** (Figure) / **`GridImage.hideLightboxCaption`**
+- **`hideLightboxCaption`** (Figure) / **`FigureSpec.hideLightboxCaption`**
   (FigureGrid, per-image) - already the discoverable, boolean way to
   disable the lightbox caption for a given figure/image. Nothing about this
   session's changes replaces or renames it; it's the answer to "how do I
