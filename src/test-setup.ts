@@ -35,6 +35,26 @@ if (typeof globalThis.ResizeObserver === "undefined") {
   globalThis.ResizeObserver = MockResizeObserver;
 }
 
+// IntersectionObserver - jsdom implements no IntersectionObserver at
+// all. Needed by shared/useEntranceAnimation.ts, which now runs by
+// default for any Figure/FigureGrid using the "fade-up" baseline
+// loadAnimation (architecture overhaul phase 4b - see Figure.tsx),
+// rather than only when a test explicitly opted into an animation
+// value. A no-op stand-in (never actually invoking the intersection
+// callback, same as useEntranceAnimation.test.tsx's own pre-existing
+// per-test stub) is enough for every test that isn't specifically
+// exercising entrance-animation behavior itself - those tests still set
+// up and restore their own more capable local stub, same as before.
+if (typeof globalThis.IntersectionObserver === "undefined") {
+  class MockIntersectionObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  // @ts-expect-error - a minimal stand-in, not a spec-complete polyfill.
+  globalThis.IntersectionObserver = MockIntersectionObserver;
+}
+
 // PointerEvent + Element.setPointerCapture/releasePointerCapture -
 // jsdom implements neither at all (confirmed: no global PointerEvent
 // constructor, and calling setPointerCapture throws "is not a function").

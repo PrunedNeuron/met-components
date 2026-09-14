@@ -153,11 +153,17 @@ export function parseMsTokenToSeconds(token: string, source: string): number {
 const FIGURE_BASE_BORDER_COLOR = "rgba(0, 0, 0, 1)";
 
 /**
- * Defaults shared by every `configurableDefault: true` `FrameProps` key -
- * see `src/contracts/propGroups.ts`'s `FRAME_PROP_CONTRACT`, which both
- * `figureContract` and `figureGridContract` spread verbatim, so their
- * built-in default values are naturally identical too (this is the
- * config-value counterpart of that same sharing).
+ * Defaults shared by every `configurableDefault: true` `FrameProps` key,
+ * as `FigureGrid.tsx` still actually renders them today - see
+ * `src/contracts/propGroups.ts`'s `FRAME_PROP_CONTRACT`, whose header
+ * comment explains why `figureContract` no longer spreads this verbatim
+ * for `captionAlign`/`loadAnimation`/`lightbox`/`zoomable`: `Figure.tsx`
+ * adopted design.md §19's redesigned baseline for those four
+ * (architecture overhaul phase 4b), `FigureGrid.tsx` hasn't yet.
+ * `figureDefaults` below overrides just those four keys after spreading
+ * this object, the config-value counterpart of `figure.contract.ts`
+ * doing the same at the contract-entry level; `figureGridDefaults` uses
+ * this object unmodified, since it's still fully accurate there.
  *
  * `captionAlign`, `variant`, and `hoverEffect` are `configurableDefault:
  * true` but deliberately have no literal `default` in `FRAME_PROP_CONTRACT`
@@ -210,6 +216,15 @@ const frameDefaults = {
 // exported binding's type the intentionally-wide one.
 export const figureDefaults: FigureDefaults = {
   ...frameDefaults,
+  // design.md §19's redesigned baseline (architecture overhaul phase
+  // 4b) - see this file's own note above on `frameDefaults` and
+  // figure.contract.ts's identical override for why these four diverge
+  // from FigureGrid's still-current values instead of changing them
+  // there too.
+  captionAlign: "left",
+  loadAnimation: "fade-up",
+  lightbox: true,
+  zoomable: true,
   hideLightboxCaption: true,
   showLightboxCaption: false,
   fit: "responsive",

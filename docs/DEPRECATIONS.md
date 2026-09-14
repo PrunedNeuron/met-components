@@ -46,16 +46,27 @@ the existing `zoomable` boolean than `<met-figure click-action="lightbox">`
 ever was.
 
 - **Old:** `clickAction?: "none" | "lightbox"` (default `"none"`).
-- **New:** `lightbox?: boolean` (default `false`/absent).
-- **Resolution when both are set:** `lightbox` wins whenever it's
-  explicitly present (`isLightbox = lightbox ?? clickAction === "lightbox"`
-  in Figure.tsx/FigureGrid.tsx) - `clickAction` is only consulted when
-  `lightbox` is entirely absent.
+- **New:** `lightbox?: boolean`. `<met-figure-grid>` still defaults this
+  to `false`/absent, unchanged; `<met-figure>` adopted design.md §19's
+  redesigned baseline (architecture overhaul phase 4b) and now defaults
+  it to `true` unless an `href` is also given with no explicit lightbox
+  intent either way, in which case the link wins (design.md §20's
+  explicit-intent-vs-default provenance - see Figure.tsx's own
+  `explicitLightbox`/`isLightbox` comments for the exact resolution).
+- **Resolution when both are set:** `lightbox` (or an explicit
+  `clickAction`, including `clickAction="none"` as a deliberate "off")
+  always wins over both `href` and the default. In `FigureGrid.tsx`
+  (default unchanged) this is still exactly `isLightbox = lightbox ??
+  clickAction === "lightbox"`; in `Figure.tsx` it's the href-aware
+  `explicitLightbox ?? !href` described above - `clickAction` is only
+  ever consulted when `lightbox` is entirely absent, same as before, in
+  both components.
 - **Removal condition:** once no published wiki page sets `clickAction`
   directly (via `modifiers`-adjacent authoring or raw `<met-figure
   click-action="lightbox">` HTML) - at that point, delete the `clickAction`
-  field from `FrameProps`/`FRAME_PROP_SCHEMA` and simplify `isLightbox` back
-  to just `lightbox ?? false`.
+  field from `FrameProps`/`FRAME_PROP_SCHEMA` and simplify `isLightbox` in
+  each component to drop the `clickAction` fallback (`lightbox ?? false`
+  in FigureGrid.tsx, `lightbox ?? !href` in Figure.tsx).
 
 ### `zoomPan` → `zoomable` (boolean prop)
 
@@ -68,18 +79,23 @@ boolean prop here does - `zoomPan` read more like a setting/mode than a
 toggle.
 
 - **Old:** `zoomPan?: boolean` (default `false`).
-- **New:** `zoomable?: boolean` (default `false`).
+- **New:** `zoomable?: boolean`. `<met-figure-grid>` still defaults this
+  to `false`, unchanged; `<met-figure>` adopted design.md §19's
+  redesigned baseline (architecture overhaul phase 4b) and now defaults
+  it to `true` - no `href`-style special case here, unlike `lightbox`,
+  since `zoomable` has no relationship to any other prop.
 - **Resolution when both are set:** same pattern as `lightbox` above -
-  `const isZoomable = zoomable ?? zoomPan ?? false;` in
-  Figure.tsx/FigureGrid.tsx. `shared/Lightbox.tsx`'s own internal prop was
-  also renamed `zoomPan` → `zoomable` as part of this (a private
-  implementation detail of a shared internal component, not part of the
-  public API - listed here only for completeness, not itself a
-  compatibility concern).
+  `const isZoomable = zoomable ?? zoomPan ?? false;` in `FigureGrid.tsx`
+  (default unchanged), `zoomable ?? zoomPan ?? true` in `Figure.tsx`.
+  `shared/Lightbox.tsx`'s own internal prop was also renamed `zoomPan` →
+  `zoomable` as part of this (a private implementation detail of a
+  shared internal component, not part of the public API - listed here
+  only for completeness, not itself a compatibility concern).
 - **Removal condition:** once no published wiki page sets `zoom-pan`
   directly - at that point, delete the `zoomPan` field from
-  `FrameProps`/`FRAME_PROP_SCHEMA` and simplify `isZoomable` back to just
-  `zoomable ?? false`.
+  `FrameProps`/`FRAME_PROP_SCHEMA` and simplify `isZoomable` in each
+  component to drop the `zoomPan` fallback (`zoomable ?? false` in
+  FigureGrid.tsx, `zoomable ?? true` in Figure.tsx).
 
 ---
 

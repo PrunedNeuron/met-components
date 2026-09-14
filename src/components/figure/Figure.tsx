@@ -252,7 +252,7 @@ export function Figure({
   hoverEffect,
   hoverIntensity,
   hoverDuration,
-  loadAnimation = "none",
+  loadAnimation = "fade-up",
   clickAction,
   zoomPan,
   lightbox,
@@ -268,10 +268,55 @@ export function Figure({
   // in Storybook's auto-generated Controls table as a spurious prop.
   container?: ShadowRoot;
 }) {
-  // `??` falls through to the legacy prop only when the new one is
-  // genuinely absent - an explicit `lightbox={false}` still wins. See
-  // DEPRECATIONS.md.
-  const isZoomable = zoomable ?? zoomPan ?? false;
+  // Explicit lightbox intent, folding in the deprecated `clickAction`
+  // alias - `clickAction` is only ever consulted when `lightbox` itself
+  // is completely absent (DEPRECATIONS.md's stated precedence), and it
+  // maps its own "none"/"lightbox" values to explicit false/true so a
+  // written `clickAction="none"` counts as a genuine, deliberate "off"
+  // the same way `lightbox={false}` would - not "nothing was specified
+  // either way". Threading this through `??` (rather than a ternary) is
+  // deliberate and safe specifically because `??` only ever substitutes
+  // on `null`/`undefined`, never on a real, present `false` - the same
+  // guarantee resolveDefaults.ts's `resolvePropValue` documents at length
+  // for this identical "an explicit falsy value must never collapse to
+  // absent" requirement (design.md §20).
+  const explicitLightbox: boolean | undefined =
+    lightbox ??
+    (clickAction === undefined ? undefined : clickAction === "lightbox");
+
+  // New baseline default (design.md's "Default Figure baseline"): the
+  // lightbox is on unless an `href` was given and lightbox was never
+  // explicitly requested one way or the other - a bare `<met-figure
+  // href="...">` should stay a plain link, not silently grow an
+  // unrequested lightbox interaction alongside it. This is design.md's
+  // "explicit intent and default provenance" rule in miniature: an
+  // explicit `href` wins over a merely inherited/defaulted lightbox, but
+  // an explicitly-set `lightbox` (`true` OR `false`, directly or via
+  // `clickAction`) always overrides this regardless of `href` - see
+  // `explicitLightbox` above, whose own `??` carries the same
+  // never-collapses-`false` guarantee into this line.
+  //
+  // A bespoke inline resolution rather than `resolveDefaults.ts`'s
+  // `resolvePropValue` on purpose: that helper is a plain three-source
+  // (explicit/runtime/builtin) precedence chain with a single fixed
+  // fallback value, and has no notion of the fallback itself depending on
+  // a THIRD prop (`href`) - forcing this href-conditional default through
+  // it would need either a fake "runtime" layer that doesn't exist yet or
+  // hiding the href-conditional logic behind an oddly-shaped call site,
+  // neither of which reads more clearly than the two lines below.
+  const isLightbox = explicitLightbox ?? !href;
+
+  // Same explicit-wins-over-a-fixed-default pattern as lightbox above,
+  // but with no href special case to complicate it: `zoomable` has no
+  // relationship to any other prop (it's meaningless without the
+  // lightbox itself being open at all - see its own TSDoc), so this really
+  // is just "explicit (the real prop, or the legacy `zoomPan` alias)
+  // wins, otherwise the new baseline default (`true`)" - `??`'s
+  // never-collapses-`false` guarantee (see above) is exactly what makes
+  // this single line already correct for an explicit `zoomable={false}`,
+  // with nothing further to special-case.
+  const isZoomable = zoomable ?? zoomPan ?? true;
+
   const applied = parseModifiers(modifiers, KNOWN_MODIFIERS, "met-figure");
   // `fit` needs its own translation (not a direct addKnownModifier call
   // like variant/position below): its values were renamed to object-fit
@@ -322,10 +367,15 @@ export function Figure({
     KNOWN_HOVER_EFFECTS,
     "met-figure (hover-effect)",
   );
-  const isLightbox = lightbox ?? clickAction === "lightbox";
   const isCaptionTop = applied.has("caption-top");
+  // New baseline default (design.md §19): "left" when nothing else
+  // requests otherwise. `captionAlign` is a plain string enum, not a
+  // boolean, so ?? already has exactly the right semantics here with no
+  // explicit-false footgun to reason about the way lightbox/zoomable
+  // above need - an author-given value is never nullish, so it always
+  // wins outright.
   const resolvedAlign =
-    captionAlign ?? (applied.has("center-text") ? "center" : undefined);
+    captionAlign ?? (applied.has("center-text") ? "center" : "left");
 
   // <a> and the lightbox's own click handler can't nest two interactive
   // elements; lightbox wins and href is dropped (with a warning).

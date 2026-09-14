@@ -127,9 +127,24 @@ describe("builtInConfig - shape validation against contracts", () => {
     },
   );
 
-  it("figure and figure-grid share identical values for every FrameProps key they both declare (propGroups.ts's FRAME_PROP_CONTRACT sharing)", () => {
-    const sharedKeys = Object.keys(figureDefaults).filter((key) =>
-      Object.hasOwn(figureGridDefaults, key),
+  // captionAlign/loadAnimation/lightbox/zoomable are the deliberate
+  // exception (architecture overhaul phase 4b): Figure adopted
+  // design.md §19's redesigned default baseline for these four,
+  // FigureGrid hasn't yet - see figure.contract.ts's and
+  // builtInConfig.ts's own "figureDefaults" comments for why the
+  // divergence lives here rather than in FRAME_PROP_CONTRACT itself.
+  const DELIBERATELY_DIVERGED_KEYS = new Set([
+    "captionAlign",
+    "loadAnimation",
+    "lightbox",
+    "zoomable",
+  ]);
+
+  it("figure and figure-grid share identical values for every FrameProps key they both declare, except the phase-4b baseline keys", () => {
+    const sharedKeys = Object.keys(figureDefaults).filter(
+      (key) =>
+        Object.hasOwn(figureGridDefaults, key) &&
+        !DELIBERATELY_DIVERGED_KEYS.has(key),
     );
     expect(sharedKeys.length).toBeGreaterThan(0);
     for (const key of sharedKeys) {
@@ -138,6 +153,17 @@ describe("builtInConfig - shape validation against contracts", () => {
         key,
       ).toEqual(figureDefaults[key as keyof typeof figureDefaults]);
     }
+  });
+
+  it("the phase-4b baseline keys genuinely diverge - figure has the new default, figure-grid still has the old one", () => {
+    expect(figureDefaults.captionAlign).toBe("left");
+    expect(figureGridDefaults.captionAlign).toBeUndefined();
+    expect(figureDefaults.loadAnimation).toBe("fade-up");
+    expect(figureGridDefaults.loadAnimation).toBe("none");
+    expect(figureDefaults.lightbox).toBe(true);
+    expect(figureGridDefaults.lightbox).toBe(false);
+    expect(figureDefaults.zoomable).toBe(true);
+    expect(figureGridDefaults.zoomable).toBe(false);
   });
 });
 

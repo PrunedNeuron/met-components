@@ -229,7 +229,11 @@ describe("Figure", () => {
   });
 
   it("renders the media as a plain, non-interactive div when there's no click action - a button would wrongly imply an action that isn't there", () => {
-    const { container } = render(<Figure src="img.png" caption="x" />);
+    // lightbox defaults to true (design.md §19) - explicitly off here,
+    // since that's the actual thing this test verifies.
+    const { container } = render(
+      <Figure src="img.png" caption="x" lightbox={false} />,
+    );
     const media = container.querySelector(".met-figure__media");
     expect(media?.tagName).toBe("DIV");
   });
@@ -647,7 +651,10 @@ describe("Figure", () => {
     });
   });
 
-  it("does not render the zoom viewport wrapper class change when zoomPan is off (default)", () => {
+  it("does not start in a zoomed state just from opening the lightbox, before any actual zoom interaction", () => {
+    // zoomable defaults to true (design.md §19) - deliberately not
+    // overridden here: the point is that merely being zoomable doesn't
+    // itself start zoomed, regardless of the zoomable/zoomPan value.
     render(<Figure src="img.png" caption="x" clickAction="lightbox" />);
     fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
     const viewport = document.querySelector(".met-lightbox-viewport");
@@ -788,8 +795,8 @@ describe("Figure", () => {
     expect(img).not.toHaveAttribute("fetchpriority");
   });
 
-  describe("met-figure-open/-close custom events (the container prop @r2wc/core injects)", () => {
-    // Mirrors the real mount shape: r2wc renders React inside the actual
+  describe("met-figure-open/-close custom events (the container prop the custom-element adapter injects)", () => {
+    // Mirrors the real mount shape: the custom-element adapter renders React inside the actual
     // ShadowRoot and passes that same ShadowRoot as the `container` prop
     // (see shared/hostEvents.ts) - so the event must be observed on
     // `host`, a real ancestor of the shadow tree, not on the shadow
@@ -810,7 +817,7 @@ describe("Figure", () => {
         />,
         // Testing Library's `container` option is typed HTMLElement, but a
         // ShadowRoot supports everything it actually needs (appendChild,
-        // querying) - it's what @r2wc/core itself mounts React into.
+        // querying) - it's what the custom-element adapter itself mounts React into.
         { container: shadow as unknown as HTMLElement },
       );
       return host;
@@ -1102,6 +1109,139 @@ describe("Figure", () => {
         );
         warnSpy.mockRestore();
       });
+    });
+  });
+
+  describe("new baseline defaults (design.md §19)", () => {
+    it("captionAlign defaults to left", () => {
+      const { container } = render(<Figure src="img.png" caption="x" />);
+      expect(container.querySelector(".met-figure__caption")).toHaveClass(
+        "met-figure__caption--left",
+      );
+    });
+
+    it("loadAnimation defaults to fade-up - the entrance-animation's pre-reveal inline style is applied", () => {
+      // useEntranceAnimation sets this synchronously in its effect, before
+      // the IntersectionObserver (a no-op stub - see test-setup.ts) ever
+      // fires - see that hook's own comment on why the pre-reveal state is
+      // applied before paint rather than waiting on intersection.
+      const { container } = render(
+        <Figure src="img.png" caption="x" lightbox={false} />,
+      );
+      const figure = container.querySelector("figure") as HTMLElement;
+      expect(figure.style.opacity).toBe("0");
+    });
+
+    it("respects prefers-reduced-motion even under the new fade-up default - final state immediately, no pre-reveal hidden state", () => {
+      const originalMatchMedia = window.matchMedia;
+      // biome-ignore lint/suspicious/noExplicitAny: minimal test stub, not a full MediaQueryList
+      window.matchMedia = vi.fn().mockReturnValue({ matches: true }) as any;
+
+      const { container } = render(
+        <Figure src="img.png" caption="x" lightbox={false} />,
+      );
+      const figure = container.querySelector("figure") as HTMLElement;
+      expect(figure.style.opacity).toBe("1");
+
+      window.matchMedia = originalMatchMedia;
+    });
+
+    it("lightbox defaults to true when there is no href and nothing explicit was given", () => {
+      const { container } = render(<Figure src="img.png" caption="x" />);
+      expect(container.querySelector(".met-figure__media")?.tagName).toBe(
+        "BUTTON",
+      );
+    });
+
+    it("zoomable defaults to true", () => {
+      render(<Figure src="img.png" caption="x" />);
+      fireEvent.click(
+        screen.getByRole("button", { name: "View larger image" }),
+      );
+      expect(
+        screen.getByRole("button", { name: "Zoom in" }),
+      ).toBeInTheDocument();
+    });
+  });
+
+  describe("explicit intent vs. defaulted lightbox (design.md §20)", () => {
+    it("href alone, no explicit lightbox anywhere: the link wins, no lightbox renders alongside it", () => {
+      const { container } = render(
+        <Figure src="img.png" caption="x" href="https://example.com" />,
+      );
+      expect(container.querySelector("a.met-figure__link")).toBeInTheDocument();
+      expect(container.querySelector(".met-figure__media")?.tagName).toBe(
+        "DIV",
+      );
+      expect(
+        screen.queryByRole("button", { name: "View larger image" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("href + explicit lightbox={true}: lightbox wins, href is dropped, and it warns", () => {
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const { container } = render(
+        <Figure
+          src="img.png"
+          caption="x"
+          href="https://example.com"
+          lightbox
+        />,
+      );
+      expect(
+        container.querySelector("a.met-figure__link"),
+      ).not.toBeInTheDocument();
+      expect(container.querySelector(".met-figure__media")?.tagName).toBe(
+        "BUTTON",
+      );
+      expect(warnSpy).toHaveBeenCalledWith(
+        expect.stringContaining("mutually exclusive"),
+      );
+      warnSpy.mockRestore();
+    });
+
+    it("explicit lightbox={false}, no href either: stays off, the new default never leaks through", () => {
+      const { container } = render(
+        <Figure src="img.png" caption="x" lightbox={false} />,
+      );
+      expect(container.querySelector(".met-figure__media")?.tagName).toBe(
+        "DIV",
+      );
+    });
+
+    it("explicit zoomable={false}: the zoom controls don't render", () => {
+      render(
+        <Figure
+          src="img.png"
+          caption="x"
+          clickAction="lightbox"
+          zoomable={false}
+        />,
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: "View larger image" }),
+      );
+      expect(
+        screen.queryByRole("button", { name: "Zoom in" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('an explicit clickAction="none" counts as a deliberate "off", the same as lightbox={false}, even though nothing else was specified', () => {
+      const { container } = render(
+        <Figure src="img.png" caption="x" clickAction="none" />,
+      );
+      expect(container.querySelector(".met-figure__media")?.tagName).toBe(
+        "DIV",
+      );
+    });
+
+    it('the legacy clickAction="lightbox" alias still works exactly as before, with no href present', () => {
+      const { container } = render(
+        <Figure src="img.png" caption="x" clickAction="lightbox" />,
+      );
+      expect(container.querySelector(".met-figure__media")?.tagName).toBe(
+        "BUTTON",
+      );
     });
   });
 });

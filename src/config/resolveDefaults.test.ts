@@ -25,11 +25,10 @@ describe("resolveComponentDefaults", () => {
   });
 
   it("an explicit `false` override always wins - never collapsed into the built-in default (design.md §20)", () => {
-    expect(figureDefaults.lightbox).toBe(false); // built-in itself is already false; prove `true` -> override `false` actually takes effect
+    expect(figureDefaults.hideLightboxCaption).toBe(true); // built-in itself is already true; prove true -> override false actually takes effect
     const resolved = resolveComponentDefaults("figure", figureDefaults, {
       hideLightboxCaption: false,
     });
-    expect(figureDefaults.hideLightboxCaption).toBe(true);
     expect(resolved.hideLightboxCaption).toBe(false);
   });
 

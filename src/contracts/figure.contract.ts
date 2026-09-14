@@ -5,15 +5,27 @@ import { FRAME_PROP_CONTRACT } from "./propGroups";
 /**
  * The canonical machine-readable contract for `<met-figure>`/`<wiki-figure>`.
  *
- * Reflects *current* runtime behavior (see propGroups.ts's note on
- * `FRAME_PROP_CONTRACT`): `captionAlign` has no current default,
- * `loadAnimation` defaults to `"none"`, and `lightbox`/`zoomable`
- * default to `false`. design.md §19's redesigned baseline
- * (`captionAlign: "left"`, `loadAnimation: "fade-up"`,
- * `lightbox`/`zoomable: true`) lands in a later phase once explicit-intent
- * resolution (href vs. default lightbox, explicit `false` never
- * collapsing to absence) has its own test coverage - see
- * docs/ARCHITECTURE.md.
+ * Ships design.md §19's redesigned default baseline - `fit: "responsive"`
+ * was already Figure's real behavior even before this contract existed
+ * (see `Figure.tsx`'s own `rawFit === undefined` branch), and
+ * `captionAlign: "left"`/`loadAnimation: "fade-up"`/`lightbox`/
+ * `zoomable: true` now are too, backed by explicit-intent resolution in
+ * `Figure.tsx` (an explicit `href` wins over a merely defaulted
+ * lightbox; an explicit `lightbox`/`zoomable`/`clickAction`/`zoomPan`
+ * value - `true` OR `false` - always wins over both the default and
+ * `href`; see that function's own `explicitLightbox`/`isLightbox`
+ * comments) and covered by `Figure.test.tsx`'s "new baseline defaults"
+ * and "explicit intent" test groups (design.md §20/§22).
+ *
+ * These four props' `default` here deliberately DIFFERS from
+ * `FRAME_PROP_CONTRACT`'s own value for the same keys (see
+ * `propGroups.ts`'s header comment) - `FigureGrid.tsx` hasn't adopted
+ * this baseline yet, so `figureGridContract` still needs the old
+ * defaults to stay truthful about what it actually renders. Overriding
+ * just `default` (spread first, then reassigned) below, rather than
+ * forking the whole shared entry, keeps every other facet - attribute
+ * name, kind, security, description - identical between the two
+ * components' contracts, exactly as before.
  */
 export const figureContract = defineComponentContract<FigureProps>()({
   name: "figure",
@@ -235,6 +247,16 @@ export const figureContract = defineComponentContract<FigureProps>()({
         "Whether/how the caption floats over the image instead of sitting below it.",
     },
     ...FRAME_PROP_CONTRACT,
+    // Figure's redesigned default baseline (design.md §19) - see this
+    // file's own header comment for why these four override
+    // FRAME_PROP_CONTRACT's shared value instead of changing it directly.
+    captionAlign: { ...FRAME_PROP_CONTRACT.captionAlign, default: "left" },
+    loadAnimation: {
+      ...FRAME_PROP_CONTRACT.loadAnimation,
+      default: "fade-up",
+    },
+    lightbox: { ...FRAME_PROP_CONTRACT.lightbox, default: true },
+    zoomable: { ...FRAME_PROP_CONTRACT.zoomable, default: true },
   },
   events: [
     {

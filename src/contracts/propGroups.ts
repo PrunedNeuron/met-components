@@ -8,13 +8,18 @@ import type { PropContractEntry } from "./componentContract";
  * `figureGridContract.props`, mirroring how `FRAME_PROP_SCHEMA` is
  * already spread into both components' legacy `*.propSchema.ts` files.
  *
- * Values reflect *current* runtime behavior, not the redesigned Figure
- * baseline in design.md §19 (`loadAnimation: "fade-up"`,
- * `lightbox`/`zoomable: true` by default) - that default change is a
- * later, separately-landed phase (see docs/ARCHITECTURE.md's migration
- * sequence). Changing a contract's declared `default` here without also
- * changing the component's actual runtime default would make the
- * contract lie about current behavior.
+ * Values reflect `FigureGrid.tsx`'s current runtime behavior specifically
+ * (`captionAlign`/`variant`/`hoverEffect` unset, `loadAnimation: "none"`,
+ * `lightbox`/`zoomable: false`) - `figureGridContract` spreads this
+ * object as-is. `Figure.tsx` has since adopted design.md §19's
+ * redesigned baseline for `captionAlign`/`loadAnimation`/`lightbox`/
+ * `zoomable` (architecture overhaul phase 4b); `figureContract`
+ * overrides just those four entries' `default` after spreading this
+ * object rather than changing them here, since changing them here would
+ * make FRAME_PROP_CONTRACT lie about FigureGrid's still-unchanged actual
+ * behavior - see figure.contract.ts's own header comment. FigureGrid
+ * adopting the same baseline is separate, later work; this shared object
+ * changes then, not before.
  */
 export const FRAME_PROP_CONTRACT = {
   captionAlign: {
