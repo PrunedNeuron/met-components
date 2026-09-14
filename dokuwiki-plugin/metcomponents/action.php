@@ -48,7 +48,22 @@ class action_plugin_metcomponents extends ActionPlugin
         // characters JS string literal syntax needs escaped (a subdirectory
         // install path) and as a matter of course for any PHP value
         // embedded into inline JS.
-        $configUrl = DOKU_BASE . 'lib/exe/ajax.php?call=metcomponents_config';
+        //
+        // The `v` query param is the SAME mtime-based cache-busting
+        // technique as the bundle URL above, applied to
+        // conf/metcomponents.json instead - deterministic, not a fixed
+        // timeout: editing the config file changes its mtime, which
+        // changes this URL, which a browser/proxy has never cached before,
+        // so an admin's edit is visible immediately rather than after
+        // serveRuntimeConfig()'s own Cache-Control window. `0` (not
+        // `time()`, unlike the bundle fallback above) when the file
+        // doesn't exist at all - "no config file" is a stable, common
+        // state (the file is optional), not a per-request condition, and
+        // `time()` here would defeat caching entirely for that entire
+        // common case by changing the URL on every single request.
+        $configPath = DOKU_INC . 'conf/metcomponents.json';
+        $configVersion = file_exists($configPath) ? filemtime($configPath) : 0;
+        $configUrl = DOKU_BASE . 'lib/exe/ajax.php?call=metcomponents_config&v=' . $configVersion;
         $event->data['script'][] = [
             'type'  => 'text/javascript',
             '_data' => 'window.__MET_COMPONENTS_CONFIG_URL__ = ' . json_encode($configUrl) . ';',
@@ -107,10 +122,18 @@ class action_plugin_metcomponents extends ActionPlugin
         }
 
         header('Content-Type: application/json; charset=utf-8');
-        // This is site-admin-controlled config, not per-request/per-user
-        // content - safe (and useful) for a browser/proxy to cache
-        // briefly rather than re-fetching on every single page view.
-        header('Cache-Control: public, max-age=300');
+        // Long-lived and "immutable" is correct (not just a longer fixed
+        // timeout) BECAUSE the URL itself is already mtime-versioned
+        // (injectAssets()'s own `v` query param, built from this exact
+        // file's mtime) - the same "hashed/versioned URL -> cache
+        // forever" pattern this plugin's own JS chunks already use for
+        // the identical reason. A config edit changes the file's mtime,
+        // which changes the URL a freshly-rendered page requests, which a
+        // browser/proxy has never cached before - immediate visibility,
+        // not a stale-until-timeout window, while a genuinely unchanged
+        // config still caches as aggressively as content-addressed
+        // assets normally do.
+        header('Cache-Control: public, max-age=31536000, immutable');
         echo $json;
     }
 }

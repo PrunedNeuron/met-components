@@ -893,18 +893,38 @@ broken page.
   module scripts per spec. `conf/metcomponents.json` lives in DokuWiki's
   own site-wide `conf/` directory (not this plugin's own folder) so it
   survives a plugin update untouched, the same way `conf/local.php`
-  does for DokuWiki core settings.
+  does for DokuWiki core settings. The URL itself carries a `v=<mtime>`
+  query param (`injectAssets()`, the same mtime-based cache-busting
+  technique the JS bundle URL already uses), so `serveRuntimeConfig()`
+  can set a long-lived, `immutable` `Cache-Control` header instead of a
+  fixed timeout: an admin's edit changes the file's mtime, which changes
+  the URL a freshly-rendered page requests, which nothing has cached
+  before - immediate visibility, not a stale-until-timeout window, while
+  an unchanged config still caches as aggressively as any other
+  content-addressed asset. A missing file falls back to a stable `v=0`
+  (not a per-request value like `time()`) - "no config file" doesn't
+  change per-request, so that fallback still caches normally too.
 - **`src/bootstrap.ts`** - once the page's first recognized `<met-*>`/
   `<wiki-*>` tag is found (not unconditionally at module top - this
   loader script is injected on *every* page, so a page using none of
-  these components would otherwise pay for nothing), dynamically imports
-  `shared/runtimeConfigStore.ts` and calls `loadRuntimeConfig(url)`,
-  fire-and-forget. The dynamic import (not a static one) is what actually
-  keeps a tag-less page from fetching this module's real weight (Valibot
-  plus every component's own contract, for schema validation) at all - a
-  component chunk's own `defineMetElement.ts` already has an
-  unconditional static dependency on the same module, so this only
-  matters for the "no recognized tags anywhere on the page" case.
+  these components would otherwise pay for nothing), kicks off
+  `loadRuntimeConfig(url)` (via a dynamic import of
+  `shared/runtimeConfigStore.ts`, which is what actually keeps a tag-less
+  page from paying for this module's real weight - Valibot plus every
+  component's own contract, for schema validation) and publishes the
+  resulting promise synchronously as `window.__MET_COMPONENTS_CONFIG_READY__`,
+  started deliberately BEFORE the component's own chunk load in the same
+  function - this ordering (not a race between the two) is what lets
+  `defineMetElement.ts`'s `connectedCallback` reliably find this global
+  already set the moment any instance connects, however the two
+  competing dynamic imports actually resolve. Still fire-and-forget at
+  this specific call site (`upgrade()` doesn't await it) - the waiting,
+  scoped to one instance's first render only, happens in
+  `defineMetElement.ts` instead (below). Never rejects even if the
+  dynamic import of the config-store module itself fails outright (a
+  distinct failure mode from `loadRuntimeConfig`'s own already-fail-open
+  fetch/validation errors) - every consumer of this global only needs
+  "settled, one way or another."
 - **`src/shared/runtimeConfigStore.ts`** - `loadRuntimeConfig(url)`
   fetches, validates (`config/runtimeConfig.schema.ts`'s Valibot schema,
   built from each component's own contract - the same "contract is the
@@ -914,11 +934,29 @@ broken page.
   (starting from `builtInConfig.runtime`) - any failure at any step
   (network, non-2xx, invalid JSON, schema validation) leaves the current
   config untouched, logged as a `console.error` diagnostic, never
-  thrown. `getRuntimeConfig()` reads the current value;
-  `subscribeRuntimeConfig(listener)` is notified once per successful
-  load (never a failed one).
+  thrown. `getRuntimeConfig()` reads the current, fully-materialized
+  config (builtin defaults included, always); `getRuntimeConfigOverride()`
+  reads ONLY the genuine delta a successful load actually contributed -
+  `undefined` until the first one succeeds, regardless of how long
+  `getRuntimeConfig()` has already carried the builtin default. This
+  distinction is load-bearing, not cosmetic (see `defineMetElement.ts`
+  below for why). `subscribeRuntimeConfig(listener)` is notified once per
+  successful load (never a failed one).
 - **`custom-elements/defineMetElement.ts`** - where the resolved config
-  actually reaches a component, in two independent ways:
+  actually reaches a component, in three independent ways:
+  - **First-paint timing**: `connectedCallback` awaits
+    `window.__MET_COMPONENTS_CONFIG_READY__` (once, for an instance's
+    first render only) before painting, whenever bootstrap.ts has a
+    config fetch genuinely under way - eliminates the "paints with
+    built-in defaults, then immediately snaps to the site's real
+    configuration" flash for content already in the DOM when it upgrades.
+    A reconnect never re-defers (by then the page's one fetch has long
+    since settled either way), and the promise always eventually settles
+    (fail-open on every real error), so this never hangs a render
+    indefinitely under normal conditions. Absent the global entirely
+    (Storybook, tests, a future non-DokuWiki embedding) - the first
+    render simply proceeds immediately, same as if this pipeline didn't
+    exist.
   - **Theme tokens** (`shared/runtimeTheme.ts` builds a `:host { --met-color-accent: ...; }`
     rule from `RuntimeTheme`): appended to every component's
     `adoptedStyleSheets`, as the *same* cached, mutable `CSSStyleSheet`
@@ -933,25 +971,40 @@ broken page.
     specificity, so only another directly-targeting rule (this one,
     appended after each component's own base stylesheet so it wins the
     equal-specificity source-order tiebreak) can actually override the
-    component's own built-in token defaults.
+    component's own built-in token defaults. Reading `getRuntimeConfig().theme`
+    here (the fully-materialized value, not the override) is correct for
+    this specific case, unlike component defaults below - the builtin
+    theme values genuinely ARE the right CSS fallback, so there's no
+    masking risk to guard against.
   - **Component defaults**: every `configurableDefault: true` contract
     prop *not* flagged `contextDependent` (`componentContract.ts`'s
-    `autoInjectableDefaultKeys()`) gets its runtime-config value
-    substituted in at render time whenever the prop itself is `undefined`
-    - indistinguishable, from the component's own perspective, from that
-    value having been authored directly (design.md §20's "runtime sits
-    between builtin and explicit"). A `contextDependent` prop (Figure's
-    `lightbox`/`captionAlign` - see §11 and that field's own comment in
-    componentContract.ts) is deliberately left alone by this generic
-    mechanism and handled by the component itself instead, via the
-    `runtimeDefaults` prop injected unconditionally (same pattern as
-    `container`) - its own built-in fallback depends on another prop too
-    (`href`; the `center-text` modifier), which a flat substitution can't
-    express. Every connected custom-element instance also subscribes to
-    config changes and re-renders on one, since its first render very
-    likely already happened - synchronously, against the built-in
-    default - before an async `loadRuntimeConfig()` fetch had any chance
-    to resolve.
+    `autoInjectableDefaultKeys()`) gets substituted in at render time
+    whenever the prop itself is `undefined` AND a site genuinely
+    configured it - sourced from `getRuntimeConfigOverride()`, NOT
+    `getRuntimeConfig()`. This distinction fixes a real theme-masking bug:
+    several props (Figure's `accentColor`/`background`/`radius`/
+    `hoverDuration`) have a builtin fallback that's itself only a
+    reference to a theme custom property; injecting `getRuntimeConfig()`'s
+    always-present, fully-materialized value would pin that prop's own
+    CSS variable to a frozen snapshot, permanently masking a later
+    `theme.colors.*` override for every instance that never configured
+    the prop itself. Reading only the genuine override leaves an
+    unconfigured prop genuinely absent, so the component/CSS's own
+    builtin fallback keeps resolving through the cascade normally - only
+    a real site override ever becomes a concrete injected value,
+    indistinguishable from that value having been authored directly
+    (design.md §20's "runtime sits between builtin and explicit"). A
+    `contextDependent` prop (Figure's `lightbox`/`captionAlign` - see §11
+    and that field's own comment in componentContract.ts) is deliberately
+    left alone by this generic mechanism and handled by the component
+    itself instead, via the `runtimeDefaults` prop - injected
+    unconditionally as a prop slot (same pattern as `container`), but
+    `undefined` unless a site genuinely configured this component, for
+    the identical masking reason. Every connected custom-element instance
+    also subscribes to config changes and re-renders on one, for a
+    second or later `loadRuntimeConfig()` call (or a slow first one
+    outliving the first-paint wait above) that resolves after this
+    instance already rendered.
 
 ---
 

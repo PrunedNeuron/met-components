@@ -192,7 +192,8 @@
     "noundefined",
     "longwave",
     "geopotential",
-    "figuregrid"
+    "figuregrid",
+    "unconfigured"
   ],
   "flagWords": [],
   "overrides": [
