@@ -1,16 +1,25 @@
 <?php
 /**
- * Standalone regression test for syntax.php's <met ...>/<wc ...> tag-matching
- * regex AND its attribute-handling/escaping logic - NOT a DokuWiki-framework
- * PHPUnit test (this project has no other PHP test infrastructure, so
- * this avoids introducing one just for a single file). Run directly
- * against a local DokuWiki checkout:
+ * Standalone regression test for the met-components DokuWiki syntax
+ * plugin - its <met ...>/<wc ...> tag-matching regex, attribute-handling/
+ * escaping logic (syntax.php, inc/component.php), and nested-container
+ * parsing (syntax/container.php, syntax/inline.php) - NOT a
+ * DokuWiki-framework PHPUnit test (this project has no other PHP test
+ * infrastructure, so this avoids introducing one just for a few files).
+ * Run directly against a local DokuWiki checkout (a real, current
+ * "Mort"-generation install - the plugin's actual behavior depends on
+ * real ModeRegistry/Lexer semantics this file exercises for real, not
+ * mocks of them):
  *
- *   cp syntax.php action.php plugin.info.txt \
+ *   cp -r syntax.php syntax action.php inc dist/component-manifest.json plugin.info.txt \
  *     /path/to/dokuwiki/lib/plugins/metcomponents/
  *   php -d DOKUWIKI_INC=/path/to/dokuwiki test-syntax.php /path/to/dokuwiki
  *
- * Covers three historically real bugs, not hypothetical ones:
+ * (`dist/component-manifest.json` must exist first - run `pnpm run build`
+ * or `pnpm run manifest:generate` in the repo root before copying.)
+ *
+ * Covers three historically real bugs in the original single-class
+ * syntax.php, not hypothetical ones:
  *
  * 1. Tag matching (quote-awareness). The ORIGINAL regex, `<wc [^>]*>`,
  * matched up to the FIRST literal '>' anywhere in the text - with no
@@ -338,6 +347,93 @@ assertRenders(
     '<met figure src="a.png" srcset="data:image/png;base64,AAAA 1x" caption="x">',
     'srcset="data:image/png;base64,AAAA 1x"',
     ['<pre'],
+);
+
+echo "\nsyntax/container.php nested FigureGrid composition\n";
+
+assertRenders(
+    'a FigureGrid container opens a scope and nested Figures render inside it, in order',
+    "<met figure-grid columns=\"3\">\n<met figure src=\"a.png\" title=\"A\">\n<met figure src=\"b.png\" title=\"B\">\n</met>",
+    '<met-figure-grid columns="3"><met-figure src="a.png" title="A"></met-figure><met-figure src="b.png" title="B"></met-figure></met-figure-grid>',
+);
+
+assertRenders(
+    // The actual real-world discriminator case design.md §32 calls out
+    // explicitly: `images` inside a QUOTED caption value must not be
+    // mistaken for the top-level discriminator attribute that switches
+    // FigureGrid into its legacy leaf/data form - this must still parse
+    // as a real nested container, not a self-contained (and, given the
+    // caption text alone, malformed) leaf.
+    'the word "images" inside a quoted caption does not falsely trigger the legacy-leaf discriminator',
+    "<met figure-grid caption=\"the word images appears here\" columns=\"2\">\n<met figure src=\"a.png\">\n</met>",
+    '<met-figure-grid caption="the word images appears here" columns="2"><met-figure src="a.png"></met-figure></met-figure-grid>',
+);
+
+assertRenders(
+    'a FigureGrid WITH a top-level images attribute is the legacy leaf/data form - complete at its own ">", never opens a container scope',
+    '<met figure-grid images=\'[{"src":"a.png"}]\' columns="2">',
+    '<met-figure-grid images="[{&quot;src&quot;:&quot;a.png&quot;}]" columns="2"></met-figure-grid>',
+    // If this had been mistaken for a container opener, the next
+    // paragraph below would have been swallowed into it instead of
+    // rendering as its own separate <p> - see the next assertion.
+);
+
+assertRenders(
+    'text after a legacy-leaf FigureGrid renders as an ordinary, separate paragraph - confirms the line above did not open an unclosed container',
+    "<met figure-grid images='[{\"src\":\"a.png\"}]'>\n\nOrdinary paragraph after.",
+    '<p>',
+);
+
+assertRenders(
+    // design.md §31's explicit self-nesting requirement, verified for
+    // real rather than only by code inspection - a second, independent
+    // FigureGrid container nested inside the first, itself containing a
+    // Figure, with the innermost Figure and innermost FigureGrid both
+    // correctly closed by their own respective </met> before the outer
+    // FigureGrid's own closing </met> is reached.
+    'a FigureGrid may nest inside another FigureGrid (self-nesting)',
+    "<met figure-grid columns=\"2\">\n<met figure-grid columns=\"1\">\n<met figure src=\"inner.png\">\n</met>\n<met figure src=\"outer.png\">\n</met>",
+    '<met-figure-grid columns="2"><met-figure-grid columns="1"><met-figure src="inner.png"></met-figure></met-figure-grid><met-figure src="outer.png"></met-figure></met-figure-grid>',
+);
+
+assertRenders(
+    'an unclosed FigureGrid container does not crash the parser - it simply runs to the end of its content',
+    "<met figure-grid columns=\"2\">\n<met figure src=\"a.png\">",
+    '<met-figure-grid columns="2"><met-figure src="a.png"></met-figure>',
+);
+
+assertRenders(
+    'a stray closing </met> with no matching open container renders as literal text, not a crash',
+    "<met figure src=\"a.png\">\n</met>",
+    '&lt;/met&gt;',
+);
+
+assertRenders(
+    "protected/code content keeps a FigureGrid container's own <met ...>/</met> completely literal, never expanded",
+    "<code>\n<met figure-grid columns=\"2\">\n<met figure src=\"a.png\">\n</met>\n</code>",
+    '&lt;met figure-grid columns=&quot;2&quot;&gt;',
+    ['<met-figure-grid', '<met-figure '],
+);
+
+echo "\nsyntax/inline.php Math as phrasing content\n";
+
+assertRenders(
+    'Math renders inline within an ordinary paragraph, without forcing a paragraph break around itself',
+    'The ideal gas law, <met math tex="pV=nRT">, relates pressure and volume.',
+    '<p>
+The ideal gas law, <met-math tex="pV=nRT"></met-math>, relates pressure and volume.
+</p>',
+);
+
+assertRenders(
+    // design.md §5: display is a visual mode, not a DokuWiki
+    // parser-structure switch - display="true" must not make Math
+    // switch to block/paragraph-breaking parsing.
+    'Math with display="true" still parses as inline phrasing content, not a block',
+    'Before. <met math tex="E=mc^2" display> After.',
+    '<p>
+Before. <met-math tex="E=mc^2" display="true"></met-math> After.
+</p>',
 );
 
 echo $failures === 0 ? "\nALL CHECKS PASSED\n" : "\n$failures CHECK(S) FAILED\n";

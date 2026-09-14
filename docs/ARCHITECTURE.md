@@ -67,7 +67,7 @@ per-component allowlist.
 | `motion` | Entrance animations (`useEntranceAnimation`) | Small, tree-shakeable spring-physics animation, used only where scroll-triggered reveal is opted into |
 | Vitest + Testing Library | Component-logic unit tests | Fast, jsdom-based — good for logic, not real layout/Shadow-DOM/pointer-event behavior |
 | `@playwright/test` | Real-browser verification | jsdom can't see real CSS layout, `position: fixed`/`<dialog>` behavior, or genuine pointer/wheel/touch events — several real bugs in this project's history were only ever caught this way. A committed suite (`tests/browser/`, run in CI), not ad hoc scripts |
-| PHP (DokuWiki plugin API) | `syntax.php` (wiki markup → custom element tags), `action.php` (script injection) | The only two files that run on the actual server; everything else is pre-built |
+| PHP (DokuWiki plugin API) | `syntax.php`/`syntax/*.php`/`inc/component.php` (wiki markup → custom element tags), `action.php` (script injection) | The only files that run on the actual server; everything else is pre-built - see §10 |
 | Biome | Linting + formatting | Fast, single tool for both; its rules-of-hooks and exhaustive-deps checks have caught real bugs, not just style nits |
 | cspell | Spell-checking every `.md`/`.mdx` file | This project is documentation-heavy (a large Storybook reference, several project docs) — a typo in published content is a real defect. Project-specific vocabulary lives in `cspell.json`'s `words` list |
 | Storybook 10 | Component API reference | Reads prop types/TSDoc directly from source via `react-docgen-typescript` — can't drift out of sync with the code the way a hand-written reference could. See §7 |
@@ -81,8 +81,9 @@ DokuWiki page markup
    <met figure src="..." caption="...">
         │
         ▼
-dokuwiki-plugin/metcomponents/syntax.php  (PHP, parses <met ...>/<wc ...> tags,
-        │                                   whitelists/escapes attributes)
+dokuwiki-plugin/metcomponents/{syntax.php,syntax/*.php}  (PHP, parses
+        │    <met ...>/<wc ...> tags - manifest-driven, nested containers
+        │    supported - whitelists/escapes attributes; see §10)
         ▼
 <met-figure src="..." caption="..."></met-figure>   (raw HTML in the page)
         │
@@ -253,7 +254,7 @@ reference: `pnpm run storybook` (auto-generated from the TypeScript source).
 **Boolean attributes** (`zoomable`, etc.) support real HTML
 boolean-attribute semantics (`<met figure zoomable>`, not just
 `zoomable="true"`) — both through the DokuWiki `<met>`/`<wc>` authoring
-layer (`syntax.php`'s `parseAttrs()`) *and* for raw hand-written
+layer (`inc/component.php`'s `parseAttrs()` - see §10) *and* for raw hand-written
 `<met-figure zoomable>` HTML: `custom-elements/defineMetElement.ts`
 implements this itself (presence-gated, not value-truthiness-gated
 attribute parsing — see `custom-elements/propCoercion.ts`) rather than
@@ -571,6 +572,108 @@ distinct from the tag/syntax aliases above, which are permanent by policy.
   broke Storybook's `react-docgen-typescript` build outright when tried
   here (see §7) — worth re-attempting once 7.1 restores it or Storybook's
   docgen no longer needs it, not before.
+
+---
+
+## 10. DokuWiki plugin: manifest-driven syntax subcomponents
+
+`dokuwiki-plugin/metcomponents/` grew from one generic PHP class into
+four small, purpose-specific ones (design.md's "one plugin-wide paragraph
+type applies to every component" problem, and its nested-container
+requirement, genuinely could not both be solved inside a single class -
+see §5's invariants):
+
+- **`syntax.php`** (`syntax_plugin_metcomponents`) - the **block-leaf**
+  parser. `getType() = 'substition'`, `getPType() = 'block'`. Matches
+  every manifest component whose authoring model is `leaf`+`block`
+  (Figure) - complete at its own closing `>`, exactly as before - *and*
+  any `components`-model component's legacy leaf/data form (FigureGrid +
+  a top-level `images` attribute - design.md §7/§17), at higher priority
+  (lower `getSort()`) than `syntax/container.php`'s entry pattern for the
+  same tag, so an `images`-bearing FigureGrid is recognized as a
+  self-contained leaf and never offered to the container parser at all.
+- **`syntax/inline.php`** (`syntax_plugin_metcomponents_inline`) - the
+  **phrasing-content** parser. `getType() = 'substition'`,
+  `getPType() = 'normal'` (DokuWiki's "usable inside a paragraph, no
+  break" combination). Matches every `leaf`+`normal` component (Math).
+  Math stays in this group even with `display` set - `<met-math>` is
+  both flow and phrasing content per the HTML Living Standard, so
+  `display` is a purely visual mode, never a DokuWiki parser-structure
+  switch (design.md §5) - confirmed directly against a real DokuWiki
+  checkout, not assumed: `<met math tex="..." display>` parses inline,
+  no paragraph break, exactly like the non-display form.
+- **`syntax/container.php`** (`syntax_plugin_metcomponents_container`) -
+  the **nested-container** parser (design.md §4.2's grammar:
+  `<met figure-grid ...> ... </met>`). `getType() = 'container'`,
+  `getPType() = 'block'`. Registers an `addEntryPattern()` per
+  `components`+`block` manifest component (excluding any legacy-leaf
+  discriminator attribute via a negative lookahead - belt-and-suspenders
+  alongside the `getSort()` priority ordering above) and one shared
+  `addExitPattern('</met>', ...)` in `postConnect()`. Overrides
+  `accepts($mode)` **directly** (not the `getAllowedTypes()`/category
+  mechanism `SyntaxPlugin`'s own `filterAllowedModes()` uses to exclude a
+  plugin's own mode by default) to recognize exactly the other
+  met-components modes - the block-leaf parser's mode, and itself, for
+  self-nesting - per design.md §31's explicit "works across older parser
+  implementations and DokuWiki Mort" reasoning: a direct mode-name check
+  is portable to whatever internal `accepts()` resolution a given
+  DokuWiki version implements, where depending on today's specific
+  category-registry mechanics would not necessarily be. The innermost
+  open container that a bare `</met>` closes is tracked via a small name
+  stack kept in the `Doku_Handler`'s own per-parse status bag
+  (`setStatus()`/`getStatus()`) during `handle()` - which runs once, in
+  document order - not a static/instance property on the syntax class
+  itself, which could leak state across unrelated parses in one
+  long-lived PHP worker.
+- **`inc/component.php`** (`metcomponents_component_manifest`) - the
+  shared helper every syntax class above calls into: loads and caches
+  `dist/component-manifest.json` (falling back to a small built-in known
+  set if it's missing/corrupt - never emitting an arbitrary unvalidated
+  element, design.md §50), `parseAttrs()`/`isSafeUrl()`/`isSafeSrcset()`
+  (moved verbatim from the original single-class `syntax.php`, unchanged
+  logic), and `buildSafeAttrString()` - the render-time attribute
+  filter/escaper, now driven by each component's own manifest-declared
+  per-attribute `security` category (`image-url`/`navigation-url`/
+  `srcset`/...) instead of the two fixed `$urlAttributes`/`$srcsetAttributes`
+  arrays the original class hardcoded. A future component's own
+  URL-bearing attribute is protected automatically the moment its
+  contract declares the right category - zero PHP changes needed, real
+  Phase 14-style security consolidation, not renaming for its own sake.
+
+**`dist/component-manifest.json`** (generated by
+`scripts/generate-component-manifest.mjs`, run as part of `pnpm run
+build` after `vite build` - its output lives under the gitignored
+`dist/`, which `vite build`'s `emptyOutDir` would otherwise wipe if
+generated beforehand, same reason `prune-unused-math-engine.mjs` also
+runs post-build) is the single source every syntax class reads: each
+component's tag/aliases, authoring content/paragraph model, FigureGrid's
+`images` legacy-leaf discriminator, and per-attribute
+kind/security - derived directly from `src/contracts/*.contract.ts`, so
+adding a future component needs only its own `*.contract.ts`, no PHP
+changes at all (design.md §50's "adding a future component normally
+requires no PHP code change," now literally true for parser structure
+and security categorization too, not just attribute passthrough).
+
+**Testing**: `test-syntax.php` (§2's own note on this) now also covers
+nested composition, self-nesting, the legacy-leaf discriminator
+(including the "the word `images` appears inside a quoted caption"
+false-positive case design.md §32 calls out explicitly), unclosed
+containers, stray `</met>`, and Math's inline paragraph behavior -
+verified for real against a pinned DokuWiki "Mort" checkout in CI's `php`
+job (`release-2026-07-14c`), not by code inspection alone, per design.md
+§31's explicit "add a real nested-container PHP integration test"
+requirement. That CI job also runs `pnpm run manifest:generate` before
+copying the plugin into the checkout, since the manifest is a build
+artifact the PHP layer needs but doesn't itself produce.
+
+**Not yet done** (later phases): `syntax/flow.php` (a `stack`-paragraph
+container that wraps ordinary DokuWiki content plus nested
+met-components, design.md §6) has no components needing it yet - creating
+it now would be genuinely untestable dead code, so it's deferred to
+whenever the first flow-model component actually exists, per
+implementation.md's own "create... now or when the first flow component
+is introduced." `action.php` still only injects the JS loader - serving
+theme CSS/runtime config through it is phase 9's runtime config pipeline.
 
 ---
 
