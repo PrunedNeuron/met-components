@@ -1,0 +1,231 @@
+import type { FigureProps } from "../components/figure/Figure";
+import { defineComponentContract } from "./componentContract";
+import { FRAME_PROP_CONTRACT } from "./propGroups";
+
+/**
+ * The canonical machine-readable contract for `<met-figure>`/`<wiki-figure>`.
+ *
+ * Reflects *current* runtime behavior (see propGroups.ts's note on
+ * `FRAME_PROP_CONTRACT`): `captionAlign` has no current default,
+ * `loadAnimation` defaults to `"none"`, and `lightbox`/`zoomable`
+ * default to `false`. design.md §19's redesigned baseline
+ * (`captionAlign: "left"`, `loadAnimation: "fade-up"`,
+ * `lightbox`/`zoomable: true`) lands in a later phase once explicit-intent
+ * resolution (href vs. default lightbox, explicit `false` never
+ * collapsing to absence) has its own test coverage - see
+ * docs/ARCHITECTURE.md.
+ */
+export const figureContract = defineComponentContract<FigureProps>()({
+  name: "figure",
+  tag: "met-figure",
+  aliases: ["wiki-figure"],
+  dokuwiki: {
+    content: "leaf",
+    paragraph: "block",
+  },
+  props: {
+    src: {
+      attribute: "src",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "image-url",
+      description:
+        "Image URL - any format the browser supports (PNG, JPEG, SVG, WebP, AVIF, data: URIs, ...).",
+    },
+    alt: {
+      attribute: "alt",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        "Accessible alt text. Falls back to `caption`, then `title`, if omitted.",
+    },
+    title: {
+      attribute: "title",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "rich-text",
+      description: 'Short label, e.g. "Figure 1".',
+    },
+    caption: {
+      attribute: "caption",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "rich-text",
+      description:
+        'The description. May contain HTML - see the "Rich captions" docs page.',
+    },
+    width: {
+      attribute: "width",
+      kind: "number",
+      min: 0,
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description: "Max width in px.",
+    },
+    ratio: {
+      attribute: "ratio",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description: 'CSS `aspect-ratio`, e.g. "16/9", "4/3".',
+    },
+    lightboxCaption: {
+      attribute: "lightbox-caption",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "rich-text",
+      description:
+        'Separate caption text shown only in the lightbox. Set to the literal string "false" to hide it, or use `hideLightboxCaption`.',
+    },
+    hideLightboxCaption: {
+      attribute: "hide-lightbox-caption",
+      kind: "boolean",
+      default: true,
+      configurableDefault: true,
+      inheritable: true,
+      security: "none",
+      description: "Hides the lightbox caption entirely.",
+    },
+    showLightboxCaption: {
+      attribute: "show-lightbox-caption",
+      kind: "boolean",
+      default: false,
+      configurableDefault: true,
+      inheritable: true,
+      security: "none",
+      description: "Opts back into showing the lightbox caption.",
+    },
+    href: {
+      attribute: "href",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "navigation-url",
+      description:
+        "Wraps the image in a link. Ignored if `lightbox` is also set.",
+    },
+    fullSrc: {
+      attribute: "full-src",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "image-url",
+      description:
+        "Separate, higher-resolution image shown only in the lightbox. Falls back to `src` when omitted.",
+    },
+    srcset: {
+      attribute: "srcset",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "srcset",
+      description:
+        "Standard HTML `srcset` for the on-page thumbnail. The lightbox always shows `fullSrc`/`src` at full resolution.",
+    },
+    sizes: {
+      attribute: "sizes",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        "Standard HTML `sizes`. Only meaningful together with a width-descriptor `srcset`.",
+    },
+    fetchPriority: {
+      attribute: "fetch-priority",
+      kind: "enum",
+      values: ["high", "low", "auto"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Hints the browser's fetch scheduling priority for this image.",
+    },
+    source: {
+      attribute: "source",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "rich-text",
+      description:
+        'Where the imagery originates from. Rendered as a small "Source: ..." line.',
+    },
+    credit: {
+      attribute: "credit",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "rich-text",
+      description: 'Who to credit. Rendered as a small "Credit: ..." line.',
+    },
+    license: {
+      attribute: "license",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "rich-text",
+      description:
+        'The usage license. Rendered as a small "License: ..." line.',
+    },
+    fit: {
+      attribute: "fit",
+      kind: "enum",
+      values: ["cover", "responsive", "original"],
+      default: "responsive",
+      configurableDefault: true,
+      inheritable: true,
+      security: "none",
+      description: "How the image is sized within the figure.",
+    },
+    position: {
+      attribute: "position",
+      kind: "enum",
+      values: ["float-left", "float-right", "side", "full-bleed"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Standalone page-flow positioning. Not a FigureGrid-item default - see design.md's standalone-placement-vs-collection-layout split.",
+    },
+    captionOverlay: {
+      attribute: "caption-overlay",
+      kind: "enum",
+      values: ["none", "always", "hover"],
+      default: "none",
+      configurableDefault: true,
+      inheritable: true,
+      security: "none",
+      description:
+        "Whether/how the caption floats over the image instead of sitting below it.",
+    },
+    ...FRAME_PROP_CONTRACT,
+  },
+  events: [
+    {
+      name: "met-figure-open",
+      description: "Fired when the lightbox opens.",
+      detail: "{ index: number }",
+    },
+    {
+      name: "met-figure-close",
+      description: "Fired when the lightbox closes.",
+      detail: "{ index: number }",
+    },
+  ],
+  cssParts: [
+    {
+      name: "media",
+      description: "The clickable/non-interactive media wrapper.",
+    },
+    { name: "image", description: "The `<img>` element itself." },
+    { name: "caption", description: "The `<figcaption>` element." },
+  ],
+});

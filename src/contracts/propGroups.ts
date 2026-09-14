@@ -1,0 +1,268 @@
+import type { FrameProps } from "../shared/frameProps";
+import type { PropContractEntry } from "./componentContract";
+
+/**
+ * Contract metadata for `FrameProps` - the styling/behavior props Figure
+ * and FigureGrid declare identically (see shared/frameProps.ts). Single
+ * source of truth spread into both `figureContract.props` and
+ * `figureGridContract.props`, mirroring how `FRAME_PROP_SCHEMA` is
+ * already spread into both components' legacy `*.propSchema.ts` files.
+ *
+ * Values reflect *current* runtime behavior, not the redesigned Figure
+ * baseline in design.md §19 (`loadAnimation: "fade-up"`,
+ * `lightbox`/`zoomable: true` by default) - that default change is a
+ * later, separately-landed phase (see docs/ARCHITECTURE.md's migration
+ * sequence). Changing a contract's declared `default` here without also
+ * changing the component's actual runtime default would make the
+ * contract lie about current behavior.
+ */
+export const FRAME_PROP_CONTRACT = {
+  captionAlign: {
+    attribute: "caption-align",
+    kind: "enum",
+    values: ["left", "center", "right"],
+    configurableDefault: true,
+    inheritable: true,
+    security: "none",
+    description: "Text alignment for the title/caption block.",
+  },
+  captionStyle: {
+    attribute: "caption-style",
+    kind: "enum",
+    values: [
+      "default",
+      "minimal",
+      "badge",
+      "quote",
+      "eyebrow",
+      "underline",
+      "serif",
+      "boxed",
+    ],
+    default: "default",
+    configurableDefault: true,
+    inheritable: true,
+    security: "none",
+    description: "Visual treatment of the title/caption block.",
+  },
+  captionMinWidth: {
+    attribute: "caption-min-width",
+    kind: "number",
+    default: 320,
+    min: 0,
+    configurableDefault: true,
+    inheritable: true,
+    security: "none",
+    description:
+      "Minimum reading width (px) applied to the whole figure whenever a caption is present.",
+  },
+  captionPosition: {
+    attribute: "caption-position",
+    kind: "enum",
+    values: ["top", "bottom"],
+    default: "bottom",
+    configurableDefault: true,
+    inheritable: true,
+    security: "none",
+    description: "Whether the caption renders above or below the media.",
+  },
+  modifiers: {
+    attribute: "modifiers",
+    kind: "string",
+    configurableDefault: false,
+    inheritable: false,
+    security: "plain-text",
+    description:
+      "Legacy space-separated modifier tokens - still fully supported. Prefer the dedicated props for new content.",
+  },
+  variant: {
+    attribute: "variant",
+    kind: "enum",
+    values: ["outline", "card", "frame", "quiet"],
+    configurableDefault: true,
+    inheritable: true,
+    security: "none",
+    description:
+      'Visual chrome preset. "quiet" is Figure-only (warned at runtime on FigureGrid).',
+  },
+  radius: {
+    attribute: "radius",
+    kind: "number",
+    min: 0,
+    configurableDefault: true,
+    inheritable: true,
+    security: "none",
+    description: "Corner rounding, in px.",
+  },
+  shadow: {
+    attribute: "shadow",
+    kind: "enum",
+    values: ["none", "soft", "medium", "strong"],
+    default: "none",
+    configurableDefault: true,
+    inheritable: true,
+    security: "none",
+    description: "Drop-shadow strength.",
+  },
+  accentColor: {
+    attribute: "accent-color",
+    kind: "string",
+    configurableDefault: true,
+    inheritable: true,
+    security: "plain-text",
+    description:
+      "Any CSS color - used for links, glow, badge/eyebrow/underline/quote accents.",
+  },
+  background: {
+    attribute: "background",
+    kind: "string",
+    configurableDefault: true,
+    inheritable: true,
+    security: "plain-text",
+    description: "Any CSS color - media placeholder background.",
+  },
+  borderWidth: {
+    attribute: "border-width",
+    kind: "number",
+    default: 0,
+    min: 0,
+    configurableDefault: true,
+    inheritable: true,
+    security: "none",
+    description: "Border width, in px.",
+  },
+  borderColor: {
+    attribute: "border-color",
+    kind: "string",
+    configurableDefault: true,
+    inheritable: true,
+    security: "plain-text",
+    description: "Any CSS color.",
+  },
+  borderOpacity: {
+    attribute: "border-opacity",
+    kind: "number",
+    default: 0.08,
+    min: 0,
+    max: 1,
+    configurableDefault: true,
+    inheritable: true,
+    security: "none",
+    description: "Multiplies `borderColor`'s alpha (0-1).",
+  },
+  hoverEffect: {
+    attribute: "hover-effect",
+    kind: "string",
+    configurableDefault: true,
+    inheritable: true,
+    security: "plain-text",
+    description:
+      "Space-separated hover effects to combine: zoom, lift, glow, brighten, desaturate.",
+  },
+  hoverIntensity: {
+    attribute: "hover-intensity",
+    kind: "number",
+    default: 1,
+    min: 0,
+    configurableDefault: true,
+    inheritable: true,
+    security: "none",
+    description:
+      "Multiplier for hover-effect strength - 0.5 = half as pronounced, 2 = double.",
+  },
+  hoverDuration: {
+    attribute: "hover-duration",
+    kind: "number",
+    min: 0,
+    configurableDefault: true,
+    inheritable: true,
+    security: "none",
+    description: "Transition speed for `hoverEffect`, in seconds.",
+  },
+  loadAnimation: {
+    attribute: "load-animation",
+    kind: "enum",
+    values: ["none", "fade", "fade-up", "fade-scale", "zoom-in"],
+    default: "none",
+    configurableDefault: true,
+    inheritable: true,
+    security: "none",
+    description: "Entrance animation played once on scroll into view.",
+  },
+  lightbox: {
+    attribute: "lightbox",
+    kind: "boolean",
+    default: false,
+    configurableDefault: true,
+    inheritable: true,
+    security: "none",
+    description: "Click to open a full-size dismissable overlay.",
+  },
+  zoomable: {
+    attribute: "zoomable",
+    kind: "boolean",
+    default: false,
+    configurableDefault: true,
+    inheritable: true,
+    security: "none",
+    description:
+      "Mousewheel zoom + drag-to-pan inside the lightbox. Only meaningful together with `lightbox`.",
+  },
+  clickAction: {
+    attribute: "click-action",
+    kind: "enum",
+    values: ["none", "lightbox"],
+    deprecated: "lightbox",
+    configurableDefault: false,
+    inheritable: false,
+    security: "none",
+    description:
+      "Deprecated: use the `lightbox` boolean prop instead. Still fully supported for already-published content.",
+  },
+  zoomPan: {
+    attribute: "zoom-pan",
+    kind: "boolean",
+    deprecated: "zoomable",
+    configurableDefault: false,
+    inheritable: false,
+    security: "none",
+    description:
+      "Deprecated: use the `zoomable` boolean prop instead. Still fully supported for already-published content.",
+  },
+  maxZoom: {
+    attribute: "max-zoom",
+    kind: "number",
+    default: 4,
+    min: 1,
+    configurableDefault: true,
+    inheritable: true,
+    security: "none",
+    description:
+      "Maximum mousewheel zoom multiplier. Only applies when `zoomable` is true.",
+  },
+} satisfies {
+  [K in keyof FrameProps]-?: PropContractEntry<
+    Exclude<FrameProps[K], undefined>
+  >;
+};
+
+/**
+ * `FRAME_PROP_CONTRACT` with every entry's `inheritable` forced to
+ * `false`. FigureGrid re-declares the same prop *names* as Figure for
+ * its own collection-level styling (its own caption alignment, its own
+ * lightbox toggle, etc.) - those are not props a child Figure inherits
+ * *from* FigureGrid, so `inheritable` (which describes whether a prop
+ * may be set through a collection-default mechanism like
+ * `figureDefaults`) does not apply to FigureGrid's own copy of these
+ * keys the way it does to Figure's.
+ */
+export function withoutInheritance<T extends Record<string, PropContractEntry>>(
+  entries: T,
+): T {
+  return Object.fromEntries(
+    Object.entries(entries).map(([key, entry]) => [
+      key,
+      { ...entry, inheritable: false },
+    ]),
+  ) as T;
+}

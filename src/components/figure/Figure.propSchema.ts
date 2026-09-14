@@ -1,4 +1,5 @@
-import { FRAME_PROP_SCHEMA } from "../../shared/frameProps";
+import { contractToPropSchema } from "../../contracts/componentContract";
+import { figureContract } from "../../contracts/figure.contract";
 
 /**
  * The r2wc attribute-type schema for <met-figure>/<wiki-figure> - the
@@ -8,27 +9,9 @@ import { FRAME_PROP_SCHEMA } from "../../shared/frameProps";
  * Split out of Figure.element.ts, which has import-time side effects
  * (customElements.define, eager CSS) that docs pages must not pay for
  * just to read this object.
+ *
+ * Generated from `figureContract` (src/contracts/figure.contract.ts),
+ * the canonical machine-readable component contract - see
+ * docs/ARCHITECTURE.md.
  */
-export const FIGURE_PROP_SCHEMA = {
-  src: "string",
-  alt: "string",
-  title: "string",
-  caption: "string",
-  width: "number",
-  ratio: "string",
-  href: "string",
-  fullSrc: "string",
-  srcset: "string",
-  sizes: "string",
-  fetchPriority: "string",
-  source: "string",
-  credit: "string",
-  license: "string",
-  lightboxCaption: "string",
-  hideLightboxCaption: "boolean",
-  showLightboxCaption: "boolean",
-  fit: "string",
-  position: "string",
-  captionOverlay: "string",
-  ...FRAME_PROP_SCHEMA,
-} as const;
+export const FIGURE_PROP_SCHEMA = contractToPropSchema(figureContract);

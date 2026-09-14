@@ -1,0 +1,207 @@
+/**
+ * TypeScript-first, machine-readable metadata for a component's public
+ * contract - the single source that will drive custom-element attribute
+ * coercion, the DokuWiki component manifest, runtime-config validation,
+ * Storybook controls, generated docs tables, `custom-elements.json`, and
+ * HTML editor metadata (see docs/ARCHITECTURE.md and the architecture
+ * overhaul design/implementation plan).
+ *
+ * The ordinary TypeScript prop type (e.g. `FigureProps`) stays the
+ * source of truth for shape/inference; a contract only *describes* it.
+ * `defineComponentContract<Props>()({ props: { ... } })` requires
+ * metadata for every key of `Props` (via a mapped type), so a renamed
+ * or removed prop fails to compile here instead of silently drifting
+ * out of sync with its contract.
+ */
+
+/** How a prop's HTML attribute value is coerced into its JS value. */
+export type PropCoercion = "string" | "number" | "boolean" | "json" | "enum";
+
+/**
+ * How sensitive/untrusted external input in this prop is handled.
+ * `"image-url"`/`"navigation-url"`/`"srcset"` get URL-scheme validation;
+ * `"rich-text"` goes through HTML sanitization; `"structured"` is JSON
+ * parsed then validated against its own schema (e.g. FigureGrid's
+ * `images`); `"plain-text"` and `"none"` need no special handling beyond
+ * ordinary HTML-attribute escaping.
+ */
+export type PropSecurityCategory =
+  | "image-url"
+  | "navigation-url"
+  | "srcset"
+  | "rich-text"
+  | "structured"
+  | "plain-text"
+  | "none";
+
+export type PropContractEntry<TValue = unknown> = {
+  /**
+   * kebab-case HTML attribute name. `false` marks a browser-property-only
+   * prop with no attribute reflection (e.g. a value only ever assigned
+   * from JavaScript).
+   */
+  attribute: string | false;
+  kind: PropCoercion;
+  /** Allowed values - only meaningful for `kind: "enum"`. */
+  values?: readonly TValue[];
+  /**
+   * The prop's genuine built-in default, when it has one expressed as a
+   * fixed literal. Deliberately omitted for values whose real default is
+   * a design token (e.g. `radius`, `hoverDuration`) rather than a fixed
+   * number/string - those resolve through the theme/config system
+   * instead of this contract.
+   */
+  default?: TValue;
+  /** Whether `config.yaml`'s `runtime.components.<name>.defaults` may override the built-in default. */
+  configurableDefault: boolean;
+  /** Whether a collection default mechanism (e.g. FigureGrid's `figureDefaults`) may set this prop on behalf of its owner. */
+  inheritable: boolean;
+  /** Numeric bounds - only meaningful for `kind: "number"`. */
+  min?: number;
+  max?: number;
+  /** This prop is a deprecated alias; names the prop that replaces it. Still fully supported. */
+  deprecated?: string;
+  security: PropSecurityCategory;
+  /** One-line doc description, mirrors the prop's own TSDoc. */
+  description: string;
+};
+
+export type ComponentEventContract = {
+  /** Event name, e.g. `"met-figure-open"`. */
+  name: string;
+  description: string;
+  /** Whether `event.preventDefault()` has an effect. */
+  cancelable?: boolean;
+  /** Description of `event.detail`'s shape, if any. */
+  detail?: string;
+};
+
+export type ComponentSlotContract = {
+  /** Slot name; `""` is the default (unnamed) slot. */
+  name: string;
+  description: string;
+};
+
+export type ComponentCssPartContract = {
+  /** `::part()` name. */
+  name: string;
+  description: string;
+};
+
+export type ComponentCssPropertyContract = {
+  /** Custom property name, e.g. `"--met-figure-accent"`. */
+  name: string;
+  description: string;
+  default?: string;
+};
+
+export type DokuWikiContentModel = "leaf" | "components" | "flow";
+export type DokuWikiParagraphType = "normal" | "block" | "stack";
+
+export type ComponentDokuWikiContract = {
+  content: DokuWikiContentModel;
+  /**
+   * DokuWiki's paragraph-handling category for this component's syntax
+   * mode. The misspelled `substition` DokuWiki type itself is not named
+   * here - this only distinguishes the paragraph shape (see
+   * docs/ARCHITECTURE.md's DokuWiki grammar section for the full
+   * syntax-group table).
+   */
+  paragraph: DokuWikiParagraphType;
+  /**
+   * Top-level attributes whose presence switches a component that
+   * supports both a container form and a legacy leaf/data form into that
+   * legacy leaf form (e.g. FigureGrid's `images`).
+   */
+  legacyLeafDiscriminators?: readonly string[];
+  /** For `content: "components" | "flow"`: allowed child component names. */
+  allowedChildren?: readonly string[];
+};
+
+export type ComponentContract<Props> = {
+  /** Manifest/config identifier, e.g. `"figure"`. */
+  name: string;
+  /** Canonical browser custom-element tag, e.g. `"met-figure"`. */
+  tag: `met-${string}`;
+  /** Permanent legacy tag aliases, e.g. `["wiki-figure"]`. */
+  aliases?: readonly string[];
+  dokuwiki?: ComponentDokuWikiContract;
+  props: {
+    [K in keyof Props]-?: PropContractEntry<Exclude<Props[K], undefined>>;
+  };
+  events?: readonly ComponentEventContract[];
+  slots?: readonly ComponentSlotContract[];
+  cssParts?: readonly ComponentCssPartContract[];
+  cssProperties?: readonly ComponentCssPropertyContract[];
+};
+
+/**
+ * `defineComponentContract<FigureProps>()({ ... })` - the extra call
+ * layer exists only so `Props` can be supplied explicitly while the
+ * contract object itself is still inferred with literal types (TS
+ * cannot partially apply a single generic call the same way).
+ *
+ * `const C extends ComponentContract<Props>` (a `const` type parameter)
+ * keeps every literal - attribute names, enum `values`, security
+ * categories - intact in the returned type instead of being widened to
+ * `string`, which is what makes downstream generation (JSON Schema,
+ * CEM, the DokuWiki manifest) able to read back exact literal unions.
+ */
+export function defineComponentContract<Props extends object>() {
+  return function define<const C extends ComponentContract<Props>>(
+    contract: C,
+  ): C {
+    return contract;
+  };
+}
+
+const R2WC_ATTR_TYPE: Record<
+  PropCoercion,
+  "string" | "number" | "boolean" | "json"
+> = {
+  string: "string",
+  number: "number",
+  boolean: "boolean",
+  json: "json",
+  enum: "string",
+};
+
+/**
+ * Derives an `@r2wc/core` attribute-coercion schema from a component
+ * contract - the generated equivalent of the hand-written
+ * `*_PROP_SCHEMA` objects each component used to maintain by hand (see
+ * e.g. the legacy `Figure.propSchema.ts`). Props marked
+ * `attribute: false` are browser-property-only and excluded, since they
+ * have no HTML attribute to coerce.
+ */
+export function contractToPropSchema<Props extends object>(
+  contract: ComponentContract<Props>,
+): Record<string, "string" | "number" | "boolean" | "json"> {
+  const schema: Record<string, "string" | "number" | "boolean" | "json"> = {};
+  for (const [key, entry] of Object.entries(contract.props) as [
+    string,
+    PropContractEntry,
+  ][]) {
+    if (entry.attribute === false) continue;
+    schema[key] = R2WC_ATTR_TYPE[entry.kind];
+  }
+  return schema;
+}
+
+/** All prop keys marked `configurableDefault: true` - the valid key set for `runtime.components.<name>.defaults` in `config.yaml`. */
+export function configurableDefaultKeys<Props extends object>(
+  contract: ComponentContract<Props>,
+): string[] {
+  return Object.entries(contract.props)
+    .filter(([, entry]) => (entry as PropContractEntry).configurableDefault)
+    .map(([key]) => key);
+}
+
+/** All prop keys marked `inheritable: true` - the valid key set for a collection default mechanism such as FigureGrid's `figureDefaults`. */
+export function inheritablePropKeys<Props extends object>(
+  contract: ComponentContract<Props>,
+): string[] {
+  return Object.entries(contract.props)
+    .filter(([, entry]) => (entry as PropContractEntry).inheritable)
+    .map(([key]) => key);
+}
