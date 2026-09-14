@@ -6,7 +6,9 @@ project architecture, settled design decisions, the reasoning behind a
 particular constraint — see [`ARCHITECTURE.md`](ARCHITECTURE.md). For the
 full, step-by-step release procedure (bootstrap, rollback, branch
 protection, CI details), see [`RELEASING.md`](RELEASING.md) — this file
-only summarizes the everyday release path.
+only summarizes the everyday release path. For which DokuWiki/PHP
+versions and browser features this plugin actually depends on, see
+[`COMPATIBILITY.md`](COMPATIBILITY.md).
 
 ---
 

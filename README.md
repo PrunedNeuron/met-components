@@ -26,6 +26,7 @@ Everything else lives in [`docs/`](docs/) — start with whichever matches what 
 - **[`docs/DEVELOPER_GUIDE.md`](docs/DEVELOPER_GUIDE.md)** — the "how": every command for setup, the everyday dev loop, testing (unit/browser/PHP), updating documentation, design tokens, and the everyday release path.
 - **[`docs/RELEASING.md`](docs/RELEASING.md)** — the canonical, full release/versioning procedure: `main`/`next`, Changesets, SemVer, CI, tags, rollback, and the one-time bootstrap. Read this before changing production state.
 - **[`docs/DEPRECATIONS.md`](docs/DEPRECATIONS.md)** — props scheduled for eventual removal, and why.
+- **[`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md)** — which DokuWiki/PHP versions and browser features this plugin actually depends on.
 
 Keep these current as work lands: `ARCHITECTURE.md` when an architectural
 decision changes, `DEVELOPER_GUIDE.md` when a command or workflow changes,
