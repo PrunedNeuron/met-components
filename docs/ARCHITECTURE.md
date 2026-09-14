@@ -137,6 +137,39 @@ CSS tokens (`figure-base.css`), and small utilities (`frameProps.ts`,
 `frameStyleVars.ts`, `imageIntrinsicSize.ts`, `useEntranceAnimation.ts`,
 `useImageLoadStatus.ts`, `useImageDownload.ts`).
 
+**Config foundation** (`src/config/`, architecture-overhaul phase 3):
+`builtInConfig.ts` is the single code-owned object for every prop marked
+`configurableDefault: true` across `src/contracts/*.contract.ts`, plus the
+design-token/theme values already expressed in `shared/figure-base.css`/
+`build.config.yaml` (colors, radii, motion) as a parallel structured
+object — the goal (design.md's config-foundation invariant) is "delete all
+runtime config and the library still works with sane defaults."
+`config.types.ts` types the shape (`ConfigShape` for the always-fully-present
+built-in object, `DeepPartial<ConfigShape>` for a real override), each
+component's `*Defaults` type derived from that component's own props type
+filtered to its contract's `configurableDefault: true` keys — not
+re-derived from the contract entries' own (literal-preserving) shape,
+which would silently infer single-literal types for any prop whose
+contract declares a `default` (see that file's own header comment for the
+concrete failure this avoids). `resolveDefaults.ts`'s
+`resolveComponentDefaults()` deep-merges a component's built-in defaults
+with an optional partial override, dropping an unknown override key with a
+`console.warn` (once per key, never throwing — this project's established
+degrade-gracefully policy); its `resolvePropValue()`/`ResolvedValue<T>`
+implement design.md §20's provenance type — `"explicit"` always wins over
+`"runtime"` always wins over `"builtin"`, with an explicit `false` never
+collapsed into absence. `runtimeConfig.schema.ts` is a Valibot schema for
+an untrusted runtime `config.yaml`/JSON payload, generated per-prop from
+each contract's own `kind`/`values`/`min`/`max` metadata rather than
+hand-written a second time. **None of this is wired into actual rendering
+yet** — `Figure.tsx`/`FigureGrid.tsx`/`Math.tsx` still use their own inline
+destructuring defaults (cross-checked against `builtInConfig.ts` by its own
+test suite), and nothing fetches or loads a real runtime config file
+(`bootstrap.ts` unchanged) — this phase is deliberately pure, additive
+infrastructure; wiring actual component rendering to consume it is phase
+4, and a real runtime config loader (plus the `action.php` changes needed
+to serve one) is phase 9.
+
 **Build**: Vite 8, multi-entry (`src/bootstrap.ts` is the one real entry
 Rollup is told about directly; every component/vendor chunk is discovered
 automatically via the dynamic `import()` calls inside it) → many small,

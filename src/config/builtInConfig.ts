@@ -1,0 +1,261 @@
+import generatedConfig from "../shared/generated-config.json";
+import type {
+  BuildConfig,
+  ComponentDefaultsConfig,
+  ConfigShape,
+  FigureDefaults,
+  FigureGridDefaults,
+  MathDefaults,
+  MathFont,
+  RuntimeLightboxCaptionConfig,
+  RuntimeTheme,
+} from "./config.types";
+
+/**
+ * The single code-owned source for every built-in default this library
+ * ships with - "delete all runtime config and the library still works
+ * with sane defaults" (design.md's config-foundation invariant) is meant
+ * to become literally true once components read from this file instead of
+ * their own inline destructuring defaults (that wiring is Phase 4/9, not
+ * this one - see this module's own header note below).
+ *
+ * Two kinds of value live here, and each is sourced differently on
+ * purpose:
+ *
+ * 1. A contract's own literal `default` (e.g. `figureContract.props.fit.default
+ *    === "responsive"`) - these are simply copied from the contract
+ *    (`figure.contract.ts`/`figure-grid.contract.ts`/`math.contract.ts`),
+ *    which is already the single source of truth for them. There is
+ *    nothing to invent.
+ * 2. A `configurableDefault: true` prop whose contract entry deliberately
+ *    has NO literal `default` - per `componentContract.ts`'s own
+ *    `PropContractEntry.default` comment, this means the prop's real
+ *    default is either a design token (radius/accentColor/background/
+ *    hoverDuration below - resolved through `shared/figure-base.css`'s
+ *    `:host` block, which itself defaults to `generated-tokens.css`'s
+ *    build-time tokens) or FigureGrid's own CSS-only defaults
+ *    (columns/rowHeight, `FigureGrid.css`), or is genuinely absent
+ *    (captionAlign/variant/hoverEffect - "unset" IS the real default,
+ *    documented at each one below).
+ *
+ * `builtInTheme` below is a **hand-maintained mirror** of
+ * `build.config.yaml`'s `colors`/`radius`/`duration`/`easing` keys (as
+ * transcribed into `shared/generated-tokens.css` by
+ * `scripts/generate-design-tokens.mjs`) - not a programmatic read of
+ * either file. Neither is importable here as plain values: `build.config.yaml`
+ * is consumed only by that build-time script, and `generated-tokens.css`
+ * is a CSS asset, not a JS/TS module this project's Vite pipeline resolves
+ * into a value object. `generated-config.json` (imported for real below)
+ * *is* JS-importable and already the single source for `math.font` and
+ * every `lightbox.caption.*` value, so those are read from it directly
+ * instead of re-transcribed. Phase 9 (wiring a real runtime config loader)
+ * is the natural point to consider teaching
+ * `scripts/generate-design-tokens.mjs` to also emit colors/radius/duration/
+ * easing into `generated-config.json`, removing this hand-maintained copy
+ * entirely - out of scope for this additive, non-behavior-changing phase.
+ * If `build.config.yaml` ever changes, update this mirror in the same
+ * commit or `builtInConfig.test.ts`'s numeric-derivation tests (which
+ * re-derive `figureDefaults.radius`/`hoverDuration` from these same
+ * constants) will still pass while silently drifting from the real
+ * shipped CSS - a real risk this comment exists to flag for the next
+ * person touching either file.
+ */
+export const builtInTheme: RuntimeTheme = {
+  colors: {
+    // build.config.yaml `colors.accent` / generated-tokens.css `--met-color-accent`
+    accent: "#2f6feb",
+    // build.config.yaml `colors.text` / generated-tokens.css `--met-color-text`
+    text: "#17171a",
+    // build.config.yaml `colors.text-muted` / generated-tokens.css `--met-color-text-muted`
+    textMuted: "#45454b",
+    // build.config.yaml `colors.surface` / generated-tokens.css `--met-color-surface`
+    surface: "#eeeeef",
+  },
+  radius: {
+    // build.config.yaml `radius.sm` / generated-tokens.css `--met-radius-sm`
+    sm: "4px",
+    // build.config.yaml `radius.md` / generated-tokens.css `--met-radius-md`
+    md: "6px",
+    // build.config.yaml `radius.lg` / generated-tokens.css `--met-radius-lg`
+    lg: "12px",
+  },
+  motion: {
+    duration: {
+      // build.config.yaml `duration.instant` / generated-tokens.css `--met-duration-instant`
+      instant: "100ms",
+      // build.config.yaml `duration.fast` / generated-tokens.css `--met-duration-fast`
+      fast: "260ms",
+      // build.config.yaml `duration.normal` / generated-tokens.css `--met-duration-normal`
+      normal: "420ms",
+    },
+    easing: {
+      // build.config.yaml `easing.standard` / generated-tokens.css `--met-easing-standard`
+      standard: "cubic-bezier(0.4, 0, 0.2, 1)",
+    },
+  },
+};
+
+/** `shared/generated-config.json` is already the single JS-consumable source for these - read directly rather than re-transcribed. */
+export const builtInLightboxCaptionConfig: RuntimeLightboxCaptionConfig = {
+  maxShareOfAvailable: generatedConfig.lightboxCaptionMaxShareOfAvailable,
+  toggleAllowanceLines: generatedConfig.lightboxCaptionToggleAllowanceLines,
+  minViableLines: generatedConfig.lightboxCaptionMinViableLines,
+  safetyMarginPx: generatedConfig.lightboxCaptionSafetyMarginPx,
+};
+
+export const builtInBuildConfig: BuildConfig = {
+  math: {
+    // shared/generated-config.json's `mathFont` (from build.config.yaml's
+    // `math.font`) - `as MathFont | null` because the JSON file's type is
+    // widened to plain `string` by `resolveJsonModule`; the actual value
+    // is validated against this same union at build time by
+    // generate-design-tokens.mjs's own VALID_MATH_FONTS check.
+    font: (generatedConfig.mathFont ?? null) as MathFont | null,
+    // build.config.yaml `math.size` / generated-tokens.css `--met-math-size`
+    // - not in generated-config.json (JSON_CONFIG_MAP only carries
+    // math.font, not math.size - see generate-design-tokens.mjs), so
+    // mirrored by hand like the theme tokens above.
+    size: "1.21em",
+  },
+};
+
+/** Extracts the plain number out of a CSS px value (`"6px"` -> `6`) - throws loudly on anything else, since every caller here passes a literal from `builtInTheme` above, not untrusted input. */
+export function parsePxToken(token: string, source: string): number {
+  const match = /^(-?\d+(?:\.\d+)?)px$/.exec(token);
+  if (!match) {
+    throw new Error(
+      `builtInConfig: expected a plain px value for ${source}, got ${JSON.stringify(token)}`,
+    );
+  }
+  return Number(match[1]);
+}
+
+/** Extracts seconds out of a CSS ms duration (`"260ms"` -> `0.26`) - `hoverDuration`'s prop contract is documented in seconds (see propGroups.ts), while every CSS token here is written in ms. */
+export function parseMsTokenToSeconds(token: string, source: string): number {
+  const match = /^(-?\d+(?:\.\d+)?)ms$/.exec(token);
+  if (!match) {
+    throw new Error(
+      `builtInConfig: expected a plain ms duration for ${source}, got ${JSON.stringify(token)}`,
+    );
+  }
+  return Number(match[1]) / 1000;
+}
+
+/**
+ * `shared/figure-base.css`'s `:host` block, `--met-figure-border-color`.
+ * Unlike accentColor/background/radius/hoverDuration above, this is NOT a
+ * `build.config.yaml` tier-1 token reference - it's a component-tier
+ * default hardcoded directly in that CSS file, so there is no
+ * `builtInTheme` entry to derive it from either; mirrored here as its own
+ * named constant instead of an inline string so its one call site below
+ * reads as "the figure border color default", not a bare magic string.
+ */
+const FIGURE_BASE_BORDER_COLOR = "rgba(0, 0, 0, 1)";
+
+/**
+ * Defaults shared by every `configurableDefault: true` `FrameProps` key -
+ * see `src/contracts/propGroups.ts`'s `FRAME_PROP_CONTRACT`, which both
+ * `figureContract` and `figureGridContract` spread verbatim, so their
+ * built-in default values are naturally identical too (this is the
+ * config-value counterpart of that same sharing).
+ *
+ * `captionAlign`, `variant`, and `hoverEffect` are `configurableDefault:
+ * true` but deliberately have no literal `default` in `FRAME_PROP_CONTRACT`
+ * (see that file's own header comment) - and, unlike radius/accentColor/
+ * background/hoverDuration below, they don't resolve through a CSS custom
+ * property either. Their real "unset" runtime behavior (no forced text
+ * alignment, no chrome-preset modifier class, no hover effect active) IS
+ * the built-in default. Recorded explicitly as `undefined` rather than
+ * omitted so `builtInConfig.test.ts`'s "every configurableDefault key has
+ * a corresponding entry" check sees a real entry here, not a silently
+ * missing one indistinguishable from an oversight.
+ */
+const frameDefaults = {
+  captionAlign: undefined,
+  captionStyle: "default",
+  captionMinWidth: 320,
+  captionPosition: "bottom",
+  variant: undefined,
+  radius: parsePxToken(
+    builtInTheme.radius.md,
+    "figure-base.css :host --met-figure-radius",
+  ),
+  shadow: "none",
+  accentColor: builtInTheme.colors.accent,
+  background: builtInTheme.colors.surface,
+  borderWidth: 0,
+  borderColor: FIGURE_BASE_BORDER_COLOR,
+  borderOpacity: 0.08,
+  hoverEffect: undefined,
+  hoverIntensity: 1,
+  hoverDuration: parseMsTokenToSeconds(
+    builtInTheme.motion.duration.fast,
+    "figure-base.css :host --met-figure-hover-duration (references --met-duration-fast)",
+  ),
+  loadAnimation: "none",
+  lightbox: false,
+  zoomable: false,
+  maxZoom: 4,
+} as const;
+
+// Explicit `: FigureDefaults` (etc.) type annotations below, not
+// `satisfies` - `satisfies` checks assignability but keeps the binding's
+// OWN inferred (literal-narrowed) type, which would make e.g.
+// `figureDefaults.lightbox`'s type `false` instead of `boolean` -
+// correct for this object in isolation, but wrong for every downstream
+// consumer (resolveDefaults.ts's `override` parameter included) that
+// needs to assign an arbitrary `boolean` into it. An explicit annotation
+// gets the same literal-typo protection at the call site (the object
+// literal is still checked against the annotated type) while keeping the
+// exported binding's type the intentionally-wide one.
+export const figureDefaults: FigureDefaults = {
+  ...frameDefaults,
+  hideLightboxCaption: true,
+  showLightboxCaption: false,
+  fit: "responsive",
+  captionOverlay: "none",
+};
+
+export const figureGridDefaults: FigureGridDefaults = {
+  ...frameDefaults,
+  // FigureGrid.css :host --met-grid-columns
+  columns: 6,
+  layout: "grid",
+  // FigureGrid.css :host --met-grid-row-height
+  rowHeight: 220,
+};
+
+export const mathDefaults: MathDefaults = {
+  display: false,
+};
+
+export const builtInComponentDefaults: ComponentDefaultsConfig = {
+  figure: figureDefaults,
+  "figure-grid": figureGridDefaults,
+  math: mathDefaults,
+};
+
+/**
+ * The complete built-in configuration - every `build`/`runtime` key
+ * `ConfigShape` declares, always fully present (unlike a real override,
+ * which is a `DeepPartial<ConfigShape>` - see `config.types.ts` and
+ * `resolveDefaults.ts`).
+ *
+ * Not yet consumed by any component's actual rendering - `Figure.tsx`/
+ * `FigureGrid.tsx`/`Math.tsx` still use their own inline destructuring
+ * defaults (`captionStyle = "default"`, etc.), which happen to already
+ * match every value recorded here (verified by `builtInConfig.test.ts`
+ * cross-checking each contract's own literal `default`). Wiring real
+ * rendering to consume this object is Phase 4 - this phase only
+ * establishes the object and proves its shape is correct.
+ */
+export const builtInConfig: ConfigShape = {
+  build: builtInBuildConfig,
+  runtime: {
+    theme: builtInTheme,
+    components: builtInComponentDefaults,
+    lightbox: {
+      caption: builtInLightboxCaptionConfig,
+    },
+  },
+};
