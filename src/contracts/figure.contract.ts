@@ -283,6 +283,26 @@ export const figureContract = defineComponentContract<FigureProps>()({
       description: "Fired when the lightbox closes.",
       detail: "{ index: number }",
     },
+    {
+      name: "met-figure-request-open",
+      description:
+        "Fired whenever something would open this Figure's lightbox, before it actually does. A FigureGrid that owns this Figure as a direct child (design.md §31) calls preventDefault() and opens its own shared gallery instead.",
+      detail: "{}",
+      cancelable: true,
+    },
+    {
+      name: "met-figure-state-change",
+      description:
+        "Fired on initial readiness and whenever this Figure's gallery-relevant resolved state changes (src, alt, ratio, lightbox/zoomable/maxZoom, ...).",
+      detail: "FigureDescriptor - see shared/figureDescriptor.ts",
+    },
+    {
+      name: "met-figure-metrics",
+      description:
+        "Fired once this Figure's underlying image's natural pixel dimensions are known.",
+      detail:
+        "{ naturalWidth: number; naturalHeight: number; aspectRatio: number }",
+    },
   ],
   cssParts: [
     {

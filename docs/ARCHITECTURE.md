@@ -876,6 +876,42 @@ broken page.
 
 ---
 
+## 13. Editor tooling outputs (`custom-elements.json`, VS Code custom data)
+
+`scripts/generate-editor-metadata.mjs` (implementation.md Phase 11, run
+as part of `pnpm run build`, same "reads the contracts via Vite's SSR
+loader, writes into `dist/` after `vite build`" pattern
+`generate-component-manifest.mjs` established - see §10) generates two
+files from the same `src/contracts/*.contract.ts` source, for two
+different tools:
+
+- **`dist/custom-elements.json`** - the community "Custom Elements
+  Manifest" (CEM) v1.0.0 format, the closest thing to a standard
+  machine-readable description of a custom-element library.
+- **`dist/html-custom-data.json`** - VS Code's own simpler "custom data"
+  format, which its built-in HTML language feature reads directly for
+  attribute-name/value autocomplete and hover docs - not every editor
+  integration reads CEM directly, but this is what VS Code itself ships
+  support for out of the box.
+
+Both are derived, not hand-maintained - every prop's attribute name,
+type (an enum's `values` becomes a real quoted-string union, e.g. `"left"
+| "center" | "right"`), default, and description come straight from its
+contract entry, and a contract's `events`/`slots`/`cssParts`/
+`cssProperties` blocks map directly across. A contract's canonical tag
+and every alias (`met-figure`/`wiki-figure`, ...) each get their own
+tag/export entry pointing at the one shared declaration, matching
+`defineMetElement.ts`'s own "one constructor factory, several registered
+tags" reality. Deliberately excludes `container`/`runtimeDefaults` (§9,
+§12's own internally-injected props - never part of any contract's
+`props`, so naturally absent here too) and every DokuWiki-authoring-only
+concern (§10's authoring content/paragraph model) - this is a completely
+different consumer (a browser-tooling/editor author, not the DokuWiki
+PHP layer), described from the same source of truth rather than a
+second hand-maintained copy of it.
+
+---
+
 ## Keeping this file current
 
 **Update this file when an architectural decision changes** — a
