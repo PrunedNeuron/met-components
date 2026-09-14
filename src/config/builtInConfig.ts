@@ -38,62 +38,23 @@ import type {
  *    (captionAlign/variant/hoverEffect - "unset" IS the real default,
  *    documented at each one below).
  *
- * `builtInTheme` below is a **hand-maintained mirror** of
- * `build.config.yaml`'s `colors`/`radius`/`duration`/`easing` keys (as
- * transcribed into `shared/generated-tokens.css` by
- * `scripts/generate-design-tokens.mjs`) - not a programmatic read of
- * either file. Neither is importable here as plain values: `build.config.yaml`
- * is consumed only by that build-time script, and `generated-tokens.css`
- * is a CSS asset, not a JS/TS module this project's Vite pipeline resolves
- * into a value object. `generated-config.json` (imported for real below)
- * *is* JS-importable and already the single source for `math.font` and
- * every `lightbox.caption.*` value, so those are read from it directly
- * instead of re-transcribed. Now that Phase 9's runtime config loader is
- * wired up (`docs/ARCHITECTURE.md` §12), teaching
- * `scripts/generate-design-tokens.mjs` to also emit colors/radius/duration/
- * easing into `generated-config.json` - removing this hand-maintained copy
- * entirely - remains a worthwhile future simplification, not something
- * this specific change needed to do. If `build.config.yaml` ever changes, update this mirror in the same
- * commit or `builtInConfig.test.ts`'s numeric-derivation tests (which
- * re-derive `figureDefaults.radius`/`hoverDuration` from these same
- * constants) will still pass while silently drifting from the real
- * shipped CSS - a real risk this comment exists to flag for the next
- * person touching either file.
+ * `builtInTheme` below reads `generated-config.json`'s own `theme` key -
+ * `scripts/generate-design-tokens.mjs` emits it from the exact same
+ * `build.config.yaml` `colors`/`radius`/`duration`/`easing` values it
+ * already reads to write `shared/generated-tokens.css`'s CSS custom
+ * properties, reshaped into `RuntimeTheme`'s own nested shape. This used
+ * to be a hand-maintained mirror (independently hardcoded JS literals,
+ * one comment per key naming the YAML path/CSS variable it was supposed
+ * to match) - a real, documented drift risk: nothing enforced the two
+ * representations staying in sync if `build.config.yaml` ever changed
+ * without this file being updated in the same commit.
+ * `builtInLightboxCaptionConfig` right below already established this
+ * exact pattern (reading `generated-config.json` directly rather than
+ * re-transcribing `math.font`/`lightbox.caption.*`); `builtInTheme` now
+ * follows it too, closing the one remaining case of this same
+ * duplication.
  */
-export const builtInTheme: RuntimeTheme = {
-  colors: {
-    // build.config.yaml `colors.accent` / generated-tokens.css `--met-color-accent`
-    accent: "#2f6feb",
-    // build.config.yaml `colors.text` / generated-tokens.css `--met-color-text`
-    text: "#17171a",
-    // build.config.yaml `colors.text-muted` / generated-tokens.css `--met-color-text-muted`
-    textMuted: "#45454b",
-    // build.config.yaml `colors.surface` / generated-tokens.css `--met-color-surface`
-    surface: "#eeeeef",
-  },
-  radius: {
-    // build.config.yaml `radius.sm` / generated-tokens.css `--met-radius-sm`
-    sm: "4px",
-    // build.config.yaml `radius.md` / generated-tokens.css `--met-radius-md`
-    md: "6px",
-    // build.config.yaml `radius.lg` / generated-tokens.css `--met-radius-lg`
-    lg: "12px",
-  },
-  motion: {
-    duration: {
-      // build.config.yaml `duration.instant` / generated-tokens.css `--met-duration-instant`
-      instant: "100ms",
-      // build.config.yaml `duration.fast` / generated-tokens.css `--met-duration-fast`
-      fast: "260ms",
-      // build.config.yaml `duration.normal` / generated-tokens.css `--met-duration-normal`
-      normal: "420ms",
-    },
-    easing: {
-      // build.config.yaml `easing.standard` / generated-tokens.css `--met-easing-standard`
-      standard: "cubic-bezier(0.4, 0, 0.2, 1)",
-    },
-  },
-};
+export const builtInTheme: RuntimeTheme = generatedConfig.theme;
 
 /** `shared/generated-config.json` is already the single JS-consumable source for these - read directly rather than re-transcribed. */
 export const builtInLightboxCaptionConfig: RuntimeLightboxCaptionConfig = {

@@ -9,9 +9,17 @@
 //    already exists as an ordinary checked-in file.
 //
 // 2. src/shared/generated-config.json - JavaScript-consumable config for
-//    settings like which math rendering engine/font to use. This is NOT
-//    shipped to the browser - it's only read at build time by code that
-//    might need to make choices about what to include/exclude.
+//    settings like which math rendering engine/font to use, AND (its
+//    nested `theme` key) the exact same colors/radius/duration/easing
+//    values CSS_TOKEN_MAP above already emits as CSS custom properties -
+//    src/config/builtInConfig.ts's `builtInTheme` reads this instead of
+//    hand-transcribing build.config.yaml's values a second time as JS
+//    literals, so the two representations (CSS tokens for styling, a JS
+//    RuntimeTheme object for the runtime-config pipeline's builtin
+//    fallback/merge base) can no longer silently drift apart. This file
+//    itself is NOT shipped to the browser as-is - it's read at build
+//    time; `builtInTheme`'s own values end up in the real client bundle
+//    through the ordinary module-bundling of whatever imports it.
 //
 // TOKEN_MAP is deliberately explicit (yaml path -> CSS custom property
 // name) rather than auto-deriving property names - a typo in the YAML
@@ -137,6 +145,36 @@ ${cssLines.join("\n")}
       jsonConfig[jsonKey] = value;
     }
   }
+
+  // The exact same values CSS_TOKEN_MAP already validated as present
+  // above (cssMissing already exited the process if any were absent),
+  // reshaped into RuntimeTheme's own nested shape
+  // (src/config/config.types.ts) rather than CSS_TOKEN_MAP's flat
+  // dotted-path list - builtInConfig.ts's `builtInTheme` wants this
+  // exact object, not a set of individual keys to reassemble by hand.
+  jsonConfig.theme = {
+    colors: {
+      accent: getPath(config, "colors.accent"),
+      text: getPath(config, "colors.text"),
+      textMuted: getPath(config, "colors.text-muted"),
+      surface: getPath(config, "colors.surface"),
+    },
+    radius: {
+      sm: getPath(config, "radius.sm"),
+      md: getPath(config, "radius.md"),
+      lg: getPath(config, "radius.lg"),
+    },
+    motion: {
+      duration: {
+        instant: getPath(config, "duration.instant"),
+        fast: getPath(config, "duration.fast"),
+        normal: getPath(config, "duration.normal"),
+      },
+      easing: {
+        standard: getPath(config, "easing.standard"),
+      },
+    },
+  };
 
   if (
     jsonConfig.mathFont !== undefined &&

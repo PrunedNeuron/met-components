@@ -3,5 +3,28 @@
   "lightboxCaptionMaxShareOfAvailable": 0.2,
   "lightboxCaptionToggleAllowanceLines": 1.3,
   "lightboxCaptionMinViableLines": 2.6,
-  "lightboxCaptionSafetyMarginPx": 4
+  "lightboxCaptionSafetyMarginPx": 4,
+  "theme": {
+    "colors": {
+      "accent": "#2f6feb",
+      "text": "#17171a",
+      "textMuted": "#45454b",
+      "surface": "#eeeeef"
+    },
+    "radius": {
+      "sm": "4px",
+      "md": "6px",
+      "lg": "12px"
+    },
+    "motion": {
+      "duration": {
+        "instant": "100ms",
+        "fast": "260ms",
+        "normal": "420ms"
+      },
+      "easing": {
+        "standard": "cubic-bezier(0.4, 0, 0.2, 1)"
+      }
+    }
+  }
 }
