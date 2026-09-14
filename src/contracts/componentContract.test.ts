@@ -140,16 +140,24 @@ describe("component contracts - structural invariants (design.md §75)", () => {
 // These pin the exact r2wc attribute-coercion schema every component
 // registered before contracts existed (Figure.propSchema.ts,
 // FigureGrid.propSchema.ts, Math.propSchema.ts, each hand-written).
-// Regressing this breaks raw <met-*> attribute parsing silently.
+// Regressing this breaks raw <met-*> attribute parsing silently. Kept up
+// to date (not just "frozen" in the literal sense) as new props are
+// added going forward via the contract-first workflow itself - e.g.
+// `decorative`/`intrinsicWidth`/`intrinsicHeight` (architecture overhaul
+// phase 4a) below, which were never part of the original pre-contract
+// schema at all.
 describe("contractToPropSchema - frozen against pre-contract schemas", () => {
   it("figure", () => {
     expect(contractToPropSchema(figureContract)).toEqual({
       src: "string",
       alt: "string",
+      decorative: "boolean",
       title: "string",
       caption: "string",
       width: "number",
       ratio: "string",
+      intrinsicWidth: "number",
+      intrinsicHeight: "number",
       lightboxCaption: "string",
       hideLightboxCaption: "boolean",
       showLightboxCaption: "boolean",

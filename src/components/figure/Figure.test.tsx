@@ -943,4 +943,165 @@ describe("Figure", () => {
       );
     });
   });
+
+  describe("intrinsic dimensions (intrinsicWidth/intrinsicHeight)", () => {
+    it("applies intrinsicWidth/intrinsicHeight as real width/height attributes on the <img>", () => {
+      render(
+        <Figure
+          src="img.png"
+          caption="x"
+          intrinsicWidth={1600}
+          intrinsicHeight={900}
+        />,
+      );
+      const img = screen.getByRole("img");
+      expect(img).toHaveAttribute("width", "1600");
+      expect(img).toHaveAttribute("height", "900");
+    });
+
+    it("omits width/height attributes entirely when intrinsicWidth/intrinsicHeight aren't given", () => {
+      render(<Figure src="img.png" caption="x" />);
+      const img = screen.getByRole("img");
+      expect(img).not.toHaveAttribute("width");
+      expect(img).not.toHaveAttribute("height");
+    });
+
+    it("doesn't affect the unrelated width/ratio CSS-var behavior - width stays the figure's max render width, not the <img> attribute", () => {
+      const { container } = render(
+        <Figure
+          src="img.png"
+          caption="x"
+          width={500}
+          ratio="16/9"
+          intrinsicWidth={1600}
+          intrinsicHeight={900}
+        />,
+      );
+      const figure = container.firstChild as HTMLElement; // inline style lives on the wrapper - see the :host comment in Figure.css
+      expect(figure.style.getPropertyValue("--met-figure-max-width")).toBe(
+        "500px",
+      );
+      expect(figure.style.getPropertyValue("--met-figure-ratio")).toBe("16/9");
+      const img = screen.getByRole("img");
+      expect(img).toHaveAttribute("width", "1600");
+      expect(img).toHaveAttribute("height", "900");
+    });
+  });
+
+  describe("accessible alt-text resolution (decorative, plain-text derivation)", () => {
+    it("prefers an explicit alt over caption/title (including HTML captions)", () => {
+      render(
+        <Figure
+          src="img.png"
+          title="Figure 1"
+          caption="See <a href='https://example.com'>this paper</a>"
+          alt="Explicit alt"
+        />,
+      );
+      expect(screen.getByRole("img")).toHaveAttribute("alt", "Explicit alt");
+    });
+
+    it('respects an explicit alt="" as a real empty alt, not a fallback to caption', () => {
+      // Not screen.getByRole("img") here - an <img alt=""> has the
+      // implicit ARIA role "presentation", not "img" (an empty alt tells
+      // assistive tech to skip it entirely), so the accessibility tree
+      // itself is the first proof this resolved correctly; querying the
+      // element directly checks the actual attribute value regardless.
+      const { container } = render(
+        <Figure src="img.png" caption="A test caption" alt="" />,
+      );
+      expect(screen.queryByRole("img")).not.toBeInTheDocument();
+      const img = container.querySelector(".met-figure__img");
+      expect(img).toHaveAttribute("alt", "");
+      // Distinguishing this from "no img element at all" - toHaveAttribute
+      // with an empty string asserts the attribute is present and empty,
+      // but spell it out explicitly since this is the exact bug being
+      // guarded against (alt="" silently re-collapsing into the caption).
+      expect(img?.getAttribute("alt")).not.toBe("A test caption");
+    });
+
+    it("derives alt text from a caption containing HTML as plain, read-aloud-safe text - not the raw markup", () => {
+      render(
+        <Figure
+          src="img.png"
+          caption="See <a href='https://example.com'>this paper</a> for details"
+        />,
+      );
+      expect(screen.getByRole("img")).toHaveAttribute(
+        "alt",
+        "See this paper for details",
+      );
+    });
+
+    it("falls back to title (plain-text derived) when there's no caption", () => {
+      render(<Figure src="img.png" title="<strong>Figure 1</strong>" />);
+      expect(screen.getByRole("img")).toHaveAttribute("alt", "Figure 1");
+    });
+
+    it('decorative forces alt="" regardless of alt/caption/title', () => {
+      // Also not screen.getByRole("img") - see the alt="" test above for
+      // why an empty alt takes the image out of the "img" accessibility
+      // role entirely, which is in fact the whole point of "decorative".
+      const { container } = render(
+        <Figure
+          src="img.png"
+          title="Figure 1"
+          caption="A caption"
+          alt="Would otherwise win"
+          decorative
+        />,
+      );
+      expect(container.querySelector(".met-figure__img")).toHaveAttribute(
+        "alt",
+        "",
+      );
+    });
+
+    describe("missing-accessible-text dev warning", () => {
+      it("warns exactly when there's no alt, caption, or title, and not decorative", () => {
+        const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+        render(<Figure src="warn-missing-alt.png" />);
+        expect(warnSpy).toHaveBeenCalledWith(
+          expect.stringContaining("no accessible text"),
+        );
+        warnSpy.mockRestore();
+      });
+
+      it("does not warn when a caption is present", () => {
+        const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+        render(<Figure src="warn-has-caption.png" caption="x" />);
+        expect(warnSpy).not.toHaveBeenCalledWith(
+          expect.stringContaining("no accessible text"),
+        );
+        warnSpy.mockRestore();
+      });
+
+      it("does not warn when a title is present", () => {
+        const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+        render(<Figure src="warn-has-title.png" title="x" />);
+        expect(warnSpy).not.toHaveBeenCalledWith(
+          expect.stringContaining("no accessible text"),
+        );
+        warnSpy.mockRestore();
+      });
+
+      it("does not warn when an explicit alt (including alt='') is present", () => {
+        const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+        render(<Figure src="warn-has-alt.png" alt="" />);
+        expect(warnSpy).not.toHaveBeenCalledWith(
+          expect.stringContaining("no accessible text"),
+        );
+        warnSpy.mockRestore();
+      });
+
+      it("does not warn when decorative is set, even with no alt/caption/title", () => {
+        const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+        render(<Figure src="warn-decorative.png" decorative />);
+        expect(warnSpy).not.toHaveBeenCalledWith(
+          expect.stringContaining("no accessible text"),
+        );
+        warnSpy.mockRestore();
+      });
+    });
+  });
 });

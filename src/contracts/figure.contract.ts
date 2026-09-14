@@ -40,7 +40,16 @@ export const figureContract = defineComponentContract<FigureProps>()({
       inheritable: false,
       security: "plain-text",
       description:
-        "Accessible alt text. Falls back to `caption`, then `title`, if omitted.",
+        'Accessible alt text. Falls back to a plain-text derivation of `caption`, then `title`, if omitted. An explicit empty value (`alt=""`) is respected as-is, never re-collapsed into the caption/title fallback.',
+    },
+    decorative: {
+      attribute: "decorative",
+      kind: "boolean",
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        'Marks the image as purely decorative for assistive tech - forces alt="" regardless of alt/caption/title, and suppresses the missing-accessible-text dev warning.',
     },
     title: {
       attribute: "title",
@@ -75,6 +84,25 @@ export const figureContract = defineComponentContract<FigureProps>()({
       inheritable: false,
       security: "none",
       description: 'CSS `aspect-ratio`, e.g. "16/9", "4/3".',
+    },
+    intrinsicWidth: {
+      attribute: "intrinsic-width",
+      kind: "number",
+      min: 0,
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Native `<img width>` - the image's real pixel width, letting the browser reserve its on-page footprint before it loads. Distinct from `width` (max render width, a CSS custom property).",
+    },
+    intrinsicHeight: {
+      attribute: "intrinsic-height",
+      kind: "number",
+      min: 0,
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description: "Native `<img height>` - see `intrinsicWidth`.",
     },
     lightboxCaption: {
       attribute: "lightbox-caption",

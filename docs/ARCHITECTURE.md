@@ -134,7 +134,10 @@ the caption/sanitization pipeline (`RichCaption.tsx`, `useCaptionHtml.ts`,
 constructable-stylesheets machinery (`stylesheets.ts`), typed
 custom-element events (`hostEvents.ts`, `customElements.d.ts`), shared
 CSS tokens (`figure-base.css`), and small utilities (`frameProps.ts`,
-`frameStyleVars.ts`, `imageIntrinsicSize.ts`, `useEntranceAnimation.ts`,
+`frameStyleVars.ts`, `imageIntrinsicSize.ts`, `plainText.ts` (strips HTML
+to read-aloud-safe plain text - used to derive `alt` from a possibly-HTML
+`caption`/`title`, deliberately much narrower than the caption pipeline's
+own sanitize+render job), `useEntranceAnimation.ts`,
 `useImageLoadStatus.ts`, `useImageDownload.ts`).
 
 **Config foundation** (`src/config/`, architecture-overhaul phase 3):
