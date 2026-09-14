@@ -4,6 +4,7 @@ import {
   configurableDefaultKeys,
   contractToPropSchema,
   inheritablePropKeys,
+  shouldReflectToAttribute,
 } from "./componentContract";
 import { figureContract } from "./figure.contract";
 import { figureGridContract } from "./figure-grid.contract";
@@ -260,5 +261,70 @@ describe("configurableDefaultKeys / inheritablePropKeys", () => {
 
   it("figure-grid: no prop is inheritable (figureDefaults describes Figure props, not FigureGrid's own)", () => {
     expect(inheritablePropKeys(figureGridContract)).toEqual([]);
+  });
+});
+
+describe("shouldReflectToAttribute", () => {
+  it("defaults to false for kind: 'json'", () => {
+    expect(
+      shouldReflectToAttribute({
+        attribute: "images",
+        kind: "json",
+        configurableDefault: false,
+        inheritable: false,
+        security: "structured",
+        description: "test",
+      }),
+    ).toBe(false);
+  });
+
+  it("defaults to true for every non-json kind", () => {
+    for (const kind of ["string", "number", "boolean", "enum"] as const) {
+      expect(
+        shouldReflectToAttribute({
+          attribute: "x",
+          kind,
+          configurableDefault: false,
+          inheritable: false,
+          security: "none",
+          description: "test",
+        }),
+        kind,
+      ).toBe(true);
+    }
+  });
+
+  it("an explicit reflect field always wins over the kind-based default", () => {
+    expect(
+      shouldReflectToAttribute({
+        attribute: "images",
+        kind: "json",
+        reflect: true,
+        configurableDefault: false,
+        inheritable: false,
+        security: "structured",
+        description: "test",
+      }),
+    ).toBe(true);
+    expect(
+      shouldReflectToAttribute({
+        attribute: "x",
+        kind: "string",
+        reflect: false,
+        configurableDefault: false,
+        inheritable: false,
+        security: "none",
+        description: "test",
+      }),
+    ).toBe(false);
+  });
+
+  it("the real images/figureDefaults contract entries default to not reflecting", () => {
+    expect(shouldReflectToAttribute(figureGridContract.props.images)).toBe(
+      false,
+    );
+    expect(
+      shouldReflectToAttribute(figureGridContract.props.figureDefaults),
+    ).toBe(false);
   });
 });

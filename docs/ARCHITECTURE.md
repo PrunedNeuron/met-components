@@ -473,6 +473,23 @@ contract (`src/contracts/*.contract.ts` - see §2's "Architecture" prose
 above and `src/contracts/componentContract.ts`'s own header comment),
 not a hand-maintained schema object.
 
+Attribute reflection is two separate directions, not one universal rule:
+an authored HTML attribute always parses INTO its property (the initial
+pre-upgrade read, and `attributeChangedCallback` on every later change) -
+wiki-authored markup must always be able to set a prop's value, for every
+prop kind. The other direction - a JS property assignment
+(`el.images = [...]`) reflecting BACK to its attribute - is intentional
+per prop, not automatic: `PropContractEntry.reflect` (defaulting to
+`kind !== "json"` when omitted -
+`componentContract.ts`'s `shouldReflectToAttribute`) opts a `kind: "json"`
+prop like `images`/`figureDefaults` OUT of reflecting by default. A
+structured value round-tripping through `JSON.stringify`/`JSON.parse` on
+every JS-side update changes its own object identity for no benefit
+(nothing reads the attribute back to notice), can be lossy for anything
+JSON can't represent exactly, and costs real work for a large array -
+none of which apply to a plain string/number/boolean/enum prop, where
+reflecting stays the default and remains cheap and correct.
+
 ---
 
 ## 7. Documentation: Storybook is the reference, `docs/` is everything else

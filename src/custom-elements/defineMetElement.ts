@@ -6,6 +6,7 @@ import {
   autoInjectableDefaultKeys,
   type ComponentContract,
   type PropContractEntry,
+  shouldReflectToAttribute,
 } from "../contracts/componentContract";
 import {
   getRuntimeConfig,
@@ -226,7 +227,19 @@ function createMetElementConstructor<Props extends object>(
           get: (): unknown => this.#props[propName],
           set: (value: unknown): void => {
             this.#props[propName] = value;
-            if (attrName) {
+            // `shouldReflectToAttribute` gates the PROPERTY -> ATTRIBUTE
+            // direction only - a structured (`kind: "json"`) prop like
+            // `images` defaults to not reflecting (see
+            // PropContractEntry.reflect's own comment): round-tripping
+            // through JSON.stringify/JSON.parse on every JS-side update
+            // changes its own object identity for no benefit, can be
+            // lossy, and costs real work for a large value. The other
+            // direction (an authored attribute parsing INTO this
+            // property, both the initial pre-upgrade read above and
+            // attributeChangedCallback below) is entirely unaffected -
+            // wiki-authored markup must always be able to set a prop's
+            // initial value, `json`-kind included.
+            if (attrName && shouldReflectToAttribute(entry)) {
               const stringified = stringifyPropValue(entry.kind, value);
               if (this.getAttribute(attrName) !== stringified) {
                 // Reflecting the attribute triggers

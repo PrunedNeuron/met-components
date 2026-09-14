@@ -39,11 +39,30 @@ export type PropSecurityCategory =
 export type PropContractEntry<TValue = unknown> = {
   /**
    * kebab-case HTML attribute name. `false` marks a browser-property-only
-   * prop with no attribute reflection (e.g. a value only ever assigned
-   * from JavaScript).
+   * prop with no attribute reflection at all, in EITHER direction (e.g. a
+   * value only ever assigned from JavaScript) - see `reflect` below for a
+   * prop that still parses FROM an attribute but shouldn't reflect BACK
+   * to one.
    */
   attribute: string | false;
   kind: PropCoercion;
+  /**
+   * Whether assigning this prop from JavaScript (`el.images = [...]`)
+   * reflects the new value back to its HTML attribute. Defaults to
+   * `kind !== "json"` when omitted (see `custom-elements/defineMetElement.ts`'s
+   * `shouldReflectToAttribute`) - a structured value round-tripping
+   * through `JSON.stringify`/`JSON.parse` on every JS-side update changes
+   * its own object identity for no benefit (nothing reads the attribute
+   * back to notice), can be lossy for anything JSON itself can't
+   * represent exactly (`undefined` values, `NaN`, a `Date`, ...), and
+   * costs real work for a large array on every update - none of which
+   * apply to a plain string/number/boolean/enum prop, where reflecting
+   * is cheap and correct. Reading FROM an attribute (the initial
+   * pre-upgrade read, and `attributeChangedCallback`) is never affected
+   * by this field either way - author-provided markup must always be
+   * able to set a prop's initial value, `json`-kind included.
+   */
+  reflect?: boolean;
   /** Allowed values - only meaningful for `kind: "enum"`. */
   values?: readonly TValue[];
   /**
@@ -300,4 +319,17 @@ export function propContractEntryToValibotSchema(
     default:
       return v.unknown();
   }
+}
+
+/**
+ * Whether a JS property assignment should reflect back to this prop's
+ * HTML attribute - `entry.reflect` when the contract sets it explicitly,
+ * else `entry.kind !== "json"` (see `PropContractEntry.reflect`'s own
+ * comment for why `json` defaults to not reflecting). Meaningless for a
+ * prop with no attribute at all (`attribute: false`) - callers already
+ * gate on that separately, since there's no attribute to reflect to
+ * either way.
+ */
+export function shouldReflectToAttribute(entry: PropContractEntry): boolean {
+  return entry.reflect ?? entry.kind !== "json";
 }

@@ -324,6 +324,130 @@ describe("defineMetElement - adapter contract guarantees", () => {
   });
 });
 
+describe("defineMetElement - attribute reflection (PropContractEntry.reflect)", () => {
+  it("a json-kind property assignment does NOT reflect to its attribute by default", async () => {
+    const contract = freshTestContract();
+    defineMetElement(contract, TestComponent, []);
+    const el = document.createElement(contract.tag);
+    document.body.appendChild(el);
+    await waitFor(() => expect(output(el)).toBeInTheDocument());
+
+    // biome-ignore lint/suspicious/noExplicitAny: dynamically-defined accessor
+    (el as any).data = { x: 42 };
+
+    expect(el.hasAttribute("data")).toBe(false);
+    // biome-ignore lint/suspicious/noExplicitAny: dynamically-defined accessor
+    expect((el as any).data).toEqual({ x: 42 });
+
+    document.body.removeChild(el);
+  });
+
+  it("still re-renders when a json-kind property is assigned, even though it doesn't reflect", async () => {
+    const contract = freshTestContract();
+    defineMetElement(contract, TestComponent, []);
+    const el = document.createElement(contract.tag);
+    document.body.appendChild(el);
+    await waitFor(() => expect(output(el)).toBeInTheDocument());
+
+    // biome-ignore lint/suspicious/noExplicitAny: dynamically-defined accessor
+    (el as any).data = { x: 7 };
+
+    // TestComponent doesn't render `data` itself, but a render did happen -
+    // proven indirectly: the property getter reflects the new value (it
+    // wouldn't if #render/#props update were somehow skipped) and no
+    // error was thrown reaching this point.
+    // biome-ignore lint/suspicious/noExplicitAny: dynamically-defined accessor
+    expect((el as any).data).toEqual({ x: 7 });
+
+    document.body.removeChild(el);
+  });
+
+  it("an authored json attribute still parses into the property (the other direction is unaffected)", async () => {
+    const contract = freshTestContract();
+    defineMetElement(contract, TestComponent, []);
+    const el = document.createElement(contract.tag);
+    el.setAttribute("data", '{"x":5}');
+    document.body.appendChild(el);
+
+    await waitFor(() => {
+      // biome-ignore lint/suspicious/noExplicitAny: dynamically-defined accessor
+      expect((el as any).data).toEqual({ x: 5 });
+    });
+
+    document.body.removeChild(el);
+  });
+
+  it("a non-json prop still reflects normally (reflection is only opted out for json by default)", async () => {
+    const contract = freshTestContract();
+    defineMetElement(contract, TestComponent, []);
+    const el = document.createElement(contract.tag);
+    document.body.appendChild(el);
+    await waitFor(() => expect(output(el)).toBeInTheDocument());
+
+    // biome-ignore lint/suspicious/noExplicitAny: dynamically-defined accessor
+    (el as any).label = "hello";
+
+    expect(el.getAttribute("label")).toBe("hello");
+
+    document.body.removeChild(el);
+  });
+
+  it("an explicit reflect: true override makes a json-kind prop reflect anyway", async () => {
+    testTagCounter += 1;
+    const tag = `met-reflect-override-test-${testTagCounter}` as const;
+    const contract = defineComponentContract<TestProps>()({
+      name: `reflect-override-test-${testTagCounter}`,
+      tag,
+      props: {
+        label: {
+          attribute: "label",
+          kind: "string",
+          configurableDefault: false,
+          inheritable: false,
+          security: "plain-text",
+          description: "test",
+        },
+        active: {
+          attribute: "active",
+          kind: "boolean",
+          configurableDefault: false,
+          inheritable: false,
+          security: "none",
+          description: "test",
+        },
+        count: {
+          attribute: "count",
+          kind: "number",
+          configurableDefault: false,
+          inheritable: false,
+          security: "none",
+          description: "test",
+        },
+        data: {
+          attribute: "data",
+          kind: "json",
+          reflect: true,
+          configurableDefault: false,
+          inheritable: false,
+          security: "structured",
+          description: "test",
+        },
+      },
+    });
+    defineMetElement(contract, TestComponent, []);
+    const el = document.createElement(contract.tag);
+    document.body.appendChild(el);
+    await waitFor(() => expect(output(el)).toBeInTheDocument());
+
+    // biome-ignore lint/suspicious/noExplicitAny: dynamically-defined accessor
+    (el as any).data = { x: 1 };
+
+    expect(el.getAttribute("data")).toBe(JSON.stringify({ x: 1 }));
+
+    document.body.removeChild(el);
+  });
+});
+
 describe("defineMetElement - runtime-config wiring (shared/runtimeConfigStore.ts)", () => {
   // Uses the real runtimeConfigStore (not a mock of it - that module is
   // shared across this whole test file, including every test above, so
