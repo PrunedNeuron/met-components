@@ -18,6 +18,50 @@ describe("FigureGrid", () => {
     expect(screen.getAllByRole("img")).toHaveLength(3);
   });
 
+  it("derives an image's alt text from its caption when alt is omitted, matching standalone Figure's own fallback", () => {
+    render(
+      <FigureGrid
+        images={[{ src: "a.png", caption: "<strong>Bold</strong> caption" }]}
+      />,
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName("Bold caption");
+  });
+
+  it("derives an image's alt text from its title when neither alt nor caption is given", () => {
+    render(<FigureGrid images={[{ src: "a.png", title: "Figure 1" }]} />);
+    expect(screen.getByRole("img")).toHaveAccessibleName("Figure 1");
+  });
+
+  it("respects decorative=true, forcing alt='' regardless of caption/title", () => {
+    const { container } = render(
+      <FigureGrid
+        images={[{ src: "a.png", caption: "ignored", decorative: true }]}
+      />,
+    );
+    // alt="" gives the image "presentation" role (not "img"), the
+    // correct native semantics for a decorative image - queried directly
+    // rather than via getByRole("img"), which wouldn't find it.
+    expect(container.querySelector("img")).toHaveAttribute("alt", "");
+  });
+
+  it("warns about a legacy image entry with no accessible text at all, same diagnostic policy as standalone Figure", () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(<FigureGrid images={[{ src: "unique-no-alt.png" }]} />);
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining("unique-no-alt.png"),
+    );
+    warnSpy.mockRestore();
+  });
+
+  it("passes fetchPriority through to the rendered thumbnail", () => {
+    render(
+      <FigureGrid
+        images={[{ src: "a.png", alt: "A", fetchPriority: "high" }]}
+      />,
+    );
+    expect(screen.getByRole("img")).toHaveAttribute("fetchpriority", "high");
+  });
+
   it("shows an error instead of crashing when images is empty or missing", () => {
     render(<FigureGrid images={[]} />);
     expect(screen.getByRole("alert")).toHaveTextContent("No images");

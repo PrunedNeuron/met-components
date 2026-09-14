@@ -802,7 +802,29 @@ parse-error handling already follows for the array as a whole.
 renders through its own `GridItem`, not `FigureCore` — reusing
 `FigureCore` for legacy data items is separately scoped, since those are
 plain data objects, not real nested custom elements with their own
-descriptor events to consume.
+descriptor events to consume, and doing so would mean a genuinely risky
+CSS/BEM-class merge between FigureGrid's own `met-figure-grid__*` classes
+and FigureCore's `met-figure__*` ones for no correctness gain over the
+current, working split. Auditing `GridItem` against Figure DID turn up
+one real behavioral drift worth fixing directly, though: `GridItem` used
+to fall straight to `alt=""` whenever a `FigureSpec` omitted `alt`, even
+when a `caption`/`title` was present and could have supplied a real
+derived alt the way standalone/nested Figure already does - and never
+warned about missing accessible text at all, unlike Figure. Both are
+fixed by sharing the actual resolution function
+(`shared/resolveFigureAlt.ts`'s `resolveFigureAlt`/
+`warnIfMissingFigureAltText`, used by both `Figure.tsx` and `GridItem`)
+rather than adopting `FigureCore` wholesale. `FigureSpec` also gained
+`decorative` and `fetchPriority`, the two Figure capabilities most
+directly tied to that same accessibility/loading-behavior surface.
+Other Figure capabilities `FigureSpec` still doesn't expose (`href`,
+an explicit `ratio` string, `fit`/`position`, per-image `variant`/
+styling overrides, per-image lightbox/zoom overrides) are a reasonable,
+lower-priority gap, not a correctness bug - nothing currently drifts
+silently for them, and an author who needs that level of per-image
+richness already has a full escape hatch: nested `<met figure>` children
+instead of the `images=` array, which is the fully-capable Figure with
+none of these gaps at all.
 
 **`layout="justified"`** (design.md's grid-API-cleanup, a third layout
 mode alongside `"grid"`/`"row"`) is a real Flickr-style justified-gallery

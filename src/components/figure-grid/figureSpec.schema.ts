@@ -32,9 +32,11 @@ const CAPTION_STYLE_VALUES: readonly CaptionStyle[] = [
 export const figureSpecSchema: v.GenericSchema<unknown, FigureSpec> = v.object({
   src: v.string(),
   alt: v.optional(v.string()),
+  decorative: v.optional(v.boolean()),
   fullSrc: v.optional(v.string()),
   srcset: v.optional(v.string()),
   sizes: v.optional(v.string()),
+  fetchPriority: v.optional(v.picklist(["high", "low", "auto"] as const)),
   width: v.optional(v.number()),
   height: v.optional(v.number()),
   intrinsicWidth: v.optional(v.number()),

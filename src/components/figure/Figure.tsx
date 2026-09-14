@@ -16,7 +16,10 @@ import { dispatchHostEvent } from "../../shared/hostEvents";
 import { looksLikeSvgDefaultObjectSize } from "../../shared/imageIntrinsicSize";
 import { Lightbox } from "../../shared/Lightbox";
 import { addKnownModifier, parseModifiers } from "../../shared/modifiers";
-import { toPlainText } from "../../shared/plainText";
+import {
+  resolveFigureAlt,
+  warnIfMissingFigureAltText,
+} from "../../shared/resolveFigureAlt";
 import { useAttributionHtml } from "../../shared/useAttributionHtml";
 import { mightContainMath, useCaptionHtml } from "../../shared/useCaptionHtml";
 import { useEntranceAnimation } from "../../shared/useEntranceAnimation";
@@ -56,19 +59,6 @@ const KNOWN_HOVER_EFFECTS = [
   "brighten",
   "desaturate",
 ] as const;
-
-// Warned about at most once per distinct `src`, not once globally and not
-// on every re-render - Figure legitimately re-renders itself for reasons
-// having nothing to do with authoring (e.g. the image finishing loading,
-// see the imgStatus effect below), so warning unconditionally on every
-// render would spam the console far more than the one real authoring
-// mistake this is meant to flag once. `src` (rather than a counter or a
-// ref) is what makes "once" meaningful across Figure's many distinct
-// instances on a real wiki page. Mirrors resolveDefaults.ts's own "warn
-// once per key" precedent - shared/modifiers.ts's per-render warning gets
-// away without this only because `modifiers` is normally a static,
-// non-reactive attribute value, unlike accessibility text.
-const warnedMissingAltTextSrcs = new Set<string>();
 
 export type FigureProps = FrameProps & {
   /** Image URL — any format the browser supports (PNG, JPEG, SVG, WebP, AVIF, `data:` URIs, ...). */
@@ -524,50 +514,21 @@ export function Figure({
   });
   makeVarSetter(figureStyle)("--met-figure-ratio", ratio);
 
-  // `alt !== undefined`, deliberately not `alt || ...`: an explicit
-  // `alt=""` is a real, present value (propCoercion.ts's string coercion
-  // already parses an explicit empty attribute to `""`, not `undefined`)
-  // meaning "this image has no useful alt text" - a deliberate authorial
-  // choice, not "no alt was given". `||` would wrongly fall through to
-  // the caption/title derivation in that case, since `""` is falsy;
-  // `!== undefined` is the same explicit-presence check propCoercion.ts's
-  // own boolean coercion and resolveDefaults.ts's `resolvePropValue` both
-  // rely on for this identical "an explicit falsy-but-present value must
-  // never collapse to absent" guarantee. `decorative` overrides
-  // everything unconditionally, regardless of what alt/caption/title
-  // would otherwise resolve to - the standard, correct way to mark an
-  // image as decorative for assistive tech.
-  //
-  // `caption`/`title` may contain raw HTML (rich captions - see the
-  // "Rich captions" docs page); toPlainText strips it to read-aloud-safe
-  // words rather than letting literal markup reach an `alt` attribute,
-  // where a screen reader would announce it as text.
-  const resolvedAlt = decorative
-    ? ""
-    : alt !== undefined
-      ? alt
-      : toPlainText(caption ?? title ?? "");
-
-  // Dev-time-only diagnostic: an image with no accessible text at all
-  // (and not deliberately marked decorative) is a routine authoring
-  // mistake worth surfacing, without ever preventing the figure from
-  // rendering - this project's established "warn, don't break" policy
-  // (see shared/modifiers.ts, propCoercion.ts's JSON-parse-error
-  // handling). An explicit `alt=""` does NOT trigger this: that's already
-  // the author's own deliberate "no alt text" annotation, functionally
-  // the same intent as `decorative`, not a missing one.
-  if (
-    !decorative &&
-    alt === undefined &&
-    !caption &&
-    !title &&
-    !warnedMissingAltTextSrcs.has(src)
-  ) {
-    warnedMissingAltTextSrcs.add(src);
-    console.warn(
-      `<met-figure src="${src}">: no alt, caption, or title given - this image has no accessible text for screen readers. Add one of those, or set "decorative" if the image conveys no information on its own.`,
-    );
-  }
+  // See shared/resolveFigureAlt.ts's own comment for the full reasoning
+  // (explicit-presence vs. decorative vs. the caption/title-derived
+  // fallback) - shared with FigureGrid.tsx's legacy `images`-array
+  // `GridItem`, which used to reimplement a narrower, drifted version of
+  // this (a missing `alt` fell straight to `""` there, skipping the
+  // caption/title fallback a standalone Figure with identical props would
+  // apply).
+  const resolvedAlt = resolveFigureAlt({ alt, caption, title, decorative });
+  warnIfMissingFigureAltText("<met-figure>", {
+    src,
+    alt,
+    caption,
+    title,
+    decorative,
+  });
 
   // Combines title+caption into sanitized HTML, then post-processes for
   // auto-linked URLs and math - see shared/RichCaption.tsx.

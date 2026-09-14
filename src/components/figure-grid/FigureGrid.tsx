@@ -10,6 +10,10 @@ import { Lightbox } from "../../shared/Lightbox";
 import { addKnownModifier, parseModifiers } from "../../shared/modifiers";
 import type { CaptionStyle } from "../../shared/RichCaption";
 import { RichCaption } from "../../shared/RichCaption";
+import {
+  resolveFigureAlt,
+  warnIfMissingFigureAltText,
+} from "../../shared/resolveFigureAlt";
 import { useAttributionHtml } from "../../shared/useAttributionHtml";
 import { mightContainMath, useCaptionHtml } from "../../shared/useCaptionHtml";
 import type { AnimationStyle } from "../../shared/useEntranceAnimation";
@@ -62,8 +66,23 @@ const STAGGER_STEP_SECONDS = 0.06;
 export type FigureSpec = {
   /** Image URL — any format the browser supports. */
   src: string;
-  /** Accessible alt text. */
+  /**
+   * Accessible alt text. Falls back to a plain-text derivation of
+   * `caption`, then `title`, if either is given and `alt` itself is
+   * omitted — the same fallback a standalone/nested `<met-figure>` with
+   * identical props applies (see `shared/resolveFigureAlt.ts`). An
+   * explicit `alt=""` is respected as a real, deliberate empty value.
+   */
   alt?: string;
+  /**
+   * Marks the image as purely decorative for assistive technology — the
+   * rendered `<img>` always gets `alt=""`, regardless of what
+   * `alt`/`caption`/`title` would otherwise resolve to, and this also
+   * suppresses the dev-time "missing accessible text" warning. Use only
+   * when the image conveys no information a screen-reader user would
+   * need beyond what the surrounding text/caption already says.
+   */
+  decorative?: boolean;
   /** Separate, higher-resolution image shown only in the gallery lightbox. */
   fullSrc?: string;
   /**
@@ -74,6 +93,12 @@ export type FigureSpec = {
   srcset?: string;
   /** Standard HTML `sizes`, paired with a width-descriptor `srcset` above. */
   sizes?: string;
+  /**
+   * Hints the browser's fetch scheduling priority for this thumbnail
+   * (`HTMLImageElement.fetchPriority`) — see Figure's own `fetchPriority`
+   * prop for the full explanation.
+   */
+  fetchPriority?: "high" | "low" | "auto";
   /** Per-image width override, in px - wins over either layout mode's own sizing. */
   width?: number; // px
   /** Per-image height override, in px. */
@@ -229,6 +254,9 @@ function GridItem({
     }
   }
 
+  const resolvedAlt = resolveFigureAlt(img);
+  warnIfMissingFigureAltText("<met-figure-grid> images[] entry", img);
+
   const thumb =
     imgStatus === "error" ? (
       <div className="met-figure-grid__thumb-error" role="alert">
@@ -241,7 +269,8 @@ function GridItem({
         src={img.src}
         srcSet={img.srcset}
         sizes={img.sizes}
-        alt={img.alt ?? ""}
+        alt={resolvedAlt}
+        fetchPriority={img.fetchPriority}
         style={sizeStyle}
         // See Figure.tsx: loading="lazy" is unreliable inside a Shadow DOM.
         decoding="async"
@@ -283,7 +312,7 @@ function GridItem({
           <button
             type="button"
             className="met-figure-grid__thumb-button"
-            aria-label={`View larger: ${img.alt || `image ${index + 1}`}`}
+            aria-label={`View larger: ${resolvedAlt || `image ${index + 1}`}`}
             onClick={(e) => onOpen(index, e.currentTarget)}
           >
             {thumb}
@@ -585,7 +614,7 @@ export function FigureGrid({
     : validImages.map((img, i) => ({
         src: img.src,
         fullSrc: img.fullSrc,
-        alt: img.alt ?? "",
+        alt: resolveFigureAlt(img),
         captionHtml:
           i === galleryIndex ? currentLightboxCaptionHtml : undefined,
       }));
