@@ -250,12 +250,26 @@ export const figureContract = defineComponentContract<FigureProps>()({
     // Figure's redesigned default baseline (design.md §19) - see this
     // file's own header comment for why these four override
     // FRAME_PROP_CONTRACT's shared value instead of changing it directly.
-    captionAlign: { ...FRAME_PROP_CONTRACT.captionAlign, default: "left" },
+    // `captionAlign`/`lightbox` are also flagged `contextDependent`
+    // (unlike FigureGrid's own copy of these same keys) - Figure.tsx's
+    // own built-in fallback for each depends on another prop too (the
+    // `center-text` modifier; `href`), which a flat runtime-config
+    // substitution can't express - see componentContract.ts's own
+    // comment on that field, and Figure.tsx's `resolvedAlign`/`isLightbox`.
+    captionAlign: {
+      ...FRAME_PROP_CONTRACT.captionAlign,
+      default: "left",
+      contextDependent: true,
+    },
     loadAnimation: {
       ...FRAME_PROP_CONTRACT.loadAnimation,
       default: "fade-up",
     },
-    lightbox: { ...FRAME_PROP_CONTRACT.lightbox, default: true },
+    lightbox: {
+      ...FRAME_PROP_CONTRACT.lightbox,
+      default: true,
+      contextDependent: true,
+    },
     zoomable: { ...FRAME_PROP_CONTRACT.zoomable, default: true },
   },
   events: [

@@ -1,7 +1,11 @@
 import { waitFor } from "@testing-library/react";
 import { createElement } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { defineComponentContract } from "../contracts/componentContract";
+import {
+  __resetRuntimeConfigForTests,
+  loadRuntimeConfig,
+} from "../shared/runtimeConfigStore";
 import { defineMetElement } from "./defineMetElement";
 
 // A minimal test contract/component exercising defineMetElement's own
@@ -317,5 +321,224 @@ describe("defineMetElement - adapter contract guarantees", () => {
 
     document.body.removeChild(el);
     spy.mockRestore();
+  });
+});
+
+describe("defineMetElement - runtime-config wiring (shared/runtimeConfigStore.ts)", () => {
+  // Uses the real runtimeConfigStore (not a mock of it - that module is
+  // shared across this whole test file, including every test above, so
+  // mocking it here risks quietly breaking those too) - `contract.name`
+  // is set to "figure", a real ComponentDefaultsConfig key, with a
+  // `variant` prop shaped enough like the real figureContract's own
+  // (same kind/values) that loadRuntimeConfig's schema validation
+  // (built from the REAL figureContract) actually accepts it. This test
+  // component and contract are otherwise unrelated to the real Figure.
+  function freshFigureNamedContract() {
+    testTagCounter += 1;
+    const tag = `met-runtime-config-test-${testTagCounter}` as const;
+    return defineComponentContract<TestProps & { variant?: string }>()({
+      name: "figure",
+      tag,
+      props: {
+        label: {
+          attribute: "label",
+          kind: "string",
+          configurableDefault: false,
+          inheritable: false,
+          security: "plain-text",
+          description: "test",
+        },
+        active: {
+          attribute: "active",
+          kind: "boolean",
+          configurableDefault: false,
+          inheritable: false,
+          security: "none",
+          description: "test",
+        },
+        count: {
+          attribute: "count",
+          kind: "number",
+          configurableDefault: false,
+          inheritable: false,
+          security: "none",
+          description: "test",
+        },
+        data: {
+          attribute: "data",
+          kind: "json",
+          configurableDefault: false,
+          inheritable: false,
+          security: "structured",
+          description: "test",
+        },
+        variant: {
+          attribute: "variant",
+          kind: "enum",
+          values: ["outline", "card", "frame", "quiet"],
+          configurableDefault: true,
+          inheritable: true,
+          security: "none",
+          description: "test",
+        },
+      },
+    });
+  }
+
+  function RuntimeDefaultsAwareComponent(
+    props: TestProps & {
+      variant?: string;
+      container?: ShadowRoot;
+      runtimeDefaults?: unknown;
+    },
+  ) {
+    return createElement("span", {
+      className: "test-output",
+      "data-label": props.label ?? "(none)",
+      "data-variant": props.variant ?? "(none)",
+      "data-has-runtime-defaults": String(props.runtimeDefaults !== undefined),
+    });
+  }
+
+  afterEach(() => {
+    __resetRuntimeConfigForTests();
+    vi.unstubAllGlobals();
+  });
+
+  it("auto-fills a configurableDefault prop from runtime config when the author never set it", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        statusText: "OK",
+        json: () =>
+          Promise.resolve({ components: { figure: { variant: "card" } } }),
+      }),
+    );
+    await loadRuntimeConfig("/config.json");
+
+    const contract = freshFigureNamedContract();
+    defineMetElement<TestProps & { variant?: string }>(
+      contract,
+      RuntimeDefaultsAwareComponent,
+      [],
+    );
+    const el = document.createElement(contract.tag);
+    document.body.appendChild(el);
+
+    await waitFor(() => {
+      expect(output(el)).toHaveAttribute("data-variant", "card");
+    });
+
+    document.body.removeChild(el);
+  });
+
+  it("never overrides an explicit value with the runtime default", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        statusText: "OK",
+        json: () =>
+          Promise.resolve({ components: { figure: { variant: "card" } } }),
+      }),
+    );
+    await loadRuntimeConfig("/config.json");
+
+    const contract = freshFigureNamedContract();
+    defineMetElement<TestProps & { variant?: string }>(
+      contract,
+      RuntimeDefaultsAwareComponent,
+      [],
+    );
+    const el = document.createElement(contract.tag);
+    el.setAttribute("variant", "outline");
+    document.body.appendChild(el);
+
+    await waitFor(() => {
+      expect(output(el)).toHaveAttribute("data-variant", "outline");
+    });
+
+    document.body.removeChild(el);
+  });
+
+  it("injects runtimeDefaults as a prop, even with no runtime config loaded", async () => {
+    const contract = freshFigureNamedContract();
+    defineMetElement<TestProps & { variant?: string }>(
+      contract,
+      RuntimeDefaultsAwareComponent,
+      [],
+    );
+    const el = document.createElement(contract.tag);
+    document.body.appendChild(el);
+
+    await waitFor(() => {
+      expect(output(el)).toHaveAttribute("data-has-runtime-defaults", "true");
+    });
+
+    document.body.removeChild(el);
+  });
+
+  it("re-renders an already-connected instance once a runtime config loads later", async () => {
+    const contract = freshFigureNamedContract();
+    defineMetElement<TestProps & { variant?: string }>(
+      contract,
+      RuntimeDefaultsAwareComponent,
+      [],
+    );
+    const el = document.createElement(contract.tag);
+    document.body.appendChild(el);
+
+    await waitFor(() => {
+      expect(output(el)).toHaveAttribute("data-variant", "(none)");
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        statusText: "OK",
+        json: () =>
+          Promise.resolve({ components: { figure: { variant: "frame" } } }),
+      }),
+    );
+    await loadRuntimeConfig("/config.json");
+
+    await waitFor(() => {
+      expect(output(el)).toHaveAttribute("data-variant", "frame");
+    });
+
+    document.body.removeChild(el);
+  });
+
+  it("never throws when a runtime config loads after the instance disconnected (unsubscribed)", async () => {
+    const contract = freshFigureNamedContract();
+    defineMetElement<TestProps & { variant?: string }>(
+      contract,
+      RuntimeDefaultsAwareComponent,
+      [],
+    );
+    const el = document.createElement(contract.tag);
+    document.body.appendChild(el);
+    await waitFor(() => {
+      expect(output(el)).toBeInTheDocument();
+    });
+
+    document.body.removeChild(el);
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        statusText: "OK",
+        json: () =>
+          Promise.resolve({ components: { figure: { variant: "frame" } } }),
+      }),
+    );
+    await expect(loadRuntimeConfig("/config.json")).resolves.not.toThrow();
   });
 });

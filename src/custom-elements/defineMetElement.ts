@@ -1,10 +1,19 @@
 import type { ComponentType } from "react";
 import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import type {
-  ComponentContract,
-  PropContractEntry,
+import type { ComponentDefaultsConfig } from "../config/config.types";
+import {
+  autoInjectableDefaultKeys,
+  type ComponentContract,
+  type PropContractEntry,
 } from "../contracts/componentContract";
+import {
+  getRuntimeConfig,
+  subscribeRuntimeConfig,
+} from "../shared/runtimeConfigStore";
+import { buildRuntimeThemeCss } from "../shared/runtimeTheme";
+import { RUNTIME_THEME_SHEET_KEY } from "../shared/runtimeThemeSheet";
+import { getSheet } from "../shared/stylesheets";
 import { parseAttributeValue, stringifyPropValue } from "./propCoercion";
 import { upgradeProperty } from "./upgradeProperty";
 
@@ -39,9 +48,42 @@ import { upgradeProperty } from "./upgradeProperty";
  *   `CustomElementConstructor` can only be passed to
  *   `customElements.define()` once);
  * - disconnect/reconnect does not leak React roots.
+ *
+ * Also where `shared/runtimeConfigStore.ts`'s runtime config actually
+ * reaches a component (design.md's runtime-config pipeline,
+ * implementation.md Phase 9): every `configurableDefault: true` prop the
+ * contract does NOT flag `contextDependent` gets its runtime-config value
+ * substituted in at render time whenever the prop itself is absent
+ * (`undefined`) - indistinguishable, from the component's own
+ * perspective, from that value having been authored directly, which is
+ * exactly what "runtime sits between builtin and explicit" means (design.md
+ * §20). A `contextDependent` prop (Figure's `lightbox`/`captionAlign` -
+ * see componentContract.ts's own comment on that field) is deliberately
+ * left alone here and handled by the component itself instead, via the
+ * `runtimeDefaults` prop injected unconditionally below (same pattern as
+ * `container`). Every connected instance also subscribes to config
+ * changes and re-renders on one - an instance's first render very likely
+ * already happened, against the built-in default, before an async
+ * `loadRuntimeConfig()` fetch had any chance to resolve.
  */
 export function defineMetElement<Props extends object>(
   contract: ComponentContract<Props>,
+  // Deliberately just `Props & { container?: ShadowRoot }` here, NOT also
+  // `runtimeDefaults` - adding a second optional field to this
+  // intersection (tried directly) makes TS's cross-parameter inference of
+  // `Props` itself collapse every prop's type to `unknown` (empirically,
+  // not just in theory - see git history for the reverted attempts). A
+  // component that wants `runtimeDefaults` (currently only Figure.tsx,
+  // for its two `contextDependent` props - see componentContract.ts's own
+  // comment on that field) simply declares it as its own extra optional
+  // field on ITS OWN prop type beyond what this signature requires -
+  // still perfectly sound and still type-checks, since TS already allows
+  // a function whose parameter type has MORE optional fields than a
+  // target parameter type demands (exactly how `container?` itself has
+  // always worked: every component declares it locally, even though nothing
+  // here calls it out beyond this one shared `container` field). The
+  // `renderProps` object `#render()` actually constructs below includes
+  // `runtimeDefaults` regardless of whether a given component declares it.
   ReactComponent: ComponentType<Props & { container?: ShadowRoot }>,
   sheets: readonly CSSStyleSheet[],
   options?: { shadow?: "open" | "closed" },
@@ -77,6 +119,21 @@ function createMetElementConstructor<Props extends object>(
     reflectedEntries.map(([key, entry]) => [entry.attribute as string, key]),
   );
   const observedAttributes = [...attrToProp.keys()];
+  const autoInjectKeys = autoInjectableDefaultKeys(contract);
+  // Appended after `sheets` so it wins the equal-specificity source-order
+  // tiebreak against each component's own base `:host` token defaults -
+  // see runtimeTheme.ts's own comment. The SAME cached CSSStyleSheet
+  // instance (shared/stylesheets.ts's getSheet, keyed by
+  // RUNTIME_THEME_SHEET_KEY) every component adopts, so
+  // runtimeConfigStore.ts's later `updateSheet` call reaches every one of
+  // them at once, live, with no re-adoption needed.
+  const allSheets: CSSStyleSheet[] = [
+    ...sheets,
+    getSheet(
+      RUNTIME_THEME_SHEET_KEY,
+      buildRuntimeThemeCss(getRuntimeConfig().theme),
+    ),
+  ];
 
   class MetElement extends HTMLElement {
     static get observedAttributes(): string[] {
@@ -87,14 +144,15 @@ function createMetElementConstructor<Props extends object>(
     #props: Record<string, unknown> = {};
     #root: Root | null = null;
     #connected = false;
+    #unsubscribeRuntimeConfig: (() => void) | null = null;
 
     constructor() {
       super();
       this.#container = shadowMode
         ? this.attachShadow({ mode: shadowMode })
         : this;
-      if (this.#container instanceof ShadowRoot && sheets.length > 0) {
-        this.#container.adoptedStyleSheets = sheets as CSSStyleSheet[];
+      if (this.#container instanceof ShadowRoot) {
+        this.#container.adoptedStyleSheets = allSheets;
       }
       // Injected unconditionally, matching @r2wc/core's own prior
       // behavior - see shared/hostEvents.ts, which reads it back out to
@@ -163,11 +221,21 @@ function createMetElementConstructor<Props extends object>(
 
     connectedCallback(): void {
       this.#connected = true;
+      // Re-renders on every future runtime-config load, not just this
+      // one subscription callback firing once - a page's config may load
+      // after this element already connected and rendered against the
+      // built-in default (the common case: the fetch is async, this
+      // custom element upgrades synchronously as soon as it's parsed).
+      this.#unsubscribeRuntimeConfig = subscribeRuntimeConfig(() =>
+        this.#render(),
+      );
       this.#render();
     }
 
     disconnectedCallback(): void {
       this.#connected = false;
+      this.#unsubscribeRuntimeConfig?.();
+      this.#unsubscribeRuntimeConfig = null;
       this.#root?.unmount();
       this.#root = null;
     }
@@ -192,7 +260,30 @@ function createMetElementConstructor<Props extends object>(
       if (!this.#root) {
         this.#root = createRoot(this.#container);
       }
-      this.#root.render(createElement(ReactComponent, this.#props as Props));
+      // A fresh object per render, built from #props - never mutates
+      // #props itself, which stays the authoritative record of what the
+      // author/JS actually set (backing every property getter above);
+      // injecting a runtime default straight into #props would make
+      // `element.someProp` read back a value nobody ever actually
+      // assigned, breaking that accessor's own contract.
+      const runtimeDefaults = getRuntimeConfig().components[
+        contract.name as keyof ComponentDefaultsConfig
+      ] as Record<string, unknown> | undefined;
+      const renderProps: Record<string, unknown> = {
+        ...this.#props,
+        runtimeDefaults,
+      };
+      if (runtimeDefaults) {
+        for (const key of autoInjectKeys) {
+          if (
+            renderProps[key] === undefined &&
+            runtimeDefaults[key] !== undefined
+          ) {
+            renderProps[key] = runtimeDefaults[key];
+          }
+        }
+      }
+      this.#root.render(createElement(ReactComponent, renderProps as Props));
     }
   }
 

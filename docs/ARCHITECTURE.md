@@ -681,8 +681,10 @@ met-components, design.md §6) has no components needing it yet - creating
 it now would be genuinely untestable dead code, so it's deferred to
 whenever the first flow-model component actually exists, per
 implementation.md's own "create... now or when the first flow component
-is introduced." `action.php` still only injects the JS loader - serving
-theme CSS/runtime config through it is phase 9's runtime config pipeline.
+is introduced." `action.php`'s runtime-config endpoint (§12) is the one
+piece of this plugin that's genuinely dynamic PHP, not just a static
+asset injector - everything else it does is still just injecting the JS
+loader.
 
 ---
 
@@ -767,6 +769,89 @@ renders through its own `GridItem`, not `FigureCore` — reusing
 `FigureCore` for legacy data items is separately scoped, since those are
 plain data objects, not real nested custom elements with their own
 descriptor events to consume.
+
+---
+
+## 12. The runtime-config pipeline
+
+design.md's runtime-config pipeline / implementation.md Phase 9: a site
+admin can override component defaults and theme tokens for a whole
+DokuWiki install without touching this plugin's own files (which a
+future plugin update would overwrite) or rebuilding the JS bundle at
+all. Every piece fails open - a missing/malformed/unreachable config
+leaves every component exactly as if the pipeline didn't exist, never a
+broken page.
+
+- **`dokuwiki-plugin/metcomponents/action.php`** - serves
+  `DOKU_INC/conf/metcomponents.json` (optional; absent -> `{}`, "no
+  override") as JSON at `lib/exe/ajax.php?call=metcomponents_config` (a
+  standard DokuWiki `AJAX_CALL_UNKNOWN` hook), and injects a small
+  classic (non-module) inline script setting
+  `window.__MET_COMPONENTS_CONFIG_URL__` to that URL, right before the
+  loader's own `<script type="module">` tag - a plain global rather than
+  a `data-*` attribute, since `document.currentScript` is `null` for
+  module scripts per spec. `conf/metcomponents.json` lives in DokuWiki's
+  own site-wide `conf/` directory (not this plugin's own folder) so it
+  survives a plugin update untouched, the same way `conf/local.php`
+  does for DokuWiki core settings.
+- **`src/bootstrap.ts`** - once the page's first recognized `<met-*>`/
+  `<wiki-*>` tag is found (not unconditionally at module top - this
+  loader script is injected on *every* page, so a page using none of
+  these components would otherwise pay for nothing), dynamically imports
+  `shared/runtimeConfigStore.ts` and calls `loadRuntimeConfig(url)`,
+  fire-and-forget. The dynamic import (not a static one) is what actually
+  keeps a tag-less page from fetching this module's real weight (Valibot
+  plus every component's own contract, for schema validation) at all - a
+  component chunk's own `defineMetElement.ts` already has an
+  unconditional static dependency on the same module, so this only
+  matters for the "no recognized tags anywhere on the page" case.
+- **`src/shared/runtimeConfigStore.ts`** - `loadRuntimeConfig(url)`
+  fetches, validates (`config/runtimeConfig.schema.ts`'s Valibot schema,
+  built from each component's own contract - the same "contract is the
+  one source of truth for a prop's shape" principle
+  `custom-elements/defineMetElement.ts` and `contractToPropSchema`
+  already follow), and deep-merges the result onto the current config
+  (starting from `builtInConfig.runtime`) - any failure at any step
+  (network, non-2xx, invalid JSON, schema validation) leaves the current
+  config untouched, logged as a `console.error` diagnostic, never
+  thrown. `getRuntimeConfig()` reads the current value;
+  `subscribeRuntimeConfig(listener)` is notified once per successful
+  load (never a failed one).
+- **`custom-elements/defineMetElement.ts`** - where the resolved config
+  actually reaches a component, in two independent ways:
+  - **Theme tokens** (`shared/runtimeTheme.ts` builds a `:host { --met-color-accent: ...; }`
+    rule from `RuntimeTheme`): appended to every component's
+    `adoptedStyleSheets`, as the *same* cached, mutable `CSSStyleSheet`
+    instance every component adopts (`shared/stylesheets.ts`'s
+    `getSheet`/`updateSheet`, the identical pattern MathJax's own
+    adaptive CHTML stylesheet already uses) - `loadRuntimeConfig`
+    mutates that one sheet in place on a successful load, and every
+    already-mounted instance picks up the new theme live, with no
+    re-render needed. Deliberately a `:host` rule (not a page-level
+    `:root` one): a rule that directly targets an element always beats
+    mere inheritance from an ancestor regardless of either's
+    specificity, so only another directly-targeting rule (this one,
+    appended after each component's own base stylesheet so it wins the
+    equal-specificity source-order tiebreak) can actually override the
+    component's own built-in token defaults.
+  - **Component defaults**: every `configurableDefault: true` contract
+    prop *not* flagged `contextDependent` (`componentContract.ts`'s
+    `autoInjectableDefaultKeys()`) gets its runtime-config value
+    substituted in at render time whenever the prop itself is `undefined`
+    - indistinguishable, from the component's own perspective, from that
+    value having been authored directly (design.md §20's "runtime sits
+    between builtin and explicit"). A `contextDependent` prop (Figure's
+    `lightbox`/`captionAlign` - see §11 and that field's own comment in
+    componentContract.ts) is deliberately left alone by this generic
+    mechanism and handled by the component itself instead, via the
+    `runtimeDefaults` prop injected unconditionally (same pattern as
+    `container`) - its own built-in fallback depends on another prop too
+    (`href`; the `center-text` modifier), which a flat substitution can't
+    express. Every connected custom-element instance also subscribes to
+    config changes and re-renders on one, since its first render very
+    likely already happened - synchronously, against the built-in
+    default - before an async `loadRuntimeConfig()` fetch had any chance
+    to resolve.
 
 ---
 

@@ -54,6 +54,21 @@ export type PropContractEntry<TValue = unknown> = {
   default?: TValue;
   /** Whether `config.yaml`'s `runtime.components.<name>.defaults` may override the built-in default. */
   configurableDefault: boolean;
+  /**
+   * Only meaningful together with `configurableDefault: true`. This
+   * prop's own built-in fallback isn't a fixed value - it depends on
+   * another prop too (e.g. Figure's `lightbox` defaulting to `!href`,
+   * `captionAlign` defaulting to `"center"` only when the `center-text`
+   * modifier is present). `custom-elements/defineMetElement.ts`'s generic
+   * runtime-default auto-fill (which otherwise substitutes an absent
+   * `configurableDefault` prop with its runtime-config value before the
+   * component ever sees it) skips any prop flagged here - substituting a
+   * flat value there would silently bypass the component's own
+   * conditional logic. The component itself threads the runtime value
+   * into that logic instead, via its injected `runtimeDefaults` prop -
+   * see Figure.tsx's own `lightbox`/`captionAlign` resolution.
+   */
+  contextDependent?: boolean;
   /** Whether a collection default mechanism (e.g. FigureGrid's `figureDefaults`) may set this prop on behalf of its owner. */
   inheritable: boolean;
   /** Numeric bounds - only meaningful for `kind: "number"`. */
@@ -207,5 +222,26 @@ export function inheritablePropKeys<Props extends object>(
 ): string[] {
   return Object.entries(contract.props)
     .filter(([, entry]) => (entry as PropContractEntry).inheritable)
+    .map(([key]) => key);
+}
+
+/**
+ * `configurableDefaultKeys()` minus any `contextDependent` prop - exactly
+ * the keys `custom-elements/defineMetElement.ts`'s generic runtime-default
+ * auto-fill may safely substitute a value for without a component ever
+ * knowing the difference from an author-supplied one. A `contextDependent`
+ * prop is still a valid `runtime.components.<name>.defaults` key (still
+ * included in `configurableDefaultKeys()`/`resolveComponentDefaults()`) -
+ * it's excluded only from the generic auto-fill, since the component
+ * itself needs to consult it directly (see that field's own comment).
+ */
+export function autoInjectableDefaultKeys<Props extends object>(
+  contract: ComponentContract<Props>,
+): string[] {
+  return Object.entries(contract.props)
+    .filter(([, entry]) => {
+      const e = entry as PropContractEntry;
+      return e.configurableDefault && !e.contextDependent;
+    })
     .map(([key]) => key);
 }

@@ -268,6 +268,7 @@ export function Figure({
   zoomable,
   maxZoom,
   container,
+  runtimeDefaults,
 }: FigureProps & {
   // The custom-element adapter injects this ShadowRoot automatically as
   // a `container` prop into every component it wraps (unconditionally,
@@ -276,6 +277,21 @@ export function Figure({
   // of the exported FigureProps type deliberately, so it never shows up
   // in Storybook's auto-generated Controls table as a spurious prop.
   container?: ShadowRoot;
+  // Also injected unconditionally by defineMetElement.ts -
+  // `runtime.components.figure.defaults` (see shared/runtimeConfigStore.ts),
+  // already applied automatically for every `configurableDefault` prop
+  // EXCEPT the two flagged `contextDependent` on figure.contract.ts:
+  // `lightbox` and `captionAlign` are consulted directly below instead,
+  // since their own builtin fallback depends on another prop too (href;
+  // the center-text modifier) - a flat auto-substitution can't express
+  // that. `undefined` (no runtime config loaded, or the plain-React-
+  // component case with no custom-element wrapper at all) means "defer
+  // entirely to this component's own builtin fallback," exactly as if
+  // runtime-config support didn't exist.
+  runtimeDefaults?: {
+    lightbox?: boolean;
+    captionAlign?: "left" | "center" | "right";
+  };
 }) {
   // Explicit lightbox intent, folding in the deprecated `clickAction`
   // alias - `clickAction` is only ever consulted when `lightbox` itself
@@ -310,10 +326,18 @@ export function Figure({
   // (explicit/runtime/builtin) precedence chain with a single fixed
   // fallback value, and has no notion of the fallback itself depending on
   // a THIRD prop (`href`) - forcing this href-conditional default through
-  // it would need either a fake "runtime" layer that doesn't exist yet or
-  // hiding the href-conditional logic behind an oddly-shaped call site,
-  // neither of which reads more clearly than the two lines below.
-  const isLightbox = explicitLightbox ?? !href;
+  // it would need either hiding that logic behind an oddly-shaped call
+  // site, or (once `runtimeDefaults` existed - see this function's own
+  // params) duplicating resolvePropValue's explicit/runtime precedence
+  // by hand anyway to graft the href fallback onto its result. The single
+  // `??` chain below already gets both right at once: a site-configured
+  // `runtime.components.figure.defaults.lightbox` (if present) plugs in
+  // exactly where the href-conditional builtin default otherwise would,
+  // consistent with every other configurableDefault prop's runtime tier
+  // sitting between explicit and builtin - see
+  // custom-elements/defineMetElement.ts's own comment on why this prop
+  // specifically can't go through its generic auto-fill instead.
+  const isLightbox = explicitLightbox ?? runtimeDefaults?.lightbox ?? !href;
 
   // Same explicit-wins-over-a-fixed-default pattern as lightbox above,
   // but with no href special case to complicate it: `zoomable` has no
@@ -383,9 +407,16 @@ export function Figure({
   // boolean, so ?? already has exactly the right semantics here with no
   // explicit-false footgun to reason about the way lightbox/zoomable
   // above need - an author-given value is never nullish, so it always
-  // wins outright.
+  // wins outright. `runtimeDefaults?.captionAlign` (see this function's
+  // own params) sits between explicit and the center-text-conditional
+  // builtin fallback, same reasoning as `isLightbox` above - this prop is
+  // `contextDependent` on figure.contract.ts specifically because that
+  // conditional fallback exists, so defineMetElement.ts's generic
+  // runtime-default auto-fill deliberately leaves it alone.
   const resolvedAlign =
-    captionAlign ?? (applied.has("center-text") ? "center" : "left");
+    captionAlign ??
+    runtimeDefaults?.captionAlign ??
+    (applied.has("center-text") ? "center" : "left");
 
   // <a> and the lightbox's own click handler can't nest two interactive
   // elements; lightbox wins and href is dropped (with a warning).

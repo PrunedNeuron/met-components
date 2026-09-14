@@ -1373,4 +1373,98 @@ describe("Figure", () => {
       );
     });
   });
+
+  describe("runtimeDefaults (the contextDependent props a runtime config can still override - implementation.md Phase 9)", () => {
+    it("runtimeDefaults.lightbox wins over the href-conditional builtin default", () => {
+      const { container } = render(
+        <Figure
+          src="img.png"
+          caption="x"
+          href="https://example.com"
+          runtimeDefaults={{ lightbox: true }}
+        />,
+      );
+      expect(container.querySelector(".met-figure__media")?.tagName).toBe(
+        "BUTTON",
+      );
+    });
+
+    it("an explicit lightbox={false} still wins over runtimeDefaults.lightbox", () => {
+      const { container } = render(
+        <Figure
+          src="img.png"
+          caption="x"
+          lightbox={false}
+          runtimeDefaults={{ lightbox: true }}
+        />,
+      );
+      expect(container.querySelector(".met-figure__media")?.tagName).toBe(
+        "DIV",
+      );
+    });
+
+    it("runtimeDefaults.lightbox=false with no href: still off, same as the flat builtin default", () => {
+      const { container } = render(
+        <Figure
+          src="img.png"
+          caption="x"
+          runtimeDefaults={{ lightbox: false }}
+        />,
+      );
+      expect(container.querySelector(".met-figure__media")?.tagName).toBe(
+        "DIV",
+      );
+    });
+
+    it("runtimeDefaults.captionAlign wins over the center-text-conditional builtin default", () => {
+      const { container } = render(
+        <Figure
+          src="img.png"
+          caption="x"
+          runtimeDefaults={{ captionAlign: "right" }}
+        />,
+      );
+      expect(container.querySelector(".met-figure__caption")).toHaveClass(
+        "met-figure__caption--right",
+      );
+    });
+
+    it("an explicit captionAlign still wins over runtimeDefaults.captionAlign", () => {
+      const { container } = render(
+        <Figure
+          src="img.png"
+          caption="x"
+          captionAlign="left"
+          runtimeDefaults={{ captionAlign: "right" }}
+        />,
+      );
+      expect(container.querySelector(".met-figure__caption")).toHaveClass(
+        "met-figure__caption--left",
+      );
+    });
+
+    it("the center-text modifier still wins when neither captionAlign nor runtimeDefaults.captionAlign is given", () => {
+      const { container } = render(
+        <Figure
+          src="img.png"
+          caption="x"
+          modifiers="center-text"
+          runtimeDefaults={{}}
+        />,
+      );
+      expect(container.querySelector(".met-figure__caption")).toHaveClass(
+        "met-figure__caption--center",
+      );
+    });
+
+    it("no runtimeDefaults prop at all behaves exactly like the plain-React-component case (Storybook, tests)", () => {
+      const { container } = render(<Figure src="img.png" caption="x" />);
+      expect(container.querySelector(".met-figure__caption")).toHaveClass(
+        "met-figure__caption--left",
+      );
+      expect(container.querySelector(".met-figure__media")?.tagName).toBe(
+        "BUTTON",
+      );
+    });
+  });
 });
