@@ -48,12 +48,12 @@ import type {
  * into a value object. `generated-config.json` (imported for real below)
  * *is* JS-importable and already the single source for `math.font` and
  * every `lightbox.caption.*` value, so those are read from it directly
- * instead of re-transcribed. Phase 9 (wiring a real runtime config loader)
- * is the natural point to consider teaching
+ * instead of re-transcribed. Now that Phase 9's runtime config loader is
+ * wired up (`docs/ARCHITECTURE.md` §12), teaching
  * `scripts/generate-design-tokens.mjs` to also emit colors/radius/duration/
- * easing into `generated-config.json`, removing this hand-maintained copy
- * entirely - out of scope for this additive, non-behavior-changing phase.
- * If `build.config.yaml` ever changes, update this mirror in the same
+ * easing into `generated-config.json` - removing this hand-maintained copy
+ * entirely - remains a worthwhile future simplification, not something
+ * this specific change needed to do. If `build.config.yaml` ever changes, update this mirror in the same
  * commit or `builtInConfig.test.ts`'s numeric-derivation tests (which
  * re-derive `figureDefaults.radius`/`hoverDuration` from these same
  * constants) will still pass while silently drifting from the real

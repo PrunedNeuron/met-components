@@ -11,11 +11,11 @@ import { mathContract } from "../contracts/math.contract";
  * Valibot schema mirroring `config.types.ts`'s `RuntimeConfig` shape -
  * validates an untrusted runtime `config.yaml`/JSON payload before it's
  * ever deep-merged into `builtInConfig` (design.md's runtime-config-
- * validation requirement). NOT wired into `bootstrap.ts` yet - fetching
- * and loading an actual runtime config file is Phase 9's job, which also
- * needs `action.php` changes to serve it; this phase only proves the
- * schema itself is correct and matches `config.types.ts`, via this
- * module's own test suite.
+ * validation requirement). The actual fetch-and-load pipeline
+ * (`action.php` serving it, `bootstrap.ts` triggering the fetch,
+ * `shared/runtimeConfigStore.ts` calling this schema and deep-merging
+ * the result) is design.md's runtime-config pipeline - see
+ * `docs/ARCHITECTURE.md` §12.
  *
  * `runtime.components.<name>.defaults`'s per-prop validators are
  * *generated* from each component's own contract

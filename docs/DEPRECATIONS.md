@@ -58,9 +58,11 @@ ever was.
   always wins over both `href` and the default. In `FigureGrid.tsx`
   (default unchanged) this is still exactly `isLightbox = lightbox ??
   clickAction === "lightbox"`; in `Figure.tsx` it's the href-aware
-  `explicitLightbox ?? !href` described above - `clickAction` is only
-  ever consulted when `lightbox` is entirely absent, same as before, in
-  both components.
+  `explicitLightbox ?? runtimeDefaults?.lightbox ?? !href` (a site's own
+  `runtime.components.figure.defaults.lightbox`, when set, slots in
+  between explicit intent and the href-conditional builtin default - see
+  `docs/ARCHITECTURE.md` §12) - `clickAction` is only ever consulted when
+  `lightbox` is entirely absent, same as before, in both components.
 - **Removal condition:** once no published wiki page sets `clickAction`
   directly (via `modifiers`-adjacent authoring or raw `<met-figure
   click-action="lightbox">` HTML) - at that point, delete the `clickAction`
