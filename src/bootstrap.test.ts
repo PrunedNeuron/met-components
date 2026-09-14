@@ -25,7 +25,9 @@ class NoopMutationObserver {
 
 beforeEach(() => {
   loadRuntimeConfigMock.mockClear();
+  loadRuntimeConfigMock.mockResolvedValue(undefined);
   window.__MET_COMPONENTS_CONFIG_URL__ = undefined;
+  window.__MET_COMPONENTS_CONFIG_READY__ = undefined;
   document.body.innerHTML = "";
   vi.stubGlobal("MutationObserver", NoopMutationObserver);
   vi.resetModules();
@@ -33,6 +35,7 @@ beforeEach(() => {
 
 afterEach(() => {
   window.__MET_COMPONENTS_CONFIG_URL__ = undefined;
+  window.__MET_COMPONENTS_CONFIG_READY__ = undefined;
   document.body.innerHTML = "";
   vi.unstubAllGlobals();
 });
@@ -85,5 +88,82 @@ describe("bootstrap.ts - runtime config loading trigger", () => {
     await waitFor(() => {
       expect(loadRuntimeConfigMock).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it("sets window.__MET_COMPONENTS_CONFIG_READY__ to a promise as soon as a recognized tag is found - config before registration", async () => {
+    window.__MET_COMPONENTS_CONFIG_URL__ =
+      "/lib/exe/ajax.php?call=metcomponents_config";
+    document.body.appendChild(document.createElement("met-figure"));
+
+    await import("./bootstrap");
+
+    await waitFor(() => {
+      expect(window.__MET_COMPONENTS_CONFIG_READY__).toBeInstanceOf(Promise);
+    });
+    // The shared promise settles - defineMetElement.ts's connectedCallback
+    // relies on this to eventually stop waiting and render.
+    await expect(
+      window.__MET_COMPONENTS_CONFIG_READY__,
+    ).resolves.toBeUndefined();
+  });
+
+  it("still resolves __MET_COMPONENTS_CONFIG_READY__ (never rejects it) even when the config module itself fails to load - fail-open, registration is never blocked", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    loadRuntimeConfigMock.mockRejectedValueOnce(new Error("offline"));
+    window.__MET_COMPONENTS_CONFIG_URL__ =
+      "/lib/exe/ajax.php?call=metcomponents_config";
+    document.body.appendChild(document.createElement("met-figure"));
+
+    await import("./bootstrap");
+
+    await waitFor(() => {
+      expect(window.__MET_COMPONENTS_CONFIG_READY__).toBeInstanceOf(Promise);
+    });
+    // loadRuntimeConfig itself already fails open in production (never
+    // actually rejects - see runtimeConfigStore.ts); this test's mock
+    // rejects on purpose to prove bootstrap.ts's own wrapper never lets
+    // that turn into an unhandled rejection or a permanently-pending
+    // instance - every consumer of this global only needs "settled",
+    // logged diagnostics aside.
+    await expect(
+      window.__MET_COMPONENTS_CONFIG_READY__,
+    ).resolves.toBeUndefined();
+    expect(errorSpy).toHaveBeenCalled();
+  });
+
+  it("never sets __MET_COMPONENTS_CONFIG_READY__ on a page with no recognized tags, even with the global set", async () => {
+    window.__MET_COMPONENTS_CONFIG_URL__ =
+      "/lib/exe/ajax.php?call=metcomponents_config";
+
+    await import("./bootstrap");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(window.__MET_COMPONENTS_CONFIG_READY__).toBeUndefined();
+  });
+
+  it("upgrades a tag inserted dynamically after initial page load, DokuWiki-preview style, and still shares the one config request", async () => {
+    window.__MET_COMPONENTS_CONFIG_URL__ =
+      "/lib/exe/ajax.php?call=metcomponents_config";
+    // A real MutationObserver here (not the NoopMutationObserver every
+    // other test in this file stubs in), since this specific test
+    // exercises exactly the live-mutation path that stub exists to avoid
+    // cross-test double-counting on.
+    vi.unstubAllGlobals();
+
+    await import("./bootstrap");
+    expect(loadRuntimeConfigMock).not.toHaveBeenCalled();
+
+    document.body.appendChild(document.createElement("met-figure"));
+
+    await waitFor(() => {
+      expect(loadRuntimeConfigMock).toHaveBeenCalledTimes(1);
+    });
+
+    // A second, later insertion doesn't trigger a second config fetch -
+    // "one shared request" holds for dynamically-inserted content too,
+    // not just tags already present at initial scan.
+    document.body.appendChild(document.createElement("met-figure"));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(loadRuntimeConfigMock).toHaveBeenCalledTimes(1);
   });
 });

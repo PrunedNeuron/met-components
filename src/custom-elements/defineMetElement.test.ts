@@ -464,7 +464,36 @@ describe("defineMetElement - runtime-config wiring (shared/runtimeConfigStore.ts
     document.body.removeChild(el);
   });
 
-  it("injects runtimeDefaults as a prop, even with no runtime config loaded", async () => {
+  it("runtimeDefaults is undefined (not the materialized builtin) when no runtime config has loaded", async () => {
+    const contract = freshFigureNamedContract();
+    defineMetElement<TestProps & { variant?: string }>(
+      contract,
+      RuntimeDefaultsAwareComponent,
+      [],
+    );
+    const el = document.createElement(contract.tag);
+    document.body.appendChild(el);
+
+    await waitFor(() => {
+      expect(output(el)).toHaveAttribute("data-has-runtime-defaults", "false");
+    });
+
+    document.body.removeChild(el);
+  });
+
+  it("runtimeDefaults becomes present once a real runtime config override for this component loads", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        statusText: "OK",
+        json: () =>
+          Promise.resolve({ components: { figure: { variant: "card" } } }),
+      }),
+    );
+    await loadRuntimeConfig("/config.json");
+
     const contract = freshFigureNamedContract();
     defineMetElement<TestProps & { variant?: string }>(
       contract,
@@ -477,6 +506,44 @@ describe("defineMetElement - runtime-config wiring (shared/runtimeConfigStore.ts
     await waitFor(() => {
       expect(output(el)).toHaveAttribute("data-has-runtime-defaults", "true");
     });
+
+    document.body.removeChild(el);
+  });
+
+  it("does not auto-inject a component's fully-materialized builtin default - only a genuine runtime override", async () => {
+    // A config load that never mentions "figure" at all - current config
+    // is still the fully-materialized builtInConfig.runtime (every
+    // configurableDefault key present, e.g. figureDefaults.variant is
+    // simply absent/undefined per builtInConfig.ts, but other props like
+    // lightbox/zoomable DO have concrete builtin values) - the point of
+    // this test is that even though `getRuntimeConfig()` would report a
+    // fully-populated component-defaults object, nothing gets injected
+    // here since this specific load's override never touched "figure".
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        statusText: "OK",
+        json: () =>
+          Promise.resolve({ theme: { colors: { accent: "#123456" } } }),
+      }),
+    );
+    await loadRuntimeConfig("/config.json");
+
+    const contract = freshFigureNamedContract();
+    defineMetElement<TestProps & { variant?: string }>(
+      contract,
+      RuntimeDefaultsAwareComponent,
+      [],
+    );
+    const el = document.createElement(contract.tag);
+    document.body.appendChild(el);
+
+    await waitFor(() => {
+      expect(output(el)).toHaveAttribute("data-has-runtime-defaults", "false");
+    });
+    expect(output(el)).toHaveAttribute("data-variant", "(none)");
 
     document.body.removeChild(el);
   });
@@ -540,5 +607,94 @@ describe("defineMetElement - runtime-config wiring (shared/runtimeConfigStore.ts
       }),
     );
     await expect(loadRuntimeConfig("/config.json")).resolves.not.toThrow();
+  });
+});
+
+describe("defineMetElement - deferred first render (bootstrap.ts's __MET_COMPONENTS_CONFIG_READY__)", () => {
+  afterEach(() => {
+    __resetRuntimeConfigForTests();
+    window.__MET_COMPONENTS_CONFIG_READY__ = undefined;
+  });
+
+  it("renders promptly when no config load is pending (the global is absent)", async () => {
+    const contract = freshTestContract();
+    defineMetElement<TestProps>(contract, TestComponent, []);
+    const el = document.createElement(contract.tag);
+    document.body.appendChild(el);
+
+    await waitFor(() => {
+      expect(output(el)).toBeInTheDocument();
+    });
+
+    document.body.removeChild(el);
+  });
+
+  it("defers the first render until a pending config promise settles", async () => {
+    let resolveConfig!: () => void;
+    window.__MET_COMPONENTS_CONFIG_READY__ = new Promise<void>((resolve) => {
+      resolveConfig = resolve;
+    });
+
+    const contract = freshTestContract();
+    defineMetElement<TestProps>(contract, TestComponent, []);
+    const el = document.createElement(contract.tag);
+    document.body.appendChild(el);
+
+    // Still nothing rendered - the shared config promise hasn't settled yet.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(output(el)).not.toBeInTheDocument();
+
+    resolveConfig();
+
+    await waitFor(() => {
+      expect(output(el)).toBeInTheDocument();
+    });
+
+    document.body.removeChild(el);
+  });
+
+  it("still renders once the pending config promise rejects (never hangs on a failure)", async () => {
+    let rejectConfig!: (err: unknown) => void;
+    window.__MET_COMPONENTS_CONFIG_READY__ = new Promise<void>(
+      (_resolve, reject) => {
+        rejectConfig = reject;
+      },
+    );
+
+    const contract = freshTestContract();
+    defineMetElement<TestProps>(contract, TestComponent, []);
+    const el = document.createElement(contract.tag);
+    document.body.appendChild(el);
+
+    rejectConfig(new Error("network error"));
+
+    await waitFor(() => {
+      expect(output(el)).toBeInTheDocument();
+    });
+
+    document.body.removeChild(el);
+  });
+
+  it("does not re-defer on reconnect, even while a new config promise is pending", async () => {
+    const contract = freshTestContract();
+    defineMetElement<TestProps>(contract, TestComponent, []);
+    const el = document.createElement(contract.tag);
+    document.body.appendChild(el);
+    await waitFor(() => {
+      expect(output(el)).toBeInTheDocument();
+    });
+
+    document.body.removeChild(el);
+    window.__MET_COMPONENTS_CONFIG_READY__ = new Promise<void>(() => {
+      // Never settles - if a reconnect waited on this, the test below
+      // would time out instead of passing.
+    });
+    document.body.appendChild(el);
+
+    await waitFor(() => {
+      expect(output(el)).toBeInTheDocument();
+    });
+
+    document.body.removeChild(el);
   });
 });

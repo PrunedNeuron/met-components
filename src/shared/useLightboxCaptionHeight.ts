@@ -1,10 +1,5 @@
 import { useEffect } from "react";
-import {
-  CAPTION_MAX_SHARE_OF_AVAILABLE,
-  MIN_VIABLE_CAPTION_LINES,
-  SAFETY_MARGIN_PX,
-  TOGGLE_ALLOWANCE_LINES,
-} from "./lightboxCaptionConfig";
+import { getRuntimeConfig, subscribeRuntimeConfig } from "./runtimeConfigStore";
 
 /**
  * Keeps the lightbox image's max size and the caption's collapse threshold
@@ -17,12 +12,30 @@ import {
  * the caption at its own real content height both fit, neither is
  * squeezed - the caption shows in full, however long it is. Only once
  * that's genuinely impossible does a protective split kick in, capping the
- * caption at `CAPTION_MAX_SHARE_OF_AVAILABLE` of the dialog so the image
- * stays dominant, bounded below by the image's own protected floor
+ * caption at `maxShareOfAvailable` of the dialog so the image stays
+ * dominant, bounded below by the image's own protected floor
  * (`--met-lightbox-image-floor`). With no caption at all (hidden via
  * `hideLightboxCaption`, or none given), the image simply gets the whole
  * stage. On a viewport too short to fit even the caption's minimum without
  * pushing the image below its floor, the caption is hidden entirely.
+ *
+ * The four tunables (`maxShareOfAvailable`/`toggleAllowanceLines`/
+ * `minViableLines`/`safetyMarginPx`) are read fresh from
+ * `getRuntimeConfig().lightbox.caption` on every `apply()` call, not
+ * captured once - that object already resolves through the full
+ * builtin-then-runtime-override precedence chain on its own
+ * (`runtimeConfigStore.ts`'s `current.lightbox.caption` starts as
+ * `builtInConfig.runtime.lightbox.caption` (`builtInConfig.ts`'s
+ * `builtInLightboxCaptionConfig`, sourced from `generated-config.json` -
+ * the build-time `lightbox.caption.*` tunables from `build.config.yaml`),
+ * and `loadRuntimeConfig()` deep-merges any `runtime.lightbox.caption.*` a
+ * site actually configures on top of that), so this hook needs no
+ * separate builtin-fallback logic of its own - reading the resolved
+ * value straight from the one shared store already gets both tiers
+ * right. Subscribed via `subscribeRuntimeConfig` so an already-open
+ * lightbox picks up a config load that resolves after it mounted, the
+ * same "first render may predate the fetch" reality every other runtime-
+ * config consumer in this codebase already accounts for.
  */
 export function useLightboxCaptionHeight(
   dialogEl: HTMLDialogElement | null,
@@ -33,6 +46,12 @@ export function useLightboxCaptionHeight(
     if (!dialogEl || !viewportEl) return;
 
     const apply = () => {
+      const {
+        maxShareOfAvailable: CAPTION_MAX_SHARE_OF_AVAILABLE,
+        toggleAllowanceLines: TOGGLE_ALLOWANCE_LINES,
+        minViableLines: MIN_VIABLE_CAPTION_LINES,
+        safetyMarginPx: SAFETY_MARGIN_PX,
+      } = getRuntimeConfig().lightbox.caption;
       const dialogStyle = getComputedStyle(dialogEl);
       const paddingTop = Number.parseFloat(dialogStyle.paddingTop) || 0;
       const paddingBottom = Number.parseFloat(dialogStyle.paddingBottom) || 0;
@@ -231,8 +250,13 @@ export function useLightboxCaptionHeight(
     observer.observe(dialogEl);
     if (img) observer.observe(img);
     if (captionBodyEl) observer.observe(captionBodyEl);
+    // A config load resolving while this lightbox happens to already be
+    // open re-applies immediately with the newly-configured tunables,
+    // rather than only taking effect the next time a lightbox opens.
+    const unsubscribeRuntimeConfig = subscribeRuntimeConfig(apply);
     return () => {
       observer.disconnect();
+      unsubscribeRuntimeConfig();
       if (img) {
         (img as HTMLElement).style.maxHeight = "";
         (img as HTMLElement).style.maxWidth = "";

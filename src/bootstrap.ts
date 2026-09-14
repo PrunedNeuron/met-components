@@ -12,6 +12,17 @@ declare global {
      * whole runtime-config pipeline didn't exist.
      */
     __MET_COMPONENTS_CONFIG_URL__?: string;
+    /**
+     * Set synchronously (see `loadRuntimeConfigOnce` below) the moment
+     * this page's one shared config fetch is kicked off - read by
+     * `custom-elements/defineMetElement.ts`'s `connectedCallback`, which
+     * awaits it once per instance (first render only) before painting,
+     * so a component already in the DOM when it upgrades never flashes
+     * built-in semantic defaults before snapping to the site's real
+     * configuration a moment later. See that file's own comment on this
+     * same global for the full reasoning.
+     */
+    __MET_COMPONENTS_CONFIG_READY__?: Promise<void>;
   }
 }
 
@@ -58,11 +69,49 @@ let runtimeConfigRequested = false;
 // this only actually matters (avoids the fetch entirely) on a page with
 // no recognized tags at all - action.php injects this loader
 // unconditionally, on every page.
-async function loadRuntimeConfigOnce(url: string): Promise<void> {
-  if (runtimeConfigRequested) return;
+//
+// `window.__MET_COMPONENTS_CONFIG_READY__` is assigned SYNCHRONOUSLY,
+// before the `import()` above it has any chance to resolve - this is
+// what makes the ordering in `upgrade()` below actually reliable: two
+// competing dynamic imports (this one, and the component chunk's own
+// `load()`) settling in an unpredictable order would otherwise make "did
+// the config promise exist yet when the component's first instance
+// connected" a genuine race. Assigning the OUTER promise (this whole
+// async function's own return value, captured before any `await` inside
+// it has run) to the global sidesteps that race entirely: by the time
+// any dynamically-imported module's top-level code can possibly run
+// (nothing else executes between two synchronous statements in the same
+// JS tick), the global is already set to a real, eventually-settling
+// promise, whichever import "wins" the race to actually finish first.
+function loadRuntimeConfigOnce(url: string): Promise<void> {
+  if (runtimeConfigRequested) {
+    return window.__MET_COMPONENTS_CONFIG_READY__ ?? Promise.resolve();
+  }
   runtimeConfigRequested = true;
-  const { loadRuntimeConfig } = await import("./shared/runtimeConfigStore");
-  loadRuntimeConfig(url);
+  const ready = (async () => {
+    try {
+      const { loadRuntimeConfig } = await import("./shared/runtimeConfigStore");
+      await loadRuntimeConfig(url);
+    } catch (err) {
+      // `loadRuntimeConfig` itself already fails open on every fetch/
+      // validation error (see its own header comment) - this catch is
+      // for a DIFFERENT failure mode: the dynamic import above (this
+      // chunk's own network fetch) failing outright, which would
+      // otherwise reject `ready` with nothing at this call site to catch
+      // it (this function is deliberately fire-and-forget - see
+      // `upgrade()` below). Every consumer of `window.__MET_COMPONENTS_CONFIG_READY__`
+      // only needs to know "settled, one way or another" - resolving
+      // here (never rejecting `ready`) keeps that contract true even in
+      // this outer failure mode too, and avoids an unhandled-rejection
+      // warning for a promise nothing at this call site was ever going
+      // to await directly.
+      console.error(
+        `met-components: could not load the runtime-config module to fetch "${url}" - continuing with built-in defaults. ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+  })();
+  window.__MET_COMPONENTS_CONFIG_READY__ = ready;
+  return ready;
 }
 
 function upgrade(tagName: string): void {
@@ -70,19 +119,16 @@ function upgrade(tagName: string): void {
   const load = loadersByTag.get(tagName);
   if (!load) return;
   requested.add(tagName);
-  load();
 
-  // Fire-and-forget, deliberately not awaited - the whole point of
-  // shared/runtimeConfigStore.ts's async, fail-open design (see its own
-  // header comment) is that a component's first paint never waits on
-  // this; it renders immediately against the built-in default and
-  // re-renders later if/when this resolves (defineMetElement.ts's own
-  // subscribeRuntimeConfig). Absent global -> no-op (see its own comment
-  // above) - covers Storybook/tests/a future non-DokuWiki embedding,
-  // none of which set it.
+  // Started FIRST, and not awaited here (still fire-and-forget at this
+  // call site) - `defineMetElement.ts`'s own `connectedCallback` is what
+  // actually waits on this, per instance, not this function. Absent
+  // global -> no-op (see its own comment above) - covers Storybook/
+  // tests/a future non-DokuWiki embedding, none of which set it.
   if (window.__MET_COMPONENTS_CONFIG_URL__) {
     loadRuntimeConfigOnce(window.__MET_COMPONENTS_CONFIG_URL__);
   }
+  load();
 }
 
 function scan(root: ParentNode): void {

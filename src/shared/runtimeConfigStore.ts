@@ -1,6 +1,6 @@
 import { safeParse } from "valibot";
 import { builtInConfig } from "../config/builtInConfig";
-import type { RuntimeConfig } from "../config/config.types";
+import type { ConfigOverride, RuntimeConfig } from "../config/config.types";
 import { runtimeConfigSchema } from "../config/runtimeConfig.schema";
 import { buildRuntimeThemeCss } from "./runtimeTheme";
 import { RUNTIME_THEME_SHEET_KEY } from "./runtimeThemeSheet";
@@ -18,11 +18,58 @@ import { updateSheet } from "./stylesheets";
  */
 let current: RuntimeConfig = builtInConfig.runtime;
 
+/**
+ * The raw, un-materialized delta actually received from a successful
+ * `loadRuntimeConfig()` call (deep-merged across however many successive
+ * loads happen) - deliberately kept separate from `current` above, which
+ * is always the FULLY resolved config (builtin defaults included).
+ *
+ * This distinction is what `getRuntimeConfigOverride()` exists for: a
+ * consumer that needs to know "did a site actually configure this
+ * value" (as opposed to "what's the value once every fallback tier is
+ * applied") cannot answer that from `current` alone, since `current`
+ * mixes both tiers into one indistinguishable object. Concretely,
+ * `custom-elements/defineMetElement.ts`'s auto-inject logic needs this:
+ * several `configurableDefault` props (Figure's `accentColor`/
+ * `background`/`radius`/`hoverDuration`) have a builtin default that's
+ * itself only a THEME-token reference, meant to keep resolving through
+ * CSS custom-property inheritance (`shared/runtimeTheme.ts`'s `:host`
+ * rule) for as long as nobody overrides it more specifically. Injecting
+ * `current`'s fully-materialized value (a concrete hex string, always
+ * present) as an explicit component prop would pin that CSS variable to
+ * whatever the builtin happened to be, permanently masking a later
+ * `theme.colors.accent` runtime override for every component that never
+ * asked for one - see this module's own test suite and
+ * docs/ARCHITECTURE.md §12 for the worked example. Auto-injecting only
+ * from THIS object (which stays entirely absent until a real override
+ * arrives) fixes that: an unconfigured prop is left genuinely absent,
+ * so the component/CSS's own builtin fallback (which may itself be a
+ * live theme-variable reference) keeps working exactly as if runtime
+ * config didn't exist, and only a genuine site override ever becomes a
+ * concrete injected prop value.
+ */
+let override: ConfigOverride["runtime"] | undefined;
+
 const listeners = new Set<() => void>();
 
 /** The currently resolved runtime config - `builtInConfig.runtime` until/unless `loadRuntimeConfig` successfully replaces it. */
 export function getRuntimeConfig(): RuntimeConfig {
   return current;
+}
+
+/**
+ * The raw override delta actually received from a successful
+ * `loadRuntimeConfig()` call - `undefined` until the first one succeeds,
+ * regardless of how long `current` above has already carried the
+ * built-in default. See this module's own comment on `override` for why
+ * a consumer needing genuine-override-vs-materialized-default precision
+ * (`defineMetElement.ts`'s auto-inject, Figure.tsx's `runtimeDefaults`)
+ * reads this instead of `getRuntimeConfig()`.
+ */
+export function getRuntimeConfigOverride():
+  | ConfigOverride["runtime"]
+  | undefined {
+  return override;
 }
 
 /**
@@ -53,24 +100,22 @@ export function subscribeRuntimeConfig(listener: () => void): () => void {
  * value in `override` simply replaces `base`'s value outright, same as a
  * primitive would.
  */
-function deepMergeConfig<T>(base: T, override: unknown): T {
+function deepMergeConfig<T>(base: T, patch: unknown): T {
   if (
-    override === undefined ||
-    override === null ||
-    typeof override !== "object" ||
-    Array.isArray(override) ||
+    patch === undefined ||
+    patch === null ||
+    typeof patch !== "object" ||
+    Array.isArray(patch) ||
     typeof base !== "object" ||
     base === null ||
     Array.isArray(base)
   ) {
-    return override === undefined ? base : (override as T);
+    return patch === undefined ? base : (patch as T);
   }
   const result: Record<string, unknown> = {
     ...(base as Record<string, unknown>),
   };
-  for (const [key, value] of Object.entries(
-    override as Record<string, unknown>,
-  )) {
+  for (const [key, value] of Object.entries(patch as Record<string, unknown>)) {
     result[key] = deepMergeConfig(result[key], value);
   }
   return result as T;
@@ -117,6 +162,7 @@ export async function loadRuntimeConfig(url: string): Promise<void> {
   }
 
   current = deepMergeConfig(current, result.output);
+  override = deepMergeConfig(override ?? {}, result.output);
   // Live-updates the one shared, adopted-by-reference theme sheet every
   // component already has in its own adoptedStyleSheets (appended by
   // defineMetElement.ts) - every already-mounted instance picks up the
@@ -137,5 +183,6 @@ export async function loadRuntimeConfig(url: string): Promise<void> {
  */
 export function __resetRuntimeConfigForTests(): void {
   current = builtInConfig.runtime;
+  override = undefined;
   listeners.clear();
 }

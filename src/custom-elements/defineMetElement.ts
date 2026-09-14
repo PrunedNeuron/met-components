@@ -9,6 +9,7 @@ import {
 } from "../contracts/componentContract";
 import {
   getRuntimeConfig,
+  getRuntimeConfigOverride,
   subscribeRuntimeConfig,
 } from "../shared/runtimeConfigStore";
 import { buildRuntimeThemeCss } from "../shared/runtimeTheme";
@@ -16,6 +17,26 @@ import { RUNTIME_THEME_SHEET_KEY } from "../shared/runtimeThemeSheet";
 import { getSheet } from "../shared/stylesheets";
 import { parseAttributeValue, stringifyPropValue } from "./propCoercion";
 import { upgradeProperty } from "./upgradeProperty";
+
+declare global {
+  interface Window {
+    /**
+     * Set synchronously by `bootstrap.ts`'s `upgrade()` the moment it
+     * kicks off a page's one shared runtime-config fetch (before that
+     * fetch's own dynamic import of `runtimeConfigStore.ts` has even
+     * resolved) - see that module's own comment for why synchronous
+     * timing here matters. `connectedCallback` below awaits this (once,
+     * for an instance's very first render only) so a component already
+     * present in the DOM never paints against the wrong semantic
+     * defaults and then visibly snaps to the real site configuration a
+     * moment later. Absent entirely outside the DokuWiki plugin
+     * (Storybook, tests, a future non-DokuWiki embedding) - the first
+     * render simply proceeds immediately there, same as if runtime
+     * config didn't exist at all.
+     */
+    __MET_COMPONENTS_CONFIG_READY__?: Promise<void>;
+  }
+}
 
 /**
  * The project-owned React-to-custom-element adapter (design.md Part
@@ -52,19 +73,31 @@ import { upgradeProperty } from "./upgradeProperty";
  * Also where `shared/runtimeConfigStore.ts`'s runtime config actually
  * reaches a component (design.md's runtime-config pipeline,
  * implementation.md Phase 9): every `configurableDefault: true` prop the
- * contract does NOT flag `contextDependent` gets its runtime-config value
- * substituted in at render time whenever the prop itself is absent
- * (`undefined`) - indistinguishable, from the component's own
+ * contract does NOT flag `contextDependent` gets its GENUINE runtime
+ * override value (never the fully-materialized builtin - see
+ * `getRuntimeConfigOverride()`'s own comment) substituted in at render
+ * time whenever the prop itself is absent (`undefined`) and a site
+ * actually configured it - indistinguishable, from the component's own
  * perspective, from that value having been authored directly, which is
  * exactly what "runtime sits between builtin and explicit" means (design.md
- * §20). A `contextDependent` prop (Figure's `lightbox`/`captionAlign` -
- * see componentContract.ts's own comment on that field) is deliberately
- * left alone here and handled by the component itself instead, via the
- * `runtimeDefaults` prop injected unconditionally below (same pattern as
- * `container`). Every connected instance also subscribes to config
- * changes and re-renders on one - an instance's first render very likely
- * already happened, against the built-in default, before an async
- * `loadRuntimeConfig()` fetch had any chance to resolve.
+ * §20). No site override for that prop means it stays genuinely absent,
+ * deferring entirely to the component/CSS's own builtin fallback - never
+ * a concrete copy of that fallback's value, which for several props
+ * (Figure's accentColor/background/radius/hoverDuration) would otherwise
+ * permanently mask a live theme-variable reference with a frozen
+ * snapshot. A `contextDependent` prop (Figure's `lightbox`/`captionAlign`
+ * - see componentContract.ts's own comment on that field) is deliberately
+ * left out of this auto-fill and handled by the component itself instead,
+ * via the `runtimeDefaults` prop - injected unconditionally as a prop slot
+ * (same pattern as `container`), but `undefined` unless a site genuinely
+ * configured this component, for the identical reason. Every connected
+ * instance also subscribes to config changes and re-renders on one - a
+ * page's config fetch is async and may resolve after this element's
+ * first render (`window.__MET_COMPONENTS_CONFIG_READY__`, awaited once
+ * in `connectedCallback` below, closes most of that gap, but a second,
+ * later `loadRuntimeConfig()` call - or a slow first one outliving that
+ * initial wait - still needs this subscription to actually reach an
+ * already-rendered instance).
  */
 export function defineMetElement<Props extends object>(
   contract: ComponentContract<Props>,
@@ -145,6 +178,7 @@ function createMetElementConstructor<Props extends object>(
     #root: Root | null = null;
     #connected = false;
     #unsubscribeRuntimeConfig: (() => void) | null = null;
+    #hasRenderedOnce = false;
 
     constructor() {
       super();
@@ -229,6 +263,36 @@ function createMetElementConstructor<Props extends object>(
       this.#unsubscribeRuntimeConfig = subscribeRuntimeConfig(() =>
         this.#render(),
       );
+
+      // Defers only the very first render of this instance, and only
+      // when a page-wide runtime-config fetch is genuinely already
+      // under way (see the `__MET_COMPONENTS_CONFIG_READY__` global's own
+      // comment above) - eliminates the "paints with built-in semantic
+      // defaults, then immediately snaps to the site's real
+      // configuration" flash for content that's already in the DOM when
+      // this element upgrades. `loadRuntimeConfig` always settles (fail-
+      // open on any error - see runtimeConfigStore.ts), so this never
+      // hangs a render indefinitely under normal network conditions. A
+      // reconnect (this.#hasRenderedOnce already true) never re-defers -
+      // by then the page's one config fetch has long since settled
+      // either way, and there's nothing left to wait for.
+      const pendingConfig = this.#hasRenderedOnce
+        ? undefined
+        : window.__MET_COMPONENTS_CONFIG_READY__;
+      if (pendingConfig) {
+        // `.then(onSettled, onSettled)`, not `.finally()`: `loadRuntimeConfig`
+        // itself never rejects (it fails open - see runtimeConfigStore.ts),
+        // but this promise is a plain page-level global a future caller
+        // could still reject; `.finally()`'s own returned promise re-throws
+        // on a rejection nothing here awaits, which becomes an unhandled
+        // rejection. Passing the same callback for both outcomes gets the
+        // "settled, either way" behavior without that risk.
+        const onSettled = () => {
+          if (this.#connected) this.#render();
+        };
+        pendingConfig.then(onSettled, onSettled);
+        return;
+      }
       this.#render();
     }
 
@@ -257,6 +321,7 @@ function createMetElementConstructor<Props extends object>(
 
     #render(): void {
       if (!this.#connected) return;
+      this.#hasRenderedOnce = true;
       if (!this.#root) {
         this.#root = createRoot(this.#container);
       }
@@ -266,20 +331,37 @@ function createMetElementConstructor<Props extends object>(
       // injecting a runtime default straight into #props would make
       // `element.someProp` read back a value nobody ever actually
       // assigned, breaking that accessor's own contract.
-      const runtimeDefaults = getRuntimeConfig().components[
+      //
+      // Deliberately sourced from `getRuntimeConfigOverride()`, NOT
+      // `getRuntimeConfig().components[...]` (which is always fully
+      // present, builtin defaults included) - see that function's own
+      // comment. Several `configurableDefault` props (Figure's
+      // accentColor/background/radius/hoverDuration) have a builtin
+      // fallback that's itself only a reference to a theme custom
+      // property; injecting the fully-materialized builtin value here
+      // as a concrete prop would permanently pin that component's own
+      // CSS variable, masking a later `theme.colors.*` runtime override
+      // for every instance that never configured this prop specifically.
+      // Reading only the genuine override delta means an unconfigured
+      // prop stays genuinely absent - undefined, exactly as if runtime
+      // config didn't exist - so the component/CSS's own builtin
+      // fallback (which may itself be a live theme-variable reference)
+      // keeps resolving through the cascade normally, and only a real
+      // site override ever becomes a concrete injected value.
+      const runtimeOverride = getRuntimeConfigOverride()?.components?.[
         contract.name as keyof ComponentDefaultsConfig
       ] as Record<string, unknown> | undefined;
       const renderProps: Record<string, unknown> = {
         ...this.#props,
-        runtimeDefaults,
+        runtimeDefaults: runtimeOverride,
       };
-      if (runtimeDefaults) {
+      if (runtimeOverride) {
         for (const key of autoInjectKeys) {
           if (
             renderProps[key] === undefined &&
-            runtimeDefaults[key] !== undefined
+            runtimeOverride[key] !== undefined
           ) {
-            renderProps[key] = runtimeDefaults[key];
+            renderProps[key] = runtimeOverride[key];
           }
         }
       }

@@ -3,6 +3,7 @@ import { builtInConfig } from "../config/builtInConfig";
 import {
   __resetRuntimeConfigForTests,
   getRuntimeConfig,
+  getRuntimeConfigOverride,
   loadRuntimeConfig,
   subscribeRuntimeConfig,
 } from "./runtimeConfigStore";
@@ -146,6 +147,70 @@ describe("loadRuntimeConfig", () => {
 
     expect(getRuntimeConfig()).toEqual(builtInConfig.runtime);
     expect(errorSpy).toHaveBeenCalled();
+  });
+});
+
+describe("getRuntimeConfigOverride", () => {
+  it("is undefined before anything has loaded - unlike getRuntimeConfig, which is always fully populated", () => {
+    expect(getRuntimeConfigOverride()).toBeUndefined();
+    expect(getRuntimeConfig()).toEqual(builtInConfig.runtime);
+  });
+
+  it("carries only the genuine override delta, not the materialized builtin - the theme-masking regression this exists to prevent", async () => {
+    vi.stubGlobal(
+      "fetch",
+      mockFetchJson({ theme: { colors: { accent: "#ff0000" } } }),
+    );
+
+    await loadRuntimeConfig("/config.json");
+
+    // getRuntimeConfig() is fully materialized - every configurableDefault
+    // component prop present, builtin values included.
+    expect(getRuntimeConfig().components.figure.lightbox).toBe(true);
+    // getRuntimeConfigOverride() only ever carries what this load's
+    // payload actually mentioned - "components" was never in the
+    // payload above, so it's simply absent here, not silently filled
+    // in with figureDefaults.lightbox's builtin value. This is exactly
+    // what lets defineMetElement.ts's auto-inject leave an unconfigured
+    // theme-derived prop (accentColor/background/radius/hoverDuration)
+    // genuinely absent instead of masking the theme override with a
+    // frozen builtin snapshot.
+    expect(getRuntimeConfigOverride()?.components).toBeUndefined();
+    expect(getRuntimeConfigOverride()?.theme?.colors?.accent).toBe("#ff0000");
+  });
+
+  it("layers successive loads the same way getRuntimeConfig does", async () => {
+    vi.stubGlobal(
+      "fetch",
+      mockFetchJson({ components: { figure: { variant: "card" } } }),
+    );
+    await loadRuntimeConfig("/config.json");
+
+    vi.stubGlobal(
+      "fetch",
+      mockFetchJson({ components: { figure: { hoverIntensity: 2 } } }),
+    );
+    await loadRuntimeConfig("/config.json");
+
+    const figureOverride = getRuntimeConfigOverride()?.components?.figure;
+    expect(figureOverride?.variant).toBe("card");
+    expect(figureOverride?.hoverIntensity).toBe(2);
+  });
+
+  it("stays untouched by a failed load, same fail-open guarantee as getRuntimeConfig", async () => {
+    vi.stubGlobal(
+      "fetch",
+      mockFetchJson({ components: { figure: { variant: "card" } } }),
+    );
+    await loadRuntimeConfig("/config.json");
+
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+    await loadRuntimeConfig("/config.json");
+
+    expect(getRuntimeConfigOverride()?.components?.figure?.variant).toBe(
+      "card",
+    );
   });
 });
 
