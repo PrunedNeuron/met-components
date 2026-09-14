@@ -202,6 +202,123 @@ describe("useFigureChildren", () => {
     expect(result.current[0]?.element).toBe(host.children[0]);
   });
 
+  it("injects a figureDefaults key onto a child that hasn't set it explicitly", () => {
+    const { host, shadow } = makeShadowHost(["met-figure"]);
+    const child = host.children[0] as HTMLElement & { fit?: string };
+
+    renderHook(() => useFigureChildren(shadow, { fit: "cover" }));
+
+    expect(child.fit).toBe("cover");
+  });
+
+  it("never overrides a child's explicit HTML attribute for that key", () => {
+    const { host, shadow } = makeShadowHost([]);
+    const child = document.createElement("met-figure");
+    child.setAttribute("fit", "original");
+    host.appendChild(child);
+
+    renderHook(() => useFigureChildren(shadow, { fit: "cover" }));
+
+    expect((child as HTMLElement & { fit?: string }).fit).toBeUndefined();
+    expect(child.getAttribute("fit")).toBe("original");
+  });
+
+  it("never overrides a child's explicit JS property value for that key", () => {
+    const { host, shadow } = makeShadowHost(["met-figure"]);
+    const child = host.children[0] as HTMLElement & { fit?: string };
+    child.fit = "original";
+
+    renderHook(() => useFigureChildren(shadow, { fit: "cover" }));
+
+    expect(child.fit).toBe("original");
+  });
+
+  it("reverts an injected key back to unset once figureDefaults no longer mentions it, if nothing else has claimed it since", () => {
+    const { host, shadow } = makeShadowHost(["met-figure"]);
+    const child = host.children[0] as HTMLElement & { fit?: string };
+
+    const { rerender } = renderHook(
+      ({ defaults }: { defaults: Record<string, unknown> | undefined }) =>
+        useFigureChildren(shadow, defaults),
+      {
+        initialProps: { defaults: { fit: "cover" } as Record<string, unknown> },
+      },
+    );
+    expect(child.fit).toBe("cover");
+
+    rerender({ defaults: {} });
+    expect(child.fit).toBeUndefined();
+  });
+
+  it("does not revert a key that was injected but has since been explicitly overridden by something else", () => {
+    const { host, shadow } = makeShadowHost(["met-figure"]);
+    const child = host.children[0] as HTMLElement & { fit?: string };
+
+    const { rerender } = renderHook(
+      ({ defaults }: { defaults: Record<string, unknown> | undefined }) =>
+        useFigureChildren(shadow, defaults),
+      {
+        initialProps: { defaults: { fit: "cover" } as Record<string, unknown> },
+      },
+    );
+    expect(child.fit).toBe("cover");
+
+    // Something else (simulating a later authoring change) claims it.
+    child.fit = "original";
+
+    rerender({ defaults: {} });
+    expect(child.fit).toBe("original");
+  });
+
+  it("restores an injected default to unset when the child is removed, then removes bookkeeping", () => {
+    const { host, shadow } = makeShadowHost(["met-figure"]);
+    const child = host.children[0] as HTMLElement & { fit?: string };
+
+    const { unmount } = renderHook(() =>
+      useFigureChildren(shadow, { fit: "cover" }),
+    );
+    expect(child.fit).toBe("cover");
+
+    unmount();
+    expect(child.fit).toBeUndefined();
+  });
+
+  it("does not infinite-loop when figureDefaults is a fresh object with identical content on every render", () => {
+    let renderCount = 0;
+    const { host, shadow } = makeShadowHost(["met-figure"]);
+    const child = host.children[0] as HTMLElement & { fit?: string };
+
+    function useHarness() {
+      renderCount += 1;
+      // A brand-new object every call, deliberately - the exact caller
+      // pattern (an inline object literal) that previously triggered an
+      // infinite update loop before the content-signature comparison was
+      // added (see useFigureChildren.ts's own comment).
+      return useFigureChildren(shadow, { fit: "cover" });
+    }
+    renderHook(() => useHarness());
+
+    expect(child.fit).toBe("cover");
+    // A handful of renders (React's own commit + effect passes) is
+    // expected; anything runaway indicates the loop came back.
+    expect(renderCount).toBeLessThan(10);
+  });
+
+  it("applies multiple figureDefaults keys independently in one pass", () => {
+    const { host, shadow } = makeShadowHost(["met-figure"]);
+    const child = host.children[0] as HTMLElement & {
+      fit?: string;
+      variant?: string;
+    };
+
+    renderHook(() =>
+      useFigureChildren(shadow, { fit: "cover", variant: "card" }),
+    );
+
+    expect(child.fit).toBe("cover");
+    expect(child.variant).toBe("card");
+  });
+
   it("returns an empty list once container becomes undefined again", () => {
     const { shadow } = makeShadowHost(["met-figure"]);
     const { result, rerender } = renderHook(

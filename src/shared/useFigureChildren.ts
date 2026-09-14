@@ -1,4 +1,5 @@
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import type { PropContractEntry } from "../contracts/componentContract";
 import { figureContract } from "../contracts/figure.contract";
 import { type FigureDescriptor, getFigureDescriptor } from "./figureDescriptor";
 import { FIGURE_STATE_CHANGE_EVENT } from "./figureEvents";
@@ -17,6 +18,17 @@ const FIGURE_TAG_NAMES = new Set<string>([
 function isFigureElement(node: Element): node is HTMLElement {
   return FIGURE_TAG_NAMES.has(node.tagName.toLowerCase());
 }
+
+// propName -> kebab-case HTML attribute name, for every Figure prop that
+// has one - the signal `applyFigureDefaults` below uses to tell "this
+// child explicitly authored this prop" (an attribute is present) apart
+// from "nothing has claimed it yet" (safe to inject a collection
+// default into). Derived from the contract, not hand-maintained.
+const FIGURE_PROP_ATTRIBUTES = new Map(
+  (Object.entries(figureContract.props) as [string, PropContractEntry][])
+    .filter(([, entry]) => entry.attribute !== false)
+    .map(([key, entry]) => [key, entry.attribute as string]),
+);
 
 export type FigureChild = {
   element: HTMLElement;
@@ -86,10 +98,51 @@ export type FigureChild = {
  * disconnecting/unmounting (the effect cleanup) - so the internal
  * slotting mechanism never permanently mutates a child beyond this
  * FigureGrid's own ownership of it.
+ *
+ * `figureDefaults` (design.md's FigureGrid collection-default model -
+ * see `figure-grid/figureDefaults.schema.ts`) is applied to every
+ * tracked child here too, for exactly the reason slot assignment already
+ * needs its own careful ownership bookkeeping: this hook is directly
+ * mutating a real custom element it doesn't own. For each key present in
+ * `figureDefaults`, a child only ever receives the injected value when
+ * nothing more specific has already claimed that prop - no authored HTML
+ * attribute for it, and no JS property value that isn't something THIS
+ * hook itself injected on a previous pass (`injectedByElement` records
+ * what we set and its value, so a later pass can tell "we set this, and
+ * nothing has overridden it since" apart from "someone else claimed this
+ * after we set it"). This is what gives the precedence design.md
+ * specifies - Figure built-in < runtime Figure default < FigureGrid
+ * `figureDefaults` < the child's own explicit value - its "explicit
+ * always wins, and wins durably" half: an explicit value written at any
+ * point (before or after this hook first ran) is never clobbered on a
+ * later pass. A key this hook previously injected that `figureDefaults`
+ * no longer mentions is reverted back to unset (unless something else
+ * has since claimed it), the same restoration principle slot ownership
+ * already follows. Since real custom elements replay a pre-upgrade
+ * property assignment once they actually upgrade (`upgradeProperty.ts`),
+ * this works correctly even for a child that hasn't upgraded yet when
+ * this hook first discovers it.
  */
-export function useFigureChildren(container: unknown): FigureChild[] {
+export function useFigureChildren(
+  container: unknown,
+  figureDefaults?: Readonly<Record<string, unknown>>,
+): FigureChild[] {
   const host = (container as ShadowRoot | undefined)?.host;
   const [children, setChildren] = useState<FigureChild[]>([]);
+  // Read from inside sync()/applyFigureDefaults() without needing
+  // `figureDefaults` in the outer effect's own dependency array below -
+  // that array intentionally stays `[host]` only, so a `figureDefaults`
+  // change never tears down and rebuilds the MutationObserver/event
+  // listener/slot bookkeeping this effect also owns (which would cause
+  // real, visible churn - e.g. transiently restoring and reassigning
+  // every child's slot attribute - for a change that has nothing to do
+  // with slotting at all).
+  const figureDefaultsRef = useRef(figureDefaults);
+  figureDefaultsRef.current = figureDefaults;
+  // Set by the main effect below to its own `sync`, so the separate
+  // `figureDefaults`-reacting effect further down can trigger a full
+  // re-application without needing its own copy of the tracking state.
+  const resyncRef = useRef<() => void>(() => {});
 
   useLayoutEffect(() => {
     if (!(host instanceof HTMLElement)) {
@@ -132,13 +185,76 @@ export function useFigureChildren(container: unknown): FigureChild[] {
       slotNames.delete(el);
     }
 
+    // What this hook itself last injected into each child, per prop key -
+    // see this hook's own header comment on `figureDefaults`. A `Map`
+    // (not just a `Set` of owned keys) specifically so a later pass can
+    // compare "the value now" against "the value we set" to tell a
+    // still-ours default apart from one something else has since
+    // overridden.
+    const injectedByElement = new WeakMap<HTMLElement, Map<string, unknown>>();
+
+    function applyFigureDefaultsTo(el: HTMLElement): void {
+      const defaults = figureDefaultsRef.current;
+      const elAsProps = el as unknown as Record<string, unknown>;
+      const injected = injectedByElement.get(el) ?? new Map<string, unknown>();
+
+      for (const [key, value] of Object.entries(defaults ?? {})) {
+        const attrName = FIGURE_PROP_ATTRIBUTES.get(key);
+        if (attrName && el.hasAttribute(attrName)) {
+          // Explicitly authored via HTML attribute - never touch, and
+          // stop considering it ours even if we injected it before this
+          // attribute was added (a legitimate later authoring change).
+          injected.delete(key);
+          continue;
+        }
+        const currentValue = elAsProps[key];
+        const stillOurs =
+          injected.has(key) && currentValue === injected.get(key);
+        if (currentValue !== undefined && !stillOurs) {
+          // Something else (a direct JS property assignment this hook
+          // didn't make) already claimed this prop - leave it alone.
+          injected.delete(key);
+          continue;
+        }
+        if (currentValue !== value) elAsProps[key] = value;
+        injected.set(key, value);
+      }
+
+      // A key this hook injected on a previous pass that `defaults` no
+      // longer mentions - revert it back to unset, unless something else
+      // has since claimed it (in which case it's no longer ours to
+      // revert at all).
+      for (const [key, lastValue] of injected) {
+        if (defaults && key in defaults) continue;
+        if (elAsProps[key] === lastValue) elAsProps[key] = undefined;
+        injected.delete(key);
+      }
+
+      if (injected.size > 0) injectedByElement.set(el, injected);
+      else injectedByElement.delete(el);
+    }
+
+    function revertFigureDefaults(el: HTMLElement): void {
+      const injected = injectedByElement.get(el);
+      if (!injected) return;
+      const elAsProps = el as unknown as Record<string, unknown>;
+      for (const [key, lastValue] of injected) {
+        if (elAsProps[key] === lastValue) elAsProps[key] = undefined;
+      }
+      injectedByElement.delete(el);
+    }
+
     function sync() {
       const figureEls = Array.from(hostEl.children).filter(isFigureElement);
       const stillTracked = new Set(figureEls);
       for (const el of trackedElements) {
-        if (!stillTracked.has(el)) restoreSlot(el);
+        if (!stillTracked.has(el)) {
+          restoreSlot(el);
+          revertFigureDefaults(el);
+        }
       }
       trackedElements = figureEls;
+      for (const el of figureEls) applyFigureDefaultsTo(el);
       setChildren(
         figureEls.map((element) => ({
           element,
@@ -147,6 +263,8 @@ export function useFigureChildren(container: unknown): FigureChild[] {
         })),
       );
     }
+
+    resyncRef.current = sync;
 
     function onStateChange(e: Event) {
       const target = e.target;
@@ -163,9 +281,42 @@ export function useFigureChildren(container: unknown): FigureChild[] {
     return () => {
       hostEl.removeEventListener(FIGURE_STATE_CHANGE_EVENT, onStateChange);
       observer.disconnect();
-      for (const el of trackedElements) restoreSlot(el);
+      for (const el of trackedElements) {
+        restoreSlot(el);
+        revertFigureDefaults(el);
+      }
     };
   }, [host]);
+
+  // Reacts to figureDefaults content changing on its own, by CONTENT, not
+  // object identity - `sync()` (called through `resyncRef.current`) both
+  // calls `setChildren` and is triggered whenever `figureDefaults`'s
+  // reference changes, which together make a plain reference-identity
+  // dependency array ([figureDefaults]) a genuine infinite-loop risk, not
+  // just wasted work: FigureGrid.tsx already memoizes the object it
+  // passes down keyed on ITS OWN raw prop, but nothing here can assume
+  // every possible caller does the same (a caller passing a fresh inline
+  // object literal every render is a normal, valid React usage pattern,
+  // not a bug in the caller) - a fresh reference with IDENTICAL content
+  // would otherwise still re-trigger this effect, call setChildren again,
+  // cause a re-render, produce another fresh reference, and loop forever
+  // (caught by a real failing test before this signature comparison was
+  // added). Comparing a cheap JSON signature instead of the reference
+  // itself makes this robust to caller-side object-identity churn: only
+  // a genuine content change ever calls `resyncRef.current()` again.
+  // `figureDefaults`'s values are already validated to plain JSON-safe
+  // primitives (figureDefaults.schema.ts), so JSON.stringify is a safe,
+  // deterministic signature for this specific shape (unlike an arbitrary
+  // object, which could contain functions/cycles/symbols).
+  const lastAppliedSignatureRef = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    const signature = figureDefaults
+      ? JSON.stringify(figureDefaults)
+      : undefined;
+    if (signature === lastAppliedSignatureRef.current) return;
+    lastAppliedSignatureRef.current = signature;
+    resyncRef.current();
+  }, [figureDefaults]);
 
   return children;
 }

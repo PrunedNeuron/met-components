@@ -710,21 +710,55 @@ therefore needs real DOM APIs, not component props:
 - **`shared/useFigureChildren.ts`** — finds a FigureGrid's
   `<met-figure>`/`<wiki-figure>` light-DOM children (via the injected
   `container.host`, same pattern as `shared/hostEvents.ts`), assigns each
-  one a private, stable `slot` attribute, and tracks their resolved
-  `FigureDescriptor`s (below) as they report them. `useLayoutEffect`, not
-  `useEffect` — the very first sync must land before the browser's first
-  paint, or a page that's pure slotted composition (no legacy `images`
-  fallback at all) would flash FigureGrid's "no images provided" empty
-  state for one frame before catching up to children that were already
-  there. FigureGrid then renders one `<li><slot name="..."></slot></li>`
-  per tracked child — the standard technique for "one wrapper element per
-  slotted item," since a single unnamed `<slot>` would project every
-  child into one place with no way to interpose per-item markup
-  (`FigureGrid.css`'s `.met-figure-grid__item-figure` is a similar,
-  smaller semantic fix: a bare `<figcaption>` directly under `<li>` isn't
-  valid HTML, since `<figcaption>`'s only conforming parent is a
-  `<figure>` — that wrapper is `display: contents`, zero visual/layout
-  footprint, applied to the legacy `GridItem` path too).
+  one a private, stable `slot` attribute, and reads their resolved
+  `FigureDescriptor`s (below). `useLayoutEffect`, not `useEffect` — the
+  very first sync must land before the browser's first paint, or a page
+  that's pure slotted composition (no legacy `images` fallback at all)
+  would flash FigureGrid's "no images provided" empty state for one frame
+  before catching up to children that were already there. FigureGrid then
+  renders one `<li><slot name="..."></slot></li>` per tracked child — the
+  standard technique for "one wrapper element per slotted item," since a
+  single unnamed `<slot>` would project every child into one place with
+  no way to interpose per-item markup (`FigureGrid.css`'s
+  `.met-figure-grid__item-figure` is a similar, smaller semantic fix: a
+  bare `<figcaption>` directly under `<li>` isn't valid HTML, since
+  `<figcaption>`'s only conforming parent is a `<figure>` — that wrapper
+  is `display: contents`, zero visual/layout footprint, applied to the
+  legacy `GridItem` path too).
+
+  Each child's descriptor comes from `figureDescriptor.ts`'s durable,
+  element-keyed `getFigureDescriptor()` store — NOT accumulated only from
+  `met-figure-state-change` events this hook happened to be listening
+  for. Figure and FigureGrid are independently lazy-loaded custom
+  elements, so a child upgrading and reporting its initial state before
+  its parent FigureGrid even connects is a normal, common ordering, not
+  an edge case; Figure.tsx writes its resolved descriptor into that
+  shared store BEFORE dispatching the event, so a late-attaching
+  FigureGrid can read a child's current descriptor immediately on
+  discovery, with the event only telling an already-mounted hook "re-read
+  now, something changed." Slot assignment carries the same ownership
+  discipline: the child's original `slot` attribute (or its absence) is
+  recorded before the first overwrite and restored once this hook stops
+  tracking that element (removed from the DOM, or this FigureGrid itself
+  unmounting) — an internal wiring detail never permanently mutates
+  author-controlled DOM state.
+
+  **`figureDefaults`** (the FigureGrid prop) applies collection-level
+  defaults to nested Figure children the same way — for any Figure prop
+  marked `inheritable: true` on `figureContract`
+  (`src/components/figure-grid/figureDefaults.schema.ts` derives and
+  validates the key set from the contract, never hand-maintained), a
+  child only receives the injected value when nothing more specific has
+  already claimed that prop: no authored HTML attribute, and no JS
+  property value beyond what this hook itself injected on a previous
+  pass. Precedence: Figure built-in < runtime Figure default < FigureGrid
+  `figureDefaults` < the child's own explicit value — the explicit tier
+  wins durably, never clobbered by a later defaults pass, and a key
+  `figureDefaults` stops mentioning reverts back to unset unless
+  something else has since claimed it. Since a not-yet-upgraded custom
+  element replays a pre-upgrade property assignment once it does upgrade
+  (`upgradeProperty.ts`), this is correct regardless of whether a given
+  child has upgraded yet when FigureGrid first discovers it.
 
 **Parent/child coordination** — a Figure fires three events regardless of
 whether anything is listening (`shared/figureEvents.ts`,
@@ -916,8 +950,8 @@ matching `defineMetElement.ts`'s own "one constructor factory, several
 registered tags" reality. Deliberately excludes `container`/
 `runtimeDefaults` (§9, §12's own internally-injected props - never part
 of any contract's `props`, so naturally absent here too) and every
-DokuWiki-authoring-only concern (§10's authoring content/paragraph model)
-- this is a completely different consumer (a browser-tooling/editor
+DokuWiki-authoring-only concern (§10's authoring content/paragraph model),
+since this is a completely different consumer (a browser-tooling/editor
 author, not the DokuWiki PHP layer), described from the same source of
 truth rather than a second hand-maintained copy of it.
 

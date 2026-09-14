@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { isPositive, makeVarSetter } from "../../shared/cssVars";
 import { FIGURE_REQUEST_OPEN_EVENT } from "../../shared/figureEvents";
 import type { FrameProps } from "../../shared/frameProps";
@@ -19,6 +19,10 @@ import { useImageLoadStatus } from "../../shared/useImageLoadStatus";
 import { useJustifiedLayout } from "../../shared/useJustifiedLayout";
 import { useLightboxState } from "../../shared/useLightboxState";
 import { useMathPreload } from "../../shared/useMathPreload";
+import {
+  type InheritableFigureDefaults,
+  parseFigureDefaults,
+} from "./figureDefaults.schema";
 import { parseFigureSpecs } from "./figureSpec.schema";
 
 // justified layout's own row-packing math needs a real pixel gap - the
@@ -133,6 +137,16 @@ export type FigureGridProps = FrameProps & {
    * such children.
    */
   images?: FigureSpec[];
+  /**
+   * Collection-level defaults applied to nested `<met-figure>` children
+   * (slotted composition only - not the legacy `images` array) for any
+   * Figure prop they don't already set explicitly. Only Figure props
+   * marked `inheritable: true` on `figureContract` participate - see
+   * `figureDefaults.schema.ts`'s own header comment for the exact
+   * precedence: Figure built-in < runtime Figure default < this <
+   * the child's own explicit value.
+   */
+  figureDefaults?: InheritableFigureDefaults;
   /** Shared title shown for the whole grid. */
   title?: string;
   /** Shared caption shown for the whole grid. */
@@ -300,6 +314,7 @@ function GridItem({
 
 export function FigureGrid({
   images,
+  figureDefaults,
   title,
   caption,
   captionAlign,
@@ -342,6 +357,26 @@ export function FigureGrid({
   // what lets every use below drop the `images?`/`images ?? []` guards
   // the raw prop itself would otherwise need everywhere it's read.
   const validImages = parseFigureSpecs(images);
+  // Validated/narrowed to only recognized, inheritable Figure keys -
+  // see figureDefaults.schema.ts. Meaningful only for the slotted-
+  // composition path below (useFigureChildren applies it to real child
+  // custom elements); the legacy images-array path has no such concept
+  // since those entries are plain data, not real Figure instances.
+  //
+  // Memoized (keyed on the raw `figureDefaults` prop, not recomputed
+  // fresh every render) specifically so its object identity stays
+  // stable across a re-render that has nothing to do with figureDefaults
+  // itself changing - useFigureChildren.ts's own effect reacting to this
+  // value depends on that: without memoizing here, a fresh object every
+  // render (parseFigureDefaults always returns a new one) would make
+  // that effect's dependency look different on every render, including
+  // the very re-renders IT ITSELF causes via setChildren - an infinite
+  // update loop, not just wasted work (caught by a real failing test
+  // before this memoization was added).
+  const validFigureDefaults = useMemo(
+    () => parseFigureDefaults(figureDefaults),
+    [figureDefaults],
+  );
 
   const isZoomable = zoomable ?? zoomPan ?? false;
   const applied = parseModifiers(modifiers, KNOWN_MODIFIERS, "met-figure-grid");
@@ -389,7 +424,7 @@ export function FigureGrid({
   // instead of the legacy `images`-array path below. The two are
   // mutually exclusive per instance, not merged - a grid either has real
   // Figure children or a legacy `images` array, never both at once.
-  const figureChildren = useFigureChildren(container);
+  const figureChildren = useFigureChildren(container, validFigureDefaults);
   const hasSlottedChildren = figureChildren.length > 0;
 
   const count = hasSlottedChildren ? figureChildren.length : validImages.length;

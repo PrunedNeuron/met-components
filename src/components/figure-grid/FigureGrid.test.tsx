@@ -624,6 +624,59 @@ describe("FigureGrid", () => {
       host.remove();
     });
 
+    it("figureDefaults: applies a collection default to a child that didn't set it, never to one that did", () => {
+      const host = document.createElement("div");
+      const shadow = host.attachShadow({ mode: "open" });
+      document.body.appendChild(host);
+      const plain = document.createElement("met-figure");
+      const explicit = document.createElement("met-figure");
+      // Set BEFORE FigureGrid ever renders - matching how real
+      // wiki-authored content actually arrives (an attribute present in
+      // the parsed markup from the very first render), not a later
+      // mutation that would just overwrite an already-injected value.
+      explicit.setAttribute("variant", "outline");
+      host.appendChild(plain);
+      host.appendChild(explicit);
+
+      render(
+        <FigureGrid container={shadow} figureDefaults={{ variant: "card" }} />,
+        {
+          container: shadow as unknown as HTMLElement,
+        },
+      );
+
+      expect((plain as HTMLElement & { variant?: string }).variant).toBe(
+        "card",
+      );
+      expect((explicit as HTMLElement & { variant?: string }).variant).toBe(
+        undefined,
+      );
+      expect(explicit).toHaveAttribute("variant", "outline");
+      host.remove();
+    });
+
+    it("figureDefaults: reverts once the prop itself is removed (a re-render with a different figureDefaults)", () => {
+      const host = document.createElement("div");
+      const shadow = host.attachShadow({ mode: "open" });
+      document.body.appendChild(host);
+      const child = document.createElement("met-figure");
+      host.appendChild(child);
+
+      const { rerender } = render(
+        <FigureGrid container={shadow} figureDefaults={{ variant: "card" }} />,
+        { container: shadow as unknown as HTMLElement },
+      );
+      expect((child as HTMLElement & { variant?: string }).variant).toBe(
+        "card",
+      );
+
+      rerender(<FigureGrid container={shadow} figureDefaults={{}} />);
+      expect(
+        (child as HTMLElement & { variant?: string }).variant,
+      ).toBeUndefined();
+      host.remove();
+    });
+
     it("never intercepts met-figure-request-open when the grid itself has no shared lightbox requested", () => {
       const { host, children } = renderWithChildren(["met-figure"]);
       const event = new CustomEvent("met-figure-request-open", {

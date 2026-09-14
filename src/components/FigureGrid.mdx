@@ -46,6 +46,28 @@ element) can demonstrate live — the nested form only exists once
 `<met-figure-grid>`/`<met-figure>` are real, upgraded custom elements
 with actual light DOM, which is exactly what a real wiki page gives them.
 
+**`figureDefaults`** sets collection-level defaults for those nested
+children, for any Figure prop that isn't marked "per-image" — a shared
+`variant`/`radius`/`fit`/etc. every child adopts unless it sets its own
+value explicitly:
+
+```
+<met figure-grid lightbox figure-defaults='{"variant":"card","fit":"cover"}'>
+  <met figure src="tile_0.png" alt="Frame 0">
+  <met figure src="tile_1.png" alt="Frame 1" variant="outline">
+</met>
+```
+
+Here every child gets `variant="card"` and `fit="cover"` except the
+second, which explicitly overrides `variant` back to `"outline"` — an
+explicit value on the child always wins, and a runtime-configured
+default for that Figure prop (`runtime.components.figure.defaults` — see
+`docs/ARCHITECTURE.md` §12) sits below `figureDefaults` but above the
+component's own built-in. Only props actually marked "collection-
+inheritable" participate (styling/behavior props like `variant`, `fit`,
+`radius`, `lightbox`, `captionAlign`, ... — not per-image data like `src`
+or `alt`, which wouldn't make sense to share across a whole collection).
+
 <Primary />
 
 ## All props

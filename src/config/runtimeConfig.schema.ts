@@ -3,6 +3,7 @@ import type {
   ComponentContract,
   PropContractEntry,
 } from "../contracts/componentContract";
+import { propContractEntryToValibotSchema } from "../contracts/componentContract";
 import { figureContract } from "../contracts/figure.contract";
 import { figureGridContract } from "../contracts/figure-grid.contract";
 import { mathContract } from "../contracts/math.contract";
@@ -19,56 +20,14 @@ import { mathContract } from "../contracts/math.contract";
  *
  * `runtime.components.<name>.defaults`'s per-prop validators are
  * *generated* from each component's own contract
- * (`propContractEntryToValibotSchema` below), not hand-written a second
- * time - the same "contract is the one source of truth for a prop's
- * shape" principle `custom-elements/defineMetElement.ts` and
- * `componentContract.ts`'s `contractToPropSchema` already follow. Only
- * `configurableDefault: true` props are included (`configurableDefaultKeys`
- * would work here too, but this needs the full `PropContractEntry` per
- * key, not just the key list).
+ * (`componentContract.ts`'s shared `propContractEntryToValibotSchema`),
+ * not hand-written a second time - the same "contract is the one source
+ * of truth for a prop's shape" principle
+ * `custom-elements/defineMetElement.ts` and `componentContract.ts`'s
+ * `contractToPropSchema` already follow. Only `configurableDefault: true`
+ * props are included (`configurableDefaultKeys` would work here too, but
+ * this needs the full `PropContractEntry` per key, not just the key list).
  */
-
-/** Builds one prop's Valibot schema from its contract entry - `enum` -> `v.picklist(values)`, `number` -> `v.number()` (+ min/max bounds when the contract declares them), `boolean`/`string` -> their obvious counterpart. `json`'s structured shape isn't validated here (no `configurableDefault: true` prop currently uses `kind: "json"` - `FigureGridProps.images` is `configurableDefault: false`) - falls back to `v.unknown()` so this generator stays total over every `PropCoercion` rather than silently omitting a future one. */
-function propContractEntryToValibotSchema(
-  entry: PropContractEntry,
-): v.GenericSchema {
-  switch (entry.kind) {
-    case "enum": {
-      const values = entry.values;
-      if (!values || values.length === 0) {
-        // Structurally shouldn't happen (componentContract.test.ts's own
-        // "enum props declare a non-empty values array" invariant already
-        // guards this) - falling back to a plain string keeps this
-        // generator total rather than throwing at module-load time if
-        // that invariant is ever violated.
-        return v.string();
-      }
-      return v.picklist(values.map(String));
-    }
-    case "number": {
-      // Written as explicit branches rather than collecting `v.minValue`/
-      // `v.maxValue` into an array and spreading it into `v.pipe` -
-      // `pipe`'s overloads are arity-specific (each pipe item narrows the
-      // next), which a same-typed array doesn't model cleanly.
-      if (entry.min !== undefined && entry.max !== undefined) {
-        return v.pipe(v.number(), v.minValue(entry.min), v.maxValue(entry.max));
-      }
-      if (entry.min !== undefined) {
-        return v.pipe(v.number(), v.minValue(entry.min));
-      }
-      if (entry.max !== undefined) {
-        return v.pipe(v.number(), v.maxValue(entry.max));
-      }
-      return v.number();
-    }
-    case "boolean":
-      return v.boolean();
-    case "string":
-      return v.string();
-    default:
-      return v.unknown();
-  }
-}
 
 /** `runtime.components.<name>.defaults` schema for one contract - a `strictObject` (unknown keys rejected) of every `configurableDefault: true` prop, each itself optional (a runtime override need not touch every prop). */
 function contractDefaultsSchema(

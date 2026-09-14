@@ -35,6 +35,15 @@ export const figureGridContract = defineComponentContract<FigureGridProps>()({
       security: "structured",
       description: "The images to display, in order (legacy/data API).",
     },
+    figureDefaults: {
+      attribute: "figure-defaults",
+      kind: "json",
+      configurableDefault: false,
+      inheritable: false,
+      security: "structured",
+      description:
+        "Collection-level defaults applied to nested <met-figure> children for any Figure prop they don't already set explicitly - only Figure props marked inheritable participate. Precedence: Figure built-in < runtime Figure default < this < the child's own explicit value.",
+    },
     title: {
       attribute: "title",
       kind: "string",

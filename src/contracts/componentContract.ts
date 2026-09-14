@@ -1,3 +1,5 @@
+import * as v from "valibot";
+
 /**
  * TypeScript-first, machine-readable metadata for a component's public
  * contract - the single source that will drive custom-element attribute
@@ -244,4 +246,58 @@ export function autoInjectableDefaultKeys<Props extends object>(
       return e.configurableDefault && !e.contextDependent;
     })
     .map(([key]) => key);
+}
+
+/**
+ * Builds one prop's Valibot schema from its contract entry - `enum` ->
+ * `v.picklist(values)`, `number` -> `v.number()` (+ min/max bounds when
+ * the contract declares them), `boolean`/`string` -> their obvious
+ * counterpart, `json` -> `v.unknown()` (a structured prop's real shape is
+ * component-specific and not otherwise described by a contract entry).
+ * The one generic "a contract entry's kind describes a value's real
+ * shape" converter, shared by every validator built directly from a
+ * contract rather than hand-written a second time: `runtimeConfig.schema.ts`'s
+ * `runtime.components.<name>.defaults` validation and
+ * `figure-grid/figureDefaults.schema.ts`'s `figureDefaults` validation
+ * both call this instead of maintaining their own copy.
+ */
+export function propContractEntryToValibotSchema(
+  entry: PropContractEntry,
+): v.GenericSchema {
+  switch (entry.kind) {
+    case "enum": {
+      const values = entry.values;
+      if (!values || values.length === 0) {
+        // Structurally shouldn't happen (this file's own "enum props
+        // declare a non-empty values array" invariant test already
+        // guards this) - falling back to a plain string keeps this
+        // generator total rather than throwing at module-load time if
+        // that invariant is ever violated.
+        return v.string();
+      }
+      return v.picklist(values.map(String));
+    }
+    case "number": {
+      // Written as explicit branches rather than collecting `v.minValue`/
+      // `v.maxValue` into an array and spreading it into `v.pipe` -
+      // `pipe`'s overloads are arity-specific (each pipe item narrows the
+      // next), which a same-typed array doesn't model cleanly.
+      if (entry.min !== undefined && entry.max !== undefined) {
+        return v.pipe(v.number(), v.minValue(entry.min), v.maxValue(entry.max));
+      }
+      if (entry.min !== undefined) {
+        return v.pipe(v.number(), v.minValue(entry.min));
+      }
+      if (entry.max !== undefined) {
+        return v.pipe(v.number(), v.maxValue(entry.max));
+      }
+      return v.number();
+    }
+    case "boolean":
+      return v.boolean();
+    case "string":
+      return v.string();
+    default:
+      return v.unknown();
+  }
 }

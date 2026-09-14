@@ -200,6 +200,7 @@ describe("contractToPropSchema - frozen against pre-contract schemas", () => {
   it("figure-grid", () => {
     expect(contractToPropSchema(figureGridContract)).toEqual({
       images: "json",
+      figureDefaults: "json",
       title: "string",
       caption: "string",
       width: "number",
