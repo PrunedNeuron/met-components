@@ -3,5 +3,23 @@
   "lightboxCaptionMaxShareOfAvailable": 0.2,
   "lightboxCaptionToggleAllowanceLines": 1.3,
   "lightboxCaptionMinViableLines": 2.6,
-  "lightboxCaptionSafetyMarginPx": 4
+  "lightboxCaptionSafetyMarginPx": 4,
+  "componentDefaults": {
+    "frame": {
+      "captionStyle": "default",
+      "captionAlign": "left",
+      "captionMinWidth": 320,
+      "loadAnimation": "fade-up",
+      "lightbox": true,
+      "zoomable": true,
+      "maxZoom": 4
+    },
+    "figure": {
+      "fit": "responsive"
+    },
+    "figureGrid": {
+      "layout": "grid",
+      "columns": 6
+    }
+  }
 }

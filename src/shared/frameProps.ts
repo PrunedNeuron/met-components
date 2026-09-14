@@ -17,9 +17,20 @@ import type { AnimationStyle } from "./useEntranceAnimation";
  * `captionPosition` and `variant` are discoverable, autocomplete-friendly
  * alternatives to the corresponding `modifiers="..."` token - purely
  * additive; `modifiers` keeps working unchanged.
+ *
+ * Every `@default` documented below is the hardcoded literal in
+ * shared/componentDefaults.ts - the actual value a component uses when a
+ * prop is left unset is that literal, possibly overridden by
+ * build.config.yaml's `defaults.*` section, possibly overridden again by
+ * a deployed runtime `config.yaml` (shared/runtimeConfig.ts). The
+ * `@default` here always describes the out-of-the-box literal, since
+ * that's what's actually documented/versioned in this repo.
  */
 export type FrameProps = {
-  /** Text alignment for the title/caption block. */
+  /**
+   * Text alignment for the title/caption block.
+   * @default "left"
+   */
   captionAlign?: "left" | "center" | "right";
   /**
    * Visual treatment of the title/caption: `default` (inline
@@ -76,7 +87,7 @@ export type FrameProps = {
   hoverDuration?: number;
   /**
    * Entrance animation played once on scroll into view.
-   * @default "none"
+   * @default "fade-up"
    */
   loadAnimation?: AnimationStyle;
   // lightbox/zoomable are bare boolean toggles that replace the legacy
@@ -85,13 +96,13 @@ export type FrameProps = {
   // planned for eventual removal; see DEPRECATIONS.md.
   /**
    * Click to open a full-size dismissable overlay.
-   * @default false
+   * @default true
    */
   lightbox?: boolean;
   /**
    * Mousewheel zoom + drag-to-pan inside the lightbox. Only meaningful
    * together with `lightbox`.
-   * @default false
+   * @default true
    */
   zoomable?: boolean;
   /**

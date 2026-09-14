@@ -1,3 +1,26 @@
+import {
+  loadRuntimeConfig,
+  setRuntimeConfigBaseUrl,
+} from "./shared/runtimeConfig";
+
+// Records where this script itself was loaded from (a real page URL has
+// nothing to do with it - see runtimeConfig.ts), then kicks off the
+// optional runtime config.yaml fetch as early as possible, well before
+// any component actually mounts - see shared/runtimeConfig.ts's own
+// header comment for why this never blocks anything below.
+//
+// `import.meta.url`, not `document.currentScript?.src` - this file is
+// loaded as `type="module"` (see action.php's own comment on why), and
+// `document.currentScript` is ALWAYS null for a module script per spec
+// (confirmed empirically: it silently broke this exact resolution before
+// this comment was written, resolving config.yaml against the wrong
+// directory). `import.meta.url` is the one reliable way to ask an ES
+// module "where was I loaded from" - and since this file IS the entry
+// chunk (met-components.js), that's exactly the dist/ directory
+// config.yaml would be deployed alongside.
+setRuntimeConfigBaseUrl(import.meta.url);
+loadRuntimeConfig();
+
 /**
  * The only script a DokuWiki page loads directly - everything else is
  * fetched on demand based on which `<met-*>` (or legacy `<wiki-*>`) tags

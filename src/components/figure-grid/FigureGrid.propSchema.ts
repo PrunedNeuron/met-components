@@ -17,5 +17,6 @@ export const FIGURE_GRID_PROP_SCHEMA = {
   columns: "number",
   layout: "string",
   rowHeight: "number",
+  gap: "number",
   ...FRAME_PROP_SCHEMA,
 } as const;

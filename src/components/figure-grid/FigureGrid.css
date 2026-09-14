@@ -60,12 +60,21 @@
    far an item can grow past its ideal share (columns="6" with only 2
    images still renders 2 consistently-sized thumbnails, not stretched). */
 .met-figure-grid__item {
-  --met-grid-col-count: min(var(--met-grid-columns), 6);
+  /* No hidden ceiling beyond whatever `columns` itself says - it used to
+     be silently capped at 6 here regardless of the prop's actual value
+     (the exact "prop says one thing, CSS quietly does another" kind of
+     incoherence this redesign set out to fix). `columns` itself defaults
+     to 6 (shared/componentDefaults.ts) - set it higher for a denser grid,
+     and it now actually renders that many. */
+  --met-grid-col-count: var(--met-grid-columns);
   --met-grid-ideal-width: calc((100% - (var(--met-grid-col-count) - 1) * var(--met-figure-gap)) / var(--met-grid-col-count));
   flex: 1 1 var(--met-grid-ideal-width);
   min-width: max(200px, var(--met-grid-ideal-width));
   max-width: var(--met-grid-ideal-width);
   box-sizing: border-box;
+  /* A relative positioning context for captionOverlay (below) - a no-op
+     for every item that doesn't use it. */
+  position: relative;
 }
 
 /* layout="row" - an opt-in alternative to the column-count grid above,
@@ -156,6 +165,14 @@
   height: auto;
   border-radius: 4px;
   box-sizing: border-box;
+  /* Cover-crop by default (matching Figure's own base/unmodified look),
+     a no-op unless a per-item `ratio` (or width+height) gives this
+     something to actually crop against - see the --natural override
+     just below, which every item gets by default (fit="responsive" is
+     the configured baseline - shared/componentDefaults.ts) and which
+     resets this straight back to today's plain intrinsic-size behavior. */
+  aspect-ratio: var(--met-figure-ratio, auto);
+  object-fit: cover;
   transition: transform var(--met-figure-hover-duration) var(--met-figure-easing), box-shadow var(--met-figure-duration-fast) var(--met-figure-easing), opacity var(--met-figure-duration-smooth) var(--met-figure-easing);
   will-change: transform;
   box-shadow: var(--met-figure-shadow);
@@ -181,6 +198,71 @@
   border-radius: 4px;
 }
 
+/* --- per-item `fit` (GridItem resolves this into the same natural/fit
+   modifier tokens Figure itself uses - shared/resolveFit.ts) --- */
+.met-figure-grid__item--natural .met-figure-grid__thumb {
+  aspect-ratio: auto;
+  height: auto;
+  object-fit: initial;
+}
+.met-figure-grid__item--fit .met-figure-grid__thumb {
+  aspect-ratio: auto;
+  width: auto;
+  height: auto;
+  object-fit: initial;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+/* --- per-item chrome (outline/card/frame/quiet) - the same look as
+   Figure's own modifiers of the same name, scoped to one grid cell
+   instead of a whole standalone figure. Independent of, and additive to,
+   the GRID-LEVEL outline/card/frame below (which keep their existing,
+   separately-tuned "whole grid" look unchanged for backward
+   compatibility) - set modifiers/variant on an individual image in
+   `images` to reach these instead. --- */
+.met-figure-grid__item--outline {
+  --met-figure-border-width: 1px;
+}
+.met-figure-grid__item--card {
+  padding: 0.75rem 0.75rem 1rem;
+  background: #ffffff;
+  border: var(--met-figure-border);
+  border-radius: var(--met-figure-radius);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.07);
+  box-sizing: border-box;
+}
+.met-figure-grid__item--card .met-figure-grid__thumb {
+  box-shadow: none;
+}
+.met-figure-grid__item--frame {
+  padding: 1.1rem;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  box-sizing: border-box;
+}
+.met-figure-grid__item--frame .met-figure-grid__thumb {
+  border-radius: 2px;
+  box-shadow: none;
+}
+.met-figure-grid__item--frame .met-figure-grid__item-caption {
+  margin-top: 0.85rem;
+}
+.met-figure-grid__item--quiet .met-figure-grid__thumb {
+  background: transparent;
+  box-shadow: none !important;
+  border: none !important;
+}
+.met-figure-grid__item--quiet .met-figure-grid__item-caption {
+  font-size: calc(var(--met-figure-caption-size) * 0.9);
+  opacity: 0.85;
+}
+
+/* --- grid-level outline/card/frame - the grid's OWN, whole-grid chrome,
+   unchanged from before this redesign (see DEPRECATIONS.md/CHANGELOG -
+   these stay exactly as they were for backward compatibility; per-item
+   chrome above is purely additive, never a replacement for these). --- */
 .met-figure-grid--outline {
   --met-figure-border-width: 1px;
 }
@@ -210,7 +292,73 @@
   transform: scale(calc(1 + 0.045 * var(--met-figure-hover-intensity, 1)));
 }
 
-.met-figure-grid--lightbox .met-figure-grid__thumb-button {
+/* --- per-item hover effects - the full set Figure itself offers (not
+   just zoom, unlike the grid-level hoverEffect above), independent of
+   and additive to it. Mirrors Figure.css's own hover-effect rules -
+   see that file for the rationale behind each one. --- */
+.met-figure-grid__item--hover-zoom:hover .met-figure-grid__thumb,
+.met-figure-grid__item--hover-zoom:focus-within .met-figure-grid__thumb {
+  transform: scale(calc(1 + 0.045 * var(--met-figure-hover-intensity, 1)));
+}
+.met-figure-grid__item--hover-lift {
+  transition: transform var(--met-figure-hover-duration) var(--met-figure-easing);
+  will-change: transform;
+}
+.met-figure-grid__item--hover-lift:hover,
+.met-figure-grid__item--hover-lift:focus-within {
+  transform: translateY(calc(-3px * var(--met-figure-hover-intensity, 1)));
+}
+.met-figure-grid__item--hover-glow:hover .met-figure-grid__thumb,
+.met-figure-grid__item--hover-glow:focus-within .met-figure-grid__thumb {
+  box-shadow: 0 0 0 calc(3px * var(--met-figure-hover-intensity, 1)) color-mix(in srgb, var(--met-figure-accent) 35%, transparent), var(--met-figure-shadow);
+}
+.met-figure-grid__item--hover-brighten:hover .met-figure-grid__thumb,
+.met-figure-grid__item--hover-brighten:focus-within .met-figure-grid__thumb {
+  filter: brightness(calc(1 + 0.06 * var(--met-figure-hover-intensity, 1))) saturate(calc(1 + 0.08 * var(--met-figure-hover-intensity, 1)));
+}
+.met-figure-grid__item--hover-desaturate .met-figure-grid__thumb {
+  filter: grayscale(min(var(--met-figure-hover-intensity, 1), 1));
+}
+.met-figure-grid__item--hover-desaturate:hover .met-figure-grid__thumb,
+.met-figure-grid__item--hover-desaturate:focus-within .met-figure-grid__thumb {
+  filter: grayscale(0);
+}
+
+/* --- per-item captionOverlay - the caption floats over the thumbnail
+   instead of sitting below it, exactly like Figure's own overlay/reveal
+   modifiers (Figure.css), scoped to one grid cell. --- */
+.met-figure-grid__item--overlay .met-figure-grid__item-caption {
+  position: absolute;
+  inset: auto 0 0 0;
+  margin-top: 0;
+  padding: 1.25rem 0.75rem 0.65rem;
+  color: #ffffff;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.75) 0%, rgba(0, 0, 0, 0.38) 55%, rgba(0, 0, 0, 0) 100%);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.met-figure-grid__item--overlay .met-figure-grid__item-attribution {
+  color: #ffffff;
+}
+.met-figure-grid__item--reveal.met-figure-grid__item--overlay .met-figure-grid__item-caption {
+  opacity: 0;
+  transform: translateY(100%);
+  transition: opacity var(--met-figure-duration-fast) var(--met-figure-easing), transform var(--met-figure-duration-fast) var(--met-figure-easing);
+}
+.met-figure-grid__item--reveal.met-figure-grid__item--overlay:hover .met-figure-grid__item-caption,
+.met-figure-grid__item--reveal.met-figure-grid__item--overlay:focus-within .met-figure-grid__item-caption {
+  opacity: 1;
+  transform: translateY(0);
+}
+@media (hover: none) {
+  .met-figure-grid__item--reveal.met-figure-grid__item--overlay .met-figure-grid__item-caption {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.met-figure-grid--lightbox .met-figure-grid__thumb-button,
+.met-figure-grid__item--lightbox .met-figure-grid__thumb-button {
   display: block;
   width: 100%;
   padding: 0;
@@ -218,7 +366,19 @@
   background: none;
   cursor: zoom-in;
 }
-.met-figure-grid--lightbox .met-figure-grid__thumb-button:focus-visible .met-figure-grid__thumb {
+.met-figure-grid--lightbox .met-figure-grid__thumb-button:focus-visible .met-figure-grid__thumb,
+.met-figure-grid__item--lightbox .met-figure-grid__thumb-button:focus-visible .met-figure-grid__thumb {
+  outline: 2px solid var(--met-figure-accent);
+  outline-offset: 2px;
+}
+
+/* A plain, non-button link wrapper when an item sets `href` without the
+   lightbox - mirrors Figure's own a.met-figure__link. */
+.met-figure-grid__thumb-link {
+  display: block;
+  border-radius: var(--met-figure-radius);
+}
+.met-figure-grid__thumb-link:focus-visible {
   outline: 2px solid var(--met-figure-accent);
   outline-offset: 2px;
 }

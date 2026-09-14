@@ -71,6 +71,58 @@ math:
   # error-rendering or a font choice ever needs reverting quickly.
   font: mathjax-newcm
 
+defaults:
+  # Build-time defaults for component PROPS (as opposed to the design
+  # tokens above, which are CSS values) - what <met-figure>/<met-figure-grid>
+  # render as if an author wrote nothing but the few props that have no
+  # sane default at all (src, caption/title). Every key here has a
+  # matching hardcoded literal in src/shared/componentDefaults.ts, used
+  # automatically if this whole `defaults` section - or an individual key
+  # in it - is ever removed, so an out-of-date or missing build.config.yaml
+  # degrades gracefully to the same "complete, modern, opinionated" baseline
+  # rather than breaking the build or silently reverting to bare-bones
+  # un-styled figures.
+  #
+  # These same keys can ALSO be overridden at RUNTIME, with no rebuild, by
+  # deploying a config.yaml next to the built dist/ assets (see
+  # src/shared/runtimeConfig.ts's own header comment) - build.config.yaml
+  # is what a from-source build bakes in as its fallback; a deployed
+  # config.yaml is what a site operator can edit directly on the server to
+  # change those same defaults for everyone, on the next page load, without
+  # touching this repo at all. Precedence, lowest to highest:
+  # componentDefaults.ts's hardcoded literals < this file (baked in at
+  # build time) < a live config.yaml (read at runtime, if present).
+  #
+  # Key names are the exact camelCase prop name from FigureProps/
+  # FigureGridProps (shared/frameProps.ts, components/*/*.tsx) - no
+  # translation table, so a key here is always greppable directly against
+  # the TypeScript types. `frame` holds the props Figure and FigureGrid
+  # both declare identically (shared/frameProps.ts's FrameProps); `figure`
+  # and `figure-grid` layer additional/overriding defaults on top of
+  # `frame` for just that one component - see
+  # scripts/generate-design-tokens.mjs's COMPONENT_DEFAULTS_SCHEMA for the
+  # full list of keys each section accepts (a typo/unknown key here fails
+  # the build loudly, the same policy as every other section of this file).
+  frame:
+    # A figure/grid is a complete, "museum label" reading experience out
+    # of the box - readable caption, a sensible minimum width, an entrance
+    # animation, and click-to-enlarge - without the author needing to
+    # spell out a single styling prop.
+    captionStyle: default
+    captionAlign: left
+    captionMinWidth: 320
+    loadAnimation: fade-up
+    lightbox: true
+    zoomable: true
+    maxZoom: 4
+  figure:
+    # Never crops by default - see Figure.tsx's own comment on fit: a
+    # scientific figure's panel labels/data must never be silently cut off.
+    fit: responsive
+  figure-grid:
+    layout: grid
+    columns: 6
+
 lightbox:
   caption:
     # How the lightbox splits its available height between the image and

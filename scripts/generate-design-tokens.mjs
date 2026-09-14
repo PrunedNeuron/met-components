@@ -84,6 +84,61 @@ const NUMERIC_JSON_CONFIG_KEYS = [
  * stated policy for every other key. */
 const VALID_MATH_FONTS = ["mathjax-newcm", "mathjax-stix2", "mathjax-fira"];
 
+/**
+ * Component prop defaults (build.config.yaml's `defaults.*` section) -
+ * see that section's own header comment for the precedence chain
+ * (hardcoded literal < this file < a runtime config.yaml). Each entry is
+ * [yaml section, JSON key under componentDefaults, validator]. A
+ * validator receives the raw YAML value and returns true if it's
+ * acceptable - keeping every section's allowed key list AND its accepted
+ * values explicit here means a typo in either the key or the value fails
+ * the build loudly, exactly like every other section of this file.
+ */
+const isBoolean = (v) => typeof v === "boolean";
+const isPositiveNumber = (v) =>
+  typeof v === "number" && Number.isFinite(v) && v > 0;
+const oneOf = (values) => (v) => values.includes(v);
+
+const FRAME_DEFAULTS_SCHEMA = {
+  captionStyle: oneOf([
+    "default",
+    "minimal",
+    "badge",
+    "quote",
+    "eyebrow",
+    "underline",
+    "serif",
+    "boxed",
+  ]),
+  captionAlign: oneOf(["left", "center", "right"]),
+  captionMinWidth: isPositiveNumber,
+  loadAnimation: oneOf(["none", "fade", "fade-up", "fade-scale", "zoom-in"]),
+  lightbox: isBoolean,
+  zoomable: isBoolean,
+  maxZoom: isPositiveNumber,
+};
+
+const FIGURE_DEFAULTS_SCHEMA = {
+  fit: oneOf(["cover", "responsive", "original"]),
+};
+
+const FIGURE_GRID_DEFAULTS_SCHEMA = {
+  layout: oneOf(["grid", "row"]),
+  columns: isPositiveNumber,
+  // Every grid item is, itself, a Figure (see
+  // shared/componentDefaults.ts's FigureGridDefaults) - so it shares
+  // Figure's own `fit` default too, overridable here independently if a
+  // grid of thumbnails should default differently than a standalone figure.
+  fit: FIGURE_DEFAULTS_SCHEMA.fit,
+};
+
+/** [yaml path, componentDefaults key, key-schema] */
+const COMPONENT_DEFAULTS_SCHEMA = [
+  ["defaults.frame", "frame", FRAME_DEFAULTS_SCHEMA],
+  ["defaults.figure", "figure", FIGURE_DEFAULTS_SCHEMA],
+  ["defaults.figure-grid", "figureGrid", FIGURE_GRID_DEFAULTS_SCHEMA],
+];
+
 function getPath(obj, path) {
   return path.split(".").reduce((o, k) => (o == null ? undefined : o[k]), obj);
 }
@@ -177,6 +232,52 @@ ${cssLines.join("\n")}
         "\n",
     );
     process.exit(1);
+  }
+
+  // Component prop defaults (build.config.yaml's `defaults.*`) - see
+  // COMPONENT_DEFAULTS_SCHEMA above. Unlike the rest of this file, every
+  // key is OPTIONAL (no `required` concept here): an absent section or
+  // key just means componentDefaults.ts's own hardcoded literal is used
+  // instead - this file only ever narrows that fallback, never widens the
+  // set of keys a missing/partial build.config.yaml must provide.
+  const componentDefaults = {};
+  const defaultsErrors = [];
+  for (const [path, jsonKey, schema] of COMPONENT_DEFAULTS_SCHEMA) {
+    const section = getPath(config, path);
+    if (section === undefined || section === null) continue;
+    if (typeof section !== "object" || Array.isArray(section)) {
+      defaultsErrors.push(`  - ${path}: must be a mapping of prop -> value`);
+      continue;
+    }
+    const resolved = {};
+    for (const [key, value] of Object.entries(section)) {
+      const validate = schema[key];
+      if (!validate) {
+        defaultsErrors.push(
+          `  - ${path}.${key}: unrecognized key (known keys: ${Object.keys(schema).join(", ")})`,
+        );
+        continue;
+      }
+      if (!validate(value)) {
+        defaultsErrors.push(
+          `  - ${path}.${key}: ${JSON.stringify(value)} is not a valid value`,
+        );
+        continue;
+      }
+      resolved[key] = value;
+    }
+    componentDefaults[jsonKey] = resolved;
+  }
+  if (defaultsErrors.length > 0) {
+    console.error(
+      `\ngenerate-design-tokens: build.config.yaml has invalid defaults.* value(s):\n` +
+        defaultsErrors.join("\n") +
+        "\n\nSee COMPONENT_DEFAULTS_SCHEMA in scripts/generate-design-tokens.mjs for the full list of keys/values each section accepts.\n",
+    );
+    process.exit(1);
+  }
+  if (Object.keys(componentDefaults).length > 0) {
+    jsonConfig.componentDefaults = componentDefaults;
   }
 
   const jsonOutput = JSON.stringify(jsonConfig, null, 2);

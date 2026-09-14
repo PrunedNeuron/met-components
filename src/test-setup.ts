@@ -35,6 +35,27 @@ if (typeof globalThis.ResizeObserver === "undefined") {
   globalThis.ResizeObserver = MockResizeObserver;
 }
 
+// IntersectionObserver - shared/useEntranceAnimation.ts's scroll-into-view
+// trigger, now exercised by nearly every Figure/FigureGrid render (not
+// just tests that opt into loadAnimation) since fade-up became the
+// default entrance animation. Never fires its callback - nothing in this
+// project's test suite asserts on the animated reveal itself (that's
+// Playwright's job, see docs/ARCHITECTURE.md §4); this stand-in only
+// needs to exist so the hook's effect doesn't throw in jsdom, which has
+// no IntersectionObserver at all.
+if (typeof globalThis.IntersectionObserver === "undefined") {
+  class MockIntersectionObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+    takeRecords() {
+      return [];
+    }
+  }
+  // @ts-expect-error - a minimal stand-in, not a spec-complete polyfill.
+  globalThis.IntersectionObserver = MockIntersectionObserver;
+}
+
 // PointerEvent + Element.setPointerCapture/releasePointerCapture -
 // jsdom implements neither at all (confirmed: no global PointerEvent
 // constructor, and calling setPointerCapture throws "is not a function").

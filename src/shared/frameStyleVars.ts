@@ -23,14 +23,28 @@ export type FrameStyleProps = {
 
 /**
  * Builds the CSS custom-property style object every Figure/FigureGrid
- * render starts from. `display: "contents"` is included unconditionally -
- * both callers apply it to an otherwise-invisible wrapper div whose only
- * job is making these custom properties visible to the lightbox (a
- * SIBLING, not a descendant, of the main figure/grid markup - see
- * Figure.css's :host comment for why that split otherwise silently
+ * render starts from. `display: "contents"` defaults to included -
+ * both top-level callers apply this to an otherwise-invisible WRAPPER div
+ * whose only job is making these custom properties visible to the
+ * lightbox (a SIBLING, not a descendant, of the main figure/grid markup -
+ * see Figure.css's :host comment for why that split otherwise silently
  * breaks anything in the lightbox depending on these values).
+ *
+ * Pass `includeDisplayContents: false` for any OTHER element these same
+ * custom properties need setting on (e.g. one grid item's own `<li>` -
+ * see FigureGrid.tsx's GridItem) - a real, visible box that must keep
+ * generating its own layout box, not collapse into `display: contents`
+ * the way the wrapper deliberately does. Getting this wrong is a real,
+ * easy-to-hit bug: `display: contents` on a flex item removes its own box
+ * entirely, promoting its children to be the flex container's items
+ * instead - confirmed the hard way (a grid item's own `flex-basis`/
+ * `position: relative` silently doing nothing once its `<li>` had this
+ * unconditionally applied).
  */
-export function buildFrameStyleVars(props: FrameStyleProps): CSSProperties {
+export function buildFrameStyleVars(
+  props: FrameStyleProps,
+  { includeDisplayContents = true }: { includeDisplayContents?: boolean } = {},
+): CSSProperties {
   const {
     width,
     captionMinWidth,
@@ -45,7 +59,9 @@ export function buildFrameStyleVars(props: FrameStyleProps): CSSProperties {
     hoverDuration,
   } = props;
 
-  const style: CSSProperties = { display: "contents" };
+  const style: CSSProperties = includeDisplayContents
+    ? { display: "contents" }
+    : {};
   const setVar = makeVarSetter(style);
 
   if (isPositive(width)) setVar("--met-figure-max-width", `${width}px`);

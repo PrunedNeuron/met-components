@@ -120,10 +120,13 @@ erroring.
 
 ## `variant` — chrome preset
 
-Note: `frame` wraps the *whole grid* as one framed unit, not each thumbnail
-individually — that's what per-thumbnail styling would do instead, which
-this component doesn't expose (by design: a gallery reads as one figure,
-not several).
+Setting `variant`/`modifiers` on `<met-figure-grid>` itself applies it to
+the *whole grid* as one framed unit — `frame` mats the entire gallery,
+`card` wraps every thumbnail in the same shared card look. Setting
+`variant`/`modifiers` (or any other Figure prop) on one *entry* in
+`images` instead reaches that one thumbnail only, independent of the
+other images and of the grid's own whole-grid chrome — see "Per-image
+styling" below.
 
 <CodeTabs source={`<met figure-grid images='[{"src":"tile_0.png","alt":""},{"src":"tile_1.png","alt":""},{"src":"tile_2.png","alt":""},{"src":"tile_3.png","alt":""}]' columns="2" variant="outline">`} />
 <CodeTabs source={`<met figure-grid images='[{"src":"tile_0.png","alt":""},{"src":"tile_1.png","alt":""},{"src":"tile_2.png","alt":""},{"src":"tile_3.png","alt":""}]' columns="2" variant="card">`} />
@@ -160,11 +163,24 @@ smoothly rather than jump:
   </Swatch>
 </SwatchGrid>
 
+## `gap` — spacing between items
+
+Unset, items (and the shared caption) space out using the same design
+token Figure's own image-to-caption gap uses (`--met-figure-gap`, 0.65rem
+by default). Set `gap` (in px) to override it for one grid instance
+without touching the site-wide token:
+
+<CodeTabs source={`<met figure-grid images='[{"src":"tile_0.jpg","alt":""},{"src":"tile_1.jpg","alt":""},{"src":"tile_2.jpg","alt":""}]' columns="3" gap="32">`} />
+
+<FigureGrid images={Array.from({ length: 3 }, (_, i) => ({ src: sampleRadarTile(i + 50), alt: "" }))} columns={3} gap={32} />
+
 ## `hoverEffect` — thumbnail hover
 
-FigureGrid supports `zoom` only (the others are Figure-specific — a whole
-grid lifting or glowing as one unit reads oddly at gallery scale). **Hover
-a thumbnail:**
+Set on `<met-figure-grid>` itself, only `zoom` is available — a whole grid
+lifting or glowing as one unit reads oddly at gallery scale. Set on one
+*image* instead, every hover effect Figure has (`zoom`, `lift`, `glow`,
+`brighten`, `desaturate`) is available for that one thumbnail — see
+"Per-image styling" below. **Hover a thumbnail:**
 
 <CodeTabs source={`<met figure-grid images='[{"src":"tile_0.png","alt":""},{"src":"tile_1.png","alt":""},{"src":"tile_2.png","alt":""}]' columns="3" variant="outline" hover-effect="zoom">`} />
 
@@ -198,6 +214,46 @@ One example combining several at once, applied to the whole grid:
   shadow="medium"
   radius={10}
 />
+
+## Per-image styling — every image is a full Figure
+
+Every prop `<met-figure>` accepts is also available on a single entry in
+`images` — `fit`, `ratio`, `href`, `variant`/`modifiers`, `captionOverlay`,
+`hoverEffect`, `radius`, `shadow`, `accentColor`, `background`,
+`borderWidth`/`borderColor`/`borderOpacity`, `hoverIntensity`/
+`hoverDuration`, `loadAnimation`, `lightbox`, and the caption-related props
+covered in the sections below. Think of it as CSS inheritance: whatever
+`<met-figure-grid>` itself sets acts as the shared default for every
+image, and any of those same props on one entry in `images` overrides it
+for that image alone, without touching the rest of the grid.
+
+The two props with no per-image equivalent: `position` (float/side/
+full-bleed — page-flow concepts that don't apply inside a grid cell the
+layout already places) is silently ignored if set on an image, and
+`zoomable`/`maxZoom` (the *one* shared gallery lightbox dialog's own zoom
+behavior, not any single slide's) are read from `<met-figure-grid>` only.
+
+<CodeTabs source={`<met figure-grid
+  images='[
+    {"src":"tile_0.jpg","title":"Standard","caption":"The grid'"'"'s own shared defaults."},
+    {"src":"tile_1.jpg","title":"Card + lift","caption":"This one image opts into its own chrome.","variant":"card","hover-effect":"lift"},
+    {"src":"tile_2.jpg","title":"Overlay caption","caption":"Floats over the image instead of below it.","caption-overlay":"always"}
+  ]'
+  columns="3">`} />
+
+<FigureGrid
+  images={[
+    { src: sampleRadarTile(40), title: "Standard", caption: "The grid's own shared defaults." },
+    { src: sampleRadarTile(41), title: "Card + lift", caption: "This one image opts into its own chrome.", variant: "card", hoverEffect: "lift" },
+    { src: sampleRadarTile(42), title: "Overlay caption", caption: "Floats over the image instead of below it.", captionOverlay: "always" },
+  ]}
+  columns={3}
+/>
+
+An image can also opt out of the grid's own lightbox/click behavior
+individually (`"lightbox": false`), or carry its own `href` instead —
+useful for a gallery where most images zoom but one links out to an
+external source page.
 
 ## Per-image caption alignment & style
 

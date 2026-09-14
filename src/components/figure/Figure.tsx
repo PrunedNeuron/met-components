@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useFigureDefaults } from "../../shared/componentDefaults";
 import { makeVarSetter } from "../../shared/cssVars";
 import type { FrameProps } from "../../shared/frameProps";
 import { buildFrameStyleVars } from "../../shared/frameStyleVars";
@@ -8,12 +9,20 @@ import { looksLikeSvgDefaultObjectSize } from "../../shared/imageIntrinsicSize";
 import { Lightbox } from "../../shared/Lightbox";
 import { addKnownModifier, parseModifiers } from "../../shared/modifiers";
 import { RichCaption } from "../../shared/RichCaption";
+import { resolveFitModifier } from "../../shared/resolveFit";
+import { resolveLightboxCaptionSource } from "../../shared/resolveLightboxCaption";
+import { loadRuntimeConfig } from "../../shared/runtimeConfig";
 import { useAttributionHtml } from "../../shared/useAttributionHtml";
 import { mightContainMath, useCaptionHtml } from "../../shared/useCaptionHtml";
 import { useEntranceAnimation } from "../../shared/useEntranceAnimation";
 import { useImageLoadStatus } from "../../shared/useImageLoadStatus";
 import { useLightboxState } from "../../shared/useLightboxState";
 import { useMathPreload } from "../../shared/useMathPreload";
+
+// Harmless/idempotent if bootstrap.ts already called this (the normal
+// DokuWiki path) - covers Storybook/tests/direct-embedding, which never
+// run bootstrap.ts at all. See shared/runtimeConfig.ts.
+loadRuntimeConfig();
 
 // Pure layout/style modifiers ONLY - static, not tied to any interaction.
 // Hover-triggered effects live in hoverEffect. Click behavior lives in
@@ -174,7 +183,7 @@ export function Figure({
   width,
   ratio,
   captionAlign,
-  captionStyle = "default",
+  captionStyle,
   captionPosition,
   lightboxCaption,
   hideLightboxCaption,
@@ -203,7 +212,7 @@ export function Figure({
   hoverEffect,
   hoverIntensity,
   hoverDuration,
-  loadAnimation = "none",
+  loadAnimation,
   clickAction,
   zoomPan,
   lightbox,
@@ -218,10 +227,30 @@ export function Figure({
   // in Storybook's auto-generated Controls table as a spurious prop.
   container?: ShadowRoot;
 }) {
+  // The configurable baseline every prop below falls back to when the
+  // author wrote nothing - see shared/componentDefaults.ts. Resolved
+  // fresh on every render (cheap: a few object spreads), and reactive to
+  // a runtime config.yaml arriving after this component's first render
+  // (shared/runtimeConfig.ts).
+  const defaults = useFigureDefaults();
+  const resolvedCaptionStyle = captionStyle ?? defaults.captionStyle;
+  const resolvedLoadAnimation = loadAnimation ?? defaults.loadAnimation;
+  const resolvedCaptionMinWidth = captionMinWidth ?? defaults.captionMinWidth;
+  const resolvedMaxZoom = maxZoom ?? defaults.maxZoom;
   // `??` falls through to the legacy prop only when the new one is
-  // genuinely absent - an explicit `lightbox={false}` still wins. See
+  // genuinely absent - an explicit `lightbox={false}` still wins. An
+  // explicit legacy `clickAction`/`zoomPan` (even "none"/false) is also
+  // respected exactly as authored, taking precedence over the new
+  // configurable default - only when BOTH the new and legacy prop are
+  // entirely absent does the configurable default apply. See
   // DEPRECATIONS.md.
-  const isZoomable = zoomable ?? zoomPan ?? false;
+  const isZoomable =
+    zoomable ?? (zoomPan === undefined ? defaults.zoomable : zoomPan);
+  const isLightbox =
+    lightbox ??
+    (clickAction === undefined
+      ? defaults.lightbox
+      : clickAction === "lightbox");
   const applied = parseModifiers(modifiers, KNOWN_MODIFIERS, "met-figure");
   // `fit` needs its own translation (not a direct addKnownModifier call
   // like variant/position below): its values were renamed to object-fit
@@ -230,20 +259,7 @@ export function Figure({
   // fit's own legacy string values ("natural"/"fit", predating the
   // rename) directly as a plain attribute - see FigureProps' own comment.
   const rawFit = fit as string | undefined;
-  const explicitFitModifier = applied.has("natural") || applied.has("fit");
-  if (rawFit === "responsive" || rawFit === "natural") {
-    applied.add("natural");
-  } else if (rawFit === "original") {
-    applied.add("fit");
-  } else if (rawFit === "fit") {
-    // Legacy value re-pointed to "responsive" rather than "original" -
-    // never crop by default, regardless of which legacy spelling is used.
-    applied.add("natural");
-  } else if (rawFit === undefined && !explicitFitModifier) {
-    // Default is no-crop: cropping risks cutting off panel labels/data
-    // in scientific figures. fit="cover" remains available explicitly.
-    applied.add("natural");
-  }
+  const effectiveFit = resolveFitModifier(rawFit, applied, defaults.fit);
   if (variant) {
     addKnownModifier(
       applied,
@@ -272,10 +288,10 @@ export function Figure({
     KNOWN_HOVER_EFFECTS,
     "met-figure (hover-effect)",
   );
-  const isLightbox = lightbox ?? clickAction === "lightbox";
   const isCaptionTop = applied.has("caption-top");
   const resolvedAlign =
-    captionAlign ?? (applied.has("center-text") ? "center" : undefined);
+    captionAlign ??
+    (applied.has("center-text") ? "center" : defaults.captionAlign);
 
   // <a> and the lightbox's own click handler can't nest two interactive
   // elements; lightbox wins and href is dropped (with a warning).
@@ -305,7 +321,11 @@ export function Figure({
   // guessed one") and falls back to fit="responsive" behavior instead.
   const [imgHasNoIntrinsicSize, setImgHasNoIntrinsicSize] = useState(false);
   useEffect(() => {
-    if (fit !== "original" || imgStatus !== "loaded" || !imgRef.current) {
+    if (
+      effectiveFit !== "original" ||
+      imgStatus !== "loaded" ||
+      !imgRef.current
+    ) {
       setImgHasNoIntrinsicSize(false);
       return;
     }
@@ -315,7 +335,7 @@ export function Figure({
         imgRef.current.naturalHeight,
       ),
     );
-  }, [fit, imgStatus, imgRef]);
+  }, [effectiveFit, imgStatus, imgRef]);
 
   // A CSS width:100% alone doesn't escape .met-figure's own
   // width:fit-content circularity - a percentage on a descendant of an
@@ -350,7 +370,7 @@ export function Figure({
   );
   const triggerRef = useRef<HTMLElement>(null);
 
-  const entranceRef = useEntranceAnimation<HTMLElement>(loadAnimation);
+  const entranceRef = useEntranceAnimation<HTMLElement>(resolvedLoadAnimation);
 
   const className = [
     "met-figure",
@@ -369,7 +389,7 @@ export function Figure({
   // FigureGrid). `ratio` is Figure-only, applied separately below.
   const figureStyle = buildFrameStyleVars({
     width,
-    captionMinWidth,
+    captionMinWidth: resolvedCaptionMinWidth,
     radius,
     shadow,
     accentColor,
@@ -386,23 +406,25 @@ export function Figure({
 
   // Combines title+caption into sanitized HTML, then post-processes for
   // auto-linked URLs and math - see shared/RichCaption.tsx.
-  const captionHtml = useCaptionHtml(title, caption, captionStyle);
+  const captionHtml = useCaptionHtml(title, caption, resolvedCaptionStyle);
   const captionMightNeedMath = mightContainMath(
     `${title ?? ""} ${caption ?? ""} ${lightboxCaption ?? ""}`,
   );
   useMathPreload(captionMightNeedMath);
 
-  // lightboxCaption="false" or hideLightboxCaption=true always hides it;
-  // otherwise it's shown only when explicitly opted back in (see the
-  // hideLightboxCaption/showLightboxCaption prop docs above).
-  const lightboxDisabled =
-    lightboxCaption === "false" ||
-    hideLightboxCaption === true ||
-    !(hideLightboxCaption === false || showLightboxCaption === true);
+  // See shared/resolveLightboxCaption.ts for the hidden-by-default
+  // fallback chain (lightboxCaption/hideLightboxCaption/showLightboxCaption).
+  const lightboxSource = resolveLightboxCaptionSource({
+    title,
+    caption,
+    lightboxCaption,
+    hideLightboxCaption,
+    showLightboxCaption,
+  });
   const lightboxCaptionHtml = useCaptionHtml(
-    lightboxDisabled ? "" : title,
-    lightboxDisabled ? "" : (lightboxCaption ?? caption),
-    captionStyle,
+    lightboxSource.title,
+    lightboxSource.body,
+    resolvedCaptionStyle,
   );
   const attributionHtml = useAttributionHtml(source, credit, license);
 
@@ -463,7 +485,7 @@ export function Figure({
 
   const captionBlock = (captionHtml || attributionHtml) && (
     <figcaption
-      className={`met-figure__caption${resolvedAlign ? ` met-figure__caption--${resolvedAlign}` : ""}${captionStyle !== "default" ? ` met-figure__caption--style-${captionStyle}` : ""}`}
+      className={`met-figure__caption${resolvedAlign ? ` met-figure__caption--${resolvedAlign}` : ""}${resolvedCaptionStyle !== "default" ? ` met-figure__caption--style-${resolvedCaptionStyle}` : ""}`}
       part="caption"
     >
       {captionHtml && (
@@ -518,7 +540,7 @@ export function Figure({
         onNavigate={(i) => goTo(i, 1)}
         restoreFocusRef={triggerRef}
         zoomable={isZoomable}
-        maxZoom={maxZoom}
+        maxZoom={resolvedMaxZoom}
       />
     </div>
   );

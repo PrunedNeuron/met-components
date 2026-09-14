@@ -506,6 +506,63 @@ distinct from the tag/syntax aliases above, which are permanent by policy.
 
 ---
 
+## 10. Component prop defaults: build-time, and optionally runtime
+
+Every Figure/FigureGrid prop that has a default (`fit`, `captionAlign`,
+`captionStyle`, `captionMinWidth`, `loadAnimation`, `lightbox`,
+`zoomable`, `maxZoom`, plus FigureGrid's own `layout`/`columns`) resolves
+through one small module, `shared/componentDefaults.ts`, rather than a
+hardcoded literal scattered across each component's destructured
+parameters. Three layers, lowest to highest precedence:
+
+1. **Hardcoded literals** in `componentDefaults.ts` itself - the baseline
+   this project ships with (`fit: "responsive"`, `lightbox: true`,
+   `loadAnimation: "fade-up"`, etc). Always present, so the project has a
+   complete, sane default even with a from-scratch checkout and no
+   `build.config.yaml` edits at all.
+2. **`build.config.yaml`'s `defaults:` section** - baked in at build time
+   by `scripts/generate-design-tokens.mjs` into
+   `src/shared/generated-config.json`'s `componentDefaults` key, the same
+   "single YAML file, validated, fails loudly on a typo" treatment every
+   other section of that file already gets. This is how a fork or a
+   from-source deployment changes the baseline for good.
+3. **A deployed `config.yaml`**, read once at RUNTIME by
+   `shared/runtimeConfig.ts` - optional, and the one part of this system
+   that ships no bytes to a page that never uses it (the fetch 404s
+   silently, exactly as if this layer didn't exist). This is how a site
+   operator changes a default (e.g. `lightbox: false` site-wide, or a
+   different `columns`) for every page, with no rebuild - just drop a
+   `config.yaml` next to the deployed `met-components.js`
+   (`dokuwiki-plugin/metcomponents/dist/`) and it takes effect on the next
+   page load.
+
+Two design choices worth calling out:
+
+- **The runtime YAML parser is a deliberately small, hand-written subset**
+  (nested mappings + scalars only - no lists, multiline strings, anchors,
+  or flow collections), not the `js-yaml` package this project already
+  depends on for the build-time side. `js-yaml` is Node-only in this
+  codebase today; shipping it to the browser as well, for a feature most
+  deployments never use, would cost real bytes for every page regardless
+  of whether a `config.yaml` exists. See `shared/runtimeConfig.ts`'s own
+  header comment for the exact grammar this supports, and upgrade it
+  deliberately (not preemptively) if a config.yaml ever genuinely needs
+  more.
+- **The fetch never blocks a component's first render.** `getFigureDefaults`/
+  `getFigureGridDefaults` always return a complete snapshot synchronously
+  (hardcoded + build-time layers); `useFigureDefaults`/
+  `useFigureGridDefaults` (via `useSyncExternalStore`) additionally
+  re-render any already-mounted component automatically if/when the
+  runtime fetch resolves afterward. In practice the fetch (kicked off by
+  `bootstrap.ts` as early as possible, resolved relative to
+  `import.meta.url` - NOT `document.currentScript`, which is always
+  `null` for a `type="module"` script) finishes well before anything on
+  the page mounts, so this re-render path is rarely if ever observed; it
+  exists so a slow network never produces a visibly "wrong" first paint
+  that then silently stays wrong.
+
+---
+
 ## Keeping this file current
 
 **Update this file when an architectural decision changes** — a

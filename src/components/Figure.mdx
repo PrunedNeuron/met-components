@@ -23,6 +23,15 @@ below is written as a kebab-case HTML attribute (`captionAlign` →
 `caption-align`) via the DokuWiki `<met figure ...>` shorthand or raw
 `<met-figure ...>` HTML.
 
+`<met figure src="..." caption="..." title="...">` alone is already the
+full, opinionated experience — no crop, a left-aligned caption, a fade-up
+entrance, and a zoomable lightbox — every prop below is there to change
+that baseline, not to switch features on in the first place. A site
+operator can change what "the baseline" itself means for every figure on
+every page (via `build.config.yaml`, or a deployed `config.yaml` with no
+rebuild at all) — see `shared/componentDefaults.ts` and
+`docs/ARCHITECTURE.md`.
+
 <Primary />
 
 ## All props
@@ -393,13 +402,13 @@ see it once per page load.
 <CodeTabs source={`<met figure src="analysis.png" variant="card" load-animation="zoom-in" width="200">`} />
 
 <SwatchGrid>
-  <Swatch label="none (default)" value='load-animation="none"' description="No entrance animation — the figure simply appears.">
+  <Swatch label="none" value='load-animation="none"' description="No entrance animation — the figure simply appears. Set this explicitly to opt out of the default below.">
     <Replay><Figure src={sampleSynopticChart()} variant="card" loadAnimation="none" width={200} /></Replay>
   </Swatch>
   <Swatch label="fade" value='load-animation="fade"' description="A plain opacity fade-in.">
     <Replay><Figure src={sampleSynopticChart()} variant="card" loadAnimation="fade" width={200} /></Replay>
   </Swatch>
-  <Swatch label="fade-up" value='load-animation="fade-up"' description="Fades in while sliding up slightly — a common, understated entrance.">
+  <Swatch label="fade-up (default)" value='load-animation="fade-up"' description="Fades in while sliding up slightly — a common, understated entrance, and what a bare <met-figure> already does with no props at all.">
     <Replay><Figure src={sampleSynopticChart()} variant="card" loadAnimation="fade-up" width={200} /></Replay>
   </Swatch>
   <Swatch label="fade-scale" value='load-animation="fade-scale"' description="Fades in while scaling up slightly from just below full size.">
@@ -412,17 +421,33 @@ see it once per page load.
 
 ## Lightbox and zoom
 
-<CodeTabs source={`<met figure src="sounding.png" title="Radiosonde ascent" caption="Click to inspect at full resolution." lightbox variant="card" width="220">`} />
-<CodeTabs source={`<met figure src="sounding.png" title="Radiosonde ascent" caption="Scroll to zoom once open." lightbox zoomable max-zoom="6" variant="card" width="220">`} />
+**On by default** — a bare `<met-figure src caption title>`, with no
+`lightbox`/`zoomable` prop at all, already opens a full-size, dismissable,
+zoomable overlay on click. Set `lightbox={false}` (or the
+`hide-lightbox`-style `lightbox="false"` attribute) to opt back out for a
+figure that should stay static, e.g. one that's already a link
+(`href`) or sits somewhere a click shouldn't do anything.
+
+<CodeTabs source={`<met figure src="sounding.png" title="Radiosonde ascent" caption="Click to inspect at full resolution.">`} />
+<CodeTabs source={`<met figure src="sounding.png" title="Radiosonde ascent" caption="Scroll to zoom once open." max-zoom="6">`} />
+<CodeTabs source={`<met figure src="sounding.png" title="Static, no lightbox." lightbox="false">`} />
 
 <SwatchGrid minWidth={320}>
-  <Swatch label="lightbox" value="lightbox" description="Click to open a full-size, dismissable overlay — keyboard-accessible (Escape closes, focus returns to the trigger on close).">
-    <Figure src={sampleSoundingProfile(500, 700)} title="Radiosonde ascent" caption="Click to inspect at full resolution." lightbox variant="card" width={220} />
+  <Swatch label="default (no props)" description="Click to open a full-size, dismissable overlay — keyboard-accessible (Escape closes, focus returns to the trigger on close). Mousewheel zoom/drag-to-pan are already enabled too.">
+    <Figure src={sampleSoundingProfile(500, 700)} title="Radiosonde ascent" caption="Click to inspect at full resolution." variant="card" width={220} />
   </Swatch>
-  <Swatch label="lightbox + zoomable" value="lightbox zoomable" description="Adds mousewheel zoom and drag-to-pan inside the lightbox — useful for a high-resolution instrument image or a dense multi-panel figure where fine detail matters.">
-    <Figure src={sampleSoundingProfile(500, 700)} title="Radiosonde ascent" caption="Scroll to zoom once open." lightbox zoomable maxZoom={6} variant="card" width={220} />
+  <Swatch label="maxZoom={6}" value="max-zoom={6}" description="Raises how far the default zoom can go — useful for a high-resolution instrument image or a dense multi-panel figure where fine detail matters.">
+    <Figure src={sampleSoundingProfile(500, 700)} title="Radiosonde ascent" caption="Scroll to zoom once open." maxZoom={6} variant="card" width={220} />
+  </Swatch>
+  <Swatch label="lightbox={false}" value="lightbox={false}" description="Opts back out to a plain, non-interactive figure — the pre-this-release default.">
+    <Figure src={sampleSoundingProfile(500, 700)} title="Static, no lightbox." lightbox={false} variant="card" width={220} />
   </Swatch>
 </SwatchGrid>
+
+Site operators can also change this default itself — for every figure on
+every page, with no rebuild — via a deployed `config.yaml`; see
+`docs/ARCHITECTURE.md`'s configuration section for the full precedence
+chain (hardcoded literal → `build.config.yaml` → runtime `config.yaml`).
 
 ## `srcset`, `sizes` & `fetchPriority` — responsive delivery
 

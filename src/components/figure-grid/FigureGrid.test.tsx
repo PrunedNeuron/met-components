@@ -455,4 +455,222 @@ describe("FigureGrid", () => {
         ?.textContent,
     ).toBe("License: CC0");
   });
+
+  describe("new defaults baseline - every image already gets the full Figure experience", () => {
+    it("renders every thumbnail as a lightbox-enabled button by default, with no lightbox/clickAction prop at all", () => {
+      const { container } = render(<FigureGrid images={images} />);
+      const buttons = container.querySelectorAll(
+        ".met-figure-grid__thumb-button",
+      );
+      expect(buttons).toHaveLength(images.length);
+    });
+
+    it("defaults each item's caption alignment to left", () => {
+      const { container } = render(
+        <FigureGrid images={[{ src: "a.png", alt: "A", caption: "x" }]} />,
+      );
+      expect(
+        container.querySelector(".met-figure-grid__item-caption"),
+      ).toHaveClass("met-figure-grid__item-caption--left");
+    });
+
+    it("hides the gallery lightbox caption by default, matching Figure - regression test for the previous inconsistency where FigureGrid showed it by default while Figure hid it", () => {
+      render(
+        <FigureGrid
+          images={[{ src: "a.png", alt: "A", caption: "the caption" }]}
+          clickAction="lightbox"
+        />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "View larger: A" }));
+      expect(
+        document.querySelector(".met-figure-grid__lightbox-caption"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("shows the gallery lightbox caption once an image opts in via showLightboxCaption", () => {
+      render(
+        <FigureGrid
+          images={[
+            {
+              src: "a.png",
+              alt: "A",
+              caption: "the caption",
+              showLightboxCaption: true,
+            },
+          ]}
+          clickAction="lightbox"
+        />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "View larger: A" }));
+      expect(
+        document.querySelector(".met-figure-grid__lightbox-caption"),
+      ).toHaveTextContent("the caption");
+    });
+
+    it("an explicit lightbox={false} on the whole grid always wins over the new default", () => {
+      const { container } = render(
+        <FigureGrid images={images} lightbox={false} />,
+      );
+      expect(
+        container.querySelectorAll(".met-figure-grid__thumb-button"),
+      ).toHaveLength(0);
+    });
+  });
+
+  describe("per-item prop parity - every image accepts every Figure prop", () => {
+    it("applies a per-item variant independently of the grid's own variant", () => {
+      const { container } = render(
+        <FigureGrid
+          images={[
+            { src: "a.png", alt: "A", variant: "card" },
+            { src: "b.png", alt: "B" },
+          ]}
+        />,
+      );
+      const items = container.querySelectorAll(".met-figure-grid__item");
+      expect(items[0]).toHaveClass("met-figure-grid__item--card");
+      expect(items[1]?.className).not.toContain("--card");
+    });
+
+    it("applies a per-item hoverEffect independently of the grid's own hoverEffect", () => {
+      const { container } = render(
+        <FigureGrid
+          images={[{ src: "a.png", alt: "A", hoverEffect: "glow" }]}
+        />,
+      );
+      expect(container.querySelector(".met-figure-grid__item")).toHaveClass(
+        "met-figure-grid__item--hover-glow",
+      );
+    });
+
+    it("applies a per-item captionOverlay as its own item modifier class", () => {
+      const { container } = render(
+        <FigureGrid
+          images={[
+            {
+              src: "a.png",
+              alt: "A",
+              caption: "x",
+              captionOverlay: "hover",
+            },
+          ]}
+        />,
+      );
+      const item = container.querySelector(".met-figure-grid__item");
+      expect(item).toHaveClass("met-figure-grid__item--overlay");
+      expect(item).toHaveClass("met-figure-grid__item--reveal");
+    });
+
+    it("resolves fit the same way Figure does - 'cover' gets no natural/fit modifier, 'original' gets --fit", () => {
+      const { container } = render(
+        <FigureGrid
+          images={[
+            { src: "a.png", alt: "A", fit: "cover" },
+            { src: "b.png", alt: "B", fit: "original" },
+          ]}
+        />,
+      );
+      const items = container.querySelectorAll(".met-figure-grid__item");
+      expect(items[0]?.className).not.toContain("--natural");
+      expect(items[0]?.className).not.toContain("--fit");
+      expect(items[1]).toHaveClass("met-figure-grid__item--fit");
+    });
+
+    it("defaults every item's fit to responsive (natural), matching Figure's own default", () => {
+      const { container } = render(
+        <FigureGrid images={[{ src: "a.png", alt: "A" }]} />,
+      );
+      expect(container.querySelector(".met-figure-grid__item")).toHaveClass(
+        "met-figure-grid__item--natural",
+      );
+    });
+
+    it("wraps a thumbnail in a plain link when an item sets href without the lightbox", () => {
+      const { container } = render(
+        <FigureGrid
+          images={[{ src: "a.png", alt: "A", href: "https://example.com" }]}
+          lightbox={false}
+        />,
+      );
+      const link = container.querySelector("a.met-figure-grid__thumb-link");
+      expect(link).toHaveAttribute("href", "https://example.com");
+    });
+
+    it("ignores href and warns when that item's lightbox is enabled", () => {
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const { container } = render(
+        <FigureGrid
+          images={[
+            {
+              src: "a.png",
+              alt: "A",
+              href: "https://example.com",
+              lightbox: true,
+            },
+          ]}
+        />,
+      );
+      expect(
+        container.querySelector("a.met-figure-grid__thumb-link"),
+      ).not.toBeInTheDocument();
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("href"));
+      warnSpy.mockRestore();
+    });
+
+    it("lets one item opt out of the lightbox while the rest of the grid keeps it", () => {
+      const { container } = render(
+        <FigureGrid
+          images={[
+            { src: "a.png", alt: "A", lightbox: false },
+            { src: "b.png", alt: "B" },
+          ]}
+        />,
+      );
+      const items = container.querySelectorAll(".met-figure-grid__item");
+      expect(
+        items[0]?.querySelector(".met-figure-grid__thumb-button"),
+      ).not.toBeInTheDocument();
+      expect(
+        items[1]?.querySelector(".met-figure-grid__thumb-button"),
+      ).toBeInTheDocument();
+    });
+
+    it("passes a per-item fetchPriority through to that thumbnail", () => {
+      const { container } = render(
+        <FigureGrid
+          images={[{ src: "a.png", alt: "A", fetchPriority: "high" }]}
+        />,
+      );
+      expect(
+        container.querySelector(".met-figure-grid__thumb"),
+      ).toHaveAttribute("fetchpriority", "high");
+    });
+
+    it("passes the currently-open item's own captionAlign through to the gallery lightbox caption", () => {
+      render(
+        <FigureGrid
+          images={[
+            {
+              src: "a.png",
+              alt: "A",
+              caption: "x",
+              captionAlign: "right",
+              showLightboxCaption: true,
+            },
+          ]}
+          clickAction="lightbox"
+        />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "View larger: A" }));
+      expect(
+        document.querySelector(".met-figure-grid__lightbox-caption"),
+      ).toHaveClass("met-figure-grid__lightbox-caption--right");
+    });
+  });
+
+  it("sets --met-figure-gap from the gap prop", () => {
+    const { container } = render(<FigureGrid images={images} gap={24} />);
+    const wrapper = container.firstChild as HTMLElement;
+    expect(wrapper.style.getPropertyValue("--met-figure-gap")).toBe("24px");
+  });
 });

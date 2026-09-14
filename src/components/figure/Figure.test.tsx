@@ -117,8 +117,16 @@ describe("Figure", () => {
   });
 
   it("wraps the media in a link when href is given", () => {
+    // lightbox defaults to on now (see the "new defaults baseline" describe
+    // block below) and takes precedence over href when both are set - this
+    // test is specifically about href's own behavior, so it opts back out.
     const { container } = render(
-      <Figure src="img.png" caption="x" href="https://example.com" />,
+      <Figure
+        src="img.png"
+        caption="x"
+        href="https://example.com"
+        lightbox={false}
+      />,
     );
     const link = container.querySelector("a.met-figure__link");
     expect(link).toHaveAttribute("href", "https://example.com");
@@ -228,8 +236,10 @@ describe("Figure", () => {
     expect(trigger.tagName).toBe("BUTTON");
   });
 
-  it("renders the media as a plain, non-interactive div when there's no click action - a button would wrongly imply an action that isn't there", () => {
-    const { container } = render(<Figure src="img.png" caption="x" />);
+  it("renders the media as a plain, non-interactive div when the lightbox is explicitly off - a button would wrongly imply an action that isn't there", () => {
+    const { container } = render(
+      <Figure src="img.png" caption="x" lightbox={false} />,
+    );
     const media = container.querySelector(".met-figure__media");
     expect(media?.tagName).toBe("DIV");
   });
@@ -940,6 +950,71 @@ describe("Figure", () => {
       expect(attribution?.querySelector("a")).toHaveAttribute(
         "href",
         "https://example.com",
+      );
+    });
+  });
+
+  describe("new defaults baseline - <met-figure src caption title> alone should already be the full experience", () => {
+    it("renders as a lightbox-enabled button by default, with no lightbox/clickAction prop at all", () => {
+      const { container } = render(<Figure src="img.png" caption="x" />);
+      expect(container.querySelector(".met-figure__media")?.tagName).toBe(
+        "BUTTON",
+      );
+      expect(container.querySelector("figure")).toHaveClass(
+        "met-figure--lightbox",
+      );
+    });
+
+    it("enables zoom/pan in the lightbox by default", () => {
+      render(<Figure src="img.png" caption="x" />);
+      fireEvent.click(
+        screen.getByRole("button", { name: "View larger image" }),
+      );
+      expect(
+        document.querySelector(".met-lightbox-icon-btn[aria-label='Zoom in']"),
+      ).toBeInTheDocument();
+    });
+
+    it("defaults captionAlign to left", () => {
+      const { container } = render(<Figure src="img.png" caption="x" />);
+      expect(container.querySelector(".met-figure__caption")).toHaveClass(
+        "met-figure__caption--left",
+      );
+    });
+
+    it("plays a fade-up entrance animation by default (no loadAnimation prop)", () => {
+      const { container } = render(<Figure src="img.png" caption="x" />);
+      const figure = container.querySelector("figure") as HTMLElement;
+      // useEntranceAnimation sets the animation's pre-reveal inline style
+      // synchronously on mount for anything other than "none" - see
+      // shared/useEntranceAnimation.ts.
+      expect(figure.style.opacity).toBe("0");
+    });
+
+    it("an explicit lightbox={false} always wins over the new default", () => {
+      const { container } = render(
+        <Figure src="img.png" caption="x" lightbox={false} />,
+      );
+      expect(container.querySelector(".met-figure__media")?.tagName).toBe(
+        "DIV",
+      );
+    });
+
+    it("an explicit loadAnimation='none' always wins over the new default", () => {
+      const { container } = render(
+        <Figure src="img.png" caption="x" loadAnimation="none" />,
+      );
+      const figure = container.querySelector("figure") as HTMLElement;
+      expect(figure.style.opacity).toBe("");
+    });
+
+    it("still renders correctly with neither caption nor title - no broken/empty figcaption", () => {
+      const { container } = render(<Figure src="img.png" />);
+      expect(container.querySelector("figcaption")).not.toBeInTheDocument();
+      expect(container.querySelector(".met-figure__media")).toBeInTheDocument();
+      expect(container.querySelector(".met-figure__img")).toHaveAttribute(
+        "src",
+        "img.png",
       );
     });
   });
