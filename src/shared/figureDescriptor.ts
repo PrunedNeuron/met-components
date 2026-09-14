@@ -31,6 +31,51 @@ export type FigureDescriptor = {
 };
 
 /**
+ * A durable, upgrade-order-independent record of each Figure custom
+ * element's latest descriptor, keyed by the element itself - the fix for
+ * a real race in the original event-only design: `useFigureChildren.ts`
+ * used to learn a child's descriptor ONLY by observing
+ * `met-figure-state-change` fire after its own listener was already
+ * attached. Since Figure/FigureGrid are independently lazy-loaded custom
+ * elements, a child upgrading (and dispatching its initial state) before
+ * its parent FigureGrid has even connected - a fully legitimate, common
+ * ordering, not an edge case - meant the parent would permanently know
+ * about the child element but never learn its descriptor, having missed
+ * the one event that would have delivered it.
+ *
+ * Figure.tsx writes here (see `setFigureDescriptor` below) synchronously,
+ * as part of the same effect that dispatches the event - BEFORE
+ * dispatch, so this is already populated by the time any listener (should
+ * one exist yet) even runs. A late-attaching FigureGrid then simply reads
+ * this directly (`getFigureDescriptor`) the moment it discovers an
+ * existing child, with no dependency on having "caught" any particular
+ * event - the event's only remaining job is telling an already-listening
+ * parent "re-read now, something changed," not carrying the payload
+ * itself.
+ *
+ * A `WeakMap` specifically so a Figure element that's genuinely gone
+ * (removed from the DOM, garbage collected) doesn't leak its last
+ * descriptor forever - this is a cache of "whatever this element most
+ * recently reported," not a registry anything needs to enumerate.
+ */
+const descriptorsByElement = new WeakMap<HTMLElement, FigureDescriptor>();
+
+/** Records `element`'s latest resolved descriptor - called by Figure.tsx immediately before dispatching `met-figure-state-change`, so this is always at least as current as the most recent event any listener could have observed. */
+export function setFigureDescriptor(
+  element: HTMLElement,
+  descriptor: FigureDescriptor,
+): void {
+  descriptorsByElement.set(element, descriptor);
+}
+
+/** The latest descriptor `element` has reported, if any - `undefined` before a Figure custom element has rendered for the first time at all (not yet upgraded, or not a Figure). See `descriptorsByElement`'s own comment for why this is safe to read regardless of upgrade order. */
+export function getFigureDescriptor(
+  element: HTMLElement,
+): FigureDescriptor | undefined {
+  return descriptorsByElement.get(element);
+}
+
+/**
  * Resolves a Figure's descriptor `ratio` per design.md §17's priority
  * order (explicit `ratio` > `intrinsicWidth`/`intrinsicHeight` > unknown
  * until the `met-figure-metrics` event reports the real loaded natural

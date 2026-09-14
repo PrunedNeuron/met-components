@@ -1,5 +1,47 @@
 import { describe, expect, it } from "vitest";
-import { resolveDescriptorRatio } from "./figureDescriptor";
+import {
+  type FigureDescriptor,
+  getFigureDescriptor,
+  resolveDescriptorRatio,
+  setFigureDescriptor,
+} from "./figureDescriptor";
+
+const sampleDescriptor: FigureDescriptor = {
+  src: "a.png",
+  alt: "",
+  lightbox: true,
+  zoomable: true,
+  maxZoom: 4,
+};
+
+describe("setFigureDescriptor / getFigureDescriptor", () => {
+  it("returns undefined for an element that has never had a descriptor set", () => {
+    const el = document.createElement("met-figure");
+    expect(getFigureDescriptor(el)).toBeUndefined();
+  });
+
+  it("returns the latest descriptor set for a given element", () => {
+    const el = document.createElement("met-figure");
+    setFigureDescriptor(el, sampleDescriptor);
+    expect(getFigureDescriptor(el)).toEqual(sampleDescriptor);
+  });
+
+  it("keeps two different elements' descriptors independent", () => {
+    const a = document.createElement("met-figure");
+    const b = document.createElement("met-figure");
+    setFigureDescriptor(a, sampleDescriptor);
+    expect(getFigureDescriptor(a)).toEqual(sampleDescriptor);
+    expect(getFigureDescriptor(b)).toBeUndefined();
+  });
+
+  it("a later set() overwrites the earlier one for the same element", () => {
+    const el = document.createElement("met-figure");
+    setFigureDescriptor(el, sampleDescriptor);
+    const updated: FigureDescriptor = { ...sampleDescriptor, src: "b.png" };
+    setFigureDescriptor(el, updated);
+    expect(getFigureDescriptor(el)).toEqual(updated);
+  });
+});
 
 describe("resolveDescriptorRatio", () => {
   it("prefers an explicit CSS ratio string", () => {

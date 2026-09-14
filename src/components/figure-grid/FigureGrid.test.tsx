@@ -1,5 +1,9 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  type FigureDescriptor,
+  setFigureDescriptor,
+} from "../../shared/figureDescriptor";
 import { FigureGrid } from "./FigureGrid";
 
 const images = [
@@ -485,6 +489,12 @@ describe("FigureGrid", () => {
       child: HTMLElement,
       descriptor: Record<string, unknown>,
     ) {
+      // Mirrors Figure.tsx's own real effect: the durable store is
+      // written BEFORE the event dispatches (see figureDescriptor.ts's
+      // own comment) - useFigureChildren.ts reads the store directly,
+      // not the event's `detail`, so a test that only dispatched the
+      // event without this would no longer observe a descriptor at all.
+      setFigureDescriptor(child, descriptor as unknown as FigureDescriptor);
       fireEvent(
         child,
         new CustomEvent("met-figure-state-change", {
@@ -560,6 +570,57 @@ describe("FigureGrid", () => {
         ".met-figure-grid__lightbox-img",
       ) as HTMLImageElement;
       expect(img.src).toContain("b.png");
+      host.remove();
+    });
+
+    it("upgrade-order independence: reads a child's descriptor immediately even when the child 'upgraded' (reported state) before this FigureGrid ever mounted", () => {
+      // Simulates a child Figure custom element that upgraded and
+      // dispatched its initial met-figure-state-change BEFORE its parent
+      // FigureGrid connected/started listening - a real, common ordering
+      // for independently lazy-loaded custom elements, not a contrived
+      // edge case (see useFigureChildren.ts's own header comment). No
+      // event is fired here at all; only the durable store is written,
+      // exactly like the one real event this child will ever have
+      // actually dispatched, now long gone by the time FigureGrid mounts.
+      const host = document.createElement("div");
+      const shadow = host.attachShadow({ mode: "open" });
+      document.body.appendChild(host);
+      const child = document.createElement("met-figure");
+      host.appendChild(child);
+      setFigureDescriptor(child, {
+        src: "already-upgraded.png",
+        alt: "Already upgraded",
+        lightbox: true,
+        zoomable: true,
+        maxZoom: 4,
+      });
+
+      render(<FigureGrid container={shadow} lightbox />, {
+        container: shadow as unknown as HTMLElement,
+      });
+
+      // Opens via the same request-open interception every slotted
+      // Figure uses - if FigureGrid had failed to discover this child's
+      // descriptor (the bug this test guards against), `figureChildren`
+      // would still find the ELEMENT (via the MutationObserver-driven
+      // scan, unaffected by event timing) but `findIndex` below would
+      // still succeed since it matches on the element, not the
+      // descriptor - the real proof is the rendered image's `src`,
+      // sourced from that child's descriptor.
+      fireEvent(
+        child,
+        new CustomEvent("met-figure-request-open", {
+          detail: {},
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+        }),
+      );
+
+      const img = shadow.querySelector(
+        ".met-figure-grid__lightbox-img",
+      ) as HTMLImageElement;
+      expect(img.src).toContain("already-upgraded.png");
       host.remove();
     });
 
@@ -749,32 +810,34 @@ describe('layout="justified" (shared/justifiedLayout.ts)', () => {
       container: shadow as unknown as HTMLElement,
     });
 
+    setFigureDescriptor(child1, {
+      src: "a.png",
+      alt: "A",
+      ratio: 16 / 9,
+      lightbox: false,
+      zoomable: false,
+      maxZoom: 4,
+    });
     fireEvent(
       child1,
       new CustomEvent("met-figure-state-change", {
-        detail: {
-          src: "a.png",
-          alt: "A",
-          ratio: 16 / 9,
-          lightbox: false,
-          zoomable: false,
-          maxZoom: 4,
-        },
+        detail: {},
         bubbles: true,
         composed: true,
       }),
     );
+    setFigureDescriptor(child2, {
+      src: "b.png",
+      alt: "B",
+      ratio: 1,
+      lightbox: false,
+      zoomable: false,
+      maxZoom: 4,
+    });
     fireEvent(
       child2,
       new CustomEvent("met-figure-state-change", {
-        detail: {
-          src: "b.png",
-          alt: "B",
-          ratio: 1,
-          lightbox: false,
-          zoomable: false,
-          maxZoom: 4,
-        },
+        detail: {},
         bubbles: true,
         composed: true,
       }),

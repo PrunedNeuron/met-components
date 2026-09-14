@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { setFigureDescriptor } from "./figureDescriptor";
 import { FIGURE_STATE_CHANGE_EVENT } from "./figureEvents";
 import { useFigureChildren } from "./useFigureChildren";
 
@@ -52,7 +53,7 @@ describe("useFigureChildren", () => {
     expect(host.children[1]).toHaveAttribute("slot", second?.slotName);
   });
 
-  it("starts with an undefined descriptor, then picks it up from met-figure-state-change", () => {
+  it("starts with an undefined descriptor, then picks it up once the child reports state (durable store + met-figure-state-change as the re-read signal)", () => {
     const { host, shadow } = makeShadowHost(["met-figure"]);
     const { result } = renderHook(() => useFigureChildren(shadow));
 
@@ -66,7 +67,12 @@ describe("useFigureChildren", () => {
       zoomable: true,
       maxZoom: 4,
     };
+    // Mirrors what Figure.tsx's own effect actually does: write the
+    // durable record BEFORE dispatching the event - the event itself
+    // carries no payload the hook reads directly (see
+    // figureDescriptor.ts's own comment on why).
     act(() => {
+      setFigureDescriptor(child, descriptor);
       child.dispatchEvent(
         new CustomEvent(FIGURE_STATE_CHANGE_EVENT, {
           detail: descriptor,
@@ -75,6 +81,29 @@ describe("useFigureChildren", () => {
         }),
       );
     });
+
+    expect(result.current[0]?.descriptor).toEqual(descriptor);
+  });
+
+  it("upgrade-order independence: a child's descriptor set before this hook ever mounts is picked up on the very first sync", () => {
+    const { host, shadow } = makeShadowHost(["met-figure"]);
+    const child = host.children[0] as HTMLElement;
+    const descriptor = {
+      src: "already-upgraded.png",
+      alt: "",
+      lightbox: false,
+      zoomable: false,
+      maxZoom: 4,
+    };
+    // Simulates a child Figure that upgraded and reported its state
+    // BEFORE the parent FigureGrid (this hook) even connected - no event
+    // is dispatched here at all, since by the time a real FigureGrid
+    // starts listening, that earlier event is long gone. Only the
+    // durable record - written synchronously before Figure.tsx's own
+    // dispatch - survives that ordering.
+    setFigureDescriptor(child, descriptor);
+
+    const { result } = renderHook(() => useFigureChildren(shadow));
 
     expect(result.current[0]?.descriptor).toEqual(descriptor);
   });
@@ -115,6 +144,62 @@ describe("useFigureChildren", () => {
       await Promise.resolve();
     });
     expect(result.current).toHaveLength(1);
+  });
+
+  it("preserves and restores an authored slot attribute once a child is removed", async () => {
+    const { host, shadow } = makeShadowHost([]);
+    const child = document.createElement("met-figure");
+    child.setAttribute("slot", "author-provided");
+    host.appendChild(child);
+
+    renderHook(() => useFigureChildren(shadow));
+    expect(child.getAttribute("slot")).not.toBe("author-provided");
+
+    await act(async () => {
+      host.removeChild(child);
+      await Promise.resolve();
+    });
+
+    expect(child.getAttribute("slot")).toBe("author-provided");
+  });
+
+  it("removes the slot attribute entirely on removal when the child never had one authored", async () => {
+    const { host, shadow } = makeShadowHost(["met-figure"]);
+    const child = host.children[0] as HTMLElement;
+    expect(child.hasAttribute("slot")).toBe(false);
+
+    renderHook(() => useFigureChildren(shadow));
+    expect(child.hasAttribute("slot")).toBe(true);
+
+    await act(async () => {
+      host.removeChild(child);
+      await Promise.resolve();
+    });
+
+    expect(child.hasAttribute("slot")).toBe(false);
+  });
+
+  it("restores every tracked child's slot on unmount", () => {
+    const { host, shadow } = makeShadowHost([]);
+    const child = document.createElement("met-figure");
+    child.setAttribute("slot", "keep-me");
+    host.appendChild(child);
+
+    const { unmount } = renderHook(() => useFigureChildren(shadow));
+    expect(child.getAttribute("slot")).not.toBe("keep-me");
+
+    unmount();
+
+    expect(child.getAttribute("slot")).toBe("keep-me");
+  });
+
+  it("derives recognized Figure tag names from the Figure contract, not a separate hardcoded list", async () => {
+    const { figureContract } = await import("../contracts/figure.contract");
+    const { host, shadow } = makeShadowHost([figureContract.tag]);
+    const { result } = renderHook(() => useFigureChildren(shadow));
+
+    expect(result.current).toHaveLength(1);
+    expect(result.current[0]?.element).toBe(host.children[0]);
   });
 
   it("returns an empty list once container becomes undefined again", () => {

@@ -3,6 +3,7 @@ import { makeVarSetter } from "../../shared/cssVars";
 import {
   type FigureDescriptor,
   resolveDescriptorRatio,
+  setFigureDescriptor,
 } from "../../shared/figureDescriptor";
 import {
   dispatchMetrics,
@@ -618,6 +619,18 @@ export function Figure({
       zoomable: isZoomable,
       maxZoom: resolvedMaxZoom,
     };
+    // Written BEFORE dispatch, and unconditionally (not only when a
+    // parent happens to already be listening) - see
+    // figureDescriptor.ts's own comment on `descriptorsByElement`. This
+    // is what lets a FigureGrid that upgrades/starts listening AFTER
+    // this child already reported its state still discover the current
+    // descriptor immediately, instead of being stuck with `undefined`
+    // until some unrelated future state change happens to fire another
+    // event.
+    const hostEl = (container as ShadowRoot | undefined)?.host;
+    if (hostEl instanceof HTMLElement) {
+      setFigureDescriptor(hostEl, descriptor);
+    }
     dispatchStateChange(container, descriptor);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
