@@ -20,6 +20,32 @@ those. The `images` prop is a JSON array in wiki markup:
 images='[{"src":"...","alt":"...","caption":"..."}]'
 ```
 
+**Alternative: nested `<met figure>` children.** Instead of an `images`
+array, a `<met figure-grid>` can wrap real, independent `<met figure>`
+children directly — each one keeps its own full prop set (its own alt
+text, caption, lightbox behavior, zoom):
+
+```
+<met figure-grid lightbox columns="3">
+  <met figure src="tile_0.png" alt="Frame 0" title="12:00 UTC">
+  <met figure src="tile_1.png" alt="Frame 1" title="13:00 UTC">
+  <met figure src="tile_2.png" alt="Frame 2" title="14:00 UTC">
+</met>
+```
+
+A grid built this way still shares one gallery lightbox across its
+children when it itself requests `lightbox` — each child's own click
+still opens *this* grid's shared gallery at the right index, not its own
+separate one — but every other prop on a child Figure stays exactly as
+if that Figure were standalone. The two forms (`images=` vs. nested
+children) are mutually exclusive per `<met figure-grid>` instance: an
+instance uses whichever shape its own markup is written in. This page's
+remaining examples all use the `images=` form, since that's what this
+Storybook environment (a pure React render, not a real browser custom
+element) can demonstrate live — the nested form only exists once
+`<met-figure-grid>`/`<met-figure>` are real, upgraded custom elements
+with actual light DOM, which is exactly what a real wiki page gives them.
+
 <Primary />
 
 ## All props

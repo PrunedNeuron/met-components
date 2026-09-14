@@ -348,11 +348,11 @@ describe("FigureGrid", () => {
     expect(thumbs[1]).not.toHaveAttribute("sizes");
   });
 
-  describe("met-figure-grid-open/-close/-navigate custom events (the container prop @r2wc/core injects)", () => {
+  describe("met-figure-grid-open/-close/-navigate custom events (the container prop the custom-element adapter injects)", () => {
     // See Figure.test.tsx's identical helper for why this renders into a
     // real ShadowRoot rather than using Testing Library's default
     // document.body-bound `screen` (which doesn't pierce shadow
-    // boundaries) - it mirrors r2wc's real mount shape.
+    // boundaries) - it mirrors the custom-element adapter's real mount shape.
     function renderIntoShadowRoot() {
       const host = document.createElement("div");
       const shadow = host.attachShadow({ mode: "open" });
@@ -423,6 +423,150 @@ describe("FigureGrid", () => {
       await vi.waitFor(() => {
         expect(handler).toHaveBeenCalledTimes(1);
       });
+      host.remove();
+    });
+  });
+
+  describe("slotted composition (nested <met-figure>/<wiki-figure> children, design.md §31)", () => {
+    // Appends the figure children to `host` BEFORE rendering FigureGrid
+    // into its ShadowRoot - mirroring how a real page actually works: the
+    // browser parses a custom element's full light-DOM content (including
+    // any nested children) before ever upgrading/rendering it, so those
+    // children genuinely already exist by the time FigureGrid's own React
+    // tree first renders. useLayoutEffect's initial sync (see
+    // useFigureChildren.ts) is what lets FigureGrid pick them up on its
+    // very first commit rather than only after a later re-render.
+    function renderWithChildren(
+      childTagNames: string[],
+      extraProps: Record<string, unknown> = {},
+    ) {
+      const host = document.createElement("div");
+      const shadow = host.attachShadow({ mode: "open" });
+      document.body.appendChild(host);
+      const children = childTagNames.map((tag) => {
+        const el = document.createElement(tag);
+        host.appendChild(el);
+        return el;
+      });
+      render(<FigureGrid container={shadow} {...extraProps} />, {
+        container: shadow as unknown as HTMLElement,
+      });
+      return { host, shadow: host.shadowRoot as ShadowRoot, children };
+    }
+
+    function reportState(
+      child: HTMLElement,
+      descriptor: Record<string, unknown>,
+    ) {
+      fireEvent(
+        child,
+        new CustomEvent("met-figure-state-change", {
+          detail: descriptor,
+          bubbles: true,
+          composed: true,
+        }),
+      );
+    }
+
+    it("renders one <li><slot> per slotted figure child instead of the legacy images-array path", () => {
+      const { shadow, children } = renderWithChildren([
+        "met-figure",
+        "wiki-figure",
+      ]);
+      const items = shadow.querySelectorAll(".met-figure-grid__item");
+      expect(items).toHaveLength(2);
+      for (const [i, item] of Array.from(items).entries()) {
+        const slot = item.querySelector("slot") as HTMLSlotElement;
+        expect(slot).not.toBeNull();
+        expect(slot.name).toBe(children[i]?.getAttribute("slot"));
+      }
+    });
+
+    it("does not show the 'no images provided' error when it has slotted children and no images prop", () => {
+      const { shadow } = renderWithChildren(["met-figure"]);
+      expect(shadow.querySelector(".met-figure-grid__error")).toBeNull();
+    });
+
+    it("prefers slotted children over a legacy images array when both are given", () => {
+      const { shadow } = renderWithChildren(["met-figure", "met-figure"], {
+        images,
+      });
+      expect(shadow.querySelectorAll(".met-figure-grid__item")).toHaveLength(2);
+      expect(shadow.querySelector(".met-figure-grid__thumb")).toBeNull();
+    });
+
+    it("intercepts a slotted child's met-figure-request-open and opens its own shared gallery instead, when the grid itself wants a shared lightbox", () => {
+      const { host, shadow, children } = renderWithChildren(
+        ["met-figure", "met-figure"],
+        { lightbox: true },
+      );
+      reportState(children[0] as HTMLElement, {
+        src: "a.png",
+        alt: "A",
+        lightbox: true,
+        zoomable: true,
+        maxZoom: 4,
+      });
+      reportState(children[1] as HTMLElement, {
+        src: "b.png",
+        alt: "B",
+        lightbox: true,
+        zoomable: true,
+        maxZoom: 4,
+      });
+      const openHandler = vi.fn();
+      host.addEventListener("met-figure-grid-open", openHandler);
+
+      const event = new CustomEvent("met-figure-request-open", {
+        detail: {},
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      });
+      fireEvent(children[1] as HTMLElement, event);
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(openHandler).toHaveBeenCalledTimes(1);
+      const openEvent = openHandler.mock.calls[0]?.[0] as CustomEvent;
+      expect(openEvent.detail).toEqual({ index: 1 });
+      const img = shadow.querySelector(
+        ".met-figure-grid__lightbox-img",
+      ) as HTMLImageElement;
+      expect(img.src).toContain("b.png");
+      host.remove();
+    });
+
+    it("never intercepts met-figure-request-open when the grid itself has no shared lightbox requested", () => {
+      const { host, children } = renderWithChildren(["met-figure"]);
+      const event = new CustomEvent("met-figure-request-open", {
+        detail: {},
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      });
+      fireEvent(children[0] as HTMLElement, event);
+
+      expect(event.defaultPrevented).toBe(false);
+      host.remove();
+    });
+
+    it("ignores met-figure-request-open from an element that isn't one of its own tracked figure children", () => {
+      const { host } = renderWithChildren(["met-figure"], {
+        lightbox: true,
+      });
+      // A plain light-DOM sibling of the tracked figure child - not a
+      // <met-figure>/<wiki-figure>, so useFigureChildren never tracked it.
+      const stray = document.createElement("div");
+      host.appendChild(stray);
+      const event = new CustomEvent("met-figure-request-open", {
+        detail: {},
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      });
+      fireEvent(stray, event);
+
+      expect(event.defaultPrevented).toBe(false);
       host.remove();
     });
   });

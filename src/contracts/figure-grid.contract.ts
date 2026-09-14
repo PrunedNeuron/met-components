@@ -6,15 +6,15 @@ import { FRAME_PROP_CONTRACT, withoutInheritance } from "./propGroups";
  * The canonical machine-readable contract for
  * `<met-figure-grid>`/`<wiki-figure-grid>`.
  *
- * Describes the *current*, `images`-data-driven implementation.
  * `content: "components"` plus `legacyLeafDiscriminators: ["images"]`
- * already encodes the target grammar from design.md §7/§17 (a
- * FigureGrid with a top-level `images` attribute is a legacy leaf; one
- * without it is a container of nested `<met figure>` children) so the
- * DokuWiki manifest generator and parser built in a later phase can
- * consume this contract unchanged - nested-child composition itself
- * (slotted `<met-figure>` children, `useFigureChildren`, shared gallery
- * interception) is not implemented yet.
+ * encodes design.md §7/§17's grammar: a FigureGrid with a top-level
+ * `images` attribute is a legacy leaf (the `images`-data-driven path -
+ * see FigureGrid.tsx's own `GridItem`); one without it is a container of
+ * nested `<met-figure>` children (slotted composition - see
+ * `useFigureChildren`, and FigureGrid.tsx's shared-gallery
+ * `met-figure-request-open` interception). Both render paths are
+ * implemented; a given instance uses whichever its own markup calls for,
+ * never both at once.
  */
 export const figureGridContract = defineComponentContract<FigureGridProps>()({
   name: "figure-grid",

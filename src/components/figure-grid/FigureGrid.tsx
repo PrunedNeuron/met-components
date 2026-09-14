@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { isPositive, makeVarSetter } from "../../shared/cssVars";
+import { FIGURE_REQUEST_OPEN_EVENT } from "../../shared/figureEvents";
 import type { FrameProps } from "../../shared/frameProps";
 import { buildFrameStyleVars } from "../../shared/frameStyleVars";
 import { dispatchHostEvent } from "../../shared/hostEvents";
@@ -12,6 +13,7 @@ import { useAttributionHtml } from "../../shared/useAttributionHtml";
 import { mightContainMath, useCaptionHtml } from "../../shared/useCaptionHtml";
 import type { AnimationStyle } from "../../shared/useEntranceAnimation";
 import { useEntranceAnimation } from "../../shared/useEntranceAnimation";
+import { useFigureChildren } from "../../shared/useFigureChildren";
 import { useImageLoadStatus } from "../../shared/useImageLoadStatus";
 import { useLightboxState } from "../../shared/useLightboxState";
 import { useMathPreload } from "../../shared/useMathPreload";
@@ -68,8 +70,14 @@ export type GridImage = {
 };
 
 export type FigureGridProps = FrameProps & {
-  /** The images to display, in order. */
-  images: GridImage[];
+  /**
+   * The images to display, in order (legacy/data API). Ignored when the
+   * grid instead has one or more nested `<met-figure>`/`<wiki-figure>`
+   * children in its light DOM (design.md §31's slotted-composition
+   * grammar) — see `useFigureChildren`. Required only when there are no
+   * such children.
+   */
+  images?: GridImage[];
   /** Shared title shown for the whole grid. */
   title?: string;
   /** Shared caption shown for the whole grid. */
@@ -159,32 +167,43 @@ function GridItem({
       className={`met-figure-grid__item${hasCaptionContent ? " met-figure-grid__item--has-caption" : ""}`}
       ref={entranceRef}
     >
-      {isLightbox && imgStatus !== "error" ? (
-        <button
-          type="button"
-          className="met-figure-grid__thumb-button"
-          aria-label={`View larger: ${img.alt || `image ${index + 1}`}`}
-          onClick={(e) => onOpen(index, e.currentTarget)}
-        >
-          {thumb}
-        </button>
-      ) : (
-        thumb
-      )}
-      {hasCaptionContent && (
-        <figcaption
-          className={`met-figure-grid__item-caption met-fill-width${img.captionAlign ? ` met-figure-grid__item-caption--${img.captionAlign}` : ""}${itemCaptionStyle !== "default" ? ` met-figure-grid__item-caption--style-${itemCaptionStyle}` : ""}`}
-        >
-          {itemCaptionHtml && <RichCaption html={itemCaptionHtml} as="span" />}
-          {itemAttributionHtml && (
-            <RichCaption
-              html={itemAttributionHtml}
-              as="div"
-              className="met-figure-grid__item-attribution"
-            />
-          )}
-        </figcaption>
-      )}
+      {/* A bare <figcaption> directly under <li> (no enclosing <figure>)
+          isn't valid HTML - <figcaption>'s only conforming parent is a
+          <figure>. display:contents makes this wrapper a pure semantic
+          fix with zero visual/layout footprint - see FigureGrid.css's
+          own comment on this class for why every existing sizing rule
+          below still targets .met-figure-grid__item directly rather than
+          needing to reach through this new wrapper. */}
+      <figure className="met-figure-grid__item-figure">
+        {isLightbox && imgStatus !== "error" ? (
+          <button
+            type="button"
+            className="met-figure-grid__thumb-button"
+            aria-label={`View larger: ${img.alt || `image ${index + 1}`}`}
+            onClick={(e) => onOpen(index, e.currentTarget)}
+          >
+            {thumb}
+          </button>
+        ) : (
+          thumb
+        )}
+        {hasCaptionContent && (
+          <figcaption
+            className={`met-figure-grid__item-caption met-fill-width${img.captionAlign ? ` met-figure-grid__item-caption--${img.captionAlign}` : ""}${itemCaptionStyle !== "default" ? ` met-figure-grid__item-caption--style-${itemCaptionStyle}` : ""}`}
+          >
+            {itemCaptionHtml && (
+              <RichCaption html={itemCaptionHtml} as="span" />
+            )}
+            {itemAttributionHtml && (
+              <RichCaption
+                html={itemAttributionHtml}
+                as="div"
+                className="met-figure-grid__item-attribution"
+              />
+            )}
+          </figcaption>
+        )}
+      </figure>
     </li>
   );
 }
@@ -261,9 +280,52 @@ export function FigureGrid({
     (i) =>
       dispatchHostEvent(container, "met-figure-grid-navigate", { index: i }),
   );
-  const lastTriggerRef = useRef<HTMLButtonElement | null>(null);
+  // A button in the legacy GridItem path, or a slotted <met-figure>
+  // itself once shared-gallery interception opens it (below) - either
+  // way, the element to refocus once the gallery closes.
+  const lastTriggerRef = useRef<HTMLElement | null>(null);
 
-  const count = images?.length ?? 0;
+  // design.md §31's slotted-composition grammar: a FigureGrid with
+  // nested <met-figure>/<wiki-figure> children in its light DOM renders
+  // and tracks those directly (see useFigureChildren's own comment)
+  // instead of the legacy `images`-array path below. The two are
+  // mutually exclusive per instance, not merged - a grid either has real
+  // Figure children or a legacy `images` array, never both at once.
+  const figureChildren = useFigureChildren(container);
+  const hasSlottedChildren = figureChildren.length > 0;
+
+  const count = hasSlottedChildren
+    ? figureChildren.length
+    : (images?.length ?? 0);
+
+  // The interceptable half of design.md §31's request/cancel pattern
+  // (see shared/figureEvents.ts, Figure.tsx's own `handleOpen`): every
+  // slotted Figure child fires met-figure-request-open before opening
+  // its own individual lightbox. A grid that itself wants a shared
+  // gallery (isLightbox) claims that request instead, opening its own
+  // lightbox at that child's index - a grid that doesn't (the default)
+  // leaves it alone, so each child Figure keeps behaving exactly like a
+  // fully standalone one, unaffected by being nested here at all.
+  useEffect(() => {
+    if (!isLightbox) return;
+    const hostEl = (container as ShadowRoot | undefined)?.host;
+    if (!(hostEl instanceof HTMLElement)) return;
+
+    function onRequestOpen(e: Event) {
+      const target = e.target;
+      if (!(target instanceof HTMLElement)) return;
+      const idx = figureChildren.findIndex((c) => c.element === target);
+      if (idx === -1) return;
+      e.preventDefault();
+      lastTriggerRef.current = target;
+      open(idx);
+    }
+
+    hostEl.addEventListener(FIGURE_REQUEST_OPEN_EVENT, onRequestOpen);
+    return () => {
+      hostEl.removeEventListener(FIGURE_REQUEST_OPEN_EVENT, onRequestOpen);
+    };
+  }, [container, isLightbox, figureChildren, open]);
 
   const className = [
     "met-figure-grid",
@@ -304,9 +366,15 @@ export function FigureGrid({
   useMathPreload(captionMightNeedMath);
 
   // Same lightboxCaption fallback chain as Figure, computed once for
-  // whichever image is currently open rather than per-image - useCaptionHtml
-  // is a hook, so it can't be called inside images.map().
-  const current = galleryIndex !== null ? images[galleryIndex] : null;
+  // whichever image is currently open rather than per-image -
+  // useCaptionHtml is a hook, so it can't be called inside images.map().
+  // Legacy `images`-path only - a slotted child already resolves and
+  // reports its own lightboxCaptionHtml on its descriptor (see
+  // lightboxImages below), with no fallback chain to re-derive here.
+  const current =
+    !hasSlottedChildren && galleryIndex !== null && images
+      ? images[galleryIndex]
+      : null;
   const currentLightboxDisabled =
     current?.lightboxCaption === "false" ||
     current?.hideLightboxCaption === true;
@@ -322,7 +390,7 @@ export function FigureGrid({
     "default",
   );
 
-  if (!Array.isArray(images) || images.length === 0) {
+  if (!hasSlottedChildren && (!Array.isArray(images) || images.length === 0)) {
     return (
       <div className="met-figure-grid__error" role="alert">
         No images provided to &lt;met-figure-grid&gt;.
@@ -339,15 +407,31 @@ export function FigureGrid({
     />
   );
 
-  // Only the currently open entry carries real captionHtml - Lightbox
-  // only ever reads the entry at the current index, and navigating
-  // recomputes current/currentLightboxCaptionHtml for the new one.
-  const lightboxImages = images.map((img, i) => ({
-    src: img.src,
-    fullSrc: img.fullSrc,
-    alt: img.alt ?? "",
-    captionHtml: i === galleryIndex ? currentLightboxCaptionHtml : undefined,
-  }));
+  // Slotted mode: every child already resolved and sanitized its own
+  // lightboxCaptionHtml (see figureDescriptor.ts) before ever reporting
+  // its descriptor, so every entry can carry its real captionHtml right
+  // away - unlike the legacy path below, there's no per-render hook call
+  // needed to compute it lazily for just the current entry.
+  //
+  // Legacy path: only the currently open entry carries real captionHtml -
+  // Lightbox only ever reads the entry at the current index, and
+  // navigating recomputes current/currentLightboxCaptionHtml for the new
+  // one.
+  const lightboxImages = hasSlottedChildren
+    ? figureChildren.map((child) => ({
+        src: child.descriptor?.src ?? "",
+        fullSrc: child.descriptor?.fullSrc,
+        alt: child.descriptor?.alt ?? "",
+        captionHtml: child.descriptor?.lightboxCaptionHtml,
+        captionAlign: child.descriptor?.captionAlign,
+      }))
+    : (images ?? []).map((img, i) => ({
+        src: img.src,
+        fullSrc: img.fullSrc,
+        alt: img.alt ?? "",
+        captionHtml:
+          i === galleryIndex ? currentLightboxCaptionHtml : undefined,
+      }));
 
   return (
     // display:contents - see Figure.tsx: the lightbox below is a sibling
@@ -357,19 +441,28 @@ export function FigureGrid({
       <div className={className}>
         {isCaptionTop && captionBlock}
         <ul className="met-figure-grid__items" part="items">
-          {images.map((img, i) => (
-            <GridItem
-              key={img.src}
-              img={img}
-              index={i}
-              isLightbox={isLightbox}
-              loadAnimation={loadAnimation}
-              onOpen={(idx, trigger) => {
-                lastTriggerRef.current = trigger;
-                open(idx);
-              }}
-            />
-          ))}
+          {hasSlottedChildren
+            ? figureChildren.map((child) => (
+                <li
+                  key={child.slotName}
+                  className="met-figure-grid__item met-figure-grid__item--slotted"
+                >
+                  <slot name={child.slotName} />
+                </li>
+              ))
+            : (images ?? []).map((img, i) => (
+                <GridItem
+                  key={img.src}
+                  img={img}
+                  index={i}
+                  isLightbox={isLightbox}
+                  loadAnimation={loadAnimation}
+                  onOpen={(idx, trigger) => {
+                    lastTriggerRef.current = trigger;
+                    open(idx);
+                  }}
+                />
+              ))}
         </ul>
         {!isCaptionTop && captionBlock}
       </div>

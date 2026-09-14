@@ -70,7 +70,7 @@ describe("Math", () => {
     );
   });
 
-  it("dispatches met-math-error on the host element when the engine rejects (the container prop @r2wc/core injects)", async () => {
+  it("dispatches met-math-error on the host element when the engine rejects (the container prop the custom-element adapter injects)", async () => {
     mockRenderMathToHtml.mockRejectedValue(new Error("Missing close brace"));
 
     const host = document.createElement("div");

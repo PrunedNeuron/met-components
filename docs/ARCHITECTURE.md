@@ -218,6 +218,10 @@ reference to keep in sync.
   functionality is wanted again, design it fresh under current conventions
   rather than resurrecting old code.
 
+FigureGrid has two mutually exclusive render paths per instance (never
+both at once) — see §11 for the nested-composition one, and design.md
+§7/§17 for the grammar that decides which applies to a given `<met-figure-grid>`.
+
 Figure and FigureGrid share code rather than duplicating lightbox
 JSX/logic — **if you find yourself editing the same logic in both, stop:
 that logic almost certainly belongs in `shared/` instead.**
@@ -238,6 +242,11 @@ that logic almost certainly belongs in `shared/` instead.**
   `*.contract.ts` rather than re-listing props (see §2's "Architecture"
   prose and `src/contracts/componentContract.ts`).
 - **`shared/useMathPreload.ts`** — shared math-engine-warmup pattern.
+- **`components/figure/FigureCore.tsx`** — Figure's presentational half
+  (markup only, no hooks/event-dispatch); `Figure.tsx` is the stateful
+  wrapper around it. Exists so a future legacy-`images`-array data-item
+  render path can reuse the exact same markup instead of a second,
+  drifting copy — see §11.
 - Directory structure is kebab-case matching the public tags:
   `src/components/figure/`, `src/components/figure-grid/`,
   `src/components/math/` (PascalCase filenames inside).
@@ -674,6 +683,81 @@ whenever the first flow-model component actually exists, per
 implementation.md's own "create... now or when the first flow component
 is introduced." `action.php` still only injects the JS loader - serving
 theme CSS/runtime config through it is phase 9's runtime config pipeline.
+
+---
+
+## 11. FigureGrid slotted composition and the Figure parent/child event protocol
+
+design.md Part VI's grammar: a `<met-figure-grid>` with a top-level
+`images` attribute is the legacy, data-driven leaf form (`GridItem`,
+unchanged); one without it is a **container** whose nested
+`<met-figure>`/`<wiki-figure>` light-DOM children it renders and tracks
+directly — the two paths are mutually exclusive per instance, decided
+purely by which markup shape a given `<met-figure-grid>` actually uses
+(see the PHP-side grammar this mirrors in §10). Nothing about a Figure
+itself changes between standalone and nested use — a Figure never knows
+which situation it's in, and neither has to.
+
+**The problem**: the custom-element adapter only ever renders React
+*inside* a component's own Shadow root (`defineMetElement.ts`) — a
+`<met-figure-grid>`'s nested `<met-figure>` children live in its **light**
+DOM, never passed down as a React prop. Discovering them, reacting to
+them changing, and projecting each one into its own per-item wrapper
+therefore needs real DOM APIs, not component props:
+
+- **`shared/useFigureChildren.ts`** — finds a FigureGrid's
+  `<met-figure>`/`<wiki-figure>` light-DOM children (via the injected
+  `container.host`, same pattern as `shared/hostEvents.ts`), assigns each
+  one a private, stable `slot` attribute, and tracks their resolved
+  `FigureDescriptor`s (below) as they report them. `useLayoutEffect`, not
+  `useEffect` — the very first sync must land before the browser's first
+  paint, or a page that's pure slotted composition (no legacy `images`
+  fallback at all) would flash FigureGrid's "no images provided" empty
+  state for one frame before catching up to children that were already
+  there. FigureGrid then renders one `<li><slot name="..."></slot></li>`
+  per tracked child — the standard technique for "one wrapper element per
+  slotted item," since a single unnamed `<slot>` would project every
+  child into one place with no way to interpose per-item markup
+  (`FigureGrid.css`'s `.met-figure-grid__item-figure` is a similar,
+  smaller semantic fix: a bare `<figcaption>` directly under `<li>` isn't
+  valid HTML, since `<figcaption>`'s only conforming parent is a
+  `<figure>` — that wrapper is `display: contents`, zero visual/layout
+  footprint, applied to the legacy `GridItem` path too).
+
+**Parent/child coordination** — a Figure fires three events regardless of
+whether anything is listening (`shared/figureEvents.ts`,
+`Figure.tsx`'s own `useEffect`/`handleImgLoad`/`handleOpen`):
+
+- **`met-figure-request-open`** (cancelable) — fired before a Figure
+  would open its own lightbox. A FigureGrid that itself wants a shared
+  gallery (its own `isLightbox`, unrelated to any child's own) listens on
+  its host, intercepts this from a tracked child, calls
+  `preventDefault()`, and opens its own shared `Lightbox` at that child's
+  index instead — `dispatchHostEvent`'s `cancelable` parameter reports
+  whether the caller should still proceed with its own default action, so
+  a standalone Figure (nothing listening, or a FigureGrid that doesn't
+  want a shared gallery) always proceeds exactly as if nested composition
+  didn't exist. This is opt-in per FigureGrid instance, not automatic —
+  a grid that doesn't request `lightbox` leaves every child to manage its
+  own individual lightbox, completely unaffected by being nested at all.
+- **`met-figure-state-change`** (not cancelable) — a `FigureDescriptor`
+  (`shared/figureDescriptor.ts`): a Figure's read-only, gallery-relevant
+  resolved state (`src`/`alt`/`ratio`/already-sanitized
+  `lightboxCaptionHtml`/`lightbox`/`zoomable`/`maxZoom`/...), fired on
+  mount and whenever it changes. This is what lets a listening FigureGrid
+  build its shared gallery's image list without re-deriving any of
+  Figure's own alt-text/caption-fallback/explicit-intent-vs-default
+  resolution logic itself — every value has already been resolved past
+  that once, by the Figure that owns it.
+- **`met-figure-metrics`** (not cancelable) — a loaded image's natural
+  pixel dimensions, once known.
+
+**Not yet done** (later phases): the legacy `images`-array path still
+renders through its own `GridItem`, not `FigureCore` — reusing
+`FigureCore` for legacy data items (renaming `GridImage` → `FigureSpec`,
+Valibot validation) is separately scoped, since those are plain data
+objects, not real nested custom elements with their own descriptor
+events to consume.
 
 ---
 

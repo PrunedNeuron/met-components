@@ -67,6 +67,28 @@
   max-width: var(--met-grid-ideal-width);
   box-sizing: border-box;
 }
+/* Purely a semantic-markup wrapper (a conforming <figure> parent for
+   <figcaption> - see the GridItem comment in FigureGrid.tsx) -
+   display:contents removes it from the box tree entirely, so it adds no
+   margin/sizing of its own and every rule in this file keeps targeting
+   .met-figure-grid__item (the <li>) directly, exactly as before this
+   wrapper existed. */
+.met-figure-grid__item-figure {
+  display: contents;
+}
+
+/* Slotted composition (design.md §31): a nested <met-figure>/<wiki-figure>
+   child renders and sizes itself entirely on its own (its own :host,
+   caption, lightbox trigger, etc. - see Figure.css) - this only needs to
+   make sure the projected element itself actually fills the <li>'s own
+   grid/row sizing (the .met-figure-grid__item rules above already give
+   the <li> its width; a slotted custom element defaults to its own
+   intrinsic content width otherwise, not the space it was given). */
+.met-figure-grid__item--slotted ::slotted(met-figure),
+.met-figure-grid__item--slotted ::slotted(wiki-figure) {
+  display: block;
+  width: 100%;
+}
 
 /* layout="row" - an opt-in alternative to the column-count grid above,
    which stays unchanged (the default). Every image in a row shares one
@@ -104,6 +126,18 @@
 .met-figure-grid--layout-row .met-figure-grid__item--has-caption {
   min-width: min(calc(var(--met-caption-min-width) * 0.7), 100%);
 }
+/* This general rule (any thumb nested anywhere under .met-figure-grid__item
+   - a plain descendant selector, since GridItem's <figure> wrapper now
+   sits between them) must come BEFORE the more specific
+   .met-figure-grid__thumb-button rule below: both have equal (0,3,0)
+   specificity, so source order is what lets the button-wrapped case's
+   own height:100% correctly win over this one instead of the reverse. */
+.met-figure-grid--layout-row .met-figure-grid__item .met-figure-grid__thumb {
+  height: var(--met-grid-row-height);
+  width: auto;
+  flex-shrink: 1;
+  min-width: 0;
+}
 /* The fixed height goes on the actual visible image box (the lightbox
    button wrapper, or the <img> itself), not the <li> - the <li> stays
    content-sized so an optional per-image caption stacks below the image
@@ -118,12 +152,6 @@
 .met-figure-grid--layout-row .met-figure-grid__thumb-button .met-figure-grid__thumb {
   height: 100%;
   width: auto;
-}
-.met-figure-grid--layout-row .met-figure-grid__item > .met-figure-grid__thumb {
-  height: var(--met-grid-row-height);
-  width: auto;
-  flex-shrink: 1;
-  min-width: 0;
 }
 .met-figure-grid--layout-row .met-figure-grid__thumb-error {
   height: var(--met-grid-row-height);

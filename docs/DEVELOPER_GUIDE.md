@@ -81,7 +81,7 @@ bundle-size/code-splitting budgets.
 ### Adding a new component
 
 Adding `src/components/<name>/` needs: `<Name>.tsx` (the React component),
-`<Name>.element.ts` (registers it via `r2wcWithStyles`), `<Name>.css`, one
+`<Name>.element.ts` (registers it via `defineMetElement`), `<Name>.css`, one
 new one-line file in `src/entries/` (named after the custom-element tag,
 imported side-effect-only from `bootstrap.ts`'s auto-discovery glob), and a
 `.test.tsx`. Reuse `shared/frameProps.ts`'s `FrameProps`/`FRAME_PROP_SCHEMA`
