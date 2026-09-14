@@ -30,9 +30,9 @@ export function Math({
   display = false,
   container,
 }: MathProps & {
-  // @r2wc/core-injected ShadowRoot - see Figure.tsx's identical parameter
-  // and shared/hostEvents.ts for what this is and why it's kept out of
-  // the public MathProps type.
+  // The custom-element adapter's injected ShadowRoot - see Figure.tsx's
+  // identical parameter and shared/hostEvents.ts for what this is and
+  // why it's kept out of the public MathProps type.
   container?: ShadowRoot;
 }) {
   const [state, setState] = useState<RenderState>({ status: "pending" });

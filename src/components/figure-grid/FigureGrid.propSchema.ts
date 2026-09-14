@@ -2,7 +2,7 @@ import { contractToPropSchema } from "../../contracts/componentContract";
 import { figureGridContract } from "../../contracts/figure-grid.contract";
 
 /**
- * The r2wc attribute-type schema for <met-figure-grid>/<wiki-figure-grid> -
+ * The attribute-coercion schema for <met-figure-grid>/<wiki-figure-grid> -
  * the single source of truth passed to defineElementWithAliases() in
  * FigureGrid.element.ts AND consumed (read-only, no side effects) by the
  * docs layer's componentSchemas.ts to render generated HTML/JSX code

@@ -82,7 +82,7 @@ export function Playground({
 
   // Applies the parsed attributes directly to the real custom element via
   // setAttribute/removeAttribute - the exact same mechanism a browser uses
-  // when it parses raw HTML on a real page, so the registered r2wc
+  // when it parses raw HTML on a real page, so the registered attribute-coercion
   // attribute schema (string/number/boolean/json per prop) does the real
   // type coercion, not a hand-duplicated copy of it here.
   useEffect(() => {

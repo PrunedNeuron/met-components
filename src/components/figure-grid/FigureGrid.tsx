@@ -221,9 +221,9 @@ export function FigureGrid({
   maxZoom,
   container,
 }: FigureGridProps & {
-  // See Figure.tsx's identical parameter for what this is (an
-  // @r2wc/core-injected ShadowRoot, deliberately excluded from the
-  // public FigureGridProps type).
+  // See Figure.tsx's identical parameter for what this is (the
+  // custom-element adapter's injected ShadowRoot, deliberately excluded
+  // from the public FigureGridProps type).
   container?: ShadowRoot;
 }) {
   const isZoomable = zoomable ?? zoomPan ?? false;

@@ -4,7 +4,7 @@ import type { AnimationStyle } from "./useEntranceAnimation";
 /**
  * The styling/behavior props Figure and FigureGrid declare identically -
  * the single source of truth for both the TypeScript prop type (spread
- * into FigureProps/FigureGridProps) and the r2wc attribute schema (spread
+ * into FigureProps/FigureGridProps) and the attribute-coercion schema (spread
  * into each component's .element.ts), so a new shared prop only needs
  * adding here once.
  *
@@ -116,7 +116,7 @@ export type FrameProps = {
   maxZoom?: number;
 };
 
-/** The matching r2wc attribute-type schema for FrameProps above. */
+/** The matching attribute-coercion schema for FrameProps above. */
 export const FRAME_PROP_SCHEMA = {
   captionAlign: "string",
   captionStyle: "string",

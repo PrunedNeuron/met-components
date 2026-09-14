@@ -6,10 +6,11 @@
  *   document.querySelector("met-figure")
  *     .addEventListener("met-figure-open", (e) => { ... e.detail.index ... });
  *
- * `container` is the `ShadowRoot` @r2wc/core automatically injects as a
- * `container` prop into every component it wraps (unconditionally, in its
- * constructor - see node_modules/@r2wc/core's `T()` factory) - `.host` is
- * the actual custom element. This is a plain object at runtime, not part
+ * `container` is the `ShadowRoot` the custom-element adapter automatically
+ * injects as a `container` prop into every component it wraps
+ * (unconditionally, in its constructor - see
+ * custom-elements/defineMetElement.ts) - `.host` is the actual custom
+ * element. This is a plain object at runtime, not part
  * of Figure/FigureGrid/Math's public TypeScript prop types (so it never
  * shows up in Storybook's auto-generated Controls table - see each
  * component's `.stories.tsx` `argTypes` override) - deliberately an

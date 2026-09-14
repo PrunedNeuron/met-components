@@ -9,8 +9,9 @@
  *
  * Event names use the canonical "met-" prefix regardless of whether the
  * markup used the canonical tag or its permanent "wiki-" alias - both
- * register the identical implementation (see shared/r2wcWithStyles.ts),
- * so there is only ever one real event identity to type here.
+ * register the identical implementation (see
+ * custom-elements/defineMetElement.ts), so there is only ever one real
+ * event identity to type here.
  */
 declare global {
   interface HTMLElementTagNameMap {

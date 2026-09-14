@@ -2,7 +2,7 @@ import { contractToPropSchema } from "../../contracts/componentContract";
 import { figureContract } from "../../contracts/figure.contract";
 
 /**
- * The r2wc attribute-type schema for <met-figure>/<wiki-figure> - the
+ * The attribute-coercion schema for <met-figure>/<wiki-figure> - the
  * single source of truth passed to defineElementWithAliases() in
  * Figure.element.ts AND consumed (read-only, no side effects) by the docs
  * layer's componentSchemas.ts to render generated HTML/JSX code samples.

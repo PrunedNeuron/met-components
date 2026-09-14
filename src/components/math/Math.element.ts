@@ -1,11 +1,11 @@
+import { mathContract } from "../../contracts/math.contract";
+import { defineMetElement } from "../../custom-elements/defineMetElement";
 import baseStyles from "../../shared/figure-base.css?inline";
 import { MATH_FONT } from "../../shared/mathConfig";
-import { defineElementWithAliases } from "../../shared/r2wcWithStyles";
 import { getSheet } from "../../shared/stylesheets";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: see Math.tsx's own comment - deliberate, matches the public <met-math> tag.
 import { Math } from "./Math";
 import styles from "./Math.css?inline";
-import { MATH_PROP_SCHEMA } from "./Math.propSchema";
 
 // figure-base.css adopted here too, for its shared animation-token :host
 // block - the lightbox-specific rules elsewhere in it simply don't match
@@ -26,15 +26,8 @@ if (!MATH_FONT) {
   sheets.push(getSheet("katex", katexCss.default));
 }
 
-// "met-math" is canonical; "wiki-math" is a permanent alias - see
-// Figure.element.ts's own comment for the full rationale. The props
-// schema itself lives in Math.propSchema.ts, same reasoning as Figure's.
-defineElementWithAliases(
-  ["met-math", "wiki-math"],
-  Math,
-  {
-    props: MATH_PROP_SCHEMA,
-    shadow: "open",
-  },
-  sheets,
-);
+// "met-math" is canonical; "wiki-math" (mathContract's alias) is a
+// permanent alias - see Figure.element.ts's own comment for the full
+// rationale. The contract itself lives in src/contracts/math.contract.ts,
+// same reasoning as Figure's.
+defineMetElement(mathContract, Math, sheets);

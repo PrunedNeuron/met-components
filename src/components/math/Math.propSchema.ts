@@ -2,7 +2,7 @@ import { contractToPropSchema } from "../../contracts/componentContract";
 import { mathContract } from "../../contracts/math.contract";
 
 /**
- * The r2wc attribute-type schema for <met-math>/<wiki-math> - the single
+ * The attribute-coercion schema for <met-math>/<wiki-math> - the single
  * source of truth passed to defineElementWithAliases() in Math.element.ts
  * AND consumed (read-only, no side effects) by the docs layer's
  * componentSchemas.ts to render generated HTML/JSX code samples. Split out

@@ -155,7 +155,7 @@ export function defineComponentContract<Props extends object>() {
   };
 }
 
-const R2WC_ATTR_TYPE: Record<
+const COERCION_TO_SCHEMA_TYPE: Record<
   PropCoercion,
   "string" | "number" | "boolean" | "json"
 > = {
@@ -167,12 +167,16 @@ const R2WC_ATTR_TYPE: Record<
 };
 
 /**
- * Derives an `@r2wc/core` attribute-coercion schema from a component
- * contract - the generated equivalent of the hand-written
- * `*_PROP_SCHEMA` objects each component used to maintain by hand (see
- * e.g. the legacy `Figure.propSchema.ts`). Props marked
- * `attribute: false` are browser-property-only and excluded, since they
- * have no HTML attribute to coerce.
+ * Derives a flat `{ propName: "string" | "number" | "boolean" | "json" }`
+ * attribute-coercion schema from a component contract - the generated
+ * equivalent of the hand-written `*_PROP_SCHEMA` objects each component
+ * used to maintain by hand (see e.g. the legacy `Figure.propSchema.ts`).
+ * Used today by the docs layer (`componentSchemas.ts`), which only needs
+ * this coarser coercion-kind view, not the full contract - the actual
+ * custom-element adapter (`custom-elements/defineMetElement.ts`) reads
+ * `contract.props` directly. Props marked `attribute: false` are
+ * browser-property-only and excluded, since they have no HTML attribute
+ * to coerce.
  */
 export function contractToPropSchema<Props extends object>(
   contract: ComponentContract<Props>,
@@ -183,7 +187,7 @@ export function contractToPropSchema<Props extends object>(
     PropContractEntry,
   ][]) {
     if (entry.attribute === false) continue;
-    schema[key] = R2WC_ATTR_TYPE[entry.kind];
+    schema[key] = COERCION_TO_SCHEMA_TYPE[entry.kind];
   }
   return schema;
 }

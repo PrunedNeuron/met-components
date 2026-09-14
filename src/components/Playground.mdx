@@ -18,7 +18,7 @@ simplified stand-in. Every keystroke re-parses the markup using the same
 rules `dokuwiki-plugin/metcomponents/syntax.php` applies server-side (see
 `src/components/docs/wikiMarkupParser.ts`, a deliberate line-by-line port
 of that file's own two regexes), then applies the result as real HTML
-attributes on the real element — the same registered r2wc attribute schema
+attributes on the real element — the same registered attribute-coercion schema
 a production page uses does all the actual type coercion (string/number/
 boolean/JSON), so there's no separate, hand-maintained copy of that logic
 here to drift out of sync.

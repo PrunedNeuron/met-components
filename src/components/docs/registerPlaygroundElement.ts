@@ -9,11 +9,12 @@
  * Each `*.element.ts` module both defines the tag(s) AND is the real
  * production entry point bootstrap.ts lazily imports - reusing it here
  * (rather than re-registering by hand) means the Playground can never
- * silently drift from what a real page actually loads. `defineElementWithAliases`
+ * silently drift from what a real page actually loads. `defineMetElement`
  * already guards against defining the same tag twice (see
- * `shared/r2wcWithStyles.ts`), so importing more than once (e.g. two
- * Playground instances on different pages both needing "figure") is safe -
- * this cache just avoids redundant import() calls, not correctness.
+ * `custom-elements/defineMetElement.ts`), so importing more than once
+ * (e.g. two Playground instances on different pages both needing
+ * "figure") is safe - this cache just avoids redundant import() calls,
+ * not correctness.
  */
 
 const IMPORTERS: Record<string, () => Promise<unknown>> = {

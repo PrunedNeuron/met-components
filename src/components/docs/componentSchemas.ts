@@ -8,7 +8,7 @@ export type PropSchema = Record<string, PropType>;
 export type ComponentSchemaEntry = {
   /** The React component's export name, exactly as imported in every .mdx file today. */
   reactComponentName: string;
-  /** prop name (camelCase) -> r2wc attribute type. */
+  /** prop name (camelCase) -> attribute-coercion type. */
   propSchema: PropSchema;
 };
 

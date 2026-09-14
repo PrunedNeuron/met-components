@@ -60,7 +60,7 @@ per-component allowlist.
 | React 19 | Component implementation | Hooks fit the interactive-state-heavy components (zoom/pan, lightbox, expandable captions) well |
 | TypeScript | Type safety across the whole codebase | Catches a real class of bugs before they reach a browser |
 | Vite 8 (Rolldown-based) + Lightning CSS | Build tool, bundling, CSS transform | Fast Rust-based tooling; genuine multi-entry code-splitting (see §2) |
-| `@r2wc/react-to-web-component` (+ `@r2wc/core` directly) | Wraps each React component as a native Custom Element | Small, does one job well; `@r2wc/core`'s custom-renderer hook enables constructable stylesheets without forking it — see §6 |
+| `custom-elements/defineMetElement.ts` (project-owned adapter) | Wraps each React component as a native Custom Element | Full control over attribute-coercion/boolean-attribute correctness and constructable-stylesheet adoption, driven by each component's TypeScript contract — see §6 |
 | DOMPurify | Sanitizes rich caption HTML | Defense-in-depth, not a hostile-author threat model (see Trust model above) |
 | MathJax v4 (`@mathjax/src`) + KaTeX | Renders LaTeX math in captions and `<met-math>` | See §4 |
 | `lucide-react` | All icons project-wide | One consistent icon set |
@@ -98,9 +98,10 @@ Dynamically imports ONLY the matching chunk(s) - e.g. a page with just a
         │   figure never fetches Math's code or KaTeX/MathJax's font
         │   payloads at all
         ▼
-Each *.element.ts registers its component via r2wcWithStyles (a thin
-        │   wrapper around @r2wc/core with one addition: adopts shared,
-        │   pre-parsed CSSStyleSheet objects onto the new shadow root)
+Each *.element.ts registers its component via defineMetElement (the
+        │   project-owned custom-element adapter - attribute coercion
+        │   from the component's contract, adopts shared, pre-parsed
+        │   CSSStyleSheet objects onto the new shadow root)
         ▼
 Shadow DOM root, adoptedStyleSheets (not per-instance <style> tags),
     React renders inside
@@ -113,7 +114,7 @@ it's what lets a page pay only for the components it actually uses.
 
 **Components** (`src/components/`): `figure/`, `figure-grid/`, `math/` — each
 is a folder with `X.tsx` (the React component), `X.element.ts` (registers
-the custom element via `r2wcWithStyles`, builds its adopted stylesheet
+the custom element via `defineMetElement`, builds its adopted stylesheet
 list), `X.css` (component styles, imported as an inline string), and
 `X.test.tsx` (Vitest + Testing Library).
 
@@ -130,8 +131,8 @@ one new one-line file here, nothing else needs to change.
 the caption/sanitization pipeline (`RichCaption.tsx`, `useCaptionHtml.ts`,
 `copyableMath.ts`, `useAttributionHtml.ts`), math rendering
 (`mathRenderer.ts`, `mathConfig.ts`, `mathjax/`, `katexStyles.ts`), the
-constructable-stylesheets machinery (`stylesheets.ts`, `r2wcWithStyles.ts`),
-typed custom-element events (`hostEvents.ts`, `customElements.d.ts`), shared
+constructable-stylesheets machinery (`stylesheets.ts`), typed
+custom-element events (`hostEvents.ts`, `customElements.d.ts`), shared
 CSS tokens (`figure-base.css`), and small utilities (`frameProps.ts`,
 `frameStyleVars.ts`, `imageIntrinsicSize.ts`, `useEntranceAnimation.ts`,
 `useImageLoadStatus.ts`, `useImageDownload.ts`).
@@ -194,9 +195,11 @@ that logic almost certainly belongs in `shared/` instead.**
   shared styling props (radius, shadow, accent, background, border, hover
   intensity/duration).
 - **`shared/frameProps.ts`** — the shared TypeScript prop type
-  (`FrameProps`) and r2wc attribute schema (`FRAME_PROP_SCHEMA`) for the
-  props both components declare identically. Spread this into a new
-  component's `.element.ts` rather than re-listing props.
+  (`FrameProps`), and `src/contracts/propGroups.ts`'s `FRAME_PROP_CONTRACT`
+  — its contract-metadata equivalent, for the props both components
+  declare identically. Spread `FRAME_PROP_CONTRACT` into a new component's
+  `*.contract.ts` rather than re-listing props (see §2's "Architecture"
+  prose and `src/contracts/componentContract.ts`).
 - **`shared/useMathPreload.ts`** — shared math-engine-warmup pattern.
 - Directory structure is kebab-case matching the public tags:
   `src/components/figure/`, `src/components/figure-grid/`,
@@ -213,12 +216,16 @@ reference: `pnpm run storybook` (auto-generated from the TypeScript source).
 
 **Boolean attributes** (`zoomable`, etc.) support real HTML
 boolean-attribute semantics (`<met figure zoomable>`, not just
-`zoomable="true"`) — but only through the DokuWiki `<met>`/`<wc>` authoring
-layer (`syntax.php`'s `parseAttrs()`). This does not work for raw
-hand-written `<met-figure zoomable>` HTML bypassing that layer — a
-confirmed, permanent constraint in `@r2wc/core`'s internals, not worth
-forking the library over. Doesn't matter in practice since all real content
-goes through the DokuWiki layer.
+`zoomable="true"`) — both through the DokuWiki `<met>`/`<wc>` authoring
+layer (`syntax.php`'s `parseAttrs()`) *and* for raw hand-written
+`<met-figure zoomable>` HTML: `custom-elements/defineMetElement.ts`
+implements this itself (presence-gated, not value-truthiness-gated
+attribute parsing — see `custom-elements/propCoercion.ts`) rather than
+depending on `@r2wc/core`, whose own parsing previously made this a real,
+confirmed constraint (its `attributeChangedCallback` gates on `value ||
+kind === "method"`, and `""` is falsy). An explicit `zoomable="false"` is
+also respected as a genuine `false`, never collapsed into "absent" — see
+§6.
 
 ### Design tokens & styling
 
@@ -383,22 +390,42 @@ mismatch.
 
 `shared/customElements.d.ts` augments `HTMLElementTagNameMap`/
 `HTMLElementEventMap`; `shared/hostEvents.ts` (dispatching via the
-`container` `ShadowRoot` prop `@r2wc/core` already injects into every
-mounted component, unconditionally) fires `met-figure-open`/`-close`,
-`met-figure-grid-open`/`-navigate`/`-close`, and `met-math-error` as real,
-bubbling, shadow-crossing `CustomEvent`s. The event-timing logic (in
-particular, `onClose` firing once the exit animation actually finishes, not
-on the initial dismiss) lives in `shared/useLightboxState.ts`'s three
-optional callbacks, shared by both Figure and FigureGrid rather than
-reimplemented per component. See the Storybook Introduction page's
-"Integration: listening for events" section for the full event table.
+`container` `ShadowRoot` prop the custom-element adapter already injects
+into every mounted component, unconditionally) fires `met-figure-open`/
+`-close`, `met-figure-grid-open`/`-navigate`/`-close`, and `met-math-error`
+as real, bubbling, shadow-crossing `CustomEvent`s. The event-timing logic
+(in particular, `onClose` firing once the exit animation actually
+finishes, not on the initial dismiss) lives in
+`shared/useLightboxState.ts`'s three optional callbacks, shared by both
+Figure and FigureGrid rather than reimplemented per component. See the
+Storybook Introduction page's "Integration: listening for events" section
+for the full event table.
 
-`r2wcWithStyles.ts`'s use of `@r2wc/core` (rather than the batteries-included
-`@r2wc/react-to-web-component`) is public, typed API — `@r2wc/core`'s
-default export's third parameter is a documented `R2WCRenderer<Props,
-Context>`, and `@r2wc/core` is the intentionally lower-level package
-specifically so a caller can supply a custom renderer like this one. Not an
-internals bypass, nothing to replace here.
+**`custom-elements/defineMetElement.ts` is the one project-owned adapter
+every `*.element.ts` module calls** - no component depends on a
+third-party React-to-custom-element bridge directly, keeping that bridge
+itself replaceable. It used to delegate this to `@r2wc/core` (via the
+now-removed `shared/r2wcWithStyles.ts`), whose public
+`R2WCRenderer<Props, Context>` extension point is exactly why that
+delegation was possible in the first place - but `@r2wc/core`'s own
+`attributeChangedCallback`/constructor parsing gates every attribute
+read behind `value || kind === "method"`, and `""` is falsy in JS. That
+silently treated a *present-but-empty* attribute exactly like an
+*absent* one, breaking the native HTML bare-boolean-attribute idiom
+(`<met-figure lightbox>` never parsed to `true` without a DokuWiki-side
+rewrite into `lightbox="true"`) and any intentionally empty string value
+(`alt=""`). `defineMetElement.ts` reimplements this ~150-line surface
+directly instead - see its own header comment and
+`custom-elements/propCoercion.ts` for the exact fix, which gates on
+attribute *presence* instead. It also owns pre-upgrade property replay
+(`custom-elements/upgradeProperty.ts` - a value assigned to a tag before
+its definition has loaded survives being upgraded), `adoptedStyleSheets`
+adoption, and registering the same implementation under a component's
+canonical tag and its legacy `wiki-*` alias. Every prop's attribute
+name, coercion kind, and reflection behavior comes from that component's
+contract (`src/contracts/*.contract.ts` - see §2's "Architecture" prose
+above and `src/contracts/componentContract.ts`'s own header comment),
+not a hand-maintained schema object.
 
 ---
 
@@ -445,8 +472,9 @@ real PHP ever disagree (see that file's own header comment).
 real `*.element.ts` for whichever component the current markup names,
 reusing the exact same production registration path (and its
 `customElements.get()` double-registration guard, see
-`shared/r2wcWithStyles.ts`) rather than re-implementing it — the same
-attribute schema a real page uses does all the actual type coercion.
+`custom-elements/defineMetElement.ts`) rather than re-implementing it —
+the same component contract a real page uses does all the actual type
+coercion.
 
 ---
 
@@ -489,12 +517,16 @@ distinct from the tag/syntax aliases above, which are permanent by policy.
   fully-supported, one-line (`build.config.yaml`'s `math.font: null`)
   alternative rather than removed outright.
 - **Institutional npm scope, promoting internal lightbox pieces to public
-  components, a dedicated Storybook-alternative playground, rearchitecting
-  `@r2wc/core`'s boolean-attribute parsing, chasing "latest" dependency
-  versions**: all considered and explicitly declined. DokuWiki's own
-  authoring syntax is `name="value"`-oriented, so explicit
-  `="true"`/`="false"` booleans are the natural convention for that
-  surface, not a gap to fix.
+  components, a dedicated Storybook-alternative playground, chasing
+  "latest" dependency versions**: all considered and explicitly declined.
+- **Rearchitecting the custom-element bridge's boolean-attribute parsing**
+  (previously declined here on the grounds that DokuWiki's own authoring
+  syntax is `name="value"`-oriented, so `@r2wc/core`'s inability to parse
+  a bare/empty boolean attribute wasn't a gap worth fixing): **revisited**
+  as part of the architecture overhaul (design.md §9-10) — raw,
+  hand-written `<met-figure lightbox>` HTML must behave like a normal
+  HTML element independent of the DokuWiki layer, which is a real
+  invariant beyond "what DokuWiki authors happen to type." See §6.
 - **Dependency policy**: verify a package's actual current-stable status via
   real lookup before bumping it; a major jump is fine once it's actually
   been exercised against this repo, not adopted on the strength of its

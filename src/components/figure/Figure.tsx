@@ -211,9 +211,10 @@ export function Figure({
   maxZoom,
   container,
 }: FigureProps & {
-  // @r2wc/core injects this ShadowRoot automatically as a `container`
-  // prop into every component it wraps (unconditionally, regardless of
-  // the declared attribute schema) - see shared/hostEvents.ts. Kept out
+  // The custom-element adapter injects this ShadowRoot automatically as
+  // a `container` prop into every component it wraps (unconditionally,
+  // regardless of the declared contract) - see
+  // custom-elements/defineMetElement.ts and shared/hostEvents.ts. Kept out
   // of the exported FigureProps type deliberately, so it never shows up
   // in Storybook's auto-generated Controls table as a spurious prop.
   container?: ShadowRoot;
