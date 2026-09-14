@@ -1,10 +1,14 @@
 <?php
 
-// Polyfill for str_starts_with() to ensure compatibility with PHP 7.x -
-// moved here verbatim from the original syntax.php (see that file's own
-// former comment, preserved below) since every syntax subcomponent
-// (syntax.php, syntax/inline.php, syntax/container.php) now needs it,
-// not just one.
+// Polyfill for str_starts_with() (added to PHP core only in 8.0) - this
+// file's own typed properties below (private static ?array $manifest,
+// private static bool $loadAttempted) already require PHP 7.4 to parse
+// at all, so 7.4 - not a looser "PHP 7.x" - is the real floor this
+// polyfill extends runtime support down to. See docs/COMPATIBILITY.md
+// for the full PHP/DokuWiki version matrix. Moved here verbatim from the
+// original syntax.php (see that file's own former comment, preserved
+// below) since every syntax subcomponent (syntax.php, syntax/inline.php,
+// syntax/container.php) now needs it, not just one.
 if (!function_exists('str_starts_with')) {
     function str_starts_with($haystack, $needle) {
         // We use strncmp to safely and quickly compare the first N characters
@@ -265,10 +269,24 @@ final class metcomponents_component_manifest
      * WHOLE attribute if any single candidate fails, matching
      * isSafeUrl()'s own "drop entirely, don't try to partially sanitize"
      * behavior - a srcset with one bad candidate is not meaningfully
-     * safer than one with several. `data:` is allowed (same as an
-     * image-url attribute) since a small inline image is exactly as
-     * legitimate as a srcset candidate as it is as a plain src. Moved
-     * verbatim from the original syntax.php.
+     * safer than one with several. Moved verbatim from the original
+     * syntax.php, with one deliberate correction since: a plain
+     * `explode(',', $value)` conflicts with a `data:` URL candidate,
+     * which contains at least one unescaped, structurally-required comma
+     * of its own (`data:[<mediatype>][;base64],<data>`) - naively
+     * splitting on every comma tears a single `data:` candidate into
+     * unrelated fragments, which can misjudge an otherwise-safe `data:`
+     * srcset as unsafe (or, less predictably, validate the wrong
+     * substring). Rather than writing a full srcset-candidate parser to
+     * correctly handle that internal comma, `data:` is simply disallowed
+     * here (`isSafeUrl($url, false)`, matching navigation-url's own
+     * stricter policy, not image-url's `data:`-allowing one) - a real
+     * policy choice, not a workaround: an inline `data:` thumbnail is a
+     * far less common authoring pattern for a multi-candidate responsive
+     * srcset than for a single plain `src`, and every ordinary
+     * http(s)/relative candidate (the entire realistic srcset use case)
+     * is completely unaffected. `data:` remains fully supported for
+     * `src`/`href`/`full-src` (the `image-url` category), unchanged.
      */
     public static function isSafeSrcset(string $value): bool
     {
@@ -278,7 +296,7 @@ final class metcomponents_component_manifest
                 continue;
             }
             $url = preg_split('/\s+/', $candidate, 2)[0];
-            if (!self::isSafeUrl($url, true)) {
+            if (!self::isSafeUrl($url, false)) {
                 return false;
             }
         }

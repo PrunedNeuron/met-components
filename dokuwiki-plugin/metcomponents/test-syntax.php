@@ -343,10 +343,29 @@ assertRenders(
 );
 
 assertRenders(
-    'data: URLs are allowed in srcset, same as a plain src',
-    '<met figure src="a.png" srcset="data:image/png;base64,AAAA 1x" caption="x">',
-    'srcset="data:image/png;base64,AAAA 1x"',
-    ['<pre'],
+    // data: is deliberately NOT allowed in srcset (unlike a plain src) -
+    // a naive comma-split (srcset candidates are comma-separated) cannot
+    // distinguish a data: URL's own structurally-required internal comma
+    // from a real candidate separator, so isSafeSrcset() disallows data:
+    // outright rather than risk misjudging a split fragment - see
+    // component.php's own isSafeSrcset() comment. data: remains fully
+    // supported for a plain src, unaffected by this.
+    'a data: URL in srcset drops the WHOLE srcset attribute (comma-splitting a data: URL is unsafe to attempt) but is still allowed for the plain src on the same tag',
+    '<met figure src="data:image/png;base64,AAAA" srcset="data:image/png;base64,AAAA 1x" caption="x">',
+    'src="data:image/png;base64,AAAA" caption="x"',
+    ['srcset='],
+);
+
+assertRenders(
+    // The exact scenario the comma-splitting fix targets: a data: URL as
+    // one candidate among several. A naive explode(",") would tear the
+    // data: candidate into unrelated fragments at its own internal comma
+    // - this proves the whole attribute is safely dropped instead of
+    // whatever a misparse might have otherwise done with the fragments.
+    'a data: URL mixed with an ordinary URL as srcset candidates still drops the WHOLE attribute safely',
+    '<met figure src="a.png" srcset="a.png 1x, data:image/png;base64,AAAA 2x" caption="x">',
+    '<met-figure src="a.png" caption="x"></met-figure>',
+    ['srcset=', 'base64'],
 );
 
 echo "\nsyntax/container.php nested FigureGrid composition\n";
