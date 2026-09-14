@@ -32,8 +32,13 @@ import { parseFigureSpecs } from "./figureSpec.schema";
 // real rendered result always agree with each other, even if not
 // exactly with grid/row mode's own gap.
 const JUSTIFIED_GAP_PX = 10;
-// Matches --met-grid-row-height's own CSS default (FigureGrid.css) -
-// row-height already works identically as a shared prop for "row" mode.
+// `targetRowHeight`'s own built-in default - deliberately the same
+// numeric value as `--met-grid-row-height`'s CSS default (FigureGrid.css,
+// `rowHeight`'s own fallback for "row" mode) purely because 220px happens
+// to be a reasonable default row height for both, not because the two
+// props are related - `targetRowHeight` (justified layout's solved-for
+// target) and `rowHeight` (row layout's fixed, unsolved height) are
+// otherwise fully independent, each meaningful only in its own layout.
 const DEFAULT_JUSTIFIED_ROW_HEIGHT = 220;
 
 // Pure layout/style modifiers only - see Figure.tsx for the same
@@ -145,8 +150,17 @@ export type FigureGridProps = FrameProps & {
    * @default "grid"
    */
   layout?: "grid" | "row" | "justified";
-  /** Shared row height in px. Only meaningful when `layout="row"`. */
+  /** Shared row height in px. Only meaningful when `layout="row"` - see `targetRowHeight` for `layout="justified"`. */
   rowHeight?: number; // px
+  /**
+   * The justified-gallery row-packing algorithm's target row height, in
+   * px - rows are solved to land as close to this as each row's own
+   * image aspect ratios allow (see `shared/justifiedLayout.ts`). Only
+   * meaningful when `layout="justified"`; distinct from `rowHeight`,
+   * which is `layout="row"`'s own fixed (never solved-for) height.
+   * @default 220
+   */
+  targetRowHeight?: number; // px
 };
 
 function GridItem({
@@ -296,6 +310,7 @@ export function FigureGrid({
   columns,
   layout = "grid",
   rowHeight,
+  targetRowHeight,
   modifiers,
   variant,
   radius,
@@ -393,7 +408,7 @@ export function FigureGrid({
   const { containerRef: justifiedContainerRef, rows: justifiedRows } =
     useJustifiedLayout(
       justifiedRatios,
-      rowHeight ?? DEFAULT_JUSTIFIED_ROW_HEIGHT,
+      targetRowHeight ?? DEFAULT_JUSTIFIED_ROW_HEIGHT,
       JUSTIFIED_GAP_PX,
     );
   // Flat, original-item-order list of computed boxes (justifiedRows

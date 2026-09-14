@@ -236,8 +236,13 @@ export const figureGridDefaults: FigureGridDefaults = {
   // FigureGrid.css :host --met-grid-columns
   columns: 6,
   layout: "grid",
-  // FigureGrid.css :host --met-grid-row-height
+  // FigureGrid.css :host --met-grid-row-height ("row" layout's own fixed
+  // height - see figure-grid.contract.ts's own comment on why this is
+  // distinct from targetRowHeight below).
   rowHeight: 220,
+  // FigureGrid.tsx's own DEFAULT_JUSTIFIED_ROW_HEIGHT ("justified"
+  // layout's solved-for target height).
+  targetRowHeight: 220,
 };
 
 export const mathDefaults: MathDefaults = {

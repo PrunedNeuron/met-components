@@ -135,7 +135,7 @@ erroring.
     {"src":"f.png","alt":"F","intrinsicWidth":700,"intrinsicHeight":500}
   ]'
   layout="justified"
-  row-height="140"
+  target-row-height="140"
   variant="outline">`} />
 
 <SwatchGrid minWidth={320}>
@@ -154,7 +154,7 @@ erroring.
       variant="outline"
     />
   </Swatch>
-  <Swatch label="justified" value='layout="justified"' description="Like row, but a real justified-gallery algorithm (Flickr-style) packs images into as many full-width rows as needed instead of a single un-wrapped one — the way most photo galleries with mixed aspect ratios actually look. Needs each image's real aspect ratio up front (intrinsicWidth/intrinsicHeight below, or width/height as a fallback) — without either, an image falls back to a plain square until more information is available.">
+  <Swatch label="justified" value='layout="justified"' description="Like row, but a real justified-gallery algorithm (Flickr-style) packs images into as many full-width rows as needed instead of a single un-wrapped one — the way most photo galleries with mixed aspect ratios actually look. targetRowHeight (not rowHeight, which is row-mode's own fixed height) sets the height each row is solved to land close to. Needs each image's real aspect ratio up front (intrinsicWidth/intrinsicHeight below, or width/height as a fallback) — without either, an image falls back to a plain square until more information is available.">
     <FigureGrid
       images={[
         { src: sampleRadarTile(20, 800, 450), alt: "Wide", intrinsicWidth: 800, intrinsicHeight: 450 },
@@ -165,7 +165,7 @@ erroring.
         { src: sampleRadarTile(25, 700, 500), alt: "Landscape", intrinsicWidth: 700, intrinsicHeight: 500 },
       ]}
       layout="justified"
-      rowHeight={140}
+      targetRowHeight={140}
       variant="outline"
     />
   </Swatch>

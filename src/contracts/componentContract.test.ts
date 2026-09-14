@@ -206,6 +206,7 @@ describe("contractToPropSchema - frozen against pre-contract schemas", () => {
       columns: "number",
       layout: "string",
       rowHeight: "number",
+      targetRowHeight: "number",
       captionAlign: "string",
       captionStyle: "string",
       captionMinWidth: "number",

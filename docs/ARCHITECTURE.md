@@ -772,7 +772,13 @@ descriptor events to consume.
 
 **`layout="justified"`** (design.md's grid-API-cleanup, a third layout
 mode alongside `"grid"`/`"row"`) is a real Flickr-style justified-gallery
-algorithm - `shared/justifiedLayout.ts`'s `computeJustifiedLayout()` is a
+algorithm, driven by its own dedicated `targetRowHeight` prop - distinct
+from `rowHeight`, which remains `layout="row"`'s own fixed (never
+solved-for) height; the two props were originally one shared `rowHeight`
+that `layout="justified"` silently repurposed as its target, which read
+as the same concept as row mode's fixed height while actually meaning
+something different, so they were split once that ambiguity was found.
+`shared/justifiedLayout.ts`'s `computeJustifiedLayout()` is a
 pure function (ratios + container width + target row height + gap in →
 per-item pixel boxes out, packed into as many full-width rows as needed,
 a trailing sparse row left at target height, not stretched, rather than

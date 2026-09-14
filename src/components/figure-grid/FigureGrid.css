@@ -50,17 +50,20 @@
 
 /* Responsive column count - a continuous formula instead of fixed
    viewport breakpoints. --met-grid-ideal-width is the width one column
-   would be if exactly N columns (capped at 6) fit side by side at the
-   container's current width, accounting for gaps. Using that as both the
-   flex-basis and (via min-width) the wrap threshold means the column
-   count emerges naturally from the component's actual width - a
-   continuous, container-driven reflow rather than snapping at fixed
-   thresholds. Bounded below by a 200px floor so a large column count
-   can't shrink images to uselessness before wrapping. max-width caps how
-   far an item can grow past its ideal share (columns="6" with only 2
-   images still renders 2 consistently-sized thumbnails, not stretched). */
+   would be if exactly N columns fit side by side at the container's
+   current width, accounting for gaps. Using that as both the flex-basis
+   and (via min-width) the wrap threshold means the column count emerges
+   naturally from the component's actual width - a continuous,
+   container-driven reflow rather than snapping at fixed thresholds.
+   `columns` is a preferred maximum, not a fixed count: bounded below by
+   a 200px floor (not a fixed 6-column cap - an author asking for
+   columns="10" on a wide enough container genuinely gets 10) so a large
+   column count can't shrink images to uselessness before wrapping to
+   fewer effective columns instead. max-width caps how far an item can
+   grow past its ideal share (columns="6" with only 2 images still
+   renders 2 consistently-sized thumbnails, not stretched). */
 .met-figure-grid__item {
-  --met-grid-col-count: min(var(--met-grid-columns), 6);
+  --met-grid-col-count: var(--met-grid-columns);
   --met-grid-ideal-width: calc((100% - (var(--met-grid-col-count) - 1) * var(--met-figure-gap)) / var(--met-grid-col-count));
   flex: 1 1 var(--met-grid-ideal-width);
   min-width: max(200px, var(--met-grid-ideal-width));

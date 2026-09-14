@@ -88,7 +88,18 @@ export const figureGridContract = defineComponentContract<FigureGridProps>()({
       inheritable: false,
       security: "none",
       description:
-        'Shared row height in px. Only meaningful when `layout="row"`.',
+        'Shared row height in px. Only meaningful when `layout="row"` - see `targetRowHeight` for `layout="justified"`.',
+    },
+    targetRowHeight: {
+      attribute: "target-row-height",
+      kind: "number",
+      min: 0,
+      default: 220,
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        'The justified-gallery row-packing algorithm\'s target row height, in px. Only meaningful when `layout="justified"` - distinct from `rowHeight`, which is `layout="row"`\'s own fixed height.',
     },
     ...withoutInheritance(FRAME_PROP_CONTRACT),
   },

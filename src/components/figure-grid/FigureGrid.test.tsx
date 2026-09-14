@@ -737,6 +737,32 @@ describe('layout="justified" (shared/justifiedLayout.ts)', () => {
     expect(item.style.width).toBe("");
   });
 
+  it("targetRowHeight (not rowHeight) drives justified sizing - rowHeight has no effect on layout=justified", () => {
+    const images = [
+      { src: "a.png", intrinsicWidth: 1600, intrinsicHeight: 900 },
+    ];
+
+    const { container: withTarget } = render(
+      <FigureGrid images={images} layout="justified" targetRowHeight={80} />,
+    );
+    fireResize(1000);
+    const targetThumb = withTarget.querySelector(
+      ".met-figure-grid__thumb",
+    ) as HTMLImageElement;
+    expect(Number.parseFloat(targetThumb.style.height)).toBeCloseTo(80, 0);
+
+    const { container: withIgnoredRowHeight } = render(
+      <FigureGrid images={images} layout="justified" rowHeight={80} />,
+    );
+    fireResize(1000);
+    const ignoredThumb = withIgnoredRowHeight.querySelector(
+      ".met-figure-grid__thumb",
+    ) as HTMLImageElement;
+    // rowHeight is layout="row"'s own prop now - unset targetRowHeight
+    // falls back to its own built-in default (220), not to rowHeight.
+    expect(Number.parseFloat(ignoredThumb.style.height)).toBeCloseTo(220, 0);
+  });
+
   it("applies computed per-item width/height once the container is measured, from intrinsicWidth/Height", () => {
     const { container } = render(
       <FigureGrid
@@ -745,7 +771,7 @@ describe('layout="justified" (shared/justifiedLayout.ts)', () => {
           { src: "b.png", intrinsicWidth: 900, intrinsicHeight: 1600 },
         ]}
         layout="justified"
-        rowHeight={200}
+        targetRowHeight={200}
       />,
     );
 
