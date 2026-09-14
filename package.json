@@ -24,7 +24,7 @@
   },
   "scripts": {
     "prepare": "simple-git-hooks",
-    "predev": "node scripts/generate-design-tokens.mjs",
+    "predev": "node scripts/generate-design-tokens.mjs && node scripts/generate-editor-metadata.mjs",
     "dev": "vite",
     "prebuild": "node scripts/generate-design-tokens.mjs",
     "build": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit && vite build && node scripts/generate-component-manifest.mjs && node scripts/generate-editor-metadata.mjs && node scripts/prune-unused-math-engine.mjs",

@@ -124,18 +124,19 @@ async function main() {
 
   let components;
   try {
-    const [{ figureContract }, { figureGridContract }, { mathContract }] =
-      await Promise.all([
-        server.ssrLoadModule("/src/contracts/figure.contract.ts"),
-        server.ssrLoadModule("/src/contracts/figure-grid.contract.ts"),
-        server.ssrLoadModule("/src/contracts/math.contract.ts"),
-      ]);
+    // The one canonical contract list (src/contracts/registry.ts) - not
+    // a hardcoded per-component import list here, which is exactly what
+    // let a past version of this file and
+    // generate-editor-metadata.mjs's own loader drift independently (see
+    // registry.ts's own header comment).
+    const { componentContracts } = await server.ssrLoadModule(
+      "/src/contracts/registry.ts",
+    );
 
-    components = {
-      [figureContract.name]: contractToManifestEntry(figureContract),
-      [figureGridContract.name]: contractToManifestEntry(figureGridContract),
-      [mathContract.name]: contractToManifestEntry(mathContract),
-    };
+    components = {};
+    for (const contract of componentContracts) {
+      components[contract.name] = contractToManifestEntry(contract);
+    }
   } finally {
     await server.close();
   }

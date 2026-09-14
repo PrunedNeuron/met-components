@@ -3,6 +3,7 @@ import {
   contractToCemDeclaration,
   contractToCemModule,
   contractToVscodeCustomDataTags,
+  eventToCemEvent,
   propDefaultString,
   propTypeString,
 } from "./generate-editor-metadata.mjs";
@@ -131,6 +132,73 @@ describe("contractToCemDeclaration", () => {
         default: "#2f6feb",
       },
     ]);
+  });
+
+  it("eventToCemEvent embeds an object-shape detail into the type text", () => {
+    expect(
+      eventToCemEvent({
+        name: "met-widget-navigate",
+        description: "Fires on navigation.",
+        detail: "{ index: number }",
+      }),
+    ).toEqual({
+      name: "met-widget-navigate",
+      description: "Fires on navigation.",
+      type: { text: "CustomEvent<{ index: number }>" },
+    });
+  });
+
+  it("eventToCemEvent embeds a bare type-name detail into the type text too", () => {
+    expect(
+      eventToCemEvent({
+        name: "met-widget-state-change",
+        description: "Fires on state change.",
+        detail: "WidgetDescriptor",
+      }),
+    ).toEqual({
+      name: "met-widget-state-change",
+      description: "Fires on state change.",
+      type: { text: "CustomEvent<WidgetDescriptor>" },
+    });
+  });
+
+  it("eventToCemEvent falls back to a bare CustomEvent when detail isn't a type-shaped string", () => {
+    expect(
+      eventToCemEvent({
+        name: "met-widget-thing",
+        description: "Fires on thing.",
+        detail: "see docs for the full shape",
+      }),
+    ).toEqual({
+      name: "met-widget-thing",
+      description: "Fires on thing.",
+      type: { text: "CustomEvent" },
+    });
+  });
+
+  it("eventToCemEvent folds cancelable into the description - CEM v1.0.0 has no dedicated field for it", () => {
+    expect(
+      eventToCemEvent({
+        name: "met-widget-request-open",
+        description: "Fires before opening.",
+        detail: "{}",
+        cancelable: true,
+      }),
+    ).toEqual({
+      name: "met-widget-request-open",
+      description:
+        "Fires before opening. Cancelable via event.preventDefault().",
+      type: { text: "CustomEvent<{}>" },
+    });
+  });
+
+  it("eventToCemEvent leaves a non-cancelable event's description untouched", () => {
+    expect(
+      eventToCemEvent({
+        name: "met-widget-open",
+        description: "Fires on open.",
+      }).description,
+    ).toBe("Fires on open.");
   });
 
   it("omits events/slots/cssParts/cssProperties entirely when the contract declares none", () => {

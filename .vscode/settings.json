@@ -33,5 +33,17 @@
     "**/coverage/**": true
   },
 
-  "typescript.tsdk": "node_modules/typescript/lib"
+  "typescript.tsdk": "node_modules/typescript/lib",
+
+  // VS Code's built-in HTML language feature reads this generated file
+  // (scripts/generate-editor-metadata.mjs, from src/contracts/*.contract.ts -
+  // see docs/ARCHITECTURE.md §13) directly for hover docs and
+  // attribute-value autocomplete on <met-figure>/<met-figure-grid>/
+  // <met-math> tags (and their wiki-* aliases) in any .html file this
+  // editor opens - `pnpm dev`'s own `predev` step keeps it fresh for the
+  // ordinary dev workflow; run `pnpm run editor-metadata:generate`
+  // directly if you need it regenerated without starting the dev server.
+  "html.customData": [
+    "./dokuwiki-plugin/metcomponents/dist/html-custom-data.json"
+  ]
 }

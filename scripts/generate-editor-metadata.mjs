@@ -74,6 +74,34 @@ function propDefaultString(entry) {
   return JSON.stringify(entry.default);
 }
 
+/**
+ * One `ComponentEventContract` -> a CEM `Event` entry - preserves as much
+ * of the contract's own information as the CEM v1.0.0 schema actually has
+ * a field for, rather than reducing every event to a bare `CustomEvent`
+ * (what this generator used to do): `detail`, when it reads as a literal
+ * TS-ish type/object shape (starts with `{`, or a single identifier like
+ * `FigureDescriptor`), is embedded directly into the event's own generic
+ * type text (`CustomEvent<{ index: number }>`) - the CEM schema's `Event.type`
+ * is itself just free-form type text, so this is a straightforwardly
+ * valid use of it, not a schema extension. `cancelable` has no dedicated
+ * field in the CEM v1.0.0 `Event` schema at all, so it's folded into the
+ * human-readable `description` instead, rather than inventing a
+ * non-standard field a strict CEM consumer might reject.
+ */
+function eventToCemEvent(event) {
+  const looksLikeTypeShape =
+    typeof event.detail === "string" &&
+    (event.detail.startsWith("{") || /^[A-Za-z_$][\w$]*$/.test(event.detail));
+  const typeText =
+    event.detail && looksLikeTypeShape
+      ? `CustomEvent<${event.detail}>`
+      : "CustomEvent";
+  const description = event.cancelable
+    ? `${event.description} Cancelable via event.preventDefault().`
+    : event.description;
+  return { name: event.name, description, type: { text: typeText } };
+}
+
 /** One contract -> a CEM `CustomElementDeclaration`. */
 function contractToCemDeclaration(contract) {
   const attributes = [];
@@ -111,11 +139,7 @@ function contractToCemDeclaration(contract) {
     members,
   };
   if (contract.events?.length) {
-    declaration.events = contract.events.map((e) => ({
-      name: e.name,
-      description: e.description,
-      type: { text: "CustomEvent" },
-    }));
+    declaration.events = contract.events.map((e) => eventToCemEvent(e));
   }
   if (contract.slots?.length) {
     declaration.slots = contract.slots.map((s) => ({
@@ -201,13 +225,15 @@ async function loadContracts() {
     logLevel: "silent",
   });
   try {
-    const [{ figureContract }, { figureGridContract }, { mathContract }] =
-      await Promise.all([
-        server.ssrLoadModule("/src/contracts/figure.contract.ts"),
-        server.ssrLoadModule("/src/contracts/figure-grid.contract.ts"),
-        server.ssrLoadModule("/src/contracts/math.contract.ts"),
-      ]);
-    return [figureContract, figureGridContract, mathContract];
+    // The one canonical contract list (src/contracts/registry.ts) - see
+    // that file's own header comment for why this replaced a hardcoded
+    // per-component import list that used to live here, independently of
+    // (and at real risk of drifting from) generate-component-manifest.mjs's
+    // own identical list.
+    const { componentContracts } = await server.ssrLoadModule(
+      "/src/contracts/registry.ts",
+    );
+    return componentContracts;
   } finally {
     await server.close();
   }
@@ -252,6 +278,7 @@ export {
   contractToCemDeclaration,
   contractToCemModule,
   contractToVscodeCustomDataTags,
+  eventToCemEvent,
   propDefaultString,
   propTypeString,
 };

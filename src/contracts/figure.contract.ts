@@ -293,8 +293,8 @@ export const figureContract = defineComponentContract<FigureProps>()({
     {
       name: "met-figure-state-change",
       description:
-        "Fired on initial readiness and whenever this Figure's gallery-relevant resolved state changes (src, alt, ratio, lightbox/zoomable/maxZoom, ...).",
-      detail: "FigureDescriptor - see shared/figureDescriptor.ts",
+        "Fired on initial readiness and whenever this Figure's gallery-relevant resolved state changes (src, alt, ratio, lightbox/zoomable/maxZoom, ...). See shared/figureDescriptor.ts for the full FigureDescriptor shape.",
+      detail: "FigureDescriptor",
     },
     {
       name: "met-figure-metrics",

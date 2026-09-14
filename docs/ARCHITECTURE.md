@@ -904,17 +904,39 @@ Both are derived, not hand-maintained - every prop's attribute name,
 type (an enum's `values` becomes a real quoted-string union, e.g. `"left"
 | "center" | "right"`), default, and description come straight from its
 contract entry, and a contract's `events`/`slots`/`cssParts`/
-`cssProperties` blocks map directly across. A contract's canonical tag
-and every alias (`met-figure`/`wiki-figure`, ...) each get their own
-tag/export entry pointing at the one shared declaration, matching
-`defineMetElement.ts`'s own "one constructor factory, several registered
-tags" reality. Deliberately excludes `container`/`runtimeDefaults` (§9,
-§12's own internally-injected props - never part of any contract's
-`props`, so naturally absent here too) and every DokuWiki-authoring-only
-concern (§10's authoring content/paragraph model) - this is a completely
-different consumer (a browser-tooling/editor author, not the DokuWiki
-PHP layer), described from the same source of truth rather than a
-second hand-maintained copy of it.
+`cssProperties` blocks map directly across. An event's own `detail`
+description is embedded into the CEM entry's own type text
+(`CustomEvent<{ index: number }>`, not just a bare `CustomEvent`) when it
+reads as a literal type/object shape; `cancelable` has no dedicated field
+in the CEM v1.0.0 `Event` schema, so it's folded into the human-readable
+description instead of inventing a non-standard field. A contract's
+canonical tag and every alias (`met-figure`/`wiki-figure`, ...) each get
+their own tag/export entry pointing at the one shared declaration,
+matching `defineMetElement.ts`'s own "one constructor factory, several
+registered tags" reality. Deliberately excludes `container`/
+`runtimeDefaults` (§9, §12's own internally-injected props - never part
+of any contract's `props`, so naturally absent here too) and every
+DokuWiki-authoring-only concern (§10's authoring content/paragraph model)
+- this is a completely different consumer (a browser-tooling/editor
+author, not the DokuWiki PHP layer), described from the same source of
+truth rather than a second hand-maintained copy of it.
+
+Both this script and `generate-component-manifest.mjs` load the exact
+same contract list from `src/contracts/registry.ts`'s `componentContracts`
+array - the one canonical, deterministically-ordered place that actually
+enumerates "every component this library ships." Before this existed,
+each script independently hardcoded the same three-contract
+`Promise.all([...])` import list, which worked only as long as someone
+remembered to update both whenever a component was added; adding a
+fourth component now only means adding it to `registry.ts`.
+
+`pnpm dev`'s own `predev` step (alongside design-token generation)
+regenerates `dist/html-custom-data.json` so it's never more than one dev-
+server restart stale; `.vscode/settings.json`'s `html.customData` points
+VS Code's built-in HTML language feature at that file directly, giving
+hover docs and attribute autocomplete for `<met-*>`/`<wiki-*>` tags in
+any `.html` file opened in this workspace. Generating the file was never
+by itself enough - nothing consumed it until this wiring existed.
 
 ---
 
