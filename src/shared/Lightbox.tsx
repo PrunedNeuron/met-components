@@ -107,6 +107,8 @@ export function Lightbox({
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const current = images[index];
   const count = images.length;
+  const effectiveZoomable = current?.zoomable ?? zoomable;
+  const effectiveMaxZoom = current?.maxZoom ?? maxZoom ?? DEFAULT_MAX_ZOOM;
 
   const {
     zoom,
@@ -120,10 +122,7 @@ export function Lightbox({
     panByKeyboard,
     imgEl,
     viewportEl,
-  } = useLightboxZoom(
-    current?.zoomable ?? zoomable,
-    current?.maxZoom ?? maxZoom,
-  );
+  } = useLightboxZoom(effectiveZoomable, effectiveMaxZoom);
   const { state: downloadState, download } = useImageDownload();
   const { isTruncated: captionIsTruncated, contentRef: captionContentRef } =
     useExpandableCaption(current?.captionHtml ?? "");
@@ -318,7 +317,7 @@ export function Lightbox({
               <Download size={18} strokeWidth={2} aria-hidden="true" />
             )}
           </button>
-          {zoomable && (
+          {effectiveZoomable && (
             <>
               <button
                 type="button"
@@ -333,7 +332,7 @@ export function Lightbox({
                 type="button"
                 className="met-lightbox-icon-btn"
                 onClick={zoomIn}
-                disabled={zoom >= (maxZoom ?? DEFAULT_MAX_ZOOM)}
+                disabled={zoom >= effectiveMaxZoom}
                 aria-label="Zoom in"
               >
                 <ZoomIn size={18} strokeWidth={2} aria-hidden="true" />
@@ -362,7 +361,7 @@ export function Lightbox({
         part="lightbox-frame"
       >
         <div
-          className={`met-lightbox-viewport${isZoomed ? " met-lightbox-viewport--zoomed" : zoomable ? " met-lightbox-viewport--zoom-enabled" : ""}`}
+          className={`met-lightbox-viewport${isZoomed ? " met-lightbox-viewport--zoomed" : effectiveZoomable ? " met-lightbox-viewport--zoom-enabled" : ""}`}
           ref={zoomViewportRef}
         >
           <img

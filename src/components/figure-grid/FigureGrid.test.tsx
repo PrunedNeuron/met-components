@@ -183,6 +183,56 @@ describe("FigureGrid", () => {
     expect(screen.getByText("2 / 2")).toBeInTheDocument();
   });
 
+  it("uses each legacy gallery image's zoomable override over the grid default", () => {
+    render(
+      <FigureGrid
+        images={[
+          { src: "opt-in.png", alt: "Opt in", lightbox: true, zoomable: true },
+          { src: "opt-out.png", alt: "Opt out", zoomable: false },
+        ]}
+        lightbox={false}
+        zoomable={false}
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "View larger: Opt in" }),
+    );
+    expect(screen.getByRole("button", { name: "Zoom in" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  });
+
+  it("hides zoom controls when the current image opts out of a zoomable grid", () => {
+    render(
+      <FigureGrid
+        images={[{ src: "off.png", alt: "Off", zoomable: false }]}
+        lightbox
+        zoomable
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "View larger: Off" }));
+    expect(screen.queryByRole("button", { name: "Zoom in" })).toBeNull();
+  });
+
+  it("updates the zoom-in limit when gallery images have different maxZoom", () => {
+    render(
+      <FigureGrid
+        images={[
+          { src: "two.png", alt: "Two", maxZoom: 2 },
+          { src: "four.png", alt: "Four", maxZoom: 4 },
+        ]}
+        lightbox
+        zoomable
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "View larger: Two" }));
+    const zoomIn = screen.getByRole("button", { name: "Zoom in" });
+    fireEvent.click(zoomIn);
+    fireEvent.click(zoomIn);
+    expect(zoomIn).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Next image" }));
+    expect(screen.getByRole("button", { name: "Zoom in" })).not.toBeDisabled();
+  });
+
   it("navigates next/previous and wraps around at both ends", () => {
     render(<FigureGrid images={images} clickAction="lightbox" />);
     fireEvent.click(
@@ -701,10 +751,15 @@ describe("FigureGrid", () => {
           cancelable: true,
         }),
       );
-      expect(shadow.querySelector(".met-figure-grid__lightbox-counter")).toBeNull();
       expect(
-        (shadow.querySelector(".met-figure-grid__lightbox-img") as HTMLImageElement)
-          .src,
+        shadow.querySelector(".met-figure-grid__lightbox-counter"),
+      ).toBeNull();
+      expect(
+        (
+          shadow.querySelector(
+            ".met-figure-grid__lightbox-img",
+          ) as HTMLImageElement
+        ).src,
       ).toContain("included.png");
       host.remove();
     });
