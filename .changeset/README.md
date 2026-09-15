@@ -1,21 +1,81 @@
 # Changesets
 
-This directory contains unreleased, human-reviewed versioning intent.
+This directory stores unreleased, human-reviewed release intent.
 
-For every public/API/behavior change that should appear in a release, run:
+## When to add a Changeset
+
+Add a Changeset when a change affects anything users or wiki authors can
+observe or depend on, including:
+
+- public component APIs;
+- custom-element attributes, properties, or events;
+- rendered behavior;
+- DokuWiki syntax or compatibility;
+- runtime configuration;
+- backward compatibility;
+- bug fixes worth mentioning in release notes.
+
+Run:
 
 ```bash
 pnpm run changeset
 ```
 
-Choose `patch`, `minor`, or `major` according to Semantic Versioning and write a
-short user-facing summary. Commit the generated `.changeset/*.md` file together
-with the change it describes.
+Choose the appropriate Semantic Versioning impact:
 
-Do not edit `package.json`'s version or `CHANGELOG.md` by hand. `pnpm run release`
-consumes all pending changesets, computes the combined version bump, updates the
-version/changelog, validates the project, creates the release commit and tag, and
-atomically promotes that exact commit to `main` and `next`.
+- `patch` - backward-compatible fix;
+- `minor` - backward-compatible capability;
+- `major` - breaking API, syntax, compatibility, or behavior change.
 
-See `RELEASING.md` for the complete branch, release, rollback, and bootstrap
-procedure.
+Write the summary for users of the component system, not as an implementation
+note. Commit the generated `.changeset/*.md` file with the change it describes.
+
+## When not to add one
+
+Documentation-only changes, tests, CI/tooling changes, and internal refactors
+normally do not need a Changeset unless they materially affect the distributed
+plugin or deserve a release note.
+
+The PR review process should report release impact but intentionally does not
+block merges merely because a Changeset is absent.
+
+## Ownership
+
+Changesets owns:
+
+- release intent;
+- the combined Semantic Versioning bump;
+- `package.json` version updates;
+- `CHANGELOG.md` generation.
+
+Changesets does not own:
+
+- Git tags;
+- GitHub Releases;
+- production deployment.
+
+Those are handled by `scripts/release.mjs` and GitHub Actions.
+
+Never edit `package.json`'s version or generated `CHANGELOG.md` release sections
+by hand.
+
+## Release
+
+Preview the next release with:
+
+```bash
+node scripts/release.mjs --preflight
+```
+
+Publish it with:
+
+```bash
+pnpm run release
+```
+
+The release command creates a temporary versioned release candidate, requires
+the full GitHub CI suite to pass for that exact commit, creates and verifies a
+signed annotated release tag, then atomically advances `main`, `next`, and the
+tag to the validated commit.
+
+See [`docs/RELEASING.md`](../docs/RELEASING.md) for the complete procedure.
