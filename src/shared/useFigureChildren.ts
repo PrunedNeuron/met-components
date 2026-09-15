@@ -200,16 +200,37 @@ export function useFigureChildren(
 
       for (const [key, value] of Object.entries(defaults ?? {})) {
         const attrName = FIGURE_PROP_ATTRIBUTES.get(key);
-        if (attrName && el.hasAttribute(attrName)) {
+        // Computed BEFORE the attribute check below, and used to gate it
+        // too - not just the property-assignment case further down. Most
+        // Figure props reflect a JS property assignment back to their
+        // HTML attribute by default (shouldReflectToAttribute() in
+        // defineMetElement.ts - only json-kind props don't), so THIS
+        // hook's own `elAsProps[key] = value` injection a few lines below
+        // routinely causes the attribute to appear on its own, with no
+        // author involved at all. Without this guard, the very next
+        // sync() pass (triggered by the child re-rendering and re-
+        // dispatching met-figure-state-change once the reflected
+        // attribute change propagates back through its own resolution)
+        // would see `el.hasAttribute(attrName)` now true, mistake our own
+        // reflected value for authored input, and permanently drop
+        // ownership - leaving that value stuck forever even after
+        // figureDefaults changes or stops mentioning this key, since a
+        // key no longer in `injected` is never reverted below either. The
+        // property value (not the attribute) is the reliable signal:
+        // reflection updates the ATTRIBUTE from a property write, never
+        // the reverse, so as long as the current property value still
+        // equals exactly what we last set, this is still our own
+        // injection wearing a reflected attribute, not genuine authoring.
+        const currentValue = elAsProps[key];
+        const stillOurs =
+          injected.has(key) && currentValue === injected.get(key);
+        if (attrName && el.hasAttribute(attrName) && !stillOurs) {
           // Explicitly authored via HTML attribute - never touch, and
           // stop considering it ours even if we injected it before this
           // attribute was added (a legitimate later authoring change).
           injected.delete(key);
           continue;
         }
-        const currentValue = elAsProps[key];
-        const stillOurs =
-          injected.has(key) && currentValue === injected.get(key);
         if (currentValue !== undefined && !stillOurs) {
           // Something else (a direct JS property assignment this hook
           // didn't make) already claimed this prop - leave it alone.

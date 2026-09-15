@@ -283,6 +283,49 @@ describe("useFigureChildren", () => {
     expect(child.fit).toBeUndefined();
   });
 
+  it("keeps ownership of an injected default even after its own reflected attribute appears (does not mistake its own reflection for authoring)", () => {
+    const { host, shadow } = makeShadowHost(["met-figure"]);
+    const child = host.children[0] as HTMLElement & { fit?: string };
+
+    const { rerender } = renderHook(
+      ({ defaults }: { defaults: Record<string, unknown> | undefined }) =>
+        useFigureChildren(shadow, defaults),
+      {
+        initialProps: { defaults: { fit: "cover" } as Record<string, unknown> },
+      },
+    );
+    expect(child.fit).toBe("cover");
+
+    // Simulates a real Custom Element's property setter reflecting the
+    // injection back to its HTML attribute (most Figure props do this by
+    // default - see defineMetElement.ts's shouldReflectToAttribute) -
+    // this test's plain, unregistered element doesn't do that
+    // automatically, so it's reproduced by hand here. Without the fix,
+    // the next pass sees this attribute and mistakes it for the author
+    // having written `fit="cover"` themselves.
+    child.setAttribute("fit", "cover");
+
+    // Triggers another sync pass with figureDefaults UNCHANGED (a state-
+    // change event, the same trigger a re-rendering child's own reflected
+    // attribute change would realistically cause) - if ownership were
+    // wrongly lost here, this pass alone wouldn't be directly observable
+    // yet (the value is still "cover" either way); the real proof is the
+    // revert below.
+    act(() => {
+      child.dispatchEvent(
+        new CustomEvent(FIGURE_STATE_CHANGE_EVENT, { bubbles: true }),
+      );
+    });
+
+    // figureDefaults no longer wants this key - if ownership survived the
+    // reflected attribute above, it reverts to unset. If the bug were
+    // present, this key would have been (wrongly) treated as author-
+    // owned the moment its own reflected attribute appeared, and would
+    // stay stuck at "cover" forever instead.
+    rerender({ defaults: {} });
+    expect(child.fit).toBeUndefined();
+  });
+
   it("does not infinite-loop when figureDefaults is a fresh object with identical content on every render", () => {
     let renderCount = 0;
     const { host, shadow } = makeShadowHost(["met-figure"]);
