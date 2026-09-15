@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { getFigureDescriptor } from "../../shared/figureDescriptor";
 import type { FigureProps } from "./Figure";
 import { Figure } from "./Figure";
 
@@ -1004,6 +1005,44 @@ describe("Figure", () => {
         naturalHeight: 900,
         aspectRatio: 1600 / 900,
       });
+      host.remove();
+    });
+
+    it('feeds the loaded image\'s own natural aspect ratio back into the descriptor when neither ratio nor intrinsicWidth/Height was given - without this, layout="justified" treats every plain slotted Figure as permanently square', () => {
+      const host = renderIntoShadowRoot({ caption: "C" });
+      const shadow = host.shadowRoot as ShadowRoot;
+      const handler = vi.fn();
+      host.addEventListener("met-figure-state-change", handler);
+
+      const img = shadow.querySelector("img") as HTMLImageElement;
+      Object.defineProperty(img, "naturalWidth", { value: 1600 });
+      Object.defineProperty(img, "naturalHeight", { value: 900 });
+      fireEvent.load(img);
+
+      expect(handler).toHaveBeenCalled();
+      const event = handler.mock.calls.at(-1)?.[0] as CustomEvent;
+      expect(event.detail).toMatchObject({ ratio: 1600 / 900 });
+      host.remove();
+    });
+
+    it("an explicit ratio prop still wins over the loaded image's own natural aspect ratio", () => {
+      const host = renderIntoShadowRoot({ caption: "C", ratio: "4/3" });
+      const shadow = host.shadowRoot as ShadowRoot;
+
+      const img = shadow.querySelector("img") as HTMLImageElement;
+      // Deliberately a different ratio than the natural 16:9, to prove
+      // the explicit prop is what wins, not merely whichever loads last.
+      Object.defineProperty(img, "naturalWidth", { value: 1600 });
+      Object.defineProperty(img, "naturalHeight", { value: 900 });
+      fireEvent.load(img);
+
+      // No second met-figure-state-change dispatch is expected here -
+      // descriptorRatio itself never changes (the explicit prop already
+      // resolved it before the image ever loaded), so the descriptor-
+      // reporting effect correctly doesn't re-run. What matters is that
+      // the durable descriptor - already reported at mount - still holds
+      // the explicit ratio, unaffected by the image's own dimensions.
+      expect(getFigureDescriptor(host)?.ratio).toBe(4 / 3);
       host.remove();
     });
 

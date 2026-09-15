@@ -459,6 +459,11 @@ export function Figure({
   // image loads (the only way to tell "has a real size" from "browser
   // guessed one") and falls back to fit="responsive" behavior instead.
   const [imgHasNoIntrinsicSize, setImgHasNoIntrinsicSize] = useState(false);
+  // The real loaded image's own natural aspect ratio, once known - see
+  // this file's own `descriptorRatio` comment for why this exists.
+  const [loadedAspectRatio, setLoadedAspectRatio] = useState<
+    number | undefined
+  >(undefined);
   useEffect(() => {
     if (fit !== "original" || imgStatus !== "loaded" || !imgRef.current) {
       setImgHasNoIntrinsicSize(false);
@@ -584,11 +589,19 @@ export function Figure({
   // new reference every render) - on initial mount too, satisfying
   // design.md §32's "on initial readiness and whenever gallery-relevant
   // resolved state changes".
-  const descriptorRatio = resolveDescriptorRatio(
-    ratio,
-    intrinsicWidth,
-    intrinsicHeight,
-  );
+  // Falls back to the real loaded image's own natural aspect ratio once
+  // known, for a Figure given neither an explicit `ratio` nor
+  // `intrinsicWidth`/`intrinsicHeight` (the ordinary, common authoring
+  // case) - without this, `layout="justified"`'s row-packing math
+  // (FigureGrid.tsx, reading each slotted child's own descriptor.ratio)
+  // had no way to ever learn a plain slotted Figure's real proportions at
+  // all, permanently treating it as square (`Number.NaN`, justifiedLayout.ts's
+  // own "unknown ratio" fallback) even long after the image had actually
+  // loaded and its true dimensions were sitting right there in
+  // `handleImgLoad` below.
+  const descriptorRatio =
+    resolveDescriptorRatio(ratio, intrinsicWidth, intrinsicHeight) ??
+    loadedAspectRatio;
   useEffect(() => {
     const descriptor: FigureDescriptor = {
       src,
@@ -636,11 +649,13 @@ export function Figure({
     setImgStatus("loaded");
     const img = imgRef.current;
     if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+      const aspectRatio = img.naturalWidth / img.naturalHeight;
       dispatchMetrics(container, {
         naturalWidth: img.naturalWidth,
         naturalHeight: img.naturalHeight,
-        aspectRatio: img.naturalWidth / img.naturalHeight,
+        aspectRatio,
       });
+      setLoadedAspectRatio(aspectRatio);
     }
   };
 
