@@ -91,6 +91,22 @@
 .met-figure-grid-item-container {
   display: contents;
 }
+/* The real semantic <figure class="met-figure-grid-item"> GridItem renders
+   inside that display:contents wrapper above (not display:contents itself -
+   a genuine box-participating element, unlike its container) gets the exact
+   same UA-stylesheet default every bare <figure> does: `margin: 1em 40px` -
+   see Figure.css's own identical .met-figure reset/comment for the full
+   explanation. Invisible in the default grid/justified layouts (each
+   item's width there is forced by max-width/flex-basis regardless of
+   content, so the margin just quietly shrank the image inside its own
+   already-fixed-width <li>), but directly visible in layout="row": that
+   mode sizes each <li> from its own content (flex:0 1 auto - see below),
+   so the unreset margin was previously counted as 80px of real content
+   width, inflating both the row and its met-fill-width shared caption
+   past the images' own actual rendered width. */
+.met-figure-grid-item {
+  margin: 0;
+}
 
 /* Slotted composition (design.md §31): a nested <met-figure>/<wiki-figure>
    child renders and sizes itself entirely on its own (its own :host,
