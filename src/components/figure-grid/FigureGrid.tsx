@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { useEffect, useMemo, useRef } from "react";
+import { figureGridDefaults } from "../../config/builtInConfig";
 import { isPositive, makeVarSetter } from "../../shared/cssVars";
 import { FIGURE_REQUEST_OPEN_EVENT } from "../../shared/figureEvents";
 import type { FrameProps } from "../../shared/frameProps";
@@ -47,7 +48,6 @@ const JUSTIFIED_GAP_PX = 10;
 // props are related - `targetRowHeight` (justified layout's solved-for
 // target) and `rowHeight` (row layout's fixed, unsolved height) are
 // otherwise fully independent, each meaningful only in its own layout.
-const DEFAULT_JUSTIFIED_ROW_HEIGHT = 220;
 
 // Pure layout/style modifiers only - see Figure.tsx for the same
 // trigger-based split (modifiers = static, hoverEffect = hover,
@@ -125,6 +125,12 @@ export type FigureSpec = {
   lightboxCaption?: string;
   /** Hides this image's gallery-lightbox caption entirely. */
   hideLightboxCaption?: boolean;
+  /** Per-image participation in the shared gallery. Defaults to the grid setting. */
+  lightbox?: boolean;
+  /** Per-image zoom support. Defaults to the grid setting. */
+  zoomable?: boolean;
+  /** Per-image maximum zoom multiplier. */
+  maxZoom?: number;
   /** Where this image originates from — see Figure's own `source` prop. */
   source?: string;
   /** Who to credit for this image — see Figure's own `credit` prop. */
@@ -178,10 +184,12 @@ export type FigureGridProps = FrameProps & {
   caption?: string;
   /** Max width in px. */
   width?: number;
-  /** Number of columns in the default `"grid"` layout. */
-  columns?: number;
+  /** Preferred maximum columns, or `"auto"` to derive them from `minItemWidth`. */
+  columns?: number | "auto";
+  /** Minimum grid item width in px before the grid reduces its column count. */
+  minItemWidth?: number;
   /**
-   * `"grid"` (default): fixed column count. `"row"`: every image in a
+   * `"grid"` (default): responsive preferred/automatic columns. `"row"`: every image in a
    * row shares one common height, widths follow each image's own aspect
    * ratio - a single row, no wrapping. `"justified"`: like `"row"`, but
    * a real justified-gallery algorithm packs images into as many full-
@@ -352,6 +360,7 @@ export function FigureGrid({
   captionMinWidth,
   width,
   columns,
+  minItemWidth,
   layout = "grid",
   rowHeight,
   targetRowHeight,
@@ -456,7 +465,15 @@ export function FigureGrid({
   const figureChildren = useFigureChildren(container, validFigureDefaults);
   const hasSlottedChildren = figureChildren.length > 0;
 
-  const count = hasSlottedChildren ? figureChildren.length : validImages.length;
+  const galleryChildren = hasSlottedChildren
+    ? figureChildren.filter((child) => child.descriptor?.lightbox === true)
+    : [];
+  const galleryImages = !hasSlottedChildren
+    ? validImages.filter((image) => image.lightbox ?? isLightbox)
+    : [];
+  const count = hasSlottedChildren
+    ? galleryChildren.length
+    : galleryImages.length;
 
   // layout="justified" (design.md's justified-gallery grid API cleanup) -
   // works identically across both render paths above: a slotted child's
@@ -472,7 +489,7 @@ export function FigureGrid({
   const { containerRef: justifiedContainerRef, rows: justifiedRows } =
     useJustifiedLayout(
       justifiedRatios,
-      targetRowHeight ?? DEFAULT_JUSTIFIED_ROW_HEIGHT,
+      targetRowHeight ?? figureGridDefaults.targetRowHeight,
       JUSTIFIED_GAP_PX,
     );
   // Flat, original-item-order list of computed boxes (justifiedRows
@@ -499,7 +516,7 @@ export function FigureGrid({
     function onRequestOpen(e: Event) {
       const target = e.target;
       if (!(target instanceof HTMLElement)) return;
-      const idx = figureChildren.findIndex((c) => c.element === target);
+      const idx = galleryChildren.findIndex((c) => c.element === target);
       if (idx === -1) return;
       e.preventDefault();
       lastTriggerRef.current = target;
@@ -510,15 +527,18 @@ export function FigureGrid({
     return () => {
       hostEl.removeEventListener(FIGURE_REQUEST_OPEN_EVENT, onRequestOpen);
     };
-  }, [container, isLightbox, figureChildren, open]);
+  }, [container, isLightbox, galleryChildren, open]);
 
   const className = [
     "met-figure-grid",
     ...Array.from(applied).map((m) => `met-figure-grid--${m}`),
     ...Array.from(activeHoverEffects).map((m) => `met-figure-grid--hover-${m}`),
-    ...(isLightbox ? ["met-figure-grid--lightbox"] : []),
+    ...(isLightbox || (!hasSlottedChildren && galleryImages.length > 0)
+      ? ["met-figure-grid--lightbox"]
+      : []),
     ...(layout === "row" ? ["met-figure-grid--layout-row"] : []),
     ...(layout === "justified" ? ["met-figure-grid--layout-justified"] : []),
+    ...(columns === "auto" ? ["met-figure-grid--columns-auto"] : []),
     ...(title || caption ? ["met-figure-grid--has-caption"] : []),
   ].join(" ");
 
@@ -538,9 +558,15 @@ export function FigureGrid({
     hoverDuration,
   });
   const setGridVar = makeVarSetter(gridStyle);
-  if (isPositive(columns)) {
+  setGridVar("--met-grid-justified-gap", `${JUSTIFIED_GAP_PX}px`);
+  setGridVar(
+    "--met-grid-min-item-width",
+    `${isPositive(minItemWidth) ? minItemWidth : figureGridDefaults.minItemWidth}px`,
+  );
+  if (typeof columns === "number" && isPositive(columns)) {
     setGridVar("--met-grid-columns", String(Math.floor(columns)));
   }
+  if (columns === "auto") setGridVar("--met-grid-columns", "auto");
   if (isPositive(rowHeight)) {
     setGridVar("--met-grid-row-height", `${rowHeight}px`);
   }
@@ -559,7 +585,7 @@ export function FigureGrid({
   // lightboxImages below), with no fallback chain to re-derive here.
   const current =
     !hasSlottedChildren && galleryIndex !== null
-      ? validImages[galleryIndex]
+      ? galleryImages[galleryIndex]
       : null;
   const currentLightboxDisabled =
     current?.lightboxCaption === "false" ||
@@ -587,7 +613,7 @@ export function FigureGrid({
   const captionBlock = captionHtml && (
     <RichCaption
       html={captionHtml}
-      as="div"
+      as="figcaption"
       part="caption"
       className={`met-figure-grid__caption met-fill-width${captionAlign ? ` met-figure-grid__caption--${captionAlign}` : ""}${captionStyle !== "default" ? ` met-figure-grid__caption--style-${captionStyle}` : ""}`}
     />
@@ -604,19 +630,23 @@ export function FigureGrid({
   // navigating recomputes current/currentLightboxCaptionHtml for the new
   // one.
   const lightboxImages = hasSlottedChildren
-    ? figureChildren.map((child) => ({
+    ? galleryChildren.map((child) => ({
         src: child.descriptor?.src ?? "",
         fullSrc: child.descriptor?.fullSrc,
         alt: child.descriptor?.alt ?? "",
         captionHtml: child.descriptor?.lightboxCaptionHtml,
         captionAlign: child.descriptor?.captionAlign,
+        zoomable: child.descriptor?.zoomable,
+        maxZoom: child.descriptor?.maxZoom,
       }))
-    : validImages.map((img, i) => ({
+    : galleryImages.map((img, i) => ({
         src: img.src,
         fullSrc: img.fullSrc,
         alt: resolveFigureAlt(img),
         captionHtml:
           i === galleryIndex ? currentLightboxCaptionHtml : undefined,
+        zoomable: img.zoomable,
+        maxZoom: img.maxZoom,
       }));
 
   const isJustified = layout === "justified";
@@ -626,7 +656,7 @@ export function FigureGrid({
     // of .met-figure-grid, not a descendant, so it needs these custom
     // properties applied at this level too.
     <div style={gridStyle}>
-      <div className={className}>
+      <figure className={className}>
         {isCaptionTop && captionBlock}
         <ul
           className="met-figure-grid__items"
@@ -653,23 +683,27 @@ export function FigureGrid({
                   </li>
                 );
               })
-            : validImages.map((img, i) => (
-                <GridItem
-                  key={img.src}
-                  img={img}
-                  index={i}
-                  isLightbox={isLightbox}
-                  loadAnimation={loadAnimation}
-                  justifiedBox={isJustified ? justifiedBoxes[i] : undefined}
-                  onOpen={(idx, trigger) => {
-                    lastTriggerRef.current = trigger;
-                    open(idx);
-                  }}
-                />
-              ))}
+            : validImages.map((img, i) => {
+                const galleryItemIndex = galleryImages.indexOf(img);
+                const itemLightbox = galleryItemIndex !== -1;
+                return (
+                  <GridItem
+                    key={i}
+                    img={img}
+                    index={i}
+                    isLightbox={itemLightbox}
+                    loadAnimation={loadAnimation}
+                    justifiedBox={isJustified ? justifiedBoxes[i] : undefined}
+                    onOpen={(_idx, trigger) => {
+                      lastTriggerRef.current = trigger;
+                      open(galleryItemIndex);
+                    }}
+                  />
+                );
+              })}
         </ul>
         {!isCaptionTop && captionBlock}
-      </div>
+      </figure>
 
       <Lightbox
         classPrefix="met-figure-grid"

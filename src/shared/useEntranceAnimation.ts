@@ -27,6 +27,44 @@ const PRESETS: Record<
   },
 };
 
+type Reveal = () => void;
+const reveals = new Map<Element, Reveal>();
+let sharedObserver: IntersectionObserver | undefined;
+
+function observer(): IntersectionObserver {
+  sharedObserver ??= new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const reveal = reveals.get(entry.target);
+        if (!reveal) continue;
+        reveals.delete(entry.target);
+        sharedObserver?.unobserve(entry.target);
+        reveal();
+      }
+      if (reveals.size === 0) {
+        sharedObserver?.disconnect();
+        sharedObserver = undefined;
+      }
+    },
+    { threshold: 0.15 },
+  );
+  return sharedObserver;
+}
+
+function observeOnce(element: Element, reveal: Reveal): () => void {
+  reveals.set(element, reveal);
+  observer().observe(element);
+  return () => {
+    if (!reveals.delete(element)) return;
+    sharedObserver?.unobserve(element);
+    if (reveals.size === 0) {
+      sharedObserver?.disconnect();
+      sharedObserver = undefined;
+    }
+  };
+}
+
 /**
  * Reveals an element with a real spring-physics animation (via Motion) the
  * first time it scrolls into view - opt-in, and off by default (`"none"`
@@ -65,35 +103,24 @@ export function useEntranceAnimation<T extends HTMLElement>(
     // animation takes over.
     Object.assign(el.style, preset.initial as Record<string, string>);
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          animate(
-            el,
-            {
-              opacity: [0, 1],
-              transform: [preset.initial.transform ?? "none", "none"],
-            },
-            {
-              // Material Design's "standard" easing as a bezier tuple -
-              // smooth, monotonic deceleration, no overshoot - matching
-              // the curve used for hover transitions elsewhere in this
-              // project.
-              duration: 0.5,
-              ease: [0.4, 0, 0.2, 1],
-              delay: delaySeconds,
-            },
-          );
-          observer.disconnect();
-          break;
-        }
-      },
-      { threshold: 0.15 },
-    );
-    observer.observe(el);
-
-    return () => observer.disconnect();
+    return observeOnce(el, () => {
+      animate(
+        el,
+        {
+          opacity: [0, 1],
+          transform: [preset.initial.transform ?? "none", "none"],
+        },
+        {
+          // Material Design's "standard" easing as a bezier tuple -
+          // smooth, monotonic deceleration, no overshoot - matching
+          // the curve used for hover transitions elsewhere in this
+          // project.
+          duration: 0.5,
+          ease: [0.4, 0, 0.2, 1],
+          delay: delaySeconds,
+        },
+      );
+    });
   }, [style, delaySeconds]);
 
   return ref;

@@ -71,12 +71,22 @@ export const figureGridContract = defineComponentContract<FigureGridProps>()({
     },
     columns: {
       attribute: "columns",
-      kind: "number",
+      kind: "number-or-auto",
       min: 1,
       configurableDefault: true,
       inheritable: false,
       security: "none",
-      description: 'Number of columns in the default "grid" layout.',
+      description: 'Preferred maximum columns, or "auto".',
+    },
+    minItemWidth: {
+      attribute: "min-item-width",
+      kind: "number",
+      min: 1,
+      default: 200,
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description: "Minimum grid item width in px before reducing columns.",
     },
     layout: {
       attribute: "layout",
@@ -87,7 +97,7 @@ export const figureGridContract = defineComponentContract<FigureGridProps>()({
       inheritable: false,
       security: "none",
       description:
-        '"grid": fixed column count. "row": every image in a row shares one common height, no wrapping. "justified": a real justified-gallery algorithm packs images into as many full-width rows as needed.',
+        '"grid": responsive preferred/automatic columns. "row": every image in a row shares one common height, no wrapping. "justified": a real justified-gallery algorithm packs images into as many full-width rows as needed.',
     },
     rowHeight: {
       attribute: "row-height",

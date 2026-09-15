@@ -13,11 +13,10 @@ import type {
 
 /**
  * The single code-owned source for every built-in default this library
- * ships with - "delete all runtime config and the library still works
- * with sane defaults" (design.md's config-foundation invariant) is meant
- * to become literally true once components read from this file instead of
- * their own inline destructuring defaults (that wiring is Phase 4/9, not
- * this one - see this module's own header note below).
+ * ships with - deleting runtime overrides still leaves complete, sane
+ * built-in behavior. The custom-element adapter applies configurable
+ * runtime overrides over these values while components retain their
+ * local CSS/React fallbacks for plain React use.
  *
  * Two kinds of value live here, and each is sourced differently on
  * purpose:
@@ -194,15 +193,15 @@ export const figureDefaults: FigureDefaults = {
 
 export const figureGridDefaults: FigureGridDefaults = {
   ...frameDefaults,
-  // FigureGrid.css :host --met-grid-columns
+  // FigureGrid.css :host --met-grid-columns.
   columns: 6,
+  minItemWidth: 200,
   layout: "grid",
   // FigureGrid.css :host --met-grid-row-height ("row" layout's own fixed
   // height - see figure-grid.contract.ts's own comment on why this is
   // distinct from targetRowHeight below).
   rowHeight: 220,
-  // FigureGrid.tsx's own DEFAULT_JUSTIFIED_ROW_HEIGHT ("justified"
-  // layout's solved-for target height).
+  // "justified" layout's solved-for target height.
   targetRowHeight: 220,
 };
 
@@ -222,13 +221,9 @@ export const builtInComponentDefaults: ComponentDefaultsConfig = {
  * which is a `DeepPartial<ConfigShape>` - see `config.types.ts` and
  * `resolveDefaults.ts`).
  *
- * Not yet consumed by any component's actual rendering - `Figure.tsx`/
- * `FigureGrid.tsx`/`Math.tsx` still use their own inline destructuring
- * defaults (`captionStyle = "default"`, etc.), which happen to already
- * match every value recorded here (verified by `builtInConfig.test.ts`
- * cross-checking each contract's own literal `default`). Wiring real
- * rendering to consume this object is Phase 4 - this phase only
- * establishes the object and proves its shape is correct.
+ * The custom-element adapter consumes this configuration through the
+ * runtime-config store. Direct React rendering continues to use matching
+ * local fallbacks, checked against the contracts by the default tests.
  */
 export const builtInConfig: ConfigShape = {
   build: builtInBuildConfig,

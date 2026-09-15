@@ -21,6 +21,7 @@
   flex-direction: column;
   max-width: var(--met-figure-max-width);
   margin: 2rem auto;
+  padding-inline: 0;
 }
 /* layout="row" shrink-wraps the whole grid to the row's content width -
    see the layout="row" section below. This is also why the row-height
@@ -66,9 +67,14 @@
   --met-grid-col-count: var(--met-grid-columns);
   --met-grid-ideal-width: calc((100% - (var(--met-grid-col-count) - 1) * var(--met-figure-gap)) / var(--met-grid-col-count));
   flex: 1 1 var(--met-grid-ideal-width);
-  min-width: max(200px, var(--met-grid-ideal-width));
+  min-width: min(max(var(--met-grid-min-item-width), var(--met-grid-ideal-width)), 100%);
   max-width: var(--met-grid-ideal-width);
   box-sizing: border-box;
+}
+.met-figure-grid--columns-auto .met-figure-grid__item {
+  flex: 1 1 var(--met-grid-min-item-width);
+  min-width: min(var(--met-grid-min-item-width), 100%);
+  max-width: none;
 }
 /* Purely a semantic-markup wrapper (a conforming <figure> parent for
    <figcaption> - see the GridItem comment in FigureGrid.tsx) -
@@ -198,7 +204,7 @@
    math itself; sharing the same author-configurable, rem-based token as
    every other layout mode would let the two silently disagree. */
 .met-figure-grid--layout-justified .met-figure-grid__items {
-  gap: 10px;
+  gap: var(--met-grid-justified-gap);
 }
 .met-figure-grid--layout-justified .met-figure-grid__item {
   flex: 0 0 auto;

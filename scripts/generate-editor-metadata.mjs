@@ -61,6 +61,8 @@ function propTypeString(entry) {
       return "boolean";
     case "number":
       return "number";
+    case "number-or-auto":
+      return 'number | "auto"';
     case "json":
       return "unknown";
     default:

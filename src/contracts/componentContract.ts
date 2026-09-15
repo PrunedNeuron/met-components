@@ -17,7 +17,13 @@ import * as v from "valibot";
  */
 
 /** How a prop's HTML attribute value is coerced into its JS value. */
-export type PropCoercion = "string" | "number" | "boolean" | "json" | "enum";
+export type PropCoercion =
+  | "string"
+  | "number"
+  | "number-or-auto"
+  | "boolean"
+  | "json"
+  | "enum";
 
 /**
  * How sensitive/untrusted external input in this prop is handled.
@@ -312,6 +318,11 @@ export function propContractEntryToValibotSchema(
       }
       return v.number();
     }
+    case "number-or-auto":
+      return v.union([
+        v.literal("auto"),
+        v.pipe(v.number(), v.minValue(entry.min ?? 0)),
+      ]);
     case "boolean":
       return v.boolean();
     case "string":

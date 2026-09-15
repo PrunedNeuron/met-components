@@ -187,7 +187,9 @@ branch/release invariant checks
 
 Tag pushes additionally upload the complete `dokuwiki-plugin/metcomponents/` directory (PHP integration plus built `dist/`) as a GitHub Actions artifact named after the tag.
 
-PHP CI uses PHP 8.2 (matching the repository's local DokuWiki Docker image) and runs `php -l` against every top-level plugin PHP file. `dokuwiki-plugin/metcomponents/test-syntax.php` is not run by CI yet because it explicitly requires a real DokuWiki installation path; provisioning a real DokuWiki integration job remains Phase 8 work rather than replacing that test with a fake environment.
+PHP CI uses PHP 8.2 (matching the repository's local DokuWiki Docker image),
+runs `php -l`, provisions the pinned DokuWiki release, and executes
+`dokuwiki-plugin/metcomponents/test-syntax.php` against that real checkout.
 
 No GitHub Actions workflow contains SSH credentials, rsync, SCP, or a production deployment step.
 

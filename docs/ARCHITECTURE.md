@@ -141,7 +141,12 @@ to read-aloud-safe plain text - used to derive `alt` from a possibly-HTML
 own sanitize+render job), `useEntranceAnimation.ts`,
 `useImageLoadStatus.ts`, `useImageDownload.ts`).
 
-**Config foundation** (`src/config/`, architecture-overhaul phase 3):
+Entrance animation observers are pooled by compatible observer options:
+many Figures register with one observer, unregister after their one-shot
+reveal (or unmount), and reduced-motion users bypass both observation and
+animation.
+
+**Configuration** (`src/config/`):
 `builtInConfig.ts` is the single code-owned object for every prop marked
 `configurableDefault: true` across `src/contracts/*.contract.ts`, plus the
 design-token/theme values already expressed in `shared/figure-base.css`/
@@ -165,14 +170,11 @@ implement design.md §20's provenance type — `"explicit"` always wins over
 collapsed into absence. `runtimeConfig.schema.ts` is a Valibot schema for
 an untrusted runtime `config.yaml`/JSON payload, generated per-prop from
 each contract's own `kind`/`values`/`min`/`max` metadata rather than
-hand-written a second time. **None of this is wired into actual rendering
-yet** — `Figure.tsx`/`FigureGrid.tsx`/`Math.tsx` still use their own inline
-destructuring defaults (cross-checked against `builtInConfig.ts` by its own
-test suite), and nothing fetches or loads a real runtime config file
-(`bootstrap.ts` unchanged) — this phase is deliberately pure, additive
-infrastructure; wiring actual component rendering to consume it is phase
-4, and a real runtime config loader (plus the `action.php` changes needed
-to serve one) is phase 9.
+hand-written a second time. The bootstrap/runtime-config store loads the
+optional site configuration, and the custom-element adapter applies it to
+connected instances (including subsequent live updates). Components still
+carry complete local fallbacks so direct React use and config-fetch failure
+remain functional.
 
 **Build**: Vite 8, multi-entry (`src/bootstrap.ts` is the one real entry
 Rollup is told about directly; every component/vendor chunk is discovered
@@ -722,8 +724,8 @@ loader.
 ## 11. FigureGrid slotted composition and the Figure parent/child event protocol
 
 design.md Part VI's grammar: a `<met-figure-grid>` with a top-level
-`images` attribute is the legacy, data-driven leaf form (`GridItem`,
-unchanged); one without it is a **container** whose nested
+`images` attribute is the legacy, data-driven compatibility form; one
+without it is a **container** whose nested
 `<met-figure>`/`<wiki-figure>` light-DOM children it renders and tracks
 directly — the two paths are mutually exclusive per instance, decided
 purely by which markup shape a given `<met-figure-grid>` actually uses
@@ -797,8 +799,8 @@ whether anything is listening (`shared/figureEvents.ts`,
 
 - **`met-figure-request-open`** (cancelable) — fired before a Figure
   would open its own lightbox. A FigureGrid that itself wants a shared
-  gallery (its own `isLightbox`, unrelated to any child's own) listens on
-  its host, intercepts this from a tracked child, calls
+  gallery listens on
+  its host, intercepts this from a lightbox-enabled tracked child, calls
   `preventDefault()`, and opens its own shared `Lightbox` at that child's
   index instead — `dispatchHostEvent`'s `cancelable` parameter reports
   whether the caller should still proceed with its own default action, so
@@ -819,43 +821,27 @@ whether anything is listening (`shared/figureEvents.ts`,
 - **`met-figure-metrics`** (not cancelable) — a loaded image's natural
   pixel dimensions, once known.
 
-The legacy `images`-array path's item type is `FigureSpec` (renamed from
+The legacy `images`-array path is a boundary adapter whose item type is `FigureSpec` (renamed from
 `GridImage`), validated at runtime by
 `components/figure-grid/figureSpec.schema.ts` — each raw entry from the
 parsed `images` JSON is checked with Valibot; a structurally malformed
 one (missing/wrong-typed `src`, an unrecognized `captionAlign`/`captionStyle`
 value, ...) is dropped with a console diagnostic rather than rendering a
-broken `<img>` or crashing the whole grid, the same "malformed entries
+broken `<img>` or crashing the whole grid. URL-bearing fields are checked
+against the same browser-side policy as direct Figure attributes, so JSON
+input cannot bypass the native Custom Element's security boundary. This is
+the same "malformed entries
 produce contained diagnostics" principle `propCoercion.ts`'s own JSON
 parse-error handling already follows for the array as a whole.
 
-**Not yet done** (later phases): the legacy `images`-array path still
-renders through its own `GridItem`, not `FigureCore` — reusing
-`FigureCore` for legacy data items is separately scoped, since those are
-plain data objects, not real nested custom elements with their own
-descriptor events to consume, and doing so would mean a genuinely risky
-CSS/BEM-class merge between FigureGrid's own `met-figure-grid__*` classes
-and FigureCore's `met-figure__*` ones for no correctness gain over the
-current, working split. Auditing `GridItem` against Figure DID turn up
-one real behavioral drift worth fixing directly, though: `GridItem` used
-to fall straight to `alt=""` whenever a `FigureSpec` omitted `alt`, even
-when a `caption`/`title` was present and could have supplied a real
-derived alt the way standalone/nested Figure already does - and never
-warned about missing accessible text at all, unlike Figure. Both are
-fixed by sharing the actual resolution function
-(`shared/resolveFigureAlt.ts`'s `resolveFigureAlt`/
-`warnIfMissingFigureAltText`, used by both `Figure.tsx` and `GridItem`)
-rather than adopting `FigureCore` wholesale. `FigureSpec` also gained
-`decorative` and `fetchPriority`, the two Figure capabilities most
-directly tied to that same accessibility/loading-behavior surface.
-Other Figure capabilities `FigureSpec` still doesn't expose (`href`,
-an explicit `ratio` string, `fit`/`position`, per-image `variant`/
-styling overrides, per-image lightbox/zoom overrides) are a reasonable,
-lower-priority gap, not a correctness bug - nothing currently drifts
-silently for them, and an author who needs that level of per-image
-richness already has a full escape hatch: nested `<met figure>` children
-instead of the `images=` array, which is the fully-capable Figure with
-none of these gaps at all.
+Legacy entries share Figure's alt/decorative resolution, diagnostics,
+caption and attribution pipeline, image status handling, responsive image
+attributes, and shared Lightbox. Per-entry `lightbox`, `zoomable`,
+`maxZoom`, `fullSrc`, and caption state remain authoritative; disabled
+entries are filtered before gallery indexing. Duplicate sources are valid
+because render identity is positional rather than URL-based. Nested Figure
+children remain the full-fidelity authoring form for standalone placement
+features that have no collection-item meaning.
 
 **`layout="justified"`** (design.md's grid-API-cleanup, a third layout
 mode alongside `"grid"`/`"row"`) is a real Flickr-style justified-gallery

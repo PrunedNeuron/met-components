@@ -102,6 +102,7 @@ describe("builtInConfig - shape validation against contracts", () => {
             expect(entry.values, `${name}.${key}`).toContain(value);
             break;
           case "number":
+          case "number-or-auto":
             expect(typeof value, `${name}.${key}`).toBe("number");
             if (entry.min !== undefined) {
               expect(value as number, `${name}.${key}`).toBeGreaterThanOrEqual(

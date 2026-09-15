@@ -428,19 +428,12 @@ missing screenshot:
 
 ### Two entries with the exact same `src`
 
-Each grid item is keyed on `img.src` (`GridItem`'s React `key`). Two
-entries that reference the literal same URL — a deliberate "before/after,
-same base map" comparison, or copy-pasted JSON where a second image's
-`src` was never actually changed — collide on that key. Visually nothing
-looks wrong (both images still show up correctly), which is exactly what
-makes it easy to ship by accident: the only symptom is a React key warning
-in the browser console, plus a latent risk that reordering or adding more
-duplicate-keyed items later behaves unpredictably. The fix costs nothing —
-a harmless disambiguating fragment or query string on whichever `src`
-values are deliberately identical:
+Duplicate source URLs are valid. FigureGrid uses collection position for
+render identity and never treats a URL as an item identifier, so a
+before/after comparison can intentionally reuse the same underlying image:
 
 <CodeTabs source={`<met figure-grid
-  images='[{"src":"base.png#a","title":"Before"},{"src":"base.png#b","title":"After"}]'
+  images='[{"src":"base.png","title":"Before"},{"src":"base.png","title":"After"}]'
   columns="2"
   modifiers="outline">`} />
 

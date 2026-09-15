@@ -59,6 +59,17 @@ describe("figureSpecSchema", () => {
 });
 
 describe("parseFigureSpecs", () => {
+  it("drops structured entries containing unsafe URL-bearing fields", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(
+      parseFigureSpecs([
+        { src: "javascript:alert(1)", alt: "bad" },
+        { src: "safe.png", srcset: "safe.png 1x, javascript:x 2x" },
+        { src: "data:image/png;base64,AAAA", alt: "inline" },
+      ]),
+    ).toEqual([{ src: "data:image/png;base64,AAAA", alt: "inline" }]);
+    expect(error).toHaveBeenCalledTimes(2);
+  });
   it("returns [] for a non-array input", () => {
     expect(parseFigureSpecs(undefined)).toEqual([]);
     expect(parseFigureSpecs(null)).toEqual([]);

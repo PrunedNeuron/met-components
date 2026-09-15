@@ -16,6 +16,7 @@ import {
 import { buildRuntimeThemeCss } from "../shared/runtimeTheme";
 import { RUNTIME_THEME_SHEET_KEY } from "../shared/runtimeThemeSheet";
 import { getSheet } from "../shared/stylesheets";
+import { validateSecurityValue } from "../shared/urlSafety";
 import { parseAttributeValue, stringifyPropValue } from "./propCoercion";
 import { upgradeProperty } from "./upgradeProperty";
 
@@ -205,9 +206,9 @@ function createMetElementConstructor<Props extends object>(
             | PropContractEntry
             | undefined;
           if (entry) {
-            this.#props[propName] = parseAttributeValue(
-              entry.kind,
-              this.getAttribute(attrName),
+            this.#props[propName] = validateSecurityValue(
+              parseAttributeValue(entry.kind, this.getAttribute(attrName)),
+              entry.security,
             );
           }
         }
@@ -226,7 +227,8 @@ function createMetElementConstructor<Props extends object>(
           configurable: true,
           get: (): unknown => this.#props[propName],
           set: (value: unknown): void => {
-            this.#props[propName] = value;
+            const validated = validateSecurityValue(value, entry.security);
+            this.#props[propName] = validated;
             // `shouldReflectToAttribute` gates the PROPERTY -> ATTRIBUTE
             // direction only - a structured (`kind: "json"`) prop like
             // `images` defaults to not reflecting (see
@@ -240,7 +242,7 @@ function createMetElementConstructor<Props extends object>(
             // wiki-authored markup must always be able to set a prop's
             // initial value, `json`-kind included.
             if (attrName && shouldReflectToAttribute(entry)) {
-              const stringified = stringifyPropValue(entry.kind, value);
+              const stringified = stringifyPropValue(entry.kind, validated);
               if (this.getAttribute(attrName) !== stringified) {
                 // Reflecting the attribute triggers
                 // attributeChangedCallback, which re-parses and
@@ -328,7 +330,10 @@ function createMetElementConstructor<Props extends object>(
         | PropContractEntry
         | undefined;
       if (!entry) return;
-      this.#props[propName] = parseAttributeValue(entry.kind, newValue);
+      this.#props[propName] = validateSecurityValue(
+        parseAttributeValue(entry.kind, newValue),
+        entry.security,
+      );
       this.#render();
     }
 

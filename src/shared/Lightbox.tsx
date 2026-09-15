@@ -37,6 +37,9 @@ export type LightboxImage = {
   captionHtml?: string;
   /** Figure-only: FigureGrid's gallery caption has no alignment override. */
   captionAlign?: "left" | "center" | "right";
+  /** Optional per-image overrides used by mixed FigureGrid galleries. */
+  zoomable?: boolean;
+  maxZoom?: number;
 };
 
 export interface LightboxProps {
@@ -117,7 +120,10 @@ export function Lightbox({
     panByKeyboard,
     imgEl,
     viewportEl,
-  } = useLightboxZoom(zoomable, maxZoom);
+  } = useLightboxZoom(
+    current?.zoomable ?? zoomable,
+    current?.maxZoom ?? maxZoom,
+  );
   const { state: downloadState, download } = useImageDownload();
   const { isTruncated: captionIsTruncated, contentRef: captionContentRef } =
     useExpandableCaption(current?.captionHtml ?? "");

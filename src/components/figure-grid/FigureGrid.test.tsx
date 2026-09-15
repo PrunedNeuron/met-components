@@ -116,6 +116,18 @@ describe("FigureGrid", () => {
     );
   });
 
+  it("uses native collection figure, figcaption, and list semantics", () => {
+    const { container } = render(
+      <FigureGrid images={images} caption="A related image collection" />,
+    );
+    const collection = container.querySelector("figure.met-figure-grid");
+    expect(collection).not.toBeNull();
+    expect(collection?.querySelector(":scope > figcaption")).toHaveTextContent(
+      "A related image collection",
+    );
+    expect(collection?.querySelectorAll(":scope > ul > li")).toHaveLength(3);
+  });
+
   it("sets --met-grid-columns from the columns prop", () => {
     const { container } = render(<FigureGrid images={images} columns={3} />);
     // The inline style carrying prop-driven custom properties lives on the
@@ -126,6 +138,20 @@ describe("FigureGrid", () => {
     expect(wrapper.style.getPropertyValue("--met-grid-columns")).toBe("3");
   });
 
+  it("supports automatic columns with a configurable minimum item width", () => {
+    const { container } = render(
+      <FigureGrid images={images} columns="auto" minItemWidth={240} />,
+    );
+    const wrapper = container.firstChild as HTMLElement;
+    expect(wrapper.style.getPropertyValue("--met-grid-columns")).toBe("auto");
+    expect(wrapper.style.getPropertyValue("--met-grid-min-item-width")).toBe(
+      "240px",
+    );
+    expect(container.querySelector(".met-figure-grid")).toHaveClass(
+      "met-figure-grid--columns-auto",
+    );
+  });
+
   it("opens the gallery lightbox on a thumbnail click, showing the right image", () => {
     render(<FigureGrid images={images} clickAction="lightbox" />);
     fireEvent.click(
@@ -133,6 +159,28 @@ describe("FigureGrid", () => {
     );
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByText("2 / 3")).toBeInTheDocument();
+  });
+
+  it("filters legacy entries that opt out of lightbox and keeps gallery indexes correct", () => {
+    render(
+      <FigureGrid
+        images={[
+          { src: "same.png", alt: "Excluded", lightbox: false },
+          { src: "same.png", alt: "First included" },
+          { src: "last.png", alt: "Second included" },
+        ]}
+        lightbox
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: "View larger: Excluded" }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "View larger: First included" }),
+    );
+    expect(screen.getByText("1 / 2")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Next image" }));
+    expect(screen.getByText("2 / 2")).toBeInTheDocument();
   });
 
   it("navigates next/previous and wraps around at both ends", () => {
@@ -614,6 +662,50 @@ describe("FigureGrid", () => {
         ".met-figure-grid__lightbox-img",
       ) as HTMLImageElement;
       expect(img.src).toContain("b.png");
+      host.remove();
+    });
+
+    it("excludes a slotted child whose resolved lightbox state is disabled", () => {
+      const { host, shadow, children } = renderWithChildren(
+        ["met-figure", "met-figure"],
+        { lightbox: true },
+      );
+      reportState(children[0] as HTMLElement, {
+        src: "excluded.png",
+        alt: "Excluded",
+        lightbox: false,
+        zoomable: false,
+        maxZoom: 2,
+      });
+      reportState(children[1] as HTMLElement, {
+        src: "included.png",
+        alt: "Included",
+        lightbox: true,
+        zoomable: true,
+        maxZoom: 7,
+      });
+
+      const excludedRequest = new CustomEvent("met-figure-request-open", {
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      });
+      fireEvent(children[0] as HTMLElement, excludedRequest);
+      expect(excludedRequest.defaultPrevented).toBe(false);
+
+      fireEvent(
+        children[1] as HTMLElement,
+        new CustomEvent("met-figure-request-open", {
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+        }),
+      );
+      expect(shadow.querySelector(".met-figure-grid__lightbox-counter")).toBeNull();
+      expect(
+        (shadow.querySelector(".met-figure-grid__lightbox-img") as HTMLImageElement)
+          .src,
+      ).toContain("included.png");
       host.remove();
     });
 

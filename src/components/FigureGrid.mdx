@@ -161,7 +161,7 @@ erroring.
   variant="outline">`} />
 
 <SwatchGrid minWidth={320}>
-  <Swatch label="grid (default)" value='layout="grid"' description="A fixed column count (the columns prop) that reflows continuously as the grid narrows — not at fixed breakpoints. Best when every image shares roughly the same aspect ratio, like sequential radar frames.">
+  <Swatch label="grid (default)" value='layout="grid"' description="A preferred maximum column count that reflows continuously as the grid narrows. Use columns=auto with minItemWidth for fully automatic packing. Best when every image shares roughly the same aspect ratio, like sequential radar frames.">
     <FigureGrid
       images={Array.from({ length: 6 }, (_, i) => ({ src: sampleRadarTile(i), alt: `Frame ${i}` }))}
       columns={3}

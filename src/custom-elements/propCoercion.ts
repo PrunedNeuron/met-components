@@ -54,12 +54,16 @@ export function parseAttributeValue(
   if (raw === null) return undefined;
 
   switch (kind) {
-    case "number": {
+    case "number":
+    case "number-or-auto": {
       // An explicitly empty numeric attribute ("width=\"\"") has no
       // sensible numeric value - treated as absent (undefined), not
       // NaN, matching how an empty <input type="number"> has no value
       // rather than an invalid one.
       if (raw === "") return undefined;
+      if (kind === "number-or-auto" && raw.toLowerCase() === "auto") {
+        return "auto";
+      }
       const parsed = Number.parseFloat(raw);
       return Number.isNaN(parsed) ? undefined : parsed;
     }
