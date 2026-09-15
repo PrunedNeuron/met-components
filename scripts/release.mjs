@@ -204,36 +204,56 @@ export function parseChangesetsPlan(status, packageName, oldVersion) {
     fail("Changesets status is missing its changesets list");
   }
 
-  const changesetsById = new Map(changesets.map((entry) => [entry?.id, entry]));
-  for (const id of release.changesets) {
+  const changesetsById = new Map();
+  for (const changeset of changesets) {
+    const id = changeset?.id;
     if (typeof id !== "string" || !/^[a-z0-9-]+$/.test(id)) {
       fail(`pending Changeset has an invalid identifier`);
     }
-    const changeset = changesetsById.get(id);
     if (
-      !changeset ||
       typeof changeset.summary !== "string" ||
       changeset.summary.trim() === ""
     ) {
       fail(`pending Changeset ${JSON.stringify(id)} has no meaningful summary`);
     }
+    if (changesetsById.has(id)) {
+      fail(`pending Changeset ${JSON.stringify(id)} is duplicated`);
+    }
+    changesetsById.set(id, changeset);
+  }
+
+  const releaseTypeRank = { patch: 0, minor: 1, major: 2 };
+  let highestChangesetType = "patch";
+  for (const id of release.changesets) {
+    const changeset = changesetsById.get(id);
+    const packageRelease = changeset?.releases?.find(
+      (entry) => entry?.name === packageName,
+    );
     if (
-      !Array.isArray(changeset.releases) ||
-      !changeset.releases.some(
-        (entry) => entry?.name === packageName && entry.type === release.type,
-      )
+      !packageRelease ||
+      !Object.hasOwn(releaseTypeRank, packageRelease.type)
     ) {
       fail(
         `pending Changeset ${JSON.stringify(id)} disagrees with the release plan`,
       );
     }
+    if (
+      releaseTypeRank[packageRelease.type] >
+      releaseTypeRank[highestChangesetType]
+    ) {
+      highestChangesetType = packageRelease.type;
+    }
+  }
+
+  if (highestChangesetType !== release.type) {
+    fail(`pending Changeset impacts disagree with the combined release type`);
   }
 
   return {
     type: release.type,
     newVersion: release.newVersion,
-    changesetIds: [...release.changesets],
-    changesetCount: release.changesets.length,
+    changesetIds: [...changesetsById.keys()],
+    changesetCount: changesetsById.size,
   };
 }
 

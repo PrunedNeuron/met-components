@@ -37,7 +37,9 @@ normally do not need a Changeset unless they materially affect the distributed
 plugin or deserve a release note.
 
 The PR review process should report release impact but intentionally does not
-block merges merely because a Changeset is absent.
+block merges merely because a Changeset is absent. Use
+`pnpm run changeset:empty` only when an explicit no-release record is useful;
+it is not required to satisfy the advisory status.
 
 ## Ownership
 
@@ -64,7 +66,7 @@ by hand.
 Preview the next release with:
 
 ```bash
-node scripts/release.mjs --preflight
+pnpm run release:preflight
 ```
 
 Publish it with:
@@ -73,9 +75,10 @@ Publish it with:
 pnpm run release
 ```
 
-The release command creates a temporary versioned release candidate, requires
-the full GitHub CI suite to pass for that exact commit, creates and verifies a
+The release command creates one signed release-preparation commit and a
+temporary versioned candidate branch. It requires the full GitHub CI suite and
+the aggregate `CI gate` to pass for that exact commit, creates and verifies a
 signed annotated release tag, then atomically advances `main`, `next`, and the
-tag to the validated commit.
+tag to the validated commit. University deployment remains manual.
 
 See [`docs/RELEASING.md`](../docs/RELEASING.md) for the complete procedure.

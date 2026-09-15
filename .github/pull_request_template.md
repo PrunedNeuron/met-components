@@ -20,6 +20,9 @@ do not need one unless they are important enough to appear in release notes.
 
 Run:
     pnpm run changeset
+
+CI reports this status for PRs to next, but does not fail solely because a
+Changeset is absent.
 -->
 
 - [ ] Release-worthy change - a `.changeset/*.md` file is included.

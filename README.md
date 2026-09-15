@@ -48,7 +48,14 @@ Quick orientation for anyone opening this repo cold:
 
 ## Release model
 
-`main` is the current production release, `next` is development, and every historical production release is an immutable annotated `vMAJOR.MINOR.PATCH` tag. Version/changelog intent is recorded with Changesets; release bookkeeping is performed by `pnpm run release`. GitHub Actions validates/builds and creates complete-plugin artifacts for release tags; production deployment remains manual. See `docs/RELEASING.md` before creating or changing a release.
+`main` is the current production release and `next` is development. Changesets
+records release intent and owns SemVer, `package.json`, and `CHANGELOG.md`.
+`pnpm run release` creates one temporary `release/vX.Y.Z` candidate and requires
+the full GitHub CI—including real Playwright and pinned real-DokuWiki tests—to
+pass on that exact commit before creating a signed tag and atomically advancing
+`main`, `next`, and `vX.Y.Z`. GitHub Actions packages the immutable GitHub
+Release; University production deployment remains separate and manual. See
+`docs/RELEASING.md` before creating or changing a release.
 
 ## Local DokuWiki integration
 

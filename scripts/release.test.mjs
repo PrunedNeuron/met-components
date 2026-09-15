@@ -49,6 +49,47 @@ describe("release planning", () => {
     });
   });
 
+  it("tracks advisory empty Changesets that versioning will also consume", () => {
+    const status = changesetsStatus({
+      changesets: [
+        ...changesetsStatus().changesets,
+        {
+          id: "quiet-docs-change",
+          summary:
+            "Record that the documentation update has no release impact.",
+          releases: [],
+        },
+      ],
+    });
+
+    expect(
+      parseChangesetsPlan(status, "met-components", "0.2.0").changesetIds,
+    ).toEqual(["bright-tools-release", "quiet-docs-change"]);
+  });
+
+  it("accepts lower-impact Changesets combined into the highest bump", () => {
+    const status = changesetsStatus({
+      changesets: [
+        ...changesetsStatus().changesets,
+        {
+          id: "small-compatible-fix",
+          summary: "Correct a public rendering defect.",
+          releases: [{ name: "met-components", type: "patch" }],
+        },
+      ],
+      releases: [
+        {
+          ...changesetsStatus().releases[0],
+          changesets: ["bright-tools-release", "small-compatible-fix"],
+        },
+      ],
+    });
+
+    expect(parseChangesetsPlan(status, "met-components", "0.2.0").type).toBe(
+      "major",
+    );
+  });
+
   it("rejects empty, ambiguous, stale, and non-increasing plans", () => {
     const invalidStatuses = [
       changesetsStatus({ changesets: [], releases: [] }),
