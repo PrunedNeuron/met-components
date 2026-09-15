@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="UTF-8" /><title>FigureGrid slotted-composition fixture</title></head>
+<body>
+<main>
+<h1>FigureGrid slotted-composition fixture</h1>
+<!-- Empty at page load, deliberately - tests/browser/upgrade-order.spec.ts
+     inserts <met-figure>/<met-figure-grid> elements itself, with real
+     control over insertion order/timing, to exercise child-first,
+     parent-first, and concurrent Custom Element upgrade orderings against
+     the real bootstrap.ts loader - not a static fixture with both already
+     present (see figure-grid.html for that simpler case). -->
+<div id="host"></div>
+</main>
+<script type="module" src="./met-components.js"></script>
+</body>
+</html>
