@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
@@ -82,6 +82,20 @@ export function compareStableSemver(left, right) {
 export function candidateBranchForVersion(version) {
   parseStableSemver(version);
   return `${RELEASE_CANDIDATE_PREFIX}v${version}`;
+}
+
+export function normalizeGeneratedChangelog(content) {
+  return content.replace(/^[\t ]+(?=\r?$)/gm, "");
+}
+
+function normalizeGeneratedChangelogFile() {
+  const changelogPath = "CHANGELOG.md";
+  const generated = readFileSync(changelogPath, "utf8");
+  const normalized = normalizeGeneratedChangelog(generated);
+
+  if (normalized !== generated) {
+    writeFileSync(changelogPath, normalized);
+  }
 }
 
 function refExists(ref) {
@@ -737,6 +751,7 @@ async function release() {
   try {
     console.log(`\nPreparing ${context.newTag} locally...`);
     command("pnpm", ["run", "changeset:version"]);
+    normalizeGeneratedChangelogFile();
 
     const actualVersion = readPackage().version;
     if (actualVersion !== context.newVersion) {
