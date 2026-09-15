@@ -12,6 +12,7 @@ test.describe("accessibility", () => {
     page,
   }) => {
     await page.goto("/figure.html");
+    await expect(page.locator("#fig .met-figure")).toHaveCSS("opacity", "1");
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations).toEqual([]);
   });
