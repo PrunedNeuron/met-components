@@ -158,6 +158,35 @@ button.met-figure__media {
   aspect-ratio: auto;
   max-width: 100%;
 }
+/* layout="row" slotted composition (FigureGrid.tsx's own GridItem row-
+   layout comment) - --met-figure-row-forced-height/-width are inherited
+   custom properties FigureGrid.tsx sets, ONLY when layout="row" is
+   actually active, on a light-DOM ancestor of the slotted host (they
+   cascade down through the composed/flat tree exactly like every other
+   themed custom property already does for slotted composition - see
+   FigureGrid.css's own --met-grid-* vars). Unset - the default, in
+   every other context (standalone Figure, grid/justified-mode slotted
+   composition) - this rule is a complete no-op:
+   var(...,auto)/var(...,100%) simply evaluate to the exact same
+   auto/100% .met-figure--natural's own rules just above already set.
+   Scoped to .met-figure--natural specifically (fit="responsive", the
+   default and by far the common case for a plain slotted Figure with no
+   explicit `fit`) rather than every fit mode - fit="original"
+   (.met-figure--fit) exists specifically to render at true, unscaled
+   pixel size, which an imposed height would defeat outright; fit="cover"
+   already respects .met-figure__media's own height with zero changes
+   needed here (its .met-figure__img already stays width/height:100% +
+   object-fit:cover). Placed immediately after .met-figure--natural's own
+   rules above, at equal (0,2,0) specificity, so it wins that source-
+   order tie without needing `!important`. */
+.met-figure--natural .met-figure__media {
+  height: var(--met-figure-row-forced-height, auto);
+}
+.met-figure--natural .met-figure__img {
+  height: var(--met-figure-row-forced-height, auto);
+  width: var(--met-figure-row-forced-width, 100%);
+}
+
 .met-figure--fit .met-figure__img {
   width: auto;
   height: auto;
