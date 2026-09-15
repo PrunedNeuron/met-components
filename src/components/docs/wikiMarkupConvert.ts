@@ -4,8 +4,9 @@
  * the single source of truth for the CodeTabs component. Built on top of
  * wikiMarkupParser.ts's own `parseWikiMarkup` (reused as-is, not
  * reparsed) plus componentSchemas.ts's real prop-type tables, so the
- * generated code is only ever as accurate as the actual r2wc attribute
- * schema - never a hand-maintained second copy of it.
+ * generated code is only ever as accurate as the real component
+ * contracts (src/contracts/*.contract.ts) - never a hand-maintained
+ * second copy of them.
  */
 
 import {
@@ -30,22 +31,25 @@ export type TabsConversion =
   | { ok: true; html: ConversionResult; jsx: ConversionResult }
   | { ok: false; error: string };
 
-// Mirrors @r2wc/core's own boolean-attribute parser exactly (the
-// underlying dependency's `transform.boolean.parse`), not a naive
+// Mirrors custom-elements/propCoercion.ts's own boolean-attribute
+// parsing exactly for a non-empty explicit value, not a naive
 // `=== "true"` check - the wiki parser normalizes a bare wiki boolean
 // token to the literal string "true", but an author can also hand-write
-// `lightbox="0"`/`lightbox="no"`, which @r2wc/core's own parser treats as
-// false. Replicating this keeps the generated HTML/JSX truthful to what
+// `lightbox="0"`/`lightbox="no"`, which the real adapter's parser treats
+// as false (this word list is load-bearing there: it's how
+// `hide-lightbox-caption="false"` round-trips to a real, explicit
+// `false` rather than collapsing into "absent" - see that file's own
+// comment). Replicating it keeps the generated HTML/JSX truthful to what
 // the real custom element will actually do with that exact attribute
 // value, not just the common case.
-const R2WC_TRUE = /^[ty1-9]/i;
-function parseR2wcBoolean(raw: string): boolean {
-  return R2WC_TRUE.test(raw);
+const EXPLICIT_BOOLEAN_TRUE = /^[ty1-9]/i;
+function parseBooleanAttrWord(raw: string): boolean {
+  return EXPLICIT_BOOLEAN_TRUE.test(raw);
 }
 
 // No existing kebab-case -> camelCase utility exists anywhere in src/ -
-// @r2wc/core has an internal toCamelCase, but it's not exported from the
-// package, so this is written fresh here.
+// Written fresh here rather than depending on anything internal to the
+// custom-element adapter.
 function kebabToCamel(name: string): string {
   return name.replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase());
 }
@@ -86,8 +90,9 @@ export function convertWikiMarkup(source: string): TabsConversion {
 // handlers, drop `src`/`full-src`/`href`/`srcset` whose scheme isn't
 // allowlisted, and htmlspecialchars(..., ENT_QUOTES) everything that
 // survives. Replicating that exactly - rather than re-deriving a
-// "boolean" attribute's presence from @r2wc/core's parsing rules, which
-// is a DIFFERENT layer that only matters once the browser reads the
+// "boolean" attribute's presence from the custom-element adapter's
+// parsing rules, which is a DIFFERENT layer that only matters once the
+// browser reads the
 // resulting HTML - is both simpler and more faithful: an explicit
 // `="false"`/`="0"` is data a real wiki author wrote (e.g.
 // `hide-lightbox-caption="false"`, which Figure.tsx treats differently
@@ -212,7 +217,7 @@ export function toJsx(
     const type = knownType ?? "string";
 
     if (type === "boolean") {
-      lines.push(parseR2wcBoolean(raw) ? propName : `${propName}={false}`);
+      lines.push(parseBooleanAttrWord(raw) ? propName : `${propName}={false}`);
       continue;
     }
 
@@ -223,6 +228,27 @@ export function toJsx(
       } else {
         warnings.push(
           `"${attrName}" isn't a valid number ("${raw}") — shown as a raw string.`,
+        );
+        lines.push(`${propName}={"${raw}"}`);
+      }
+      continue;
+    }
+
+    if (type === "numberOrAuto") {
+      // FigureGrid's columns specifically - a real prop-typed number for
+      // the common numeric case (columns="2" -> columns={2}, matching
+      // FigureGridProps' own `number | "auto"` type), the literal string
+      // only for the one actual string value this prop accepts.
+      if (raw.trim().toLowerCase() === "auto") {
+        lines.push(`${propName}="auto"`);
+        continue;
+      }
+      const num = Number(raw);
+      if (Number.isFinite(num)) {
+        lines.push(`${propName}={${num}}`);
+      } else {
+        warnings.push(
+          `"${attrName}" isn't a valid number or "auto" ("${raw}") — shown as a raw string.`,
         );
         lines.push(`${propName}={"${raw}"}`);
       }

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { getFigureDescriptor } from "../../shared/figureDescriptor";
 import type { FigureProps } from "./Figure";
 import { Figure } from "./Figure";
 
@@ -124,6 +125,19 @@ describe("Figure", () => {
     expect(link).toHaveAttribute("href", "https://example.com");
   });
 
+  it("drops a javascript: href instead of rendering it as a real link", () => {
+    const errorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const { container } = render(
+      // biome-ignore lint/security/noScriptUrl: the literal javascript: URL is the deliberate test fixture - this test verifies it's rejected, not that it's ever actually invoked.
+      <Figure src="img.png" caption="x" href="javascript:alert(1)" />,
+    );
+    expect(container.querySelector("a.met-figure__link")).toBeNull();
+    expect(errorSpy).toHaveBeenCalled();
+    errorSpy.mockRestore();
+  });
+
   it("shows a fallback message instead of a broken image icon when the image fails to load", () => {
     render(<Figure src="bad-url.png" caption="x" />);
     const img = screen.getByRole("img");
@@ -229,7 +243,11 @@ describe("Figure", () => {
   });
 
   it("renders the media as a plain, non-interactive div when there's no click action - a button would wrongly imply an action that isn't there", () => {
-    const { container } = render(<Figure src="img.png" caption="x" />);
+    // lightbox defaults to true (design.md §19) - explicitly off here,
+    // since that's the actual thing this test verifies.
+    const { container } = render(
+      <Figure src="img.png" caption="x" lightbox={false} />,
+    );
     const media = container.querySelector(".met-figure__media");
     expect(media?.tagName).toBe("DIV");
   });
@@ -647,7 +665,10 @@ describe("Figure", () => {
     });
   });
 
-  it("does not render the zoom viewport wrapper class change when zoomPan is off (default)", () => {
+  it("does not start in a zoomed state just from opening the lightbox, before any actual zoom interaction", () => {
+    // zoomable defaults to true (design.md §19) - deliberately not
+    // overridden here: the point is that merely being zoomable doesn't
+    // itself start zoomed, regardless of the zoomable/zoomPan value.
     render(<Figure src="img.png" caption="x" clickAction="lightbox" />);
     fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
     const viewport = document.querySelector(".met-lightbox-viewport");
@@ -788,8 +809,8 @@ describe("Figure", () => {
     expect(img).not.toHaveAttribute("fetchpriority");
   });
 
-  describe("met-figure-open/-close custom events (the container prop @r2wc/core injects)", () => {
-    // Mirrors the real mount shape: r2wc renders React inside the actual
+  describe("met-figure-open/-close custom events (the container prop the custom-element adapter injects)", () => {
+    // Mirrors the real mount shape: the custom-element adapter renders React inside the actual
     // ShadowRoot and passes that same ShadowRoot as the `container` prop
     // (see shared/hostEvents.ts) - so the event must be observed on
     // `host`, a real ancestor of the shadow tree, not on the shadow
@@ -810,7 +831,7 @@ describe("Figure", () => {
         />,
         // Testing Library's `container` option is typed HTMLElement, but a
         // ShadowRoot supports everything it actually needs (appendChild,
-        // querying) - it's what @r2wc/core itself mounts React into.
+        // querying) - it's what the custom-element adapter itself mounts React into.
         { container: shadow as unknown as HTMLElement },
       );
       return host;
@@ -862,6 +883,173 @@ describe("Figure", () => {
 
     it("never throws when container isn't provided - the plain-React-component case (Storybook, tests, a future non-custom-element embedding)", () => {
       render(<Figure src="img.png" caption="x" lightbox />);
+      expect(() => {
+        fireEvent.click(
+          screen.getByRole("button", { name: "View larger image" }),
+        );
+      }).not.toThrow();
+    });
+  });
+
+  describe("met-figure-request-open/-state-change/-metrics custom events (design.md Part VI parent/child coordination)", () => {
+    // Same shadow-boundary mount shape as the met-figure-open/-close
+    // describe block above - see its own comment for why.
+    function renderIntoShadowRoot(extraProps: Partial<FigureProps> = {}) {
+      const host = document.createElement("div");
+      const shadow = host.attachShadow({ mode: "open" });
+      document.body.appendChild(host);
+      render(
+        <Figure
+          src="img.png"
+          caption="x"
+          lightbox
+          container={shadow}
+          {...extraProps}
+        />,
+        { container: shadow as unknown as HTMLElement },
+      );
+      return host;
+    }
+
+    it("dispatches met-figure-request-open, cancelable, before opening its own lightbox", () => {
+      const host = renderIntoShadowRoot();
+      const shadow = host.shadowRoot as ShadowRoot;
+      const handler = vi.fn();
+      host.addEventListener("met-figure-request-open", handler);
+
+      fireEvent.click(
+        shadow.querySelector(
+          'button[aria-label="View larger image"]',
+        ) as HTMLElement,
+      );
+
+      expect(handler).toHaveBeenCalledTimes(1);
+      const event = handler.mock.calls[0]?.[0] as CustomEvent;
+      expect(event.cancelable).toBe(true);
+      expect(event.detail).toEqual({});
+      // Nothing called preventDefault(), so Figure's own lightbox still opens.
+      expect(shadow.querySelector("dialog")).not.toBeNull();
+      host.remove();
+    });
+
+    it("never opens its own lightbox when a listener calls preventDefault() on met-figure-request-open", () => {
+      const host = renderIntoShadowRoot();
+      const shadow = host.shadowRoot as ShadowRoot;
+      host.addEventListener("met-figure-request-open", (e) => {
+        e.preventDefault();
+      });
+
+      fireEvent.click(
+        shadow.querySelector(
+          'button[aria-label="View larger image"]',
+        ) as HTMLElement,
+      );
+
+      expect(shadow.querySelector("dialog")).toBeNull();
+      host.remove();
+    });
+
+    it("dispatches met-figure-state-change on mount with the resolved descriptor", () => {
+      const host = renderIntoShadowRoot({
+        title: "T",
+        caption: "C",
+        ratio: "16/9",
+      });
+      const shadow = host.shadowRoot as ShadowRoot;
+      const handler = vi.fn();
+      host.addEventListener("met-figure-state-change", handler);
+
+      // A fresh listener attached after mount won't have caught the
+      // mount-time dispatch, so trigger a re-render (a prop that feeds the
+      // descriptor actually changing) to observe the next one instead.
+      render(
+        <Figure
+          src="img.png"
+          caption="C2"
+          title="T"
+          ratio="16/9"
+          lightbox
+          container={shadow}
+        />,
+        { container: shadow as unknown as HTMLElement },
+      );
+
+      expect(handler).toHaveBeenCalled();
+      const event = handler.mock.calls.at(-1)?.[0] as CustomEvent;
+      expect(event.detail).toMatchObject({
+        src: "img.png",
+        caption: "C2",
+        title: "T",
+        ratio: 16 / 9,
+        lightbox: true,
+        zoomable: true,
+      });
+      host.remove();
+    });
+
+    it("dispatches met-figure-metrics once the image reports its natural dimensions", () => {
+      const host = renderIntoShadowRoot();
+      const shadow = host.shadowRoot as ShadowRoot;
+      const handler = vi.fn();
+      host.addEventListener("met-figure-metrics", handler);
+
+      const img = shadow.querySelector("img") as HTMLImageElement;
+      Object.defineProperty(img, "naturalWidth", { value: 1600 });
+      Object.defineProperty(img, "naturalHeight", { value: 900 });
+      fireEvent.load(img);
+
+      expect(handler).toHaveBeenCalledTimes(1);
+      const event = handler.mock.calls[0]?.[0] as CustomEvent;
+      expect(event.detail).toEqual({
+        naturalWidth: 1600,
+        naturalHeight: 900,
+        aspectRatio: 1600 / 900,
+      });
+      host.remove();
+    });
+
+    it('feeds the loaded image\'s own natural aspect ratio back into the descriptor when neither ratio nor intrinsicWidth/Height was given - without this, layout="justified" treats every plain slotted Figure as permanently square', () => {
+      const host = renderIntoShadowRoot({ caption: "C" });
+      const shadow = host.shadowRoot as ShadowRoot;
+      const handler = vi.fn();
+      host.addEventListener("met-figure-state-change", handler);
+
+      const img = shadow.querySelector("img") as HTMLImageElement;
+      Object.defineProperty(img, "naturalWidth", { value: 1600 });
+      Object.defineProperty(img, "naturalHeight", { value: 900 });
+      fireEvent.load(img);
+
+      expect(handler).toHaveBeenCalled();
+      const event = handler.mock.calls.at(-1)?.[0] as CustomEvent;
+      expect(event.detail).toMatchObject({ ratio: 1600 / 900 });
+      host.remove();
+    });
+
+    it("an explicit ratio prop still wins over the loaded image's own natural aspect ratio", () => {
+      const host = renderIntoShadowRoot({ caption: "C", ratio: "4/3" });
+      const shadow = host.shadowRoot as ShadowRoot;
+
+      const img = shadow.querySelector("img") as HTMLImageElement;
+      // Deliberately a different ratio than the natural 16:9, to prove
+      // the explicit prop is what wins, not merely whichever loads last.
+      Object.defineProperty(img, "naturalWidth", { value: 1600 });
+      Object.defineProperty(img, "naturalHeight", { value: 900 });
+      fireEvent.load(img);
+
+      // No second met-figure-state-change dispatch is expected here -
+      // descriptorRatio itself never changes (the explicit prop already
+      // resolved it before the image ever loaded), so the descriptor-
+      // reporting effect correctly doesn't re-run. What matters is that
+      // the durable descriptor - already reported at mount - still holds
+      // the explicit ratio, unaffected by the image's own dimensions.
+      expect(getFigureDescriptor(host)?.ratio).toBe(4 / 3);
+      host.remove();
+    });
+
+    it("never throws when container isn't provided - the plain-React-component case", () => {
+      expect(() => {
+        render(<Figure src="img.png" caption="x" lightbox />);
+      }).not.toThrow();
       expect(() => {
         fireEvent.click(
           screen.getByRole("button", { name: "View larger image" }),
@@ -940,6 +1128,394 @@ describe("Figure", () => {
       expect(attribution?.querySelector("a")).toHaveAttribute(
         "href",
         "https://example.com",
+      );
+    });
+  });
+
+  describe("intrinsic dimensions (intrinsicWidth/intrinsicHeight)", () => {
+    it("applies intrinsicWidth/intrinsicHeight as real width/height attributes on the <img>", () => {
+      render(
+        <Figure
+          src="img.png"
+          caption="x"
+          intrinsicWidth={1600}
+          intrinsicHeight={900}
+        />,
+      );
+      const img = screen.getByRole("img");
+      expect(img).toHaveAttribute("width", "1600");
+      expect(img).toHaveAttribute("height", "900");
+    });
+
+    it("omits width/height attributes entirely when intrinsicWidth/intrinsicHeight aren't given", () => {
+      render(<Figure src="img.png" caption="x" />);
+      const img = screen.getByRole("img");
+      expect(img).not.toHaveAttribute("width");
+      expect(img).not.toHaveAttribute("height");
+    });
+
+    it("doesn't affect the unrelated width/ratio CSS-var behavior - width stays the figure's max render width, not the <img> attribute", () => {
+      const { container } = render(
+        <Figure
+          src="img.png"
+          caption="x"
+          width={500}
+          ratio="16/9"
+          intrinsicWidth={1600}
+          intrinsicHeight={900}
+        />,
+      );
+      const figure = container.firstChild as HTMLElement; // inline style lives on the wrapper - see the :host comment in Figure.css
+      expect(figure.style.getPropertyValue("--met-figure-max-width")).toBe(
+        "500px",
+      );
+      expect(figure.style.getPropertyValue("--met-figure-ratio")).toBe("16/9");
+      const img = screen.getByRole("img");
+      expect(img).toHaveAttribute("width", "1600");
+      expect(img).toHaveAttribute("height", "900");
+    });
+  });
+
+  describe("accessible alt-text resolution (decorative, plain-text derivation)", () => {
+    it("prefers an explicit alt over caption/title (including HTML captions)", () => {
+      render(
+        <Figure
+          src="img.png"
+          title="Figure 1"
+          caption="See <a href='https://example.com'>this paper</a>"
+          alt="Explicit alt"
+        />,
+      );
+      expect(screen.getByRole("img")).toHaveAttribute("alt", "Explicit alt");
+    });
+
+    it('respects an explicit alt="" as a real empty alt, not a fallback to caption', () => {
+      // Not screen.getByRole("img") here - an <img alt=""> has the
+      // implicit ARIA role "presentation", not "img" (an empty alt tells
+      // assistive tech to skip it entirely), so the accessibility tree
+      // itself is the first proof this resolved correctly; querying the
+      // element directly checks the actual attribute value regardless.
+      const { container } = render(
+        <Figure src="img.png" caption="A test caption" alt="" />,
+      );
+      expect(screen.queryByRole("img")).not.toBeInTheDocument();
+      const img = container.querySelector(".met-figure__img");
+      expect(img).toHaveAttribute("alt", "");
+      // Distinguishing this from "no img element at all" - toHaveAttribute
+      // with an empty string asserts the attribute is present and empty,
+      // but spell it out explicitly since this is the exact bug being
+      // guarded against (alt="" silently re-collapsing into the caption).
+      expect(img?.getAttribute("alt")).not.toBe("A test caption");
+    });
+
+    it("derives alt text from a caption containing HTML as plain, read-aloud-safe text - not the raw markup", () => {
+      render(
+        <Figure
+          src="img.png"
+          caption="See <a href='https://example.com'>this paper</a> for details"
+        />,
+      );
+      expect(screen.getByRole("img")).toHaveAttribute(
+        "alt",
+        "See this paper for details",
+      );
+    });
+
+    it("falls back to title (plain-text derived) when there's no caption", () => {
+      render(<Figure src="img.png" title="<strong>Figure 1</strong>" />);
+      expect(screen.getByRole("img")).toHaveAttribute("alt", "Figure 1");
+    });
+
+    it('decorative forces alt="" regardless of alt/caption/title', () => {
+      // Also not screen.getByRole("img") - see the alt="" test above for
+      // why an empty alt takes the image out of the "img" accessibility
+      // role entirely, which is in fact the whole point of "decorative".
+      const { container } = render(
+        <Figure
+          src="img.png"
+          title="Figure 1"
+          caption="A caption"
+          alt="Would otherwise win"
+          decorative
+        />,
+      );
+      expect(container.querySelector(".met-figure__img")).toHaveAttribute(
+        "alt",
+        "",
+      );
+    });
+
+    describe("missing-accessible-text dev warning", () => {
+      it("warns exactly when there's no alt, caption, or title, and not decorative", () => {
+        const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+        render(<Figure src="warn-missing-alt.png" />);
+        expect(warnSpy).toHaveBeenCalledWith(
+          expect.stringContaining("no accessible text"),
+        );
+        warnSpy.mockRestore();
+      });
+
+      it("does not warn when a caption is present", () => {
+        const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+        render(<Figure src="warn-has-caption.png" caption="x" />);
+        expect(warnSpy).not.toHaveBeenCalledWith(
+          expect.stringContaining("no accessible text"),
+        );
+        warnSpy.mockRestore();
+      });
+
+      it("does not warn when a title is present", () => {
+        const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+        render(<Figure src="warn-has-title.png" title="x" />);
+        expect(warnSpy).not.toHaveBeenCalledWith(
+          expect.stringContaining("no accessible text"),
+        );
+        warnSpy.mockRestore();
+      });
+
+      it("does not warn when an explicit alt (including alt='') is present", () => {
+        const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+        render(<Figure src="warn-has-alt.png" alt="" />);
+        expect(warnSpy).not.toHaveBeenCalledWith(
+          expect.stringContaining("no accessible text"),
+        );
+        warnSpy.mockRestore();
+      });
+
+      it("does not warn when decorative is set, even with no alt/caption/title", () => {
+        const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+        render(<Figure src="warn-decorative.png" decorative />);
+        expect(warnSpy).not.toHaveBeenCalledWith(
+          expect.stringContaining("no accessible text"),
+        );
+        warnSpy.mockRestore();
+      });
+    });
+  });
+
+  describe("new baseline defaults (design.md §19)", () => {
+    it("captionAlign defaults to left", () => {
+      const { container } = render(<Figure src="img.png" caption="x" />);
+      expect(container.querySelector(".met-figure__caption")).toHaveClass(
+        "met-figure__caption--left",
+      );
+    });
+
+    it("loadAnimation defaults to fade-up - the entrance-animation's pre-reveal inline style is applied", () => {
+      // useEntranceAnimation sets this synchronously in its effect, before
+      // the IntersectionObserver (a no-op stub - see test-setup.ts) ever
+      // fires - see that hook's own comment on why the pre-reveal state is
+      // applied before paint rather than waiting on intersection.
+      const { container } = render(
+        <Figure src="img.png" caption="x" lightbox={false} />,
+      );
+      const figure = container.querySelector("figure") as HTMLElement;
+      expect(figure.style.opacity).toBe("0");
+    });
+
+    it("respects prefers-reduced-motion even under the new fade-up default - final state immediately, no pre-reveal hidden state", () => {
+      const originalMatchMedia = window.matchMedia;
+      // biome-ignore lint/suspicious/noExplicitAny: minimal test stub, not a full MediaQueryList
+      window.matchMedia = vi.fn().mockReturnValue({ matches: true }) as any;
+
+      const { container } = render(
+        <Figure src="img.png" caption="x" lightbox={false} />,
+      );
+      const figure = container.querySelector("figure") as HTMLElement;
+      expect(figure.style.opacity).toBe("1");
+
+      window.matchMedia = originalMatchMedia;
+    });
+
+    it("lightbox defaults to true when there is no href and nothing explicit was given", () => {
+      const { container } = render(<Figure src="img.png" caption="x" />);
+      expect(container.querySelector(".met-figure__media")?.tagName).toBe(
+        "BUTTON",
+      );
+    });
+
+    it("zoomable defaults to true", () => {
+      render(<Figure src="img.png" caption="x" />);
+      fireEvent.click(
+        screen.getByRole("button", { name: "View larger image" }),
+      );
+      expect(
+        screen.getByRole("button", { name: "Zoom in" }),
+      ).toBeInTheDocument();
+    });
+  });
+
+  describe("explicit intent vs. defaulted lightbox (design.md §20)", () => {
+    it("href alone, no explicit lightbox anywhere: the link wins, no lightbox renders alongside it", () => {
+      const { container } = render(
+        <Figure src="img.png" caption="x" href="https://example.com" />,
+      );
+      expect(container.querySelector("a.met-figure__link")).toBeInTheDocument();
+      expect(container.querySelector(".met-figure__media")?.tagName).toBe(
+        "DIV",
+      );
+      expect(
+        screen.queryByRole("button", { name: "View larger image" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("href + explicit lightbox={true}: lightbox wins, href is dropped, and it warns", () => {
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const { container } = render(
+        <Figure
+          src="img.png"
+          caption="x"
+          href="https://example.com"
+          lightbox
+        />,
+      );
+      expect(
+        container.querySelector("a.met-figure__link"),
+      ).not.toBeInTheDocument();
+      expect(container.querySelector(".met-figure__media")?.tagName).toBe(
+        "BUTTON",
+      );
+      expect(warnSpy).toHaveBeenCalledWith(
+        expect.stringContaining("mutually exclusive"),
+      );
+      warnSpy.mockRestore();
+    });
+
+    it("explicit lightbox={false}, no href either: stays off, the new default never leaks through", () => {
+      const { container } = render(
+        <Figure src="img.png" caption="x" lightbox={false} />,
+      );
+      expect(container.querySelector(".met-figure__media")?.tagName).toBe(
+        "DIV",
+      );
+    });
+
+    it("explicit zoomable={false}: the zoom controls don't render", () => {
+      render(
+        <Figure
+          src="img.png"
+          caption="x"
+          clickAction="lightbox"
+          zoomable={false}
+        />,
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: "View larger image" }),
+      );
+      expect(
+        screen.queryByRole("button", { name: "Zoom in" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('an explicit clickAction="none" counts as a deliberate "off", the same as lightbox={false}, even though nothing else was specified', () => {
+      const { container } = render(
+        <Figure src="img.png" caption="x" clickAction="none" />,
+      );
+      expect(container.querySelector(".met-figure__media")?.tagName).toBe(
+        "DIV",
+      );
+    });
+
+    it('the legacy clickAction="lightbox" alias still works exactly as before, with no href present', () => {
+      const { container } = render(
+        <Figure src="img.png" caption="x" clickAction="lightbox" />,
+      );
+      expect(container.querySelector(".met-figure__media")?.tagName).toBe(
+        "BUTTON",
+      );
+    });
+  });
+
+  describe("runtimeDefaults (the contextDependent props a runtime config can still override - implementation.md Phase 9)", () => {
+    it("runtimeDefaults.lightbox wins over the href-conditional builtin default", () => {
+      const { container } = render(
+        <Figure
+          src="img.png"
+          caption="x"
+          href="https://example.com"
+          runtimeDefaults={{ lightbox: true }}
+        />,
+      );
+      expect(container.querySelector(".met-figure__media")?.tagName).toBe(
+        "BUTTON",
+      );
+    });
+
+    it("an explicit lightbox={false} still wins over runtimeDefaults.lightbox", () => {
+      const { container } = render(
+        <Figure
+          src="img.png"
+          caption="x"
+          lightbox={false}
+          runtimeDefaults={{ lightbox: true }}
+        />,
+      );
+      expect(container.querySelector(".met-figure__media")?.tagName).toBe(
+        "DIV",
+      );
+    });
+
+    it("runtimeDefaults.lightbox=false with no href: still off, same as the flat builtin default", () => {
+      const { container } = render(
+        <Figure
+          src="img.png"
+          caption="x"
+          runtimeDefaults={{ lightbox: false }}
+        />,
+      );
+      expect(container.querySelector(".met-figure__media")?.tagName).toBe(
+        "DIV",
+      );
+    });
+
+    it("runtimeDefaults.captionAlign wins over the center-text-conditional builtin default", () => {
+      const { container } = render(
+        <Figure
+          src="img.png"
+          caption="x"
+          runtimeDefaults={{ captionAlign: "right" }}
+        />,
+      );
+      expect(container.querySelector(".met-figure__caption")).toHaveClass(
+        "met-figure__caption--right",
+      );
+    });
+
+    it("an explicit captionAlign still wins over runtimeDefaults.captionAlign", () => {
+      const { container } = render(
+        <Figure
+          src="img.png"
+          caption="x"
+          captionAlign="left"
+          runtimeDefaults={{ captionAlign: "right" }}
+        />,
+      );
+      expect(container.querySelector(".met-figure__caption")).toHaveClass(
+        "met-figure__caption--left",
+      );
+    });
+
+    it("the center-text modifier still wins when neither captionAlign nor runtimeDefaults.captionAlign is given", () => {
+      const { container } = render(
+        <Figure
+          src="img.png"
+          caption="x"
+          modifiers="center-text"
+          runtimeDefaults={{}}
+        />,
+      );
+      expect(container.querySelector(".met-figure__caption")).toHaveClass(
+        "met-figure__caption--center",
+      );
+    });
+
+    it("no runtimeDefaults prop at all behaves exactly like the plain-React-component case (Storybook, tests)", () => {
+      const { container } = render(<Figure src="img.png" caption="x" />);
+      expect(container.querySelector(".met-figure__caption")).toHaveClass(
+        "met-figure__caption--left",
+      );
+      expect(container.querySelector(".met-figure__media")?.tagName).toBe(
+        "BUTTON",
       );
     });
   });

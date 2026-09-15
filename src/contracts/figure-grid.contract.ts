@@ -1,0 +1,154 @@
+import type { FigureGridProps } from "../components/figure-grid/FigureGrid";
+import { defineComponentContract } from "./componentContract";
+import { FRAME_PROP_CONTRACT, withoutInheritance } from "./propGroups";
+
+/**
+ * The canonical machine-readable contract for
+ * `<met-figure-grid>`/`<wiki-figure-grid>`.
+ *
+ * `content: "components"` plus `legacyLeafDiscriminators: ["images"]`
+ * encodes design.md §7/§17's grammar: a FigureGrid with a top-level
+ * `images` attribute is a legacy leaf (the `images`-data-driven path -
+ * see FigureGrid.tsx's own `GridItem`); one without it is a container of
+ * nested `<met-figure>` children (slotted composition - see
+ * `useFigureChildren`, and FigureGrid.tsx's shared-gallery
+ * `met-figure-request-open` interception). Both render paths are
+ * implemented; a given instance uses whichever its own markup calls for,
+ * never both at once.
+ */
+export const figureGridContract = defineComponentContract<FigureGridProps>()({
+  name: "figure-grid",
+  tag: "met-figure-grid",
+  aliases: ["wiki-figure-grid"],
+  dokuwiki: {
+    content: "components",
+    paragraph: "block",
+    legacyLeafDiscriminators: ["images"],
+    allowedChildren: ["figure"],
+  },
+  props: {
+    images: {
+      attribute: "images",
+      kind: "json",
+      configurableDefault: false,
+      inheritable: false,
+      security: "structured",
+      description: "The images to display, in order (legacy/data API).",
+    },
+    figureDefaults: {
+      attribute: "figure-defaults",
+      kind: "json",
+      configurableDefault: false,
+      inheritable: false,
+      security: "structured",
+      description:
+        "Collection-level defaults applied to nested <met-figure> children for any Figure prop they don't already set explicitly - only Figure props marked inheritable participate. Precedence: Figure built-in < runtime Figure default < this < the child's own explicit value.",
+    },
+    title: {
+      attribute: "title",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "rich-text",
+      description: "Shared title shown for the whole grid.",
+    },
+    caption: {
+      attribute: "caption",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "rich-text",
+      description: "Shared caption shown for the whole grid.",
+    },
+    width: {
+      attribute: "width",
+      kind: "number",
+      min: 0,
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description: "Max width in px.",
+    },
+    columns: {
+      attribute: "columns",
+      // "numberOrAuto", not plain "number" - the one value this
+      // attribute accepts that isn't a count, the literal `"auto"`,
+      // needs a coercion kind that doesn't force-parse it to
+      // NaN/undefined before FigureGrid.tsx ever sees it (plain
+      // "number"'s coercion drops anything Number.parseFloat can't
+      // parse) - see PropCoercion's own comment.
+      kind: "numberOrAuto",
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        'Number of columns in the default "grid" layout - a preferred maximum, not a fixed count (see minItemWidth). `"auto"` drops the column-count formula entirely: every column is exactly minItemWidth wide, and however many fit is however many render.',
+    },
+    minItemWidth: {
+      attribute: "min-item-width",
+      kind: "number",
+      default: 200,
+      min: 1,
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        'The floor "grid" layout\'s column width never shrinks below (px) before wrapping to fewer columns instead - also the fixed column width when columns="auto".',
+    },
+    layout: {
+      attribute: "layout",
+      kind: "enum",
+      values: ["grid", "row", "justified"],
+      default: "grid",
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        '"grid": fixed column count. "row": every image in a row shares one common height, no wrapping. "justified": a real justified-gallery algorithm packs images into as many full-width rows as needed.',
+    },
+    rowHeight: {
+      attribute: "row-height",
+      kind: "number",
+      min: 0,
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        'Shared row height in px. Only meaningful when `layout="row"` - see `targetRowHeight` for `layout="justified"`.',
+    },
+    targetRowHeight: {
+      attribute: "target-row-height",
+      kind: "number",
+      min: 0,
+      default: 220,
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        'The justified-gallery row-packing algorithm\'s target row height, in px. Only meaningful when `layout="justified"` - distinct from `rowHeight`, which is `layout="row"`\'s own fixed height.',
+    },
+    ...withoutInheritance(FRAME_PROP_CONTRACT),
+  },
+  events: [
+    {
+      name: "met-figure-grid-open",
+      description: "Fired when the shared gallery lightbox opens.",
+      detail: "{ index: number }",
+    },
+    {
+      name: "met-figure-grid-close",
+      description: "Fired when the shared gallery lightbox closes.",
+      detail: "{ index: number }",
+    },
+    {
+      name: "met-figure-grid-navigate",
+      description:
+        "Fired when the shared gallery lightbox navigates to a different image.",
+      detail: "{ index: number }",
+    },
+  ],
+  cssParts: [
+    { name: "items", description: "The item list container." },
+    { name: "caption", description: "The shared collection caption." },
+  ],
+});

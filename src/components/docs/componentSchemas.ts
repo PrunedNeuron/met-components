@@ -2,13 +2,18 @@ import { FIGURE_PROP_SCHEMA } from "../figure/Figure.propSchema";
 import { FIGURE_GRID_PROP_SCHEMA } from "../figure-grid/FigureGrid.propSchema";
 import { MATH_PROP_SCHEMA } from "../math/Math.propSchema";
 
-export type PropType = "string" | "number" | "boolean" | "json";
+export type PropType =
+  | "string"
+  | "number"
+  | "boolean"
+  | "json"
+  | "numberOrAuto";
 export type PropSchema = Record<string, PropType>;
 
 export type ComponentSchemaEntry = {
   /** The React component's export name, exactly as imported in every .mdx file today. */
   reactComponentName: string;
-  /** prop name (camelCase) -> r2wc attribute type. */
+  /** prop name (camelCase) -> attribute-coercion type. */
   propSchema: PropSchema;
 };
 

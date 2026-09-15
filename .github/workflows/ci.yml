@@ -198,8 +198,24 @@ jobs:
       - name: Check DokuWiki plugin PHP syntax
         run: |
           find dokuwiki-plugin/metcomponents \
-            -maxdepth 1 -type f -name '*.php' -print0 \
+            -type f -name '*.php' -print0 \
             | xargs -0 -r -n1 php -l
+
+      # component-manifest.json (read by inc/component.php - see that
+      # file's own header comment) is a build artifact, not checked into
+      # git, so it needs generating here same as any other CI job that
+      # needs dist/ content - see scripts/generate-component-manifest.mjs.
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm run manifest:generate
 
       # The readable upstream release tag is kept here, but its immutable
       # commit SHA is also verified. If upstream ever moves the tag, CI fails
@@ -218,10 +234,26 @@ jobs:
 
           mkdir -p /tmp/dokuwiki/lib/plugins/metcomponents
 
-          cp \
-            dokuwiki-plugin/metcomponents/*.php \
+          # -r (not a flat *.php glob) - the plugin has no root syntax.php
+          # at all (every syntax class - leaf.php, inline.php,
+          # container.php - lives under syntax/ as its own plugin
+          # component, deliberately: a real DokuWiki release still in the
+          # wild, 2023-04-04a "Jack Jackrum", only scans a plugin's
+          # syntax/ subdirectory for extra components when there is NO
+          # root syntax.php - see syntax/leaf.php's own header comment).
+          # inc/component.php (the shared parsing/security/manifest
+          # helper) must come along too, alongside the freshly generated
+          # manifest.
+          cp -r \
+            dokuwiki-plugin/metcomponents/syntax \
+            dokuwiki-plugin/metcomponents/inc \
+            dokuwiki-plugin/metcomponents/action.php \
             dokuwiki-plugin/metcomponents/plugin.info.txt \
             /tmp/dokuwiki/lib/plugins/metcomponents/
+          mkdir -p /tmp/dokuwiki/lib/plugins/metcomponents/dist
+          cp \
+            dokuwiki-plugin/metcomponents/dist/component-manifest.json \
+            /tmp/dokuwiki/lib/plugins/metcomponents/dist/
 
       - name: Run syntax.php regression suite
         run: php dokuwiki-plugin/metcomponents/test-syntax.php /tmp/dokuwiki

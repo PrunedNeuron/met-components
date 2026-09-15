@@ -1,0 +1,286 @@
+#!/usr/bin/env node
+// Generates two editor-tooling files from the project's canonical
+// TypeScript component contracts (src/contracts/*.contract.ts), the same
+// source scripts/generate-component-manifest.mjs already reads for the
+// PHP-facing manifest (see that script's own header comment for why Vite's
+// SSR module loader is what actually loads these files, and why this runs
+// at build time only, never at request time):
+//
+// - dist/custom-elements.json - the "Custom Elements Manifest" (CEM)
+//   v1.0.0 format (https://github.com/webcomponents/custom-elements-manifest) -
+//   the closest thing to a standard machine-readable description of a
+//   custom-element library, consumed by an increasing number of tools
+//   (Lit's own analyzer output is this same shape; some editor
+//   integrations read it directly).
+// - dist/html-custom-data.json - VS Code's own "custom data" format
+//   (https://github.com/microsoft/vscode-custom-data), a second, simpler
+//   shape VS Code's built-in HTML/CSS language features read directly for
+//   hover docs and attribute-value autocomplete when editing raw HTML (or
+//   DokuWiki page source with an HTML-aware editor extension) - CEM
+//   support varies by extension, but this format is what VS Code itself
+//   ships support for out of the box, so both are generated from the same
+//   source rather than picking just one.
+//
+// Deliberately excludes container/runtimeDefaults (custom-elements/defineMetElement.ts's
+// own internal injected props - never part of any contract.props, so
+// naturally never emitted here) and the DokuWiki authoring-only concerns
+// (content/paragraph model, legacyLeafDiscriminators) the PHP-facing
+// manifest cares about - this file is for a completely different
+// consumer (a browser-tooling/editor author), not the DokuWiki plugin.
+
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { createServer } from "vite";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(__dirname, "..");
+const DIST_DIR = resolve(ROOT, "dokuwiki-plugin/metcomponents/dist");
+const CEM_OUTPUT_PATH = resolve(DIST_DIR, "custom-elements.json");
+const VSCODE_OUTPUT_PATH = resolve(DIST_DIR, "html-custom-data.json");
+
+const CEM_SCHEMA_VERSION = "1.0.0";
+const VSCODE_CUSTOM_DATA_VERSION = "1.1";
+
+/**
+ * A readable TS-ish type string for one prop, derived from its contract
+ * entry - `kind: "enum"` becomes a real union of its `values` (quoted
+ * string literals, e.g. `"left" | "center" | "right"`), every other kind
+ * maps to its obvious TS counterpart. `"json"` maps to `unknown` (its
+ * real shape is component-specific and not otherwise described in the
+ * contract - see e.g. FigureGrid's own `images`/`figureSpec.schema.ts`).
+ */
+function propTypeString(entry) {
+  switch (entry.kind) {
+    case "enum":
+      return (
+        (entry.values ?? []).map((v) => JSON.stringify(v)).join(" | ") ||
+        "string"
+      );
+    case "boolean":
+      return "boolean";
+    case "number":
+      return "number";
+    case "json":
+      return "unknown";
+    case "numberOrAuto":
+      return 'number | "auto"';
+    default:
+      return "string";
+  }
+}
+
+/** The exact literal default value formatted as a type string, e.g. `4` or `"left"` or `false` - `undefined` when the contract has none. */
+function propDefaultString(entry) {
+  if (entry.default === undefined) return undefined;
+  return JSON.stringify(entry.default);
+}
+
+/**
+ * One `ComponentEventContract` -> a CEM `Event` entry - preserves as much
+ * of the contract's own information as the CEM v1.0.0 schema actually has
+ * a field for, rather than reducing every event to a bare `CustomEvent`
+ * (what this generator used to do): `detail`, when it reads as a literal
+ * TS-ish type/object shape (starts with `{`, or a single identifier like
+ * `FigureDescriptor`), is embedded directly into the event's own generic
+ * type text (`CustomEvent<{ index: number }>`) - the CEM schema's `Event.type`
+ * is itself just free-form type text, so this is a straightforwardly
+ * valid use of it, not a schema extension. `cancelable` has no dedicated
+ * field in the CEM v1.0.0 `Event` schema at all, so it's folded into the
+ * human-readable `description` instead, rather than inventing a
+ * non-standard field a strict CEM consumer might reject.
+ */
+function eventToCemEvent(event) {
+  const looksLikeTypeShape =
+    typeof event.detail === "string" &&
+    (event.detail.startsWith("{") || /^[A-Za-z_$][\w$]*$/.test(event.detail));
+  const typeText =
+    event.detail && looksLikeTypeShape
+      ? `CustomEvent<${event.detail}>`
+      : "CustomEvent";
+  const description = event.cancelable
+    ? `${event.description} Cancelable via event.preventDefault().`
+    : event.description;
+  return { name: event.name, description, type: { text: typeText } };
+}
+
+/** One contract -> a CEM `CustomElementDeclaration`. */
+function contractToCemDeclaration(contract) {
+  const attributes = [];
+  const members = [];
+  for (const [propName, entry] of Object.entries(contract.props)) {
+    const type = { text: propTypeString(entry) };
+    const fieldDoc = {
+      kind: "field",
+      name: propName,
+      description: entry.description,
+      type,
+    };
+    const def = propDefaultString(entry);
+    if (def !== undefined) fieldDoc.default = def;
+    members.push(fieldDoc);
+
+    if (entry.attribute === false) continue;
+    const attrDoc = {
+      name: entry.attribute,
+      fieldName: propName,
+      description: entry.description,
+      type,
+    };
+    if (def !== undefined) attrDoc.default = def;
+    attributes.push(attrDoc);
+  }
+
+  const declaration = {
+    kind: "class",
+    description: `The <${contract.tag}> custom element.`,
+    name: pascalCase(contract.name),
+    customElement: true,
+    tagName: contract.tag,
+    attributes,
+    members,
+  };
+  if (contract.events?.length) {
+    declaration.events = contract.events.map((e) => eventToCemEvent(e));
+  }
+  if (contract.slots?.length) {
+    declaration.slots = contract.slots.map((s) => ({
+      name: s.name,
+      description: s.description,
+    }));
+  }
+  if (contract.cssParts?.length) {
+    declaration.cssParts = contract.cssParts.map((p) => ({
+      name: p.name,
+      description: p.description,
+    }));
+  }
+  if (contract.cssProperties?.length) {
+    declaration.cssProperties = contract.cssProperties.map((p) => {
+      const prop = { name: p.name, description: p.description };
+      if (p.default !== undefined) prop.default = p.default;
+      return prop;
+    });
+  }
+  return declaration;
+}
+
+function pascalCase(kebab) {
+  return kebab
+    .split("-")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join("");
+}
+
+/**
+ * One contract -> every module/declaration/export entries the CEM format
+ * needs for it - a declaration is shared by the canonical tag and every
+ * alias (they're genuinely the same implementation - see
+ * custom-elements/defineMetElement.ts, which registers one constructor
+ * factory per tag but identical behavior), so each alias is its own
+ * `custom-element-definition` export pointing at the same declaration
+ * rather than a duplicated declaration.
+ */
+function contractToCemModule(contract) {
+  const modulePath = `src/components/${contract.name}/${pascalCase(contract.name)}.element.ts`;
+  const declaration = contractToCemDeclaration(contract);
+  const tags = [contract.tag, ...(contract.aliases ?? [])];
+  return {
+    kind: "javascript-module",
+    path: modulePath,
+    declarations: [declaration],
+    exports: tags.map((tag) => ({
+      kind: "custom-element-definition",
+      name: tag,
+      declaration: { name: declaration.name, module: modulePath },
+    })),
+  };
+}
+
+/** One contract -> a VS Code custom-data `Tag` entry - one per registered tag name (canonical + every alias), each with the identical attribute set. */
+function contractToVscodeCustomDataTags(contract) {
+  const attributes = Object.entries(contract.props)
+    .filter(([, entry]) => entry.attribute !== false)
+    .map(([, entry]) => {
+      const attr = {
+        name: entry.attribute,
+        description: entry.description,
+      };
+      if (entry.kind === "enum" && entry.values?.length) {
+        attr.values = entry.values.map((v) => ({ name: String(v) }));
+      }
+      return attr;
+    });
+
+  const tags = [contract.tag, ...(contract.aliases ?? [])];
+  return tags.map((tag) => ({
+    name: tag,
+    description: `The <${contract.tag}> custom element.`,
+    attributes,
+  }));
+}
+
+async function loadContracts() {
+  const server = await createServer({
+    server: { middlewareMode: true },
+    appType: "custom",
+    logLevel: "silent",
+  });
+  try {
+    // The one canonical contract list (src/contracts/registry.ts) - see
+    // that file's own header comment for why this replaced a hardcoded
+    // per-component import list that used to live here, independently of
+    // (and at real risk of drifting from) generate-component-manifest.mjs's
+    // own identical list.
+    const { componentContracts } = await server.ssrLoadModule(
+      "/src/contracts/registry.ts",
+    );
+    return componentContracts;
+  } finally {
+    await server.close();
+  }
+}
+
+async function main() {
+  const contracts = await loadContracts();
+
+  const cem = {
+    schemaVersion: CEM_SCHEMA_VERSION,
+    readme: "",
+    modules: contracts.map(contractToCemModule),
+  };
+
+  const vscodeCustomData = {
+    version: VSCODE_CUSTOM_DATA_VERSION,
+    tags: contracts.flatMap(contractToVscodeCustomDataTags),
+  };
+
+  mkdirSync(DIST_DIR, { recursive: true });
+  writeFileSync(CEM_OUTPUT_PATH, `${JSON.stringify(cem, null, 2)}\n`);
+  writeFileSync(
+    VSCODE_OUTPUT_PATH,
+    `${JSON.stringify(vscodeCustomData, null, 2)}\n`,
+  );
+  console.log(
+    `generate-editor-metadata: wrote ${contracts.length} component(s) to dist/custom-elements.json and dist/html-custom-data.json`,
+  );
+}
+
+if (
+  process.argv[1] &&
+  pathToFileURL(process.argv[1]).href === import.meta.url
+) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}
+
+export {
+  contractToCemDeclaration,
+  contractToCemModule,
+  contractToVscodeCustomDataTags,
+  eventToCemEvent,
+  propDefaultString,
+  propTypeString,
+};

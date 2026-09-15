@@ -1,0 +1,154 @@
+import type { FigureProps } from "../components/figure/Figure";
+import type { FigureGridProps } from "../components/figure-grid/FigureGrid";
+import type { MathProps } from "../components/math/Math";
+import type { PropContractEntry } from "../contracts/componentContract";
+import type { figureContract } from "../contracts/figure.contract";
+import type { figureGridContract } from "../contracts/figure-grid.contract";
+import type { mathContract } from "../contracts/math.contract";
+
+/**
+ * The runtime config-shape counterpart to a component contract's
+ * `configurableDefault: true` props - `{ propName?: value }` for exactly
+ * those keys. Which KEYS are included comes from the contract
+ * (`ContractProps[K]["configurableDefault"]`); each key's VALUE type comes
+ * back from `Props` itself, not from re-deriving it out of the contract
+ * entry's own shape - matching componentContract.ts's own stated
+ * principle ("the ordinary TypeScript prop type stays the source of truth
+ * for shape/inference; a contract only *describes* it").
+ *
+ * This split matters, not just stylistically: `defineComponentContract`'s
+ * `const C extends ComponentContract<Props>` type parameter preserves
+ * every contract *literal* (see that function's own comment) - including
+ * a boolean prop's `default: true`/`default: false` field. Reading a
+ * prop's value type back out via `entry extends PropContractEntry<infer
+ * V> ? V : never` would then infer `V` as that literal (`true`, not
+ * `boolean`) for any prop whose contract entry happens to declare a
+ * `default`, silently producing single-value types nothing could actually
+ * assign a real override to (`hideLightboxCaption?: true` instead of
+ * `hideLightboxCaption?: boolean`) - caught by resolveDefaults.test.ts
+ * exercising a real `{ hideLightboxCaption: false }` override before this
+ * fix.
+ */
+export type ConfigurableDefaultsOf<
+  Props,
+  ContractProps extends {
+    [K in keyof Props]-?: PropContractEntry<Exclude<Props[K], undefined>>;
+  },
+> = {
+  [K in keyof ContractProps as ContractProps[K]["configurableDefault"] extends true
+    ? K
+    : never]?: K extends keyof Props ? Exclude<Props[K], undefined> : never;
+};
+
+export type FigureDefaults = ConfigurableDefaultsOf<
+  FigureProps,
+  typeof figureContract.props
+>;
+export type FigureGridDefaults = ConfigurableDefaultsOf<
+  FigureGridProps,
+  typeof figureGridContract.props
+>;
+export type MathDefaults = ConfigurableDefaultsOf<
+  MathProps,
+  typeof mathContract.props
+>;
+
+/**
+ * `runtime.components.<name>.defaults` for every registered component -
+ * keyed by each contract's own `name` (the "manifest/config identifier",
+ * per componentContract.ts), not its PascalCase TS type name, so this
+ * matches the string a real `config.yaml`/JSON file would use.
+ */
+export type ComponentDefaultsConfig = {
+  figure: FigureDefaults;
+  "figure-grid": FigureGridDefaults;
+  math: MathDefaults;
+};
+
+/** The `math.font` build-time switch - see `build.config.yaml`'s own `math.font` comment and `src/shared/mathjax/engine.ts`'s `FONTS` map. `null` means "use KaTeX instead of MathJax". */
+export type MathFont = "mathjax-newcm" | "mathjax-stix2" | "mathjax-fira";
+
+/**
+ * Build-time-only settings - baked into `generated-tokens.css`/
+ * `generated-config.json` by `scripts/generate-design-tokens.mjs` and
+ * never read again at runtime (see that script's own header comment).
+ * Kept in this shared config shape anyway so `config.yaml` (design.md's
+ * eventual single settings file) can document both tiers side by side,
+ * even though only `runtime` below is ever actually parsed in the browser.
+ */
+export type BuildConfig = {
+  math: {
+    font: MathFont | null;
+    /** Multiplies the surrounding text's font-size - see `build.config.yaml`'s own `math.size` comment. */
+    size: string;
+  };
+};
+
+/** Tier-1 global design tokens - see `shared/figure-base.css`'s `:host` block and `build.config.yaml`'s `colors`/`radius`/`duration`/`easing` keys, which these mirror 1:1 in shape. */
+export type RuntimeThemeColors = {
+  accent: string;
+  text: string;
+  textMuted: string;
+  surface: string;
+};
+
+export type RuntimeThemeRadius = {
+  sm: string;
+  md: string;
+  lg: string;
+};
+
+export type RuntimeThemeMotion = {
+  duration: {
+    instant: string;
+    fast: string;
+    normal: string;
+  };
+  easing: {
+    standard: string;
+  };
+};
+
+export type RuntimeTheme = {
+  colors: RuntimeThemeColors;
+  radius: RuntimeThemeRadius;
+  motion: RuntimeThemeMotion;
+};
+
+/** Mirrors `build.config.yaml`'s `lightbox.caption.*` keys/comments - see `shared/useLightboxCaptionHeight.ts` for the algorithm these feed into. */
+export type RuntimeLightboxCaptionConfig = {
+  maxShareOfAvailable: number;
+  toggleAllowanceLines: number;
+  minViableLines: number;
+  safetyMarginPx: number;
+};
+
+export type RuntimeConfig = {
+  theme: RuntimeTheme;
+  components: ComponentDefaultsConfig;
+  lightbox: {
+    caption: RuntimeLightboxCaptionConfig;
+  };
+};
+
+/** The full config shape - what `src/config/builtInConfig.ts`'s code-owned object provides in full (every key present). */
+export type ConfigShape = {
+  build: BuildConfig;
+  runtime: RuntimeConfig;
+};
+
+/**
+ * Recursively makes every key of a plain-object config shape optional -
+ * what an actual `config.yaml`/JSON override may look like: any subset of
+ * `ConfigShape`, deep-merged onto `builtInConfig` by
+ * `resolveDefaults.ts`/(later) the runtime config loader. Deliberately
+ * simple: this project's config shape is plain nested objects and
+ * primitives only (no arrays, no `Date`s, nothing needing special-cased
+ * recursion), so a single conditional branch on `T extends object` is
+ * enough - no need for a general-purpose deep-partial utility library.
+ */
+export type DeepPartial<T> = T extends object
+  ? { [K in keyof T]?: DeepPartial<T[K]> }
+  : T;
+
+export type ConfigOverride = DeepPartial<ConfigShape>;

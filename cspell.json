@@ -17,6 +17,9 @@
   "words": [
     "dokuwiki",
     "DokuWiki",
+    "Doku",
+    "Jackrum",
+    "substition",
     "metcomponents",
     "PrunedNeuron",
     "SPP",
@@ -190,7 +193,8 @@
     "noundefined",
     "longwave",
     "geopotential",
-    "figuregrid"
+    "figuregrid",
+    "unconfigured"
   ],
   "flagWords": [],
   "overrides": [

@@ -15,7 +15,7 @@ project up without other context.
 
 - [ ] `pnpm run check` (lint, unit tests, typecheck, build, bundle-size budgets)
 - [ ] `pnpm run test:browser` (only needed if this touches layout, Shadow DOM, the lightbox, or pointer/touch behavior)
-- [ ] Real-PHP verification via `test-syntax.php` (only needed if `dokuwiki-plugin/metcomponents/syntax.php` changed - CI's `php` job also runs this automatically)
+- [ ] Real-PHP verification via `test-syntax.php` (only needed if `dokuwiki-plugin/metcomponents/syntax/` changed - CI's `php` job also runs this automatically)
 - [ ] Something CI can't check (a design choice, a real-browser observation, backward compatibility with already-published wiki content) - explain below
 
 ## Backward compatibility

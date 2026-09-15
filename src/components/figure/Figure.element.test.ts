@@ -3,9 +3,10 @@ import { describe, expect, it } from "vitest";
 import "./Figure.element";
 
 // The Figure.test.tsx suite renders <Figure> directly with JS props - it
-// never goes through the actual browser attribute-parsing / r2wc
-// prop-mapping path, so it could not have caught a bug like passing
-// camelCase HTML attributes that r2wc actually expects in kebab-case.
+// never goes through the actual browser attribute-parsing / custom-element
+// adapter prop-mapping path (see custom-elements/defineMetElement.ts), so
+// it could not have caught a bug like passing camelCase HTML attributes
+// where the adapter actually expects kebab-case.
 // These tests exercise the REAL custom element via setAttribute(), the
 // same path a DokuWiki page actually uses, specifically to catch that
 // class of bug.

@@ -19,9 +19,10 @@ const meta = {
     width: 600,
   },
   argTypes: {
-    // @r2wc/core-injected internal wiring (see shared/hostEvents.ts) -
-    // not part of the public API, hidden from the Controls table rather
-    // than shown as an undocumented, uncontrollable "container" prop.
+    // Custom-element-adapter-injected internal wiring (see
+    // shared/hostEvents.ts) - not part of the public API, hidden from
+    // the Controls table rather than shown as an undocumented,
+    // uncontrollable "container" prop.
     container: { table: { disable: true } },
   },
 } satisfies Meta<typeof Figure>;

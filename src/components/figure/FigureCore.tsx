@@ -1,0 +1,179 @@
+import type { Ref } from "react";
+import { Search } from "../../shared/icons";
+import { RichCaption } from "../../shared/RichCaption";
+
+/**
+ * The presentational half of Figure - everything about turning already-
+ * resolved values into markup, with no hooks, no event dispatching, and
+ * no knowledge of whether it's rendering a standalone `<met-figure>` or
+ * (once FigureGrid's own slotted-composition/legacy-adapter phases land)
+ * a FigureGrid item. `Figure.tsx` (the "smart" half) owns every hook -
+ * resolving props, image-load/intrinsic-size state, entrance animation,
+ * caption/attribution HTML, and the actual lightbox instance/event
+ * dispatching - and passes the results down here. This split exists
+ * specifically so FigureGrid's future legacy `images` data-item path can
+ * reuse this exact rendering without a second, drifting copy of it
+ * (design.md's "FigureCore should be usable by: standalone Figure custom
+ * element, legacy FigureGrid data item compatibility path, without
+ * duplicating implementation").
+ *
+ * Deliberately does NOT render the `<Lightbox>` itself - that's owned by
+ * whichever caller decides where opening this Figure's media should
+ * actually go (Figure.tsx's own standalone lightbox instance today; a
+ * FigureGrid's single shared gallery lightbox once request-open
+ * interception is wired up - see shared/figureEvents.ts). `onOpen` is
+ * this component's only interactive hook, called on click regardless of
+ * what "open" ends up meaning to the caller.
+ */
+export type FigureCoreProps = {
+  className: string;
+  entranceRef: Ref<HTMLElement>;
+
+  isLightbox: boolean;
+  useLink: boolean;
+  href?: string;
+  triggerRef: Ref<HTMLElement>;
+  onOpen: () => void;
+
+  imgRef: Ref<HTMLImageElement>;
+  imgStatus: "loading" | "loaded" | "error";
+  imgHasNoIntrinsicSize: boolean;
+  onImgLoad: () => void;
+  onImgError: () => void;
+  src: string;
+  alt: string;
+  intrinsicWidth?: number;
+  intrinsicHeight?: number;
+  srcset?: string;
+  sizes?: string;
+  fetchPriority?: "high" | "low" | "auto";
+
+  isCaptionTop: boolean;
+  captionHtml: string;
+  attributionHtml: string;
+  resolvedAlign: "left" | "center" | "right";
+  captionStyle: string;
+};
+
+export function FigureCore({
+  className,
+  entranceRef,
+  isLightbox,
+  useLink,
+  href,
+  triggerRef,
+  onOpen,
+  imgRef,
+  imgStatus,
+  imgHasNoIntrinsicSize,
+  onImgLoad,
+  onImgError,
+  src,
+  alt,
+  intrinsicWidth,
+  intrinsicHeight,
+  srcset,
+  sizes,
+  fetchPriority,
+  isCaptionTop,
+  captionHtml,
+  attributionHtml,
+  resolvedAlign,
+  captionStyle,
+}: FigureCoreProps) {
+  const mediaContent = (
+    <>
+      {imgStatus === "error" ? (
+        <div className="met-figure__error" role="alert">
+          Image failed to load: {src || "(no src given)"}
+        </div>
+      ) : (
+        <img
+          ref={imgRef}
+          className={`met-figure__img${imgStatus === "loading" ? " met-figure__img--loading" : ""}${imgHasNoIntrinsicSize ? " met-figure__img--fill-intrinsic" : ""}`}
+          part="image"
+          src={src}
+          width={intrinsicWidth}
+          height={intrinsicHeight}
+          srcSet={srcset}
+          sizes={sizes}
+          fetchPriority={fetchPriority}
+          alt={alt}
+          // Deliberately not loading="lazy" - unreliable inside a Shadow DOM.
+          decoding="async"
+          onLoad={onImgLoad}
+          onError={onImgError}
+        />
+      )}
+      {isLightbox && imgStatus !== "error" && (
+        <span className="met-figure__zoom-hint">
+          <Search size={18} strokeWidth={2} aria-hidden="true" />
+        </span>
+      )}
+    </>
+  );
+
+  // A real <button> when lightbox-interactive - natively focusable and
+  // keyboard-operable, correctly announced by assistive tech, rather than
+  // a hand-rolled `<div role="button">`. A plain <div> otherwise, since a
+  // button implies an action that isn't there.
+  const media = isLightbox ? (
+    <button
+      type="button"
+      className="met-figure__media"
+      part="media"
+      ref={triggerRef as Ref<HTMLButtonElement>}
+      aria-label="View larger image"
+      onClick={onOpen}
+    >
+      {mediaContent}
+    </button>
+  ) : (
+    <div
+      className="met-figure__media"
+      part="media"
+      ref={triggerRef as Ref<HTMLDivElement>}
+    >
+      {mediaContent}
+    </div>
+  );
+
+  const captionBlock = (captionHtml || attributionHtml) && (
+    <figcaption
+      className={`met-figure__caption${resolvedAlign ? ` met-figure__caption--${resolvedAlign}` : ""}${captionStyle !== "default" ? ` met-figure__caption--style-${captionStyle}` : ""}`}
+      part="caption"
+    >
+      {captionHtml && (
+        <RichCaption html={captionHtml} className="met-figure__text" />
+      )}
+      {attributionHtml && (
+        <RichCaption
+          html={attributionHtml}
+          as="div"
+          className="met-figure__attribution"
+        />
+      )}
+    </figcaption>
+  );
+
+  return (
+    // The @container query root for side/float layouts (Figure.css) -
+    // deliberately its own wrapper, not .met-figure or :host. The
+    // caller (Figure.tsx) wraps this in its own style-var-carrying div,
+    // a sibling of the Lightbox it also renders - see that file's own
+    // comment on why that split matters.
+    <div className="met-figure-container">
+      <figure className={className} ref={entranceRef}>
+        {isCaptionTop && captionBlock}
+        {useLink ? (
+          <a className="met-figure__link" href={href}>
+            {media}
+          </a>
+        ) : (
+          media
+        )}
+        {!isCaptionTop && captionBlock}
+      </figure>
+    </div>
+  );
+}

@@ -8,6 +8,6 @@
 // is a SEPARATE entry file importing the SAME .element.ts module, so
 // bootstrap.ts's page scan correctly discovers and loads this component
 // regardless of which tag name a given page actually uses - see
-// Figure.element.ts and shared/r2wcWithStyles.ts's defineElementWithAliases
-// for how both tag names end up registered from that one shared module.
+// Figure.element.ts and custom-elements/defineMetElement.ts for how both
+// tag names end up registered from that one shared module.
 import "../components/figure/Figure.element";

@@ -221,12 +221,15 @@ props (`radius`, `shadow`, `columns`) don't change. In DokuWiki markup:
 form still works identically, forever, for already-published content.)
 
 Boolean props (`lightbox`, `zoomable`, ...) support bare HTML
-boolean-attribute syntax (`<met-figure zoomable>`, not just
-`zoomable="true"`) **only** through the DokuWiki `<met>`/`<wc>` authoring
-layer (handled server-side in `syntax.php`) — not for raw hand-written
-`<met-figure zoomable>` HTML, a real, permanent constraint of the
-underlying `@r2wc/core` wrapper. This doesn't matter in practice since all
-real content goes through the DokuWiki layer.
+boolean-attribute syntax directly (`<met-figure zoomable>`, not just
+`zoomable="true"`) — this works both through the DokuWiki `<met>`/`<wc>`
+authoring layer *and* for raw hand-written `<met-figure zoomable>` HTML,
+since the custom-element adapter (`custom-elements/defineMetElement.ts`)
+implements native HTML boolean-attribute semantics itself: presence (in
+any form, including a bare attribute) means `true`; removing the
+attribute means `false`/absent. An explicit `zoomable="false"` is also
+respected as a real, distinct `false` (never collapsed into "absent") —
+see `docs/ARCHITECTURE.md`.
 
 ## Rich captions
 

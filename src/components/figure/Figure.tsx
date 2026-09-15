@@ -1,19 +1,39 @@
 import { useEffect, useRef, useState } from "react";
 import { makeVarSetter } from "../../shared/cssVars";
+import {
+  type FigureDescriptor,
+  resolveDescriptorRatio,
+  setFigureDescriptor,
+} from "../../shared/figureDescriptor";
+import {
+  dispatchMetrics,
+  dispatchRequestOpen,
+  dispatchStateChange,
+} from "../../shared/figureEvents";
 import type { FrameProps } from "../../shared/frameProps";
 import { buildFrameStyleVars } from "../../shared/frameStyleVars";
 import { dispatchHostEvent } from "../../shared/hostEvents";
-import { Search } from "../../shared/icons";
 import { looksLikeSvgDefaultObjectSize } from "../../shared/imageIntrinsicSize";
 import { Lightbox } from "../../shared/Lightbox";
-import { addKnownModifier, parseModifiers } from "../../shared/modifiers";
-import { RichCaption } from "../../shared/RichCaption";
+import {
+  addKnownModifier,
+  applyCaptionPositionAndOverlayModifiers,
+  parseModifiers,
+} from "../../shared/modifiers";
+import {
+  resolveFigureAlt,
+  warnIfMissingFigureAltText,
+} from "../../shared/resolveFigureAlt";
+import { resolveLightboxIntent } from "../../shared/resolveFigureLightbox";
+import { isSafeUrl } from "../../shared/urlSafety";
 import { useAttributionHtml } from "../../shared/useAttributionHtml";
 import { mightContainMath, useCaptionHtml } from "../../shared/useCaptionHtml";
 import { useEntranceAnimation } from "../../shared/useEntranceAnimation";
 import { useImageLoadStatus } from "../../shared/useImageLoadStatus";
 import { useLightboxState } from "../../shared/useLightboxState";
+import { DEFAULT_MAX_ZOOM } from "../../shared/useLightboxZoom";
 import { useMathPreload } from "../../shared/useMathPreload";
+import { FigureCore } from "./FigureCore";
 
 // Pure layout/style modifiers ONLY - static, not tied to any interaction.
 // Hover-triggered effects live in hoverEffect. Click behavior lives in
@@ -49,16 +69,48 @@ const KNOWN_HOVER_EFFECTS = [
 export type FigureProps = FrameProps & {
   /** Image URL — any format the browser supports (PNG, JPEG, SVG, WebP, AVIF, `data:` URIs, ...). */
   src: string;
-  /** Accessible alt text. Falls back to `caption`, then `title`, if omitted. */
+  /**
+   * Accessible alt text. Falls back to a plain-text derivation of
+   * `caption`, then `title`, if either contains HTML (e.g. a rich-caption
+   * link) — a screen reader would otherwise read the literal markup
+   * instead of the caption's actual words. An explicit `alt=""` is
+   * respected as a real, deliberate empty value (this image has no
+   * useful alt text), distinct from `alt` simply being omitted.
+   */
   alt?: string;
+  /**
+   * Marks the image as purely decorative for assistive technology — the
+   * rendered `<img>` always gets `alt=""`, regardless of what
+   * `alt`/`caption`/`title` would otherwise resolve to, and this also
+   * suppresses the dev-time "missing accessible text" warning. Use only
+   * when the image conveys no information a screen-reader user would
+   * need beyond what the surrounding text/caption already says.
+   */
+  decorative?: boolean;
   /** Short label, e.g. `"Figure 1"`. */
   title?: string;
   /** The description. May contain HTML — see the "Rich captions" docs page. */
   caption?: string;
-  /** Max width in px. */
+  /** Max width in px — the figure's rendered/CSS width, not the image file's real resolution. See `intrinsicWidth`/`intrinsicHeight` for that. */
   width?: number;
   /** CSS `aspect-ratio`, e.g. `"16/9"`, `"4/3"`. */
   ratio?: string;
+  /**
+   * The underlying image file's real pixel width — mapped directly onto
+   * the native `<img width>` attribute, letting the browser reserve the
+   * image's on-page footprint (and compute its aspect ratio) before it
+   * has actually downloaded, reducing layout shift. Independent of
+   * `width` (the figure's CSS-level max render width) and `ratio` — set
+   * this to the source file's actual dimensions regardless of how large
+   * the figure is styled to display. Only meaningful together with
+   * `intrinsicHeight`.
+   */
+  intrinsicWidth?: number;
+  /**
+   * The underlying image file's real pixel height — mapped onto the
+   * native `<img height>` attribute. See `intrinsicWidth`.
+   */
+  intrinsicHeight?: number;
   /**
    * Separate caption text shown ONLY in the lightbox, overriding the
    * normal caption there. Falls back to the regular title/caption when
@@ -169,10 +221,13 @@ export type FigureProps = FrameProps & {
 export function Figure({
   src,
   alt,
+  decorative,
   title,
   caption,
   width,
   ratio,
+  intrinsicWidth,
+  intrinsicHeight,
   captionAlign,
   captionStyle = "default",
   captionPosition,
@@ -203,25 +258,114 @@ export function Figure({
   hoverEffect,
   hoverIntensity,
   hoverDuration,
-  loadAnimation = "none",
+  loadAnimation = "fade-up",
   clickAction,
   zoomPan,
   lightbox,
   zoomable,
   maxZoom,
   container,
+  runtimeDefaults,
 }: FigureProps & {
-  // @r2wc/core injects this ShadowRoot automatically as a `container`
-  // prop into every component it wraps (unconditionally, regardless of
-  // the declared attribute schema) - see shared/hostEvents.ts. Kept out
+  // The custom-element adapter injects this ShadowRoot automatically as
+  // a `container` prop into every component it wraps (unconditionally,
+  // regardless of the declared contract) - see
+  // custom-elements/defineMetElement.ts and shared/hostEvents.ts. Kept out
   // of the exported FigureProps type deliberately, so it never shows up
   // in Storybook's auto-generated Controls table as a spurious prop.
   container?: ShadowRoot;
+  // Also injected unconditionally by defineMetElement.ts -
+  // `runtime.components.figure.defaults` (see shared/runtimeConfigStore.ts),
+  // already applied automatically for every `configurableDefault` prop
+  // EXCEPT the two flagged `contextDependent` on figure.contract.ts:
+  // `lightbox` and `captionAlign` are consulted directly below instead,
+  // since their own builtin fallback depends on another prop too (href;
+  // the center-text modifier) - a flat auto-substitution can't express
+  // that. `undefined` (no runtime config loaded, or the plain-React-
+  // component case with no custom-element wrapper at all) means "defer
+  // entirely to this component's own builtin fallback," exactly as if
+  // runtime-config support didn't exist.
+  runtimeDefaults?: {
+    lightbox?: boolean;
+    captionAlign?: "left" | "center" | "right";
+  };
 }) {
-  // `??` falls through to the legacy prop only when the new one is
-  // genuinely absent - an explicit `lightbox={false}` still wins. See
-  // DEPRECATIONS.md.
-  const isZoomable = zoomable ?? zoomPan ?? false;
+  // Refuses an unsafe URL scheme (javascript:, an un-allowlisted custom
+  // scheme) before it ever reaches a real `<a href>` or this href-
+  // conditional lightbox default - see urlSafety.ts's own header comment
+  // on why no earlier layer (attribute coercion, the Valibot schema) ever
+  // checks this. An unsafe href is treated as though it were never given
+  // at all (both here and for the lightbox default below), not rendered
+  // as a dead/broken link.
+  const safeHref = href && isSafeUrl(href, false) ? href : undefined;
+  if (href && !safeHref) {
+    console.error(
+      `<met-figure>: href="${href}" was dropped - unsafe URL scheme.`,
+    );
+  }
+
+  // Explicit lightbox intent, folding in the deprecated `clickAction`
+  // alias - `clickAction` is only ever consulted when `lightbox` itself
+  // is completely absent (DEPRECATIONS.md's stated precedence), and it
+  // maps its own "none"/"lightbox" values to explicit false/true so a
+  // written `clickAction="none"` counts as a genuine, deliberate "off"
+  // the same way `lightbox={false}` would - not "nothing was specified
+  // either way". Threading this through `??` (rather than a ternary) is
+  // deliberate and safe specifically because `??` only ever substitutes
+  // on `null`/`undefined`, never on a real, present `false` - the same
+  // guarantee resolveDefaults.ts's `resolvePropValue` documents at length
+  // for this identical "an explicit falsy value must never collapse to
+  // absent" requirement (design.md §20).
+  // New baseline default (design.md's "Default Figure baseline"): the
+  // lightbox is on unless an `href` was given and lightbox was never
+  // explicitly requested one way or the other - a bare `<met-figure
+  // href="...">` should stay a plain link, not silently grow an
+  // unrequested lightbox interaction alongside it. This is design.md's
+  // "explicit intent and default provenance" rule in miniature: an
+  // explicit `href` wins over a merely inherited/defaulted lightbox, but
+  // an explicitly-set `lightbox` (`true` OR `false`, directly or via
+  // `clickAction`) always overrides this regardless of `href` - see
+  // `explicitLightbox` above, whose own `??` carries the same
+  // never-collapses-`false` guarantee into this line.
+  //
+  // A bespoke inline resolution rather than `resolveDefaults.ts`'s
+  // `resolvePropValue` on purpose: that helper is a plain three-source
+  // (explicit/runtime/builtin) precedence chain with a single fixed
+  // fallback value, and has no notion of the fallback itself depending on
+  // a THIRD prop (`href`) - forcing this href-conditional default through
+  // it would need either hiding that logic behind an oddly-shaped call
+  // site, or (once `runtimeDefaults` existed - see this function's own
+  // params) duplicating resolvePropValue's explicit/runtime precedence
+  // by hand anyway to graft the href fallback onto its result. The single
+  // `??` chain below already gets both right at once: a site-configured
+  // `runtime.components.figure.defaults.lightbox` (if present) plugs in
+  // exactly where the href-conditional builtin default otherwise would,
+  // consistent with every other configurableDefault prop's runtime tier
+  // sitting between explicit and builtin - see
+  // custom-elements/defineMetElement.ts's own comment on why this prop
+  // specifically can't go through its generic auto-fill instead. The
+  // explicit/clickAction-alias resolution itself is shared with
+  // FigureGrid's legacy GridItem via resolveLightboxIntent (see that
+  // module's own comment) - only the fallback value here (this
+  // href-conditional formula) is Figure-specific.
+  const isLightbox = resolveLightboxIntent({
+    lightbox,
+    clickAction,
+    fallback: runtimeDefaults?.lightbox ?? !safeHref,
+  });
+
+  // Same explicit-wins-over-a-fixed-default pattern as lightbox above,
+  // but with no href special case to complicate it: `zoomable` has no
+  // relationship to any other prop (it's meaningless without the
+  // lightbox itself being open at all - see its own TSDoc), so this really
+  // is just "explicit (the real prop, or the legacy `zoomPan` alias)
+  // wins, otherwise the new baseline default (`true`)" - `??`'s
+  // never-collapses-`false` guarantee (see above) is exactly what makes
+  // this single line already correct for an explicit `zoomable={false}`,
+  // with nothing further to special-case.
+  const isZoomable = zoomable ?? zoomPan ?? true;
+  const resolvedMaxZoom = maxZoom ?? DEFAULT_MAX_ZOOM;
+
   const applied = parseModifiers(modifiers, KNOWN_MODIFIERS, "met-figure");
   // `fit` needs its own translation (not a direct addKnownModifier call
   // like variant/position below): its values were renamed to object-fit
@@ -262,25 +406,36 @@ export function Figure({
       "position",
     );
   }
-  if (captionPosition === "top") applied.add("caption-top");
-  if (captionOverlay === "always" || captionOverlay === "hover") {
-    applied.add("overlay");
-  }
-  if (captionOverlay === "hover") applied.add("reveal");
+  applyCaptionPositionAndOverlayModifiers(applied, {
+    captionPosition,
+    captionOverlay,
+  });
   const activeHoverEffects = parseModifiers(
     hoverEffect,
     KNOWN_HOVER_EFFECTS,
     "met-figure (hover-effect)",
   );
-  const isLightbox = lightbox ?? clickAction === "lightbox";
   const isCaptionTop = applied.has("caption-top");
+  // New baseline default (design.md §19): "left" when nothing else
+  // requests otherwise. `captionAlign` is a plain string enum, not a
+  // boolean, so ?? already has exactly the right semantics here with no
+  // explicit-false footgun to reason about the way lightbox/zoomable
+  // above need - an author-given value is never nullish, so it always
+  // wins outright. `runtimeDefaults?.captionAlign` (see this function's
+  // own params) sits between explicit and the center-text-conditional
+  // builtin fallback, same reasoning as `isLightbox` above - this prop is
+  // `contextDependent` on figure.contract.ts specifically because that
+  // conditional fallback exists, so defineMetElement.ts's generic
+  // runtime-default auto-fill deliberately leaves it alone.
   const resolvedAlign =
-    captionAlign ?? (applied.has("center-text") ? "center" : undefined);
+    captionAlign ??
+    runtimeDefaults?.captionAlign ??
+    (applied.has("center-text") ? "center" : "left");
 
   // <a> and the lightbox's own click handler can't nest two interactive
   // elements; lightbox wins and href is dropped (with a warning).
-  const useLink = !!href && !isLightbox;
-  if (href && isLightbox) {
+  const useLink = !!safeHref && !isLightbox;
+  if (safeHref && isLightbox) {
     console.warn(
       '<met-figure>: "href" is ignored when the lightbox is enabled (lightbox prop, or the legacy clickAction="lightbox") - the two are mutually exclusive interactions.',
     );
@@ -304,6 +459,11 @@ export function Figure({
   // image loads (the only way to tell "has a real size" from "browser
   // guessed one") and falls back to fit="responsive" behavior instead.
   const [imgHasNoIntrinsicSize, setImgHasNoIntrinsicSize] = useState(false);
+  // The real loaded image's own natural aspect ratio, once known - see
+  // this file's own `descriptorRatio` comment for why this exists.
+  const [loadedAspectRatio, setLoadedAspectRatio] = useState<
+    number | undefined
+  >(undefined);
   useEffect(() => {
     if (fit !== "original" || imgStatus !== "loaded" || !imgRef.current) {
       setImgHasNoIntrinsicSize(false);
@@ -382,7 +542,21 @@ export function Figure({
   });
   makeVarSetter(figureStyle)("--met-figure-ratio", ratio);
 
-  const resolvedAlt = alt ?? caption ?? title ?? "";
+  // See shared/resolveFigureAlt.ts's own comment for the full reasoning
+  // (explicit-presence vs. decorative vs. the caption/title-derived
+  // fallback) - shared with FigureGrid.tsx's legacy `images`-array
+  // `GridItem`, which used to reimplement a narrower, drifted version of
+  // this (a missing `alt` fell straight to `""` there, skipping the
+  // caption/title fallback a standalone Figure with identical props would
+  // apply).
+  const resolvedAlt = resolveFigureAlt({ alt, caption, title, decorative });
+  warnIfMissingFigureAltText("<met-figure>", {
+    src,
+    alt,
+    caption,
+    title,
+    decorative,
+  });
 
   // Combines title+caption into sanitized HTML, then post-processes for
   // auto-linked URLs and math - see shared/RichCaption.tsx.
@@ -406,99 +580,130 @@ export function Figure({
   );
   const attributionHtml = useAttributionHtml(source, credit, license);
 
-  const mediaContent = (
-    <>
-      {imgStatus === "error" ? (
-        <div className="met-figure__error" role="alert">
-          Image failed to load: {src || "(no src given)"}
-        </div>
-      ) : (
-        <img
-          ref={imgRef}
-          className={`met-figure__img${imgStatus === "loading" ? " met-figure__img--loading" : ""}${imgHasNoIntrinsicSize ? " met-figure__img--fill-intrinsic" : ""}`}
-          part="image"
-          src={src}
-          srcSet={srcset}
-          sizes={sizes}
-          fetchPriority={fetchPriority}
-          alt={resolvedAlt}
-          // Deliberately not loading="lazy" - unreliable inside a Shadow DOM.
-          decoding="async"
-          onLoad={() => setImgStatus("loaded")}
-          onError={() => setImgStatus("error")}
-        />
-      )}
-      {isLightbox && imgStatus !== "error" && (
-        <span className="met-figure__zoom-hint">
-          <Search size={18} strokeWidth={2} aria-hidden="true" />
-        </span>
-      )}
-    </>
-  );
+  // Parent/child coordination (design.md Part VI) - a Figure never knows
+  // whether it's standalone or a future FigureGrid item, so it only ever
+  // reports its own resolved state/emits a cancelable open request; a
+  // listening parent decides what either means for it. Dispatched
+  // whenever the descriptor-relevant resolved values actually change
+  // (primitive dependencies, not the object itself, which would have a
+  // new reference every render) - on initial mount too, satisfying
+  // design.md §32's "on initial readiness and whenever gallery-relevant
+  // resolved state changes".
+  // Falls back to the real loaded image's own natural aspect ratio once
+  // known, for a Figure given neither an explicit `ratio` nor
+  // `intrinsicWidth`/`intrinsicHeight` (the ordinary, common authoring
+  // case) - without this, `layout="justified"`'s row-packing math
+  // (FigureGrid.tsx, reading each slotted child's own descriptor.ratio)
+  // had no way to ever learn a plain slotted Figure's real proportions at
+  // all, permanently treating it as square (`Number.NaN`, justifiedLayout.ts's
+  // own "unknown ratio" fallback) even long after the image had actually
+  // loaded and its true dimensions were sitting right there in
+  // `handleImgLoad` below.
+  const descriptorRatio =
+    resolveDescriptorRatio(ratio, intrinsicWidth, intrinsicHeight) ??
+    loadedAspectRatio;
+  useEffect(() => {
+    const descriptor: FigureDescriptor = {
+      src,
+      fullSrc,
+      alt: resolvedAlt,
+      ratio: descriptorRatio,
+      title,
+      caption,
+      lightboxCaptionHtml,
+      captionAlign: resolvedAlign,
+      lightbox: isLightbox,
+      zoomable: isZoomable,
+      maxZoom: resolvedMaxZoom,
+    };
+    // Written BEFORE dispatch, and unconditionally (not only when a
+    // parent happens to already be listening) - see
+    // figureDescriptor.ts's own comment on `descriptorsByElement`. This
+    // is what lets a FigureGrid that upgrades/starts listening AFTER
+    // this child already reported its state still discover the current
+    // descriptor immediately, instead of being stuck with `undefined`
+    // until some unrelated future state change happens to fire another
+    // event.
+    const hostEl = (container as ShadowRoot | undefined)?.host;
+    if (hostEl instanceof HTMLElement) {
+      setFigureDescriptor(hostEl, descriptor);
+    }
+    dispatchStateChange(container, descriptor);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    container,
+    src,
+    fullSrc,
+    resolvedAlt,
+    descriptorRatio,
+    title,
+    caption,
+    lightboxCaptionHtml,
+    resolvedAlign,
+    isLightbox,
+    isZoomable,
+    resolvedMaxZoom,
+  ]);
 
-  // A real <button> when lightbox-interactive - natively focusable and
-  // keyboard-operable, correctly announced by assistive tech, rather than
-  // a hand-rolled `<div role="button">`. A plain <div> otherwise, since a
-  // button implies an action that isn't there.
-  const media = isLightbox ? (
-    <button
-      type="button"
-      className="met-figure__media"
-      part="media"
-      ref={triggerRef as React.RefObject<HTMLButtonElement | null>}
-      aria-label="View larger image"
-      onClick={() => open(0)}
-    >
-      {mediaContent}
-    </button>
-  ) : (
-    <div
-      className="met-figure__media"
-      part="media"
-      ref={triggerRef as React.RefObject<HTMLDivElement | null>}
-    >
-      {mediaContent}
-    </div>
-  );
+  const handleImgLoad = () => {
+    setImgStatus("loaded");
+    const img = imgRef.current;
+    if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+      const aspectRatio = img.naturalWidth / img.naturalHeight;
+      dispatchMetrics(container, {
+        naturalWidth: img.naturalWidth,
+        naturalHeight: img.naturalHeight,
+        aspectRatio,
+      });
+      setLoadedAspectRatio(aspectRatio);
+    }
+  };
 
-  const captionBlock = (captionHtml || attributionHtml) && (
-    <figcaption
-      className={`met-figure__caption${resolvedAlign ? ` met-figure__caption--${resolvedAlign}` : ""}${captionStyle !== "default" ? ` met-figure__caption--style-${captionStyle}` : ""}`}
-      part="caption"
-    >
-      {captionHtml && (
-        <RichCaption html={captionHtml} className="met-figure__text" />
-      )}
-      {attributionHtml && (
-        <RichCaption
-          html={attributionHtml}
-          as="div"
-          className="met-figure__attribution"
-        />
-      )}
-    </figcaption>
-  );
+  // The interceptable half of design.md §31's request/cancel pattern:
+  // fires met-figure-request-open first, and only opens Figure's own
+  // lightbox if nothing intercepted it - a FigureGrid that owns this
+  // Figure as a direct child (once its own slotted-composition phase
+  // lands) calls preventDefault() here and opens its shared gallery
+  // instead. A safe no-op passthrough (always proceeds) for the current,
+  // only real caller: a standalone Figure with no parent listening.
+  const handleOpen = () => {
+    if (!isLightbox) return;
+    if (dispatchRequestOpen(container)) {
+      open(0);
+    }
+  };
 
   return (
     // display:contents - purely so figureStyle's custom-property
     // overrides reach both the figure and the lightbox below it (a
     // sibling, not a descendant). See Figure.css's :host rule.
     <div style={figureStyle}>
-      {/* The @container query root for side/float layouts (Figure.css) -
-          deliberately its own wrapper, not .met-figure or :host. */}
-      <div className="met-figure-container">
-        <figure className={className} ref={entranceRef}>
-          {isCaptionTop && captionBlock}
-          {useLink ? (
-            <a className="met-figure__link" href={href}>
-              {media}
-            </a>
-          ) : (
-            media
-          )}
-          {!isCaptionTop && captionBlock}
-        </figure>
-      </div>
+      <FigureCore
+        className={className}
+        entranceRef={entranceRef}
+        isLightbox={isLightbox}
+        useLink={useLink}
+        href={safeHref}
+        triggerRef={triggerRef}
+        onOpen={handleOpen}
+        imgRef={imgRef}
+        imgStatus={imgStatus}
+        imgHasNoIntrinsicSize={imgHasNoIntrinsicSize}
+        onImgLoad={handleImgLoad}
+        onImgError={() => setImgStatus("error")}
+        src={src}
+        alt={resolvedAlt}
+        intrinsicWidth={intrinsicWidth}
+        intrinsicHeight={intrinsicHeight}
+        srcset={srcset}
+        sizes={sizes}
+        fetchPriority={fetchPriority}
+        isCaptionTop={isCaptionTop}
+        captionHtml={captionHtml}
+        attributionHtml={attributionHtml}
+        resolvedAlign={resolvedAlign}
+        captionStyle={captionStyle}
+      />
 
       <Lightbox
         classPrefix="met-figure"

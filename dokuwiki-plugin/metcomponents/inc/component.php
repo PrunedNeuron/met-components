@@ -1,0 +1,529 @@
+<?php
+
+// Polyfill for str_starts_with() (added to PHP core only in 8.0) - this
+// file's own typed properties below (private static ?array $manifest,
+// private static bool $loadAttempted) already require PHP 7.4 to parse
+// at all, so 7.4 - not a looser "PHP 7.x" - is the real floor this
+// polyfill extends runtime support down to. See docs/COMPATIBILITY.md
+// for the full PHP/DokuWiki version matrix. Moved here verbatim from the
+// original syntax.php (see that file's own former comment, preserved
+// below) since every syntax subcomponent (syntax/leaf.php, syntax/inline.php,
+// syntax/container.php) now needs it, not just one.
+if (!function_exists('str_starts_with')) {
+    function str_starts_with($haystack, $needle) {
+        // We use strncmp to safely and quickly compare the first N characters
+        // (where N is the length of the needle) of the haystack.
+        // A return value of 0 means the beginning of the haystack exactly matches the needle.
+        return (string)$needle !== '' && strncmp($haystack, $needle, strlen($needle)) === 0;
+    }
+}
+
+/**
+ * Shared parsing/security/manifest logic for every met-components DokuWiki
+ * syntax class (syntax/leaf.php's block-leaf parser, syntax/inline.php,
+ * syntax/container.php) - design.md's "one shared PHP helper" invariant
+ * (implementation.md's "Move shared PHP parsing/security into one helper"
+ * phase). Every syntax subcomponent calls into this one place rather than
+ * each reimplementing attribute parsing, URL/srcset safety, escaping, or
+ * manifest lookup separately - the architectural problem the original
+ * single-class syntax.php never had (there was only ever one class to
+ * begin with), reintroduced as a real risk the moment that one class
+ * split into several, and closed here.
+ *
+ * Not a DokuWiki "helper plugin" (the formal `helper_plugin_X` extension
+ * type, loaded via `$this->loadHelper()`) - a plain class manually
+ * `require_once`'d by each syntax file. DokuWiki's own plugin autoloader
+ * only recognizes specific file/class naming patterns for actual
+ * extension types (syntax_plugin_*, action_plugin_*, ...); an arbitrary
+ * shared class under inc/ was never going to be autoloaded by it either
+ * way, so the formal helper-plugin mechanism (itself really just
+ * `plugin_load()` plus a naming convention) would add indirection
+ * without buying anything a plain require_once doesn't already give.
+ */
+final class metcomponents_component_manifest
+{
+    /** Cached parsed manifest for this request - loaded at most once,
+     * however many syntax subcomponents ask for it (typically 3-4 per
+     * page render: the block-leaf, inline, and container classes each
+     * need it during connectTo(), and render() may consult it again per
+     * matched tag). */
+    private static ?array $manifest = null;
+    private static bool $loadAttempted = false;
+
+    /** Schema version this PHP consumer understands - see
+     * scripts/generate-component-manifest.mjs's own SCHEMA_VERSION.
+     * Bumped only if the manifest's shape changes in a way this class's
+     * reader would misinterpret; a mismatch (or any other structural
+     * problem) falls back to self::builtInFallback() rather than
+     * crashing or trusting a shape it doesn't actually understand. */
+    private const SUPPORTED_SCHEMA_VERSION = 1;
+
+    /**
+     * Loads dokuwiki-plugin/metcomponents/dist/component-manifest.json
+     * (the build artifact scripts/generate-component-manifest.mjs
+     * writes - see that script's own header comment), validated and
+     * cached. Falls back to a small built-in known-component set - not
+     * an empty/broken state - if the file is missing, unreadable, not
+     * valid JSON, or fails schemaVersion validation, per design.md §50:
+     * "the plugin fails safely with the built-in known component set
+     * rather than emitting arbitrary unvalidated elements." This can
+     * genuinely happen (a JS-only deploy step that updates dist/ without
+     * this PHP file changing at all is exactly the point of the manifest
+     * living in dist/ rather than being hand-copied - see design.md
+     * §50 - but a partial/interrupted rsync could transiently leave
+     * dist/ inconsistent) and must never turn into "every <met ...> tag
+     * on the site silently stops rendering, or worse, starts rendering
+     * unvalidated."
+     */
+    public static function load(): array
+    {
+        if (self::$loadAttempted) {
+            return self::$manifest ?? self::builtInFallback();
+        }
+        self::$loadAttempted = true;
+
+        $path = __DIR__ . '/../dist/component-manifest.json';
+        if (!is_readable($path)) {
+            return self::builtInFallback();
+        }
+
+        $raw = file_get_contents($path);
+        if ($raw === false) {
+            return self::builtInFallback();
+        }
+
+        $data = json_decode($raw, true);
+        if (
+            !is_array($data)
+            || ($data['schemaVersion'] ?? null) !== self::SUPPORTED_SCHEMA_VERSION
+            || !is_array($data['components'] ?? null)
+        ) {
+            return self::builtInFallback();
+        }
+
+        self::$manifest = $data;
+        return $data;
+    }
+
+    /**
+     * The safety net for a missing/corrupt manifest - deliberately only
+     * the CURRENT known components (figure, figure-grid, math) with just
+     * enough per-attribute security data (image-url/navigation-url/
+     * srcset categories) to keep render() filtering exactly as
+     * conservatively as it always has; every other attribute's security
+     * category is simply omitted here, which self::securityCategory()
+     * treats as "no special handling" (still on*-stripped and
+     * htmlspecialchars()-escaped, same generic safety net as any other
+     * plain attribute) - identical to today's pre-manifest behavior for
+     * everything except the URL-bearing attributes this fallback
+     * explicitly protects.
+     */
+    private static function builtInFallback(): array
+    {
+        return [
+            'schemaVersion' => self::SUPPORTED_SCHEMA_VERSION,
+            'components' => [
+                'figure' => [
+                    'tag' => 'met-figure',
+                    'aliases' => ['wiki-figure'],
+                    'authoring' => ['content' => 'leaf', 'paragraph' => 'block'],
+                    'attributes' => [
+                        'src' => ['attribute' => 'src', 'kind' => 'string', 'security' => 'image-url'],
+                        'fullSrc' => ['attribute' => 'full-src', 'kind' => 'string', 'security' => 'image-url'],
+                        'href' => ['attribute' => 'href', 'kind' => 'string', 'security' => 'navigation-url'],
+                        'srcset' => ['attribute' => 'srcset', 'kind' => 'string', 'security' => 'srcset'],
+                    ],
+                ],
+                'figure-grid' => [
+                    'tag' => 'met-figure-grid',
+                    'aliases' => ['wiki-figure-grid'],
+                    'authoring' => [
+                        'content' => 'components',
+                        'paragraph' => 'block',
+                        'legacyLeafWhenAttributes' => ['images'],
+                        'allowedChildren' => ['figure'],
+                    ],
+                    'attributes' => [],
+                ],
+                'math' => [
+                    'tag' => 'met-math',
+                    'aliases' => ['wiki-math'],
+                    'authoring' => ['content' => 'leaf', 'paragraph' => 'normal'],
+                    'attributes' => [],
+                ],
+            ],
+        ];
+    }
+
+    /** All manifest component entries whose authoring content/paragraph
+     * match the given pair, keyed by component name (e.g. "figure"). */
+    public static function componentsByAuthoring(string $content, string $paragraph): array
+    {
+        $result = [];
+        foreach (self::load()['components'] as $name => $entry) {
+            if (
+                ($entry['authoring']['content'] ?? null) === $content
+                && ($entry['authoring']['paragraph'] ?? null) === $paragraph
+            ) {
+                $result[$name] = $entry;
+            }
+        }
+        return $result;
+    }
+
+    /**
+     * The DokuWiki syntax-mode name that implements a given
+     * (content, paragraph) authoring shape - `syntax/leaf.php`
+     * (`plugin_metcomponents_leaf`) for leaf/block, `syntax/inline.php`
+     * (`plugin_metcomponents_inline`) for leaf/normal,
+     * `syntax/container.php` (`plugin_metcomponents_container`) for
+     * components/block. `null` for a shape no PHP class implements yet
+     * (e.g. a future `stack`-paragraph leaf, or `content: "flow"` - see
+     * docs/ARCHITECTURE.md's own "Not yet done" note on `syntax/flow.php`).
+     *
+     * This mapping is itself necessarily hardcoded - DokuWiki fundamentally
+     * requires one real PHP class per Lexer-registerable content/paragraph
+     * shape, so a genuinely new SHAPE (not just a new component using an
+     * existing one) always needs a new PHP file regardless of anything the
+     * manifest could express. What this function exists to avoid is a
+     * SEPARATE, independent hardcoding: which manifest-declared COMPONENTS
+     * use which shape is manifest data already, so callers resolve a
+     * component name to its owning mode through this + `self::load()`
+     * rather than also hand-listing component names again (see
+     * `nestableModesFor()` below, `syntax/container.php`'s own former
+     * `NESTABLE_MODES` constant this replaces).
+     */
+    private static function modeNameForAuthoring(string $content, string $paragraph): ?string
+    {
+        if ($content === 'leaf' && $paragraph === 'block') {
+            return 'plugin_metcomponents_leaf';
+        }
+        if ($content === 'leaf' && $paragraph === 'normal') {
+            return 'plugin_metcomponents_inline';
+        }
+        if ($content === 'components' && $paragraph === 'block') {
+            return 'plugin_metcomponents_container';
+        }
+        return null;
+    }
+
+    /**
+     * Resolves a list of manifest component NAMES (e.g. a
+     * `components/block` entry's own `authoring.allowedChildren`) to the
+     * DokuWiki mode names that actually implement them, deduplicated - the
+     * generic replacement for `syntax/container.php`'s own former
+     * hardcoded `NESTABLE_MODES` list. A child name the manifest doesn't
+     * recognize, or whose authoring shape has no implementing mode yet
+     * (`modeNameForAuthoring()` returns `null`), is silently skipped
+     * rather than treated as an error - a manifest built from a future
+     * contract this PHP version doesn't fully understand yet should
+     * degrade, not crash the parser (this project's established
+     * fail-safe policy - see `load()`'s own comment).
+     */
+    public static function nestableModesFor(array $childComponentNames): array
+    {
+        $components = self::load()['components'];
+        $modes = [];
+        foreach ($childComponentNames as $name) {
+            $entry = $components[$name] ?? null;
+            if ($entry === null) {
+                continue;
+            }
+            $mode = self::modeNameForAuthoring(
+                $entry['authoring']['content'] ?? '',
+                $entry['authoring']['paragraph'] ?? '',
+            );
+            if ($mode !== null && !in_array($mode, $modes, true)) {
+                $modes[] = $mode;
+            }
+        }
+        return $modes;
+    }
+
+    /** The tag's real, safe output name: "met-" plus the component name
+     * with anything outside [a-z0-9-] stripped - moved verbatim from the
+     * original syntax.php::render(). Component names come from the
+     * manifest (trusted, build-time data), not wiki markup, but this
+     * still guards a component whose *authored* name in `<met NAME ...>`
+     * differs from any manifest entry (a typo, or markup naming a
+     * component this build doesn't actually include). */
+    public static function outputTag(string $name): string
+    {
+        return 'met-' . preg_replace('/[^a-z0-9-]/', '', strtolower($name));
+    }
+
+    /**
+     * Parses a raw "name1=\"value1\" name2='value2'" attribute string into
+     * a name => value map. Moved verbatim from the original syntax.php -
+     * see that file's own former docblock (preserved in full below) for
+     * the complete reasoning; nothing about the parsing logic itself
+     * changed, only its home.
+     *
+     * (["\'])(.*?)\2 - a captured quote character with a backreference to
+     * the SAME character at the end, rather than two separate
+     * alternatives - correctly handles a value containing the OTHER
+     * quote type unescaped (e.g. caption="isn't this great"), since the
+     * lazy .*? only stops at the matching quote, not the first quote
+     * character of either kind.
+     *
+     * The trailing `s` modifier (PCRE_DOTALL) is required, not cosmetic:
+     * without it, `.` never matches a literal newline, so any attribute
+     * value that itself spans multiple lines (a rich, multi-paragraph
+     * `caption="..."`, written across several lines for readability - a
+     * completely normal, expected way to author one) fails to match AT
+     * ALL, since the lazy `.*?` cannot cross the first `\n` it hits to
+     * reach the real closing quote several lines later.
+     *
+     * Attribute NAMES are restricted to [a-zA-Z][a-zA-Z0-9-]* - standard
+     * HTML/custom-element attribute syntax - so anything malformed in the
+     * name position is simply never captured at all (fails closed, not
+     * open) rather than needing a separate rejection step.
+     *
+     * BARE (valueless) attributes - `<met figure zoom-pan>` rather than
+     * `zoom-pan="true"` - are treated as `="true"`, giving boolean props
+     * real HTML boolean-attribute semantics for wiki authors.
+     * PREG_UNMATCHED_AS_NULL makes an unmatched optional group's captures
+     * `null` rather than an ambiguous empty string, so `$m[3] ?? 'true'`
+     * cleanly distinguishes "no value given" from "value was the empty
+     * string" (`caption=""`, a real, if unusual, case).
+     */
+    public static function parseAttrs(string $attrs): array
+    {
+        $result = [];
+        if (preg_match_all(
+            '/([a-zA-Z][a-zA-Z0-9-]*)(?:\s*=\s*(["\'])(.*?)\2)?/s',
+            $attrs,
+            $matches,
+            PREG_SET_ORDER | PREG_UNMATCHED_AS_NULL,
+        )) {
+            foreach ($matches as $m) {
+                $result[strtolower($m[1])] = $m[3] ?? 'true';
+            }
+        }
+        return $result;
+    }
+
+    /**
+     * A relative URL (no scheme at all - "foo.png", "/foo.png",
+     * "//host/foo.png") is always safe: the browser resolves it against
+     * the current page's own origin exactly like any other relative
+     * link or image src already on the page - there is no scheme for a
+     * `javascript:`-style attack to hide in. An explicit scheme is only
+     * accepted from a fixed allowlist. `data:` is allowed for image-url
+     * attributes (small inline images are a real, legitimate use case)
+     * but deliberately NOT for navigation-url ones - a data: URL used as
+     * a clickable link's destination (rather than an image source) is a
+     * meaningfully different, higher-risk case (e.g. `data:text/html`)
+     * this project has no real need to support. Moved verbatim from the
+     * original syntax.php.
+     */
+    public static function isSafeUrl(string $value, bool $allowData): bool
+    {
+        $scheme = parse_url($value, PHP_URL_SCHEME);
+        if ($scheme === null || $scheme === '') {
+            return true;
+        }
+        $scheme = strtolower($scheme);
+        $allowed = ['http', 'https', 'mailto'];
+        if ($allowData) {
+            $allowed[] = 'data';
+        }
+        return in_array($scheme, $allowed, true);
+    }
+
+    /**
+     * Validates every URL candidate inside a `srcset` attribute value - a
+     * comma-separated list of "url descriptor" pairs
+     * (`"a.jpg 480w, b.jpg 900w"` or `"a.jpg 1x, b.jpg 2x"`). Rejects the
+     * WHOLE attribute if any single candidate fails, matching
+     * isSafeUrl()'s own "drop entirely, don't try to partially sanitize"
+     * behavior - a srcset with one bad candidate is not meaningfully
+     * safer than one with several. Moved verbatim from the original
+     * syntax.php, with one deliberate correction since: a plain
+     * `explode(',', $value)` conflicts with a `data:` URL candidate,
+     * which contains at least one unescaped, structurally-required comma
+     * of its own (`data:[<mediatype>][;base64],<data>`) - naively
+     * splitting on every comma tears a single `data:` candidate into
+     * unrelated fragments, which can misjudge an otherwise-safe `data:`
+     * srcset as unsafe (or, less predictably, validate the wrong
+     * substring). Rather than writing a full srcset-candidate parser to
+     * correctly handle that internal comma, `data:` is simply disallowed
+     * here (`isSafeUrl($url, false)`, matching navigation-url's own
+     * stricter policy, not image-url's `data:`-allowing one) - a real
+     * policy choice, not a workaround: an inline `data:` thumbnail is a
+     * far less common authoring pattern for a multi-candidate responsive
+     * srcset than for a single plain `src`, and every ordinary
+     * http(s)/relative candidate (the entire realistic srcset use case)
+     * is completely unaffected. `data:` remains fully supported for
+     * `src`/`href`/`full-src` (the `image-url` category), unchanged.
+     */
+    public static function isSafeSrcset(string $value): bool
+    {
+        foreach (explode(',', $value) as $candidate) {
+            $candidate = trim($candidate);
+            if ($candidate === '') {
+                continue;
+            }
+            $url = preg_split('/\s+/', $candidate, 2)[0];
+            if (!self::isSafeUrl($url, false)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Filters and escapes a parsed attribute map into a ready-to-splice
+     * ' name="value" name2="value2"...' string (leading space on every
+     * entry, empty string if nothing survives) - the shared render-time
+     * safety/serialization step every syntax subcomponent's render()
+     * uses for its opening tag, whether that tag is immediately
+     * self-closed (a leaf) or left open for a container's children.
+     *
+     * $componentName looks up the manifest's per-attribute security
+     * categories for THIS component specifically (see
+     * securityCategoriesByAttribute()) - the manifest-driven replacement
+     * for the two hardcoded `$urlAttributes`/`$srcsetAttributes` arrays
+     * the original syntax.php carried (real, but the same generic rules
+     * for every component regardless of which attributes it actually
+     * has); real Phase-14-style security consolidation, not just a
+     * refactor for its own sake - a future component's own URL-bearing
+     * attribute is protected automatically the moment its contract
+     * declares the right `security` category, with zero PHP changes.
+     *
+     * Dropping any attribute NAME starting with "on" (case-insensitively
+     * - parseAttrs already lowercases names) closes the DOM-event-handler
+     * gap - the browser fires on* attributes on ANY element, custom or
+     * not, purely from HTML parsing, independent of anything the
+     * component's own JS does. Escaping the value's quote AND < > &
+     * characters via htmlspecialchars() (not just the quote character)
+     * is strictly correct, not a tradeoff: a browser decodes HTML entity
+     * references in attribute values during parsing, before any
+     * JavaScript ever reads them, so `caption="&lt;br&gt;"` and
+     * `caption="<br>"` produce the IDENTICAL string once
+     * `element.caption`/`getAttribute('caption')` reads it back -
+     * entities are a serialization detail of the HTML source text, not a
+     * permanent transformation of the value itself. Moved verbatim from
+     * the original syntax.php::render(), generalized only to look up
+     * security categories from the manifest instead of two fixed arrays.
+     */
+    public static function buildSafeAttrString(string $componentName, array $parsedAttrs): string
+    {
+        $securityByAttr = self::securityCategoriesByAttribute($componentName);
+        $safeAttrs = '';
+        foreach ($parsedAttrs as $name => $value) {
+            if (str_starts_with($name, 'on')) {
+                continue;
+            }
+            $security = $securityByAttr[$name] ?? 'none';
+            if ($security === 'image-url' && !self::isSafeUrl($value, true)) {
+                continue;
+            }
+            if ($security === 'navigation-url' && !self::isSafeUrl($value, false)) {
+                continue;
+            }
+            if ($security === 'srcset' && !self::isSafeSrcset($value)) {
+                continue;
+            }
+            // `structured` (a JSON blob, e.g. `images`) is opaque to every
+            // check above - none of them validate a whole attribute value
+            // as one URL, which is meaningless for a JSON array of
+            // objects. Without this, a URL nested inside one of its
+            // entries would sail through untouched - see
+            // sanitizeStructuredJsonUrls()'s own comment.
+            if ($security === 'structured') {
+                $value = self::sanitizeStructuredJsonUrls($name, $value);
+            }
+            $safeAttrs .= ' ' . $name . '="' . htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
+        }
+        return $safeAttrs;
+    }
+
+    /**
+     * Validates the URL-bearing fields nested inside a `security:
+     * "structured"` JSON attribute value - confirmed by the architecture
+     * overhaul's Phase 2 security audit to otherwise bypass URL/security
+     * policy entirely: buildSafeAttrString()'s image-url/navigation-url/
+     * srcset checks above only ever validate a whole top-level attribute
+     * value as one opaque URL string, which doesn't apply to a JSON array
+     * of objects - `images='[{"src":"javascript:..."}]'` would previously
+     * reach the browser with that scheme completely unexamined.
+     *
+     * Deliberately hardcoded to the one structured attribute that
+     * actually has URL-bearing sub-fields today (`images` -
+     * `figureDefaults`, this plugin's only other `structured` attribute,
+     * has none) rather than a generic recursive JSON-schema validator -
+     * "don't build a large generic validation framework" (design.md's own
+     * Phase 2 scope). A future structured attribute gaining its own
+     * URL-bearing sub-fields would need a similar small addition here,
+     * not a rewrite of this function into something generic.
+     *
+     * A field that fails validation is dropped from its entry (not the
+     * whole entry, and not the whole attribute) - the same "malformed
+     * produces a contained diagnostic, not a whole-gallery failure"
+     * fail-open policy the JS side's figureSpec.schema.ts already applies
+     * for a structurally-invalid entry. Malformed JSON, or anything that
+     * doesn't decode to an array, is returned unchanged - not this
+     * function's job to validate JSON syntax (propCoercion.ts's own
+     * JSON.parse already handles that independently on the JS side).
+     */
+    private static function sanitizeStructuredJsonUrls(string $attrName, string $json): string
+    {
+        if ($attrName !== 'images') {
+            return $json;
+        }
+        $decoded = json_decode($json, true);
+        if (!is_array($decoded)) {
+            return $json;
+        }
+        // image-url fields (data: allowed) vs navigation-url (not) -
+        // matches figure.contract.ts's own security category for each of
+        // FigureSpec's equivalent fields.
+        $imageUrlFields = ['src', 'fullSrc'];
+        $navigationUrlFields = ['href'];
+        foreach ($decoded as &$entry) {
+            if (!is_array($entry)) {
+                continue;
+            }
+            foreach ($imageUrlFields as $field) {
+                if (isset($entry[$field]) && is_string($entry[$field]) && !self::isSafeUrl($entry[$field], true)) {
+                    unset($entry[$field]);
+                }
+            }
+            foreach ($navigationUrlFields as $field) {
+                if (isset($entry[$field]) && is_string($entry[$field]) && !self::isSafeUrl($entry[$field], false)) {
+                    unset($entry[$field]);
+                }
+            }
+            if (isset($entry['srcset']) && is_string($entry['srcset']) && !self::isSafeSrcset($entry['srcset'])) {
+                unset($entry['srcset']);
+            }
+        }
+        unset($entry);
+        // UNESCAPED_SLASHES/UNICODE - re-encoding shouldn't introduce
+        // gratuitous escaping differences from what the author actually
+        // wrote (PHP's json_encode() default escapes "/" as "\/" and every
+        // non-ASCII character as \uXXXX, neither of which JSON requires -
+        // matching this file's own Unicode-fidelity care elsewhere).
+        $reencoded = json_encode($decoded, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        return $reencoded === false ? $json : $reencoded;
+    }
+
+    /** Real HTML attribute name (kebab-case, e.g. "full-src") -> security
+     * category, for one component - the reverse-index
+     * buildSafeAttrString() needs, since wiki markup/parseAttrs() only
+     * ever produces real attribute names, never the JS prop names the
+     * manifest itself is keyed by. */
+    private static function securityCategoriesByAttribute(string $componentName): array
+    {
+        $entry = self::load()['components'][$componentName] ?? null;
+        if ($entry === null) {
+            return [];
+        }
+        $byAttr = [];
+        foreach ($entry['attributes'] ?? [] as $meta) {
+            $byAttr[$meta['attribute']] = $meta['security'];
+        }
+        return $byAttr;
+    }
+}

@@ -57,6 +57,14 @@ describe("convertWikiMarkup", () => {
     expect(result.jsx.code).toContain("zoomable={false}");
     // images JSON reformatted as a real multi-line object/array literal.
     expect(result.jsx.code).toContain('images={[\n    {\n      "src": "a.jpg"');
+    // columns is kind:"numberOrAuto" on the contract (not plain "number"),
+    // so it needs its own toJsx branch - a real bug this test used to
+    // miss entirely (it exercised columns="2" above but never asserted
+    // its JSX output): without that branch, this emitted the string
+    // columns="2" instead of the real number columns={2}, which doesn't
+    // type-check against FigureGridProps' own `number | "auto"`.
+    expect(result.jsx.code).toContain("columns={2}");
+    expect(result.jsx.code).not.toContain('columns="2"');
     expect(result.jsx.warnings).toEqual([]);
     // The HTML tab matches real syntax.php output: htmlspecialchars(ENT_QUOTES)
     // escapes the JSON's embedded double quotes rather than preserving them
@@ -66,6 +74,16 @@ describe("convertWikiMarkup", () => {
     expect(result.html.code).toContain(
       'images="[{&quot;src&quot;:&quot;a.jpg&quot;,&quot;alt&quot;:&quot;A&quot;},{&quot;src&quot;:&quot;b.jpg&quot;,&quot;alt&quot;:&quot;B&quot;}]"',
     );
+  });
+
+  it('columns="auto" stays a real string literal in JSX, not the number NaN', () => {
+    const source = `<met figure-grid
+  images='[{"src":"a.jpg","alt":"A"}]'
+  columns="auto">`;
+    const result = convertWikiMarkup(source);
+    if (!result.ok) throw new Error(result.error);
+    expect(result.jsx.code).toContain('columns="auto"');
+    expect(result.jsx.warnings).toEqual([]);
   });
 
   it("HTML tab always double-quotes and fully HTML-escapes, matching htmlspecialchars(ENT_QUOTES)", () => {

@@ -1,0 +1,174 @@
+<?php
+
+use dokuwiki\Extension\SyntaxPlugin;
+
+require_once __DIR__ . '/../inc/component.php';
+
+/**
+ * Wiki-native shorthand for the component library. Instead of:
+ *
+ *   <html><met-figure src="img.png" caption="A cool figure" width="600"></met-figure></html>
+ *
+ * authors write:
+ *
+ *   <met figure src="img.png" caption="A cool figure" width="600">
+ *
+ * which this plugin expands server-side into the real custom element tag.
+ * No <html> block, no htmlok dependency for this specific use case.
+ *
+ * BACKWARD COMPATIBILITY: the original shorthand was `<wc ...>`, expanding
+ * to `<wiki-figure>`-style tags, before the project's `met-` naming
+ * migration (see docs/ARCHITECTURE.md §8). `<wc ...>` is still accepted
+ * here, indefinitely - not just through a deprecation window - so every
+ * already-published wiki page using it keeps rendering correctly with zero
+ * edits. Both forms parse identically and both now emit the NEW `met-*`
+ * output tag (the JS side keeps `wiki-*` registered too, as a permanent
+ * alias, purely to cover any RAW `<wiki-figure>`-style HTML that might
+ * exist via the DokuWiki HTML plugin, bypassing this shorthand entirely -
+ * see custom-elements/defineMetElement.ts's alias registration).
+ *
+ * This class is now the BLOCK-LEAF syntax component specifically - one of
+ * several met-components syntax classes, all living under syntax/ as
+ * separate plugin components (see also syntax/inline.php for
+ * phrasing-content leaves like Math, and syntax/container.php for
+ * components that open a nested scope like FigureGrid) rather than the
+ * single generic class this plugin used to be. Deliberately NOT a root
+ * dokuwiki-plugin/metcomponents/syntax.php (this file's own former home,
+ * before the plugin split into several syntax classes) - a real DokuWiki
+ * release still in the wild (2023-04-04a "Jack Jackrum", confirmed
+ * directly, not assumed) only discovers a plugin's syntax/NAME.php
+ * component files when there is NO root syntax.php at all;
+ * PluginController::getListByType() there `continue`s past the
+ * subdirectory scan the moment a root syntax.php exists, so syntax/
+ * container.php and syntax/inline.php were silently never loaded on that
+ * release even though this file's own leaf syntax kept working - a
+ * <met figure-grid>...</met> nested-children block, or a <met math ...>
+ * used inline, rendered as plain/preformatted text with no error at all.
+ * A newer DokuWiki's PluginController fixed this (falls through to the
+ * subdirectory scan regardless), but this plugin supports the older
+ * behavior too by simply never using a root syntax.php in the first
+ * place. It matches:
+ *
+ *   1. every manifest-declared component whose authoring content model is
+ *      "leaf" and paragraph model is "block" (currently just Figure);
+ *   2. any manifest-declared "components"-content component's LEGACY
+ *      LEAF/DATA form - one that supplies its own
+ *      `legacyLeafWhenAttributes` discriminator (FigureGrid + a top-level
+ *      `images` attribute) - matched here, at higher priority than
+ *      syntax/container.php's entry pattern, specifically so an
+ *      images-bearing FigureGrid is recognized as a complete, self-
+ *      contained leaf rather than the container parser trying to open a
+ *      scope for it (see design.md §7/§17 and that class's own header
+ *      comment).
+ *
+ * Which components fall into which category comes entirely from
+ * dokuwiki-plugin/metcomponents/dist/component-manifest.json (see
+ * inc/component.php) - adding a new block-leaf component needs zero
+ * changes here, only a new *.contract.ts on the JS side (design.md §50).
+ */
+class syntax_plugin_metcomponents_leaf extends SyntaxPlugin
+{
+    public function getType(): string
+    {
+        return 'substition';
+    }
+
+    public function getPType(): string
+    {
+        return 'block';
+    }
+
+    public function getSort(): int
+    {
+        // Lower than syntax/container.php's getSort() (see that file) -
+        // DokuWiki's Lexer resolves two patterns matching at the same
+        // start position in registration/sort order, and a images-bearing
+        // FigureGrid's legacy-leaf pattern here must win that race over
+        // the container class's entry pattern for the exact same text,
+        // per this class's own header comment. Unchanged from this
+        // plugin's original single-class value.
+        return 158;
+    }
+
+    public function connectTo($mode): void
+    {
+        // (?:met|wc) accepts both the canonical and legacy authoring
+        // prefixes as one pattern - see this file's class-level comment.
+        // Quote-aware token grammar - see parseAttrs()'s own docblock in
+        // inc/component.php for why plain `[^>]*` truncates on any `>`
+        // embedded in a quoted attribute value.
+        $token = '(?:[^\'">]|"[^"]*"|\'[^\']*\')';
+
+        $leafNames = [];
+        foreach (metcomponents_component_manifest::componentsByAuthoring('leaf', 'block') as $name => $_entry) {
+            $leafNames[] = preg_quote($name, '/');
+        }
+        if ($leafNames !== []) {
+            // (?=NAME(?:\s|>)) - a lookahead, not part of the consumed
+            // match, requiring the token immediately after "<met "/"<wc "
+            // to be exactly one of the known leaf names (followed by
+            // whitespace before its attributes, or directly by ">" for a
+            // no-attributes tag like "<met figure>") - restricts this
+            // pattern to real, manifest-known components rather than
+            // matching (and emitting a broken custom element for) any
+            // arbitrary/misspelled name, a genuine correctness
+            // improvement the manifest makes possible.
+            $this->Lexer->addSpecialPattern(
+                '<(?:met|wc)\s+(?=(?:' . implode('|', $leafNames) . ')(?:\s|>))' . $token . '*>',
+                $mode,
+                'plugin_metcomponents_leaf',
+            );
+        }
+
+        foreach (metcomponents_component_manifest::componentsByAuthoring('components', 'block') as $name => $entry) {
+            $discriminators = $entry['authoring']['legacyLeafWhenAttributes'] ?? [];
+            foreach ($discriminators as $attr) {
+                // A second lookahead, chained with the name lookahead
+                // above: scanning forward through the SAME quote-aware
+                // token grammar, an "$attr=" token must appear before the
+                // tag's own unescaped closing ">" - correctly bounded to
+                // the tag's own content (the token alternation excludes a
+                // literal ">" outside quotes, so the repetition cannot
+                // run past the tag's real end looking for a later,
+                // unrelated occurrence of the attribute name elsewhere on
+                // the page). This is what makes `images` inside a quoted
+                // caption NOT count as the discriminator, per design.md
+                // §32's explicit requirement.
+                $this->Lexer->addSpecialPattern(
+                    '<(?:met|wc)\s+(?=' . preg_quote($name, '/') . '(?:\s|>))(?=' . $token . '*\b' . preg_quote($attr, '/') . '\s*=)' . $token . '*>',
+                    $mode,
+                    'plugin_metcomponents_leaf',
+                );
+            }
+        }
+    }
+
+    public function handle($match, $state, $pos, Doku_Handler $handler)
+    {
+        // $match looks like: <met figure src="img.png" caption="...">
+        // or the legacy <wc figure ...> form - both accepted, see the
+        // class-level comment. Strip whichever leading "<met "/"<wc "
+        // prefix actually matched (a regex substitution, not a fixed
+        // substr offset, since the two prefixes have different lengths)
+        // and the trailing ">".
+        $inner = trim(preg_replace('/^<(?:met|wc)\s+/', '', substr($match, 0, -1)));
+        [$name, $attrs] = array_pad(preg_split('/\s+/', $inner, 2), 2, '');
+        return ['name' => $name, 'attrs' => $attrs];
+    }
+
+    public function render($format, Doku_Renderer $renderer, $data): bool
+    {
+        if ($format !== 'xhtml') {
+            return false;
+        }
+
+        $tag = metcomponents_component_manifest::outputTag($data['name']);
+        $safeAttrs = metcomponents_component_manifest::buildSafeAttrString(
+            $data['name'],
+            metcomponents_component_manifest::parseAttrs($data['attrs']),
+        );
+
+        $renderer->doc .= '<' . $tag . $safeAttrs . '></' . $tag . '>';
+        return true;
+    }
+}

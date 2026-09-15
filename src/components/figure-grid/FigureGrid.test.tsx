@@ -1,6 +1,10 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
-import { FigureGrid } from "./FigureGrid";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  type FigureDescriptor,
+  setFigureDescriptor,
+} from "../../shared/figureDescriptor";
+import { FigureGrid, type FigureSpec } from "./FigureGrid";
 
 const images = [
   { src: "a.png", alt: "Dendrite 1" },
@@ -14,9 +18,93 @@ describe("FigureGrid", () => {
     expect(screen.getAllByRole("img")).toHaveLength(3);
   });
 
+  it("derives an image's alt text from its caption when alt is omitted, matching standalone Figure's own fallback", () => {
+    render(
+      <FigureGrid
+        images={[{ src: "a.png", caption: "<strong>Bold</strong> caption" }]}
+      />,
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName("Bold caption");
+  });
+
+  it("derives an image's alt text from its title when neither alt nor caption is given", () => {
+    render(<FigureGrid images={[{ src: "a.png", title: "Figure 1" }]} />);
+    expect(screen.getByRole("img")).toHaveAccessibleName("Figure 1");
+  });
+
+  it("respects decorative=true, forcing alt='' regardless of caption/title", () => {
+    const { container } = render(
+      <FigureGrid
+        images={[{ src: "a.png", caption: "ignored", decorative: true }]}
+      />,
+    );
+    // alt="" gives the image "presentation" role (not "img"), the
+    // correct native semantics for a decorative image - queried directly
+    // rather than via getByRole("img"), which wouldn't find it.
+    expect(container.querySelector("img")).toHaveAttribute("alt", "");
+  });
+
+  it("warns about a legacy image entry with no accessible text at all, same diagnostic policy as standalone Figure", () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(<FigureGrid images={[{ src: "unique-no-alt.png" }]} />);
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining("unique-no-alt.png"),
+    );
+    warnSpy.mockRestore();
+  });
+
+  it("passes fetchPriority through to the rendered thumbnail", () => {
+    render(
+      <FigureGrid
+        images={[{ src: "a.png", alt: "A", fetchPriority: "high" }]}
+      />,
+    );
+    expect(screen.getByRole("img")).toHaveAttribute("fetchpriority", "high");
+  });
+
   it("shows an error instead of crashing when images is empty or missing", () => {
     render(<FigureGrid images={[]} />);
     expect(screen.getByRole("alert")).toHaveTextContent("No images");
+  });
+
+  it("drops a structurally malformed images entry (figureSpec.schema.ts) but keeps the rest", () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    render(
+      <FigureGrid
+        images={[
+          { src: "a.png", alt: "A" },
+          // @ts-expect-error - deliberately malformed for this test
+          { notSrc: "oops" },
+          { src: "c.png", alt: "C" },
+        ]}
+      />,
+    );
+    expect(screen.getAllByRole("img")).toHaveLength(2);
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining("images[1]"));
+    errorSpy.mockRestore();
+  });
+
+  it("shows the 'no images' error when every entry is malformed", () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    render(
+      // @ts-expect-error - deliberately malformed for this test
+      <FigureGrid images={[{ notSrc: "oops" }]} />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent("No images");
+    errorSpy.mockRestore();
+  });
+
+  it("renders the whole collection as a real <figure>, with the shared caption as a real <figcaption>", () => {
+    const { container } = render(
+      <FigureGrid images={images} caption="Simulated dendrites and plates." />,
+    );
+    const figure = container.querySelector(".met-figure-grid");
+    expect(figure?.tagName).toBe("FIGURE");
+    const caption = container.querySelector(".met-figure-grid__caption");
+    expect(caption?.tagName).toBe("FIGCAPTION");
+    // <figcaption> must be the figure's first or last child - here, the
+    // last (captionPosition defaults to "bottom").
+    expect(figure?.lastElementChild).toBe(caption);
   });
 
   it("renders the shared title/caption inline, same as Figure", () => {
@@ -49,6 +137,32 @@ describe("FigureGrid", () => {
     // also inherits these values. See the :host comment in FigureGrid.css.
     const wrapper = container.firstChild as HTMLElement;
     expect(wrapper.style.getPropertyValue("--met-grid-columns")).toBe("3");
+  });
+
+  it('columns="auto" applies the columns-auto class and leaves --met-grid-columns unset', () => {
+    const { container } = render(<FigureGrid images={images} columns="auto" />);
+    const wrapper = container.firstChild as HTMLElement;
+    expect(wrapper.style.getPropertyValue("--met-grid-columns")).toBe("");
+    expect(
+      container.querySelector(".met-figure-grid--columns-auto"),
+    ).not.toBeNull();
+  });
+
+  it("a plain numeric columns value never applies the columns-auto class", () => {
+    const { container } = render(<FigureGrid images={images} columns={6} />);
+    expect(
+      container.querySelector(".met-figure-grid--columns-auto"),
+    ).toBeNull();
+  });
+
+  it("sets --met-grid-min-item-width from the minItemWidth prop", () => {
+    const { container } = render(
+      <FigureGrid images={images} minItemWidth={280} />,
+    );
+    const wrapper = container.firstChild as HTMLElement;
+    expect(wrapper.style.getPropertyValue("--met-grid-min-item-width")).toBe(
+      "280px",
+    );
   });
 
   it("opens the gallery lightbox on a thumbnail click, showing the right image", () => {
@@ -207,8 +321,12 @@ describe("FigureGrid", () => {
       .mockReturnValue(300);
 
     const { container } = render(<FigureGrid images={images} />);
-    for (const thumb of container.querySelectorAll(".met-figure-grid__thumb")) {
-      expect(thumb.className).not.toContain("met-figure-grid__thumb--loading");
+    for (const thumb of container.querySelectorAll(
+      ".met-figure-grid-item__img",
+    )) {
+      expect(thumb.className).not.toContain(
+        "met-figure-grid-item__img--loading",
+      );
     }
 
     completeSpy.mockRestore();
@@ -283,7 +401,7 @@ describe("FigureGrid", () => {
       <FigureGrid images={imagesWithCaption} caption="Shared grid caption" />,
     );
     const itemCaptions = container.querySelectorAll(
-      ".met-figure-grid__item-caption",
+      ".met-figure-grid-item__caption",
     );
     expect(itemCaptions).toHaveLength(1);
     // Wrapped in its own <span> (matching Figure's own top-level caption
@@ -308,7 +426,7 @@ describe("FigureGrid", () => {
       <FigureGrid images={imagesWithCaption} captionStyle="badge" />,
     );
     const itemCaption = container.querySelector(
-      ".met-figure-grid__item-caption",
+      ".met-figure-grid-item__caption",
     );
     expect(itemCaption?.className).not.toContain("style-");
   });
@@ -338,7 +456,7 @@ describe("FigureGrid", () => {
         ]}
       />,
     );
-    const thumbs = container.querySelectorAll(".met-figure-grid__thumb");
+    const thumbs = container.querySelectorAll(".met-figure-grid-item__img");
     expect(thumbs[0]).toHaveAttribute(
       "srcset",
       "a-480.png 480w, a-900.png 900w",
@@ -348,11 +466,11 @@ describe("FigureGrid", () => {
     expect(thumbs[1]).not.toHaveAttribute("sizes");
   });
 
-  describe("met-figure-grid-open/-close/-navigate custom events (the container prop @r2wc/core injects)", () => {
+  describe("met-figure-grid-open/-close/-navigate custom events (the container prop the custom-element adapter injects)", () => {
     // See Figure.test.tsx's identical helper for why this renders into a
     // real ShadowRoot rather than using Testing Library's default
     // document.body-bound `screen` (which doesn't pierce shadow
-    // boundaries) - it mirrors r2wc's real mount shape.
+    // boundaries) - it mirrors the custom-element adapter's real mount shape.
     function renderIntoShadowRoot() {
       const host = document.createElement("div");
       const shadow = host.attachShadow({ mode: "open" });
@@ -370,7 +488,7 @@ describe("FigureGrid", () => {
       host.addEventListener("met-figure-grid-open", handler);
 
       const thumbButtons = shadow.querySelectorAll(
-        ".met-figure-grid__thumb-button",
+        ".met-figure-grid-item__media",
       );
       fireEvent.click(thumbButtons[1] as HTMLElement);
 
@@ -390,7 +508,7 @@ describe("FigureGrid", () => {
 
       fireEvent.click(
         shadow.querySelectorAll(
-          ".met-figure-grid__thumb-button",
+          ".met-figure-grid-item__media",
         )[0] as HTMLElement,
       );
       fireEvent.click(
@@ -413,7 +531,7 @@ describe("FigureGrid", () => {
 
       fireEvent.click(
         shadow.querySelectorAll(
-          ".met-figure-grid__thumb-button",
+          ".met-figure-grid-item__media",
         )[0] as HTMLElement,
       );
       const dialog = shadow.querySelector("dialog") as HTMLElement;
@@ -423,6 +541,449 @@ describe("FigureGrid", () => {
       await vi.waitFor(() => {
         expect(handler).toHaveBeenCalledTimes(1);
       });
+      host.remove();
+    });
+  });
+
+  describe("per-item lightbox participation (mixed lightbox-enabled/disabled images)", () => {
+    function renderIntoShadowRoot(imgs: FigureSpec[]) {
+      const host = document.createElement("div");
+      const shadow = host.attachShadow({ mode: "open" });
+      document.body.appendChild(host);
+      render(<FigureGrid images={imgs} lightbox container={shadow} />, {
+        container: shadow as unknown as HTMLElement,
+      });
+      return host;
+    }
+
+    it("does not render a lightbox trigger for an item whose own lightbox is false", () => {
+      const host = renderIntoShadowRoot([
+        { src: "a.png", alt: "A" },
+        { src: "b.png", alt: "B", lightbox: false },
+        { src: "c.png", alt: "C" },
+      ]);
+      const shadow = host.shadowRoot as ShadowRoot;
+      expect(
+        shadow.querySelectorAll("button.met-figure-grid-item__media"),
+      ).toHaveLength(2);
+      host.remove();
+    });
+
+    it("skips a non-participating item when computing which gallery index a later item opens at", () => {
+      const host = renderIntoShadowRoot([
+        { src: "a.png", alt: "A" },
+        { src: "b.png", alt: "B", lightbox: false },
+        { src: "c.png", alt: "C" },
+      ]);
+      const shadow = host.shadowRoot as ShadowRoot;
+      const handler = vi.fn();
+      host.addEventListener("met-figure-grid-open", handler);
+
+      // Only two <button> triggers exist (a.png, c.png) - clicking the
+      // second one (c.png) must open the gallery at index 1 (its
+      // position among participating images), not index 2 (its position
+      // in the full, unfiltered images[] array).
+      const triggers = shadow.querySelectorAll(
+        "button.met-figure-grid-item__media",
+      );
+      fireEvent.click(triggers[1] as HTMLElement);
+
+      expect(handler).toHaveBeenCalledTimes(1);
+      const event = handler.mock.calls[0]?.[0] as CustomEvent;
+      expect(event.detail).toEqual({ index: 1 });
+
+      const lightboxImg = shadow.querySelector(
+        ".met-figure-grid__lightbox-img",
+      ) as HTMLImageElement;
+      expect(lightboxImg.src).toContain("c.png");
+      host.remove();
+    });
+
+    it("prev/next navigation only cycles through participating images", () => {
+      const host = renderIntoShadowRoot([
+        { src: "a.png", alt: "A" },
+        { src: "b.png", alt: "B", lightbox: false },
+        { src: "c.png", alt: "C" },
+      ]);
+      const shadow = host.shadowRoot as ShadowRoot;
+      const handler = vi.fn();
+      host.addEventListener("met-figure-grid-navigate", handler);
+
+      fireEvent.click(
+        shadow.querySelectorAll(
+          "button.met-figure-grid-item__media",
+        )[0] as HTMLElement,
+      );
+      fireEvent.click(
+        shadow.querySelector('button[aria-label="Next image"]') as HTMLElement,
+      );
+
+      // From a.png (gallery index 0), next must land on c.png (gallery
+      // index 1) - b.png (lightbox: false) is never a valid navigation
+      // target.
+      expect(handler).toHaveBeenCalledTimes(1);
+      const event = handler.mock.calls[0]?.[0] as CustomEvent;
+      expect(event.detail).toEqual({ index: 1 });
+      host.remove();
+    });
+
+    it("figureDefaults.lightbox=false excludes every item unless an item explicitly opts back in", () => {
+      const { container } = render(
+        <FigureGrid
+          images={[
+            { src: "a.png", alt: "A" },
+            { src: "b.png", alt: "B", lightbox: true },
+          ]}
+          lightbox
+          figureDefaults={{ lightbox: false }}
+        />,
+      );
+      expect(
+        container.querySelectorAll("button.met-figure-grid-item__media"),
+      ).toHaveLength(1);
+    });
+
+    it("closes the gallery, rather than leaving a stuck scroll lock with no visible dialog, if the open image stops participating", async () => {
+      const host = document.createElement("div");
+      const shadow = host.attachShadow({ mode: "open" });
+      document.body.appendChild(host);
+      const { rerender } = render(
+        <FigureGrid
+          images={[
+            { src: "a.png", alt: "A" },
+            { src: "b.png", alt: "B" },
+          ]}
+          lightbox
+          container={shadow}
+        />,
+        { container: shadow as unknown as HTMLElement },
+      );
+
+      // Open the gallery on the second (last) image.
+      const triggers = shadow.querySelectorAll(
+        "button.met-figure-grid-item__media",
+      );
+      fireEvent.click(triggers[1] as HTMLElement);
+      expect(shadow.querySelector("dialog")).not.toBeNull();
+
+      // Re-render with that same open image now excluded from the
+      // gallery (its own lightbox explicitly turned off) - the
+      // participating set shrinks out from under the still-open index.
+      rerender(
+        <FigureGrid
+          images={[
+            { src: "a.png", alt: "A" },
+            { src: "b.png", alt: "B", lightbox: false },
+          ]}
+          lightbox
+          container={shadow}
+        />,
+      );
+
+      await vi.waitFor(() => {
+        expect(shadow.querySelector("dialog")).toBeNull();
+      });
+      host.remove();
+    });
+  });
+
+  describe("images[] entry href URL safety", () => {
+    it("drops a javascript: href on a non-lightbox item instead of rendering it as a real link", () => {
+      const errorSpy = vi
+        .spyOn(console, "error")
+        .mockImplementation(() => undefined);
+      const { container } = render(
+        <FigureGrid
+          images={[{ src: "a.png", alt: "A", href: "javascript:alert(1)" }]}
+        />,
+      );
+      expect(
+        container.querySelector("a.met-figure-grid-item__link"),
+      ).toBeNull();
+      expect(errorSpy).toHaveBeenCalled();
+      errorSpy.mockRestore();
+    });
+
+    it("renders a safe href as a real link", () => {
+      const { container } = render(
+        <FigureGrid
+          images={[{ src: "a.png", alt: "A", href: "https://example.com" }]}
+        />,
+      );
+      const link = container.querySelector("a.met-figure-grid-item__link");
+      expect(link).toHaveAttribute("href", "https://example.com");
+    });
+  });
+
+  describe("duplicate src values (React key collisions)", () => {
+    it("renders every entry when two images share the same src, without crashing", () => {
+      const { container } = render(
+        <FigureGrid
+          images={[
+            { src: "a.png", alt: "First" },
+            { src: "a.png", alt: "Second" },
+          ]}
+        />,
+      );
+      const imgs = container.querySelectorAll(".met-figure-grid-item__img");
+      expect(imgs).toHaveLength(2);
+      expect(Array.from(imgs).map((el) => el.getAttribute("alt"))).toEqual([
+        "First",
+        "Second",
+      ]);
+    });
+  });
+
+  describe("slotted composition (nested <met-figure>/<wiki-figure> children, design.md §31)", () => {
+    // Appends the figure children to `host` BEFORE rendering FigureGrid
+    // into its ShadowRoot - mirroring how a real page actually works: the
+    // browser parses a custom element's full light-DOM content (including
+    // any nested children) before ever upgrading/rendering it, so those
+    // children genuinely already exist by the time FigureGrid's own React
+    // tree first renders. useLayoutEffect's initial sync (see
+    // useFigureChildren.ts) is what lets FigureGrid pick them up on its
+    // very first commit rather than only after a later re-render.
+    function renderWithChildren(
+      childTagNames: string[],
+      extraProps: Record<string, unknown> = {},
+    ) {
+      const host = document.createElement("div");
+      const shadow = host.attachShadow({ mode: "open" });
+      document.body.appendChild(host);
+      const children = childTagNames.map((tag) => {
+        const el = document.createElement(tag);
+        host.appendChild(el);
+        return el;
+      });
+      render(<FigureGrid container={shadow} {...extraProps} />, {
+        container: shadow as unknown as HTMLElement,
+      });
+      return { host, shadow: host.shadowRoot as ShadowRoot, children };
+    }
+
+    function reportState(
+      child: HTMLElement,
+      descriptor: Record<string, unknown>,
+    ) {
+      // Mirrors Figure.tsx's own real effect: the durable store is
+      // written BEFORE the event dispatches (see figureDescriptor.ts's
+      // own comment) - useFigureChildren.ts reads the store directly,
+      // not the event's `detail`, so a test that only dispatched the
+      // event without this would no longer observe a descriptor at all.
+      setFigureDescriptor(child, descriptor as unknown as FigureDescriptor);
+      fireEvent(
+        child,
+        new CustomEvent("met-figure-state-change", {
+          detail: descriptor,
+          bubbles: true,
+          composed: true,
+        }),
+      );
+    }
+
+    it("renders one <li><slot> per slotted figure child instead of the legacy images-array path", () => {
+      const { shadow, children } = renderWithChildren([
+        "met-figure",
+        "wiki-figure",
+      ]);
+      const items = shadow.querySelectorAll(".met-figure-grid__item");
+      expect(items).toHaveLength(2);
+      for (const [i, item] of Array.from(items).entries()) {
+        const slot = item.querySelector("slot") as HTMLSlotElement;
+        expect(slot).not.toBeNull();
+        expect(slot.name).toBe(children[i]?.getAttribute("slot"));
+      }
+    });
+
+    it("does not show the 'no images provided' error when it has slotted children and no images prop", () => {
+      const { shadow } = renderWithChildren(["met-figure"]);
+      expect(shadow.querySelector(".met-figure-grid__error")).toBeNull();
+    });
+
+    it("prefers slotted children over a legacy images array when both are given", () => {
+      const { shadow } = renderWithChildren(["met-figure", "met-figure"], {
+        images,
+      });
+      expect(shadow.querySelectorAll(".met-figure-grid__item")).toHaveLength(2);
+      expect(shadow.querySelector(".met-figure-grid-item__img")).toBeNull();
+    });
+
+    it("intercepts a slotted child's met-figure-request-open and opens its own shared gallery instead, when the grid itself wants a shared lightbox", () => {
+      const { host, shadow, children } = renderWithChildren(
+        ["met-figure", "met-figure"],
+        { lightbox: true },
+      );
+      reportState(children[0] as HTMLElement, {
+        src: "a.png",
+        alt: "A",
+        lightbox: true,
+        zoomable: true,
+        maxZoom: 4,
+      });
+      reportState(children[1] as HTMLElement, {
+        src: "b.png",
+        alt: "B",
+        lightbox: true,
+        zoomable: true,
+        maxZoom: 4,
+      });
+      const openHandler = vi.fn();
+      host.addEventListener("met-figure-grid-open", openHandler);
+
+      const event = new CustomEvent("met-figure-request-open", {
+        detail: {},
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      });
+      fireEvent(children[1] as HTMLElement, event);
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(openHandler).toHaveBeenCalledTimes(1);
+      const openEvent = openHandler.mock.calls[0]?.[0] as CustomEvent;
+      expect(openEvent.detail).toEqual({ index: 1 });
+      const img = shadow.querySelector(
+        ".met-figure-grid__lightbox-img",
+      ) as HTMLImageElement;
+      expect(img.src).toContain("b.png");
+      host.remove();
+    });
+
+    it("upgrade-order independence: reads a child's descriptor immediately even when the child 'upgraded' (reported state) before this FigureGrid ever mounted", () => {
+      // Simulates a child Figure custom element that upgraded and
+      // dispatched its initial met-figure-state-change BEFORE its parent
+      // FigureGrid connected/started listening - a real, common ordering
+      // for independently lazy-loaded custom elements, not a contrived
+      // edge case (see useFigureChildren.ts's own header comment). No
+      // event is fired here at all; only the durable store is written,
+      // exactly like the one real event this child will ever have
+      // actually dispatched, now long gone by the time FigureGrid mounts.
+      const host = document.createElement("div");
+      const shadow = host.attachShadow({ mode: "open" });
+      document.body.appendChild(host);
+      const child = document.createElement("met-figure");
+      host.appendChild(child);
+      setFigureDescriptor(child, {
+        src: "already-upgraded.png",
+        alt: "Already upgraded",
+        lightbox: true,
+        zoomable: true,
+        maxZoom: 4,
+      });
+
+      render(<FigureGrid container={shadow} lightbox />, {
+        container: shadow as unknown as HTMLElement,
+      });
+
+      // Opens via the same request-open interception every slotted
+      // Figure uses - if FigureGrid had failed to discover this child's
+      // descriptor (the bug this test guards against), `figureChildren`
+      // would still find the ELEMENT (via the MutationObserver-driven
+      // scan, unaffected by event timing) but `findIndex` below would
+      // still succeed since it matches on the element, not the
+      // descriptor - the real proof is the rendered image's `src`,
+      // sourced from that child's descriptor.
+      fireEvent(
+        child,
+        new CustomEvent("met-figure-request-open", {
+          detail: {},
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+        }),
+      );
+
+      const img = shadow.querySelector(
+        ".met-figure-grid__lightbox-img",
+      ) as HTMLImageElement;
+      expect(img.src).toContain("already-upgraded.png");
+      host.remove();
+    });
+
+    it("figureDefaults: applies a collection default to a child that didn't set it, never to one that did", () => {
+      const host = document.createElement("div");
+      const shadow = host.attachShadow({ mode: "open" });
+      document.body.appendChild(host);
+      const plain = document.createElement("met-figure");
+      const explicit = document.createElement("met-figure");
+      // Set BEFORE FigureGrid ever renders - matching how real
+      // wiki-authored content actually arrives (an attribute present in
+      // the parsed markup from the very first render), not a later
+      // mutation that would just overwrite an already-injected value.
+      explicit.setAttribute("variant", "outline");
+      host.appendChild(plain);
+      host.appendChild(explicit);
+
+      render(
+        <FigureGrid container={shadow} figureDefaults={{ variant: "card" }} />,
+        {
+          container: shadow as unknown as HTMLElement,
+        },
+      );
+
+      expect((plain as HTMLElement & { variant?: string }).variant).toBe(
+        "card",
+      );
+      expect((explicit as HTMLElement & { variant?: string }).variant).toBe(
+        undefined,
+      );
+      expect(explicit).toHaveAttribute("variant", "outline");
+      host.remove();
+    });
+
+    it("figureDefaults: reverts once the prop itself is removed (a re-render with a different figureDefaults)", () => {
+      const host = document.createElement("div");
+      const shadow = host.attachShadow({ mode: "open" });
+      document.body.appendChild(host);
+      const child = document.createElement("met-figure");
+      host.appendChild(child);
+
+      const { rerender } = render(
+        <FigureGrid container={shadow} figureDefaults={{ variant: "card" }} />,
+        { container: shadow as unknown as HTMLElement },
+      );
+      expect((child as HTMLElement & { variant?: string }).variant).toBe(
+        "card",
+      );
+
+      rerender(<FigureGrid container={shadow} figureDefaults={{}} />);
+      expect(
+        (child as HTMLElement & { variant?: string }).variant,
+      ).toBeUndefined();
+      host.remove();
+    });
+
+    it("never intercepts met-figure-request-open when the grid itself has no shared lightbox requested", () => {
+      const { host, children } = renderWithChildren(["met-figure"]);
+      const event = new CustomEvent("met-figure-request-open", {
+        detail: {},
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      });
+      fireEvent(children[0] as HTMLElement, event);
+
+      expect(event.defaultPrevented).toBe(false);
+      host.remove();
+    });
+
+    it("ignores met-figure-request-open from an element that isn't one of its own tracked figure children", () => {
+      const { host } = renderWithChildren(["met-figure"], {
+        lightbox: true,
+      });
+      // A plain light-DOM sibling of the tracked figure child - not a
+      // <met-figure>/<wiki-figure>, so useFigureChildren never tracked it.
+      const stray = document.createElement("div");
+      host.appendChild(stray);
+      const event = new CustomEvent("met-figure-request-open", {
+        detail: {},
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      });
+      fireEvent(stray, event);
+
+      expect(event.defaultPrevented).toBe(false);
       host.remove();
     });
   });
@@ -437,7 +998,7 @@ describe("FigureGrid", () => {
       />,
     );
     const attributions = container.querySelectorAll(
-      ".met-figure-grid__item-attribution",
+      ".met-figure-grid-item__attribution",
     );
     expect(attributions).toHaveLength(1);
     expect(attributions[0]?.textContent).toBe("Source: NASA GSFC");
@@ -448,11 +1009,203 @@ describe("FigureGrid", () => {
       <FigureGrid images={[{ src: "a.png", alt: "A", license: "CC0" }]} />,
     );
     expect(
-      container.querySelector(".met-figure-grid__item-caption"),
+      container.querySelector(".met-figure-grid-item__caption"),
     ).toBeInTheDocument();
     expect(
-      container.querySelector(".met-figure-grid__item-attribution")
+      container.querySelector(".met-figure-grid-item__attribution")
         ?.textContent,
     ).toBe("License: CC0");
+  });
+});
+
+describe('layout="justified" (shared/justifiedLayout.ts)', () => {
+  // The global ResizeObserver mock (src/test-setup.ts) is a pure no-op -
+  // these tests need a controllable one that captures the callback for
+  // manual invocation, same pattern as useJustifiedLayout.test.tsx.
+  let resizeCallback: ResizeObserverCallback | null = null;
+
+  class ControllableResizeObserver {
+    constructor(callback: ResizeObserverCallback) {
+      resizeCallback = callback;
+    }
+    observe(): void {}
+    disconnect(): void {}
+    unobserve(): void {}
+  }
+
+  function fireResize(width: number) {
+    act(() => {
+      resizeCallback?.(
+        [
+          {
+            contentRect: { width } as DOMRectReadOnly,
+            borderBoxSize: [{ inlineSize: width, blockSize: 0 }],
+          } as unknown as ResizeObserverEntry,
+        ],
+        {} as ResizeObserver,
+      );
+    });
+  }
+
+  beforeEach(() => {
+    resizeCallback = null;
+    vi.stubGlobal("ResizeObserver", ControllableResizeObserver);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("renders without any per-item sizing before the container is first measured", () => {
+    const { container } = render(
+      <FigureGrid images={images} layout="justified" />,
+    );
+    const item = container.querySelector(
+      ".met-figure-grid__item",
+    ) as HTMLElement;
+    expect(item.style.width).toBe("");
+  });
+
+  it("targetRowHeight (not rowHeight) drives justified sizing - rowHeight has no effect on layout=justified", () => {
+    const images = [
+      { src: "a.png", intrinsicWidth: 1600, intrinsicHeight: 900 },
+    ];
+
+    const { container: withTarget } = render(
+      <FigureGrid images={images} layout="justified" targetRowHeight={80} />,
+    );
+    fireResize(1000);
+    const targetThumb = withTarget.querySelector(
+      ".met-figure-grid-item__img",
+    ) as HTMLImageElement;
+    expect(Number.parseFloat(targetThumb.style.height)).toBeCloseTo(80, 0);
+
+    const { container: withIgnoredRowHeight } = render(
+      <FigureGrid images={images} layout="justified" rowHeight={80} />,
+    );
+    fireResize(1000);
+    const ignoredThumb = withIgnoredRowHeight.querySelector(
+      ".met-figure-grid-item__img",
+    ) as HTMLImageElement;
+    // rowHeight is layout="row"'s own prop now - unset targetRowHeight
+    // falls back to its own built-in default (220), not to rowHeight.
+    expect(Number.parseFloat(ignoredThumb.style.height)).toBeCloseTo(220, 0);
+  });
+
+  it("applies computed per-item width/height once the container is measured, from intrinsicWidth/Height", () => {
+    const { container } = render(
+      <FigureGrid
+        images={[
+          { src: "a.png", intrinsicWidth: 1600, intrinsicHeight: 900 },
+          { src: "b.png", intrinsicWidth: 900, intrinsicHeight: 1600 },
+        ]}
+        layout="justified"
+        targetRowHeight={200}
+      />,
+    );
+
+    fireResize(1000);
+
+    const items = container.querySelectorAll(".met-figure-grid__item");
+    expect(items).toHaveLength(2);
+    for (const item of Array.from(items)) {
+      expect((item as HTMLElement).style.width).not.toBe("");
+    }
+    const thumbs = container.querySelectorAll(".met-figure-grid-item__img");
+    for (const thumb of Array.from(thumbs)) {
+      expect((thumb as HTMLElement).style.height).not.toBe("");
+    }
+  });
+
+  it("falls back to a square ratio for an entry with no intrinsic/width-height data, without crashing", () => {
+    const { container } = render(
+      <FigureGrid
+        images={[{ src: "a.png" }, { src: "b.png", width: 400, height: 200 }]}
+        layout="justified"
+      />,
+    );
+
+    expect(() => fireResize(800)).not.toThrow();
+    const items = container.querySelectorAll(".met-figure-grid__item");
+    expect(items).toHaveLength(2);
+  });
+
+  it("uses width/height as a ratio fallback when intrinsicWidth/Height are omitted", () => {
+    const { container } = render(
+      <FigureGrid
+        images={[{ src: "a.png", width: 400, height: 200 }]}
+        layout="justified"
+      />,
+    );
+    fireResize(1000);
+    const item = container.querySelector(
+      ".met-figure-grid__item",
+    ) as HTMLElement;
+    // A single 2:1 item in a wide container forms its own row, scaled
+    // down to fit - width should end up roughly 2x its height.
+    const thumb = container.querySelector(
+      ".met-figure-grid-item__img",
+    ) as HTMLImageElement;
+    const w = Number.parseFloat(thumb.style.width);
+    const h = Number.parseFloat(thumb.style.height);
+    expect(w / h).toBeCloseTo(2, 1);
+    expect(item.style.width).not.toBe("");
+  });
+
+  it("works with slotted <met-figure> children too, sizing from each child's own reported ratio", () => {
+    const host = document.createElement("div");
+    const shadow = host.attachShadow({ mode: "open" });
+    document.body.appendChild(host);
+    const child1 = document.createElement("met-figure");
+    const child2 = document.createElement("met-figure");
+    host.appendChild(child1);
+    host.appendChild(child2);
+
+    render(<FigureGrid layout="justified" container={shadow} />, {
+      container: shadow as unknown as HTMLElement,
+    });
+
+    setFigureDescriptor(child1, {
+      src: "a.png",
+      alt: "A",
+      ratio: 16 / 9,
+      lightbox: false,
+      zoomable: false,
+      maxZoom: 4,
+    });
+    fireEvent(
+      child1,
+      new CustomEvent("met-figure-state-change", {
+        detail: {},
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    setFigureDescriptor(child2, {
+      src: "b.png",
+      alt: "B",
+      ratio: 1,
+      lightbox: false,
+      zoomable: false,
+      maxZoom: 4,
+    });
+    fireEvent(
+      child2,
+      new CustomEvent("met-figure-state-change", {
+        detail: {},
+        bubbles: true,
+        composed: true,
+      }),
+    );
+
+    fireResize(1000);
+
+    const items = shadow.querySelectorAll(".met-figure-grid__item--slotted");
+    expect(items).toHaveLength(2);
+    for (const item of Array.from(items)) {
+      expect((item as HTMLElement).style.width).not.toBe("");
+    }
+
+    host.remove();
   });
 });

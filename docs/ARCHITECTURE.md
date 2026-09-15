@@ -60,14 +60,14 @@ per-component allowlist.
 | React 19 | Component implementation | Hooks fit the interactive-state-heavy components (zoom/pan, lightbox, expandable captions) well |
 | TypeScript | Type safety across the whole codebase | Catches a real class of bugs before they reach a browser |
 | Vite 8 (Rolldown-based) + Lightning CSS | Build tool, bundling, CSS transform | Fast Rust-based tooling; genuine multi-entry code-splitting (see §2) |
-| `@r2wc/react-to-web-component` (+ `@r2wc/core` directly) | Wraps each React component as a native Custom Element | Small, does one job well; `@r2wc/core`'s custom-renderer hook enables constructable stylesheets without forking it — see §6 |
+| `custom-elements/defineMetElement.ts` (project-owned adapter) | Wraps each React component as a native Custom Element | Full control over attribute-coercion/boolean-attribute correctness and constructable-stylesheet adoption, driven by each component's TypeScript contract — see §6 |
 | DOMPurify | Sanitizes rich caption HTML | Defense-in-depth, not a hostile-author threat model (see Trust model above) |
 | MathJax v4 (`@mathjax/src`) + KaTeX | Renders LaTeX math in captions and `<met-math>` | See §4 |
 | `lucide-react` | All icons project-wide | One consistent icon set |
 | `motion` | Entrance animations (`useEntranceAnimation`) | Small, tree-shakeable spring-physics animation, used only where scroll-triggered reveal is opted into |
 | Vitest + Testing Library | Component-logic unit tests | Fast, jsdom-based — good for logic, not real layout/Shadow-DOM/pointer-event behavior |
 | `@playwright/test` | Real-browser verification | jsdom can't see real CSS layout, `position: fixed`/`<dialog>` behavior, or genuine pointer/wheel/touch events — several real bugs in this project's history were only ever caught this way. A committed suite (`tests/browser/`, run in CI), not ad hoc scripts |
-| PHP (DokuWiki plugin API) | `syntax.php` (wiki markup → custom element tags), `action.php` (script injection) | The only two files that run on the actual server; everything else is pre-built |
+| PHP (DokuWiki plugin API) | `syntax/*.php`/`inc/component.php` (wiki markup → custom element tags), `action.php` (script injection) | The only files that run on the actual server; everything else is pre-built - see §10 |
 | Biome | Linting + formatting | Fast, single tool for both; its rules-of-hooks and exhaustive-deps checks have caught real bugs, not just style nits |
 | cspell | Spell-checking every `.md`/`.mdx` file | This project is documentation-heavy (a large Storybook reference, several project docs) — a typo in published content is a real defect. Project-specific vocabulary lives in `cspell.json`'s `words` list |
 | Storybook 10 | Component API reference | Reads prop types/TSDoc directly from source via `react-docgen-typescript` — can't drift out of sync with the code the way a hand-written reference could. See §7 |
@@ -81,8 +81,9 @@ DokuWiki page markup
    <met figure src="..." caption="...">
         │
         ▼
-dokuwiki-plugin/metcomponents/syntax.php  (PHP, parses <met ...>/<wc ...> tags,
-        │                                   whitelists/escapes attributes)
+dokuwiki-plugin/metcomponents/syntax/*.php  (PHP, parses
+        │    <met ...>/<wc ...> tags - manifest-driven, nested containers
+        │    supported - whitelists/escapes attributes; see §10)
         ▼
 <met-figure src="..." caption="..."></met-figure>   (raw HTML in the page)
         │
@@ -98,9 +99,10 @@ Dynamically imports ONLY the matching chunk(s) - e.g. a page with just a
         │   figure never fetches Math's code or KaTeX/MathJax's font
         │   payloads at all
         ▼
-Each *.element.ts registers its component via r2wcWithStyles (a thin
-        │   wrapper around @r2wc/core with one addition: adopts shared,
-        │   pre-parsed CSSStyleSheet objects onto the new shadow root)
+Each *.element.ts registers its component via defineMetElement (the
+        │   project-owned custom-element adapter - attribute coercion
+        │   from the component's contract, adopts shared, pre-parsed
+        │   CSSStyleSheet objects onto the new shadow root)
         ▼
 Shadow DOM root, adoptedStyleSheets (not per-instance <style> tags),
     React renders inside
@@ -113,7 +115,7 @@ it's what lets a page pay only for the components it actually uses.
 
 **Components** (`src/components/`): `figure/`, `figure-grid/`, `math/` — each
 is a folder with `X.tsx` (the React component), `X.element.ts` (registers
-the custom element via `r2wcWithStyles`, builds its adopted stylesheet
+the custom element via `defineMetElement`, builds its adopted stylesheet
 list), `X.css` (component styles, imported as an inline string), and
 `X.test.tsx` (Vitest + Testing Library).
 
@@ -130,11 +132,58 @@ one new one-line file here, nothing else needs to change.
 the caption/sanitization pipeline (`RichCaption.tsx`, `useCaptionHtml.ts`,
 `copyableMath.ts`, `useAttributionHtml.ts`), math rendering
 (`mathRenderer.ts`, `mathConfig.ts`, `mathjax/`, `katexStyles.ts`), the
-constructable-stylesheets machinery (`stylesheets.ts`, `r2wcWithStyles.ts`),
-typed custom-element events (`hostEvents.ts`, `customElements.d.ts`), shared
+constructable-stylesheets machinery (`stylesheets.ts`), typed
+custom-element events (`hostEvents.ts`, `customElements.d.ts`), shared
 CSS tokens (`figure-base.css`), and small utilities (`frameProps.ts`,
-`frameStyleVars.ts`, `imageIntrinsicSize.ts`, `useEntranceAnimation.ts`,
+`frameStyleVars.ts`, `imageIntrinsicSize.ts`, `plainText.ts` (strips HTML
+to read-aloud-safe plain text - used to derive `alt` from a possibly-HTML
+`caption`/`title`, deliberately much narrower than the caption pipeline's
+own sanitize+render job), `useEntranceAnimation.ts`,
 `useImageLoadStatus.ts`, `useImageDownload.ts`).
+
+**Config foundation** (`src/config/`, architecture-overhaul phase 3):
+`builtInConfig.ts` is the single code-owned object for every prop marked
+`configurableDefault: true` across `src/contracts/*.contract.ts`, plus the
+design-token/theme values already expressed in `shared/figure-base.css`/
+`build.config.yaml` (colors, radii, motion) as a parallel structured
+object — the goal (design.md's config-foundation invariant) is "delete all
+runtime config and the library still works with sane defaults."
+`config.types.ts` types the shape (`ConfigShape` for the always-fully-present
+built-in object, `DeepPartial<ConfigShape>` for a real override), each
+component's `*Defaults` type derived from that component's own props type
+filtered to its contract's `configurableDefault: true` keys — not
+re-derived from the contract entries' own (literal-preserving) shape,
+which would silently infer single-literal types for any prop whose
+contract declares a `default` (see that file's own header comment for the
+concrete failure this avoids). `resolveDefaults.ts`'s
+`resolveComponentDefaults()` deep-merges a component's built-in defaults
+with an optional partial override, dropping an unknown override key with a
+`console.warn` (once per key, never throwing — this project's established
+degrade-gracefully policy); its `resolvePropValue()`/`ResolvedValue<T>`
+implement design.md §20's provenance type — `"explicit"` always wins over
+`"runtime"` always wins over `"builtin"`, with an explicit `false` never
+collapsed into absence. `runtimeConfig.schema.ts` is a Valibot schema for
+an untrusted runtime `config.yaml`/JSON payload, generated per-prop from
+each contract's own `kind`/`values`/`min`/`max` metadata rather than
+hand-written a second time. **Fully wired into actual rendering**:
+`bootstrap.ts`'s `loadRuntimeConfigOnce()` fetches and validates a real
+runtime config file (served by `action.php`'s `metcomponents_config` AJAX
+endpoint from `conf/metcomponents.json`, cache-busted on the file's own
+mtime — a missing/invalid file fails open to "no override", never an
+error) before publishing `window.__MET_COMPONENTS_CONFIG_READY__`, which
+`defineMetElement.ts`'s `connectedCallback` awaits once per instance
+(fixing the first-paint-flash-against-builtin-defaults problem an earlier
+version of this wiring had). Every `configurableDefault: true` prop is
+then auto-injected from `getRuntimeConfigOverride()` (the genuine runtime
+*delta* — see that function's own comment on why this, not
+`getRuntimeConfig()`'s always-fully-materialized object, is the correct
+source: injecting a fully-materialized builtin default as though it were
+an explicit override would permanently mask a live CSS custom-property
+cascade for theme-driven values). `Figure.tsx`/`FigureGrid.tsx`/`Math.tsx`
+still keep their own inline destructuring defaults (cross-checked against
+`builtInConfig.ts` by its own test suite) as the correct *fallback* below
+the runtime tier — design.md §20's `explicit > runtime > builtin`
+precedence, not something the runtime wiring replaces.
 
 **Build**: Vite 8, multi-entry (`src/bootstrap.ts` is the one real entry
 Rollup is told about directly; every component/vendor chunk is discovered
@@ -180,6 +229,10 @@ reference to keep in sync.
   functionality is wanted again, design it fresh under current conventions
   rather than resurrecting old code.
 
+FigureGrid has two mutually exclusive render paths per instance (never
+both at once) — see §11 for the nested-composition one, and design.md
+§7/§17 for the grammar that decides which applies to a given `<met-figure-grid>`.
+
 Figure and FigureGrid share code rather than duplicating lightbox
 JSX/logic — **if you find yourself editing the same logic in both, stop:
 that logic almost certainly belongs in `shared/` instead.**
@@ -194,10 +247,17 @@ that logic almost certainly belongs in `shared/` instead.**
   shared styling props (radius, shadow, accent, background, border, hover
   intensity/duration).
 - **`shared/frameProps.ts`** — the shared TypeScript prop type
-  (`FrameProps`) and r2wc attribute schema (`FRAME_PROP_SCHEMA`) for the
-  props both components declare identically. Spread this into a new
-  component's `.element.ts` rather than re-listing props.
+  (`FrameProps`), and `src/contracts/propGroups.ts`'s `FRAME_PROP_CONTRACT`
+  — its contract-metadata equivalent, for the props both components
+  declare identically. Spread `FRAME_PROP_CONTRACT` into a new component's
+  `*.contract.ts` rather than re-listing props (see §2's "Architecture"
+  prose and `src/contracts/componentContract.ts`).
 - **`shared/useMathPreload.ts`** — shared math-engine-warmup pattern.
+- **`components/figure/FigureCore.tsx`** — Figure's presentational half
+  (markup only, no hooks/event-dispatch); `Figure.tsx` is the stateful
+  wrapper around it. Exists so a future legacy-`images`-array data-item
+  render path can reuse the exact same markup instead of a second,
+  drifting copy — see §11.
 - Directory structure is kebab-case matching the public tags:
   `src/components/figure/`, `src/components/figure-grid/`,
   `src/components/math/` (PascalCase filenames inside).
@@ -213,12 +273,16 @@ reference: `pnpm run storybook` (auto-generated from the TypeScript source).
 
 **Boolean attributes** (`zoomable`, etc.) support real HTML
 boolean-attribute semantics (`<met figure zoomable>`, not just
-`zoomable="true"`) — but only through the DokuWiki `<met>`/`<wc>` authoring
-layer (`syntax.php`'s `parseAttrs()`). This does not work for raw
-hand-written `<met-figure zoomable>` HTML bypassing that layer — a
-confirmed, permanent constraint in `@r2wc/core`'s internals, not worth
-forking the library over. Doesn't matter in practice since all real content
-goes through the DokuWiki layer.
+`zoomable="true"`) — both through the DokuWiki `<met>`/`<wc>` authoring
+layer (`inc/component.php`'s `parseAttrs()` - see §10) *and* for raw hand-written
+`<met-figure zoomable>` HTML: `custom-elements/defineMetElement.ts`
+implements this itself (presence-gated, not value-truthiness-gated
+attribute parsing — see `custom-elements/propCoercion.ts`) rather than
+depending on `@r2wc/core`, whose own parsing previously made this a real,
+confirmed constraint (its `attributeChangedCallback` gates on `value ||
+kind === "method"`, and `""` is falsy). An explicit `zoomable="false"` is
+also respected as a genuine `false`, never collapsed into "absent" — see
+§6.
 
 ### Design tokens & styling
 
@@ -383,22 +447,59 @@ mismatch.
 
 `shared/customElements.d.ts` augments `HTMLElementTagNameMap`/
 `HTMLElementEventMap`; `shared/hostEvents.ts` (dispatching via the
-`container` `ShadowRoot` prop `@r2wc/core` already injects into every
-mounted component, unconditionally) fires `met-figure-open`/`-close`,
-`met-figure-grid-open`/`-navigate`/`-close`, and `met-math-error` as real,
-bubbling, shadow-crossing `CustomEvent`s. The event-timing logic (in
-particular, `onClose` firing once the exit animation actually finishes, not
-on the initial dismiss) lives in `shared/useLightboxState.ts`'s three
-optional callbacks, shared by both Figure and FigureGrid rather than
-reimplemented per component. See the Storybook Introduction page's
-"Integration: listening for events" section for the full event table.
+`container` `ShadowRoot` prop the custom-element adapter already injects
+into every mounted component, unconditionally) fires `met-figure-open`/
+`-close`, `met-figure-grid-open`/`-navigate`/`-close`, and `met-math-error`
+as real, bubbling, shadow-crossing `CustomEvent`s. The event-timing logic
+(in particular, `onClose` firing once the exit animation actually
+finishes, not on the initial dismiss) lives in
+`shared/useLightboxState.ts`'s three optional callbacks, shared by both
+Figure and FigureGrid rather than reimplemented per component. See the
+Storybook Introduction page's "Integration: listening for events" section
+for the full event table.
 
-`r2wcWithStyles.ts`'s use of `@r2wc/core` (rather than the batteries-included
-`@r2wc/react-to-web-component`) is public, typed API — `@r2wc/core`'s
-default export's third parameter is a documented `R2WCRenderer<Props,
-Context>`, and `@r2wc/core` is the intentionally lower-level package
-specifically so a caller can supply a custom renderer like this one. Not an
-internals bypass, nothing to replace here.
+**`custom-elements/defineMetElement.ts` is the one project-owned adapter
+every `*.element.ts` module calls** - no component depends on a
+third-party React-to-custom-element bridge directly, keeping that bridge
+itself replaceable. It used to delegate this to `@r2wc/core` (via the
+now-removed `shared/r2wcWithStyles.ts`), whose public
+`R2WCRenderer<Props, Context>` extension point is exactly why that
+delegation was possible in the first place - but `@r2wc/core`'s own
+`attributeChangedCallback`/constructor parsing gates every attribute
+read behind `value || kind === "method"`, and `""` is falsy in JS. That
+silently treated a *present-but-empty* attribute exactly like an
+*absent* one, breaking the native HTML bare-boolean-attribute idiom
+(`<met-figure lightbox>` never parsed to `true` without a DokuWiki-side
+rewrite into `lightbox="true"`) and any intentionally empty string value
+(`alt=""`). `defineMetElement.ts` reimplements this ~150-line surface
+directly instead - see its own header comment and
+`custom-elements/propCoercion.ts` for the exact fix, which gates on
+attribute *presence* instead. It also owns pre-upgrade property replay
+(`custom-elements/upgradeProperty.ts` - a value assigned to a tag before
+its definition has loaded survives being upgraded), `adoptedStyleSheets`
+adoption, and registering the same implementation under a component's
+canonical tag and its legacy `wiki-*` alias. Every prop's attribute
+name, coercion kind, and reflection behavior comes from that component's
+contract (`src/contracts/*.contract.ts` - see §2's "Architecture" prose
+above and `src/contracts/componentContract.ts`'s own header comment),
+not a hand-maintained schema object.
+
+Attribute reflection is two separate directions, not one universal rule:
+an authored HTML attribute always parses INTO its property (the initial
+pre-upgrade read, and `attributeChangedCallback` on every later change) -
+wiki-authored markup must always be able to set a prop's value, for every
+prop kind. The other direction - a JS property assignment
+(`el.images = [...]`) reflecting BACK to its attribute - is intentional
+per prop, not automatic: `PropContractEntry.reflect` (defaulting to
+`kind !== "json"` when omitted -
+`componentContract.ts`'s `shouldReflectToAttribute`) opts a `kind: "json"`
+prop like `images`/`figureDefaults` OUT of reflecting by default. A
+structured value round-tripping through `JSON.stringify`/`JSON.parse` on
+every JS-side update changes its own object identity for no benefit
+(nothing reads the attribute back to notice), can be lossy for anything
+JSON can't represent exactly, and costs real work for a large array -
+none of which apply to a plain string/number/boolean/enum prop, where
+reflecting stays the default and remains cheap and correct.
 
 ---
 
@@ -445,8 +546,9 @@ real PHP ever disagree (see that file's own header comment).
 real `*.element.ts` for whichever component the current markup names,
 reusing the exact same production registration path (and its
 `customElements.get()` double-registration guard, see
-`shared/r2wcWithStyles.ts`) rather than re-implementing it — the same
-attribute schema a real page uses does all the actual type coercion.
+`custom-elements/defineMetElement.ts`) rather than re-implementing it —
+the same component contract a real page uses does all the actual type
+coercion.
 
 ---
 
@@ -489,12 +591,16 @@ distinct from the tag/syntax aliases above, which are permanent by policy.
   fully-supported, one-line (`build.config.yaml`'s `math.font: null`)
   alternative rather than removed outright.
 - **Institutional npm scope, promoting internal lightbox pieces to public
-  components, a dedicated Storybook-alternative playground, rearchitecting
-  `@r2wc/core`'s boolean-attribute parsing, chasing "latest" dependency
-  versions**: all considered and explicitly declined. DokuWiki's own
-  authoring syntax is `name="value"`-oriented, so explicit
-  `="true"`/`="false"` booleans are the natural convention for that
-  surface, not a gap to fix.
+  components, a dedicated Storybook-alternative playground, chasing
+  "latest" dependency versions**: all considered and explicitly declined.
+- **Rearchitecting the custom-element bridge's boolean-attribute parsing**
+  (previously declined here on the grounds that DokuWiki's own authoring
+  syntax is `name="value"`-oriented, so `@r2wc/core`'s inability to parse
+  a bare/empty boolean attribute wasn't a gap worth fixing): **revisited**
+  as part of the architecture overhaul (design.md §9-10) — raw,
+  hand-written `<met-figure lightbox>` HTML must behave like a normal
+  HTML element independent of the DokuWiki layer, which is a real
+  invariant beyond "what DokuWiki authors happen to type." See §6.
 - **Dependency policy**: verify a package's actual current-stable status via
   real lookup before bumping it; a major jump is fine once it's actually
   been exercised against this repo, not adopted on the strength of its
@@ -503,6 +609,526 @@ distinct from the tag/syntax aliases above, which are permanent by policy.
   broke Storybook's `react-docgen-typescript` build outright when tried
   here (see §7) — worth re-attempting once 7.1 restores it or Storybook's
   docgen no longer needs it, not before.
+
+---
+
+## 10. DokuWiki plugin: manifest-driven syntax subcomponents
+
+`dokuwiki-plugin/metcomponents/` grew from one generic PHP class into
+four small, purpose-specific ones (design.md's "one plugin-wide paragraph
+type applies to every component" problem, and its nested-container
+requirement, genuinely could not both be solved inside a single class -
+see §5's invariants):
+
+- **`syntax/leaf.php`** (`syntax_plugin_metcomponents_leaf`) - the
+  **block-leaf** parser. `getType() = 'substition'`, `getPType() =
+  'block'`. Matches every manifest component whose authoring model is
+  `leaf`+`block` (Figure) - complete at its own closing `>`, exactly as
+  before - *and* any `components`-model component's legacy leaf/data form
+  (FigureGrid + a top-level `images` attribute - design.md §7/§17), at
+  higher priority (lower `getSort()`) than `syntax/container.php`'s entry
+  pattern for the same tag, so an `images`-bearing FigureGrid is
+  recognized as a self-contained leaf and never offered to the container
+  parser at all. Deliberately lives under `syntax/` rather than as a root
+  `syntax.php` - see its own header comment: a DokuWiki release still in
+  active use (2023-04-04a "Jack Jackrum", confirmed directly against a
+  real checkout) only scans a plugin's `syntax/` subdirectory for its
+  other components (`container.php`, `inline.php`) when the plugin has NO
+  root `syntax.php` at all - `PluginController::getListByType()` there
+  `continue`s past the subdirectory scan the moment a root `syntax.php`
+  is found. A plugin with both silently loses the subdirectory components
+  on that release with no error: `<met figure-grid>...</met>` and inline
+  `<met math ...>` markup both rendered as plain/preformatted text.
+- **`syntax/inline.php`** (`syntax_plugin_metcomponents_inline`) - the
+  **phrasing-content** parser. `getType() = 'substition'`,
+  `getPType() = 'normal'` (DokuWiki's "usable inside a paragraph, no
+  break" combination). Matches every `leaf`+`normal` component (Math).
+  Math stays in this group even with `display` set - `<met-math>` is
+  both flow and phrasing content per the HTML Living Standard, so
+  `display` is a purely visual mode, never a DokuWiki parser-structure
+  switch (design.md §5) - confirmed directly against a real DokuWiki
+  checkout, not assumed: `<met math tex="..." display>` parses inline,
+  no paragraph break, exactly like the non-display form.
+- **`syntax/container.php`** (`syntax_plugin_metcomponents_container`) -
+  the **nested-container** parser (design.md §4.2's grammar:
+  `<met figure-grid ...> ... </met>`). `getType() = 'container'`,
+  `getPType() = 'block'`. Registers an `addEntryPattern()` per
+  `components`+`block` manifest component (excluding any legacy-leaf
+  discriminator attribute via a negative lookahead - belt-and-suspenders
+  alongside the `getSort()` priority ordering above) and one shared
+  `addExitPattern('</met>', ...)` in `postConnect()`. Overrides
+  `accepts($mode)` **directly** (not the `getAllowedTypes()`/category
+  mechanism `SyntaxPlugin`'s own `filterAllowedModes()` uses to exclude a
+  plugin's own mode by default) - per design.md §31's explicit "works
+  across older parser implementations and DokuWiki Mort" reasoning: a
+  direct mode-name check is portable to whatever internal `accepts()`
+  resolution a given DokuWiki version implements, where depending on
+  today's specific category-registry mechanics would not necessarily be.
+  Which modes `accepts()` recognizes is itself manifest-derived
+  (`nestableModes()`, resolved through `inc/component.php`'s
+  `nestableModesFor()`): the union of every `components`+`block`
+  manifest entry's own `authoring.allowedChildren` (e.g. FigureGrid's
+  `["figure"]`, from `figure-grid.contract.ts`), each resolved to its
+  actual implementing DokuWiki mode name via a small, necessarily
+  hardcoded (content, paragraph) -> mode-name table - DokuWiki
+  fundamentally requires one real PHP class per Lexer-registerable
+  content/paragraph shape, so that specific mapping can't itself come
+  from the manifest, but WHICH COMPONENTS use which shape is manifest
+  data the parser now genuinely reads rather than a second, independent
+  hardcoded component list. Self-nesting (`self::OWN_MODE`) is
+  unconditionally included regardless of what any manifest entry
+  declares - a structural property of the container mechanism itself,
+  not something a component's own `allowedChildren` needs to name (a
+  FigureGrid's own list is just `["figure"]`, never itself). The
+  innermost open container that a bare `</met>` closes is tracked via a
+  small name stack kept in the `Doku_Handler`'s own per-parse status bag
+  (`setStatus()`/`getStatus()`) during `handle()` - which runs once, in
+  document order - not a static/instance property on the syntax class
+  itself, which could leak state across unrelated parses in one
+  long-lived PHP worker.
+- **`inc/component.php`** (`metcomponents_component_manifest`) - the
+  shared helper every syntax class above calls into: loads and caches
+  `dist/component-manifest.json` (falling back to a small built-in known
+  set if it's missing/corrupt - never emitting an arbitrary unvalidated
+  element, design.md §50), `parseAttrs()`/`isSafeUrl()`/`isSafeSrcset()`
+  (moved verbatim from the original single-class `syntax.php`, unchanged
+  logic), and `buildSafeAttrString()` - the render-time attribute
+  filter/escaper, now driven by each component's own manifest-declared
+  per-attribute `security` category (`image-url`/`navigation-url`/
+  `srcset`/...) instead of the two fixed `$urlAttributes`/`$srcsetAttributes`
+  arrays the original class hardcoded. A future component's own
+  URL-bearing attribute is protected automatically the moment its
+  contract declares the right category - zero PHP changes needed, real
+  Phase 14-style security consolidation, not renaming for its own sake.
+
+**`dist/component-manifest.json`** (generated by
+`scripts/generate-component-manifest.mjs`, run as part of `pnpm run
+build` after `vite build` - its output lives under the gitignored
+`dist/`, which `vite build`'s `emptyOutDir` would otherwise wipe if
+generated beforehand, same reason `prune-unused-math-engine.mjs` also
+runs post-build) is the single source every syntax class reads: each
+component's tag/aliases, authoring content/paragraph model, FigureGrid's
+`images` legacy-leaf discriminator, and per-attribute
+kind/security - derived directly from `src/contracts/*.contract.ts`, so
+adding a future component needs only its own `*.contract.ts`, no PHP
+changes at all (design.md §50's "adding a future component normally
+requires no PHP code change," now literally true for parser structure
+and security categorization too, not just attribute passthrough).
+
+**Testing**: `test-syntax.php` (§2's own note on this) now also covers
+nested composition, self-nesting, the legacy-leaf discriminator
+(including the "the word `images` appears inside a quoted caption"
+false-positive case design.md §32 calls out explicitly), unclosed
+containers, stray `</met>`, and Math's inline paragraph behavior -
+verified for real against a pinned DokuWiki "Mort" checkout in CI's `php`
+job (`release-2026-07-14c`), not by code inspection alone, per design.md
+§31's explicit "add a real nested-container PHP integration test"
+requirement. That CI job also runs `pnpm run manifest:generate` before
+copying the plugin into the checkout, since the manifest is a build
+artifact the PHP layer needs but doesn't itself produce.
+
+**Not yet done** (later phases): `syntax/flow.php` (a `stack`-paragraph
+container that wraps ordinary DokuWiki content plus nested
+met-components, design.md §6) has no components needing it yet - creating
+it now would be genuinely untestable dead code, so it's deferred to
+whenever the first flow-model component actually exists, per
+implementation.md's own "create... now or when the first flow component
+is introduced." `action.php`'s runtime-config endpoint (§12) is the one
+piece of this plugin that's genuinely dynamic PHP, not just a static
+asset injector - everything else it does is still just injecting the JS
+loader.
+
+---
+
+## 11. FigureGrid slotted composition and the Figure parent/child event protocol
+
+design.md Part VI's grammar: a `<met-figure-grid>` with a top-level
+`images` attribute is the legacy, data-driven leaf form (`GridItem`,
+unchanged); one without it is a **container** whose nested
+`<met-figure>`/`<wiki-figure>` light-DOM children it renders and tracks
+directly — the two paths are mutually exclusive per instance, decided
+purely by which markup shape a given `<met-figure-grid>` actually uses
+(see the PHP-side grammar this mirrors in §10). Nothing about a Figure
+itself changes between standalone and nested use — a Figure never knows
+which situation it's in, and neither has to.
+
+**The problem**: the custom-element adapter only ever renders React
+*inside* a component's own Shadow root (`defineMetElement.ts`) — a
+`<met-figure-grid>`'s nested `<met-figure>` children live in its **light**
+DOM, never passed down as a React prop. Discovering them, reacting to
+them changing, and projecting each one into its own per-item wrapper
+therefore needs real DOM APIs, not component props:
+
+- **`shared/useFigureChildren.ts`** — finds a FigureGrid's
+  `<met-figure>`/`<wiki-figure>` light-DOM children (via the injected
+  `container.host`, same pattern as `shared/hostEvents.ts`), assigns each
+  one a private, stable `slot` attribute, and reads their resolved
+  `FigureDescriptor`s (below). `useLayoutEffect`, not `useEffect` — the
+  very first sync must land before the browser's first paint, or a page
+  that's pure slotted composition (no legacy `images` fallback at all)
+  would flash FigureGrid's "no images provided" empty state for one frame
+  before catching up to children that were already there. FigureGrid then
+  renders one `<li><slot name="..."></slot></li>` per tracked child — the
+  standard technique for "one wrapper element per slotted item," since a
+  single unnamed `<slot>` would project every child into one place with
+  no way to interpose per-item markup (`FigureGrid.css`'s
+  `.met-figure-grid__item-figure` is a similar, smaller semantic fix: a
+  bare `<figcaption>` directly under `<li>` isn't valid HTML, since
+  `<figcaption>`'s only conforming parent is a `<figure>` — that wrapper
+  is `display: contents`, zero visual/layout footprint, applied to the
+  legacy `GridItem` path too).
+
+  Each child's descriptor comes from `figureDescriptor.ts`'s durable,
+  element-keyed `getFigureDescriptor()` store — NOT accumulated only from
+  `met-figure-state-change` events this hook happened to be listening
+  for. Figure and FigureGrid are independently lazy-loaded custom
+  elements, so a child upgrading and reporting its initial state before
+  its parent FigureGrid even connects is a normal, common ordering, not
+  an edge case; Figure.tsx writes its resolved descriptor into that
+  shared store BEFORE dispatching the event, so a late-attaching
+  FigureGrid can read a child's current descriptor immediately on
+  discovery, with the event only telling an already-mounted hook "re-read
+  now, something changed." Slot assignment carries the same ownership
+  discipline: the child's original `slot` attribute (or its absence) is
+  recorded before the first overwrite and restored once this hook stops
+  tracking that element (removed from the DOM, or this FigureGrid itself
+  unmounting) — an internal wiring detail never permanently mutates
+  author-controlled DOM state.
+
+  **`figureDefaults`** (the FigureGrid prop) applies collection-level
+  defaults to nested Figure children the same way — for any Figure prop
+  marked `inheritable: true` on `figureContract`
+  (`src/components/figure-grid/figureDefaults.schema.ts` derives and
+  validates the key set from the contract, never hand-maintained), a
+  child only receives the injected value when nothing more specific has
+  already claimed that prop: no authored HTML attribute, and no JS
+  property value beyond what this hook itself injected on a previous
+  pass. Precedence: Figure built-in < runtime Figure default < FigureGrid
+  `figureDefaults` < the child's own explicit value — the explicit tier
+  wins durably, never clobbered by a later defaults pass, and a key
+  `figureDefaults` stops mentioning reverts back to unset unless
+  something else has since claimed it. Since a not-yet-upgraded custom
+  element replays a pre-upgrade property assignment once it does upgrade
+  (`upgradeProperty.ts`), this is correct regardless of whether a given
+  child has upgraded yet when FigureGrid first discovers it.
+
+**Parent/child coordination** — a Figure fires three events regardless of
+whether anything is listening (`shared/figureEvents.ts`,
+`Figure.tsx`'s own `useEffect`/`handleImgLoad`/`handleOpen`):
+
+- **`met-figure-request-open`** (cancelable) — fired before a Figure
+  would open its own lightbox. A FigureGrid that itself wants a shared
+  gallery (its own `isLightbox`, unrelated to any child's own) listens on
+  its host, intercepts this from a tracked child, calls
+  `preventDefault()`, and opens its own shared `Lightbox` at that child's
+  index instead — `dispatchHostEvent`'s `cancelable` parameter reports
+  whether the caller should still proceed with its own default action, so
+  a standalone Figure (nothing listening, or a FigureGrid that doesn't
+  want a shared gallery) always proceeds exactly as if nested composition
+  didn't exist. This is opt-in per FigureGrid instance, not automatic —
+  a grid that doesn't request `lightbox` leaves every child to manage its
+  own individual lightbox, completely unaffected by being nested at all.
+- **`met-figure-state-change`** (not cancelable) — a `FigureDescriptor`
+  (`shared/figureDescriptor.ts`): a Figure's read-only, gallery-relevant
+  resolved state (`src`/`alt`/`ratio`/already-sanitized
+  `lightboxCaptionHtml`/`lightbox`/`zoomable`/`maxZoom`/...), fired on
+  mount and whenever it changes. This is what lets a listening FigureGrid
+  build its shared gallery's image list without re-deriving any of
+  Figure's own alt-text/caption-fallback/explicit-intent-vs-default
+  resolution logic itself — every value has already been resolved past
+  that once, by the Figure that owns it.
+- **`met-figure-metrics`** (not cancelable) — a loaded image's natural
+  pixel dimensions, once known.
+
+The legacy `images`-array path's item type is `FigureSpec` (renamed from
+`GridImage`), validated at runtime by
+`components/figure-grid/figureSpec.schema.ts` — each raw entry from the
+parsed `images` JSON is checked with Valibot; a structurally malformed
+one (missing/wrong-typed `src`, an unrecognized `captionAlign`/`captionStyle`
+value, ...) is dropped with a console diagnostic rather than rendering a
+broken `<img>` or crashing the whole grid, the same "malformed entries
+produce contained diagnostics" principle `propCoercion.ts`'s own JSON
+parse-error handling already follows for the array as a whole.
+
+**Converged onto Figure's own resolution logic**, not merely audited: the
+legacy `images`-array path's `GridItem` still renders its own JSX (a
+deliberate choice, not a placeholder — see below), but every piece of
+*resolution* logic it needs now funnels through the exact same shared
+functions `Figure.tsx` uses, rather than a second, independently-drifting
+copy of each: `resolveFigureAlt`/`warnIfMissingFigureAltText`
+(`shared/resolveFigureAlt.ts`), `resolveLightboxIntent`
+(`shared/resolveFigureLightbox.ts`, the explicit/`clickAction`-alias
+lightbox-intent formula), and `applyCaptionPositionAndOverlayModifiers`
+(`shared/modifiers.ts`, the `captionPosition`/`captionOverlay`-to-
+modifier-token mapping). `FigureSpec` gained the Figure capabilities that
+were genuine gaps, not just documentation of them: `href` (link-wrap,
+mutually exclusive with lightbox, same URL-safety policy as Figure's own
+— see below), `ratio` (explicit CSS `aspect-ratio`, also the highest-
+priority input to `layout="justified"`'s own row-packing math),
+`lightbox`/`zoomable`/`maxZoom` (per-item, overriding
+`figureDefaults`/the grid's own top-level value — see the gallery-
+filtering note below), `captionOverlay`/`captionPosition` (per-item, a
+lightbox-caption-visibility fallback chain, `showLightboxCaption`
+(closing a real behavioral drift: the legacy path used to show a
+lightbox caption by default whenever any caption was set, with no way to
+opt in explicitly the way Figure's own hidden-by-default/
+`showLightboxCaption`-opts-in formula works — now identical).
+`figureDefaults` (previously slotted-composition-only) now applies
+symmetrically to the legacy path too, with the same `Figure built-in <
+figureDefaults < explicit item value` precedence.
+
+Literal `FigureCore` reuse for `GridItem` (rendering the exact same JSX,
+not just sharing its resolution logic) was deliberately not pursued —
+`FigureCore`'s own class names are hardcoded to the `met-figure` BEM
+prefix, and its `.met-figure-container` wrapper carries real
+`@container`-query layout for standalone float/side/full-bleed
+positioning that has no meaning for a grid cell already positioned by
+the grid/row/justified algorithm; forcing literal reuse would mean either
+a risky wholesale class-prefix templating scheme (introducing its own
+collision risk — `${prefix}__caption` on a per-item element would
+collide with the grid's own already-existing shared-collection-caption
+class of the same shape) or gating half of `FigureCore`'s own CSS behind
+conditionals that only make sense for one caller. `GridItem`'s own
+`met-figure-grid-item` BEM block (a third, deliberately separate
+namespace from `met-figure-grid` and `met-figure-grid__item` — see
+`FigureGrid.css`'s own comment) achieves the same "one behavior, two
+thin rendering adapters" outcome with none of that risk. Per-image
+`variant`/`radius`/`shadow`/border overrides remain figureDefaults-only
+(collection-wide), not per-item fields — real per-photo chrome overrides
+in a legacy JSON gallery judged low-value relative to the scope this
+would add; an author who needs that level of per-image styling richness
+already has the full escape hatch nested `<met figure>` children provide.
+
+**Gallery index filtering** (both the legacy `images`-array path and
+slotted composition): only lightbox-participating items enter the shared
+gallery's index/navigation — `FigureGrid.tsx`'s `participants`/
+`galleryIndexForFullIndex` translate a trigger's position in the full,
+unfiltered item array into its position within the filtered
+participating subset before ever calling `open()`/`goTo()`, so a
+non-participating item (an explicit per-item `lightbox: false`, or a
+slotted child whose own independently-resolved lightbox is `false`) is
+skipped cleanly rather than leaving a gap in the gallery's numbering.
+
+**`layout="justified"`** (design.md's grid-API-cleanup, a third layout
+mode alongside `"grid"`/`"row"`) is a real Flickr-style justified-gallery
+algorithm, driven by its own dedicated `targetRowHeight` prop - distinct
+from `rowHeight`, which remains `layout="row"`'s own fixed (never
+solved-for) height; the two props were originally one shared `rowHeight`
+that `layout="justified"` silently repurposed as its target, which read
+as the same concept as row mode's fixed height while actually meaning
+something different, so they were split once that ambiguity was found.
+`shared/justifiedLayout.ts`'s `computeJustifiedLayout()` is a
+pure function (ratios + container width + target row height + gap in →
+per-item pixel boxes out, packed into as many full-width rows as needed,
+a trailing sparse row left at target height, not stretched, rather than
+blown up) with no DOM dependency of its own, which is what makes it
+directly unit-testable; `shared/useJustifiedLayout.ts` is the
+measurement half, a `ResizeObserver` on a **callback ref** (not a plain
+`useRef` + one-time `useLayoutEffect`) - deliberately, since
+FigureGrid's own slotted-composition mode doesn't render its real `<ul>`
+on the very first commit at all (that first render is the "no images
+provided" error state, before `useFigureChildren` has found anything) -
+a one-time effect would permanently miss a container that only appears
+on a later render. Works identically across both of FigureGrid's render
+paths: a slotted child's ratio comes from its own already-reported
+`FigureDescriptor.ratio` (live-updated once its image loads); a legacy
+`FigureSpec` entry's from `intrinsicWidth`/`intrinsicHeight` (added
+alongside `width`/`height` specifically for this), falling back to
+`width`/`height` and then a plain square when neither is given.
+
+---
+
+## 12. The runtime-config pipeline
+
+design.md's runtime-config pipeline / implementation.md Phase 9: a site
+admin can override component defaults and theme tokens for a whole
+DokuWiki install without touching this plugin's own files (which a
+future plugin update would overwrite) or rebuilding the JS bundle at
+all. Every piece fails open - a missing/malformed/unreachable config
+leaves every component exactly as if the pipeline didn't exist, never a
+broken page.
+
+- **`dokuwiki-plugin/metcomponents/action.php`** - serves
+  `DOKU_INC/conf/metcomponents.json` (optional; absent -> `{}`, "no
+  override") as JSON at `lib/exe/ajax.php?call=metcomponents_config` (a
+  standard DokuWiki `AJAX_CALL_UNKNOWN` hook), and injects a small
+  classic (non-module) inline script setting
+  `window.__MET_COMPONENTS_CONFIG_URL__` to that URL, right before the
+  loader's own `<script type="module">` tag - a plain global rather than
+  a `data-*` attribute, since `document.currentScript` is `null` for
+  module scripts per spec. `conf/metcomponents.json` lives in DokuWiki's
+  own site-wide `conf/` directory (not this plugin's own folder) so it
+  survives a plugin update untouched, the same way `conf/local.php`
+  does for DokuWiki core settings. The URL itself carries a `v=<mtime>`
+  query param (`injectAssets()`, the same mtime-based cache-busting
+  technique the JS bundle URL already uses), so `serveRuntimeConfig()`
+  can set a long-lived, `immutable` `Cache-Control` header instead of a
+  fixed timeout: an admin's edit changes the file's mtime, which changes
+  the URL a freshly-rendered page requests, which nothing has cached
+  before - immediate visibility, not a stale-until-timeout window, while
+  an unchanged config still caches as aggressively as any other
+  content-addressed asset. A missing file falls back to a stable `v=0`
+  (not a per-request value like `time()`) - "no config file" doesn't
+  change per-request, so that fallback still caches normally too.
+- **`src/bootstrap.ts`** - once the page's first recognized `<met-*>`/
+  `<wiki-*>` tag is found (not unconditionally at module top - this
+  loader script is injected on *every* page, so a page using none of
+  these components would otherwise pay for nothing), kicks off
+  `loadRuntimeConfig(url)` (via a dynamic import of
+  `shared/runtimeConfigStore.ts`, which is what actually keeps a tag-less
+  page from paying for this module's real weight - Valibot plus every
+  component's own contract, for schema validation) and publishes the
+  resulting promise synchronously as `window.__MET_COMPONENTS_CONFIG_READY__`,
+  started deliberately BEFORE the component's own chunk load in the same
+  function - this ordering (not a race between the two) is what lets
+  `defineMetElement.ts`'s `connectedCallback` reliably find this global
+  already set the moment any instance connects, however the two
+  competing dynamic imports actually resolve. Still fire-and-forget at
+  this specific call site (`upgrade()` doesn't await it) - the waiting,
+  scoped to one instance's first render only, happens in
+  `defineMetElement.ts` instead (below). Never rejects even if the
+  dynamic import of the config-store module itself fails outright (a
+  distinct failure mode from `loadRuntimeConfig`'s own already-fail-open
+  fetch/validation errors) - every consumer of this global only needs
+  "settled, one way or another."
+- **`src/shared/runtimeConfigStore.ts`** - `loadRuntimeConfig(url)`
+  fetches, validates (`config/runtimeConfig.schema.ts`'s Valibot schema,
+  built from each component's own contract - the same "contract is the
+  one source of truth for a prop's shape" principle
+  `custom-elements/defineMetElement.ts` and `contractToPropSchema`
+  already follow), and deep-merges the result onto the current config
+  (starting from `builtInConfig.runtime`) - any failure at any step
+  (network, non-2xx, invalid JSON, schema validation) leaves the current
+  config untouched, logged as a `console.error` diagnostic, never
+  thrown. `getRuntimeConfig()` reads the current, fully-materialized
+  config (builtin defaults included, always); `getRuntimeConfigOverride()`
+  reads ONLY the genuine delta a successful load actually contributed -
+  `undefined` until the first one succeeds, regardless of how long
+  `getRuntimeConfig()` has already carried the builtin default. This
+  distinction is load-bearing, not cosmetic (see `defineMetElement.ts`
+  below for why). `subscribeRuntimeConfig(listener)` is notified once per
+  successful load (never a failed one).
+- **`custom-elements/defineMetElement.ts`** - where the resolved config
+  actually reaches a component, in three independent ways:
+  - **First-paint timing**: `connectedCallback` awaits
+    `window.__MET_COMPONENTS_CONFIG_READY__` (once, for an instance's
+    first render only) before painting, whenever bootstrap.ts has a
+    config fetch genuinely under way - eliminates the "paints with
+    built-in defaults, then immediately snaps to the site's real
+    configuration" flash for content already in the DOM when it upgrades.
+    A reconnect never re-defers (by then the page's one fetch has long
+    since settled either way), and the promise always eventually settles
+    (fail-open on every real error), so this never hangs a render
+    indefinitely under normal conditions. Absent the global entirely
+    (Storybook, tests, a future non-DokuWiki embedding) - the first
+    render simply proceeds immediately, same as if this pipeline didn't
+    exist.
+  - **Theme tokens** (`shared/runtimeTheme.ts` builds a `:host { --met-color-accent: ...; }`
+    rule from `RuntimeTheme`): appended to every component's
+    `adoptedStyleSheets`, as the *same* cached, mutable `CSSStyleSheet`
+    instance every component adopts (`shared/stylesheets.ts`'s
+    `getSheet`/`updateSheet`, the identical pattern MathJax's own
+    adaptive CHTML stylesheet already uses) - `loadRuntimeConfig`
+    mutates that one sheet in place on a successful load, and every
+    already-mounted instance picks up the new theme live, with no
+    re-render needed. Deliberately a `:host` rule (not a page-level
+    `:root` one): a rule that directly targets an element always beats
+    mere inheritance from an ancestor regardless of either's
+    specificity, so only another directly-targeting rule (this one,
+    appended after each component's own base stylesheet so it wins the
+    equal-specificity source-order tiebreak) can actually override the
+    component's own built-in token defaults. Reading `getRuntimeConfig().theme`
+    here (the fully-materialized value, not the override) is correct for
+    this specific case, unlike component defaults below - the builtin
+    theme values genuinely ARE the right CSS fallback, so there's no
+    masking risk to guard against.
+  - **Component defaults**: every `configurableDefault: true` contract
+    prop *not* flagged `contextDependent` (`componentContract.ts`'s
+    `autoInjectableDefaultKeys()`) gets substituted in at render time
+    whenever the prop itself is `undefined` AND a site genuinely
+    configured it - sourced from `getRuntimeConfigOverride()`, NOT
+    `getRuntimeConfig()`. This distinction fixes a real theme-masking bug:
+    several props (Figure's `accentColor`/`background`/`radius`/
+    `hoverDuration`) have a builtin fallback that's itself only a
+    reference to a theme custom property; injecting `getRuntimeConfig()`'s
+    always-present, fully-materialized value would pin that prop's own
+    CSS variable to a frozen snapshot, permanently masking a later
+    `theme.colors.*` override for every instance that never configured
+    the prop itself. Reading only the genuine override leaves an
+    unconfigured prop genuinely absent, so the component/CSS's own
+    builtin fallback keeps resolving through the cascade normally - only
+    a real site override ever becomes a concrete injected value,
+    indistinguishable from that value having been authored directly
+    (design.md §20's "runtime sits between builtin and explicit"). A
+    `contextDependent` prop (Figure's `lightbox`/`captionAlign` - see §11
+    and that field's own comment in componentContract.ts) is deliberately
+    left alone by this generic mechanism and handled by the component
+    itself instead, via the `runtimeDefaults` prop - injected
+    unconditionally as a prop slot (same pattern as `container`), but
+    `undefined` unless a site genuinely configured this component, for
+    the identical masking reason. Every connected custom-element instance
+    also subscribes to config changes and re-renders on one, for a
+    second or later `loadRuntimeConfig()` call (or a slow first one
+    outliving the first-paint wait above) that resolves after this
+    instance already rendered.
+
+---
+
+## 13. Editor tooling outputs (`custom-elements.json`, VS Code custom data)
+
+`scripts/generate-editor-metadata.mjs` (implementation.md Phase 11, run
+as part of `pnpm run build`, same "reads the contracts via Vite's SSR
+loader, writes into `dist/` after `vite build`" pattern
+`generate-component-manifest.mjs` established - see §10) generates two
+files from the same `src/contracts/*.contract.ts` source, for two
+different tools:
+
+- **`dist/custom-elements.json`** - the community "Custom Elements
+  Manifest" (CEM) v1.0.0 format, the closest thing to a standard
+  machine-readable description of a custom-element library.
+- **`dist/html-custom-data.json`** - VS Code's own simpler "custom data"
+  format, which its built-in HTML language feature reads directly for
+  attribute-name/value autocomplete and hover docs - not every editor
+  integration reads CEM directly, but this is what VS Code itself ships
+  support for out of the box.
+
+Both are derived, not hand-maintained - every prop's attribute name,
+type (an enum's `values` becomes a real quoted-string union, e.g. `"left"
+| "center" | "right"`), default, and description come straight from its
+contract entry, and a contract's `events`/`slots`/`cssParts`/
+`cssProperties` blocks map directly across. An event's own `detail`
+description is embedded into the CEM entry's own type text
+(`CustomEvent<{ index: number }>`, not just a bare `CustomEvent`) when it
+reads as a literal type/object shape; `cancelable` has no dedicated field
+in the CEM v1.0.0 `Event` schema, so it's folded into the human-readable
+description instead of inventing a non-standard field. A contract's
+canonical tag and every alias (`met-figure`/`wiki-figure`, ...) each get
+their own tag/export entry pointing at the one shared declaration,
+matching `defineMetElement.ts`'s own "one constructor factory, several
+registered tags" reality. Deliberately excludes `container`/
+`runtimeDefaults` (§9, §12's own internally-injected props - never part
+of any contract's `props`, so naturally absent here too) and every
+DokuWiki-authoring-only concern (§10's authoring content/paragraph model),
+since this is a completely different consumer (a browser-tooling/editor
+author, not the DokuWiki PHP layer), described from the same source of
+truth rather than a second hand-maintained copy of it.
+
+Both this script and `generate-component-manifest.mjs` load the exact
+same contract list from `src/contracts/registry.ts`'s `componentContracts`
+array - the one canonical, deterministically-ordered place that actually
+enumerates "every component this library ships." Before this existed,
+each script independently hardcoded the same three-contract
+`Promise.all([...])` import list, which worked only as long as someone
+remembered to update both whenever a component was added; adding a
+fourth component now only means adding it to `registry.ts`.
+
+`pnpm dev`'s own `predev` step (alongside design-token generation)
+regenerates `dist/html-custom-data.json` so it's never more than one dev-
+server restart stale; `.vscode/settings.json`'s `html.customData` points
+VS Code's built-in HTML language feature at that file directly, giving
+hover docs and attribute autocomplete for `<met-*>`/`<wiki-*>` tags in
+any `.html` file opened in this workspace. Generating the file was never
+by itself enough - nothing consumed it until this wiring existed.
 
 ---
 

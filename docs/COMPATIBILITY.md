@@ -1,0 +1,103 @@
+# Compatibility matrix
+
+What this plugin actually depends on, on both sides (PHP/DokuWiki and the
+browser) — implementation.md Phase 15. Where a version number below is
+"tested against," that means CI or a manual verification session actually
+exercised it, not that it's the only version that happens to work; where
+it's "requires," that's a hard dependency on a specific API/feature. When
+this file and the actual code ever disagree, trust the code — update this
+file to match, per its own "Keeping this file current" note at the end.
+
+## DokuWiki / PHP
+
+| | |
+| --- | --- |
+| **DokuWiki, tested against** | "Mort" (`release-2026-07-14c`) — CI's `php` job (`.github/workflows/ci.yml`) runs the full `test-syntax.php` regression suite against a real checkout of exactly this release, not a mock of DokuWiki's parser internals. |
+| **PHP, tested against** | 8.2 (CI's `php` job). |
+| **PHP, intended minimum** | 7.4 — the actual syntax-level floor, not the looser "PHP 7.x" this file previously claimed. `inc/component.php` uses typed properties (`private static ?array $manifest = null;`, `private static bool $loadAttempted = false;`), a PHP 7.4 language feature; anything before 7.4 fails to *parse* this file at all, independent of any polyfill. Its own `str_starts_with()` polyfill (that function was only added to core in PHP 8.0) is what actually extends real *runtime* support down to 7.4 — without it, the floor would be 8.0 despite the typed properties parsing fine on 7.4–7.x. Neither the 7.4 floor nor anything between it and 8.2 is exercised by CI (which only runs against 8.2) — treat this as a declared intent to verify against your own install, not a CI-verified guarantee. This project does not separately verify DokuWiki's own PHP requirement for the "Mort" release tested above (network access to dokuwiki.org isn't available in this environment) — if DokuWiki itself requires something newer than 7.4, that DokuWiki-side requirement is the one that actually governs a real deployment, this plugin's own 7.4 floor notwithstanding. |
+
+The plugin's PHP side (`dokuwiki-plugin/metcomponents/`) uses only
+ordinary, long-standing DokuWiki extension mechanisms — `ActionPlugin`/
+`EventHandler` (`action.php`), `SyntaxPlugin`'s `getType()`/`getPType()`/
+`getSort()`/`connectTo()`/`handle()`/`render()` contract (`syntax/leaf.php`,
+`syntax/inline.php`, `syntax/container.php`), the `AJAX_CALL_UNKNOWN`
+hook (the runtime-config endpoint — see `ARCHITECTURE.md` §12) — and the
+`Doku_Handler` per-parse status bag (`setStatus()`/`getStatus()`) for
+nested-container tracking (`ARCHITECTURE.md` §10). None of these are new
+or unusual for a DokuWiki plugin.
+
+One real, confirmed incompatibility with an older release: 2023-04-04a
+"Jack Jackrum"'s `PluginController::getListByType()` only scans a
+plugin's `syntax/` subdirectory for extra components (`container.php`,
+`inline.php`) when the plugin has NO root `syntax.php` — it `continue`s
+past the subdirectory scan the instant it finds one. A plugin with both a
+root `syntax.php` AND `syntax/*.php` components (this plugin's shape
+until this was caught) silently loses the subdirectory ones on that
+release: no error, no warning, `<met figure-grid>...</met>` and inline
+`<met math ...>` markup just render as plain/preformatted text. Verified
+directly against a real `release-2023-04-04a` checkout, not assumed from
+reading the changelog. Fixed by never using a root `syntax.php` at all —
+every syntax class, including the block-leaf one, now lives under
+`syntax/` as its own component (`syntax/leaf.php`) — which works
+identically on both the old and new `PluginController` behavior, so
+nothing about this needs a version check or a compatibility shim. A
+newer `PluginController` (present by "Mort") falls through to the
+subdirectory scan regardless of a root `syntax.php`'s presence, so this
+fix is purely additive/harmless there too.
+
+Beyond that specific, now-fixed issue, a release meaningfully older than
+"Mort" is more likely to trip over an unrelated PHP-version or
+`ModeRegistry`-internals difference than any of this plugin's own
+mechanisms — if you're deploying against a materially older release, run
+`test-syntax.php` against it yourself first (see that file's own header
+comment for the exact steps) rather than assuming.
+
+## Browser (the actual rendered components)
+
+There is no legacy-browser fallback path anywhere in this codebase —
+every component is built once, for one baseline, targeting real,
+current browser support for the features below (ES2022 output,
+`vite.config.ts`'s own `build.target`). Check each on
+[caniuse.com](https://caniuse.com) against your own actual audience
+before deploying if you need a precise version cutoff; the list here is
+what to check, not a claimed set of version numbers (those drift, this
+file doesn't get re-verified against caniuse on every edit).
+
+| Feature | Used for |
+| --- | --- |
+| Custom Elements v1 (`customElements.define`, `attributeChangedCallback`) | Every `<met-*>`/`<wiki-*>` tag itself — `custom-elements/defineMetElement.ts`. |
+| Shadow DOM (`attachShadow`), `adoptedStyleSheets` | Style isolation per instance; the runtime-theme override mechanism specifically depends on `adoptedStyleSheets` being a live, shared, mutable list (`ARCHITECTURE.md` §12). |
+| Native `<dialog>`, `.showModal()`, `::backdrop` | The lightbox (`shared/Lightbox.tsx`) — see `ARCHITECTURE.md` §5 for why a real `<dialog>` was chosen over a hand-rolled modal. |
+| CSS Container Queries (`container-type`, `@container`) | Figure's side/float layout switch only (`Figure.css`) — deliberately *not* used by FigureGrid's own column/row/justified layouts, which use a plain formula-based approach instead (see `FigureGrid.css`'s own comments on why `container-type` would break their `width: fit-content` shrink-wrap). |
+| `ResizeObserver` | `layout="justified"`'s container-width measurement (`shared/useJustifiedLayout.ts`); Figure's own `fit="original"` SVG-fallback-size handling. |
+| `:has()` | A handful of ancestor-aware layout fixes (e.g. widening a figure/grid wrapper when a narrow caption needs more room than the image itself does). |
+| `color-mix()` | Border-color/opacity composition (`--met-figure-border-opacity` applied to an author-given border color). |
+| `aspect-ratio` | Figure's own `ratio` prop; row/justified-layout error-tile placeholders. |
+
+Math rendering (`shared/mathjax/`) has its own, separate constraint:
+MathJax v4 (the default) and KaTeX (the build-time alternative) each
+have their own browser support statements — see `ARCHITECTURE.md` §4
+rather than duplicating them here, since that's build-time-selected, not
+something every deployment of this plugin necessarily uses at all (a
+page with no `<met-math>` never loads either engine).
+
+## What "supported" means here
+
+This project has no LTS/support-window policy of its own — it tracks
+current DokuWiki and current evergreen browsers, the same posture
+`docs/ARCHITECTURE.md` §9's "Dependency policy" already states for its
+own JS dependencies ("verify a package's actual current-stable status
+via real lookup before bumping it"). If your DokuWiki install or browser
+support requirement is materially older than what's described above,
+the honest answer is "untested, verify yourself" rather than a
+version-number guess this file would only get stale.
+
+---
+
+## Keeping this file current
+
+Update this file when the actual minimum/tested versions change — a CI
+matrix update, a new browser-only CSS/JS feature adopted, a DokuWiki API
+this plugin starts (or stops) depending on. Routine feature work that
+doesn't change what's *required* to run this plugin doesn't need an
+entry here.

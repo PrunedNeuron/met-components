@@ -50,22 +50,89 @@
 
 /* Responsive column count - a continuous formula instead of fixed
    viewport breakpoints. --met-grid-ideal-width is the width one column
-   would be if exactly N columns (capped at 6) fit side by side at the
-   container's current width, accounting for gaps. Using that as both the
-   flex-basis and (via min-width) the wrap threshold means the column
-   count emerges naturally from the component's actual width - a
-   continuous, container-driven reflow rather than snapping at fixed
-   thresholds. Bounded below by a 200px floor so a large column count
-   can't shrink images to uselessness before wrapping. max-width caps how
-   far an item can grow past its ideal share (columns="6" with only 2
-   images still renders 2 consistently-sized thumbnails, not stretched). */
+   would be if exactly N columns fit side by side at the container's
+   current width, accounting for gaps. Using that as both the flex-basis
+   and (via min-width) the wrap threshold means the column count emerges
+   naturally from the component's actual width - a continuous,
+   container-driven reflow rather than snapping at fixed thresholds.
+   `columns` is a preferred maximum, not a fixed count: bounded below by
+   a configurable floor (--met-grid-min-item-width, minItemWidth prop) so
+   a large column count can't shrink images to uselessness before wrapping
+   to fewer effective columns instead. max-width caps how far an item can
+   grow past its ideal share (columns="6" with only 2 images still
+   renders 2 consistently-sized thumbnails, not stretched). */
 .met-figure-grid__item {
-  --met-grid-col-count: min(var(--met-grid-columns), 6);
+  --met-grid-col-count: var(--met-grid-columns);
   --met-grid-ideal-width: calc((100% - (var(--met-grid-col-count) - 1) * var(--met-figure-gap)) / var(--met-grid-col-count));
   flex: 1 1 var(--met-grid-ideal-width);
-  min-width: max(200px, var(--met-grid-ideal-width));
+  min-width: max(var(--met-grid-min-item-width, 200px), var(--met-grid-ideal-width));
   max-width: var(--met-grid-ideal-width);
   box-sizing: border-box;
+}
+/* layout="grid" columns="auto": no preferred column count at all - every
+   item's own min-item-width floor is the only thing deciding how many
+   columns fit, growing to fill the container's actual width rather than
+   dividing it into a fixed number of shares. */
+.met-figure-grid--columns-auto .met-figure-grid__item {
+  flex: 1 1 var(--met-grid-min-item-width, 200px);
+  min-width: var(--met-grid-min-item-width, 200px);
+  max-width: 100%;
+}
+/* A pure semantic-markup wrapper (a conforming <figure> parent for
+   <figcaption> - see the GridItem comment in FigureGrid.tsx) -
+   display:contents removes it from the box tree entirely, so it adds no
+   margin/sizing of its own and every rule in this file keeps targeting
+   .met-figure-grid__item (the <li>) directly. Deliberately NOT the same
+   wrapper Figure.css's .met-figure-container is (that one also carries
+   real @container-query layout for standalone float/side positioning,
+   which has no meaning for a grid cell already positioned by the
+   grid/row/justified algorithm - see FigureGrid.tsx's own GridItem
+   comment). */
+.met-figure-grid-item-container {
+  display: contents;
+}
+/* The real semantic <figure class="met-figure-grid-item"> GridItem renders
+   inside that display:contents wrapper above (not display:contents itself -
+   a genuine box-participating element, unlike its container) gets the exact
+   same UA-stylesheet default every bare <figure> does: `margin: 1em 40px` -
+   see Figure.css's own identical .met-figure reset/comment for the full
+   explanation. Invisible in the default grid/justified layouts (each
+   item's width there is forced by max-width/flex-basis regardless of
+   content, so the margin just quietly shrank the image inside its own
+   already-fixed-width <li>), but directly visible in layout="row": that
+   mode sizes each <li> from its own content (flex:0 1 auto - see below),
+   so the unreset margin was previously counted as 80px of real content
+   width, inflating both the row and its met-fill-width shared caption
+   past the images' own actual rendered width. */
+.met-figure-grid-item {
+  margin: 0;
+}
+
+/* Slotted composition (design.md §31): a nested <met-figure>/<wiki-figure>
+   child renders and sizes itself entirely on its own (its own :host,
+   caption, lightbox trigger, etc. - see Figure.css) - this only needs to
+   make sure the projected element itself actually fills the <li>'s own
+   grid/row sizing (the .met-figure-grid__item rules above already give
+   the <li> its width; a slotted custom element defaults to its own
+   intrinsic content width otherwise, not the space it was given). */
+.met-figure-grid__item--slotted ::slotted(met-figure),
+.met-figure-grid__item--slotted ::slotted(wiki-figure) {
+  display: block;
+  width: 100%;
+}
+/* layout="row" overrides the width:100% above: that <li> sizes itself
+   FROM its slotted child's own content (flex:0 1 auto - see below), so a
+   child forced to width:100% of a container that is itself trying to
+   size from that same child is a circular dependency with nothing to
+   resolve it - the <li> (and every ordinary block box inside the
+   slotted Figure's own shadow root feeding off this same custom
+   property - see Figure.css's own comment on it) previously collapsed
+   to zero width. fit-content lets this host size itself from its own
+   shadow content's actual rendered width instead. */
+.met-figure-grid--layout-row .met-figure-grid__item--slotted ::slotted(met-figure),
+.met-figure-grid--layout-row .met-figure-grid__item--slotted ::slotted(wiki-figure) {
+  width: var(--met-figure-row-forced-width, 100%);
+  max-width: 100%;
 }
 
 /* layout="row" - an opt-in alternative to the column-count grid above,
@@ -104,28 +171,34 @@
 .met-figure-grid--layout-row .met-figure-grid__item--has-caption {
   min-width: min(calc(var(--met-caption-min-width) * 0.7), 100%);
 }
+/* This general rule (any thumb nested anywhere under .met-figure-grid__item
+   - a plain descendant selector, since GridItem's own wrapper elements sit
+   between them) must come BEFORE the more specific
+   .met-figure-grid-item__media rule below: both have equal (0,3,0)
+   specificity, so source order is what lets the button-wrapped case's
+   own height:100% correctly win over this one instead of the reverse. */
+.met-figure-grid--layout-row .met-figure-grid__item .met-figure-grid-item__img {
+  height: var(--met-grid-row-height);
+  width: auto;
+  flex-shrink: 1;
+  min-width: 0;
+}
 /* The fixed height goes on the actual visible image box (the lightbox
    button wrapper, or the <img> itself), not the <li> - the <li> stays
    content-sized so an optional per-image caption stacks below the image
    at its own natural height. */
-.met-figure-grid--layout-row .met-figure-grid__thumb-button {
+.met-figure-grid--layout-row .met-figure-grid-item__media {
   display: block;
   height: var(--met-grid-row-height);
   width: auto;
   flex-shrink: 1;
   min-width: 0;
 }
-.met-figure-grid--layout-row .met-figure-grid__thumb-button .met-figure-grid__thumb {
+.met-figure-grid--layout-row .met-figure-grid-item__media .met-figure-grid-item__img {
   height: 100%;
   width: auto;
 }
-.met-figure-grid--layout-row .met-figure-grid__item > .met-figure-grid__thumb {
-  height: var(--met-grid-row-height);
-  width: auto;
-  flex-shrink: 1;
-  min-width: 0;
-}
-.met-figure-grid--layout-row .met-figure-grid__thumb-error {
+.met-figure-grid--layout-row .met-figure-grid-item__error {
   height: var(--met-grid-row-height);
   width: auto;
   aspect-ratio: 4 / 3;
@@ -150,7 +223,65 @@
   }
 }
 
-.met-figure-grid__thumb {
+/* layout="justified" - shared/justifiedLayout.ts computes each item's
+   exact pixel width/height (a real Flickr-style row-packing algorithm,
+   not just "one unwrapped row" like layout="row" above) and applies it
+   as an inline style per item (width on the <li>, both dimensions on the
+   image itself - see FigureGrid.tsx's own GridItem comment for why the
+   split). This stylesheet only needs to get out of the way of those
+   inline styles: override the default grid-mode flex-basis formula (an
+   inline width always wins over any stylesheet rule regardless, but
+   flex:0 0 auto - rather than the default flex:1 1 ... - stops the
+   browser from also trying to grow/shrink each item away from its exact
+   computed size to fill leftover row space).
+   `gap` is set here from --met-justified-gap, an inline custom property
+   FigureGrid.tsx sets to the exact pixel value its own row-packing math
+   used (see that file's own JUSTIFIED_GAP_PX comment) - a fallback of
+   10px only for the (never-expected) case that inline property is
+   somehow absent, kept in sync with JUSTIFIED_GAP_PX's own default by
+   convention, not by any automatic mechanism (a private single-location
+   implementation constant, not a public config value - see design.md's
+   config-foundation invariant on which duplication actually needs a
+   generator). */
+.met-figure-grid--layout-justified .met-figure-grid__items {
+  gap: var(--met-justified-gap, 10px);
+}
+.met-figure-grid--layout-justified .met-figure-grid__item {
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.met-figure-grid-item__media {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+/* .met-figure-grid-item__media renders as a real <button> when this item
+   is lightbox-interactive (a focusable, keyboard-operable control - see
+   FigureGrid.tsx's own GridItem). Only typography/box UA defaults need
+   resetting here - background/cursor are already set on the shared
+   .met-figure-grid-item__media rule below regardless of element type. */
+button.met-figure-grid-item__media {
+  display: block;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  border: none;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  cursor: zoom-in;
+  appearance: none;
+  background: none;
+}
+button.met-figure-grid-item__media:focus-visible {
+  outline: 2px solid var(--met-figure-accent);
+  outline-offset: 2px;
+}
+
+.met-figure-grid-item__img {
   display: block;
   width: 100%;
   height: auto;
@@ -164,10 +295,10 @@
      behind the grid rather than the author's background prop. */
   background: var(--met-figure-bg);
 }
-.met-figure-grid__thumb--loading {
+.met-figure-grid-item__img--loading {
   opacity: 0;
 }
-.met-figure-grid__thumb-error {
+.met-figure-grid-item__error {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -191,7 +322,7 @@
   border-radius: var(--met-figure-radius);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.07);
 }
-.met-figure-grid--card .met-figure-grid__thumb {
+.met-figure-grid--card .met-figure-grid-item__img {
   box-shadow: none;
 }
 
@@ -205,26 +336,50 @@
   box-sizing: border-box;
 }
 
-.met-figure-grid--hover-zoom .met-figure-grid__item:hover .met-figure-grid__thumb,
-.met-figure-grid--hover-zoom .met-figure-grid__item:focus-within .met-figure-grid__thumb {
+.met-figure-grid--hover-zoom .met-figure-grid__item:hover .met-figure-grid-item__img,
+.met-figure-grid--hover-zoom .met-figure-grid__item:focus-within .met-figure-grid-item__img {
   transform: scale(calc(1 + 0.045 * var(--met-figure-hover-intensity, 1)));
 }
 
-.met-figure-grid--lightbox .met-figure-grid__thumb-button {
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: none;
-  background: none;
-  cursor: zoom-in;
+/* lightbox affordance - a small icon fades in on hover, nothing moves or
+   flashes until actually clicked. Rendered only for a lightbox-
+   interactive item (see FigureGrid.tsx's own GridItem) - same restrained
+   treatment as Figure.css's identical .met-figure__zoom-hint. */
+.met-figure-grid-item__zoom-hint {
+  position: absolute;
+  inset: auto auto 0.6rem 0.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #ffffff;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity var(--met-figure-duration-fast) var(--met-figure-easing), transform var(--met-figure-duration-fast) var(--met-figure-easing);
+  pointer-events: none;
 }
-.met-figure-grid--lightbox .met-figure-grid__thumb-button:focus-visible .met-figure-grid__thumb {
+.met-figure-grid-item__media:hover .met-figure-grid-item__zoom-hint,
+.met-figure-grid-item__media:focus-visible .met-figure-grid-item__zoom-hint {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* href-wrap (an item with `href` set and not itself lightbox-interactive)
+   - see Figure.css's identical .met-figure a.met-figure__link. */
+.met-figure-grid-item a.met-figure-grid-item__link {
+  display: block;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.met-figure-grid-item a.met-figure-grid-item__link:focus-visible {
   outline: 2px solid var(--met-figure-accent);
-  outline-offset: 2px;
 }
 
 .met-figure-grid__caption,
-.met-figure-grid__item-caption {
+.met-figure-grid-item__caption {
   margin-top: 0.9rem;
   color: var(--met-figure-caption-color);
   font-size: var(--met-figure-caption-size);
@@ -232,29 +387,68 @@
 }
 /* Per-image captions get a smaller default top margin - sitting under
    its own thumbnail, not the whole set of images. */
-.met-figure-grid__item-caption {
+.met-figure-grid-item__caption {
   margin-top: 0.4rem;
 }
 .met-figure-grid__caption a,
-.met-figure-grid__item-caption a {
+.met-figure-grid-item__caption a {
   color: var(--met-figure-accent);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 .met-figure-grid__caption svg,
 .met-figure-grid__caption img,
-.met-figure-grid__item-caption svg,
-.met-figure-grid__item-caption img {
+.met-figure-grid-item__caption svg,
+.met-figure-grid-item__caption img {
   width: 1em;
   height: 1em;
   vertical-align: -0.15em;
 }
 .met-figure-grid__caption--left,
-.met-figure-grid__item-caption--left { text-align: left; }
+.met-figure-grid-item__caption--left { text-align: left; }
 .met-figure-grid__caption--center,
-.met-figure-grid__item-caption--center { text-align: center; }
+.met-figure-grid-item__caption--center { text-align: center; }
 .met-figure-grid__caption--right,
-.met-figure-grid__item-caption--right { text-align: right; }
+.met-figure-grid-item__caption--right { text-align: right; }
+
+/* per-item captionOverlay="always"/"hover" (FigureGrid.tsx's own GridItem
+   - applyCaptionPositionAndOverlayModifiers) - same treatment as Figure's
+   identical .met-figure--overlay/--reveal, scoped to the per-item figure
+   block instead of the whole grid, since this is a per-image choice, not
+   a grid-wide one. */
+.met-figure-grid-item--overlay .met-figure-grid-item__caption {
+  position: absolute;
+  inset: auto 0 0 0;
+  margin-top: 0;
+  padding: 1.5rem 0.8rem 0.7rem;
+  color: #ffffff;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.75) 0%, rgba(0, 0, 0, 0.38) 55%, rgba(0, 0, 0, 0) 100%);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.met-figure-grid-item--reveal.met-figure-grid-item--overlay .met-figure-grid-item__caption {
+  opacity: 0;
+  transform: translateY(100%);
+  transition: opacity var(--met-figure-duration-fast) var(--met-figure-easing), transform var(--met-figure-duration-fast) var(--met-figure-easing);
+}
+.met-figure-grid-item--reveal.met-figure-grid-item--overlay:hover .met-figure-grid-item__caption,
+.met-figure-grid-item--reveal.met-figure-grid-item--overlay:focus-within .met-figure-grid-item__caption {
+  opacity: 1;
+  transform: translateY(0);
+}
+@media (hover: none) {
+  .met-figure-grid-item--reveal.met-figure-grid-item--overlay .met-figure-grid-item__caption {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+/* Item-level caption-top (a single image's own caption above its
+   thumbnail - distinct from --caption-top on the outer .met-figure-grid,
+   which only affects the shared collection caption). */
+.met-figure-grid-item--caption-top .met-figure-grid-item__caption {
+  margin-top: 0;
+  margin-bottom: 0.4rem;
+}
 
 /* source/credit/license metadata line - see Figure.css's identical rule
    for the full rationale (a distinct, muted, slightly smaller photo-credit
@@ -266,7 +460,7 @@
    Qualified with the .met-figure-grid__item ancestor - see Figure.css's
    identical rule for why (a Storybook-docs-canvas-only specificity
    collision, since that context has no Shadow DOM boundary). */
-.met-figure-grid__item .met-figure-grid__item-attribution {
+.met-figure-grid__item .met-figure-grid-item__attribution {
   display: block;
   margin-top: 0.6em;
   font-size: 0.88em;
@@ -275,7 +469,7 @@
   color: var(--met-color-text-muted);
   opacity: 0.75;
 }
-.met-figure-grid__item .met-figure-grid__item-attribution a {
+.met-figure-grid__item .met-figure-grid-item__attribution a {
   color: var(--met-figure-accent);
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -288,16 +482,16 @@
    grid's shared caption and per-image captions, rather than duplicating
    every rule body for the per-item case. */
 .met-figure-grid__caption--style-minimal,
-.met-figure-grid__item-caption--style-minimal {
+.met-figure-grid-item__caption--style-minimal {
   font-size: calc(var(--met-figure-caption-size) * 0.92);
   opacity: 0.82;
 }
 .met-figure-grid__caption--style-minimal strong,
-.met-figure-grid__item-caption--style-minimal strong {
+.met-figure-grid-item__caption--style-minimal strong {
   font-weight: 500;
 }
 .met-figure-grid__caption--style-badge strong,
-.met-figure-grid__item-caption--style-badge strong {
+.met-figure-grid-item__caption--style-badge strong {
   display: inline-block;
   vertical-align: middle;
   background: var(--met-figure-accent);
@@ -312,12 +506,12 @@
   margin-right: 0.5em;
 }
 .met-figure-grid__caption--style-quote,
-.met-figure-grid__item-caption--style-quote {
+.met-figure-grid-item__caption--style-quote {
   border-left: 3px solid var(--met-figure-accent);
   padding-left: 0.85em;
 }
 .met-figure-grid__caption--style-eyebrow strong,
-.met-figure-grid__item-caption--style-eyebrow strong {
+.met-figure-grid-item__caption--style-eyebrow strong {
   display: block;
   font-weight: 600;
   font-size: 0.72em;
@@ -327,19 +521,19 @@
   margin-bottom: 0.35em;
 }
 .met-figure-grid__caption--style-underline strong,
-.met-figure-grid__item-caption--style-underline strong {
+.met-figure-grid-item__caption--style-underline strong {
   text-decoration: underline;
   text-decoration-color: var(--met-figure-accent);
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
 }
 .met-figure-grid__caption--style-serif,
-.met-figure-grid__item-caption--style-serif {
+.met-figure-grid-item__caption--style-serif {
   font-family: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
   line-height: 1.6;
 }
 .met-figure-grid__caption--style-boxed,
-.met-figure-grid__item-caption--style-boxed {
+.met-figure-grid-item__caption--style-boxed {
   background: rgba(0, 0, 0, 0.03);
   border: 1px solid rgba(0, 0, 0, 0.08);
   border-radius: 6px;
@@ -362,7 +556,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .met-figure-grid__thumb {
+  .met-figure-grid-item__img,
+  .met-figure-grid-item__zoom-hint,
+  .met-figure-grid-item--reveal.met-figure-grid-item--overlay .met-figure-grid-item__caption {
     transition: none !important;
   }
 }
@@ -461,5 +657,8 @@
   .met-figure-grid,
   .met-figure-grid__item {
     break-inside: avoid;
+  }
+  .met-figure-grid-item__zoom-hint {
+    display: none !important;
   }
 }

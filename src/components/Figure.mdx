@@ -393,13 +393,13 @@ see it once per page load.
 <CodeTabs source={`<met figure src="analysis.png" variant="card" load-animation="zoom-in" width="200">`} />
 
 <SwatchGrid>
-  <Swatch label="none (default)" value='load-animation="none"' description="No entrance animation — the figure simply appears.">
+  <Swatch label="none" value='load-animation="none"' description="No entrance animation — the figure simply appears. Opt into this explicitly to disable the default below.">
     <Replay><Figure src={sampleSynopticChart()} variant="card" loadAnimation="none" width={200} /></Replay>
   </Swatch>
   <Swatch label="fade" value='load-animation="fade"' description="A plain opacity fade-in.">
     <Replay><Figure src={sampleSynopticChart()} variant="card" loadAnimation="fade" width={200} /></Replay>
   </Swatch>
-  <Swatch label="fade-up" value='load-animation="fade-up"' description="Fades in while sliding up slightly — a common, understated entrance.">
+  <Swatch label="fade-up (default)" value='load-animation="fade-up"' description="Fades in while sliding up slightly — a common, understated entrance, and the default for every Figure.">
     <Replay><Figure src={sampleSynopticChart()} variant="card" loadAnimation="fade-up" width={200} /></Replay>
   </Swatch>
   <Swatch label="fade-scale" value='load-animation="fade-scale"' description="Fades in while scaling up slightly from just below full size.">
@@ -411,6 +411,14 @@ see it once per page load.
 </SwatchGrid>
 
 ## Lightbox and zoom
+
+`lightbox` and `zoomable` both default to on — every image is
+click-to-zoom unless you opt out (`lightbox={false}`). Written explicitly
+below anyway, since that's what most existing published content still
+does, and it reads clearly either way. The one exception: giving `href`
+without explicitly setting `lightbox` keeps the figure a plain link
+instead — the two are mutually exclusive interactions, and an explicit
+link is assumed to be the deliberate one.
 
 <CodeTabs source={`<met figure src="sounding.png" title="Radiosonde ascent" caption="Click to inspect at full resolution." lightbox variant="card" width="220">`} />
 <CodeTabs source={`<met figure src="sounding.png" title="Radiosonde ascent" caption="Scroll to zoom once open." lightbox zoomable max-zoom="6" variant="card" width="220">`} />
