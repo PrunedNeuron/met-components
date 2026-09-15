@@ -1,7 +1,7 @@
 import * as v from "valibot";
 import type { CaptionStyle } from "../../shared/RichCaption";
-import type { FigureSpec } from "./FigureGrid";
 import { isSafeSrcset, isSafeUrl } from "../../shared/urlSafety";
+import type { FigureSpec } from "./FigureGrid";
 
 const CAPTION_ALIGN_VALUES = ["left", "center", "right"] as const;
 const CAPTION_STYLE_VALUES: readonly CaptionStyle[] = [
@@ -30,7 +30,10 @@ const CAPTION_STYLE_VALUES: readonly CaptionStyle[] = [
  * new required field to one without the other is a compile error, not
  * something only a runtime test would catch.
  */
-const imageUrl = v.pipe(v.string(), v.check((url) => isSafeUrl(url, true), "Unsafe image URL"));
+const imageUrl = v.pipe(
+  v.string(),
+  v.check((url) => isSafeUrl(url, true), "Unsafe image URL"),
+);
 const safeSrcset = v.pipe(v.string(), v.check(isSafeSrcset, "Unsafe srcset"));
 
 export const figureSpecSchema: v.GenericSchema<unknown, FigureSpec> = v.object({
@@ -51,6 +54,7 @@ export const figureSpecSchema: v.GenericSchema<unknown, FigureSpec> = v.object({
   captionStyle: v.optional(v.picklist(CAPTION_STYLE_VALUES)),
   lightboxCaption: v.optional(v.string()),
   hideLightboxCaption: v.optional(v.boolean()),
+  showLightboxCaption: v.optional(v.boolean()),
   lightbox: v.optional(v.boolean()),
   zoomable: v.optional(v.boolean()),
   maxZoom: v.optional(v.pipe(v.number(), v.minValue(1))),

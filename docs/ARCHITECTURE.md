@@ -843,6 +843,12 @@ because render identity is positional rather than URL-based. Nested Figure
 children remain the full-fidelity authoring form for standalone placement
 features that have no collection-item meaning.
 
+Lightbox-caption visibility and fallback are resolved by the same helper for
+standalone, nested, and legacy Figures: captions are hidden by default,
+`showLightboxCaption` or an explicit `hideLightboxCaption: false` opts in,
+and explicit hiding wins. Legacy per-item caption style/alignment and native
+intrinsic dimensions are preserved through the adapter.
+
 **`layout="justified"`** (design.md's grid-API-cleanup, a third layout
 mode alongside `"grid"`/`"row"`) is a real Flickr-style justified-gallery
 algorithm, driven by its own dedicated `targetRowHeight` prop - distinct

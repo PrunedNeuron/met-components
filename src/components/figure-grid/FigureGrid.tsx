@@ -15,6 +15,7 @@ import {
   resolveFigureAlt,
   warnIfMissingFigureAltText,
 } from "../../shared/resolveFigureAlt";
+import { resolveFigureLightboxCaption } from "../../shared/resolveFigureLightboxCaption";
 import { useAttributionHtml } from "../../shared/useAttributionHtml";
 import { mightContainMath, useCaptionHtml } from "../../shared/useCaptionHtml";
 import type { AnimationStyle } from "../../shared/useEntranceAnimation";
@@ -125,6 +126,8 @@ export type FigureSpec = {
   lightboxCaption?: string;
   /** Hides this image's gallery-lightbox caption entirely. */
   hideLightboxCaption?: boolean;
+  /** Shows the image's gallery-lightbox caption when it would otherwise use the default-hidden behavior. */
+  showLightboxCaption?: boolean;
   /** Per-image participation in the shared gallery. Defaults to the grid setting. */
   lightbox?: boolean;
   /** Per-image zoom support. Defaults to the grid setting. */
@@ -278,6 +281,8 @@ function GridItem({
         srcSet={img.srcset}
         sizes={img.sizes}
         alt={resolvedAlt}
+        width={img.intrinsicWidth}
+        height={img.intrinsicHeight}
         fetchPriority={img.fetchPriority}
         style={sizeStyle}
         // See Figure.tsx: loading="lazy" is unreliable inside a Shadow DOM.
@@ -587,19 +592,11 @@ export function FigureGrid({
     !hasSlottedChildren && galleryIndex !== null
       ? galleryImages[galleryIndex]
       : null;
-  const currentLightboxDisabled =
-    current?.lightboxCaption === "false" ||
-    current?.hideLightboxCaption === true;
-  const currentLightboxBody = currentLightboxDisabled
-    ? ""
-    : (current?.lightboxCaption ?? current?.caption ?? current?.alt ?? "");
-  const currentLightboxTitle = currentLightboxDisabled
-    ? ""
-    : (current?.title ?? "");
+  const currentLightboxCaption = resolveFigureLightboxCaption(current ?? {});
   const currentLightboxCaptionHtml = useCaptionHtml(
-    currentLightboxTitle,
-    currentLightboxBody,
-    "default",
+    currentLightboxCaption.title,
+    currentLightboxCaption.body,
+    currentLightboxCaption.style,
   );
 
   if (!hasSlottedChildren && validImages.length === 0) {
@@ -645,6 +642,7 @@ export function FigureGrid({
         alt: resolveFigureAlt(img),
         captionHtml:
           i === galleryIndex ? currentLightboxCaptionHtml : undefined,
+        captionAlign: img.captionAlign,
         zoomable: img.zoomable,
         maxZoom: img.maxZoom,
       }));

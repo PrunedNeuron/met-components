@@ -201,6 +201,77 @@ describe("FigureGrid", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
   });
 
+  it("uses Figure's canonical lightbox caption visibility, style, and alignment", () => {
+    const { container } = render(
+      <FigureGrid
+        images={[
+          {
+            src: "captioned.png",
+            alt: "Captioned",
+            title: "Panel A",
+            caption: "Details",
+            captionStyle: "badge",
+            captionAlign: "right",
+            showLightboxCaption: true,
+          },
+        ]}
+        lightbox
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "View larger: Captioned" }),
+    );
+    const lightboxCaption = container.querySelector(
+      ".met-figure-grid__lightbox-caption",
+    );
+    expect(lightboxCaption).toHaveClass(
+      "met-figure-grid__lightbox-caption--right",
+    );
+    expect(lightboxCaption?.innerHTML).toContain(
+      "<strong>Panel A</strong> Details",
+    );
+  });
+
+  it("hides legacy lightbox captions by default, matching Figure", () => {
+    const { container } = render(
+      <FigureGrid
+        images={[
+          { src: "captioned.png", alt: "Captioned", caption: "Details" },
+        ]}
+        lightbox
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "View larger: Captioned" }),
+    );
+    expect(
+      container.querySelector(".met-figure-grid__lightbox-caption"),
+    ).toBeNull();
+  });
+
+  it("maps intrinsic dimensions to native thumbnail attributes", () => {
+    render(
+      <FigureGrid
+        images={[
+          {
+            src: "sized.png",
+            alt: "Sized",
+            intrinsicWidth: 1600,
+            intrinsicHeight: 900,
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByRole("img", { name: "Sized" })).toHaveAttribute(
+      "width",
+      "1600",
+    );
+    expect(screen.getByRole("img", { name: "Sized" })).toHaveAttribute(
+      "height",
+      "900",
+    );
+  });
+
   it("hides zoom controls when the current image opts out of a zoomable grid", () => {
     render(
       <FigureGrid

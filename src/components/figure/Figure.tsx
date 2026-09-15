@@ -20,6 +20,7 @@ import {
   resolveFigureAlt,
   warnIfMissingFigureAltText,
 } from "../../shared/resolveFigureAlt";
+import { resolveFigureLightboxCaption } from "../../shared/resolveFigureLightboxCaption";
 import { useAttributionHtml } from "../../shared/useAttributionHtml";
 import { mightContainMath, useCaptionHtml } from "../../shared/useCaptionHtml";
 import { useEntranceAnimation } from "../../shared/useEntranceAnimation";
@@ -541,14 +542,18 @@ export function Figure({
   // lightboxCaption="false" or hideLightboxCaption=true always hides it;
   // otherwise it's shown only when explicitly opted back in (see the
   // hideLightboxCaption/showLightboxCaption prop docs above).
-  const lightboxDisabled =
-    lightboxCaption === "false" ||
-    hideLightboxCaption === true ||
-    !(hideLightboxCaption === false || showLightboxCaption === true);
-  const lightboxCaptionHtml = useCaptionHtml(
-    lightboxDisabled ? "" : title,
-    lightboxDisabled ? "" : (lightboxCaption ?? caption),
+  const resolvedLightboxCaption = resolveFigureLightboxCaption({
+    title,
+    caption,
     captionStyle,
+    lightboxCaption,
+    hideLightboxCaption,
+    showLightboxCaption,
+  });
+  const lightboxCaptionHtml = useCaptionHtml(
+    resolvedLightboxCaption.title,
+    resolvedLightboxCaption.body,
+    resolvedLightboxCaption.style,
   );
   const attributionHtml = useAttributionHtml(source, credit, license);
 
