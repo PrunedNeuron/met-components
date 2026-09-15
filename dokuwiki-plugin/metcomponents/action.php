@@ -49,20 +49,33 @@ class action_plugin_metcomponents extends ActionPlugin
         // install path) and as a matter of course for any PHP value
         // embedded into inline JS.
         //
-        // The `v` query param is the SAME mtime-based cache-busting
-        // technique as the bundle URL above, applied to
-        // conf/metcomponents.json instead - deterministic, not a fixed
-        // timeout: editing the config file changes its mtime, which
-        // changes this URL, which a browser/proxy has never cached before,
-        // so an admin's edit is visible immediately rather than after
-        // serveRuntimeConfig()'s own Cache-Control window. `0` (not
-        // `time()`, unlike the bundle fallback above) when the file
+        // The `v` query param is the SAME cache-busting technique as the
+        // bundle URL above, applied to conf/metcomponents.json instead -
+        // deterministic, not a fixed timeout: editing the config file
+        // changes this URL, which a browser/proxy has never cached
+        // before, so an admin's edit is visible immediately rather than
+        // after serveRuntimeConfig()'s own Cache-Control window. A
+        // content hash (not filemtime(), used here previously) -
+        // filemtime()'s own resolution is whole seconds, so two edits
+        // landing within the same second (a script rewriting the file
+        // twice in a row, a deployment step that touches it more than
+        // once) could otherwise produce the identical `v` value despite
+        // genuinely different content, and since the response below is
+        // marked `immutable` for a year, a client/proxy that already
+        // cached the first version would then never revalidate and could
+        // keep serving stale config for up to that entire year. A content
+        // hash can't collide for different content the way a coarse
+        // timestamp can. `0` (not a hash of nothing) when the file
         // doesn't exist at all - "no config file" is a stable, common
         // state (the file is optional), not a per-request condition, and
-        // `time()` here would defeat caching entirely for that entire
-        // common case by changing the URL on every single request.
+        // hashing per-request here would defeat caching entirely for that
+        // entire common case by changing the URL on every single request.
         $configPath = DOKU_INC . 'conf/metcomponents.json';
-        $configVersion = file_exists($configPath) ? filemtime($configPath) : 0;
+        $configVersion = 0;
+        if (is_readable($configPath)) {
+            $configRaw = file_get_contents($configPath);
+            $configVersion = $configRaw === false ? 0 : substr(md5($configRaw), 0, 12);
+        }
         $configUrl = DOKU_BASE . 'lib/exe/ajax.php?call=metcomponents_config&v=' . $configVersion;
         $event->data['script'][] = [
             'type'  => 'text/javascript',
