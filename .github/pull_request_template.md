@@ -9,6 +9,22 @@ project up without other context.
 
 ## Why
 
+## Release impact
+
+<!--
+Every public API, rendered behavior, DokuWiki syntax, compatibility, or
+user-visible behavior change should include a Changeset.
+
+Documentation-only, test-only, tooling-only, and internal refactors normally
+do not need one unless they are important enough to appear in release notes.
+
+Run:
+    pnpm run changeset
+-->
+
+- [ ] Release-worthy change - a `.changeset/*.md` file is included.
+- [ ] No release impact - no Changeset is required.
+
 ## Verification
 
 <!-- Check what you actually ran - not what you assume would pass. -->
