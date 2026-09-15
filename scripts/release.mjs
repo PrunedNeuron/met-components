@@ -508,10 +508,7 @@ export function parseLsRemote(output) {
   return refs;
 }
 
-export function classifyRemotePublication(
-  refs,
-  { tag, releaseCommit, startHead, remoteMain },
-) {
+export function classifyRemotePublication(refs, { tag, releaseCommit }) {
   const main = refs.get(`refs/heads/${PRODUCTION_BRANCH}`);
   const next = refs.get(`refs/heads/${RELEASE_BRANCH}`);
   const tagRef = `refs/tags/${tag}`;
@@ -521,12 +518,17 @@ export function classifyRemotePublication(
   if (
     main === releaseCommit &&
     next === releaseCommit &&
+    tagObject !== undefined &&
     taggedCommit === releaseCommit
   ) {
     return "published";
   }
 
-  if (main === remoteMain && next === startHead && tagObject === undefined) {
+  if (
+    main !== releaseCommit &&
+    next !== releaseCommit &&
+    tagObject === undefined
+  ) {
     return "not-published";
   }
 
@@ -547,8 +549,6 @@ function inspectRemotePublication(context, releaseCommit) {
   return classifyRemotePublication(parseLsRemote(output), {
     tag: context.newTag,
     releaseCommit,
-    startHead: context.startHead,
-    remoteMain: context.remoteMain,
   });
 }
 
