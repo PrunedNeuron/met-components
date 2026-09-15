@@ -50,3 +50,29 @@ export function addKnownModifier<T extends string>(
     );
   }
 }
+
+/**
+ * Folds `captionPosition`/`captionOverlay`'s discrete-prop values into the
+ * `caption-top`/`overlay`/`reveal` modifier tokens - shared by `Figure.tsx`
+ * and FigureGrid's legacy `GridItem` (each item's own per-image
+ * `captionPosition`/`captionOverlay`) so this mapping can't drift between
+ * the two. Assumes both tokens are already in the caller's own known-
+ * modifier list; callers that don't support one or the other simply never
+ * pass a value for it.
+ */
+export function applyCaptionPositionAndOverlayModifiers<T extends string>(
+  applied: Set<T>,
+  {
+    captionPosition,
+    captionOverlay,
+  }: {
+    captionPosition?: "top" | "bottom";
+    captionOverlay?: "none" | "always" | "hover";
+  },
+): void {
+  if (captionPosition === "top") applied.add("caption-top" as T);
+  if (captionOverlay === "always" || captionOverlay === "hover") {
+    applied.add("overlay" as T);
+  }
+  if (captionOverlay === "hover") applied.add("reveal" as T);
+}

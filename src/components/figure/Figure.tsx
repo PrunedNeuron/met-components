@@ -15,11 +15,16 @@ import { buildFrameStyleVars } from "../../shared/frameStyleVars";
 import { dispatchHostEvent } from "../../shared/hostEvents";
 import { looksLikeSvgDefaultObjectSize } from "../../shared/imageIntrinsicSize";
 import { Lightbox } from "../../shared/Lightbox";
-import { addKnownModifier, parseModifiers } from "../../shared/modifiers";
+import {
+  addKnownModifier,
+  applyCaptionPositionAndOverlayModifiers,
+  parseModifiers,
+} from "../../shared/modifiers";
 import {
   resolveFigureAlt,
   warnIfMissingFigureAltText,
 } from "../../shared/resolveFigureAlt";
+import { resolveLightboxIntent } from "../../shared/resolveFigureLightbox";
 import { useAttributionHtml } from "../../shared/useAttributionHtml";
 import { mightContainMath, useCaptionHtml } from "../../shared/useCaptionHtml";
 import { useEntranceAnimation } from "../../shared/useEntranceAnimation";
@@ -296,10 +301,6 @@ export function Figure({
   // guarantee resolveDefaults.ts's `resolvePropValue` documents at length
   // for this identical "an explicit falsy value must never collapse to
   // absent" requirement (design.md §20).
-  const explicitLightbox: boolean | undefined =
-    lightbox ??
-    (clickAction === undefined ? undefined : clickAction === "lightbox");
-
   // New baseline default (design.md's "Default Figure baseline"): the
   // lightbox is on unless an `href` was given and lightbox was never
   // explicitly requested one way or the other - a bare `<met-figure
@@ -327,8 +328,16 @@ export function Figure({
   // consistent with every other configurableDefault prop's runtime tier
   // sitting between explicit and builtin - see
   // custom-elements/defineMetElement.ts's own comment on why this prop
-  // specifically can't go through its generic auto-fill instead.
-  const isLightbox = explicitLightbox ?? runtimeDefaults?.lightbox ?? !href;
+  // specifically can't go through its generic auto-fill instead. The
+  // explicit/clickAction-alias resolution itself is shared with
+  // FigureGrid's legacy GridItem via resolveLightboxIntent (see that
+  // module's own comment) - only the fallback value here (this
+  // href-conditional formula) is Figure-specific.
+  const isLightbox = resolveLightboxIntent({
+    lightbox,
+    clickAction,
+    fallback: runtimeDefaults?.lightbox ?? !href,
+  });
 
   // Same explicit-wins-over-a-fixed-default pattern as lightbox above,
   // but with no href special case to complicate it: `zoomable` has no
@@ -382,11 +391,10 @@ export function Figure({
       "position",
     );
   }
-  if (captionPosition === "top") applied.add("caption-top");
-  if (captionOverlay === "always" || captionOverlay === "hover") {
-    applied.add("overlay");
-  }
-  if (captionOverlay === "hover") applied.add("reveal");
+  applyCaptionPositionAndOverlayModifiers(applied, {
+    captionPosition,
+    captionOverlay,
+  });
   const activeHoverEffects = parseModifiers(
     hoverEffect,
     KNOWN_HOVER_EFFECTS,
