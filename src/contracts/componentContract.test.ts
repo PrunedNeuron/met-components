@@ -205,7 +205,7 @@ describe("contractToPropSchema - frozen against pre-contract schemas", () => {
       title: "string",
       caption: "string",
       width: "number",
-      columns: "string",
+      columns: "numberOrAuto",
       minItemWidth: "number",
       layout: "string",
       rowHeight: "number",

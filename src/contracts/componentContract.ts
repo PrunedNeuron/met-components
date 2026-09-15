@@ -207,36 +207,43 @@ export function defineComponentContract<Props extends object>() {
 
 const COERCION_TO_SCHEMA_TYPE: Record<
   PropCoercion,
-  "string" | "number" | "boolean" | "json"
+  "string" | "number" | "boolean" | "json" | "numberOrAuto"
 > = {
   string: "string",
   number: "number",
   boolean: "boolean",
   json: "json",
   enum: "string",
-  // Coarsened to "string", matching "enum" above - this schema only has
-  // four buckets and "number | literal string" doesn't fit "number"
-  // (which every other consumer of this coarse view treats as
-  // exclusively numeric) any better than "string" does.
-  numberOrAuto: "string",
+  // Kept as its own distinct bucket, not coarsened to "string" - the docs
+  // wiki-markup-to-JSX converter (wikiMarkupConvert.ts's `toJsx`) needs to
+  // tell "genuinely always a string" apart from "usually a number, with
+  // one literal string escape hatch" to emit `columns={2}` (a real
+  // FigureGridProps-typed number) rather than `columns="2"` (a string,
+  // which doesn't type-check against `number | "auto"`) for the common
+  // numeric case - confirmed as a real generated-example bug, not a
+  // hypothetical, before this was un-coarsened.
+  numberOrAuto: "numberOrAuto",
 };
 
 /**
- * Derives a flat `{ propName: "string" | "number" | "boolean" | "json" }`
- * attribute-coercion schema from a component contract - the generated
- * equivalent of the hand-written `*_PROP_SCHEMA` objects each component
- * used to maintain by hand (see e.g. the legacy `Figure.propSchema.ts`).
- * Used today by the docs layer (`componentSchemas.ts`), which only needs
- * this coarser coercion-kind view, not the full contract - the actual
- * custom-element adapter (`custom-elements/defineMetElement.ts`) reads
- * `contract.props` directly. Props marked `attribute: false` are
- * browser-property-only and excluded, since they have no HTML attribute
- * to coerce.
+ * Derives a flat `{ propName: "string" | "number" | "boolean" | "json" |
+ * "numberOrAuto" }` attribute-coercion schema from a component contract -
+ * the generated equivalent of the hand-written `*_PROP_SCHEMA` objects
+ * each component used to maintain by hand (see e.g. the legacy
+ * `Figure.propSchema.ts`). Used today by the docs layer
+ * (`componentSchemas.ts`), which only needs this coarser coercion-kind
+ * view, not the full contract - the actual custom-element adapter
+ * (`custom-elements/defineMetElement.ts`) reads `contract.props` directly.
+ * Props marked `attribute: false` are browser-property-only and excluded,
+ * since they have no HTML attribute to coerce.
  */
 export function contractToPropSchema<Props extends object>(
   contract: ComponentContract<Props>,
-): Record<string, "string" | "number" | "boolean" | "json"> {
-  const schema: Record<string, "string" | "number" | "boolean" | "json"> = {};
+): Record<string, "string" | "number" | "boolean" | "json" | "numberOrAuto"> {
+  const schema: Record<
+    string,
+    "string" | "number" | "boolean" | "json" | "numberOrAuto"
+  > = {};
   for (const [key, entry] of Object.entries(contract.props) as [
     string,
     PropContractEntry,

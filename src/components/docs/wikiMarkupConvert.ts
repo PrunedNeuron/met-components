@@ -234,6 +234,27 @@ export function toJsx(
       continue;
     }
 
+    if (type === "numberOrAuto") {
+      // FigureGrid's columns specifically - a real prop-typed number for
+      // the common numeric case (columns="2" -> columns={2}, matching
+      // FigureGridProps' own `number | "auto"` type), the literal string
+      // only for the one actual string value this prop accepts.
+      if (raw.trim().toLowerCase() === "auto") {
+        lines.push(`${propName}="auto"`);
+        continue;
+      }
+      const num = Number(raw);
+      if (Number.isFinite(num)) {
+        lines.push(`${propName}={${num}}`);
+      } else {
+        warnings.push(
+          `"${attrName}" isn't a valid number or "auto" ("${raw}") — shown as a raw string.`,
+        );
+        lines.push(`${propName}={"${raw}"}`);
+      }
+      continue;
+    }
+
     if (type === "json") {
       try {
         const value: unknown = JSON.parse(raw);
