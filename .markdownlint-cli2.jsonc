@@ -6,11 +6,10 @@
   },
   "gitignore": true,
   "ignores": [
-    // Changesets-managed/generated content, not hand-authored prose - these
-    // are expected to repeat headings (CHANGELOG.md) or be tool boilerplate
-    // (.changeset/README.md), and get rewritten by tooling we don't control.
+    // Changesets-managed content is embedded into generated changelog
+    // sections, so release-intent files intentionally do not start with H1s.
     "CHANGELOG.md",
-    ".changeset/README.md",
+    ".changeset/*.md",
     // GitHub templates conventionally start with a section, not an H1 - the
     // PR/issue title itself serves that role on GitHub's own UI.
     ".github/**/*.md"

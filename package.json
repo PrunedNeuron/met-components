@@ -46,9 +46,11 @@
     "check:bundle-size": "node scripts/check-bundle-size.mjs",
     "check": "pnpm run check:plugin-info && pnpm run check:generated && pnpm run lint && pnpm run lint:md && pnpm run spellcheck && pnpm run test && pnpm run build && pnpm run check:bundle-size",
     "changeset": "changeset",
+    "changeset:empty": "changeset --empty",
     "changeset:status": "changeset status",
     "changeset:version": "changeset version",
     "release": "node scripts/release.mjs",
+    "release:preflight": "node scripts/release.mjs --preflight",
     "storybook": "storybook dev -p 6006",
     "storybook:build": "storybook build"
   },

@@ -2,8 +2,12 @@ name: CI
 
 on:
   push:
-    branches: [main, next]
-    tags: ['v*']
+    branches:
+      - main
+      - next
+      - 'release/v*'
+    tags:
+      - 'v*'
   pull_request:
   workflow_dispatch:
 
@@ -68,6 +72,13 @@ jobs:
 
             # Historical release reruns remain valid after main advances.
             git merge-base --is-ancestor HEAD origin/main
+
+          elif [[ "$EVENT_NAME" = push && "$REF_NAME" = release/v* ]]; then
+            expected_version="${REF_NAME#release/v}"
+
+            test "$version" = "$expected_version"
+            test "$(git rev-parse HEAD^)" = "$(git rev-parse origin/next)"
+            git merge-base --is-ancestor origin/main HEAD
 
           elif [[ "$EVENT_NAME" != pull_request && "$REF_NAME" = main ]]; then
             test "$(git cat-file -t "refs/tags/v${version}")" = tag
@@ -281,13 +292,76 @@ jobs:
       - name: Run full DokuWiki parsing and rendering regression suite
         run: php /tmp/dokuwiki/lib/plugins/metcomponents/test-syntax.php /tmp/dokuwiki
 
+  changesets:
+    name: Changesets status
+    if: github.event_name == 'pull_request' && github.base_ref == 'next'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Generate advisory Changesets status
+        id: changesets_status
+        continue-on-error: true
+        uses: changesets/action/pr-status@v2
+
+      - name: Write Changesets status to the job summary
+        if: always()
+        shell: bash
+        env:
+          CHANGESETS_STATUS: ${{ steps.changesets_status.outputs.comment-body }}
+          STATUS_OUTCOME: ${{ steps.changesets_status.outcome }}
+        run: |
+          if [[ -n "$CHANGESETS_STATUS" ]]; then
+            printf '%s\n' "$CHANGESETS_STATUS" >> "$GITHUB_STEP_SUMMARY"
+          else
+            printf '%s\n' \
+              '## Changesets status' \
+              '' \
+              "Status generation outcome: ${STATUS_OUTCOME}." \
+              'This advisory check does not block the pull request.' \
+              >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  gate:
+    name: CI gate
+    if: always()
+    needs:
+      - frontend
+      - browser
+      - php
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+
+    steps:
+      - name: Require every validation family to succeed
+        shell: bash
+        env:
+          FRONTEND_RESULT: ${{ needs.frontend.result }}
+          BROWSER_RESULT: ${{ needs.browser.result }}
+          PHP_RESULT: ${{ needs.php.result }}
+        run: |
+          set -euo pipefail
+
+          test "$FRONTEND_RESULT" = success
+          test "$BROWSER_RESULT" = success
+          test "$PHP_RESULT" = success
+
   # Runs only for release tags, and only after every real validation job has
   # succeeded. The temporary Actions artifact is converted into a permanent
   # GitHub Release asset here.
   release:
     name: Publish GitHub Release
     if: github.event_name == 'push' && github.ref_type == 'tag'
-    needs: [frontend, browser, php]
+    needs:
+      - gate
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
@@ -305,7 +379,7 @@ jobs:
           name: release-package-${{ github.ref_name }}
           path: release-package
 
-      - name: Extract release notes from CHANGELOG.md
+      - name: Build release notes from CHANGELOG.md
         shell: bash
         run: |
           set -euo pipefail
@@ -328,6 +402,24 @@ jobs:
           ' CHANGELOG.md > release-notes.md
 
           test -s release-notes.md
+
+          cat >> release-notes.md <<EOF
+
+          ## Distribution
+
+          This release contains the complete \`metcomponents\` DokuWiki plugin.
+
+          Assets:
+
+          - \`metcomponents-${GITHUB_REF_NAME}.zip\`
+          - \`metcomponents-${GITHUB_REF_NAME}.zip.sha256\`
+
+          ## Deployment
+
+          Release creation and University production deployment are intentionally
+          separate operations. Deploy the attached release artifact using the documented
+          University deployment procedure.
+          EOF
 
       - name: Publish GitHub Release
         shell: bash
