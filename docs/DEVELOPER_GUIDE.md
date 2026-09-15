@@ -98,7 +98,7 @@ if the new component shares Figure/FigureGrid's styling surface — see
 | --- | --- | --- |
 | Unit (Vitest + Testing Library, jsdom) | `pnpm test` | Component logic, hooks, prop resolution — fast, no real browser |
 | Real-browser (`@playwright/test`) | `pnpm run test:browser` | Real CSS layout, Shadow DOM, `<dialog>`, pointer/touch/wheel events, real chunk-loading, `@axe-core/playwright` accessibility scans — against the actual built `dist/met-components.js`, not source re-imported into a test file |
-| PHP (`test-syntax.php`) | see below | `syntax.php`'s wiki-markup → attribute parsing/escaping, run against a real DokuWiki class |
+| PHP (`test-syntax.php`) | see below | `syntax/leaf.php`'s wiki-markup → attribute parsing/escaping, run against a real DokuWiki class |
 
 `pnpm run test:browser` builds fresh first (`playwright.config.ts`'s
 `webServer`), then serves the built plugin bundle alongside
@@ -113,7 +113,12 @@ it yourself:
 
 ```bash
 git clone --depth 1 --branch <tag> https://github.com/dokuwiki/dokuwiki.git /tmp/dokuwiki
-cp dokuwiki-plugin/metcomponents/*.php /tmp/dokuwiki/lib/plugins/metcomponents/
+mkdir -p /tmp/dokuwiki/lib/plugins/metcomponents/dist
+cp -r dokuwiki-plugin/metcomponents/syntax dokuwiki-plugin/metcomponents/inc \
+  dokuwiki-plugin/metcomponents/action.php dokuwiki-plugin/metcomponents/plugin.info.txt \
+  /tmp/dokuwiki/lib/plugins/metcomponents/
+cp dokuwiki-plugin/metcomponents/dist/component-manifest.json \
+  /tmp/dokuwiki/lib/plugins/metcomponents/dist/
 php dokuwiki-plugin/metcomponents/test-syntax.php /tmp/dokuwiki
 ```
 

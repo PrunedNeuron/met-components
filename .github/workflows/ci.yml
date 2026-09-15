@@ -234,14 +234,17 @@ jobs:
 
           mkdir -p /tmp/dokuwiki/lib/plugins/metcomponents
 
-          # -r (not a flat *.php glob) - the plugin is no longer a single
-          # syntax.php: inc/component.php (the shared parsing/security/
-          # manifest helper) and syntax/inline.php + syntax/container.php
-          # (DokuWiki discovers these by scanning the syntax/ directory -
-          # see inc/Extension/PluginController.php::getListByType()) must
-          # come along too, alongside the freshly generated manifest.
+          # -r (not a flat *.php glob) - the plugin has no root syntax.php
+          # at all (every syntax class - leaf.php, inline.php,
+          # container.php - lives under syntax/ as its own plugin
+          # component, deliberately: a real DokuWiki release still in the
+          # wild, 2023-04-04a "Jack Jackrum", only scans a plugin's
+          # syntax/ subdirectory for extra components when there is NO
+          # root syntax.php - see syntax/leaf.php's own header comment).
+          # inc/component.php (the shared parsing/security/manifest
+          # helper) must come along too, alongside the freshly generated
+          # manifest.
           cp -r \
-            dokuwiki-plugin/metcomponents/syntax.php \
             dokuwiki-plugin/metcomponents/syntax \
             dokuwiki-plugin/metcomponents/inc \
             dokuwiki-plugin/metcomponents/action.php \

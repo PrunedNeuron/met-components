@@ -5,7 +5,7 @@ use dokuwiki\Extension\SyntaxPlugin;
 require_once __DIR__ . '/../inc/component.php';
 
 /**
- * The INLINE/phrasing-content sibling of syntax.php's block-leaf parser -
+ * The INLINE/phrasing-content sibling of syntax/leaf.php's block-leaf parser -
  * matches every manifest-declared component whose authoring content model
  * is "leaf" and paragraph model is "normal" (currently just Math).
  *
@@ -60,7 +60,7 @@ class syntax_plugin_metcomponents_inline extends SyntaxPlugin
             return;
         }
 
-        // See syntax.php::connectTo()'s identical pattern shape/comment -
+        // See syntax/leaf.php::connectTo()'s identical pattern shape/comment -
         // the name lookahead restricts this to manifest-known
         // normal-paragraph leaf components only.
         $this->Lexer->addSpecialPattern(
@@ -72,7 +72,7 @@ class syntax_plugin_metcomponents_inline extends SyntaxPlugin
 
     public function handle($match, $state, $pos, Doku_Handler $handler)
     {
-        // Identical extraction to syntax.php::handle() - see that
+        // Identical extraction to syntax/leaf.php::handle() - see that
         // method's own comment. Not shared via inheritance from that
         // class on purpose: each met-components syntax class is an
         // independent DokuWiki extension in its own right (its own

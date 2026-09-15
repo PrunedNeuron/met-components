@@ -67,7 +67,7 @@ per-component allowlist.
 | `motion` | Entrance animations (`useEntranceAnimation`) | Small, tree-shakeable spring-physics animation, used only where scroll-triggered reveal is opted into |
 | Vitest + Testing Library | Component-logic unit tests | Fast, jsdom-based — good for logic, not real layout/Shadow-DOM/pointer-event behavior |
 | `@playwright/test` | Real-browser verification | jsdom can't see real CSS layout, `position: fixed`/`<dialog>` behavior, or genuine pointer/wheel/touch events — several real bugs in this project's history were only ever caught this way. A committed suite (`tests/browser/`, run in CI), not ad hoc scripts |
-| PHP (DokuWiki plugin API) | `syntax.php`/`syntax/*.php`/`inc/component.php` (wiki markup → custom element tags), `action.php` (script injection) | The only files that run on the actual server; everything else is pre-built - see §10 |
+| PHP (DokuWiki plugin API) | `syntax/*.php`/`inc/component.php` (wiki markup → custom element tags), `action.php` (script injection) | The only files that run on the actual server; everything else is pre-built - see §10 |
 | Biome | Linting + formatting | Fast, single tool for both; its rules-of-hooks and exhaustive-deps checks have caught real bugs, not just style nits |
 | cspell | Spell-checking every `.md`/`.mdx` file | This project is documentation-heavy (a large Storybook reference, several project docs) — a typo in published content is a real defect. Project-specific vocabulary lives in `cspell.json`'s `words` list |
 | Storybook 10 | Component API reference | Reads prop types/TSDoc directly from source via `react-docgen-typescript` — can't drift out of sync with the code the way a hand-written reference could. See §7 |
@@ -81,7 +81,7 @@ DokuWiki page markup
    <met figure src="..." caption="...">
         │
         ▼
-dokuwiki-plugin/metcomponents/{syntax.php,syntax/*.php}  (PHP, parses
+dokuwiki-plugin/metcomponents/syntax/*.php  (PHP, parses
         │    <met ...>/<wc ...> tags - manifest-driven, nested containers
         │    supported - whitelists/escapes attributes; see §10)
         ▼
@@ -620,15 +620,25 @@ type applies to every component" problem, and its nested-container
 requirement, genuinely could not both be solved inside a single class -
 see §5's invariants):
 
-- **`syntax.php`** (`syntax_plugin_metcomponents`) - the **block-leaf**
-  parser. `getType() = 'substition'`, `getPType() = 'block'`. Matches
-  every manifest component whose authoring model is `leaf`+`block`
-  (Figure) - complete at its own closing `>`, exactly as before - *and*
-  any `components`-model component's legacy leaf/data form (FigureGrid +
-  a top-level `images` attribute - design.md §7/§17), at higher priority
-  (lower `getSort()`) than `syntax/container.php`'s entry pattern for the
-  same tag, so an `images`-bearing FigureGrid is recognized as a
-  self-contained leaf and never offered to the container parser at all.
+- **`syntax/leaf.php`** (`syntax_plugin_metcomponents_leaf`) - the
+  **block-leaf** parser. `getType() = 'substition'`, `getPType() =
+  'block'`. Matches every manifest component whose authoring model is
+  `leaf`+`block` (Figure) - complete at its own closing `>`, exactly as
+  before - *and* any `components`-model component's legacy leaf/data form
+  (FigureGrid + a top-level `images` attribute - design.md §7/§17), at
+  higher priority (lower `getSort()`) than `syntax/container.php`'s entry
+  pattern for the same tag, so an `images`-bearing FigureGrid is
+  recognized as a self-contained leaf and never offered to the container
+  parser at all. Deliberately lives under `syntax/` rather than as a root
+  `syntax.php` - see its own header comment: a DokuWiki release still in
+  active use (2023-04-04a "Jack Jackrum", confirmed directly against a
+  real checkout) only scans a plugin's `syntax/` subdirectory for its
+  other components (`container.php`, `inline.php`) when the plugin has NO
+  root `syntax.php` at all - `PluginController::getListByType()` there
+  `continue`s past the subdirectory scan the moment a root `syntax.php`
+  is found. A plugin with both silently loses the subdirectory components
+  on that release with no error: `<met figure-grid>...</met>` and inline
+  `<met math ...>` markup both rendered as plain/preformatted text.
 - **`syntax/inline.php`** (`syntax_plugin_metcomponents_inline`) - the
   **phrasing-content** parser. `getType() = 'substition'`,
   `getPType() = 'normal'` (DokuWiki's "usable inside a paragraph, no

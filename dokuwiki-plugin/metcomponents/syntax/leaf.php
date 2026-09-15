@@ -2,7 +2,7 @@
 
 use dokuwiki\Extension\SyntaxPlugin;
 
-require_once __DIR__ . '/inc/component.php';
+require_once __DIR__ . '/../inc/component.php';
 
 /**
  * Wiki-native shorthand for the component library. Instead of:
@@ -28,10 +28,26 @@ require_once __DIR__ . '/inc/component.php';
  * see custom-elements/defineMetElement.ts's alias registration).
  *
  * This class is now the BLOCK-LEAF syntax component specifically - one of
- * several met-components syntax classes (see also syntax/inline.php for
+ * several met-components syntax classes, all living under syntax/ as
+ * separate plugin components (see also syntax/inline.php for
  * phrasing-content leaves like Math, and syntax/container.php for
- * components that open a nested scope like FigureGrid), rather than the
- * single generic class this plugin used to be. It matches:
+ * components that open a nested scope like FigureGrid) rather than the
+ * single generic class this plugin used to be. Deliberately NOT a root
+ * dokuwiki-plugin/metcomponents/syntax.php (this file's own former home,
+ * before the plugin split into several syntax classes) - a real DokuWiki
+ * release still in the wild (2023-04-04a "Jack Jackrum", confirmed
+ * directly, not assumed) only discovers a plugin's syntax/NAME.php
+ * component files when there is NO root syntax.php at all;
+ * PluginController::getListByType() there `continue`s past the
+ * subdirectory scan the moment a root syntax.php exists, so syntax/
+ * container.php and syntax/inline.php were silently never loaded on that
+ * release even though this file's own leaf syntax kept working - a
+ * <met figure-grid>...</met> nested-children block, or a <met math ...>
+ * used inline, rendered as plain/preformatted text with no error at all.
+ * A newer DokuWiki's PluginController fixed this (falls through to the
+ * subdirectory scan regardless), but this plugin supports the older
+ * behavior too by simply never using a root syntax.php in the first
+ * place. It matches:
  *
  *   1. every manifest-declared component whose authoring content model is
  *      "leaf" and paragraph model is "block" (currently just Figure);
@@ -50,7 +66,7 @@ require_once __DIR__ . '/inc/component.php';
  * inc/component.php) - adding a new block-leaf component needs zero
  * changes here, only a new *.contract.ts on the JS side (design.md §50).
  */
-class syntax_plugin_metcomponents extends SyntaxPlugin
+class syntax_plugin_metcomponents_leaf extends SyntaxPlugin
 {
     public function getType(): string
     {
@@ -100,7 +116,7 @@ class syntax_plugin_metcomponents extends SyntaxPlugin
             $this->Lexer->addSpecialPattern(
                 '<(?:met|wc)\s+(?=(?:' . implode('|', $leafNames) . ')(?:\s|>))' . $token . '*>',
                 $mode,
-                'plugin_metcomponents',
+                'plugin_metcomponents_leaf',
             );
         }
 
@@ -121,7 +137,7 @@ class syntax_plugin_metcomponents extends SyntaxPlugin
                 $this->Lexer->addSpecialPattern(
                     '<(?:met|wc)\s+(?=' . preg_quote($name, '/') . '(?:\s|>))(?=' . $token . '*\b' . preg_quote($attr, '/') . '\s*=)' . $token . '*>',
                     $mode,
-                    'plugin_metcomponents',
+                    'plugin_metcomponents_leaf',
                 );
             }
         }

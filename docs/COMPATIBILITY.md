@@ -19,17 +19,38 @@ file to match, per its own "Keeping this file current" note at the end.
 The plugin's PHP side (`dokuwiki-plugin/metcomponents/`) uses only
 ordinary, long-standing DokuWiki extension mechanisms — `ActionPlugin`/
 `EventHandler` (`action.php`), `SyntaxPlugin`'s `getType()`/`getPType()`/
-`getSort()`/`connectTo()`/`handle()`/`render()` contract (`syntax.php`,
+`getSort()`/`connectTo()`/`handle()`/`render()` contract (`syntax/leaf.php`,
 `syntax/inline.php`, `syntax/container.php`), the `AJAX_CALL_UNKNOWN`
 hook (the runtime-config endpoint — see `ARCHITECTURE.md` §12) — and the
 `Doku_Handler` per-parse status bag (`setStatus()`/`getStatus()`) for
 nested-container tracking (`ARCHITECTURE.md` §10). None of these are new
-or unusual for a DokuWiki plugin; a release meaningfully older than
+or unusual for a DokuWiki plugin.
+
+One real, confirmed incompatibility with an older release: 2023-04-04a
+"Jack Jackrum"'s `PluginController::getListByType()` only scans a
+plugin's `syntax/` subdirectory for extra components (`container.php`,
+`inline.php`) when the plugin has NO root `syntax.php` — it `continue`s
+past the subdirectory scan the instant it finds one. A plugin with both a
+root `syntax.php` AND `syntax/*.php` components (this plugin's shape
+until this was caught) silently loses the subdirectory ones on that
+release: no error, no warning, `<met figure-grid>...</met>` and inline
+`<met math ...>` markup just render as plain/preformatted text. Verified
+directly against a real `release-2023-04-04a` checkout, not assumed from
+reading the changelog. Fixed by never using a root `syntax.php` at all —
+every syntax class, including the block-leaf one, now lives under
+`syntax/` as its own component (`syntax/leaf.php`) — which works
+identically on both the old and new `PluginController` behavior, so
+nothing about this needs a version check or a compatibility shim. A
+newer `PluginController` (present by "Mort") falls through to the
+subdirectory scan regardless of a root `syntax.php`'s presence, so this
+fix is purely additive/harmless there too.
+
+Beyond that specific, now-fixed issue, a release meaningfully older than
 "Mort" is more likely to trip over an unrelated PHP-version or
 `ModeRegistry`-internals difference than any of this plugin's own
-mechanisms specifically — if you're deploying against a materially older
-release, run `test-syntax.php` against it yourself first (see that
-file's own header comment for the exact steps) rather than assuming.
+mechanisms — if you're deploying against a materially older release, run
+`test-syntax.php` against it yourself first (see that file's own header
+comment for the exact steps) rather than assuming.
 
 ## Browser (the actual rendered components)
 

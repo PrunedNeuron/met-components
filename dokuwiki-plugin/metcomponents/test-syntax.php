@@ -2,17 +2,19 @@
 /**
  * Standalone regression test for the met-components DokuWiki syntax
  * plugin - its <met ...>/<wc ...> tag-matching regex, attribute-handling/
- * escaping logic (syntax.php, inc/component.php), and nested-container
- * parsing (syntax/container.php, syntax/inline.php) - NOT a
- * DokuWiki-framework PHPUnit test (this project has no other PHP test
- * infrastructure, so this avoids introducing one just for a few files).
- * Run directly against a local DokuWiki checkout (a real, current
- * "Mort"-generation install - the plugin's actual behavior depends on
- * real ModeRegistry/Lexer semantics this file exercises for real, not
- * mocks of them):
+ * escaping logic (syntax/leaf.php, inc/component.php), and
+ * nested-container parsing (syntax/container.php, syntax/inline.php) -
+ * NOT a DokuWiki-framework PHPUnit test (this project has no other PHP
+ * test infrastructure, so this avoids introducing one just for a few
+ * files). Run directly against a local DokuWiki checkout (both a real,
+ * current "Mort"-generation install AND, ideally, an older one still in
+ * the wild - see syntax/leaf.php's own header comment on why there is no
+ * root syntax.php - the plugin's actual behavior depends on real
+ * ModeRegistry/Lexer semantics this file exercises for real, not mocks
+ * of them):
  *
  *   mkdir -p /path/to/dokuwiki/lib/plugins/metcomponents/dist
- *   cp -r syntax.php syntax action.php inc plugin.info.txt \
+ *   cp -r syntax action.php inc plugin.info.txt \
  *     /path/to/dokuwiki/lib/plugins/metcomponents/
  *   cp dist/component-manifest.json \
  *     /path/to/dokuwiki/lib/plugins/metcomponents/dist/component-manifest.json

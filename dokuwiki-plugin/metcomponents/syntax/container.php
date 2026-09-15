@@ -5,7 +5,7 @@ use dokuwiki\Extension\SyntaxPlugin;
 require_once __DIR__ . '/../inc/component.php';
 
 /**
- * The nested-container sibling of syntax.php's block-leaf parser -
+ * The nested-container sibling of syntax/leaf.php's block-leaf parser -
  * matches every manifest-declared component whose authoring content
  * model is "components" (currently just FigureGrid), opening a real
  * DokuWiki container scope closed by `</met>` rather than being complete
@@ -19,7 +19,7 @@ require_once __DIR__ . '/../inc/component.php';
  * Deliberately does NOT match when a manifest-declared
  * `legacyLeafWhenAttributes` discriminator is present (FigureGrid's
  * `images` attribute) - that form is a complete, self-contained leaf,
- * matched instead by syntax.php's own higher-priority pattern for it
+ * matched instead by syntax/leaf.php's own higher-priority pattern for it
  * (lower getSort() - see that file and self::getSort() below) - design.md
  * §7/§17's legacy/data compatibility path. `images`-bearing FigureGrid
  * markup is therefore never even offered to this class's entry pattern;
@@ -108,7 +108,7 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
 
     public function getSort(): int
     {
-        // Higher (lower-priority) than syntax.php's block-leaf class
+        // Higher (lower-priority) than syntax/leaf.php's block-leaf class
         // (158) - see this class's own header comment on why an
         // images-bearing FigureGrid must never reach this class's entry
         // pattern at all. DokuWiki's ModeRegistry sorts ascending by
@@ -161,7 +161,7 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
             // ordering above (see this class's own header comment): a
             // negative lookahead excluding any legacy-leaf discriminator
             // attribute from matching here too, so this pattern is
-            // provably non-overlapping with syntax.php's own
+            // provably non-overlapping with syntax/leaf.php's own
             // discriminator pattern rather than depending solely on
             // cross-mode tie-breaking to keep them from both claiming
             // the same text.

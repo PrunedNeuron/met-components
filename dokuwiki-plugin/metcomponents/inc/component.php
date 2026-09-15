@@ -7,7 +7,7 @@
 // polyfill extends runtime support down to. See docs/COMPATIBILITY.md
 // for the full PHP/DokuWiki version matrix. Moved here verbatim from the
 // original syntax.php (see that file's own former comment, preserved
-// below) since every syntax subcomponent (syntax.php, syntax/inline.php,
+// below) since every syntax subcomponent (syntax/leaf.php, syntax/inline.php,
 // syntax/container.php) now needs it, not just one.
 if (!function_exists('str_starts_with')) {
     function str_starts_with($haystack, $needle) {
@@ -20,7 +20,7 @@ if (!function_exists('str_starts_with')) {
 
 /**
  * Shared parsing/security/manifest logic for every met-components DokuWiki
- * syntax class (syntax.php's block-leaf parser, syntax/inline.php,
+ * syntax class (syntax/leaf.php's block-leaf parser, syntax/inline.php,
  * syntax/container.php) - design.md's "one shared PHP helper" invariant
  * (implementation.md's "Move shared PHP parsing/security into one helper"
  * phase). Every syntax subcomponent calls into this one place rather than
@@ -173,8 +173,8 @@ final class metcomponents_component_manifest
 
     /**
      * The DokuWiki syntax-mode name that implements a given
-     * (content, paragraph) authoring shape - `syntax.php`
-     * (`plugin_metcomponents`) for leaf/block, `syntax/inline.php`
+     * (content, paragraph) authoring shape - `syntax/leaf.php`
+     * (`plugin_metcomponents_leaf`) for leaf/block, `syntax/inline.php`
      * (`plugin_metcomponents_inline`) for leaf/normal,
      * `syntax/container.php` (`plugin_metcomponents_container`) for
      * components/block. `null` for a shape no PHP class implements yet
@@ -196,7 +196,7 @@ final class metcomponents_component_manifest
     private static function modeNameForAuthoring(string $content, string $paragraph): ?string
     {
         if ($content === 'leaf' && $paragraph === 'block') {
-            return 'plugin_metcomponents';
+            return 'plugin_metcomponents_leaf';
         }
         if ($content === 'leaf' && $paragraph === 'normal') {
             return 'plugin_metcomponents_inline';
