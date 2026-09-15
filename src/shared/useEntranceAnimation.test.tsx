@@ -1,9 +1,19 @@
 import { render } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { __resetIntersectionObserverPoolForTests } from "./intersectionObserverPool";
 import {
   type AnimationStyle,
   useEntranceAnimation,
 } from "./useEntranceAnimation";
+
+// The pool is a module-level singleton (by design - see
+// intersectionObserverPool.ts) that otherwise persists across every test
+// in this file, including whichever window.IntersectionObserver stub
+// happened to be active when it was first built - reset before each test
+// so a test's own stub always builds its own fresh pooled observer.
+beforeEach(() => {
+  __resetIntersectionObserverPoolForTests();
+});
 
 // jsdom has no real IntersectionObserver or layout, so this verifies the
 // hook's actual branching logic (does nothing for "none", jumps straight
@@ -23,6 +33,7 @@ describe("useEntranceAnimation", () => {
     window.IntersectionObserver = class {
       observe = observeSpy;
       disconnect = vi.fn();
+      unobserve = vi.fn();
     };
 
     render(<Harness style="none" />);
@@ -38,6 +49,7 @@ describe("useEntranceAnimation", () => {
     window.IntersectionObserver = class {
       observe = observeSpy;
       disconnect = vi.fn();
+      unobserve = vi.fn();
     };
 
     render(<Harness style="fade-up" />);
@@ -56,6 +68,7 @@ describe("useEntranceAnimation", () => {
     window.IntersectionObserver = class {
       observe = observeSpy;
       disconnect = vi.fn();
+      unobserve = vi.fn();
     };
 
     const { getByTestId } = render(<Harness style="fade-up" />);
