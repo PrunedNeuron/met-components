@@ -1,5 +1,6 @@
 {
   "mathFont": "mathjax-newcm",
+  "mathSize": "1.21em",
   "lightboxCaptionMaxShareOfAvailable": 0.2,
   "lightboxCaptionToggleAllowanceLines": 1.3,
   "lightboxCaptionMinViableLines": 2.6,

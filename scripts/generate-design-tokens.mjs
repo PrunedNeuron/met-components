@@ -52,9 +52,15 @@ const CSS_TOKEN_MAP = [
   ["math.size", "--met-math-size", true],
 ];
 
-/** yaml path -> JSON key (not CSS) - these don't go into CSS, only JSON config */
+/** yaml path -> JSON key. Most of these entries are JSON-only (don't also
+ * go into CSS) - math.size is the one exception, already required and
+ * validated by CSS_TOKEN_MAP above (--met-math-size); mirrored here too
+ * so src/config/builtInConfig.ts's `builtInBuildConfig.math.size` can read
+ * it from generated-config.json instead of a second hand-maintained
+ * string literal, the same fix already applied to the theme tokens. */
 const JSON_CONFIG_MAP = [
   ["math.font", "mathFont", false], // false = optional, not required
+  ["math.size", "mathSize", true],
   [
     "lightbox.caption.max-share-of-available",
     "lightboxCaptionMaxShareOfAvailable",
