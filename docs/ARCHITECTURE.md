@@ -165,14 +165,25 @@ implement design.md §20's provenance type — `"explicit"` always wins over
 collapsed into absence. `runtimeConfig.schema.ts` is a Valibot schema for
 an untrusted runtime `config.yaml`/JSON payload, generated per-prop from
 each contract's own `kind`/`values`/`min`/`max` metadata rather than
-hand-written a second time. **None of this is wired into actual rendering
-yet** — `Figure.tsx`/`FigureGrid.tsx`/`Math.tsx` still use their own inline
-destructuring defaults (cross-checked against `builtInConfig.ts` by its own
-test suite), and nothing fetches or loads a real runtime config file
-(`bootstrap.ts` unchanged) — this phase is deliberately pure, additive
-infrastructure; wiring actual component rendering to consume it is phase
-4, and a real runtime config loader (plus the `action.php` changes needed
-to serve one) is phase 9.
+hand-written a second time. **Fully wired into actual rendering**:
+`bootstrap.ts`'s `loadRuntimeConfigOnce()` fetches and validates a real
+runtime config file (served by `action.php`'s `metcomponents_config` AJAX
+endpoint from `conf/metcomponents.json`, cache-busted on the file's own
+mtime — a missing/invalid file fails open to "no override", never an
+error) before publishing `window.__MET_COMPONENTS_CONFIG_READY__`, which
+`defineMetElement.ts`'s `connectedCallback` awaits once per instance
+(fixing the first-paint-flash-against-builtin-defaults problem an earlier
+version of this wiring had). Every `configurableDefault: true` prop is
+then auto-injected from `getRuntimeConfigOverride()` (the genuine runtime
+*delta* — see that function's own comment on why this, not
+`getRuntimeConfig()`'s always-fully-materialized object, is the correct
+source: injecting a fully-materialized builtin default as though it were
+an explicit override would permanently mask a live CSS custom-property
+cascade for theme-driven values). `Figure.tsx`/`FigureGrid.tsx`/`Math.tsx`
+still keep their own inline destructuring defaults (cross-checked against
+`builtInConfig.ts` by its own test suite) as the correct *fallback* below
+the runtime tier — design.md §20's `explicit > runtime > builtin`
+precedence, not something the runtime wiring replaces.
 
 **Build**: Vite 8, multi-entry (`src/bootstrap.ts` is the one real entry
 Rollup is told about directly; every component/vendor chunk is discovered
@@ -829,33 +840,64 @@ broken `<img>` or crashing the whole grid, the same "malformed entries
 produce contained diagnostics" principle `propCoercion.ts`'s own JSON
 parse-error handling already follows for the array as a whole.
 
-**Not yet done** (later phases): the legacy `images`-array path still
-renders through its own `GridItem`, not `FigureCore` — reusing
-`FigureCore` for legacy data items is separately scoped, since those are
-plain data objects, not real nested custom elements with their own
-descriptor events to consume, and doing so would mean a genuinely risky
-CSS/BEM-class merge between FigureGrid's own `met-figure-grid__*` classes
-and FigureCore's `met-figure__*` ones for no correctness gain over the
-current, working split. Auditing `GridItem` against Figure DID turn up
-one real behavioral drift worth fixing directly, though: `GridItem` used
-to fall straight to `alt=""` whenever a `FigureSpec` omitted `alt`, even
-when a `caption`/`title` was present and could have supplied a real
-derived alt the way standalone/nested Figure already does - and never
-warned about missing accessible text at all, unlike Figure. Both are
-fixed by sharing the actual resolution function
-(`shared/resolveFigureAlt.ts`'s `resolveFigureAlt`/
-`warnIfMissingFigureAltText`, used by both `Figure.tsx` and `GridItem`)
-rather than adopting `FigureCore` wholesale. `FigureSpec` also gained
-`decorative` and `fetchPriority`, the two Figure capabilities most
-directly tied to that same accessibility/loading-behavior surface.
-Other Figure capabilities `FigureSpec` still doesn't expose (`href`,
-an explicit `ratio` string, `fit`/`position`, per-image `variant`/
-styling overrides, per-image lightbox/zoom overrides) are a reasonable,
-lower-priority gap, not a correctness bug - nothing currently drifts
-silently for them, and an author who needs that level of per-image
-richness already has a full escape hatch: nested `<met figure>` children
-instead of the `images=` array, which is the fully-capable Figure with
-none of these gaps at all.
+**Converged onto Figure's own resolution logic**, not merely audited: the
+legacy `images`-array path's `GridItem` still renders its own JSX (a
+deliberate choice, not a placeholder — see below), but every piece of
+*resolution* logic it needs now funnels through the exact same shared
+functions `Figure.tsx` uses, rather than a second, independently-drifting
+copy of each: `resolveFigureAlt`/`warnIfMissingFigureAltText`
+(`shared/resolveFigureAlt.ts`), `resolveLightboxIntent`
+(`shared/resolveFigureLightbox.ts`, the explicit/`clickAction`-alias
+lightbox-intent formula), and `applyCaptionPositionAndOverlayModifiers`
+(`shared/modifiers.ts`, the `captionPosition`/`captionOverlay`-to-
+modifier-token mapping). `FigureSpec` gained the Figure capabilities that
+were genuine gaps, not just documentation of them: `href` (link-wrap,
+mutually exclusive with lightbox, same URL-safety policy as Figure's own
+— see below), `ratio` (explicit CSS `aspect-ratio`, also the highest-
+priority input to `layout="justified"`'s own row-packing math),
+`lightbox`/`zoomable`/`maxZoom` (per-item, overriding
+`figureDefaults`/the grid's own top-level value — see the gallery-
+filtering note below), `captionOverlay`/`captionPosition` (per-item, a
+lightbox-caption-visibility fallback chain, `showLightboxCaption`
+(closing a real behavioral drift: the legacy path used to show a
+lightbox caption by default whenever any caption was set, with no way to
+opt in explicitly the way Figure's own hidden-by-default/
+`showLightboxCaption`-opts-in formula works — now identical).
+`figureDefaults` (previously slotted-composition-only) now applies
+symmetrically to the legacy path too, with the same `Figure built-in <
+figureDefaults < explicit item value` precedence.
+
+Literal `FigureCore` reuse for `GridItem` (rendering the exact same JSX,
+not just sharing its resolution logic) was deliberately not pursued —
+`FigureCore`'s own class names are hardcoded to the `met-figure` BEM
+prefix, and its `.met-figure-container` wrapper carries real
+`@container`-query layout for standalone float/side/full-bleed
+positioning that has no meaning for a grid cell already positioned by
+the grid/row/justified algorithm; forcing literal reuse would mean either
+a risky wholesale class-prefix templating scheme (introducing its own
+collision risk — `${prefix}__caption` on a per-item element would
+collide with the grid's own already-existing shared-collection-caption
+class of the same shape) or gating half of `FigureCore`'s own CSS behind
+conditionals that only make sense for one caller. `GridItem`'s own
+`met-figure-grid-item` BEM block (a third, deliberately separate
+namespace from `met-figure-grid` and `met-figure-grid__item` — see
+`FigureGrid.css`'s own comment) achieves the same "one behavior, two
+thin rendering adapters" outcome with none of that risk. Per-image
+`variant`/`radius`/`shadow`/border overrides remain figureDefaults-only
+(collection-wide), not per-item fields — real per-photo chrome overrides
+in a legacy JSON gallery judged low-value relative to the scope this
+would add; an author who needs that level of per-image styling richness
+already has the full escape hatch nested `<met figure>` children provide.
+
+**Gallery index filtering** (both the legacy `images`-array path and
+slotted composition): only lightbox-participating items enter the shared
+gallery's index/navigation — `FigureGrid.tsx`'s `participants`/
+`galleryIndexForFullIndex` translate a trigger's position in the full,
+unfiltered item array into its position within the filtered
+participating subset before ever calling `open()`/`goTo()`, so a
+non-participating item (an explicit per-item `lightbox: false`, or a
+slotted child whose own independently-resolved lightbox is `false`) is
+skipped cleanly rather than leaving a gap in the gallery's numbering.
 
 **`layout="justified"`** (design.md's grid-API-cleanup, a third layout
 mode alongside `"grid"`/`"row"`) is a real Flickr-style justified-gallery
