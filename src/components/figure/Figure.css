@@ -84,9 +84,10 @@
      layout, right below) have no meaning for a Figure composed inside a
      FigureGrid row anyway. */
   container-type: var(--met-figure-row-forced-container-type, inline-size);
-  /* Centering and vertical rhythm live here (matching FigureGrid's own
-     margin) since this wrapper carries the effective width constraint now. */
-  margin: 2rem auto;
+  /* Standalone centering and vertical rhythm live here. FigureGrid row
+     composition overrides the margin to 0 so page-flow spacing does not
+     inflate the row item's height. */
+  margin: var(--met-figure-row-forced-margin, 2rem auto);
   /* Must match .met-figure's own max-width, or the container query below
      would measure this element's unconstrained width instead of the
      effective width .met-figure actually renders at. */
