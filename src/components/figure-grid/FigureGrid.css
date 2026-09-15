@@ -120,6 +120,20 @@
   display: block;
   width: 100%;
 }
+/* layout="row" overrides the width:100% above: that <li> sizes itself
+   FROM its slotted child's own content (flex:0 1 auto - see below), so a
+   child forced to width:100% of a container that is itself trying to
+   size from that same child is a circular dependency with nothing to
+   resolve it - the <li> (and every ordinary block box inside the
+   slotted Figure's own shadow root feeding off this same custom
+   property - see Figure.css's own comment on it) previously collapsed
+   to zero width. fit-content lets this host size itself from its own
+   shadow content's actual rendered width instead. */
+.met-figure-grid--layout-row .met-figure-grid__item--slotted ::slotted(met-figure),
+.met-figure-grid--layout-row .met-figure-grid__item--slotted ::slotted(wiki-figure) {
+  width: var(--met-figure-row-forced-width, 100%);
+  max-width: 100%;
+}
 
 /* layout="row" - an opt-in alternative to the column-count grid above,
    which stays unchanged (the default). Every image in a row shares one

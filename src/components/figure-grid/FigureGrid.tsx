@@ -811,7 +811,30 @@ export function FigureGrid({
       "--met-figure-row-forced-height",
       `${isPositive(rowHeight) ? rowHeight : 220}px`,
     );
-    setGridVar("--met-figure-row-forced-width", "auto");
+    // "fit-content", not "auto": every ancestor box between the slotted
+    // <met-figure>'s own :host and its innermost <img> (.met-figure,
+    // .met-figure-container, .met-figure__media) is an ordinary block/flex
+    // box, not a replaced element - "auto" on one of those means "fill
+    // available width" (the same effective behavior as the width:100%
+    // this is overriding), not "shrink to content" the way it does for a
+    // replaced element like <img>. "fit-content" gives every one of those
+    // levels real shrink-to-fit sizing, so the whole chain collapses down
+    // to the actual rendered image width instead of each level trying to
+    // fill 100% of a parent that is itself only trying to shrink to ITS
+    // content - a circular width:100% dependency with nothing to resolve
+    // it, which previously collapsed the whole chain (and its own <li>,
+    // whose flex-basis:auto needs a real intrinsic contribution from
+    // this exact subtree) to zero width.
+    setGridVar("--met-figure-row-forced-width", "fit-content");
+    // .met-figure-container's own container-type:inline-size (Figure.css)
+    // gives it inline-size containment for its unrelated @container
+    // (float/side layout) rules - which also means its OWN width can
+    // never be computed from its content, fit-content included (that's
+    // what containment means). Irrelevant here anyway (side/float layout
+    // doesn't apply to a Figure composed inside a FigureGrid row), so
+    // switching it to "normal" only when row-forced-width is active lets
+    // that fit-content actually work.
+    setGridVar("--met-figure-row-forced-container-type", "normal");
   }
   if (isPositive(minItemWidth)) {
     setGridVar("--met-grid-min-item-width", `${minItemWidth}px`);

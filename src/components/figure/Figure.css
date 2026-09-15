@@ -33,7 +33,14 @@
 .met-figure {
   display: block;
   position: relative;
-  width: 100%;
+  /* var(...,100%) - unset (every context except a slotted child of a
+     layout="row" FigureGrid) is a complete no-op, same 100% as before.
+     Row-forced: fit-content, so this box - like .met-figure-container
+     and .met-figure__media below it - shrink-wraps around the actual
+     rendered image instead of forcing it via a chain of width:100%
+     boxes with nothing above them to resolve a definite size from (see
+     FigureGrid.tsx's own comment on this same custom property). */
+  width: var(--met-figure-row-forced-width, 100%);
   max-width: var(--met-figure-max-width);
   /* Chromium/Firefox/Safari all give a bare <figure> a UA-stylesheet
      default of `margin: 1em 40px`. With width:100% already claiming the
@@ -68,7 +75,15 @@
    have?" rather than a viewport media query's proxy, which is wrong for
    a component that might sit in a narrow sidebar on a wide monitor. */
 .met-figure-container {
-  container-type: inline-size;
+  /* var(...,inline-size) - unset (every context except row-forced) is a
+     no-op, same as before. Row-forced: "normal" (no containment) -
+     inline-size containment means this element's own width can never be
+     computed from its content (that is what containment does), which
+     directly defeats the width:fit-content below it needs in that case.
+     The @container rules this containment exists for (side/float
+     layout, right below) have no meaning for a Figure composed inside a
+     FigureGrid row anyway. */
+  container-type: var(--met-figure-row-forced-container-type, inline-size);
   /* Centering and vertical rhythm live here (matching FigureGrid's own
      margin) since this wrapper carries the effective width constraint now. */
   margin: 2rem auto;
@@ -76,6 +91,11 @@
      would measure this element's unconstrained width instead of the
      effective width .met-figure actually renders at. */
   max-width: var(--met-figure-max-width);
+  /* See .met-figure's own identical rule/comment just above - this
+     wrapper needs the same row-forced shrink-to-fit sizing, or it would
+     just fill its own container (the default for a block box with no
+     explicit width) regardless of how narrow .met-figure ends up. */
+  width: var(--met-figure-row-forced-width, 100%);
 }
 
 .met-figure__media {
@@ -181,6 +201,15 @@ button.met-figure__media {
    order tie without needing `!important`. */
 .met-figure--natural .met-figure__media {
   height: var(--met-figure-row-forced-height, auto);
+  /* Without this, .met-figure__media (a display:flex box, not itself a
+     flex item of anything) falls back to the ordinary block default of
+     filling 100% of .met-figure's own width regardless of how narrow its
+     one child (.met-figure__img, sized below) actually renders - the img
+     just ends up centered inside a too-wide box instead of the box
+     hugging it. fit-content lets a single-item flex container size
+     itself from that item's own rendered width, the same way it already
+     would if .met-figure__img were the only thing determining size. */
+  width: var(--met-figure-row-forced-width, 100%);
 }
 .met-figure--natural .met-figure__img {
   height: var(--met-figure-row-forced-height, auto);
