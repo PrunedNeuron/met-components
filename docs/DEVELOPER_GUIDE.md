@@ -69,7 +69,7 @@ researcher names, DokuWiki/tooling terms) lives in `cspell.json`'s `words`
 list — add a genuinely new term there rather than working around a false
 positive; don't add a word that's an actual typo.
 
-Before opening a PR, run the full local quality gate (the same one CI runs):
+Before opening a PR, run the main local quality gate:
 
 ```bash
 pnpm run check
@@ -78,7 +78,9 @@ pnpm run check
 This verifies generated source files are up to date, Biome linting, the
 Vitest suite, both TypeScript configurations (`tsconfig.json` +
 `tsconfig.node.json`, `--noEmit`), the production Vite build, and
-bundle-size/code-splitting budgets.
+bundle-size/code-splitting budgets. GitHub CI additionally runs coverage,
+Storybook, real Chromium Playwright tests, and the regression suite against two
+pinned real DokuWiki installations.
 
 ### Adding a new component
 
@@ -198,7 +200,9 @@ pnpm run changeset           # choose patch/minor/major, write a short user-faci
 Commit the resulting `.changeset/*.md` file together with the change it
 describes. Not every internal refactor, test-only change, or
 documentation-only change needs one — a release just requires at least one
-pending changeset to exist.
+meaningful pending Changeset. CI reports Changesets status on PRs to `next` but
+does not fail merely because one is absent. Use `pnpm run changeset:empty` only
+when an explicit no-release record is useful.
 
 ---
 
@@ -211,11 +215,13 @@ to become production — stay on `next` and run exactly one command:
 pnpm run release
 ```
 
-This versions via Changesets, regenerates the plugin manifest, re-runs the
-full `pnpm run check` gate against the final versioned source, creates the
-release commit and annotated `vX.Y.Z` tag, and atomically pushes `main`,
-`next`, and the tag together. Production deployment is a deliberate,
-separate manual step — GitHub Actions never deploys.
+Preview the transaction with `pnpm run release:preflight`. The release command
+versions via Changesets, regenerates the plugin manifest, runs the full local
+gate, and creates one signed release commit. It pushes only
+`release/vX.Y.Z`, waits for the complete GitHub CI and `CI gate` on that exact
+SHA, then creates the signed tag and atomically promotes the commit to `main`,
+`next`, and the tag. Production deployment is a deliberate, separate manual
+step — GitHub Actions never deploys.
 
 **This is a summary only.** Read [`RELEASING.md`](RELEASING.md) in full
 before your first release, before touching anything release-related, and
@@ -262,9 +268,11 @@ pnpm run spellcheck              # cspell over every *.md/*.mdx file
 pnpm run tokens:generate         # regenerate generated-tokens.css from build.config.yaml
 pnpm run check:plugin-info       # verify plugin.info.txt against package metadata
 pnpm run check:bundle-size       # bundle-size + math-engine-isolation budgets (after any build)
-pnpm run check                   # full local CI-equivalent gate
+pnpm run check                   # main local quality gate
 pnpm run changeset               # record patch/minor/major intent
-pnpm run release                 # version, validate, tag, atomically promote main+next
+pnpm run changeset:empty         # record an explicit no-release decision
+pnpm run release:preflight       # non-mutating release readiness check
+pnpm run release                 # validate candidate, then atomically publish
 pnpm run storybook               # http://localhost:6006 — component reference
 pnpm run storybook:build         # static build -> storybook-static/
 ```

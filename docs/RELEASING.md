@@ -8,7 +8,8 @@ The release model is deliberately small:
 
 - `main` is the exact current production release;
 - `next` is ongoing development toward the next release;
-- previous releases are immutable signed annotated `vMAJOR.MINOR.PATCH` tags;
+- releases are immutable annotated `vMAJOR.MINOR.PATCH` tags, and the release
+  transaction signs every new release tag;
 - `package.json` keeps the current released version while work continues on
   `next`;
 - Changesets records unreleased semantic impact and generates the next version
@@ -21,12 +22,15 @@ The release model is deliberately small:
 
 ## 1. One-time bootstrap
 
-Existing releases already have tags. Do not repeat bootstrap for this
-repository. Verify the current release instead:
+Existing releases already have tags. The historical `v0.*` tags predate the
+signing requirement; they remain immutable rather than being rewritten. Do not
+repeat bootstrap for this repository. Verify the current release instead:
 
 ```bash
+git fetch --prune --tags origin
 version=$(node -p "require('./package.json').version")
-test "$(git rev-parse main)" = "$(git rev-parse "v${version}^{commit}")"
+test "$(git cat-file -t "refs/tags/v${version}")" = tag
+test "$(git rev-parse origin/main)" = "$(git rev-parse "v${version}^{commit}")"
 ```
 
 For a historical repository with no release tag yet, create the initial
@@ -63,8 +67,8 @@ git verify-tag signing-test
 git tag -d signing-test
 ```
 
-`node scripts/release.mjs --preflight` performs an equivalent disposable
-signing check automatically.
+`pnpm run release:preflight` performs an equivalent disposable signing check
+automatically and refuses to continue if the test tag cannot be removed.
 
 ## 3. Everyday development
 
@@ -106,7 +110,9 @@ file with the change it describes.
 Documentation-only changes, tests, CI/tooling work, and internal refactors do
 not normally need a Changeset unless they deserve a release note. The PR review
 process should therefore report Changeset status without making its absence a
-blanket merge failure.
+blanket merge failure. `pnpm run changeset:empty` is available when recording
+an explicit no-release decision is useful, but the advisory PR status does not
+require one.
 
 The Changesets base branch is `next`, because `next` is the integration branch
 against which unreleased work is evaluated. `main` is a production pointer, not
@@ -129,7 +135,7 @@ Start from a clean and completely pushed `next`:
 git switch next
 git pull --ff-only origin next
 pnpm install --frozen-lockfile
-node scripts/release.mjs --preflight
+pnpm run release:preflight
 ```
 
 Preflight publishes nothing. It verifies that:
@@ -141,10 +147,10 @@ Preflight publishes nothing. It verifies that:
 5. local `next` exactly equals `origin/next`;
 6. `origin/main` is an ancestor of `next`;
 7. `origin/main` exactly equals the current `v<package.version>` annotated tag;
-8. at least one pending non-empty Changeset exists;
-9. Changesets can calculate one stable next version;
-10. the intended release tag does not already exist;
-11. no stale `release/vX.Y.Z` candidate branch exists;
+8. at least one meaningful pending Changeset calculates a newer stable version;
+9. Changesets produces one unambiguous package release plan;
+10. the intended release tag does not already exist locally or remotely;
+11. no local or remote `release/vX.Y.Z` candidate branch already exists;
 12. CI for the exact current `next` commit has succeeded;
 13. a signed annotated Git tag can be created and verified locally.
 
@@ -170,14 +176,18 @@ The release command:
 2. verifies the resulting version is exactly the version predicted by
    preflight;
 3. derives one UTC `YYYY-MM-DD` release date;
-4. regenerates and validates `plugin.info.txt` for that version/date;
-5. creates a signed `chore(release): vX.Y.Z` commit;
-6. verifies the commit signature;
+4. regenerates `plugin.info.txt` for that version/date;
+5. runs the complete local `pnpm run check` gate and rejects unexpected release
+   file changes;
+6. creates and verifies one signed `chore(release): vX.Y.Z` commit;
 7. requires that release commit to be exactly one commit on top of the
    validated `next` source commit;
-8. pushes only that commit to temporary branch `release/vX.Y.Z`;
-9. waits for the full GitHub Actions CI workflow for that exact SHA;
-10. aborts if any required validation fails.
+8. creates only temporary branch `release/vX.Y.Z`, with a lease proving that
+   the ref did not already exist;
+9. selects and waits for the push-triggered CI run matching the exact workflow,
+   branch, SHA, and run ID;
+10. requires both the complete workflow and its authoritative `CI gate` job to
+    succeed.
 
 Until candidate CI succeeds, neither `main`, `next`, nor any release tag is
 changed.
@@ -190,16 +200,22 @@ was running. It then:
 
 1. creates and verifies the signed annotated `vX.Y.Z` tag on the validated
    candidate commit;
-2. atomically pushes that one SHA as `main`, `next`, and `vX.Y.Z`;
-3. deletes the temporary `release/vX.Y.Z` branch;
+2. atomically pushes that one SHA as `main`, `next`, and `vX.Y.Z`, with leases
+   requiring the rechecked remote values to remain unchanged;
+3. deletes the temporary `release/vX.Y.Z` branch only if it still identifies
+   the validated candidate commit;
 4. moves the ordinary local `main` branch to the release commit when possible.
 
 The atomic push prevents partial publication: there cannot be a new `main` with
 an old `next`, or a branch update without its release tag.
 
-If publication fails before the atomic push reaches the remote, the script
-deletes any temporary local release tag, deletes the temporary remote candidate
-branch, and restores the clean local `next` state from which release began.
+If publication is confirmed not to have reached the remote, the script deletes
+the temporary local tag and candidate branch and restores the clean local
+`next` state from which release began. If the atomic push reports an error, the
+script first reads `main`, `next`, and the peeled remote tag directly. A fully
+published state is treated as success; a partial or unreachable state is left
+intact for manual inspection. Candidate cleanup after confirmed publication is
+best-effort and cannot turn a completed release into a reported failure.
 
 After success the graph is intentionally:
 
@@ -217,7 +233,7 @@ New development continues directly from `next`.
 
 ## 7. GitHub Actions release validation
 
-The CI workflow should run for pull requests, development pushes,
+The CI workflow runs for pull requests, development pushes,
 `release/v*` candidate pushes, release tags, and manual dispatch.
 
 The release-candidate path must execute the same real validation used for
@@ -240,9 +256,11 @@ release tags before any production ref moves:
 - the complete syntax/rendering regression suite against pinned real DokuWiki
   Mort and Jack Jackrum installations.
 
-A single aggregate `CI gate` status should succeed only when every required
-validation family succeeds. That stable status context can then be required for
-`main` in the repository ruleset.
+A single aggregate `CI gate` status succeeds only when `frontend`, `browser`,
+and the complete `php` matrix succeed. The matrix job result is aggregate: a
+failure in either pinned DokuWiki variant makes `needs.php.result` fail. That
+stable status context can then be required for `main` in the repository
+ruleset.
 
 For tag runs, CI packages exactly:
 
@@ -251,10 +269,11 @@ metcomponents-vX.Y.Z.zip
 metcomponents-vX.Y.Z.zip.sha256
 ```
 
-After validation, the release job should extract the Changesets-generated
-section from `CHANGELOG.md`, append distribution/deployment notes, create a
-draft GitHub Release, upload both assets, and only then publish the immutable
-release as latest.
+After validation, the release job extracts the Changesets-generated section
+from `CHANGELOG.md`, appends stable distribution/deployment notes, creates a
+draft GitHub Release, uploads both assets, and only then publishes the immutable
+release as latest. Reruns reuse a draft and replace its assets; an already
+published release is treated as complete.
 
 No GitHub Actions workflow should contain production SSH credentials, rsync,
 SCP, or a University deployment step.
