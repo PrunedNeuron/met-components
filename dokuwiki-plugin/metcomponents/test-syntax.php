@@ -11,12 +11,33 @@
  * real ModeRegistry/Lexer semantics this file exercises for real, not
  * mocks of them):
  *
- *   cp -r syntax.php syntax action.php inc dist/component-manifest.json plugin.info.txt \
+ *   mkdir -p /path/to/dokuwiki/lib/plugins/metcomponents/dist
+ *   cp -r syntax.php syntax action.php inc plugin.info.txt \
  *     /path/to/dokuwiki/lib/plugins/metcomponents/
+ *   cp dist/component-manifest.json \
+ *     /path/to/dokuwiki/lib/plugins/metcomponents/dist/component-manifest.json
  *   php -d DOKUWIKI_INC=/path/to/dokuwiki test-syntax.php /path/to/dokuwiki
  *
  * (`dist/component-manifest.json` must exist first - run `pnpm run build`
- * or `pnpm run manifest:generate` in the repo root before copying.)
+ * or `pnpm run manifest:generate` in the repo root before copying. Getting
+ * this manifest copy wrong - e.g. a flat `cp dist/component-manifest.json
+ * .../metcomponents/` that drops it at `.../metcomponents/component-
+ * manifest.json` instead of `.../metcomponents/dist/component-
+ * manifest.json` - does NOT fail loudly: inc/component.php's own load()
+ * silently falls back to its sparse builtInFallback() manifest instead
+ * (by design - a real DokuWiki install with a broken/missing manifest
+ * should degrade, not fatal-error), which is missing entries like
+ * `figure-grid`'s `images` attribute entirely. Tests that don't touch
+ * those missing entries still pass either way, silently exercising the
+ * fallback instead of the real manifest - confirmed to have masked this
+ * exact gap for the structured images[] URL-allowlist tests below until
+ * caught by directly reflecting into securityCategoriesByAttribute()
+ * during this fix's own development. Double-check with:
+ *   php -r 'require "inc/component.php"; var_dump((new ReflectionMethod(
+ *     "metcomponents_component_manifest","securityCategoriesByAttribute"
+ *   ))->invoke(null, "figure-grid"));'
+ * run from .../metcomponents/ - a non-empty array confirms the real
+ * manifest loaded.)
  *
  * Covers three historically real bugs in the original single-class
  * syntax.php, not hypothetical ones:
@@ -288,6 +309,43 @@ assertRenders(
     'ordinary https/relative/mailto URLs are completely unaffected',
     '<wc figure src="https://example.com/a.png" href="mailto:x@example.com">',
     'src="https://example.com/a.png" href="mailto:x@example.com"',
+    ['<pre'],
+);
+
+echo "\nsyntax.php structured images[] URL allowlist (nested src/fullSrc/href/srcset)\n";
+
+assertRenders(
+    'a javascript: scheme nested inside a legacy images[] entry\'s src is dropped from that entry, not passed through raw',
+    '<met figure-grid images=\'[{"src":"javascript:alert(1)","alt":"a"}]\'>',
+    '<met-figure-grid',
+    ['javascript:alert'],
+);
+
+assertRenders(
+    'a javascript: scheme nested inside images[] href is dropped, but a sibling safe src field in the same entry survives',
+    '<met figure-grid images=\'[{"src":"a.png","href":"javascript:alert(1)"}]\'>',
+    'a.png',
+    ['javascript:alert'],
+);
+
+assertRenders(
+    'a javascript: scheme nested inside images[] srcset is dropped',
+    '<met figure-grid images=\'[{"src":"a.png","srcset":"javascript:alert(1) 1x"}]\'>',
+    'a.png',
+    ['javascript:alert'],
+);
+
+assertRenders(
+    'a data: URL nested inside images[] src is allowed (image-url policy), matching a top-level src attribute\'s own policy',
+    '<met figure-grid images=\'[{"src":"data:image/png;base64,AAAA"}]\'>',
+    'data:image/png;base64,AAAA',
+    ['<pre'],
+);
+
+assertRenders(
+    'ordinary https/relative URLs nested inside images[] entries are completely unaffected, across multiple entries',
+    '<met figure-grid images=\'[{"src":"https://example.com/a.png"},{"src":"b.png","fullSrc":"https://example.com/b-full.png"}]\'>',
+    'b-full.png',
     ['<pre'],
 );
 

@@ -425,9 +425,88 @@ final class metcomponents_component_manifest
             if ($security === 'srcset' && !self::isSafeSrcset($value)) {
                 continue;
             }
+            // `structured` (a JSON blob, e.g. `images`) is opaque to every
+            // check above - none of them validate a whole attribute value
+            // as one URL, which is meaningless for a JSON array of
+            // objects. Without this, a URL nested inside one of its
+            // entries would sail through untouched - see
+            // sanitizeStructuredJsonUrls()'s own comment.
+            if ($security === 'structured') {
+                $value = self::sanitizeStructuredJsonUrls($name, $value);
+            }
             $safeAttrs .= ' ' . $name . '="' . htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
         }
         return $safeAttrs;
+    }
+
+    /**
+     * Validates the URL-bearing fields nested inside a `security:
+     * "structured"` JSON attribute value - confirmed by the architecture
+     * overhaul's Phase 2 security audit to otherwise bypass URL/security
+     * policy entirely: buildSafeAttrString()'s image-url/navigation-url/
+     * srcset checks above only ever validate a whole top-level attribute
+     * value as one opaque URL string, which doesn't apply to a JSON array
+     * of objects - `images='[{"src":"javascript:..."}]'` would previously
+     * reach the browser with that scheme completely unexamined.
+     *
+     * Deliberately hardcoded to the one structured attribute that
+     * actually has URL-bearing sub-fields today (`images` -
+     * `figureDefaults`, this plugin's only other `structured` attribute,
+     * has none) rather than a generic recursive JSON-schema validator -
+     * "don't build a large generic validation framework" (design.md's own
+     * Phase 2 scope). A future structured attribute gaining its own
+     * URL-bearing sub-fields would need a similar small addition here,
+     * not a rewrite of this function into something generic.
+     *
+     * A field that fails validation is dropped from its entry (not the
+     * whole entry, and not the whole attribute) - the same "malformed
+     * produces a contained diagnostic, not a whole-gallery failure"
+     * fail-open policy the JS side's figureSpec.schema.ts already applies
+     * for a structurally-invalid entry. Malformed JSON, or anything that
+     * doesn't decode to an array, is returned unchanged - not this
+     * function's job to validate JSON syntax (propCoercion.ts's own
+     * JSON.parse already handles that independently on the JS side).
+     */
+    private static function sanitizeStructuredJsonUrls(string $attrName, string $json): string
+    {
+        if ($attrName !== 'images') {
+            return $json;
+        }
+        $decoded = json_decode($json, true);
+        if (!is_array($decoded)) {
+            return $json;
+        }
+        // image-url fields (data: allowed) vs navigation-url (not) -
+        // matches figure.contract.ts's own security category for each of
+        // FigureSpec's equivalent fields.
+        $imageUrlFields = ['src', 'fullSrc'];
+        $navigationUrlFields = ['href'];
+        foreach ($decoded as &$entry) {
+            if (!is_array($entry)) {
+                continue;
+            }
+            foreach ($imageUrlFields as $field) {
+                if (isset($entry[$field]) && is_string($entry[$field]) && !self::isSafeUrl($entry[$field], true)) {
+                    unset($entry[$field]);
+                }
+            }
+            foreach ($navigationUrlFields as $field) {
+                if (isset($entry[$field]) && is_string($entry[$field]) && !self::isSafeUrl($entry[$field], false)) {
+                    unset($entry[$field]);
+                }
+            }
+            if (isset($entry['srcset']) && is_string($entry['srcset']) && !self::isSafeSrcset($entry['srcset'])) {
+                unset($entry['srcset']);
+            }
+        }
+        unset($entry);
+        // UNESCAPED_SLASHES/UNICODE - re-encoding shouldn't introduce
+        // gratuitous escaping differences from what the author actually
+        // wrote (PHP's json_encode() default escapes "/" as "\/" and every
+        // non-ASCII character as \uXXXX, neither of which JSON requires -
+        // matching this file's own Unicode-fidelity care elsewhere).
+        $reencoded = json_encode($decoded, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        return $reencoded === false ? $json : $reencoded;
     }
 
     /** Real HTML attribute name (kebab-case, e.g. "full-src") -> security
