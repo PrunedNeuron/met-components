@@ -605,6 +605,34 @@ describe("FigureGrid", () => {
     });
   });
 
+  describe("images[] entry href URL safety", () => {
+    it("drops a javascript: href on a non-lightbox item instead of rendering it as a real link", () => {
+      const errorSpy = vi
+        .spyOn(console, "error")
+        .mockImplementation(() => undefined);
+      const { container } = render(
+        <FigureGrid
+          images={[{ src: "a.png", alt: "A", href: "javascript:alert(1)" }]}
+        />,
+      );
+      expect(
+        container.querySelector("a.met-figure-grid-item__link"),
+      ).toBeNull();
+      expect(errorSpy).toHaveBeenCalled();
+      errorSpy.mockRestore();
+    });
+
+    it("renders a safe href as a real link", () => {
+      const { container } = render(
+        <FigureGrid
+          images={[{ src: "a.png", alt: "A", href: "https://example.com" }]}
+        />,
+      );
+      const link = container.querySelector("a.met-figure-grid-item__link");
+      expect(link).toHaveAttribute("href", "https://example.com");
+    });
+  });
+
   describe("duplicate src values (React key collisions)", () => {
     it("renders every entry when two images share the same src, without crashing", () => {
       const { container } = render(

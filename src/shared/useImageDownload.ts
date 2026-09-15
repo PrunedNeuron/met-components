@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from "react";
+import { isSafeUrl } from "./urlSafety";
 
 export type DownloadState = "idle" | "downloading" | "done";
 
@@ -21,6 +22,22 @@ export function useImageDownload() {
 
   const download = useCallback(async (url: string, filename?: string) => {
     if (!url) return;
+    // A `javascript:`/other unsafe-scheme `src`/`fullSrc` reaches here
+    // completely unvalidated by anything else in the pipeline (no
+    // component, schema, or attribute-coercion layer checks a URL's
+    // scheme - see urlSafety.ts's own header comment) - fetch() itself
+    // rejects a non-http(s) URL, but the catch block below used to fall
+    // through to `window.open(url, ...)` regardless, which DOES execute
+    // a `javascript:` URL. Refusing outright here is the one point every
+    // authoring path (raw HTML, DokuWiki markup, the legacy images[]/
+    // figureDefaults JSON) funnels through before either fetch or
+    // window.open ever sees the value.
+    if (!isSafeUrl(url, true)) {
+      console.error(
+        `met-components: refused to download/open an image with an unsafe URL scheme: ${url}`,
+      );
+      return;
+    }
     setState("downloading");
     try {
       const response = await fetch(url);

@@ -20,6 +20,7 @@ import {
   warnIfMissingFigureAltText,
 } from "../../shared/resolveFigureAlt";
 import { resolveLightboxIntent } from "../../shared/resolveFigureLightbox";
+import { isSafeUrl } from "../../shared/urlSafety";
 import { useAttributionHtml } from "../../shared/useAttributionHtml";
 import { mightContainMath, useCaptionHtml } from "../../shared/useCaptionHtml";
 import type { AnimationStyle } from "../../shared/useEntranceAnimation";
@@ -334,7 +335,17 @@ function GridItem({
   const resolvedAlt = resolveFigureAlt(img);
   warnIfMissingFigureAltText("<met-figure-grid> images[] entry", img);
 
-  const itemHref = img.href;
+  // Refuses an unsafe URL scheme before it ever reaches a real <a href> -
+  // same policy as Figure.tsx's own safeHref (see urlSafety.ts), applied
+  // here too since this is a brand-new field with no prior authoring path
+  // to be backward-compatible with.
+  const itemHref =
+    img.href && isSafeUrl(img.href, false) ? img.href : undefined;
+  if (img.href && !itemHref) {
+    console.error(
+      `<met-figure-grid>: an images[] entry's href="${img.href}" was dropped - unsafe URL scheme.`,
+    );
+  }
   // Same mutual-exclusivity as Figure.tsx's own useLink/href handling -
   // a lightbox-interactive item's <button> already owns the click.
   const useLink = !!itemHref && !isLightbox;

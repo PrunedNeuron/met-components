@@ -124,6 +124,19 @@ describe("Figure", () => {
     expect(link).toHaveAttribute("href", "https://example.com");
   });
 
+  it("drops a javascript: href instead of rendering it as a real link", () => {
+    const errorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const { container } = render(
+      // biome-ignore lint/security/noScriptUrl: the literal javascript: URL is the deliberate test fixture - this test verifies it's rejected, not that it's ever actually invoked.
+      <Figure src="img.png" caption="x" href="javascript:alert(1)" />,
+    );
+    expect(container.querySelector("a.met-figure__link")).toBeNull();
+    expect(errorSpy).toHaveBeenCalled();
+    errorSpy.mockRestore();
+  });
+
   it("shows a fallback message instead of a broken image icon when the image fails to load", () => {
     render(<Figure src="bad-url.png" caption="x" />);
     const img = screen.getByRole("img");

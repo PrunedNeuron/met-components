@@ -25,6 +25,7 @@ import {
   warnIfMissingFigureAltText,
 } from "../../shared/resolveFigureAlt";
 import { resolveLightboxIntent } from "../../shared/resolveFigureLightbox";
+import { isSafeUrl } from "../../shared/urlSafety";
 import { useAttributionHtml } from "../../shared/useAttributionHtml";
 import { mightContainMath, useCaptionHtml } from "../../shared/useCaptionHtml";
 import { useEntranceAnimation } from "../../shared/useEntranceAnimation";
@@ -289,6 +290,20 @@ export function Figure({
     captionAlign?: "left" | "center" | "right";
   };
 }) {
+  // Refuses an unsafe URL scheme (javascript:, an un-allowlisted custom
+  // scheme) before it ever reaches a real `<a href>` or this href-
+  // conditional lightbox default - see urlSafety.ts's own header comment
+  // on why no earlier layer (attribute coercion, the Valibot schema) ever
+  // checks this. An unsafe href is treated as though it were never given
+  // at all (both here and for the lightbox default below), not rendered
+  // as a dead/broken link.
+  const safeHref = href && isSafeUrl(href, false) ? href : undefined;
+  if (href && !safeHref) {
+    console.error(
+      `<met-figure>: href="${href}" was dropped - unsafe URL scheme.`,
+    );
+  }
+
   // Explicit lightbox intent, folding in the deprecated `clickAction`
   // alias - `clickAction` is only ever consulted when `lightbox` itself
   // is completely absent (DEPRECATIONS.md's stated precedence), and it
@@ -336,7 +351,7 @@ export function Figure({
   const isLightbox = resolveLightboxIntent({
     lightbox,
     clickAction,
-    fallback: runtimeDefaults?.lightbox ?? !href,
+    fallback: runtimeDefaults?.lightbox ?? !safeHref,
   });
 
   // Same explicit-wins-over-a-fixed-default pattern as lightbox above,
@@ -419,8 +434,8 @@ export function Figure({
 
   // <a> and the lightbox's own click handler can't nest two interactive
   // elements; lightbox wins and href is dropped (with a warning).
-  const useLink = !!href && !isLightbox;
-  if (href && isLightbox) {
+  const useLink = !!safeHref && !isLightbox;
+  if (safeHref && isLightbox) {
     console.warn(
       '<met-figure>: "href" is ignored when the lightbox is enabled (lightbox prop, or the legacy clickAction="lightbox") - the two are mutually exclusive interactions.',
     );
@@ -653,7 +668,7 @@ export function Figure({
         entranceRef={entranceRef}
         isLightbox={isLightbox}
         useLink={useLink}
-        href={href}
+        href={safeHref}
         triggerRef={triggerRef}
         onOpen={handleOpen}
         imgRef={imgRef}
