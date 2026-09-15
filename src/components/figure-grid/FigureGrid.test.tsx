@@ -506,6 +506,124 @@ describe("FigureGrid", () => {
     });
   });
 
+  describe("per-item lightbox participation (mixed lightbox-enabled/disabled images)", () => {
+    function renderIntoShadowRoot(imgs: typeof images) {
+      const host = document.createElement("div");
+      const shadow = host.attachShadow({ mode: "open" });
+      document.body.appendChild(host);
+      render(<FigureGrid images={imgs} lightbox container={shadow} />, {
+        container: shadow as unknown as HTMLElement,
+      });
+      return host;
+    }
+
+    it("does not render a lightbox trigger for an item whose own lightbox is false", () => {
+      const host = renderIntoShadowRoot([
+        { src: "a.png", alt: "A" },
+        { src: "b.png", alt: "B", lightbox: false },
+        { src: "c.png", alt: "C" },
+      ]);
+      const shadow = host.shadowRoot as ShadowRoot;
+      expect(
+        shadow.querySelectorAll("button.met-figure-grid-item__media"),
+      ).toHaveLength(2);
+      host.remove();
+    });
+
+    it("skips a non-participating item when computing which gallery index a later item opens at", () => {
+      const host = renderIntoShadowRoot([
+        { src: "a.png", alt: "A" },
+        { src: "b.png", alt: "B", lightbox: false },
+        { src: "c.png", alt: "C" },
+      ]);
+      const shadow = host.shadowRoot as ShadowRoot;
+      const handler = vi.fn();
+      host.addEventListener("met-figure-grid-open", handler);
+
+      // Only two <button> triggers exist (a.png, c.png) - clicking the
+      // second one (c.png) must open the gallery at index 1 (its
+      // position among participating images), not index 2 (its position
+      // in the full, unfiltered images[] array).
+      const triggers = shadow.querySelectorAll(
+        "button.met-figure-grid-item__media",
+      );
+      fireEvent.click(triggers[1] as HTMLElement);
+
+      expect(handler).toHaveBeenCalledTimes(1);
+      const event = handler.mock.calls[0]?.[0] as CustomEvent;
+      expect(event.detail).toEqual({ index: 1 });
+
+      const lightboxImg = shadow.querySelector(
+        ".met-figure-grid__lightbox-img",
+      ) as HTMLImageElement;
+      expect(lightboxImg.src).toContain("c.png");
+      host.remove();
+    });
+
+    it("prev/next navigation only cycles through participating images", () => {
+      const host = renderIntoShadowRoot([
+        { src: "a.png", alt: "A" },
+        { src: "b.png", alt: "B", lightbox: false },
+        { src: "c.png", alt: "C" },
+      ]);
+      const shadow = host.shadowRoot as ShadowRoot;
+      const handler = vi.fn();
+      host.addEventListener("met-figure-grid-navigate", handler);
+
+      fireEvent.click(
+        shadow.querySelectorAll(
+          "button.met-figure-grid-item__media",
+        )[0] as HTMLElement,
+      );
+      fireEvent.click(
+        shadow.querySelector('button[aria-label="Next image"]') as HTMLElement,
+      );
+
+      // From a.png (gallery index 0), next must land on c.png (gallery
+      // index 1) - b.png (lightbox: false) is never a valid navigation
+      // target.
+      expect(handler).toHaveBeenCalledTimes(1);
+      const event = handler.mock.calls[0]?.[0] as CustomEvent;
+      expect(event.detail).toEqual({ index: 1 });
+      host.remove();
+    });
+
+    it("figureDefaults.lightbox=false excludes every item unless an item explicitly opts back in", () => {
+      const { container } = render(
+        <FigureGrid
+          images={[
+            { src: "a.png", alt: "A" },
+            { src: "b.png", alt: "B", lightbox: true },
+          ]}
+          lightbox
+          figureDefaults={{ lightbox: false }}
+        />,
+      );
+      expect(
+        container.querySelectorAll("button.met-figure-grid-item__media"),
+      ).toHaveLength(1);
+    });
+  });
+
+  describe("duplicate src values (React key collisions)", () => {
+    it("renders every entry when two images share the same src, without crashing", () => {
+      const { container } = render(
+        <FigureGrid
+          images={[
+            { src: "a.png", alt: "First" },
+            { src: "a.png", alt: "Second" },
+          ]}
+        />,
+      );
+      const imgs = container.querySelectorAll(".met-figure-grid-item__img");
+      expect(imgs).toHaveLength(2);
+      expect(Array.from(imgs).map((el) => el.getAttribute("alt"))).toEqual([
+        "First",
+        "Second",
+      ]);
+    });
+  });
+
   describe("slotted composition (nested <met-figure>/<wiki-figure> children, design.md §31)", () => {
     // Appends the figure children to `host` BEFORE rendering FigureGrid
     // into its ShadowRoot - mirroring how a real page actually works: the
