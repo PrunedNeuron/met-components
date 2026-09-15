@@ -108,6 +108,39 @@ describe("loadRuntimeConfig", () => {
     expect(errorSpy).toHaveBeenCalled();
   });
 
+  it("bounds the fetch with an AbortSignal, so a stalled connection (never a clean rejection) can't hang every deferred component's first render forever", async () => {
+    const fetchSpy = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      statusText: "OK",
+      json: () => Promise.resolve({}),
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    await loadRuntimeConfig("/config.json");
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("fails open when the fetch rejects with an AbortError, exactly like any other rejection (what a real bounded timeout eventually produces for a stalled connection)", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockRejectedValue(
+          new DOMException("The operation was aborted.", "AbortError"),
+        ),
+    );
+
+    await loadRuntimeConfig("/config.json");
+
+    expect(getRuntimeConfig()).toEqual(builtInConfig.runtime);
+    expect(errorSpy).toHaveBeenCalled();
+  });
+
   it("fails open when the response body isn't valid JSON", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     vi.stubGlobal(

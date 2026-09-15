@@ -137,11 +137,25 @@ function deepMergeConfig<T>(base: T, patch: unknown): T {
  * established "malformed input degrades gracefully" policy
  * (`propCoercion.ts`'s JSON-parse-error handling,
  * `figureSpec.schema.ts`'s per-entry validation).
+ *
+ * The fetch itself is bounded (`FETCH_TIMEOUT_MS`) - `defineMetElement.ts`'s
+ * `connectedCallback` defers a component's very first render on this
+ * promise settling (see its own `__MET_COMPONENTS_CONFIG_READY__`
+ * comment), and a plain `fetch()` has no default timeout at all: a
+ * stalled connection (a hung reverse proxy, a server that accepts the
+ * connection but never responds) is not a rejection, so without a bound
+ * every component on the page would stay deferred - and the page blank -
+ * indefinitely, not just for "normal" failure modes like a clean network
+ * error or a 404.
  */
+const FETCH_TIMEOUT_MS = 8000;
+
 export async function loadRuntimeConfig(url: string): Promise<void> {
   let payload: unknown;
   try {
-    const response = await fetch(url);
+    const response = await fetch(url, {
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
     if (!response.ok) {
       throw new Error(`${response.status} ${response.statusText}`);
     }
