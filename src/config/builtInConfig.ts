@@ -196,6 +196,8 @@ export const figureGridDefaults: FigureGridDefaults = {
   ...frameDefaults,
   // FigureGrid.css :host --met-grid-columns
   columns: 6,
+  // FigureGrid.css .met-figure-grid__item's own var(--met-grid-min-item-width, 200px) fallback.
+  minItemWidth: 200,
   layout: "grid",
   // FigureGrid.css :host --met-grid-row-height ("row" layout's own fixed
   // height - see figure-grid.contract.ts's own comment on why this is

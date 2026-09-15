@@ -63,6 +63,17 @@ export function parseAttributeValue(
       const parsed = Number.parseFloat(raw);
       return Number.isNaN(parsed) ? undefined : parsed;
     }
+    case "numberOrAuto": {
+      // FigureGrid's columns specifically - see PropCoercion's own
+      // comment. The literal "auto" (case-insensitive, matching every
+      // other enum-like attribute value in this project) passes through
+      // unparsed; anything else is parsed exactly like plain "number"
+      // above, including the same "unparseable -> absent, not NaN" rule.
+      if (raw === "") return undefined;
+      if (raw.trim().toLowerCase() === "auto") return "auto";
+      const parsedNum = Number.parseFloat(raw);
+      return Number.isNaN(parsedNum) ? undefined : parsedNum;
+    }
     case "json": {
       if (raw === "") return undefined;
       try {

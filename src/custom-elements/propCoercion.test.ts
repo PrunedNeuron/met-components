@@ -61,6 +61,34 @@ describe("parseAttributeValue", () => {
     });
   });
 
+  describe("numberOrAuto (FigureGrid's columns)", () => {
+    it("parses a valid number, exactly like plain number", () => {
+      expect(parseAttributeValue("numberOrAuto", "6")).toBe(6);
+    });
+
+    it('the literal "auto" passes through unparsed, not NaN', () => {
+      expect(parseAttributeValue("numberOrAuto", "auto")).toBe("auto");
+    });
+
+    it('"auto" is matched case-insensitively', () => {
+      expect(parseAttributeValue("numberOrAuto", "AUTO")).toBe("auto");
+    });
+
+    it("a non-numeric, non-auto value -> undefined rather than NaN", () => {
+      expect(
+        parseAttributeValue("numberOrAuto", "not-a-number"),
+      ).toBeUndefined();
+    });
+
+    it("absent -> undefined", () => {
+      expect(parseAttributeValue("numberOrAuto", null)).toBeUndefined();
+    });
+
+    it("empty string -> undefined", () => {
+      expect(parseAttributeValue("numberOrAuto", "")).toBeUndefined();
+    });
+  });
+
   describe("json", () => {
     it("absent -> undefined", () => {
       expect(parseAttributeValue("json", null)).toBeUndefined();

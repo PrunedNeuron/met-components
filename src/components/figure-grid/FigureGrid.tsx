@@ -232,8 +232,21 @@ export type FigureGridProps = FrameProps & {
   caption?: string;
   /** Max width in px. */
   width?: number;
-  /** Number of columns in the default `"grid"` layout. */
-  columns?: number;
+  /**
+   * Number of columns in the default `"grid"` layout - a preferred
+   * maximum, not a fixed count: a narrow container still wraps to fewer
+   * (see `minItemWidth`). `"auto"` drops the column-count formula
+   * entirely - every column is exactly `minItemWidth` wide, and however
+   * many fit at the container's current width is however many render.
+   */
+  columns?: number | "auto";
+  /**
+   * The floor `"grid"` layout's column width never shrinks below (px)
+   * before wrapping to fewer columns instead - also the fixed column
+   * width when `columns="auto"`.
+   * @default 200
+   */
+  minItemWidth?: number;
   /**
    * `"grid"` (default): fixed column count. `"row"`: every image in a
    * row shares one common height, widths follow each image's own aspect
@@ -509,6 +522,7 @@ export function FigureGrid({
   captionMinWidth,
   width,
   columns,
+  minItemWidth,
   layout = "grid",
   rowHeight,
   targetRowHeight,
@@ -721,6 +735,15 @@ export function FigureGrid({
     };
   }, [container, isLightbox, figureChildren, open]);
 
+  // `columns` is `kind: "string"` on the contract (not "number") so an
+  // attribute-authored `columns="auto"` survives coercion unparsed - see
+  // figure-grid.contract.ts's own comment. Normalized here rather than at
+  // the coercion layer: `Number(...)` handles both a numeric-string
+  // attribute value ("6") and a real number passed directly via
+  // JS/React (columns={6}) identically.
+  const isColumnsAuto = columns === "auto";
+  const numericColumns = isColumnsAuto ? undefined : Number(columns);
+
   const className = [
     "met-figure-grid",
     ...Array.from(applied).map((m) => `met-figure-grid--${m}`),
@@ -728,11 +751,13 @@ export function FigureGrid({
     ...(isLightbox ? ["met-figure-grid--lightbox"] : []),
     ...(layout === "row" ? ["met-figure-grid--layout-row"] : []),
     ...(layout === "justified" ? ["met-figure-grid--layout-justified"] : []),
+    ...(isColumnsAuto ? ["met-figure-grid--columns-auto"] : []),
     ...(title || caption ? ["met-figure-grid--has-caption"] : []),
   ].join(" ");
 
   // Shared styling tokens - see shared/frameStyleVars.ts (also used by
-  // Figure). columns/rowHeight are FigureGrid-only, applied separately.
+  // Figure). columns/rowHeight/minItemWidth are FigureGrid-only, applied
+  // separately.
   const gridStyle = buildFrameStyleVars({
     width,
     captionMinWidth,
@@ -747,12 +772,20 @@ export function FigureGrid({
     hoverDuration,
   });
   const setGridVar = makeVarSetter(gridStyle);
-  if (isPositive(columns)) {
-    setGridVar("--met-grid-columns", String(Math.floor(columns)));
+  if (isPositive(numericColumns)) {
+    setGridVar("--met-grid-columns", String(Math.floor(numericColumns)));
   }
   if (isPositive(rowHeight)) {
     setGridVar("--met-grid-row-height", `${rowHeight}px`);
   }
+  if (isPositive(minItemWidth)) {
+    setGridVar("--met-grid-min-item-width", `${minItemWidth}px`);
+  }
+  // FigureGrid.css's layout="justified" gap rule reads this instead of a
+  // hardcoded CSS literal, so JUSTIFIED_GAP_PX (the exact pixel value the
+  // row-packing math above already used) and the actual rendered gap can
+  // never silently disagree with each other.
+  setGridVar("--met-justified-gap", `${JUSTIFIED_GAP_PX}px`);
 
   const captionHtml = useCaptionHtml(title, caption, captionStyle);
   const captionMightNeedMath = mightContainMath(

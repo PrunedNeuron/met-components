@@ -16,8 +16,22 @@ import * as v from "valibot";
  * out of sync with its contract.
  */
 
-/** How a prop's HTML attribute value is coerced into its JS value. */
-export type PropCoercion = "string" | "number" | "boolean" | "json" | "enum";
+/**
+ * How a prop's HTML attribute value is coerced into its JS value.
+ * `"numberOrAuto"` is a deliberately narrow addition for FigureGrid's
+ * `columns` specifically - a number for almost every value, but also
+ * accepting the literal string `"auto"` (see figure-grid.contract.ts's
+ * own comment). Not a general "number or any string" escape hatch -
+ * anything else unparseable as a number still drops to `undefined`, the
+ * same as plain `"number"`.
+ */
+export type PropCoercion =
+  | "string"
+  | "number"
+  | "boolean"
+  | "json"
+  | "enum"
+  | "numberOrAuto";
 
 /**
  * How sensitive/untrusted external input in this prop is handled.
@@ -200,6 +214,11 @@ const COERCION_TO_SCHEMA_TYPE: Record<
   boolean: "boolean",
   json: "json",
   enum: "string",
+  // Coarsened to "string", matching "enum" above - this schema only has
+  // four buckets and "number | literal string" doesn't fit "number"
+  // (which every other consumer of this coarse view treats as
+  // exclusively numeric) any better than "string" does.
+  numberOrAuto: "string",
 };
 
 /**
@@ -316,6 +335,8 @@ export function propContractEntryToValibotSchema(
       return v.boolean();
     case "string":
       return v.string();
+    case "numberOrAuto":
+      return v.union([v.number(), v.literal("auto")]);
     default:
       return v.unknown();
   }

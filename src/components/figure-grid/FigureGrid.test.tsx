@@ -126,6 +126,32 @@ describe("FigureGrid", () => {
     expect(wrapper.style.getPropertyValue("--met-grid-columns")).toBe("3");
   });
 
+  it('columns="auto" applies the columns-auto class and leaves --met-grid-columns unset', () => {
+    const { container } = render(<FigureGrid images={images} columns="auto" />);
+    const wrapper = container.firstChild as HTMLElement;
+    expect(wrapper.style.getPropertyValue("--met-grid-columns")).toBe("");
+    expect(
+      container.querySelector(".met-figure-grid--columns-auto"),
+    ).not.toBeNull();
+  });
+
+  it("a plain numeric columns value never applies the columns-auto class", () => {
+    const { container } = render(<FigureGrid images={images} columns={6} />);
+    expect(
+      container.querySelector(".met-figure-grid--columns-auto"),
+    ).toBeNull();
+  });
+
+  it("sets --met-grid-min-item-width from the minItemWidth prop", () => {
+    const { container } = render(
+      <FigureGrid images={images} minItemWidth={280} />,
+    );
+    const wrapper = container.firstChild as HTMLElement;
+    expect(wrapper.style.getPropertyValue("--met-grid-min-item-width")).toBe(
+      "280px",
+    );
+  });
+
   it("opens the gallery lightbox on a thumbnail click, showing the right image", () => {
     render(<FigureGrid images={images} clickAction="lightbox" />);
     fireEvent.click(

@@ -71,12 +71,29 @@ export const figureGridContract = defineComponentContract<FigureGridProps>()({
     },
     columns: {
       attribute: "columns",
+      // "numberOrAuto", not plain "number" - the one value this
+      // attribute accepts that isn't a count, the literal `"auto"`,
+      // needs a coercion kind that doesn't force-parse it to
+      // NaN/undefined before FigureGrid.tsx ever sees it (plain
+      // "number"'s coercion drops anything Number.parseFloat can't
+      // parse) - see PropCoercion's own comment.
+      kind: "numberOrAuto",
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        'Number of columns in the default "grid" layout - a preferred maximum, not a fixed count (see minItemWidth). `"auto"` drops the column-count formula entirely: every column is exactly minItemWidth wide, and however many fit is however many render.',
+    },
+    minItemWidth: {
+      attribute: "min-item-width",
       kind: "number",
+      default: 200,
       min: 1,
       configurableDefault: true,
       inheritable: false,
       security: "none",
-      description: 'Number of columns in the default "grid" layout.',
+      description:
+        'The floor "grid" layout\'s column width never shrinks below (px) before wrapping to fewer columns instead - also the fixed column width when columns="auto".',
     },
     layout: {
       attribute: "layout",
