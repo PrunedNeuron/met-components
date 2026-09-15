@@ -3,6 +3,7 @@ import {
   candidateBranchForVersion,
   classifyRemotePublication,
   compareStableSemver,
+  normalizeGeneratedChangelog,
   parseArgs,
   parseChangesetsPlan,
   parseLsRemote,
@@ -129,6 +130,15 @@ describe("release planning", () => {
     expect(compareStableSemver("2.0.0", "2.0.0")).toBe(0);
     expect(candidateBranchForVersion("1.0.0")).toBe("release/v1.0.0");
     expect(() => candidateBranchForVersion("1.0.0-rc.1")).toThrow();
+  });
+
+  it("removes indentation from generated blank changelog lines only", () => {
+    const generated =
+      "- Summary with a hard break.  \n  \n  - Nested detail\r\n\t\r\n  Final paragraph.\n";
+
+    expect(normalizeGeneratedChangelog(generated)).toBe(
+      "- Summary with a hard break.  \n\n  - Nested detail\r\n\r\n  Final paragraph.\n",
+    );
   });
 
   it("accepts only the documented command modes", () => {
