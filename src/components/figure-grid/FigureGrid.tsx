@@ -1,5 +1,11 @@
 import type { CSSProperties } from "react";
-import { useEffect, useMemo, useRef } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
 import { figureGridDefaults } from "../../config/builtInConfig";
 import { isPositive, makeVarSetter } from "../../shared/cssVars";
 import { FIGURE_REQUEST_OPEN_EVENT } from "../../shared/figureEvents";
@@ -63,6 +69,17 @@ const KNOWN_HOVER_EFFECTS = ["zoom"] as const;
 // of getting progressively later.
 const MAX_STAGGERED_ITEMS = 8;
 const STAGGER_STEP_SECONDS = 0.06;
+
+const figureSpecIds = new WeakMap<FigureSpec, number>();
+let nextFigureSpecId = 1;
+
+function figureSpecKey(spec: FigureSpec): number {
+  const existing = figureSpecIds.get(spec);
+  if (existing !== undefined) return existing;
+  const created = nextFigureSpecId++;
+  figureSpecIds.set(spec, created);
+  return created;
+}
 
 export type FigureSpec = {
   /** Image URL — any format the browser supports. */
@@ -399,7 +416,7 @@ export function FigureGrid({
   // gallery-wide failure. Always an array (never undefined), which is
   // what lets every use below drop the `images?`/`images ?? []` guards
   // the raw prop itself would otherwise need everywhere it's read.
-  const validImages = parseFigureSpecs(images);
+  const validImages = useMemo(() => parseFigureSpecs(images), [images]);
   // Validated/narrowed to only recognized, inheritable Figure keys -
   // see figureDefaults.schema.ts. Meaningful only for the slotted-
   // composition path below (useFigureChildren applies it to real child
@@ -449,6 +466,7 @@ export function FigureGrid({
     isClosing,
     open,
     close,
+    closeImmediately,
     goTo,
   } = useLightboxState(
     (i) => dispatchHostEvent(container, "met-figure-grid-open", { index: i }),
@@ -470,15 +488,72 @@ export function FigureGrid({
   const figureChildren = useFigureChildren(container, validFigureDefaults);
   const hasSlottedChildren = figureChildren.length > 0;
 
-  const galleryChildren = hasSlottedChildren
-    ? figureChildren.filter((child) => child.descriptor?.lightbox === true)
-    : [];
-  const galleryImages = !hasSlottedChildren
-    ? validImages.filter((image) => image.lightbox ?? isLightbox)
-    : [];
+  const galleryChildren = useMemo(
+    () =>
+      hasSlottedChildren
+        ? figureChildren.filter((child) => child.descriptor?.lightbox === true)
+        : [],
+    [hasSlottedChildren, figureChildren],
+  );
+  const galleryImages = useMemo(
+    () =>
+      !hasSlottedChildren
+        ? validImages.filter((image) => image.lightbox ?? isLightbox)
+        : [],
+    [hasSlottedChildren, validImages, isLightbox],
+  );
   const count = hasSlottedChildren
     ? galleryChildren.length
     : galleryImages.length;
+  const galleryIdentities: readonly object[] = useMemo(
+    () =>
+      hasSlottedChildren
+        ? galleryChildren.map((child) => child.element)
+        : galleryImages,
+    [hasSlottedChildren, galleryChildren, galleryImages],
+  );
+  const activeGalleryIdentityRef = useRef<object | undefined>(undefined);
+
+  const openGallery = useCallback(
+    (index: number, trigger: HTMLElement) => {
+      activeGalleryIdentityRef.current = galleryIdentities[index];
+      lastTriggerRef.current = trigger;
+      open(index);
+    },
+    [galleryIdentities, open],
+  );
+
+  const navigateGallery = useCallback(
+    (requestedIndex: number) => {
+      if (count === 0) return;
+      const next = ((requestedIndex % count) + count) % count;
+      activeGalleryIdentityRef.current = galleryIdentities[next];
+      goTo(next, count);
+    },
+    [count, galleryIdentities, goTo],
+  );
+
+  // Membership can change while the modal is open. Preserve the active
+  // item by identity across reordering; if it disappeared, select the
+  // nearest surviving index, or close synchronously when none remain.
+  useLayoutEffect(() => {
+    if (!isOpen || galleryIndex === null) return;
+    const activeIdentity = activeGalleryIdentityRef.current;
+    const preservedIndex = activeIdentity
+      ? galleryIdentities.indexOf(activeIdentity)
+      : -1;
+    if (preservedIndex >= 0) {
+      if (preservedIndex !== galleryIndex) goTo(preservedIndex, count);
+      return;
+    }
+    if (count === 0) {
+      closeImmediately();
+      return;
+    }
+    const neighborIndex = Math.min(galleryIndex, count - 1);
+    activeGalleryIdentityRef.current = galleryIdentities[neighborIndex];
+    goTo(neighborIndex, count);
+  }, [isOpen, galleryIndex, galleryIdentities, count, goTo, closeImmediately]);
 
   // layout="justified" (design.md's justified-gallery grid API cleanup) -
   // works identically across both render paths above: a slotted child's
@@ -524,15 +599,14 @@ export function FigureGrid({
       const idx = galleryChildren.findIndex((c) => c.element === target);
       if (idx === -1) return;
       e.preventDefault();
-      lastTriggerRef.current = target;
-      open(idx);
+      openGallery(idx, target);
     }
 
     hostEl.addEventListener(FIGURE_REQUEST_OPEN_EVENT, onRequestOpen);
     return () => {
       hostEl.removeEventListener(FIGURE_REQUEST_OPEN_EVENT, onRequestOpen);
     };
-  }, [container, isLightbox, galleryChildren, open]);
+  }, [container, isLightbox, galleryChildren, openGallery]);
 
   const className = [
     "met-figure-grid",
@@ -686,15 +760,14 @@ export function FigureGrid({
                 const itemLightbox = galleryItemIndex !== -1;
                 return (
                   <GridItem
-                    key={i}
+                    key={figureSpecKey(img)}
                     img={img}
                     index={i}
                     isLightbox={itemLightbox}
                     loadAnimation={loadAnimation}
                     justifiedBox={isJustified ? justifiedBoxes[i] : undefined}
                     onOpen={(_idx, trigger) => {
-                      lastTriggerRef.current = trigger;
-                      open(galleryItemIndex);
+                      openGallery(galleryItemIndex, trigger);
                     }}
                   />
                 );
@@ -710,7 +783,7 @@ export function FigureGrid({
         isOpen={isOpen}
         isClosing={isClosing}
         onClose={close}
-        onNavigate={(i) => goTo(i, count)}
+        onNavigate={navigateGallery}
         restoreFocusRef={lastTriggerRef}
         zoomable={isZoomable}
         maxZoom={maxZoom}

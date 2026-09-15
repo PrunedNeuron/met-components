@@ -835,6 +835,171 @@ describe("FigureGrid", () => {
       host.remove();
     });
 
+    it("preserves the active slotted Figure by identity when children reorder", async () => {
+      const { host, shadow, children } = renderWithChildren(
+        ["met-figure", "met-figure"],
+        { lightbox: true },
+      );
+      reportState(children[0] as HTMLElement, {
+        src: "a.png",
+        alt: "A",
+        lightbox: true,
+        zoomable: false,
+        maxZoom: 4,
+      });
+      reportState(children[1] as HTMLElement, {
+        src: "b.png",
+        alt: "B",
+        lightbox: true,
+        zoomable: false,
+        maxZoom: 4,
+      });
+      fireEvent(
+        children[1] as HTMLElement,
+        new CustomEvent("met-figure-request-open", {
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+        }),
+      );
+      host.insertBefore(children[1] as HTMLElement, children[0] as HTMLElement);
+      await vi.waitFor(() => {
+        expect(
+          (
+            shadow.querySelector(
+              ".met-figure-grid__lightbox-img",
+            ) as HTMLImageElement
+          ).src,
+        ).toContain("b.png");
+        expect(
+          shadow.querySelector(".met-figure-grid__lightbox-counter"),
+        ).toHaveTextContent("1 / 2");
+      });
+      host.remove();
+    });
+
+    it("selects a surviving neighbor when the active child leaves the gallery", async () => {
+      const { host, shadow, children } = renderWithChildren(
+        ["met-figure", "met-figure"],
+        { lightbox: true },
+      );
+      reportState(children[0] as HTMLElement, {
+        src: "a.png",
+        alt: "A",
+        lightbox: true,
+        zoomable: false,
+        maxZoom: 4,
+      });
+      reportState(children[1] as HTMLElement, {
+        src: "b.png",
+        alt: "B",
+        lightbox: true,
+        zoomable: false,
+        maxZoom: 4,
+      });
+      fireEvent(
+        children[1] as HTMLElement,
+        new CustomEvent("met-figure-request-open", {
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+        }),
+      );
+      reportState(children[1] as HTMLElement, {
+        src: "b.png",
+        alt: "B",
+        lightbox: false,
+        zoomable: false,
+        maxZoom: 4,
+      });
+      await vi.waitFor(() => {
+        expect(
+          (
+            shadow.querySelector(
+              ".met-figure-grid__lightbox-img",
+            ) as HTMLImageElement
+          ).src,
+        ).toContain("a.png");
+      });
+      host.remove();
+    });
+
+    it("selects a surviving neighbor when the active child is removed", async () => {
+      const { host, shadow, children } = renderWithChildren(
+        ["met-figure", "met-figure"],
+        { lightbox: true },
+      );
+      reportState(children[0] as HTMLElement, {
+        src: "a.png",
+        alt: "A",
+        lightbox: true,
+        zoomable: false,
+        maxZoom: 4,
+      });
+      reportState(children[1] as HTMLElement, {
+        src: "b.png",
+        alt: "B",
+        lightbox: true,
+        zoomable: false,
+        maxZoom: 4,
+      });
+      fireEvent(
+        children[1] as HTMLElement,
+        new CustomEvent("met-figure-request-open", {
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+        }),
+      );
+      children[1]?.remove();
+      await vi.waitFor(() => {
+        expect(
+          (
+            shadow.querySelector(
+              ".met-figure-grid__lightbox-img",
+            ) as HTMLImageElement
+          ).src,
+        ).toContain("a.png");
+        expect(
+          shadow.querySelector(".met-figure-grid__lightbox-counter"),
+        ).toBeNull();
+      });
+      host.remove();
+    });
+
+    it("closes immediately when no gallery members survive", async () => {
+      const { host, shadow, children } = renderWithChildren(["met-figure"], {
+        lightbox: true,
+      });
+      reportState(children[0] as HTMLElement, {
+        src: "only.png",
+        alt: "Only",
+        lightbox: true,
+        zoomable: false,
+        maxZoom: 4,
+      });
+      fireEvent(
+        children[0] as HTMLElement,
+        new CustomEvent("met-figure-request-open", {
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+        }),
+      );
+      reportState(children[0] as HTMLElement, {
+        src: "only.png",
+        alt: "Only",
+        lightbox: false,
+        zoomable: false,
+        maxZoom: 4,
+      });
+      await vi.waitFor(() => {
+        expect(shadow.querySelector("[role=dialog]")).toBeNull();
+      });
+      expect(document.body.style.position).not.toBe("fixed");
+      host.remove();
+    });
+
     it("upgrade-order independence: reads a child's descriptor immediately even when the child 'upgraded' (reported state) before this FigureGrid ever mounted", () => {
       // Simulates a child Figure custom element that upgraded and
       // dispatched its initial met-figure-state-change BEFORE its parent

@@ -68,6 +68,13 @@ export function useLightboxState(
     setIsClosing(true);
   }, [onClose]);
 
+  /** Immediately restores a valid closed state when gallery membership invalidates the active index. */
+  const closeImmediately = useCallback(() => {
+    setIsClosing(false);
+    setIndex(null);
+    onClose?.(lastIndexRef.current);
+  }, [onClose]);
+
   useEffect(() => {
     if (!isClosing) return;
     const timer = setTimeout(() => {
@@ -91,5 +98,5 @@ export function useLightboxState(
     [onNavigate],
   );
 
-  return { index, isOpen, isClosing, open, close, goTo };
+  return { index, isOpen, isClosing, open, close, closeImmediately, goTo };
 }
