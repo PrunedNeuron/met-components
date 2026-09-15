@@ -4,7 +4,7 @@ import {
   type FigureDescriptor,
   setFigureDescriptor,
 } from "../../shared/figureDescriptor";
-import { FigureGrid } from "./FigureGrid";
+import { FigureGrid, type FigureSpec } from "./FigureGrid";
 
 const images = [
   { src: "a.png", alt: "Dendrite 1" },
@@ -507,7 +507,7 @@ describe("FigureGrid", () => {
   });
 
   describe("per-item lightbox participation (mixed lightbox-enabled/disabled images)", () => {
-    function renderIntoShadowRoot(imgs: typeof images) {
+    function renderIntoShadowRoot(imgs: FigureSpec[]) {
       const host = document.createElement("div");
       const shadow = host.attachShadow({ mode: "open" });
       document.body.appendChild(host);

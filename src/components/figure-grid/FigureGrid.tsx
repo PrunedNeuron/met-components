@@ -359,6 +359,16 @@ function GridItem({
           sizes={img.sizes}
           alt={resolvedAlt}
           fetchPriority={img.fetchPriority}
+          // Native width/height attributes (not just CSS) let the browser
+          // reserve this thumbnail's on-page footprint before it
+          // downloads, reducing layout shift - see Figure's own
+          // intrinsicWidth/intrinsicHeight. Harmless alongside sizeStyle's
+          // own explicit CSS width/height (justifiedBox, an author
+          // width/height override, or a ratio) - CSS always wins the
+          // actual rendered size; these attributes only ever inform the
+          // browser's pre-load aspect-ratio guess.
+          width={img.intrinsicWidth}
+          height={img.intrinsicHeight}
           style={sizeStyle}
           // See Figure.tsx: loading="lazy" is unreliable inside a Shadow DOM.
           decoding="async"
@@ -544,6 +554,13 @@ export function FigureGrid({
   );
 
   const isZoomable = zoomable ?? zoomPan ?? false;
+  // figureDefaults can raise every legacy item's entrance animation
+  // collection-wide (e.g. figureDefaults={{ loadAnimation: "fade-up" }},
+  // matching Figure's own "fade-up" baseline) without changing this
+  // prop's own grid-level default ("none") - see figure.contract.ts's own
+  // comment on why FigureGrid hasn't adopted that baseline directly yet.
+  const effectiveLoadAnimation =
+    validFigureDefaults.loadAnimation ?? loadAnimation;
   const applied = parseModifiers(modifiers, KNOWN_MODIFIERS, "met-figure-grid");
   // FigureGrid only has variant/captionPosition equivalents to Figure's
   // discoverable props - no fit/position/captionOverlay concept here.
@@ -898,7 +915,7 @@ export function FigureGrid({
                     index={i}
                     displayIndex={galleryIndexForFullIndex[i]}
                     isLightbox={legacyItemLightbox[i] ?? false}
-                    loadAnimation={loadAnimation}
+                    loadAnimation={effectiveLoadAnimation}
                     justifiedBox={isJustified ? justifiedBoxes[i] : undefined}
                     figureDefaults={validFigureDefaults}
                     onOpen={(idx, trigger) => {
