@@ -213,9 +213,15 @@ describe("atomic publication inspection", () => {
     const partial = parseLsRemote(
       `${releaseSha}\trefs/heads/main\n${sourceSha}\trefs/heads/next\n`,
     );
+    const developmentAdvanced = parseLsRemote(
+      `${mainSha}\trefs/heads/main\n${tagObjectSha}\trefs/heads/next\n`,
+    );
 
     expect(classifyRemotePublication(published, context)).toBe("published");
     expect(classifyRemotePublication(notPublished, context)).toBe(
+      "not-published",
+    );
+    expect(classifyRemotePublication(developmentAdvanced, context)).toBe(
       "not-published",
     );
     expect(classifyRemotePublication(partial, context)).toBe("ambiguous");
