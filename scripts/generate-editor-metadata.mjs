@@ -63,6 +63,8 @@ function propTypeString(entry) {
       return "number";
     case "json":
       return "unknown";
+    case "numberOrAuto":
+      return 'number | "auto"';
     default:
       return "string";
   }

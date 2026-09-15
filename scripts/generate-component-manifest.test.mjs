@@ -146,6 +146,7 @@ describe("KNOWN_COERCION_KINDS", () => {
       "enum",
       "json",
       "number",
+      "numberOrAuto",
       "string",
     ]);
   });

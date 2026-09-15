@@ -61,6 +61,7 @@ export const KNOWN_COERCION_KINDS = new Set([
   "boolean",
   "json",
   "enum",
+  "numberOrAuto",
 ]);
 
 /**

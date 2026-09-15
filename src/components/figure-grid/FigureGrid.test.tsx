@@ -94,6 +94,19 @@ describe("FigureGrid", () => {
     errorSpy.mockRestore();
   });
 
+  it("renders the whole collection as a real <figure>, with the shared caption as a real <figcaption>", () => {
+    const { container } = render(
+      <FigureGrid images={images} caption="Simulated dendrites and plates." />,
+    );
+    const figure = container.querySelector(".met-figure-grid");
+    expect(figure?.tagName).toBe("FIGURE");
+    const caption = container.querySelector(".met-figure-grid__caption");
+    expect(caption?.tagName).toBe("FIGCAPTION");
+    // <figcaption> must be the figure's first or last child - here, the
+    // last (captionPosition defaults to "bottom").
+    expect(figure?.lastElementChild).toBe(caption);
+  });
+
   it("renders the shared title/caption inline, same as Figure", () => {
     const { container } = render(
       <FigureGrid

@@ -851,10 +851,17 @@ export function FigureGrid({
     );
   }
 
+  // A real <figcaption>, not a <div> - this is the whole collection's own
+  // caption (design.md's Phase 4 "make collection-level semantics
+  // intentional"), describing the full set of images the way a multi-
+  // panel scientific figure's single caption describes every panel.
+  // Placed as either the first or last child of the outer <figure> below
+  // (isCaptionTop swaps which), satisfying <figcaption>'s own "must be
+  // the figure's first or last child" requirement.
   const captionBlock = captionHtml && (
     <RichCaption
       html={captionHtml}
-      as="div"
+      as="figcaption"
       part="caption"
       className={`met-figure-grid__caption met-fill-width${captionAlign ? ` met-figure-grid__caption--${captionAlign}` : ""}${captionStyle !== "default" ? ` met-figure-grid__caption--style-${captionStyle}` : ""}`}
     />
@@ -914,7 +921,15 @@ export function FigureGrid({
     // of .met-figure-grid, not a descendant, so it needs these custom
     // properties applied at this level too.
     <div style={gridStyle}>
-      <div className={className}>
+      {/* A real <figure>, not a bare <div> - the whole collection is
+          conceptually a (possibly multi-panel) figure in its own right,
+          with captionBlock above/below as its own real <figcaption> when
+          a collection title/caption is given. Nested child Figures (both
+          the legacy images[]-adapter GridItem's own per-item <figure>,
+          and a real slotted <met-figure> custom element's independent
+          Shadow-DOM-isolated <figure>) keep their own separate semantics
+          regardless - nested <figure> elements are valid HTML. */}
+      <figure className={className}>
         {isCaptionTop && captionBlock}
         <ul
           className="met-figure-grid__items"
@@ -973,7 +988,7 @@ export function FigureGrid({
               })}
         </ul>
         {!isCaptionTop && captionBlock}
-      </div>
+      </figure>
 
       <Lightbox
         classPrefix="met-figure-grid"
