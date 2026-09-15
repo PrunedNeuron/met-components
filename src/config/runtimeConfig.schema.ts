@@ -124,10 +124,9 @@ export type RuntimeConfigOutput = v.InferOutput<typeof runtimeConfigSchema>;
 /**
  * Validates an untrusted value against `runtimeConfigSchema`, throwing
  * Valibot's own `ValiError` (with a readable, multi-issue `.message`) on
- * failure. A thin, deliberately trivial wrapper - exists only so a future
- * caller (Phase 9's runtime config loader) has one obvious entry point
- * rather than needing to know `v.parse` is the right Valibot function to
- * reach for.
+ * failure. A thin, deliberately trivial wrapper used by the runtime config
+ * loader so callers do not need to know that `v.parse` is the right Valibot
+ * entry point.
  */
 export function parseRuntimeConfig(input: unknown): RuntimeConfigOutput {
   return v.parse(runtimeConfigSchema, input);

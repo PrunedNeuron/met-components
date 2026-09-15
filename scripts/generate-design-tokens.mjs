@@ -52,9 +52,10 @@ const CSS_TOKEN_MAP = [
   ["math.size", "--met-math-size", true],
 ];
 
-/** yaml path -> JSON key (not CSS) - these don't go into CSS, only JSON config */
+/** yaml path -> JSON key. A value may also be emitted as a CSS token. */
 const JSON_CONFIG_MAP = [
   ["math.font", "mathFont", false], // false = optional, not required
+  ["math.size", "mathSize", true],
   [
     "lightbox.caption.max-share-of-available",
     "lightboxCaptionMaxShareOfAvailable",

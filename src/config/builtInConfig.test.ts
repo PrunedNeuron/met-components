@@ -7,6 +7,7 @@ import {
 import { figureContract } from "../contracts/figure.contract";
 import { figureGridContract } from "../contracts/figure-grid.contract";
 import { mathContract } from "../contracts/math.contract";
+import generatedConfig from "../shared/generated-config.json";
 import {
   builtInComponentDefaults,
   builtInConfig,
@@ -202,6 +203,9 @@ describe("builtInConfig - numeric token derivation", () => {
 });
 
 describe("builtInConfig - full object composition", () => {
+  it("derives math size from generated build configuration", () => {
+    expect(builtInConfig.build.math.size).toBe(generatedConfig.mathSize);
+  });
   it("builtInConfig.runtime.components matches the individually-exported per-component defaults", () => {
     expect(builtInConfig.runtime.components).toBe(builtInComponentDefaults);
     expect(builtInConfig.runtime.components.figure).toBe(figureDefaults);

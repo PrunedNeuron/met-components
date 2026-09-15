@@ -71,11 +71,9 @@ export const builtInBuildConfig: BuildConfig = {
     // is validated against this same union at build time by
     // generate-design-tokens.mjs's own VALID_MATH_FONTS check.
     font: (generatedConfig.mathFont ?? null) as MathFont | null,
-    // build.config.yaml `math.size` / generated-tokens.css `--met-math-size`
-    // - not in generated-config.json (JSON_CONFIG_MAP only carries
-    // math.font, not math.size - see generate-design-tokens.mjs), so
-    // mirrored by hand like the theme tokens above.
-    size: "1.21em",
+    // Generated from the same build.config.yaml value that emits
+    // generated-tokens.css's --met-math-size.
+    size: generatedConfig.mathSize,
   },
 };
 
