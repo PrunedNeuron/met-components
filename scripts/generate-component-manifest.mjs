@@ -58,6 +58,7 @@ const SCHEMA_VERSION = 1;
 export const KNOWN_COERCION_KINDS = new Set([
   "string",
   "number",
+  "number-or-auto",
   "boolean",
   "json",
   "enum",

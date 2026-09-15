@@ -2,7 +2,12 @@ import { FIGURE_PROP_SCHEMA } from "../figure/Figure.propSchema";
 import { FIGURE_GRID_PROP_SCHEMA } from "../figure-grid/FigureGrid.propSchema";
 import { MATH_PROP_SCHEMA } from "../math/Math.propSchema";
 
-export type PropType = "string" | "number" | "boolean" | "json";
+export type PropType =
+  | "string"
+  | "number"
+  | "number-or-auto"
+  | "boolean"
+  | "json";
 export type PropSchema = Record<string, PropType>;
 
 export type ComponentSchemaEntry = {

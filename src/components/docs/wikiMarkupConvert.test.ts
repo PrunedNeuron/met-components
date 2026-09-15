@@ -114,6 +114,16 @@ describe("convertWikiMarkup", () => {
     expect(result.html.code).toContain('full-src="relative/path.png"');
   });
 
+  it("converts number-or-auto attributes without losing numeric JSX values", () => {
+    expect(
+      convertWikiMarkup('<met figure-grid images="[]" columns="3">').jsx.code,
+    ).toContain("columns={3}");
+    expect(
+      convertWikiMarkup('<met figure-grid images="[]" columns="auto">').jsx
+        .code,
+    ).toContain('columns="auto"');
+  });
+
   it("drops the whole srcset attribute if any one candidate URL is unsafe", () => {
     const source = `<met figure src="a.jpg" srcset="a.jpg 480w, javascript:alert(1) 900w">`;
     const result = convertWikiMarkup(source);

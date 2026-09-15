@@ -199,10 +199,11 @@ export function defineComponentContract<Props extends object>() {
 
 const COERCION_TO_SCHEMA_TYPE: Record<
   PropCoercion,
-  "string" | "number" | "boolean" | "json"
+  "string" | "number" | "number-or-auto" | "boolean" | "json"
 > = {
   string: "string",
   number: "number",
+  "number-or-auto": "number-or-auto",
   boolean: "boolean",
   json: "json",
   enum: "string",
@@ -222,8 +223,14 @@ const COERCION_TO_SCHEMA_TYPE: Record<
  */
 export function contractToPropSchema<Props extends object>(
   contract: ComponentContract<Props>,
-): Record<string, "string" | "number" | "boolean" | "json"> {
-  const schema: Record<string, "string" | "number" | "boolean" | "json"> = {};
+): Record<
+  string,
+  "string" | "number" | "number-or-auto" | "boolean" | "json"
+> {
+  const schema: Record<
+    string,
+    "string" | "number" | "number-or-auto" | "boolean" | "json"
+  > = {};
   for (const [key, entry] of Object.entries(contract.props) as [
     string,
     PropContractEntry,

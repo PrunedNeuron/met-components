@@ -221,7 +221,11 @@ export function toJsx(
       continue;
     }
 
-    if (type === "number") {
+    if (type === "number" || type === "number-or-auto") {
+      if (type === "number-or-auto" && raw.toLowerCase() === "auto") {
+        lines.push(`${propName}="auto"`);
+        continue;
+      }
       const num = Number(raw);
       if (Number.isFinite(num)) {
         lines.push(`${propName}={${num}}`);
