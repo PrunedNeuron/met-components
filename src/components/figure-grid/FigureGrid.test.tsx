@@ -642,6 +642,49 @@ describe("FigureGrid", () => {
         container.querySelectorAll("button.met-figure-grid-item__media"),
       ).toHaveLength(1);
     });
+
+    it("closes the gallery, rather than leaving a stuck scroll lock with no visible dialog, if the open image stops participating", async () => {
+      const host = document.createElement("div");
+      const shadow = host.attachShadow({ mode: "open" });
+      document.body.appendChild(host);
+      const { rerender } = render(
+        <FigureGrid
+          images={[
+            { src: "a.png", alt: "A" },
+            { src: "b.png", alt: "B" },
+          ]}
+          lightbox
+          container={shadow}
+        />,
+        { container: shadow as unknown as HTMLElement },
+      );
+
+      // Open the gallery on the second (last) image.
+      const triggers = shadow.querySelectorAll(
+        "button.met-figure-grid-item__media",
+      );
+      fireEvent.click(triggers[1] as HTMLElement);
+      expect(shadow.querySelector("dialog")).not.toBeNull();
+
+      // Re-render with that same open image now excluded from the
+      // gallery (its own lightbox explicitly turned off) - the
+      // participating set shrinks out from under the still-open index.
+      rerender(
+        <FigureGrid
+          images={[
+            { src: "a.png", alt: "A" },
+            { src: "b.png", alt: "B", lightbox: false },
+          ]}
+          lightbox
+          container={shadow}
+        />,
+      );
+
+      await vi.waitFor(() => {
+        expect(shadow.querySelector("dialog")).toBeNull();
+      });
+      host.remove();
+    });
   });
 
   describe("images[] entry href URL safety", () => {

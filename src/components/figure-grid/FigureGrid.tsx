@@ -673,6 +673,22 @@ export function FigureGrid({
     if (p) count++;
   }
 
+  // If the participating set shrinks while the gallery is open (a
+  // slotted child removed from the DOM, or its own resolved lightbox
+  // value flipping to false, both while its Lightbox entry was the one
+  // currently showing), `galleryIndex` can end up pointing past the end
+  // of the now-shorter `lightboxImages` - Lightbox itself renders null
+  // for an out-of-range index but `isOpen` stays true, leaving
+  // useScrollLock's page-scroll lock stuck with no visible dialog/close
+  // control. Closing outright here, rather than remapping/clamping to a
+  // nearby index, avoids ever silently swapping in a DIFFERENT image
+  // than the one the reader was actually looking at.
+  useEffect(() => {
+    if (isOpen && galleryIndex !== null && galleryIndex >= count) {
+      close();
+    }
+  }, [isOpen, galleryIndex, count, close]);
+
   // layout="justified" (design.md's justified-gallery grid API cleanup) -
   // works identically across both render paths above: a slotted child's
   // ratio comes from its own already-reported FigureDescriptor (updated
@@ -777,6 +793,25 @@ export function FigureGrid({
   }
   if (isPositive(rowHeight)) {
     setGridVar("--met-grid-row-height", `${rowHeight}px`);
+  }
+  if (layout === "row") {
+    // Lets a real slotted <met-figure> child (a separate Shadow DOM this
+    // grid's own met-figure-grid-item__* rules can never reach) still
+    // participate in "every image in a row shares one common height" -
+    // see Figure.css's own comment on these two custom properties, which
+    // it only ever consumes when they're actually set (i.e. only in this
+    // branch). Not gated by isPositive(rowHeight) the way
+    // --met-grid-row-height above is - that only needs setting when the
+    // author overrides the CSS-only 220px default, but these two need
+    // setting unconditionally whenever layout="row" is active, matching
+    // that same effective default (rowHeight ?? 220) explicitly, since a
+    // slotted child's own shadow root has no way to see FigureGrid.css's
+    // :host default at all.
+    setGridVar(
+      "--met-figure-row-forced-height",
+      `${isPositive(rowHeight) ? rowHeight : 220}px`,
+    );
+    setGridVar("--met-figure-row-forced-width", "auto");
   }
   if (isPositive(minItemWidth)) {
     setGridVar("--met-grid-min-item-width", `${minItemWidth}px`);
