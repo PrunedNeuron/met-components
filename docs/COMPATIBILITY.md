@@ -12,9 +12,9 @@ file to match, per its own "Keeping this file current" note at the end.
 
 | | |
 | --- | --- |
-| **DokuWiki, tested against** | "Mort" (`release-2026-07-14c`) — CI's `php` job (`.github/workflows/ci.yml`) runs the full `test-syntax.php` regression suite against a real checkout of exactly this release, not a mock of DokuWiki's parser internals. |
+| **DokuWiki, tested against** | "Mort" (`release-2026-07-14c`) and "Jack Jackrum" (`release-2023-04-04a`) — CI's `php` matrix (`.github/workflows/ci.yml`) runs the full `test-syntax.php` regression suite against real, commit-pinned checkouts of both releases, not mocks of DokuWiki's parser internals. |
 | **PHP, tested against** | 8.2 (CI's `php` job). |
-| **PHP, intended minimum** | 7.4 — the actual syntax-level floor, not the looser "PHP 7.x" this file previously claimed. `inc/component.php` uses typed properties (`private static ?array $manifest = null;`, `private static bool $loadAttempted = false;`), a PHP 7.4 language feature; anything before 7.4 fails to *parse* this file at all, independent of any polyfill. Its own `str_starts_with()` polyfill (that function was only added to core in PHP 8.0) is what actually extends real *runtime* support down to 7.4 — without it, the floor would be 8.0 despite the typed properties parsing fine on 7.4–7.x. Neither the 7.4 floor nor anything between it and 8.2 is exercised by CI (which only runs against 8.2) — treat this as a declared intent to verify against your own install, not a CI-verified guarantee. This project does not separately verify DokuWiki's own PHP requirement for the "Mort" release tested above (network access to dokuwiki.org isn't available in this environment) — if DokuWiki itself requires something newer than 7.4, that DokuWiki-side requirement is the one that actually governs a real deployment, this plugin's own 7.4 floor notwithstanding. |
+| **PHP, intended minimum** | 7.4 — the actual syntax-level floor, not the looser "PHP 7.x" this file previously claimed. `inc/component.php` uses typed properties (`private static ?array $manifest = null;`, `private static bool $loadAttempted = false;`), a PHP 7.4 language feature; anything before 7.4 fails to *parse* this file at all, independent of any polyfill. Its own `str_starts_with()` polyfill (that function was only added to core in PHP 8.0) is what actually extends real *runtime* support down to 7.4 — without it, the floor would be 8.0 despite the typed properties parsing fine on 7.4–7.x. Neither the 7.4 floor nor anything between it and 8.2 is exercised by CI (which only runs against 8.2) — treat this as a declared intent to verify against your own install, not a CI-verified guarantee. This project does not separately verify DokuWiki's own PHP requirements for the releases tested above — if DokuWiki itself requires something newer than 7.4, that DokuWiki-side requirement is the one that actually governs a real deployment, this plugin's own 7.4 floor notwithstanding. |
 
 The plugin's PHP side (`dokuwiki-plugin/metcomponents/`) uses only
 ordinary, long-standing DokuWiki extension mechanisms — `ActionPlugin`/
@@ -45,12 +45,11 @@ newer `PluginController` (present by "Mort") falls through to the
 subdirectory scan regardless of a root `syntax.php`'s presence, so this
 fix is purely additive/harmless there too.
 
-Beyond that specific, now-fixed issue, a release meaningfully older than
-"Mort" is more likely to trip over an unrelated PHP-version or
-`ModeRegistry`-internals difference than any of this plugin's own
-mechanisms — if you're deploying against a materially older release, run
-`test-syntax.php` against it yourself first (see that file's own header
-comment for the exact steps) rather than assuming.
+Beyond those two tested releases, another DokuWiki version is more likely
+to trip over an unrelated PHP-version or `ModeRegistry`-internals
+difference than any of this plugin's own mechanisms — run
+`test-syntax.php` against the intended checkout first (see that file's
+own header comment for the exact steps) rather than assuming.
 
 ## Browser (the actual rendered components)
 

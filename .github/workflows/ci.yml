@@ -5,7 +5,6 @@ on:
     branches: [main, next]
     tags: ['v*']
   pull_request:
-    branches: [main, next]
   workflow_dispatch:
 
 permissions:
@@ -79,13 +78,26 @@ jobs:
             test "$version" = "$main_version"
           fi
 
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm run check:plugin-info
-      - run: pnpm run check:generated
-      - run: pnpm run lint
-      - run: pnpm run lint:md
-      - run: pnpm run spellcheck
-      - run: pnpm run test:coverage
+      - name: Install frozen dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check generated plugin metadata
+        run: pnpm run check:plugin-info
+
+      - name: Check generated source artifacts
+        run: pnpm run check:generated
+
+      - name: Run Biome checks
+        run: pnpm run lint
+
+      - name: Lint Markdown
+        run: pnpm run lint:md
+
+      - name: Check spelling
+        run: pnpm run spellcheck
+
+      - name: Run unit tests with coverage
+        run: pnpm run test:coverage
 
       - name: Upload coverage report
         if: always()
@@ -95,12 +107,16 @@ jobs:
           path: coverage/
           retention-days: 14
 
-      - run: pnpm run build
-      - run: pnpm run check:bundle-size
+      - name: Build production plugin
+        run: pnpm run build
+
+      - name: Check bundle-size budgets
+        run: pnpm run check:bundle-size
 
       # Documentation is part of the release. Build it on next/PRs too so a
       # broken Storybook cannot first be discovered after a release is tagged.
-      - run: pnpm run storybook:build
+      - name: Build Storybook
+        run: pnpm run storybook:build
 
       # For release-tag runs, create exactly the artifact that will later be
       # attached permanently to the GitHub Release.
@@ -147,7 +163,8 @@ jobs:
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
 
-      - run: pnpm install --frozen-lockfile
+      - name: Install frozen dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Get installed Playwright version
         id: playwright-version
@@ -170,7 +187,8 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: pnpm exec playwright install-deps chromium
 
-      - run: pnpm run test:browser
+      - name: Run Chromium browser tests
+        run: pnpm run test:browser
 
       - name: Upload Playwright report on failure
         if: failure()
@@ -181,9 +199,20 @@ jobs:
           retention-days: 14
 
   php:
-    name: PHP CI
+    name: PHP + DokuWiki (${{ matrix.dokuwiki.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
+
+    strategy:
+      fail-fast: false
+      matrix:
+        dokuwiki:
+          - name: Mort
+            ref: release-2026-07-14c
+            sha: e674707568da10ecfdba47a1c21acccefd168ff9
+          - name: Jack Jackrum
+            ref: release-2023-04-04a
+            sha: 871aaf69ac1868037618747e232aa177cf2225d8
 
     steps:
       - uses: actions/checkout@v7
@@ -213,17 +242,19 @@ jobs:
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
 
-      - run: pnpm install --frozen-lockfile
+      - name: Install frozen dependencies
+        run: pnpm install --frozen-lockfile
 
-      - run: pnpm run manifest:generate
+      - name: Generate component manifest
+        run: pnpm run manifest:generate
 
       # The readable upstream release tag is kept here, but its immutable
       # commit SHA is also verified. If upstream ever moves the tag, CI fails
       # instead of silently testing a different DokuWiki version.
-      - name: Check out pinned DokuWiki for test-syntax.php
+      - name: Check out pinned DokuWiki ${{ matrix.dokuwiki.ref }}
         env:
-          DOKUWIKI_REF: release-2026-07-14c
-          DOKUWIKI_SHA: e674707568da10ecfdba47a1c21acccefd168ff9
+          DOKUWIKI_REF: ${{ matrix.dokuwiki.ref }}
+          DOKUWIKI_SHA: ${{ matrix.dokuwiki.sha }}
         run: |
           set -euo pipefail
 
@@ -232,31 +263,23 @@ jobs:
 
           test "$(git -C /tmp/dokuwiki rev-parse HEAD)" = "$DOKUWIKI_SHA"
 
-          mkdir -p /tmp/dokuwiki/lib/plugins/metcomponents
+          # Install the complete plugin tree, preserving the same structure
+          # packaged for releases. In particular, the generated manifest must
+          # remain under dist/ rather than being flattened into the plugin root.
+          cp -a \
+            dokuwiki-plugin/metcomponents \
+            /tmp/dokuwiki/lib/plugins/metcomponents
 
-          # -r (not a flat *.php glob) - the plugin has no root syntax.php
-          # at all (every syntax class - leaf.php, inline.php,
-          # container.php - lives under syntax/ as its own plugin
-          # component, deliberately: a real DokuWiki release still in the
-          # wild, 2023-04-04a "Jack Jackrum", only scans a plugin's
-          # syntax/ subdirectory for extra components when there is NO
-          # root syntax.php - see syntax/leaf.php's own header comment).
-          # inc/component.php (the shared parsing/security/manifest
-          # helper) must come along too, alongside the freshly generated
-          # manifest.
-          cp -r \
-            dokuwiki-plugin/metcomponents/syntax \
-            dokuwiki-plugin/metcomponents/inc \
-            dokuwiki-plugin/metcomponents/action.php \
-            dokuwiki-plugin/metcomponents/plugin.info.txt \
-            /tmp/dokuwiki/lib/plugins/metcomponents/
-          mkdir -p /tmp/dokuwiki/lib/plugins/metcomponents/dist
-          cp \
+          test ! -e /tmp/dokuwiki/lib/plugins/metcomponents/syntax.php
+          test -f /tmp/dokuwiki/lib/plugins/metcomponents/syntax/leaf.php
+          test -f /tmp/dokuwiki/lib/plugins/metcomponents/syntax/inline.php
+          test -f /tmp/dokuwiki/lib/plugins/metcomponents/syntax/container.php
+          cmp -s \
             dokuwiki-plugin/metcomponents/dist/component-manifest.json \
-            /tmp/dokuwiki/lib/plugins/metcomponents/dist/
+            /tmp/dokuwiki/lib/plugins/metcomponents/dist/component-manifest.json
 
-      - name: Run syntax.php regression suite
-        run: php dokuwiki-plugin/metcomponents/test-syntax.php /tmp/dokuwiki
+      - name: Run full DokuWiki parsing and rendering regression suite
+        run: php /tmp/dokuwiki/lib/plugins/metcomponents/test-syntax.php /tmp/dokuwiki
 
   # Runs only for release tags, and only after every real validation job has
   # succeeded. The temporary Actions artifact is converted into a permanent

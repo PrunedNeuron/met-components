@@ -7,17 +7,13 @@
  * NOT a DokuWiki-framework PHPUnit test (this project has no other PHP
  * test infrastructure, so this avoids introducing one just for a few
  * files). Run directly against a local DokuWiki checkout (both a real,
- * current "Mort"-generation install AND, ideally, an older one still in
- * the wild - see syntax/leaf.php's own header comment on why there is no
- * root syntax.php - the plugin's actual behavior depends on real
- * ModeRegistry/Lexer semantics this file exercises for real, not mocks
- * of them):
+ * current "Mort"-generation install AND the older "Jack Jackrum"
+ * release still in the wild - see syntax/leaf.php's own header comment
+ * on why there is no root syntax.php. The plugin's actual behavior
+ * depends on real ModeRegistry/Lexer semantics this file exercises for
+ * real, not mocks of them):
  *
- *   mkdir -p /path/to/dokuwiki/lib/plugins/metcomponents/dist
- *   cp -r syntax action.php inc plugin.info.txt \
- *     /path/to/dokuwiki/lib/plugins/metcomponents/
- *   cp dist/component-manifest.json \
- *     /path/to/dokuwiki/lib/plugins/metcomponents/dist/component-manifest.json
+ *   cp -a . /path/to/dokuwiki/lib/plugins/metcomponents
  *   php -d DOKUWIKI_INC=/path/to/dokuwiki test-syntax.php /path/to/dokuwiki
  *
  * (`dist/component-manifest.json` must exist first - run `pnpm run build`
@@ -91,8 +87,19 @@ if (!$dokuwikiPath || !is_dir($dokuwikiPath)) {
 define('DOKU_INC', rtrim($dokuwikiPath, '/') . '/');
 chdir(DOKU_INC);
 require_once(DOKU_INC . 'inc/init.php');
+require_once(DOKU_PLUGIN . 'metcomponents/inc/component.php');
 
 $failures = 0;
+
+echo "generated component manifest\n";
+$manifest = metcomponents_component_manifest::load();
+$imagesMetadata = $manifest['components']['figure-grid']['attributes']['images'] ?? null;
+if (is_array($imagesMetadata) && ($imagesMetadata['security'] ?? null) === 'structured') {
+    echo "  PASS  the installed generated manifest is loaded instead of the built-in fallback\n";
+} else {
+    $failures++;
+    echo "  FAIL  the installed generated manifest is loaded instead of the built-in fallback\n";
+}
 
 function assertRenders(string $label, string $wikitext, string $mustContain, array $mustNotContain = []): void
 {

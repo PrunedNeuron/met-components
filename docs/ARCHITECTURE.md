@@ -720,12 +720,14 @@ nested composition, self-nesting, the legacy-leaf discriminator
 (including the "the word `images` appears inside a quoted caption"
 false-positive case design.md §32 calls out explicitly), unclosed
 containers, stray `</met>`, and Math's inline paragraph behavior -
-verified for real against a pinned DokuWiki "Mort" checkout in CI's `php`
-job (`release-2026-07-14c`), not by code inspection alone, per design.md
-§31's explicit "add a real nested-container PHP integration test"
-requirement. That CI job also runs `pnpm run manifest:generate` before
-copying the plugin into the checkout, since the manifest is a build
-artifact the PHP layer needs but doesn't itself produce.
+verified for real against commit-pinned DokuWiki "Mort"
+(`release-2026-07-14c`) and "Jack Jackrum" (`release-2023-04-04a`)
+checkouts in CI's `php` matrix, not by code inspection alone, per
+design.md §31's explicit "add a real nested-container PHP integration
+test" requirement. Each matrix job also runs `pnpm run manifest:generate`
+before copying the complete plugin tree into the checkout, since the
+manifest is a build artifact the PHP layer needs but doesn't itself
+produce.
 
 **Not yet done** (later phases): `syntax/flow.php` (a `stack`-paragraph
 container that wraps ordinary DokuWiki content plus nested
