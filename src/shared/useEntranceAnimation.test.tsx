@@ -64,18 +64,18 @@ describe("useEntranceAnimation", () => {
     const unobserve = vi.fn();
     const disconnect = vi.fn();
     const OriginalIO = window.IntersectionObserver;
-    const constructor = vi.fn();
+    const observerConstructor = vi.fn();
     // @ts-expect-error minimal observer stub
     window.IntersectionObserver = class {
       constructor(callback: IntersectionObserverCallback) {
-        constructor(callback);
+        observerConstructor(callback);
       }
       observe = observe;
       unobserve = unobserve;
       disconnect = disconnect;
     };
     const view = render(<Pair />);
-    expect(constructor).toHaveBeenCalledTimes(1);
+    expect(observerConstructor).toHaveBeenCalledTimes(1);
     expect(observe).toHaveBeenCalledTimes(2);
     view.unmount();
     expect(unobserve).toHaveBeenCalledTimes(2);

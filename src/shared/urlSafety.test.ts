@@ -22,6 +22,7 @@ describe("URL safety", () => {
     (url) => {
       expect(new URL(url, "https://example.test").protocol).toBe("javascript:");
       expect(isSafeUrl(url, true)).toBe(false);
+      expect(isSafeSrcset(`safe.png 1x, ${url} 2x`)).toBe(false);
     },
   );
 });

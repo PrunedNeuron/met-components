@@ -115,13 +115,15 @@ describe("convertWikiMarkup", () => {
   });
 
   it("converts number-or-auto attributes without losing numeric JSX values", () => {
-    expect(
-      convertWikiMarkup('<met figure-grid images="[]" columns="3">').jsx.code,
-    ).toContain("columns={3}");
-    expect(
-      convertWikiMarkup('<met figure-grid images="[]" columns="auto">').jsx
-        .code,
-    ).toContain('columns="auto"');
+    const numeric = convertWikiMarkup(
+      '<met figure-grid images="[]" columns="3">',
+    );
+    const automatic = convertWikiMarkup(
+      '<met figure-grid images="[]" columns="auto">',
+    );
+    if (!numeric.ok || !automatic.ok) throw new Error("conversion failed");
+    expect(numeric.jsx.code).toContain("columns={3}");
+    expect(automatic.jsx.code).toContain('columns="auto"');
   });
 
   it("drops the whole srcset attribute if any one candidate URL is unsafe", () => {
@@ -137,6 +139,17 @@ describe("convertWikiMarkup", () => {
       const result = convertWikiMarkup(`<met figure src="${src}">`);
       if (!result.ok) throw new Error(result.error);
       expect(result.html.code).not.toContain("src=");
+    },
+  );
+
+  it.each(["java\tscript:x", "java\nscript:x", "java\rscript:x"])(
+    "drops WHATWG-normalized scheme obfuscation from srcset examples",
+    (src) => {
+      const result = convertWikiMarkup(
+        `<met figure src="safe.png" srcset="safe.png 1x, ${src} 2x">`,
+      );
+      if (!result.ok) throw new Error(result.error);
+      expect(result.html.code).not.toContain("srcset=");
     },
   );
 

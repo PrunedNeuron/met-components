@@ -223,10 +223,7 @@ const COERCION_TO_SCHEMA_TYPE: Record<
  */
 export function contractToPropSchema<Props extends object>(
   contract: ComponentContract<Props>,
-): Record<
-  string,
-  "string" | "number" | "number-or-auto" | "boolean" | "json"
-> {
+): Record<string, "string" | "number" | "number-or-auto" | "boolean" | "json"> {
   const schema: Record<
     string,
     "string" | "number" | "number-or-auto" | "boolean" | "json"

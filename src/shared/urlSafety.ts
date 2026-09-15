@@ -9,7 +9,9 @@ export function isSafeUrl(value: string, allowData: boolean): boolean {
   // here so `java\tscript:` cannot become active only after validation.
   const normalized = value.replace(/[\t\n\r]/g, "").trim();
   const scheme = SCHEME.exec(normalized)?.[1]?.toLowerCase();
-  return !scheme || SAFE_SCHEMES.has(scheme) || (allowData && scheme === "data");
+  return (
+    !scheme || SAFE_SCHEMES.has(scheme) || (allowData && scheme === "data")
+  );
 }
 
 /**
@@ -18,7 +20,8 @@ export function isSafeUrl(value: string, allowData: boolean): boolean {
  * parser is used; a plain `src` remains the supported inline-image path.
  */
 export function isSafeSrcset(value: string): boolean {
-  return value.split(",").every((candidate) => {
+  const normalized = value.replace(/[\t\n\r]/g, "");
+  return normalized.split(",").every((candidate) => {
     const trimmed = candidate.trim();
     if (!trimmed) return true;
     const url = trimmed.split(/\s+/, 1)[0] ?? "";
@@ -31,7 +34,8 @@ export function validateSecurityValue(
   security: PropSecurityCategory,
 ): unknown {
   if (typeof value !== "string") return value;
-  if (security === "image-url") return isSafeUrl(value, true) ? value : undefined;
+  if (security === "image-url")
+    return isSafeUrl(value, true) ? value : undefined;
   if (security === "navigation-url")
     return isSafeUrl(value, false) ? value : undefined;
   if (security === "srcset") return isSafeSrcset(value) ? value : undefined;

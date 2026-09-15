@@ -284,6 +284,12 @@ foreach (["java\tscript:alert(1)", "java\nscript:alert(1)", "java\rscript:alert(
         '<met-figure caption="x"></met-figure>',
         ['javascript', 'src='],
     );
+    assertRenders(
+        'ASCII whitespace/control characters cannot obfuscate javascript in srcset',
+        '<wc figure src="a.png" srcset="a.png 1x, ' . $obfuscated . ' 2x">',
+        '<met-figure src="a.png"></met-figure>',
+        ['javascript', 'srcset='],
+    );
 }
 
 assertRenders(

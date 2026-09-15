@@ -361,7 +361,8 @@ final class metcomponents_component_manifest
      */
     public static function isSafeSrcset(string $value): bool
     {
-        foreach (explode(',', $value) as $candidate) {
+        $normalized = preg_replace('/[\x09\x0A\x0D]/', '', $value);
+        foreach (explode(',', $normalized) as $candidate) {
             $candidate = trim($candidate);
             if ($candidate === '') {
                 continue;

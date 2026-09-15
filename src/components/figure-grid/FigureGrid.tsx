@@ -569,7 +569,7 @@ export function FigureGrid({
   const { containerRef: justifiedContainerRef, rows: justifiedRows } =
     useJustifiedLayout(
       justifiedRatios,
-      targetRowHeight ?? figureGridDefaults.targetRowHeight,
+      targetRowHeight ?? figureGridDefaults.targetRowHeight ?? 220,
       JUSTIFIED_GAP_PX,
     );
   // Flat, original-item-order list of computed boxes (justifiedRows
