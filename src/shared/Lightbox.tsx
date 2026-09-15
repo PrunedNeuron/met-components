@@ -37,6 +37,9 @@ export type LightboxImage = {
   captionHtml?: string;
   /** Figure-only: FigureGrid's gallery caption has no alignment override. */
   captionAlign?: "left" | "center" | "right";
+  /** Per-image override for the gallery's own `zoomable`/`maxZoom` props - FigureGrid's legacy `images[]`/slotted children can each set their own (see FigureGrid.tsx). Falls back to the gallery-level prop when unset - Figure's own single-image usage never sets this, relying entirely on that fallback. */
+  zoomable?: boolean;
+  maxZoom?: number;
 };
 
 export interface LightboxProps {
@@ -104,6 +107,13 @@ export function Lightbox({
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const current = images[index];
   const count = images.length;
+  // A per-image override wins over the gallery-level prop when set -
+  // FigureGrid's legacy images[]/slotted children can each resolve their
+  // own zoomable/maxZoom (see FigureGrid.tsx); Figure's own single-image
+  // usage never sets this per-image field, so it always falls through to
+  // its existing gallery-level zoomable/maxZoom exactly as before.
+  const effectiveZoomable = current?.zoomable ?? zoomable;
+  const effectiveMaxZoom = current?.maxZoom ?? maxZoom;
 
   const {
     zoom,
@@ -117,7 +127,7 @@ export function Lightbox({
     panByKeyboard,
     imgEl,
     viewportEl,
-  } = useLightboxZoom(zoomable, maxZoom);
+  } = useLightboxZoom(effectiveZoomable, effectiveMaxZoom);
   const { state: downloadState, download } = useImageDownload();
   const { isTruncated: captionIsTruncated, contentRef: captionContentRef } =
     useExpandableCaption(current?.captionHtml ?? "");
@@ -312,7 +322,7 @@ export function Lightbox({
               <Download size={18} strokeWidth={2} aria-hidden="true" />
             )}
           </button>
-          {zoomable && (
+          {effectiveZoomable && (
             <>
               <button
                 type="button"
@@ -327,7 +337,7 @@ export function Lightbox({
                 type="button"
                 className="met-lightbox-icon-btn"
                 onClick={zoomIn}
-                disabled={zoom >= (maxZoom ?? DEFAULT_MAX_ZOOM)}
+                disabled={zoom >= (effectiveMaxZoom ?? DEFAULT_MAX_ZOOM)}
                 aria-label="Zoom in"
               >
                 <ZoomIn size={18} strokeWidth={2} aria-hidden="true" />
@@ -356,7 +366,7 @@ export function Lightbox({
         part="lightbox-frame"
       >
         <div
-          className={`met-lightbox-viewport${isZoomed ? " met-lightbox-viewport--zoomed" : zoomable ? " met-lightbox-viewport--zoom-enabled" : ""}`}
+          className={`met-lightbox-viewport${isZoomed ? " met-lightbox-viewport--zoomed" : effectiveZoomable ? " met-lightbox-viewport--zoom-enabled" : ""}`}
           ref={zoomViewportRef}
         >
           <img

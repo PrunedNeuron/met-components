@@ -282,8 +282,12 @@ describe("FigureGrid", () => {
       .mockReturnValue(300);
 
     const { container } = render(<FigureGrid images={images} />);
-    for (const thumb of container.querySelectorAll(".met-figure-grid__thumb")) {
-      expect(thumb.className).not.toContain("met-figure-grid__thumb--loading");
+    for (const thumb of container.querySelectorAll(
+      ".met-figure-grid-item__img",
+    )) {
+      expect(thumb.className).not.toContain(
+        "met-figure-grid-item__img--loading",
+      );
     }
 
     completeSpy.mockRestore();
@@ -358,7 +362,7 @@ describe("FigureGrid", () => {
       <FigureGrid images={imagesWithCaption} caption="Shared grid caption" />,
     );
     const itemCaptions = container.querySelectorAll(
-      ".met-figure-grid__item-caption",
+      ".met-figure-grid-item__caption",
     );
     expect(itemCaptions).toHaveLength(1);
     // Wrapped in its own <span> (matching Figure's own top-level caption
@@ -383,7 +387,7 @@ describe("FigureGrid", () => {
       <FigureGrid images={imagesWithCaption} captionStyle="badge" />,
     );
     const itemCaption = container.querySelector(
-      ".met-figure-grid__item-caption",
+      ".met-figure-grid-item__caption",
     );
     expect(itemCaption?.className).not.toContain("style-");
   });
@@ -413,7 +417,7 @@ describe("FigureGrid", () => {
         ]}
       />,
     );
-    const thumbs = container.querySelectorAll(".met-figure-grid__thumb");
+    const thumbs = container.querySelectorAll(".met-figure-grid-item__img");
     expect(thumbs[0]).toHaveAttribute(
       "srcset",
       "a-480.png 480w, a-900.png 900w",
@@ -445,7 +449,7 @@ describe("FigureGrid", () => {
       host.addEventListener("met-figure-grid-open", handler);
 
       const thumbButtons = shadow.querySelectorAll(
-        ".met-figure-grid__thumb-button",
+        ".met-figure-grid-item__media",
       );
       fireEvent.click(thumbButtons[1] as HTMLElement);
 
@@ -465,7 +469,7 @@ describe("FigureGrid", () => {
 
       fireEvent.click(
         shadow.querySelectorAll(
-          ".met-figure-grid__thumb-button",
+          ".met-figure-grid-item__media",
         )[0] as HTMLElement,
       );
       fireEvent.click(
@@ -488,7 +492,7 @@ describe("FigureGrid", () => {
 
       fireEvent.click(
         shadow.querySelectorAll(
-          ".met-figure-grid__thumb-button",
+          ".met-figure-grid-item__media",
         )[0] as HTMLElement,
       );
       const dialog = shadow.querySelector("dialog") as HTMLElement;
@@ -573,7 +577,7 @@ describe("FigureGrid", () => {
         images,
       });
       expect(shadow.querySelectorAll(".met-figure-grid__item")).toHaveLength(2);
-      expect(shadow.querySelector(".met-figure-grid__thumb")).toBeNull();
+      expect(shadow.querySelector(".met-figure-grid-item__img")).toBeNull();
     });
 
     it("intercepts a slotted child's met-figure-request-open and opens its own shared gallery instead, when the grid itself wants a shared lightbox", () => {
@@ -766,7 +770,7 @@ describe("FigureGrid", () => {
       />,
     );
     const attributions = container.querySelectorAll(
-      ".met-figure-grid__item-attribution",
+      ".met-figure-grid-item__attribution",
     );
     expect(attributions).toHaveLength(1);
     expect(attributions[0]?.textContent).toBe("Source: NASA GSFC");
@@ -777,10 +781,10 @@ describe("FigureGrid", () => {
       <FigureGrid images={[{ src: "a.png", alt: "A", license: "CC0" }]} />,
     );
     expect(
-      container.querySelector(".met-figure-grid__item-caption"),
+      container.querySelector(".met-figure-grid-item__caption"),
     ).toBeInTheDocument();
     expect(
-      container.querySelector(".met-figure-grid__item-attribution")
+      container.querySelector(".met-figure-grid-item__attribution")
         ?.textContent,
     ).toBe("License: CC0");
   });
@@ -844,7 +848,7 @@ describe('layout="justified" (shared/justifiedLayout.ts)', () => {
     );
     fireResize(1000);
     const targetThumb = withTarget.querySelector(
-      ".met-figure-grid__thumb",
+      ".met-figure-grid-item__img",
     ) as HTMLImageElement;
     expect(Number.parseFloat(targetThumb.style.height)).toBeCloseTo(80, 0);
 
@@ -853,7 +857,7 @@ describe('layout="justified" (shared/justifiedLayout.ts)', () => {
     );
     fireResize(1000);
     const ignoredThumb = withIgnoredRowHeight.querySelector(
-      ".met-figure-grid__thumb",
+      ".met-figure-grid-item__img",
     ) as HTMLImageElement;
     // rowHeight is layout="row"'s own prop now - unset targetRowHeight
     // falls back to its own built-in default (220), not to rowHeight.
@@ -879,7 +883,7 @@ describe('layout="justified" (shared/justifiedLayout.ts)', () => {
     for (const item of Array.from(items)) {
       expect((item as HTMLElement).style.width).not.toBe("");
     }
-    const thumbs = container.querySelectorAll(".met-figure-grid__thumb");
+    const thumbs = container.querySelectorAll(".met-figure-grid-item__img");
     for (const thumb of Array.from(thumbs)) {
       expect((thumb as HTMLElement).style.height).not.toBe("");
     }
@@ -912,7 +916,7 @@ describe('layout="justified" (shared/justifiedLayout.ts)', () => {
     // A single 2:1 item in a wide container forms its own row, scaled
     // down to fit - width should end up roughly 2x its height.
     const thumb = container.querySelector(
-      ".met-figure-grid__thumb",
+      ".met-figure-grid-item__img",
     ) as HTMLImageElement;
     const w = Number.parseFloat(thumb.style.width);
     const h = Number.parseFloat(thumb.style.height);

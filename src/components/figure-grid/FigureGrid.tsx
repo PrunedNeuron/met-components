@@ -5,15 +5,21 @@ import { FIGURE_REQUEST_OPEN_EVENT } from "../../shared/figureEvents";
 import type { FrameProps } from "../../shared/frameProps";
 import { buildFrameStyleVars } from "../../shared/frameStyleVars";
 import { dispatchHostEvent } from "../../shared/hostEvents";
+import { Search } from "../../shared/icons";
 import type { JustifiedBox } from "../../shared/justifiedLayout";
 import { Lightbox } from "../../shared/Lightbox";
-import { addKnownModifier, parseModifiers } from "../../shared/modifiers";
+import {
+  addKnownModifier,
+  applyCaptionPositionAndOverlayModifiers,
+  parseModifiers,
+} from "../../shared/modifiers";
 import type { CaptionStyle } from "../../shared/RichCaption";
 import { RichCaption } from "../../shared/RichCaption";
 import {
   resolveFigureAlt,
   warnIfMissingFigureAltText,
 } from "../../shared/resolveFigureAlt";
+import { resolveLightboxIntent } from "../../shared/resolveFigureLightbox";
 import { useAttributionHtml } from "../../shared/useAttributionHtml";
 import { mightContainMath, useCaptionHtml } from "../../shared/useCaptionHtml";
 import type { AnimationStyle } from "../../shared/useEntranceAnimation";
@@ -22,6 +28,7 @@ import { useFigureChildren } from "../../shared/useFigureChildren";
 import { useImageLoadStatus } from "../../shared/useImageLoadStatus";
 import { useJustifiedLayout } from "../../shared/useJustifiedLayout";
 import { useLightboxState } from "../../shared/useLightboxState";
+import { DEFAULT_MAX_ZOOM } from "../../shared/useLightboxZoom";
 import { useMathPreload } from "../../shared/useMathPreload";
 import {
   type InheritableFigureDefaults,
@@ -56,6 +63,15 @@ const KNOWN_MODIFIERS = ["outline", "card", "frame", "caption-top"] as const;
 
 const KNOWN_HOVER_EFFECTS = ["zoom"] as const;
 
+// Per-item modifiers for a single legacy `images[]` entry's own <figure> -
+// a deliberately separate, smaller namespace from KNOWN_MODIFIERS above
+// (which is grid-wide: outline/card/frame apply to the whole collection,
+// never to one image). "caption-top" appears in both lists on purpose -
+// same token, two different scopes (the shared collection caption's
+// position vs. one image's own caption position), never applied to the
+// same element.
+const ITEM_KNOWN_MODIFIERS = ["overlay", "reveal", "caption-top"] as const;
+
 // Caps the stagger spread so a grid of 20+ images doesn't make someone
 // wait through a long tail of delayed reveals - beyond this many items,
 // later ones animate at the same delay as the last staggered one instead
@@ -85,6 +101,22 @@ export type FigureSpec = {
   decorative?: boolean;
   /** Separate, higher-resolution image shown only in the gallery lightbox. */
   fullSrc?: string;
+  /** CSS `aspect-ratio` for this thumbnail, e.g. `"16/9"` — see Figure's own `ratio` prop. Unset (the default) never crops - the thumbnail renders at its own natural aspect ratio, as today. */
+  ratio?: string;
+  /** Wraps this thumbnail in a link. Ignored when this item is lightbox-interactive (own `lightbox`, `figureDefaults.lightbox`, or the grid's own `lightbox`) — see Figure's own `href` prop. */
+  href?: string;
+  /** Opts this one item in/out of the shared gallery, overriding `figureDefaults.lightbox` and the grid's own `lightbox`/`clickAction`. A non-participating item never renders a lightbox trigger and is skipped by the gallery's index/navigation. */
+  lightbox?: boolean;
+  /** Overrides this item's zoom behavior once the gallery lightbox is open — see Figure's own `zoomable` prop. */
+  zoomable?: boolean;
+  /** Overrides this item's maximum lightbox zoom — see Figure's own `maxZoom` prop. */
+  maxZoom?: number;
+  /** Whether/how this item's caption floats over the thumbnail instead of sitting below it — see Figure's own `captionOverlay` prop. */
+  captionOverlay?: "none" | "always" | "hover";
+  /** Whether this item's own caption renders above or below its thumbnail — distinct from the grid-level `captionPosition`, which only affects the shared collection caption. */
+  captionPosition?: "top" | "bottom";
+  /** Opts this item's gallery-lightbox caption back on — see Figure's own `showLightboxCaption` prop. */
+  showLightboxCaption?: boolean;
   /**
    * Standard HTML `srcset` for this thumbnail — see Figure's own `srcset`
    * prop for the full explanation. Applies to the grid thumbnail only,
@@ -134,7 +166,24 @@ export type FigureSpec = {
 };
 
 /**
- * A `FigureSpec`'s aspect ratio for `layout="justified"` -
+ * Parses a CSS `aspect-ratio`-style string (`"16/9"`, `"16:9"`, `"1.78"`)
+ * into a plain width/height number - `NaN` for anything unparseable,
+ * matching `figureSpecRatio()`'s own "unknown ratio" sentinel below.
+ */
+function parseRatioString(ratio: string): number {
+  const pair = /^\s*(\d+(?:\.\d+)?)\s*[/: ]\s*(\d+(?:\.\d+)?)\s*$/.exec(ratio);
+  if (pair?.[1] && pair[2]) {
+    const w = Number.parseFloat(pair[1]);
+    const h = Number.parseFloat(pair[2]);
+    return h > 0 ? w / h : Number.NaN;
+  }
+  const single = Number.parseFloat(ratio);
+  return Number.isFinite(single) ? single : Number.NaN;
+}
+
+/**
+ * A `FigureSpec`'s aspect ratio for `layout="justified"` - the explicit
+ * `ratio` prop (Figure's own equivalent capability), else
  * `intrinsicWidth`/`intrinsicHeight` (its real, authored-for-this-purpose
  * source), else `width`/`height` (already meant as this item's own
  * rendered box, a reasonable stand-in when neither intrinsic dimension
@@ -144,6 +193,10 @@ export type FigureSpec = {
  * here too.
  */
 function figureSpecRatio(spec: FigureSpec): number {
+  if (spec.ratio) {
+    const parsed = parseRatioString(spec.ratio);
+    if (Number.isFinite(parsed)) return parsed;
+  }
   if (spec.intrinsicWidth && spec.intrinsicHeight) {
     return spec.intrinsicWidth / spec.intrinsicHeight;
   }
@@ -205,17 +258,32 @@ export type FigureGridProps = FrameProps & {
 function GridItem({
   img,
   index,
+  displayIndex,
   isLightbox,
   loadAnimation,
   justifiedBox,
+  figureDefaults,
   onOpen,
 }: {
   img: FigureSpec;
   index: number;
+  /**
+   * This item's position within the gallery's lightbox-participating
+   * subset (see FigureGrid.tsx's own `galleryIndexForFullIndex`) -
+   * `undefined` for a non-participating item (never rendered as a
+   * button, so never actually used). Used only for the aria-label's
+   * "image N" numbering, matching the "N / count" the lightbox itself
+   * will show once open - not `index`, which is this item's position in
+   * the full, unfiltered `images[]` array.
+   */
+  displayIndex: number | undefined;
+  /** This item's own resolved lightbox participation - see FigureGrid.tsx's own `resolveLightboxIntent` call. */
   isLightbox: boolean;
   loadAnimation: AnimationStyle;
-  /** `layout="justified"`'s own computed box for this item - see FigureGrid.tsx's own justifiedRatios/justifiedBoxes. Takes full precedence over `img.width`/`img.height` when present. */
+  /** `layout="justified"`'s own computed box for this item - see FigureGrid.tsx's own justifiedRatios/justifiedBoxes. Takes full precedence over `img.width`/`img.height`/`img.ratio` when present. */
   justifiedBox?: JustifiedBox;
+  /** Collection-level defaults for this item's own inheritable Figure props - see figureDefaults.schema.ts. Precedence: Figure built-in < this < the item's own explicit value, symmetric with the slotted-composition path's own figureDefaults handling. */
+  figureDefaults: InheritableFigureDefaults;
   onOpen: (index: number, trigger: HTMLButtonElement) => void;
 }) {
   const delay = Math.min(index, MAX_STAGGERED_ITEMS) * STAGGER_STEP_SECONDS;
@@ -241,7 +309,7 @@ function GridItem({
     // net for the rare case a real image's own aspect ratio disagrees
     // with the ratio this box was computed from by a rounding hair (or,
     // for a legacy entry with no true intrinsicWidth/Height, the width/
-    // height-override fallback ratio figureSpecRatio() uses instead).
+    // height/ratio-override fallback figureSpecRatio() uses instead).
     sizeStyle.width = `${justifiedBox.width}px`;
     sizeStyle.height = `${justifiedBox.height}px`;
     sizeStyle.objectFit = "cover";
@@ -252,36 +320,101 @@ function GridItem({
     if (img.height && Number.isFinite(img.height) && img.height > 0) {
       sizeStyle.height = `${img.height}px`;
     }
+    // Explicit CSS aspect-ratio + object-fit:cover - the standard idiom
+    // for "size to this ratio, crop to fill it" - see Figure's own
+    // `ratio` prop. Unset by default (no forced aspect-ratio at all),
+    // preserving today's natural-aspect-ratio grid/row sizing exactly
+    // when no ratio is authored.
+    if (img.ratio) {
+      sizeStyle.aspectRatio = img.ratio;
+      sizeStyle.objectFit = "cover";
+    }
   }
 
   const resolvedAlt = resolveFigureAlt(img);
   warnIfMissingFigureAltText("<met-figure-grid> images[] entry", img);
 
-  const thumb =
+  const itemHref = img.href;
+  // Same mutual-exclusivity as Figure.tsx's own useLink/href handling -
+  // a lightbox-interactive item's <button> already owns the click.
+  const useLink = !!itemHref && !isLightbox;
+  if (itemHref && isLightbox) {
+    console.warn(
+      '<met-figure-grid>: an images[] entry\'s "href" is ignored when that item is lightbox-interactive - the two are mutually exclusive interactions.',
+    );
+  }
+
+  const thumbContent =
     imgStatus === "error" ? (
-      <div className="met-figure-grid__thumb-error" role="alert">
+      <div className="met-figure-grid-item__error" role="alert">
         Image failed to load
       </div>
     ) : (
-      <img
-        ref={imgRef}
-        className={`met-figure-grid__thumb${imgStatus === "loading" ? " met-figure-grid__thumb--loading" : ""}`}
-        src={img.src}
-        srcSet={img.srcset}
-        sizes={img.sizes}
-        alt={resolvedAlt}
-        fetchPriority={img.fetchPriority}
-        style={sizeStyle}
-        // See Figure.tsx: loading="lazy" is unreliable inside a Shadow DOM.
-        decoding="async"
-        onLoad={() => setImgStatus("loaded")}
-        onError={() => setImgStatus("error")}
-      />
+      <>
+        <img
+          ref={imgRef}
+          className={`met-figure-grid-item__img${imgStatus === "loading" ? " met-figure-grid-item__img--loading" : ""}`}
+          src={img.src}
+          srcSet={img.srcset}
+          sizes={img.sizes}
+          alt={resolvedAlt}
+          fetchPriority={img.fetchPriority}
+          style={sizeStyle}
+          // See Figure.tsx: loading="lazy" is unreliable inside a Shadow DOM.
+          decoding="async"
+          onLoad={() => setImgStatus("loaded")}
+          onError={() => setImgStatus("error")}
+        />
+        {isLightbox && (
+          <span className="met-figure-grid-item__zoom-hint">
+            <Search size={16} strokeWidth={2} aria-hidden="true" />
+          </span>
+        )}
+      </>
     );
 
-  // Independent of the grid-level captionStyle - an image without its own
-  // style set gets "default", not whatever the shared caption uses.
-  const itemCaptionStyle = img.captionStyle ?? "default";
+  // A real <button> whenever this item is lightbox-interactive - matches
+  // Figure/FigureCore's own media element exactly, including opening the
+  // gallery from an error tile (the gallery still lets the reader
+  // navigate away from a broken image to a working one).
+  const media = isLightbox ? (
+    <button
+      type="button"
+      className="met-figure-grid-item__media"
+      aria-label={`View larger: ${resolvedAlt || `image ${(displayIndex ?? index) + 1}`}`}
+      onClick={(e) => onOpen(index, e.currentTarget)}
+    >
+      {thumbContent}
+    </button>
+  ) : (
+    <div className="met-figure-grid-item__media">{thumbContent}</div>
+  );
+
+  // Independent of the grid-level captionStyle/captionAlign - an image
+  // without its own value set falls back to the collection's
+  // figureDefaults, then "default"/unset, never to whatever the shared
+  // collection caption happens to use (the same two-different-concepts
+  // split figureDefaults already establishes for the slotted-composition
+  // path - see FigureGrid.tsx's own figureDefaults comment).
+  const itemCaptionAlign = img.captionAlign ?? figureDefaults.captionAlign;
+  const itemCaptionStyle =
+    img.captionStyle ?? figureDefaults.captionStyle ?? "default";
+  const itemCaptionOverlay =
+    img.captionOverlay ?? figureDefaults.captionOverlay ?? "none";
+  const itemCaptionPosition =
+    img.captionPosition ?? figureDefaults.captionPosition ?? "bottom";
+
+  const itemApplied = parseModifiers(
+    undefined,
+    ITEM_KNOWN_MODIFIERS,
+    "met-figure-grid (images[] entry)",
+  );
+  applyCaptionPositionAndOverlayModifiers(itemApplied, {
+    captionPosition: itemCaptionPosition,
+    captionOverlay: itemCaptionOverlay,
+  });
+  const isItemCaptionTop = itemApplied.has("caption-top");
+
   const itemCaptionHtml = useCaptionHtml(
     img.title,
     img.caption,
@@ -294,6 +427,27 @@ function GridItem({
   );
   const hasCaptionContent = Boolean(itemCaptionHtml || itemAttributionHtml);
 
+  const itemClassName = [
+    "met-figure-grid-item",
+    ...Array.from(itemApplied).map((m) => `met-figure-grid-item--${m}`),
+    ...(isLightbox ? ["met-figure-grid-item--lightbox"] : []),
+  ].join(" ");
+
+  const captionBlock = hasCaptionContent && (
+    <figcaption
+      className={`met-figure-grid-item__caption met-fill-width${itemCaptionAlign ? ` met-figure-grid-item__caption--${itemCaptionAlign}` : ""}${itemCaptionStyle !== "default" ? ` met-figure-grid-item__caption--style-${itemCaptionStyle}` : ""}`}
+    >
+      {itemCaptionHtml && <RichCaption html={itemCaptionHtml} as="span" />}
+      {itemAttributionHtml && (
+        <RichCaption
+          html={itemAttributionHtml}
+          as="div"
+          className="met-figure-grid-item__attribution"
+        />
+      )}
+    </figcaption>
+  );
+
   return (
     <li
       className={`met-figure-grid__item${hasCaptionContent ? " met-figure-grid__item--has-caption" : ""}`}
@@ -305,38 +459,20 @@ function GridItem({
           <figure>. display:contents makes this wrapper a pure semantic
           fix with zero visual/layout footprint - see FigureGrid.css's
           own comment on this class for why every existing sizing rule
-          below still targets .met-figure-grid__item directly rather than
-          needing to reach through this new wrapper. */}
-      <figure className="met-figure-grid__item-figure">
-        {isLightbox && imgStatus !== "error" ? (
-          <button
-            type="button"
-            className="met-figure-grid__thumb-button"
-            aria-label={`View larger: ${resolvedAlt || `image ${index + 1}`}`}
-            onClick={(e) => onOpen(index, e.currentTarget)}
-          >
-            {thumb}
-          </button>
-        ) : (
-          thumb
-        )}
-        {hasCaptionContent && (
-          <figcaption
-            className={`met-figure-grid__item-caption met-fill-width${img.captionAlign ? ` met-figure-grid__item-caption--${img.captionAlign}` : ""}${itemCaptionStyle !== "default" ? ` met-figure-grid__item-caption--style-${itemCaptionStyle}` : ""}`}
-          >
-            {itemCaptionHtml && (
-              <RichCaption html={itemCaptionHtml} as="span" />
-            )}
-            {itemAttributionHtml && (
-              <RichCaption
-                html={itemAttributionHtml}
-                as="div"
-                className="met-figure-grid__item-attribution"
-              />
-            )}
-          </figcaption>
-        )}
-      </figure>
+          on .met-figure-grid__item still applies unaffected. */}
+      <div className="met-figure-grid-item-container">
+        <figure className={itemClassName}>
+          {isItemCaptionTop && captionBlock}
+          {useLink ? (
+            <a className="met-figure-grid-item__link" href={itemHref}>
+              {media}
+            </a>
+          ) : (
+            media
+          )}
+          {!isItemCaptionTop && captionBlock}
+        </figure>
+      </div>
     </li>
   );
 }
@@ -456,7 +592,44 @@ export function FigureGrid({
   const figureChildren = useFigureChildren(container, validFigureDefaults);
   const hasSlottedChildren = figureChildren.length > 0;
 
-  const count = hasSlottedChildren ? figureChildren.length : validImages.length;
+  // Each legacy item's own resolved lightbox participation - the same
+  // resolveLightboxIntent formula Figure.tsx uses for itself, with this
+  // grid's own resolved `isLightbox` (below) as the fallback tier once an
+  // item doesn't set its own `lightbox` and figureDefaults doesn't either
+  // (figureDefaults sits between the grid-level value and the item's own
+  // explicit override - see FigureGridProps.figureDefaults's own comment).
+  const legacyItemLightbox = validImages.map((img) =>
+    resolveLightboxIntent({
+      lightbox: img.lightbox,
+      fallback: validFigureDefaults.lightbox ?? isLightbox,
+    }),
+  );
+  // A slotted child's own lightbox intent is already fully resolved
+  // (including figureDefaults, injected into the child before it resolves
+  // itself - see useFigureChildren.ts) by the time it reports a
+  // descriptor; `undefined` (not yet reported) is treated as "not yet
+  // participating" rather than assumed true, since a child with no
+  // descriptor yet hasn't rendered any real trigger to click either -
+  // self-correcting once it upgrades and this component re-renders.
+  const participants = hasSlottedChildren
+    ? figureChildren.map((c) => c.descriptor?.lightbox === true)
+    : legacyItemLightbox;
+
+  // Only lightbox-enabled items participate in the shared gallery's
+  // index/navigation (design.md's "mixed lightbox-enabled/disabled
+  // children must work") - `galleryIndexForFullIndex[i]` is item i's own
+  // position within that filtered subset (`undefined` if it doesn't
+  // participate at all), used both for GridItem's aria-label numbering
+  // and to translate a click/request-open's full-array index into the
+  // gallery's own index space below. Built in the same single pass as
+  // `count`, from the exact same `participants` array `lightboxImages`
+  // below also filters by, so the two can never disagree.
+  const galleryIndexForFullIndex: (number | undefined)[] = [];
+  let count = 0;
+  for (const p of participants) {
+    galleryIndexForFullIndex.push(p ? count : undefined);
+    if (p) count++;
+  }
 
   // layout="justified" (design.md's justified-gallery grid API cleanup) -
   // works identically across both render paths above: a slotted child's
@@ -491,6 +664,7 @@ export function FigureGrid({
   // lightbox at that child's index - a grid that doesn't (the default)
   // leaves it alone, so each child Figure keeps behaving exactly like a
   // fully standalone one, unaffected by being nested here at all.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: galleryIndexForFullIndex is a fresh array every render, but for the slotted path it reads inside this closure is fully determined by figureChildren (already a dependency) - whenever figureChildren changes, this effect already re-runs and captures a freshly-correct one in the same pass.
   useEffect(() => {
     if (!isLightbox) return;
     const hostEl = (container as ShadowRoot | undefined)?.host;
@@ -501,9 +675,16 @@ export function FigureGrid({
       if (!(target instanceof HTMLElement)) return;
       const idx = figureChildren.findIndex((c) => c.element === target);
       if (idx === -1) return;
+      const galleryIdx = galleryIndexForFullIndex[idx];
+      // A non-participating child (its own lightbox resolved to false)
+      // never gets here in practice - Figure.tsx's own handleOpen only
+      // dispatches request-open at all when its own isLightbox is true,
+      // which is exactly what participants[idx] already reflects. Guarded
+      // defensively rather than assumed.
+      if (galleryIdx === undefined) return;
       e.preventDefault();
       lastTriggerRef.current = target;
-      open(idx);
+      open(galleryIdx);
     }
 
     hostEl.addEventListener(FIGURE_REQUEST_OPEN_EVENT, onRequestOpen);
@@ -551,29 +732,54 @@ export function FigureGrid({
   );
   useMathPreload(captionMightNeedMath);
 
-  // Same lightboxCaption fallback chain as Figure, computed once for
-  // whichever image is currently open rather than per-image -
-  // useCaptionHtml is a hook, so it can't be called inside images.map().
-  // Legacy `images`-path only - a slotted child already resolves and
-  // reports its own lightboxCaptionHtml on its descriptor (see
-  // lightboxImages below), with no fallback chain to re-derive here.
+  // Only lightbox-participating entries, in order - the same array
+  // lightboxImages below is built from, so `current` (whichever one is
+  // open, addressed by the gallery's own filtered index space) and that
+  // array's contents can never disagree.
+  const participatingLegacyImages = validImages.filter(
+    (_, i) => participants[i],
+  );
+
+  // Same lightboxCaption fallback chain as Figure (resolveLightboxIntent's
+  // sibling for caption visibility - hideLightboxCaption/
+  // showLightboxCaption's own explicit-wins-then-figureDefaults-then-
+  // hidden-by-default tri-state, not just a flat hideLightboxCaption
+  // check), computed once for whichever image is currently open rather
+  // than per-image - useCaptionHtml is a hook, so it can't be called
+  // inside images.map(). Legacy `images`-path only - a slotted child
+  // already resolves and reports its own lightboxCaptionHtml on its
+  // descriptor (see lightboxImages below), with no fallback chain to
+  // re-derive here.
   const current =
     !hasSlottedChildren && galleryIndex !== null
-      ? validImages[galleryIndex]
+      ? participatingLegacyImages[galleryIndex]
       : null;
+  const currentHideLightboxCaption =
+    current?.hideLightboxCaption ?? validFigureDefaults.hideLightboxCaption;
+  const currentShowLightboxCaption =
+    current?.showLightboxCaption ?? validFigureDefaults.showLightboxCaption;
   const currentLightboxDisabled =
     current?.lightboxCaption === "false" ||
-    current?.hideLightboxCaption === true;
+    currentHideLightboxCaption === true ||
+    !(
+      currentHideLightboxCaption === false ||
+      currentShowLightboxCaption === true
+    );
+  // No `?? current?.alt` tail, unlike an earlier version of this formula -
+  // Figure's own lightboxCaptionHtml never falls back to alt text either
+  // (Figure.tsx's lightboxCaptionHtml), so this stays exactly in sync.
   const currentLightboxBody = currentLightboxDisabled
     ? ""
-    : (current?.lightboxCaption ?? current?.caption ?? current?.alt ?? "");
+    : (current?.lightboxCaption ?? current?.caption ?? "");
   const currentLightboxTitle = currentLightboxDisabled
     ? ""
     : (current?.title ?? "");
+  const currentLightboxCaptionStyle =
+    current?.captionStyle ?? validFigureDefaults.captionStyle ?? "default";
   const currentLightboxCaptionHtml = useCaptionHtml(
     currentLightboxTitle,
     currentLightboxBody,
-    "default",
+    currentLightboxCaptionStyle,
   );
 
   if (!hasSlottedChildren && validImages.length === 0) {
@@ -597,29 +803,50 @@ export function FigureGrid({
   // lightboxCaptionHtml (see figureDescriptor.ts) before ever reporting
   // its descriptor, so every entry can carry its real captionHtml right
   // away - unlike the legacy path below, there's no per-render hook call
-  // needed to compute it lazily for just the current entry.
+  // needed to compute it lazily for just the current entry. Filtered to
+  // only lightbox-participating children (`participants`) - the same
+  // filter `count`/`galleryIndexForFullIndex` above are already built
+  // from, so this array's own length/order always matches `count` and
+  // `galleryIndex` exactly.
   //
   // Legacy path: only the currently open entry carries real captionHtml -
   // Lightbox only ever reads the entry at the current index, and
   // navigating recomputes current/currentLightboxCaptionHtml for the new
-  // one.
+  // one. Each entry's own zoomable/maxZoom is resolved with the same
+  // figureDefaults-then-grid-level precedence as its lightbox
+  // participation above - see Lightbox.tsx's own per-image
+  // zoomable/maxZoom handling.
   const lightboxImages = hasSlottedChildren
-    ? figureChildren.map((child) => ({
-        src: child.descriptor?.src ?? "",
-        fullSrc: child.descriptor?.fullSrc,
-        alt: child.descriptor?.alt ?? "",
-        captionHtml: child.descriptor?.lightboxCaptionHtml,
-        captionAlign: child.descriptor?.captionAlign,
-      }))
-    : validImages.map((img, i) => ({
+    ? figureChildren
+        .filter((_, i) => participants[i])
+        .map((child) => ({
+          src: child.descriptor?.src ?? "",
+          fullSrc: child.descriptor?.fullSrc,
+          alt: child.descriptor?.alt ?? "",
+          captionHtml: child.descriptor?.lightboxCaptionHtml,
+          captionAlign: child.descriptor?.captionAlign,
+          zoomable: child.descriptor?.zoomable,
+          maxZoom: child.descriptor?.maxZoom,
+        }))
+    : participatingLegacyImages.map((img, i) => ({
         src: img.src,
         fullSrc: img.fullSrc,
         alt: resolveFigureAlt(img),
         captionHtml:
           i === galleryIndex ? currentLightboxCaptionHtml : undefined,
+        captionAlign: img.captionAlign ?? validFigureDefaults.captionAlign,
+        zoomable: img.zoomable ?? validFigureDefaults.zoomable ?? isZoomable,
+        maxZoom:
+          img.maxZoom ??
+          validFigureDefaults.maxZoom ??
+          maxZoom ??
+          DEFAULT_MAX_ZOOM,
       }));
 
   const isJustified = layout === "justified";
+  // Per-src occurrence counter for GridItem's own React key below - see
+  // that map's own comment.
+  const srcOccurrence = new Map<string, number>();
 
   return (
     // display:contents - see Figure.tsx: the lightbox below is a sibling
@@ -653,20 +880,36 @@ export function FigureGrid({
                   </li>
                 );
               })
-            : validImages.map((img, i) => (
-                <GridItem
-                  key={img.src}
-                  img={img}
-                  index={i}
-                  isLightbox={isLightbox}
-                  loadAnimation={loadAnimation}
-                  justifiedBox={isJustified ? justifiedBoxes[i] : undefined}
-                  onOpen={(idx, trigger) => {
-                    lastTriggerRef.current = trigger;
-                    open(idx);
-                  }}
-                />
-              ))}
+            : validImages.map((img, i) => {
+                // A running per-src occurrence counter, not a plain array
+                // index - two entries sharing the same `src` (a real,
+                // supported case) get distinct keys (`src::0`, `src::1`,
+                // ...) so React never sees a duplicate key, while every
+                // non-duplicate entry (the overwhelming common case) still
+                // keys as plainly as `key={img.src}` did before, keeping
+                // React's existing reorder-preserves-state behavior
+                // unchanged for that case.
+                const occurrence = srcOccurrence.get(img.src) ?? 0;
+                srcOccurrence.set(img.src, occurrence + 1);
+                return (
+                  <GridItem
+                    key={`${img.src}::${occurrence}`}
+                    img={img}
+                    index={i}
+                    displayIndex={galleryIndexForFullIndex[i]}
+                    isLightbox={legacyItemLightbox[i] ?? false}
+                    loadAnimation={loadAnimation}
+                    justifiedBox={isJustified ? justifiedBoxes[i] : undefined}
+                    figureDefaults={validFigureDefaults}
+                    onOpen={(idx, trigger) => {
+                      const galleryIdx = galleryIndexForFullIndex[idx];
+                      if (galleryIdx === undefined) return;
+                      lastTriggerRef.current = trigger;
+                      open(galleryIdx);
+                    }}
+                  />
+                );
+              })}
         </ul>
         {!isCaptionTop && captionBlock}
       </div>
