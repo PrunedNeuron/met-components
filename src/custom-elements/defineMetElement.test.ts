@@ -33,7 +33,7 @@ function freshTestContract(aliasSuffix = "") {
         kind: "string",
         configurableDefault: false,
         inheritable: false,
-        security: "plain-text",
+        security: "image-url",
         description: "test",
       },
       active: {
@@ -79,6 +79,24 @@ function output(el: Element): HTMLElement | null | undefined {
 }
 
 describe("defineMetElement - adapter contract guarantees", () => {
+  it.each(["java\tscript:x", "java\nscript:x", "java\rscript:x"])(
+    "rejects obfuscated unsafe URLs from attributes and properties (%j)",
+    async (unsafe) => {
+      const contract = freshTestContract();
+      defineMetElement(contract, TestComponent, []);
+      const el = document.createElement(contract.tag) as HTMLElement & {
+        label?: string;
+      };
+      el.setAttribute("label", unsafe);
+      document.body.appendChild(el);
+      await waitFor(() =>
+        expect(output(el)).toHaveAttribute("data-label", "(none)"),
+      );
+      el.label = unsafe;
+      await waitFor(() => expect(el.getAttribute("label")).toBeNull());
+    },
+  );
+
   it("registers the canonical tag and every alias as distinct constructors pointing at identical behavior", () => {
     const contract = freshTestContract("alias");
     defineMetElement(contract, TestComponent, []);

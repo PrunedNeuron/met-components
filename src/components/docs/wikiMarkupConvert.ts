@@ -9,6 +9,7 @@
  * second copy of them.
  */
 
+import { isSafeSrcset, isSafeUrl } from "../../shared/urlSafety";
 import {
   COMPONENT_SCHEMAS,
   type ComponentSchemaEntry,
@@ -98,31 +99,6 @@ export function convertWikiMarkup(source: string): TabsConversion {
 // `hide-lightbox-caption="false"`, which Figure.tsx treats differently
 // from the attribute being absent) and must survive unchanged, exactly
 // as PHP would emit it.
-const HAS_SCHEME = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
-const SAFE_SCHEMES_NO_DATA = /^(?:https?|mailto):/i;
-const SAFE_SCHEMES_WITH_DATA = /^(?:https?|mailto|data):/i;
-
-function isSafeUrl(raw: string, allowData: boolean): boolean {
-  const trimmed = raw.trim();
-  // No scheme at all (a relative DokuWiki media path, the common case) -
-  // nothing to exploit, always safe.
-  if (!HAS_SCHEME.test(trimmed)) return true;
-  return (allowData ? SAFE_SCHEMES_WITH_DATA : SAFE_SCHEMES_NO_DATA).test(
-    trimmed,
-  );
-}
-
-// `srcset`'s value is a comma-separated list of "url descriptor" pairs -
-// every candidate URL must pass the same check as `src` (images, so the
-// `data:` scheme is allowed same as src/full-src), or the whole
-// attribute is dropped, matching syntax.php's own all-or-nothing rule.
-function isSafeSrcset(raw: string): boolean {
-  return raw
-    .split(",")
-    .map((candidate) => candidate.trim().split(/\s+/)[0] ?? "")
-    .every((url) => isSafeUrl(url, true));
-}
-
 // Mirrors PHP's htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE,
 // 'UTF-8') - escapes both quote characters unconditionally (not just
 // the one chosen as the delimiter) since that's what actually reaches

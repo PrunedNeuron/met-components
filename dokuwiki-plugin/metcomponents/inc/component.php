@@ -319,7 +319,9 @@ final class metcomponents_component_manifest
      */
     public static function isSafeUrl(string $value, bool $allowData): bool
     {
-        $scheme = parse_url($value, PHP_URL_SCHEME);
+        // WHATWG URL parsing removes ASCII tab/LF/CR before parsing.
+        $normalized = preg_replace('/[\x09\x0A\x0D]/', '', trim($value));
+        $scheme = parse_url($normalized, PHP_URL_SCHEME);
         if ($scheme === null || $scheme === '') {
             return true;
         }

@@ -5,7 +5,10 @@ const SCHEME = /^([a-z][a-z0-9+.-]*):/i;
 
 /** Browser-side equivalent of the DokuWiki URL policy. */
 export function isSafeUrl(value: string, allowData: boolean): boolean {
-  const scheme = SCHEME.exec(value.trim())?.[1]?.toLowerCase();
+  // WHATWG URL parsing removes ASCII tab/LF/CR before parsing. Mirror it
+  // here so `java\tscript:` cannot become active only after validation.
+  const normalized = value.replace(/[\t\n\r]/g, "").trim();
+  const scheme = SCHEME.exec(normalized)?.[1]?.toLowerCase();
   return !scheme || SAFE_SCHEMES.has(scheme) || (allowData && scheme === "data");
 }
 

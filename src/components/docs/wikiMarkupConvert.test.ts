@@ -131,6 +131,15 @@ describe("convertWikiMarkup", () => {
     expect(result.html.code).not.toContain("srcset");
   });
 
+  it.each(["java\tscript:x", "java\nscript:x", "java\rscript:x"])(
+    "drops WHATWG-normalized scheme obfuscation %j from HTML examples",
+    (src) => {
+      const result = convertWikiMarkup(`<met figure src="${src}">`);
+      if (!result.ok) throw new Error(result.error);
+      expect(result.html.code).not.toContain("src=");
+    },
+  );
+
   it("warns on the React tab (but still renders) for an attribute not in the component's schema", () => {
     const result = convertWikiMarkup(`<met figure src="a.jpg" widht="700">`);
     if (!result.ok) throw new Error(result.error);

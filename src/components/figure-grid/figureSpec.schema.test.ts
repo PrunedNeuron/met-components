@@ -70,6 +70,15 @@ describe("parseFigureSpecs", () => {
     ).toEqual([{ src: "data:image/png;base64,AAAA", alt: "inline" }]);
     expect(error).toHaveBeenCalledTimes(2);
   });
+
+  it.each(["java\tscript:x", "java\nscript:x", "java\rscript:x"])(
+    "drops a structured image with an obfuscated scheme in %j",
+    (src) => {
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      expect(parseFigureSpecs([{ src }])).toEqual([]);
+      error.mockRestore();
+    },
+  );
   it("returns [] for a non-array input", () => {
     expect(parseFigureSpecs(undefined)).toEqual([]);
     expect(parseFigureSpecs(null)).toEqual([]);

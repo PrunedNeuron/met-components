@@ -16,4 +16,12 @@ describe("URL safety", () => {
     expect(isSafeSrcset("a.png 1x, javascript:alert(1) 2x")).toBe(false);
     expect(isSafeSrcset("data:image/png;base64,AAAA 1x")).toBe(false);
   });
+
+  it.each(["java\tscript:x", "java\nscript:x", "java\rscript:x"])(
+    "rejects WHATWG-normalized scheme obfuscation in %j",
+    (url) => {
+      expect(new URL(url, "https://example.test").protocol).toBe("javascript:");
+      expect(isSafeUrl(url, true)).toBe(false);
+    },
+  );
 });

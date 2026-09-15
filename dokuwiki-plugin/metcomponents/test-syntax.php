@@ -277,6 +277,15 @@ assertRenders(
     ['javascript', 'href='],
 );
 
+foreach (["java\tscript:alert(1)", "java\nscript:alert(1)", "java\rscript:alert(1)"] as $obfuscated) {
+    assertRenders(
+        'ASCII whitespace/control characters cannot obfuscate javascript in src',
+        '<wc figure src="' . $obfuscated . '" caption="x">',
+        '<met-figure caption="x"></met-figure>',
+        ['javascript', 'src='],
+    );
+}
+
 assertRenders(
     'a data: URL is allowed for src (small inline images are legitimate) but not for href (a clickable data: link is a meaningfully different, higher-risk case)',
     '<wc figure src="data:image/png;base64,AAAA" href="data:text/html,evil">',
