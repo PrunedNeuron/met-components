@@ -34,6 +34,16 @@ describe("useImageDownload", () => {
     expect(errorSpy).toHaveBeenCalled();
   });
 
+  it("refuses a javascript: URL split by an embedded newline - the exact bypass a naive scheme regex misses, since a real browser strips it before parsing", async () => {
+    const { result } = renderHook(() => useImageDownload());
+    await act(async () => {
+      await result.current.download("java\nscript:alert(1)");
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(openSpy).not.toHaveBeenCalled();
+    expect(errorSpy).toHaveBeenCalled();
+  });
+
   it("falls back to window.open for a safe http(s) URL once fetch fails", async () => {
     const { result } = renderHook(() => useImageDownload());
     await act(async () => {

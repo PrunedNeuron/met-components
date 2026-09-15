@@ -31,7 +31,17 @@ const SCHEME_PATTERN = /^([a-zA-Z][a-zA-Z0-9+.-]*):/;
  * fields) `data:`.
  */
 export function isSafeUrl(url: string, allowData: boolean): boolean {
-  const trimmed = url.trim();
+  // Browsers strip every ASCII tab/newline character (\t \n \r) from a
+  // URL wherever it occurs - not just at the ends - before parsing it
+  // (the WHATWG URL spec's own normalization step). `.trim()` alone only
+  // handles a LEADING/TRAILING one; an EMBEDDED one (e.g.
+  // "java\nscript:alert(1)") would otherwise split the scheme token so
+  // SCHEME_PATTERN finds no match at all here (falling through to the
+  // "no scheme -> safe, relative URL" branch below), while the browser
+  // still normalizes and parses it as a genuine `javascript:` URL - a
+  // real, reported bypass, not a hypothetical.
+  const withoutUrlControls = url.replace(/[\t\n\r]/g, "");
+  const trimmed = withoutUrlControls.trim();
   if (trimmed === "") return true;
   const scheme = SCHEME_PATTERN.exec(trimmed)?.[1]?.toLowerCase();
   if (!scheme) return true;
