@@ -93,17 +93,44 @@ function buildImage(
     if (slide.srcset) img.dataset.pendingSrcset = slide.srcset;
   }
 
-  function reveal(loaded: boolean): void {
+  /**
+   * Reveals the image once it's genuinely ready to paint in one frame -
+   * not merely once the `load` event fires. `load` only means the bytes
+   * are down; the browser may still decode a large photo across several
+   * frames after that, which is exactly the visible top-to-bottom paint
+   * this component exists to eliminate (see this file's own header
+   * comment). `img.decode()` (supported in every browser this project
+   * targets) forces that decode to finish off the main thread and
+   * resolves only once the image is actually paint-ready, so the opacity
+   * transition below only ever starts on a fully decoded frame.
+   *
+   * A `decode()` rejection does NOT mean the image failed - it can reject
+   * for reasons unrelated to the image's own validity (e.g. the browser
+   * aborting a decode already in flight because `src` changed again -
+   * see `activateCarouselSlideImage`). Since `load` already fired
+   * successfully by the time this runs, the image is real and displayable
+   * either way - a rejection here still reveals it (`loaded` stays
+   * `true`), it just skips the "wait for a fully decoded frame"
+   * refinement for that one image rather than hiding it indefinitely.
+   */
+  async function reveal(loaded: boolean): Promise<void> {
+    if (loaded && typeof img.decode === "function") {
+      try {
+        await img.decode();
+      } catch {
+        // See this function's own comment - fall through and reveal anyway.
+      }
+    }
     img.classList.remove(IMAGE_LOADING_CLASS);
     img.classList.toggle(IMAGE_ERROR_CLASS, !loaded);
   }
-  img.addEventListener("load", () => reveal(true), { once: true });
-  img.addEventListener("error", () => reveal(false), { once: true });
+  img.addEventListener("load", () => void reveal(true), { once: true });
+  img.addEventListener("error", () => void reveal(false), { once: true });
   // The cached-image race (see shared/useImageLoadStatus.ts's identical
   // fix): a cached image can already be `.complete` the instant `src` is
   // assigned above, before either listener has any chance to fire.
   if (options.eagerLoad && img.complete) {
-    reveal(img.naturalWidth > 0);
+    void reveal(img.naturalWidth > 0);
   }
 
   return img;

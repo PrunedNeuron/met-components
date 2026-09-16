@@ -4,6 +4,13 @@
 <body>
 <main>
 <h1>Carousel fixture</h1>
+<!-- A real DokuWiki page has its own document outline (h1 page title,
+     h2 section headings) before a <met carousel> block - this h2 mirrors
+     that, so an axe heading-order scan reflects a realistic embedding
+     rather than flagging Carousel's own <h3> caption title (part of the
+     verified legacy design - see Carousel.css's own header comment) for
+     a heading-level skip that's really this fixture's own doing. -->
+<h2>Highlights</h2>
 <!-- Autoplay off - deterministic for navigation/keyboard/pagination/CTA
      tests that would otherwise race an autoplay timer firing mid-test. -->
 <met-carousel id="carousel" label="Test carousel" autoplay="false">

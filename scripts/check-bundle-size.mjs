@@ -38,6 +38,31 @@ const LOADER_BUDGET_KB = 15;
 const COMPONENT_CHUNK_BUDGET_KB = 100;
 const SHARED_CHUNK_BUDGET_KB = 300;
 
+// Carousel's own component chunk is a deliberate exception to
+// COMPONENT_CHUNK_BUDGET_KB: `shared/swiperEngine.ts` (Swiper Core plus
+// the six modules Carousel actually uses) is a plain static import of
+// Carousel's own already-lazy chunk now (see that module's own header
+// comment for why - it used to be a second, sequential dynamic import,
+// which cost Carousel's first image an extra network round trip for no
+// real isolation benefit, since the chunk graph confines Swiper to
+// Carousel's own lazy boundary either way). That merges a genuinely
+// larger third-party dependency into the "met-carousel" chunk file - a
+// real, deliberate size increase, not a regression to catch, so it gets
+// its own budget instead of raising the shared 100KB ceiling for every
+// OTHER component too. Generous relative to the current actual merged
+// size (~125KB) for the same "organic growth, not exact tuning" reason
+// COMPONENT_CHUNK_BUDGET_KB's own comment gives.
+const CAROUSEL_CHUNK_BUDGET_KB = 220;
+
+// A stable, minification-surviving Swiper Core string (its own loop
+// diagnostic's literal text - confirmed directly by inspecting a real
+// built swiperEngine chunk) - used to identify which built "met-*" chunk
+// is genuinely Carousel's own merged chunk, content-based rather than
+// filename-based for the same reason the math-engine markers below are
+// content-based (a generated chunk's exact filename/hash is not itself a
+// semantic guarantee).
+const SWIPER_MARKER = "Swiper Loop Warning";
+
 // Content markers proving a chunk actually contains ONE of the two math
 // rendering engines' own code/data (see build.config.yaml's math.font and
 // shared/mathRenderer.ts) - confirmed by inspecting real built chunks for
@@ -109,17 +134,36 @@ for (const file of chunkFiles) {
   );
 
   const isComponentChunk = /^(met|wiki)-/.test(file);
+  const isCarouselChunk = isComponentChunk && content.includes(SWIPER_MARKER);
 
-  const budget = isComponentChunk
-    ? COMPONENT_CHUNK_BUDGET_KB
-    : SHARED_CHUNK_BUDGET_KB;
+  const budget = isCarouselChunk
+    ? CAROUSEL_CHUNK_BUDGET_KB
+    : isComponentChunk
+      ? COMPONENT_CHUNK_BUDGET_KB
+      : SHARED_CHUNK_BUDGET_KB;
 
   if (!isMathEngineChunk && !looksMathRelated && size > budget * KB) {
-    const kind = isComponentChunk ? "component" : "shared";
+    const kind = isCarouselChunk
+      ? "carousel"
+      : isComponentChunk
+        ? "component"
+        : "shared";
 
     fail(
       `${file} is ${kb(size)} KB, over the ${budget} KB ${kind}-chunk ` +
         "budget - check what's actually being imported into it.",
+    );
+  }
+
+  // A chunk other than Carousel's own should never contain Swiper's
+  // payload - the actual invariant CAROUSEL_CHUNK_BUDGET_KB's higher
+  // ceiling would otherwise silently let slip through unnoticed for the
+  // WRONG chunk (e.g. Swiper accidentally getting pulled into Figure's
+  // own chunk instead of staying confined to Carousel's).
+  if (isCarouselChunk && !/^met-carousel-/.test(file)) {
+    fail(
+      `${file} contains Swiper's own payload but isn't Carousel's own chunk - ` +
+        "check what's actually importing shared/swiperEngine.ts.",
     );
   }
 

@@ -1,6 +1,56 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 test.describe("met-carousel", () => {
+  test("has no axe violations at rest", async ({ page }) => {
+    await page.goto("/carousel.html");
+    await expect(
+      page.locator("met-carousel#carousel .swiper-slide-active"),
+    ).toBeVisible();
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations).toEqual([]);
+  });
+
+  test("preloads the loop-aware previous neighbor of the initial slide - slide 0's previous is the LAST slide, not nothing", async ({
+    page,
+  }) => {
+    await page.goto("/carousel.html");
+    const carousel = page.locator("met-carousel#carousel");
+    // 4-slide fixture, initial-slide defaults to 0 - the loop-aware
+    // previous neighbor is slide index 3 (the last one), not a
+    // nonexistent index -1. Its image must already have a real `src`
+    // (eagerly promoted), not still sitting on `data-pending-src`.
+    const lastSlideImage = carousel
+      .locator(".met-carousel__slide")
+      .nth(3)
+      .locator("img.met-carousel__image");
+    await expect(lastSlideImage).toHaveAttribute(
+      "src",
+      /^data:image\/svg\+xml/,
+    );
+    await expect(lastSlideImage).not.toHaveAttribute("data-pending-src");
+  });
+
+  test("destroying the host element cleans up its Swiper instance and listeners - no error, no leaked state affecting a fresh instance", async ({
+    page,
+  }) => {
+    await page.goto("/carousel.html");
+    const carousel = page.locator("met-carousel#carousel");
+    await expect(carousel.locator(".swiper-slide-active")).toBeVisible();
+
+    await page.evaluate(() => {
+      document.querySelector("met-carousel#carousel")?.remove();
+    });
+    await expect(carousel).toHaveCount(0);
+
+    // The page's OTHER carousel instance is completely unaffected -
+    // proves teardown didn't touch any shared/global Swiper state.
+    const other = page.locator("met-carousel#carousel-autoplay");
+    await other.scrollIntoViewIfNeeded();
+    await expect(
+      other.locator(".swiper-slide-active .met-carousel__title"),
+    ).toHaveText("First Slide");
+  });
   test("renders the first slide's image and caption, visible and correctly sized, with zero layout shift height reserved up front", async ({
     page,
   }) => {

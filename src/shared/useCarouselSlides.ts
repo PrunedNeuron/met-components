@@ -1,5 +1,6 @@
 import { useLayoutEffect, useState } from "react";
 import { carouselSlideContract } from "../contracts/carousel-slide.contract";
+import { parseAttributeValue } from "../custom-elements/propCoercion";
 import { isSafeSrcset, isSafeUrl } from "./urlSafety";
 
 // No `...aliases` spread (contrast useFigureChildren.ts's identical-in-
@@ -28,29 +29,49 @@ export type CarouselSlideDescriptor = {
   target: "_blank" | "_self";
 };
 
+/**
+ * Reads one slide's authored values straight off its HTML attributes
+ * (via `carouselSlideContract`'s own attribute names + `parseAttributeValue`
+ * - the exact same parsing `defineMetElement.ts` itself uses), rather than
+ * through `<met-carousel-slide>`'s typed accessor properties. This is
+ * upgrade-order-safe by construction: `<met-carousel>` and
+ * `<met-carousel-slide>` are independently, lazily upgraded (two separate
+ * `entries/*.ts` chunks - see `bootstrap.ts`), so a slide child can still
+ * be a plain, not-yet-upgraded `HTMLElement` (no coerced `.src`/`.alt`/...
+ * properties at all) at the exact moment the parent's own MutationObserver
+ * first syncs - reading its properties would silently see every field as
+ * empty. A raw HTML attribute, in contrast, exists the instant it's
+ * parsed, independent of upgrade timing entirely - so this always sees
+ * the authored value, upgraded or not, with no need to detect/await the
+ * child's own definition. String/enum props (every one this slide has)
+ * always reflect a later JS-side property assignment back to the
+ * attribute too (see propCoercion.ts's `shouldReflectToAttribute`), so
+ * this stays exactly as correct for `el.src = "..."`-style JS authoring
+ * as it is for wiki-authored markup.
+ */
+function readAttrString(
+  element: HTMLElement,
+  propName: keyof typeof carouselSlideContract.props,
+): string | undefined {
+  const entry = carouselSlideContract.props[propName];
+  const value = parseAttributeValue(
+    entry.kind,
+    element.getAttribute(entry.attribute as string),
+  );
+  return typeof value === "string" ? value : undefined;
+}
+
 function readDescriptor(element: HTMLElement): CarouselSlideDescriptor {
-  // Real typed accessor properties (see CarouselSlide.element.ts's
-  // defineMetElement call + custom-elements/propCoercion.ts) - already
-  // coerced from whichever authoring path set them (a wiki-authored HTML
-  // attribute, or a direct JS property assignment), readable synchronously
-  // the moment this element upgrades (CarouselSlide's own React render is
-  // irrelevant here - it always renders null, see that file's own header
-  // comment). A contract's own `default` (e.g. `target`'s `"_blank"`) is
-  // documentation/manifest metadata only, never auto-applied by
-  // defineMetElement itself - `?? "_blank"` below applies it here, the
-  // same way FigureGrid.tsx/Figure.tsx apply their own props' defaults on
-  // destructure.
-  const el = element as unknown as Record<string, unknown>;
-  const src = typeof el.src === "string" ? el.src : "";
-  const alt = typeof el.alt === "string" ? el.alt : "";
-  const title = typeof el.title === "string" ? el.title : "";
-  const caption = typeof el.caption === "string" ? el.caption : "";
-  const srcsetRaw = typeof el.srcset === "string" ? el.srcset : undefined;
-  const sizes = typeof el.sizes === "string" ? el.sizes : undefined;
-  const hrefRaw = typeof el.href === "string" ? el.href : undefined;
-  const actionLabel =
-    typeof el.actionLabel === "string" ? el.actionLabel : undefined;
-  const target = el.target === "_self" ? "_self" : "_blank";
+  const src = readAttrString(element, "src") ?? "";
+  const alt = readAttrString(element, "alt") ?? "";
+  const title = readAttrString(element, "title") ?? "";
+  const caption = readAttrString(element, "caption") ?? "";
+  const srcsetRaw = readAttrString(element, "srcset");
+  const sizes = readAttrString(element, "sizes");
+  const hrefRaw = readAttrString(element, "href");
+  const actionLabel = readAttrString(element, "actionLabel");
+  const target =
+    readAttrString(element, "target") === "_self" ? "_self" : "_blank";
 
   const srcset = srcsetRaw && isSafeSrcset(srcsetRaw) ? srcsetRaw : undefined;
   if (srcsetRaw && !srcset) {

@@ -3,6 +3,16 @@ import type SwiperCore from "swiper";
 import { dispatchHostEvent } from "../../shared/hostEvents";
 import { ArrowLeft, ArrowRight, Pause, Play } from "../../shared/icons";
 import {
+  A11y,
+  Autoplay,
+  adoptSwiperStylesheet,
+  EffectFade,
+  Keyboard,
+  Navigation,
+  Pagination,
+  Swiper,
+} from "../../shared/swiperEngine";
+import {
   type CarouselSlideDescriptor,
   useCarouselSlides,
 } from "../../shared/useCarouselSlides";
@@ -17,7 +27,7 @@ export type CarouselProps = {
   label?: string;
   /** @default true */
   autoplay?: boolean;
-  /** Milliseconds each slide stays on screen. @default 20000 */
+  /** Milliseconds each slide stays on screen - matches the legacy carousel's own `delay: 6000`. @default 6000 */
   autoplayDelay?: number;
   /** The zero-based index of the slide shown first. @default 0 */
   initialSlide?: number;
@@ -30,6 +40,25 @@ export type CarouselProps = {
 // click almost always lands on an already-loading image, small enough
 // that a 12-slide carousel never fetches more than 3 images up front.
 const LAZY_PRELOAD_PREV_NEXT = 1;
+
+/**
+ * Index arithmetic for `LAZY_PRELOAD_PREV_NEXT` neighbors of `activeIndex`
+ * in a `count`-slide loop - wraps around both ends (so the previous
+ * neighbor of slide 0 is the LAST slide, not a negative/nonexistent one),
+ * matching how Swiper's own `loop: true` actually connects slides.
+ */
+function loopAwareNeighborIndices(
+  activeIndex: number,
+  count: number,
+): number[] {
+  if (count <= 1) return [];
+  const neighbors: number[] = [];
+  for (let d = 1; d <= LAZY_PRELOAD_PREV_NEXT; d++) {
+    neighbors.push((((activeIndex + d) % count) + count) % count);
+    neighbors.push((((activeIndex - d) % count) + count) % count);
+  }
+  return neighbors;
+}
 
 /**
  * A plain content-equality signature for the slide array
@@ -79,19 +108,19 @@ function slidesSignature(slides: readonly CarouselSlideDescriptor[]): string {
  * `CarouselSlideView.ts`'s DOM-builder functions instead, and calls
  * `swiper.update()` (loop-aware) afterward.
  *
- * Swiper's own JS/CSS are loaded through one dynamic
- * `import("../../shared/swiperEngine")` call inside this component - never
- * a static import anywhere in `Carousel.element.ts`'s own module graph -
- * so Swiper stays confined to its own lazily-fetched chunk (see that
- * module's own header comment): a page with no `<met-carousel>` never
- * pays for it, and this component's own frame (fixed CSS height, see
- * Carousel.css) paints immediately, with zero layout shift, whether
- * Swiper has finished loading yet or not.
+ * Swiper's own JS/CSS are a plain static import of `shared/swiperEngine`
+ * (see that module's own header comment) - `Carousel.element.ts` is
+ * already the one lazy chunk boundary a page pays for only when
+ * `<met-carousel>` is actually present; a SECOND, sequential dynamic
+ * `import()` inside this component, on top of that, would only delay
+ * building the first slide's own `<img>` (and therefore its network
+ * request) by an extra full round trip for no isolation benefit - Swiper
+ * ends up in the same already-lazy chunk either way.
  */
 export function Carousel({
   label,
   autoplay = true,
-  autoplayDelay = 20_000,
+  autoplayDelay = 6_000,
   initialSlide = 0,
   container,
 }: CarouselProps & { container?: ShadowRoot }) {
@@ -103,13 +132,18 @@ export function Carousel({
 
   const slides = useCarouselSlides(container);
   const signature = useMemo(() => slidesSignature(slides), [slides]);
-  // Escapes the async Swiper-mount effect's stale closure (see that
-  // effect's own comment) - kept fresh on every render, synchronously,
-  // so the dynamic import's continuation always sees whichever slides
-  // were current by the time it actually resolves, regardless of how
-  // many renders happened while it was in flight.
+  // Kept fresh on every render, synchronously - the mount/rebuild
+  // effects below always read "whatever slides are current right now"
+  // through this, never a stale render's own closed-over array.
   const slidesRef = useRef(slides);
   slidesRef.current = slides;
+  // The real (non-clone) slide elements `rebuildSlideDom` most recently
+  // built, in the same order as `slidesRef.current` - the loop-aware
+  // preload logic in the mount effect's `slideChangeTransitionStart`
+  // indexes into this directly, rather than Swiper's own
+  // `instance.slides` (which also holds its internally-managed loop
+  // clones, at indices this component has no reason to reason about).
+  const builtSlideElsRef = useRef<HTMLElement[]>([]);
 
   const reducedMotion =
     typeof window.matchMedia === "function" &&
@@ -156,15 +190,22 @@ export function Carousel({
     for (const dispose of captionDisposersRef.current) dispose();
     captionDisposersRef.current = [];
     wrapper.replaceChildren();
+    const builtEls: HTMLElement[] = [];
+    const slideCount = slidesRef.current.length;
+    const eagerIndices = new Set([
+      clampedInitialSlide,
+      ...loopAwareNeighborIndices(clampedInitialSlide, slideCount),
+    ]);
     for (const [index, slide] of slidesRef.current.entries()) {
       const slideEl = createCarouselSlideElement(slide, {
         isInitiallyActive: index === clampedInitialSlide,
-        eagerLoad:
-          Math.abs(index - clampedInitialSlide) <= LAZY_PRELOAD_PREV_NEXT,
+        eagerLoad: eagerIndices.has(index),
       });
       wrapper.appendChild(slideEl);
+      builtEls.push(slideEl);
       captionDisposersRef.current.push(initCarouselSlideCaptionExpand(slideEl));
     }
+    builtSlideElsRef.current = builtEls;
     const swiper = swiperRef.current;
     if (!swiper) return;
     if (swiper.params.loop) {
@@ -195,117 +236,107 @@ export function Carousel({
     else swiper.autoplay.stop();
   }, []);
 
-  // Mounts Swiper exactly once for this instance's lifetime.
+  // Mounts Swiper exactly once for this instance's lifetime. Synchronous
+  // (no dynamic import - see this component's own header comment) - the
+  // browser can start fetching the first slide's image the moment this
+  // effect runs, with no second network round trip in between.
   // biome-ignore lint/correctness/useExhaustiveDependencies: mount-once by design - autoplay/autoplayDelay/label/initialSlide/reducedMotion are read once here (a prop change mid-life isn't expected for this component, matching FigureGrid/Figure's own layout-affecting props); slidesRef/clampedInitialSlide are refs/derived-from-props already covered.
   useEffect(() => {
-    let destroyed = false;
+    const root = swiperRootRef.current;
+    if (!root) return;
+    adoptSwiperStylesheet(root);
+    // Builds the real slide DOM BEFORE Swiper's own constructor ever
+    // sees this wrapper - not merely "as early as possible". Swiper's
+    // `loop: true` setup at construction time computes real internal
+    // bookkeeping (loopedSlides, clone placement) from whatever slides
+    // physically exist in `.swiper-wrapper` at that exact moment; a
+    // component built here, then "corrected" afterward via
+    // `loopDestroy()`/`loopCreate()` once the real content shows up,
+    // does not fully reset that bookkeeping (a real, reproducible bug
+    // during this component's own development: `slidePrev()` went
+    // permanently inert after such a correction).
+    rebuildSlideDom();
 
-    (async () => {
-      const engine = await import("../../shared/swiperEngine");
-      if (destroyed) return;
-      const root = swiperRootRef.current;
-      if (!root) return;
-      engine.adoptSwiperStylesheet(root);
-      // Builds the real slide DOM BEFORE Swiper's own constructor ever
-      // sees this wrapper - not merely "as early as possible". Swiper's
-      // `loop: true` setup at construction time computes real internal
-      // bookkeeping (loopedSlides, clone placement) from whatever slides
-      // physically exist in `.swiper-wrapper` at that exact moment; a
-      // component built here, then "corrected" afterward via
-      // `loopDestroy()`/`loopCreate()` once the real content shows up,
-      // does not fully reset that bookkeeping - confirmed directly (a
-      // real, reproducible bug during this component's own development:
-      // `slidePrev()` - both the button and the bare API call - went
-      // permanently inert after such a correction, `slideNext()`
-      // unaffected). Awaiting the dynamic import above already means
-      // `slidesRef.current` is reliably fresh by this point (any
-      // in-flight `useCarouselSlides` layout-effect update has long since
-      // landed - see that ref's own comment), so there is no race left
-      // to protect against by building twice.
-      rebuildSlideDom();
-
-      const swiper = new engine.Swiper(root, {
-        modules: [
-          engine.A11y,
-          engine.Autoplay,
-          engine.EffectFade,
-          engine.Keyboard,
-          engine.Navigation,
-          engine.Pagination,
-        ],
-        loop: slidesRef.current.length > 1,
-        initialSlide: clampedInitialSlide,
-        speed: reducedMotion ? 0 : 700,
-        effect: "fade",
-        fadeEffect: { crossFade: true },
-        // No `enabled: false` here - confirmed directly (a real,
-        // reproducible bug during this component's own development) that
-        // constructing Swiper's Autoplay module already disabled leaves
-        // it permanently inert: `enabled` gates whether the module sets
-        // itself up at all, not merely whether it starts, so a later
-        // `swiper.autoplay.start()` call never actually starts anything.
-        // Swiper is therefore allowed to auto-start normally here;
-        // `syncEngineAutoplay()` (called once right below, and by the
-        // viewport/focus governor effect) immediately corrects that to a
-        // `stop()` if this instance shouldn't actually be running yet
-        // (off-screen, hidden tab, or the user already paused it) - close
-        // enough to instant that it's never visibly running first.
-        autoplay: autoplayEnabled
-          ? {
-              delay: autoplayDelay,
-              disableOnInteraction: false,
-              pauseOnMouseEnter: true,
-            }
-          : false,
-        pagination: {
-          el: paginationRef.current ?? undefined,
-          clickable: true,
-          // false, matching the legacy carousel's own actual config
-          // (not CAROUSEL.md's paraphrase, which says `true`) - dynamic
-          // bullets use scale-based sizing for a tapering effect, which
-          // fights the golden design's own fixed 26px-wide active pill
-          // (Carousel.css) rather than complementing it.
-          dynamicBullets: false,
+    const swiper = new Swiper(root, {
+      modules: [A11y, Autoplay, EffectFade, Keyboard, Navigation, Pagination],
+      loop: slidesRef.current.length > 1,
+      initialSlide: clampedInitialSlide,
+      speed: reducedMotion ? 0 : 900,
+      effect: "fade",
+      fadeEffect: { mode: "cross-fade" },
+      // No `enabled: false` here - confirmed directly (a real,
+      // reproducible bug during this component's own development) that
+      // constructing Swiper's Autoplay module already disabled leaves
+      // it permanently inert: `enabled` gates whether the module sets
+      // itself up at all, not merely whether it starts, so a later
+      // `swiper.autoplay.start()` call never actually starts anything.
+      // Swiper is therefore allowed to auto-start normally here;
+      // `syncEngineAutoplay()` (called once right below, and by the
+      // viewport/focus governor effect) immediately corrects that to a
+      // `stop()` if this instance shouldn't actually be running yet
+      // (off-screen, hidden tab, or the user already paused it) - close
+      // enough to instant that it's never visibly running first.
+      autoplay: autoplayEnabled
+        ? {
+            delay: autoplayDelay,
+            disableOnInteraction: false,
+            pauseOnMouseEnter: true,
+          }
+        : false,
+      pagination: {
+        el: paginationRef.current ?? undefined,
+        clickable: true,
+        // false, matching the legacy carousel's own actual config -
+        // dynamic bullets use scale-based sizing for a tapering effect,
+        // which fights the golden design's own fixed 26px-wide active
+        // pill (Carousel.css) rather than complementing it.
+        dynamicBullets: false,
+      },
+      navigation: {
+        nextEl: nextRef.current ?? undefined,
+        prevEl: prevRef.current ?? undefined,
+      },
+      keyboard: { enabled: true, onlyInViewport: true },
+      a11y: {
+        enabled: true,
+        prevSlideMessage: "Previous slide",
+        nextSlideMessage: "Next slide",
+        paginationBulletMessage: "Go to slide {{index}}",
+      },
+      on: {
+        slideChangeTransitionStart(instance) {
+          // Indexes `builtSlideElsRef` (this component's own real,
+          // non-clone slide elements) by `realIndex` with loop-aware
+          // wraparound - NOT `instance.slides[instance.activeIndex ± d]`,
+          // which walks Swiper's own internally-managed array of real
+          // slides interleaved with its loop clones. That matters most
+          // exactly at the loop boundary: slide 0's "previous" neighbor
+          // is the last slide, not nothing, and this must resolve to the
+          // same persistent element the user actually ends up looking at
+          // once Swiper's own loop bookkeeping swaps a clone back for it.
+          const builtEls = builtSlideElsRef.current;
+          const realIndex = instance.realIndex;
+          const active = builtEls[realIndex];
+          if (active) activateCarouselSlideImage(active);
+          for (const neighborIndex of loopAwareNeighborIndices(
+            realIndex,
+            builtEls.length,
+          )) {
+            const neighbor = builtEls[neighborIndex];
+            if (neighbor) activateCarouselSlideImage(neighbor);
+          }
         },
-        navigation: {
-          nextEl: nextRef.current ?? undefined,
-          prevEl: prevRef.current ?? undefined,
+        slideChange(instance) {
+          dispatchHostEvent(container, "met-carousel-navigate", {
+            index: instance.realIndex,
+          });
         },
-        keyboard: { enabled: true, onlyInViewport: true },
-        a11y: {
-          enabled: true,
-          prevSlideMessage: "Previous slide",
-          nextSlideMessage: "Next slide",
-          paginationBulletMessage: "Go to slide {{index}}",
-        },
-        on: {
-          slideChangeTransitionStart(instance) {
-            const active = instance.slides[instance.activeIndex];
-            if (active instanceof HTMLElement) {
-              activateCarouselSlideImage(active);
-            }
-            for (let d = 1; d <= LAZY_PRELOAD_PREV_NEXT; d++) {
-              const neighbor = instance.slides[instance.activeIndex + d];
-              const other = instance.slides[instance.activeIndex - d];
-              if (neighbor instanceof HTMLElement)
-                activateCarouselSlideImage(neighbor);
-              if (other instanceof HTMLElement)
-                activateCarouselSlideImage(other);
-            }
-          },
-          slideChange(instance) {
-            dispatchHostEvent(container, "met-carousel-navigate", {
-              index: instance.realIndex,
-            });
-          },
-        },
-      });
-      swiperRef.current = swiper;
-      if (autoplayEnabled) syncEngineAutoplay();
-    })();
+      },
+    });
+    swiperRef.current = swiper;
+    if (autoplayEnabled) syncEngineAutoplay();
 
     return () => {
-      destroyed = true;
       swiperRef.current?.destroy(true, true);
       swiperRef.current = null;
       for (const dispose of captionDisposersRef.current) dispose();

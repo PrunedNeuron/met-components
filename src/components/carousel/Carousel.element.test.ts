@@ -12,26 +12,40 @@ import "./Carousel.element";
 // right slide DOM for them (via CarouselSlideView) - so Swiper's engine
 // is replaced with a minimal stand-in that records what it was given
 // without attempting any real layout-dependent behavior.
-class FakeSwiperAutoplay {
-  start() {}
-  stop() {}
-}
-class FakeSwiper {
-  params = { loop: false };
-  slides: HTMLElement[] = [];
-  autoplay = new FakeSwiperAutoplay();
-  destroyed = false;
-  constructor(
-    public el: HTMLElement,
-    public options: Record<string, unknown>,
-  ) {}
-  update() {}
-  loopDestroy() {}
-  loopCreate() {}
-  destroy() {
-    this.destroyed = true;
+// Carousel.tsx now statically imports shared/swiperEngine (see that
+// component's own header comment on why - no more second, sequential
+// dynamic import() delaying the first image's own fetch) - which means
+// vitest's `vi.mock` factory below runs at MODULE LOAD time (hoisted
+// above every other top-level statement in this file, including a plain
+// `class` declaration, which - unlike `function` - is never itself
+// hoisted). Referencing an ordinary `class FakeSwiper {}` declared lower
+// in this file from inside the (hoisted) factory would throw a real
+// temporal-dead-zone error; `vi.hoisted` is vitest's own mechanism for
+// exactly this - it runs its own callback at that same hoisted point, so
+// `FakeSwiper` genuinely exists by the time the mock factory needs it.
+const { FakeSwiper } = vi.hoisted(() => {
+  class FakeSwiperAutoplay {
+    start() {}
+    stop() {}
   }
-}
+  class FakeSwiper {
+    params = { loop: false };
+    slides: HTMLElement[] = [];
+    autoplay = new FakeSwiperAutoplay();
+    destroyed = false;
+    constructor(
+      public el: HTMLElement,
+      public options: Record<string, unknown>,
+    ) {}
+    update() {}
+    loopDestroy() {}
+    loopCreate() {}
+    destroy() {
+      this.destroyed = true;
+    }
+  }
+  return { FakeSwiper };
+});
 vi.mock("../../shared/swiperEngine", () => ({
   Swiper: FakeSwiper,
   A11y: {},

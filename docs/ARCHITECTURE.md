@@ -118,12 +118,16 @@ it's what lets a page pay only for the components it actually uses.
 component), `X.element.ts` (registers the custom element via
 `defineMetElement`, builds its adopted stylesheet list), `X.css`
 (component styles, imported as an inline string), and `X.test.tsx`
-(Vitest + Testing Library). Carousel additionally keeps its actual heavy
-dependency (Swiper Core) behind its own dynamic `import()`, confined to
-one more lazily-fetched chunk beyond the component's own — see
-`shared/swiperEngine.ts`'s own header comment, the same "pay only for
-what a page actually uses" principle MathJax/KaTeX's own engine modules
-already follow.
+(Vitest + Testing Library). Carousel's actual heavy dependency (Swiper
+Core, `shared/swiperEngine.ts`) is a plain static import of Carousel's
+own already-lazy chunk, not a second, sequential dynamic `import()` —
+`entries/met-carousel.ts` is the one lazy boundary a page pays for, only
+when `<met-carousel>` is actually present (same "pay only for what a
+page actually uses" principle MathJax/KaTeX's own engine modules follow
+for math specifically); see `shared/swiperEngine.ts`'s own header
+comment for why a second lazy hop inside that chunk would only cost the
+first slide's image an extra network round trip with no isolation
+benefit.
 
 **Entry points** (`src/entries/`): one tiny file per custom element **tag
 name** (named after the tag, not the component folder — they don't always
@@ -233,21 +237,18 @@ reference to keep in sync.
   optional call-to-action link per slide, autoplay, keyboard/touch
   navigation, and clickable pagination — a drop-in replacement for the
   plain-HTML/Swiper-CDN carousel wiki pages used to embed by hand. Built
-  on Swiper 14 Core (`swiper` npm package), confined to its own
-  dynamically-imported chunk (`shared/swiperEngine.ts`) so a page without
-  `<met-carousel>` never pays for it — see §2's per-component lazy-
-  loading discussion. Its only child is `<met-carousel-slide>` (a headless, data-
+  on Swiper 14 Core (`swiper` npm package, `shared/swiperEngine.ts`),
+  confined to `<met-carousel>`'s own already-lazy chunk so a page without
+  it never pays for Swiper — see §2's per-component lazy-loading
+  discussion. Its only child is `<met-carousel-slide>` (a headless, data-
   only leaf — see `components/carousel-slide/CarouselSlide.tsx`'s own
   header comment); `Carousel.tsx` builds the actual rendered slide DOM by
-  hand from each child's typed properties (`shared/useCarouselSlides.ts`)
-  rather than through React JSX, since Swiper Core needs to directly own
+  hand from each child's authored HTML attributes
+  (`shared/useCarouselSlides.ts` - attribute-based, not the child's typed
+  accessor properties, so this stays correct regardless of which of the
+  two independently-lazy-loaded custom elements upgrades first) rather
+  than through React JSX, since Swiper Core needs to directly own
   `.swiper-wrapper`'s children.
-
-An earlier, early-stage Carousel (no keyboard nav, no accessible slide
-semantics, no touch support, no captions, no lightbox integration) was
-removed from the codebase entirely rather than kept or extended; the
-component above was designed fresh under current conventions, sharing no
-code with it.
 
 FigureGrid has two mutually exclusive render paths per instance (never
 both at once) — see §11 for the nested-composition one, and design.md
