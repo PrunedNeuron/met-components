@@ -515,6 +515,50 @@ assertRenders(
     ['<met-figure-grid', '<met-figure '],
 );
 
+echo "\nsyntax/container.php nested Carousel composition\n";
+
+assertRenders(
+    'a Carousel container opens a scope and nested carousel-slides render inside it, in order',
+    "<met carousel label=\"Highlights\">\n<met carousel-slide src=\"a.png\" title=\"A\">\n<met carousel-slide src=\"b.png\" title=\"B\">\n</met>",
+    '<met-carousel label="Highlights"><met-carousel-slide src="a.png" title="A"></met-carousel-slide><met-carousel-slide src="b.png" title="B"></met-carousel-slide></met-carousel>',
+);
+
+assertRenders(
+    'a Carousel with no children still renders a valid, empty container - not a crash',
+    "<met carousel>\n</met>",
+    '<met-carousel></met-carousel>',
+);
+
+assertRenders(
+    'a carousel-slide carries its full authoring API through untouched',
+    '<met carousel-slide src="a.png" alt="A" title="T" caption="C" href="https://example.com" action-label="Read more" target="_self">',
+    '<met-carousel-slide src="a.png" alt="A" title="T" caption="C" href="https://example.com" action-label="Read more" target="_self"></met-carousel-slide>',
+);
+
+assertRenders(
+    "a carousel-slide's unsafe href is dropped, same as any other navigation-url attribute",
+    '<met carousel-slide src="a.png" href="javascript:alert(1)">',
+    '<met-carousel-slide src="a.png"></met-carousel-slide>',
+    ['href='],
+);
+
+assertRenders(
+    // Math is not in carousel's own allowedChildren
+    // (carousel.contract.ts) - proves the manifest-derived
+    // nestableModes() genuinely excludes it here too, the same
+    // guarantee the FigureGrid case above already covers.
+    'Math is not accepted as a Carousel child (not in allowedChildren) - it does not render as a nested component inside one',
+    "<met carousel>\n<met math tex=\"x^2\">\n<met carousel-slide src=\"a.png\">\n</met>",
+    '<met-carousel-slide src="a.png">',
+    ['<met-math'],
+);
+
+assertRenders(
+    'an unclosed Carousel container does not crash the parser - it simply runs to the end of its content',
+    "<met carousel>\n<met carousel-slide src=\"a.png\">",
+    '<met-carousel><met-carousel-slide src="a.png"></met-carousel-slide>',
+);
+
 echo "\nsyntax/inline.php Math as phrasing content\n";
 
 assertRenders(

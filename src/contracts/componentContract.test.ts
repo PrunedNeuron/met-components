@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { carouselContract } from "./carousel.contract";
+import { carouselSlideContract } from "./carousel-slide.contract";
 import {
   type ComponentContract,
   configurableDefaultKeys,
@@ -14,6 +16,10 @@ const ALL_CONTRACTS: ComponentContract<Record<string, unknown>>[] = [
   figureContract as unknown as ComponentContract<Record<string, unknown>>,
   figureGridContract as unknown as ComponentContract<Record<string, unknown>>,
   mathContract as unknown as ComponentContract<Record<string, unknown>>,
+  carouselContract as unknown as ComponentContract<Record<string, unknown>>,
+  carouselSlideContract as unknown as ComponentContract<
+    Record<string, unknown>
+  >,
 ];
 
 describe("component contracts - structural invariants (design.md §75)", () => {
@@ -239,6 +245,29 @@ describe("contractToPropSchema - frozen against pre-contract schemas", () => {
     expect(contractToPropSchema(mathContract)).toEqual({
       tex: "string",
       display: "boolean",
+    });
+  });
+
+  it("carousel", () => {
+    expect(contractToPropSchema(carouselContract)).toEqual({
+      label: "string",
+      autoplay: "boolean",
+      autoplayDelay: "number",
+      initialSlide: "number",
+    });
+  });
+
+  it("carousel-slide", () => {
+    expect(contractToPropSchema(carouselSlideContract)).toEqual({
+      src: "string",
+      alt: "string",
+      title: "string",
+      caption: "string",
+      srcset: "string",
+      sizes: "string",
+      href: "string",
+      actionLabel: "string",
+      target: "string",
     });
   });
 });

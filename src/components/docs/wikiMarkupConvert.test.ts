@@ -152,8 +152,8 @@ describe("convertWikiMarkup", () => {
   });
 
   it("unknown component name surfaces an error", () => {
-    const result = convertWikiMarkup(`<met carousel src="a.jpg">`);
+    const result = convertWikiMarkup(`<met unknown-widget src="a.jpg">`);
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error).toContain("carousel");
+    if (!result.ok) expect(result.error).toContain("unknown-widget");
   });
 });

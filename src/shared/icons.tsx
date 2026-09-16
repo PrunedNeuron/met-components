@@ -13,11 +13,15 @@
  * project actually uses and why - see the usage comment on each.
  */
 export {
+  ArrowLeft,
+  ArrowRight,
   Check,
   ChevronLeft,
   ChevronRight,
   Download,
   Mouse,
+  Pause,
+  Play,
   Search,
   X as CloseIcon,
   ZoomIn,

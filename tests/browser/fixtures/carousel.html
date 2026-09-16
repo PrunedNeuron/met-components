@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="UTF-8" /><title>Carousel fixture</title></head>
+<body>
+<main>
+<h1>Carousel fixture</h1>
+<!-- Autoplay off - deterministic for navigation/keyboard/pagination/CTA
+     tests that would otherwise race an autoplay timer firing mid-test. -->
+<met-carousel id="carousel" label="Test carousel" autoplay="false">
+  <met-carousel-slide
+    src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27200%27 height=%27200%27%3E%3Crect width=%27200%27 height=%27200%27 fill=%27%23e83e3e%27/%3E%3C/svg%3E"
+    alt="Slide one"
+    title="First Slide"
+    caption="Description of the first slide."
+    href="https://example.com/one"
+    action-label="Read more"></met-carousel-slide>
+  <met-carousel-slide
+    src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27200%27 height=%27200%27%3E%3Crect width=%27200%27 height=%27200%27 fill=%27%233ee85e%27/%3E%3C/svg%3E"
+    alt="Slide two"
+    title="Second Slide"
+    caption="Description of the second slide."></met-carousel-slide>
+  <met-carousel-slide
+    src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27200%27 height=%27200%27%3E%3Crect width=%27200%27 height=%27200%27 fill=%27%233e5ee8%27/%3E%3C/svg%3E"
+    alt="Slide three"
+    title="Third Slide"
+    caption="Description of the third slide."></met-carousel-slide>
+  <met-carousel-slide
+    src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27200%27 height=%27200%27%3E%3Crect width=%27200%27 height=%27200%27 fill=%27%23e8d43e%27/%3E%3C/svg%3E"
+    alt="Slide four"
+    title="Fourth Slide"
+    caption="Description of the fourth slide."></met-carousel-slide>
+</met-carousel>
+
+<!-- A second, separate instance with a short autoplay-delay - only the
+     autoplay-specific tests use this one, so they never interfere with
+     the deterministic navigation tests above. -->
+<met-carousel id="carousel-autoplay" label="Autoplay test carousel" autoplay-delay="600">
+  <met-carousel-slide
+    src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27200%27 height=%27200%27%3E%3Crect width=%27200%27 height=%27200%27 fill=%27%23e83e3e%27/%3E%3C/svg%3E"
+    alt="Slide one"
+    title="First Slide"
+    caption="Description of the first slide."></met-carousel-slide>
+  <met-carousel-slide
+    src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27200%27 height=%27200%27%3E%3Crect width=%27200%27 height=%27200%27 fill=%27%233ee85e%27/%3E%3C/svg%3E"
+    alt="Slide two"
+    title="Second Slide"
+    caption="Description of the second slide."></met-carousel-slide>
+  <met-carousel-slide
+    src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27200%27 height=%27200%27%3E%3Crect width=%27200%27 height=%27200%27 fill=%27%233e5ee8%27/%3E%3C/svg%3E"
+    alt="Slide three"
+    title="Third Slide"
+    caption="Description of the third slide."></met-carousel-slide>
+  <met-carousel-slide
+    src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27200%27 height=%27200%27%3E%3Crect width=%27200%27 height=%27200%27 fill=%27%23e8d43e%27/%3E%3C/svg%3E"
+    alt="Slide four"
+    title="Fourth Slide"
+    caption="Description of the fourth slide."></met-carousel-slide>
+</met-carousel>
+</main>
+<script type="module" src="./met-components.js"></script>
+</body>
+</html>

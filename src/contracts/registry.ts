@@ -1,3 +1,5 @@
+import { carouselContract } from "./carousel.contract";
+import { carouselSlideContract } from "./carousel-slide.contract";
 import type { ComponentContract } from "./componentContract";
 import { figureContract } from "./figure.contract";
 import { figureGridContract } from "./figure-grid.contract";
@@ -43,4 +45,8 @@ export const componentContracts: readonly ComponentContract<
   figureContract as unknown as ComponentContract<Record<string, unknown>>,
   figureGridContract as unknown as ComponentContract<Record<string, unknown>>,
   mathContract as unknown as ComponentContract<Record<string, unknown>>,
+  carouselContract as unknown as ComponentContract<Record<string, unknown>>,
+  carouselSlideContract as unknown as ComponentContract<
+    Record<string, unknown>
+  >,
 ];

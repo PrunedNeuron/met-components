@@ -231,7 +231,16 @@ function postProcessWithMathJax(el: HTMLElement, html: string): void {
     });
 }
 
-function postProcess(el: HTMLElement, html: string): void {
+/**
+ * Exported for Carousel's own imperative slide DOM builder
+ * (`components/carousel/CarouselSlideView.ts`), which sets sanitized
+ * caption/title HTML directly via the DOM API rather than through this
+ * module's own `RichCaption` React component (Swiper Core needs to own
+ * `.swiper-wrapper`'s subtree directly - see that file's own header
+ * comment) - reusing this one pipeline (auto-linkify + math) instead of a
+ * second, independent copy of it.
+ */
+export function postProcess(el: HTMLElement, html: string): void {
   autoLinkifyUrls(el);
   if (!mightContainMath(html)) return;
   if (MATH_FONT) {

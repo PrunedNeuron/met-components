@@ -1,0 +1,486 @@
+/*
+ * Ported 1:1 from the legacy plain-HTML/Swiper-CDN carousel this replaces
+ * (see docs/ARCHITECTURE.md §3) - every pixel-relevant value (1200px max
+ * width, 12px radius, the triple box-shadow, the glass caption's blur/
+ * padding/typography, the CTA pill, nav circles, pagination dots, and
+ * every responsive breakpoint) is preserved exactly, merely namespaced
+ * under --met-carousel-* and scoped to this Shadow DOM. Loaded via the
+ * project's existing constructable-stylesheet pipeline (Carousel.element.ts).
+ *
+ * One deliberate structural improvement over the legacy CSS: the legacy
+ * `.swiper-slide img { width:100%; height:auto; max-height:... }` has no
+ * definite height until the image itself has loaded (nothing else on the
+ * page gives `.swiper-container` a height either) - exactly what let the
+ * whole carousel visibly collapse/reflow while an image was still
+ * downloading. Every breakpoint below still uses the SAME pixel heights
+ * the legacy carousel eventually settled at, just applied directly to
+ * `.met-carousel__viewport` up front (a definite height, reserved from
+ * the very first paint) instead of only after an image happens to load -
+ * the final rendered look is identical; only the collapse/reflow before
+ * that is gone. See CarouselSlideView.ts for the matching opacity-until-
+ * loaded gating on the image itself.
+ */
+
+@import "../../shared/generated-tokens.css";
+
+:host {
+  display: block;
+  --met-carousel-max-width: 1200px;
+  --met-carousel-radius: 12px;
+  --met-carousel-height: 650px;
+  --met-carousel-bg: #111;
+  --met-carousel-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.08),
+    0 8px 24px rgba(0, 0, 0, 0.14),
+    0 24px 64px rgba(0, 0, 0, 0.18);
+  --met-carousel-scrim: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.78) 0%,
+    rgba(0, 0, 0, 0.28) 40%,
+    transparent 65%
+  );
+  /* Pins swiper/css/navigation's own margin-based vertical centering
+     (`top: 50%; margin-top: calc(0px - size/2)`) to this design's actual
+     46px button size, rather than leaving it at that stylesheet's own
+     44px default - a 1px centering error the legacy carousel's own CSS
+     happened to carry too (it set width/height to 46px without ever
+     overriding this variable), fixed here since it costs nothing and
+     never changes the design's own intended appearance. */
+  --swiper-navigation-size: 46px;
+  --swiper-navigation-sides-offset: 4px;
+}
+:host([hidden]) {
+  display: none;
+}
+
+.met-carousel {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.met-carousel__viewport {
+  width: 100%;
+  max-width: var(--met-carousel-max-width);
+  height: var(--met-carousel-height);
+  position: relative;
+  border-radius: var(--met-carousel-radius);
+  overflow: hidden;
+  box-shadow: var(--met-carousel-shadow);
+  background: var(--met-carousel-bg);
+  /* Swiper's own base CSS (swiper/css) already gives .swiper-wrapper
+     position:relative/flex and .swiper-slide flex-shrink:0/100% width -
+     nothing here needs to restate that structural layer, only the
+     fade-effect positioning swiper/css/effect-fade also supplies and this
+     component's own visual chrome below. */
+}
+
+/* ===================== SLIDES ===================== */
+.met-carousel__slide {
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+}
+
+.met-carousel__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transform-origin: center center;
+  /* Opacity-gated reveal (CarouselSlideView.ts) instead of the legacy
+     carousel's un-gated <img> - a fully decoded image fades in over one
+     short transition instead of painting progressively top-to-bottom. */
+  opacity: 1;
+  transition: opacity 0.25s ease;
+}
+.met-carousel__image--loading {
+  opacity: 0;
+}
+.met-carousel__image--error {
+  opacity: 0;
+}
+
+/* Ken Burns: gentle zoom on the active slide only - will-change is
+   scoped to this one selector (never applied to every slide's image
+   unconditionally, unlike the legacy carousel's own blanket
+   `.swiper-slide img { will-change: transform }`), so only the single
+   image actually animating at any moment is ever GPU-layer-promoted. */
+@keyframes met-carousel-ken-burns {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.07);
+  }
+}
+.swiper-slide-active .met-carousel__image {
+  will-change: transform;
+  animation: met-carousel-ken-burns 9s ease-out forwards;
+}
+
+/* ===================== SCRIM ===================== */
+.met-carousel__slide::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--met-carousel-scrim);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ===================== CAPTION ===================== */
+.met-carousel__caption {
+  position: absolute;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%) translateY(22px);
+  color: #fff;
+  padding: 14px 28px 0;
+  border-radius: 10px;
+  width: 75%;
+  max-width: 100%;
+  text-align: center;
+  opacity: 0;
+  transition:
+    opacity 0.65s ease,
+    transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 2;
+  background: rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  cursor: pointer;
+}
+.swiper-slide-active .met-carousel__caption {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.met-carousel__title {
+  margin: 0 0 8px;
+  font-weight: 700;
+  font-size: 1.75rem;
+  letter-spacing: 1.5px;
+  line-height: 1.25;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.met-carousel__caption-body {
+  overflow: hidden;
+  transition: max-height 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.met-carousel__description {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.6;
+  margin: 0;
+  opacity: 0.88;
+}
+.met-carousel__caption--expanded .met-carousel__description {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+  margin-bottom: 14px;
+}
+
+/* ===================== CTA ===================== */
+.met-carousel__cta {
+  display: inline-block;
+  padding: 9px 22px;
+  margin-bottom: 4px;
+  background: rgba(0, 123, 255, 0.88);
+  color: #fff;
+  text-decoration: none;
+  border-radius: 20px;
+  font-weight: 600;
+  font-size: 0.88rem;
+  letter-spacing: 0.4px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 0.35s ease 0.2s,
+    transform 0.35s ease 0.2s,
+    background 0.25s ease,
+    box-shadow 0.25s ease;
+}
+.met-carousel__caption--expanded .met-carousel__cta {
+  opacity: 1;
+  transform: translateY(0);
+}
+.met-carousel__cta:hover {
+  background: rgb(0, 105, 217);
+  box-shadow: 0 4px 18px rgba(0, 100, 255, 0.4);
+  transform: translateY(-2px);
+}
+
+/* ===================== CHEVRON ===================== */
+/*
+  Double-pulse animation - ported verbatim from the legacy carousel:
+  per-keyframe easing for an organic feel (ease-in on the drop, ease-out
+  on the rebound), two pulses then a long rest so it reads as "look here"
+  rather than a spinner.
+*/
+@keyframes met-carousel-chevron-hint {
+  0% {
+    transform: translateY(0);
+    opacity: 0.6;
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+  7% {
+    transform: translateY(9px);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
+  }
+  14% {
+    transform: translateY(1px);
+    opacity: 0.68;
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+  21% {
+    transform: translateY(8px);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
+  }
+  30% {
+    transform: translateY(0);
+    opacity: 0.6;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 0.6;
+  }
+}
+
+.met-carousel__chevron-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 5px 0 12px;
+  opacity: 0.6;
+  pointer-events: none;
+  user-select: none;
+  animation: met-carousel-chevron-hint 3.5s linear 2s infinite;
+  transition: opacity 0.3s ease;
+}
+.met-carousel__caption--expanded .met-carousel__chevron-wrap {
+  opacity: 0.38;
+  animation: none;
+}
+
+.met-carousel__chevron {
+  display: block;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  transform: rotate(0deg);
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.met-carousel__caption--expanded .met-carousel__chevron {
+  transform: rotate(180deg);
+}
+
+/* ===================== NAVIGATION ===================== */
+/* A real <button> (Carousel.tsx), not Swiper's default <div> - strips
+   native button chrome before applying the same circular glass style the
+   legacy carousel's div-based buttons had. */
+.met-carousel__nav {
+  appearance: none;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+  color: #fff;
+  width: 46px;
+  height: 46px;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease,
+    transform 0.25s ease;
+}
+.met-carousel__nav:hover {
+  background: rgba(0, 0, 0, 0.68);
+  border-color: rgba(255, 255, 255, 0.24);
+  /* Swiper's own navigation CSS centers these buttons via `top:50%` +
+     `margin-top` (see the --swiper-navigation-size variable above), not
+     a transform - a translateY here would fight, not combine with,
+     that centering, so only scale is applied. */
+  transform: scale(1.08);
+}
+.met-carousel__nav svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.75;
+}
+.met-carousel__nav:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+/* .swiper-button-disabled's own opacity/cursor/pointer-events already
+   come from swiper/css/navigation - nothing to add here. */
+
+/* ===================== PAGINATION ===================== */
+.met-carousel__pagination {
+  bottom: 10px;
+}
+.met-carousel__pagination .swiper-pagination-bullet {
+  width: 8px;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.4);
+  opacity: 1;
+  border-radius: 4px;
+  transition:
+    width 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+    background 0.3s ease;
+}
+.met-carousel__pagination .swiper-pagination-bullet-active {
+  width: 26px;
+  background: #fff;
+}
+
+/* ===================== PLAY/PAUSE ===================== */
+/* Visually absent at rest - the golden design has no such control
+   visible - but a real, keyboard-discoverable button: :focus-visible
+   reveals it (CAROUSEL.md's own "preserve the golden appearance while
+   giving keyboard users a discoverable rotation control"). Positioned to
+   match the nav circles' own vertical rhythm, opposite the pagination. */
+.met-carousel__play-pause {
+  appearance: none;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  opacity: 0;
+  transform: scale(0.85);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease,
+    background 0.25s ease;
+}
+.met-carousel__play-pause svg {
+  width: 16px;
+  height: 16px;
+}
+.met-carousel__play-pause:hover,
+.met-carousel__play-pause:focus-visible {
+  opacity: 1;
+  transform: scale(1);
+}
+.met-carousel__play-pause:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* ===================== RESPONSIVE ===================== */
+@media (max-width: 1200px) {
+  :host {
+    --met-carousel-height: 600px;
+  }
+}
+@media (max-width: 1024px) {
+  :host {
+    --met-carousel-height: 500px;
+  }
+  .met-carousel__title {
+    font-size: 1.5rem;
+  }
+  .met-carousel__description {
+    font-size: 0.9rem;
+  }
+}
+@media (max-width: 768px) {
+  :host {
+    --met-carousel-height: 400px;
+  }
+  .met-carousel__caption {
+    bottom: 16px;
+    padding: 12px 20px 0;
+  }
+  .met-carousel__title {
+    font-size: 1.3rem;
+  }
+  .met-carousel__description {
+    font-size: 0.85rem;
+  }
+  .met-carousel__cta {
+    padding: 8px 18px;
+  }
+}
+@media (max-width: 480px) {
+  :host {
+    --met-carousel-height: 300px;
+  }
+  .met-carousel__caption {
+    bottom: 12px;
+    padding: 10px 14px 0;
+    width: 90%;
+  }
+  .met-carousel__title {
+    font-size: 1.1rem;
+    letter-spacing: 1px;
+  }
+  .met-carousel__description {
+    font-size: 0.8rem;
+  }
+  .met-carousel__cta {
+    padding: 7px 14px;
+    font-size: 0.82rem;
+  }
+}
+
+/* ===================== REDUCED MOTION ===================== */
+@media (prefers-reduced-motion: reduce) {
+  .swiper-slide-active .met-carousel__image {
+    animation: none !important;
+    will-change: auto;
+  }
+  .met-carousel__chevron-wrap {
+    animation: none !important;
+  }
+  .met-carousel__caption,
+  .met-carousel__caption-body,
+  .met-carousel__cta,
+  .met-carousel__chevron,
+  .met-carousel__chevron-wrap,
+  .met-carousel__image,
+  .met-carousel__nav {
+    transition: none !important;
+  }
+  .met-carousel__caption {
+    /* Still needs to actually show the active slide's caption - only the
+       animated approach (opacity+transform transition) is removed. */
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  .swiper-slide:not(.swiper-slide-active) .met-carousel__caption {
+    opacity: 0;
+  }
+}
