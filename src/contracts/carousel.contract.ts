@@ -53,7 +53,7 @@ export const carouselContract = defineComponentContract<CarouselProps>()({
     autoplayDelay: {
       attribute: "autoplay-delay",
       kind: "number",
-      default: 6_000,
+      default: 20_000,
       min: 1000,
       configurableDefault: true,
       inheritable: false,

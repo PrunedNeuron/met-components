@@ -1,6 +1,5 @@
 import Swiper from "swiper";
 import swiperEffectFadeCss from "swiper/css/effect-fade?inline";
-import swiperNavigationCss from "swiper/css/navigation?inline";
 import swiperPaginationCss from "swiper/css/pagination?inline";
 import swiperCoreCss from "swiper/css?inline";
 import {
@@ -39,12 +38,15 @@ import { adoptIntoShadowRoot, getSheet } from "./stylesheets";
  * file destructures.
  *
  * Only the CSS each of those modules needs for its own layout MECHANICS
- * (slide flex sizing, fade positioning, nav/pagination absolute
+ * (slide flex sizing, fade positioning, pagination-bullet absolute
  * placement) - never `swiper/css/bundle` (every module's CSS, most of
- * them unused here) and never Swiper's own default nav-arrow/pagination
- * *appearance* CSS, which Carousel.css fully overrides with the legacy
- * design's own values (real Lucide icons via shared/icons.tsx replace
- * Swiper's default icon-font arrows entirely).
+ * them unused here). `swiper/css/navigation` is deliberately NOT
+ * imported at all: Carousel's own nav `<button>`s (Carousel.tsx) never
+ * carry the `.swiper-button-prev`/`-next` class names that stylesheet's
+ * selectors target - matching `carousel_glass.txt`'s own `<button
+ * class="carousel-nav ...">`, which never carried them either - so
+ * Carousel.css alone is the one source of truth for their position/size/
+ * appearance, with nothing to override.
  */
 export { A11y, Autoplay, EffectFade, Keyboard, Navigation, Pagination, Swiper };
 
@@ -62,10 +64,7 @@ export function adoptSwiperStylesheet(node: Node): void {
     node,
     getSheet(
       SWIPER_ENGINE_SHEET_KEY,
-      swiperCoreCss +
-        swiperEffectFadeCss +
-        swiperNavigationCss +
-        swiperPaginationCss,
+      swiperCoreCss + swiperEffectFadeCss + swiperPaginationCss,
     ),
   );
 }

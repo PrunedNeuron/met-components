@@ -8,23 +8,22 @@ import type { CarouselSlideDescriptor } from "../../shared/useCarouselSlides";
  * (cloning/repositioning them for `loop`/`effect: "fade"`), so letting
  * React's reconciler also touch that same subtree is the standard
  * Swiper+React footgun. This is the vanilla-DOM-building equivalent of
- * the legacy carousel's own `createSlide()` template-literal function -
- * same structure (image, scrim, title, body, CTA, chevron), but built via
- * `createElement`/`textContent` (never `innerHTML` string interpolation)
- * since a slide's `title`/`caption` are wiki-authored content, not a
- * fixed developer-written template.
+ * the legacy carousel's own `renderSlide()` template-literal function -
+ * same flat structure (image, scrim, title, body text, CTA - no wrapper
+ * around title/body/CTA, matching `.slide-caption`'s own direct children
+ * in `carousel_glass.txt`) - but built via `createElement`/`textContent`
+ * (never `innerHTML` string interpolation) since a slide's `title`/
+ * `caption` are wiki-authored content, not a fixed developer-written
+ * template.
  *
- * Every function here is a small, independently testable pure(ish) DOM
- * operation - `createCarouselSlideElement` builds and returns a detached
- * subtree; `initCarouselSlideCaptionExpand` (called by `Carousel.tsx`
- * only once the element is actually attached - layout measurement needs
- * a connected node) wires up the hover-to-expand behavior.
+ * `createCarouselSlideElement` builds and returns a detached subtree;
+ * `activateCarouselSlideImage` promotes a lazily-built slide's image to
+ * actually fetch.
  */
 
-const KEN_BURNS_ACTIVE_CLASS = "swiper-slide-active";
+const ACTIVE_SLIDE_CLASS = "swiper-slide-active";
 const IMAGE_LOADING_CLASS = "met-carousel__image--loading";
 const IMAGE_ERROR_CLASS = "met-carousel__image--error";
-const CAPTION_EXPANDED_CLASS = "met-carousel__caption--expanded";
 
 export type CreateCarouselSlideOptions = {
   /** Whether this slide should render as Swiper's initially active one (before Swiper itself has loaded/initialized - see Carousel.tsx's own header comment on why this is seeded up front rather than left blank until Swiper takes over). */
@@ -136,26 +135,13 @@ function buildImage(
   return img;
 }
 
-function buildChevron(): SVGSVGElement {
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("class", "met-carousel__chevron");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("fill", "none");
-  svg.setAttribute("stroke", "currentColor");
-  svg.setAttribute("stroke-width", "2.5");
-  svg.setAttribute("stroke-linecap", "round");
-  svg.setAttribute("stroke-linejoin", "round");
-  for (const points of ["6 4 12 10 18 4", "6 12 12 18 18 12"]) {
-    const polyline = document.createElementNS(
-      "http://www.w3.org/2000/svg",
-      "polyline",
-    );
-    polyline.setAttribute("points", points);
-    svg.appendChild(polyline);
-  }
-  return svg;
-}
-
+/**
+ * Flat caption structure - `<h3>` title, `<p>` description, optional
+ * `<a>` CTA, no wrapper div around them - matching `carousel_glass.txt`'s
+ * `.slide-caption > h3, p, a.slide-btn` exactly (its own actual width-
+ * fitting behavior, `fitCaptionsToBalancedText()`, measures these same
+ * three child types directly - see `useBalancedCarouselCaptions.ts`).
+ */
 function buildCaption(slide: CarouselSlideDescriptor): HTMLElement {
   const caption = document.createElement("div");
   caption.className = "met-carousel__caption";
@@ -165,16 +151,14 @@ function buildCaption(slide: CarouselSlideDescriptor): HTMLElement {
   const titleHtml = sanitizeRichText(slide.title ?? "");
   title.innerHTML = titleHtml;
   postProcess(title, titleHtml);
-
-  const body = document.createElement("div");
-  body.className = "met-carousel__caption-body";
+  caption.appendChild(title);
 
   const description = document.createElement("p");
   description.className = "met-carousel__description";
   const captionHtml = sanitizeRichText(slide.caption ?? "");
   description.innerHTML = captionHtml;
   postProcess(description, captionHtml);
-  body.appendChild(description);
+  caption.appendChild(description);
 
   if (slide.href) {
     const cta = document.createElement("a");
@@ -183,15 +167,9 @@ function buildCaption(slide: CarouselSlideDescriptor): HTMLElement {
     cta.target = slide.target;
     if (slide.target === "_blank") cta.rel = "noopener noreferrer";
     cta.textContent = slide.actionLabel || "Learn more";
-    body.appendChild(cta);
+    caption.appendChild(cta);
   }
 
-  const chevronWrap = document.createElement("div");
-  chevronWrap.className = "met-carousel__chevron-wrap";
-  chevronWrap.setAttribute("aria-hidden", "true");
-  chevronWrap.appendChild(buildChevron());
-
-  caption.append(title, body, chevronWrap);
   return caption;
 }
 
@@ -201,7 +179,7 @@ export function createCarouselSlideElement(
 ): HTMLElement {
   const slideEl = document.createElement("div");
   slideEl.className = options.isInitiallyActive
-    ? `swiper-slide met-carousel__slide ${KEN_BURNS_ACTIVE_CLASS}`
+    ? `swiper-slide met-carousel__slide ${ACTIVE_SLIDE_CLASS}`
     : "swiper-slide met-carousel__slide";
   slideEl.setAttribute("role", "group");
   slideEl.setAttribute(
@@ -212,29 +190,27 @@ export function createCarouselSlideElement(
   slideEl.appendChild(buildImage(slide, options));
   slideEl.appendChild(buildCaption(slide));
 
-  // Stops every descendant's own CSS transitionend (the caption's opacity/
-  // transform reveal, the CTA's hover transition, the chevron's rotate,
-  // the caption-body's max-height expand/collapse - all Carousel.css)
-  // from ever reaching a listener above this element - registered on the
-  // CAPTURE phase specifically, so it runs before any bubble-phase
-  // listener a slide's own ancestors (including Swiper itself) might have,
-  // regardless of exact listener registration order. `e.target !== slideEl`
-  // lets the slide's OWN transitionend (Swiper's own opacity fade,
-  // applied directly to this element) through untouched - only a
-  // descendant-originated one is ever swallowed here.
+  // Stops the caption's own opacity/transform entry transition (still
+  // present - Carousel.css's `.met-carousel__caption` - see this file's
+  // own header comment) from ever reaching a bubble-phase listener above
+  // this element - registered on the CAPTURE phase specifically, so it
+  // runs before any such listener a slide's own ancestors (including
+  // Swiper itself) might have, regardless of exact listener registration
+  // order. `e.target !== slideEl` lets the slide's OWN transitionend
+  // (Swiper's own opacity fade, applied directly to this element) through
+  // untouched - only a descendant-originated one is ever swallowed here.
   //
   // Root cause of a real, reproducible bug found during this component's
-  // own development: Swiper's fade effect listens for a `transitionend`
-  // on the slide element to know its own opacity transition finished,
-  // apparently matched by `event.propertyName` alone rather than also
-  // checking `event.target` - any one of this slide's own descendant
-  // `opacity`/`transform` transitions bubbling up on every slide change
-  // was therefore indistinguishable to Swiper from its own transition
-  // completing, corrupting its internal "still animating" lock and
-  // leaving `slidePrev()`/`slideNext()` (and their nav buttons)
-  // permanently inert after the very first navigation. The image's own
-  // Ken Burns effect is a CSS `animation`, not a `transition` (a distinct
-  // event, `animationend`), so it was never affected either way.
+  // own development, confirmed still applicable after removing every
+  // invented caption interaction: Swiper's fade effect listens for a
+  // `transitionend` on the slide element to know its own opacity
+  // transition finished, apparently matched by `event.propertyName` alone
+  // rather than also checking `event.target` - the caption's own opacity/
+  // transform transition bubbling up on every slide change is therefore
+  // indistinguishable to Swiper from its own transition completing,
+  // corrupting its internal "still animating" lock and leaving
+  // `slidePrev()`/`slideNext()` (and their nav buttons) permanently inert
+  // after the very first navigation.
   slideEl.addEventListener(
     "transitionend",
     (e) => {
@@ -244,94 +220,4 @@ export function createCarouselSlideElement(
   );
 
   return slideEl;
-}
-
-/**
- * Wires up the legacy carousel's own hover-to-expand caption behavior -
- * ported from its `initCaptionHover()`, same measurement approach
- * (collapsed height = one line's own line-height; expand to the caption
- * body's real `scrollHeight`), same "skip entirely if the caption already
- * fits in one line" short-circuit. Must run only once `slideEl` is
- * genuinely attached to a connected document - `getComputedStyle`/
- * `scrollHeight` need real layout, which a detached subtree (the state
- * `createCarouselSlideElement` returns it in) doesn't have.
- *
- * Returns a disposer removing the listeners this attaches - Carousel.tsx
- * discards the whole element (not this one measurement wiring in
- * isolation) whenever it rebuilds slide DOM, but calling it explicitly
- * keeps this function's own contract complete/self-contained rather than
- * relying on the caller to know that detail.
- */
-export function initCarouselSlideCaptionExpand(
-  slideEl: HTMLElement,
-): () => void {
-  const caption = slideEl.querySelector<HTMLElement>(".met-carousel__caption");
-  const body = slideEl.querySelector<HTMLElement>(
-    ".met-carousel__caption-body",
-  );
-  const description = slideEl.querySelector<HTMLElement>(
-    ".met-carousel__description",
-  );
-  const chevronWrap = slideEl.querySelector<HTMLElement>(
-    ".met-carousel__chevron-wrap",
-  );
-  const cta = slideEl.querySelector<HTMLElement>(".met-carousel__cta");
-  if (!caption || !body || !description) return () => {};
-  // Rebound to non-null-typed bindings: TS's control-flow narrowing of
-  // the guard above doesn't persist into the nested `function`
-  // declarations below (a known TS limitation for hoisted function
-  // declarations, unlike arrow functions in the same scope) - these two
-  // are read there.
-  const captionEl: HTMLElement = caption;
-  const bodyEl: HTMLElement = body;
-
-  const lineHeightPx = Math.round(
-    Number.parseFloat(getComputedStyle(description).lineHeight),
-  );
-  const collapsedHeight = Number.isNaN(lineHeightPx) ? 26 : lineHeightPx;
-  body.style.maxHeight = `${collapsedHeight}px`;
-
-  // Measure the fully-expanded height by briefly forcing the expanded
-  // state, then reverting - the same "measure once at mount, don't
-  // re-measure on resize" tradeoff the legacy implementation made.
-  caption.classList.add(CAPTION_EXPANDED_CLASS);
-  void body.offsetWidth;
-  const fullHeight = body.scrollHeight;
-  const descriptionHeight = description.scrollHeight;
-  caption.classList.remove(CAPTION_EXPANDED_CLASS);
-
-  const textFits = descriptionHeight <= collapsedHeight + 2;
-
-  if (textFits) {
-    if (chevronWrap) chevronWrap.style.display = "none";
-    caption.style.cursor = "default";
-    if (cta) {
-      caption.classList.add(CAPTION_EXPANDED_CLASS);
-      cta.style.transition = "none";
-      cta.style.opacity = "1";
-      cta.style.transform = "translateY(0)";
-      body.style.maxHeight = `${fullHeight}px`;
-    }
-    return () => {};
-  }
-
-  function onEnter() {
-    captionEl.classList.add(CAPTION_EXPANDED_CLASS);
-    void bodyEl.offsetWidth;
-    bodyEl.style.maxHeight = `${bodyEl.scrollHeight}px`;
-  }
-  function onLeave() {
-    bodyEl.style.maxHeight = `${collapsedHeight}px`;
-    bodyEl.addEventListener(
-      "transitionend",
-      () => captionEl.classList.remove(CAPTION_EXPANDED_CLASS),
-      { once: true },
-    );
-  }
-  captionEl.addEventListener("mouseenter", onEnter);
-  captionEl.addEventListener("mouseleave", onLeave);
-  return () => {
-    captionEl.removeEventListener("mouseenter", onEnter);
-    captionEl.removeEventListener("mouseleave", onLeave);
-  };
 }

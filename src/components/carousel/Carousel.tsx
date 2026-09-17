@@ -19,15 +19,15 @@ import {
 import {
   activateCarouselSlideImage,
   createCarouselSlideElement,
-  initCarouselSlideCaptionExpand,
 } from "./CarouselSlideView";
+import { useBalancedCarouselCaptions } from "./useBalancedCarouselCaptions";
 
 export type CarouselProps = {
   /** Accessible name for the carousel region, e.g. "PROM highlights". */
   label?: string;
   /** @default true */
   autoplay?: boolean;
-  /** Milliseconds each slide stays on screen - matches the legacy carousel's own `delay: 6000`. @default 6000 */
+  /** Milliseconds each slide stays on screen - matches the legacy carousel's own `delay: 20000`. @default 20000 */
   autoplayDelay?: number;
   /** The zero-based index of the slide shown first. @default 0 */
   initialSlide?: number;
@@ -120,7 +120,7 @@ function slidesSignature(slides: readonly CarouselSlideDescriptor[]): string {
 export function Carousel({
   label,
   autoplay = true,
-  autoplayDelay = 6_000,
+  autoplayDelay = 20_000,
   initialSlide = 0,
   container,
 }: CarouselProps & { container?: ShadowRoot }) {
@@ -166,7 +166,6 @@ export function Carousel({
   );
 
   const swiperRef = useRef<SwiperCore | null>(null);
-  const captionDisposersRef = useRef<(() => void)[]>([]);
   const clampedInitialSlide = Math.max(0, Math.floor(initialSlide) || 0);
   // The signature rebuildSlideDom last actually rebuilt against - lets it
   // skip a genuinely redundant rebuild (see its own comment on why that
@@ -187,8 +186,6 @@ export function Carousel({
     if (currentSignature === lastBuiltSignatureRef.current) return;
     lastBuiltSignatureRef.current = currentSignature;
 
-    for (const dispose of captionDisposersRef.current) dispose();
-    captionDisposersRef.current = [];
     wrapper.replaceChildren();
     const builtEls: HTMLElement[] = [];
     const slideCount = slidesRef.current.length;
@@ -203,7 +200,6 @@ export function Carousel({
       });
       wrapper.appendChild(slideEl);
       builtEls.push(slideEl);
-      captionDisposersRef.current.push(initCarouselSlideCaptionExpand(slideEl));
     }
     builtSlideElsRef.current = builtEls;
     const swiper = swiperRef.current;
@@ -261,7 +257,8 @@ export function Carousel({
       modules: [A11y, Autoplay, EffectFade, Keyboard, Navigation, Pagination],
       loop: slidesRef.current.length > 1,
       initialSlide: clampedInitialSlide,
-      speed: reducedMotion ? 0 : 900,
+      speed: reducedMotion ? 0 : 700,
+      grabCursor: true,
       effect: "fade",
       fadeEffect: { mode: "cross-fade" },
       // No `enabled: false` here - confirmed directly (a real,
@@ -286,11 +283,7 @@ export function Carousel({
       pagination: {
         el: paginationRef.current ?? undefined,
         clickable: true,
-        // false, matching the legacy carousel's own actual config -
-        // dynamic bullets use scale-based sizing for a tapering effect,
-        // which fights the golden design's own fixed 26px-wide active
-        // pill (Carousel.css) rather than complementing it.
-        dynamicBullets: false,
+        dynamicBullets: true,
       },
       navigation: {
         nextEl: nextRef.current ?? undefined,
@@ -305,6 +298,21 @@ export function Carousel({
       },
       on: {
         slideChangeTransitionStart(instance) {
+          // Promotes every slide image's own GPU layer only for the
+          // duration of the cross-fade itself (released again in
+          // `slideChangeTransitionEnd` below) - carousel_glass.txt's own
+          // `setWC("opacity")`/`setWC("auto")`, scoped to this instance's
+          // own built elements rather than a page-global
+          // `document.querySelectorAll`. No permanent `will-change` -
+          // every image not actually mid-transition stays off the
+          // compositor.
+          for (const slideEl of builtSlideElsRef.current) {
+            const img = slideEl.querySelector<HTMLElement>(
+              ".met-carousel__image",
+            );
+            if (img) img.style.willChange = "opacity";
+          }
+
           // Indexes `builtSlideElsRef` (this component's own real,
           // non-clone slide elements) by `realIndex` with loop-aware
           // wraparound - NOT `instance.slides[instance.activeIndex ± d]`,
@@ -326,6 +334,14 @@ export function Carousel({
             if (neighbor) activateCarouselSlideImage(neighbor);
           }
         },
+        slideChangeTransitionEnd() {
+          for (const slideEl of builtSlideElsRef.current) {
+            const img = slideEl.querySelector<HTMLElement>(
+              ".met-carousel__image",
+            );
+            if (img) img.style.willChange = "auto";
+          }
+        },
         slideChange(instance) {
           dispatchHostEvent(container, "met-carousel-navigate", {
             index: instance.realIndex,
@@ -339,8 +355,6 @@ export function Carousel({
     return () => {
       swiperRef.current?.destroy(true, true);
       swiperRef.current = null;
-      for (const dispose of captionDisposersRef.current) dispose();
-      captionDisposersRef.current = [];
     };
   }, []);
 
@@ -353,6 +367,13 @@ export function Carousel({
     if (!swiperRef.current) return;
     rebuildSlideDom();
   }, [signature, rebuildSlideDom]);
+
+  // Balances multi-line captions to their own natural width - see that
+  // hook's own header comment. Re-runs on the initial build (the mount
+  // effect's own `rebuildSlideDom()` call above already built the very
+  // first slide set by the time this fires) and again whenever slide
+  // content changes, the viewport resizes, or fonts finish loading.
+  useBalancedCarouselCaptions(swiperRootRef, signature);
 
   // The autoplay governor: pauses while off-screen or the tab is hidden
   // (CAROUSEL.md - "Autoplay must consume no work when it cannot benefit
@@ -416,9 +437,21 @@ export function Carousel({
           className="swiper-pagination met-carousel__pagination"
           ref={paginationRef}
         />
+        {/* No swiper-button-prev/next classes - carousel_glass.txt's own
+            <button class="carousel-nav carousel-nav--prev"> doesn't carry
+            them either. Swiper's navigation module wires up via the real
+            DOM refs passed as navigation.nextEl/prevEl (Carousel.tsx's
+            own mount effect), never CSS class name matching, and still
+            toggles .swiper-button-disabled on these elements regardless
+            of what other classes they carry - so nothing functional
+            depends on these two classes; omitting them also means
+            swiper/css/navigation's own default position/size CSS never
+            applies here even as a baseline, leaving `.met-carousel__nav`
+            (Carousel.css) as the one and only source of truth for how
+            these buttons look. */}
         <button
           type="button"
-          className="swiper-button-prev met-carousel__nav met-carousel__nav--prev"
+          className="met-carousel__nav met-carousel__nav--prev"
           ref={prevRef}
           aria-label="Previous slide"
         >
@@ -426,7 +459,7 @@ export function Carousel({
         </button>
         <button
           type="button"
-          className="swiper-button-next met-carousel__nav met-carousel__nav--next"
+          className="met-carousel__nav met-carousel__nav--next"
           ref={nextRef}
           aria-label="Next slide"
         >

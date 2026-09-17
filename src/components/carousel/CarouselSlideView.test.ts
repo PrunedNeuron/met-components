@@ -3,7 +3,6 @@ import type { CarouselSlideDescriptor } from "../../shared/useCarouselSlides";
 import {
   activateCarouselSlideImage,
   createCarouselSlideElement,
-  initCarouselSlideCaptionExpand,
 } from "./CarouselSlideView";
 
 function makeSlide(
@@ -46,7 +45,20 @@ describe("createCarouselSlideElement", () => {
       "A caption.",
     );
     expect(el.querySelector(".met-carousel__cta")).toBeNull();
-    expect(el.querySelector(".met-carousel__chevron-wrap")).toBeTruthy();
+  });
+
+  it("builds a flat caption (title/description/CTA as direct children, no wrapper div) - matching carousel_glass.txt's own .slide-caption structure, not an invented nested layout", () => {
+    const el = createCarouselSlideElement(
+      makeSlide({ href: "https://example.com" }),
+      { isInitiallyActive: false, eagerLoad: true },
+    );
+    const caption = el.querySelector(".met-carousel__caption");
+    expect(caption?.children).toHaveLength(3);
+    expect(caption?.children[0]?.className).toContain("met-carousel__title");
+    expect(caption?.children[1]?.className).toContain(
+      "met-carousel__description",
+    );
+    expect(caption?.children[2]?.className).toContain("met-carousel__cta");
   });
 
   it("marks the initially-active slide with swiper-slide-active", () => {
@@ -147,36 +159,5 @@ describe("activateCarouselSlideImage", () => {
         .querySelector<HTMLImageElement>("img.met-carousel__image")
         ?.getAttribute("src"),
     ).toBe("a.png");
-  });
-});
-
-describe("initCarouselSlideCaptionExpand", () => {
-  it("hides the chevron and shows the CTA immediately when the caption text already fits", () => {
-    const el = createCarouselSlideElement(
-      makeSlide({ href: "https://example.com" }),
-      { isInitiallyActive: false, eagerLoad: true },
-    );
-    document.body.appendChild(el);
-
-    const dispose = initCarouselSlideCaptionExpand(el);
-
-    const chevronWrap = el.querySelector<HTMLElement>(
-      ".met-carousel__chevron-wrap",
-    );
-    expect(chevronWrap?.style.display).toBe("none");
-    expect(
-      el
-        .querySelector(".met-carousel__caption")
-        ?.classList.contains("met-carousel__caption--expanded"),
-    ).toBe(true);
-
-    dispose();
-    document.body.removeChild(el);
-  });
-
-  it("returns a working no-op disposer when the slide has no caption structure at all", () => {
-    const bareEl = document.createElement("div");
-    const dispose = initCarouselSlideCaptionExpand(bareEl);
-    expect(() => dispose()).not.toThrow();
   });
 });
