@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type SwiperCore from "swiper";
 import { dispatchHostEvent } from "../../shared/hostEvents";
 import { ArrowLeft, ArrowRight, Pause, Play } from "../../shared/icons";
+import { RichCaption, sanitizeRichText } from "../../shared/RichCaption";
 import {
   A11y,
   Autoplay,
@@ -22,6 +23,63 @@ import {
 } from "./CarouselSlideView";
 import { useAdaptiveNavContrast } from "./useAdaptiveNavContrast";
 import { useBalancedCarouselCaptions } from "./useBalancedCarouselCaptions";
+
+/**
+ * The single, persistent caption overlay - a sibling of `.swiper-wrapper`,
+ * never a slide's own descendant (see Carousel.css's own header comment
+ * on `.met-carousel__caption` for why that split is load-bearing, not
+ * stylistic). Its content swaps to `slide`'s on every `slideChange`;
+ * `activeIndex` is used only as the inner content wrapper's React `key`,
+ * forcing a fresh DOM node on every slide change so its CSS entrance
+ * `animation` reliably replays (a `transition` needs an actual property
+ * change to retrigger; a freshly-inserted element's `animation` always
+ * plays from its own start).
+ *
+ * Flat caption structure - `<h3>` title, `<p>` description, optional
+ * `<a>` CTA, no wrapper around them - matching `carousel_glass.txt`'s own
+ * `.slide-caption > h3, p, a.slide-btn` exactly, same as
+ * `CarouselSlideView.ts`'s own now-removed `buildCaption` built by hand.
+ * Ordinary React JSX is correct here specifically because this element
+ * lives OUTSIDE `.swiper-wrapper` - Swiper never reparents/clones it, so
+ * there's no risk of React's reconciler and Swiper Core fighting over the
+ * same subtree (contrast a slide's own DOM, still built by hand for
+ * exactly that reason - see CarouselSlideView.ts's own header comment).
+ */
+export function CarouselCaption({
+  slide,
+  activeIndex,
+}: {
+  slide: CarouselSlideDescriptor | undefined;
+  activeIndex: number;
+}) {
+  if (!slide) return null;
+  return (
+    <div className="met-carousel__caption">
+      <div className="met-carousel__caption-content" key={activeIndex}>
+        <RichCaption
+          html={sanitizeRichText(slide.title ?? "")}
+          as="h3"
+          className="met-carousel__title"
+        />
+        <RichCaption
+          html={sanitizeRichText(slide.caption ?? "")}
+          as="p"
+          className="met-carousel__description"
+        />
+        {slide.href && (
+          <a
+            className="met-carousel__cta"
+            href={slide.href}
+            target={slide.target}
+            rel={slide.target === "_blank" ? "noopener noreferrer" : undefined}
+          >
+            {slide.actionLabel || "Learn more"}
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export type CarouselProps = {
   /** Accessible name for the carousel region, e.g. "PROM highlights". */
@@ -138,6 +196,13 @@ export function Carousel({
   // through this, never a stale render's own closed-over array.
   const slidesRef = useRef(slides);
   slidesRef.current = slides;
+  const clampedInitialSlide = Math.max(0, Math.floor(initialSlide) || 0);
+  // The active slide's index (Swiper's own `realIndex`, loop-aware) -
+  // drives which slide's data the single `CarouselCaption` overlay below
+  // currently renders. Updated from the mount effect's own `slideChange`
+  // handler, kept separate from `swiperRef`/`builtSlideElsRef` (neither
+  // of which are themselves reactive state React would re-render on).
+  const [activeSlideIndex, setActiveSlideIndex] = useState(clampedInitialSlide);
   // The real (non-clone) slide elements `rebuildSlideDom` most recently
   // built, in the same order as `slidesRef.current` - the loop-aware
   // preload logic in the mount effect's `slideChangeTransitionStart`
@@ -167,7 +232,6 @@ export function Carousel({
   );
 
   const swiperRef = useRef<SwiperCore | null>(null);
-  const clampedInitialSlide = Math.max(0, Math.floor(initialSlide) || 0);
   // The signature rebuildSlideDom last actually rebuilt against - lets it
   // skip a genuinely redundant rebuild (see its own comment on why that
   // matters, not just for efficiency).
@@ -406,6 +470,7 @@ export function Carousel({
           recomputeNavContrast();
         },
         slideChange(instance) {
+          setActiveSlideIndex(instance.realIndex);
           dispatchHostEvent(container, "met-carousel-navigate", {
             index: instance.realIndex,
           });
@@ -446,12 +511,18 @@ export function Carousel({
     recomputeNavContrast();
   }, [signature, rebuildSlideDom, recomputeNavContrast]);
 
-  // Balances multi-line captions to their own natural width - see that
-  // hook's own header comment. Re-runs on the initial build (the mount
-  // effect's own `rebuildSlideDom()` call above already built the very
-  // first slide set by the time this fires) and again whenever slide
-  // content changes, the viewport resizes, or fonts finish loading.
-  useBalancedCarouselCaptions(swiperRootRef, signature);
+  // Balances the single caption overlay's multi-line text to its own
+  // natural width - see that hook's own header comment. Re-runs on the
+  // initial build (the mount effect's own `rebuildSlideDom()` call above
+  // already built the very first slide set by the time this fires),
+  // whenever slide content changes OR the active slide itself changes
+  // (the one caption element's own text swaps on every navigation - see
+  // Carousel.css's own header comment on `.met-carousel__caption`), the
+  // viewport resizes, or fonts finish loading.
+  useBalancedCarouselCaptions(
+    swiperRootRef,
+    `${signature}|${activeSlideIndex}`,
+  );
 
   // The autoplay governor: pauses while off-screen or the tab is hidden
   // (CAROUSEL.md - "Autoplay must consume no work when it cannot benefit
@@ -511,6 +582,10 @@ export function Carousel({
         aria-label={label || "Image carousel"}
       >
         <div className="swiper-wrapper" ref={wrapperRef} />
+        <CarouselCaption
+          slide={slides[activeSlideIndex] ?? slides[0]}
+          activeIndex={activeSlideIndex}
+        />
         <div
           className="swiper-pagination met-carousel__pagination"
           ref={paginationRef}

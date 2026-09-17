@@ -66,13 +66,6 @@
   --met-carousel-cap-radius: 12px;
   --met-carousel-cap-dur: 0.55s;
   --met-carousel-cap-enter-y: 16px;
-  /* How long the OUTGOING slide's own caption takes to disappear - see
-     `.swiper-slide-active .met-carousel__caption`'s own comment. The
-     entrance below waits exactly this long (`transition-delay`) before
-     it starts becoming visible, so the two are strictly sequenced -
-     never simultaneously on screen - rather than merely both being
-     short. */
-  --met-carousel-cap-exit-dur: 0.12s;
 
   /* Caption glass */
   --met-carousel-glass-tint: 255 255 255;
@@ -189,6 +182,28 @@
 }
 
 /* ===================== CAPTION ===================== */
+/* A single, persistent overlay (Carousel.tsx's own `CarouselCaption`) -
+   a sibling of `.swiper-wrapper`, never a slide's own descendant. Its
+   content swaps to the active slide's on every `slideChange`, rather
+   than one caption living inside every `.swiper-slide` with only the
+   active one visible.
+   This split is load-bearing, not cosmetic: Swiper's `effect: "fade"`
+   animates `.swiper-slide` itself opacity 0->1 across the whole 700ms
+   crossfade (confirmed directly - `getComputedStyle(slide).opacity`
+   samples smoothly ramping mid-transition, not a step function), and a
+   `backdrop-filter` element living inside an ancestor whose own opacity
+   is actively animating hits a different compositing path than one
+   whose ancestor chain is always fully opaque - it visibly renders with
+   weaker/less blur until that ancestor's opacity finishes settling back
+   at 1 (exactly the "less blur, more see-through" artifact this once
+   showed for roughly the first second after every slide change). This
+   element's own `opacity` is therefore now permanently 1, and every
+   ancestor up to `.met-carousel__viewport` is one Swiper never touches -
+   the previous fix (an asymmetric fast-exit/delayed-entrance opacity
+   choreography between two per-slide captions) treated a symptom of the
+   real double-caption-overlap case but never addressed this, since even
+   a single, non-overlapping caption's own entrance still played out
+   while its ancestor slide's Swiper-driven opacity was still ramping. */
 .met-carousel__caption {
   position: absolute;
   bottom: var(--met-carousel-cap-bottom);
@@ -242,49 +257,40 @@
   text-align: center;
   text-rendering: optimizeLegibility;
 
-  transform: translateX(-50%) translateY(var(--met-carousel-cap-enter-y));
-  opacity: 0;
-  /* Fast, not the same duration as the entrance below - see that rule's
-     own comment for why an outgoing slide's caption deliberately does
-     NOT mirror its own entrance timing on the way out. */
-  transition:
-    opacity var(--met-carousel-cap-exit-dur) ease-in,
-    transform var(--met-carousel-cap-exit-dur) ease-in;
+  /* No opacity/transform transition here at all, deliberately - see this
+     rule's own header comment. This element itself never animates;
+     `.met-carousel__caption-content` below (an inner wrapper carrying no
+     backdrop-filter of its own) is what actually replays an entrance
+     each time the active slide changes. */
+  transform: translateX(-50%);
   z-index: 2;
 }
-.swiper-slide-active .met-carousel__caption {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
-  /* Deliberately its OWN (slower, eased-out, DELAYED) transition, not
-     just the base rule's - CSS transitions always use whichever rule's
-     own `transition` property matches the state being animated TO, so
-     the entrance (this rule) and the exit (the base rule above) can use
-     two genuinely different timings for the exact same opacity/
-     transform properties, without any JS.
-     This fixes a real, confirmed visual artifact: with a single shared
-     0.55s transition for both directions, the OUTGOING slide's own
-     caption took just as long to fade back out as the INCOMING one took
-     to fade in - two semi-transparent glass panels visibly overlapping
-     for most of that time, which read as noticeably weaker/more see-
-     through blur until the outgoing one finally finished disappearing.
-     The fix is two-part, not just "make the exit faster": the exit
-     above is fast (`--met-carousel-cap-exit-dur`), AND this entrance
-     waits exactly that long (`transition-delay`) before it starts
-     becoming visible at all - the two are strictly SEQUENCED, never
-     simultaneously on screen, rather than merely both being short (a
-     short-but-nonzero overlap is still a visible double-glass flash).
-     Both settle well within the 700ms slide crossfade itself (Carousel.tsx's
-     own `speed`), so the caption's own choreography finishing slightly
-     ahead of the image crossfade reads as intentional, not delayed.
-     `cubic-bezier(0.16, 1, 0.3, 1)` (a smooth, no-overshoot ease-out
-     curve) replaces the legacy source's own plain `ease` here - purely
-     a motion-quality refinement, not a golden-design value; every
-     other pixel-relevant property on this rule is untouched. */
-  transition:
-    opacity var(--met-carousel-cap-dur) cubic-bezier(0.16, 1, 0.3, 1)
-      var(--met-carousel-cap-exit-dur),
-    transform var(--met-carousel-cap-dur) cubic-bezier(0.16, 1, 0.3, 1)
-      var(--met-carousel-cap-exit-dur);
+
+/* The part that actually re-plays on every slide change - React remounts
+   this as a fresh element (Carousel.tsx keys it by the active slide
+   index), and a CSS `animation` (unlike a `transition`) reliably restarts
+   the moment a freshly-inserted element enters the DOM, no JS timing
+   dance required. Animates opacity/transform on THIS inner wrapper only -
+   never on `.met-carousel__caption` itself, which carries the
+   backdrop-filter and must stay untouched (see this file's own comment
+   above). */
+@keyframes met-carousel-caption-enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--met-carousel-cap-enter-y));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.met-carousel__caption-content {
+  /* `cubic-bezier(0.16, 1, 0.3, 1)` (a smooth, no-overshoot ease-out
+     curve) replaces the legacy source's own plain `ease` here - purely a
+     motion-quality refinement carried over from this component's own
+     prior entrance transition, not a golden-design value. */
+  animation: met-carousel-caption-enter var(--met-carousel-cap-dur)
+    cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .met-carousel__title {
@@ -515,19 +521,17 @@
 
 /* ===================== REDUCED MOTION ===================== */
 @media (prefers-reduced-motion: reduce) {
-  .met-carousel__caption,
   .met-carousel__cta,
   .met-carousel__nav,
   .swiper-pagination-bullet {
     transition: none !important;
   }
-  .met-carousel__caption {
-    /* Still needs to actually show the active slide's caption - only the
-       animated approach (opacity+transform transition) is removed. */
+  .met-carousel__caption-content {
+    /* `transition: none` alone doesn't stop a CSS `animation` - this
+       content wrapper's entrance is an `animation`, so it needs its own
+       override to actually disable it. */
+    animation: none !important;
     opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
-  .swiper-slide:not(.swiper-slide-active) .met-carousel__caption {
-    opacity: 0;
+    transform: translateY(0);
   }
 }

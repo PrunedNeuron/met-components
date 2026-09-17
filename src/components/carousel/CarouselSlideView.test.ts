@@ -24,7 +24,7 @@ function makeSlide(
 }
 
 describe("createCarouselSlideElement", () => {
-  it("builds a swiper-slide with the image and caption structure", () => {
+  it("builds a swiper-slide with just the image - no caption of its own", () => {
     const el = createCarouselSlideElement(makeSlide(), {
       isInitiallyActive: false,
       eagerLoad: true,
@@ -38,27 +38,17 @@ describe("createCarouselSlideElement", () => {
     expect(img?.getAttribute("src")).toBe("a.png");
     expect(img?.getAttribute("alt")).toBe("A photo");
 
-    expect(el.querySelector(".met-carousel__title")?.textContent).toBe(
-      "A Title",
-    );
-    expect(el.querySelector(".met-carousel__description")?.textContent).toBe(
-      "A caption.",
-    );
+    // Regression guard for the structural fix this replaced: the glass
+    // caption used to live inside every slide (only the active one
+    // visible via CSS); it now lives entirely outside `.swiper-wrapper`
+    // as a single overlay Carousel.tsx renders itself (see
+    // `Carousel.test.tsx`'s own `CarouselCaption` coverage, and this
+    // file's own header comment on why). A slide built here must never
+    // contain one again.
+    expect(el.querySelector(".met-carousel__caption")).toBeNull();
+    expect(el.querySelector(".met-carousel__title")).toBeNull();
+    expect(el.querySelector(".met-carousel__description")).toBeNull();
     expect(el.querySelector(".met-carousel__cta")).toBeNull();
-  });
-
-  it("builds a flat caption (title/description/CTA as direct children, no wrapper div) - matching carousel_glass.txt's own .slide-caption structure, not an invented nested layout", () => {
-    const el = createCarouselSlideElement(
-      makeSlide({ href: "https://example.com" }),
-      { isInitiallyActive: false, eagerLoad: true },
-    );
-    const caption = el.querySelector(".met-carousel__caption");
-    expect(caption?.children).toHaveLength(3);
-    expect(caption?.children[0]?.className).toContain("met-carousel__title");
-    expect(caption?.children[1]?.className).toContain(
-      "met-carousel__description",
-    );
-    expect(caption?.children[2]?.className).toContain("met-carousel__cta");
   });
 
   it("marks the initially-active slide with swiper-slide-active", () => {
@@ -67,45 +57,6 @@ describe("createCarouselSlideElement", () => {
       eagerLoad: true,
     });
     expect(el.className).toContain("swiper-slide-active");
-  });
-
-  it("renders a call-to-action link only when href is set, with rel pinned for target=_blank", () => {
-    const el = createCarouselSlideElement(
-      makeSlide({ href: "https://example.com", actionLabel: "Learn more" }),
-      { isInitiallyActive: false, eagerLoad: true },
-    );
-    const cta = el.querySelector<HTMLAnchorElement>(".met-carousel__cta");
-    expect(cta).toBeTruthy();
-    expect(cta?.getAttribute("href")).toBe("https://example.com");
-    expect(cta?.textContent).toBe("Learn more");
-    expect(cta?.getAttribute("target")).toBe("_blank");
-    expect(cta?.getAttribute("rel")).toBe("noopener noreferrer");
-  });
-
-  it("falls back to a default CTA label when actionLabel is omitted", () => {
-    const el = createCarouselSlideElement(
-      makeSlide({ href: "https://example.com" }),
-      { isInitiallyActive: false, eagerLoad: true },
-    );
-    expect(el.querySelector(".met-carousel__cta")?.textContent).toBe(
-      "Learn more",
-    );
-  });
-
-  it("sanitizes title/caption HTML - a script tag never survives", () => {
-    const el = createCarouselSlideElement(
-      makeSlide({
-        title: '<img src=x onerror="alert(1)">Safe title',
-        caption: "<script>alert(1)</script>Safe caption",
-      }),
-      { isInitiallyActive: false, eagerLoad: true },
-    );
-    expect(el.querySelector(".met-carousel__title")?.innerHTML).not.toContain(
-      "onerror",
-    );
-    expect(
-      el.querySelector(".met-carousel__description")?.innerHTML,
-    ).not.toContain("<script>");
   });
 
   it("eagerLoad: true sets the image src immediately", () => {

@@ -11,35 +11,118 @@ test.describe("met-carousel", () => {
     expect(results.violations).toEqual([]);
   });
 
-  test("only one slide's caption is ever substantially visible at once during a transition - no double-glass overlap", async ({
+  test("the glass caption lives outside .swiper-slide, and its own opacity/backdrop-filter never waver during a slide transition", async ({
     page,
   }) => {
-    // Regression test for a real, confirmed visual artifact: the
-    // outgoing slide's own caption used to fade back out over the same
-    // ~0.55s duration the incoming one took to fade in, so both glass
-    // panels were visibly overlapping for most of a slide transition -
-    // reported as "the caption looks too transparent/see-through" for
-    // roughly the first second after a slide change, before settling to
-    // the correct, fully-blurred look. Carousel.css now sequences a
-    // fast exit and a delayed entrance so the two are never
-    // simultaneously substantially visible.
+    // Regression test for a real, confirmed visual artifact - and its
+    // real, confirmed root cause. Reported symptom: for roughly the
+    // first second after a slide change, the caption's glass panel
+    // rendered visibly weaker/more see-through than its settled look.
+    // A prior fix treated this as two per-slide captions overlapping in
+    // time (an asymmetric fast-exit/delayed-entrance opacity
+    // choreography) - that was a real, separate bug, but fixing it alone
+    // did NOT fix this one, because it never addressed the actual cause:
+    // Swiper's `effect: "fade"` animates `.swiper-slide` itself's own
+    // `opacity` across the full 700ms crossfade (confirmed directly -
+    // sampling `getComputedStyle(slide).opacity` mid-transition ramps
+    // smoothly 0->1, not a step function), and a `backdrop-filter`
+    // element living inside an ancestor whose own `opacity` is actively
+    // animating hits a different compositing path than one whose
+    // ancestor chain is always fully opaque - it renders with weaker
+    // blur until that ancestor's opacity finishes settling back at 1.
+    // The actual fix is structural: the caption now lives entirely
+    // outside `.swiper-wrapper` (Carousel.tsx's own `CarouselCaption`),
+    // so this asserts the invariant that fix depends on - the caption is
+    // never a `.swiper-slide` descendant, and neither it nor any of its
+    // ancestors up to the shadow root ever has a non-1 `opacity` at any
+    // point during a real transition, sampled repeatedly across the full
+    // 700ms window, not just at rest.
     await page.goto("/carousel.html");
     const carousel = page.locator("met-carousel#carousel");
     await carousel.locator('button[aria-label="Next slide"]').click();
 
-    const maxSimultaneouslyVisible: number[] = [];
-    for (let i = 0; i < 10; i++) {
-      const opacities = await carousel.evaluate((el) => {
+    const samples: Array<{
+      outsideSlide: boolean;
+      ancestorOpacities: string[];
+      backdropFilter: string;
+    }> = [];
+    for (let i = 0; i < 15; i++) {
+      const sample = await carousel.evaluate((el) => {
         const root = (el as HTMLElement).shadowRoot;
-        if (!root) return [];
-        return Array.from(
-          root.querySelectorAll<HTMLElement>(".met-carousel__caption"),
-        ).map((c) => Number.parseFloat(getComputedStyle(c).opacity));
+        const caption = root?.querySelector<HTMLElement>(
+          ".met-carousel__caption",
+        );
+        if (!root || !caption) {
+          return {
+            outsideSlide: false,
+            ancestorOpacities: [],
+            backdropFilter: "",
+          };
+        }
+        const ancestorOpacities: string[] = [];
+        let node: HTMLElement | null = caption;
+        while (node && node !== root.host) {
+          ancestorOpacities.push(getComputedStyle(node).opacity);
+          node = node.parentElement;
+        }
+        return {
+          outsideSlide: caption.closest(".swiper-slide") === null,
+          ancestorOpacities,
+          backdropFilter: getComputedStyle(caption).backdropFilter,
+        };
       });
-      maxSimultaneouslyVisible.push(opacities.filter((o) => o > 0.3).length);
-      await page.waitForTimeout(20);
+      samples.push(sample);
+      await page.waitForTimeout(45);
     }
-    expect(Math.max(...maxSimultaneouslyVisible)).toBeLessThanOrEqual(1);
+
+    for (const sample of samples) {
+      expect(sample.outsideSlide).toBe(true);
+      expect(sample.backdropFilter).toContain("blur(");
+      for (const opacity of sample.ancestorOpacities) {
+        expect(Number.parseFloat(opacity)).toBeCloseTo(1, 5);
+      }
+    }
+  });
+
+  test("captures the caption's own rendering at ~100ms/~350ms/settled through a slide transition, as evidence a reviewer can eyeball", async ({
+    page,
+  }, testInfo) => {
+    // Deliberately NOT a `toHaveScreenshot()` pixel-diff against a stored
+    // baseline for the two mid-transition captures - carousel-visual.spec.ts's
+    // own header comment already documents why this project avoids
+    // timing-based screenshot assertions (`animations: "disabled"` there
+    // exists specifically to sidestep racing `waitForTimeout` against a
+    // real transition); a fixed wall-clock delay landing on a slightly
+    // different animation-progress frame between machines/CI runs would
+    // make a stored-baseline diff here flaky for reasons having nothing
+    // to do with the actual regression. The deterministic assertions in
+    // the previous test (ancestor opacity pinned at 1 throughout,
+    // backdrop-filter staying correct) are what actually guards against
+    // a reintroduction of the bug; these three screenshots are attached
+    // to the test report purely as visual evidence for a human reviewer
+    // to confirm the glass genuinely doesn't look weaker mid-transition.
+    await page.goto("/carousel.html");
+    const carousel = page.locator("met-carousel#carousel");
+    const caption = carousel.locator(".met-carousel__caption");
+    await carousel.locator('button[aria-label="Next slide"]').click();
+
+    await page.waitForTimeout(100);
+    await testInfo.attach("caption-at-100ms.png", {
+      body: await caption.screenshot(),
+      contentType: "image/png",
+    });
+
+    await page.waitForTimeout(250);
+    await testInfo.attach("caption-at-350ms.png", {
+      body: await caption.screenshot(),
+      contentType: "image/png",
+    });
+
+    await page.waitForTimeout(400);
+    await testInfo.attach("caption-settled.png", {
+      body: await caption.screenshot(),
+      contentType: "image/png",
+    });
   });
 
   test("preloads the loop-aware previous neighbor of the initial slide - slide 0's previous is the LAST slide, not nothing", async ({
@@ -76,7 +159,7 @@ test.describe("met-carousel", () => {
     // pinpoints the exact failure mode directly.
     await page.goto("/carousel.html");
     const caption = page.locator(
-      "met-carousel#carousel .swiper-slide-active .met-carousel__caption",
+      "met-carousel#carousel .met-carousel__caption",
     );
     const backdropFilter = await caption.evaluate(
       (el) => getComputedStyle(el).backdropFilter,
@@ -94,7 +177,7 @@ test.describe("met-carousel", () => {
     // multi-slide content arrived a moment later.
     await page.goto("/carousel.html");
     const carousel = page.locator("met-carousel#carousel");
-    const title = carousel.locator(".swiper-slide-active .met-carousel__title");
+    const title = carousel.locator(".met-carousel__title");
     await expect(title).toHaveText("First Slide");
 
     await carousel.locator('button[aria-label="Previous slide"]').click();
@@ -121,9 +204,9 @@ test.describe("met-carousel", () => {
     // proves teardown didn't touch any shared/global Swiper state.
     const other = page.locator("met-carousel#carousel-autoplay");
     await other.scrollIntoViewIfNeeded();
-    await expect(
-      other.locator(".swiper-slide-active .met-carousel__title"),
-    ).toHaveText("First Slide");
+    await expect(other.locator(".met-carousel__title")).toHaveText(
+      "First Slide",
+    );
   });
   test("renders the first slide's image and caption, visible and correctly sized, with zero layout shift height reserved up front", async ({
     page,
@@ -132,7 +215,7 @@ test.describe("met-carousel", () => {
     const carousel = page.locator("met-carousel#carousel");
     const activeSlide = carousel.locator(".swiper-slide-active");
     await expect(activeSlide).toBeVisible();
-    await expect(activeSlide.locator(".met-carousel__title")).toHaveText(
+    await expect(carousel.locator(".met-carousel__title")).toHaveText(
       "First Slide",
     );
     await expect(
@@ -151,9 +234,9 @@ test.describe("met-carousel", () => {
       position: { x: 5, y: 5 },
     });
     await page.keyboard.press("ArrowRight");
-    await expect(
-      carousel.locator(".swiper-slide-active .met-carousel__title"),
-    ).toHaveText("Second Slide");
+    await expect(carousel.locator(".met-carousel__title")).toHaveText(
+      "Second Slide",
+    );
   });
 
   test("the next/prev nav buttons navigate, and clicking a pagination bullet jumps directly to that slide", async ({
@@ -161,7 +244,7 @@ test.describe("met-carousel", () => {
   }) => {
     await page.goto("/carousel.html");
     const carousel = page.locator("met-carousel#carousel");
-    const title = carousel.locator(".swiper-slide-active .met-carousel__title");
+    const title = carousel.locator(".met-carousel__title");
     // Swiper ignores a new navigation command while a fade transition is
     // still in flight (the same 700ms `speed` Carousel.tsx configures) -
     // a real, deliberate Swiper safety behavior, not a bug to work around
@@ -188,9 +271,7 @@ test.describe("met-carousel", () => {
     page,
   }) => {
     await page.goto("/carousel.html");
-    const cta = page
-      .locator("met-carousel#carousel .swiper-slide-active .met-carousel__cta")
-      .first();
+    const cta = page.locator("met-carousel#carousel .met-carousel__cta");
     await expect(cta).toHaveAttribute("href", "https://example.com/one");
     await expect(cta).toHaveAttribute("target", "_blank");
     await expect(cta).toHaveAttribute("rel", "noopener noreferrer");
@@ -207,7 +288,7 @@ test.describe("met-carousel", () => {
     // requirement, working as intended, not a bug this test should paper
     // over).
     await carousel.scrollIntoViewIfNeeded();
-    const title = carousel.locator(".swiper-slide-active .met-carousel__title");
+    const title = carousel.locator(".met-carousel__title");
     await expect(title).toHaveText("First Slide");
 
     // autoplay-delay="600" in the fixture - generous headroom past that
@@ -227,7 +308,7 @@ test.describe("met-carousel", () => {
     await page.goto("/carousel.html");
     const carousel = page.locator("met-carousel#carousel-autoplay");
     await carousel.scrollIntoViewIfNeeded();
-    const title = carousel.locator(".swiper-slide-active .met-carousel__title");
+    const title = carousel.locator(".met-carousel__title");
 
     await carousel.locator('button[aria-label="Previous slide"]').focus();
     const focusedTitle = await title.textContent();
@@ -243,7 +324,7 @@ test.describe("met-carousel", () => {
     await page.goto("/carousel.html");
     const carousel = page.locator("met-carousel#carousel-autoplay");
     await carousel.scrollIntoViewIfNeeded();
-    const title = carousel.locator(".swiper-slide-active .met-carousel__title");
+    const title = carousel.locator(".met-carousel__title");
     await expect(title).toHaveText("First Slide");
     await page.waitForTimeout(900);
     await expect(title).toHaveText("First Slide");

@@ -1,4 +1,3 @@
-import { postProcess, sanitizeRichText } from "../../shared/RichCaption";
 import type { CarouselSlideDescriptor } from "../../shared/useCarouselSlides";
 
 /**
@@ -7,14 +6,24 @@ import type { CarouselSlideDescriptor } from "../../shared/useCarouselSlides";
  * why: Swiper Core needs to own `.swiper-wrapper`'s children directly
  * (cloning/repositioning them for `loop`/`effect: "fade"`), so letting
  * React's reconciler also touch that same subtree is the standard
- * Swiper+React footgun. This is the vanilla-DOM-building equivalent of
- * the legacy carousel's own `renderSlide()` template-literal function -
- * same flat structure (image, scrim, title, body text, CTA - no wrapper
- * around title/body/CTA, matching `.slide-caption`'s own direct children
- * in `carousel_glass.txt`) - but built via `createElement`/`textContent`
- * (never `innerHTML` string interpolation) since a slide's `title`/
- * `caption` are wiki-authored content, not a fixed developer-written
- * template.
+ * Swiper+React footgun.
+ *
+ * A slide's own DOM is just its image (plus the bottom scrim, a pure CSS
+ * `::before` - see Carousel.css). The caption - title/description/CTA -
+ * is deliberately NOT built here: it lives OUTSIDE `.swiper-wrapper`
+ * entirely, as a single persistent overlay Carousel.tsx renders as
+ * ordinary React JSX (`CarouselCaption`), updated from the active slide's
+ * descriptor on every `slideChange`. This is a structural fix, not a
+ * stylistic one - Swiper's `effect: "fade"` animates `.swiper-slide`'s
+ * own `opacity` directly (confirmed empirically: sampling
+ * `getComputedStyle(slide).opacity` mid-transition ramps smoothly from 0
+ * to 1 over the full 700ms crossfade), and a `backdrop-filter` element
+ * living inside an ancestor whose `opacity` is actively animated hits a
+ * different compositing path than one with a static, always-1 ancestor
+ * chain - it visibly renders with weaker/less blur until that ancestor's
+ * opacity settles back at 1. Moving the glass caption to a sibling of
+ * `.swiper-wrapper` (an ancestor chain Swiper never touches) removes the
+ * problem at its source instead of choreographing around it.
  *
  * `createCarouselSlideElement` builds and returns a detached subtree;
  * `activateCarouselSlideImage` promotes a lazily-built slide's image to
@@ -135,44 +144,6 @@ function buildImage(
   return img;
 }
 
-/**
- * Flat caption structure - `<h3>` title, `<p>` description, optional
- * `<a>` CTA, no wrapper div around them - matching `carousel_glass.txt`'s
- * `.slide-caption > h3, p, a.slide-btn` exactly (its own actual width-
- * fitting behavior, `fitCaptionsToBalancedText()`, measures these same
- * three child types directly - see `useBalancedCarouselCaptions.ts`).
- */
-function buildCaption(slide: CarouselSlideDescriptor): HTMLElement {
-  const caption = document.createElement("div");
-  caption.className = "met-carousel__caption";
-
-  const title = document.createElement("h3");
-  title.className = "met-carousel__title";
-  const titleHtml = sanitizeRichText(slide.title ?? "");
-  title.innerHTML = titleHtml;
-  postProcess(title, titleHtml);
-  caption.appendChild(title);
-
-  const description = document.createElement("p");
-  description.className = "met-carousel__description";
-  const captionHtml = sanitizeRichText(slide.caption ?? "");
-  description.innerHTML = captionHtml;
-  postProcess(description, captionHtml);
-  caption.appendChild(description);
-
-  if (slide.href) {
-    const cta = document.createElement("a");
-    cta.className = "met-carousel__cta";
-    cta.href = slide.href;
-    cta.target = slide.target;
-    if (slide.target === "_blank") cta.rel = "noopener noreferrer";
-    cta.textContent = slide.actionLabel || "Learn more";
-    caption.appendChild(cta);
-  }
-
-  return caption;
-}
-
 export function createCarouselSlideElement(
   slide: CarouselSlideDescriptor,
   options: CreateCarouselSlideOptions,
@@ -188,29 +159,29 @@ export function createCarouselSlideElement(
   );
 
   slideEl.appendChild(buildImage(slide, options));
-  slideEl.appendChild(buildCaption(slide));
 
-  // Stops the caption's own opacity/transform entry transition (still
-  // present - Carousel.css's `.met-carousel__caption` - see this file's
-  // own header comment) from ever reaching a bubble-phase listener above
-  // this element - registered on the CAPTURE phase specifically, so it
-  // runs before any such listener a slide's own ancestors (including
-  // Swiper itself) might have, regardless of exact listener registration
-  // order. `e.target !== slideEl` lets the slide's OWN transitionend
-  // (Swiper's own opacity fade, applied directly to this element) through
-  // untouched - only a descendant-originated one is ever swallowed here.
+  // Stops a DESCENDANT's own opacity/transform transition (e.g. this
+  // slide's own image's load-fade - `buildImage`'s `reveal()` above) from
+  // ever reaching a bubble-phase listener above this element - registered
+  // on the CAPTURE phase specifically, so it runs before any such
+  // listener a slide's own ancestors (including Swiper itself) might
+  // have, regardless of exact listener registration order. `e.target !==
+  // slideEl` lets the slide's OWN transitionend (Swiper's own opacity
+  // fade, applied directly to this element) through untouched - only a
+  // descendant-originated one is ever swallowed here.
   //
   // Root cause of a real, reproducible bug found during this component's
-  // own development, confirmed still applicable after removing every
-  // invented caption interaction: Swiper's fade effect listens for a
-  // `transitionend` on the slide element to know its own opacity
-  // transition finished, apparently matched by `event.propertyName` alone
-  // rather than also checking `event.target` - the caption's own opacity/
-  // transform transition bubbling up on every slide change is therefore
-  // indistinguishable to Swiper from its own transition completing,
-  // corrupting its internal "still animating" lock and leaving
-  // `slidePrev()`/`slideNext()` (and their nav buttons) permanently inert
-  // after the very first navigation.
+  // own development: Swiper's fade effect listens for a `transitionend`
+  // on the slide element to know its own opacity transition finished,
+  // apparently matched by `event.propertyName` alone rather than also
+  // checking `event.target` - a descendant's own opacity/transform
+  // transition bubbling up is therefore indistinguishable to Swiper from
+  // its own transition completing, corrupting its internal "still
+  // animating" lock and leaving `slidePrev()`/`slideNext()` (and their
+  // nav buttons) permanently inert after the very first navigation. Still
+  // needed even now that the caption itself has moved out of this
+  // element entirely (see this file's own header comment) - the image's
+  // own load-fade transition is reason enough on its own.
   slideEl.addEventListener(
     "transitionend",
     (e) => {

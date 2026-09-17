@@ -19,74 +19,74 @@ const SHRINK_BUFFER_PROPERTY = "--met-carousel-cap-shrink-buffer";
  * (`maxContent / maxLines`), plus a small buffer for the reflow's own
  * imprecision, never narrower than its CTA button.
  *
- * Scoped to `root` (this Carousel instance's own shadow tree) - never
- * `document.querySelectorAll`, unlike the legacy page-global version,
- * since multiple `<met-carousel>` instances must never measure/resize
- * each other's captions.
+ * Operates on `root`'s single, persistent `.met-carousel__caption`
+ * overlay (Carousel.tsx's own `CarouselCaption`) - there is only ever one
+ * per Carousel instance now (its CONTENT swaps on every slide change,
+ * rather than one caption living inside every `.swiper-slide` - see
+ * Carousel.css's own header comment on that split), so this measures and
+ * resizes that one element rather than iterating a collection. Scoped to
+ * `root` (this Carousel instance's own shadow tree) - never
+ * `document.querySelector`, unlike the legacy page-global version, since
+ * multiple `<met-carousel>` instances must never measure/resize each
+ * other's captions.
  */
 export function fitCaptionsToBalancedText(root: ParentNode): void {
-  const captions = Array.from(
-    root.querySelectorAll<HTMLElement>(CAPTION_SELECTOR),
-  );
-  if (captions.length === 0) return;
+  const caption = root.querySelector<HTMLElement>(CAPTION_SELECTOR);
+  if (!caption) return;
 
   // Reset first - a previous run's own explicit width must never bias
   // this run's own "how many lines does this content naturally take"
   // measurement below.
-  for (const caption of captions) caption.style.width = "";
+  caption.style.width = "";
 
-  const withLineCounts = captions.map((caption) => {
-    let maxLines = 0;
-    for (const el of caption.querySelectorAll<HTMLElement>(TEXT_SELECTOR)) {
-      const lineHeight = Number.parseFloat(getComputedStyle(el).lineHeight);
-      if (!lineHeight) continue;
-      const lines = Math.round(el.getBoundingClientRect().height / lineHeight);
-      if (lines > maxLines) maxLines = lines;
-    }
-    return { caption, maxLines };
-  });
+  const textEls = Array.from(
+    caption.querySelectorAll<HTMLElement>(TEXT_SELECTOR),
+  );
+  let maxLines = 0;
+  for (const el of textEls) {
+    const lineHeight = Number.parseFloat(getComputedStyle(el).lineHeight);
+    if (!lineHeight) continue;
+    const lines = Math.round(el.getBoundingClientRect().height / lineHeight);
+    if (lines > maxLines) maxLines = lines;
+  }
+  // Text that already fits on one line keeps its default
+  // `width: fit-content` - nothing to balance.
+  if (maxLines <= 1) return;
 
   // Force single-line measurement of each text node's own natural
   // (unwrapped) width - `scrollWidth` below only reports the content's
   // real rendered width when it isn't already being wrapped.
-  const textEls = captions.flatMap((caption) =>
-    Array.from(caption.querySelectorAll<HTMLElement>(TEXT_SELECTOR)),
-  );
   for (const el of textEls) el.style.whiteSpace = "nowrap";
-
-  const measured = withLineCounts.map(({ caption, maxLines }) => {
-    let maxContent = 0;
-    for (const el of caption.querySelectorAll<HTMLElement>(TEXT_SELECTOR)) {
-      if (el.scrollWidth > maxContent) maxContent = el.scrollWidth;
-    }
-    const cta = caption.querySelector<HTMLElement>(CTA_SELECTOR);
-    const ctaWidth = cta ? cta.getBoundingClientRect().width : 0;
-    return { caption, maxLines, maxContent, ctaWidth };
-  });
-
-  for (const el of textEls) el.style.whiteSpace = "";
-
-  for (const { caption, maxLines, maxContent, ctaWidth } of measured) {
-    // A caption whose text already fits on one line keeps its default
-    // `width: fit-content` - nothing to balance.
-    if (maxLines <= 1 || !maxContent) continue;
-    const style = getComputedStyle(caption);
-    const buffer =
-      Number.parseFloat(style.getPropertyValue(SHRINK_BUFFER_PROPERTY)) || 0;
-    const paddingH =
-      Number.parseFloat(style.paddingLeft) +
-      Number.parseFloat(style.paddingRight);
-    const contentWidth = Math.max(maxContent / maxLines + buffer, ctaWidth);
-    caption.style.width = `${Math.ceil(contentWidth + paddingH)}px`;
+  let maxContent = 0;
+  for (const el of textEls) {
+    if (el.scrollWidth > maxContent) maxContent = el.scrollWidth;
   }
+  for (const el of textEls) el.style.whiteSpace = "";
+  if (!maxContent) return;
+
+  const cta = caption.querySelector<HTMLElement>(CTA_SELECTOR);
+  const ctaWidth = cta ? cta.getBoundingClientRect().width : 0;
+  const style = getComputedStyle(caption);
+  const buffer =
+    Number.parseFloat(style.getPropertyValue(SHRINK_BUFFER_PROPERTY)) || 0;
+  const paddingH =
+    Number.parseFloat(style.paddingLeft) +
+    Number.parseFloat(style.paddingRight);
+  const contentWidth = Math.max(maxContent / maxLines + buffer, ctaWidth);
+  caption.style.width = `${Math.ceil(contentWidth + paddingH)}px`;
 }
 
 /**
- * Schedules `fitCaptionsToBalancedText` - once on mount/whenever slide
- * content actually changes (`rebuildSignal`), again whenever this
- * Carousel's own viewport is resized, and once more after web fonts
- * finish loading (a caption measured against a fallback font's own
- * metrics before the real font swaps in can end up the wrong width).
+ * Schedules `fitCaptionsToBalancedText` - once on mount/whenever
+ * `rebuildSignal` changes, again whenever this Carousel's own viewport is
+ * resized, and once more after web fonts finish loading (a caption
+ * measured against a fallback font's own metrics before the real font
+ * swaps in can end up the wrong width). `rebuildSignal` must change on
+ * both slide-content edits AND on every active-slide change now - the
+ * one caption element's own text swaps on every navigation (see
+ * Carousel.css's own header comment), so it needs re-measuring exactly
+ * as often as its content does, not only when a slide's own authored
+ * content is edited.
  *
  * `ResizeObserver` (not the legacy `window.addEventListener("resize",
  * ...)`) - scoped to this instance's own viewport, not every resize on
