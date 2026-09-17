@@ -8,38 +8,7 @@ test.describe("met-carousel", () => {
       page.locator("met-carousel#carousel .swiper-slide-active"),
     ).toBeVisible();
     const results = await new AxeBuilder({ page }).analyze();
-
-    // A genuine, PRE-EXISTING color-contrast shortfall in the legacy
-    // CTA's own color scheme - white text on `--met-carousel-accent`'s
-    // #007bff is a real, static 3.97:1 ratio (confirmed directly:
-    // matches axe's own reported ratio exactly), below the 4.5:1 WCAG AA
-    // normal-text threshold this 13.6px button text needs. Not something
-    // this fix's own CSS values changed (CAROUSEL.md/Carousel.css's own
-    // header comment both require every CTA value carried over from
-    // carousel_glass.txt verbatim - this is a compositing fix, not a
-    // redesign) and not something axe could even confidently EVALUATE
-    // before this fix: on the caption's old structure (nested inside
-    // `.swiper-slide`, which also carries `.met-carousel__slide::before`'s
-    // own scrim pseudo-element), axe reported "Element's background
-    // color could not be determined due to a pseudo element" and filed
-    // this same finding under `incomplete` - silently excluded from
-    // `violations`, confirmed directly by running this exact scan against
-    // the pre-fix structure. Moving the caption out of `.swiper-slide`
-    // (this fix's whole point) removed that ambiguity, so axe can now
-    // confidently resolve the CTA's plain, opaque background - correctly
-    // surfacing a real, always-present issue this project should
-    // separately decide how to address (a different accent color, or a
-    // darker/bolder CTA text), not bundle into this fix. Filtered out
-    // here by exact rule id + selector, never a blanket rule disable -
-    // any other violation this scan turns up still fails the test.
-    const isKnownCtaContrastFinding = (
-      violation: (typeof results.violations)[number],
-    ) =>
-      violation.id === "color-contrast" &&
-      violation.nodes.every((node) => node.html.includes("met-carousel__cta"));
-    expect(
-      results.violations.filter((v) => !isKnownCtaContrastFinding(v)),
-    ).toEqual([]);
+    expect(results.violations).toEqual([]);
   });
 
   test("the glass caption lives outside .swiper-slide, and its own opacity/backdrop-filter never waver during a slide transition", async ({
@@ -267,6 +236,36 @@ test.describe("met-carousel", () => {
     await page.keyboard.press("ArrowRight");
     await expect(carousel.locator(".met-carousel__title")).toHaveText(
       "Second Slide",
+    );
+  });
+
+  test("keyboard arrow nav is scoped to whichever carousel the pointer is over - a second carousel also in the viewport does not also react to the same keypress", async ({
+    page,
+  }) => {
+    // Tall enough that both fixture carousels (each up to 650px, per
+    // Carousel.css's own fluid `clamp()`) are simultaneously on-screen -
+    // the whole point of this test is proving Swiper's Keyboard module
+    // geometry-only `onlyInViewport` check (both carousels satisfy it at
+    // once here) no longer means both react to the same keypress.
+    await page.setViewportSize({ width: 1280, height: 1600 });
+    await page.goto("/carousel.html");
+    const carousel = page.locator("met-carousel#carousel");
+    const otherCarousel = page.locator("met-carousel#carousel-autoplay");
+    await expect(carousel.locator(".met-carousel__viewport")).toBeInViewport();
+    await expect(
+      otherCarousel.locator(".met-carousel__viewport"),
+    ).toBeInViewport();
+
+    await carousel
+      .locator(".met-carousel__viewport")
+      .hover({ position: { x: 5, y: 5 } });
+    await page.keyboard.press("ArrowRight");
+
+    await expect(carousel.locator(".met-carousel__title")).toHaveText(
+      "Second Slide",
+    );
+    await expect(otherCarousel.locator(".met-carousel__title")).toHaveText(
+      "First Slide",
     );
   });
 

@@ -482,7 +482,13 @@ export function Carousel({
         nextEl: nextRef.current ?? undefined,
         prevEl: prevRef.current ?? undefined,
       },
-      keyboard: { enabled: true, onlyInViewport: true },
+      // Starts disabled - the mount-once focus-scoping effect below
+      // enables/disables it as focus enters/leaves this instance's own
+      // root. Swiper's `onlyInViewport` check is geometry-only (is this
+      // instance's element on-screen), not focus-aware, so leaving it
+      // enabled unconditionally would make every carousel simultaneously
+      // in the viewport react to the same keypress at once.
+      keyboard: { enabled: false, onlyInViewport: true },
       a11y: {
         enabled: true,
         prevSlideMessage: "Previous slide",
@@ -643,6 +649,66 @@ export function Carousel({
       root.removeEventListener("focusin", onFocusIn);
     };
   }, [autoplayEnabled, syncEngineAutoplay]);
+
+  // Scopes arrow-key navigation to whichever carousel instance the user
+  // is actually interacting with - Swiper's own Keyboard module listens
+  // at `document` level, and its `onlyInViewport` option only checks
+  // this instance's own on-screen geometry, so two carousels both
+  // visible at once would otherwise both advance on a single keypress.
+  // Two independent signals gate it, matching the two ways a user
+  // actually singles out one carousel:
+  //  - Hover: mirrors the `pauseOnMouseEnter` autoplay governor above.
+  //    Needed for the plain mouse-click case too, not just hover-and-
+  //    leave - Swiper's own core input handling calls `preventDefault()`
+  //    on a pointerdown whose target isn't one of ITS OWN known
+  //    focusable-element tags (`button`/`input`/... - confirmed by
+  //    reading `onTouchStart` in swiper-core.mjs), which is exactly what
+  //    a click on the slide `<img>` itself is - suppressing the
+  //    browser's own default click-to-focus behavior. A plain click
+  //    still fires `pointerenter` first, so hover alone already covers
+  //    it correctly.
+  //  - Focus: a keyboard-only user Tabs directly to a nav button,
+  //    pagination bullet, or CTA link (all real, unaffected by the
+  //    above - Tab-driven focus never goes through touchstart handling)
+  //    without ever hovering this instance at all.
+  useEffect(() => {
+    const root = swiperRootRef.current;
+    if (!root) return;
+
+    let hovered = false;
+    let focused = false;
+    function sync() {
+      if (hovered || focused) swiperRef.current?.keyboard?.enable();
+      else swiperRef.current?.keyboard?.disable();
+    }
+    function onPointerEnter() {
+      hovered = true;
+      sync();
+    }
+    function onPointerLeave() {
+      hovered = false;
+      sync();
+    }
+    function onFocusIn() {
+      focused = true;
+      sync();
+    }
+    function onFocusOut(event: FocusEvent) {
+      if (root?.contains(event.relatedTarget as Node | null)) return;
+      focused = false;
+      sync();
+    }
+    root.addEventListener("pointerenter", onPointerEnter);
+    root.addEventListener("pointerleave", onPointerLeave);
+    root.addEventListener("focusin", onFocusIn);
+    root.addEventListener("focusout", onFocusOut);
+    return () => {
+      root.removeEventListener("pointerenter", onPointerEnter);
+      root.removeEventListener("pointerleave", onPointerLeave);
+      root.removeEventListener("focusin", onFocusIn);
+      root.removeEventListener("focusout", onFocusOut);
+    };
+  }, []);
 
   function togglePlay(): void {
     const next = !desiredPlayingRef.current;
