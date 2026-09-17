@@ -5,16 +5,44 @@ use dokuwiki\Extension\SyntaxPlugin;
 require_once __DIR__ . '/../inc/component.php';
 
 /**
- * The rich-body-content sibling of syntax/leaf.php's own single-shot leaf
+ * The rich-body-caption sibling of syntax/leaf.php's own single-shot leaf
  * matching - matches every manifest-declared component whose authoring
- * content model is "flow" (currently just CarouselSlide) as ONE atomic
+ * content model is "rich" (currently just CarouselSlide) as ONE atomic
  * token, open tag through its own `</met>`, capturing whatever body text
- * a wiki author wrote in between as real content instead of discarding
- * it:
+ * a wiki author wrote in between:
  *
  *   <met carousel-slide src="a.png" title="A">
  *       A caption with <strong>real HTML</strong>.
  *   </met>
+ *
+ * Renamed from an earlier "flow" content model (syntax/flow.php) - "flow"
+ * historically means genuine DokuWiki flow content (ordinary prose freely
+ * interleaved with nested block-level components), which this never
+ * actually was: the match below is one non-greedy regex token with no
+ * nested-component support at all (see this file's own header comment
+ * further down). "rich" names what this actually is - an atomic rich-
+ * text/HTML body - without implying a capability (genuine nested-component
+ * flow content) this deliberately doesn't have.
+ *
+ * SECURITY, the reason render() below never emits the captured body as
+ * live HTML: a raw `<script>`/`<img onerror=...>`/`<style>`/resource-
+ * loading element inside a captured body would be real, parseable markup
+ * the BROWSER'S OWN HTML PARSER sees and can act on the moment the page's
+ * raw HTML response reaches it - well before `<met-carousel-slide>` ever
+ * upgrades, and well before `sanitizeRichText()`/DOMPurify (shared/
+ * RichCaption.tsx) ever gets a chance to look at it. That's a real,
+ * exploitable gap for ANY wiki author (not just a template author who
+ * already has full page-HTML authoring capability), so render() below
+ * compiles the captured body into the SAME canonical `caption="..."`
+ * attribute slot a compact/legacy caption already uses, through the
+ * exact same buildSafeAttrString() escaping - never as page HTML the
+ * browser's parser would treat as live markup. The browser only ever
+ * decodes an HTML attribute value into a plain JS string
+ * (`getAttribute('caption')`), never re-parses it as markup - DOMPurify
+ * inside sanitizeRichText() remains the first and only place this
+ * content is ever turned into live DOM, for both the compact-attribute
+ * and body-content authoring forms alike, with zero duplicated
+ * sanitization logic in PHP.
  *
  * ARCHITECTURAL NOTE, confirmed empirically (not assumed) while building
  * this: a genuine ENTER/UNMATCHED/EXIT "container" (syntax/container.php's
@@ -42,19 +70,22 @@ require_once __DIR__ . '/../inc/component.php';
  * syntax/leaf.php's own single-shot tag match, just with a `.*?</met>`
  * suffix added. getType()/getPType() below are therefore 'substition'/
  * 'block' - matching leaf.php's own choice for the same underlying
- * mechanism - not 'container'/'stack'.
+ * mechanism - not 'container'/'stack'. Capturing the body atomically like
+ * this is still necessary even though it's compiled into an attribute
+ * rather than emitted raw - it's the only way this class ever sees the
+ * body text at all, raw or otherwise.
  *
  * A real, deliberate LIMITATION this simpler mechanism accepts: since the
  * whole match (including its body) is ONE non-greedy regex token, a
- * flow-content component's body can never contain a nested met-component
+ * rich-content component's body can never contain a nested met-component
  * of its own (the first literal `</met>` anywhere inside ends the match).
  * CarouselSlide never needs that - its body is rich text/HTML only, never
  * nested met-components (its contract declares no `allowedChildren`) -
  * and this is the smallest mechanism that correctly solves what it
  * actually needs, rather than a more general (and, per the paragraph
  * above, considerably more complex to get right) container that
- * genuinely interleaves nested components with prose. A future flow
- * component that DOES need that would need a different, more involved
+ * genuinely interleaves nested components with prose. A future component
+ * that DOES need that would need a different, more involved
  * implementation - deliberately not built here ahead of an actual need.
  *
  * No entry/exit stack tracking is needed here at all (unlike
@@ -66,12 +97,12 @@ require_once __DIR__ . '/../inc/component.php';
  * behavior required, without this class needing to know anything about
  * whatever container it's nested inside.
  */
-class syntax_plugin_metcomponents_flow extends SyntaxPlugin
+class syntax_plugin_metcomponents_rich extends SyntaxPlugin
 {
     /** This class's own DokuWiki mode name - see
      * inc/component.php's modeNameForAuthoring(), which must return this
-     * exact string for the ('flow', 'block') shape. */
-    private const OWN_MODE = 'plugin_metcomponents_flow';
+     * exact string for the ('rich', 'block') shape. */
+    private const OWN_MODE = 'plugin_metcomponents_rich';
 
     public function getType(): string
     {
@@ -88,7 +119,7 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
         // Higher (lower-priority) than syntax/leaf.php's own single-shot
         // pattern (158) and syntax/container.php's (159) - not load-
         // bearing for correctness today (no other class's connectTo()
-        // will ever also match a "flow"-content component name, since
+        // will ever also match a "rich"-content component name, since
         // each component declares exactly one content model), but kept
         // consistent with the established ascending-priority sequence.
         return 160;
@@ -108,7 +139,7 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
         // multi-line/multi-paragraph caption body is captured whole.
         $token = '(?:[^\'">]|"[^"]*"|\'[^\']*\')';
 
-        foreach (metcomponents_component_manifest::componentsByAuthoring('flow', 'block') as $name => $entry) {
+        foreach (metcomponents_component_manifest::componentsByAuthoring('rich', 'block') as $name => $entry) {
             $quotedName = preg_quote($name, '/');
             $discriminators = $entry['authoring']['legacyLeafWhenAttributes'] ?? [];
 
@@ -133,7 +164,10 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
         // syntax/leaf.php's own handle()) from the raw BODY between it
         // and this match's own trailing `</met>` (whose length, 6, is
         // fixed and known - substr()'s negative-length form trims it off
-        // the end).
+        // the end). Still captured RAW here, unescaped - render() below
+        // is the one place that decides what happens to it next (compiled
+        // into an escaped attribute, per this file's own header comment
+        // on why), not this method.
         preg_match('/^<(?:met|wc)\s+' . '(?:[^\'">]|"[^"]*"|\'[^\']*\')*>/', $match, $openTagMatch);
         $openTag = $openTagMatch[0];
         $body = substr($match, strlen($openTag), -strlen('</met>'));
@@ -149,21 +183,26 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
             return false;
         }
 
-        $tag = metcomponents_component_manifest::outputTag($data['name']);
-        $safeAttrs = metcomponents_component_manifest::buildSafeAttrString(
-            $data['name'],
-            metcomponents_component_manifest::parseAttrs($data['attrs']),
-        );
+        $attrs = metcomponents_component_manifest::parseAttrs($data['attrs']);
 
-        // Raw, unescaped body passthrough - see this class's own header
-        // comment on why this matches the plugin's already-established
-        // trust model for `security: "rich-text"` attribute content
-        // (inc/component.php's own buildSafeAttrString() never sanitizes
-        // that category's CONTENT, only escapes it as an attribute
-        // value - DOMPurify on the browser side, via
-        // shared/RichCaption.ts's sanitizeRichText(), is the only real
-        // content boundary either form ever gets).
-        $renderer->doc .= '<' . $tag . $safeAttrs . '>' . $data['body'] . '</' . $tag . '>';
+        // Body content (the preferred authoring form) wins over an
+        // authored caption="..." attribute, same priority rule the
+        // browser-side fallback (useCarouselSlides.ts's readDescriptor)
+        // applies for direct custom-element authoring - compiled into
+        // that SAME canonical attribute slot here rather than ever
+        // emitted as live page HTML. buildSafeAttrString() below then
+        // escapes it through the exact same path an authored
+        // caption="..." attribute already goes through - no separate
+        // sanitizer, no live markup either form ever reaches the page as.
+        $body = trim($data['body']);
+        if ($body !== '') {
+            $attrs['caption'] = $body;
+        }
+
+        $tag = metcomponents_component_manifest::outputTag($data['name']);
+        $safeAttrs = metcomponents_component_manifest::buildSafeAttrString($data['name'], $attrs);
+
+        $renderer->doc .= '<' . $tag . $safeAttrs . '></' . $tag . '>';
         return true;
     }
 }

@@ -34,7 +34,7 @@ export type CarouselSlideDescriptor = {
   sizes: string | undefined;
   /** Already validated via `isSafeUrl` - `undefined` if absent or unsafe (dropped, with a console diagnostic - see below). */
   href: string | undefined;
-  /** Always a real string - defaults to the contract's own `actionLabel.default` ("More Information") when omitted. */
+  /** Always a real, non-empty string - defaults to the contract's own `actionLabel.default` ("More Information") when omitted, or when authored as empty/whitespace-only (never renders an unlabeled CTA). */
   actionLabel: string;
   target: "_blank" | "_self";
 };
@@ -77,9 +77,17 @@ function readAttrString(
  * the light-DOM element's serialized children, the same raw HTML string
  * shape `sanitizeRichText()` already expects for the `caption` attribute
  * today. Trimmed so indentation/newline whitespace between the slide's
- * own opening tag and its `</met>` (an attribute-only/caption-only slide,
- * under the DokuWiki-side `flow`/`block` grammar `syntax/flow.php`
- * implements) never counts as "body content present" below.
+ * own opening tag and its `</met>` never counts as "body content
+ * present" below.
+ *
+ * A slide rendered from real DokuWiki markup never actually reaches here
+ * with body content of its own - `syntax/rich.php` already compiles any
+ * authored body into the `caption` attribute server-side (see that
+ * file's own header comment on why: never as live page HTML), so this
+ * only ever finds real body content for DIRECT custom-element/JS
+ * authoring that skips the DokuWiki compiler entirely (Storybook, tests,
+ * hand-written HTML) - a fundamentally different trust boundary, since
+ * whoever writes that markup already has full page-authoring capability.
  */
 function readBodyCaptionHtml(element: HTMLElement): string {
   return element.innerHTML.trim();
@@ -111,11 +119,16 @@ function readDescriptor(element: HTMLElement): CarouselSlideDescriptor {
     targetAttr === "_blank" || targetAttr === "_self"
       ? targetAttr
       : (carouselSlideContract.props.target.default ?? "_self");
-  // `??`, not `||` - an explicit `action-label=""` stays empty rather
-  // than being coerced back to the contract's own default.
+  // An empty or whitespace-only `action-label` is treated the same as
+  // omitted - a CTA button with no visible label is useless/inaccessible
+  // regardless of which authoring mistake produced it (an empty string,
+  // or e.g. `action-label="   "`), so this always falls back to the
+  // contract's own canonical default rather than ever rendering one.
+  const actionLabelRaw = readAttrString(element, "actionLabel");
   const actionLabel =
-    readAttrString(element, "actionLabel") ??
-    carouselSlideContract.props.actionLabel.default;
+    actionLabelRaw !== undefined && actionLabelRaw.trim() !== ""
+      ? actionLabelRaw
+      : carouselSlideContract.props.actionLabel.default;
 
   const srcset = srcsetRaw && isSafeSrcset(srcsetRaw) ? srcsetRaw : undefined;
   if (srcsetRaw && !srcset) {

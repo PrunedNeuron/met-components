@@ -285,7 +285,7 @@ jobs:
           test -f /tmp/dokuwiki/lib/plugins/metcomponents/syntax/leaf.php
           test -f /tmp/dokuwiki/lib/plugins/metcomponents/syntax/inline.php
           test -f /tmp/dokuwiki/lib/plugins/metcomponents/syntax/container.php
-          test -f /tmp/dokuwiki/lib/plugins/metcomponents/syntax/flow.php
+          test -f /tmp/dokuwiki/lib/plugins/metcomponents/syntax/rich.php
           cmp -s \
             dokuwiki-plugin/metcomponents/dist/component-manifest.json \
             /tmp/dokuwiki/lib/plugins/metcomponents/dist/component-manifest.json

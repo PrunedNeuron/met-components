@@ -24,14 +24,18 @@ export type CarouselSlideProps = {
  * renders nothing of its own. It exists only so its light-DOM element
  * gets the same typed, coerced accessor properties every other
  * `met-components` custom element gets (via `defineMetElement`/
- * `propCoercion.ts`) - `Carousel` (its only real reader) then reads a
- * slide's resolved `src`/`alt`/`title`/... directly off the live element
- * as plain typed properties, rather than re-parsing raw HTML attribute
- * strings itself. See `shared/useCarouselSlides.ts` for how Carousel
- * discovers and tracks these as its own light-DOM children, and
- * `components/carousel/Carousel.tsx`'s own header comment for why the
- * actual rendered slide markup lives entirely in Carousel's Shadow DOM
- * instead of here.
+ * `propCoercion.ts`), for JS/programmatic authoring (`el.src = "..."`)
+ * and upgrade-order consistency with every other component. `Carousel`
+ * (its only real reader) does NOT read those properties, though -
+ * `shared/useCarouselSlides.ts`'s own `readDescriptor` reads a slide's
+ * resolved `src`/`alt`/`title`/... straight off its raw HTML attributes
+ * instead (see that function's own header comment on why: a slide child
+ * can still be a plain, not-yet-upgraded `HTMLElement` with no coerced
+ * properties at all the moment Carousel's own MutationObserver first
+ * syncs, since `<met-carousel>`/`<met-carousel-slide>` upgrade
+ * independently). See `components/carousel/Carousel.tsx`'s own header
+ * comment for why the actual rendered slide markup lives entirely in
+ * Carousel's Shadow DOM instead of here.
  */
 export function CarouselSlide(_props: CarouselSlideProps): null {
   return null;

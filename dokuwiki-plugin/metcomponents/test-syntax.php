@@ -548,8 +548,8 @@ assertRenders(
     // (carousel.contract.ts) - proves the manifest-derived
     // nestableModes() genuinely excludes it here too, the same
     // guarantee the FigureGrid case above already covers. The single
-    // </met> here now closes the carousel-slide (a "flow" container of
-    // its own since syntax/flow.php), not the carousel - the carousel
+    // </met> here now closes the carousel-slide (a "rich" content match
+    // of its own since syntax/rich.php), not the carousel - the carousel
     // itself is left open, same "runs to EOF, no crash" behavior the
     // dedicated unclosed-container test below covers on purpose.
     'Math is not accepted as a Carousel child (not in allowedChildren) - it does not render as a nested component inside one',
@@ -562,7 +562,7 @@ assertRenders(
     // Unlike container.php's own genuine entry/exit container (which
     // renders its ENTRY tag immediately, then simply stays open to EOF
     // if never closed - see the FigureGrid equivalent above),
-    // syntax/flow.php's own match is a single atomic
+    // syntax/rich.php's own match is a single atomic
     // tag+body+</met> token (see that file's own header comment) - with
     // no </met> anywhere in the rest of the document, the pattern never
     // matches AT ALL, so no carousel-slide tag renders, opening or
@@ -579,34 +579,64 @@ assertRenders(
     ['<met-carousel-slide', '</met-carousel-slide>', '</met-carousel>'],
 );
 
-echo "\nsyntax/flow.php rich caption body content\n";
+echo "\nsyntax/rich.php rich caption body content\n";
 
 assertRenders(
     // Empirically confirms the load-bearing assumption this whole
     // feature depends on: a captured DOKU_LEXER_SPECIAL match hands
-    // handle() the raw, un-html-escaped wiki-source substring (so
-    // literal <strong> survives as a real tag, not &lt;strong&gt;), AND
-    // - the actual reason this file uses addSpecialPattern() at all,
+    // handle() the raw, un-html-escaped wiki-source substring, AND -
+    // the actual reason this file uses addSpecialPattern() at all,
     // rather than a genuine container - Block::process() only skips
     // DokuWiki's automatic paragraph-wrapping for a plugin call whose
     // OWN state is ENTER/EXIT/SPECIAL, never UNMATCHED (confirmed
     // directly: an earlier, container-based version of this file, using
     // separate entry/exit patterns and returning DOKU_LEXER_UNMATCHED
     // for the body text in between, produced a stray <p>...</p> around
-    // it despite getPType() === 'stack' - see syntax/flow.php's own
+    // it despite getPType() === 'stack' - see syntax/rich.php's own
     // header comment for the full trace through Block.php). This was the
     // first thing verified, against a real DokuWiki checkout, before any
     // browser/React code was written against these assumptions.
-    'a carousel-slide body survives as literal rich HTML - no wiki-escaping, no stray paragraph wrap (proves the atomic addSpecialPattern() match, not a container, correctly avoids DokuWiki auto-paragraph-wrapping)',
+    //
+    // render() then compiles that raw body into the SAME caption
+    // attribute a compact caption="..." form already uses - escaped
+    // through buildSafeAttrString(), same as any other attribute value -
+    // rather than ever emitting it as live page HTML (see syntax/rich.php's
+    // own header comment on why: a raw <script>/<img onerror=...> in the
+    // body would otherwise be real, parseable markup the browser's own
+    // HTML parser could act on before this element upgrades or
+    // sanitizeRichText()/DOMPurify ever runs).
+    'a carousel-slide body compiles into the escaped caption attribute - no wiki-escaping lost, no stray paragraph wrap, and no live <strong> tag reaching the page (proves the atomic addSpecialPattern() match avoids DokuWiki auto-paragraph-wrapping AND that the captured body is compiled into an attribute, never emitted as live HTML)',
     "<met carousel-slide src=\"a.png\" title=\"T\">\nrich <strong>text</strong> body\n</met>",
-    "<met-carousel-slide src=\"a.png\" title=\"T\">\nrich <strong>text</strong> body\n</met-carousel-slide>",
-    ['<p>', '&lt;strong&gt;'],
+    '<met-carousel-slide src="a.png" title="T" caption="rich &lt;strong&gt;text&lt;/strong&gt; body"></met-carousel-slide>',
+    ['<p>', '<strong>'],
 );
 
 assertRenders(
-    'a carousel-slide with no body content at all (attribute-only) still needs its own explicit </met> under the new flow grammar - the </met> is required even when it has nothing to capture',
+    // The actual security regression this whole mechanism exists for:
+    // a body containing markup that would be genuinely dangerous if it
+    // ever reached the page as live HTML (a real <img onerror=...> tag)
+    // must compile into the escaped caption attribute value instead -
+    // never as a real, browser-parseable <img> element.
+    "a carousel-slide body containing a real <img onerror=...> tag compiles into the escaped caption attribute - never live markup the browser's own HTML parser could execute before this element upgrades or sanitizeRichText()/DOMPurify ever runs",
+    "<met carousel-slide src=\"a.png\">\n<img src=\"x\" onerror=\"alert(1)\">\n</met>",
+    'caption="&lt;img src=&quot;x&quot; onerror=&quot;alert(1)&quot;&gt;"',
+    ['<img', '<script'],
+);
+
+assertRenders(
+    'a carousel-slide with no body content at all (attribute-only) still needs its own explicit </met> under the "rich" content grammar - the </met> is required even when it has nothing to capture',
     '<met carousel-slide src="a.png" title="T"></met>',
     '<met-carousel-slide src="a.png" title="T"></met-carousel-slide>',
+);
+
+assertRenders(
+    // Body content wins over an authored caption="..." attribute when
+    // both are present - resolved server-side here, so only ONE ever
+    // reaches the page, never both/concatenated.
+    'a carousel-slide with both body content and a caption="..." attribute compiles to the body - the caption attribute is silently overridden, never concatenated',
+    '<met carousel-slide src="a.png" caption="Attribute caption">Body caption</met>',
+    'caption="Body caption"',
+    ['Attribute caption'],
 );
 
 assertRenders(
@@ -614,16 +644,18 @@ assertRenders(
     // carousel-slides, each with its own rich body caption, each closed
     // by its own </met>, with a final </met> closing the carousel -
     // proves a "components" container (carousel, syntax/container.php's
-    // own genuine entry/exit stack) correctly nests multiple "flow"
-    // matches (carousel-slide, syntax/flow.php's own single-shot,
+    // own genuine entry/exit stack) correctly nests multiple "rich"
+    // matches (carousel-slide, syntax/rich.php's own single-shot,
     // non-greedy `.*?</met>` match) in sequence, each one only ever
     // consuming up through ITS OWN first </met> and leaving the rest of
     // the document - including the carousel's own final </met> -
-    // completely untouched.
+    // completely untouched, with every slide's own body correctly
+    // compiled into its own escaped caption attribute (no live <strong>
+    // anywhere in the final page HTML).
     'a full carousel with two body-caption slides, each closed by its own </met>, and a final </met> closing the carousel',
     "<met carousel label=\"PROM highlights\">\n<met carousel-slide src=\"a.png\" title=\"PrePEP Conference\" href=\"https://indico.kit.edu/e/prepep\" target=\"_blank\">\nFrom 17 to 21 March, the PrePEP conference offered\n<strong>84 oral presentations</strong>, including 9 invited keynotes.\n</met>\n<met carousel-slide src=\"b.png\" title=\"PROM All-Hands Meeting 2024\">\nThe PROM All-Hands Meeting 2024 took place in Leipzig.\n</met>\n</met>",
-    '</met-carousel-slide><met-carousel-slide src="b.png" title="PROM All-Hands Meeting 2024">',
-    ['<met-math'],
+    '</met-carousel-slide><met-carousel-slide src="b.png" title="PROM All-Hands Meeting 2024"',
+    ['<met-math', '<strong>'],
 );
 
 echo "\nsyntax/inline.php Math as phrasing content\n";

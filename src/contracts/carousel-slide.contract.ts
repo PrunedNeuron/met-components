@@ -10,7 +10,7 @@ import { defineComponentContract } from "./componentContract";
  * stay Carousel's own responsibility (CAROUSEL.md's "declarative and
  * headless" child).
  *
- * `content: "flow"` / `paragraph: "block"` (not a leaf, unlike
+ * `content: "rich"` / `paragraph: "block"` (not a leaf, unlike
  * `<met-figure>`) - a slide's caption is RICH content (links, inline
  * formatting, math, via the same `sanitizeRichText()`/`RichCaption`
  * pipeline every other rich-text prop in this project already uses), and
@@ -21,8 +21,8 @@ import { defineComponentContract } from "./componentContract";
  *     A caption with <strong>real HTML</strong>.
  *   </met>
  *
- * This is the first real use of the `flow` content model - see
- * `syntax/flow.php` for the DokuWiki-side implementation and its own
+ * This is the first real use of the `rich` content model - see
+ * `syntax/rich.php` for the DokuWiki-side implementation and its own
  * header comment on exactly why it's a single atomic tag+body+`</met>`
  * match (`paragraph: "block"`, matching `syntax/leaf.php`'s own choice
  * for the same underlying mechanism), not a genuine multi-instruction
@@ -31,25 +31,37 @@ import { defineComponentContract } from "./componentContract";
  * consequence: unlike a leaf, `<met carousel-slide ...>` now needs its
  * own `</met>` even with no body content at all (e.g.
  * `<met carousel-slide src="..."></met>`) - and a caption's body can
- * never itself contain a nested met-component (see `syntax/flow.php`'s
+ * never itself contain a nested met-component (see `syntax/rich.php`'s
  * own comment on this limitation, which CarouselSlide never needs -
  * a caption is rich text/HTML only).
+ *
+ * SECURITY: `syntax/rich.php` never emits a captured body as live page
+ * HTML - it compiles it server-side into this SAME `caption` attribute
+ * (below), escaped through the exact same `buildSafeAttrString()` path a
+ * compact `caption="..."` attribute already goes through, so a wiki
+ * author's body can never reach the browser as a real, parseable
+ * `<script>`/`<img onerror=...>`/... tag the browser's own HTML parser
+ * could act on before this element upgrades or before
+ * `sanitizeRichText()`/DOMPurify ever sees it.
  *
  * `caption="..."` (the `caption` prop below) remains fully supported as
  * the compact/legacy alternative - useful for JS/programmatic authoring
  * and short captions. Priority when a slide has both: non-whitespace body
- * content wins, the `caption` attribute is ignored (with a console
- * warning - see `useCarouselSlides.ts`'s `readDescriptor`), never
- * concatenated. Both forms resolve to the exact same caption HTML string
- * before reaching the rich-caption pipeline - there is only one caption
- * renderer (`Carousel.tsx`'s `CarouselCaption`), regardless of source.
+ * content wins, the `caption` attribute is ignored, never concatenated -
+ * resolved server-side for DokuWiki-authored markup (`syntax/rich.php`
+ * above), and equivalently client-side (with a console warning) for
+ * direct custom-element/JS authoring that skips the DokuWiki compiler
+ * entirely (see `useCarouselSlides.ts`'s `readDescriptor`). Both forms
+ * resolve to the exact same caption HTML string before reaching the
+ * rich-caption pipeline - there is only one caption renderer
+ * (`Carousel.tsx`'s `CarouselCaption`), regardless of source.
  */
 export const carouselSlideContract =
   defineComponentContract<CarouselSlideProps>()({
     name: "carousel-slide",
     tag: "met-carousel-slide",
     dokuwiki: {
-      content: "flow",
+      content: "rich",
       paragraph: "block",
     },
     props: {

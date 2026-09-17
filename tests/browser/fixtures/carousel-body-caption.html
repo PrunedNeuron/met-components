@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="UTF-8" /><title>Carousel body-caption fixture</title></head>
+<body>
+<!-- Direct custom-element authoring (not passed through the DokuWiki PHP
+     compiler - see src/shared/useCarouselSlides.ts's own header comment
+     on why this path still supports real body content) - proves a rich
+     BODY CONTENT caption reaches the final rendered caption end to end,
+     through the exact same sanitizeRichText()/RichCaption pipeline a
+     compact caption="..." attribute already uses. -->
+<met-carousel id="carousel" label="Body caption test" autoplay="false">
+  <met-carousel-slide src="./images/split-luminance.png" alt="Slide" title="A Title">
+    A caption with <strong>real HTML</strong> and an <a href="https://example.com">example.com link</a>.
+  </met-carousel-slide>
+</met-carousel>
+<script type="module" src="./met-components.js"></script>
+</body>
+</html>

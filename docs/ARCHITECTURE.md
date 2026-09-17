@@ -707,8 +707,8 @@ see §5's invariants):
   document order - not a static/instance property on the syntax class
   itself, which could leak state across unrelated parses in one
   long-lived PHP worker.
-- **`syntax/flow.php`** (`syntax_plugin_metcomponents_flow`) - the
-  **rich-body-content** parser, matching every `flow`+`block` manifest
+- **`syntax/rich.php`** (`syntax_plugin_metcomponents_rich`) - the
+  **rich-body-caption** parser, matching every `rich`+`block` manifest
   component (CarouselSlide - the first real component to need genuine
   body content, not just attribute-sourced rich text) as ONE atomic
   `addSpecialPattern()` token, open tag through its own `</met>`, e.g.
@@ -725,10 +725,42 @@ see §5's invariants):
   subsequent `</met>` - untouched, which is exactly the "first `</met>`
   closes the slide, the next closes the carousel" behavior required,
   with no need to track what it's nested inside. The one real limitation
-  this accepts: a flow component's body can never itself contain a
-  nested met-component (the first literal `</met>` anywhere inside ends
-  the match) - CarouselSlide never needs that (its contract declares no
-  `allowedChildren`; a caption is rich text/HTML only).
+  this accepts: a rich-content component's body can never itself contain
+  a nested met-component (the first literal `</met>` anywhere inside
+  ends the match) - CarouselSlide never needs that (its contract
+  declares no `allowedChildren`; a caption is rich text/HTML only).
+
+  Named "rich", not the originally-planned "flow" - "flow" historically
+  means genuine DokuWiki flow content (ordinary prose freely interleaved
+  with nested block-level components), which this never actually was:
+  the single non-greedy `.*?</met>` match above has no nested-component
+  support at all. "rich" names what this actually is (an atomic rich-
+  text/HTML body) without implying a capability it doesn't have.
+
+  **SECURITY: the captured body is never emitted as live page HTML.**
+  `render()` compiles it server-side into the SAME `caption` attribute a
+  compact `caption="..."` form already uses, escaped through the exact
+  same `buildSafeAttrString()` path every other attribute value goes
+  through - never spliced into `$renderer->doc` as raw markup. This
+  matters because a raw `<script>`/`<img onerror=...>`/`<style>`/
+  resource-loading element inside a captured body would otherwise be
+  real, parseable markup the BROWSER'S OWN HTML PARSER could act on the
+  moment the page's raw HTML response reaches it - well before
+  `<met-carousel-slide>` ever upgrades, and well before
+  `sanitizeRichText()`/DOMPurify (`shared/RichCaption.tsx`) ever gets a
+  chance to look at it. Compiling into an attribute instead means the
+  browser only ever decodes an HTML attribute value into a plain JS
+  string, never re-parses it as markup - DOMPurify remains the first and
+  only place this content is ever turned into live DOM, for both the
+  compact-attribute and body-content authoring forms alike, with zero
+  duplicated sanitization logic in PHP. Body content wins over an
+  authored `caption="..."` attribute when both are present (same
+  priority rule `useCarouselSlides.ts`'s `readDescriptor` applies
+  client-side for direct custom-element/JS authoring that skips this
+  PHP compiler entirely) - resolved server-side here, so only one form
+  ever reaches the page. See `test-syntax.php`'s own dedicated
+  regression tests (including one with a real `<img onerror=...>` body)
+  proving the compiled attribute is escaped, never live markup.
 
   **Why not a genuine container, confirmed empirically, not assumed**:
   an earlier version of this file used `container.php`'s own
@@ -780,10 +812,12 @@ nested composition, self-nesting, the legacy-leaf discriminator
 (including the "the word `images` appears inside a quoted caption"
 false-positive case design.md §32 calls out explicitly), unclosed
 containers, stray `</met>`, Math's inline paragraph behavior, and
-`syntax/flow.php`'s own rich body-content passthrough (literal HTML
-surviving unescaped, no stray paragraph wrap, and a "components"
-container correctly nesting multiple "flow" matches in sequence) -
-verified for real against commit-pinned DokuWiki "Mort"
+`syntax/rich.php`'s own rich body-caption compilation (a captured body,
+including one containing a real `<img onerror=...>` tag, lands only in
+the escaped `caption` attribute, never as live page HTML; no stray
+paragraph wrap; and a "components" container correctly nesting multiple
+"rich" matches in sequence) - verified for real against commit-pinned
+DokuWiki "Mort"
 (`release-2026-07-14c`) and "Jack Jackrum" (`release-2023-04-04a`)
 checkouts in CI's `php` matrix, not by code inspection alone, per
 design.md §31's explicit "add a real nested-container PHP integration
@@ -794,7 +828,7 @@ produce.
 
 **Not yet done** (later phases): a genuinely nested-met-components flow
 container (ordinary DokuWiki content interleaved with nested
-met-components, design.md §6's original framing) - `syntax/flow.php`
+met-components, design.md §6's original framing) - `syntax/rich.php`
 above implements the narrower "rich body text/HTML, no nested
 met-components" shape CarouselSlide actually needs, deliberately not the
 fully general one, since building that ahead of an actual need would

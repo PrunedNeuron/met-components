@@ -227,6 +227,22 @@ test.describe("met-carousel", () => {
     expect(box?.height).toBeGreaterThan(0);
   });
 
+  test('a slide authored with a rich BODY CONTENT caption (not the compact caption="..." attribute) renders its real HTML through to the final caption - end to end, not merely useCarouselSlides unit coverage', async ({
+    page,
+  }) => {
+    await page.goto("/carousel-body-caption.html");
+    const carousel = page.locator("met-carousel#carousel");
+    const description = carousel.locator(".met-carousel__description");
+    await expect(description.locator("strong")).toHaveText("real HTML");
+    await expect(description.locator("a")).toHaveAttribute(
+      "href",
+      "https://example.com",
+    );
+    await expect(description).toContainText(
+      "A caption with real HTML and an example.com link.",
+    );
+  });
+
   test("keyboard right arrow advances to the next slide", async ({ page }) => {
     await page.goto("/carousel.html");
     const carousel = page.locator("met-carousel#carousel");

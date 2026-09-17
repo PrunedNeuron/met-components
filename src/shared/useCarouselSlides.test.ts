@@ -1,6 +1,7 @@
 import { renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../components/carousel-slide/CarouselSlide.element";
+import { carouselSlideContract } from "../contracts/carousel-slide.contract";
 import { useCarouselSlides } from "./useCarouselSlides";
 
 let hosts: HTMLElement[] = [];
@@ -77,6 +78,29 @@ describe("useCarouselSlides", () => {
     addSlide(host, { src: "a.png", title: "A Title" });
     const { result } = renderHook(() => useCarouselSlides(shadow));
     expect(result.current[0]?.alt).toBe("");
+  });
+
+  it("treats an empty or whitespace-only action-label as omitted, falling back to the canonical default - never rendering an unlabeled CTA", () => {
+    const { host, shadow } = makeShadowHost();
+    addSlide(host, {
+      src: "a.png",
+      href: "https://example.com",
+      "action-label": "",
+    });
+    addSlide(host, {
+      src: "b.png",
+      href: "https://example.com",
+      "action-label": "   ",
+    });
+
+    const { result } = renderHook(() => useCarouselSlides(shadow));
+
+    expect(result.current[0]?.actionLabel).toBe(
+      carouselSlideContract.props.actionLabel.default,
+    );
+    expect(result.current[1]?.actionLabel).toBe(
+      carouselSlideContract.props.actionLabel.default,
+    );
   });
 
   it("drops an unsafe href and logs a diagnostic, keeping the rest of the slide intact", () => {
