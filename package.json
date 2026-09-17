@@ -53,8 +53,7 @@
     "release:preflight": "node scripts/release.mjs --preflight",
     "storybook": "storybook dev -p 6006",
     "storybook:build": "storybook build",
-    "site": "pnpm build && pnpm site:sync && pnpm docker:up",
-    "site:sync": "rsync -a --delete dokuwiki-plugin/metcomponents/ ../spp2115/site/lib/plugins/metcomponents/",
+    "site": "pnpm build && pnpm docker:up",
     "site:down": "pnpm docker:down",
     "docker:up": "docker compose -f docker/compose.yaml up -d",
     "docker:down": "docker compose -f docker/compose.yaml down"

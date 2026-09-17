@@ -236,18 +236,38 @@ repeated here.
 
 Docker can host any complete local DokuWiki site supplied through
 `SITE_PATH`, for full-site testing beyond this repo's own `index.html`
-stand-in:
+stand-in. SPP2115 is the default:
+
+```bash
+HOST_UID=$(id -u) HOST_GID=$(id -g) pnpm site
+```
+
+This runs a complete `pnpm build`, then starts the Compose harness. The
+current checkout's complete `dokuwiki-plugin/metcomponents/` directory is
+mounted directly over `/var/www/html/lib/plugins/metcomponents` inside the
+container. It is read-only in the container and is not copied into the
+selected site's host checkout.
+
+Use RealPEP instead with:
+
+```bash
+SITE_PATH=../../realpep/site \
+  HOST_UID=$(id -u) \
+  HOST_GID=$(id -g) \
+  pnpm site
+```
+
+Inspect the fully resolved Compose configuration without starting a
+container:
 
 ```bash
 SITE_PATH=../../spp2115/site HOST_UID=$(id -u) HOST_GID=$(id -g) \
-  docker compose -f docker/compose.yaml config   # inspect only, no containers started
+  docker compose -f docker/compose.yaml config
 ```
 
-See `README.md`'s "Local DokuWiki integration" section for sibling-checkout
-layout and the full `docker compose up` workflow. Build with `pnpm build`
-first; the complete plugin is `dokuwiki-plugin/metcomponents/`. Never point
-the writable Docker harness at an authoritative private production mirror
-— use a disposable integration copy.
+Stop the harness with `pnpm site:down`. See `README.md`'s "Local DokuWiki
+integration" section for the sibling-checkout layout and mount details.
+Production deployment remains separate from this local workflow.
 
 ---
 
@@ -268,6 +288,9 @@ pnpm run spellcheck              # cspell over every *.md/*.mdx file
 pnpm run tokens:generate         # regenerate generated-tokens.css from build.config.yaml
 pnpm run check:plugin-info       # verify plugin.info.txt against package metadata
 pnpm run check:bundle-size       # bundle-size + math-engine-isolation budgets (after any build)
+pnpm site                        # build and start the SPP2115 local site
+SITE_PATH=../../realpep/site pnpm site # build and start the RealPEP local site
+pnpm site:down                   # stop the current local-site container
 pnpm run check                   # main local quality gate
 pnpm run changeset               # record patch/minor/major intent
 pnpm run changeset:empty         # record an explicit no-release decision
