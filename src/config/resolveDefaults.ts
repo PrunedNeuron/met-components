@@ -1,3 +1,4 @@
+import { carouselContract } from "../contracts/carousel.contract";
 import {
   type ComponentContract,
   configurableDefaultKeys,
@@ -27,6 +28,9 @@ const CONTRACTS_BY_COMPONENT: {
     Record<string, unknown>
   >,
   math: mathContract as unknown as ComponentContract<Record<string, unknown>>,
+  carousel: carouselContract as unknown as ComponentContract<
+    Record<string, unknown>
+  >,
 };
 
 // Warn once per (component, key) pair, not once per call - a runtime

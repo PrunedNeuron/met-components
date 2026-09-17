@@ -1,4 +1,5 @@
 import * as v from "valibot";
+import { carouselContract } from "../contracts/carousel.contract";
 import type {
   ComponentContract,
   PropContractEntry,
@@ -103,6 +104,11 @@ const componentsSchema = v.strictObject({
   math: v.optional(
     contractDefaultsSchema(
       mathContract as unknown as ComponentContract<Record<string, unknown>>,
+    ),
+  ),
+  carousel: v.optional(
+    contractDefaultsSchema(
+      carouselContract as unknown as ComponentContract<Record<string, unknown>>,
     ),
   ),
 });

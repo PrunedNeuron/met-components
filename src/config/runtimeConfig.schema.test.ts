@@ -30,9 +30,17 @@ describe("runtimeConfigSchema - valid input", () => {
         figure: { radius: 12, shadow: "medium", lightbox: true },
         "figure-grid": { columns: 3 },
         math: { display: true },
+        carousel: { autoplay: false, autoplayDelay: 9000 },
       },
     });
     expect(result.success).toBe(true);
+  });
+
+  it("rejects an unknown key under components.carousel (e.g. carousel-slide content props are not configurable)", () => {
+    const result = safeParse(runtimeConfigSchema, {
+      components: { carousel: { label: "not configurable" } },
+    });
+    expect(result.success).toBe(false);
   });
 
   it("accepts a partial lightbox.caption override", () => {

@@ -124,7 +124,7 @@ export const UNIVERSAL_PRESETS: PlaygroundPreset[] = [
   MATH_PRESETS[1],
   {
     label: "Unknown component",
-    source: `<met carousel
+    source: `<met unknown-widget
     images='[{"src":"${PHOTO_B}"}]'>`,
   },
   FIGURE_PRESETS[FIGURE_PRESETS.length - 1],

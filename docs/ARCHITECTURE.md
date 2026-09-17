@@ -113,11 +113,21 @@ eagerly for local iteration convenience, no code-splitting). `src/bootstrap.ts`
 is the real, lazy, page-aware production entry — this split matters because
 it's what lets a page pay only for the components it actually uses.
 
-**Components** (`src/components/`): `figure/`, `figure-grid/`, `math/` — each
-is a folder with `X.tsx` (the React component), `X.element.ts` (registers
-the custom element via `defineMetElement`, builds its adopted stylesheet
-list), `X.css` (component styles, imported as an inline string), and
-`X.test.tsx` (Vitest + Testing Library).
+**Components** (`src/components/`): `figure/`, `figure-grid/`, `math/`,
+`carousel/`, `carousel-slide/` — each is a folder with `X.tsx` (the React
+component), `X.element.ts` (registers the custom element via
+`defineMetElement`, builds its adopted stylesheet list), `X.css`
+(component styles, imported as an inline string), and `X.test.tsx`
+(Vitest + Testing Library). Carousel's actual heavy dependency (Swiper
+Core, `shared/swiperEngine.ts`) is a plain static import of Carousel's
+own already-lazy chunk, not a second, sequential dynamic `import()` —
+`entries/met-carousel.ts` is the one lazy boundary a page pays for, only
+when `<met-carousel>` is actually present (same "pay only for what a
+page actually uses" principle MathJax/KaTeX's own engine modules follow
+for math specifically); see `shared/swiperEngine.ts`'s own header
+comment for why a second lazy hop inside that chunk would only cost the
+first slide's image an extra network round trip with no isolation
+benefit.
 
 **Entry points** (`src/entries/`): one tiny file per custom element **tag
 name** (named after the tag, not the component folder — they don't always
@@ -218,16 +228,27 @@ reference to keep in sync.
 
 ---
 
-## 3. The three public components
+## 3. The public components
 
 - `<met-figure>` — a single image with caption, optional lightbox (zoom/pan), many styling props.
 - `<met-figure-grid>` — a grid/row of images sharing a gallery lightbox (prev/next navigation, counter).
 - `<met-math>` — standalone LaTeX rendering, via MathJax v4 by default (KaTeX as a build-time fallback — see §4).
-- Carousel was removed from the codebase entirely (not deferred) — it was
-  early-stage (no keyboard nav, no accessible slide semantics, no touch
-  support, no captions, no lightbox integration). If carousel-style
-  functionality is wanted again, design it fresh under current conventions
-  rather than resurrecting old code.
+- `<met-carousel>` — a fade-transition image carousel with captions, an
+  optional call-to-action link per slide, autoplay, keyboard/touch
+  navigation, and clickable pagination — a drop-in replacement for the
+  plain-HTML/Swiper-CDN carousel wiki pages used to embed by hand. Built
+  on Swiper 14 Core (`swiper` npm package, `shared/swiperEngine.ts`),
+  confined to `<met-carousel>`'s own already-lazy chunk so a page without
+  it never pays for Swiper — see §2's per-component lazy-loading
+  discussion. Its only child is `<met-carousel-slide>` (a headless, data-
+  only leaf — see `components/carousel-slide/CarouselSlide.tsx`'s own
+  header comment); `Carousel.tsx` builds the actual rendered slide DOM by
+  hand from each child's authored HTML attributes
+  (`shared/useCarouselSlides.ts` - attribute-based, not the child's typed
+  accessor properties, so this stays correct regardless of which of the
+  two independently-lazy-loaded custom elements upgrades first) rather
+  than through React JSX, since Swiper Core needs to directly own
+  `.swiper-wrapper`'s children.
 
 FigureGrid has two mutually exclusive render paths per instance (never
 both at once) — see §11 for the nested-composition one, and design.md
@@ -582,7 +603,7 @@ distinct from the tag/syntax aliases above, which are permanent by policy.
 - **Naming**: the `met-` namespace is adopted project-wide, with the old
   `wiki-`/`dw-` names kept as permanent aliases for already-published
   content — see §8.
-- **Carousel**: removed from the codebase, not merely deferred — see §3.
+- **Carousel**: `<met-carousel>`/`<met-carousel-slide>`, built on Swiper 14 Core — see §3.
 - **Trust model**: wiki editors are fully trusted individuals — informs
   `syntax.php`'s security design (a generic safety net, not a strict
   allowlist) and `RichCaption.tsx`'s permissive sanitization.
@@ -686,6 +707,77 @@ see §5's invariants):
   document order - not a static/instance property on the syntax class
   itself, which could leak state across unrelated parses in one
   long-lived PHP worker.
+- **`syntax/rich.php`** (`syntax_plugin_metcomponents_rich`) - the
+  **rich-body-caption** parser, matching every `rich`+`block` manifest
+  component (CarouselSlide - the first real component to need genuine
+  body content, not just attribute-sourced rich text) as ONE atomic
+  `addSpecialPattern()` token, open tag through its own `</met>`, e.g.
+  `<met carousel-slide src="...">A caption with <strong>real
+  HTML</strong>.</met>`. `getType() = 'substition'`, `getPType() =
+  'block'` - matching `syntax/leaf.php`'s own choice for the same
+  underlying single-shot mechanism, NOT `container`/`stack` (this was
+  originally assumed to need a genuine ENTER/UNMATCHED/EXIT container -
+  see below for why that doesn't work). No entry/exit stack tracking is
+  needed here at all, unlike `container.php`: the non-greedy
+  `.*?</met>` in its own pattern means a match only ever consumes up
+  through the FIRST `</met>` after its own entry, automatically leaving
+  everything after that point - including an outer container's own
+  subsequent `</met>` - untouched, which is exactly the "first `</met>`
+  closes the slide, the next closes the carousel" behavior required,
+  with no need to track what it's nested inside. The one real limitation
+  this accepts: a rich-content component's body can never itself contain
+  a nested met-component (the first literal `</met>` anywhere inside
+  ends the match) - CarouselSlide never needs that (its contract
+  declares no `allowedChildren`; a caption is rich text/HTML only).
+
+  Named "rich", not the originally-planned "flow" - "flow" historically
+  means genuine DokuWiki flow content (ordinary prose freely interleaved
+  with nested block-level components), which this never actually was:
+  the single non-greedy `.*?</met>` match above has no nested-component
+  support at all. "rich" names what this actually is (an atomic rich-
+  text/HTML body) without implying a capability it doesn't have.
+
+  **SECURITY: the captured body is never emitted as live page HTML.**
+  `render()` compiles it server-side into the SAME `caption` attribute a
+  compact `caption="..."` form already uses, escaped through the exact
+  same `buildSafeAttrString()` path every other attribute value goes
+  through - never spliced into `$renderer->doc` as raw markup. This
+  matters because a raw `<script>`/`<img onerror=...>`/`<style>`/
+  resource-loading element inside a captured body would otherwise be
+  real, parseable markup the BROWSER'S OWN HTML PARSER could act on the
+  moment the page's raw HTML response reaches it - well before
+  `<met-carousel-slide>` ever upgrades, and well before
+  `sanitizeRichText()`/DOMPurify (`shared/RichCaption.tsx`) ever gets a
+  chance to look at it. Compiling into an attribute instead means the
+  browser only ever decodes an HTML attribute value into a plain JS
+  string, never re-parses it as markup - DOMPurify remains the first and
+  only place this content is ever turned into live DOM, for both the
+  compact-attribute and body-content authoring forms alike, with zero
+  duplicated sanitization logic in PHP. Body content wins over an
+  authored `caption="..."` attribute when both are present (same
+  priority rule `useCarouselSlides.ts`'s `readDescriptor` applies
+  client-side for direct custom-element/JS authoring that skips this
+  PHP compiler entirely) - resolved server-side here, so only one form
+  ever reaches the page. See `test-syntax.php`'s own dedicated
+  regression tests (including one with a real `<img onerror=...>` body)
+  proving the compiled attribute is escaped, never live markup.
+
+  **Why not a genuine container, confirmed empirically, not assumed**:
+  an earlier version of this file used `container.php`'s own
+  ENTER/UNMATCHED/EXIT mechanism (matching this section's own original
+  "later phases" note below, since removed), returning the captured
+  body text as a `DOKU_LEXER_UNMATCHED` instruction instead of
+  discarding it. Even with `getPType() = 'stack'`, DokuWiki still
+  wrapped that body text in a stray `<p>...</p>` - traced directly
+  through `inc/Parsing/Handler/Block.php`'s own `process()`: it only
+  ever skips automatic paragraph-wrapping for a plugin call whose OWN
+  `$state` is `ENTER`/`EXIT`/`SPECIAL`, never `UNMATCHED`, regardless of
+  `getPType()`. `DOKU_LEXER_SPECIAL` (what `addSpecialPattern()`
+  produces) IS one of those recognized states, which is the entire
+  reason the single-atomic-match design works where the container-based
+  one didn't. Verified directly against real "Mort" and "Jack Jackrum"
+  DokuWiki checkouts, not by code inspection alone - see
+  `test-syntax.php`'s own dedicated regression test.
 - **`inc/component.php`** (`metcomponents_component_manifest`) - the
   shared helper every syntax class above calls into: loads and caches
   `dist/component-manifest.json` (falling back to a small built-in known
@@ -719,8 +811,13 @@ and security categorization too, not just attribute passthrough).
 nested composition, self-nesting, the legacy-leaf discriminator
 (including the "the word `images` appears inside a quoted caption"
 false-positive case design.md §32 calls out explicitly), unclosed
-containers, stray `</met>`, and Math's inline paragraph behavior -
-verified for real against commit-pinned DokuWiki "Mort"
+containers, stray `</met>`, Math's inline paragraph behavior, and
+`syntax/rich.php`'s own rich body-caption compilation (a captured body,
+including one containing a real `<img onerror=...>` tag, lands only in
+the escaped `caption` attribute, never as live page HTML; no stray
+paragraph wrap; and a "components" container correctly nesting multiple
+"rich" matches in sequence) - verified for real against commit-pinned
+DokuWiki "Mort"
 (`release-2026-07-14c`) and "Jack Jackrum" (`release-2023-04-04a`)
 checkouts in CI's `php` matrix, not by code inspection alone, per
 design.md §31's explicit "add a real nested-container PHP integration
@@ -729,16 +826,19 @@ before copying the complete plugin tree into the checkout, since the
 manifest is a build artifact the PHP layer needs but doesn't itself
 produce.
 
-**Not yet done** (later phases): `syntax/flow.php` (a `stack`-paragraph
-container that wraps ordinary DokuWiki content plus nested
-met-components, design.md §6) has no components needing it yet - creating
-it now would be genuinely untestable dead code, so it's deferred to
-whenever the first flow-model component actually exists, per
-implementation.md's own "create... now or when the first flow component
-is introduced." `action.php`'s runtime-config endpoint (§12) is the one
-piece of this plugin that's genuinely dynamic PHP, not just a static
-asset injector - everything else it does is still just injecting the JS
-loader.
+**Not yet done** (later phases): a genuinely nested-met-components flow
+container (ordinary DokuWiki content interleaved with nested
+met-components, design.md §6's original framing) - `syntax/rich.php`
+above implements the narrower "rich body text/HTML, no nested
+met-components" shape CarouselSlide actually needs, deliberately not the
+fully general one, since building that ahead of an actual need would
+have been genuinely untestable dead code (and, per that file's own
+header comment, meaningfully harder to get right - DokuWiki's own
+paragraph-wrapping behavior around a genuine container's captured body
+text isn't straightforward to suppress). `action.php`'s runtime-config
+endpoint (§12) is the one piece of this plugin that's genuinely dynamic
+PHP, not just a static asset injector - everything else it does is still
+just injecting the JS loader.
 
 ---
 

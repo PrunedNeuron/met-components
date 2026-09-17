@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="UTF-8" /><title>Carousel adaptive nav contrast fixture</title></head>
+<body style="margin:0;padding:0;">
+<!-- A 1200x650 image, same aspect ratio as the carousel's own default
+     frame (no object-fit: cover cropping to reason about) - left half
+     pure white, right half near-black. The left nav button (offset
+     16px from the left edge) sits over the bright half; the right nav
+     button sits over the dark half - deterministically exercising
+     "left/right can differ" for useAdaptiveNavContrast.ts. -->
+<met-carousel id="carousel" label="Contrast test" autoplay="false">
+  <met-carousel-slide
+    src="./images/split-luminance.png"
+    alt="Split luminance test image"
+    title="Slide"
+    caption="Test slide."></met-carousel-slide>
+  <met-carousel-slide
+    src="./images/split-luminance.png"
+    alt="Second slide"
+    title="Second"
+    caption="Second slide."></met-carousel-slide>
+</met-carousel>
+<script type="module" src="./met-components.js"></script>
+</body>
+</html>

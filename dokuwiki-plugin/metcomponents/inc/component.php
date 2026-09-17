@@ -177,9 +177,15 @@ final class metcomponents_component_manifest
      * (`plugin_metcomponents_leaf`) for leaf/block, `syntax/inline.php`
      * (`plugin_metcomponents_inline`) for leaf/normal,
      * `syntax/container.php` (`plugin_metcomponents_container`) for
-     * components/block. `null` for a shape no PHP class implements yet
-     * (e.g. a future `stack`-paragraph leaf, or `content: "flow"` - see
-     * docs/ARCHITECTURE.md's own "Not yet done" note on `syntax/flow.php`).
+     * components/block, `syntax/rich.php` (`plugin_metcomponents_rich`)
+     * for rich/block - a single atomic tag+body+`</met>` match, compiled
+     * server-side into the same canonical `caption` attribute a compact
+     * caption="..." authoring form already uses, never emitted as live
+     * page HTML (see that file's own header comment on why paragraph is
+     * "block", matching leaf.php's own choice, rather than the "stack" a
+     * genuine container would use - confirmed empirically that only this
+     * shape reliably avoids DokuWiki auto-wrapping the captured body in a
+     * stray `<p>`). `null` for any other shape no PHP class implements yet.
      *
      * This mapping is itself necessarily hardcoded - DokuWiki fundamentally
      * requires one real PHP class per Lexer-registerable content/paragraph
@@ -203,6 +209,9 @@ final class metcomponents_component_manifest
         }
         if ($content === 'components' && $paragraph === 'block') {
             return 'plugin_metcomponents_container';
+        }
+        if ($content === 'rich' && $paragraph === 'block') {
+            return 'plugin_metcomponents_rich';
         }
         return null;
     }

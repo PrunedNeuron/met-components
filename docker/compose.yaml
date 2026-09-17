@@ -1,22 +1,24 @@
-# Serves a self-contained, complete local DokuWiki site (e.g., spp2115 or realpep)
-# via Apache/PHP. We use the standard php-apache image instead of the official
-# DokuWiki image because your local sync already includes the full DokuWiki core.
+# Serves a complete local DokuWiki site checkout, such as SPP2115 or RealPEP,
+# through Apache/PHP. The selected site supplies DokuWiki core, configuration,
+# content, and templates.
 #
 # Key Features:
 # - Full Apache & .htaccess support (unlike `php -S`).
 # - Dynamic UID/GID alignment prevents local file ownership mutation.
-# - Patches Bootstrap3 in the selected disposable integration copy on boot.
+# - Overlays this checkout's complete metcomponents plugin read-only.
+# - Requires no rsync or copy into the selected site's plugin directory.
+# - Patches Bootstrap3 in the selected local site on boot.
 #
-# Use a disposable local integration copy for container startup. The authoritative
-# site mirrors contain private production state and must not be modified by tests.
-# The sibling paths below document mirror locations; use `docker compose config`
-# to inspect them without starting a container. Supply a disposable SITE_PATH
-# before `docker compose up`.
+# SITE_PATH selects the complete local DokuWiki site. It defaults to SPP2115;
+# set it to ../../realpep/site to test RealPEP instead. Relative paths resolve
+# from this docker/ directory.
 #
-# SITE_PATH accepts any external complete local DokuWiki site; neither example
-# is a library dependency. Relative paths resolve from this docker/ directory,
-# so ../../ selects a sibling checkout of met-components.
-# Usage (from docker/):
+# The plugin mount deliberately uses this repository's
+# ../dokuwiki-plugin/metcomponents directory. Because it is a more specific
+# nested mount than /var/www/html, it hides SITE_PATH's own plugin copy inside
+# the container without modifying, deleting, or synchronizing that host copy.
+#
+# Usage from docker/:
 #   SITE_PATH=../../spp2115/site HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose config
 #   SITE_PATH=../../realpep/site HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose config
 #   Access at http://localhost:8080
@@ -28,7 +30,6 @@ services:
     ports:
       - "${PORT:-8080}:80"
     environment:
-      SITE_PATH: ${SITE_PATH:-../../spp2115/site}
       HOST_UID: ${HOST_UID:-1000}
       HOST_GID: ${HOST_GID:-1000}
       APACHE_RUN_USER: www-data
@@ -38,6 +39,7 @@ services:
       DEBUG_MODE: ${DEBUG_MODE:-false}
     volumes:
       - ${SITE_PATH:-../../spp2115/site}:/var/www/html
+      - ../dokuwiki-plugin/metcomponents:/var/www/html/lib/plugins/metcomponents:ro
       - ./apache-dokuwiki.conf:/etc/apache2/conf-enabled/dokuwiki.conf:ro
     restart: unless-stopped
     logging:

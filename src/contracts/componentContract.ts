@@ -145,7 +145,7 @@ export type ComponentCssPropertyContract = {
   default?: string;
 };
 
-export type DokuWikiContentModel = "leaf" | "components" | "flow";
+export type DokuWikiContentModel = "leaf" | "components" | "rich";
 export type DokuWikiParagraphType = "normal" | "block" | "stack";
 
 export type ComponentDokuWikiContract = {
@@ -164,7 +164,7 @@ export type ComponentDokuWikiContract = {
    * legacy leaf form (e.g. FigureGrid's `images`).
    */
   legacyLeafDiscriminators?: readonly string[];
-  /** For `content: "components" | "flow"`: allowed child component names. */
+  /** For `content: "components"`: allowed child component names. `"rich"` never has any - its body is rich text/HTML only, never nested met-components. */
   allowedChildren?: readonly string[];
 };
 

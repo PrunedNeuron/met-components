@@ -1,6 +1,7 @@
 import generatedConfig from "../shared/generated-config.json";
 import type {
   BuildConfig,
+  CarouselDefaults,
   ComponentDefaultsConfig,
   ConfigShape,
   FigureDefaults,
@@ -213,10 +214,22 @@ export const mathDefaults: MathDefaults = {
   display: false,
 };
 
+// Matches carousel.contract.ts's own literal `default`s exactly (verified
+// by builtInConfig.test.ts, the same check every other component's
+// defaults already get) - both are real, deliberately-chosen values
+// (`autoplayDelay: 20000` specifically matches the legacy carousel's own
+// `delay: 20000`, the design this component replaces - see
+// Carousel.tsx's own header comment), not placeholders.
+export const carouselDefaults: CarouselDefaults = {
+  autoplay: true,
+  autoplayDelay: 20_000,
+};
+
 export const builtInComponentDefaults: ComponentDefaultsConfig = {
   figure: figureDefaults,
   "figure-grid": figureGridDefaults,
   math: mathDefaults,
+  carousel: carouselDefaults,
 };
 
 /**

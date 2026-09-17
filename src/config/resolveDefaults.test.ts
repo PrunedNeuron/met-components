@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { figureDefaults, mathDefaults } from "./builtInConfig";
+import {
+  carouselDefaults,
+  figureDefaults,
+  mathDefaults,
+} from "./builtInConfig";
 import { resolveComponentDefaults, resolvePropValue } from "./resolveDefaults";
 
 describe("resolveComponentDefaults", () => {
@@ -78,6 +82,11 @@ describe("resolveComponentDefaults", () => {
     expect(
       resolveComponentDefaults("math", mathDefaults, { display: true }).display,
     ).toBe(true);
+    expect(
+      resolveComponentDefaults("carousel", carouselDefaults, {
+        autoplayDelay: 9000,
+      }).autoplayDelay,
+    ).toBe(9000);
   });
 
   it("rejects an override key that IS a real prop on a DIFFERENT component's contract but not this one", () => {

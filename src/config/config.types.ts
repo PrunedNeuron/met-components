@@ -1,6 +1,8 @@
+import type { CarouselProps } from "../components/carousel/Carousel";
 import type { FigureProps } from "../components/figure/Figure";
 import type { FigureGridProps } from "../components/figure-grid/FigureGrid";
 import type { MathProps } from "../components/math/Math";
+import type { carouselContract } from "../contracts/carousel.contract";
 import type { PropContractEntry } from "../contracts/componentContract";
 import type { figureContract } from "../contracts/figure.contract";
 import type { figureGridContract } from "../contracts/figure-grid.contract";
@@ -52,6 +54,16 @@ export type MathDefaults = ConfigurableDefaultsOf<
   MathProps,
   typeof mathContract.props
 >;
+// `carousel-slide` is deliberately excluded - it carries only content
+// data (image/alt/title/caption/href), never `configurableDefault: true`
+// props, so `ConfigurableDefaultsOf` over its contract would just be `{}`
+// (see carousel-slide.contract.ts's own header comment: a slide is
+// authored data, not something a site-wide config file has any reason to
+// set collection-wide defaults for).
+export type CarouselDefaults = ConfigurableDefaultsOf<
+  CarouselProps,
+  typeof carouselContract.props
+>;
 
 /**
  * `runtime.components.<name>.defaults` for every registered component -
@@ -63,6 +75,7 @@ export type ComponentDefaultsConfig = {
   figure: FigureDefaults;
   "figure-grid": FigureGridDefaults;
   math: MathDefaults;
+  carousel: CarouselDefaults;
 };
 
 /** The `math.font` build-time switch - see `build.config.yaml`'s own `math.font` comment and `src/shared/mathjax/engine.ts`'s `FONTS` map. `null` means "use KaTeX instead of MathJax". */

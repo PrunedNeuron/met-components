@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { carouselContract } from "../contracts/carousel.contract";
 import {
   type ComponentContract,
   configurableDefaultKeys,
@@ -10,6 +11,7 @@ import { mathContract } from "../contracts/math.contract";
 import {
   builtInComponentDefaults,
   builtInConfig,
+  carouselDefaults,
   figureDefaults,
   figureGridDefaults,
   mathDefaults,
@@ -23,6 +25,7 @@ const COMPONENTS: NamedContract[] = [
   { name: "figure", defaults: figureDefaults },
   { name: "figure-grid", defaults: figureGridDefaults },
   { name: "math", defaults: mathDefaults },
+  { name: "carousel", defaults: carouselDefaults },
 ];
 
 const CONTRACTS_BY_NAME: Record<
@@ -36,6 +39,9 @@ const CONTRACTS_BY_NAME: Record<
     Record<string, unknown>
   >,
   math: mathContract as unknown as ComponentContract<Record<string, unknown>>,
+  carousel: carouselContract as unknown as ComponentContract<
+    Record<string, unknown>
+  >,
 };
 
 describe("builtInConfig - shape validation against contracts", () => {
@@ -208,6 +214,7 @@ describe("builtInConfig - full object composition", () => {
       figureGridDefaults,
     );
     expect(builtInConfig.runtime.components.math).toBe(mathDefaults);
+    expect(builtInConfig.runtime.components.carousel).toBe(carouselDefaults);
   });
 
   it("builtInConfig.build.math.font is a currently-valid MathJax font selection", () => {
