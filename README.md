@@ -72,8 +72,8 @@ meteo/
 Inspect either mirror path without starting containers, from the repository root:
 
 ```bash
-SITE_PATH=../../spp2115/site HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose -f docker/docker-compose.yml config
-SITE_PATH=../../realpep/site HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose -f docker/docker-compose.yml config
+SITE_PATH=../../spp2115/site HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose -f docker/compose.yaml config
+SITE_PATH=../../realpep/site HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose -f docker/compose.yaml config
 ```
 
 Compose resolves these relative paths from `docker/`, where the Compose file lives.

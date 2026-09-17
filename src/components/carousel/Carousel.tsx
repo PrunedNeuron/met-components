@@ -70,7 +70,15 @@ export function CarouselCaption({
    */
   animate?: boolean;
 }) {
-  if (!slide) return null;
+  // No title, no caption, no CTA - an image-only slide. Omitting the
+  // whole overlay (rather than rendering an empty, padded glass panel)
+  // and each individual field (rather than an empty <h3>/<p> leaving
+  // dead spacing/a stray divider next to whichever field IS filled in)
+  // matches the same already-established idiom this component uses for
+  // the CTA itself (`slide.href && <a>...`), just applied consistently
+  // to every field instead of only the one that happened to be optional
+  // from the start.
+  if (!slide || (!slide.title && !slide.caption && !slide.href)) return null;
   return (
     <div className="met-carousel__caption">
       <div
@@ -78,16 +86,20 @@ export function CarouselCaption({
         key={activeIndex}
         style={animate ? undefined : { animation: "none" }}
       >
-        <RichCaption
-          html={sanitizeRichText(slide.title ?? "")}
-          as="h3"
-          className="met-carousel__title"
-        />
-        <RichCaption
-          html={sanitizeRichText(slide.caption ?? "")}
-          as="p"
-          className="met-carousel__description"
-        />
+        {slide.title && (
+          <RichCaption
+            html={sanitizeRichText(slide.title)}
+            as="h3"
+            className="met-carousel__title"
+          />
+        )}
+        {slide.caption && (
+          <RichCaption
+            html={sanitizeRichText(slide.caption)}
+            as="p"
+            className="met-carousel__description"
+          />
+        )}
         {slide.href && (
           <a
             className="met-carousel__cta"
@@ -219,6 +231,19 @@ export function Carousel({
   const slidesRef = useRef(slides);
   slidesRef.current = slides;
   const clampedInitialSlide = Math.max(0, Math.floor(initialSlide) || 0);
+  // Mirrors carousel.contract.ts's own `autoplayDelay.min: 1000` (not
+  // imported directly - that contract module itself imports
+  // `CarouselProps` FROM this file, so importing it back here would be
+  // circular). `parseAttributeValue` (custom-elements/propCoercion.ts)
+  // only ever does TYPE coercion for a raw wiki-authored attribute like
+  // `autoplay-delay="0"`, never range validation against a contract's
+  // declared `min`/`max` (those only ever feed a Valibot schema used for
+  // JSON runtime-config validation, a separate path entirely - see
+  // componentContract.ts) - so an explicit, too-small, or negative
+  // authored value would otherwise reach Swiper's own `autoplay.delay`
+  // completely unclamped, at worst producing an effectively-continuous
+  // slide change loop.
+  const clampedAutoplayDelay = Math.max(1000, Math.floor(autoplayDelay) || 0);
   // The active slide's index (Swiper's own `realIndex`, loop-aware) -
   // drives which slide's data the single `CarouselCaption` overlay below
   // currently renders. Updated from the mount effect's own `slideChange`
@@ -282,9 +307,23 @@ export function Carousel({
     wrapper.replaceChildren();
     const builtEls: HTMLElement[] = [];
     const slideCount = slidesRef.current.length;
+    // The CURRENTLY active slide once Swiper exists, not always
+    // `clampedInitialSlide` - a live-preview edit (this function's own
+    // rebuild path, not just its initial build) can fire long after the
+    // user has already navigated away from the initial slide. Eager-
+    // loading based on the stale initial index alone would rebuild the
+    // slide the user is actually looking at with only a `data-pending-src`
+    // (see CarouselSlideView.ts's own `activateCarouselSlideImage`) -
+    // nothing about a same-signature DOM rebuild itself re-promotes that,
+    // only a real Swiper `slideChangeTransitionStart` does, leaving the
+    // active frame blank until the next navigation.
+    const activeIndexForPreload =
+      swiperRef.current?.realIndex ?? clampedInitialSlide;
     const eagerIndices = new Set([
       clampedInitialSlide,
+      activeIndexForPreload,
       ...loopAwareNeighborIndices(clampedInitialSlide, slideCount),
+      ...loopAwareNeighborIndices(activeIndexForPreload, slideCount),
     ]);
     for (const [index, slide] of slidesRef.current.entries()) {
       const slideEl = createCarouselSlideElement(slide, {
@@ -429,7 +468,7 @@ export function Carousel({
       // enough to instant that it's never visibly running first.
       autoplay: autoplayEnabled
         ? {
-            delay: autoplayDelay,
+            delay: clampedAutoplayDelay,
             disableOnInteraction: false,
             pauseOnMouseEnter: true,
           }
@@ -560,7 +599,18 @@ export function Carousel({
   // on focusout (only the play/pause button, a real user action,
   // restarts it after that).
   useEffect(() => {
-    if (!autoplayEnabled) return;
+    if (!autoplayEnabled) {
+      // A later re-render can still flip `autoplay` false after this
+      // instance's Swiper was already constructed with it enabled (e.g.
+      // a live-preview attribute edit) - the play/pause button disappears
+      // from this effect's own early return below, but without this, the
+      // already-running Swiper autoplay timer itself never actually
+      // stops (its own construction is mount-once - see the mount
+      // effect's own comment - so a later prop change never reaches it
+      // any other way).
+      swiperRef.current?.autoplay?.stop();
+      return;
+    }
     const root = swiperRootRef.current;
     if (!root) return;
 

@@ -50,12 +50,18 @@ export function useAdaptiveNavContrast(
     const nextButton = nextButtonRef.current;
     if (!img || !prevButton || !nextButton) return;
     if (!(img.complete && img.naturalWidth > 0)) {
-      // Not loaded yet (a real, expected case: this fires immediately
-      // after Swiper's own construction, which can race the initial
-      // slide's own image request) - re-invoke once it actually loads,
-      // rather than silently leaving the default tone stuck until
-      // whatever the NEXT unrelated slide-change/resize happens to be.
+      // Resets to the safe default (no `data-tone` at all - this hook's
+      // own header comment) immediately, rather than leaving whichever
+      // tone the PREVIOUS active image resolved to. Matters most for a
+      // genuinely failed image: it never fires `load`, so without also
+      // listening for `error` here, nothing would ever re-invoke
+      // `recompute` again for this slide - the stale tone would then
+      // linger indefinitely, not just until this one image finishes
+      // loading.
+      delete prevButton.dataset.tone;
+      delete nextButton.dataset.tone;
       img.addEventListener("load", recompute, { once: true });
+      img.addEventListener("error", recompute, { once: true });
       return;
     }
 

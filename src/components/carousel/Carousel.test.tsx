@@ -163,4 +163,57 @@ describe("CarouselCaption", () => {
     );
     expect(content?.style.animation).toBe("");
   });
+
+  it("omits the whole overlay for an image-only slide - no empty, padded glass panel", () => {
+    const { container } = render(
+      <CarouselCaption
+        slide={makeSlide({ title: "", caption: "" })}
+        activeIndex={0}
+      />,
+    );
+    expect(container.querySelector(".met-carousel__caption")).toBeNull();
+  });
+
+  it("omits the description entirely for a title-only slide - no dead spacing from an empty <p>", () => {
+    const { container } = render(
+      <CarouselCaption
+        slide={makeSlide({ title: "Just a title", caption: "" })}
+        activeIndex={0}
+      />,
+    );
+    expect(container.querySelector(".met-carousel__title")?.textContent).toBe(
+      "Just a title",
+    );
+    expect(container.querySelector(".met-carousel__description")).toBeNull();
+  });
+
+  it("omits the title entirely for a caption-only slide - no empty <h3>", () => {
+    const { container } = render(
+      <CarouselCaption
+        slide={makeSlide({ title: "", caption: "Just a caption" })}
+        activeIndex={0}
+      />,
+    );
+    expect(container.querySelector(".met-carousel__title")).toBeNull();
+    expect(
+      container.querySelector(".met-carousel__description")?.textContent,
+    ).toBe("Just a caption");
+  });
+
+  it("still renders the overlay for an image-only slide that only has a CTA", () => {
+    const { container } = render(
+      <CarouselCaption
+        slide={makeSlide({
+          title: "",
+          caption: "",
+          href: "https://example.com",
+        })}
+        activeIndex={0}
+      />,
+    );
+    expect(container.querySelector(".met-carousel__caption")).not.toBeNull();
+    expect(container.querySelector(".met-carousel__cta")).not.toBeNull();
+    expect(container.querySelector(".met-carousel__title")).toBeNull();
+    expect(container.querySelector(".met-carousel__description")).toBeNull();
+  });
 });

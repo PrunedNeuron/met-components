@@ -209,6 +209,15 @@
   bottom: var(--met-carousel-cap-bottom);
   left: 50%;
   min-width: 0;
+  /* useBalancedCarouselCaptions.ts's own `fitCaptionsToBalancedText`
+     computes an explicit width that already INCLUDES this rule's own
+     horizontal padding (`contentWidth + paddingH`) - border-box is
+     therefore load-bearing, not a stylistic default: content-box (this
+     element's own default) would add that padding a SECOND time outside
+     the assigned width, making a balanced multi-line caption up to
+     `paddingH` pixels wider than calculated, wide enough to exceed its
+     own declared max-width/margins. */
+  box-sizing: border-box;
   /* `fit-content` by default - hugs single-line text exactly; multi-line
      text gets an explicit width from useBalancedCarouselCaptions.ts's
      own `fitCaptionsToBalancedText`, the actual ported legacy behavior
@@ -523,6 +532,7 @@
 @media (prefers-reduced-motion: reduce) {
   .met-carousel__cta,
   .met-carousel__nav,
+  .met-carousel__image,
   .swiper-pagination-bullet {
     transition: none !important;
   }

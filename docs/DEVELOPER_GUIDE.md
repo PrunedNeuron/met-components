@@ -240,7 +240,7 @@ stand-in:
 
 ```bash
 SITE_PATH=../../spp2115/site HOST_UID=$(id -u) HOST_GID=$(id -g) \
-  docker compose -f docker/docker-compose.yml config   # inspect only, no containers started
+  docker compose -f docker/compose.yaml config   # inspect only, no containers started
 ```
 
 See `README.md`'s "Local DokuWiki integration" section for sibling-checkout
