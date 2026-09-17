@@ -204,9 +204,22 @@
     rgb(var(--met-carousel-glass-tint) / var(--met-carousel-glass-a1)) 0%,
     rgb(var(--met-carousel-glass-tint) / var(--met-carousel-glass-a2)) 100%
   );
-  backdrop-filter: blur(var(--met-carousel-glass-blur))
-    saturate(var(--met-carousel-glass-sat));
+  /* -webkit- FIRST, standard property LAST - Lightning CSS (this
+     project's build-time CSS minifier, see vite.config.ts's own
+     `css.transformer: "lightningcss"`) deduplicates a prefixed/standard
+     pair down to whichever one is declared LAST, silently dropping the
+     other - the opposite order here previously left only the
+     `-webkit-` form in the built CSS, which this project's target
+     browsers (Chromium, not WebKit/Safari) never actually apply, so the
+     glass caption rendered with NO blur at all (confirmed directly:
+     `getComputedStyle(...).backdropFilter` came back `"none"` in the
+     built page, and a pixel-level screenshot crop showed fully sharp,
+     unblurred image detail behind the caption). This order matches the
+     already-correct pattern figure-base.css/Figure.css/FigureGrid.css's
+     own backdrop-filter declarations already use. */
   -webkit-backdrop-filter: blur(var(--met-carousel-glass-blur))
+    saturate(var(--met-carousel-glass-sat));
+  backdrop-filter: blur(var(--met-carousel-glass-blur))
     saturate(var(--met-carousel-glass-sat));
 
   border: 1px solid rgb(255 255 255 / var(--met-carousel-glass-border-alpha));
@@ -323,9 +336,12 @@
       )
       100%
   );
-  backdrop-filter: blur(var(--met-carousel-nav-glass-blur))
-    saturate(var(--met-carousel-nav-glass-sat));
+  /* -webkit- FIRST, standard property LAST - see this file's own
+     identical comment on `.met-carousel__caption`'s backdrop-filter for
+     why the order is load-bearing with Lightning CSS. */
   -webkit-backdrop-filter: blur(var(--met-carousel-nav-glass-blur))
+    saturate(var(--met-carousel-nav-glass-sat));
+  backdrop-filter: blur(var(--met-carousel-nav-glass-blur))
     saturate(var(--met-carousel-nav-glass-sat));
 
   border: 1px solid
@@ -385,6 +401,19 @@
   stroke-width: var(--met-carousel-nav-stroke);
   shape-rendering: geometricPrecision;
   filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.5));
+}
+/* Adaptive arrow contrast (useAdaptiveNavContrast.ts/navContrastSampling.ts)
+   - the one visual consequence of that sampling: the icon's own color
+   swaps to near-black when the image area directly behind this button
+   is bright enough that the default white arrow (above) would lose
+   contrast. No `data-tone` attribute at all (the default, and the
+   fail-safe state whenever sampling can't run - cross-origin images,
+   a not-yet-decoded frame) keeps today's white arrow, unchanged - see
+   that hook's own header comment on why this never has an interim
+   "flash" to a different button design, only the icon color itself
+   changing. The glass button underneath is untouched either way. */
+.met-carousel__nav[data-tone="dark"] {
+  color: #161616;
 }
 
 /* ===================== PAGINATION ===================== */

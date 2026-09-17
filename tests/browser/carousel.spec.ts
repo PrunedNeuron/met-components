@@ -31,6 +31,49 @@ test.describe("met-carousel", () => {
     await expect(lastSlideImage).not.toHaveAttribute("data-pending-src");
   });
 
+  test("the glass caption's backdrop-filter is genuinely applied, not silently dropped by the CSS build pipeline", async ({
+    page,
+  }) => {
+    // Regression test for a real, confirmed bug: Lightning CSS (this
+    // project's build-time CSS minifier) drops whichever of
+    // `backdrop-filter`/`-webkit-backdrop-filter` is declared FIRST when
+    // both appear in the same rule - the wrong order left only the
+    // `-webkit-` form in the built CSS, which this project's target
+    // browsers never actually render, so the glass caption/nav buttons
+    // painted with zero blur despite every source value being correct.
+    // A pixel screenshot diff would eventually catch this too, but this
+    // pinpoints the exact failure mode directly.
+    await page.goto("/carousel.html");
+    const caption = page.locator(
+      "met-carousel#carousel .swiper-slide-active .met-carousel__caption",
+    );
+    const backdropFilter = await caption.evaluate(
+      (el) => getComputedStyle(el).backdropFilter,
+    );
+    expect(backdropFilter).toContain("blur(");
+  });
+
+  test("navigating past either end wraps around instead of stopping - true infinite loop, both directions", async ({
+    page,
+  }) => {
+    // Regression test for a real, confirmed bug: a React effect-ordering
+    // race could let Swiper get constructed with `loop: false` (reading
+    // an as-yet-unpopulated slide list), permanently disabling the
+    // prev/next buttons at the first/last slide even once the real,
+    // multi-slide content arrived a moment later.
+    await page.goto("/carousel.html");
+    const carousel = page.locator("met-carousel#carousel");
+    const title = carousel.locator(".swiper-slide-active .met-carousel__title");
+    await expect(title).toHaveText("First Slide");
+
+    await carousel.locator('button[aria-label="Previous slide"]').click();
+    await expect(title).toHaveText("Fourth Slide");
+    await page.waitForTimeout(900);
+
+    await carousel.locator('button[aria-label="Next slide"]').click();
+    await expect(title).toHaveText("First Slide");
+  });
+
   test("destroying the host element cleans up its Swiper instance and listeners - no error, no leaked state affecting a fresh instance", async ({
     page,
   }) => {

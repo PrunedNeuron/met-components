@@ -20,6 +20,7 @@ import {
   activateCarouselSlideImage,
   createCarouselSlideElement,
 } from "./CarouselSlideView";
+import { useAdaptiveNavContrast } from "./useAdaptiveNavContrast";
 import { useBalancedCarouselCaptions } from "./useBalancedCarouselCaptions";
 
 export type CarouselProps = {
@@ -204,11 +205,45 @@ export function Carousel({
     builtSlideElsRef.current = builtEls;
     const swiper = swiperRef.current;
     if (!swiper) return;
+    // Re-derives (never trusts a value baked in at construction time) -
+    // the mount effect below can genuinely construct Swiper before
+    // `useCarouselSlides`'s own slides have landed in `slidesRef` yet
+    // (a real, confirmed React effect-ordering race across the two
+    // independent things called back to back there: building this
+    // wrapper's initial DOM, and constructing `new Swiper()` itself -
+    // both read `slidesRef.current`, but a cascading layout-effect
+    // update from `useCarouselSlides` can still be in flight at that
+    // exact moment). Explicitly re-syncing `swiper.params.loop` here,
+    // every time this function actually rebuilds, means a Carousel that
+    // was constructed with too few slides to loop upgrades to real
+    // looping the moment its real slide content arrives - not stuck
+    // non-looping for its whole lifetime.
+    const shouldLoop = builtEls.length > 1;
+    if (swiper.params.loop !== shouldLoop) swiper.params.loop = shouldLoop;
     if (swiper.params.loop) {
       swiper.loopDestroy();
       swiper.loopCreate();
     }
     swiper.update();
+    // `swiper.update()` alone does not re-run the navigation module's own
+    // enabled/disabled bookkeeping (it only reacts to specific events -
+    // `toEdge`/`fromEdge`/`lock`/`unlock`/`init` - none of which
+    // `loopCreate()`/`update()` emit) - without this, a Carousel that
+    // upgraded from non-looping to looping just above (see this
+    // function's own comment) would keep its prev/next buttons
+    // permanently disabled at whichever slide they happened to be
+    // disabled at before the upgrade.
+    swiper.navigation?.update();
+    // A11y's own `updateNavigation()` (the `a11y` module) deliberately
+    // does nothing at all while `params.loop` is true (loop mode has no
+    // real beginning/end for it to ever disable) - meaning it never
+    // clears an `aria-disabled="true"` a genuinely non-looping instance
+    // set before this rebuild upgraded it to real looping. Clearing it
+    // directly here is the one place left that still needs to.
+    if (shouldLoop) {
+      prevRef.current?.removeAttribute("aria-disabled");
+      nextRef.current?.removeAttribute("aria-disabled");
+    }
   }, [clampedInitialSlide]);
 
   /**
@@ -231,6 +266,24 @@ export function Carousel({
     if (shouldRun) swiper.autoplay.start();
     else swiper.autoplay.stop();
   }, []);
+
+  const getActiveImage = useCallback((): HTMLImageElement | null => {
+    const swiper = swiperRef.current;
+    if (!swiper) return null;
+    const activeEl = builtSlideElsRef.current[swiper.realIndex];
+    return (
+      activeEl?.querySelector<HTMLImageElement>(".met-carousel__image") ?? null
+    );
+  }, []);
+  // Adaptive nav-arrow contrast - see that hook's own header comment.
+  // `recomputeNavContrast` is called directly from the mount effect's
+  // own `slideChangeTransitionEnd` and `resize` Swiper event handlers
+  // below, plus once right after construction for the initial slide.
+  const { recompute: recomputeNavContrast } = useAdaptiveNavContrast(
+    prevRef,
+    nextRef,
+    getActiveImage,
+  );
 
   // Mounts Swiper exactly once for this instance's lifetime. Synchronous
   // (no dynamic import - see this component's own header comment) - the
@@ -255,7 +308,16 @@ export function Carousel({
 
     const swiper = new Swiper(root, {
       modules: [A11y, Autoplay, EffectFade, Keyboard, Navigation, Pagination],
-      loop: slidesRef.current.length > 1,
+      // `builtSlideElsRef` (set by `rebuildSlideDom()` just above), not
+      // `slidesRef.current.length` directly - see `rebuildSlideDom`'s
+      // own comment on why `slidesRef` itself can still be stale here.
+      // Reading the count of what was ACTUALLY just built is correct
+      // whenever real slide content is already available synchronously
+      // (the common case); on the rarer timing race where it isn't yet,
+      // this starts non-looping and `rebuildSlideDom`'s own self-
+      // correction upgrades it to real looping moments later, once the
+      // real slides land - never permanently stuck.
+      loop: builtSlideElsRef.current.length > 1,
       initialSlide: clampedInitialSlide,
       speed: reducedMotion ? 0 : 700,
       grabCursor: true,
@@ -341,16 +403,26 @@ export function Carousel({
             );
             if (img) img.style.willChange = "auto";
           }
+          recomputeNavContrast();
         },
         slideChange(instance) {
           dispatchHostEvent(container, "met-carousel-navigate", {
             index: instance.realIndex,
           });
         },
+        // Swiper's own settled-resize signal, not a second independent
+        // observer - see useAdaptiveNavContrast.ts's own header comment
+        // on why sampling only after Swiper itself has finished
+        // reacting to a resize (not merely "a resize was observed")
+        // matters here.
+        resize() {
+          recomputeNavContrast();
+        },
       },
     });
     swiperRef.current = swiper;
     if (autoplayEnabled) syncEngineAutoplay();
+    recomputeNavContrast();
 
     return () => {
       swiperRef.current?.destroy(true, true);
@@ -366,7 +438,13 @@ export function Carousel({
   useEffect(() => {
     if (!swiperRef.current) return;
     rebuildSlideDom();
-  }, [signature, rebuildSlideDom]);
+    // Also covers the mount effect's own construction-time
+    // `recomputeNavContrast()` call finding no real slides yet (the
+    // same React effect-ordering race `rebuildSlideDom`'s own comment
+    // documents) - once real slide content actually lands here, the
+    // active image is worth (re-)sampling too, not just re-rendering.
+    recomputeNavContrast();
+  }, [signature, rebuildSlideDom, recomputeNavContrast]);
 
   // Balances multi-line captions to their own natural width - see that
   // hook's own header comment. Re-runs on the initial build (the mount
