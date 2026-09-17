@@ -48,14 +48,36 @@ import { useBalancedCarouselCaptions } from "./useBalancedCarouselCaptions";
 export function CarouselCaption({
   slide,
   activeIndex,
+  animate = true,
 }: {
   slide: CarouselSlideDescriptor | undefined;
   activeIndex: number;
+  /**
+   * Whether the content wrapper's entrance should actually play. Must be
+   * `false` for the very first slide shown on initial page load -
+   * unlike the previous, `transition`-based entrance (which never fires
+   * on an element's first style resolution, only on a LATER change),
+   * this wrapper's `animation` plays on its own first paint too, always
+   * - so without this, the first slide's caption/CTA would visibly fade
+   * in on every fresh page load, when it previously appeared instantly.
+   * A real, confirmed regression this fixed: axe's color-contrast check
+   * caught the CTA mid-fade (its still-animating opacity blending its
+   * text/background toward whatever's behind it) during the very same
+   * "at rest" scan that used to run well after any animation. Carousel.tsx
+   * only passes `false` for the render before the very first real
+   * `slideChange` has ever fired - every actual navigation afterward
+   * still animates in normally.
+   */
+  animate?: boolean;
 }) {
   if (!slide) return null;
   return (
     <div className="met-carousel__caption">
-      <div className="met-carousel__caption-content" key={activeIndex}>
+      <div
+        className="met-carousel__caption-content"
+        key={activeIndex}
+        style={animate ? undefined : { animation: "none" }}
+      >
         <RichCaption
           html={sanitizeRichText(slide.title ?? "")}
           as="h3"
@@ -203,6 +225,12 @@ export function Carousel({
   // handler, kept separate from `swiperRef`/`builtSlideElsRef` (neither
   // of which are themselves reactive state React would re-render on).
   const [activeSlideIndex, setActiveSlideIndex] = useState(clampedInitialSlide);
+  // Flips true the moment the FIRST real `slideChange` fires (from any
+  // source - a click, autoplay, keyboard, a swipe) - see
+  // `CarouselCaption`'s own `animate` prop comment for why the very
+  // first render must NOT play its entrance animation, only every one
+  // after an actual navigation.
+  const hasNavigatedOnceRef = useRef(false);
   // The real (non-clone) slide elements `rebuildSlideDom` most recently
   // built, in the same order as `slidesRef.current` - the loop-aware
   // preload logic in the mount effect's `slideChangeTransitionStart`
@@ -470,6 +498,7 @@ export function Carousel({
           recomputeNavContrast();
         },
         slideChange(instance) {
+          hasNavigatedOnceRef.current = true;
           setActiveSlideIndex(instance.realIndex);
           dispatchHostEvent(container, "met-carousel-navigate", {
             index: instance.realIndex,
@@ -585,6 +614,7 @@ export function Carousel({
         <CarouselCaption
           slide={slides[activeSlideIndex] ?? slides[0]}
           activeIndex={activeSlideIndex}
+          animate={hasNavigatedOnceRef.current}
         />
         <div
           className="swiper-pagination met-carousel__pagination"

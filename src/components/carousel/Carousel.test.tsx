@@ -135,4 +135,32 @@ describe("CarouselCaption", () => {
       "Second",
     );
   });
+
+  it("suppresses the entrance animation when animate=false - the very first slide on initial page load must appear instantly, not fade in", () => {
+    // Regression test for a real, confirmed bug: unlike the previous
+    // `transition`-based entrance (which never fires on an element's
+    // first style resolution), this wrapper's `animation` plays on its
+    // own first paint too, always - without this override, the very
+    // first slide's caption/CTA would visibly fade in on every fresh
+    // page load. Confirmed via a real axe color-contrast violation
+    // caught mid-fade during an "at rest" scan that used to run well
+    // after any animation had already settled.
+    const { container } = render(
+      <CarouselCaption slide={makeSlide()} activeIndex={0} animate={false} />,
+    );
+    const content = container.querySelector<HTMLElement>(
+      ".met-carousel__caption-content",
+    );
+    expect(content?.style.animation).toBe("none");
+  });
+
+  it("plays the entrance animation by default (animate defaults to true)", () => {
+    const { container } = render(
+      <CarouselCaption slide={makeSlide()} activeIndex={0} />,
+    );
+    const content = container.querySelector<HTMLElement>(
+      ".met-carousel__caption-content",
+    );
+    expect(content?.style.animation).toBe("");
+  });
 });
