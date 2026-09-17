@@ -26,9 +26,9 @@ pnpm install --frozen-lockfile  # pnpm-lock.yaml is authoritative — never npm 
 - enforces the right Node/pnpm version (`package.json`'s `engines` +
   `.npmrc`'s `engine-strict=true` — a wrong version fails loudly at install
   time, not confusingly later);
-- installs a pre-commit hook (`simple-git-hooks`, via the `prepare` script)
-  that runs `biome check --write --staged` on every commit — auto-fixing
-  what it can, blocking what it can't, before a bad commit ever lands.
+- installs the Lefthook pre-commit hook, which runs a non-destructive Biome
+  check against staged files only. It reports formatting/lint problems without
+  modifying the working tree or silently re-staging partially staged files.
 
 `.nvmrc` pins the exact Node version (read by nvm, fnm, and
 `actions/setup-node` alike — the widest tool support a single file gets;
@@ -81,6 +81,11 @@ Vitest suite, both TypeScript configurations (`tsconfig.json` +
 bundle-size/code-splitting budgets. GitHub CI additionally runs coverage,
 Storybook, real Chromium Playwright tests, and the regression suite against two
 pinned real DokuWiki installations.
+
+For the closest practical local equivalent to all CI validation, including the
+real-browser and Storybook builds, run `pnpm run verify`. It reuses the fresh
+production build made by `check` for Playwright; standalone
+`pnpm run test:browser` still rebuilds first to prevent stale-bundle testing.
 
 ### Adding a new component
 
@@ -178,14 +183,14 @@ workflow itself changes — not for routine feature work (see each file's own
 animation durations/easing, `--met-math-size`, and `math.font`.
 
 ```bash
-pnpm run tokens:generate    # regenerate src/shared/generated-tokens.css by hand
+pnpm run generate:tokens    # regenerate src/shared/generated-tokens.css by hand
 pnpm run check:generated    # verify it's already up to date (also runs in `check`/CI)
 ```
 
-Runs automatically via `predev`/`prebuild`, so this is rarely needed
-manually — mainly useful right after editing `build.config.yaml` if you
-want to see the regenerated CSS before running anything else. **Never edit
-`generated-tokens.css`/`generated-config.json` by hand.**
+Generation is composed explicitly into the development, build, and Storybook
+commands, so this is rarely needed manually — mainly useful right after editing
+`build.config.yaml` if you want to inspect the generated files immediately.
+**Never edit `generated-tokens.css`/`generated-config.json` by hand.**
 
 ---
 
@@ -240,7 +245,7 @@ stand-in:
 
 ```bash
 SITE_PATH=../../spp2115/site HOST_UID=$(id -u) HOST_GID=$(id -g) \
-  docker compose -f docker/docker-compose.yml config   # inspect only, no containers started
+  docker compose -f docker/compose.yaml config   # inspect only, no containers started
 ```
 
 See `README.md`'s "Local DokuWiki integration" section for sibling-checkout
@@ -265,10 +270,11 @@ pnpm lint / lint:fix             # biome check . / biome check --write .
 pnpm run lint:md                 # markdownlint-cli2 over every *.md file
 pnpm format                      # biome format --write .
 pnpm run spellcheck              # cspell over every *.md/*.mdx file
-pnpm run tokens:generate         # regenerate generated-tokens.css from build.config.yaml
+pnpm run generate:tokens         # regenerate generated-tokens.css from build.config.yaml
 pnpm run check:plugin-info       # verify plugin.info.txt against package metadata
-pnpm run check:bundle-size       # bundle-size + math-engine-isolation budgets (after any build)
+pnpm run check:bundle-size       # raw/gzip/Brotli sizes + budgets and math isolation
 pnpm run check                   # main local quality gate
+pnpm run verify                  # check + real-browser tests + Storybook build
 pnpm run changeset               # record patch/minor/major intent
 pnpm run changeset:empty         # record an explicit no-release decision
 pnpm run release:preflight       # non-mutating release readiness check

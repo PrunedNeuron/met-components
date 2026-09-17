@@ -40,8 +40,8 @@
   // see docs/ARCHITECTURE.md §13) directly for hover docs and
   // attribute-value autocomplete on <met-figure>/<met-figure-grid>/
   // <met-math> tags (and their wiki-* aliases) in any .html file this
-  // editor opens - `pnpm dev`'s own `predev` step keeps it fresh for the
-  // ordinary dev workflow; run `pnpm run editor-metadata:generate`
+  // editor opens - `pnpm dev`'s explicit generation workflow keeps it fresh
+  // for ordinary development; run `pnpm run generate:editor-metadata`
   // directly if you need it regenerated without starting the dev server.
   "html.customData": [
     "./dokuwiki-plugin/metcomponents/dist/html-custom-data.json"

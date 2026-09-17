@@ -257,7 +257,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Generate component manifest
-        run: pnpm run manifest:generate
+        run: pnpm run generate:manifest
 
       # The readable upstream release tag is kept here, but its immutable
       # commit SHA is also verified. If upstream ever moves the tag, CI fails

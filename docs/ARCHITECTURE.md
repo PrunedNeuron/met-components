@@ -302,9 +302,9 @@ is automatic via `matchFontHeight`.
 **Build-time design-token configuration**: `build.config.yaml` is the
 single source of truth (colors, border radii, animation durations/easing,
 `--met-math-size`, `math.font`); `scripts/generate-design-tokens.mjs` reads
-it and writes the checked-in `src/shared/generated-tokens.css`. Runs
-automatically via `predev`/`prebuild`. **Never edit the generated CSS file
-by hand.**
+it and writes the checked-in `src/shared/generated-tokens.css`. Explicit
+package workflows generate it before development, production, and Storybook
+builds. **Never edit the generated CSS file by hand.**
 
 ---
 
@@ -724,7 +724,7 @@ verified for real against commit-pinned DokuWiki "Mort"
 (`release-2026-07-14c`) and "Jack Jackrum" (`release-2023-04-04a`)
 checkouts in CI's `php` matrix, not by code inspection alone, per
 design.md §31's explicit "add a real nested-container PHP integration
-test" requirement. Each matrix job also runs `pnpm run manifest:generate`
+test" requirement. Each matrix job also runs `pnpm run generate:manifest`
 before copying the complete plugin tree into the checkout, since the
 manifest is a build artifact the PHP layer needs but doesn't itself
 produce.
@@ -1124,7 +1124,7 @@ each script independently hardcoded the same three-contract
 remembered to update both whenever a component was added; adding a
 fourth component now only means adding it to `registry.ts`.
 
-`pnpm dev`'s own `predev` step (alongside design-token generation)
+`pnpm dev`'s explicit generation workflow (alongside design-token generation)
 regenerates `dist/html-custom-data.json` so it's never more than one dev-
 server restart stale; `.vscode/settings.json`'s `html.customData` points
 VS Code's built-in HTML language feature at that file directly, giving

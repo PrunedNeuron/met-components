@@ -1,0 +1,155 @@
+# Local DokuWiki integration environment for met-components.
+#
+# Serves a complete local DokuWiki site through Apache/PHP while mounting
+# the freshly built metcomponents plugin directly over any copy already
+# present in the site tree.
+#
+# Paths are resolved relative to this compose.yaml file.
+#
+# Examples:
+#
+#   SITE_PATH=../../spp2115/site docker compose up -d
+#   SITE_PATH=../../realpep/site docker compose up -d
+#
+# The default plugin source is:
+#
+#   ../dokuwiki-plugin/metcomponents
+#
+# which is mounted at:
+#
+#   /var/www/html/lib/plugins/metcomponents
+#
+# Consequently, an older metcomponents plugin already present in SITE_PATH
+# is hidden inside the container rather than copied over or modified.
+
+services:
+  dokuwiki:
+    image: "php:${PHP_VERSION:-8.2}-apache"
+
+    # Periodically refresh the selected PHP branch so security/patch
+    # releases do not remain stale indefinitely.
+    pull_policy: weekly
+
+    init: true
+
+    ports:
+      # Local development should not be exposed to the LAN by default.
+      # Set HOST_IP=0.0.0.0 explicitly if external access is desired.
+      - "${HOST_IP:-127.0.0.1}:${PORT:-8080}:80"
+
+    environment:
+      HOST_UID: "${HOST_UID:-1000}"
+      HOST_GID: "${HOST_GID:-1000}"
+
+      APACHE_RUN_USER: www-data
+      APACHE_RUN_GROUP: www-data
+
+      PHP_MEMORY_LIMIT: "${PHP_MEMORY_LIMIT:-256M}"
+      PHP_UPLOAD_LIMIT: "${PHP_UPLOAD_LIMIT:-64M}"
+
+      DEBUG_MODE: "${DEBUG_MODE:-false}"
+
+    volumes:
+      # Complete local DokuWiki site.
+      #
+      # Long bind syntax is intentional: create_host_path=false makes a
+      # misspelled or missing path fail instead of silently creating an
+      # empty directory.
+      - type: bind
+        source: "${SITE_PATH:-../../spp2115/site}"
+        target: /var/www/html
+        bind:
+          create_host_path: false
+
+      # Development plugin.
+      #
+      # This nested mount obscures any metcomponents directory contained
+      # in the site bind mount above. The build tree therefore becomes the
+      # authoritative plugin seen by DokuWiki.
+      - type: bind
+        source: "${PLUGIN_PATH:-../dokuwiki-plugin/metcomponents}"
+        target: /var/www/html/lib/plugins/metcomponents
+        read_only: true
+        bind:
+          create_host_path: false
+
+      # Apache configuration.
+      - type: bind
+        source: ./apache-dokuwiki.conf
+        target: /etc/apache2/conf-enabled/dokuwiki.conf
+        read_only: true
+        bind:
+          create_host_path: false
+
+    restart: unless-stopped
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+    healthcheck:
+      # PHP itself is guaranteed to exist in this image, whereas relying on
+      # a separate curl binary unnecessarily couples the health check to
+      # another installed utility.
+      test:
+        [
+          "CMD",
+          "php",
+          "-r",
+          "exit(@file_get_contents('http://127.0.0.1/') === false ? 1 : 0);",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+      start_interval: 2s
+
+    command:
+      - bash
+      - -euc
+      - |
+        if [ "$$DEBUG_MODE" = "true" ]; then
+          set -x
+        fi
+
+        echo "[INFO] Aligning www-data with host UID/GID ($$HOST_UID:$$HOST_GID)..."
+
+        current_gid="$$(id -g www-data)"
+        current_uid="$$(id -u www-data)"
+
+        if [ "$$current_gid" != "$$HOST_GID" ]; then
+          groupmod -o -g "$$HOST_GID" www-data
+        fi
+
+        if [ "$$current_uid" != "$$HOST_UID" ]; then
+          usermod -o -u "$$HOST_UID" -g "$$HOST_GID" www-data
+        fi
+
+        echo "[INFO] Configuring PHP (memory=$$PHP_MEMORY_LIMIT, upload=$$PHP_UPLOAD_LIMIT)..."
+
+        printf \
+          'memory_limit=%s\nupload_max_filesize=%s\npost_max_size=%s\n' \
+          "$$PHP_MEMORY_LIMIT" \
+          "$$PHP_UPLOAD_LIMIT" \
+          "$$PHP_UPLOAD_LIMIT" \
+          > /usr/local/etc/php/conf.d/dokuwiki.ini
+
+        bootstrap_dir="/var/www/html/lib/tpl/bootstrap3"
+        bootstrap_inc="$$bootstrap_dir/doku_inc.php"
+        bootstrap_expected='<?php define("DOKU_INC", "/var/www/html/");'
+
+        if [ -d "$$bootstrap_dir" ]; then
+          if [ ! -f "$$bootstrap_inc" ] || \
+             [ "$$(cat "$$bootstrap_inc")" != "$$bootstrap_expected" ]; then
+            echo "[INFO] Patching Bootstrap3 DOKU_INC..."
+            printf '%s\n' "$$bootstrap_expected" > "$$bootstrap_inc"
+          fi
+        fi
+
+        echo "[INFO] Enabling mod_rewrite..."
+        a2enmod rewrite >/dev/null 2>&1
+
+        echo "[INFO] Starting Apache..."
+        exec apache2-foreground

@@ -1,0 +1,6 @@
+lefthook: pnpm exec lefthook
+
+pre-commit:
+  jobs:
+    - name: biome
+      run: pnpm exec biome check --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}

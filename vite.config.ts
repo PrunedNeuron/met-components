@@ -38,11 +38,13 @@ function mathjaxFontAssets(): Plugin {
   // wrote fonts to dokuwiki-plugin/metcomponents/dist/ regardless, never
   // where Storybook serves static assets from - every Math story 404'd.
   let outDir = resolve(__dirname, DIST_DIR);
+  let isBuild = false;
 
   return {
     name: "met-components:mathjax-font-assets",
     configResolved(config) {
       outDir = config.build.outDir;
+      isBuild = config.command === "build";
     },
     configureServer(server) {
       const font = resolveSelectedFont();
@@ -64,6 +66,11 @@ function mathjaxFontAssets(): Plugin {
       });
     },
     async closeBundle() {
+      // Vite calls closeBundle when a middleware-mode dev server closes too.
+      // Contract generators use such a server for TypeScript module loading;
+      // copying fonts there did redundant work and printed misleading build
+      // output even though no client bundle had been produced.
+      if (!isBuild) return;
       const font = resolveSelectedFont();
       if (!font) return;
       const destBase = resolve(outDir, "mathjax-fonts", font.mathFont);

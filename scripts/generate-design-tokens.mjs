@@ -4,7 +4,7 @@
 //
 // 1. src/shared/generated-tokens.css - CSS custom properties for colors,
 //    radius, duration, easing, math sizing, etc. Runs at BUILD TIME ONLY
-//    (see package.json's "predev"/"prebuild" scripts) - nothing about this
+//    (see package.json's explicit workflow scripts) - nothing about this
 //    ever runs in the browser; by the time a page loads, the CSS file
 //    already exists as an ordinary checked-in file.
 //
@@ -27,8 +27,10 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
 import { load as loadYaml } from "js-yaml";
+import { formatDuration, heading, success } from "./lib/terminal.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -103,6 +105,8 @@ function getPath(obj, path) {
 }
 
 function main() {
+  heading("Design tokens");
+  const started = performance.now();
   const raw = readFileSync(CONFIG_PATH, "utf8");
   const config = loadYaml(raw);
 
@@ -139,10 +143,6 @@ ${cssLines.join("\n")}
 `;
 
   writeFileSync(CSS_OUTPUT, cssOutput);
-  console.log(
-    `generate-design-tokens: wrote ${cssLines.length} CSS token(s) to src/shared/generated-tokens.css`,
-  );
-
   // Generate JSON config for non-CSS settings
   const jsonConfig = {};
   for (const [path, jsonKey] of JSON_CONFIG_MAP) {
@@ -225,8 +225,8 @@ ${cssLines.join("\n")}
 
   const jsonOutput = JSON.stringify(jsonConfig, null, 2);
   writeFileSync(JSON_OUTPUT, `${jsonOutput}\n`);
-  console.log(
-    `generate-design-tokens: wrote config to src/shared/generated-config.json`,
+  success(
+    `Generated ${cssLines.length} tokens and runtime config in ${formatDuration(performance.now() - started)}`,
   );
 }
 

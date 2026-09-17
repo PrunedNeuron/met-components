@@ -50,7 +50,10 @@ export default defineConfig({
     command: process.env.BROWSER_TEST_SKIP_BUILD
       ? "node scripts/serve-browser-test-fixtures.mjs"
       : "pnpm run build && node scripts/serve-browser-test-fixtures.mjs",
-    reuseExistingServer: !process.env.CI,
+    // Never skip the command merely because something already owns the port:
+    // standalone runs must rebuild, while `verify` deliberately sets
+    // BROWSER_TEST_SKIP_BUILD only after its own fresh production build.
+    reuseExistingServer: false,
     timeout: 120_000,
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],

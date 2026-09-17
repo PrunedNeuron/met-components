@@ -1,171 +1,140 @@
 #!/usr/bin/env node
-// Fails the build if the ONE script every page loads (the loader,
-// met-components.js) or any individual component chunk exceeds a
-// sane budget - catching an accidental regression back to eager-
-// bundling everything together (the exact problem this project's
-// code-splitting work fixed - see docs/ARCHITECTURE.md §2) before it ships,
-// rather than noticing after the fact that the loader mysteriously
-// grew from ~2KB back to ~2MB.
-//
-// Budgets are deliberately generous, not tuned to the current exact
-// sizes - the point is catching a REGRESSION (something that shouldn't
-// be in a given chunk ending up there anyway), not nagging about
-// normal, expected growth as components gain features over time.
+// Enforces deliberately generous raw-size budgets that catch eager-loading
+// regressions while reporting real raw, gzip, and Brotli sizes for every
+// JavaScript artifact. Math engines are allowed to be large only while their
+// payload remains isolated behind the intended lazy-loading boundary.
+
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { performance } from "node:perf_hooks";
+import {
+  brotliCompressSync,
+  gzipSync,
+  constants as zlibConstants,
+} from "node:zlib";
+import {
+  KATEX_MARKER,
+  looksKatexRelated,
+  looksMathJaxRelated,
+  MATHJAX_PAYLOAD_MARKER,
+} from "./lib/math-engine-chunks.mjs";
+import {
+  failure,
+  formatBytes,
+  formatDuration,
+  heading,
+  success,
+} from "./lib/terminal.mjs";
 
 const DIST_DIR = "dokuwiki-plugin/metcomponents/dist";
 const KB = 1024;
+const LOADER_BUDGET = 15 * KB;
+const COMPONENT_CHUNK_BUDGET = 100 * KB;
+const SHARED_CHUNK_BUDGET = 300 * KB;
 
-// The loader must stay tiny - it's the only thing EVERY page pays for,
-// regardless of which (if any) components that page actually uses. A
-// budget this small only allows for the page-scanning/MutationObserver
-// bootstrap logic itself, not any component code at all - if this ever
-// fails, something has very likely started importing component code
-// eagerly again instead of behind a dynamic import().
-const LOADER_BUDGET_KB = 15;
-
-// Individual, non-math-engine COMPONENT chunks (the met-figure/wiki-figure/
-// met-figure-grid/etc. entry chunks specifically - both the canonical and
-// legacy-alias tag name compile to their own near-empty chunk, see
-// docs/ARCHITECTURE.md §8) - generous relative to their current actual
-// size (Figure, the most feature-rich component, is ~16KB), catching an
-// accidental large dependency getting pulled into one of them, not their
-// organic growth. Shared/vendor chunks (React, utility modules used by
-// multiple components) get their own, larger budget below - they're
-// legitimately bigger since they're loaded once and shared, not really
-// comparable to a single component's own code.
-const COMPONENT_CHUNK_BUDGET_KB = 100;
-const SHARED_CHUNK_BUDGET_KB = 300;
-
-// Content markers proving a chunk actually contains ONE of the two math
-// rendering engines' own code/data (see build.config.yaml's math.font and
-// shared/mathRenderer.ts) - confirmed by inspecting real built chunks for
-// each engine directly. Content-based, not just filename-based: several
-// MathJax-related source files coincidentally share a basename (chtml.js
-// appears both in @mathjax/src's own CHTML output jax and inside every
-// font package's own module), so multiple DISTINCT chunks all end up
-// literally named "chtml-<hash>.js" - a filename-prefix check alone would
-// silently miss some of them.
-const KATEX_MARKER = "KaTeX_Main-Regular";
-
-// `mjx-container` is deliberately referenced by our own rendering code when
-// locating MathJax's rendered DOM output. It can therefore legitimately appear
-// in ordinary shared chunks and is NOT proof that MathJax's engine payload was
-// bundled there.
-//
-// Actual MathJax payload chunks contain many other `mjx-*` selectors/identifiers,
-// so treat `mjx-*` as an engine-payload signature only when it is not the one
-// public element name our application code intentionally references.
-const MATHJAX_PAYLOAD_MARKER = /mjx-(?!container\b)/;
-
-function kb(bytes) {
-  return (bytes / KB).toFixed(1);
+function compressedSizes(content) {
+  return {
+    gzip: gzipSync(content, { level: 9 }).length,
+    brotli: brotliCompressSync(content, {
+      params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 11 },
+    }).length,
+  };
 }
 
-function fail(message) {
-  console.error(`FAIL: ${message}`);
-  process.exitCode = 1;
+function fileReport(path, name) {
+  const content = readFileSync(path);
+  return {
+    name,
+    raw: statSync(path).size,
+    content,
+    ...compressedSizes(content),
+  };
 }
 
-const loaderPath = join(DIST_DIR, "met-components.js");
-const loaderSize = statSync(loaderPath).size;
-console.log(
-  `loader (met-components.js): ${kb(loaderSize)} KB (budget: ${LOADER_BUDGET_KB} KB)`,
+function printBundleTable(files) {
+  const nameWidth = Math.max(...files.map(({ name }) => name.length));
+  console.log(
+    `  ${"File".padEnd(nameWidth)}   ${"Raw".padStart(9)}   ${"gzip".padStart(9)}   ${"Brotli".padStart(9)}`,
+  );
+  for (const file of files) {
+    console.log(
+      `  ${file.name.padEnd(nameWidth)}   ${formatBytes(file.raw).padStart(9)}   ` +
+        `${formatBytes(file.gzip).padStart(9)}   ${formatBytes(file.brotli).padStart(9)}`,
+    );
+  }
+}
+
+heading("Bundle");
+const started = performance.now();
+const errors = [];
+const loader = fileReport(
+  join(DIST_DIR, "met-components.js"),
+  "met-components.js",
 );
-if (loaderSize > LOADER_BUDGET_KB * KB) {
-  fail(
-    `met-components.js is ${kb(loaderSize)} KB, over the ${LOADER_BUDGET_KB} KB budget. ` +
-      "This file is supposed to be the tiny page-scanning bootstrap ONLY " +
-      "(see src/bootstrap.ts) - every component should be reached via a " +
-      "dynamic import() in a *.element.ts file, never a static import " +
-      "anywhere in the bootstrap's own module graph.",
+
+if (loader.raw > LOADER_BUDGET) {
+  errors.push(
+    `met-components.js is ${formatBytes(loader.raw)}, over its ${formatBytes(LOADER_BUDGET)} budget. ` +
+      "The page-scanning bootstrap must not import component code eagerly.",
   );
 }
 
 const chunksDir = join(DIST_DIR, "chunks");
-const chunkFiles = readdirSync(chunksDir).filter((f) => f.endsWith(".js"));
+const chunks = readdirSync(chunksDir)
+  .filter((file) => file.endsWith(".js"))
+  .map((file) => fileReport(join(chunksDir, file), `chunks/${file}`))
+  .sort((a, b) => b.raw - a.raw || a.name.localeCompare(b.name));
 
-console.log("\nchunks:");
-let sawEngineLeak = false;
-
-for (const file of chunkFiles) {
-  const path = join(chunksDir, file);
-  const size = statSync(path).size;
-  const content = readFileSync(path, "utf8");
-
-  console.log(`  ${file}: ${kb(size)} KB`);
-
-  const isMathEngineChunk =
-    content.includes(KATEX_MARKER) || MATHJAX_PAYLOAD_MARKER.test(content);
-
-  // Filename-based fallback for the budget exemption specifically: the
-  // bare KaTeX JS library chunk (katex.min-*.js, from `import katex from
-  // "katex"`) doesn't contain either content marker above (no CSS/font
-  // data in it at all, just the renderToString implementation) but is
-  // just as legitimately large-on-purpose as the chunks that do.
-  const looksMathRelated = /^(katex|auto-render|engine|chtml|FontData)/.test(
-    file,
-  );
-
+for (const chunk of chunks) {
+  const file = chunk.name.slice("chunks/".length);
+  const text = chunk.content.toString("utf8");
+  const hasEnginePayload =
+    text.includes(KATEX_MARKER) || MATHJAX_PAYLOAD_MARKER.test(text);
+  const looksMathRelated = looksKatexRelated(file) || looksMathJaxRelated(file);
   const isComponentChunk = /^(met|wiki)-/.test(file);
-
   const budget = isComponentChunk
-    ? COMPONENT_CHUNK_BUDGET_KB
-    : SHARED_CHUNK_BUDGET_KB;
+    ? COMPONENT_CHUNK_BUDGET
+    : SHARED_CHUNK_BUDGET;
 
-  if (!isMathEngineChunk && !looksMathRelated && size > budget * KB) {
-    const kind = isComponentChunk ? "component" : "shared";
-
-    fail(
-      `${file} is ${kb(size)} KB, over the ${budget} KB ${kind}-chunk ` +
-        "budget - check what's actually being imported into it.",
+  if (!hasEnginePayload && !looksMathRelated && chunk.raw > budget) {
+    errors.push(
+      `${file} is ${formatBytes(chunk.raw)}, over its ${formatBytes(budget)} ` +
+        `${isComponentChunk ? "component" : "shared"}-chunk budget.`,
     );
   }
 
-  // The real invariant isn't "no chunk may contain math-engine code" -
-  // both engines' OWN chunks obviously do, and that's fine: they're only
-  // ever fetched lazily, once build.config.yaml's math.font selects that
-  // engine AND a real page actually renders math (see
-  // shared/mathRenderer.ts, shared/RichCaption.tsx, shared/mathjax/
-  // engine.ts).
-  //
-  // The real invariant is "no chunk reachable WITHOUT first going through
-  // one of those lazy-loading paths contains the math engine payload".
-  //
-  // This check approximates that invariant by flagging generated chunks
-  // whose CONTENT contains a strong math-engine payload signature while
-  // their filename does not otherwise look math-related. Generated chunk
-  // names are not themselves a semantic guarantee, so a failure here is
-  // evidence that the final bundle graph should be inspected - not proof
-  // that a static import necessarily caused the problem.
-  //
-  // Note that this deliberately does NOT use a bare "KaTeX"/"MathJax"
-  // substring as either marker. Both engines are mentioned by name in
-  // harmless application comments/log messages. Likewise, `mjx-container`
-  // is intentionally referenced by application code when locating rendered
-  // MathJax output and is therefore explicitly excluded from the MathJax
-  // payload marker above.
-  if (isMathEngineChunk && !looksMathRelated) {
-    sawEngineLeak = true;
-
-    fail(
-      `${file} appears to contain math-rendering-engine code/data despite ` +
-        "not looking like a math-engine chunk by name. Inspect the generated " +
-        "chunk graph for a possible regression in the intended lazy-loading " +
-        "boundary.",
+  if (hasEnginePayload && !looksMathRelated) {
+    errors.push(
+      `${file} contains math-engine payload outside a recognized lazy math chunk.`,
     );
   }
 }
 
-if (!sawEngineLeak) {
-  console.log(
-    "\nBoth math rendering engines confirmed isolated to their own lazily-loaded chunk(s).",
+const files = [loader, ...chunks];
+printBundleTable(files);
+
+const totals = files.reduce(
+  (sum, file) => ({
+    raw: sum.raw + file.raw,
+    gzip: sum.gzip + file.gzip,
+    brotli: sum.brotli + file.brotli,
+  }),
+  { raw: 0, gzip: 0, brotli: 0 },
+);
+
+console.log(
+  `\n  JavaScript total: ${formatBytes(totals.raw)} raw, ${formatBytes(totals.gzip)} gzip, ` +
+    `${formatBytes(totals.brotli)} Brotli`,
+);
+
+if (errors.length > 0) {
+  for (const error of errors) console.error(`\n  - ${error}`);
+  failure(
+    `Bundle budgets failed after ${formatDuration(performance.now() - started)}`,
   );
-}
-
-if (process.exitCode) {
-  console.error("\nBundle size budget check FAILED.");
+  process.exitCode = 1;
 } else {
-  console.log("\nBundle size budget check passed.");
+  success(
+    `Bundle budgets and lazy math isolation passed in ${formatDuration(performance.now() - started)}`,
+  );
 }

@@ -30,8 +30,10 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { performance } from "node:perf_hooks";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { createServer } from "vite";
+import { loadContracts } from "./lib/load-contracts.mjs";
+import { formatDuration, heading, success } from "./lib/terminal.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -220,30 +222,17 @@ function contractToVscodeCustomDataTags(contract) {
   }));
 }
 
-async function loadContracts() {
-  const server = await createServer({
-    server: { middlewareMode: true },
-    appType: "custom",
-    logLevel: "silent",
-  });
-  try {
-    // The one canonical contract list (src/contracts/registry.ts) - see
-    // that file's own header comment for why this replaced a hardcoded
-    // per-component import list that used to live here, independently of
-    // (and at real risk of drifting from) generate-component-manifest.mjs's
-    // own identical list.
-    const { componentContracts } = await server.ssrLoadModule(
-      "/src/contracts/registry.ts",
-    );
-    return componentContracts;
-  } finally {
-    await server.close();
-  }
+async function main() {
+  heading("Editor metadata");
+  const started = performance.now();
+  const count = writeEditorMetadata(await loadContracts());
+  success(
+    `Generated metadata for ${count} components in ${formatDuration(performance.now() - started)} ` +
+      "(dist/custom-elements.json, dist/html-custom-data.json)",
+  );
 }
 
-async function main() {
-  const contracts = await loadContracts();
-
+export function writeEditorMetadata(contracts) {
   const cem = {
     schemaVersion: CEM_SCHEMA_VERSION,
     readme: "",
@@ -261,9 +250,7 @@ async function main() {
     VSCODE_OUTPUT_PATH,
     `${JSON.stringify(vscodeCustomData, null, 2)}\n`,
   );
-  console.log(
-    `generate-editor-metadata: wrote ${contracts.length} component(s) to dist/custom-elements.json and dist/html-custom-data.json`,
-  );
+  return contracts.length;
 }
 
 if (

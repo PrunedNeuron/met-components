@@ -12,42 +12,25 @@
 // a value baked into generated-config.json at build time, so the losing
 // branch's dynamic import() is never reached at runtime for this build.
 //
-// Reuses the exact content-based chunk classification
-// check-bundle-size.mjs already relies on and CI already proves correct
-// (KaTeX/MathJax payload markers, not just filename prefixes - several
-// MathJax-related source files share a basename with unrelated files,
-// see that script's own comment) - kept in sync with it deliberately;
-// if either marker/pattern changes there, mirror the change here too.
 import { readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { performance } from "node:perf_hooks";
+import { classifyMathEngineChunk } from "./lib/math-engine-chunks.mjs";
+import {
+  failure,
+  formatBytes,
+  formatDuration,
+  heading,
+  success,
+} from "./lib/terminal.mjs";
 
 const DIST_DIR = "dokuwiki-plugin/metcomponents/dist";
 const CONFIG_PATH = "src/shared/generated-config.json";
-const KB = 1024;
+const started = performance.now();
+heading("Bundle optimization");
 
 const { mathFont } = JSON.parse(readFileSync(CONFIG_PATH, "utf8"));
 const usingMathJax = Boolean(mathFont);
-
-const KATEX_MARKER = "KaTeX_Main-Regular";
-const MATHJAX_PAYLOAD_MARKER = /mjx-(?!container\b)/;
-const looksKatexRelated = (file) => /^(katex|auto-render)/.test(file);
-const looksMathJaxRelated = (file) => /^(engine|chtml|FontData)/.test(file);
-
-function classify(file, content) {
-  const isKatex = content.includes(KATEX_MARKER) || looksKatexRelated(file);
-  const isMathJax =
-    MATHJAX_PAYLOAD_MARKER.test(content) || looksMathJaxRelated(file);
-  // A chunk matching both signatures is treated as neither dead nor
-  // confirmed-alive - erring toward keeping it rather than risking
-  // deleting something the active engine actually needs. Not expected in
-  // practice (check-bundle-size.mjs's own "sawEngineLeak" invariant,
-  // which this build already passed to get here, means these two
-  // classifications shouldn't overlap for a real chunk).
-  if (isKatex && isMathJax) return "ambiguous";
-  if (isKatex) return "katex";
-  if (isMathJax) return "mathjax";
-  return "unrelated";
-}
 
 const chunksDir = join(DIST_DIR, "chunks");
 const chunkFiles = readdirSync(chunksDir).filter((f) => f.endsWith(".js"));
@@ -59,7 +42,7 @@ const deadKind = usingMathJax ? "katex" : "mathjax";
 for (const file of chunkFiles) {
   const path = join(chunksDir, file);
   const content = readFileSync(path, "utf8");
-  if (classify(file, content) !== deadKind) continue;
+  if (classifyMathEngineChunk(file, content) !== deadKind) continue;
   removedBytes += statSync(path).size;
   removed.push(file);
   rmSync(path);
@@ -81,21 +64,26 @@ const aliveKind = usingMathJax ? "mathjax" : "katex";
 const survivors = readdirSync(chunksDir)
   .filter((f) => f.endsWith(".js"))
   .filter(
-    (f) => classify(f, readFileSync(join(chunksDir, f), "utf8")) === aliveKind,
+    (f) =>
+      classifyMathEngineChunk(f, readFileSync(join(chunksDir, f), "utf8")) ===
+      aliveKind,
   );
 
 if (survivors.length === 0) {
-  console.error(
-    `prune-unused-math-engine: FATAL - no surviving ${aliveKind} chunks after pruning. ` +
+  failure(
+    `No surviving ${aliveKind} chunks after pruning. ` +
       "The active math engine (build.config.yaml's math.font) would be broken in this build. " +
       "This indicates the classification logic needs fixing, not that it's safe to proceed.",
   );
   process.exitCode = 1;
 } else if (removed.length === 0) {
-  console.log("prune-unused-math-engine: nothing to prune.");
-} else {
-  console.log(
-    `prune-unused-math-engine: removed ${removed.length} dead ${deadKind} chunk(s), ${(removedBytes / KB).toFixed(1)} KB:`,
+  success(
+    `No inactive engine chunks to prune (${formatDuration(performance.now() - started)})`,
   );
-  for (const f of removed) console.log(`  - ${f}`);
+} else {
+  for (const file of removed.sort()) console.log(`  ${file}`);
+  success(
+    `Removed ${removed.length} inactive ${deadKind} chunks (${formatBytes(removedBytes)}) in ` +
+      formatDuration(performance.now() - started),
+  );
 }

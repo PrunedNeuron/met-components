@@ -17,7 +17,7 @@
  *   php -d DOKUWIKI_INC=/path/to/dokuwiki test-syntax.php /path/to/dokuwiki
  *
  * (`dist/component-manifest.json` must exist first - run `pnpm run build`
- * or `pnpm run manifest:generate` in the repo root before copying. Getting
+ * or `pnpm run generate:manifest` in the repo root before copying. Getting
  * this manifest copy wrong - e.g. a flat `cp dist/component-manifest.json
  * .../metcomponents/` that drops it at `.../metcomponents/component-
  * manifest.json` instead of `.../metcomponents/dist/component-

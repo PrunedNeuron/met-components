@@ -22,5 +22,5 @@
     "noImplicitOverride": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["vite.config.ts", "scripts/**/*.mjs"]
+  "include": ["vite.config.ts"]
 }

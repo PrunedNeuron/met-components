@@ -371,7 +371,7 @@ log 'Running complete release validation in isolated worktree'
 (
   cd "$worktree"
   # Do not let the validation worktree rewrite the real repository's Git hooks.
-  SKIP_INSTALL_SIMPLE_GIT_HOOKS=1 pnpm install --frozen-lockfile
+  CI=1 LEFTHOOK=0 pnpm install --frozen-lockfile
   pnpm run check
 )
 git -C "$worktree" diff --exit-code

@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 
 import { readFileSync, writeFileSync } from "node:fs";
+import { performance } from "node:perf_hooks";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { formatDuration, heading, success } from "./lib/terminal.mjs";
 
 function text(value, field) {
   if (
@@ -106,6 +108,8 @@ export function parseArgs(args) {
 }
 
 function main() {
+  heading("Plugin metadata");
+  const started = performance.now();
   const options = parseArgs(process.argv.slice(2));
   const packagePath = fileURLToPath(
     new URL("../package.json", import.meta.url),
@@ -119,12 +123,15 @@ function main() {
   const pkg = JSON.parse(readFileSync(packagePath, "utf8"));
   if (options.check) {
     checkPluginInfo(pkg, readFileSync(manifestPath, "utf8"));
-    console.log(
-      "plugin.info.txt agrees with package metadata and its historical date",
+    success(
+      `plugin.info.txt is current (${formatDuration(performance.now() - started)})`,
     );
   } else {
     const generated = generatePluginInfo(pkg, options.date);
     writeFileSync(manifestPath, generated);
+    success(
+      `Wrote plugin.info.txt (${formatDuration(performance.now() - started)})`,
+    );
   }
 }
 

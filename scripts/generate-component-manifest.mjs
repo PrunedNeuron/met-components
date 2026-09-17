@@ -12,8 +12,8 @@
 // design.md §50's "adding a future component normally requires no PHP
 // code change" invariant.
 //
-// Runs at BUILD TIME ONLY (see package.json's "predev"/"prebuild"
-// scripts, same as generate-design-tokens.mjs) - the manifest is a
+// Runs at BUILD TIME ONLY (see package.json's explicit `generate:dist`
+// workflow) - the manifest is a
 // checked-in-at-deploy-time build artifact, not something computed at
 // request time by the PHP layer itself (component.php just reads and
 // caches this file).
@@ -33,8 +33,10 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { performance } from "node:perf_hooks";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { createServer } from "vite";
+import { loadContracts } from "./lib/load-contracts.mjs";
+import { formatDuration, heading, success } from "./lib/terminal.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -117,29 +119,19 @@ export function contractToManifestEntry(contract) {
 }
 
 async function main() {
-  const server = await createServer({
-    server: { middlewareMode: true },
-    appType: "custom",
-    logLevel: "silent",
-  });
+  heading("Component manifest");
+  const started = performance.now();
+  const count = writeComponentManifest(await loadContracts());
+  success(
+    `Generated ${count} components in ${formatDuration(performance.now() - started)} ` +
+      "(dist/component-manifest.json)",
+  );
+}
 
-  let components;
-  try {
-    // The one canonical contract list (src/contracts/registry.ts) - not
-    // a hardcoded per-component import list here, which is exactly what
-    // let a past version of this file and
-    // generate-editor-metadata.mjs's own loader drift independently (see
-    // registry.ts's own header comment).
-    const { componentContracts } = await server.ssrLoadModule(
-      "/src/contracts/registry.ts",
-    );
-
-    components = {};
-    for (const contract of componentContracts) {
-      components[contract.name] = contractToManifestEntry(contract);
-    }
-  } finally {
-    await server.close();
+export function writeComponentManifest(contracts) {
+  const components = {};
+  for (const contract of contracts) {
+    components[contract.name] = contractToManifestEntry(contract);
   }
 
   const manifest = { schemaVersion: SCHEMA_VERSION, components };
@@ -154,9 +146,7 @@ async function main() {
   // generated-config.json's check:generated is.
   mkdirSync(dirname(OUTPUT_PATH), { recursive: true });
   writeFileSync(OUTPUT_PATH, `${JSON.stringify(manifest, null, 2)}\n`);
-  console.log(
-    `generate-component-manifest: wrote ${Object.keys(components).length} component(s) to dokuwiki-plugin/metcomponents/dist/component-manifest.json`,
-  );
+  return Object.keys(components).length;
 }
 
 // Guarded the same way generate-plugin-info.mjs is: only runs the real
