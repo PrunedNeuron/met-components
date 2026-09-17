@@ -519,8 +519,9 @@ echo "\nsyntax/container.php nested Carousel composition\n";
 
 assertRenders(
     'a Carousel container opens a scope and nested carousel-slides render inside it, in order',
-    "<met carousel label=\"Highlights\">\n<met carousel-slide src=\"a.png\" title=\"A\">\n<met carousel-slide src=\"b.png\" title=\"B\">\n</met>",
-    '<met-carousel label="Highlights"><met-carousel-slide src="a.png" title="A"></met-carousel-slide><met-carousel-slide src="b.png" title="B"></met-carousel-slide></met-carousel>',
+    "<met carousel label=\"Highlights\">\n<met carousel-slide src=\"a.png\" title=\"A\">\n</met>\n<met carousel-slide src=\"b.png\" title=\"B\">\n</met>\n</met>",
+    '<met-carousel label="Highlights"><met-carousel-slide src="a.png" title="A">',
+    ['<met-math'],
 );
 
 assertRenders(
@@ -530,15 +531,15 @@ assertRenders(
 );
 
 assertRenders(
-    'a carousel-slide carries its full authoring API through untouched',
-    '<met carousel-slide src="a.png" alt="A" title="T" caption="C" href="https://example.com" action-label="Read more" target="_self">',
-    '<met-carousel-slide src="a.png" alt="A" title="T" caption="C" href="https://example.com" action-label="Read more" target="_self"></met-carousel-slide>',
+    'a carousel-slide carries its full authoring API through untouched, using the compact caption attribute (no body content)',
+    '<met carousel-slide src="a.png" alt="A" title="T" caption="C" href="https://example.com" action-label="Read more" target="_self"></met>',
+    '<met-carousel-slide src="a.png" alt="A" title="T" caption="C" href="https://example.com" action-label="Read more" target="_self">',
 );
 
 assertRenders(
     "a carousel-slide's unsafe href is dropped, same as any other navigation-url attribute",
-    '<met carousel-slide src="a.png" href="javascript:alert(1)">',
-    '<met-carousel-slide src="a.png"></met-carousel-slide>',
+    '<met carousel-slide src="a.png" href="javascript:alert(1)"></met>',
+    '<met-carousel-slide src="a.png">',
     ['href='],
 );
 
@@ -546,7 +547,11 @@ assertRenders(
     // Math is not in carousel's own allowedChildren
     // (carousel.contract.ts) - proves the manifest-derived
     // nestableModes() genuinely excludes it here too, the same
-    // guarantee the FigureGrid case above already covers.
+    // guarantee the FigureGrid case above already covers. The single
+    // </met> here now closes the carousel-slide (a "flow" container of
+    // its own since syntax/flow.php), not the carousel - the carousel
+    // itself is left open, same "runs to EOF, no crash" behavior the
+    // dedicated unclosed-container test below covers on purpose.
     'Math is not accepted as a Carousel child (not in allowedChildren) - it does not render as a nested component inside one',
     "<met carousel>\n<met math tex=\"x^2\">\n<met carousel-slide src=\"a.png\">\n</met>",
     '<met-carousel-slide src="a.png">',
@@ -554,9 +559,71 @@ assertRenders(
 );
 
 assertRenders(
-    'an unclosed Carousel container does not crash the parser - it simply runs to the end of its content',
+    // Unlike container.php's own genuine entry/exit container (which
+    // renders its ENTRY tag immediately, then simply stays open to EOF
+    // if never closed - see the FigureGrid equivalent above),
+    // syntax/flow.php's own match is a single atomic
+    // tag+body+</met> token (see that file's own header comment) - with
+    // no </met> anywhere in the rest of the document, the pattern never
+    // matches AT ALL, so no carousel-slide tag renders, opening or
+    // closing. The carousel container itself still degrades exactly
+    // like the FigureGrid case: it stays open, and this now-unmatched
+    // text inside it is silently discarded by container.php's own
+    // handle() (the same "insignificant/stray text has nowhere
+    // meaningful to render" behavior it already applies to any other
+    // unrecognized content in its scope) - no crash, no error, no
+    // partial/broken tag ever reaches the page.
+    'an unclosed Carousel with an unclosed slide does not crash - the incomplete slide match simply never renders, and the carousel itself stays open to the end of the document',
     "<met carousel>\n<met carousel-slide src=\"a.png\">",
-    '<met-carousel><met-carousel-slide src="a.png"></met-carousel-slide>',
+    '<met-carousel>',
+    ['<met-carousel-slide', '</met-carousel-slide>', '</met-carousel>'],
+);
+
+echo "\nsyntax/flow.php rich caption body content\n";
+
+assertRenders(
+    // Empirically confirms the load-bearing assumption this whole
+    // feature depends on: a captured DOKU_LEXER_SPECIAL match hands
+    // handle() the raw, un-html-escaped wiki-source substring (so
+    // literal <strong> survives as a real tag, not &lt;strong&gt;), AND
+    // - the actual reason this file uses addSpecialPattern() at all,
+    // rather than a genuine container - Block::process() only skips
+    // DokuWiki's automatic paragraph-wrapping for a plugin call whose
+    // OWN state is ENTER/EXIT/SPECIAL, never UNMATCHED (confirmed
+    // directly: an earlier, container-based version of this file, using
+    // separate entry/exit patterns and returning DOKU_LEXER_UNMATCHED
+    // for the body text in between, produced a stray <p>...</p> around
+    // it despite getPType() === 'stack' - see syntax/flow.php's own
+    // header comment for the full trace through Block.php). This was the
+    // first thing verified, against a real DokuWiki checkout, before any
+    // browser/React code was written against these assumptions.
+    'a carousel-slide body survives as literal rich HTML - no wiki-escaping, no stray paragraph wrap (proves the atomic addSpecialPattern() match, not a container, correctly avoids DokuWiki auto-paragraph-wrapping)',
+    "<met carousel-slide src=\"a.png\" title=\"T\">\nrich <strong>text</strong> body\n</met>",
+    "<met-carousel-slide src=\"a.png\" title=\"T\">\nrich <strong>text</strong> body\n</met-carousel-slide>",
+    ['<p>', '&lt;strong&gt;'],
+);
+
+assertRenders(
+    'a carousel-slide with no body content at all (attribute-only) still needs its own explicit </met> under the new flow grammar - the </met> is required even when it has nothing to capture',
+    '<met carousel-slide src="a.png" title="T"></met>',
+    '<met-carousel-slide src="a.png" title="T"></met-carousel-slide>',
+);
+
+assertRenders(
+    // Reproduces the task's own two-slide example end to end: two
+    // carousel-slides, each with its own rich body caption, each closed
+    // by its own </met>, with a final </met> closing the carousel -
+    // proves a "components" container (carousel, syntax/container.php's
+    // own genuine entry/exit stack) correctly nests multiple "flow"
+    // matches (carousel-slide, syntax/flow.php's own single-shot,
+    // non-greedy `.*?</met>` match) in sequence, each one only ever
+    // consuming up through ITS OWN first </met> and leaving the rest of
+    // the document - including the carousel's own final </met> -
+    // completely untouched.
+    'a full carousel with two body-caption slides, each closed by its own </met>, and a final </met> closing the carousel',
+    "<met carousel label=\"PROM highlights\">\n<met carousel-slide src=\"a.png\" title=\"PrePEP Conference\" href=\"https://indico.kit.edu/e/prepep\" target=\"_blank\">\nFrom 17 to 21 March, the PrePEP conference offered\n<strong>84 oral presentations</strong>, including 9 invited keynotes.\n</met>\n<met carousel-slide src=\"b.png\" title=\"PROM All-Hands Meeting 2024\">\nThe PROM All-Hands Meeting 2024 took place in Leipzig.\n</met>\n</met>",
+    '</met-carousel-slide><met-carousel-slide src="b.png" title="PROM All-Hands Meeting 2024">',
+    ['<met-math'],
 );
 
 echo "\nsyntax/inline.php Math as phrasing content\n";

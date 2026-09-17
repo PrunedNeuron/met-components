@@ -20,12 +20,22 @@ export type CarouselSlideDescriptor = {
   src: string;
   alt: string;
   title: string;
+  /**
+   * The slide's caption HTML - from BODY CONTENT (the preferred authoring
+   * form, non-whitespace body always wins) if any, else the `caption`
+   * attribute (compact/legacy alternative), else empty. Always a raw,
+   * unsanitized HTML string regardless of source - `Carousel.tsx`'s
+   * `CarouselCaption` is the one place either form is ever sanitized/
+   * rendered, via `sanitizeRichText()` + `RichCaption`, so both forms
+   * resolve to identical rendering. See `readDescriptor` below.
+   */
   caption: string;
   srcset: string | undefined;
   sizes: string | undefined;
   /** Already validated via `isSafeUrl` - `undefined` if absent or unsafe (dropped, with a console diagnostic - see below). */
   href: string | undefined;
-  actionLabel: string | undefined;
+  /** Always a real string - defaults to the contract's own `actionLabel.default` ("More Information") when omitted. */
+  actionLabel: string;
   target: "_blank" | "_self";
 };
 
@@ -61,17 +71,51 @@ function readAttrString(
   return typeof value === "string" ? value : undefined;
 }
 
+/**
+ * The slide's rich-HTML BODY content (the preferred authoring form - see
+ * carousel-slide.contract.ts's own header comment) - read straight off
+ * the light-DOM element's serialized children, the same raw HTML string
+ * shape `sanitizeRichText()` already expects for the `caption` attribute
+ * today. Trimmed so indentation/newline whitespace between the slide's
+ * own opening tag and its `</met>` (an attribute-only/caption-only slide,
+ * under the DokuWiki-side `flow`/`block` grammar `syntax/flow.php`
+ * implements) never counts as "body content present" below.
+ */
+function readBodyCaptionHtml(element: HTMLElement): string {
+  return element.innerHTML.trim();
+}
+
 function readDescriptor(element: HTMLElement): CarouselSlideDescriptor {
   const src = readAttrString(element, "src") ?? "";
   const alt = readAttrString(element, "alt") ?? "";
   const title = readAttrString(element, "title") ?? "";
-  const caption = readAttrString(element, "caption") ?? "";
   const srcsetRaw = readAttrString(element, "srcset");
   const sizes = readAttrString(element, "sizes");
   const hrefRaw = readAttrString(element, "href");
-  const actionLabel = readAttrString(element, "actionLabel");
-  const target =
-    readAttrString(element, "target") === "_self" ? "_self" : "_blank";
+
+  // Body content (preferred) wins over the `caption` attribute
+  // (compact/legacy) when both are present - never concatenated. See
+  // this function's own return type doc and carousel-slide.contract.ts's
+  // header comment for the full priority rule.
+  const attrCaption = readAttrString(element, "caption") ?? "";
+  const bodyCaption = readBodyCaptionHtml(element);
+  const caption = bodyCaption || attrCaption;
+  if (bodyCaption && attrCaption) {
+    console.warn(
+      '<met-carousel-slide>: "caption" is ignored when body content is provided - the two are mutually exclusive interactions.',
+    );
+  }
+
+  const targetAttr = readAttrString(element, "target");
+  const target: "_blank" | "_self" =
+    targetAttr === "_blank" || targetAttr === "_self"
+      ? targetAttr
+      : (carouselSlideContract.props.target.default ?? "_self");
+  // `??`, not `||` - an explicit `action-label=""` stays empty rather
+  // than being coerced back to the contract's own default.
+  const actionLabel =
+    readAttrString(element, "actionLabel") ??
+    carouselSlideContract.props.actionLabel.default;
 
   const srcset = srcsetRaw && isSafeSrcset(srcsetRaw) ? srcsetRaw : undefined;
   if (srcsetRaw && !srcset) {
@@ -120,6 +164,10 @@ function readDescriptor(element: HTMLElement): CarouselSlideDescriptor {
  * attribute is exactly as significant as one adding/removing a whole
  * slide - both simply need a fresh read of every tracked child's current
  * properties, which this MutationObserver callback already does either way.
+ * `characterData: true` extends this same reasoning to a slide's BODY
+ * CONTENT (the preferred caption form, see `readBodyCaptionHtml` below) -
+ * a live-preview text edit inside a slide's body is exactly as
+ * significant as an attribute edit, and needs the same fresh re-read.
  *
  * No slot-based DOM projection either (contrast `useFigureChildren`'s own
  * per-child `slot`/`<li>` wrapper) - `<met-carousel-slide>` never renders
@@ -158,6 +206,7 @@ export function useCarouselSlides(
       childList: true,
       attributes: true,
       subtree: true,
+      characterData: true,
     });
     sync();
 

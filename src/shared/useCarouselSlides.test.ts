@@ -65,11 +65,18 @@ describe("useCarouselSlides", () => {
     expect(result.current).toHaveLength(1);
   });
 
-  it("defaults target to _blank when omitted", () => {
+  it("defaults target to _self when omitted", () => {
     const { host, shadow } = makeShadowHost();
     addSlide(host, { src: "a.png" });
     const { result } = renderHook(() => useCarouselSlides(shadow));
-    expect(result.current[0]?.target).toBe("_blank");
+    expect(result.current[0]?.target).toBe("_self");
+  });
+
+  it("defaults alt to an empty string when omitted, never derived from title", () => {
+    const { host, shadow } = makeShadowHost();
+    addSlide(host, { src: "a.png", title: "A Title" });
+    const { result } = renderHook(() => useCarouselSlides(shadow));
+    expect(result.current[0]?.alt).toBe("");
   });
 
   it("drops an unsafe href and logs a diagnostic, keeping the rest of the slide intact", () => {
@@ -130,5 +137,92 @@ describe("useCarouselSlides", () => {
     await Promise.resolve();
     rerender();
     expect(result.current[0]?.title).toBe("New");
+  });
+
+  describe("body-content captions (the preferred authoring form)", () => {
+    it("uses body content as the caption when there's no caption attribute", () => {
+      const { host, shadow } = makeShadowHost();
+      const slide = addSlide(host, { src: "a.png" });
+      slide.textContent = "Plain body caption.";
+
+      const { result } = renderHook(() => useCarouselSlides(shadow));
+      expect(result.current[0]?.caption).toBe("Plain body caption.");
+    });
+
+    it("carries rich HTML body content through unmangled - sanitization happens later, at render time (Carousel.tsx's CarouselCaption), not here", () => {
+      const { host, shadow } = makeShadowHost();
+      const slide = addSlide(host, { src: "a.png" });
+      slide.innerHTML = "rich <strong>text</strong> body";
+
+      const { result } = renderHook(() => useCarouselSlides(shadow));
+      expect(result.current[0]?.caption).toBe(
+        "rich <strong>text</strong> body",
+      );
+    });
+
+    it("still supports the compact/legacy caption attribute when there's no body content", () => {
+      const { host, shadow } = makeShadowHost();
+      addSlide(host, { src: "a.png", caption: "Attribute caption." });
+
+      const { result } = renderHook(() => useCarouselSlides(shadow));
+      expect(result.current[0]?.caption).toBe("Attribute caption.");
+    });
+
+    it("prefers body content over the caption attribute when both are present, and warns about the ambiguity - never concatenating them", () => {
+      const consoleWarn = vi
+        .spyOn(console, "warn")
+        .mockImplementation(() => {});
+      const { host, shadow } = makeShadowHost();
+      const slide = addSlide(host, {
+        src: "a.png",
+        caption: "Attribute caption",
+      });
+      slide.textContent = "Body caption";
+
+      const { result } = renderHook(() => useCarouselSlides(shadow));
+
+      expect(result.current[0]?.caption).toBe("Body caption");
+      expect(consoleWarn).toHaveBeenCalledWith(
+        expect.stringContaining("caption"),
+      );
+      expect(consoleWarn).toHaveBeenCalledWith(
+        expect.stringContaining("mutually exclusive"),
+      );
+      consoleWarn.mockRestore();
+    });
+
+    it("falls back to the caption attribute when the body is whitespace-only (pure indentation) - and never warns, since there's no real ambiguity", () => {
+      const consoleWarn = vi
+        .spyOn(console, "warn")
+        .mockImplementation(() => {});
+      const { host, shadow } = makeShadowHost();
+      const slide = addSlide(host, {
+        src: "a.png",
+        caption: "Attribute caption",
+      });
+      slide.textContent = "\n    \n";
+
+      const { result } = renderHook(() => useCarouselSlides(shadow));
+
+      expect(result.current[0]?.caption).toBe("Attribute caption");
+      expect(consoleWarn).not.toHaveBeenCalled();
+      consoleWarn.mockRestore();
+    });
+
+    it("re-syncs when a slide's own body text is edited (a live-preview edit), the same way an attribute edit already does", async () => {
+      const { host, shadow } = makeShadowHost();
+      const slide = addSlide(host, { src: "a.png" });
+      slide.textContent = "Old body caption";
+      const { result, rerender } = renderHook(() => useCarouselSlides(shadow));
+      expect(result.current[0]?.caption).toBe("Old body caption");
+
+      const textNode = slide.firstChild;
+      if (!textNode) throw new Error("expected a text node child");
+      textNode.textContent = "New body caption";
+      // MutationObserver callbacks run as a microtask - flush it.
+      await Promise.resolve();
+      rerender();
+      expect(result.current[0]?.caption).toBe("New body caption");
+    });
   });
 });

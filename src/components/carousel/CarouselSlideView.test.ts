@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { carouselSlideContract } from "../../contracts/carousel-slide.contract";
 import type { CarouselSlideDescriptor } from "../../shared/useCarouselSlides";
 import {
   activateCarouselSlideImage,
@@ -17,7 +18,7 @@ function makeSlide(
     srcset: undefined,
     sizes: undefined,
     href: undefined,
-    actionLabel: undefined,
+    actionLabel: carouselSlideContract.props.actionLabel.default,
     target: "_blank",
     ...overrides,
   };

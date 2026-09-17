@@ -107,7 +107,7 @@ export function CarouselCaption({
             target={slide.target}
             rel={slide.target === "_blank" ? "noopener noreferrer" : undefined}
           >
-            {slide.actionLabel || "Learn more"}
+            {slide.actionLabel}
           </a>
         )}
       </div>

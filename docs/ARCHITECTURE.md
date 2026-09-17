@@ -707,6 +707,45 @@ see §5's invariants):
   document order - not a static/instance property on the syntax class
   itself, which could leak state across unrelated parses in one
   long-lived PHP worker.
+- **`syntax/flow.php`** (`syntax_plugin_metcomponents_flow`) - the
+  **rich-body-content** parser, matching every `flow`+`block` manifest
+  component (CarouselSlide - the first real component to need genuine
+  body content, not just attribute-sourced rich text) as ONE atomic
+  `addSpecialPattern()` token, open tag through its own `</met>`, e.g.
+  `<met carousel-slide src="...">A caption with <strong>real
+  HTML</strong>.</met>`. `getType() = 'substition'`, `getPType() =
+  'block'` - matching `syntax/leaf.php`'s own choice for the same
+  underlying single-shot mechanism, NOT `container`/`stack` (this was
+  originally assumed to need a genuine ENTER/UNMATCHED/EXIT container -
+  see below for why that doesn't work). No entry/exit stack tracking is
+  needed here at all, unlike `container.php`: the non-greedy
+  `.*?</met>` in its own pattern means a match only ever consumes up
+  through the FIRST `</met>` after its own entry, automatically leaving
+  everything after that point - including an outer container's own
+  subsequent `</met>` - untouched, which is exactly the "first `</met>`
+  closes the slide, the next closes the carousel" behavior required,
+  with no need to track what it's nested inside. The one real limitation
+  this accepts: a flow component's body can never itself contain a
+  nested met-component (the first literal `</met>` anywhere inside ends
+  the match) - CarouselSlide never needs that (its contract declares no
+  `allowedChildren`; a caption is rich text/HTML only).
+
+  **Why not a genuine container, confirmed empirically, not assumed**:
+  an earlier version of this file used `container.php`'s own
+  ENTER/UNMATCHED/EXIT mechanism (matching this section's own original
+  "later phases" note below, since removed), returning the captured
+  body text as a `DOKU_LEXER_UNMATCHED` instruction instead of
+  discarding it. Even with `getPType() = 'stack'`, DokuWiki still
+  wrapped that body text in a stray `<p>...</p>` - traced directly
+  through `inc/Parsing/Handler/Block.php`'s own `process()`: it only
+  ever skips automatic paragraph-wrapping for a plugin call whose OWN
+  `$state` is `ENTER`/`EXIT`/`SPECIAL`, never `UNMATCHED`, regardless of
+  `getPType()`. `DOKU_LEXER_SPECIAL` (what `addSpecialPattern()`
+  produces) IS one of those recognized states, which is the entire
+  reason the single-atomic-match design works where the container-based
+  one didn't. Verified directly against real "Mort" and "Jack Jackrum"
+  DokuWiki checkouts, not by code inspection alone - see
+  `test-syntax.php`'s own dedicated regression test.
 - **`inc/component.php`** (`metcomponents_component_manifest`) - the
   shared helper every syntax class above calls into: loads and caches
   `dist/component-manifest.json` (falling back to a small built-in known
@@ -740,7 +779,10 @@ and security categorization too, not just attribute passthrough).
 nested composition, self-nesting, the legacy-leaf discriminator
 (including the "the word `images` appears inside a quoted caption"
 false-positive case design.md §32 calls out explicitly), unclosed
-containers, stray `</met>`, and Math's inline paragraph behavior -
+containers, stray `</met>`, Math's inline paragraph behavior, and
+`syntax/flow.php`'s own rich body-content passthrough (literal HTML
+surviving unescaped, no stray paragraph wrap, and a "components"
+container correctly nesting multiple "flow" matches in sequence) -
 verified for real against commit-pinned DokuWiki "Mort"
 (`release-2026-07-14c`) and "Jack Jackrum" (`release-2023-04-04a`)
 checkouts in CI's `php` matrix, not by code inspection alone, per
@@ -750,16 +792,19 @@ before copying the complete plugin tree into the checkout, since the
 manifest is a build artifact the PHP layer needs but doesn't itself
 produce.
 
-**Not yet done** (later phases): `syntax/flow.php` (a `stack`-paragraph
-container that wraps ordinary DokuWiki content plus nested
-met-components, design.md §6) has no components needing it yet - creating
-it now would be genuinely untestable dead code, so it's deferred to
-whenever the first flow-model component actually exists, per
-implementation.md's own "create... now or when the first flow component
-is introduced." `action.php`'s runtime-config endpoint (§12) is the one
-piece of this plugin that's genuinely dynamic PHP, not just a static
-asset injector - everything else it does is still just injecting the JS
-loader.
+**Not yet done** (later phases): a genuinely nested-met-components flow
+container (ordinary DokuWiki content interleaved with nested
+met-components, design.md §6's original framing) - `syntax/flow.php`
+above implements the narrower "rich body text/HTML, no nested
+met-components" shape CarouselSlide actually needs, deliberately not the
+fully general one, since building that ahead of an actual need would
+have been genuinely untestable dead code (and, per that file's own
+header comment, meaningfully harder to get right - DokuWiki's own
+paragraph-wrapping behavior around a genuine container's captured body
+text isn't straightforward to suppress). `action.php`'s runtime-config
+endpoint (§12) is the one piece of this plugin that's genuinely dynamic
+PHP, not just a static asset injector - everything else it does is still
+just injecting the JS loader.
 
 ---
 

@@ -1,5 +1,6 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { carouselSlideContract } from "../../contracts/carousel-slide.contract";
 import type { CarouselSlideDescriptor } from "../../shared/useCarouselSlides";
 import { CarouselCaption } from "./Carousel";
 
@@ -23,7 +24,7 @@ function makeSlide(
     srcset: undefined,
     sizes: undefined,
     href: undefined,
-    actionLabel: undefined,
+    actionLabel: carouselSlideContract.props.actionLabel.default,
     target: "_blank",
     ...overrides,
   };
@@ -86,7 +87,7 @@ describe("CarouselCaption", () => {
     expect(cta?.hasAttribute("rel")).toBe(false);
   });
 
-  it("falls back to a default CTA label when actionLabel is omitted", () => {
+  it("renders the contract's own default CTA label when actionLabel was omitted upstream (CarouselCaption itself applies no fallback - that's useCarouselSlides.ts's own job now)", () => {
     const { container } = render(
       <CarouselCaption
         slide={makeSlide({ href: "https://example.com" })}
@@ -94,7 +95,7 @@ describe("CarouselCaption", () => {
       />,
     );
     expect(container.querySelector(".met-carousel__cta")?.textContent).toBe(
-      "Learn more",
+      carouselSlideContract.props.actionLabel.default,
     );
   });
 
