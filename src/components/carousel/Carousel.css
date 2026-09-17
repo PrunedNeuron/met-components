@@ -66,6 +66,13 @@
   --met-carousel-cap-radius: 12px;
   --met-carousel-cap-dur: 0.55s;
   --met-carousel-cap-enter-y: 16px;
+  /* How long the OUTGOING slide's own caption takes to disappear - see
+     `.swiper-slide-active .met-carousel__caption`'s own comment. The
+     entrance below waits exactly this long (`transition-delay`) before
+     it starts becoming visible, so the two are strictly sequenced -
+     never simultaneously on screen - rather than merely both being
+     short. */
+  --met-carousel-cap-exit-dur: 0.12s;
 
   /* Caption glass */
   --met-carousel-glass-tint: 255 255 255;
@@ -237,14 +244,47 @@
 
   transform: translateX(-50%) translateY(var(--met-carousel-cap-enter-y));
   opacity: 0;
+  /* Fast, not the same duration as the entrance below - see that rule's
+     own comment for why an outgoing slide's caption deliberately does
+     NOT mirror its own entrance timing on the way out. */
   transition:
-    opacity var(--met-carousel-cap-dur) ease,
-    transform var(--met-carousel-cap-dur) ease;
+    opacity var(--met-carousel-cap-exit-dur) ease-in,
+    transform var(--met-carousel-cap-exit-dur) ease-in;
   z-index: 2;
 }
 .swiper-slide-active .met-carousel__caption {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
+  /* Deliberately its OWN (slower, eased-out, DELAYED) transition, not
+     just the base rule's - CSS transitions always use whichever rule's
+     own `transition` property matches the state being animated TO, so
+     the entrance (this rule) and the exit (the base rule above) can use
+     two genuinely different timings for the exact same opacity/
+     transform properties, without any JS.
+     This fixes a real, confirmed visual artifact: with a single shared
+     0.55s transition for both directions, the OUTGOING slide's own
+     caption took just as long to fade back out as the INCOMING one took
+     to fade in - two semi-transparent glass panels visibly overlapping
+     for most of that time, which read as noticeably weaker/more see-
+     through blur until the outgoing one finally finished disappearing.
+     The fix is two-part, not just "make the exit faster": the exit
+     above is fast (`--met-carousel-cap-exit-dur`), AND this entrance
+     waits exactly that long (`transition-delay`) before it starts
+     becoming visible at all - the two are strictly SEQUENCED, never
+     simultaneously on screen, rather than merely both being short (a
+     short-but-nonzero overlap is still a visible double-glass flash).
+     Both settle well within the 700ms slide crossfade itself (Carousel.tsx's
+     own `speed`), so the caption's own choreography finishing slightly
+     ahead of the image crossfade reads as intentional, not delayed.
+     `cubic-bezier(0.16, 1, 0.3, 1)` (a smooth, no-overshoot ease-out
+     curve) replaces the legacy source's own plain `ease` here - purely
+     a motion-quality refinement, not a golden-design value; every
+     other pixel-relevant property on this rule is untouched. */
+  transition:
+    opacity var(--met-carousel-cap-dur) cubic-bezier(0.16, 1, 0.3, 1)
+      var(--met-carousel-cap-exit-dur),
+    transform var(--met-carousel-cap-dur) cubic-bezier(0.16, 1, 0.3, 1)
+      var(--met-carousel-cap-exit-dur);
 }
 
 .met-carousel__title {

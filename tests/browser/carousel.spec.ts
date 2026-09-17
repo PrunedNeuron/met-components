@@ -11,6 +11,37 @@ test.describe("met-carousel", () => {
     expect(results.violations).toEqual([]);
   });
 
+  test("only one slide's caption is ever substantially visible at once during a transition - no double-glass overlap", async ({
+    page,
+  }) => {
+    // Regression test for a real, confirmed visual artifact: the
+    // outgoing slide's own caption used to fade back out over the same
+    // ~0.55s duration the incoming one took to fade in, so both glass
+    // panels were visibly overlapping for most of a slide transition -
+    // reported as "the caption looks too transparent/see-through" for
+    // roughly the first second after a slide change, before settling to
+    // the correct, fully-blurred look. Carousel.css now sequences a
+    // fast exit and a delayed entrance so the two are never
+    // simultaneously substantially visible.
+    await page.goto("/carousel.html");
+    const carousel = page.locator("met-carousel#carousel");
+    await carousel.locator('button[aria-label="Next slide"]').click();
+
+    const maxSimultaneouslyVisible: number[] = [];
+    for (let i = 0; i < 10; i++) {
+      const opacities = await carousel.evaluate((el) => {
+        const root = (el as HTMLElement).shadowRoot;
+        if (!root) return [];
+        return Array.from(
+          root.querySelectorAll<HTMLElement>(".met-carousel__caption"),
+        ).map((c) => Number.parseFloat(getComputedStyle(c).opacity));
+      });
+      maxSimultaneouslyVisible.push(opacities.filter((o) => o > 0.3).length);
+      await page.waitForTimeout(20);
+    }
+    expect(Math.max(...maxSimultaneouslyVisible)).toBeLessThanOrEqual(1);
+  });
+
   test("preloads the loop-aware previous neighbor of the initial slide - slide 0's previous is the LAST slide, not nothing", async ({
     page,
   }) => {
