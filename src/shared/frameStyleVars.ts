@@ -49,7 +49,12 @@ export function buildFrameStyleVars(props: FrameStyleProps): CSSProperties {
   const setVar = makeVarSetter(style);
 
   if (isPositive(width)) setVar("--met-figure-max-width", `${width}px`);
-  if (isPositive(captionMinWidth)) {
+  // isNonNegative, not isPositive: 0 is a meaningful, explicit value here
+  // (disables the reading-width floor entirely - see Figure.css's
+  // `.met-figure--has-caption` comment) that must actually reach the CSS
+  // var as `0px`, not be treated as "not set" and silently fall back to
+  // the :host default (320px) the way an unset value should.
+  if (isNonNegative(captionMinWidth)) {
     setVar("--met-caption-min-width", `${captionMinWidth}px`);
   }
   if (isNonNegative(radius)) setVar("--met-figure-radius", `${radius}px`);

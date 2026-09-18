@@ -112,15 +112,20 @@ test("captionMinWidth=0 disables the floor: the container tracks the image's own
   page,
 }) => {
   await page.goto("/figure.html");
+  // width=90 - deliberately below the default 320px floor, so this
+  // actually exercises the zero-disables-the-floor path: at width=450
+  // (above the default), the container would land on ~450px regardless
+  // of whether "0" genuinely disabled the floor or silently fell back to
+  // the 320px default, since 320 < 450 either way.
   await appendFigure(page, {
     src: SRC,
-    width: "450",
+    width: "90",
     "caption-min-width": "0",
     caption: "A full sentence, still comfortable to read regardless.",
   });
 
   const { imgWidth, containerWidth } = await measure(page);
-  expect(Math.abs(imgWidth - 450)).toBeLessThan(2);
+  expect(Math.abs(imgWidth - 90)).toBeLessThan(2);
   expect(Math.abs(containerWidth - imgWidth)).toBeLessThan(2);
 });
 
@@ -136,5 +141,35 @@ test("default captionMinWidth=320 widens a very narrow figure's caption without 
 
   const { imgWidth, containerWidth } = await measure(page);
   expect(Math.abs(imgWidth - 90)).toBeLessThan(2);
+  expect(Math.abs(containerWidth - 320)).toBeLessThan(2);
+});
+
+// fit="original" (.met-figure--fit) intentionally renders at the image's
+// own true pixel size rather than stretching to fill its box - but that
+// size still has to respect the configured `width` cap, the same as
+// every other fit mode. Its own .met-figure__media override used a bare
+// `max-width: 100%` (relative to .met-figure, not the absolute `width`
+// var), so once captionMinWidth pushed .met-figure past `width`, an
+// intrinsically-sized image that would normally have been clamped down
+// to `width` rendered at its own larger natural size instead - the same
+// "captionMinWidth enlarges the media" bug, just reachable through this
+// one specific fit mode.
+const WIDE_INTRINSIC_SRC =
+  "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27140%27 height=%2790%27%3E%3Crect width=%27140%27 height=%2790%27 fill=%27%232f6feb%27/%3E%3C/svg%3E";
+
+test('fit="original" still caps a wider intrinsic image at `width`, even once captionMinWidth widens the figure past it', async ({
+  page,
+}) => {
+  await page.goto("/figure.html");
+  await appendFigure(page, {
+    src: WIDE_INTRINSIC_SRC,
+    width: "90",
+    fit: "original",
+    "caption-min-width": "320",
+    caption: "A full sentence, still comfortable to read.",
+  });
+
+  const { imgWidth, containerWidth } = await measure(page);
+  expect(imgWidth).toBeLessThanOrEqual(92);
   expect(Math.abs(containerWidth - 320)).toBeLessThan(2);
 });

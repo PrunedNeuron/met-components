@@ -201,7 +201,19 @@ button.met-figure__media {
 }
 .met-figure--fit .met-figure__media {
   aspect-ratio: auto;
-  max-width: 100%;
+  /* min(), not a bare 100%: a plain 100% is only ever relative to
+     .met-figure's OWN rendered width, which a caption's reading-width
+     floor can widen well past the configured `width` prop (the base
+     .met-figure__media rule's own max-width var is a single-value
+     max-width, so this override replaced it outright rather than
+     layering on top). Once .met-figure is wider than `width`, a
+     same-or-smaller-than-`width` intrinsic image would then render at
+     its own uncapped intrinsic size instead of staying capped at
+     `width` - re-adding the absolute var alongside the relative 100%
+     keeps both: still responsive to a genuinely narrow container, but
+     never wider than the configured media size regardless of how far
+     the caption floor pushes the figure around it. */
+  max-width: min(var(--met-figure-max-width), 100%);
 }
 /* layout="row" slotted composition (FigureGrid.tsx's own GridItem row-
    layout comment) - --met-figure-row-forced-height/-width are inherited
