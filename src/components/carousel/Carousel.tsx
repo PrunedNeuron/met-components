@@ -21,11 +21,11 @@ import {
   activateCarouselSlideImage,
   createCarouselSlideElement,
 } from "./CarouselSlideView";
-import { useAdaptiveNavContrast } from "./useAdaptiveNavContrast";
 import { useBalancedCarouselCaptions } from "./useBalancedCarouselCaptions";
 
 /**
- * The single, persistent caption overlay - a sibling of `.swiper-wrapper`,
+ * The single, persistent caption overlay - a sibling of
+ * `.met-carousel__viewport` (both children of `.met-carousel__frame`),
  * never a slide's own descendant (see Carousel.css's own header comment
  * on `.met-carousel__caption` for why that split is load-bearing, not
  * stylistic). Its content swaps to `slide`'s on every `slideChange`;
@@ -217,6 +217,16 @@ export function Carousel({
   initialSlide = 0,
   container,
 }: CarouselProps & { container?: ShadowRoot }) {
+  // The `container-type: inline-size` box Carousel.css's own `@container
+  // met-carousel` rules key off - a dedicated wrapper around both
+  // `.met-carousel__viewport` (Swiper's root, sized by `aspect-ratio`, an
+  // `overflow: hidden` box Swiper's fade effect owns) and `CarouselCaption`
+  // (a sibling of the viewport, never the other way around - see
+  // CarouselCaption's own header comment on why). Also what
+  // useBalancedCarouselCaptions below measures/observes - it needs the
+  // caption's own new lowest common ancestor with the viewport, not the
+  // viewport itself, now that the caption has moved outside it.
+  const frameRef = useRef<HTMLDivElement>(null);
   const swiperRootRef = useRef<HTMLDivElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const paginationRef = useRef<HTMLDivElement>(null);
@@ -398,24 +408,6 @@ export function Carousel({
     else swiper.autoplay.stop();
   }, []);
 
-  const getActiveImage = useCallback((): HTMLImageElement | null => {
-    const swiper = swiperRef.current;
-    if (!swiper) return null;
-    const activeEl = builtSlideElsRef.current[swiper.realIndex];
-    return (
-      activeEl?.querySelector<HTMLImageElement>(".met-carousel__image") ?? null
-    );
-  }, []);
-  // Adaptive nav-arrow contrast - see that hook's own header comment.
-  // `recomputeNavContrast` is called directly from the mount effect's
-  // own `slideChangeTransitionEnd` and `resize` Swiper event handlers
-  // below, plus once right after construction for the initial slide.
-  const { recompute: recomputeNavContrast } = useAdaptiveNavContrast(
-    prevRef,
-    nextRef,
-    getActiveImage,
-  );
-
   // Mounts Swiper exactly once for this instance's lifetime. Synchronous
   // (no dynamic import - see this component's own header comment) - the
   // browser can start fetching the first slide's image the moment this
@@ -540,7 +532,6 @@ export function Carousel({
             );
             if (img) img.style.willChange = "auto";
           }
-          recomputeNavContrast();
         },
         slideChange(instance) {
           hasNavigatedOnceRef.current = true;
@@ -549,19 +540,10 @@ export function Carousel({
             index: instance.realIndex,
           });
         },
-        // Swiper's own settled-resize signal, not a second independent
-        // observer - see useAdaptiveNavContrast.ts's own header comment
-        // on why sampling only after Swiper itself has finished
-        // reacting to a resize (not merely "a resize was observed")
-        // matters here.
-        resize() {
-          recomputeNavContrast();
-        },
       },
     });
     swiperRef.current = swiper;
     if (autoplayEnabled) syncEngineAutoplay();
-    recomputeNavContrast();
 
     return () => {
       swiperRef.current?.destroy(true, true);
@@ -577,13 +559,7 @@ export function Carousel({
   useEffect(() => {
     if (!swiperRef.current) return;
     rebuildSlideDom();
-    // Also covers the mount effect's own construction-time
-    // `recomputeNavContrast()` call finding no real slides yet (the
-    // same React effect-ordering race `rebuildSlideDom`'s own comment
-    // documents) - once real slide content actually lands here, the
-    // active image is worth (re-)sampling too, not just re-rendering.
-    recomputeNavContrast();
-  }, [signature, rebuildSlideDom, recomputeNavContrast]);
+  }, [signature, rebuildSlideDom]);
 
   // Balances the single caption overlay's multi-line text to its own
   // natural width - see that hook's own header comment. Re-runs on the
@@ -593,10 +569,7 @@ export function Carousel({
   // (the one caption element's own text swaps on every navigation - see
   // Carousel.css's own header comment on `.met-carousel__caption`), the
   // viewport resizes, or fonts finish loading.
-  useBalancedCarouselCaptions(
-    swiperRootRef,
-    `${signature}|${activeSlideIndex}`,
-  );
+  useBalancedCarouselCaptions(frameRef, `${signature}|${activeSlideIndex}`);
 
   // The autoplay governor: pauses while off-screen or the tab is hidden
   // (CAROUSEL.md - "Autoplay must consume no work when it cannot benefit
@@ -719,66 +692,68 @@ export function Carousel({
 
   return (
     <div className="met-carousel">
-      <section
-        className="met-carousel__viewport swiper"
-        part="viewport"
-        ref={swiperRootRef}
-        aria-roledescription="carousel"
-        aria-label={label || "Image carousel"}
-      >
-        <div className="swiper-wrapper" ref={wrapperRef} />
+      <div className="met-carousel__frame" ref={frameRef}>
+        <section
+          className="met-carousel__viewport swiper"
+          part="viewport"
+          ref={swiperRootRef}
+          aria-roledescription="carousel"
+          aria-label={label || "Image carousel"}
+        >
+          <div className="swiper-wrapper" ref={wrapperRef} />
+          <div
+            className="swiper-pagination met-carousel__pagination"
+            ref={paginationRef}
+          />
+          {/* No swiper-button-prev/next classes - carousel_glass.txt's own
+              <button class="carousel-nav carousel-nav--prev"> doesn't carry
+              them either. Swiper's navigation module wires up via the real
+              DOM refs passed as navigation.nextEl/prevEl (Carousel.tsx's
+              own mount effect), never CSS class name matching, and still
+              toggles .swiper-button-disabled on these elements regardless
+              of what other classes they carry - so nothing functional
+              depends on these two classes; omitting them also means
+              swiper/css/navigation's own default position/size CSS never
+              applies here even as a baseline, leaving `.met-carousel__nav`
+              (Carousel.css) as the one and only source of truth for how
+              these buttons look. */}
+          <button
+            type="button"
+            className="met-carousel__nav met-carousel__nav--prev"
+            ref={prevRef}
+            aria-label="Previous slide"
+          >
+            <ArrowLeft aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="met-carousel__nav met-carousel__nav--next"
+            ref={nextRef}
+            aria-label="Next slide"
+          >
+            <ArrowRight aria-hidden="true" />
+          </button>
+          {autoplayEnabled && (
+            <button
+              type="button"
+              className="met-carousel__play-pause"
+              onClick={togglePlay}
+              aria-label={isPlaying ? "Pause autoplay" : "Resume autoplay"}
+            >
+              {isPlaying ? (
+                <Pause aria-hidden="true" />
+              ) : (
+                <Play aria-hidden="true" />
+              )}
+            </button>
+          )}
+        </section>
         <CarouselCaption
           slide={slides[activeSlideIndex] ?? slides[0]}
           activeIndex={activeSlideIndex}
           animate={hasNavigatedOnceRef.current}
         />
-        <div
-          className="swiper-pagination met-carousel__pagination"
-          ref={paginationRef}
-        />
-        {/* No swiper-button-prev/next classes - carousel_glass.txt's own
-            <button class="carousel-nav carousel-nav--prev"> doesn't carry
-            them either. Swiper's navigation module wires up via the real
-            DOM refs passed as navigation.nextEl/prevEl (Carousel.tsx's
-            own mount effect), never CSS class name matching, and still
-            toggles .swiper-button-disabled on these elements regardless
-            of what other classes they carry - so nothing functional
-            depends on these two classes; omitting them also means
-            swiper/css/navigation's own default position/size CSS never
-            applies here even as a baseline, leaving `.met-carousel__nav`
-            (Carousel.css) as the one and only source of truth for how
-            these buttons look. */}
-        <button
-          type="button"
-          className="met-carousel__nav met-carousel__nav--prev"
-          ref={prevRef}
-          aria-label="Previous slide"
-        >
-          <ArrowLeft aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          className="met-carousel__nav met-carousel__nav--next"
-          ref={nextRef}
-          aria-label="Next slide"
-        >
-          <ArrowRight aria-hidden="true" />
-        </button>
-        {autoplayEnabled && (
-          <button
-            type="button"
-            className="met-carousel__play-pause"
-            onClick={togglePlay}
-            aria-label={isPlaying ? "Pause autoplay" : "Resume autoplay"}
-          >
-            {isPlaying ? (
-              <Pause aria-hidden="true" />
-            ) : (
-              <Play aria-hidden="true" />
-            )}
-          </button>
-        )}
-      </section>
+      </div>
     </div>
   );
 }

@@ -100,3 +100,19 @@ export const SingleSlide: Story = {
     <RealElement spec={specFor(args, [DEFAULT_SLIDES[0] as RealElementSpec])} />
   ),
 };
+
+/**
+ * Constrains the carousel's own width to ~360px inside an otherwise full
+ * Storybook canvas - proving the responsive tiers below respond to the
+ * COMPONENT's own available width (via `@container met-carousel` in
+ * Carousel.css), not the browser viewport, which stays whatever size the
+ * Storybook window itself is.
+ */
+export const NarrowContainer: Story = {
+  name: "Narrow container (~360px)",
+  render: (args) => (
+    <div style={{ width: 360 }}>
+      <RealElement spec={specFor(args, DEFAULT_SLIDES)} />
+    </div>
+  ),
+};

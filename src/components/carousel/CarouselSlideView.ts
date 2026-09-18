@@ -22,8 +22,9 @@ import type { CarouselSlideDescriptor } from "../../shared/useCarouselSlides";
  * different compositing path than one with a static, always-1 ancestor
  * chain - it visibly renders with weaker/less blur until that ancestor's
  * opacity settles back at 1. Moving the glass caption to a sibling of
- * `.swiper-wrapper` (an ancestor chain Swiper never touches) removes the
- * problem at its source instead of choreographing around it.
+ * `.met-carousel__viewport` (both children of `.met-carousel__frame`, an
+ * ancestor chain Swiper never touches) removes the problem at its source
+ * instead of choreographing around it.
  *
  * `createCarouselSlideElement` builds and returns a detached subtree;
  * `activateCarouselSlideImage` promotes a lazily-built slide's image to
