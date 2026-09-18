@@ -21,7 +21,6 @@ import {
   activateCarouselSlideImage,
   createCarouselSlideElement,
 } from "./CarouselSlideView";
-import { useAdaptiveNavContrast } from "./useAdaptiveNavContrast";
 import { useBalancedCarouselCaptions } from "./useBalancedCarouselCaptions";
 
 /**
@@ -409,24 +408,6 @@ export function Carousel({
     else swiper.autoplay.stop();
   }, []);
 
-  const getActiveImage = useCallback((): HTMLImageElement | null => {
-    const swiper = swiperRef.current;
-    if (!swiper) return null;
-    const activeEl = builtSlideElsRef.current[swiper.realIndex];
-    return (
-      activeEl?.querySelector<HTMLImageElement>(".met-carousel__image") ?? null
-    );
-  }, []);
-  // Adaptive nav-arrow contrast - see that hook's own header comment.
-  // `recomputeNavContrast` is called directly from the mount effect's
-  // own `slideChangeTransitionEnd` and `resize` Swiper event handlers
-  // below, plus once right after construction for the initial slide.
-  const { recompute: recomputeNavContrast } = useAdaptiveNavContrast(
-    prevRef,
-    nextRef,
-    getActiveImage,
-  );
-
   // Mounts Swiper exactly once for this instance's lifetime. Synchronous
   // (no dynamic import - see this component's own header comment) - the
   // browser can start fetching the first slide's image the moment this
@@ -551,7 +532,6 @@ export function Carousel({
             );
             if (img) img.style.willChange = "auto";
           }
-          recomputeNavContrast();
         },
         slideChange(instance) {
           hasNavigatedOnceRef.current = true;
@@ -560,19 +540,10 @@ export function Carousel({
             index: instance.realIndex,
           });
         },
-        // Swiper's own settled-resize signal, not a second independent
-        // observer - see useAdaptiveNavContrast.ts's own header comment
-        // on why sampling only after Swiper itself has finished
-        // reacting to a resize (not merely "a resize was observed")
-        // matters here.
-        resize() {
-          recomputeNavContrast();
-        },
       },
     });
     swiperRef.current = swiper;
     if (autoplayEnabled) syncEngineAutoplay();
-    recomputeNavContrast();
 
     return () => {
       swiperRef.current?.destroy(true, true);
@@ -588,13 +559,7 @@ export function Carousel({
   useEffect(() => {
     if (!swiperRef.current) return;
     rebuildSlideDom();
-    // Also covers the mount effect's own construction-time
-    // `recomputeNavContrast()` call finding no real slides yet (the
-    // same React effect-ordering race `rebuildSlideDom`'s own comment
-    // documents) - once real slide content actually lands here, the
-    // active image is worth (re-)sampling too, not just re-rendering.
-    recomputeNavContrast();
-  }, [signature, rebuildSlideDom, recomputeNavContrast]);
+  }, [signature, rebuildSlideDom]);
 
   // Balances the single caption overlay's multi-line text to its own
   // natural width - see that hook's own header comment. Re-runs on the

@@ -52,6 +52,14 @@
 
 :host {
   display: block;
+  /* Inter is this project's own primary typeface - named explicitly so
+     this component's own type doesn't depend on the host page happening
+     to set it (font-family inherits across the shadow boundary, but a
+     bare DokuWiki page or this project's own test fixtures set none at
+     all, silently falling back to the browser's serif default). Falls
+     back to the platform's own UI sans if Inter isn't loaded. */
+  --met-carousel-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
 
   /* Swiper's own pagination custom properties (swiper/css/pagination
      reads these directly) - not namespaced, this is Swiper's own
@@ -82,7 +90,7 @@
   --met-carousel-cap-dur: 0.55s;
   --met-carousel-cap-enter-y: 16px;
 
-  /* Caption glass */
+  /* Caption glass - unchanged from the ported legacy design. */
   --met-carousel-glass-tint: 255 255 255;
   --met-carousel-glass-a1: 0.12;
   --met-carousel-glass-a2: 0.05;
@@ -96,7 +104,7 @@
   --met-carousel-glass-shadow-blur: 32px;
   --met-carousel-glass-shadow-alpha: 0.38;
 
-  /* Navigation */
+  /* Navigation - unchanged from the ported legacy design. */
   --met-carousel-nav-glass-tint: 0 0 0;
   --met-carousel-nav-glass-blur: 12px;
   --met-carousel-nav-glass-sat: 160%;
@@ -403,8 +411,6 @@
     grid-column: 1;
     grid-row: 1;
     margin-bottom: 2px;
-    padding-bottom: 2px;
-    border-bottom-color: rgb(255 255 255 / 0.2);
   }
   .met-carousel__description {
     grid-column: 1;
@@ -474,15 +480,12 @@
     grid-column: unset;
     grid-row: unset;
     margin-bottom: 4px;
-    padding-bottom: 4px;
-    border-bottom-color: rgb(0 0 0 / 0.12);
   }
   .met-carousel__description {
     grid-column: unset;
     grid-row: unset;
     margin-bottom: 10px;
     line-height: 1.5;
-    color: inherit;
   }
 }
 
@@ -514,46 +517,70 @@
 }
 
 .met-carousel__title {
-  margin: 0 0 4px;
-  padding-bottom: 4px;
-  border-bottom: 1px solid rgb(255 255 255 / 0.25);
+  margin: 0 0 6px;
+  font-family: var(--met-carousel-font);
   font-size: var(--met-carousel-t-title);
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: 0.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
 
 .met-carousel__description {
-  margin: 0 0 10px;
+  margin: 0 0 12px;
+  font-family: var(--met-carousel-font);
   font-size: var(--met-carousel-t-body);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.5;
   letter-spacing: normal;
+  /* Inherits `.met-carousel__caption`'s own `color` (white at Wide/
+     Intermediate, dark at Narrow - see that selector's own per-tier
+     rules) rather than hardcoding a color here - `opacity` alone gives
+     the description its slightly-quieter-than-the-title look while
+     staying correct under whichever text color the active tier sets,
+     with no risk of a same-specificity cascade fight between this rule
+     (declared after the @container blocks above) and either tier's own
+     override. */
+  opacity: 0.88;
   text-wrap: balance;
 }
 
 /* ===================== CTA ===================== */
-/* Flat, not glossy - no drop shadow or hover lift (the legacy source's
-   own 3d-ish pill), just a plain color swap on hover/active. Pairs with
-   the brighter --met-carousel-accent above for a lighter, more modern
-   feel than the original design's darker, heavier button. */
+/* A pill, but a flat, modern one - no glossy top highlight, no beveled
+   gradient, no dramatic drop shadow/lift on hover (the legacy source's
+   own 3d-ish button). Just a plain color fill with a faint ambient
+   shadow for a touch of depth, a quiet 1px lift + slightly deeper shadow
+   on hover/focus, and a color swap - the kind of restrained
+   microinteraction a modern SaaS/UI button uses instead of a skeuomorphic
+   one. Pairs with the brighter --met-carousel-accent above. */
 .met-carousel__cta {
   display: inline-block;
-  padding: 0.45em 1.2em;
+  padding: 0.55em 1.35em;
   border-radius: 999px;
   background: var(--met-carousel-accent);
   color: #fff;
+  font-family: var(--met-carousel-font);
   font-size: var(--met-carousel-t-btn);
   font-weight: 600;
+  letter-spacing: -0.005em;
   line-height: normal;
   text-decoration: none;
-  transition: background 0.18s ease;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+  transition:
+    background 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s ease;
 }
 .met-carousel__cta:hover,
 .met-carousel__cta:focus-visible {
   background: var(--met-carousel-accent-hover);
   color: #fff;
+  box-shadow: 0 4px 10px rgb(0 0 0 / 0.18);
+  transform: translateY(-1px);
+}
+.met-carousel__cta:active {
+  transform: translateY(0);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
 }
 
 /* ===================== NAVIGATION ===================== */
@@ -666,19 +693,6 @@
   stroke-width: var(--met-carousel-nav-stroke);
   shape-rendering: geometricPrecision;
   filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.5));
-}
-/* Adaptive arrow contrast (useAdaptiveNavContrast.ts/navContrastSampling.ts)
-   - the one visual consequence of that sampling: the icon's own color
-   swaps to near-black when the image area directly behind this button
-   is bright enough that the default white arrow (above) would lose
-   contrast. No `data-tone` attribute at all (the default, and the
-   fail-safe state whenever sampling can't run - cross-origin images,
-   a not-yet-decoded frame) keeps today's white arrow, unchanged - see
-   that hook's own header comment on why this never has an interim
-   "flash" to a different button design, only the icon color itself
-   changing. The glass button underneath is untouched either way. */
-.met-carousel__nav[data-tone="dark"] {
-  color: #161616;
 }
 
 /* ===================== PAGINATION ===================== */
