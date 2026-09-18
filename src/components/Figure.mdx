@@ -256,12 +256,16 @@ profile rarely matches an arbitrary crop.
 
 A narrow figure with a full-sentence caption otherwise crushes the text
 into a single-word-per-line ladder. Whenever a caption is present, the
-whole figure gets a minimum width (default `320`px, capped at 100% of
-its container) so the caption stays readable even when the image itself
-is small or portrait-oriented:
+caption/figure reading column gets a minimum width (default `320`px,
+capped at 100% of its container) so the caption stays readable even when
+the image itself is small or portrait-oriented — **the configured
+`width` still caps the image itself**; only the caption's own column
+(and the figure around it) widens to meet the floor, with the image
+centered at its own size rather than stretched to match:
 
 <CodeTabs source={`<met figure src="sounding.png" caption="A full sentence, still comfortable to read." width="90" variant="card">`} />
 <CodeTabs source={`<met figure src="sounding.png" caption="A full sentence, still comfortable to read." width="90" caption-min-width="0" variant="card">`} />
+<CodeTabs source={`<met figure src="sounding.png" caption="A full sentence, still comfortable to read." width="90" caption-min-width="320" variant="outline">`} />
 
 <SwatchGrid minWidth={200}>
   <Swatch label="default floor" value="captionMinWidth={320}" description="A small, narrow image still reserves at least 320px so this sentence-length caption reads normally, not one word per line.">
@@ -269,6 +273,9 @@ is small or portrait-oriented:
   </Swatch>
   <Swatch label="floor disabled" value="captionMinWidth={0}" description="With the floor removed, the same narrow figure lets its caption crush down to the image's own tiny width instead.">
     <Figure src={sampleSoundingProfile(140, 260)} caption="A full sentence, still comfortable to read." width={90} captionMinWidth={0} variant="card" />
+  </Swatch>
+  <Swatch label="floor wider than the image" value="width={90} captionMinWidth={320}" description="The caption/figure column widens to the 320px floor, but the 90px image stays exactly 90px, centered underneath it — captionMinWidth never grows the media itself.">
+    <Figure src={sampleSoundingProfile(140, 260)} caption="A full sentence, still comfortable to read." width={90} captionMinWidth={320} variant="outline" />
   </Swatch>
 </SwatchGrid>
 

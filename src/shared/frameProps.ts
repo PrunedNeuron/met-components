@@ -32,8 +32,13 @@ export type FrameProps = {
    */
   captionStyle?: CaptionStyle;
   /**
-   * Minimum reading width (px) applied to the whole figure whenever a
-   * caption is present.
+   * Responsive reading-width floor (px) for the caption/text area,
+   * applied whenever a caption is present — widens the caption column
+   * (and the figure around it) up to this value when the container has
+   * room, but never enlarges the configured media (`width`) itself; the
+   * image stays at its own size, centered within the wider figure. Has
+   * no effect when `<= width` (nothing to widen past), and `0` disables
+   * the floor entirely.
    * @default 320
    */
   captionMinWidth?: number;
