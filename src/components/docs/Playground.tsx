@@ -1,10 +1,11 @@
 import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import { Message } from "./Message";
+import { buildElementTree } from "./RealElement";
 import {
   ensurePlaygroundElementRegistered,
   PLAYGROUND_TAGS,
 } from "./registerPlaygroundElement";
-import { type ParsedWikiTag, parseWikiMarkup } from "./wikiMarkupParser";
+import { parseWikiMarkup } from "./wikiMarkupParser";
 
 export type PlaygroundPreset = {
   /** Short label for the preset-switcher button, e.g. "Lightbox gallery". */
@@ -14,22 +15,6 @@ export type PlaygroundPreset = {
 };
 
 type RegistrationStatus = "loading" | "ready" | "error";
-
-/**
- * Builds one real light-DOM child element for a container's parsed
- * children - see the children-sync effect below for why a rich child's
- * body becomes its `caption` attribute rather than live innerHTML.
- */
-function buildChildElement(child: ParsedWikiTag): HTMLElement {
-  const el = document.createElement(`met-${child.name}`);
-  const attrs = child.body
-    ? { ...child.attrs, caption: child.body }
-    : child.attrs;
-  for (const [name, value] of Object.entries(attrs)) {
-    el.setAttribute(name, value);
-  }
-  return el;
-}
 
 const MONO_FONT =
   '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
@@ -150,7 +135,7 @@ export function Playground({
     el.replaceChildren(
       ...children
         .filter((child) => PLAYGROUND_TAGS.includes(child.name))
-        .map((child) => buildChildElement(child)),
+        .map((child) => buildElementTree(child)),
     );
   }, [parsed, status]);
 
