@@ -473,7 +473,12 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     box-shadow: none;
-    border: none;
+    /* A hairline border - the same convention this project's own
+       Figure.css already uses for its "boxed" caption style - so this
+       card reads as a deliberate, contained part of the carousel rather
+       than bare text floating below the photo, now that it's no longer
+       a glass overlay ON the photo to give it a visual edge. */
+    border: 1px solid rgb(0 0 0 / 0.08);
     padding: 16px var(--met-carousel-cap-pad-h);
   }
   .met-carousel__title {
