@@ -68,12 +68,24 @@ export function Playground({
         : [],
     [parsed],
   );
+  // A stable, value-based signature of childTagNames (sorted + joined) -
+  // parsed.tag.children (and therefore childTagNames itself) is a NEW
+  // array/object on every keystroke, even when the actual SET of child
+  // tag names hasn't changed (e.g. editing a slide's caption text). Using
+  // childTagNames directly as the registration effect's dependency below
+  // would re-run it - and re-enter the "loading" status - on every such
+  // edit, which unmounts/remounts the real custom element tree, resetting
+  // carousel position, autoplay, and any other live component state for
+  // no reason. This signature only changes when the set of tags actually
+  // registered needs to change.
+  const childTagsKey = [...childTagNames].sort().join(",");
   const unknownChildTags = childTagNames.filter(
     (name) => !PLAYGROUND_TAGS.includes(name),
   );
 
   // Loads (once, cached) the real *.element.ts for whichever component(s)
   // the markup currently names - see registerPlaygroundElement.ts.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: childTagsKey (not childTagNames' own array identity) is the real reactive dependency - see its own comment.
   useEffect(() => {
     if (!isKnownTag || tagName === null) return;
     let cancelled = false;
@@ -101,7 +113,7 @@ export function Playground({
     return () => {
       cancelled = true;
     };
-  }, [isKnownTag, tagName, childTagNames]);
+  }, [isKnownTag, tagName, childTagsKey]);
 
   // Applies the parsed attributes directly to the real custom element via
   // setAttribute/removeAttribute - the exact same mechanism a browser uses

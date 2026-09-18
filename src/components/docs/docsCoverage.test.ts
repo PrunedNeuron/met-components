@@ -1,10 +1,15 @@
 import { existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { componentContracts } from "../../contracts/registry";
 import { ELEMENT_TAGS } from "./elementImporters";
 
-const ROOT = resolve(__dirname, "../../..");
+// `__dirname` doesn't exist in a real ESM module (this package is
+// `"type": "module"`) - derived from `import.meta.url` instead, matching
+// every other script in this repo that needs its own directory (e.g.
+// `scripts/generate-editor-metadata.mjs`).
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
 function kebabToPascal(name: string): string {
   return name

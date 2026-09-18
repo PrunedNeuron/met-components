@@ -370,19 +370,26 @@ met-figure, met-figure-grid {
 **`::part()`** for a few sanctioned internal hooks:
 
 ```css
-met-figure::part(image) { filter: grayscale(1); }      /* Figure: media, image, caption */
-met-figure-grid::part(items) { gap: 1rem; }              /* FigureGrid: items, caption */
-met-figure::part(lightbox)::backdrop { background: rgba(0,0,0,0.8); } /* lightbox, lightbox-frame,
-                                                                          lightbox-image, lightbox-caption,
-                                                                          lightbox-close */
+met-figure::part(image) { filter: grayscale(1); }      /* Figure: media, image, caption,
+                                                            lightbox, lightbox-frame, lightbox-image,
+                                                            lightbox-caption, lightbox-close */
+met-figure-grid::part(items) { gap: 1rem; }              /* FigureGrid: items, caption, plus the
+                                                              same shared lightbox parts as Figure */
+met-figure::part(lightbox)::backdrop { background: rgba(0,0,0,0.8); }
 met-carousel::part(viewport) { border-radius: 0; }      /* Carousel: viewport */
 ```
 
 See each component's own **Reference / API** section (linked from its page,
 or the standalone <a href="./?path=/docs/reference-api--docs" target="_top">Reference / API</a>
-page) for the exhaustive, generated list of every part/custom property a
-specific component actually declares — the block above only lists a
-representative sample, not the full set.
+page) for the generated, per-component `::part()` list, straight from its
+own contract — the block above only lists a representative sample, not
+every part. **CSS custom properties are not yet enumerated per-component
+in any contract** (only the global design tokens above are currently
+declared anywhere) — every component genuinely consumes more of its own
+`--met-<component>-*` properties than the generated reference currently
+shows (e.g. Carousel's own `--met-carousel-*` set in `Carousel.css`); this
+is a known gap in the contracts themselves, not something this page or
+the generated reference is hiding.
 
 ## Troubleshooting: "why isn't this rendering the way I expect?"
 

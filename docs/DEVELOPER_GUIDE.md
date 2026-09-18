@@ -139,9 +139,22 @@ specifically of the thing that changed.
 **The component API reference is generated, not hand-written** — see
 `ARCHITECTURE.md` §7 for why. In practice:
 
-- **Changed/added a prop?** Edit its TSDoc comment (`/** ... */`) in
-  `Figure.tsx`/`FigureGrid.tsx`/`Math.tsx`/`shared/frameProps.ts`. Run
-  `pnpm run storybook` and check the Controls table picked it up correctly.
+- **Changed/added a prop?** Update its entry in the matching
+  `src/contracts/*.contract.ts` file (description, default, enum values,
+  `configurableDefault`, ...) — this is what the Controls table's
+  description/default/type, `<ComponentReference>`'s full reference table,
+  and the DokuWiki/editor-tooling outputs (§13) all actually read (see
+  `contractToArgTypes.ts`'s own comment on why it overrides
+  `react-docgen-typescript`'s inference for exactly these fields). Also
+  update the prop's own TSDoc comment (`/** ... */`) in
+  `Figure.tsx`/`FigureGrid.tsx`/`Math.tsx`/`Carousel.tsx`/
+  `CarouselSlide.tsx`/`shared/frameProps.ts` if the change affects it too —
+  TSDoc still drives the TypeScript type itself and is what
+  `react-docgen-typescript` falls back to for anything the contract
+  doesn't override (e.g. a JSON-kind prop's inferred structural type).
+  Editing only one of the two leaves the other stale. Run
+  `pnpm run storybook` and check the Controls table and that component's
+  own Reference/API section picked the change up correctly.
 - **Want a new live example?** Add a story to the relevant
   `*.stories.tsx`, or a new `<Swatch>`/`<SwatchGrid>` demo (see
   `src/components/docs/Swatch.tsx`) in that component's `.mdx` page.

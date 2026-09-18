@@ -16,6 +16,22 @@
  * plugin's behavior as a bug in THIS file, not a spec.
  */
 
+import { componentContracts } from "../../contracts/registry";
+
+// Names whose DokuWiki content model is "rich" (currently just
+// carousel-slide) - these ALWAYS require an explicit `</met>`, even with
+// an empty body (`<met carousel-slide src="a.png"></met>`), unlike a
+// leaf-form child (e.g. `<met figure>` nested in a figure-grid), which is
+// legitimately self-closing with no close tag at all - see
+// `syntax/rich.php`'s own header comment. `parseChildren` below needs to
+// tell these apart to correctly reject markup missing a rich child's
+// close, rather than silently reinterpreting it as a valid, bodyless leaf.
+const RICH_CONTENT_NAMES = new Set(
+  componentContracts
+    .filter((c) => c.dokuwiki?.content === "rich")
+    .map((c) => c.name),
+);
+
 export type ParsedWikiTag = {
   /** The bare component name, e.g. "figure", "figure-grid", "math". */
   name: string;
@@ -107,28 +123,47 @@ function findOpenTag(
  * Plain whitespace/text between children (design.md's "insignificant
  * whitespace") is simply skipped, same as `container.php`'s own handle().
  */
-function parseChildren(raw: string): ParsedWikiTag[] {
+type ParseChildrenResult =
+  | { ok: true; children: ParsedWikiTag[] }
+  | { ok: false; error: string };
+
+function parseChildren(raw: string): ParseChildrenResult {
   const children: ParsedWikiTag[] = [];
   let pos = 0;
   for (;;) {
     const open = findOpenTag(raw, pos);
     if (!open) break;
+    const name = open.name.toLowerCase();
     const closeIdx = raw.indexOf("</met>", open.end);
     const sibling = findOpenTag(raw, open.end);
-    const child: ParsedWikiTag = {
-      name: open.name.toLowerCase(),
-      attrs: parseAttrs(open.attrsRaw),
-    };
-    if (closeIdx !== -1 && (!sibling || closeIdx < sibling.start)) {
+    const hasOwnClose =
+      closeIdx !== -1 && (!sibling || closeIdx < sibling.start);
+    if (hasOwnClose) {
+      const child: ParsedWikiTag = { name, attrs: parseAttrs(open.attrsRaw) };
       const body = raw.slice(open.end, closeIdx).trim();
       if (body) child.body = body;
+      children.push(child);
       pos = closeIdx + "</met>".length;
-    } else {
-      pos = open.end;
+      continue;
     }
-    children.push(child);
+    // No closing </met> found before either the next sibling or the end of
+    // this container's own body. Valid ONLY for a leaf-content child (e.g.
+    // <met figure> nested in a figure-grid, which is self-closing by
+    // design) - a "rich"-content child (e.g. carousel-slide) always
+    // requires an explicit close, even an empty one, so treating it as a
+    // bodyless leaf here would silently accept markup the real PHP plugin
+    // rejects (and would actually leave unclosed on a real page, likely
+    // swallowing whatever content follows).
+    if (RICH_CONTENT_NAMES.has(name)) {
+      return {
+        ok: false,
+        error: `<met ${name} ...> is missing its closing </met> - this component's body is a "rich" caption, which always needs an explicit close, even with no caption text (e.g. <met ${name} ...></met>).`,
+      };
+    }
+    children.push({ name, attrs: parseAttrs(open.attrsRaw) });
+    pos = open.end;
   }
-  return children;
+  return { ok: true, children };
 }
 
 export function parseWikiMarkup(source: string): ParseResult {
@@ -162,9 +197,12 @@ export function parseWikiMarkup(source: string): ParseResult {
       name: name.toLowerCase(),
       attrs: parseAttrs(attrsRaw ?? ""),
     };
-    const children = parseChildren(bodyRaw ?? "");
-    if (children.length > 0) {
-      tag.children = children;
+    const childrenResult = parseChildren(bodyRaw ?? "");
+    if (!childrenResult.ok) {
+      return { ok: false, error: childrenResult.error };
+    }
+    if (childrenResult.children.length > 0) {
+      tag.children = childrenResult.children;
     } else {
       const body = (bodyRaw ?? "").trim();
       if (body) tag.body = body;

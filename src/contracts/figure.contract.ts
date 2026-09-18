@@ -311,5 +311,26 @@ export const figureContract = defineComponentContract<FigureProps>()({
     },
     { name: "image", description: "The `<img>` element itself." },
     { name: "caption", description: "The `<figcaption>` element." },
+    {
+      name: "lightbox",
+      description:
+        "The lightbox's own `<dialog>` element, present only while the lightbox is open (see `shared/Lightbox.tsx`).",
+    },
+    {
+      name: "lightbox-frame",
+      description: "The lightbox's image+caption `<figure>` wrapper.",
+    },
+    {
+      name: "lightbox-image",
+      description: "The full-resolution `<img>` shown inside the lightbox.",
+    },
+    {
+      name: "lightbox-caption",
+      description: "The lightbox's own `<figcaption>`, when shown.",
+    },
+    {
+      name: "lightbox-close",
+      description: "The lightbox's close button.",
+    },
   ],
 });

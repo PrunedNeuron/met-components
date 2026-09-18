@@ -150,5 +150,26 @@ export const figureGridContract = defineComponentContract<FigureGridProps>()({
   cssParts: [
     { name: "items", description: "The item list container." },
     { name: "caption", description: "The shared collection caption." },
+    {
+      name: "lightbox",
+      description:
+        "The shared gallery lightbox's own `<dialog>` element, present only while it's open (see `shared/Lightbox.tsx`).",
+    },
+    {
+      name: "lightbox-frame",
+      description: "The lightbox's image+caption `<figure>` wrapper.",
+    },
+    {
+      name: "lightbox-image",
+      description: "The full-resolution `<img>` shown inside the lightbox.",
+    },
+    {
+      name: "lightbox-caption",
+      description: "The lightbox's own `<figcaption>`, when shown.",
+    },
+    {
+      name: "lightbox-close",
+      description: "The lightbox's close button.",
+    },
   ],
 });

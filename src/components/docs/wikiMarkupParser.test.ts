@@ -65,6 +65,35 @@ describe("parseWikiMarkup", () => {
     expect(result.ok).toBe(false);
   });
 
+  it("rejects a rich-content child (carousel-slide) missing its own </met>, rather than silently treating it as a bodyless leaf", () => {
+    // Only ONE </met> in the whole source - the outer OPEN_CLOSE_PATTERN
+    // greedily consumes it as the carousel's own close, leaving the
+    // nested carousel-slide with no closing tag of its own at all.
+    const source = `<met carousel label="Loop">
+    <met carousel-slide src="a.jpg" title="Frame 1">
+        Never actually closed
+</met>`;
+    const result = parseWikiMarkup(source);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error).toContain("carousel-slide");
+    expect(result.error).toContain("</met>");
+  });
+
+  it("still allows a leaf-content child (figure) with no closing tag at all, nested in a container", () => {
+    const source = `<met figure-grid columns="2">
+    <met figure src="a.jpg" alt="A">
+    <met figure src="b.jpg" alt="B">
+</met>`;
+    const result = parseWikiMarkup(source);
+    if (!result.ok) throw new Error(result.error);
+    expect(result.tag.children).toHaveLength(2);
+    expect(result.tag.children?.[0]).toEqual({
+      name: "figure",
+      attrs: { src: "a.jpg", alt: "A" },
+    });
+  });
+
   it("rejects empty input", () => {
     const result = parseWikiMarkup("   ");
     expect(result.ok).toBe(false);

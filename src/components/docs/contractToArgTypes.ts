@@ -21,7 +21,9 @@ export type GeneratedArgType = {
   options?: readonly unknown[];
   table: {
     category: string;
-    type: { summary: string };
+    // Omitted (not just an empty string) for `kind: "json"` - see
+    // typeSummary's own comment on why.
+    type?: { summary: string };
     defaultValue?: { summary: string };
   };
 };
@@ -46,7 +48,20 @@ function controlFor(entry: PropContractEntry): GeneratedArgType["control"] {
   }
 }
 
-function typeSummary(entry: PropContractEntry): string {
+/**
+ * `undefined` for `kind: "json"` specifically (every other kind always
+ * returns a real summary) - a contract entry's `kind` only ever coarsens
+ * a structured prop's real shape to the generic bucket "json" (see
+ * `PropCoercion`'s own comment); it was never meant to be a precise type,
+ * unlike `react-docgen-typescript`'s own inference, which DOES know a
+ * prop's exact TypeScript type (e.g. FigureGrid's `images: FigureSpec[]`).
+ * Returning `undefined` here (rather than the coarser `"unknown"` this
+ * used to return) lets `contractToArgTypes`'s caller omit `table.type`
+ * entirely for that prop, so Storybook's Controls panel keeps showing
+ * docgen's own more precise inferred type instead of this override
+ * silently hiding it.
+ */
+function typeSummary(entry: PropContractEntry): string | undefined {
   switch (entry.kind) {
     case "enum":
       return (
@@ -56,7 +71,7 @@ function typeSummary(entry: PropContractEntry): string {
     case "numberOrAuto":
       return 'number | "auto"';
     case "json":
-      return "unknown";
+      return undefined;
     default:
       return entry.kind;
   }
@@ -95,6 +110,7 @@ export function contractToArgTypes<Props extends object>(
       : entry.configurableDefault
         ? "Configurable"
         : "Props";
+    const typeSum = typeSummary(entry);
     argTypes[propName] = {
       description: entry.deprecated
         ? `${entry.description} Deprecated — use \`${entry.deprecated}\` instead.`
@@ -105,7 +121,7 @@ export function contractToArgTypes<Props extends object>(
         : {}),
       table: {
         category,
-        type: { summary: typeSummary(entry) },
+        ...(typeSum !== undefined ? { type: { summary: typeSum } } : {}),
         ...(entry.default !== undefined
           ? { defaultValue: { summary: JSON.stringify(entry.default) } }
           : {}),

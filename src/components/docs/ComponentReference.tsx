@@ -63,7 +63,19 @@ function propTypeSummary(entry: PropContractEntry): string {
 function defaultSummary(entry: PropContractEntry): string {
   if (entry.contextDependent) return "context-dependent (see description)";
   if (entry.default !== undefined) return JSON.stringify(entry.default);
-  if (entry.configurableDefault) return "none built in — configurable only";
+  // A `configurableDefault` prop with no literal `default` still has a
+  // real built-in fallback in most cases - it's just not a fixed literal
+  // this contract can state exactly (a CSS design token, e.g. `radius`
+  // resolving through `--met-radius-md`; a CSS-authored value, e.g.
+  // FigureGrid's `columns` defaulting to `--met-grid-columns: 6` in
+  // FigureGrid.css) - see componentContract.ts's own comment on why
+  // `default` is deliberately omitted for exactly these props. Neutral
+  // wording here, rather than asserting "none built in", which would be
+  // actively wrong for a prop that resolves through the theme/config
+  // system instead of a fixed literal.
+  if (entry.configurableDefault) {
+    return "built-in (theme/config default, not a fixed literal — see description)";
+  }
   return "—";
 }
 

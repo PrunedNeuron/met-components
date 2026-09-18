@@ -32,6 +32,15 @@ describe("contractToArgTypes", () => {
     expect(argTypes.label?.table.defaultValue).toBeUndefined();
   });
 
+  it("omits table.type for a json-kind prop, so Storybook falls back to react-docgen's own more precise inferred type instead of a blunt 'unknown'", () => {
+    const figureGrid = componentContracts.find((c) => c.name === "figure-grid");
+    if (!figureGrid)
+      throw new Error("figure-grid contract missing from registry");
+    const argTypes = contractToArgTypes(figureGrid);
+    expect(figureGrid.props.images?.kind).toBe("json");
+    expect(argTypes.images?.table.type).toBeUndefined();
+  });
+
   it("flags a deprecated prop's category and appends its replacement to the description", () => {
     for (const contract of componentContracts) {
       for (const [name, entry] of Object.entries(contract.props)) {
