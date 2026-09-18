@@ -1,6 +1,6 @@
 {
   "name": "met-components",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "React and TypeScript components compiled to native Custom Elements for DokuWiki.",
   "author": {
