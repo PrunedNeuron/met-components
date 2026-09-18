@@ -32,7 +32,7 @@
  * caption itself now lives in `.met-carousel__frame`, a new wrapper
  * around `.met-carousel__viewport` that also hosts this file's
  * `@container met-carousel` rules - see that selector's own comment
- * below for the three composition tiers it switches between.
+ * below for the two composition tiers it switches between.
  */
 
 @import "../../shared/generated-tokens.css";
@@ -159,16 +159,16 @@
 }
 
 /* The `container-type: inline-size` box this file's `@container
-   met-carousel` rules key off (see .met-carousel__caption's three tiers
+   met-carousel` rules key off (see .met-carousel__caption's two tiers
    below) - a dedicated wrapper around `.met-carousel__viewport` (Swiper's
    own root, an `aspect-ratio`+`overflow:hidden` box the fade effect
    owns) and `.met-carousel__caption` (a sibling of the viewport, never a
    descendant of it or of `.swiper-slide` - see .met-carousel__caption's
    own comment). `display:flex; flex-direction:column` only actually
-   matters at the Narrow tier - at Wide/Intermediate the caption is
-   `position:absolute` and so never participates in this flex flow, and
-   the viewport is this frame's only in-flow child either way, so its own
-   rendered box is identical to the frame's own box at those two tiers. */
+   matters at the Tray tier - at Wide the caption is `position:absolute`
+   and so never participates in this flex flow, and the viewport is this
+   frame's only in-flow child either way, so its own rendered box is
+   identical to the frame's own box at that tier. */
 .met-carousel__frame {
   display: flex;
   flex-direction: column;
@@ -271,13 +271,13 @@
    above 640px) - the centered glass pill, preserved pixel-for-pixel from
    before this component was made responsive. `.met-carousel__frame`'s
    own `@container met-carousel` rules further down override specific
-   properties for the Intermediate (480-640px, a full-width lower-third
-   band) and Narrow (<=480px, a normal-flow card below the media) tiers -
-   see those blocks' own comments for why each looks the way it does. At
-   Wide, the caption is `position:absolute` and so renders in exactly the
-   same box `.met-carousel__viewport` occupies (the frame's only other,
-   in-flow, child) - `bottom`/`left:50%` therefore position it exactly as
-   if it were still positioned relative to the viewport directly. */
+   properties for the Tray tier (<=640px, a normal-flow card below the
+   media - see that block's own comment for why it looks the way it
+   does). At Wide, the caption is `position:absolute` and so renders in
+   exactly the same box `.met-carousel__viewport` occupies (the frame's
+   only other, in-flow, child) - `bottom`/`left:50%` therefore position
+   it exactly as if it were still positioned relative to the viewport
+   directly. */
 .met-carousel__caption {
   position: absolute;
   bottom: var(--met-carousel-cap-bottom);
@@ -349,113 +349,35 @@
   z-index: 2;
 }
 
-/* ===== INTERMEDIATE TIER (480-640px container width) =====
-   The wide centered pill gets cramped here - see this file's top-of-file
-   header comment for the actual geometry this cut point is based on
-   (nav-band vertical clearance approaching zero at 640px, genuine
-   horizontal+vertical overlap by 480px). Switches to a full-width
-   lower-third band instead: `padding-inline` reserves exactly the nav
-   buttons' own horizontal footprint (`--met-carousel-nav-size` +
-   `--met-carousel-nav-offset`, plus a small clearance) so the two can
-   never overlap regardless of how much text the caption holds - a
-   structural fix, not a hope that centering happens to avoid it.
+/* ===== TRAY TIER (<=640px container width) =====
+   The wide centered pill gets cramped once the container drops much
+   below 640px (see this file's top-of-file header comment for the
+   geometry that cut point is based on) - a lower-third band tier was
+   tried here in an earlier pass, but even a full-width band still
+   covers a meaningful slice of the photo/faces, which is exactly what
+   this tier exists to avoid. So below 640px this jumps straight to a
+   normal-flow "tray": the caption leaves the image entirely and joins
+   ordinary document flow below it, in a plain, high-contrast
+   dark-on-white card - the CTA's own accent/white-text pairing (already
+   AA-tuned, see :host's own comment on --met-carousel-accent) is
+   untouched either way. It's already the viewport's next sibling in DOM
+   order (see Carousel.tsx), so `position: static` alone is enough to
+   place it there.
 
-   The band's HEIGHT is deliberately minimized rather than left to grow
-   with content: `.met-carousel__caption-content` below switches from its
-   base flat, stacked flow (title, then description, then CTA, each its
-   own row) to a two-column grid - title+description share one column,
-   the CTA sits beside them in its own column, vertically centered,
-   rather than adding a whole extra row underneath. This is exactly the
-   "wider, not taller" trade this band's own full width was reserved
-   for - a stacked layout wastes that width and pushes the band's bottom
-   edge up into the photo/faces above it for no benefit; a row layout
-   spends the width it already has instead. */
+   The tray is deliberately SEAMLESS with the media above it, not a
+   separate floating card: `.met-carousel__frame` below drops its `gap`
+   to 0, `.met-carousel__viewport` squares off its own bottom corners,
+   and the caption squares off its own top corners and drops its own
+   top border - so the rounded-rect silhouette reads as one continuous
+   shape (rounded top from the image, rounded bottom from the caption),
+   with the caption's hairline border only visible on the three edges
+   that are actually its own. */
 @container met-carousel (max-width: 639.98px) {
-  .met-carousel__caption {
-    inset-inline: 0;
-    left: auto;
-    transform: none;
-    width: auto;
-    max-width: none;
-    border-radius: 0;
-    text-align: left;
-    padding-inline: calc(
-      var(--met-carousel-nav-size) + var(--met-carousel-nav-offset) + 12px
-    );
-    padding-block: 10px 12px;
-    /* A full-width band needs its own edge-to-edge scrim - the pill's
-       glass background above only ever covered the pill's own small
-       footprint, not the whole width now under the nav buttons too. */
-    background: linear-gradient(
-      to top,
-      rgb(0 0 0 / 0.55) 0%,
-      rgb(0 0 0 / 0.18) 75%,
-      transparent 100%
-    );
-    /* -webkit- FIRST, standard LAST - see the base rule's own identical
-       comment on why this order is load-bearing with Lightning CSS. */
-    -webkit-backdrop-filter: blur(calc(var(--met-carousel-glass-blur) * 0.5))
-      saturate(var(--met-carousel-glass-sat));
-    backdrop-filter: blur(calc(var(--met-carousel-glass-blur) * 0.5))
-      saturate(var(--met-carousel-glass-sat));
-    box-shadow: none;
-    border: none;
-  }
-  .met-carousel__caption-content {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    column-gap: 16px;
-  }
-  .met-carousel__title {
-    grid-column: 1;
-    grid-row: 1;
-    margin-bottom: 2px;
-  }
-  .met-carousel__description {
-    grid-column: 1;
-    grid-row: 2;
-    margin-bottom: 0;
-    line-height: 1.35;
-  }
-  .met-carousel__cta {
-    grid-column: 2;
-    grid-row: 1 / 3;
-    align-self: center;
-    white-space: nowrap;
-  }
-}
-
-/* ===== NARROW TIER (<=480px container width) =====
-   No overlay composition survives here (see this file's header comment) -
-   the caption leaves the image entirely and joins normal document flow
-   below it. It's already the viewport's next sibling in DOM order (see
-   Carousel.tsx), so `position: static` alone is enough to place it there;
-   `.met-carousel__frame`'s own `gap` (below) supplies the spacing. There
-   is no photo behind the caption anymore, so the white-on-glass scheme
-   flips to a plain, high-contrast dark-on-white card instead - the CTA's
-   own accent/white-text pairing (already AA-tuned, see :host's own
-   comment on --met-carousel-accent) is untouched either way.
-
-   This query's own `max-width: 479.98px` also satisfies the Intermediate
-   block's `max-width: 639.98px` above (both are max-width, not a
-   disjoint range) - so without an explicit reset here, this tier would
-   silently inherit that block's two-column grid caption-content too.
-   There's no room for a side-by-side CTA at this width the way there is
-   at Intermediate's much wider band, so this resets back to plain
-   stacked flow - title, then description, then CTA, each its own row,
-   as this tier's own design intends. */
-@container met-carousel (max-width: 479.98px) {
   .met-carousel__frame {
-    gap: 12px;
+    gap: 0;
   }
-  .met-carousel__caption-content {
-    display: block;
-  }
-  .met-carousel__cta {
-    grid-column: unset;
-    grid-row: unset;
-    white-space: normal;
+  .met-carousel__viewport {
+    border-radius: var(--met-carousel-radius) var(--met-carousel-radius) 0 0;
   }
   .met-carousel__caption {
     position: static;
@@ -466,29 +388,30 @@
     width: auto;
     max-width: none;
     margin: 0;
-    border-radius: var(--met-carousel-cap-radius);
+    /* Square top corners (flush against the image above, no gap - see
+       this block's own header comment), rounded bottom corners only. */
+    border-radius: 0 0 var(--met-carousel-cap-radius)
+      var(--met-carousel-cap-radius);
     text-align: left;
     color: #1a1a1a;
     background: #fff;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     box-shadow: none;
-    /* A hairline border - the same convention this project's own
-       Figure.css already uses for its "boxed" caption style - so this
-       card reads as a deliberate, contained part of the carousel rather
-       than bare text floating below the photo, now that it's no longer
-       a glass overlay ON the photo to give it a visual edge. */
+    /* A hairline border on the three free edges only - the same
+       convention this project's own Figure.css already uses for its
+       "boxed" caption style - so this card reads as a deliberate,
+       contained part of the carousel. No top border: that edge is
+       flush against the image above, and a border there would draw a
+       redundant seam across a boundary that shouldn't visually exist. */
     border: 1px solid rgb(0 0 0 / 0.08);
+    border-top: none;
     padding: 16px var(--met-carousel-cap-pad-h);
   }
   .met-carousel__title {
-    grid-column: unset;
-    grid-row: unset;
     margin-bottom: 4px;
   }
   .met-carousel__description {
-    grid-column: unset;
-    grid-row: unset;
     margin-bottom: 10px;
     line-height: 1.5;
   }
@@ -538,9 +461,9 @@
   font-weight: 400;
   line-height: 1.5;
   letter-spacing: normal;
-  /* Inherits `.met-carousel__caption`'s own `color` (white at Wide/
-     Intermediate, dark at Narrow - see that selector's own per-tier
-     rules) rather than hardcoding a color here - `opacity` alone gives
+  /* Inherits `.met-carousel__caption`'s own `color` (white at Wide,
+     dark at Tray - see that selector's own per-tier rules) rather than
+     hardcoding a color here - `opacity` alone gives
      the description its slightly-quieter-than-the-title look while
      staying correct under whichever text color the active tier sets,
      with no risk of a same-specificity cascade fight between this rule

@@ -1,5 +1,5 @@
 import { type RefObject, useEffect } from "react";
-import { CAROUSEL_INTERMEDIATE_MAX_WIDTH } from "./carouselResponsiveTiers";
+import { CAROUSEL_TRAY_MAX_WIDTH } from "./carouselResponsiveTiers";
 
 const CAPTION_SELECTOR = ".met-carousel__caption";
 const TEXT_SELECTOR = "h3, p";
@@ -52,13 +52,12 @@ const MAX_BALANCED_LINES = 2;
  * other's captions.
  *
  * Only the WIDE tier's centered glass pill wants an explicit balanced
- * width at all - Carousel.css's own Intermediate/Narrow `@container`
- * rules size the caption with plain CSS (`width: auto`/`inset-inline: 0`
- * or normal document flow), and a JS-set inline `width` would fight that
- * unconditionally (an inline style always outranks a stylesheet rule,
- * container query or not). So below the Intermediate cut this bails
- * immediately after the reset, leaving `caption.style.width` unset for
- * CSS alone to govern.
+ * width at all - Carousel.css's own Tray `@container` rule sizes the
+ * caption with plain CSS (normal document flow), and a JS-set inline
+ * `width` would fight that unconditionally (an inline style always
+ * outranks a stylesheet rule, container query or not). So below the
+ * Tray cut this bails immediately after the reset, leaving
+ * `caption.style.width` unset for CSS alone to govern.
  */
 export function fitCaptionsToBalancedText(root: ParentNode): void {
   const caption = root.querySelector<HTMLElement>(CAPTION_SELECTOR);
@@ -78,7 +77,7 @@ export function fitCaptionsToBalancedText(root: ParentNode): void {
   // this guard is a real no-op under test, by construction.
   if (root instanceof HTMLElement) {
     const width = root.getBoundingClientRect().width;
-    if (width > 0 && width <= CAROUSEL_INTERMEDIATE_MAX_WIDTH) return;
+    if (width > 0 && width <= CAROUSEL_TRAY_MAX_WIDTH) return;
   }
 
   const textEls = Array.from(

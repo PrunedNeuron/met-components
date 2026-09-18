@@ -452,7 +452,7 @@ test.describe("met-carousel responsive tiers (container queries)", () => {
     }
   });
 
-  test("nav buttons and caption never overlap at Intermediate (~600px) or Narrow (~390px) widths", async ({
+  test("nav buttons and caption never overlap at Tray-tier ~600px or ~390px widths", async ({
     page,
   }) => {
     await page.goto("/carousel.html");

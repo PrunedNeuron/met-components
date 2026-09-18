@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CAROUSEL_INTERMEDIATE_MAX_WIDTH } from "./carouselResponsiveTiers";
+import { CAROUSEL_TRAY_MAX_WIDTH } from "./carouselResponsiveTiers";
 import { fitCaptionsToBalancedText } from "./useBalancedCarouselCaptions";
 
 function stubRect(width: number, height: number): DOMRect {
@@ -100,7 +100,7 @@ describe("fitCaptionsToBalancedText", () => {
     it("assigns a balanced width when root reports a Wide-tier width", () => {
       const { root, caption } = buildWrappedCaption();
       vi.spyOn(root, "getBoundingClientRect").mockReturnValue(
-        stubRect(CAROUSEL_INTERMEDIATE_MAX_WIDTH + 1, 300),
+        stubRect(CAROUSEL_TRAY_MAX_WIDTH + 1, 300),
       );
 
       fitCaptionsToBalancedText(root);
@@ -109,10 +109,10 @@ describe("fitCaptionsToBalancedText", () => {
       root.remove();
     });
 
-    it("bails out (leaves width unset) when root reports an Intermediate/Narrow-tier width, even with content that would otherwise be balanced", () => {
+    it("bails out (leaves width unset) when root reports a Tray-tier width, even with content that would otherwise be balanced", () => {
       const { root, caption } = buildWrappedCaption();
       vi.spyOn(root, "getBoundingClientRect").mockReturnValue(
-        stubRect(CAROUSEL_INTERMEDIATE_MAX_WIDTH, 200),
+        stubRect(CAROUSEL_TRAY_MAX_WIDTH, 200),
       );
 
       fitCaptionsToBalancedText(root);
