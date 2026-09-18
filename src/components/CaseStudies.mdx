@@ -2,13 +2,18 @@ import { Meta } from "@storybook/addon-docs/blocks";
 import { Figure } from "./figure/Figure";
 import { FigureGrid } from "./figure-grid/FigureGrid";
 import { CodeTabs } from "./docs/CodeTabs";
+import { RealElement } from "./docs/RealElement";
 
-<Meta title="Case Studies" />
+<Meta
+  title="Case Studies"
+  summary="Real, published research content (captions, imagery, LaTeX) pulled from live SPP 2115 project pages - the one page in this Storybook that loads real external imagery instead of generated placeholders, showing every authoring form (flat images= JSON, nested <met figure> children, and a Carousel) applied to the same real content."
+/>
 
 # Case Studies
 
 Every other reference page in this Storybook — <a href="./?path=/docs/figure--docs" target="_top">Figure</a>,
 <a href="./?path=/docs/figuregrid--docs" target="_top">FigureGrid</a>, <a href="./?path=/docs/math--docs" target="_top">Math</a>,
+<a href="./?path=/docs/carousel--docs" target="_top">Carousel</a>,
 <a href="./?path=/docs/recipes--docs" target="_top">Recipes</a> — deliberately renders small,
 dependency-free generated placeholder art (see `docs/sampleImages.ts`), so
 the reference itself loads instantly, works offline, and never depends on a
@@ -21,11 +26,15 @@ the University of Bonn's SPP 2115 research wiki
 components are built for. Nothing here is a mockup: this is what the
 authoring pattern `<met figure ...>`/`<met figure-grid ...>` actually looks
 like once real researchers use it to describe real field campaigns, model
-evaluations, and lab experiments. Where a caption's original LaTeX used a
-package macro this project doesn't load (`\degree`, from the `gensymb`
-package), it's rewritten as the equivalent, more portable `^\circ` — the
-only intentional edit anywhere on this page; everything else, wording
-included, is quoted from the source page linked under its heading.
+evaluations, and lab experiments — both the flat `images=` array form
+FigureGrid supports AND the nested `<met figure>`-children alternative (see
+the IcePolCKa section below, shown both ways), plus a `<met-carousel>`
+recomposed from that same real imagery at the bottom of the page. Where a
+caption's original LaTeX used a package macro this project doesn't load
+(`\degree`, from the `gensymb` package), it's rewritten as the equivalent,
+more portable `^\circ` — the only intentional edit to any quoted caption on
+this page; everything else, wording included, is quoted from the source
+page linked under its heading.
 
 Because this content loads from an external host, unlike the rest of this
 Storybook, a slow or offline connection will show each figure's built-in
@@ -178,6 +187,58 @@ two panels and a `credit` line attributing the original figure:
   loadAnimation="zoom-in"
 />
 
+**The same IcePolCKa comparison, authored as nested `<met figure>` children
+instead.** The flat `images=` JSON array above is one valid way to write
+this grid — composing it from real, independent `<met figure>` children is
+the other, and is what a team actually reaches for once a grid needs
+per-child behavior the JSON array can't express (an independent `lightbox`/
+`zoomable`/`loadAnimation` per child, or a figure that's easier to add
+incrementally to a page than to splice into one JSON blob). This renders
+the real, registered `<met-figure-grid>` with real `<met-figure>` light-DOM
+children — not a simplified stand-in (see the
+<a href="./?path=/docs/figuregrid--docs" target="_top">FigureGrid</a> page's
+own "Alternative: nested `<met figure>` children" section for why a plain
+React render can't demonstrate this form at all):
+
+```
+<met figure-grid columns="2" load-animation="zoom-in">
+    <met figure src="...icepolcka_2025_lmu_2.png" alt="Convective cores" title="Convective cores">
+    <met figure src="...icepolcka_2025_lmu_3.png" alt="Stratiform precipitation" title="Stratiform precipitation">
+</met>
+```
+
+<RealElement
+  spec={{
+    name: "figure-grid",
+    attrs: { columns: "2", "load-animation": "zoom-in" },
+    children: [
+      {
+        name: "figure",
+        attrs: {
+          src: "https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:icepolcka_2025_lmu_2.png",
+          alt: "Convective cores",
+          title: "Convective cores",
+        },
+      },
+      {
+        name: "figure",
+        attrs: {
+          src: "https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:icepolcka_2025_lmu_3.png",
+          alt: "Stratiform precipitation",
+          title: "Stratiform precipitation",
+        },
+      },
+    ],
+  }}
+/>
+
+Every other prop on each child Figure — its own `title`, its own
+`loadAnimation`, an independent `lightbox` — stays exactly as if that
+Figure were standalone; only `columns` (and any `figureDefaults`) belong to
+the grid itself. See <a href="./?path=/docs/recipes--docs#a-case-study-highlights-reel" target="_top">Recipes</a>
+for the same composition pattern applied to `<met-carousel>`, the one
+component in this library with no other authoring form at all.
+
 ## Research stay at Mainz — ice crystal growth-regime transitions
 
 Dr. Leonie von Terzi and Dr. Stefan Kneifel (LMU Munich) spent a week in the
@@ -275,16 +336,72 @@ grid `caption` below it):
   loadAnimation="zoom-in"
 />
 
+## SPP 2115 highlights reel — a Carousel built from real campaign imagery
+
+`<met-carousel>` postdates all five projects above, so no live SPP 2115
+page has published one yet — but its only allowed content is real,
+independent `<met-carousel-slide>` children, so there's no reason a
+highlights reel can't reuse the exact same published images and captions
+already quoted earlier on this page, one slide per project. This is the
+real, registered `<met-carousel>`/`<met-carousel-slide>` custom elements —
+Carousel has no other authoring form to fall back to (see the
+<a href="./?path=/docs/carousel--docs" target="_top">Carousel</a> page):
+
+<RealElement
+  spec={{
+    name: "carousel",
+    attrs: { label: "SPP 2115 project highlights" },
+    children: [
+      {
+        name: "carousel-slide",
+        attrs: {
+          src: "https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:corsipp_prom_1_abstract.png",
+          title: "CORSIPP — SAIL campaign, Colorado Rockies",
+          href: "https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=projects:corsipp",
+        },
+        body: "Riming and secondary ice production in orographic terrain, studied with a scanning W-band radar and the Video In-Situ Snowfall Sensor.",
+      },
+      {
+        name: "carousel-slide",
+        attrs: {
+          src: "https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:operation_hydrometeors_2024_unibonn_1.png",
+          title: "Operation Hydrometeors — ICON polarimetric forward operator",
+          href: "https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=projects:operation_hydrometeors",
+        },
+        body: "Comparing synthetic and observed Quasi-Vertical Profiles through the melting layer.",
+      },
+      {
+        name: "carousel-slide",
+        attrs: {
+          src: "https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:icepolcka_2025_lmu_2.png",
+          title: "IcePolCKa — C-/Ka-band radar pair",
+          href: "https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=projects:icepolcka",
+        },
+        body: "Convective initiation and ice growth, evaluated against five WRF cloud-microphysics schemes.",
+      },
+    ],
+  }}
+/>
+
+Each slide's caption here is written as body content (the preferred
+authoring form — see the Carousel page's "Two ways to write a slide's
+caption"), and each links out to its own project page via `href` — the same
+real DokuWiki content, just recomposed into a different component.
+
 ## What this page demonstrates
 
-Reading top to bottom, these five case studies exercise nearly every
-authoring pattern documented elsewhere in this Storybook, but on content
-nobody wrote for a demo: LaTeX embedded directly in a caption (Figure,
-Math), multi-line HTML with styled inline elements, per-image captions
+Reading top to bottom, these case studies exercise nearly every authoring
+pattern documented elsewhere in this Storybook, but on content nobody
+wrote for a demo: LaTeX embedded directly in a caption (Figure, Math),
+multi-line HTML with styled inline elements, per-image captions
 independent of a grid's shared one, `source`/`credit` attribution lines,
-`layout="row"` versus `columns`-based grids, and the scroll-triggered entrance
-animations every figure on the real wiki actually uses. If something here
-renders differently than you'd expect from a prop's description on the
-<a href="./?path=/docs/figure--docs" target="_top">Figure</a> or <a href="./?path=/docs/figuregrid--docs" target="_top">FigureGrid</a>
+`layout="row"` versus `columns`-based grids, the flat `images=` JSON array
+versus nested `<met figure>` composition for the identical content, a
+`<met-carousel>` built entirely from real published imagery, and the
+scroll-triggered entrance animations every figure on the real wiki
+actually uses. If something here renders differently than you'd expect
+from a prop's description on the
+<a href="./?path=/docs/figure--docs" target="_top">Figure</a>, <a href="./?path=/docs/figuregrid--docs" target="_top">FigureGrid</a>,
+or <a href="./?path=/docs/carousel--docs" target="_top">Carousel</a>
 page, that's worth investigating — real content is the best regression test
 this reference has.

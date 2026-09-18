@@ -24,6 +24,14 @@ import figureBaseCss from "../src/shared/figure-base.css?raw";
 import generatedTokensCss from "../src/shared/generated-tokens.css?raw";
 import theme from "./theme";
 
+// Carousel/CarouselSlide are deliberately absent here - their own stories
+// never render the plain React component this rewrite targets at all
+// (see Carousel.stories.tsx's own comment on why: Carousel reads its
+// slides from a real Shadow DOM host's light-DOM children, which a plain
+// React render can never have). They render the REAL, registered custom
+// element instead, which already adopts Carousel.css/CarouselSlide.css
+// into its own real Shadow DOM via defineMetElement - no `:host`
+// rewriting needed, or possible, for a genuinely shadow-rooted element.
 const previewStyles = [
   figureBaseCss.replace(
     '@import "./generated-tokens.css";',
@@ -77,8 +85,11 @@ const preview: Preview = {
           "Figure",
           "FigureGrid",
           "Math",
+          "Carousel",
+          "CarouselSlide",
           "Recipes",
           "Case Studies",
+          "Reference",
         ],
       },
     },

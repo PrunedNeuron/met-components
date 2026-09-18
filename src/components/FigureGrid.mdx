@@ -1,13 +1,19 @@
 import { Controls, Meta, Primary } from "@storybook/addon-docs/blocks";
 import * as FigureGridStories from "./figure-grid/FigureGrid.stories";
 import { FigureGrid } from "./figure-grid/FigureGrid";
+import { figureGridContract } from "../contracts/figure-grid.contract";
 import { CodeTabs } from "./docs/CodeTabs";
+import { ComponentReference } from "./docs/ComponentReference";
+import { RealElement } from "./docs/RealElement";
 import { Swatch, SwatchGrid } from "./docs/Swatch";
 import { Playground } from "./docs/Playground";
 import { FIGURE_GRID_PRESETS } from "./docs/playgroundPresets";
 import { sampleRadarTile, sampleSatelliteView } from "./docs/sampleImages";
 
-<Meta of={FigureGridStories} />
+<Meta
+  of={FigureGridStories}
+  summary="A grid or row of images sharing one gallery lightbox - covers the flat images= JSON authoring form, the nested <met figure>-children alternative with figureDefaults, layout/columns/variant, and the generated API table for <met-figure-grid>."
+/>
 
 # FigureGrid
 
@@ -23,15 +29,31 @@ images='[{"src":"...","alt":"...","caption":"..."}]'
 **Alternative: nested `<met figure>` children.** Instead of an `images`
 array, a `<met figure-grid>` can wrap real, independent `<met figure>`
 children directly — each one keeps its own full prop set (its own alt
-text, caption, lightbox behavior, zoom):
+text, caption, lightbox behavior, zoom). This is a real, registered
+`<met-figure-grid>` mounted with real `<met-figure>` light-DOM children —
+not a simplified React stand-in (FigureGrid reads nested children the same
+way Carousel reads its slides — see `useFigureChildren.ts`'s own comment —
+so only a genuine custom-element host has any children to read at all):
 
 ```
 <met figure-grid lightbox columns="3">
-  <met figure src="tile_0.png" alt="Frame 0" title="12:00 UTC">
-  <met figure src="tile_1.png" alt="Frame 1" title="13:00 UTC">
-  <met figure src="tile_2.png" alt="Frame 2" title="14:00 UTC">
+    <met figure src="tile_0.png" alt="Frame 0" title="12:00 UTC">
+    <met figure src="tile_1.png" alt="Frame 1" title="13:00 UTC">
+    <met figure src="tile_2.png" alt="Frame 2" title="14:00 UTC">
 </met>
 ```
+
+<RealElement
+  spec={{
+    name: "figure-grid",
+    attrs: { lightbox: "true", columns: "3" },
+    children: [
+      { name: "figure", attrs: { src: sampleRadarTile(0, 480, 320), alt: "Frame 0", title: "12:00 UTC" } },
+      { name: "figure", attrs: { src: sampleRadarTile(1, 480, 320), alt: "Frame 1", title: "13:00 UTC" } },
+      { name: "figure", attrs: { src: sampleRadarTile(2, 480, 320), alt: "Frame 2", title: "14:00 UTC" } },
+    ],
+  }}
+/>
 
 A grid built this way still shares one gallery lightbox across its
 children when it itself requests `lightbox` — each child's own click
@@ -39,12 +61,12 @@ still opens *this* grid's shared gallery at the right index, not its own
 separate one — but every other prop on a child Figure stays exactly as
 if that Figure were standalone. The two forms (`images=` vs. nested
 children) are mutually exclusive per `<met figure-grid>` instance: an
-instance uses whichever shape its own markup is written in. This page's
-remaining examples all use the `images=` form, since that's what this
-Storybook environment (a pure React render, not a real browser custom
-element) can demonstrate live — the nested form only exists once
-`<met-figure-grid>`/`<met-figure>` are real, upgraded custom elements
-with actual light DOM, which is exactly what a real wiki page gives them.
+instance uses whichever shape its own markup is written in. Everywhere
+else on this page uses the `images=` form for its examples (`<Controls/>`,
+the `<Playground>` below, and every per-prop section) since that's what a
+plain-React render can demonstrate directly — the nested form's own
+examples above and in "`figureDefaults`" below are the only two places on
+this page that mount the real custom element instead.
 
 **`figureDefaults`** sets collection-level defaults for those nested
 children, for any Figure prop that isn't marked "per-image" — a shared
@@ -53,10 +75,21 @@ value explicitly:
 
 ```
 <met figure-grid lightbox figure-defaults='{"variant":"card","fit":"cover"}'>
-  <met figure src="tile_0.png" alt="Frame 0">
-  <met figure src="tile_1.png" alt="Frame 1" variant="outline">
+    <met figure src="tile_0.png" alt="Frame 0">
+    <met figure src="tile_1.png" alt="Frame 1" variant="outline">
 </met>
 ```
+
+<RealElement
+  spec={{
+    name: "figure-grid",
+    attrs: { lightbox: "true", "figure-defaults": '{"variant":"card","fit":"cover"}' },
+    children: [
+      { name: "figure", attrs: { src: sampleRadarTile(0, 480, 320), alt: "Frame 0" } },
+      { name: "figure", attrs: { src: sampleRadarTile(1, 480, 320), alt: "Frame 1", variant: "outline" } },
+    ],
+  }}
+/>
 
 Here every child gets `variant="card"` and `fit="cover"` except the
 second, which explicitly overrides `variant` back to `"outline"` — an
@@ -390,3 +423,12 @@ ensemble members, side by side for direct visual comparison.
   variant="card"
   loadAnimation="fade-up"
 />
+
+## Reference / API
+
+The complete public API, generated straight from `figureGridContract`
+(`src/contracts/figure-grid.contract.ts`) — see the standalone
+<a href="./?path=/docs/reference-api--docs" target="_top">Reference / API</a>
+page for every component's contract in one place.
+
+<ComponentReference contract={figureGridContract} />

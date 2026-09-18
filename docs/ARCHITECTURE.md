@@ -1232,6 +1232,20 @@ hover docs and attribute autocomplete for `<met-*>`/`<wiki-*>` tags in
 any `.html` file opened in this workspace. Generating the file was never
 by itself enough - nothing consumed it until this wiring existed.
 
+A third, separate machine-readable output exists for a third, separate
+consumer: Storybook 10.6+'s own built-in `features.componentsManifest`
+(`.storybook/main.ts`) generates `storybook-static/manifests/components.json`
+and `manifests/docs.json` on every `pnpm run storybook`/`storybook:build` -
+not derived from the contracts directly like the two outputs above, but
+from the same `react-docgen-typescript` extraction and MDX content this
+Storybook already produces for its own human-facing Controls tables and
+docs pages. Aimed at AI coding agents/tooling (Storybook's own MCP
+integration reads it), not a DokuWiki-authoring editor or the PHP plugin -
+see `docs/DEVELOPER_GUIDE.md` §4 for where it's documented day-to-day.
+Nothing in this project reads it back, so unlike the two `dist/*.json`
+outputs above, there's no "keep this wired up" step - it's purely
+additional, generated export.
+
 ---
 
 ## Keeping this file current

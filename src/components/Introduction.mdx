@@ -1,10 +1,14 @@
 import { Meta, Unstyled } from "@storybook/addon-docs/blocks";
-import { Aperture, BookOpen, CloudSun, GitBranch, Grid3x3, Microscope, NotebookText, Palette, SquareTerminal, Sigma } from "lucide-react";
+import { Aperture, BookOpen, Braces, CloudSun, GalleryHorizontal, GitBranch, Grid3x3, Microscope, NotebookText, Palette, SquareTerminal, Sigma } from "lucide-react";
 import { Figure } from "./figure/Figure";
 import { sampleSatelliteView } from "./docs/sampleImages";
+import { componentContracts } from "../contracts/registry";
 import pkg from "../../package.json";
 
-<Meta title="Introduction" />
+<Meta
+  title="Introduction"
+  summary="Landing page for met-components: React + TypeScript components compiled to native browser Custom Elements for authoring rich figures, image grids, LaTeX math, and image carousels directly in DokuWiki pages. Links to every other page, plus events, styling/::part(), and troubleshooting reference."
+/>
 
 <Unstyled>
   <div
@@ -107,8 +111,10 @@ change to regenerate it; CI does the same via `pnpm run check`.
       { icon: Aperture, name: "Figure", tag: "figure--docs", desc: "A single image with a caption, optional lightbox, and extensive styling." },
       { icon: Grid3x3, name: "FigureGrid", tag: "figuregrid--docs", desc: "A grid or row of images sharing one gallery lightbox." },
       { icon: Sigma, name: "Math", tag: "math--docs", desc: "Standalone LaTeX rendering via MathJax v4 (KaTeX fallback)." },
+      { icon: GalleryHorizontal, name: "Carousel", tag: "carousel--docs", desc: "An autoplaying image carousel with per-slide captions and CTAs." },
       { icon: NotebookText, name: "Recipes", tag: "recipes--docs", desc: "Common authoring patterns, wiki markup side-by-side with the live result." },
       { icon: Microscope, name: "Case Studies", tag: "case-studies--docs", desc: "Real published figures from the live research wiki — real captions, real imagery, real LaTeX." },
+      { icon: Braces, name: "Reference / API", tag: "reference-api--docs", desc: "The complete, generated public API for every component — one canonical table per component." },
     ].map(({ icon: Icon, name, tag, desc }) => (
       <a
         key={name}
@@ -308,14 +314,34 @@ document.querySelector("met-figure").addEventListener("met-figure-open", (e) => 
 });
 ```
 
-| Event | Fires on | `detail` |
-|---|---|---|
-| `met-figure-open` | `<met-figure>` | `{ index: 0 }` — always 0, a single-image lightbox |
-| `met-figure-close` | `<met-figure>` | `{ index: 0 }` — once the exit animation finishes, not on the initial dismiss click |
-| `met-figure-grid-open` | `<met-figure-grid>` | `{ index }` of the clicked thumbnail |
-| `met-figure-grid-navigate` | `<met-figure-grid>` | `{ index }` of the newly-shown image (prev/next, arrow keys) |
-| `met-figure-grid-close` | `<met-figure-grid>` | `{ index }` of the image showing when closed, once the exit animation finishes |
-| `met-math-error` | `<met-math>` | `{ message }` — the engine's own error text, when `tex` fails to render |
+The full list below is generated straight from every component's own
+`ComponentContract` (`src/contracts/registry.ts`) — a new event, or a new
+component that dispatches one, appears here automatically:
+
+<Unstyled>
+  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.88rem", margin: "1rem 0" }}>
+    <thead>
+      <tr>
+        <th style={{ textAlign: "left", padding: "0.4rem 0.6rem", borderBottom: "1px solid rgba(0,0,0,0.12)" }}>Event</th>
+        <th style={{ textAlign: "left", padding: "0.4rem 0.6rem", borderBottom: "1px solid rgba(0,0,0,0.12)" }}>Fires on</th>
+        <th style={{ textAlign: "left", padding: "0.4rem 0.6rem", borderBottom: "1px solid rgba(0,0,0,0.12)" }}>detail</th>
+      </tr>
+    </thead>
+    <tbody>
+      {componentContracts.flatMap((contract) =>
+        (contract.events ?? []).map((event) => (
+          <tr key={event.name}>
+            <td style={{ padding: "0.4rem 0.6rem", borderBottom: "1px solid rgba(0,0,0,0.06)", fontFamily: "monospace" }}>{event.name}</td>
+            <td style={{ padding: "0.4rem 0.6rem", borderBottom: "1px solid rgba(0,0,0,0.06)", fontFamily: "monospace" }}>&lt;{contract.tag}&gt;</td>
+            <td style={{ padding: "0.4rem 0.6rem", borderBottom: "1px solid rgba(0,0,0,0.06)", color: "var(--met-color-text-muted)" }}>
+              {event.detail ? <code>{event.detail}</code> : "—"} — {event.description}
+            </td>
+          </tr>
+        )),
+      )}
+    </tbody>
+  </table>
+</Unstyled>
 
 TypeScript projects consuming the built plugin get these typed automatically
 via `HTMLElementEventMap`/`HTMLElementTagNameMap` augmentation
@@ -344,12 +370,26 @@ met-figure, met-figure-grid {
 **`::part()`** for a few sanctioned internal hooks:
 
 ```css
-met-figure::part(image) { filter: grayscale(1); }      /* Figure: media, image, caption */
-met-figure-grid::part(items) { gap: 1rem; }              /* FigureGrid: items, caption */
-met-figure::part(lightbox)::backdrop { background: rgba(0,0,0,0.8); } /* lightbox, lightbox-frame,
-                                                                          lightbox-image, lightbox-caption,
-                                                                          lightbox-close */
+met-figure::part(image) { filter: grayscale(1); }      /* Figure: media, image, caption,
+                                                            lightbox, lightbox-frame, lightbox-image,
+                                                            lightbox-caption, lightbox-close */
+met-figure-grid::part(items) { gap: 1rem; }              /* FigureGrid: items, caption, plus the
+                                                              same shared lightbox parts as Figure */
+met-figure::part(lightbox)::backdrop { background: rgba(0,0,0,0.8); }
+met-carousel::part(viewport) { border-radius: 0; }      /* Carousel: viewport */
 ```
+
+See each component's own **Reference / API** section (linked from its page,
+or the standalone <a href="./?path=/docs/reference-api--docs" target="_top">Reference / API</a>
+page) for the generated, per-component `::part()` list, straight from its
+own contract — the block above only lists a representative sample, not
+every part. **CSS custom properties are not yet enumerated per-component
+in any contract** (only the global design tokens above are currently
+declared anywhere) — every component genuinely consumes more of its own
+`--met-<component>-*` properties than the generated reference currently
+shows (e.g. Carousel's own `--met-carousel-*` set in `Carousel.css`); this
+is a known gap in the contracts themselves, not something this page or
+the generated reference is hiding.
 
 ## Troubleshooting: "why isn't this rendering the way I expect?"
 

@@ -511,6 +511,14 @@ function GridItem({
   );
 }
 
+/**
+ * A grid or row of images sharing one gallery lightbox (prev/next
+ * navigation, counter) - the React component behind `<met-figure-grid>`.
+ * Accepts either a flat `images` JSON array or real nested `<met-figure>`
+ * light-DOM children. See `figureGridContract`
+ * (`src/contracts/figure-grid.contract.ts`) for the machine-readable
+ * version of this same public API.
+ */
 export function FigureGrid({
   images,
   figureDefaults,

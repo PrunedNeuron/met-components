@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { figureContract } from "../../contracts/figure.contract";
+import { contractToArgTypes } from "../docs/contractToArgTypes";
 import {
   sampleSatelliteView,
   sampleSoundingProfile,
@@ -19,10 +21,15 @@ const meta = {
     width: 600,
   },
   argTypes: {
-    // Custom-element-adapter-injected internal wiring (see
-    // shared/hostEvents.ts) - not part of the public API, hidden from
-    // the Controls table rather than shown as an undocumented,
-    // uncontrollable "container" prop.
+    // Contract-derived descriptions/controls/defaults for every real
+    // public prop (see contractToArgTypes.ts) - `container` below still
+    // needs its own explicit override since it's a real function
+    // parameter react-docgen-typescript infers directly from Figure.tsx's
+    // own signature, not a contract prop (it's deliberately excluded from
+    // FigureProps - see that file's own comment) - contractToArgTypes has
+    // no entry for it to override, so it would otherwise still show up as
+    // an undocumented, uncontrollable "container" prop.
+    ...contractToArgTypes(figureContract),
     container: { table: { disable: true } },
   },
 } satisfies Meta<typeof Figure>;

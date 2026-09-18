@@ -1,5 +1,6 @@
 import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import { Message } from "./Message";
+import { buildElementTree } from "./RealElement";
 import {
   ensurePlaygroundElementRegistered,
   PLAYGROUND_TAGS,
@@ -19,14 +20,17 @@ const MONO_FONT =
   '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 
 /**
- * A live, editable DokuWiki-markup-to-rendered-component playground -
- * type a real `<met figure ...>`/`<met figure-grid ...>`/`<met math ...>`
- * tag on the left, see it rendered on the right, using the SAME parsing
- * rules and the SAME registered custom element the real production wiki
- * uses (see `wikiMarkupParser.ts` and `registerPlaygroundElement.ts` for
- * exactly how - this is not a simplified re-implementation of the
- * components themselves, only of the plain-text-to-attributes step PHP
- * normally performs server-side).
+ * A live, editable DokuWiki-markup-to-rendered-component playground - type
+ * real `<met figure ...>`/`<met figure-grid ...>`/`<met math ...>`/
+ * `<met carousel>...</met>`/`<met carousel-slide ...>...</met>` markup on
+ * the left, see it rendered on the right, using the SAME parsing rules and
+ * the SAME registered custom element(s) the real production wiki uses (see
+ * `wikiMarkupParser.ts` and `registerPlaygroundElement.ts` for exactly how
+ * - this is not a simplified re-implementation of the components
+ * themselves, only of the plain-text-to-attributes/children step PHP
+ * normally performs server-side). A container's nested children (e.g.
+ * carousel's `carousel-slide`s) are built as REAL light-DOM child elements
+ * too, not React props - exactly how a real wiki page composes them.
  *
  * Deliberately renders the real `<met-*>` custom element (not the plain
  * React component used everywhere else in this Storybook) - the whole
@@ -53,14 +57,45 @@ export function Playground({
   const parsed = useMemo(() => parseWikiMarkup(source), [source]);
   const tagName = parsed.ok ? parsed.tag.name : null;
   const isKnownTag = tagName !== null && PLAYGROUND_TAGS.includes(tagName);
+  // Every nested child's own tag name (e.g. carousel's carousel-slide
+  // children) needs registering too, so they upgrade into real custom
+  // elements the moment they're appended below, not a bare unstyled
+  // HTMLUnknownElement.
+  const childTagNames = useMemo(
+    () =>
+      parsed.ok
+        ? Array.from(new Set((parsed.tag.children ?? []).map((c) => c.name)))
+        : [],
+    [parsed],
+  );
+  // A stable, value-based signature of childTagNames (sorted + joined) -
+  // parsed.tag.children (and therefore childTagNames itself) is a NEW
+  // array/object on every keystroke, even when the actual SET of child
+  // tag names hasn't changed (e.g. editing a slide's caption text). Using
+  // childTagNames directly as the registration effect's dependency below
+  // would re-run it - and re-enter the "loading" status - on every such
+  // edit, which unmounts/remounts the real custom element tree, resetting
+  // carousel position, autoplay, and any other live component state for
+  // no reason. This signature only changes when the set of tags actually
+  // registered needs to change.
+  const childTagsKey = [...childTagNames].sort().join(",");
+  const unknownChildTags = childTagNames.filter(
+    (name) => !PLAYGROUND_TAGS.includes(name),
+  );
 
-  // Loads (once, cached) the real *.element.ts for whichever component the
-  // markup currently names - see registerPlaygroundElement.ts.
+  // Loads (once, cached) the real *.element.ts for whichever component(s)
+  // the markup currently names - see registerPlaygroundElement.ts.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: childTagsKey (not childTagNames' own array identity) is the real reactive dependency - see its own comment.
   useEffect(() => {
     if (!isKnownTag || tagName === null) return;
     let cancelled = false;
     setStatus("loading");
-    ensurePlaygroundElementRegistered(tagName)
+    Promise.all(
+      [
+        tagName,
+        ...childTagNames.filter((n) => PLAYGROUND_TAGS.includes(n)),
+      ].map(ensurePlaygroundElementRegistered),
+    )
       .then(() => {
         if (!cancelled) {
           setStatus("ready");
@@ -78,7 +113,7 @@ export function Playground({
     return () => {
       cancelled = true;
     };
-  }, [isKnownTag, tagName]);
+  }, [isKnownTag, tagName, childTagsKey]);
 
   // Applies the parsed attributes directly to the real custom element via
   // setAttribute/removeAttribute - the exact same mechanism a browser uses
@@ -95,6 +130,25 @@ export function Playground({
     for (const [name, value] of Object.entries(attrs)) {
       if (el.getAttribute(name) !== value) el.setAttribute(name, value);
     }
+  }, [parsed, status]);
+
+  // Rebuilds real light-DOM child elements (e.g. <met-carousel-slide>
+  // inside <met-carousel>) from the parsed container's children on every
+  // edit - the "components" content-model authoring form. A child's
+  // captured rich BODY (its "rich" content model, e.g. a slide's caption)
+  // is folded into the same `caption` attribute a compact `caption="..."`
+  // would use, exactly as `rich.php`'s own render() does server-side -
+  // never assigned as live innerHTML, so this never re-introduces the
+  // exact live-markup risk that mechanism exists to avoid.
+  useEffect(() => {
+    const el = hostRef.current;
+    if (!el || !parsed.ok || status !== "ready") return;
+    const children = parsed.tag.children ?? [];
+    el.replaceChildren(
+      ...children
+        .filter((child) => PLAYGROUND_TAGS.includes(child.name))
+        .map((child) => buildElementTree(child)),
+    );
   }, [parsed, status]);
 
   const imagesJsonError =
@@ -311,6 +365,12 @@ export function Playground({
           <Message
             tone="warn"
             text={`"images" isn't valid JSON yet (${imagesJsonError}) — the grid can't render until it is.`}
+          />
+        )}
+        {parsed.ok && isKnownTag && unknownChildTags.length > 0 && (
+          <Message
+            tone="warn"
+            text={`Unrecognized child component(s) "${unknownChildTags.join('", "')}" — try one of: ${PLAYGROUND_TAGS.join(", ")}.`}
           />
         )}
         {parsed.ok && Object.keys(parsed.tag.attrs).length > 0 && (

@@ -1,0 +1,38 @@
+import { Meta, Unstyled } from "@storybook/addon-docs/blocks";
+import { componentContracts } from "../contracts/registry";
+import { ComponentReference } from "./docs/ComponentReference";
+
+<Meta
+  title="Reference/API"
+  summary="The complete, generated public API for every registered component - props, attributes, types, defaults, configurability, deprecations, events, slots, CSS parts/properties, tag aliases, and DokuWiki content rules - one table per src/contracts/registry.ts entry, straight from its ComponentContract."
+/>
+
+# Reference / API
+
+The complete, factual public API for every registered component — React
+prop, DokuWiki/HTML attribute, type, allowed values, default/default
+semantics, constraints, configurability, deprecations, events, slots, CSS
+parts, CSS custom properties, tag aliases, and DokuWiki content rules.
+
+This page renders one table per entry in
+[`src/contracts/registry.ts`](https://github.com/PrunedNeuron/met-components/blob/main/src/contracts/registry.ts) —
+the single canonical list of every public component — straight from each
+component's own `ComponentContract`
+(`src/contracts/*.contract.ts`, described in full in
+[`docs/ARCHITECTURE.md`](https://github.com/PrunedNeuron/met-components/blob/main/docs/ARCHITECTURE.md)).
+Nothing here is hand-copied: registering a new component, or changing an
+existing one's contract, updates this page automatically, with no matching
+edit required anywhere in this Storybook. The same `<ComponentReference>`
+component also appears at the bottom of each component's own page, scoped
+to just that one contract.
+
+<Unstyled>
+  <div style={{ display: "flex", flexDirection: "column", gap: "3rem", margin: "2rem 0" }}>
+    {componentContracts.map((contract) => (
+      <section key={contract.name}>
+        <h2 style={{ marginBottom: "0.25rem" }}>{contract.name}</h2>
+        <ComponentReference contract={contract} />
+      </section>
+    ))}
+  </div>
+</Unstyled>

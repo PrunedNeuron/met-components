@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { mathContract } from "../../contracts/math.contract";
+import { contractToArgTypes } from "../docs/contractToArgTypes";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: matches the public <met-math> tag, see Math.tsx's own comment.
 import { Math } from "./Math";
 
@@ -9,6 +11,7 @@ const meta = {
     tex: "E = mc^2",
   },
   argTypes: {
+    ...contractToArgTypes(mathContract),
     // See Figure.stories.tsx's identical override.
     container: { table: { disable: true } },
   },

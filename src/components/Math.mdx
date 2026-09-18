@@ -2,12 +2,17 @@ import { Controls, Meta, Primary } from "@storybook/addon-docs/blocks";
 import * as MathStories from "./math/Math.stories";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: matches the public <met-math> tag, see Math.tsx's own comment.
 import { Math } from "./math/Math";
+import { mathContract } from "../contracts/math.contract";
 import { CodeTabs } from "./docs/CodeTabs";
+import { ComponentReference } from "./docs/ComponentReference";
 import { Swatch, SwatchGrid } from "./docs/Swatch";
 import { Playground } from "./docs/Playground";
 import { MATH_PRESETS } from "./docs/playgroundPresets";
 
-<Meta of={MathStories} />
+<Meta
+  of={MathStories}
+  summary="Standalone LaTeX rendering via MathJax v4 (KaTeX build-time fallback) - inline vs. display mode, invalid-LaTeX error handling, and the same math pipeline Figure/FigureGrid captions use internally."
+/>
 
 # Math
 
@@ -174,3 +179,12 @@ finds in place, inline with the surrounding prose:
   layer and its mean virtual temperature — the same relationship used to convert observed radiosonde
   temperature and humidity profiles into geopotential height.
 </p>
+
+## Reference / API
+
+The complete public API, generated straight from `mathContract`
+(`src/contracts/math.contract.ts`) — see the standalone
+<a href="./?path=/docs/reference-api--docs" target="_top">Reference / API</a>
+page for every component's contract in one place.
+
+<ComponentReference contract={mathContract} />

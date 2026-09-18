@@ -2,6 +2,8 @@ import { Meta } from "@storybook/addon-docs/blocks";
 import { Figure } from "./figure/Figure";
 import { FigureGrid } from "./figure-grid/FigureGrid";
 import { CodeTabs } from "./docs/CodeTabs";
+import { Playground } from "./docs/Playground";
+import { CAROUSEL_PRESETS } from "./docs/playgroundPresets";
 import { Swatch, SwatchGrid } from "./docs/Swatch";
 import {
   sampleRadarTile,
@@ -10,7 +12,10 @@ import {
   sampleSynopticChart,
 } from "./docs/sampleImages";
 
-<Meta title="Recipes" />
+<Meta
+  title="Recipes"
+  summary="Common authoring patterns for a meteorology research wiki page, wiki markup shown alongside the live result, plus a large edge-cases/failure-modes section (malformed input, legacy markup, accessibility, print/static export) demonstrated against the real components rather than just described."
+/>
 
 # Recipes
 
@@ -256,6 +261,17 @@ carry a real link to the license text:
   width={320}
 />
 
+### A case-study highlights reel
+
+A `<met-carousel>` wrapping a few `<met-carousel-slide>` children — the
+container form Figure/FigureGrid also support, except Carousel has no
+other form at all (see the <a href="./?path=/docs/carousel--docs" target="_top">Carousel</a>
+page for the full write-up). Because a plain React render has no light-DOM
+children to read, this renders the real, registered custom elements, same
+as the Carousel page's own playground:
+
+<Playground presets={[CAROUSEL_PRESETS[0]]} height={420} />
+
 ## Compatibility & legacy authoring
 
 A wiki with years of published pages accumulates markup written against
@@ -288,10 +304,15 @@ unchanged, forever. These two produce byte-for-byte the same output:
 
 `lightbox`/`zoomable` are the current, discoverable boolean toggles;
 `clickAction="lightbox"`/`zoomPan` are their predecessors, kept working
-identically for already-published content. When both the old and new prop
-are set, the new one wins (`lightbox ?? clickAction === "lightbox"` in the
-component source) — but nobody needs to migrate anything for these to keep
-rendering exactly as they always have:
+identically for already-published content. `clickAction` is only ever
+consulted when `lightbox` itself is completely absent — an explicit
+`lightbox={true|false}` always wins outright, and an explicit
+`clickAction="none"` still counts as a deliberate "off" rather than
+"nothing specified" (see `shared/resolveFigureLightbox.ts`'s own
+`resolveLightboxIntent`: `lightbox ?? (clickAction === undefined ?
+undefined : clickAction === "lightbox") ?? fallback`) — but nobody needs
+to migrate anything for these to keep rendering exactly as they always
+have:
 
 Old wiki markup, unchanged since before `lightbox`/`zoomable` existed:
 
@@ -367,23 +388,25 @@ resolution order surprises people the first time:
   </Swatch>
 </SwatchGrid>
 
-**`FigureGrid` does not share this default.** Each `FigureSpec` has
-`lightboxCaption`/`hideLightboxCaption`, independently per image, but no
-`showLightboxCaption` — there's nothing to opt into, because the gallery
-lightbox caption is **shown by default**, falling back through
-`lightboxCaption ?? caption ?? alt`. Only `lightboxCaption === "false"` or
-`hideLightboxCaption === true` turn it off. Don't carry Figure's
-hide-by-default assumption over to a gallery:
+**`FigureGrid` shares this exact same tri-state resolution**, per image —
+each `FigureSpec` also has its own `showLightboxCaption`, byte-for-byte the
+same "explicit `hideLightboxCaption`/`lightboxCaption="false"` always wins,
+otherwise hidden unless explicitly opted in via `showLightboxCaption` or
+`hideLightboxCaption={false}`" logic as standalone Figure above — not the
+opposite. `figureDefaults` (or a runtime-configured
+`runtime.components.figure-grid.defaults`) can set `showLightboxCaption`
+collection-wide so every image opts in at once, still overridable per
+image:
 
-<CodeTabs source={`<met figure-grid images='[{"src":"goes16.jpg","title":"Fig. 1","caption":"Visible in the gallery lightbox with no opt-in needed."}]' columns="1" modifiers="card" lightbox>`} />
-<CodeTabs source={`<met figure-grid images='[{"src":"goes16.jpg","title":"Fig. 1","caption":"Never shown in the lightbox for this image.","hideLightboxCaption":true}]' columns="1" modifiers="card" lightbox>`} />
+<CodeTabs source={`<met figure-grid images='[{"src":"goes16.jpg","title":"Fig. 1","caption":"Not shown in the gallery lightbox by default — same as standalone Figure."}]' columns="1" modifiers="card" lightbox>`} />
+<CodeTabs source={`<met figure-grid images='[{"src":"goes16.jpg","title":"Fig. 1","caption":"Now shown, explicitly opted in.","showLightboxCaption":true}]' columns="1" modifiers="card" lightbox>`} />
 
 <SwatchGrid minWidth={220}>
-  <Swatch label="FigureGrid: shown by default" value="no lightboxCaption/hideLightboxCaption set" description="Open the lightbox — the per-image caption already shows, opposite of Figure's own default above.">
-    <FigureGrid images={[{ src: sampleSatelliteView(), title: "Fig. 1", caption: "Visible in the gallery lightbox with no opt-in needed." }]} columns={1} variant="card" lightbox width={220} />
+  <Swatch label="FigureGrid: hidden by default" value="no lightboxCaption/showLightboxCaption set" description="Open the lightbox — no caption appears, exactly like standalone Figure's own default above.">
+    <FigureGrid images={[{ src: sampleSatelliteView(), title: "Fig. 1", caption: "Not shown in the gallery lightbox by default — same as standalone Figure." }]} columns={1} variant="card" lightbox width={220} />
   </Swatch>
-  <Swatch label="FigureGrid: explicitly turned off" value='hideLightboxCaption: true' description="The only way to suppress it — there is no showLightboxCaption prop on FigureSpec to opt back in from, because there's nothing to opt into.">
-    <FigureGrid images={[{ src: sampleSatelliteView(), title: "Fig. 1", caption: "Never shown in the lightbox for this image.", hideLightboxCaption: true }]} columns={1} variant="card" lightbox width={220} />
+  <Swatch label="FigureGrid: opted in per image" value="showLightboxCaption: true" description="Open the lightbox — now it shows, falling back to this image's own title/caption, same fallback chain as Figure.">
+    <FigureGrid images={[{ src: sampleSatelliteView(), title: "Fig. 1", caption: "Now shown, explicitly opted in.", showLightboxCaption: true }]} columns={1} variant="card" lightbox width={220} />
   </Swatch>
 </SwatchGrid>
 
@@ -487,7 +510,7 @@ modifier applied:
 
 <CodeTabs source={`<met figure-grid images='[{"src":"tile_40.png","alt":""},{"src":"tile_41.png","alt":""},{"src":"tile_42.png","alt":""}]' columns="3" variant="quiet">`} />
 
-Console: `<met-figure-grid>: variant="quiet" is not supported here - ignored. Supported values: outline, card, frame`
+Console: `<met-figure-grid>: variant="quiet" is not supported here - ignored. Supported values: outline, card, frame, caption-top`
 
 <Swatch label='variant="quiet" on FigureGrid' value="ignored, warns in console" description="Renders with no variant chrome applied at all (as if variant were omitted) — open devtools to see the actual warning.">
   <FigureGrid images={Array.from({ length: 3 }, (_, i) => ({ src: sampleRadarTile(i + 40), alt: "" }))} columns={3} variant="quiet" />

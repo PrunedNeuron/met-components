@@ -24,6 +24,12 @@ type RenderState =
 // mathConfig.ts for the KaTeX/MathJax build-time switch. Safe in practice:
 // this file never uses the global Math object, and consumers always
 // import this as a named `{ Math }` import.
+/**
+ * Standalone LaTeX rendering (MathJax v4 by default, KaTeX as a build-time
+ * fallback) - the React component behind `<met-math>`. See `mathContract`
+ * (`src/contracts/math.contract.ts`) for the machine-readable version of
+ * this same public API.
+ */
 // biome-ignore lint/suspicious/noShadowRestrictedNames: deliberate, see comment above.
 export function Math({
   tex,

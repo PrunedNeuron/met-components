@@ -1,7 +1,9 @@
 import { Controls, Meta, Primary } from "@storybook/addon-docs/blocks";
 import * as FigureStories from "./figure/Figure.stories";
 import { Figure } from "./figure/Figure";
+import { figureContract } from "../contracts/figure.contract";
 import { CodeTabs } from "./docs/CodeTabs";
+import { ComponentReference } from "./docs/ComponentReference";
 import { Swatch, SwatchGrid } from "./docs/Swatch";
 import { Replay } from "./docs/Replay";
 import { Playground } from "./docs/Playground";
@@ -10,9 +12,13 @@ import {
   sampleSynopticChart,
   sampleSatelliteView,
   sampleSoundingProfile,
+  sampleRadarTile,
 } from "./docs/sampleImages";
 
-<Meta of={FigureStories} />
+<Meta
+  of={FigureStories}
+  summary="A single image with a caption, optional lightbox (zoom/pan), and extensive styling props - the complete reference for <met-figure>, covering every authoring form, accessibility/native-sizing props, and the generated API table."
+/>
 
 # Figure
 
@@ -456,6 +462,35 @@ default for everything else. Both apply to the on-page thumbnail only;
 the lightbox always shows `fullSrc`/`src` at full resolution regardless.
 `FigureGrid` supports the same two on each entry in `images`.
 
+## Accessibility & native sizing: `alt`, `decorative`, `intrinsicWidth`/`intrinsicHeight`
+
+`alt` falls back to a plain-text derivation of `caption`, then `title`, when
+omitted — an explicit `alt=""` is respected as-is (a deliberate "no
+alt text" author choice), never silently re-collapsed back into that
+fallback chain. `decorative` is the other way to reach the same `alt=""`
+result, but as an explicit, self-documenting choice for imagery that adds
+no information a screen-reader user needs (a repeated background texture,
+a purely illustrative accent graphic) — it also suppresses the
+missing-accessible-text development warning that an empty/omitted `alt`
+on a non-decorative figure would otherwise log:
+
+<CodeTabs source={`<met figure src="texture.png" decorative caption="Purely decorative — alt is forced empty and no dev warning is logged.">`} />
+
+<Figure src={sampleSynopticChart()} decorative caption="Purely decorative — alt is forced empty and no dev warning is logged." width={320} variant="card" />
+
+`intrinsicWidth`/`intrinsicHeight` set the real, native `<img width>`/`<img
+height>` — the image's actual pixel dimensions, letting the browser reserve
+its on-page footprint (and compute its aspect ratio) before the image file
+itself has loaded, preventing layout shift. This is distinct from `width`
+(a CSS custom property capping the *rendered* max width) and from `ratio`
+(an authored `aspect-ratio` override) — set `intrinsicWidth`/`intrinsicHeight`
+whenever the real pixel dimensions are known ahead of time, alongside
+either of the other two or on their own:
+
+<CodeTabs source={`<met figure src="radar.png" intrinsic-width="1600" intrinsic-height="900" width="600" caption="Reserves its 16:9 footprint immediately, before the image itself loads.">`} />
+
+<Figure src={sampleRadarTile(3, 1600, 900)} intrinsicWidth={1600} intrinsicHeight={900} width={600} caption="Reserves its 16:9 footprint immediately, before the image itself loads." variant="card" />
+
 ## `source`, `credit` & `license` — attribution
 
 Structured photo-credit metadata — a common need for figures sourced from
@@ -530,3 +565,12 @@ common in atmospheric-science figure captions:
   variant="card"
   width={420}
 />
+
+## Reference / API
+
+The complete public API, generated straight from `figureContract`
+(`src/contracts/figure.contract.ts`) — see the standalone
+<a href="./?path=/docs/reference-api--docs" target="_top">Reference / API</a>
+page for every component's contract in one place.
+
+<ComponentReference contract={figureContract} />

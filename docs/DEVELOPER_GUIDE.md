@@ -139,9 +139,22 @@ specifically of the thing that changed.
 **The component API reference is generated, not hand-written** — see
 `ARCHITECTURE.md` §7 for why. In practice:
 
-- **Changed/added a prop?** Edit its TSDoc comment (`/** ... */`) in
-  `Figure.tsx`/`FigureGrid.tsx`/`Math.tsx`/`shared/frameProps.ts`. Run
-  `pnpm run storybook` and check the Controls table picked it up correctly.
+- **Changed/added a prop?** Update its entry in the matching
+  `src/contracts/*.contract.ts` file (description, default, enum values,
+  `configurableDefault`, ...) — this is what the Controls table's
+  description/default/type, `<ComponentReference>`'s full reference table,
+  and the DokuWiki/editor-tooling outputs (§13) all actually read (see
+  `contractToArgTypes.ts`'s own comment on why it overrides
+  `react-docgen-typescript`'s inference for exactly these fields). Also
+  update the prop's own TSDoc comment (`/** ... */`) in
+  `Figure.tsx`/`FigureGrid.tsx`/`Math.tsx`/`Carousel.tsx`/
+  `CarouselSlide.tsx`/`shared/frameProps.ts` if the change affects it too —
+  TSDoc still drives the TypeScript type itself and is what
+  `react-docgen-typescript` falls back to for anything the contract
+  doesn't override (e.g. a JSON-kind prop's inferred structural type).
+  Editing only one of the two leaves the other stale. Run
+  `pnpm run storybook` and check the Controls table and that component's
+  own Reference/API section picked the change up correctly.
 - **Want a new live example?** Add a story to the relevant
   `*.stories.tsx`, or a new `<Swatch>`/`<SwatchGrid>` demo (see
   `src/components/docs/Swatch.tsx`) in that component's `.mdx` page.
@@ -161,6 +174,20 @@ specifically of the thing that changed.
 pnpm run storybook          # live preview while editing
 pnpm run storybook:build    # static build -> storybook-static/ (hosted at https://met-components.pages.dev/, mirrored to GitHub Pages on push to main)
 ```
+
+**Machine-readable component/docs manifests.** `.storybook/main.ts` enables
+Storybook 10.6+'s built-in `features.componentsManifest` — every
+`pnpm run storybook`/`storybook:build` also generates
+`manifests/components.json` (every component's props, types, defaults,
+and TSDoc descriptions, straight from the same `react-docgen-typescript`
+extraction the Controls tables use) and `manifests/docs.json` (every MDX
+page's raw content), with a human-browsable index at
+`manifests/components.html`. No extra dependency - this is a config flag
+on the `storybook` package already installed. Intended for tooling/AI
+agents that want structured access to this library's API without
+crawling rendered HTML; nothing in this project reads these back, so
+they're purely an additional export, not something to keep in sync by
+hand.
 
 **Project-level docs** (this file, `ARCHITECTURE.md`, `RELEASING.md`,
 `DEPRECATIONS.md`) live in `docs/`; only `README.md`, `CHANGELOG.md`, and
