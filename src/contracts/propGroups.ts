@@ -59,7 +59,7 @@ export const FRAME_PROP_CONTRACT = {
     inheritable: true,
     security: "none",
     description:
-      "Minimum reading width (px) applied to the whole figure whenever a caption is present.",
+      "Responsive reading-width floor (px) for the caption/text area whenever a caption is present. Widens the caption column when room allows - never enlarges the configured media width.",
   },
   captionPosition: {
     attribute: "caption-position",

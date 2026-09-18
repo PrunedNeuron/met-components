@@ -55,16 +55,22 @@
    tiny width. A reading-width floor - only when a caption is present -
    fixes this; min() caps it at 100% so it never forces horizontal
    overflow. Configurable via captionMinWidth (--met-caption-min-width).
-   The image itself isn't stretched to match in natural/fit mode - see
-   .met-figure__media's centering below. */
-.met-figure--has-caption {
+   This floor widens the OUTER figure/caption reading column only - it
+   never enlarges the media itself, which stays capped at its own
+   configured width (see .met-figure__media's own max-width/centering
+   below) regardless of how wide the figure grows to satisfy this floor.
+   Excluded for overlay captions (:not(.met-figure--overlay)): an overlay
+   caption is layered directly on top of the media, not laid out as its
+   own reading column, so it has no independent width to widen - see
+   .met-figure--overlay's own caption rule further down. */
+.met-figure--has-caption:not(.met-figure--overlay) {
   min-width: min(var(--met-caption-min-width), 100%);
 }
 /* If width is explicitly small, .met-figure-container would otherwise
    still constrain .met-figure to that value, making the min-width above
    overflow its own parent instead of widening the whole assembly. :has()
    propagates the same floor up to the wrapper. */
-.met-figure-container:has(.met-figure--has-caption) {
+.met-figure-container:has(.met-figure--has-caption:not(.met-figure--overlay)) {
   min-width: min(var(--met-caption-min-width), 100%);
 }
 
@@ -107,6 +113,17 @@
   border-radius: var(--met-figure-radius);
   background: var(--met-figure-bg);
   aspect-ratio: var(--met-figure-ratio);
+  /* The actual media-sizing cap: independent of however wide .met-figure
+     itself ends up (a caption's reading-width floor can push that past
+     this value - see .met-figure--has-caption above). width:100% below
+     still means "fill .met-figure's width" in the common case where
+     nothing has widened it past this cap, but this max-width stops that
+     inherited 100% from ever exceeding the configured `width` prop once
+     something has. Centered via the auto margins below whenever it ends
+     up narrower than .met-figure as a result. */
+  max-width: var(--met-figure-max-width);
+  margin-left: auto;
+  margin-right: auto;
   /* A no-op for the default cover-crop mode (image already fills both
      dimensions). Makes natural/fit mode look right once
      .met-figure--has-caption widens the figure past a natural-sized
@@ -126,7 +143,14 @@
    typography/box UA defaults need resetting here. */
 button.met-figure__media {
   padding: 0;
-  margin: 0;
+  /* Only the vertical UA button margin needs resetting - the horizontal
+     margins stay auto (the base rule above), which is what centers this
+     button whenever its own max-width cap makes it narrower than
+     .met-figure. An unqualified `margin: 0` here would win over that
+     (button.met-figure__media out-specifies the plain-class base rule)
+     and re-flush it to the left edge. */
+  margin-top: 0;
+  margin-bottom: 0;
   font: inherit;
   color: inherit;
   text-align: inherit;
@@ -740,6 +764,13 @@ button.met-figure__media {
   .met-figure--side .met-figure__media {
     flex: 1 1 55%;
     min-width: 0;
+    /* Overrides the base rule's auto centering margins - here the media
+       column's horizontal space comes from flex-grow/flex-basis against
+       its caption sibling, not self-centering; auto margins on the main
+       axis would otherwise claim free space ahead of flex-grow,
+       defeating the 55/45 split. */
+    margin-left: 0;
+    margin-right: 0;
   }
   .met-figure--side .met-figure__caption {
     flex: 1 1 45%;
