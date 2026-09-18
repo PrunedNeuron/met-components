@@ -1,5 +1,22 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { CAROUSEL_TRAY_MAX_WIDTH } from "./carouselResponsiveTiers";
 import { fitCaptionsToBalancedText } from "./useBalancedCarouselCaptions";
+
+function stubRect(width: number, height: number): DOMRect {
+  return {
+    width,
+    height,
+    top: 0,
+    left: 0,
+    right: width,
+    bottom: height,
+    x: 0,
+    y: 0,
+    toJSON() {
+      return this;
+    },
+  } as DOMRect;
+}
 
 // jsdom has no real layout engine (every element reports zero width/
 // height), so the actual balanced-width arithmetic can only be verified
@@ -38,5 +55,70 @@ describe("fitCaptionsToBalancedText", () => {
 
     rootA.remove();
     rootB.remove();
+  });
+
+  describe("the Wide-tier-only gate", () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    // Multi-line text is the only case fitCaptionsToBalancedText ever
+    // assigns an explicit width for at all (see the `maxLines <= 1` bail
+    // above) - so proving the gate actually short-circuits requires
+    // content that WOULD otherwise be balanced. jsdom reports zero
+    // height/lineHeight for everything by default, so both are stubbed
+    // here to simulate a genuinely wrapped, multi-line title.
+    function buildWrappedCaption(): {
+      root: HTMLElement;
+      caption: HTMLElement;
+    } {
+      const root = document.createElement("div");
+      const caption = document.createElement("div");
+      caption.className = "met-carousel__caption";
+      const title = document.createElement("h3");
+      title.textContent = "A long title that wraps across two lines";
+      caption.appendChild(title);
+      root.appendChild(caption);
+      document.body.appendChild(root);
+
+      vi.spyOn(title, "getBoundingClientRect").mockReturnValue(
+        stubRect(200, 40),
+      );
+      const realGetComputedStyle = window.getComputedStyle.bind(window);
+      vi.spyOn(window, "getComputedStyle").mockImplementation((el, pseudo) => {
+        const real = realGetComputedStyle(el, pseudo);
+        if (el === title) {
+          return { ...real, lineHeight: "20px" } as CSSStyleDeclaration;
+        }
+        return real;
+      });
+      vi.spyOn(title, "scrollWidth", "get").mockReturnValue(400);
+
+      return { root, caption };
+    }
+
+    it("assigns a balanced width when root reports a Wide-tier width", () => {
+      const { root, caption } = buildWrappedCaption();
+      vi.spyOn(root, "getBoundingClientRect").mockReturnValue(
+        stubRect(CAROUSEL_TRAY_MAX_WIDTH + 1, 300),
+      );
+
+      fitCaptionsToBalancedText(root);
+
+      expect(caption.style.width).not.toBe("");
+      root.remove();
+    });
+
+    it("bails out (leaves width unset) when root reports a Tray-tier width, even with content that would otherwise be balanced", () => {
+      const { root, caption } = buildWrappedCaption();
+      vi.spyOn(root, "getBoundingClientRect").mockReturnValue(
+        stubRect(CAROUSEL_TRAY_MAX_WIDTH, 200),
+      );
+
+      fitCaptionsToBalancedText(root);
+
+      expect(caption.style.width).toBe("");
+      root.remove();
+    });
   });
 });

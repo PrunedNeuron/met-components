@@ -1,10 +1,30 @@
 import { type RefObject, useEffect } from "react";
+import { CAROUSEL_TRAY_MAX_WIDTH } from "./carouselResponsiveTiers";
 
 const CAPTION_SELECTOR = ".met-carousel__caption";
 const TEXT_SELECTOR = "h3, p";
 const CTA_SELECTOR = ".met-carousel__cta";
 /** Mirrors `carousel_glass.txt`'s own `--cap-shrink-buffer` custom property (Carousel.css's `:host` block). */
 const SHRINK_BUFFER_PROPERTY = "--met-carousel-cap-shrink-buffer";
+/**
+ * The most lines the balanced-width target ever re-wraps content into,
+ * regardless of how many lines it naturally took at the caption's own
+ * `max-width`. At true desktop widths (~1000px+ container) the golden
+ * design's own content already wraps to <=2 lines on its own, so this
+ * cap changes nothing there; at narrower Wide-tier ("tablet") widths,
+ * where the same `max-width` percentage yields a much narrower box, the
+ * unbounded version of this algorithm would balance across 3+ natural
+ * lines, producing a tall, narrow card that eats into the image/faces
+ * below it - capping the DIVISOR at 2 instead makes the computed target
+ * width wider (not narrower) at those sizes, trading "as compact as
+ * possible" for "short enough not to obstruct the photo," which is what
+ * this tier actually needs. The CSS `max-width` this is still bounded by
+ * (`.met-carousel__caption`'s own `min(85%, calc(100% - 48px))`) means an
+ * unusually long caption can still wrap past 2 lines in practice - this
+ * only changes the WIDTH TARGET this algorithm aims for, never truncates
+ * or hides content.
+ */
+const MAX_BALANCED_LINES = 2;
 
 /**
  * Ported from `carousel_glass.txt`'s own `fitCaptionsToBalancedText()` -
@@ -15,8 +35,9 @@ const SHRINK_BUFFER_PROPERTY = "--met-carousel-cap-shrink-buffer";
  * explicit width or it stays as wide as its longest line ever gets
  * reflowed to, which reads as an unbalanced, ragged block. This shrinks
  * a multi-line caption to roughly its own "ideal" width instead - the
- * same content re-wrapped across `maxLines` lines as evenly as possible
- * (`maxContent / maxLines`), plus a small buffer for the reflow's own
+ * same content re-wrapped across however many lines it naturally takes
+ * (capped at `MAX_BALANCED_LINES` above) as evenly as possible
+ * (`maxContent / targetLines`), plus a small buffer for the reflow's own
  * imprecision, never narrower than its CTA button.
  *
  * Operates on `root`'s single, persistent `.met-carousel__caption`
@@ -29,6 +50,14 @@ const SHRINK_BUFFER_PROPERTY = "--met-carousel-cap-shrink-buffer";
  * `document.querySelector`, unlike the legacy page-global version, since
  * multiple `<met-carousel>` instances must never measure/resize each
  * other's captions.
+ *
+ * Only the WIDE tier's centered glass pill wants an explicit balanced
+ * width at all - Carousel.css's own Tray `@container` rule sizes the
+ * caption with plain CSS (normal document flow), and a JS-set inline
+ * `width` would fight that unconditionally (an inline style always
+ * outranks a stylesheet rule, container query or not). So below the
+ * Tray cut this bails immediately after the reset, leaving
+ * `caption.style.width` unset for CSS alone to govern.
  */
 export function fitCaptionsToBalancedText(root: ParentNode): void {
   const caption = root.querySelector<HTMLElement>(CAPTION_SELECTOR);
@@ -36,8 +65,20 @@ export function fitCaptionsToBalancedText(root: ParentNode): void {
 
   // Reset first - a previous run's own explicit width must never bias
   // this run's own "how many lines does this content naturally take"
-  // measurement below.
+  // measurement below, and must never linger once a resize has left the
+  // Wide tier (the guard below returns before setting a new width).
   caption.style.width = "";
+
+  // `root` is Carousel.tsx's own `frameRef` (`.met-carousel__frame`) -
+  // exactly the box Carousel.css's `@container met-carousel` rules key
+  // off, so this reads the same effective width those rules do. In
+  // jsdom (this module's own unit tests) `getBoundingClientRect()`
+  // always reports a zero-width rect, so `width > 0` never holds there -
+  // this guard is a real no-op under test, by construction.
+  if (root instanceof HTMLElement) {
+    const width = root.getBoundingClientRect().width;
+    if (width > 0 && width <= CAROUSEL_TRAY_MAX_WIDTH) return;
+  }
 
   const textEls = Array.from(
     caption.querySelectorAll<HTMLElement>(TEXT_SELECTOR),
@@ -72,7 +113,8 @@ export function fitCaptionsToBalancedText(root: ParentNode): void {
   const paddingH =
     Number.parseFloat(style.paddingLeft) +
     Number.parseFloat(style.paddingRight);
-  const contentWidth = Math.max(maxContent / maxLines + buffer, ctaWidth);
+  const targetLines = Math.min(maxLines, MAX_BALANCED_LINES);
+  const contentWidth = Math.max(maxContent / targetLines + buffer, ctaWidth);
   caption.style.width = `${Math.ceil(contentWidth + paddingH)}px`;
 }
 
