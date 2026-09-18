@@ -12,8 +12,14 @@ import { expect, test } from "@playwright/test";
 //
 // A future accidental regression this is specifically meant to catch:
 // 8px radius -> some other radius, the white glass caption -> a solid
-// panel, blue/gray pagination -> some other scheme, the fluid `clamp()`
-// slide height -> a fixed one, or the caption losing its balanced width.
+// panel, blue/gray pagination -> some other scheme, the `aspect-ratio`
+// media frame collapsing back to a fixed/vw-based height, the caption
+// losing its balanced width at the Wide tier, or the Intermediate/Narrow
+// tiers regressing back to the Wide overlay composition (see the
+// "intermediate width" and "mobile width" cases below - the fixture's
+// own 32px body padding means the carousel's OWN width, which is what
+// Carousel.css's `@container met-carousel` rules key off, is 64px
+// narrower than each viewport width set here).
 //
 // `maxDiffPixelRatio` below is a deliberately small, explicit tolerance -
 // not a blanket loosening. Moving the glass caption out of `.swiper-slide`
@@ -64,6 +70,20 @@ test.describe("met-carousel visual regression", () => {
     await page.goto("/carousel-visual.html");
     const carousel = await waitReady(page);
     await expect(carousel).toHaveScreenshot("carousel-tablet.png", {
+      animations: "disabled",
+      ...VISUAL_DIFF_TOLERANCE,
+    });
+  });
+
+  // The carousel's own width here (654px viewport - 64px fixture padding
+  // = 590px) lands inside the Intermediate tier (480-640px) - none of
+  // this file's other three viewports exercise that lower-third-band
+  // composition at all.
+  test("intermediate width", async ({ page }) => {
+    await page.setViewportSize({ width: 654, height: 900 });
+    await page.goto("/carousel-visual.html");
+    const carousel = await waitReady(page);
+    await expect(carousel).toHaveScreenshot("carousel-intermediate.png", {
       animations: "disabled",
       ...VISUAL_DIFF_TOLERANCE,
     });

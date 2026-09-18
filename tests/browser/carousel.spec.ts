@@ -378,3 +378,153 @@ test.describe("met-carousel", () => {
     await expect(carousel.locator(".met-carousel__play-pause")).toHaveCount(0);
   });
 });
+
+test.describe("met-carousel responsive tiers (container queries)", () => {
+  // Constrains the carousel's OWN width via an inline style on the host
+  // element itself, independent of the page/viewport width - the most
+  // direct way to prove the `@container met-carousel` rules in
+  // Carousel.css respond to the component's own available width, not the
+  // browser viewport (Carousel.css never declares a single `@media`
+  // width query anywhere outside `prefers-reduced-motion`).
+  async function constrainCarouselWidth(
+    page: import("@playwright/test").Page,
+    id: string,
+    width: number,
+  ): Promise<void> {
+    await page.evaluate(
+      ({ id, width }) => {
+        const el = document.querySelector<HTMLElement>(`met-carousel#${id}`);
+        if (el) el.style.width = `${width}px`;
+      },
+      { id, width },
+    );
+  }
+
+  test("a carousel constrained to a narrow (360px) width inside a WIDE (1280px) viewport still selects the Narrow composition - proving container-, not viewport-, based response", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/carousel.html");
+    await constrainCarouselWidth(page, "carousel", 360);
+
+    const caption = page.locator(
+      "met-carousel#carousel .met-carousel__caption",
+    );
+    await expect(caption).toHaveCSS("position", "static");
+  });
+
+  test("a carousel at full (>640px) width keeps the Wide overlay composition", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/carousel.html");
+
+    const caption = page.locator(
+      "met-carousel#carousel .met-carousel__caption",
+    );
+    await expect(caption).toHaveCSS("position", "absolute");
+  });
+
+  test("has no axe violations at a narrow (~360px) container width", async ({
+    page,
+  }) => {
+    await page.goto("/carousel.html");
+    await constrainCarouselWidth(page, "carousel", 360);
+    await expect(
+      page.locator("met-carousel#carousel .swiper-slide-active"),
+    ).toBeVisible();
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations).toEqual([]);
+  });
+
+  test("no horizontal overflow at 320px/360px container widths, with long authored content", async ({
+    page,
+  }) => {
+    await page.goto("/carousel-body-caption.html");
+    for (const width of [320, 360]) {
+      await constrainCarouselWidth(page, "carousel", width);
+      const carousel = page.locator("met-carousel#carousel");
+      const scrollWidth = await carousel.evaluate(
+        (el) => (el as HTMLElement).shadowRoot?.firstElementChild?.scrollWidth,
+      );
+      const clientWidth = await carousel.evaluate((el) => el.clientWidth);
+      expect(scrollWidth ?? 0).toBeLessThanOrEqual((clientWidth ?? 0) + 1);
+    }
+  });
+
+  test("nav buttons and caption never overlap at Intermediate (~600px) or Narrow (~390px) widths", async ({
+    page,
+  }) => {
+    await page.goto("/carousel.html");
+    for (const width of [600, 390]) {
+      await constrainCarouselWidth(page, "carousel", width);
+      const carousel = page.locator("met-carousel#carousel");
+      const caption = carousel.locator(".met-carousel__caption");
+      const prevNav = carousel.locator('button[aria-label="Previous slide"]');
+
+      const captionBox = await caption.boundingBox();
+      const navBox = await prevNav.boundingBox();
+      expect(captionBox).not.toBeNull();
+      expect(navBox).not.toBeNull();
+      if (!captionBox || !navBox) continue;
+
+      const overlaps =
+        captionBox.x < navBox.x + navBox.width &&
+        captionBox.x + captionBox.width > navBox.x &&
+        captionBox.y < navBox.y + navBox.height &&
+        captionBox.y + captionBox.height > navBox.y;
+      expect(overlaps).toBe(false);
+    }
+  });
+
+  test("the play/pause control is visible without hovering on a touch/coarse-pointer device", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      hasTouch: true,
+      isMobile: true,
+    });
+    const page = await context.newPage();
+    await page.goto("/carousel.html");
+    const carousel = page.locator("met-carousel#carousel-autoplay");
+    await carousel.scrollIntoViewIfNeeded();
+    const playPause = carousel.locator(".met-carousel__play-pause");
+    const opacity = await playPause.evaluate(
+      (el) => getComputedStyle(el).opacity,
+    );
+    expect(opacity).toBe("1");
+    await context.close();
+  });
+
+  test("200% text zoom does not clip, overlap controls, or cause horizontal scroll at a narrow container width", async ({
+    page,
+  }) => {
+    // Simulated via a proportionally halved viewport at the same CSS
+    // layout width the carousel is constrained to - text and all
+    // clamp()/cqw-based sizing scale up relative to that halved
+    // viewport exactly as they would under a real 200% browser zoom.
+    await page.setViewportSize({ width: 640, height: 900 });
+    await page.goto("/carousel-body-caption.html");
+    await constrainCarouselWidth(page, "carousel", 360);
+
+    const carousel = page.locator("met-carousel#carousel");
+    const scrollWidth = await carousel.evaluate(
+      (el) => (el as HTMLElement).shadowRoot?.firstElementChild?.scrollWidth,
+    );
+    const clientWidth = await carousel.evaluate((el) => el.clientWidth);
+    expect(scrollWidth ?? 0).toBeLessThanOrEqual((clientWidth ?? 0) + 1);
+
+    const caption = carousel.locator(".met-carousel__caption");
+    const prevNav = carousel.locator('button[aria-label="Previous slide"]');
+    const captionBox = await caption.boundingBox();
+    const navBox = await prevNav.boundingBox();
+    if (captionBox && navBox) {
+      const overlaps =
+        captionBox.x < navBox.x + navBox.width &&
+        captionBox.x + captionBox.width > navBox.x &&
+        captionBox.y < navBox.y + navBox.height &&
+        captionBox.y + captionBox.height > navBox.y;
+      expect(overlaps).toBe(false);
+    }
+  });
+});

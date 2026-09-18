@@ -17,14 +17,22 @@
  * One deliberate structural difference from the legacy CSS: the legacy
  * carousel gives `.swiper-slide` itself the fluid `height: clamp(...)`
  * and leaves `.swiper`/`.swiper-wrapper` to size from that. This gives
- * `.met-carousel__viewport` (the `.swiper` container itself) that exact
- * same height up front instead - a definite height, reserved from the
- * very first paint, before Swiper has even initialized or any image has
- * loaded - so the carousel never visibly collapses/reflows while its
- * first image is still downloading. The final rendered height either way
- * is identical; only the collapse/reflow before that is gone. See
- * CarouselSlideView.ts for the matching opacity-until-loaded gating on
- * the image itself, which this same reasoning motivated.
+ * `.met-carousel__viewport` (the `.swiper` container itself) a definite
+ * height up front instead, reserved from the very first paint, before
+ * Swiper has even initialized or any image has loaded - so the carousel
+ * never visibly collapses/reflows while its first image is still
+ * downloading. See CarouselSlideView.ts for the matching
+ * opacity-until-loaded gating on the image itself, which this same
+ * reasoning motivated.
+ *
+ * That height is now `aspect-ratio`-driven (`.met-carousel__viewport`
+ * below) rather than a `vw`-based `clamp()` - matching the sample images'
+ * own native 16:9 ratio, and deliberately independent of the caption's
+ * own height/content so the two never fight each other for space. The
+ * caption itself now lives in `.met-carousel__frame`, a new wrapper
+ * around `.met-carousel__viewport` that also hosts this file's
+ * `@container met-carousel` rules - see that selector's own comment
+ * below for the three composition tiers it switches between.
  */
 
 @import "../../shared/generated-tokens.css";
@@ -55,6 +63,13 @@
   /* Frame */
   --met-carousel-max-width: 1200px;
   --met-carousel-radius: 8px;
+  /* The media viewport's own aspect-ratio frame - see this file's header
+     comment and `.met-carousel__viewport` below. 16/9 matches the sample
+     fixture images' own native ratio (1600x900), so `object-fit: cover`
+     crops least at full width. */
+  --met-carousel-viewport-ratio: 16 / 9;
+  --met-carousel-viewport-min-height: 220px;
+  --met-carousel-viewport-max-height: 650px;
 
   /* Caption */
   --met-carousel-cap-max-width: 85%;
@@ -95,7 +110,15 @@
     0 2px 14px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.28);
   --met-carousel-nav-shadow-hover:
     0 4px 22px rgb(0 0 0 / 0.62), 0 2px 6px rgb(0 0 0 / 0.32);
-  --met-carousel-nav-size: clamp(36px, 5vw, 44px);
+  /* Container-relative (`cqw`, not `vw`) and floored at 44px - the old
+     `clamp(36px, 5vw, 44px)` shrank to its 36px floor on any viewport
+     narrower than ~720px, i.e. it was already failing the WCAG 2.5.8
+     44x44 touch-target minimum across exactly the width range this
+     component's responsive tiers target. `cqw` needs no JS: it resolves
+     against `.met-carousel__frame`'s own `container-type: inline-size`
+     (see that selector's own comment), the same box the `@container`
+     rules below key off. */
+  --met-carousel-nav-size: clamp(44px, 8cqw, 48px);
   --met-carousel-nav-icon: clamp(15px, 2vw, 20px);
   --met-carousel-nav-stroke: 2;
   --met-carousel-nav-offset: 16px;
@@ -126,13 +149,38 @@
   justify-content: center;
 }
 
-.met-carousel__viewport {
+/* The `container-type: inline-size` box this file's `@container
+   met-carousel` rules key off (see .met-carousel__caption's three tiers
+   below) - a dedicated wrapper around `.met-carousel__viewport` (Swiper's
+   own root, an `aspect-ratio`+`overflow:hidden` box the fade effect
+   owns) and `.met-carousel__caption` (a sibling of the viewport, never a
+   descendant of it or of `.swiper-slide` - see .met-carousel__caption's
+   own comment). `display:flex; flex-direction:column` only actually
+   matters at the Narrow tier - at Wide/Intermediate the caption is
+   `position:absolute` and so never participates in this flex flow, and
+   the viewport is this frame's only in-flow child either way, so its own
+   rendered box is identical to the frame's own box at those two tiers. */
+.met-carousel__frame {
+  display: flex;
+  flex-direction: column;
+  position: relative;
   width: 100%;
   max-width: var(--met-carousel-max-width);
-  /* The exact same fluid formula carousel_glass.txt applies to
-     `.swiper-slide` itself - applied to the outer frame instead, up
-     front, for zero layout shift (see this file's own header comment). */
-  height: clamp(300px, 55vw, 650px);
+  container-type: inline-size;
+  container-name: met-carousel;
+}
+
+.met-carousel__viewport {
+  width: 100%;
+  /* Independent of caption height/content by construction - matches the
+     sample images' own native 16:9 ratio (see this file's header
+     comment and the --met-carousel-viewport-* custom properties on
+     :host). `min-height` is a floor only (never distorts the image -
+     object-fit:cover still absorbs any mismatch with an ordinary crop),
+     `max-height` reproduces the legacy vw-clamp's own 650px ceiling. */
+  aspect-ratio: var(--met-carousel-viewport-ratio);
+  min-height: var(--met-carousel-viewport-min-height);
+  max-height: var(--met-carousel-viewport-max-height);
   position: relative;
   border-radius: var(--met-carousel-radius);
   overflow: hidden;
@@ -187,8 +235,9 @@
 
 /* ===================== CAPTION ===================== */
 /* A single, persistent overlay (Carousel.tsx's own `CarouselCaption`) -
-   a sibling of `.swiper-wrapper`, never a slide's own descendant. Its
-   content swaps to the active slide's on every `slideChange`, rather
+   a sibling of `.met-carousel__viewport` (both children of the
+   `.met-carousel__frame` wrapper above), never a slide's own descendant.
+   Its content swaps to the active slide's on every `slideChange`, rather
    than one caption living inside every `.swiper-slide` with only the
    active one visible.
    This split is load-bearing, not cosmetic: Swiper's `effect: "fade"`
@@ -202,12 +251,24 @@
    at 1 (exactly the "less blur, more see-through" artifact this once
    showed for roughly the first second after every slide change). This
    element's own `opacity` is therefore now permanently 1, and every
-   ancestor up to `.met-carousel__viewport` is one Swiper never touches -
+   ancestor up to `.met-carousel__frame` is one Swiper never touches -
    the previous fix (an asymmetric fast-exit/delayed-entrance opacity
    choreography between two per-slide captions) treated a symptom of the
    real double-caption-overlap case but never addressed this, since even
    a single, non-overlapping caption's own entrance still played out
-   while its ancestor slide's Swiper-driven opacity was still ramping. */
+   while its ancestor slide's Swiper-driven opacity was still ramping.
+
+   Below, the rule as declared here is the WIDE tier (container width
+   above 640px) - the centered glass pill, preserved pixel-for-pixel from
+   before this component was made responsive. `.met-carousel__frame`'s
+   own `@container met-carousel` rules further down override specific
+   properties for the Intermediate (480-640px, a full-width lower-third
+   band) and Narrow (<=480px, a normal-flow card below the media) tiers -
+   see those blocks' own comments for why each looks the way it does. At
+   Wide, the caption is `position:absolute` and so renders in exactly the
+   same box `.met-carousel__viewport` occupies (the frame's only other,
+   in-flow, child) - `bottom`/`left:50%` therefore position it exactly as
+   if it were still positioned relative to the viewport directly. */
 .met-carousel__caption {
   position: absolute;
   bottom: var(--met-carousel-cap-bottom);
@@ -277,6 +338,93 @@
      each time the active slide changes. */
   transform: translateX(-50%);
   z-index: 2;
+}
+
+/* ===== INTERMEDIATE TIER (480-640px container width) =====
+   The wide centered pill gets cramped here - see this file's top-of-file
+   header comment for the actual geometry this cut point is based on
+   (nav-band vertical clearance approaching zero at 640px, genuine
+   horizontal+vertical overlap by 480px). Switches to a full-width
+   lower-third band instead: `padding-inline` reserves exactly the nav
+   buttons' own horizontal footprint (`--met-carousel-nav-size` +
+   `--met-carousel-nav-offset`, plus a small clearance) so the two can
+   never overlap regardless of how much text the caption holds - a
+   structural fix, not a hope that centering happens to avoid it. */
+@container met-carousel (max-width: 639.98px) {
+  .met-carousel__caption {
+    inset-inline: 0;
+    left: auto;
+    transform: none;
+    width: auto;
+    max-width: none;
+    border-radius: 0;
+    text-align: left;
+    padding-inline: calc(
+      var(--met-carousel-nav-size) + var(--met-carousel-nav-offset) + 12px
+    );
+    padding-block: 14px 16px;
+    /* A full-width band needs its own edge-to-edge scrim - the pill's
+       glass background above only ever covered the pill's own small
+       footprint, not the whole width now under the nav buttons too. */
+    background: linear-gradient(
+      to top,
+      rgb(0 0 0 / 0.55) 0%,
+      rgb(0 0 0 / 0.18) 75%,
+      transparent 100%
+    );
+    /* -webkit- FIRST, standard LAST - see the base rule's own identical
+       comment on why this order is load-bearing with Lightning CSS. */
+    -webkit-backdrop-filter: blur(calc(var(--met-carousel-glass-blur) * 0.5))
+      saturate(var(--met-carousel-glass-sat));
+    backdrop-filter: blur(calc(var(--met-carousel-glass-blur) * 0.5))
+      saturate(var(--met-carousel-glass-sat));
+    box-shadow: none;
+    border: none;
+  }
+  .met-carousel__title {
+    border-bottom-color: rgb(255 255 255 / 0.2);
+  }
+}
+
+/* ===== NARROW TIER (<=480px container width) =====
+   No overlay composition survives here (see this file's header comment) -
+   the caption leaves the image entirely and joins normal document flow
+   below it. It's already the viewport's next sibling in DOM order (see
+   Carousel.tsx), so `position: static` alone is enough to place it there;
+   `.met-carousel__frame`'s own `gap` (below) supplies the spacing. There
+   is no photo behind the caption anymore, so the white-on-glass scheme
+   flips to a plain, high-contrast dark-on-white card instead - the CTA's
+   own accent/white-text pairing (already AA-tuned, see :host's own
+   comment on --met-carousel-accent) is untouched either way. */
+@container met-carousel (max-width: 479.98px) {
+  .met-carousel__frame {
+    gap: 12px;
+  }
+  .met-carousel__caption {
+    position: static;
+    inset: auto;
+    left: auto;
+    bottom: auto;
+    transform: none;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    border-radius: var(--met-carousel-cap-radius);
+    text-align: left;
+    color: #1a1a1a;
+    background: #fff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    border: none;
+    padding: 16px var(--met-carousel-cap-pad-h);
+  }
+  .met-carousel__title {
+    border-bottom-color: rgb(0 0 0 / 0.12);
+  }
+  .met-carousel__description {
+    color: inherit;
+  }
 }
 
 /* The part that actually re-plays on every slide change - React remounts
@@ -530,6 +678,17 @@
 .met-carousel__play-pause:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
+}
+/* An essential control (WCAG 2.2.2) can't be hover-only where there's no
+   hover to give - touch/coarse-pointer contexts get it permanently
+   visible instead of the hover/focus-visible reveal above. A no-op on
+   Playwright's default Chromium context (hover:hover/pointer:fine), so
+   the desktop/tablet golden screenshots are unaffected. */
+@media (hover: none), (pointer: coarse) {
+  .met-carousel__play-pause {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 /* ===================== REDUCED MOTION ===================== */

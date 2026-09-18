@@ -1,4 +1,5 @@
 import { type RefObject, useEffect } from "react";
+import { CAROUSEL_INTERMEDIATE_MAX_WIDTH } from "./carouselResponsiveTiers";
 
 const CAPTION_SELECTOR = ".met-carousel__caption";
 const TEXT_SELECTOR = "h3, p";
@@ -29,6 +30,15 @@ const SHRINK_BUFFER_PROPERTY = "--met-carousel-cap-shrink-buffer";
  * `document.querySelector`, unlike the legacy page-global version, since
  * multiple `<met-carousel>` instances must never measure/resize each
  * other's captions.
+ *
+ * Only the WIDE tier's centered glass pill wants an explicit balanced
+ * width at all - Carousel.css's own Intermediate/Narrow `@container`
+ * rules size the caption with plain CSS (`width: auto`/`inset-inline: 0`
+ * or normal document flow), and a JS-set inline `width` would fight that
+ * unconditionally (an inline style always outranks a stylesheet rule,
+ * container query or not). So below the Intermediate cut this bails
+ * immediately after the reset, leaving `caption.style.width` unset for
+ * CSS alone to govern.
  */
 export function fitCaptionsToBalancedText(root: ParentNode): void {
   const caption = root.querySelector<HTMLElement>(CAPTION_SELECTOR);
@@ -36,8 +46,20 @@ export function fitCaptionsToBalancedText(root: ParentNode): void {
 
   // Reset first - a previous run's own explicit width must never bias
   // this run's own "how many lines does this content naturally take"
-  // measurement below.
+  // measurement below, and must never linger once a resize has left the
+  // Wide tier (the guard below returns before setting a new width).
   caption.style.width = "";
+
+  // `root` is Carousel.tsx's own `frameRef` (`.met-carousel__frame`) -
+  // exactly the box Carousel.css's `@container met-carousel` rules key
+  // off, so this reads the same effective width those rules do. In
+  // jsdom (this module's own unit tests) `getBoundingClientRect()`
+  // always reports a zero-width rect, so `width > 0` never holds there -
+  // this guard is a real no-op under test, by construction.
+  if (root instanceof HTMLElement) {
+    const width = root.getBoundingClientRect().width;
+    if (width > 0 && width <= CAROUSEL_INTERMEDIATE_MAX_WIDTH) return;
+  }
 
   const textEls = Array.from(
     caption.querySelectorAll<HTMLElement>(TEXT_SELECTOR),
