@@ -130,10 +130,11 @@
 
   /* #007bff (this project's usual accent, still used for pagination
      dots above) fails WCAG AA for normal-size white CTA text (~3.97:1,
-     needs 4.5:1) - the CTA alone uses this darker shade instead, which
-     clears AA by a comfortable margin (~7:1) at the same hue. */
-  --met-carousel-accent: #0056b3;
-  --met-carousel-accent-hover: #004085;
+     needs 4.5:1) - the CTA alone uses this brighter-but-still-compliant
+     shade instead (~5.2:1 for white text, hover ~6.4:1), a more modern,
+     pleasant blue than the earlier near-navy #0056b3 this replaced. */
+  --met-carousel-accent: #2563eb;
+  --met-carousel-accent-hover: #1d4ed8;
 
   --met-carousel-t-title: clamp(1rem, 2.5vw, 1.35rem);
   --met-carousel-t-body: clamp(0.75rem, 1.5vw, 0.9rem);
@@ -349,7 +350,18 @@
    buttons' own horizontal footprint (`--met-carousel-nav-size` +
    `--met-carousel-nav-offset`, plus a small clearance) so the two can
    never overlap regardless of how much text the caption holds - a
-   structural fix, not a hope that centering happens to avoid it. */
+   structural fix, not a hope that centering happens to avoid it.
+
+   The band's HEIGHT is deliberately minimized rather than left to grow
+   with content: `.met-carousel__caption-content` below switches from its
+   base flat, stacked flow (title, then description, then CTA, each its
+   own row) to a two-column grid - title+description share one column,
+   the CTA sits beside them in its own column, vertically centered,
+   rather than adding a whole extra row underneath. This is exactly the
+   "wider, not taller" trade this band's own full width was reserved
+   for - a stacked layout wastes that width and pushes the band's bottom
+   edge up into the photo/faces above it for no benefit; a row layout
+   spends the width it already has instead. */
 @container met-carousel (max-width: 639.98px) {
   .met-carousel__caption {
     inset-inline: 0;
@@ -362,7 +374,7 @@
     padding-inline: calc(
       var(--met-carousel-nav-size) + var(--met-carousel-nav-offset) + 12px
     );
-    padding-block: 14px 16px;
+    padding-block: 10px 12px;
     /* A full-width band needs its own edge-to-edge scrim - the pill's
        glass background above only ever covered the pill's own small
        footprint, not the whole width now under the nav buttons too. */
@@ -381,8 +393,30 @@
     box-shadow: none;
     border: none;
   }
+  .met-carousel__caption-content {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 16px;
+  }
   .met-carousel__title {
+    grid-column: 1;
+    grid-row: 1;
+    margin-bottom: 2px;
+    padding-bottom: 2px;
     border-bottom-color: rgb(255 255 255 / 0.2);
+  }
+  .met-carousel__description {
+    grid-column: 1;
+    grid-row: 2;
+    margin-bottom: 0;
+    line-height: 1.35;
+  }
+  .met-carousel__cta {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    align-self: center;
+    white-space: nowrap;
   }
 }
 
@@ -395,10 +429,27 @@
    is no photo behind the caption anymore, so the white-on-glass scheme
    flips to a plain, high-contrast dark-on-white card instead - the CTA's
    own accent/white-text pairing (already AA-tuned, see :host's own
-   comment on --met-carousel-accent) is untouched either way. */
+   comment on --met-carousel-accent) is untouched either way.
+
+   This query's own `max-width: 479.98px` also satisfies the Intermediate
+   block's `max-width: 639.98px` above (both are max-width, not a
+   disjoint range) - so without an explicit reset here, this tier would
+   silently inherit that block's two-column grid caption-content too.
+   There's no room for a side-by-side CTA at this width the way there is
+   at Intermediate's much wider band, so this resets back to plain
+   stacked flow - title, then description, then CTA, each its own row,
+   as this tier's own design intends. */
 @container met-carousel (max-width: 479.98px) {
   .met-carousel__frame {
     gap: 12px;
+  }
+  .met-carousel__caption-content {
+    display: block;
+  }
+  .met-carousel__cta {
+    grid-column: unset;
+    grid-row: unset;
+    white-space: normal;
   }
   .met-carousel__caption {
     position: static;
@@ -420,9 +471,17 @@
     padding: 16px var(--met-carousel-cap-pad-h);
   }
   .met-carousel__title {
+    grid-column: unset;
+    grid-row: unset;
+    margin-bottom: 4px;
+    padding-bottom: 4px;
     border-bottom-color: rgb(0 0 0 / 0.12);
   }
   .met-carousel__description {
+    grid-column: unset;
+    grid-row: unset;
+    margin-bottom: 10px;
+    line-height: 1.5;
     color: inherit;
   }
 }
@@ -475,9 +534,13 @@
 }
 
 /* ===================== CTA ===================== */
+/* Flat, not glossy - no drop shadow or hover lift (the legacy source's
+   own 3d-ish pill), just a plain color swap on hover/active. Pairs with
+   the brighter --met-carousel-accent above for a lighter, more modern
+   feel than the original design's darker, heavier button. */
 .met-carousel__cta {
   display: inline-block;
-  padding: 0.4em 1.2em;
+  padding: 0.45em 1.2em;
   border-radius: 999px;
   background: var(--met-carousel-accent);
   color: #fff;
@@ -485,17 +548,12 @@
   font-weight: 600;
   line-height: normal;
   text-decoration: none;
-  box-shadow: 0 3px 8px rgb(0 0 0 / 0.28);
-  transition:
-    background 0.22s ease,
-    transform 0.22s ease,
-    box-shadow 0.22s ease;
+  transition: background 0.18s ease;
 }
-.met-carousel__cta:hover {
+.met-carousel__cta:hover,
+.met-carousel__cta:focus-visible {
   background: var(--met-carousel-accent-hover);
   color: #fff;
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgb(0 0 0 / 0.38);
 }
 
 /* ===================== NAVIGATION ===================== */
