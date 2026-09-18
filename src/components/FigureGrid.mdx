@@ -1,7 +1,9 @@
 import { Controls, Meta, Primary } from "@storybook/addon-docs/blocks";
 import * as FigureGridStories from "./figure-grid/FigureGrid.stories";
 import { FigureGrid } from "./figure-grid/FigureGrid";
+import { figureGridContract } from "../contracts/figure-grid.contract";
 import { CodeTabs } from "./docs/CodeTabs";
+import { ComponentReference } from "./docs/ComponentReference";
 import { Swatch, SwatchGrid } from "./docs/Swatch";
 import { Playground } from "./docs/Playground";
 import { FIGURE_GRID_PRESETS } from "./docs/playgroundPresets";
@@ -390,3 +392,12 @@ ensemble members, side by side for direct visual comparison.
   variant="card"
   loadAnimation="fade-up"
 />
+
+## Reference / API
+
+The complete public API, generated straight from `figureGridContract`
+(`src/contracts/figure-grid.contract.ts`) — see the standalone
+<a href="./?path=/docs/reference-api--docs" target="_top">Reference / API</a>
+page for every component's contract in one place.
+
+<ComponentReference contract={figureGridContract} />

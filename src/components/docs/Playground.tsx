@@ -4,7 +4,7 @@ import {
   ensurePlaygroundElementRegistered,
   PLAYGROUND_TAGS,
 } from "./registerPlaygroundElement";
-import { parseWikiMarkup } from "./wikiMarkupParser";
+import { type ParsedWikiTag, parseWikiMarkup } from "./wikiMarkupParser";
 
 export type PlaygroundPreset = {
   /** Short label for the preset-switcher button, e.g. "Lightbox gallery". */
@@ -15,18 +15,37 @@ export type PlaygroundPreset = {
 
 type RegistrationStatus = "loading" | "ready" | "error";
 
+/**
+ * Builds one real light-DOM child element for a container's parsed
+ * children - see the children-sync effect below for why a rich child's
+ * body becomes its `caption` attribute rather than live innerHTML.
+ */
+function buildChildElement(child: ParsedWikiTag): HTMLElement {
+  const el = document.createElement(`met-${child.name}`);
+  const attrs = child.body
+    ? { ...child.attrs, caption: child.body }
+    : child.attrs;
+  for (const [name, value] of Object.entries(attrs)) {
+    el.setAttribute(name, value);
+  }
+  return el;
+}
+
 const MONO_FONT =
   '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 
 /**
- * A live, editable DokuWiki-markup-to-rendered-component playground -
- * type a real `<met figure ...>`/`<met figure-grid ...>`/`<met math ...>`
- * tag on the left, see it rendered on the right, using the SAME parsing
- * rules and the SAME registered custom element the real production wiki
- * uses (see `wikiMarkupParser.ts` and `registerPlaygroundElement.ts` for
- * exactly how - this is not a simplified re-implementation of the
- * components themselves, only of the plain-text-to-attributes step PHP
- * normally performs server-side).
+ * A live, editable DokuWiki-markup-to-rendered-component playground - type
+ * real `<met figure ...>`/`<met figure-grid ...>`/`<met math ...>`/
+ * `<met carousel>...</met>`/`<met carousel-slide ...>...</met>` markup on
+ * the left, see it rendered on the right, using the SAME parsing rules and
+ * the SAME registered custom element(s) the real production wiki uses (see
+ * `wikiMarkupParser.ts` and `registerPlaygroundElement.ts` for exactly how
+ * - this is not a simplified re-implementation of the components
+ * themselves, only of the plain-text-to-attributes/children step PHP
+ * normally performs server-side). A container's nested children (e.g.
+ * carousel's `carousel-slide`s) are built as REAL light-DOM child elements
+ * too, not React props - exactly how a real wiki page composes them.
  *
  * Deliberately renders the real `<met-*>` custom element (not the plain
  * React component used everywhere else in this Storybook) - the whole
@@ -53,14 +72,33 @@ export function Playground({
   const parsed = useMemo(() => parseWikiMarkup(source), [source]);
   const tagName = parsed.ok ? parsed.tag.name : null;
   const isKnownTag = tagName !== null && PLAYGROUND_TAGS.includes(tagName);
+  // Every nested child's own tag name (e.g. carousel's carousel-slide
+  // children) needs registering too, so they upgrade into real custom
+  // elements the moment they're appended below, not a bare unstyled
+  // HTMLUnknownElement.
+  const childTagNames = useMemo(
+    () =>
+      parsed.ok
+        ? Array.from(new Set((parsed.tag.children ?? []).map((c) => c.name)))
+        : [],
+    [parsed],
+  );
+  const unknownChildTags = childTagNames.filter(
+    (name) => !PLAYGROUND_TAGS.includes(name),
+  );
 
-  // Loads (once, cached) the real *.element.ts for whichever component the
-  // markup currently names - see registerPlaygroundElement.ts.
+  // Loads (once, cached) the real *.element.ts for whichever component(s)
+  // the markup currently names - see registerPlaygroundElement.ts.
   useEffect(() => {
     if (!isKnownTag || tagName === null) return;
     let cancelled = false;
     setStatus("loading");
-    ensurePlaygroundElementRegistered(tagName)
+    Promise.all(
+      [
+        tagName,
+        ...childTagNames.filter((n) => PLAYGROUND_TAGS.includes(n)),
+      ].map(ensurePlaygroundElementRegistered),
+    )
       .then(() => {
         if (!cancelled) {
           setStatus("ready");
@@ -78,7 +116,7 @@ export function Playground({
     return () => {
       cancelled = true;
     };
-  }, [isKnownTag, tagName]);
+  }, [isKnownTag, tagName, childTagNames]);
 
   // Applies the parsed attributes directly to the real custom element via
   // setAttribute/removeAttribute - the exact same mechanism a browser uses
@@ -95,6 +133,25 @@ export function Playground({
     for (const [name, value] of Object.entries(attrs)) {
       if (el.getAttribute(name) !== value) el.setAttribute(name, value);
     }
+  }, [parsed, status]);
+
+  // Rebuilds real light-DOM child elements (e.g. <met-carousel-slide>
+  // inside <met-carousel>) from the parsed container's children on every
+  // edit - the "components" content-model authoring form. A child's
+  // captured rich BODY (its "rich" content model, e.g. a slide's caption)
+  // is folded into the same `caption` attribute a compact `caption="..."`
+  // would use, exactly as `rich.php`'s own render() does server-side -
+  // never assigned as live innerHTML, so this never re-introduces the
+  // exact live-markup risk that mechanism exists to avoid.
+  useEffect(() => {
+    const el = hostRef.current;
+    if (!el || !parsed.ok || status !== "ready") return;
+    const children = parsed.tag.children ?? [];
+    el.replaceChildren(
+      ...children
+        .filter((child) => PLAYGROUND_TAGS.includes(child.name))
+        .map((child) => buildChildElement(child)),
+    );
   }, [parsed, status]);
 
   const imagesJsonError =
@@ -311,6 +368,12 @@ export function Playground({
           <Message
             tone="warn"
             text={`"images" isn't valid JSON yet (${imagesJsonError}) — the grid can't render until it is.`}
+          />
+        )}
+        {parsed.ok && isKnownTag && unknownChildTags.length > 0 && (
+          <Message
+            tone="warn"
+            text={`Unrecognized child component(s) "${unknownChildTags.join('", "')}" — try one of: ${PLAYGROUND_TAGS.join(", ")}.`}
           />
         )}
         {parsed.ok && Object.keys(parsed.tag.attrs).length > 0 && (

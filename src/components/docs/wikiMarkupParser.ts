@@ -21,6 +21,27 @@ export type ParsedWikiTag = {
   name: string;
   /** Raw attribute name (kebab-case, exactly as written) → raw string value. */
   attrs: Record<string, string>;
+  /**
+   * Trimmed body text captured between this tag's own open `>` and its
+   * closing `</met>`, for the "rich" content model (e.g. `carousel-slide`'s
+   * caption body) - present only when this node used the open/close form
+   * AND that body contained no nested `<met .../>` children of its own.
+   * Mirrors `rich.php`'s own capture; never emitted as live HTML by
+   * anything that reads it here (see `Playground.tsx`, which folds it into
+   * the same `caption` attribute the real PHP `render()` does).
+   */
+  body?: string;
+  /**
+   * Nested `<met .../>` child tags found in this node's body, for the
+   * "components" content model (e.g. `carousel`'s `carousel-slide`
+   * children, mirroring `container.php`). Each child is parsed one level
+   * deep only (self-closing, or open/close with its own `body` per the
+   * "rich" grammar) - sufficient for every content model this library
+   * actually has today; a genuinely recursive container-of-containers
+   * isn't needed (see `container.php`'s own comment on why a rich body
+   * itself never nests a met-component).
+   */
+  children?: ParsedWikiTag[];
 };
 
 export type ParseResult =
@@ -29,11 +50,23 @@ export type ParseResult =
 
 // Mirrors syntax.php's connectTo() Lexer pattern: `<(?:met|wc)\s+...>`,
 // quote-aware so a `>` inside a quoted attribute value (e.g. an embedded
-// `<br>` in a caption) isn't mistaken for the tag's own close. Anchored to
-// the whole (trimmed) input - the playground edits exactly one tag at a
-// time, not a page of surrounding wiki text.
-const TAG_PATTERN =
-  /^<(met|wc)\s+([a-zA-Z][a-zA-Z0-9-]*)\s*((?:[^'">]|"[^"]*"|'[^']*')*)>$/;
+// `<br>` in a caption) isn't mistaken for the tag's own close.
+const OPEN_TAG_SOURCE =
+  "<(met|wc)\\s+([a-zA-Z][a-zA-Z0-9-]*)\\s*((?:[^'\">]|\"[^\"]*\"|'[^']*')*)>";
+
+// Leaf form (syntax/leaf.php): one self-closing tag, nothing else.
+// Anchored to the whole (trimmed) input - most Playground edits are still
+// exactly one leaf tag, not a page of surrounding wiki text.
+const LEAF_PATTERN = new RegExp(`^${OPEN_TAG_SOURCE}$`);
+
+// Open/close form (syntax/container.php's "components" content model AND
+// syntax/rich.php's "rich" content model share the same outer shape - a
+// component tag whose content is everything up to the LAST `</met>` in the
+// input). Greedy `[\s\S]*` naturally grabs up to the final `</met>`, which
+// is exactly "the outermost tag's own close" for a nested container.
+const OPEN_CLOSE_PATTERN = new RegExp(
+  `^${OPEN_TAG_SOURCE}([\\s\\S]*)</met>\\s*$`,
+);
 
 // Mirrors parseAttrs() exactly: name, optional ="value"/='value' (DOTALL via
 // [\s\S] instead of PHP's /s flag), bare token → the literal string "true".
@@ -49,6 +82,55 @@ function parseAttrs(raw: string): Record<string, string> {
   return result;
 }
 
+function findOpenTag(
+  raw: string,
+  from: number,
+): { start: number; end: number; name: string; attrsRaw: string } | null {
+  const re = new RegExp(OPEN_TAG_SOURCE, "g");
+  re.lastIndex = from;
+  const m = re.exec(raw);
+  if (!m?.[2]) return null;
+  return {
+    start: m.index,
+    end: re.lastIndex,
+    name: m[2],
+    attrsRaw: m[3] ?? "",
+  };
+}
+
+/**
+ * Scans a container's raw body for its nested `<met .../>` children -
+ * mirrors `rich.php`/`container.php` together: each child is either a
+ * self-closing leaf (no body) or, if its own first `</met>` appears before
+ * the NEXT sibling's open tag, an open/close "rich" child whose body is
+ * everything in between (non-greedy, same as `rich.php`'s `.*?</met>`).
+ * Plain whitespace/text between children (design.md's "insignificant
+ * whitespace") is simply skipped, same as `container.php`'s own handle().
+ */
+function parseChildren(raw: string): ParsedWikiTag[] {
+  const children: ParsedWikiTag[] = [];
+  let pos = 0;
+  for (;;) {
+    const open = findOpenTag(raw, pos);
+    if (!open) break;
+    const closeIdx = raw.indexOf("</met>", open.end);
+    const sibling = findOpenTag(raw, open.end);
+    const child: ParsedWikiTag = {
+      name: open.name.toLowerCase(),
+      attrs: parseAttrs(open.attrsRaw),
+    };
+    if (closeIdx !== -1 && (!sibling || closeIdx < sibling.start)) {
+      const body = raw.slice(open.end, closeIdx).trim();
+      if (body) child.body = body;
+      pos = closeIdx + "</met>".length;
+    } else {
+      pos = open.end;
+    }
+    children.push(child);
+  }
+  return children;
+}
+
 export function parseWikiMarkup(source: string): ParseResult {
   const trimmed = source.trim();
   if (!trimmed) {
@@ -57,21 +139,43 @@ export function parseWikiMarkup(source: string): ParseResult {
       error: "Nothing to render yet — start typing a <met ...> tag.",
     };
   }
-  const match = trimmed.match(TAG_PATTERN);
-  if (!match) {
+
+  const leaf = trimmed.match(LEAF_PATTERN);
+  if (leaf) {
+    const [, , name, attrsRaw] = leaf;
+    if (!name) {
+      return { ok: false, error: "Missing component name after <met." };
+    }
     return {
-      ok: false,
-      error:
-        "Couldn't parse this as a <met NAME ...> or <wc NAME ...> tag. " +
-        "Check that it starts with <met (or <wc), names a component, and ends with a single closing >.",
+      ok: true,
+      tag: { name: name.toLowerCase(), attrs: parseAttrs(attrsRaw ?? "") },
     };
   }
-  const [, , name, attrsRaw] = match;
-  if (!name) {
-    return { ok: false, error: "Missing component name after <met." };
+
+  const openClose = trimmed.match(OPEN_CLOSE_PATTERN);
+  if (openClose) {
+    const [, , name, attrsRaw, bodyRaw] = openClose;
+    if (!name) {
+      return { ok: false, error: "Missing component name after <met." };
+    }
+    const tag: ParsedWikiTag = {
+      name: name.toLowerCase(),
+      attrs: parseAttrs(attrsRaw ?? ""),
+    };
+    const children = parseChildren(bodyRaw ?? "");
+    if (children.length > 0) {
+      tag.children = children;
+    } else {
+      const body = (bodyRaw ?? "").trim();
+      if (body) tag.body = body;
+    }
+    return { ok: true, tag };
   }
+
   return {
-    ok: true,
-    tag: { name: name.toLowerCase(), attrs: parseAttrs(attrsRaw ?? "") },
+    ok: false,
+    error:
+      "Couldn't parse this as a <met NAME ...> leaf tag or a <met NAME ...>...</met> block. " +
+      "Check that it starts with <met (or <wc), names a component, and every open tag it contains has a matching closing >/</met>.",
   };
 }

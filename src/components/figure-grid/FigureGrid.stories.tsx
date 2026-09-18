@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { figureGridContract } from "../../contracts/figure-grid.contract";
+import { contractToArgTypes } from "../docs/contractToArgTypes";
 import { sampleRadarTile } from "../docs/sampleImages";
 import { FigureGrid } from "./FigureGrid";
 
@@ -19,6 +21,7 @@ const meta = {
     columns: 3,
   },
   argTypes: {
+    ...contractToArgTypes(figureGridContract),
     // See Figure.stories.tsx's identical override.
     container: { table: { disable: true } },
   },

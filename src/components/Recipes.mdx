@@ -2,6 +2,8 @@ import { Meta } from "@storybook/addon-docs/blocks";
 import { Figure } from "./figure/Figure";
 import { FigureGrid } from "./figure-grid/FigureGrid";
 import { CodeTabs } from "./docs/CodeTabs";
+import { Playground } from "./docs/Playground";
+import { CAROUSEL_PRESETS } from "./docs/playgroundPresets";
 import { Swatch, SwatchGrid } from "./docs/Swatch";
 import {
   sampleRadarTile,
@@ -255,6 +257,17 @@ carry a real link to the license text:
   variant="card"
   width={320}
 />
+
+### A case-study highlights reel
+
+A `<met-carousel>` wrapping a few `<met-carousel-slide>` children — the
+container form Figure/FigureGrid also support, except Carousel has no
+other form at all (see the <a href="./?path=/docs/carousel--docs" target="_top">Carousel</a>
+page for the full write-up). Because a plain React render has no light-DOM
+children to read, this renders the real, registered custom elements, same
+as the Carousel page's own playground:
+
+<Playground presets={[CAROUSEL_PRESETS[0]]} height={420} />
 
 ## Compatibility & legacy authoring
 

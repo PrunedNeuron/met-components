@@ -3,8 +3,13 @@
  * (`Playground.tsx`) only. Every other page in this Storybook renders the
  * plain React component directly (see preview.tsx's own comment on why) -
  * the Playground is the one place that needs the REAL `<met-figure>`/
- * `<met-figure-grid>`/`<met-math>` custom element, attributes and all,
- * since the whole point is showing exactly what real wiki markup produces.
+ * `<met-figure-grid>`/`<met-math>`/`<met-carousel>`/`<met-carousel-slide>`
+ * custom element, attributes and all, since the whole point is showing
+ * exactly what real wiki markup produces. `carousel`'s "components"
+ * content model has no leaf form at all - a real carousel only ever
+ * exists as a container of `carousel-slide` light-DOM children, which is
+ * exactly why `Playground.tsx` builds those children as real DOM nodes
+ * too (see its own comment), not just this element's own attributes.
  *
  * Each `*.element.ts` module both defines the tag(s) AND is the real
  * production entry point bootstrap.ts lazily imports - reusing it here
@@ -21,6 +26,8 @@ const IMPORTERS: Record<string, () => Promise<unknown>> = {
   figure: () => import("../figure/Figure.element"),
   "figure-grid": () => import("../figure-grid/FigureGrid.element"),
   math: () => import("../math/Math.element"),
+  carousel: () => import("../carousel/Carousel.element"),
+  "carousel-slide": () => import("../carousel-slide/CarouselSlide.element"),
 };
 
 export const PLAYGROUND_TAGS = Object.keys(IMPORTERS);

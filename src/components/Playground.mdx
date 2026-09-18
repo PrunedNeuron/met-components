@@ -4,6 +4,7 @@ import {
   FIGURE_PRESETS,
   FIGURE_GRID_PRESETS,
   MATH_PRESETS,
+  CAROUSEL_PRESETS,
   UNIVERSAL_PRESETS,
 } from "./docs/playgroundPresets";
 
@@ -13,34 +14,36 @@ import {
 
 Type real `<met ...>`/`<wc ...>` DokuWiki markup on the left; the right
 side is the actual registered `<met-figure>`/`<met-figure-grid>`/
-`<met-math>` custom element, rendered live in a real Shadow DOM — not a
-simplified stand-in. Every keystroke re-parses the markup using the same
-rules `dokuwiki-plugin/metcomponents/syntax.php` applies server-side (see
-`src/components/docs/wikiMarkupParser.ts`, a deliberate line-by-line port
-of that file's own two regexes), then applies the result as real HTML
-attributes on the real element — the same registered attribute-coercion schema
-a production page uses does all the actual type coercion (string/number/
-boolean/JSON), so there's no separate, hand-maintained copy of that logic
-here to drift out of sync.
+`<met-math>`/`<met-carousel>`/`<met-carousel-slide>` custom element(s),
+rendered live in a real Shadow DOM — not a simplified stand-in. Every
+keystroke re-parses the markup using the same rules
+`dokuwiki-plugin/metcomponents/syntax/*.php` applies server-side (see
+`src/components/docs/wikiMarkupParser.ts`, a deliberate port of those
+files' own regex grammars — leaf, container, and rich forms alike), then
+applies the result as real HTML attributes (and, for a container, real
+light-DOM child elements) on the real element(s) — the same registered
+attribute-coercion schema a production page uses does all the actual type
+coercion (string/number/boolean/JSON), so there's no separate,
+hand-maintained copy of that logic here to drift out of sync.
 
 **This is the fastest way to answer "what does this markup actually
 produce?"** without touching a real wiki page — paste something you're
 about to publish, or something that isn't rendering the way you expected,
 and see exactly what it does.
 
-## Try all three components
+## Try every component
 
-Switch between presets to see `<met-figure>`, `<met-figure-grid>`, and
-`<met-math>` in the same editor — including two intentionally broken
-examples, to see exactly how each failure mode is reported:
+Switch between presets to see `<met-figure>`, `<met-figure-grid>`,
+`<met-math>`, and a nested `<met-carousel>` in the same editor — including
+two intentionally broken examples, to see exactly how each failure mode is
+reported:
 
 <Playground presets={UNIVERSAL_PRESETS} height={340} />
 
-- **"Unknown component"** parses as perfectly valid markup (`<met carousel ...>`
-  is syntactically fine) but names a component that was never registered —
-  carousel was removed from this library entirely (see `docs/ARCHITECTURE.md`
-  §3). This is a different failure mode from a markup error: the tag parsed
-  fine, but nothing is listening for it.
+- **"Unknown component"** parses as perfectly valid markup
+  (`<met unknown-widget ...>` is syntactically fine) but names a component
+  that was never registered. This is a different failure mode from a markup
+  error: the tag parsed fine, but nothing is listening for it.
 - **"Missing the closing quote"** fails to parse at all — an unterminated
   attribute value is exactly the kind of malformed markup
   `dokuwiki-plugin/metcomponents/test-syntax.php` has real regression
@@ -58,6 +61,16 @@ examples, to see exactly how each failure mode is reported:
 ## Math
 
 <Playground presets={MATH_PRESETS} height={220} />
+
+## Carousel
+
+`<met-carousel>` has no leaf form at all — every preset below is a full
+container block, with real `<met-carousel-slide>` light-DOM children built
+from the parsed markup's nested tags (see the
+<a href="./?path=/docs/carousel--docs" target="_top">Carousel</a> page for
+the full authoring-form writeup):
+
+<Playground presets={CAROUSEL_PRESETS} height={440} />
 
 ## What this playground is (and isn't)
 

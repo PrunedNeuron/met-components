@@ -1,5 +1,9 @@
 import type { PlaygroundPreset } from "./Playground";
-import { sampleRadarTile, sampleSatelliteView } from "./sampleImages";
+import {
+  sampleRadarTile,
+  sampleSatelliteView,
+  sampleSynopticChart,
+} from "./sampleImages";
 
 // Generated, dependency-free placeholder imagery (see sampleImages.ts) -
 // NOT the real wiki imagery CaseStudies.mdx deliberately uses. The
@@ -115,6 +119,42 @@ export const MATH_PRESETS: PlaygroundPreset[] = [
   {
     label: "Invalid LaTeX",
     source: `<met math tex="\\frac{1}{" display>`,
+  },
+];
+
+const CHART_A = sampleSynopticChart(640, 360);
+const CHART_B = sampleSatelliteView(640, 360);
+const CHART_C = sampleRadarTile(6, 640, 360);
+
+export const CAROUSEL_PRESETS: PlaygroundPreset[] = [
+  {
+    label: "Rich-body captions (preferred form)",
+    source: `<met carousel label="Case study highlights">
+    <met carousel-slide src="${CHART_A}" title="00Z surface analysis" href="https://example.org/case-study">
+        A deepening low with a tightening pressure gradient — <strong>gale-force gusts</strong> expected along the coast.
+    </met>
+    <met carousel-slide src="${CHART_B}" title="Infrared composite">
+        Convective banding wrapping into the circulation center.
+    </met>
+    <met carousel-slide src="${CHART_C}" title="Base reflectivity">
+        A bow echo tracking east-northeast at 45 kt.
+    </met>
+</met>`,
+  },
+  {
+    label: "Compact caption= attribute (legacy form)",
+    source: `<met carousel label="Quick loop" autoplay-delay="6000">
+    <met carousel-slide src="${CHART_A}" title="Frame 1" caption="Compact caption written as an attribute, not body content."></met>
+    <met carousel-slide src="${CHART_B}" title="Frame 2" caption="Still valid — body content just takes priority when both are present."></met>
+</met>`,
+  },
+  {
+    label: "Autoplay off, single slide",
+    source: `<met carousel label="Single-frame carousel" autoplay="false" initial-slide="0">
+    <met carousel-slide src="${CHART_A}" title="Static frame" action-label="Read the full report" href="https://example.org/report" target="_blank">
+        With autoplay off, arrows/keyboard/swipe are the only navigation.
+    </met>
+</met>`,
   },
 ];
 
