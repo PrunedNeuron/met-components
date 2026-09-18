@@ -162,6 +162,20 @@ pnpm run storybook          # live preview while editing
 pnpm run storybook:build    # static build -> storybook-static/ (hosted at https://met-components.pages.dev/, mirrored to GitHub Pages on push to main)
 ```
 
+**Machine-readable component/docs manifests.** `.storybook/main.ts` enables
+Storybook 10.6+'s built-in `features.componentsManifest` — every
+`pnpm run storybook`/`storybook:build` also generates
+`manifests/components.json` (every component's props, types, defaults,
+and TSDoc descriptions, straight from the same `react-docgen-typescript`
+extraction the Controls tables use) and `manifests/docs.json` (every MDX
+page's raw content), with a human-browsable index at
+`manifests/components.html`. No extra dependency - this is a config flag
+on the `storybook` package already installed. Intended for tooling/AI
+agents that want structured access to this library's API without
+crawling rendered HTML; nothing in this project reads these back, so
+they're purely an additional export, not something to keep in sync by
+hand.
+
 **Project-level docs** (this file, `ARCHITECTURE.md`, `RELEASING.md`,
 `DEPRECATIONS.md`) live in `docs/`; only `README.md`, `CHANGELOG.md`, and
 `LICENSE` stay at the repository root. Update `ARCHITECTURE.md` when an

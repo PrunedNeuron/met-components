@@ -218,6 +218,12 @@ export type FigureProps = FrameProps & {
   captionOverlay?: "none" | "always" | "hover";
 };
 
+/**
+ * A single image with a caption, optional lightbox (zoom/pan), and
+ * extensive styling props - the React component behind `<met-figure>`.
+ * See `figureContract` (`src/contracts/figure.contract.ts`) for the
+ * machine-readable version of this same public API.
+ */
 export function Figure({
   src,
   alt,
