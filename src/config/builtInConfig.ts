@@ -142,6 +142,7 @@ const FIGURE_BASE_BORDER_COLOR = "rgba(0, 0, 0, 1)";
 const frameDefaults = {
   captionAlign: undefined,
   captionStyle: "default",
+  captionTextWrap: "wrap",
   captionMinWidth: 320,
   captionPosition: "bottom",
   variant: undefined,

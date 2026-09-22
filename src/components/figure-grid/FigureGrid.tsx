@@ -152,8 +152,9 @@ export type FigureSpec = {
   title?: string;
   /** Per-image caption, independent of the grid's shared caption. */
   caption?: string;
-  captionAlign?: "left" | "center" | "right";
+  captionAlign?: "left" | "center" | "right" | "justify";
   captionStyle?: CaptionStyle;
+  captionTextWrap?: "wrap" | "balance" | "pretty" | "stable" | "nowrap";
   /** Overrides this image's gallery-lightbox caption. `"false"` hides it entirely. */
   lightboxCaption?: string;
   /** Hides this image's gallery-lightbox caption entirely. */
@@ -433,6 +434,8 @@ function GridItem({
   const itemCaptionAlign = img.captionAlign ?? figureDefaults.captionAlign;
   const itemCaptionStyle =
     img.captionStyle ?? figureDefaults.captionStyle ?? "default";
+  const itemCaptionTextWrap =
+    img.captionTextWrap ?? figureDefaults.captionTextWrap ?? "wrap";
   const itemCaptionOverlay =
     img.captionOverlay ?? figureDefaults.captionOverlay ?? "none";
   const itemCaptionPosition =
@@ -469,7 +472,7 @@ function GridItem({
 
   const captionBlock = hasCaptionContent && (
     <figcaption
-      className={`met-figure-grid-item__caption met-fill-width${itemCaptionAlign ? ` met-figure-grid-item__caption--${itemCaptionAlign}` : ""}${itemCaptionStyle !== "default" ? ` met-figure-grid-item__caption--style-${itemCaptionStyle}` : ""}`}
+      className={`met-figure-grid-item__caption met-fill-width${itemCaptionAlign ? ` met-figure-grid-item__caption--${itemCaptionAlign}` : ""}${itemCaptionStyle !== "default" ? ` met-figure-grid-item__caption--style-${itemCaptionStyle}` : ""}${itemCaptionTextWrap !== "wrap" ? ` met-figure-grid-item__caption--wrap-${itemCaptionTextWrap}` : ""}`}
     >
       {itemCaptionHtml && <RichCaption html={itemCaptionHtml} as="span" />}
       {itemAttributionHtml && (
@@ -526,6 +529,7 @@ export function FigureGrid({
   caption,
   captionAlign,
   captionStyle = "default",
+  captionTextWrap = "wrap",
   captionPosition,
   captionMinWidth,
   width,
@@ -934,7 +938,7 @@ export function FigureGrid({
       html={captionHtml}
       as="figcaption"
       part="caption"
-      className={`met-figure-grid__caption met-fill-width${captionAlign ? ` met-figure-grid__caption--${captionAlign}` : ""}${captionStyle !== "default" ? ` met-figure-grid__caption--style-${captionStyle}` : ""}`}
+      className={`met-figure-grid__caption met-fill-width${captionAlign ? ` met-figure-grid__caption--${captionAlign}` : ""}${captionStyle !== "default" ? ` met-figure-grid__caption--style-${captionStyle}` : ""}${captionTextWrap !== "wrap" ? ` met-figure-grid__caption--wrap-${captionTextWrap}` : ""}`}
     />
   );
 

@@ -772,6 +772,35 @@ describe("Figure", () => {
     }
   });
 
+  it("applies captionAlign='justify' as its own class, alongside left/center/right", () => {
+    const { container } = render(
+      <Figure src="img.png" caption="x" captionAlign="justify" />,
+    );
+    expect(container.querySelector(".met-figure__caption")).toHaveClass(
+      "met-figure__caption--justify",
+    );
+  });
+
+  it("applies no captionTextWrap class for the default 'wrap' value", () => {
+    const { container } = render(
+      <Figure src="img.png" caption="x" captionTextWrap="wrap" />,
+    );
+    expect(
+      container.querySelector(".met-figure__caption")?.className,
+    ).not.toContain("wrap-");
+  });
+
+  it("applies the balance/pretty/stable/nowrap captionTextWrap classes", () => {
+    for (const wrap of ["balance", "pretty", "stable", "nowrap"] as const) {
+      const { container } = render(
+        <Figure src="img.png" caption="x" captionTextWrap={wrap} />,
+      );
+      expect(container.querySelector(".met-figure__caption")).toHaveClass(
+        `met-figure__caption--wrap-${wrap}`,
+      );
+    }
+  });
+
   it("uses a plain space (not a colon) for captionStyle='eyebrow', same reasoning as badge - the title is already visually separated by sitting on its own line", () => {
     const { container } = render(
       <Figure

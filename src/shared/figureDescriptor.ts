@@ -22,7 +22,9 @@ export type FigureDescriptor = {
 
   /** Sanitized HTML for the lightbox caption specifically - already resolved through Figure's own lightboxCaption/hideLightboxCaption/showLightboxCaption precedence, so a consumer never has to re-derive that logic. */
   lightboxCaptionHtml?: string;
-  captionAlign?: "left" | "center" | "right";
+  captionAlign?: "left" | "center" | "right" | "justify";
+  /** This Figure's resolved `captionTextWrap` - see FrameProps' own doc. */
+  captionTextWrap?: "wrap" | "balance" | "pretty" | "stable" | "nowrap";
 
   /** Resolved booleans/numbers - already past Figure's own explicit-intent-vs-default resolution (design.md §20), never `undefined`. */
   lightbox: boolean;

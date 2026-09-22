@@ -98,8 +98,9 @@ default for that Figure prop (`runtime.components.figure.defaults` — see
 `docs/ARCHITECTURE.md` §12) sits below `figureDefaults` but above the
 component's own built-in. Only props actually marked "collection-
 inheritable" participate (styling/behavior props like `variant`, `fit`,
-`radius`, `lightbox`, `captionAlign`, ... — not per-image data like `src`
-or `alt`, which wouldn't make sense to share across a whole collection).
+`radius`, `lightbox`, `captionAlign`, `captionTextWrap`, ... — not
+per-image data like `src` or `alt`, which wouldn't make sense to share
+across a whole collection).
 
 <Primary />
 
@@ -287,8 +288,9 @@ a thumbnail:**
 ## Shared styling props
 
 `shadow`, `background`, `accentColor`, `borderWidth`/`borderColor`/
-`borderOpacity`, `radius`, `captionStyle`, and `hoverIntensity`/
-`hoverDuration` all work identically to `<met-figure>` — see the
+`borderOpacity`, `radius`, `captionAlign` (including `"justify"`),
+`captionStyle`, `captionTextWrap`, and `hoverIntensity`/`hoverDuration` all
+work identically to `<met-figure>` — see the
 <a href="./?path=/docs/figure--docs" target="_top">Figure</a> page for a full demonstration of each.
 One example combining several at once, applied to the whole grid:
 
@@ -311,15 +313,15 @@ One example combining several at once, applied to the whole grid:
 
 ## Per-image caption alignment & style
 
-Each image's `captionAlign`/`captionStyle` is independent of the grid's
-own shared caption and of every other image — useful when one frame in a
-sequence needs its own emphasis:
+Each image's `captionAlign`/`captionStyle`/`captionTextWrap` is independent
+of the grid's own shared caption and of every other image — useful when one
+frame in a sequence needs its own emphasis:
 
 <CodeTabs source={`<met figure-grid
   images='[
     {"src":"goes16_t0.jpg","title":"T+0","caption":"Baseline.","captionAlign":"left","captionStyle":"minimal"},
     {"src":"goes16_t30.jpg","title":"T+30","caption":"Onset.","captionAlign":"center","captionStyle":"quote"},
-    {"src":"goes16_t60.jpg","title":"T+60","caption":"Peak intensity.","captionAlign":"right","captionStyle":"badge"}
+    {"src":"goes16_t60.jpg","title":"T+60","caption":"Peak intensity, longer note on this frame.","captionAlign":"justify","captionStyle":"badge","captionTextWrap":"pretty"}
   ]'
   columns="3"
   variant="card">`} />
@@ -328,7 +330,7 @@ sequence needs its own emphasis:
   images={[
     { src: sampleSatelliteView(), title: "T+0", caption: "Baseline.", captionAlign: "left", captionStyle: "minimal" },
     { src: sampleSatelliteView(), title: "T+30", caption: "Onset.", captionAlign: "center", captionStyle: "quote" },
-    { src: sampleSatelliteView(), title: "T+60", caption: "Peak intensity.", captionAlign: "right", captionStyle: "badge" },
+    { src: sampleSatelliteView(), title: "T+60", caption: "Peak intensity, longer note on this frame.", captionAlign: "justify", captionStyle: "badge", captionTextWrap: "pretty" },
   ]}
   columns={3}
   variant="card"

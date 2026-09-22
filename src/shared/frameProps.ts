@@ -19,8 +19,16 @@ import type { AnimationStyle } from "./useEntranceAnimation";
  * additive; `modifiers` keeps working unchanged.
  */
 export type FrameProps = {
-  /** Text alignment for the title/caption block. */
-  captionAlign?: "left" | "center" | "right";
+  /**
+   * Text alignment for the title/caption block. `"justify"` stretches
+   * every line but the last to fill the caption's full width - most
+   * useful for a longer, multi-line caption where ragged line lengths
+   * would otherwise look uneven; a short one-line caption looks
+   * identical to `"left"` either way, since there's no ragged edge to
+   * straighten. Pairs well with `captionTextWrap="pretty"`, which avoids
+   * the short, awkward last line justify alone can leave dangling.
+   */
+  captionAlign?: "left" | "center" | "right" | "justify";
   /**
    * Visual treatment of the title/caption: `default` (inline
    * "**Title**: caption"), `minimal` (quiet, low-opacity), `badge`
@@ -31,6 +39,23 @@ export type FrameProps = {
    * @default "default"
    */
   captionStyle?: CaptionStyle;
+  /**
+   * CSS `text-wrap` for the title/caption block - controls how lines
+   * break, independent of `captionAlign`. `"wrap"` (default): ordinary
+   * greedy wrapping. `"balance"`: evens out line lengths across the
+   * whole block (browsers cap this at a handful of lines - long captions
+   * quietly fall back to `"wrap"`). `"pretty"`: a slower algorithm that
+   * mainly avoids leaving a short "orphan" word alone on the last line -
+   * the best default for a longer, multi-line caption. `"stable"`: like
+   * `"wrap"`, but never reflows already-wrapped earlier lines as more
+   * text is appended (useful for a caption that streams/updates in
+   * place). `"nowrap"`: forces the whole block onto one line, overflowing
+   * rather than wrapping. Unsupported values (and unsupported browsers)
+   * fall back to the browser's own ordinary wrapping - never breaking
+   * layout.
+   * @default "wrap"
+   */
+  captionTextWrap?: "wrap" | "balance" | "pretty" | "stable" | "nowrap";
   /**
    * Responsive reading-width floor (px) for the caption/text area,
    * applied whenever a caption is present — widens the caption column
@@ -125,6 +150,7 @@ export type FrameProps = {
 export const FRAME_PROP_SCHEMA = {
   captionAlign: "string",
   captionStyle: "string",
+  captionTextWrap: "string",
   captionMinWidth: "number",
   captionPosition: "string",
   modifiers: "string",

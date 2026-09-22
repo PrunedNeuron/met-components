@@ -68,6 +68,7 @@ describe("parseFigureDefaults", () => {
     const result = parseFigureDefaults({
       captionAlign: "center",
       captionStyle: "badge",
+      captionTextWrap: "pretty",
       captionMinWidth: 400,
       captionPosition: "top",
       variant: "card",

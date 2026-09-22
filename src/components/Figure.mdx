@@ -225,6 +225,7 @@ profile rarely matches an arbitrary crop.
 <CodeTabs source={`<met figure src="analysis.png" title="Fig. 1" caption="Left-aligned." caption-align="left" width="220" variant="card">`} />
 <CodeTabs source={`<met figure src="analysis.png" title="Fig. 1" caption="Centered." caption-align="center" width="220" variant="card">`} />
 <CodeTabs source={`<met figure src="analysis.png" title="Fig. 1" caption="Right-aligned." caption-align="right" width="220" variant="card">`} />
+<CodeTabs source={`<met figure src="analysis.png" title="Fig. 1" caption="A longer, multi-line caption that stretches to fill the full width of the card." caption-align="justify" width="220" variant="card">`} />
 
 <SwatchGrid>
   <Swatch label="left (default)" value='caption-align="left"' description="Left-aligned title/caption text — the plain default.">
@@ -236,7 +237,39 @@ profile rarely matches an arbitrary crop.
   <Swatch label="right" value='caption-align="right"' description="Right-aligned — rare, but available for a figure floated on the left of running text.">
     <Figure src={sampleSynopticChart()} title="Fig. 1" caption="Right-aligned." captionAlign="right" width={220} variant="card" />
   </Swatch>
+  <Swatch label="justify" value='caption-align="justify"' description="Stretches every line but the last to fill the caption's full width — only visible once a caption actually wraps to more than one line; a one-line caption looks identical to left.">
+    <Figure src={sampleSynopticChart()} title="Fig. 1" caption="A longer, multi-line caption that stretches to fill the full width of the card." captionAlign="justify" width={220} variant="card" />
+  </Swatch>
 </SwatchGrid>
+
+## `captionTextWrap` — line-breaking behavior
+
+Independent of `captionAlign` above — controls *how* the caption's lines
+break, via the CSS `text-wrap` property. Most useful on a longer, wrapping
+caption; a short one-line caption looks the same under every value.
+
+<CodeTabs source={`<met figure src="analysis.png" title="Fig. 1" caption="A longer caption, long enough to wrap across several lines inside this narrow card." caption-text-wrap="pretty" width="220" variant="card">`} />
+<CodeTabs source={`<met figure src="analysis.png" title="Fig. 1" caption="A longer caption, long enough to wrap across several lines inside this narrow card." caption-text-wrap="balance" width="220" variant="card">`} />
+
+<SwatchGrid>
+  <Swatch label="wrap (default)" value='caption-text-wrap="wrap"' description="Ordinary greedy line-wrapping — the browser's own default.">
+    <Figure src={sampleSynopticChart()} title="Fig. 1" caption="A longer caption, long enough to wrap across several lines inside this narrow card." captionTextWrap="wrap" width={220} variant="card" />
+  </Swatch>
+  <Swatch label="pretty" value='caption-text-wrap="pretty"' description="A slower algorithm that mainly avoids stranding a single short 'orphan' word alone on the last line — usually the best choice for a longer caption.">
+    <Figure src={sampleSynopticChart()} title="Fig. 1" caption="A longer caption, long enough to wrap across several lines inside this narrow card." captionTextWrap="pretty" width={220} variant="card" />
+  </Swatch>
+  <Swatch label="balance" value='caption-text-wrap="balance"' description="Evens out line lengths across the whole block, for a more symmetrical block shape. Browsers cap this at a handful of lines — a genuinely long caption quietly falls back to ordinary wrapping.">
+    <Figure src={sampleSynopticChart()} title="Fig. 1" caption="A longer caption, long enough to wrap across several lines inside this narrow card." captionTextWrap="balance" width={220} variant="card" />
+  </Swatch>
+  <Swatch label="nowrap" value='caption-text-wrap="nowrap"' description="Forces the whole caption onto one line, overflowing rather than wrapping — rarely what you want for body text, but available.">
+    <Figure src={sampleSynopticChart()} title="Fig. 1" caption="Forced onto one line." captionTextWrap="nowrap" width={220} variant="card" />
+  </Swatch>
+</SwatchGrid>
+
+`captionTextWrap="stable"` (also supported, not pictured above) behaves like
+`"wrap"` for a static caption — the difference only shows up for a caption
+whose text is being appended to live, where it avoids reflowing lines
+already wrapped above the new text.
 
 ## `captionPosition` — above or below the image
 

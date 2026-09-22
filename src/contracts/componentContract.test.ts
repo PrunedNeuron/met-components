@@ -181,6 +181,7 @@ describe("contractToPropSchema - frozen against pre-contract schemas", () => {
       captionOverlay: "string",
       captionAlign: "string",
       captionStyle: "string",
+      captionTextWrap: "string",
       captionMinWidth: "number",
       captionPosition: "string",
       modifiers: "string",
@@ -218,6 +219,7 @@ describe("contractToPropSchema - frozen against pre-contract schemas", () => {
       targetRowHeight: "number",
       captionAlign: "string",
       captionStyle: "string",
+      captionTextWrap: "string",
       captionMinWidth: "number",
       captionPosition: "string",
       modifiers: "string",
@@ -282,9 +284,9 @@ describe("configurableDefaultKeys / inheritablePropKeys", () => {
     }
   });
 
-  it("figure: fit/variant/captionAlign are configurable and inheritable, per design.md's figureDefaults example", () => {
+  it("figure: fit/variant/captionAlign/captionTextWrap are configurable and inheritable, per design.md's figureDefaults example", () => {
     const inheritable = new Set(inheritablePropKeys(figureContract));
-    for (const key of ["fit", "variant", "captionAlign"]) {
+    for (const key of ["fit", "variant", "captionAlign", "captionTextWrap"]) {
       expect(inheritable.has(key), key).toBe(true);
     }
   });
