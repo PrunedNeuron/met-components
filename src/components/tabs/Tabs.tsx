@@ -17,7 +17,9 @@ export type TabsProps = {
   /** Whether keyboard focus movement between tabs immediately selects the focused tab, or requires `Enter`/`Space`. */
   activation?: "auto" | "manual";
   /** Visual treatment. */
-  variant?: "soft" | "underline" | "minimal";
+  variant?: "soft" | "underline" | "minimal" | "pill" | "bordered";
+  /** Tab list axis - a horizontal row above the panel content (the default), or a vertical side column beside it. */
+  orientation?: "horizontal" | "vertical";
   /** Intrinsic-width labels, or tabs stretched to fill the available width. */
   fit?: "content" | "fill";
   /** Narrow-space behavior for an overflowing tab strip. */
@@ -189,6 +191,7 @@ export function Tabs({
   active: authoredActive,
   activation = "auto",
   variant = "soft",
+  orientation = "horizontal",
   fit = "content",
   overflow = "scroll",
   scrollControls = "auto",
@@ -211,7 +214,7 @@ export function Tabs({
     canScrollStart,
     canScrollEnd,
     scrollByDirection,
-  } = useTabsOverflow();
+  } = useTabsOverflow(orientation);
 
   const [state, setState] = useState<EnhancementState>({
     activeId: undefined,
@@ -527,12 +530,19 @@ export function Tabs({
         return;
       }
 
+      // WAI-ARIA Tabs pattern: a VERTICAL tablist moves cross-tab focus
+      // with Up/Down, not Left/Right (which stay free for other uses,
+      // e.g. adjusting a value inside a panel) - Home/End are unaffected
+      // by orientation either way.
+      const previousKey = orientation === "vertical" ? "ArrowUp" : "ArrowLeft";
+      const nextKey = orientation === "vertical" ? "ArrowDown" : "ArrowRight";
+
       let nextIndex: number;
       switch (event.key) {
-        case "ArrowLeft":
+        case previousKey:
           nextIndex = currentIndex - 1;
           break;
-        case "ArrowRight":
+        case nextKey:
           nextIndex = currentIndex + 1;
           break;
         case "Home":
@@ -561,7 +571,15 @@ export function Tabs({
         buttonRefs.current.get(nextId)?.focus();
       }
     },
-    [validation, focusedId, state.activeId, activation, loop, requestActivate],
+    [
+      validation,
+      focusedId,
+      state.activeId,
+      activation,
+      loop,
+      orientation,
+      requestActivate,
+    ],
   );
 
   if (!state.enhanced || !validation.valid) {
@@ -591,6 +609,7 @@ export function Tabs({
     <div
       className="met-tabs__wrapper"
       data-transition={transition}
+      data-orientation={orientation}
       style={
         {
           "--met-tabs-transition-duration": `${transitionDuration}ms`,
@@ -602,7 +621,11 @@ export function Tabs({
           type="button"
           part="scroll-start"
           className="met-tabs__edge met-tabs__edge--start"
-          aria-label="Scroll tabs backward"
+          aria-label={
+            orientation === "vertical"
+              ? "Scroll tabs up"
+              : "Scroll tabs backward"
+          }
           disabled={!canScrollStart}
           onClick={() => scrollByDirection("start")}
         >
@@ -620,6 +643,7 @@ export function Tabs({
           part="tablist"
           className="met-tabs__tablist"
           aria-label={label}
+          aria-orientation={orientation === "vertical" ? "vertical" : undefined}
           data-variant={variant}
           data-fit={fit}
           data-density={density}
@@ -659,7 +683,11 @@ export function Tabs({
           type="button"
           part="scroll-end"
           className="met-tabs__edge met-tabs__edge--end"
-          aria-label="Scroll tabs forward"
+          aria-label={
+            orientation === "vertical"
+              ? "Scroll tabs down"
+              : "Scroll tabs forward"
+          }
           disabled={!canScrollEnd}
           onClick={() => scrollByDirection("end")}
         >

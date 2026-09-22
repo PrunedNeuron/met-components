@@ -67,13 +67,24 @@ export const tabsContract = defineComponentContract<TabsProps>()({
     variant: {
       attribute: "variant",
       kind: "enum",
-      values: ["soft", "underline", "minimal"],
+      values: ["soft", "underline", "minimal", "pill", "bordered"],
       default: "soft",
       configurableDefault: true,
       inheritable: false,
       security: "none",
       description:
-        "Visual treatment: a soft accent-tinted active surface (the default), a traditional underline indicator, or a restrained, mostly-typographic minimal treatment for embedded use.",
+        'Visual treatment: a soft accent-tinted active surface (the default), a traditional underline indicator, a restrained, mostly-typographic minimal treatment for embedded use, fully-rounded "pill" tabs, or a bordered/boxed treatment where each tab carries its own outline.',
+    },
+    orientation: {
+      attribute: "orientation",
+      kind: "enum",
+      values: ["horizontal", "vertical"],
+      default: "horizontal",
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        'Tab list axis. `"horizontal"` (the default) is a row above the panel content. `"vertical"` renders a side tab column (using CSS logical properties, so it sits at the correct physical edge in both LTR and RTL) with panel content beside it - Home/End still jump to the first/last enabled tab, but cross-tab arrow navigation uses `ArrowUp`/`ArrowDown` instead of `ArrowLeft`/`ArrowRight`, matching the WAI-ARIA Tabs pattern\'s own vertical-orientation guidance.',
     },
     fit: {
       attribute: "fit",
@@ -233,23 +244,76 @@ export const tabsContract = defineComponentContract<TabsProps>()({
       name: "--met-tabs-tab-radius",
       description: "Corner radius of a tab button.",
     },
+    {
+      name: "--met-tabs-tab-padding-inline",
+      description: "A tab button's own inline (horizontal) padding.",
+    },
+    {
+      name: "--met-tabs-tab-padding-block",
+      description: "A tab button's own block (vertical) padding.",
+    },
+    {
+      name: "--met-tabs-tab-font-weight",
+      description:
+        "Tab label font weight - deliberately identical active/inactive by default (TABS.md §8), so overriding it in only one state risks a text-width layout shift on selection.",
+    },
+    {
+      name: "--met-tabs-tab-label-max-width",
+      description:
+        "Maximum width an individual tab label wraps within before that's exceeded (TABS.md §7 - normal labels stay one line regardless; this only ever engages for an exceptionally long one).",
+    },
     { name: "--met-tabs-tab-color", description: "Inactive tab label color." },
+    {
+      name: "--met-tabs-tab-hover-color",
+      description: "Tab label color on hover (not `disabled`).",
+    },
+    {
+      name: "--met-tabs-tab-hover-bg",
+      description:
+        'Tab background color on hover (not `disabled`) - used by the `"soft"`/`"pill"`/`"bordered"` variants.',
+    },
     {
       name: "--met-tabs-tab-active-color",
       description: "Active tab label color.",
     },
     {
       name: "--met-tabs-tab-active-bg",
-      description: "Active tab background color.",
+      description:
+        'Active tab background color - used by the `"soft"`/`"pill"`/`"bordered"` variants.',
+    },
+    {
+      name: "--met-tabs-tab-border-color",
+      description:
+        'A tab button\'s own border color, in the `"bordered"` variant.',
+    },
+    {
+      name: "--met-tabs-tab-border-width",
+      description:
+        'A tab button\'s own border width, in the `"bordered"` variant.',
+    },
+    {
+      name: "--met-tabs-underline-thickness",
+      description:
+        'The indicator bar\'s own thickness, in the `"underline"` variant.',
+    },
+    {
+      name: "--met-tabs-focus-ring-color",
+      description:
+        "Focus-visible outline color, on a tab button or edge control.",
+    },
+    {
+      name: "--met-tabs-focus-ring-width",
+      description: "Focus-visible outline width.",
     },
     {
       name: "--met-tabs-border-color",
       description:
-        "The single divider line between the tablist and panel content.",
+        'The single divider line between the tablist and panel content (a bottom border in the default horizontal orientation, a side border in `orientation="vertical"`).',
     },
     {
       name: "--met-tabs-panel-gap",
-      description: "Space between the tablist and the active panel's content.",
+      description:
+        'Space between the tablist and the active panel\'s content (a block-axis gap in the default horizontal orientation, an inline-axis gap in `orientation="vertical"`).',
     },
     {
       name: "--met-tabs-transition-duration",

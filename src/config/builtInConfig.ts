@@ -234,6 +234,7 @@ export const carouselDefaults: CarouselDefaults = {
 export const tabsDefaults: TabsDefaults = {
   activation: "auto",
   variant: "soft",
+  orientation: "horizontal",
   fit: "content",
   overflow: "scroll",
   scrollControls: "auto",

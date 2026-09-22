@@ -41,4 +41,28 @@ test.describe("met-tabs accessibility", () => {
       .analyze();
     expect(results.violations).toEqual([]);
   });
+
+  test("has no axe violations on the pill/bordered variants or vertical orientation", async ({
+    page,
+  }) => {
+    await page.goto("/tabs.html");
+    for (const id of [
+      "pill-tabs",
+      "bordered-tabs",
+      "vertical-tabs",
+      "vertical-overflow-tabs",
+      "vertical-narrow-tabs",
+    ]) {
+      await page.locator(`met-tabs#${id} [role="tablist"]`).waitFor();
+    }
+
+    const results = await new AxeBuilder({ page })
+      .include("met-tabs#pill-tabs")
+      .include("met-tabs#bordered-tabs")
+      .include("met-tabs#vertical-tabs")
+      .include("met-tabs#vertical-overflow-tabs")
+      .include("met-tabs#vertical-narrow-tabs")
+      .analyze();
+    expect(results.violations).toEqual([]);
+  });
 });

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { tabsContract } from "../../contracts/tabs.contract";
 import { contractToArgTypes } from "../docs/contractToArgTypes";
 import { RealElement, type RealElementSpec } from "../docs/RealElement";
-import { Tabs } from "./Tabs";
+import { Tabs, type TabsProps } from "./Tabs";
 
 const CORSIPP_TABS: RealElementSpec[] = [
   {
@@ -45,30 +45,13 @@ const CORSIPP_TABS: RealElementSpec[] = [
  * `<Tabs/>` with no light-DOM host has nothing to enhance, by construction
  * (see Carousel.stories.tsx's own identical reasoning/comment).
  */
-function specFor(
-  args: {
-    label?: string;
-    active?: string;
-    activation?: "auto" | "manual";
-    variant?: "soft" | "underline" | "minimal";
-    fit?: "content" | "fill";
-    overflow?: "scroll" | "wrap";
-    scrollControls?: "auto" | "always" | "never";
-    density?: "auto" | "compact" | "comfortable";
-    transition?: "none" | "fade" | "fade-up" | "slide";
-    transitionDuration?: number;
-    syncUrl?: boolean;
-    history?: "replace" | "push";
-    loop?: boolean;
-    scrollActive?: boolean;
-  },
-  tabs: RealElementSpec[],
-): RealElementSpec {
+function specFor(args: TabsProps, tabs: RealElementSpec[]): RealElementSpec {
   const attrs: Record<string, string> = {};
   if (args.label !== undefined) attrs.label = args.label;
   if (args.active !== undefined) attrs.active = args.active;
   if (args.activation !== undefined) attrs.activation = args.activation;
   if (args.variant !== undefined) attrs.variant = args.variant;
+  if (args.orientation !== undefined) attrs.orientation = args.orientation;
   if (args.fit !== undefined) attrs.fit = args.fit;
   if (args.overflow !== undefined) attrs.overflow = args.overflow;
   if (args.scrollControls !== undefined) {
@@ -180,6 +163,65 @@ export const VariantUnderline: Story = {
 export const VariantMinimal: Story = {
   name: 'variant="minimal"',
   args: { variant: "minimal" },
+};
+
+export const VariantPill: Story = {
+  name: 'variant="pill"',
+  args: { variant: "pill" },
+};
+
+export const VariantBordered: Story = {
+  name: 'variant="bordered"',
+  args: { variant: "bordered" },
+};
+
+/**
+ * `orientation="vertical"` - a side tab column beside the panel content,
+ * for a settings-panel/reference-sidebar layout. Cross-tab arrow
+ * navigation uses Up/Down here, not Left/Right (TABS.md's own vertical-
+ * orientation guidance, matching the WAI-ARIA Tabs pattern).
+ */
+export const Vertical: Story = {
+  name: "Vertical orientation",
+  args: { orientation: "vertical" },
+};
+
+export const VerticalUnderline: Story = {
+  name: "Vertical orientation, underline variant",
+  args: { orientation: "vertical", variant: "underline" },
+};
+
+/**
+ * A vertical tab column scrolls its OWN axis (block/height) once it
+ * genuinely overflows an explicit height constraint - unlike the
+ * horizontal case, this needs a real `height` from the surrounding page
+ * (a vertical list has no natural "available height" the way a
+ * horizontal strip has an available width from ordinary block layout).
+ */
+export const VerticalOverflowing: Story = {
+  name: "Vertical orientation, overflowing (constrained height)",
+  args: { orientation: "vertical" },
+  render: (args) => (
+    // `<met-tabs>` itself needs an explicit height for its vertical tab
+    // column to ever have something to overflow/scroll against - see
+    // Tabs.mdx's own note on this.
+    <div style={{ maxWidth: 500 }}>
+      <RealElement
+        spec={specFor(
+          args,
+          Array.from({ length: 10 }, (_, i) => ({
+            name: "tab",
+            attrs: {
+              id: `month-${i + 1}`,
+              label: MONTHS[i % MONTHS.length] as string,
+            },
+            html: `<h3 data-met-tab-fallback-heading>${MONTHS[i % MONTHS.length]} ${i}</h3><p>Report content.</p>`,
+          })),
+        )}
+        style={{ height: "220px" }}
+      />
+    </div>
+  ),
 };
 
 /**

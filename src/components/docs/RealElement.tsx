@@ -84,6 +84,13 @@ export function RealElement({
   style,
 }: {
   spec: RealElementSpec;
+  /**
+   * Applied to the real host element via plain `Object.assign(host.style,
+   * style)` (see the effect below), NOT through React's own JSX `style`
+   * prop machinery - so, unlike an ordinary React element, a numeric
+   * value here is NOT auto-suffixed with `"px"`; give explicit units
+   * (`"220px"`, not `220`) for any length-valued property.
+   */
   style?: CSSProperties;
 }) {
   const hostRef = useRef<HTMLElement | null>(null);
@@ -110,7 +117,7 @@ export function RealElement({
     };
   }, [specKey]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: specKey (a stable JSON serialization) is the real reactive dependency, not spec's own object identity - see specKey's own comment.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: specKey (a stable JSON serialization) is the real reactive dependency, not spec's own object identity - see specKey's own comment; `style` is read fresh from the closure on every run, deliberately not itself a dependency (a caller passing a fresh inline object literal every render, same as `spec`, would otherwise re-run this for no reason).
   useEffect(() => {
     if (!ready) return;
     const host = hostRef.current;
@@ -122,9 +129,19 @@ export function RealElement({
     for (const [name, value] of Object.entries(attrs)) {
       host.setAttribute(name, value);
     }
+    // Applied imperatively via `host.style`, not passed through the
+    // `createElement(...)` call below as React's own `style` object prop -
+    // confirmed empirically that React does NOT reliably translate a
+    // `style` object into an actually-applied inline style for a tag name
+    // containing a hyphen (any custom element); this is the one part of
+    // this component's own render that genuinely needs a real host
+    // element to already exist, which is exactly what this effect (running
+    // after mount) guarantees.
+    host.removeAttribute("style");
+    if (style) Object.assign(host.style, style);
     host.replaceChildren(...(spec.children ?? []).map(buildElementTree));
   }, [ready, specKey]);
 
   if (!ready) return null;
-  return createElement(`met-${spec.name}`, { ref: hostRef, style });
+  return createElement(`met-${spec.name}`, { ref: hostRef });
 }

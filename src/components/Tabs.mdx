@@ -71,9 +71,11 @@ registered at all.
 
 ## Keyboard behavior
 
-`ArrowLeft`/`ArrowRight` move roving focus between tabs (wrapping at the
-ends unless `loop="false"`); `Home`/`End` jump to the first/last enabled
-tab; disabled tabs are always skipped. `activation="auto"` (the default)
+`ArrowLeft`/`ArrowRight` move roving focus between tabs in the default
+`orientation="horizontal"` (`ArrowUp`/`ArrowDown` instead in
+`orientation="vertical"` - see below), wrapping at the ends unless
+`loop="false"`; `Home`/`End` jump to the first/last enabled tab either way;
+disabled tabs are always skipped. `activation="auto"` (the default)
 activates immediately as focus moves - every panel is already present, so
 switching is effectively instantaneous. `activation="manual"` requires
 `Enter`/`Space` to activate the focused tab, for a workflow where arrowing
@@ -117,22 +119,61 @@ the already-active tab.
 
 ## Visual variants
 
-`variant="soft"` (the default) - a soft accent-tinted active surface, for a
-tab bar that feels integrated with a surrounding project card.
-`variant="underline"` - a traditional scholarly/navigation treatment with an
-accent underline indicator. `variant="minimal"` - mostly typography and
-spacing, for embedded use with no container chrome. Active/inactive font
-weight stays identical in every variant, so selecting a tab never shifts its
-own label width.
+- `variant="soft"` (the default) - a soft accent-tinted active surface, for
+  a tab bar that feels integrated with a surrounding project card.
+- `variant="underline"` - a traditional scholarly/navigation treatment with
+  an accent underline indicator.
+- `variant="minimal"` - mostly typography and spacing, for embedded use
+  with no container chrome.
+- `variant="pill"` - the soft treatment, fully rounded into a segmented-
+  control look.
+- `variant="bordered"` - each tab carries its own quiet outline, an
+  index-card/folder style rather than a shared background wash.
+
+Active/inactive font weight stays identical in every variant, so selecting
+a tab never shifts its own label width.
+
+## Orientation: a horizontal bar or a vertical side column
+
+`orientation="vertical"` renders the tab list as a column beside the panel
+content instead of a row above it - a common settings-panel/reference-
+sidebar layout. It's built entirely from CSS **logical properties**
+(`inset-inline-*`, `border-inline-end`, ...), so it - and every other
+orientation/variant combination - reflows to the correct physical edge
+automatically in a right-to-left writing mode, with no separate RTL
+stylesheet. A vertical tab column has no natural "available height" the
+way a horizontal strip has an available width from ordinary block layout,
+so it only scrolls (`overflow-y`, its own edge up/down controls) once the
+surrounding page gives `<met-tabs>` an explicit `height`; with no explicit
+height it simply grows to fit every tab, which is the unsurprising default
+for the common case.
 
 ## Narrow widths and overflow
 
-`<met-tabs>` responds to its own available width via a CSS container query,
-not the viewport - correct even inside a narrow DokuWiki `WRAP`. The default
-`overflow="scroll"` never wraps a normal tab set into confusing multiple
-rows; `scroll-controls="auto"` (the default) shows subtle edge controls only
-once the strip genuinely overflows, and the active tab is kept scrolled into
-view (`scroll-active`, default `true`).
+`<met-tabs>` responds to its own available **inline** size via a CSS
+container query, not the viewport - correct even inside a narrow DokuWiki
+`WRAP`, and independent of `orientation`. The default `overflow="scroll"`
+never wraps a normal tab set into confusing multiple rows; `scroll-controls="auto"`
+(the default) shows subtle edge controls only once the strip genuinely
+overflows, and the active tab is kept scrolled into view (`scroll-active`,
+default `true`). `density="auto"` (the default) scales tab/tablist padding
+*continuously* with the component's own container width, via `clamp()`
+driven by CSS Container Query Length units (`cqi`) - a smoothly
+interpolated result at every width, never a jarring jump at one arbitrary
+breakpoint.
+
+## Customizing the look
+
+Beyond `variant`, a broad set of CSS custom properties is exposed for
+fine-grained overrides without touching this component's own stylesheet -
+tab/tablist padding, corner radius, colors (inactive/hover/active, for both
+label and background), border width/color for the `"bordered"` variant,
+underline thickness, focus-ring color/width, and more. See the full list in
+the Reference / API section below (or inspect `Tabs.css` directly) - every
+one defaults to referencing this project's shared design tokens
+(`--met-color-*`/`--met-radius-*`), so overriding just the accent color at
+the theme level already re-colors Tabs consistently with everything else,
+with no Tabs-specific override needed at all.
 
 ## Reference / API
 
