@@ -1,0 +1,265 @@
+import type { TabsProps } from "../components/tabs/Tabs";
+import { defineComponentContract } from "./componentContract";
+
+/**
+ * The canonical machine-readable contract for `<met-tabs>` - a
+ * progressively-enhanced, accessible tab system replacing the legacy
+ * third-party `<tabs>`/`<pane>` DokuWiki markup (see TABS.md's full brief).
+ * A brand-new component - no legacy `wiki-*` alias, since there is no
+ * already-published markup using an old tag name to stay compatible with.
+ *
+ * `content: "components"` + `allowedChildren: ["tab"]`: `<met-tabs>` is a
+ * container of nested `<met-tab>` children, tracked via a dedicated
+ * children-discovery hook the same way `<met-carousel>` tracks
+ * `<met-carousel-slide>` (`shared/useCarouselSlides.ts`) - the same
+ * `syntax/container.php` grammar Carousel/FigureGrid already use, reused
+ * completely unmodified here (see `dokuwiki-plugin/metcomponents/inc/
+ * component.php`'s own dispatch table - "components"/"block" already maps
+ * to `plugin_metcomponents_container`, nothing new needed for the parent
+ * tag itself; only `<met-tab>`'s own body needed the new "flow" content
+ * model - see `tab.contract.ts`).
+ *
+ * `active`/`label` are deliberately NOT `configurableDefault` - both are
+ * inherently per-instance authoring choices (a specific tab id; a
+ * specific accessible name), never something a site-wide `config.yaml`
+ * override would sensibly set - matching Carousel's own `initialSlide`.
+ * Every other prop here is a visual/behavioral default a site MAY want to
+ * override globally, so all twelve get `configurableDefault: true`.
+ */
+export const tabsContract = defineComponentContract<TabsProps>()({
+  name: "tabs",
+  tag: "met-tabs",
+  dokuwiki: {
+    content: "components",
+    paragraph: "block",
+    allowedChildren: ["tab"],
+  },
+  props: {
+    label: {
+      attribute: "label",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        'Accessible name for the tab list, e.g. "CORSIPP project reports". Falls back to a generic label ("Tabbed content") when omitted - real project pages should author an explicit one.',
+    },
+    active: {
+      attribute: "active",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        "Stable id of the active tab. The first enabled tab is used when absent or invalid. Reordering tabs never changes what this identifies - identity here is always the tab's own `id`, never a zero-based position.",
+    },
+    activation: {
+      attribute: "activation",
+      kind: "enum",
+      values: ["auto", "manual"],
+      default: "auto",
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        'Whether keyboard focus movement between tabs immediately selects the focused tab ("auto" - the default, since every panel is already present and switching is effectively instantaneous) or requires `Enter`/`Space` to activate it ("manual").',
+    },
+    variant: {
+      attribute: "variant",
+      kind: "enum",
+      values: ["soft", "underline", "minimal"],
+      default: "soft",
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        "Visual treatment: a soft accent-tinted active surface (the default), a traditional underline indicator, or a restrained, mostly-typographic minimal treatment for embedded use.",
+    },
+    fit: {
+      attribute: "fit",
+      kind: "enum",
+      values: ["content", "fill"],
+      default: "content",
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        "Intrinsic-width labels that do not evenly stretch across the row (the default), or tabs whose available width is divided sensibly among them.",
+    },
+    overflow: {
+      attribute: "overflow",
+      kind: "enum",
+      values: ["scroll", "wrap"],
+      default: "scroll",
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        "Narrow-space behavior for an overflowing tab strip: horizontal scrolling (the default - never a confusing multi-row wrap by default), or an explicit wrapped layout.",
+    },
+    scrollControls: {
+      attribute: "scroll-controls",
+      kind: "enum",
+      values: ["auto", "always", "never"],
+      default: "auto",
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        'Whether subtle edge scroll buttons appear on an overflowing tab strip. `"auto"` (the default) shows them only when the strip genuinely overflows its available width.',
+    },
+    density: {
+      attribute: "density",
+      kind: "enum",
+      values: ["auto", "compact", "comfortable"],
+      default: "auto",
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        'Spacing density. `"auto"` (the default) may adapt using this component\'s own container queries rather than the viewport.',
+    },
+    transition: {
+      attribute: "transition",
+      kind: "enum",
+      values: ["none", "fade", "fade-up", "slide"],
+      default: "fade-up",
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        "Panel entrance animation. Always disabled under `prefers-reduced-motion: reduce`, regardless of this value. Never animates dynamic panel height, and a rapid tab change always supersedes any in-flight entrance cleanly.",
+    },
+    transitionDuration: {
+      attribute: "transition-duration",
+      kind: "number",
+      default: 220,
+      min: 0,
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        "Explicit panel-transition duration in milliseconds, overriding the built-in default.",
+    },
+    syncUrl: {
+      attribute: "sync-url",
+      kind: "boolean",
+      default: true,
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        "Keeps the active tab, and any revealed descendant, reflected in the URL fragment. Direct programmatic activation still works when disabled - only tab-originated fragment writing/listening is affected.",
+    },
+    history: {
+      attribute: "history",
+      kind: "enum",
+      values: ["replace", "push"],
+      default: "replace",
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        'How tab-originated URL changes affect browser history. `"replace"` (the default) avoids an extra history entry for every casual click; `"push"` lets Back/Forward traverse selections. Never applies to a `hashchange`-originated activation.',
+    },
+    loop: {
+      attribute: "loop",
+      kind: "boolean",
+      default: true,
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        "Whether arrow-key navigation wraps from the last enabled tab back to the first, and vice versa.",
+    },
+    scrollActive: {
+      attribute: "scroll-active",
+      kind: "boolean",
+      default: true,
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        "Keeps the active tab's own button scrolled into view whenever the tab strip is overflowing.",
+    },
+  },
+  events: [
+    {
+      name: "met-tabs-change",
+      description:
+        "Fired whenever the active tab genuinely changes, by any means (pointer, keyboard, the `active` property, `activate()`, a URL/hash change, or a descendant reveal). Never fired for a no-op re-selection of the already-active tab.",
+      detail:
+        '{ active: string; previous?: string; source: "pointer" | "keyboard" | "url" | "api" | "reveal" }',
+    },
+  ],
+  cssParts: [
+    { name: "tablist", description: 'The `role="tablist"` bar itself.' },
+    {
+      name: "scroller",
+      description:
+        'The horizontally-scrollable wrapper around the tab buttons, present when `overflow="scroll"`.',
+    },
+    { name: "tab", description: "Any one tab button." },
+    {
+      name: "active-tab",
+      description:
+        "The currently active tab's own button, in addition to `tab`.",
+    },
+    {
+      name: "scroll-start",
+      description:
+        "The edge scroll-back control, present only while the tab strip is scrolled away from its start.",
+    },
+    {
+      name: "scroll-end",
+      description:
+        "The edge scroll-forward control, present only while the tab strip has more content past its end.",
+    },
+  ],
+  cssProperties: [
+    {
+      name: "--met-tabs-gap",
+      description: "Spacing between adjacent tab buttons.",
+    },
+    {
+      name: "--met-tabs-padding-inline",
+      description: "The tablist's own inline (horizontal) padding.",
+    },
+    {
+      name: "--met-tabs-padding-block",
+      description: "The tablist's own block (vertical) padding.",
+    },
+    {
+      name: "--met-tabs-tab-radius",
+      description: "Corner radius of a tab button.",
+    },
+    { name: "--met-tabs-tab-color", description: "Inactive tab label color." },
+    {
+      name: "--met-tabs-tab-active-color",
+      description: "Active tab label color.",
+    },
+    {
+      name: "--met-tabs-tab-active-bg",
+      description: "Active tab background color.",
+    },
+    {
+      name: "--met-tabs-border-color",
+      description:
+        "The single divider line between the tablist and panel content.",
+    },
+    {
+      name: "--met-tabs-panel-gap",
+      description: "Space between the tablist and the active panel's content.",
+    },
+    {
+      name: "--met-tabs-transition-duration",
+      description:
+        "Panel entrance transition duration. Overridden per-instance by the `transition-duration` attribute when set.",
+    },
+    {
+      name: "--met-tabs-transition-distance",
+      description:
+        "The small translate distance used by the `fade-up`/`slide` transitions.",
+    },
+  ],
+});

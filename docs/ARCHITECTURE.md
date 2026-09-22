@@ -735,7 +735,10 @@ see §5's invariants):
   with nested block-level components), which this never actually was:
   the single non-greedy `.*?</met>` match above has no nested-component
   support at all. "rich" names what this actually is (an atomic rich-
-  text/HTML body) without implying a capability it doesn't have.
+  text/HTML body) without implying a capability it doesn't have. That
+  genuine "flow" content model is now real too - see `syntax/flow.php`
+  below, a deliberately distinct mechanism for a deliberately distinct
+  need (a real sub-document, not an atomic caption).
 
   **SECURITY: the captured body is never emitted as live page HTML.**
   `render()` compiles it server-side into the SAME `caption` attribute a
@@ -778,6 +781,104 @@ see §5's invariants):
   one didn't. Verified directly against real "Mort" and "Jack Jackrum"
   DokuWiki checkouts, not by code inspection alone - see
   `test-syntax.php`'s own dedicated regression test.
+- **`syntax/flow.php`** (`syntax_plugin_metcomponents_flow`) - the
+  **genuine-nested-flow** parser, matching every `flow`+`stack` manifest
+  component (currently just `<met-tab>`, TABS.md's Tabs feature) - a real
+  DokuWiki container scope, closed by `</met>`, that admits ordinary
+  document flow (paragraphs, headings, lists, links, tables, inline
+  formatting, existing math syntax) FREELY INTERLEAVED with nested
+  met-components, not just nested met-components alone (`container.php`)
+  or one atomic non-parsed body (`rich.php`):
+
+  ```text
+  <met tab id="abstract" label="Abstract">
+      Snowfall plays an important role ...
+
+      <met figure src="..." title="Figure 1">
+
+      More prose after the figure.
+  </met>
+  ```
+
+  `getType() = 'container'`, `getPType() = 'stack'` - not `'block'`
+  (`container.php`'s own choice): confirmed empirically, by tracing
+  `dokuwiki\Parsing\Handler\Block::process()` directly, that a
+  `'block'`-ptype plugin's ENTER closes any open paragraph but never
+  reopens one afterward (correct for `container.php`, which never has
+  literal prose directly after its own opening tag), while a
+  `'stack'`-ptype plugin's ENTER *and* EXIT both reopen a paragraph
+  immediately after themselves - exactly what real flow content needs,
+  since prose can legitimately follow `<met-tab ...>` and `</met-tab>`
+  alike (the documented convention for a plugin that "wraps other
+  paragraphs," per `SyntaxPlugin::getPType()`'s own docblock, and the same
+  choice the well-known third-party "wrap" plugin makes). This is a
+  different `'stack'` than the one `rich.php`'s own header comment
+  describes as an earlier, failed prototype for THAT file - that failure
+  was never actually about block vs. stack, it was that the prototype's
+  `accepts()` stayed as narrow as `container.php`'s met-components-only
+  allow-list, so the entire body arrived as one opaque UNMATCHED run
+  wrapped in a single stray `<p>` - see `flow.php`'s own header comment for
+  the full trace.
+
+  `accepts()` is **widened**, not narrowed - the opposite of
+  `container.php`'s deliberately restrictive override. It admits every
+  manifest-declared met-component (not a curated per-consumer
+  `allowedChildren` list - a tab panel may nest `<met figure>`,
+  `<met figure-grid>`, inline `<met math>`, even another `<met tabs>`;
+  basic self-nesting working naturally is fine, a whole dedicated
+  nested-tabs subsystem is explicitly out of scope) plus the real built-in
+  DokuWiki mode categories that make up "ordinary flow content"
+  (`paragraphs`, `baseonly`, `container`, `formatting`, `substition`,
+  `protected` - deliberately excluding `disabled`'s raw/unparsed-passthrough
+  semantics). These category names are read from the global `$PARSER_MODES`
+  array rather than hand-listed or resolved through either DokuWiki
+  version's own *current* category-resolution API - `$PARSER_MODES` is
+  populated identically, under the same category keys, on both the
+  pre-refactor mechanism (its native source) and the namespaced
+  `dokuwiki\Parsing\ModeRegistry` (which explicitly mirrors into it "for
+  third-party plugins that read the array directly") - the one genuinely
+  version-portable way to ask "which modes exist in category X" this
+  plugin's two supported DokuWiki releases both answer identically.
+
+  A run of UNMATCHED text (real prose no accepted mode's pattern claims) is
+  emitted as a genuine `cdata` instruction via `$handler->addCall('cdata',
+  ...)`, not discarded the way `container.php`'s own UNMATCHED case is -
+  `Block::process()` only ever special-cases a *plugin* call's own
+  ENTER/EXIT/SPECIAL states, so real cdata participates in ordinary
+  paragraph mechanics exactly like top-level page text.
+
+  **A real structural bug found and fixed empirically**: DokuWiki's own
+  heading mechanism (`\dokuwiki\Parsing\ParserMode\Header::handle()`)
+  tracks "is a section currently open" as ONE page-wide flag on the shared
+  `Handler` (`getStatus('section')`/`setStatus('section', ...)`), closed
+  only by a later heading anywhere in the entire document or by
+  `Handler::finalize()` at the very end of the whole parse - it has no
+  concept of "this container's own scope." Left alone, a heading inside a
+  `<met-tab>` panel opens a `section_open`/`<div class="levelN">` whose
+  closing `</div>` leaks past this container's own `</met-tab>`. Fixed by
+  saving the outer flag on ENTER, resetting it to `false`, force-closing
+  whatever the container's OWN content opened on EXIT, then restoring the
+  saved outer value - isolating this container's heading bookkeeping
+  completely from the surrounding page's, with no separate sub-parse
+  mechanism needed. See `flow.php`'s own `handle()` and `test-syntax.php`'s
+  dedicated regression tests (a bare heading, multiple headings, a heading
+  nested inside an outer page section, and a heading with no later heading
+  anywhere in the document) for the exact reproduction and fix.
+
+  **The server-rendered no-JS/progressive-enhancement fallback heading**
+  (`<h3 data-met-tab-fallback-heading>...</h3>`, TABS.md §4) is emitted by
+  `render()` immediately after `<met-tab ...>`'s own open tag, so it is
+  genuinely present before any script runs - hardcoded to the one current
+  "flow" consumer (`tab`) rather than a new manifest field, matching
+  `rich.php`'s identical "don't build ahead of an actual need" call. Fixed
+  at `<h3>` - a deliberate, "least-harmful" choice, since the real ambient
+  DokuWiki heading depth at the point a `<met tab>` appears cannot be known
+  here (CORSIPP's own page sections are `<h2>`, so `<h3>` sits one level
+  deeper without any structural analysis of the surrounding page). Hidden
+  by `<met-tabs>`'s own JS only once that container's full enhancement
+  sequence succeeds - never on its own initiative, and never at all if
+  enhancement fails, per §4/§5's "a partially-upgraded broken tab system is
+  worse than an ordinary long document."
 - **`inc/component.php`** (`metcomponents_component_manifest`) - the
   shared helper every syntax class above calls into: loads and caches
   `dist/component-manifest.json` (falling back to a small built-in known
@@ -826,16 +927,16 @@ before copying the complete plugin tree into the checkout, since the
 manifest is a build artifact the PHP layer needs but doesn't itself
 produce.
 
-**Not yet done** (later phases): a genuinely nested-met-components flow
-container (ordinary DokuWiki content interleaved with nested
-met-components, design.md §6's original framing) - `syntax/rich.php`
-above implements the narrower "rich body text/HTML, no nested
-met-components" shape CarouselSlide actually needs, deliberately not the
-fully general one, since building that ahead of an actual need would
-have been genuinely untestable dead code (and, per that file's own
-header comment, meaningfully harder to get right - DokuWiki's own
-paragraph-wrapping behavior around a genuine container's captured body
-text isn't straightforward to suppress). `action.php`'s runtime-config
+The genuinely nested-met-components flow container this section once
+called "not yet done" (design.md §6's original framing) now exists -
+`syntax/flow.php` above, built for TABS.md's Tabs feature once a real
+consumer (`<met-tab>`) actually needed ordinary DokuWiki content
+interleaved with nested met-components, rather than ahead of an actual
+need. `syntax/rich.php` still implements its own narrower "rich body
+text/HTML, no nested met-components" shape deliberately - the two content
+models solve genuinely different problems (an atomic caption vs. a real
+sub-document) and neither should be generalized into the other.
+`action.php`'s runtime-config
 endpoint (§12) is the one piece of this plugin that's genuinely dynamic
 PHP, not just a static asset injector - everything else it does is still
 just injecting the JS loader.

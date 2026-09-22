@@ -1,0 +1,157 @@
+import { Controls, Meta, Primary, Unstyled } from "@storybook/addon-docs/blocks";
+import * as TabsStories from "./tabs/Tabs.stories";
+import { tabsContract } from "../contracts/tabs.contract";
+import { tabContract } from "../contracts/tab.contract";
+import { ComponentReference } from "./docs/ComponentReference";
+
+<Meta
+  of={TabsStories}
+  summary="An accessible, progressively-enhanced tab system for organizing long scientific pages into sections - readable as an ordinary stacked document with no JavaScript, and a full WAI-ARIA tablist once it upgrades."
+/>
+
+# Tabs
+
+A quiet, precise tab system for scholarly/reference pages - replacing the
+legacy third-party `<tabs>`/`<pane>` DokuWiki syntax. `<met-tabs>` is a
+**container**: it only ever exists wrapping one or more `<met-tab>` children,
+each identified by a stable, author-chosen `id` (never a positional index -
+reordering tabs never breaks a deep link):
+
+```
+<met tabs label="CORSIPP project reports" active="abstract">
+
+    <met tab id="abstract" label="Abstract">
+
+        Snowfall plays an important role in the Earth's water cycle.
+
+        <met figure src="fig1.png" title="Figure 1" caption="...">
+
+    </met>
+
+    <met tab id="final-report-2026" label="Final Report 2026">
+        The project is dedicated to understanding riming processes.
+    </met>
+
+</met>
+```
+
+A `<met-tab>`'s body is genuine DokuWiki flow content - paragraphs, headings,
+lists, links, tables, inline math, and nested met-components - not a single
+atomic capture. The browser output is the canonical custom-element form:
+
+```html
+<met-tabs label="CORSIPP project reports" active="abstract">
+  <met-tab id="abstract" label="Abstract">...</met-tab>
+  <met-tab id="final-report-2026" label="Final Report 2026">...</met-tab>
+</met-tabs>
+```
+
+<Primary />
+<Controls />
+
+## Without JavaScript, this is just a document
+
+Every `<met-tab>` panel is server-rendered fully visible, stacked one after
+another, each with its own fallback heading derived from `label`:
+
+```html
+<met-tab id="abstract" label="Abstract">
+  <h3 data-met-tab-fallback-heading>Abstract</h3>
+  <p>Snowfall plays an important role...</p>
+</met-tab>
+```
+
+`<met-tabs>` validates the tab structure **atomically** before hiding
+anything - a duplicate id, a missing id, or every tab disabled leaves this
+stacked fallback exactly as rendered, with a descriptive `console.warn`
+rather than a half-broken widget. Only once validation succeeds does it hide
+every fallback heading and every inactive panel. This is tested permanently
+in `tests/browser/tabs-no-js.spec.ts` with the custom elements never
+registered at all.
+
+## Keyboard behavior
+
+`ArrowLeft`/`ArrowRight` move roving focus between tabs (wrapping at the
+ends unless `loop="false"`); `Home`/`End` jump to the first/last enabled
+tab; disabled tabs are always skipped. `activation="auto"` (the default)
+activates immediately as focus moves - every panel is already present, so
+switching is effectively instantaneous. `activation="manual"` requires
+`Enter`/`Space` to activate the focused tab, for a workflow where arrowing
+through tabs shouldn't fire off value-laden state changes yet.
+
+## URL and deep-link behavior
+
+With `sync-url="true"` (the default), the active tab is reflected in the URL
+fragment - visiting a page at `#final-report-2026` activates that tab
+directly on load, and clicking a tab updates the fragment (`history="replace"`
+by default, so casual clicking doesn't spam browser history; `history="push"`
+opts into Back/Forward traversing selections instead).
+
+Critically, a fragment that targets a **descendant** inside an inactive
+panel - the mechanism a future citation/cross-reference system will rely on -
+reveals that panel without ever rewriting the URL:
+
+```
+https://example.org/corsipp#fig-2026-2
+```
+
+reveals the panel containing `id="fig-2026-2"`, scrolls it into view, and
+leaves the address bar exactly as `#fig-2026-2`. In browsers that support
+`hidden="until-found"`/`beforematch`, an inactive panel also stays
+discoverable by the browser's own in-page Find (Ctrl/Cmd+F) as a further
+progressive enhancement - unsupported browsers simply get plain `hidden`
+panels, with no loss of core functionality.
+
+Programmatically:
+
+```js
+const tabs = document.querySelector("met-tabs");
+tabs.active = "2025"; // through the normal state path, like any authored change
+tabs.activate("2025", { focus: false, updateUrl: true }); // the richer form
+```
+
+Listen for `met-tabs-change` to react to a selection changing by any means
+(pointer, keyboard, the `active` property, `activate()`, a URL/hash change,
+or a descendant reveal) - it never fires twice for a no-op re-selection of
+the already-active tab.
+
+## Visual variants
+
+`variant="soft"` (the default) - a soft accent-tinted active surface, for a
+tab bar that feels integrated with a surrounding project card.
+`variant="underline"` - a traditional scholarly/navigation treatment with an
+accent underline indicator. `variant="minimal"` - mostly typography and
+spacing, for embedded use with no container chrome. Active/inactive font
+weight stays identical in every variant, so selecting a tab never shifts its
+own label width.
+
+## Narrow widths and overflow
+
+`<met-tabs>` responds to its own available width via a CSS container query,
+not the viewport - correct even inside a narrow DokuWiki `WRAP`. The default
+`overflow="scroll"` never wraps a normal tab set into confusing multiple
+rows; `scroll-controls="auto"` (the default) shows subtle edge controls only
+once the strip genuinely overflows, and the active tab is kept scrolled into
+view (`scroll-active`, default `true`).
+
+## Reference / API
+
+The complete public API for both `tabs` and `tab`, generated straight from
+their own contracts (`src/contracts/tabs.contract.ts`,
+`src/contracts/tab.contract.ts`) - see the standalone
+<a href="./?path=/docs/reference-api--docs" target="_top">Reference / API</a>
+page for every component's contract in one place, and the
+<a href="./?path=/docs/tab--docs" target="_top">Tab</a> page for its own
+Controls.
+
+<Unstyled>
+  <h3>tabs</h3>
+</Unstyled>
+
+<ComponentReference contract={tabsContract} />
+
+<Unstyled>
+  <h3>tab</h3>
+</Unstyled>
+
+<ComponentReference contract={tabContract} />

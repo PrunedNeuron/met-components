@@ -1,0 +1,365 @@
+<?php
+
+use dokuwiki\Extension\SyntaxPlugin;
+
+require_once __DIR__ . '/../inc/component.php';
+
+/**
+ * The genuine-nested-flow sibling of syntax/container.php's own
+ * components-only container - matches every manifest-declared component
+ * whose authoring content model is "flow" (currently just `<met-tab>`),
+ * opening a real DokuWiki container scope, closed by `</met>`, but -
+ * unlike container.php - one that admits ordinary DokuWiki document flow
+ * (paragraphs, line breaks, headings, lists, links, tables, inline
+ * formatting, existing math syntax) FREELY INTERLEAVED with nested
+ * met-components, not just nested met-components alone:
+ *
+ *   <met tab id="abstract" label="Abstract">
+ *       Snowfall plays an important role ...
+ *
+ *       <met figure src="..." title="Figure 1">
+ *
+ *       More prose after the figure.
+ *   </met>
+ *
+ * TWO DISTINCT MECHANISMS, DO NOT CONFLATE (see docs/ARCHITECTURE.md's own
+ * DokuWiki grammar section for the third, syntax/rich.php's atomic
+ * capture): container.php's own ENTER/UNMATCHED/EXIT stack is already a
+ * proven, working mechanism for genuine document-flow nesting - what
+ * makes THIS file different is not the entry/exit tracking itself (copied
+ * verbatim below) but two deliberate departures from container.php:
+ *
+ *   1. getPType() below is 'stack', not 'block' - confirmed empirically by
+ *      tracing dokuwiki\Parsing\Handler\Block::process() directly (both
+ *      the current namespaced copy AND the pre-refactor
+ *      inc/Parsing/Handler/Block.php carry BYTE-IDENTICAL logic here, so
+ *      this holds across every DokuWiki version this plugin supports): a
+ *      'block'-ptype plugin's own ENTER call (container.php's own choice)
+ *      closes any paragraph open BEFORE it but never reopens one AFTER
+ *      itself ($blockOpen is checked, matched, and simply stored with no
+ *      openParagraph() call) - correct for container.php, which never has
+ *      literal prose directly following its own opening tag (a
+ *      "components" scope holds only nested met-components + insignificant
+ *      whitespace). A 'stack'-ptype plugin's ENTER *and* EXIT BOTH reopen
+ *      a paragraph immediately after themselves ($stackOpen/$stackClose
+ *      are handled identically, and BOTH branches end in openParagraph())
+ *      - the exact semantic genuine flow content needs, since real prose
+ *      can legitimately appear immediately after `<met-tab ...>` and
+ *      immediately after `</met-tab>` alike. This is also the documented,
+ *      real DokuWiki convention for a plugin that "wraps other paragraphs"
+ *      (SyntaxPlugin::getPType()'s own docblock) - the same choice the
+ *      well-known third-party "wrap" plugin makes for exactly this kind of
+ *      container.
+ *
+ *      IMPORTANT: this is NOT the same "stack" that syntax/rich.php's own
+ *      header comment describes as an EARLIER, FAILED prototype (which
+ *      produced a stray `<p>BODY</p>` around a CarouselSlide-style
+ *      caption's entire captured body "despite getPType() === 'stack'" -
+ *      see test-syntax.php's own dedicated regression test and rich.php's
+ *      header comment for the full trace). That failure was never actually
+ *      about block vs. stack: it was that the prototype's own accepts()
+ *      (mechanism 2 below) stayed as narrow as container.php's own
+ *      met-components-only allow-list, so between ENTER and EXIT NOTHING
+ *      was ever sub-parsed - the entire multi-line body arrived as ONE
+ *      single opaque UNMATCHED run, which got wrapped in exactly one `<p>`
+ *      regardless of ptype (`<p>ENTIRE BODY</p>`, singular - not "one `<p>`
+ *      per real paragraph"). That is precisely wrong for an inline-style
+ *      caption meant to compile into an attribute (rich.php's actual fix:
+ *      capture it as one atomic non-parsed token instead), but it is
+ *      EXACTLY the correct, intended DokuWiki behavior for genuine flow
+ *      body content, which explicitly wants one real `<p>` per
+ *      blank-line-separated block of authored prose.
+ *
+ *   2. accepts() below is WIDENED, not narrowed - the opposite of
+ *      container.php's own deliberately restrictive override. Genuine flow
+ *      content needs real DokuWiki paragraph/heading/list/table/link/
+ *      formatting/math modes to be able to match INSIDE this container's
+ *      scope, not just other met-components. See acceptedModes() below for
+ *      exactly which built-in categories are admitted and why.
+ *
+ * UNMATCHED HANDLING (the other half of what makes real paragraphs work):
+ * a run of text between ENTER/EXIT (or between two accepted-mode matches)
+ * that no accepted mode's own pattern claims is real, literal page prose -
+ * NOT insignificant whitespace to discard the way container.php's own
+ * UNMATCHED case does. handle() below emits it as a genuine 'cdata'
+ * instruction directly (Doku_Handler::addCall('cdata', ...), never
+ * returned as this plugin's own data) specifically so it participates in
+ * Block::process()'s ordinary paragraph mechanics exactly like top-level
+ * page text: Block::process() only ever special-cases a *plugin* call's
+ * own ENTER/EXIT/SPECIAL states (see the $plugin_open/$plugin_close
+ * checks) - a plugin call in ANY other state (UNMATCHED included) falls
+ * straight through to the generic "normal" path regardless of whether it
+ * arrived as a real 'cdata' call or as an UNMATCHED-state 'plugin' call,
+ * so emitting genuine cdata here is a deliberate simplification (correct,
+ * literal text handling, with the same consecutive-cdata-run coalescing
+ * every other page paragraph gets) rather than a functional requirement of
+ * the mechanism itself.
+ */
+class syntax_plugin_metcomponents_flow extends SyntaxPlugin
+{
+    /** Per-parse status-bag key for the open-container name stack - own
+     * key (distinct from container.php's own STACK_STATUS_KEY) since a
+     * "components" container and a "flow" container may nest inside each
+     * other (a `<met-tabs>` holding `<met-tab>` flow regions, one of which
+     * holds a nested `<met-figure-grid>` components region) and each
+     * needs its own independent stack. */
+    private const STACK_STATUS_KEY = 'metcomponents_flow_stack';
+
+    /** This class's own DokuWiki mode name - see container.php's own
+     * OWN_MODE comment for why this is a literal, not derived
+     * reflectively. */
+    private const OWN_MODE = 'plugin_metcomponents_flow';
+
+    /** Cache for acceptedModes() below - computed once per request, same
+     * "load/derive once, reuse" pattern the manifest class's own load()
+     * and container.php's own nestableModes() already follow. */
+    private static ?array $acceptedModesCache = null;
+
+    /**
+     * The full set of DokuWiki mode names genuine flow content admits -
+     * every manifest-declared met-component (not a curated per-consumer
+     * `allowedChildren` list - see this class's own header comment and
+     * component.php's own "flow doesn't use allowedChildren" note: a tab
+     * panel may nest `<met figure>`, `<met figure-grid>`, inline
+     * `<met math>`, even another `<met tabs>` - basic self-nesting working
+     * naturally is fine; a whole dedicated nested-tabs subsystem is
+     * explicitly out of scope), plus the real built-in DokuWiki categories
+     * that make up "ordinary flow content": paragraph breaks (paragraphs -
+     * `eol`, required for genuine multi-paragraph text to actually split
+     * into separate `<p>` elements at all), headings (baseonly), lists and
+     * tables (container), inline formatting like bold/italic/footnotes
+     * (formatting), links/media/line breaks/typography substitutions
+     * (substition), and code/file/preformatted blocks (protected).
+     * Deliberately EXCLUDES the `disabled` category (`unformatted`'s
+     * raw/unparsed-passthrough semantics are not "ordinary flow content" -
+     * brief's own "permit only the normal safe flow modes actually
+     * needed" caution).
+     *
+     * Read from the global `$PARSER_MODES` array rather than hand-listing
+     * mode name strings, or reaching for either version's own *current*
+     * category-resolution API directly (the pre-refactor global-array
+     * mechanism vs. the namespaced dokuwiki\Parsing\ModeRegistry class
+     * this plugin must run under both of - see docs/COMPATIBILITY.md's
+     * DokuWiki version matrix). `$PARSER_MODES` is populated identically,
+     * under the exact same category-name keys ('container', 'baseonly',
+     * 'formatting', 'substition', 'protected', 'paragraphs' - the
+     * historical 'substition' typo included on both), on EVERY supported
+     * DokuWiki version: it is the pre-refactor mechanism's own native,
+     * primary source on the older release, and it is deliberately kept in
+     * sync on the newer one too (dokuwiki\Parsing\ModeRegistry::
+     * loadPluginModes() populates it explicitly, its own comment stating
+     * this mirror exists "for third-party plugins that read the array
+     * directly") - reading it here is therefore the single, genuinely
+     * version-portable way to ask "which modes exist in category X" (the
+     * newer ModeRegistry instance itself isn't even reachable from a
+     * SyntaxPlugin the way this file's own accepts() override needs), and
+     * it automatically adapts to whichever syntax flavour (DokuWiki,
+     * Markdown, or mixed) a given installation actually runs, and to
+     * future DokuWiki mode additions, with zero changes here.
+     */
+    private static function acceptedModes(): array
+    {
+        if (self::$acceptedModesCache !== null) {
+            return self::$acceptedModesCache;
+        }
+
+        global $PARSER_MODES;
+
+        $categories = ['container', 'baseonly', 'formatting', 'substition', 'protected', 'paragraphs'];
+        $modes = [];
+        foreach ($categories as $category) {
+            foreach ($PARSER_MODES[$category] ?? [] as $mode) {
+                $modes[] = $mode;
+            }
+        }
+
+        $componentNames = array_keys(metcomponents_component_manifest::load()['components']);
+        foreach (metcomponents_component_manifest::nestableModesFor($componentNames) as $mode) {
+            $modes[] = $mode;
+        }
+
+        $modes[] = self::OWN_MODE;
+
+        self::$acceptedModesCache = array_values(array_unique($modes));
+        return self::$acceptedModesCache;
+    }
+
+    public function getType(): string
+    {
+        return 'container';
+    }
+
+    public function getPType(): string
+    {
+        // See this file's own header comment, section 1, for why this is
+        // 'stack' and not 'block'.
+        return 'stack';
+    }
+
+    public function getSort(): int
+    {
+        // After syntax/leaf.php (158), syntax/container.php (159), and
+        // syntax/rich.php (160) - see those files' own getSort() comments
+        // on registration/tie-break ordering. No actual tie-break concern
+        // exists between "flow" and the other three content models today
+        // (each manifest component has exactly one content model, so their
+        // entry patterns never compete for the same tag name), but keeping
+        // the numbering contiguous and ascending documents the real
+        // registration order regardless.
+        return 161;
+    }
+
+    /**
+     * Explicitly overrides the default accepts() resolution, exactly as
+     * container.php does and for the identical portability reason (see
+     * that file's own comment) - but WIDENED rather than narrowed. See
+     * acceptedModes() above for the full accepted set and why.
+     */
+    public function accepts($mode): bool
+    {
+        return in_array($mode, self::acceptedModes(), true);
+    }
+
+    public function connectTo($mode): void
+    {
+        $token = '(?:[^\'">]|"[^"]*"|\'[^\']*\')';
+
+        foreach (metcomponents_component_manifest::componentsByAuthoring('flow', 'stack') as $name => $entry) {
+            $quotedName = preg_quote($name, '/');
+
+            $this->Lexer->addEntryPattern(
+                '<(?:met|wc)\s+(?=' . $quotedName . '(?:\s|>))' . $token . '*>',
+                $mode,
+                self::OWN_MODE,
+            );
+        }
+    }
+
+    public function postConnect(): void
+    {
+        $this->Lexer->addExitPattern('</met>', self::OWN_MODE);
+    }
+
+    public function handle($match, $state, $pos, Doku_Handler $handler)
+    {
+        switch ($state) {
+            case DOKU_LEXER_ENTER:
+                $inner = trim(preg_replace('/^<(?:met|wc)\s+/', '', substr($match, 0, -1)));
+                [$name, $attrs] = array_pad(preg_split('/\s+/', $inner, 2), 2, '');
+
+                // Real DokuWiki headings are admitted inside flow content
+                // (acceptedModes() includes the `baseonly` category) -
+                // \dokuwiki\Parsing\ParserMode\Header::handle() tracks
+                // "is a section currently open" as ONE PAGE-WIDE flag on
+                // the shared Handler ($handler->getStatus('section')/
+                // setStatus('section', ...)), closed only by a LATER
+                // heading anywhere in the ENTIRE document or by
+                // Handler::finalize() at the very end of the WHOLE
+                // parse - it has no concept of "this container's own
+                // scope" at all. Left alone, a heading inside a
+                // `<met-tab>` panel opens a `section_open`/`<div
+                // class="levelN">` that only gets closed by whatever
+                // heading or EOF happens to come next ANYWHERE ELSE in
+                // the page - confirmed empirically to leak the closing
+                // `</div>` past this container's own `</met-tab>` when
+                // nothing else closes it first (see this file's own
+                // regression test in test-syntax.php for the exact
+                // reproduction). Saving the outer flag, resetting it to
+                // false on ENTER, force-closing whatever OUR OWN content
+                // opened on EXIT, and restoring the saved outer value
+                // afterward isolates this container's own heading/section
+                // bookkeeping completely from the surrounding page's -
+                // exactly as if this container's content were its own
+                // self-contained mini-document - without needing a
+                // second, separate sub-parse/call-writer-swap mechanism
+                // (dokuwiki\Parsing\Handler\Nest, the mechanism footnotes
+                // use for similar isolation) at all: Block::process()
+                // resolves 'section_open'/'section_close' purely from the
+                // calls actually present in the stream, with no external
+                // state of its own, so injecting one extra, correctly
+                // positioned 'section_close' call right before our own
+                // EXIT is sufficient.
+                $stack = $handler->getStatus(self::STACK_STATUS_KEY) ?? [];
+                $sectionWasOpen = (bool) $handler->getStatus('section');
+                $handler->setStatus('section', false);
+                $stack[] = ['name' => $name, 'sectionWasOpen' => $sectionWasOpen];
+                $handler->setStatus(self::STACK_STATUS_KEY, $stack);
+                return ['state' => $state, 'name' => $name, 'attrs' => $attrs];
+
+            case DOKU_LEXER_EXIT:
+                $stack = $handler->getStatus(self::STACK_STATUS_KEY) ?? [];
+                $frame = array_pop($stack) ?? ['name' => '', 'sectionWasOpen' => false];
+                $handler->setStatus(self::STACK_STATUS_KEY, $stack);
+
+                // Close whatever section OUR OWN content opened (if any)
+                // before we ourselves close, then restore the outer
+                // document's own flag exactly as it was before this
+                // container's ENTER - see that case's own comment above.
+                if ($handler->getStatus('section')) {
+                    $handler->addCall('section_close', [], $pos);
+                }
+                $handler->setStatus('section', $frame['sectionWasOpen']);
+
+                return ['state' => $state, 'name' => $frame['name']];
+        }
+
+        // DOKU_LEXER_UNMATCHED: real prose text no accepted nested mode's
+        // own pattern claimed - see this file's own header comment,
+        // "UNMATCHED HANDLING", for why this is emitted as a genuine
+        // 'cdata' instruction (not returned as this plugin's own data,
+        // unlike container.php's own UNMATCHED case, which has no literal
+        // prose to preserve at all and returns false to add nothing).
+        $handler->addCall('cdata', [$match], $pos);
+        return false;
+    }
+
+    public function render($format, Doku_Renderer $renderer, $data): bool
+    {
+        if ($format !== 'xhtml') {
+            return false;
+        }
+
+        if ($data['state'] === DOKU_LEXER_ENTER) {
+            $tag = metcomponents_component_manifest::outputTag($data['name']);
+            $parsedAttrs = metcomponents_component_manifest::parseAttrs($data['attrs']);
+            $safeAttrs = metcomponents_component_manifest::buildSafeAttrString($data['name'], $parsedAttrs);
+            $renderer->doc .= '<' . $tag . $safeAttrs . '>';
+
+            // The server-rendered no-JS/progressive-enhancement fallback
+            // heading (TABS.md §4): emitted here, not by client JS, so it
+            // is genuinely present before any script runs. Hardcoded to
+            // the one current "flow" consumer (`tab`) rather than a new
+            // manifest field - this content model has exactly one real
+            // consumer today, and a manifest-driven "does this component
+            // want a fallback heading" flag would be speculative ahead of
+            // an actual second need (this project's own established
+            // "don't build ahead of an actual need" discipline - see
+            // syntax/rich.php's own header comment making the identical
+            // call for its one real consumer). Fixed at <h3> - a
+            // deliberate, documented "least-harmful" choice: real ambient
+            // DokuWiki heading depth at the point a `<met tab>` appears
+            // cannot be known here (CORSIPP's own page sections are
+            // `<h2>`, so `<h3>` sits one level deeper without any
+            // structural analysis of the surrounding page) - see
+            // docs/ARCHITECTURE.md's own DokuWiki grammar section for the
+            // long-form version of this reasoning. Hidden by
+            // `<met-tabs>`'s own JS only after that container's full
+            // enhancement sequence succeeds (never on its own initiative,
+            // and never at all if enhancement fails) - until then it
+            // stays visible, exactly labeling this stacked, readable
+            // fallback section the same way a tab button would once
+            // enhanced.
+            if ($data['name'] === 'tab') {
+                $label = $parsedAttrs['label'] ?? '';
+                $renderer->doc .= '<h3 data-met-tab-fallback-heading>'
+                    . htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                    . '</h3>';
+            }
+        } elseif ($data['state'] === DOKU_LEXER_EXIT) {
+            $tag = metcomponents_component_manifest::outputTag($data['name']);
+            $renderer->doc .= '</' . $tag . '>';
+        }
+
+        return true;
+    }
+}

@@ -8,6 +8,7 @@ import { propContractEntryToValibotSchema } from "../contracts/componentContract
 import { figureContract } from "../contracts/figure.contract";
 import { figureGridContract } from "../contracts/figure-grid.contract";
 import { mathContract } from "../contracts/math.contract";
+import { tabsContract } from "../contracts/tabs.contract";
 
 /**
  * Valibot schema mirroring `config.types.ts`'s `RuntimeConfig` shape -
@@ -109,6 +110,11 @@ const componentsSchema = v.strictObject({
   carousel: v.optional(
     contractDefaultsSchema(
       carouselContract as unknown as ComponentContract<Record<string, unknown>>,
+    ),
+  ),
+  tabs: v.optional(
+    contractDefaultsSchema(
+      tabsContract as unknown as ComponentContract<Record<string, unknown>>,
     ),
   ),
 });

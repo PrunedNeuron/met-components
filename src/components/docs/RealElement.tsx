@@ -26,6 +26,18 @@ export type RealElementSpec = {
    * live innerHTML here either, for the identical reason).
    */
   body?: string;
+  /**
+   * Genuine nested flow-content markup (paragraphs, headings, etc.) for a
+   * `"flow"`-content-model child (`<met-tab>` - see `tab.contract.ts`) -
+   * unlike `body` above, this IS assigned as literal `innerHTML`, since a
+   * flow panel's real shape is exactly what `syntax/flow.php` compiles
+   * server-side (ordinary HTML elements, not a single attribute value).
+   * Safe here specifically because every `RealElementSpec` in this docs
+   * layer is hand-authored, trusted Storybook/MDX source - never derived
+   * from user input - the same trust boundary `Playground.tsx` already
+   * relies on for its own hand-written demo markup.
+   */
+  html?: string;
   children?: RealElementSpec[];
 };
 
@@ -38,6 +50,7 @@ export function buildElementTree(spec: RealElementSpec): HTMLElement {
   for (const [name, value] of Object.entries(attrs)) {
     el.setAttribute(name, value);
   }
+  if (spec.html !== undefined) el.innerHTML = spec.html;
   for (const child of spec.children ?? []) {
     el.appendChild(buildElementTree(child));
   }

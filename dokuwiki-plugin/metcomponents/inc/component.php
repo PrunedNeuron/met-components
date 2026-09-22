@@ -185,7 +185,15 @@ final class metcomponents_component_manifest
      * "block", matching leaf.php's own choice, rather than the "stack" a
      * genuine container would use - confirmed empirically that only this
      * shape reliably avoids DokuWiki auto-wrapping the captured body in a
-     * stray `<p>`). `null` for any other shape no PHP class implements yet.
+     * stray `<p>`), and `syntax/flow.php` (`plugin_metcomponents_flow`)
+     * for flow/stack - a genuine ENTER/(real sub-parsed DokuWiki flow
+     * content)/EXIT container, unlike `rich`'s one atomic capture, that
+     * DOES use `paragraph: "stack"` (see that file's own header comment
+     * for why `"stack"`, not `"block"`, is the correct choice here -
+     * confirmed empirically via `dokuwiki\Parsing\Handler\Block::process()`
+     * that this is unrelated to the `rich`/`stack` combination that failed
+     * for an entirely different reason). `null` for any other shape no PHP
+     * class implements yet.
      *
      * This mapping is itself necessarily hardcoded - DokuWiki fundamentally
      * requires one real PHP class per Lexer-registerable content/paragraph
@@ -212,6 +220,9 @@ final class metcomponents_component_manifest
         }
         if ($content === 'rich' && $paragraph === 'block') {
             return 'plugin_metcomponents_rich';
+        }
+        if ($content === 'flow' && $paragraph === 'stack') {
+            return 'plugin_metcomponents_flow';
         }
         return null;
     }

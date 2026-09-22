@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Tabs no-JS fixture</title>
+<!-- Inlined verbatim from dokuwiki-plugin/metcomponents/inc/fallback.css -
+     action.php's own injectFallbackStyles() emits exactly this as a plain
+     <style> tag on every real DokuWiki page, independent of whether the
+     JS bundle below ever runs. -->
+<style>
+met-tabs,
+met-tab {
+  display: block;
+}
+
+met-tab + met-tab {
+  margin-top: 1.5em;
+  padding-top: 1.5em;
+  border-top: 1px solid #d0d0d0;
+}
+</style>
+</head>
+<body>
+<main>
+<h1>CORSIPP</h1>
+<!-- The exact shape dokuwiki-plugin/metcomponents/syntax/flow.php's own
+     render() produces for a <met tabs>/<met tab> block (verified directly
+     against a real DokuWiki checkout - see test-syntax.php's own
+     "syntax/flow.php" section) - a server-rendered fallback heading
+     inside each panel, every panel's real authored content present and
+     un-hidden, exactly as this fixture must look BEFORE any JS runs. -->
+<met-tabs id="tabs" label="CORSIPP project reports">
+  <met-tab id="abstract" label="Abstract">
+    <h3 data-met-tab-fallback-heading>Abstract</h3>
+    <p>
+      Snowfall plays an important role in the Earth's water cycle,
+      especially in orographically complex regions.
+    </p>
+    <met-figure src="a.png" title="Figure 1"></met-figure>
+    <p>After the figure, more prose.</p>
+  </met-tab>
+  <met-tab id="final-report-2026" label="Final Report 2026">
+    <h3 data-met-tab-fallback-heading>Final Report 2026</h3>
+    <h3 id="sec-polarimetric">Investigating polarimetric radar signatures</h3>
+    <p>Polarimetric radar variables are sensitive to particle shape, size, and concentration.</p>
+  </met-tab>
+  <met-tab id="2025" label="2025">
+    <h3 data-met-tab-fallback-heading>2025</h3>
+    <p>In the second year of CORSIPP the dataset was analyzed statistically.</p>
+  </met-tab>
+  <met-tab id="2024" label="2024" disabled>
+    <h3 data-met-tab-fallback-heading>2024</h3>
+    <p>In the first project year, simultaneous snowfall measurements were performed.</p>
+  </met-tab>
+</met-tabs>
+</main>
+<!-- Present in markup, exactly like a real page - the no-JS test disables
+     JavaScript at the browser-context level (Playwright's
+     `javaScriptEnabled: false`), so this never actually executes; the
+     assertions must hold regardless of whether this tag is even here. -->
+<script type="module" src="./met-components.js"></script>
+</body>
+</html>

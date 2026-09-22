@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="UTF-8" /><title>Tabs fixture</title></head>
+<body>
+<main>
+<h1>CORSIPP</h1>
+<h2>Project reports</h2>
+
+<met-tabs id="tabs" label="CORSIPP project reports">
+  <met-tab id="abstract" label="Abstract">
+    <h3 data-met-tab-fallback-heading>Abstract</h3>
+    <p>Snowfall plays an important role in the Earth's water cycle.</p>
+  </met-tab>
+  <met-tab id="final-report-2026" label="Final Report 2026">
+    <h3 data-met-tab-fallback-heading>Final Report 2026</h3>
+    <p>The project CORSIPP is dedicated to understanding riming processes.</p>
+    <p id="fig-2026-2">A figure/citation target living inside this inactive panel.</p>
+  </met-tab>
+  <met-tab id="2025" label="2025">
+    <h3 data-met-tab-fallback-heading>2025</h3>
+    <p>In the second year of CORSIPP the dataset was analyzed statistically.</p>
+  </met-tab>
+  <met-tab id="2024" label="2024" disabled>
+    <h3 data-met-tab-fallback-heading>2024</h3>
+    <p>In the first project year, measurements were performed.</p>
+  </met-tab>
+</met-tabs>
+
+<h2>Manual activation</h2>
+<met-tabs id="manual-tabs" label="Manual activation test" activation="manual">
+  <met-tab id="m-a" label="A"><h3 data-met-tab-fallback-heading>A</h3><p>A content.</p></met-tab>
+  <met-tab id="m-b" label="B"><h3 data-met-tab-fallback-heading>B</h3><p>B content.</p></met-tab>
+  <met-tab id="m-c" label="C"><h3 data-met-tab-fallback-heading>C</h3><p>C content.</p></met-tab>
+</met-tabs>
+
+<h2>No-loop navigation</h2>
+<met-tabs id="no-loop-tabs" label="No loop test" loop="false">
+  <met-tab id="nl-a" label="A"><h3 data-met-tab-fallback-heading>A</h3><p>A content.</p></met-tab>
+  <met-tab id="nl-b" label="B"><h3 data-met-tab-fallback-heading>B</h3><p>B content.</p></met-tab>
+  <met-tab id="nl-c" label="C"><h3 data-met-tab-fallback-heading>C</h3><p>C content.</p></met-tab>
+</met-tabs>
+
+<h2>Second independent instance (for scoping tests)</h2>
+<met-tabs id="second-tabs" label="Second instance">
+  <met-tab id="s-x" label="X"><h3 data-met-tab-fallback-heading>X</h3><p>X content.</p></met-tab>
+  <met-tab id="s-y" label="Y"><h3 data-met-tab-fallback-heading>Y</h3><p>Y content.</p></met-tab>
+</met-tabs>
+
+<h2>Overflowing tab strip (many tabs)</h2>
+<div style="max-width: 360px;">
+  <met-tabs id="overflow-tabs" label="Overflow test">
+    <met-tab id="o-1" label="January"><h3 data-met-tab-fallback-heading>January</h3><p>1.</p></met-tab>
+    <met-tab id="o-2" label="February"><h3 data-met-tab-fallback-heading>February</h3><p>2.</p></met-tab>
+    <met-tab id="o-3" label="March"><h3 data-met-tab-fallback-heading>March</h3><p>3.</p></met-tab>
+    <met-tab id="o-4" label="April"><h3 data-met-tab-fallback-heading>April</h3><p>4.</p></met-tab>
+    <met-tab id="o-5" label="May"><h3 data-met-tab-fallback-heading>May</h3><p>5.</p></met-tab>
+    <met-tab id="o-6" label="June"><h3 data-met-tab-fallback-heading>June</h3><p>6.</p></met-tab>
+    <met-tab id="o-7" label="July"><h3 data-met-tab-fallback-heading>July</h3><p>7.</p></met-tab>
+    <met-tab id="o-8" label="August"><h3 data-met-tab-fallback-heading>August</h3><p>8.</p></met-tab>
+  </met-tabs>
+</div>
+
+<h2>Long labels</h2>
+<met-tabs id="long-label-tabs" label="Long label test">
+  <met-tab id="ll-a" label="A perfectly ordinary short one">
+    <h3 data-met-tab-fallback-heading>A perfectly ordinary short one</h3><p>A.</p>
+  </met-tab>
+  <met-tab id="ll-b" label="An exceptionally long tab label that genuinely will not fit on one line at any reasonable width">
+    <h3 data-met-tab-fallback-heading>An exceptionally long tab label that genuinely will not fit on one line at any reasonable width</h3><p>B.</p>
+  </met-tab>
+</met-tabs>
+
+<h2>Variant: underline</h2>
+<met-tabs id="underline-tabs" label="Underline variant test" variant="underline">
+  <met-tab id="u-a" label="A"><h3 data-met-tab-fallback-heading>A</h3><p>A.</p></met-tab>
+  <met-tab id="u-b" label="B"><h3 data-met-tab-fallback-heading>B</h3><p>B.</p></met-tab>
+</met-tabs>
+
+<h2>Variant: minimal</h2>
+<met-tabs id="minimal-tabs" label="Minimal variant test" variant="minimal">
+  <met-tab id="mn-a" label="A"><h3 data-met-tab-fallback-heading>A</h3><p>A.</p></met-tab>
+  <met-tab id="mn-b" label="B"><h3 data-met-tab-fallback-heading>B</h3><p>B.</p></met-tab>
+</met-tabs>
+
+<h2>Fit: fill</h2>
+<met-tabs id="fill-tabs" label="Fill fit test" fit="fill">
+  <met-tab id="f-a" label="A"><h3 data-met-tab-fallback-heading>A</h3><p>A.</p></met-tab>
+  <met-tab id="f-b" label="B"><h3 data-met-tab-fallback-heading>B</h3><p>B.</p></met-tab>
+  <met-tab id="f-c" label="C"><h3 data-met-tab-fallback-heading>C</h3><p>C.</p></met-tab>
+</met-tabs>
+
+<h2>History: push</h2>
+<met-tabs id="push-history-tabs" label="Push history test" history="push">
+  <met-tab id="ph-a" label="A"><h3 data-met-tab-fallback-heading>A</h3><p>A.</p></met-tab>
+  <met-tab id="ph-b" label="B"><h3 data-met-tab-fallback-heading>B</h3><p>B.</p></met-tab>
+</met-tabs>
+
+<h2>URL sync disabled</h2>
+<met-tabs id="no-sync-tabs" label="No URL sync test" sync-url="false">
+  <met-tab id="ns-a" label="A"><h3 data-met-tab-fallback-heading>A</h3><p>A.</p></met-tab>
+  <met-tab id="ns-b" label="B"><h3 data-met-tab-fallback-heading>B</h3><p>B.</p></met-tab>
+</met-tabs>
+
+<h2>Transition: none</h2>
+<met-tabs id="no-transition-tabs" label="No transition test" transition="none">
+  <met-tab id="nt-a" label="A"><h3 data-met-tab-fallback-heading>A</h3><p>A.</p></met-tab>
+  <met-tab id="nt-b" label="B"><h3 data-met-tab-fallback-heading>B</h3><p>B.</p></met-tab>
+</met-tabs>
+</main>
+<script type="module" src="./met-components.js"></script>
+</body>
+</html>

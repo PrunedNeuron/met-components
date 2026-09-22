@@ -1,0 +1,324 @@
+@import "../../shared/generated-tokens.css";
+
+/**
+ * Visual design target: TABS.md §8/§18 - the polished CORSIPP prototype
+ * style (quiet, precise, modern academic), not a generic Bootstrap/
+ * Material tab bar. Component-scoped custom properties default to
+ * referencing the shared design tokens (`generated-tokens.css`), per this
+ * project's two-tier token convention (see Carousel.css's own header
+ * comment) - a site can override any one of them without touching this
+ * file.
+ *
+ * `container: met-tabs / inline-size` on `:host` itself (not a dedicated
+ * inner wrapper, unlike Carousel/Figure's own `.met-carousel__frame`/
+ * `.met-figure-container`) - `:host` IS already this component's own
+ * outer-most box (`.met-tabs__scroller` fills it at 100% width with no
+ * independent sizing concerns of its own), so a separate wrapper would
+ * only measure the identical box a second time.
+ */
+:host {
+  display: block;
+  container: met-tabs / inline-size;
+
+  --met-tabs-gap: 2px;
+  --met-tabs-padding-inline: 16px;
+  --met-tabs-padding-block: 9px;
+  --met-tabs-tab-radius: var(--met-radius-md);
+  --met-tabs-tab-color: var(--met-color-text-muted);
+  /* Darkened from the plain accent token (confirmed via WCAG contrast
+     calculation, not eyeballed: the plain accent against this tinted
+     background measures ~3.9:1, short of the 4.5:1 AA text minimum;
+     80%-accent/20%-black measures ~5.6:1) - matches the reference
+     mockup's own distinct "accent-strong" shade for exactly this reason. */
+  --met-tabs-tab-active-color: color-mix(in srgb, var(--met-color-accent) 80%, black);
+  --met-tabs-tab-active-bg: color-mix(in srgb, var(--met-color-accent) 12%, transparent);
+  --met-tabs-border-color: color-mix(in srgb, var(--met-color-text) 12%, transparent);
+  --met-tabs-panel-gap: 16px;
+  /* Overridden inline per-instance from the `transition-duration` prop
+     (see Tabs.tsx's own JSX) - this bare value only matters for a
+     `<met-tabs>` instance that somehow renders before that inline style
+     lands, or CSS inspection tooling. */
+  --met-tabs-transition-duration: 200ms;
+  --met-tabs-transition-distance: 4px;
+}
+
+/* Density - "auto" (the default) adapts to the component's own available
+   width via the container query below, rather than the viewport, since a
+   Tabs instance may live inside a narrow DokuWiki WRAP regardless of
+   viewport size. */
+.met-tabs__tablist[data-density="comfortable"] {
+  --met-tabs-padding-inline: 20px;
+  --met-tabs-padding-block: 10px;
+}
+.met-tabs__tablist[data-density="compact"],
+.met-tabs__tablist[data-density="auto"] {
+  --met-tabs-padding-inline: 12px;
+  --met-tabs-padding-block: 7px;
+}
+@container met-tabs (min-width: 480px) {
+  .met-tabs__tablist[data-density="auto"] {
+    --met-tabs-padding-inline: 16px;
+    --met-tabs-padding-block: 9px;
+  }
+}
+
+/* Positioning root for the edge scroll controls below - siblings of
+   `.met-tabs__scroller`, not its children, so they stay fixed at the
+   edges instead of scrolling away with the tab strip's own content. */
+.met-tabs__wrapper {
+  position: relative;
+}
+
+/* TABS.md §7 lists proximity scroll-snap as an optional nicety, not a
+   requirement - deliberately omitted here after confirming empirically
+   that `scroll-snap-type: x proximity` + `scroll-snap-align: start`
+   settled this scroller's initial resting `scrollLeft` at a small
+   nonzero offset (matching the tablist's own inline padding exactly)
+   instead of 0, which then incorrectly left the start edge control
+   enabled even though nothing had actually scrolled - a real
+   correctness regression for a "nice to have," not worth chasing
+   further browser-specific tuning to fix. */
+.met-tabs__scroller {
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+}
+.met-tabs__scroller::-webkit-scrollbar {
+  display: none;
+}
+/* overflow="wrap" - explicitly opted into; never the default (TABS.md
+   §7's "do not wrap normal tab sets into multiple confusing rows simply
+   because the screen narrows"). */
+.met-tabs__scroller[data-overflow="wrap"] {
+  overflow: visible;
+}
+
+.met-tabs__tablist {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--met-tabs-gap);
+  padding-inline: var(--met-tabs-padding-inline);
+  padding-block: var(--met-tabs-padding-block);
+  border-bottom: 1px solid var(--met-tabs-border-color);
+}
+.met-tabs__scroller[data-overflow="scroll"] .met-tabs__tablist {
+  flex-wrap: nowrap;
+}
+.met-tabs__scroller[data-overflow="wrap"] .met-tabs__tablist {
+  flex-wrap: wrap;
+}
+
+/* fit="content" (the default): intrinsic-width labels, never stretched.
+   fit="fill": divides the available width sensibly among visible tabs. */
+.met-tabs__tablist[data-fit="content"] .met-tabs__tab {
+  flex: 0 0 auto;
+}
+.met-tabs__tablist[data-fit="fill"] .met-tabs__tab {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+}
+
+.met-tabs__tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--met-tabs-tab-color);
+  font: inherit;
+  /* Same weight active/inactive, everywhere - no text-width-changing
+     shift on selection (TABS.md §8's explicit requirement, checked
+     across every variant below). */
+  font-weight: 650;
+  padding: 9px 13px;
+  border-radius: var(--met-tabs-tab-radius);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background var(--met-duration-fast) var(--met-easing-standard),
+    color var(--met-duration-fast) var(--met-easing-standard);
+}
+.met-tabs__tab:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.met-tabs__tab:focus-visible {
+  outline: 2px solid var(--met-color-accent);
+  outline-offset: 2px;
+}
+.met-tabs__tab-label {
+  /* Exceptionally long individual labels may wrap within a sensible max
+     width - never silently ellipsized (TABS.md §7). Normal labels stay
+     one line by virtue of the tablist's own `white-space: nowrap` above;
+     this only ever engages once a label is genuinely too long for that. */
+  text-wrap: balance;
+  max-width: 22ch;
+}
+
+/* ---- variant: soft (the default) ---- */
+.met-tabs__tablist[data-variant="soft"] .met-tabs__tab:hover:not(:disabled) {
+  color: var(--met-color-text);
+  background: var(--met-color-surface);
+}
+.met-tabs__tablist[data-variant="soft"] .met-tabs__tab[aria-selected="true"] {
+  color: var(--met-tabs-tab-active-color);
+  background: var(--met-tabs-tab-active-bg);
+}
+
+/* ---- variant: underline - a traditional scholarly/navigation
+   treatment: transparent backgrounds, an elegant accent underline
+   indicator instead. ---- */
+.met-tabs__tablist[data-variant="underline"] {
+  gap: calc(var(--met-tabs-gap) + 6px);
+}
+.met-tabs__tablist[data-variant="underline"] .met-tabs__tab {
+  position: relative;
+  border-radius: var(--met-radius-sm);
+  padding-block: 9px;
+}
+.met-tabs__tablist[data-variant="underline"] .met-tabs__tab:hover:not(:disabled) {
+  color: var(--met-color-text);
+}
+.met-tabs__tablist[data-variant="underline"] .met-tabs__tab[aria-selected="true"] {
+  color: var(--met-tabs-tab-active-color);
+}
+.met-tabs__tablist[data-variant="underline"] .met-tabs__tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 999px;
+  background: currentcolor;
+}
+
+/* ---- variant: minimal - for embedded use: mostly typography+spacing,
+   very restrained active treatment, no container chrome. ---- */
+.met-tabs__tablist[data-variant="minimal"] {
+  padding-inline: 0;
+  border-bottom: 0;
+}
+.met-tabs__tablist[data-variant="minimal"] .met-tabs__tab {
+  padding-inline: 4px;
+}
+.met-tabs__tablist[data-variant="minimal"] .met-tabs__tab:hover:not(:disabled) {
+  color: var(--met-color-text);
+}
+.met-tabs__tablist[data-variant="minimal"] .met-tabs__tab[aria-selected="true"] {
+  color: var(--met-tabs-tab-active-color);
+}
+
+/* ---- overflow edge scroll controls (scroll-controls="auto"|"always") ---- */
+.met-tabs__edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  z-index: 1;
+  border: 0;
+  padding: 0 6px;
+  cursor: pointer;
+  color: var(--met-tabs-tab-color);
+}
+.met-tabs__edge:hover {
+  color: var(--met-color-text);
+}
+.met-tabs__edge:focus-visible {
+  outline: 2px solid var(--met-color-accent);
+  outline-offset: -2px;
+}
+.met-tabs__edge--start {
+  left: 0;
+  background: linear-gradient(
+    to right,
+    var(--met-color-surface, white) 35%,
+    transparent
+  );
+}
+.met-tabs__edge--end {
+  right: 0;
+  background: linear-gradient(
+    to left,
+    var(--met-color-surface, white) 35%,
+    transparent
+  );
+}
+.met-tabs__edge svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---- panel entrance transition (TABS.md §9) - targets the light-DOM
+   `<met-tab>` panels themselves via `::slotted()`, since panel content
+   lives outside this shadow root entirely (TABS.md §5). Only ever
+   observable on the one panel that's actually becoming visible: the rest
+   stay `hidden` (`display: none`), which never runs a CSS animation at
+   all - so a rapid tab change naturally supersedes any in-flight
+   entrance with zero extra JS bookkeeping (the old panel's animation
+   instance is simply destroyed the instant it re-hides). Only
+   `opacity`/`transform` ever animate - both compositor-only, matching
+   the performance budget in TABS.md §14. */
+::slotted(met-tab) {
+  /* An autonomous custom element with no UA stylesheet of its own
+     defaults to `display: inline` - fine for the plain `hidden`
+     attribute (its UA rule is `display: none !important`, unconditional
+     of the element's own default display), but `content-visibility`
+     (what `hidden="until-found"` uses internally) has NO EFFECT on a
+     non-atomic inline box per the CSS Containment spec, so an inactive
+     panel would stay fully visible despite carrying `hidden="until-found"`
+     - confirmed empirically as a real regression once that attribute
+     value was introduced. The DokuWiki plugin's own `fallback.css`
+     already sets this same rule for the no-JS/pre-enhancement case; this
+     is the enhanced-side equivalent, needed so `<met-tabs>` behaves
+     correctly in ANY host document, not only one that happens to load
+     that separate stylesheet.
+  */
+  display: block;
+  margin-block-start: var(--met-tabs-panel-gap);
+}
+.met-tabs__wrapper[data-transition="fade"] ::slotted(met-tab),
+.met-tabs__wrapper[data-transition="fade-up"] ::slotted(met-tab),
+.met-tabs__wrapper[data-transition="slide"] ::slotted(met-tab) {
+  animation-duration: var(--met-tabs-transition-duration);
+  animation-timing-function: var(--met-easing-standard);
+  animation-fill-mode: both;
+}
+.met-tabs__wrapper[data-transition="fade"] ::slotted(met-tab) {
+  animation-name: met-tabs-fade-in;
+}
+.met-tabs__wrapper[data-transition="fade-up"] ::slotted(met-tab) {
+  animation-name: met-tabs-fade-up-in;
+}
+.met-tabs__wrapper[data-transition="slide"] ::slotted(met-tab) {
+  animation-name: met-tabs-slide-in;
+}
+
+@keyframes met-tabs-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes met-tabs-fade-up-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--met-tabs-transition-distance));
+  }
+}
+@keyframes met-tabs-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--met-tabs-transition-distance));
+  }
+}
+
+/* `prefers-reduced-motion: reduce` always wins, regardless of the
+   authored `transition` value (TABS.md §9) - a plain CSS media query,
+   not a JS `matchMedia` check, so it can never race/miss a live
+   preference change the way a one-time JS read could. */
+@media (prefers-reduced-motion: reduce) {
+  ::slotted(met-tab) {
+    animation: none !important;
+  }
+}
