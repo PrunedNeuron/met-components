@@ -15,7 +15,7 @@ const config: StorybookConfig = {
   // component's props type is an intersection (`FrameProps & { ... }`,
   // see shared/frameProps.ts), which plain react-docgen does not expand.
   typescript: {
-    reactDocgen: "react-docgen-typescript",
+    reactDocgen: "react-docgen",
     reactDocgenTypescriptOptions: {
       shouldExtractLiteralValuesFromEnum: true,
       shouldRemoveUndefinedFromOptional: true,
