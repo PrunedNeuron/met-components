@@ -236,6 +236,7 @@ export function Figure({
   intrinsicHeight,
   captionAlign,
   captionStyle = "default",
+  captionTextWrap = "wrap",
   captionPosition,
   lightboxCaption,
   hideLightboxCaption,
@@ -293,7 +294,7 @@ export function Figure({
   // runtime-config support didn't exist.
   runtimeDefaults?: {
     lightbox?: boolean;
-    captionAlign?: "left" | "center" | "right";
+    captionAlign?: "left" | "center" | "right" | "justify";
   };
 }) {
   // Refuses an unsafe URL scheme (javascript:, an un-allowlisted custom
@@ -618,6 +619,7 @@ export function Figure({
       caption,
       lightboxCaptionHtml,
       captionAlign: resolvedAlign,
+      captionTextWrap,
       lightbox: isLightbox,
       zoomable: isZoomable,
       maxZoom: resolvedMaxZoom,
@@ -646,6 +648,7 @@ export function Figure({
     caption,
     lightboxCaptionHtml,
     resolvedAlign,
+    captionTextWrap,
     isLightbox,
     isZoomable,
     resolvedMaxZoom,
@@ -709,6 +712,7 @@ export function Figure({
         attributionHtml={attributionHtml}
         resolvedAlign={resolvedAlign}
         captionStyle={captionStyle}
+        captionTextWrap={captionTextWrap}
       />
 
       <Lightbox
@@ -720,6 +724,7 @@ export function Figure({
             alt: resolvedAlt,
             captionHtml: lightboxCaptionHtml,
             captionAlign: resolvedAlign,
+            captionTextWrap,
           },
         ]}
         index={index ?? 0}

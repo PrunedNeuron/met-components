@@ -2,7 +2,14 @@ import * as v from "valibot";
 import type { CaptionStyle } from "../../shared/RichCaption";
 import type { FigureSpec } from "./FigureGrid";
 
-const CAPTION_ALIGN_VALUES = ["left", "center", "right"] as const;
+const CAPTION_ALIGN_VALUES = ["left", "center", "right", "justify"] as const;
+const CAPTION_TEXT_WRAP_VALUES = [
+  "wrap",
+  "balance",
+  "pretty",
+  "stable",
+  "nowrap",
+] as const;
 const CAPTION_STYLE_VALUES: readonly CaptionStyle[] = [
   "default",
   "minimal",
@@ -53,6 +60,7 @@ export const figureSpecSchema: v.GenericSchema<unknown, FigureSpec> = v.object({
   caption: v.optional(v.string()),
   captionAlign: v.optional(v.picklist(CAPTION_ALIGN_VALUES)),
   captionStyle: v.optional(v.picklist(CAPTION_STYLE_VALUES)),
+  captionTextWrap: v.optional(v.picklist(CAPTION_TEXT_WRAP_VALUES)),
   lightboxCaption: v.optional(v.string()),
   hideLightboxCaption: v.optional(v.boolean()),
   source: v.optional(v.string()),

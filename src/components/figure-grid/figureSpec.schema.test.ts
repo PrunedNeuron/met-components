@@ -24,6 +24,7 @@ describe("figureSpecSchema", () => {
       caption: "C",
       captionAlign: "center",
       captionStyle: "quote",
+      captionTextWrap: "pretty",
       lightboxCaption: "LC",
       hideLightboxCaption: true,
       source: "S",
@@ -41,6 +42,13 @@ describe("figureSpecSchema", () => {
     expect(safeParse(figureSpecSchema, { src: 42 }).success).toBe(false);
   });
 
+  it("accepts captionAlign: 'justify'", () => {
+    expect(
+      safeParse(figureSpecSchema, { src: "a.png", captionAlign: "justify" })
+        .success,
+    ).toBe(true);
+  });
+
   it("rejects an unrecognized captionAlign value", () => {
     expect(
       safeParse(figureSpecSchema, { src: "a.png", captionAlign: "diagonal" })
@@ -53,6 +61,25 @@ describe("figureSpecSchema", () => {
       safeParse(figureSpecSchema, {
         src: "a.png",
         captionStyle: "not-a-real-style",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("accepts every captionTextWrap value", () => {
+    for (const value of ["wrap", "balance", "pretty", "stable", "nowrap"]) {
+      expect(
+        safeParse(figureSpecSchema, { src: "a.png", captionTextWrap: value })
+          .success,
+        value,
+      ).toBe(true);
+    }
+  });
+
+  it("rejects an unrecognized captionTextWrap value", () => {
+    expect(
+      safeParse(figureSpecSchema, {
+        src: "a.png",
+        captionTextWrap: "squeeze",
       }).success,
     ).toBe(false);
   });

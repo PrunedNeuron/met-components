@@ -368,6 +368,22 @@ button.met-figure__media {
 .met-figure__caption--left { text-align: left; }
 .met-figure__caption--center { text-align: center; }
 .met-figure__caption--right { text-align: right; }
+/* text-align-last keeps the final (usually short) line left-aligned
+   rather than letting the browser's own text-align-last:auto default
+   decide - most engines already do this for a justified block, but
+   pinning it explicitly means captionAlign="justify" reads the same
+   everywhere rather than depending on that per-engine default. */
+.met-figure__caption--justify { text-align: justify; text-align-last: left; }
+
+/* captionTextWrap - independent of alignment above. No rule for the
+   "wrap" default itself (FigureCore.tsx only ever emits this class for a
+   non-default value) - the browser's own ordinary wrapping already IS
+   that default, nothing to override. Unsupported values/browsers simply
+   never match here, silently keeping that same ordinary wrapping. */
+.met-figure__caption--wrap-balance { text-wrap: balance; }
+.met-figure__caption--wrap-pretty { text-wrap: pretty; }
+.met-figure__caption--wrap-stable { text-wrap: stable; }
+.met-figure__caption--wrap-nowrap { text-wrap: nowrap; }
 
 /* captionStyle="minimal": quieter, smaller, lighter-weight title - for
    captions that shouldn't compete visually with the image. Scoped with
@@ -715,6 +731,11 @@ button.met-figure__media {
 .met-figure__lightbox-caption--left { text-align: left; }
 .met-figure__lightbox-caption--center { text-align: center; }
 .met-figure__lightbox-caption--right { text-align: right; }
+.met-figure__lightbox-caption--justify { text-align: justify; text-align-last: left; }
+.met-figure__lightbox-caption--wrap-balance { text-wrap: balance; }
+.met-figure__lightbox-caption--wrap-pretty { text-wrap: pretty; }
+.met-figure__lightbox-caption--wrap-stable { text-wrap: stable; }
+.met-figure__lightbox-caption--wrap-nowrap { text-wrap: nowrap; }
 .met-figure__lightbox-caption a {
   color: #ffffff;
   text-decoration: underline;

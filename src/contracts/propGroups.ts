@@ -25,11 +25,12 @@ export const FRAME_PROP_CONTRACT = {
   captionAlign: {
     attribute: "caption-align",
     kind: "enum",
-    values: ["left", "center", "right"],
+    values: ["left", "center", "right", "justify"],
     configurableDefault: true,
     inheritable: true,
     security: "none",
-    description: "Text alignment for the title/caption block.",
+    description:
+      'Text alignment for the title/caption block. "justify" stretches every line but the last to fill the caption\'s full width.',
   },
   captionStyle: {
     attribute: "caption-style",
@@ -49,6 +50,17 @@ export const FRAME_PROP_CONTRACT = {
     inheritable: true,
     security: "none",
     description: "Visual treatment of the title/caption block.",
+  },
+  captionTextWrap: {
+    attribute: "caption-text-wrap",
+    kind: "enum",
+    values: ["wrap", "balance", "pretty", "stable", "nowrap"],
+    default: "wrap",
+    configurableDefault: true,
+    inheritable: true,
+    security: "none",
+    description:
+      'CSS `text-wrap` for the title/caption block, independent of `captionAlign` - "wrap" (default), "balance", "pretty", "stable", or "nowrap".',
   },
   captionMinWidth: {
     attribute: "caption-min-width",

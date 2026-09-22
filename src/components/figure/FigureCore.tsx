@@ -51,8 +51,9 @@ export type FigureCoreProps = {
   isCaptionTop: boolean;
   captionHtml: string;
   attributionHtml: string;
-  resolvedAlign: "left" | "center" | "right";
+  resolvedAlign: "left" | "center" | "right" | "justify";
   captionStyle: string;
+  captionTextWrap: string;
 };
 
 export function FigureCore({
@@ -80,6 +81,7 @@ export function FigureCore({
   attributionHtml,
   resolvedAlign,
   captionStyle,
+  captionTextWrap,
 }: FigureCoreProps) {
   const mediaContent = (
     <>
@@ -140,7 +142,7 @@ export function FigureCore({
 
   const captionBlock = (captionHtml || attributionHtml) && (
     <figcaption
-      className={`met-figure__caption${resolvedAlign ? ` met-figure__caption--${resolvedAlign}` : ""}${captionStyle !== "default" ? ` met-figure__caption--style-${captionStyle}` : ""}`}
+      className={`met-figure__caption${resolvedAlign ? ` met-figure__caption--${resolvedAlign}` : ""}${captionStyle !== "default" ? ` met-figure__caption--style-${captionStyle}` : ""}${captionTextWrap && captionTextWrap !== "wrap" ? ` met-figure__caption--wrap-${captionTextWrap}` : ""}`}
       part="caption"
     >
       {captionHtml && (

@@ -129,6 +129,31 @@ describe("FigureGrid", () => {
     );
   });
 
+  it("applies captionAlign='justify' as its own class, matching Figure", () => {
+    const { container } = render(
+      <FigureGrid images={images} caption="x" captionAlign="justify" />,
+    );
+    expect(container.querySelector(".met-figure-grid__caption")).toHaveClass(
+      "met-figure-grid__caption--justify",
+    );
+  });
+
+  it("applies the requested captionTextWrap class to the shared caption, and no class for the default 'wrap'", () => {
+    const { container: defaultContainer } = render(
+      <FigureGrid images={images} caption="x" />,
+    );
+    expect(
+      defaultContainer.querySelector(".met-figure-grid__caption")?.className,
+    ).not.toContain("wrap-");
+
+    const { container } = render(
+      <FigureGrid images={images} caption="x" captionTextWrap="pretty" />,
+    );
+    expect(container.querySelector(".met-figure-grid__caption")).toHaveClass(
+      "met-figure-grid__caption--wrap-pretty",
+    );
+  });
+
   it("sets --met-grid-columns from the columns prop", () => {
     const { container } = render(<FigureGrid images={images} columns={3} />);
     // The inline style carrying prop-driven custom properties lives on the
@@ -440,6 +465,44 @@ describe("FigureGrid", () => {
         `met-figure-grid__caption--style-${style}`,
       );
     }
+  });
+
+  it("applies a per-image captionTextWrap override, independent of the grid-level value", () => {
+    const imagesWithWrap = [
+      {
+        src: "a.png",
+        alt: "A",
+        caption: "Per-image caption",
+        captionTextWrap: "balance" as const,
+      },
+    ];
+    const { container } = render(
+      <FigureGrid images={imagesWithWrap} captionTextWrap="pretty" />,
+    );
+    const itemCaption = container.querySelector(
+      ".met-figure-grid-item__caption",
+    );
+    expect(itemCaption).toHaveClass(
+      "met-figure-grid-item__caption--wrap-balance",
+    );
+  });
+
+  it("falls back to figureDefaults.captionTextWrap, then the collection default, for a per-image caption", () => {
+    const imagesWithCaption = [
+      { src: "a.png", alt: "A", caption: "Per-image caption" },
+    ];
+    const { container } = render(
+      <FigureGrid
+        images={imagesWithCaption}
+        figureDefaults={{ captionTextWrap: "stable" }}
+      />,
+    );
+    const itemCaption = container.querySelector(
+      ".met-figure-grid-item__caption",
+    );
+    expect(itemCaption).toHaveClass(
+      "met-figure-grid-item__caption--wrap-stable",
+    );
   });
 
   it("passes each image's own srcset/sizes through to its thumbnail <img>", () => {

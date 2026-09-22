@@ -410,6 +410,22 @@ button.met-figure-grid-item__media:focus-visible {
 .met-figure-grid-item__caption--center { text-align: center; }
 .met-figure-grid__caption--right,
 .met-figure-grid-item__caption--right { text-align: right; }
+/* text-align-last: left - see Figure.css's identical --justify rule for
+   why this is pinned explicitly rather than left to the browser's own
+   text-align-last:auto default. */
+.met-figure-grid__caption--justify,
+.met-figure-grid-item__caption--justify { text-align: justify; text-align-last: left; }
+
+/* captionTextWrap - see Figure.css's identical rules for why there's no
+   "wrap" entry (that's the unstyled default, never emitted as a class). */
+.met-figure-grid__caption--wrap-balance,
+.met-figure-grid-item__caption--wrap-balance { text-wrap: balance; }
+.met-figure-grid__caption--wrap-pretty,
+.met-figure-grid-item__caption--wrap-pretty { text-wrap: pretty; }
+.met-figure-grid__caption--wrap-stable,
+.met-figure-grid-item__caption--wrap-stable { text-wrap: stable; }
+.met-figure-grid__caption--wrap-nowrap,
+.met-figure-grid-item__caption--wrap-nowrap { text-wrap: nowrap; }
 
 /* per-item captionOverlay="always"/"hover" (FigureGrid.tsx's own GridItem
    - applyCaptionPositionAndOverlayModifiers) - same treatment as Figure's

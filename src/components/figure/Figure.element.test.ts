@@ -58,6 +58,21 @@ describe("<met-figure> custom element (real attribute path)", () => {
     document.body.removeChild(el);
   });
 
+  it("applies caption-text-wrap (kebab-case) when set as a real HTML attribute", async () => {
+    const el = document.createElement("met-figure");
+    el.setAttribute("src", "img.png");
+    el.setAttribute("caption", "x");
+    el.setAttribute("caption-text-wrap", "balance");
+    document.body.appendChild(el);
+
+    await waitFor(() => {
+      const captionEl = el.shadowRoot?.querySelector(".met-figure__caption");
+      expect(captionEl).toHaveClass("met-figure__caption--wrap-balance");
+    });
+
+    document.body.removeChild(el);
+  });
+
   it("applies full-src (kebab-case) as the lightbox image, distinct from the thumbnail src", async () => {
     const el = document.createElement("met-figure");
     el.setAttribute("src", "thumb.jpg");
