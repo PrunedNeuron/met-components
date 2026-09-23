@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Text fixture</title>
+<!-- Inlined verbatim from dokuwiki-plugin/metcomponents/inc/text.css -
+     action.php's own injectStylesheet() emits exactly this as a plain
+     <style> tag on every real DokuWiki page, independent of whether the
+     JS bundle below ever runs. This fixture is a plain static page (see
+     playwright.config.ts's own comment - no PHP involved), so it has to
+     carry its own copy the same way tabs-no-js.html already does for
+     fallback.css. -->
+<style>
+met-text[justify] {
+  text-align: justify;
+}
+
+met-text[align="start"] {
+  text-align: start;
+}
+met-text[align="end"] {
+  text-align: end;
+}
+met-text[align="left"] {
+  text-align: left;
+}
+met-text[align="right"] {
+  text-align: right;
+}
+met-text[align="center"] {
+  text-align: center;
+}
+met-text[align="justify"] {
+  text-align: justify;
+}
+
+met-text[wrap="wrap"] {
+  text-wrap: wrap;
+}
+met-text[wrap="nowrap"] {
+  text-wrap: nowrap;
+}
+met-text[wrap="balance"] {
+  text-wrap: balance;
+}
+met-text[wrap="pretty"] {
+  text-wrap: pretty;
+}
+met-text[wrap="stable"] {
+  text-wrap: stable;
+}
+
+met-text[case="upper"] {
+  text-transform: uppercase;
+}
+met-text[case="lower"] {
+  text-transform: lowercase;
+}
+met-text[case="title"] {
+  text-transform: capitalize;
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Text fixture</h1>
+
+<h2>No-op default</h2>
+<met-text id="noop"><p>An ordinary paragraph with no attributes at all.</p></met-text>
+
+<h2>justify (boolean shorthand)</h2>
+<met-text id="justify-shorthand" justify><p>A justified paragraph via the boolean shorthand attribute.</p></met-text>
+
+<h2>align</h2>
+<met-text id="align-center" align="center"><p>A centered paragraph via the align attribute.</p></met-text>
+<met-text id="align-justify" align="justify"><p>A justified paragraph via align="justify".</p></met-text>
+
+<h2>wrap</h2>
+<met-text id="wrap-pretty" justify wrap="pretty"><p>A justified, prettily-wrapped paragraph.</p></met-text>
+
+<h2>case</h2>
+<met-text id="case-upper" case="upper"><p>this should be uppercase.</p></met-text>
+<met-text id="case-lower" case="lower"><p>THIS SHOULD BE LOWERCASE.</p></met-text>
+<met-text id="case-title" case="title"><p>this should be title case.</p></met-text>
+
+<h2>Inline phrase usage</h2>
+<p id="inline-paragraph">This sentence has an <met-text id="inline-phrase" case="upper">important</met-text> word in the middle of it, and continues normally afterward.</p>
+
+<h2>Nested inside a met-tab panel</h2>
+<met-tabs id="tabs-with-text" label="Tabs with text">
+  <met-tab id="tab-a" label="A">
+    <h3 data-met-tab-fallback-heading>A</h3>
+    <met-text id="in-tab-justify" justify><p>A justified paragraph living inside an active tab panel.</p></met-text>
+  </met-tab>
+  <met-tab id="tab-b" label="B">
+    <h3 data-met-tab-fallback-heading>B</h3>
+    <p>B content.</p>
+  </met-tab>
+</met-tabs>
+</main>
+<script type="module" src="./met-components.js"></script>
+</body>
+</html>

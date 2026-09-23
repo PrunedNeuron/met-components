@@ -1,0 +1,49 @@
+import { Controls, Meta, Primary } from "@storybook/addon-docs/blocks";
+import * as TextStories from "./text/Text.stories";
+import { textContract } from "../contracts/text.contract";
+import { ComponentReference } from "./docs/ComponentReference";
+
+<Meta
+  of={TextStories}
+  summary="<met-text> - a small, general-purpose wrapper for applying pure-CSS text manipulations (alignment, wrapping, case) to whatever flow content it surrounds."
+/>
+
+# Text
+
+`<met-text>` wraps ordinary flow content - a paragraph, a heading, a short
+inline phrase - and applies pure-CSS text manipulations via attributes. By
+default it has no attributes and no visual effect at all: `<met text>` around
+a paragraph renders identically to the paragraph on its own.
+
+```
+<met text justify></met>
+<met text align="justify"></met>
+<met text justify wrap="pretty"></met>
+<met text case="upper"></met>
+```
+
+- `justify` is shorthand for `align="justify"`.
+- `align` sets `text-align` (`start`/`end`/`left`/`right`/`center`/`justify`).
+- `wrap` sets `text-wrap` (`wrap`/`nowrap`/`balance`/`pretty`/`stable`).
+- `case` sets `text-transform` (`upper`/`lower`/`title`).
+
+Like `<met-tab>`, `<met-text>` has **no React component and no Shadow DOM at
+all** - it registers only through `defineMetLightElement`, adding typed
+accessor properties for JS/programmatic authoring. Its visual effect comes
+entirely from a small, unconditionally-injected global stylesheet
+(`dokuwiki-plugin/metcomponents/inc/text.css`) matching plain attribute
+selectors to their CSS property, so it renders correctly even before the
+custom element ever registers.
+
+`text-align`/`text-transform`/`text-wrap` are ordinary **inherited** CSS
+properties, so `<met-text>` needs no fixed `display` value of its own - the
+same wrapper works whether it surrounds a whole paragraph (block content) or
+a short inline phrase, and its content model (`content: "flow"`) means it can
+freely nest other met-components, including inside a `<met-tab>` panel.
+
+<Primary />
+<Controls />
+
+## Reference / API
+
+<ComponentReference contract={textContract} />

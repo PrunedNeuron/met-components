@@ -26,7 +26,8 @@ class action_plugin_metcomponents extends ActionPlugin
 
     public function injectAssets(Event $event): void
     {
-        $this->injectFallbackStyles($event);
+        $this->injectStylesheet($event, 'fallback.css');
+        $this->injectStylesheet($event, 'text.css');
 
         $bundle = DOKU_BASE . 'lib/plugins/metcomponents/dist/met-components.js';
 
@@ -102,24 +103,26 @@ class action_plugin_metcomponents extends ActionPlugin
     }
 
     /**
-     * Inlines `inc/fallback.css` (see that file's own header comment) as
-     * a plain `<style>` tag - the first CSS this plugin has ever
-     * injected (previously JS-bundle-only, since `adoptedStyleSheets`
-     * only ever reaches an ALREADY-upgraded custom element's shadow
-     * root - structurally too late for the pre-upgrade/no-JS state this
-     * exists to cover). Inlined rather than linked as a separate
-     * stylesheet request - it is a handful of bytes, not worth a second
-     * render-blocking request on every page. Missing/unreadable file
-     * degrades to injecting nothing at all (fail-open, matching this
-     * plugin's own established policy elsewhere - see
-     * metcomponents_component_manifest::load()'s own comment) rather
-     * than a fatal error - a page with the JS bundle intact still
-     * enhances normally either way; only the pre-upgrade/no-JS
-     * presentation would be less polished.
+     * Inlines a plain, hand-authored stylesheet from `inc/` (e.g.
+     * `fallback.css`, `text.css` - see each file's own header comment) as
+     * a `<style>` tag - the only CSS this plugin injects, since
+     * `adoptedStyleSheets` only ever reaches an ALREADY-upgraded custom
+     * element's shadow root, structurally too late for the pre-upgrade/
+     * no-JS state `fallback.css` exists to cover, and `<met-text>`
+     * (`text.css`) has no shadow root to adopt one into at all (see
+     * `defineMetLightElement.ts`'s own comment). Inlined rather than
+     * linked as a separate stylesheet request - each file is a handful of
+     * bytes, not worth a second render-blocking request on every page.
+     * Missing/unreadable file degrades to injecting nothing at all
+     * (fail-open, matching this plugin's own established policy elsewhere
+     * - see metcomponents_component_manifest::load()'s own comment)
+     * rather than a fatal error - a page with the JS bundle intact still
+     * enhances normally either way; only that one file's own presentation
+     * would be affected.
      */
-    private function injectFallbackStyles(Event $event): void
+    private function injectStylesheet(Event $event, string $filename): void
     {
-        $path = DOKU_PLUGIN . 'metcomponents/inc/fallback.css';
+        $path = DOKU_PLUGIN . 'metcomponents/inc/' . $filename;
         if (!is_readable($path)) {
             return;
         }

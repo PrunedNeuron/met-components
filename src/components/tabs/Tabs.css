@@ -415,7 +415,13 @@
   align-items: center;
   justify-content: center;
   z-index: 1;
+  appearance: none;
   border: 0;
+  /* Deliberately no background at rest - see this rule's own removal
+     note below. Solid, not transparent, ONLY on hover/focus, so the
+     control still reads as an obviously clickable button without ever
+     masking or fading the tab strip content scrolled behind it. */
+  background: transparent;
   cursor: pointer;
   color: var(--met-tabs-tab-color);
 }
@@ -429,42 +435,35 @@
 }
 .met-tabs__edge:hover {
   color: var(--met-color-text);
+  background: var(--met-tabs-tab-hover-bg);
 }
 .met-tabs__edge:focus-visible {
   outline: var(--met-tabs-focus-ring-width) solid var(--met-tabs-focus-ring-color);
   outline-offset: -2px;
 }
+/* No CORSIPP prototype (TABS.md §8/§18's own design reference) has any
+   edge-control treatment at all - overflow there is native scroll only.
+   This component still offers explicit edge buttons (TABS.md §7), but
+   the fading linear-gradient "vignette" previously behind them - meant
+   to hint at more content past the edge - read as a stray blur/haze
+   artifact rather than a deliberate effect and didn't match that quiet,
+   precise reference aesthetic anywhere else in this stylesheet. Removed
+   outright rather than replaced with a solid mask: a plain icon button
+   floating directly over the tab strip, with no backdrop at rest, is the
+   correct "quiet" treatment here - the small icon glyph itself is
+   sufficient affordance, and a permanently-opaque swatch behind it would
+   itself be a new, undocumented visual element the reference never has. */
 .met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__edge--start {
   inset-inline-start: 0;
-  background: linear-gradient(
-    to right,
-    var(--met-color-surface, white) 35%,
-    transparent
-  );
 }
 .met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__edge--end {
   inset-inline-end: 0;
-  background: linear-gradient(
-    to left,
-    var(--met-color-surface, white) 35%,
-    transparent
-  );
 }
 .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__edge--start {
   inset-block-start: 0;
-  background: linear-gradient(
-    to bottom,
-    var(--met-color-surface, white) 35%,
-    transparent
-  );
 }
 .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__edge--end {
   inset-block-end: 0;
-  background: linear-gradient(
-    to top,
-    var(--met-color-surface, white) 35%,
-    transparent
-  );
 }
 .met-tabs__edge svg {
   width: 18px;
