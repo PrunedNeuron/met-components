@@ -6,6 +6,13 @@ import { expect, test } from "@playwright/test";
 // without any special selector - see accessibility.spec.ts's own header
 // comment for the same note on Figure/FigureGrid.
 test.describe("met-tabs accessibility", () => {
+  test.beforeEach(async ({ page }) => {
+    // Axe should inspect the stable rendered state, not a transient frame
+    // of the deliberate entrance animation. Reduced-motion is a supported
+    // production mode and deterministically disables those animations.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+  });
+
   test("the page has no axe violations at rest", async ({ page }) => {
     await page.goto("/tabs.html");
     await page.locator("met-tabs#tabs [role='tablist']").waitFor();

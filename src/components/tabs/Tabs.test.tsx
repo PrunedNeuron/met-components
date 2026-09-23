@@ -220,7 +220,7 @@ describe("Tabs - ARIA output and light-DOM mutation", () => {
     });
   });
 
-  it("falls back to the tab's own id as its visible label when no label is authored", async () => {
+  it("does not enhance when a tab has no non-empty label", async () => {
     const spy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const host = document.createElement("div");
     const el = document.createElement("met-tab");
@@ -233,8 +233,12 @@ describe("Tabs - ARIA output and light-DOM mutation", () => {
     const { container } = render(<Tabs container={fakeContainer(host)} />);
 
     await waitFor(() => {
-      expect(container.textContent).toContain("abstract");
+      expect(container.querySelector('[role="tablist"]')).toBeNull();
     });
+    for (const tab of Array.from(host.children) as HTMLElement[]) {
+      expect(tab.hidden).toBe(false);
+    }
+    expect(spy).toHaveBeenCalledWith(expect.stringContaining("non-empty"));
     spy.mockRestore();
   });
 });

@@ -168,46 +168,48 @@ test.describe("met-tabs (dynamic reprocessing - PR#8)", () => {
   });
 });
 
-// Strengthen-test (b): duplicate page-global tab ids across two
-// independent <met-tabs> instances must never cross-react.
-test.describe("met-tabs (duplicate page-global tab ids - strengthen-test b)", () => {
-  test("activating one instance's tab never affects another instance's own tab sharing the same id", async ({
+// Duplicate ids are invalid page markup because tab ids are also document
+// fragment identities. Create the malformed case only inside this test so
+// the shared fixture and whole-page axe scan remain valid.
+test.describe("met-tabs (page-global duplicate tab ids)", () => {
+  test("a later tab set reusing an existing tab id fails open and cannot cross-react to that fragment", async ({
     page,
   }) => {
     await page.goto("/tabs.html");
+
+    await page.evaluate(() => {
+      const main = document.querySelector("main");
+      const first = document.createElement("met-tabs");
+      first.id = "dup-id-tabs-1";
+      first.setAttribute("label", "Duplicate id set 1");
+      first.innerHTML =
+        '<met-tab id="overview" label="Overview"><p>Set 1 overview.</p></met-tab>' +
+        '<met-tab id="dup1-details" label="Details"><p>Set 1 details.</p></met-tab>';
+      main?.appendChild(first);
+    });
+
     const first = page.locator("met-tabs#dup-id-tabs-1");
-    const second = page.locator("met-tabs#dup-id-tabs-2");
     await first.locator('[role="tablist"]').waitFor();
-    await second.locator('[role="tablist"]').waitFor();
 
-    // Both start on their own "Overview" tab (each instance's own first
-    // enabled tab), despite sharing the literal id "overview".
-    await expect(first.getByRole("tab", { name: "Overview" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    await expect(second.getByRole("tab", { name: "Overview" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    await page.evaluate(() => {
+      const main = document.querySelector("main");
+      const second = document.createElement("met-tabs");
+      second.id = "dup-id-tabs-2";
+      second.setAttribute("label", "Duplicate id set 2");
+      second.innerHTML =
+        '<met-tab id="overview" label="Overview"><p>Set 2 overview.</p></met-tab>' +
+        '<met-tab id="dup2-details" label="Details"><p>Set 2 details.</p></met-tab>';
+      main?.appendChild(second);
+    });
 
-    await first.getByRole("tab", { name: "Details" }).click();
-    await expect(first.getByRole("tab", { name: "Details" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    // The second instance's own "overview" tab is completely unaffected.
-    await expect(second.getByRole("tab", { name: "Overview" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    await expect(page.locator("met-tab#dup2-details")).toBeHidden();
+    const second = page.locator("met-tabs#dup-id-tabs-2");
+    // The later instance sees that #overview already belongs to another
+    // page element and stays as readable stacked fallback.
+    await expect(second.locator('[role="tablist"]')).toHaveCount(0);
+    await expect(
+      page.locator("met-tabs#dup-id-tabs-2 met-tab").first(),
+    ).toBeVisible();
 
-    // A hash matching the shared id activates only the instance whose
-    // fragment write put it there (URL sync writes the LAST-changed
-    // instance's own hash) - clicking first's Details just now wrote
-    // "#dup1-details", not "overview", so re-navigating to "#overview"
-    // exercises both instances' own independent, scoped direct-id match.
     await page.evaluate(() => {
       window.location.hash = "#overview";
     });
@@ -215,10 +217,7 @@ test.describe("met-tabs (duplicate page-global tab ids - strengthen-test b)", ()
       "aria-selected",
       "true",
     );
-    await expect(second.getByRole("tab", { name: "Overview" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    await expect(second.locator('[role="tablist"]')).toHaveCount(0);
   });
 });
 

@@ -82,6 +82,13 @@ test.describe("met-tabs (URL/deep-link sync)", () => {
       "true",
     );
 
+    await tabs.evaluate((element) => {
+      element.addEventListener("met-tabs-change", (event) => {
+        const detail = (event as CustomEvent).detail;
+        (element as HTMLElement).dataset.lastTabsChange = JSON.stringify(detail);
+      });
+    });
+
     await tabs.getByRole("tab", { name: "B" }).click();
     await expect(page).toHaveURL(/#ph-b$/);
     await expect(tabs.getByRole("tab", { name: "B" })).toHaveAttribute(
@@ -101,6 +108,18 @@ test.describe("met-tabs (URL/deep-link sync)", () => {
     );
     await expect(page.locator("met-tab#ph-a")).toBeVisible();
     await expect(page.locator("met-tab#ph-b")).toBeHidden();
+    await expect(tabs.getByRole("tab", { name: "A" })).toHaveAttribute(
+      "tabindex",
+      "0",
+    );
+    const resetEvent = await tabs.evaluate((element) =>
+      JSON.parse((element as HTMLElement).dataset.lastTabsChange ?? "null"),
+    );
+    expect(resetEvent).toEqual({
+      active: "ph-a",
+      previous: "ph-b",
+      source: "url",
+    });
   });
 
   test('sync-url="false" never writes the URL fragment on tab-originated activation, but the tab itself still activates', async ({

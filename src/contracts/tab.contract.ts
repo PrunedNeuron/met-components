@@ -49,7 +49,7 @@ export const tabContract = defineComponentContract<TabProps>()({
       inheritable: false,
       security: "plain-text",
       description:
-        "Visible/plain-text navigation label, shown on this tab's own button and, before enhancement, as this panel's server-rendered fallback heading.",
+        "Required non-empty visible/plain-text navigation label, shown on this tab's own button and, before enhancement, as this panel's server-rendered fallback heading. A missing or whitespace-only label prevents the containing tab set from enhancing.",
     },
     disabled: {
       attribute: "disabled",
