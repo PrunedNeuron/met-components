@@ -34,7 +34,14 @@
   display: block;
   container: met-tabs / inline-size;
 
-  --met-tabs-gap: 2px;
+  /* 4px, not 2px - the soft/pill variants paint a real background box per
+     tab (not just text), so a very tight gap reads as the backgrounds
+     crowding/nearly touching one another rather than as distinct
+     buttons - confirmed as a real regression via a real-browser
+     screenshot, not just a stylesheet inspection. Enough room for each
+     tab's own hover/active background to read as its own separate,
+     clearly-bounded control. */
+  --met-tabs-gap: 4px;
   /* Internal-only "-base" defaults, NOT the public custom-property names
      themselves (see the `[data-density]` rules and `.met-tabs__tablist`/
      `.met-tabs__tab` consumption below) - an author's own
@@ -51,7 +58,12 @@
   --met-tabs-tab-padding-inline-base: 13px;
   --met-tabs-tab-padding-block-base: 9px;
   --met-tabs-tab-radius: var(--met-radius-md);
-  --met-tabs-tab-font-weight: 650;
+  /* 500 (medium), not a heavier semi-bold - a lighter, more modern/
+     elegant weight for the tab labels themselves; still comfortably
+     legible and, like the previous value, held constant active/inactive
+     (TABS.md §8's explicit requirement) so selection never shifts a
+     label's own rendered width. */
+  --met-tabs-tab-font-weight: 500;
   --met-tabs-tab-label-max-width: 22ch;
   --met-tabs-tab-color: var(--met-color-text-muted);
   --met-tabs-tab-hover-color: var(--met-color-text);
@@ -168,6 +180,16 @@
      unsurprising default for the common case (a handful of tabs, no
      explicit height authored at all). */
   max-block-size: 100%;
+  /* Caps how much of the available INLINE space a side column may claim
+     even before the narrow-container collapse below ever engages - with
+     no cap, a handful of long labels could squeeze the panel content
+     beside it down to an unusably thin sliver at a medium container
+     width (e.g. a ~700px embed) despite there being no overflow at all
+     to trigger the collapse breakpoint. `cqi` (this container's own
+     inline size, see `:host`'s own container-query comment) keeps this
+     proportionate rather than a single fixed value that's too generous
+     for a narrow embed or too stingy for a wide one. */
+  max-inline-size: min(320px, 45cqi);
 }
 .met-tabs__scroller {
   scrollbar-width: none;
@@ -252,6 +274,10 @@
      shift on selection (TABS.md §8's explicit requirement, checked
      across every variant below). */
   font-weight: var(--met-tabs-tab-font-weight);
+  /* A hair of extra tracking - subtle, but reads noticeably more
+     composed/elegant at a lighter font-weight than the default tight
+     tracking a heavier weight could get away with. */
+  letter-spacing: 0.005em;
   padding-inline: var(
     --met-tabs-tab-padding-inline,
     var(--met-tabs-tab-padding-inline-base)
@@ -358,9 +384,17 @@
 .met-tabs__tablist[data-variant="underline"] .met-tabs__tab[aria-selected="true"] {
   color: var(--met-tabs-tab-active-color);
 }
+/* The indicator element ALWAYS exists (on every underline tab, not just
+   the active one) so selecting a different tab can genuinely transition
+   opacity/scale instead of the indicator instantly popping into/out of
+   existence on the newly-(de)selected tab - a plain `content: ""` on a
+   selector match has nothing to animate FROM, since the element doesn't
+   exist a moment earlier. Scale grows from the center outward (`scaleX`/
+   `scaleY` on a `transform-origin: center`, the default), a small,
+   modern flourish rather than an instant on/off. */
 .met-tabs__wrapper[data-orientation="horizontal"]
   .met-tabs__tablist[data-variant="underline"]
-  .met-tabs__tab[aria-selected="true"]::after {
+  .met-tabs__tab::after {
   content: "";
   position: absolute;
   inset-inline: 10%;
@@ -368,10 +402,15 @@
   block-size: var(--met-tabs-underline-thickness);
   border-radius: 999px;
   background: currentcolor;
+  opacity: 0;
+  transform: scaleX(0);
+  transition:
+    opacity var(--met-duration-fast) var(--met-easing-standard),
+    transform var(--met-duration-fast) var(--met-easing-standard);
 }
 .met-tabs__wrapper[data-orientation="vertical"]
   .met-tabs__tablist[data-variant="underline"]
-  .met-tabs__tab[aria-selected="true"]::after {
+  .met-tabs__tab::after {
   content: "";
   position: absolute;
   inset-block: 15%;
@@ -379,6 +418,15 @@
   inline-size: var(--met-tabs-underline-thickness);
   border-radius: 999px;
   background: currentcolor;
+  opacity: 0;
+  transform: scaleY(0);
+  transition:
+    opacity var(--met-duration-fast) var(--met-easing-standard),
+    transform var(--met-duration-fast) var(--met-easing-standard);
+}
+.met-tabs__tablist[data-variant="underline"] .met-tabs__tab[aria-selected="true"]::after {
+  opacity: 1;
+  transform: none;
 }
 
 /* ---- variant: minimal - for embedded use: mostly typography+spacing,
@@ -415,7 +463,13 @@
   align-items: center;
   justify-content: center;
   z-index: 1;
+  appearance: none;
   border: 0;
+  /* Deliberately no background at rest - see this rule's own removal
+     note below. Solid, not transparent, ONLY on hover/focus, so the
+     control still reads as an obviously clickable button without ever
+     masking or fading the tab strip content scrolled behind it. */
+  background: transparent;
   cursor: pointer;
   color: var(--met-tabs-tab-color);
 }
@@ -429,42 +483,35 @@
 }
 .met-tabs__edge:hover {
   color: var(--met-color-text);
+  background: var(--met-tabs-tab-hover-bg);
 }
 .met-tabs__edge:focus-visible {
   outline: var(--met-tabs-focus-ring-width) solid var(--met-tabs-focus-ring-color);
   outline-offset: -2px;
 }
+/* No CORSIPP prototype (TABS.md §8/§18's own design reference) has any
+   edge-control treatment at all - overflow there is native scroll only.
+   This component still offers explicit edge buttons (TABS.md §7), but
+   the fading linear-gradient "vignette" previously behind them - meant
+   to hint at more content past the edge - read as a stray blur/haze
+   artifact rather than a deliberate effect and didn't match that quiet,
+   precise reference aesthetic anywhere else in this stylesheet. Removed
+   outright rather than replaced with a solid mask: a plain icon button
+   floating directly over the tab strip, with no backdrop at rest, is the
+   correct "quiet" treatment here - the small icon glyph itself is
+   sufficient affordance, and a permanently-opaque swatch behind it would
+   itself be a new, undocumented visual element the reference never has. */
 .met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__edge--start {
   inset-inline-start: 0;
-  background: linear-gradient(
-    to right,
-    var(--met-color-surface, white) 35%,
-    transparent
-  );
 }
 .met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__edge--end {
   inset-inline-end: 0;
-  background: linear-gradient(
-    to left,
-    var(--met-color-surface, white) 35%,
-    transparent
-  );
 }
 .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__edge--start {
   inset-block-start: 0;
-  background: linear-gradient(
-    to bottom,
-    var(--met-color-surface, white) 35%,
-    transparent
-  );
 }
 .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__edge--end {
   inset-block-end: 0;
-  background: linear-gradient(
-    to top,
-    var(--met-color-surface, white) 35%,
-    transparent
-  );
 }
 .met-tabs__edge svg {
   width: 18px;
@@ -484,6 +531,92 @@
    vertical's up/down meaning is unaffected by inline direction. */
 .met-tabs__wrapper[data-orientation="horizontal"]:dir(rtl) .met-tabs__edge svg {
   transform: scaleX(-1);
+}
+
+/* ---- responsive collapse: below a usable side-column width,
+   orientation="vertical" temporarily behaves exactly like the default
+   horizontal layout (top tab strip, panel stacked below) instead of a
+   cramped side rail. A side column that has to compete with its own
+   panel content for width simply isn't a usable pattern once neither
+   one has enough room left - the same "sidebar collapses to a top bar"
+   pattern responsive navigation uses everywhere. A container query (not
+   a viewport media query) - this responds to `<met-tabs>`'s own
+   available inline size (see `:host`'s own container-query comment), the
+   correct thing to key off whether this instance is the only content on
+   the page or squeezed into one column of a narrow multi-column layout.
+   Every declaration below is a plain reassignment of the SAME property
+   the corresponding horizontal-orientation rule elsewhere in this file
+   sets, on the SAME selector shape restricted to `[data-orientation="vertical"]`
+   - not a parallel horizontal implementation to keep in sync by hand. */
+@container met-tabs (max-width: 480px) {
+  .met-tabs__wrapper[data-orientation="vertical"] {
+    flex-direction: column;
+  }
+  .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__scroller {
+    flex: 0 0 auto;
+    max-inline-size: none;
+    max-block-size: none;
+    overflow-x: auto;
+    overflow-y: visible;
+  }
+  .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__tablist {
+    flex-direction: row;
+    align-items: center;
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--met-tabs-border-color);
+  }
+  .met-tabs__wrapper[data-orientation="vertical"]
+    .met-tabs__scroller[data-overflow="scroll"]
+    .met-tabs__tablist {
+    flex-wrap: nowrap;
+  }
+  .met-tabs__wrapper[data-orientation="vertical"] ::slotted(met-tab) {
+    flex: 1 1 auto;
+    margin-inline-start: 0;
+    margin-block-start: var(--met-tabs-panel-gap);
+  }
+  .met-tabs__wrapper[data-orientation="vertical"]
+    .met-tabs__tablist[data-fit="fill"]
+    .met-tabs__tab {
+    min-block-size: auto;
+    min-inline-size: 0;
+    text-align: center;
+  }
+  .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__edge {
+    inset-inline: unset;
+    inset-block: 0;
+    padding-inline: 6px;
+    padding-block: 0;
+  }
+  .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__edge--start {
+    inset-inline-start: 0;
+    inset-block-start: unset;
+  }
+  .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__edge--end {
+    inset-inline-end: 0;
+    inset-block-end: unset;
+  }
+  .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__edge svg {
+    transform: none;
+  }
+  .met-tabs__wrapper[data-orientation="vertical"]:dir(rtl) .met-tabs__edge svg {
+    transform: scaleX(-1);
+  }
+  .met-tabs__wrapper[data-orientation="vertical"]
+    .met-tabs__tablist[data-variant="underline"]
+    .met-tabs__tab::after {
+    inset-inline: 10%;
+    inset-block: unset;
+    inset-block-end: -1px;
+    inline-size: unset;
+    block-size: var(--met-tabs-underline-thickness);
+    transform: scaleX(0);
+  }
+  .met-tabs__wrapper[data-orientation="vertical"]
+    .met-tabs__tablist[data-variant="underline"]
+    .met-tabs__tab[aria-selected="true"]::after {
+    transform: none;
+  }
 }
 
 /* ---- panel entrance transition (TABS.md §9) - targets the light-DOM

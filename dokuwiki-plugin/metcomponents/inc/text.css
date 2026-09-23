@@ -1,0 +1,63 @@
+/*
+ * <met-text> (see src/components/text/Text.tsx's own header comment) needs
+ * no fallback/no-JS story of its own the way <met-tabs>/<met-tab> do in
+ * fallback.css - these rules ARE its entire visual effect, not a degraded
+ * stand-in for one, and they work identically whether or not the custom
+ * element has registered yet. Injected unconditionally by action.php,
+ * exactly like fallback.css.
+ *
+ * Deliberately no `display` rule at all: `text-align`/`text-transform`/
+ * `text-wrap` are ordinary INHERITED CSS properties, so setting them here
+ * reaches descendant content regardless of <met-text>'s own box type (the
+ * UA default `inline`, for an undefined custom element) - correct whether
+ * it wraps a whole paragraph or a short inline phrase, with no special-
+ * casing needed for either shape.
+ */
+met-text[justify] {
+  text-align: justify;
+}
+
+met-text[align="start"] {
+  text-align: start;
+}
+met-text[align="end"] {
+  text-align: end;
+}
+met-text[align="left"] {
+  text-align: left;
+}
+met-text[align="right"] {
+  text-align: right;
+}
+met-text[align="center"] {
+  text-align: center;
+}
+met-text[align="justify"] {
+  text-align: justify;
+}
+
+met-text[wrap="wrap"] {
+  text-wrap: wrap;
+}
+met-text[wrap="nowrap"] {
+  text-wrap: nowrap;
+}
+met-text[wrap="balance"] {
+  text-wrap: balance;
+}
+met-text[wrap="pretty"] {
+  text-wrap: pretty;
+}
+met-text[wrap="stable"] {
+  text-wrap: stable;
+}
+
+met-text[case="upper"] {
+  text-transform: uppercase;
+}
+met-text[case="lower"] {
+  text-transform: lowercase;
+}
+met-text[case="title"] {
+  text-transform: capitalize;
+}

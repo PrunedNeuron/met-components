@@ -28,6 +28,7 @@ export const ELEMENT_IMPORTERS: Record<string, () => Promise<unknown>> = {
   "carousel-slide": () => import("../carousel-slide/CarouselSlide.element"),
   tabs: () => import("../tabs/Tabs.element"),
   tab: () => import("../tab/Tab.element"),
+  text: () => import("../text/Text.element"),
   cite: () => import("../cite/Cite.element"),
   bibliography: () => import("../bibliography/Bibliography.element"),
   reference: () => import("../reference/Reference.element"),

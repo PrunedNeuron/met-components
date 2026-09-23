@@ -907,5 +907,45 @@ assertRenders(
     '<met-tab id="a" label="A">',
 );
 
+echo "\nsyntax/flow.php <met text> - reuses the same (flow, stack) mode as <met-tab>, no new PHP dispatch code\n";
+
+assertRenders(
+    'a plain <met text> with no attributes wraps a paragraph as a genuine no-op container',
+    "<met text>\nAn ordinary paragraph.\n</met>",
+    '<met-text>
+<p>
+An ordinary paragraph.
+</p>
+</met-text>',
+);
+
+assertRenders(
+    'attribute passthrough: justify/align/wrap/case all survive onto the rendered <met-text> tag',
+    '<met text justify align="center" wrap="pretty" case="upper">Some text.</met>',
+    '<met-text justify="true" align="center" wrap="pretty" case="upper">',
+);
+
+assertRenders(
+    '<met text> nests correctly inside a <met tab> flow panel, proving it works within met tab components too',
+    "<met tabs label=\"T\">\n<met tab id=\"a\" label=\"A\">\n<met text justify>\nJustified paragraph inside a tab panel.\n</met>\n</met>\n</met>",
+    '<met-tab id="a" label="A"><h3 data-met-tab-fallback-heading>A</h3><met-text justify="true">
+<p>
+Justified paragraph inside a tab panel.
+</p>
+</met-text>',
+);
+
+assertRenders(
+    'a <met tab> panel may also nest inside a <met text> wrapper (the "flow" mode set is symmetric, not one-directional)',
+    "<met text>\n<met tabs label=\"T\">\n<met tab id=\"a\" label=\"A\">\ninner text\n</met>\n</met>\n</met>",
+    '<met-text><met-tabs label="T"><met-tab id="a" label="A">',
+);
+
+assertRenders(
+    'an unclosed <met text> does not crash the parser - it simply runs to the end of its content',
+    "<met text justify>\ntext, never closed",
+    '<met-text justify="true">',
+);
+
 echo $failures === 0 ? "\nALL CHECKS PASSED\n" : "\n$failures CHECK(S) FAILED\n";
 exit($failures === 0 ? 0 : 1);

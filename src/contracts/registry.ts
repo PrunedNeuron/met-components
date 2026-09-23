@@ -9,6 +9,7 @@ import { mathContract } from "./math.contract";
 import { referenceContract } from "./reference.contract";
 import { tabContract } from "./tab.contract";
 import { tabsContract } from "./tabs.contract";
+import { textContract } from "./text.contract";
 import { xrefContract } from "./xref.contract";
 
 /**
@@ -57,6 +58,7 @@ export const componentContracts: readonly ComponentContract<
   >,
   tabsContract as unknown as ComponentContract<Record<string, unknown>>,
   tabContract as unknown as ComponentContract<Record<string, unknown>>,
+  textContract as unknown as ComponentContract<Record<string, unknown>>,
   citeContract as unknown as ComponentContract<Record<string, unknown>>,
   bibliographyContract as unknown as ComponentContract<Record<string, unknown>>,
   referenceContract as unknown as ComponentContract<Record<string, unknown>>,

@@ -80,6 +80,10 @@ export type TabsDefaults = ConfigurableDefaultsOf<
   TabsProps,
   typeof tabsContract.props
 >;
+// `text` is deliberately excluded, for the identical reason as `tab`
+// above - `justify`/`align`/`wrap`/`case` are all per-instance authoring
+// choices, never `configurableDefault: true` (see text.contract.ts's own
+// header comment).
 export type CiteDefaults = ConfigurableDefaultsOf<
   CiteProps,
   typeof citeContract.props
