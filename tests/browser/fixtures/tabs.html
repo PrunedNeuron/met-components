@@ -193,6 +193,16 @@
   <met-tab id="nested-outer-b" label="Outer B"><h3 data-met-tab-fallback-heading>Outer B</h3><p>Outer B content.</p></met-tab>
 </met-tabs>
 
+<h2>Duplicate page-global tab ids across two independent instances</h2>
+<met-tabs id="dup-id-tabs-1" label="Duplicate id set 1">
+  <met-tab id="overview" label="Overview"><h3 data-met-tab-fallback-heading>Overview</h3><p>Set 1 overview.</p></met-tab>
+  <met-tab id="dup1-details" label="Details"><h3 data-met-tab-fallback-heading>Details</h3><p>Set 1 details.</p></met-tab>
+</met-tabs>
+<met-tabs id="dup-id-tabs-2" label="Duplicate id set 2">
+  <met-tab id="overview" label="Overview"><h3 data-met-tab-fallback-heading>Overview</h3><p>Set 2 overview.</p></met-tab>
+  <met-tab id="dup2-details" label="Details"><h3 data-met-tab-fallback-heading>Details</h3><p>Set 2 details.</p></met-tab>
+</met-tabs>
+
 <h2>Dynamic reprocessing (a tab/descendant added after initial load)</h2>
 <met-tabs id="dynamic-reprocess-tabs" label="Dynamic reprocess test">
   <met-tab id="drt-a" label="A"><h3 data-met-tab-fallback-heading>A</h3><p>A.</p></met-tab>

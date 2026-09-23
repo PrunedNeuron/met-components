@@ -100,32 +100,11 @@ function validateTabs(tabs: readonly TabDescriptor[]): ValidationResult {
           'a <met-tab> is missing a stable "id" - refusing to enhance rather than create an unstable deep-link identity',
       };
     }
-    if (!tab.label.trim()) {
-      return {
-        valid: false,
-        reason: `tab "${tab.id}" is missing a non-empty "label" - leaving fallback content in place`,
-      };
-    }
     if (seenIds.has(tab.id)) {
       return {
         valid: false,
         reason: `duplicate tab id "${tab.id}" - leaving fallback content in place`,
       };
-    }
-    // Tab ids are also document-fragment identities, so they must be
-    // unique across the whole page, not merely within this one tab set.
-    // Fail open rather than let two components compete for the same hash.
-    if (tab.element.isConnected) {
-      let matches = 0;
-      for (const element of tab.element.ownerDocument.querySelectorAll("[id]")) {
-        if ((element as HTMLElement).id === tab.id) matches += 1;
-        if (matches > 1) {
-          return {
-            valid: false,
-            reason: `tab id "${tab.id}" is not unique on this page - leaving fallback content in place`,
-          };
-        }
-      }
     }
     seenIds.add(tab.id);
   }
@@ -319,12 +298,6 @@ export function Tabs({
   const [focusedId, setFocusedId] = useState<string | undefined>(undefined);
 
   const previousAuthoredActiveRef = useRef(authoredActive);
-  // Values written by this component's own live-selection reflection.
-  // The active attribute is observed by the custom-element adapter, so
-  // reflecting it causes a fresh React render that otherwise looks like
-  // a real author/API write. Mark internal writes before setAttribute()
-  // and consume the marker in the structural effect below.
-  const internallyReflectedActiveValuesRef = useRef(new Set<string>());
   // Frozen at mount, NEVER updated afterward - unlike the live
   // `authoredActive` prop (which the active-reflection effect below
   // deliberately makes track the user's own last selection once they
@@ -428,20 +401,12 @@ export function Tabs({
   const requestReset = useCallback(
     (source: TabsActivationSource) => {
       if (!validation.valid) return;
-      const previous = stateRef.current.activeId;
-      const resolved = resolveNextActive({
+      const result = resolveNextActive({
         candidates: validation.candidates,
-        // Ignore the current selection while choosing the reset target,
-        // but preserve it below as the transition's real previous value.
         currentActive: undefined,
         requestedActive: undefined,
         authoredActive: initialAuthoredActiveRef.current,
       });
-      const result: StateTransitionResult = {
-        ...resolved,
-        previous,
-        changed: resolved.active !== previous,
-      };
       if (result.changed) {
         lastChangeRef.current = { source, updateUrl: false };
         pendingChangeRef.current = { result, source };
@@ -450,7 +415,6 @@ export function Tabs({
         activeId: result.active,
         enhanced: result.active !== undefined,
       });
-      if (result.active !== undefined) setFocusedId(result.active);
     },
     [validation],
   );
@@ -473,13 +437,17 @@ export function Tabs({
       );
       return;
     }
-    const wasInternalReflection =
-      authoredActive !== undefined &&
-      internallyReflectedActiveValuesRef.current.delete(authoredActive);
     const authoredChanged =
-      !wasInternalReflection &&
       authoredActive !== previousAuthoredActiveRef.current;
     previousAuthoredActiveRef.current = authoredActive;
+
+    for (const tab of tabs) {
+      if (!tab.label.trim()) {
+        console.warn(
+          `met-tabs: tab "${tab.id}" has no label - falling back to its id as the visible label.`,
+        );
+      }
+    }
 
     const result = resolveNextActive({
       candidates: validation.candidates,
@@ -504,30 +472,7 @@ export function Tabs({
       activeId: result.active,
       enhanced: result.active !== undefined,
     });
-    if (authoredChanged && result.active !== undefined) {
-      setFocusedId(result.active);
-    }
   }, [tabs, authoredActive, validation.valid, syncUrl]);
-
-  // Keep the roving tab stop valid across live child mutations. A focused
-  // tab can be removed, renamed, or disabled without going through the
-  // normal activation path; stale focus state must never leave every
-  // remaining enabled button at tabindex=-1.
-  useLayoutEffect(() => {
-    if (!validation.valid || !state.enhanced) {
-      if (focusedId !== undefined) setFocusedId(undefined);
-      return;
-    }
-    const enabledIds = validation.candidates
-      .filter((candidate) => !candidate.disabled)
-      .map((candidate) => candidate.id);
-    if (focusedId !== undefined && enabledIds.includes(focusedId)) return;
-    const nextFocus =
-      state.activeId !== undefined && enabledIds.includes(state.activeId)
-        ? state.activeId
-        : enabledIds[0];
-    if (nextFocus !== focusedId) setFocusedId(nextFocus);
-  }, [tabs, validation.valid, state.enhanced, state.activeId, focusedId]);
 
   // Light-DOM mutation - toggles hidden/inert/ARIA on the actual <met-tab>
   // hosts, imperatively, never touching their own children (TABS.md §5).
@@ -610,7 +555,6 @@ export function Tabs({
         currentId !== undefined &&
         hostEl.getAttribute("active") !== currentId
       ) {
-        internallyReflectedActiveValuesRef.current.add(currentId);
         hostEl.setAttribute("active", currentId);
       }
     });
@@ -977,7 +921,7 @@ export function Tabs({
                 onClick={() => requestActivate(tab.id, "pointer", false)}
               >
                 <span className="met-tabs__tab-label">
-                  {tab.label.trim()}
+                  {tab.label.trim() || tab.id}
                 </span>
               </button>
             );

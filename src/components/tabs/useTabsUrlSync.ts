@@ -139,16 +139,7 @@ export function useTabsUrlSync({
       }
 
       if (tabIds.includes(hash)) {
-        // Fragment ids are document-global. In malformed markup with
-        // duplicate ids, only the element the browser itself resolves as
-        // the canonical #hash target may activate its owning Tabs instance.
-        const directTarget = document.getElementById(hash);
-        if (
-          directTarget instanceof HTMLElement &&
-          directTarget.parentElement === connectedHostEl
-        ) {
-          requestActivateRef.current(hash, "url", false, false);
-        }
+        requestActivateRef.current(hash, "url", false, false);
         return;
       }
 
