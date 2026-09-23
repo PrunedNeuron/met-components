@@ -17,8 +17,9 @@ function mount(): { bibliography: HTMLElement; reference: HTMLElement } {
   reference.setAttribute("author-short", "Kötsche et al.");
   reference.setAttribute("year", "2026");
   reference.setAttribute("authors", "Kötsche, A.; Maahn, M.");
-  reference.setAttribute("title", "Snow microphysical processes");
+  reference.setAttribute("publication-title", "Snow microphysical processes");
   reference.setAttribute("doi", "10.5194/acp-26-3277-2026");
+  reference.setAttribute("type", "article");
   reference.innerHTML = "<p>Manually authored <em>reference</em> text.</p>";
   bibliography.append(reference);
   document.body.append(bibliography);
@@ -88,13 +89,58 @@ describe("<met-bibliography>/<met-reference>", () => {
     reference.id = "metadata-only";
     reference.setAttribute("authors", "Kötsche, A.; Maahn, M.");
     reference.setAttribute("year", "2026");
-    reference.setAttribute("title", "Snow microphysical processes");
+    reference.setAttribute("publication-title", "Snow microphysical processes");
     document.body.append(reference);
     await waitFor(() =>
       expect(
         reference.shadowRoot?.querySelector(".met-reference__content"),
       ).toHaveTextContent(
         "Kötsche, A.; Maahn, M., 2026, Snow microphysical processes",
+      ),
+    );
+  });
+
+  it("renders no visible heading by default, naming the section accessibly instead", async () => {
+    const { bibliography } = mount();
+    await waitFor(() =>
+      expect(
+        bibliography.shadowRoot?.querySelector('[role="doc-bibliography"]'),
+      ).toHaveAttribute("aria-label", "References"),
+    );
+    expect(bibliography.shadowRoot?.querySelector("h2")).toBeNull();
+  });
+
+  it("renders a visible heading at the requested level when heading-level is set", async () => {
+    const { bibliography } = mount();
+    bibliography.setAttribute("heading-level", "3");
+    await waitFor(() => {
+      const heading = bibliography.shadowRoot?.querySelector("h3");
+      expect(heading).toHaveTextContent("References");
+      expect(
+        bibliography.shadowRoot?.querySelector('[role="doc-bibliography"]'),
+      ).toHaveAttribute("aria-labelledby", heading?.id);
+    });
+  });
+
+  it("defaults an unknown/missing reference type to @misc in generated BibTeX", async () => {
+    const clipboard = { writeText: vi.fn().mockResolvedValue(undefined) };
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: clipboard,
+    });
+    const reference = document.createElement("met-reference");
+    reference.id = "untyped-ref";
+    reference.setAttribute("authors", "Kötsche, A.");
+    reference.setAttribute("year", "2026");
+    document.body.append(reference);
+    await waitFor(() =>
+      expect(reference.shadowRoot?.querySelectorAll("button").length).toBe(1),
+    );
+    const button = reference.shadowRoot?.querySelector("button") as Element;
+    fireEvent.click(button);
+    await waitFor(() =>
+      expect(clipboard.writeText).toHaveBeenCalledWith(
+        expect.stringContaining("@misc{"),
       ),
     );
   });

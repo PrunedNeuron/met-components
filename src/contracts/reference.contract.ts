@@ -36,7 +36,10 @@ export const referenceContract = defineComponentContract<ReferenceProps>()({
       "authors",
       "Full semicolon-separated author list for previews and BibTeX.",
     ),
-    title: metadata("title", "Publication title."),
+    publicationTitle: metadata(
+      "publication-title",
+      "Publication title. Named `publication-title` (not `title`) to avoid colliding with the native HTML `title` attribute's browser tooltip behavior.",
+    ),
     containerTitle: metadata(
       "container-title",
       "Journal, proceedings, book, or repository title.",

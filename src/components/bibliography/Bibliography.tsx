@@ -15,6 +15,14 @@ export type BibliographyProps = {
   backlinks?: boolean;
   /** Reference-row spacing density. */
   density?: "compact" | "comfortable";
+  /**
+   * Renders `label` as a visible heading at this level, or not at all
+   * (`"none"`, the default) - the common case on a real wiki page, which
+   * already provides its own heading (e.g. `=== References ===`) directly
+   * above the component. `label` still names the section accessibly
+   * either way.
+   */
+  headingLevel?: "none" | "2" | "3" | "4" | "5" | "6";
 };
 
 export function Bibliography({
@@ -24,10 +32,15 @@ export function Bibliography({
   actions = "auto",
   backlinks = true,
   density = "compact",
+  headingLevel = "none",
   container,
 }: BibliographyProps & { container?: ShadowRoot }) {
   const headingId = `met-bibliography-${useId().replaceAll(":", "")}`;
   const host = container?.host;
+  const showHeading = Boolean(label) && headingLevel !== "none";
+  const HeadingTag = showHeading
+    ? (`h${headingLevel}` as "h2" | "h3" | "h4" | "h5" | "h6")
+    : undefined;
 
   useLayoutEffect(() => {
     if (!(host instanceof HTMLElement)) return;
@@ -51,12 +64,17 @@ export function Bibliography({
       data-variant={variant}
       data-density={density}
       role="doc-bibliography"
-      aria-labelledby={label ? headingId : undefined}
+      aria-label={label && !showHeading ? label : undefined}
+      aria-labelledby={showHeading ? headingId : undefined}
     >
-      {label ? (
-        <h2 id={headingId} className="met-bibliography__heading" part="heading">
+      {showHeading && HeadingTag ? (
+        <HeadingTag
+          id={headingId}
+          className="met-bibliography__heading"
+          part="heading"
+        >
           {label}
-        </h2>
+        </HeadingTag>
       ) : null}
       <div className="met-bibliography__list" part="list">
         <slot />

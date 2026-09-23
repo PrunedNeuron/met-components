@@ -28,7 +28,7 @@ export type XrefProps = {
 const warnedMissingTargets = new Set<string>();
 
 export function Xref({
-  target: targetId,
+  target: rawTarget,
   text,
   preview = true,
   smooth = true,
@@ -39,7 +39,8 @@ export function Xref({
     getScholarRegistryVersion,
     getScholarRegistryVersion,
   );
-  const target = document.getElementById(targetId);
+  const targetId = rawTarget?.trim();
+  const target = targetId ? document.getElementById(targetId) : null;
   const figure =
     target instanceof HTMLElement &&
     (target.localName === "met-figure" || target.localName === "wiki-figure")
@@ -72,6 +73,12 @@ export function Xref({
       );
     }
   }, [target, targetId]);
+
+  if (!targetId) {
+    // Malformed markup (missing/blank target): fall back to plain, inert
+    // readable text rather than a broken `#undefined` link.
+    return text ?? null;
+  }
 
   return (
     <ScholarLink

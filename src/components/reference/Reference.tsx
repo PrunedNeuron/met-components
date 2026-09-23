@@ -26,7 +26,7 @@ export type ReferenceProps = {
   year?: string;
   yearSuffix?: string;
   authors?: string;
-  title?: string;
+  publicationTitle?: string;
   containerTitle?: string;
   volume?: string;
   issue?: string;

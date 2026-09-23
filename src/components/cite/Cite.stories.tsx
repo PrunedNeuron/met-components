@@ -50,7 +50,8 @@ const meta = {
             "author-short": "Kötsche et al.",
             year: "2026",
             authors: "Kötsche, A.; Maahn, M.; Ettrichrätz, V.; Kalesse-Los, H.",
-            title: "Snow microphysical processes in orographic turbulence",
+            "publication-title":
+              "Snow microphysical processes in orographic turbulence",
             "container-title": "Atmospheric Chemistry and Physics",
             volume: "26",
             issue: "4",

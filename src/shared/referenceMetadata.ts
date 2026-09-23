@@ -40,7 +40,7 @@ export function readReferenceMetadata(element: HTMLElement): ReferenceMetadata {
     year: collapseWhitespace(element.getAttribute("year")),
     yearSuffix: collapseWhitespace(element.getAttribute("year-suffix")),
     authors: collapseWhitespace(element.getAttribute("authors")),
-    title: collapseWhitespace(element.getAttribute("title")),
+    title: collapseWhitespace(element.getAttribute("publication-title")),
     containerTitle: collapseWhitespace(element.getAttribute("container-title")),
     volume: collapseWhitespace(element.getAttribute("volume")),
     issue: collapseWhitespace(element.getAttribute("issue")),
@@ -121,11 +121,30 @@ function defaultBibtexKey(metadata: ReferenceMetadata): string {
   return `${author || "reference"}${year}${metadata.yearSuffix ?? ""}`;
 }
 
-/** Best-effort BibTeX export. Missing metadata is omitted, never invented. */
+/**
+ * The BibTeX field a reference's `containerTitle` maps onto for a given
+ * entry type - only for the types this best-effort export actually knows
+ * how to place correctly. An unrecognized/missing type has no known
+ * container field, so `containerTitle` is simply omitted rather than
+ * guessed under the wrong key.
+ */
+function containerField(entryType: string): string | undefined {
+  if (entryType === "article") return "journal";
+  if (entryType === "inproceedings") return "booktitle";
+  return undefined;
+}
+
+/**
+ * Best-effort BibTeX export. Missing metadata is omitted, never invented -
+ * including the entry type itself: an unrecognized or absent `type`
+ * defaults to `@misc` (a safe, generic BibTeX type), never `@article`,
+ * which would misrepresent e.g. a report or dataset as a journal article.
+ */
 export function referenceToBibtex(metadata: ReferenceMetadata): string {
   const entryType =
-    metadata.type?.replace(/[^a-z]/gi, "").toLowerCase() || "article";
+    metadata.type?.replace(/[^a-z]/gi, "").toLowerCase() || "misc";
   const key = metadata.bibtexKey || defaultBibtexKey(metadata);
+  const container = containerField(entryType);
   const fields: Array<[string, string | undefined]> = [
     [
       "author",
@@ -136,7 +155,11 @@ export function referenceToBibtex(metadata: ReferenceMetadata): string {
         .join(" and "),
     ],
     ["title", metadata.title],
-    ["journal", metadata.containerTitle],
+    ...(container
+      ? ([[container, metadata.containerTitle]] as Array<
+          [string, string | undefined]
+        >)
+      : []),
     [
       "year",
       metadata.year

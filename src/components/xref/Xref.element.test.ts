@@ -53,4 +53,29 @@ describe("<met-xref>", () => {
       expect(link).toHaveAttribute("href", "#missing-figure");
     });
   });
+
+  it("never throws for malformed markup and degrades harmlessly", async () => {
+    const noTarget = document.createElement("met-xref");
+    document.body.prepend(noTarget);
+    await waitFor(() => expect(noTarget.shadowRoot?.textContent).toBe(""));
+    expect(noTarget.shadowRoot?.querySelector("a")).toBeNull();
+
+    const textOnly = document.createElement("met-xref");
+    textOnly.setAttribute("text", "something");
+    document.body.prepend(textOnly);
+    await waitFor(() =>
+      expect(textOnly.shadowRoot?.textContent).toBe("something"),
+    );
+    expect(textOnly.shadowRoot?.querySelector("a")).toBeNull();
+
+    const blankTarget = xref("");
+    await waitFor(() => expect(blankTarget.shadowRoot?.textContent).toBe(""));
+    expect(blankTarget.shadowRoot?.querySelector("a")).toBeNull();
+
+    const whitespaceTarget = xref("   ", "Fig. 99");
+    await waitFor(() =>
+      expect(whitespaceTarget.shadowRoot?.textContent).toBe("Fig. 99"),
+    );
+    expect(whitespaceTarget.shadowRoot?.querySelector("a")).toBeNull();
+  });
 });

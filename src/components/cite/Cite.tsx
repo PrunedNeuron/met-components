@@ -31,7 +31,7 @@ export type CiteProps = {
 const warnedMissingReferences = new Set<string>();
 
 export function Cite({
-  ref: referenceId,
+  ref: rawRef,
   mode = "parenthetical",
   text,
   preview = true,
@@ -45,12 +45,13 @@ export function Cite({
     getScholarRegistryVersion,
   );
   const host = container?.host;
-  const metadata = getReferenceMetadata(referenceId);
+  const referenceId = rawRef?.trim();
+  const metadata = referenceId ? getReferenceMetadata(referenceId) : undefined;
   const label =
     text ?? (metadata ? formatCitation([metadata], mode) : referenceId);
 
   useEffect(() => {
-    if (!(host instanceof HTMLElement)) return;
+    if (!(host instanceof HTMLElement) || !referenceId) return;
     ensureCitationId(host, referenceId);
   }, [host, referenceId]);
 
@@ -67,6 +68,13 @@ export function Cite({
       );
     }
   }, [metadata, referenceId]);
+
+  if (!referenceId) {
+    // Malformed markup (missing/blank ref): fall back to plain, inert
+    // readable text rather than a broken `#undefined` link. See ARCHITECTURE
+    // on scholarly components never throwing for author mistakes.
+    return text ?? null;
+  }
 
   return (
     <ScholarLink

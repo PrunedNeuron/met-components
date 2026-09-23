@@ -11,7 +11,7 @@ const reference: RealElementSpec = {
     "author-short": "Kötsche et al.",
     year: "2026",
     authors: "Kötsche, A.; Maahn, M.; Ettrichrätz, V.; Kalesse-Los, H.",
-    title:
+    "publication-title":
       "Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations",
     "container-title": "Atmospheric Chemistry and Physics",
     volume: "26",
@@ -37,6 +37,7 @@ function bibliographySpec(args: BibliographyProps): RealElementSpec {
         ? {}
         : { backlinks: String(args.backlinks) }),
       ...(args.density ? { density: args.density } : {}),
+      ...(args.headingLevel ? { "heading-level": args.headingLevel } : {}),
     },
     children: [reference],
   };
@@ -54,6 +55,7 @@ const meta = {
     actions: "auto",
     backlinks: true,
     density: "compact",
+    headingLevel: "2",
   },
   argTypes: contractToArgTypes(bibliographyContract),
   render: (args: BibliographyProps) => (
@@ -127,7 +129,7 @@ const legacyReferences: RealElementSpec[] = [
       year: "2022",
       authors:
         "Battaglia, A.; Martire, P.; Caubet, E.; Phalippou, L.; Stesina, F.; Kollias, P.; Illingworth, A.",
-      title:
+      "publication-title":
         "End to end simulator for the WIVERN W-band Doppler conically scanning spaceborne radar",
       "container-title": "Atmospheric Measurement Techniques",
       pages: "1–31",
@@ -142,7 +144,7 @@ const legacyReferences: RealElementSpec[] = [
       year: "2018",
       authors:
         "Illingworth, A. J.; Battaglia, A.; Bradford, J.; Forsythe, M.; Joe, P.; Kollias, P.; Lean, K.; Lori, M.; Mahfouf, J.-F.; Melo, S.",
-      title:
+      "publication-title":
         "WIVERN: A new satellite concept to provide global in-cloud winds, precipitation, and cloud properties",
       "container-title": "Bulletin of the American Meteorological Society",
       volume: "99",
@@ -158,7 +160,7 @@ const legacyReferences: RealElementSpec[] = [
       "author-short": "Kötsche et al.",
       year: "2026",
       authors: "Kötsche, A.; Maahn, M.; Ettrichrätz, V.; Kalesse-Los, H.",
-      title:
+      "publication-title":
         "Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations",
       "container-title": "Atmospheric Chemistry and Physics",
       volume: "26",
@@ -176,7 +178,7 @@ const legacyReferences: RealElementSpec[] = [
       year: "2024",
       authors:
         "Vogl, T.; Radenz, M.; Ramelli, F.; Gierens, R.; Kalesse-Los, H.",
-      title:
+      "publication-title":
         "PEAKO and peakTree: Tools for peak-finding and interpretation of cloud radar Doppler spectra - capabilities and limitations",
       "container-title": "Atmospheric Measurement Techniques",
       volume: "17",

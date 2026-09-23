@@ -12,7 +12,7 @@ const meta = {
     authorShort: "Kötsche et al.",
     year: "2026",
     authors: "Kötsche, A.; Maahn, M.; Ettrichrätz, V.; Kalesse-Los, H.",
-    title: "Snow microphysical processes in orographic turbulence",
+    publicationTitle: "Snow microphysical processes in orographic turbulence",
     containerTitle: "Atmospheric Chemistry and Physics",
     volume: "26",
     issue: "4",
@@ -29,7 +29,9 @@ const meta = {
           ...(args.authorShort ? { "author-short": args.authorShort } : {}),
           ...(args.year ? { year: args.year } : {}),
           ...(args.authors ? { authors: args.authors } : {}),
-          ...(args.title ? { title: args.title } : {}),
+          ...(args.publicationTitle
+            ? { "publication-title": args.publicationTitle }
+            : {}),
           ...(args.containerTitle
             ? { "container-title": args.containerTitle }
             : {}),

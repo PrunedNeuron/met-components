@@ -59,6 +59,7 @@ function ensureStarted(): void {
       "year-suffix",
       "authors",
       "title",
+      "publication-title",
       "container-title",
       "volume",
       "issue",

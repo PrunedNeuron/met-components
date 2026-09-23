@@ -78,6 +78,17 @@ export const bibliographyContract =
         security: "none",
         description: "Reference-row spacing density.",
       },
+      headingLevel: {
+        attribute: "heading-level",
+        kind: "enum",
+        values: ["none", "2", "3", "4", "5", "6"],
+        default: "none",
+        configurableDefault: true,
+        inheritable: false,
+        security: "none",
+        description:
+          "Renders label as a visible heading at this level, or not at all (the default) when the surrounding page already provides its own heading.",
+      },
     },
     slots: [
       {

@@ -10,7 +10,7 @@ function reference(): HTMLElement {
   element.id = "ref-kotsche-2026";
   element.setAttribute("author-short", "Kötsche et al.");
   element.setAttribute("year", "2026");
-  element.setAttribute("title", "Snow microphysical processes");
+  element.setAttribute("publication-title", "Snow microphysical processes");
   element.setAttribute("container-title", "Atmospheric Chemistry and Physics");
   element.setAttribute("doi", "10.5194/acp-26-3277-2026");
   element.textContent = "Authoritative authored reference text.";
@@ -93,5 +93,27 @@ describe("<met-cite>", () => {
         element.shadowRoot?.querySelector(".met-scholar-preview"),
       ).toHaveAttribute("aria-hidden", "true"),
     );
+  });
+
+  it("never throws for malformed markup and degrades harmlessly", async () => {
+    const noRef = citation({});
+    await waitFor(() => expect(noRef.shadowRoot?.textContent).toBe(""));
+    expect(noRef.shadowRoot?.querySelector("a")).toBeNull();
+
+    const textOnly = citation({ text: "something" });
+    await waitFor(() =>
+      expect(textOnly.shadowRoot?.textContent).toBe("something"),
+    );
+    expect(textOnly.shadowRoot?.querySelector("a")).toBeNull();
+
+    const blankRef = citation({ ref: "" });
+    await waitFor(() => expect(blankRef.shadowRoot?.textContent).toBe(""));
+    expect(blankRef.shadowRoot?.querySelector("a")).toBeNull();
+
+    const whitespaceRef = citation({ ref: "   ", text: "(Missing, 2026)" });
+    await waitFor(() =>
+      expect(whitespaceRef.shadowRoot?.textContent).toBe("(Missing, 2026)"),
+    );
+    expect(whitespaceRef.shadowRoot?.querySelector("a")).toBeNull();
   });
 });

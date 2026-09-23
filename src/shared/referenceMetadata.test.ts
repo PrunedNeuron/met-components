@@ -18,6 +18,7 @@ const metadata = {
   issue: "4",
   pages: "3277–3297",
   doi: "10.5194/acp-26-3277-2026",
+  type: "article",
 };
 
 describe("ReferenceMetadata", () => {
@@ -71,6 +72,29 @@ describe("ReferenceMetadata", () => {
     expect(bibtex).toContain("doi = {10.5194/acp-26-3277-2026}");
     expect(bibtex).not.toContain("url =");
     expect(bibtex.endsWith("}")).toBe(true);
+  });
+
+  it("defaults an unknown/missing type to @misc rather than guessing @article", () => {
+    const { type: _omit, ...untyped } = metadata;
+    expect(referenceToBibtex(untyped)).toContain("@misc{kotsche2026,");
+    expect(referenceToBibtex({ ...metadata, type: "dataset" })).toContain(
+      "@dataset{kotsche2026,",
+    );
+  });
+
+  it("maps a known type's container title onto its correct BibTeX field", () => {
+    const inproceedings = referenceToBibtex({
+      ...metadata,
+      type: "inproceedings",
+    });
+    expect(inproceedings).toContain(
+      "booktitle = {Atmospheric Chemistry and Physics}",
+    );
+    expect(inproceedings).not.toContain("journal =");
+
+    const misc = referenceToBibtex({ ...metadata, type: "misc" });
+    expect(misc).not.toContain("journal =");
+    expect(misc).not.toContain("booktitle =");
   });
 
   it("generates a readable metadata fallback without fake fields", () => {
