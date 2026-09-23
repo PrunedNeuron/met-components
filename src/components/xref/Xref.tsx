@@ -1,0 +1,89 @@
+import { useEffect, useSyncExternalStore } from "react";
+import { getFigureDescriptor } from "../../shared/figureDescriptor";
+import { toPlainText } from "../../shared/plainText";
+import { ScholarLink } from "../../shared/ScholarLink";
+import {
+  installScholarHashEnhancement,
+  navigateToScholarTarget,
+} from "../../shared/scholarNavigation";
+import {
+  getScholarRegistryVersion,
+  subscribeScholarRegistry,
+} from "../../shared/scholarRegistry";
+import { isSafeUrl } from "../../shared/urlSafety";
+
+export type XrefProps = {
+  /** Stable id of the target document element. */
+  target: string;
+  /** Exact visible label; otherwise derived from supported targets. */
+  text?: string;
+  /** Enables the read-only target hover/focus preview. */
+  preview?: boolean;
+};
+
+const warnedMissingTargets = new Set<string>();
+
+export function Xref({
+  target: targetId,
+  text,
+  preview = true,
+}: XrefProps & { container?: ShadowRoot }) {
+  useSyncExternalStore(
+    subscribeScholarRegistry,
+    getScholarRegistryVersion,
+    getScholarRegistryVersion,
+  );
+  const target = document.getElementById(targetId);
+  const figure =
+    target instanceof HTMLElement &&
+    (target.localName === "met-figure" || target.localName === "wiki-figure")
+      ? target
+      : undefined;
+  const descriptor = figure ? getFigureDescriptor(figure) : undefined;
+  const title = descriptor?.title || figure?.getAttribute("title") || undefined;
+  const captionRaw =
+    descriptor?.caption || figure?.getAttribute("caption") || undefined;
+  const caption = captionRaw ? toPlainText(captionRaw) : undefined;
+  const source = descriptor?.src || figure?.getAttribute("src") || undefined;
+  const image = source && isSafeUrl(source, true) ? source : undefined;
+  const label = text || title || targetId;
+
+  useEffect(installScholarHashEnhancement, []);
+  useEffect(() => {
+    if (
+      import.meta.env.DEV &&
+      targetId &&
+      !target &&
+      !warnedMissingTargets.has(targetId)
+    ) {
+      warnedMissingTargets.add(targetId);
+      console.warn(
+        `<met-xref>: no element with id="${targetId}" is currently present; keeping the cross-reference readable and its native fragment link intact.`,
+      );
+    }
+  }, [target, targetId]);
+
+  return (
+    <ScholarLink
+      href={`#${encodeURIComponent(targetId)}`}
+      label={label}
+      previewEnabled={preview}
+      previewModel={
+        figure
+          ? {
+              kind: "figure",
+              label: title || "Figure",
+              title,
+              caption,
+              image,
+            }
+          : undefined
+      }
+      onNavigate={(event) => {
+        if (!(target instanceof HTMLElement)) return;
+        event.preventDefault();
+        void navigateToScholarTarget(target);
+      }}
+    />
+  );
+}

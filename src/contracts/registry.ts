@@ -1,11 +1,15 @@
+import { bibliographyContract } from "./bibliography.contract";
 import { carouselContract } from "./carousel.contract";
 import { carouselSlideContract } from "./carousel-slide.contract";
+import { citeContract } from "./cite.contract";
 import type { ComponentContract } from "./componentContract";
 import { figureContract } from "./figure.contract";
 import { figureGridContract } from "./figure-grid.contract";
 import { mathContract } from "./math.contract";
+import { referenceContract } from "./reference.contract";
 import { tabContract } from "./tab.contract";
 import { tabsContract } from "./tabs.contract";
+import { xrefContract } from "./xref.contract";
 
 /**
  * The one canonical, deterministically-ordered list of every component
@@ -53,4 +57,8 @@ export const componentContracts: readonly ComponentContract<
   >,
   tabsContract as unknown as ComponentContract<Record<string, unknown>>,
   tabContract as unknown as ComponentContract<Record<string, unknown>>,
+  citeContract as unknown as ComponentContract<Record<string, unknown>>,
+  bibliographyContract as unknown as ComponentContract<Record<string, unknown>>,
+  referenceContract as unknown as ComponentContract<Record<string, unknown>>,
+  xrefContract as unknown as ComponentContract<Record<string, unknown>>,
 ];

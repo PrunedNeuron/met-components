@@ -31,6 +31,9 @@ describe("runtimeConfigSchema - valid input", () => {
         "figure-grid": { columns: 3 },
         math: { display: true },
         carousel: { autoplay: false, autoplayDelay: 9000 },
+        cite: { preview: false },
+        bibliography: { variant: "soft", numbered: false },
+        xref: { preview: false },
       },
     });
     expect(result.success).toBe(true);

@@ -1,0 +1,47 @@
+import { Controls, Meta, Primary } from "@storybook/addon-docs/blocks";
+import * as BibliographyStories from "./bibliography/Bibliography.stories";
+import { bibliographyContract } from "../contracts/bibliography.contract";
+import { referenceContract } from "../contracts/reference.contract";
+import { ComponentReference } from "./docs/ComponentReference";
+
+<Meta of={BibliographyStories} />
+
+# Bibliography and reference entries
+
+`<met bibliography>` progressively enhances direct `<met reference>`
+children. Each reference's DokuWiki body remains its authoritative visible
+text; metadata only drives generated inline labels, previews, DOI/BibTeX
+actions, and a readable fallback when no body was supplied. This allows one
+page or even one entry to migrate at a time.
+
+<Primary />
+<Controls />
+
+```text
+<met bibliography id="refs-2026" label="References" variant="plain">
+
+<met reference
+    id="ref-kotsche-2026"
+    author-short="Kötsche et al."
+    year="2026"
+    authors="Kötsche, A.; Maahn, M."
+    title="Snow microphysical processes in orographic turbulence"
+    container-title="Atmospheric Chemistry and Physics"
+    volume="26"
+    issue="4"
+    pages="3277–3297"
+    doi="10.5194/acp-26-3277-2026">
+
+Kötsche, A., M. Maahn, et al., 2026: Snow microphysical processes ...
+
+</met>
+</met>
+```
+
+## Bibliography API
+
+<ComponentReference contract={bibliographyContract} />
+
+## Reference entry API
+
+<ComponentReference contract={referenceContract} />

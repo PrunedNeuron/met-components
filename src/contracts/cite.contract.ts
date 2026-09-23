@@ -1,0 +1,65 @@
+import type { CiteProps } from "../components/cite/Cite";
+import { defineComponentContract } from "./componentContract";
+
+export const citeContract = defineComponentContract<CiteProps>()({
+  name: "cite",
+  tag: "met-cite",
+  dokuwiki: { content: "leaf", paragraph: "normal" },
+  props: {
+    ref: {
+      attribute: "ref",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description: "Stable id of the target met-reference.",
+    },
+    mode: {
+      attribute: "mode",
+      kind: "enum",
+      values: ["parenthetical", "narrative", "bare"],
+      default: "parenthetical",
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description: "Generated inline citation form.",
+    },
+    text: {
+      attribute: "text",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        "Exact visible citation label and robust pre-upgrade fallback.",
+    },
+    preview: {
+      attribute: "preview",
+      kind: "boolean",
+      default: true,
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description: "Enables the bibliographic hover and focus preview.",
+    },
+  },
+  cssParts: [
+    { name: "link", description: "The real fragment citation link." },
+    {
+      name: "preview",
+      description: "The read-only contextual preview surface.",
+    },
+  ],
+  cssProperties: [
+    {
+      name: "--met-scholar-accent",
+      description: "Citation accent and focus color.",
+      default: "var(--met-color-accent)",
+    },
+    {
+      name: "--met-scholar-preview-width",
+      description: "Maximum preview width.",
+      default: "420px",
+    },
+  ],
+});

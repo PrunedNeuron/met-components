@@ -1,0 +1,119 @@
+import { FIGURE_STATE_CHANGE_EVENT } from "./figureEvents";
+import {
+  type ReferenceMetadata,
+  readReferenceMetadata,
+} from "./referenceMetadata";
+
+type Listener = () => void;
+
+const listeners = new Set<Listener>();
+const references = new Map<string, HTMLElement>();
+const citations = new Map<string, HTMLElement[]>();
+let observer: MutationObserver | undefined;
+let version = 0;
+let syncQueued = false;
+
+function sync(): void {
+  syncQueued = false;
+  references.clear();
+  citations.clear();
+  for (const element of document.querySelectorAll<HTMLElement>(
+    "met-reference[id]",
+  )) {
+    if (element.id && !references.has(element.id))
+      references.set(element.id, element);
+  }
+  for (const element of document.querySelectorAll<HTMLElement>(
+    "met-cite[ref]",
+  )) {
+    const ref = element.getAttribute("ref")?.trim();
+    if (!ref) continue;
+    const list = citations.get(ref) ?? [];
+    list.push(element);
+    citations.set(ref, list);
+  }
+  version += 1;
+  for (const listener of listeners) listener();
+}
+
+function queueSync(): void {
+  if (syncQueued) return;
+  syncQueued = true;
+  queueMicrotask(sync);
+}
+
+function ensureStarted(): void {
+  if (observer || typeof document === "undefined") return;
+  sync();
+  observer = new MutationObserver(queueSync);
+  observer.observe(document.documentElement, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    attributes: true,
+    attributeFilter: [
+      "id",
+      "ref",
+      "author-short",
+      "year",
+      "year-suffix",
+      "authors",
+      "title",
+      "container-title",
+      "volume",
+      "issue",
+      "pages",
+      "doi",
+      "url",
+      "type",
+      "bibtex-key",
+      "src",
+      "caption",
+    ],
+  });
+  document.addEventListener(FIGURE_STATE_CHANGE_EVENT, queueSync);
+}
+
+export function subscribeScholarRegistry(listener: Listener): () => void {
+  ensureStarted();
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export function getScholarRegistryVersion(): number {
+  ensureStarted();
+  return version;
+}
+
+export function getReferenceElement(id: string): HTMLElement | undefined {
+  ensureStarted();
+  return references.get(id);
+}
+
+export function getReferenceMetadata(
+  id: string,
+): ReferenceMetadata | undefined {
+  const element = getReferenceElement(id);
+  return element ? readReferenceMetadata(element) : undefined;
+}
+
+export function getCitationElements(
+  referenceId: string,
+): readonly HTMLElement[] {
+  ensureStarted();
+  return citations.get(referenceId) ?? [];
+}
+
+let citationSequence = 0;
+
+export function ensureCitationId(
+  element: HTMLElement,
+  referenceId: string,
+): string {
+  if (element.id) return element.id;
+  citationSequence += 1;
+  const slug = referenceId.replace(/[^a-z0-9_-]+/gi, "-").replace(/^-|-$/g, "");
+  element.id = `cite-${slug || "reference"}-${citationSequence}`;
+  queueSync();
+  return element.id;
+}

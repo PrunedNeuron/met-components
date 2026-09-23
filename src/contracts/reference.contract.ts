@@ -1,0 +1,77 @@
+import type { ReferenceProps } from "../components/reference/Reference";
+import { defineComponentContract } from "./componentContract";
+
+const metadata = (
+  attribute: string,
+  description: string,
+  security: "plain-text" | "navigation-url" = "plain-text",
+) => ({
+  attribute,
+  kind: "string" as const,
+  configurableDefault: false,
+  inheritable: false,
+  security,
+  description,
+});
+
+export const referenceContract = defineComponentContract<ReferenceProps>()({
+  name: "reference",
+  tag: "met-reference",
+  dokuwiki: { content: "flow", paragraph: "stack" },
+  props: {
+    id: metadata(
+      "id",
+      "Stable native HTML id used as the citation navigation target.",
+    ),
+    authorShort: metadata(
+      "author-short",
+      "Short author label used for generated inline citations.",
+    ),
+    year: metadata("year", "Publication year."),
+    yearSuffix: metadata(
+      "year-suffix",
+      "Disambiguating publication-year suffix, such as a or b.",
+    ),
+    authors: metadata(
+      "authors",
+      "Full semicolon-separated author list for previews and BibTeX.",
+    ),
+    title: metadata("title", "Publication title."),
+    containerTitle: metadata(
+      "container-title",
+      "Journal, proceedings, book, or repository title.",
+    ),
+    volume: metadata("volume", "Publication volume."),
+    issue: metadata("issue", "Publication issue or number."),
+    pages: metadata("pages", "Page range or article number."),
+    doi: metadata(
+      "doi",
+      "Digital Object Identifier, with or without a doi.org prefix.",
+    ),
+    url: metadata("url", "Canonical publication URL.", "navigation-url"),
+    type: metadata(
+      "type",
+      "Best-effort BibTeX entry type, such as article or inproceedings.",
+    ),
+    bibtexKey: metadata("bibtex-key", "Explicit BibTeX citation key."),
+  },
+  slots: [
+    {
+      name: "",
+      description:
+        "Authoritative manually authored DokuWiki bibliography content.",
+    },
+  ],
+  cssParts: [
+    { name: "entry", description: "The semantic bibliography entry row." },
+    { name: "number", description: "The optional quiet ordinal number." },
+    {
+      name: "content",
+      description: "The authored or metadata-generated bibliography text.",
+    },
+    {
+      name: "actions",
+      description: "The DOI, copy, BibTeX, and citation-backlink actions.",
+    },
+  ],
+});

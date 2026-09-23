@@ -1,0 +1,98 @@
+import type { BibliographyProps } from "../components/bibliography/Bibliography";
+import { defineComponentContract } from "./componentContract";
+
+export const bibliographyContract =
+  defineComponentContract<BibliographyProps>()({
+    name: "bibliography",
+    tag: "met-bibliography",
+    dokuwiki: {
+      content: "components",
+      paragraph: "block",
+      allowedChildren: ["reference"],
+    },
+    props: {
+      id: {
+        attribute: "id",
+        kind: "string",
+        configurableDefault: false,
+        inheritable: false,
+        security: "plain-text",
+        description: "Stable native HTML id for the bibliography section.",
+      },
+      label: {
+        attribute: "label",
+        kind: "string",
+        configurableDefault: false,
+        inheritable: false,
+        security: "plain-text",
+        description: "Visible bibliography heading.",
+      },
+      variant: {
+        attribute: "variant",
+        kind: "enum",
+        values: ["plain", "soft"],
+        default: "plain",
+        configurableDefault: true,
+        inheritable: false,
+        security: "none",
+        description: "Transparent rows or a subtly tinted section.",
+      },
+      numbered: {
+        attribute: "numbered",
+        kind: "boolean",
+        default: true,
+        configurableDefault: true,
+        inheritable: false,
+        security: "none",
+        description: "Shows quiet ordinal numbers beside entries.",
+      },
+      actions: {
+        attribute: "actions",
+        kind: "enum",
+        values: ["auto", "none"],
+        default: "auto",
+        configurableDefault: true,
+        inheritable: false,
+        security: "none",
+        description:
+          "Shows available DOI and copy/export actions automatically, or none.",
+      },
+      backlinks: {
+        attribute: "backlinks",
+        kind: "boolean",
+        default: true,
+        configurableDefault: true,
+        inheritable: false,
+        security: "none",
+        description:
+          "Shows citation counts linking back to the first citation.",
+      },
+      density: {
+        attribute: "density",
+        kind: "enum",
+        values: ["compact", "comfortable"],
+        default: "compact",
+        configurableDefault: true,
+        inheritable: false,
+        security: "none",
+        description: "Reference-row spacing density.",
+      },
+    },
+    slots: [
+      {
+        name: "",
+        description:
+          "Direct met-reference children; their authored flow content remains authoritative.",
+      },
+    ],
+    cssParts: [
+      {
+        name: "heading",
+        description: "The optional visible bibliography heading.",
+      },
+      {
+        name: "list",
+        description: "The semantic bibliography entry container.",
+      },
+    ],
+  });

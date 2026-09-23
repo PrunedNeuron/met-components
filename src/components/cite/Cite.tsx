@@ -1,0 +1,84 @@
+import { useEffect, useSyncExternalStore } from "react";
+import {
+  type CitationMode,
+  formatCitation,
+} from "../../shared/referenceMetadata";
+import { ScholarLink } from "../../shared/ScholarLink";
+import { navigateToScholarTarget } from "../../shared/scholarNavigation";
+import {
+  ensureCitationId,
+  getReferenceElement,
+  getReferenceMetadata,
+  getScholarRegistryVersion,
+  subscribeScholarRegistry,
+} from "../../shared/scholarRegistry";
+
+export type CiteProps = {
+  /** Stable id of the target `<met-reference>`. */
+  ref: string;
+  /** Inline citation grammar for generated labels. */
+  mode?: CitationMode;
+  /** Exact visible label. Wins over generated author/year formatting. */
+  text?: string;
+  /** Enables the read-only bibliographic hover/focus preview. */
+  preview?: boolean;
+};
+
+const warnedMissingReferences = new Set<string>();
+
+export function Cite({
+  ref: referenceId,
+  mode = "parenthetical",
+  text,
+  preview = true,
+  container,
+}: CiteProps & { container?: ShadowRoot }) {
+  useSyncExternalStore(
+    subscribeScholarRegistry,
+    getScholarRegistryVersion,
+    getScholarRegistryVersion,
+  );
+  const host = container?.host;
+  const metadata = getReferenceMetadata(referenceId);
+  const label =
+    text ?? (metadata ? formatCitation([metadata], mode) : referenceId);
+
+  useEffect(() => {
+    if (!(host instanceof HTMLElement)) return;
+    ensureCitationId(host, referenceId);
+  }, [host, referenceId]);
+
+  useEffect(() => {
+    if (
+      import.meta.env.DEV &&
+      referenceId &&
+      !metadata &&
+      !warnedMissingReferences.has(referenceId)
+    ) {
+      warnedMissingReferences.add(referenceId);
+      console.warn(
+        `<met-cite>: no <met-reference id="${referenceId}"> is currently present; keeping the citation readable and its native fragment link intact.`,
+      );
+    }
+  }, [metadata, referenceId]);
+
+  return (
+    <ScholarLink
+      href={`#${encodeURIComponent(referenceId)}`}
+      label={label}
+      role="doc-biblioref"
+      previewEnabled={preview}
+      previewModel={
+        metadata
+          ? { kind: "citation", metadata, triggerLabel: label }
+          : undefined
+      }
+      onNavigate={(event) => {
+        const target = getReferenceElement(referenceId);
+        if (!target) return;
+        event.preventDefault();
+        void navigateToScholarTarget(target);
+      }}
+    />
+  );
+}

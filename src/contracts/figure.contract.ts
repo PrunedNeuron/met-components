@@ -36,6 +36,15 @@ export const figureContract = defineComponentContract<FigureProps>()({
     paragraph: "block",
   },
   props: {
+    id: {
+      attribute: "id",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        "Stable native HTML id used for fragment navigation and scholarly cross-references.",
+    },
     src: {
       attribute: "src",
       kind: "string",

@@ -1,0 +1,28 @@
+import { Controls, Meta, Primary } from "@storybook/addon-docs/blocks";
+import * as CiteStories from "./cite/Cite.stories";
+import { citeContract } from "../contracts/cite.contract";
+import { ComponentReference } from "./docs/ComponentReference";
+
+<Meta of={CiteStories} />
+
+# Cite
+
+`<met cite>` creates a real inline fragment link to a `<met reference>`.
+Author `ref`, choose `mode="parenthetical|narrative|bare"`, and provide
+`text` whenever an exact display string and robust no-JavaScript fallback
+matter. Hover or keyboard-focus opens a selectable, read-only preview;
+touch taps keep ordinary one-tap navigation.
+
+<Primary />
+<Controls />
+
+## DokuWiki
+
+```text
+published in ACP <met cite
+    ref="ref-kotsche-2026"
+    mode="parenthetical"
+    text="(Kötsche et al., 2026)">.
+```
+
+<ComponentReference contract={citeContract} />

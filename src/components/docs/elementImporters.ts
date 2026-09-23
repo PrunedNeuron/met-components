@@ -28,6 +28,10 @@ export const ELEMENT_IMPORTERS: Record<string, () => Promise<unknown>> = {
   "carousel-slide": () => import("../carousel-slide/CarouselSlide.element"),
   tabs: () => import("../tabs/Tabs.element"),
   tab: () => import("../tab/Tab.element"),
+  cite: () => import("../cite/Cite.element"),
+  bibliography: () => import("../bibliography/Bibliography.element"),
+  reference: () => import("../reference/Reference.element"),
+  xref: () => import("../xref/Xref.element"),
 };
 
 export const ELEMENT_TAGS = Object.keys(ELEMENT_IMPORTERS);

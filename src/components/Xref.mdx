@@ -1,0 +1,23 @@
+import { Controls, Meta, Primary } from "@storybook/addon-docs/blocks";
+import * as XrefStories from "./xref/Xref.stories";
+import { xrefContract } from "../contracts/xref.contract";
+import { ComponentReference } from "./docs/ComponentReference";
+
+<Meta of={XrefStories} />
+
+# Xref
+
+`<met xref>` uses the same preview and reveal/navigation path as citations.
+Figure previews read the existing public Figure descriptor and state-change
+event, so they stay current without inspecting Figure's Shadow DOM.
+
+<Primary />
+<Controls />
+
+```text
+... as shown in <met xref
+    target="fig-2026-turbulence"
+    text="Fig. 2">.
+```
+
+<ComponentReference contract={xrefContract} />

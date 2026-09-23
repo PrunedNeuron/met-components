@@ -19,8 +19,53 @@
  * to load, exactly what TABS.md §4 forbids.
  */
 met-tabs,
-met-tab {
+met-tab,
+met-bibliography,
+met-reference {
   display: block;
+}
+
+/* Inline scientific links remain readable before their independently-lazy
+   custom-element chunks upgrade. `text` is deliberately authoritative here:
+   generated author/year labels require reference metadata and therefore JS. */
+met-cite:not(:defined),
+met-xref:not(:defined) {
+  display: inline;
+}
+
+met-cite:not(:defined)::before,
+met-xref:not(:defined)::before {
+  content: attr(text);
+  color: inherit;
+  text-decoration: underline dotted var(--met-color-accent, currentColor);
+  text-underline-offset: 4px;
+}
+
+met-bibliography:not(:defined) {
+  margin-block: 2rem 0;
+}
+
+met-reference:not(:defined) {
+  padding-block: 0.85rem;
+  border-block-end: 1px solid rgba(0, 0, 0, 0.14);
+  scroll-margin-block-start: 6rem;
+}
+
+met-reference[data-met-target-highlight],
+met-figure[data-met-target-highlight],
+wiki-figure[data-met-target-highlight] {
+  outline: 3px solid color-mix(in srgb, var(--met-color-accent, #2f6feb) 22%, transparent);
+  outline-offset: 4px;
+  background: color-mix(in srgb, var(--met-color-accent, #2f6feb) 8%, transparent);
+}
+
+@media print {
+  met-reference[data-met-target-highlight],
+  met-figure[data-met-target-highlight],
+  wiki-figure[data-met-target-highlight] {
+    outline: none;
+    background: transparent;
+  }
 }
 
 /* Scoped to a host WITHOUT `data-enhanced` - once `<met-tabs>` enhances,

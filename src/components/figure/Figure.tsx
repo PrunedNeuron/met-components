@@ -67,6 +67,8 @@ const KNOWN_HOVER_EFFECTS = [
 ] as const;
 
 export type FigureProps = FrameProps & {
+  /** Stable document identifier used by fragment links and `<met-xref>`. */
+  id?: string;
   /** Image URL — any format the browser supports (PNG, JPEG, SVG, WebP, AVIF, `data:` URIs, ...). */
   src: string;
   /**

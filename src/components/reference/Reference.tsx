@@ -1,0 +1,246 @@
+import {
+  useEffect,
+  useLayoutEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import {
+  formatReferenceFallback,
+  readReferenceMetadata,
+  referenceToBibtex,
+} from "../../shared/referenceMetadata";
+import {
+  installScholarHashEnhancement,
+  navigateToScholarTarget,
+} from "../../shared/scholarNavigation";
+import {
+  getCitationElements,
+  getScholarRegistryVersion,
+  subscribeScholarRegistry,
+} from "../../shared/scholarRegistry";
+
+export type ReferenceProps = {
+  /** Stable native HTML id. Required for normal citation targeting. */
+  id: string;
+  authorShort?: string;
+  year?: string;
+  yearSuffix?: string;
+  authors?: string;
+  title?: string;
+  containerTitle?: string;
+  volume?: string;
+  issue?: string;
+  pages?: string;
+  doi?: string;
+  url?: string;
+  type?: string;
+  bibtexKey?: string;
+};
+
+type BibliographySettings = {
+  numbered: boolean;
+  actions: "auto" | "none";
+  backlinks: boolean;
+  density: "compact" | "comfortable";
+  variant: "plain" | "soft";
+  number?: number;
+};
+
+const standaloneSettings: BibliographySettings = {
+  numbered: false,
+  actions: "auto",
+  backlinks: true,
+  density: "compact",
+  variant: "plain",
+};
+
+function readSettings(host: HTMLElement): BibliographySettings {
+  const parent = host.parentElement;
+  if (parent?.localName !== "met-bibliography") return standaloneSettings;
+  const references = Array.from(parent.children).filter(
+    (child) => child.localName === "met-reference",
+  );
+  return {
+    numbered: parent.dataset.metBibliographyNumbered !== "false",
+    actions: parent.dataset.metBibliographyActions === "none" ? "none" : "auto",
+    backlinks: parent.dataset.metBibliographyBacklinks !== "false",
+    density:
+      parent.dataset.metBibliographyDensity === "comfortable"
+        ? "comfortable"
+        : "compact",
+    variant:
+      parent.dataset.metBibliographyVariant === "soft" ? "soft" : "plain",
+    number: Math.max(1, references.indexOf(host) + 1),
+  };
+}
+
+function useReferenceHostState(host: HTMLElement | undefined) {
+  const [state, setState] = useState(() => ({
+    hasBody: Boolean(host?.textContent?.trim()),
+    settings: host ? readSettings(host) : standaloneSettings,
+  }));
+  useLayoutEffect(() => {
+    if (!host) return;
+    const sync = () =>
+      setState({
+        hasBody: Boolean(host.textContent?.trim()),
+        settings: readSettings(host),
+      });
+    const observer = new MutationObserver(sync);
+    observer.observe(host, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+    if (host.parentElement) {
+      observer.observe(host.parentElement, {
+        childList: true,
+        attributes: true,
+        attributeFilter: [
+          "data-met-bibliography-variant",
+          "data-met-bibliography-numbered",
+          "data-met-bibliography-actions",
+          "data-met-bibliography-backlinks",
+          "data-met-bibliography-density",
+        ],
+      });
+    }
+    sync();
+    return () => observer.disconnect();
+  }, [host]);
+  return state;
+}
+
+async function copyText(value: string): Promise<void> {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(value);
+    return;
+  }
+  const textarea = document.createElement("textarea");
+  textarea.value = value;
+  textarea.style.position = "fixed";
+  textarea.style.opacity = "0";
+  document.body.append(textarea);
+  textarea.select();
+  const copied = document.execCommand?.("copy") ?? false;
+  textarea.remove();
+  if (!copied) throw new Error("Clipboard copy is unavailable");
+}
+
+export function Reference({
+  container,
+}: ReferenceProps & { container?: ShadowRoot }) {
+  useSyncExternalStore(
+    subscribeScholarRegistry,
+    getScholarRegistryVersion,
+    getScholarRegistryVersion,
+  );
+  const host =
+    container?.host instanceof HTMLElement ? container.host : undefined;
+  const { hasBody, settings } = useReferenceHostState(host);
+  const [status, setStatus] = useState("");
+  const metadata = host ? readReferenceMetadata(host) : { id: "" };
+  const citations = metadata.id ? getCitationElements(metadata.id) : [];
+  const firstCitation = citations[0];
+
+  useEffect(installScholarHashEnhancement, []);
+
+  useEffect(() => {
+    if (!status) return;
+    const timer = window.setTimeout(() => setStatus(""), 2200);
+    return () => window.clearTimeout(timer);
+  }, [status]);
+
+  const copy = async (value: string, success: string) => {
+    try {
+      await copyText(value);
+      setStatus(success);
+    } catch {
+      setStatus("Copy failed");
+    }
+  };
+
+  return (
+    <article
+      className="met-reference"
+      data-density={settings.density}
+      data-variant={settings.variant}
+      data-numbered={settings.numbered}
+      role="doc-biblioentry"
+      part="entry"
+    >
+      {settings.numbered ? (
+        <span
+          className="met-reference__number"
+          part="number"
+          aria-hidden="true"
+        >
+          {settings.number}
+        </span>
+      ) : null}
+      <div className="met-reference__main">
+        <div className="met-reference__content" part="content">
+          {hasBody ? <slot /> : formatReferenceFallback(metadata)}
+        </div>
+        {settings.actions === "auto" ? (
+          <div className="met-reference__actions" part="actions">
+            {metadata.doi ? (
+              <>
+                <a
+                  className="met-reference__action"
+                  href={`https://doi.org/${encodeURI(metadata.doi)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  DOI ↗
+                </a>
+                <button
+                  className="met-reference__action"
+                  type="button"
+                  onClick={() =>
+                    void copy(metadata.doi as string, "DOI copied")
+                  }
+                >
+                  Copy DOI
+                </button>
+              </>
+            ) : null}
+            <button
+              className="met-reference__action"
+              type="button"
+              onClick={() =>
+                void copy(referenceToBibtex(metadata), "BibTeX copied")
+              }
+            >
+              Copy BibTeX
+            </button>
+            {settings.backlinks && firstCitation ? (
+              <a
+                className="met-reference__action"
+                href={`#${encodeURIComponent(firstCitation.id)}`}
+                role="doc-backlink"
+                title="Return to the first citation"
+                onClick={(event) => {
+                  event.preventDefault();
+                  void navigateToScholarTarget(firstCitation, {
+                    updateFragment: true,
+                    focus: true,
+                  });
+                }}
+              >
+                Cited {citations.length}×
+              </a>
+            ) : null}
+            <span
+              className="met-reference__status"
+              role="status"
+              aria-live="polite"
+            >
+              {status}
+            </span>
+          </div>
+        ) : null}
+      </div>
+    </article>
+  );
+}

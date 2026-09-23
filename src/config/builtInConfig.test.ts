@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { bibliographyContract } from "../contracts/bibliography.contract";
 import { carouselContract } from "../contracts/carousel.contract";
+import { citeContract } from "../contracts/cite.contract";
 import {
   type ComponentContract,
   configurableDefaultKeys,
@@ -9,16 +11,20 @@ import { figureContract } from "../contracts/figure.contract";
 import { figureGridContract } from "../contracts/figure-grid.contract";
 import { mathContract } from "../contracts/math.contract";
 import { tabsContract } from "../contracts/tabs.contract";
+import { xrefContract } from "../contracts/xref.contract";
 import {
+  bibliographyDefaults,
   builtInComponentDefaults,
   builtInConfig,
   carouselDefaults,
+  citeDefaults,
   figureDefaults,
   figureGridDefaults,
   mathDefaults,
   parseMsTokenToSeconds,
   parsePxToken,
   tabsDefaults,
+  xrefDefaults,
 } from "./builtInConfig";
 
 type NamedContract = { name: string; defaults: Record<string, unknown> };
@@ -29,6 +35,9 @@ const COMPONENTS: NamedContract[] = [
   { name: "math", defaults: mathDefaults },
   { name: "carousel", defaults: carouselDefaults },
   { name: "tabs", defaults: tabsDefaults },
+  { name: "cite", defaults: citeDefaults },
+  { name: "bibliography", defaults: bibliographyDefaults },
+  { name: "xref", defaults: xrefDefaults },
 ];
 
 const CONTRACTS_BY_NAME: Record<
@@ -46,6 +55,11 @@ const CONTRACTS_BY_NAME: Record<
     Record<string, unknown>
   >,
   tabs: tabsContract as unknown as ComponentContract<Record<string, unknown>>,
+  cite: citeContract as unknown as ComponentContract<Record<string, unknown>>,
+  bibliography: bibliographyContract as unknown as ComponentContract<
+    Record<string, unknown>
+  >,
+  xref: xrefContract as unknown as ComponentContract<Record<string, unknown>>,
 };
 
 describe("builtInConfig - shape validation against contracts", () => {
@@ -220,6 +234,11 @@ describe("builtInConfig - full object composition", () => {
     expect(builtInConfig.runtime.components.math).toBe(mathDefaults);
     expect(builtInConfig.runtime.components.carousel).toBe(carouselDefaults);
     expect(builtInConfig.runtime.components.tabs).toBe(tabsDefaults);
+    expect(builtInConfig.runtime.components.cite).toBe(citeDefaults);
+    expect(builtInConfig.runtime.components.bibliography).toBe(
+      bibliographyDefaults,
+    );
+    expect(builtInConfig.runtime.components.xref).toBe(xrefDefaults);
   });
 
   it("builtInConfig.build.math.font is a currently-valid MathJax font selection", () => {
