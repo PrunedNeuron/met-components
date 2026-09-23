@@ -202,7 +202,12 @@ export const LegacyDokuwiki: Story = {
         padding: "24px 28px",
         background: "#eeeeef",
         color: "#242428",
-        font: '15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif',
+        // A tighter, more typical DokuWiki-template line-height than a
+        // generic 1.6 - the component itself adds zero spacing beyond
+        // this (verified: 0px gap between consecutive legacy references),
+        // so this wrapper's own line-height is what determines how tight
+        // the demo actually looks, matching the real site more closely.
+        font: '14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif',
       }}
     >
       {/* Reproduces the real DokuWiki source exactly - a bold
