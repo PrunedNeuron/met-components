@@ -103,11 +103,23 @@ export function formatReferenceFallback(metadata: ReferenceMetadata): string {
     .join(", ");
 }
 
+/** Escapes the TeX-special characters BibTeX field values can plausibly
+ * contain - backslash and braces first (so the backslashes this itself
+ * introduces below are never re-escaped), then the other characters TeX
+ * gives special meaning: & % $ # _ (simple backslash escapes) and ~ ^
+ * (which need a TeX command, not a bare backslash, to render literally). */
 function escapeBibtex(value: string): string {
   return value
     .replaceAll("\\", "\\textbackslash{}")
     .replaceAll("{", "\\{")
-    .replaceAll("}", "\\}");
+    .replaceAll("}", "\\}")
+    .replaceAll("&", "\\&")
+    .replaceAll("%", "\\%")
+    .replaceAll("$", "\\$")
+    .replaceAll("#", "\\#")
+    .replaceAll("_", "\\_")
+    .replaceAll("~", "\\textasciitilde{}")
+    .replaceAll("^", "\\textasciicircum{}");
 }
 
 function defaultBibtexKey(metadata: ReferenceMetadata): string {

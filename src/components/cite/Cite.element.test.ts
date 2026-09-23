@@ -116,4 +116,20 @@ describe("<met-cite>", () => {
     );
     expect(whitespaceRef.shadowRoot?.querySelector("a")).toBeNull();
   });
+
+  it("leaves a modified click (e.g. open-in-new-tab) to native anchor behavior", async () => {
+    reference();
+    const element = citation({ ref: "ref-kotsche-2026" });
+    await waitFor(() =>
+      expect(element.shadowRoot?.querySelector("a")).not.toBeNull(),
+    );
+    const link = element.shadowRoot?.querySelector("a") as HTMLAnchorElement;
+
+    // dispatchEvent (what fireEvent.click ultimately calls) returns false
+    // only when the event was canceled via preventDefault() - by the time
+    // it returns, every handler (React's included) has already run.
+    expect(fireEvent.click(link, { ctrlKey: true })).toBe(true);
+    expect(fireEvent.click(link, { button: 1 })).toBe(true);
+    expect(fireEvent.click(link)).toBe(false);
+  });
 });

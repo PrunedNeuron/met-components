@@ -5,7 +5,7 @@ import {
   offset,
   shift,
 } from "@floating-ui/dom";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReferenceMetadata } from "./referenceMetadata";
 
 export type ScholarPreviewModel =
@@ -50,6 +50,14 @@ export function ScholarPreview({
   onPointerDown,
 }: ScholarPreviewProps) {
   const previewRef = useRef<HTMLDivElement>(null);
+  // Preview imagery is real network/decode work; deferred until the
+  // preview has actually been opened at least once (never eagerly for
+  // every closed xref on the page), then kept mounted so it doesn't
+  // re-fetch on every subsequent open.
+  const [hasOpened, setHasOpened] = useState(open);
+  useEffect(() => {
+    if (open) setHasOpened(true);
+  }, [open]);
 
   useLayoutEffect(() => {
     const preview = previewRef.current;
@@ -101,7 +109,7 @@ export function ScholarPreview({
       onPointerLeave={onPointerLeave}
       onPointerDown={onPointerDown}
     >
-      {model?.kind === "figure" && model.image ? (
+      {model?.kind === "figure" && model.image && hasOpened ? (
         <img className="met-scholar-preview__image" src={model.image} alt="" />
       ) : null}
       {model ? (

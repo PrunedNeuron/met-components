@@ -42,10 +42,42 @@ function queueSync(): void {
   queueMicrotask(sync);
 }
 
+const SCHOLAR_SELECTOR = "met-reference, met-cite";
+
+/** Whether a mutation record's target/added/removed node is a scholarly
+ * element itself, inside one, or (for a removed/added subtree) contains
+ * one - so an unrelated document mutation elsewhere on the page (a live
+ * counter, streaming content, an unrelated app region) never triggers a
+ * full registry rescan. */
+function isRelevantNode(node: Node): boolean {
+  const element = node instanceof Element ? node : node.parentElement;
+  if (!element) return false;
+  return (
+    element.matches(SCHOLAR_SELECTOR) ||
+    Boolean(element.closest(SCHOLAR_SELECTOR)) ||
+    Boolean(element.querySelector(SCHOLAR_SELECTOR))
+  );
+}
+
+function queueSyncIfRelevant(records: MutationRecord[]): void {
+  for (const record of records) {
+    if (record.type === "attributes" || isRelevantNode(record.target)) {
+      queueSync();
+      return;
+    }
+    for (const node of [...record.addedNodes, ...record.removedNodes]) {
+      if (isRelevantNode(node)) {
+        queueSync();
+        return;
+      }
+    }
+  }
+}
+
 function ensureStarted(): void {
   if (observer || typeof document === "undefined") return;
   sync();
-  observer = new MutationObserver(queueSync);
+  observer = new MutationObserver(queueSyncIfRelevant);
   observer.observe(document.documentElement, {
     subtree: true,
     childList: true,

@@ -97,6 +97,16 @@ describe("ReferenceMetadata", () => {
     expect(misc).not.toContain("booktitle =");
   });
 
+  it("escapes every common TeX-special character, not just backslash and braces", () => {
+    const bibtex = referenceToBibtex({
+      ...metadata,
+      title: "50% snow & ice: a #1 model_v2 review ~ addendum ^2",
+    });
+    expect(bibtex).toContain(
+      "title = {50\\% snow \\& ice: a \\#1 model\\_v2 review \\textasciitilde{} addendum \\textasciicircum{}2}",
+    );
+  });
+
   it("generates a readable metadata fallback without fake fields", () => {
     const fallback = formatReferenceFallback(metadata);
     expect(fallback).toContain("Snow microphysical processes");

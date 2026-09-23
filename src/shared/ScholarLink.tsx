@@ -139,6 +139,18 @@ export function ScholarLink({
         }}
         onClick={(event) => {
           closeNow();
+          // Leave a modified click (open in new tab/window, save-as, ...)
+          // or a non-primary button to native anchor behavior - only an
+          // unmodified primary-button click triggers in-page navigation.
+          if (
+            event.button !== 0 ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey
+          ) {
+            return;
+          }
           onNavigate(event);
         }}
       >

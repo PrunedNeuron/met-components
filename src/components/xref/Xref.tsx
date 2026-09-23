@@ -57,7 +57,9 @@ export function Xref({
       ? target
       : undefined;
   const descriptor = figure ? getFigureDescriptor(figure) : undefined;
-  const title = descriptor?.title || figure?.getAttribute("title") || undefined;
+  const titleRaw =
+    descriptor?.title || figure?.getAttribute("title") || undefined;
+  const title = titleRaw ? toPlainText(titleRaw) : undefined;
   const captionRaw =
     descriptor?.caption || figure?.getAttribute("caption") || undefined;
   const plainCaption = captionRaw ? toPlainText(captionRaw) : undefined;

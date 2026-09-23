@@ -66,6 +66,23 @@ describe("<met-xref>", () => {
     );
   });
 
+  it("converts a rich-text figure title to plain text for the derived label and preview", async () => {
+    const figure = document.createElement("met-figure");
+    figure.id = "fig-rich-title";
+    figure.setAttribute("title", "<strong>Figure 1</strong>");
+    document.body.append(figure);
+
+    const element = xref("fig-rich-title");
+    await waitFor(() =>
+      expect(element.shadowRoot?.querySelector("a")).toHaveTextContent(
+        "Figure 1",
+      ),
+    );
+    expect(element.shadowRoot?.querySelector("a")?.innerHTML).not.toContain(
+      "<strong>",
+    );
+  });
+
   it("keeps an explicit label and native fragment link when its target is missing", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const element = xref("missing-figure", "Fig. 99");
