@@ -827,6 +827,23 @@ assertRenders(
 );
 
 assertRenders(
+    // A missing/whitespace-only label must not emit a visually-empty,
+    // meaningless <h3> into the server-rendered fallback stack - see
+    // syntax/flow.php's own render() comment.
+    'a <met-tab> with no label emits no fallback heading at all',
+    "<met tabs label=\"T\">\n<met tab id=\"a\">\ntext\n</met>\n</met>",
+    '<met-tab id="a">',
+    ['<h3 data-met-tab-fallback-heading>'],
+);
+
+assertRenders(
+    'a <met-tab> with a whitespace-only label emits no fallback heading either',
+    "<met tabs label=\"T\">\n<met tab id=\"a\" label=\"   \">\ntext\n</met>\n</met>",
+    '<met-tab id="a" label="   ">',
+    ['<h3 data-met-tab-fallback-heading>'],
+);
+
+assertRenders(
     'a tab label containing HTML-significant characters is correctly escaped in both the label attribute and the fallback heading, never live markup',
     "<met tabs label=\"T\">\n<met tab id=\"a\" label='<script>alert(1)</script>'>\ntext\n</met>\n</met>",
     '<met-tab id="a" label="&lt;script&gt;alert(1)&lt;/script&gt;"><h3 data-met-tab-fallback-heading>&lt;script&gt;alert(1)&lt;/script&gt;</h3>',

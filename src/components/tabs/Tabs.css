@@ -35,10 +35,21 @@
   container: met-tabs / inline-size;
 
   --met-tabs-gap: 2px;
-  --met-tabs-padding-inline: 16px;
-  --met-tabs-padding-block: 9px;
-  --met-tabs-tab-padding-inline: 13px;
-  --met-tabs-tab-padding-block: 9px;
+  /* Internal-only "-base" defaults, NOT the public custom-property names
+     themselves (see the `[data-density]` rules and `.met-tabs__tablist`/
+     `.met-tabs__tab` consumption below) - an author's own
+     `met-tabs { --met-tabs-padding-inline: ... }` override must win
+     regardless of `density`, which is only possible if these density-
+     scoped rules never redeclare the PUBLIC property name at all (a rule
+     inside this same shadow root, targeting the exact element the public
+     name would be consumed on, always wins over whatever inherited value
+     came from outside, however that outside rule's own specificity
+     compares - custom properties don't cascade based on "author intent",
+     only on where they're actually (re)declared). */
+  --met-tabs-padding-inline-base: 16px;
+  --met-tabs-padding-block-base: 9px;
+  --met-tabs-tab-padding-inline-base: 13px;
+  --met-tabs-tab-padding-block-base: 9px;
   --met-tabs-tab-radius: var(--met-radius-md);
   --met-tabs-tab-font-weight: 650;
   --met-tabs-tab-label-max-width: 22ch;
@@ -88,22 +99,22 @@
    an author who explicitly picked one wants exactly that value, not a
    range. */
 .met-tabs__tablist[data-density="comfortable"] {
-  --met-tabs-padding-inline: 20px;
-  --met-tabs-padding-block: 10px;
-  --met-tabs-tab-padding-inline: 16px;
-  --met-tabs-tab-padding-block: 11px;
+  --met-tabs-padding-inline-base: 20px;
+  --met-tabs-padding-block-base: 10px;
+  --met-tabs-tab-padding-inline-base: 16px;
+  --met-tabs-tab-padding-block-base: 11px;
 }
 .met-tabs__tablist[data-density="compact"] {
-  --met-tabs-padding-inline: 12px;
-  --met-tabs-padding-block: 7px;
-  --met-tabs-tab-padding-inline: 10px;
-  --met-tabs-tab-padding-block: 6px;
+  --met-tabs-padding-inline-base: 12px;
+  --met-tabs-padding-block-base: 7px;
+  --met-tabs-tab-padding-inline-base: 10px;
+  --met-tabs-tab-padding-block-base: 6px;
 }
 .met-tabs__tablist[data-density="auto"] {
-  --met-tabs-padding-inline: clamp(12px, 3cqi, 16px);
-  --met-tabs-padding-block: clamp(7px, 1.6cqi, 9px);
-  --met-tabs-tab-padding-inline: clamp(10px, 2.4cqi, 13px);
-  --met-tabs-tab-padding-block: clamp(6px, 1.6cqi, 9px);
+  --met-tabs-padding-inline-base: clamp(12px, 3cqi, 16px);
+  --met-tabs-padding-block-base: clamp(7px, 1.6cqi, 9px);
+  --met-tabs-tab-padding-inline-base: clamp(10px, 2.4cqi, 13px);
+  --met-tabs-tab-padding-block-base: clamp(6px, 1.6cqi, 9px);
 }
 
 /* Positioning root for the edge scroll controls below - siblings of
@@ -176,8 +187,14 @@
   display: flex;
   align-items: center;
   gap: var(--met-tabs-gap);
-  padding-inline: var(--met-tabs-padding-inline);
-  padding-block: var(--met-tabs-padding-block);
+  padding-inline: var(
+    --met-tabs-padding-inline,
+    var(--met-tabs-padding-inline-base)
+  );
+  padding-block: var(
+    --met-tabs-padding-block,
+    var(--met-tabs-padding-block-base)
+  );
 }
 .met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__tablist {
   flex-direction: row;
@@ -235,8 +252,14 @@
      shift on selection (TABS.md §8's explicit requirement, checked
      across every variant below). */
   font-weight: var(--met-tabs-tab-font-weight);
-  padding-inline: var(--met-tabs-tab-padding-inline);
-  padding-block: var(--met-tabs-tab-padding-block);
+  padding-inline: var(
+    --met-tabs-tab-padding-inline,
+    var(--met-tabs-tab-padding-inline-base)
+  );
+  padding-block: var(
+    --met-tabs-tab-padding-block,
+    var(--met-tabs-tab-padding-block-base)
+  );
   border-radius: var(--met-tabs-tab-radius);
   cursor: pointer;
   white-space: nowrap;
@@ -453,6 +476,15 @@
      screen-space clockwise rotation cycles west->north->east->south. */
   transform: rotate(90deg);
 }
+/* The edge controls are already correctly POSITIONED at the right visual
+   edge in RTL via logical properties (`inset-inline-start`/`-end` above) -
+   but the chevron glyphs themselves are hardcoded per ROLE ("start"/"end"),
+   not per visual side, so once RTL flips their position they'd point the
+   wrong physical way without this mirror. Horizontal orientation only -
+   vertical's up/down meaning is unaffected by inline direction. */
+.met-tabs__wrapper[data-orientation="horizontal"]:dir(rtl) .met-tabs__edge svg {
+  transform: scaleX(-1);
+}
 
 /* ---- panel entrance transition (TABS.md §9) - targets the light-DOM
    `<met-tab>` panels themselves via `::slotted()`, since panel content
@@ -497,6 +529,26 @@
   flex: 1 1 auto;
   min-inline-size: 0;
   margin-inline-start: var(--met-tabs-panel-gap);
+}
+/* `hidden="until-found"` (unlike plain `hidden`) does NOT trigger the UA
+   `display: none` rule above - the browser instead applies
+   `content-visibility: hidden` internally, which erases an element's
+   CONTENTS but not its own principal box (margin/border/padding, and flex-
+   item participation) per the CSS Containment spec. Without this override,
+   every inactive `until-found` panel (there can be several simultaneously)
+   still contributes its own `margin-block-start` gap below the tablist
+   (horizontal orientation) or splits flex space with the one genuinely
+   active panel (`orientation="vertical"`), despite rendering nothing -
+   confirmed empirically. `!important` is needed to unconditionally beat
+   the more specific orientation-scoped rules above, regardless of which
+   one applies - the same technique the `prefers-reduced-motion` override
+   below already uses for an identical "must always win" reason. Matches
+   both plain `hidden=""` and `hidden="until-found"` (a bare `[hidden]`
+   attribute selector doesn't care about the value), which is harmless for
+   plain `hidden` too - it's already fully out of layout via `display: none`. */
+::slotted(met-tab[hidden]) {
+  margin: 0 !important;
+  flex: 0 0 0 !important;
 }
 .met-tabs__wrapper[data-transition="fade"] ::slotted(met-tab),
 .met-tabs__wrapper[data-transition="fade-up"] ::slotted(met-tab),

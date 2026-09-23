@@ -350,10 +350,16 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
             // fallback section the same way a tab button would once
             // enhanced.
             if ($data['name'] === 'tab') {
-                $label = $parsedAttrs['label'] ?? '';
-                $renderer->doc .= '<h3 data-met-tab-fallback-heading>'
-                    . htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
-                    . '</h3>';
+                // Trimmed and skipped entirely when blank (missing or
+                // whitespace-only `label`) - an unconditional emission
+                // would otherwise leave a visually-empty, meaningless
+                // heading in the server-rendered fallback stack.
+                $label = trim($parsedAttrs['label'] ?? '');
+                if ($label !== '') {
+                    $renderer->doc .= '<h3 data-met-tab-fallback-heading>'
+                        . htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                        . '</h3>';
+                }
             }
         } elseif ($data['state'] === DOKU_LEXER_EXIT) {
             $tag = metcomponents_component_manifest::outputTag($data['name']);

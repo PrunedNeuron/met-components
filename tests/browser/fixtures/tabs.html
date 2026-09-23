@@ -148,6 +148,74 @@
     <met-tab id="vn-b" label="An exceptionally long tab label that genuinely will not fit on one line at any reasonable width"><h3 data-met-tab-fallback-heading>B</h3><p>B.</p></met-tab>
   </met-tabs>
 </div>
+
+<h2>RTL, overflowing tab strip</h2>
+<div dir="rtl" style="max-width: 360px;">
+  <met-tabs id="rtl-overflow-tabs" label="RTL overflow test">
+    <met-tab id="rtl-1" label="January"><h3 data-met-tab-fallback-heading>January</h3><p>1.</p></met-tab>
+    <met-tab id="rtl-2" label="February"><h3 data-met-tab-fallback-heading>February</h3><p>2.</p></met-tab>
+    <met-tab id="rtl-3" label="March"><h3 data-met-tab-fallback-heading>March</h3><p>3.</p></met-tab>
+    <met-tab id="rtl-4" label="April"><h3 data-met-tab-fallback-heading>April</h3><p>4.</p></met-tab>
+    <met-tab id="rtl-5" label="May"><h3 data-met-tab-fallback-heading>May</h3><p>5.</p></met-tab>
+    <met-tab id="rtl-6" label="June"><h3 data-met-tab-fallback-heading>June</h3><p>6.</p></met-tab>
+    <met-tab id="rtl-7" label="July"><h3 data-met-tab-fallback-heading>July</h3><p>7.</p></met-tab>
+    <met-tab id="rtl-8" label="August"><h3 data-met-tab-fallback-heading>August</h3><p>8.</p></met-tab>
+  </met-tabs>
+</div>
+
+<h2>Authored active tab off-screen in an overflowing strip</h2>
+<div style="max-width: 360px;">
+  <met-tabs id="overflow-active-last-tabs" label="Overflow active-last test" active="oal-8">
+    <met-tab id="oal-1" label="January"><h3 data-met-tab-fallback-heading>January</h3><p>1.</p></met-tab>
+    <met-tab id="oal-2" label="February"><h3 data-met-tab-fallback-heading>February</h3><p>2.</p></met-tab>
+    <met-tab id="oal-3" label="March"><h3 data-met-tab-fallback-heading>March</h3><p>3.</p></met-tab>
+    <met-tab id="oal-4" label="April"><h3 data-met-tab-fallback-heading>April</h3><p>4.</p></met-tab>
+    <met-tab id="oal-5" label="May"><h3 data-met-tab-fallback-heading>May</h3><p>5.</p></met-tab>
+    <met-tab id="oal-6" label="June"><h3 data-met-tab-fallback-heading>June</h3><p>6.</p></met-tab>
+    <met-tab id="oal-7" label="July"><h3 data-met-tab-fallback-heading>July</h3><p>7.</p></met-tab>
+    <met-tab id="oal-8" label="August"><h3 data-met-tab-fallback-heading>August</h3><p>8.</p></met-tab>
+  </met-tabs>
+</div>
+
+<h2>Nested tab systems (deep-link reveal through every containing ancestor)</h2>
+<met-tabs id="nested-outer-tabs" label="Nested outer test">
+  <met-tab id="nested-outer-a" label="Outer A">
+    <h3 data-met-tab-fallback-heading>Outer A</h3>
+    <p>Outer A intro.</p>
+    <met-tabs id="nested-inner-tabs" label="Nested inner test">
+      <met-tab id="nested-inner-a" label="Inner A">
+        <h3 data-met-tab-fallback-heading>Inner A</h3>
+        <p id="nested-deep-target">A deep-link target nested two tab systems deep.</p>
+      </met-tab>
+      <met-tab id="nested-inner-b" label="Inner B"><h3 data-met-tab-fallback-heading>Inner B</h3><p>Inner B content.</p></met-tab>
+    </met-tabs>
+  </met-tab>
+  <met-tab id="nested-outer-b" label="Outer B"><h3 data-met-tab-fallback-heading>Outer B</h3><p>Outer B content.</p></met-tab>
+</met-tabs>
+
+<h2>Duplicate page-global tab ids across two independent instances</h2>
+<met-tabs id="dup-id-tabs-1" label="Duplicate id set 1">
+  <met-tab id="overview" label="Overview"><h3 data-met-tab-fallback-heading>Overview</h3><p>Set 1 overview.</p></met-tab>
+  <met-tab id="dup1-details" label="Details"><h3 data-met-tab-fallback-heading>Details</h3><p>Set 1 details.</p></met-tab>
+</met-tabs>
+<met-tabs id="dup-id-tabs-2" label="Duplicate id set 2">
+  <met-tab id="overview" label="Overview"><h3 data-met-tab-fallback-heading>Overview</h3><p>Set 2 overview.</p></met-tab>
+  <met-tab id="dup2-details" label="Details"><h3 data-met-tab-fallback-heading>Details</h3><p>Set 2 details.</p></met-tab>
+</met-tabs>
+
+<h2>Dynamic reprocessing (a tab/descendant added after initial load)</h2>
+<met-tabs id="dynamic-reprocess-tabs" label="Dynamic reprocess test">
+  <met-tab id="drt-a" label="A"><h3 data-met-tab-fallback-heading>A</h3><p>A.</p></met-tab>
+  <met-tab id="drt-b" label="B"><h3 data-met-tab-fallback-heading>B</h3><p>B.</p></met-tab>
+</met-tabs>
+
+<h2>Tight-fit tab strip (exactly fits, for dynamic-add overflow detection)</h2>
+<div style="max-width: 220px;">
+  <met-tabs id="tight-fit-tabs" label="Tight fit test">
+    <met-tab id="tf-a" label="A"><h3 data-met-tab-fallback-heading>A</h3><p>A.</p></met-tab>
+    <met-tab id="tf-b" label="B"><h3 data-met-tab-fallback-heading>B</h3><p>B.</p></met-tab>
+  </met-tabs>
+</div>
 </main>
 <script type="module" src="./met-components.js"></script>
 </body>

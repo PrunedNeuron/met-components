@@ -23,7 +23,16 @@ met-tab {
   display: block;
 }
 
-met-tab + met-tab {
+/* Scoped to a host WITHOUT `data-enhanced` - once `<met-tabs>` enhances,
+   it toggles that attribute on itself (Tabs.tsx) and takes over rendering
+   its own panel separators via its own shadow stylesheet, which never
+   resets these physical properties. Without this scope, every second-or-
+   later panel would keep this stray top border/padding even after
+   enhancement, whenever a non-first tab becomes active (`<met-tab>` is
+   always a direct child of `<met-tabs>` per the `tabs` contract's
+   `allowedChildren`, so this descendant selector stops matching the
+   instant the host gets `data-enhanced`). */
+met-tabs:not([data-enhanced]) met-tab + met-tab {
   margin-top: 1.5em;
   padding-top: 1.5em;
   border-top: 1px solid #d0d0d0;

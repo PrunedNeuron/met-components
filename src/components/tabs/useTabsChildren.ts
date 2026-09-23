@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { tabContract } from "../../contracts/tab.contract";
 import { parseAttributeValue } from "../../custom-elements/propCoercion";
 
@@ -19,6 +19,19 @@ export type TabDescriptor = {
   label: string;
   disabled: boolean;
 };
+
+/** Undoes any enhancement-time mutation, restoring exactly the server-rendered stacked fallback (TABS.md §4/§15's "a partially-upgraded broken tab system is worse than an ordinary long document"). Lives here (not `Tabs.tsx`) since this hook's own `sync()` below also needs it, for a panel removed/reparented out of `<met-tabs>` while the instance stays enhanced. */
+export function resetTabToFallback(tabEl: HTMLElement): void {
+  tabEl.hidden = false;
+  tabEl.removeAttribute("inert");
+  tabEl.removeAttribute("role");
+  tabEl.removeAttribute("aria-labelledby");
+  tabEl.removeAttribute("tabindex");
+  const heading = tabEl.querySelector<HTMLElement>(
+    "[data-met-tab-fallback-heading]",
+  );
+  if (heading) heading.hidden = false;
+}
 
 function readDescriptor(element: HTMLElement): TabDescriptor {
   const labelRaw = parseAttributeValue(
@@ -73,6 +86,14 @@ function readDescriptor(element: HTMLElement): TabDescriptor {
 export function useTabsChildren(container: unknown): TabDescriptor[] {
   const host = (container as ShadowRoot | undefined)?.host;
   const [children, setChildren] = useState<TabDescriptor[]>([]);
+  // Tracks every `<met-tab>` this hook currently believes is a direct
+  // child - diffed against the freshly-read set on every sync() so an
+  // element that just disappeared (removed or reparented elsewhere,
+  // rather than simply reordered) can be reset to plain fallback state
+  // before it's dropped from `children` and forgotten entirely (a real
+  // removed panel would otherwise stay however Tabs.tsx's own state-
+  // mutation effect last left it - hidden/inert/tabpanel-roled).
+  const trackedElementsRef = useRef<Set<HTMLElement>>(new Set());
 
   // useLayoutEffect, not useEffect - matching useCarouselSlides.ts's own
   // reasoning: the initial sync must land before first paint so a page
@@ -88,6 +109,13 @@ export function useTabsChildren(container: unknown): TabDescriptor[] {
 
     function sync() {
       const tabEls = Array.from(hostEl.children).filter(isTabElement);
+      const nextTracked = new Set(tabEls);
+      for (const previouslyTracked of trackedElementsRef.current) {
+        if (!nextTracked.has(previouslyTracked)) {
+          resetTabToFallback(previouslyTracked);
+        }
+      }
+      trackedElementsRef.current = nextTracked;
       setChildren(tabEls.map(readDescriptor));
 
       // Re-establish observation on every sync, covering children that

@@ -36,7 +36,42 @@ export type UseTabsUrlSyncOptions = {
     focusButton: boolean,
     updateUrl: boolean,
   ) => void;
+  /**
+   * Forces a fresh resolution as if nothing were currently active - called
+   * when the fragment itself resolves to empty (e.g. the Back button
+   * returning past this instance's very first tab-originated history
+   * entry). Unlike `requestActivate`, this has no specific tab id to ask
+   * for - it re-derives the instance's own default (authored `active`, or
+   * the first enabled tab) exactly as a fresh mount would.
+   */
+  requestReset: (source: Extract<TabsActivationSource, "url">) => void;
 };
+
+/**
+ * Walks upward from `target` to find the direct `<met-tab>` child of
+ * `hostEl` that contains it - unlike a single `target.closest(tabContract
+ * .tag)`, which returns only the INNERMOST `<met-tab>` ancestor, this
+ * keeps climbing past any nested `<met-tabs>` instance's own panels until
+ * it reaches the one that's genuinely a direct child of THIS `hostEl`.
+ * Needed so a deep link into content inside a nested tab system reveals
+ * every containing ancestor panel, not just the innermost instance's own -
+ * each independently-running `useTabsUrlSync` calls this with its own
+ * `hostEl`, so the inner and outer instances each correctly find and
+ * reveal their own containing panel with no cross-instance coordination.
+ */
+function findOwningTab(
+  target: Element,
+  hostEl: HTMLElement,
+): HTMLElement | undefined {
+  let node: Element | null = target;
+  while (node) {
+    const owningTab: Element | null = node.closest(tabContract.tag);
+    if (!(owningTab instanceof HTMLElement)) return undefined;
+    if (owningTab.parentElement === hostEl) return owningTab;
+    node = owningTab.parentElement;
+  }
+  return undefined;
+}
 
 /**
  * TABS.md §10 - the URL fragment is the foundational hook later scholarly
@@ -66,22 +101,42 @@ export function useTabsUrlSync({
   enabled,
   tabIds,
   requestActivate,
+  requestReset,
 }: UseTabsUrlSyncOptions): void {
   // Latest-ref pattern (matches Carousel.tsx's own `slidesRef`) - keeps
   // this effect's dependency array to the things that actually determine
   // whether it needs to re-attach its `hashchange` listener, rather than
-  // re-running on every render merely because `requestActivate` is a
-  // fresh closure this time.
+  // re-running on every render merely because `requestActivate`/
+  // `requestReset` are fresh closures this time.
   const requestActivateRef = useRef(requestActivate);
   requestActivateRef.current = requestActivate;
-  const hasHandledInitialHashRef = useRef(false);
+  const requestResetRef = useRef(requestReset);
+  requestResetRef.current = requestReset;
 
   useLayoutEffect(() => {
     if (!enabled || !hostEl) return;
+    // A fresh, narrowed `const` - unlike the destructured `hostEl` param
+    // itself, this one binding's narrowing (guaranteed `HTMLElement`, not
+    // `| undefined`) is what TS actually carries into the nested
+    // `resolveHash` closure below.
+    const connectedHostEl = hostEl;
 
     function resolveHash(): void {
       const hash = readHashId();
-      if (!hash) return;
+      if (!hash) {
+        // The fragment itself reset to empty - most commonly the Back
+        // button returning past this instance's very first tab-originated
+        // `history.pushState` entry (which pushed OVER the original
+        // hashless load, so Back lands on an empty fragment rather than
+        // any tab-specific one). Re-derive this instance's own default
+        // rather than leaving the UI on whatever was last selected while
+        // the URL itself shows nothing. Harmless to call unconditionally
+        // (including on a genuinely hashless initial page load): it just
+        // re-resolves to the exact same default the structural effect
+        // already picked, a no-op.
+        requestResetRef.current("url");
+        return;
+      }
 
       if (tabIds.includes(hash)) {
         requestActivateRef.current(hash, "url", false, false);
@@ -90,33 +145,46 @@ export function useTabsUrlSync({
 
       const target = document.getElementById(hash);
       if (!target) return;
-      const owningTab = target.closest(tabContract.tag);
-      if (
-        !(owningTab instanceof HTMLElement) ||
-        owningTab.parentElement !== hostEl ||
-        !owningTab.id
-      ) {
-        return;
-      }
+      const owningTab = findOwningTab(target, connectedHostEl);
+      if (!owningTab?.id) return;
       requestActivateRef.current(owningTab.id, "reveal", false, false);
       // The panel is still `hidden` in THIS synchronous pass (the state
       // update above is async) - retry the scroll next frame, by which
       // point the light-DOM mutation effect has already unhidden it.
+      // Double-rAF, not a single one: un-hiding an element that was
+      // `content-visibility: hidden` (the `hidden="until-found"` path) can
+      // need a frame of its own to actually perform the layout work that
+      // attribute value deliberately skipped while hidden, before this
+      // target's geometry is reliably available - a single rAF
+      // occasionally raced ahead of that layout under real-world timing
+      // variance (confirmed via a flaky Playwright run), landing
+      // `scrollIntoView` against stale/zeroed geometry. Waiting one
+      // additional frame is the standard, minimal fix for "wait until a
+      // DOM change just made has actually been laid out."
       requestAnimationFrame(() => {
-        target.scrollIntoView({
-          behavior:
-            typeof window.matchMedia === "function" &&
-            window.matchMedia("(prefers-reduced-motion: reduce)").matches
-              ? "auto"
-              : "smooth",
+        requestAnimationFrame(() => {
+          target.scrollIntoView({
+            behavior:
+              typeof window.matchMedia === "function" &&
+              window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                ? "auto"
+                : "smooth",
+          });
         });
       });
     }
 
-    if (!hasHandledInitialHashRef.current) {
-      hasHandledInitialHashRef.current = true;
-      resolveHash();
-    }
+    // Called on every run of this effect, not merely once - a tab or
+    // descendant that starts matching the CURRENT fragment only after
+    // being added later (a live-child mutation this effect's own `tabIds`
+    // dependency already re-runs it for) must still be reprocessed, since
+    // no new `hashchange` fires on its own to retry the lookup. Safe to
+    // call unconditionally: `Tabs.tsx`'s own URL-write effect keeps
+    // `location.hash` in sync with the live selection whenever `syncUrl`
+    // is on, so re-running this after an unrelated `tabIds` change simply
+    // re-requests whatever's already active (a no-op) unless the fragment
+    // genuinely now resolves to something new.
+    resolveHash();
 
     window.addEventListener("hashchange", resolveHash);
     return () => window.removeEventListener("hashchange", resolveHash);

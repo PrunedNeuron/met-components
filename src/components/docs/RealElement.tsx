@@ -41,6 +41,25 @@ export type RealElementSpec = {
   children?: RealElementSpec[];
 };
 
+/**
+ * Applies a spec's own content (`html`/`children`) onto an already-built
+ * element - shared by `buildElementTree` (nested elements) and
+ * `RealElement`'s own root-sync effect below, which previously only ever
+ * applied `spec.children` and silently dropped a ROOT spec's `html`
+ * entirely (concretely reproduced by `Tab.stories.tsx`'s `Default`/
+ * `Disabled` stories, which author `html` at the root level and rendered
+ * empty as a result). `html` and `children` may combine (html sets initial
+ * markup, children append after) - preserved here exactly as it already
+ * worked for nested elements.
+ */
+function applySpecContent(el: HTMLElement, spec: RealElementSpec): void {
+  if (spec.html !== undefined) el.innerHTML = spec.html;
+  else el.replaceChildren();
+  for (const child of spec.children ?? []) {
+    el.appendChild(buildElementTree(child));
+  }
+}
+
 /** Builds one real (but not yet necessarily upgraded) light-DOM element tree from a spec - see `RealElementSpec`'s own comment. */
 export function buildElementTree(spec: RealElementSpec): HTMLElement {
   const el = document.createElement(`met-${spec.name}`);
@@ -50,10 +69,7 @@ export function buildElementTree(spec: RealElementSpec): HTMLElement {
   for (const [name, value] of Object.entries(attrs)) {
     el.setAttribute(name, value);
   }
-  if (spec.html !== undefined) el.innerHTML = spec.html;
-  for (const child of spec.children ?? []) {
-    el.appendChild(buildElementTree(child));
-  }
+  applySpecContent(el, spec);
   return el;
 }
 
@@ -139,7 +155,7 @@ export function RealElement({
     // after mount) guarantees.
     host.removeAttribute("style");
     if (style) Object.assign(host.style, style);
-    host.replaceChildren(...(spec.children ?? []).map(buildElementTree));
+    applySpecContent(host, spec);
   }, [ready, specKey]);
 
   if (!ready) return null;

@@ -71,18 +71,36 @@ test.describe("met-tabs (URL/deep-link sync)", () => {
     expect(lengthAfter).toBe(lengthBefore);
   });
 
-  test('history="push" makes tab-originated navigation traversable with the browser Back button', async ({
+  test('history="push" makes tab-originated navigation traversable with the browser Back button, and Back genuinely restores the original panel - not just the URL', async ({
     page,
   }) => {
     await page.goto("/tabs.html");
     const tabs = page.locator("met-tabs#push-history-tabs");
     await tabs.locator('[role="tablist"]').waitFor();
+    await expect(tabs.getByRole("tab", { name: "A" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
 
     await tabs.getByRole("tab", { name: "B" }).click();
     await expect(page).toHaveURL(/#ph-b$/);
+    await expect(tabs.getByRole("tab", { name: "B" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
 
+    // Back returns past this instance's very first tab-originated history
+    // entry to the original, hashless page load - the fragment resolving
+    // to empty must reset THIS instance back to its own default (A), not
+    // merely leave the URL empty while B stays visibly selected.
     await page.goBack();
     await expect(page).toHaveURL((url) => !url.hash.includes("ph-b"));
+    await expect(tabs.getByRole("tab", { name: "A" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(page.locator("met-tab#ph-a")).toBeVisible();
+    await expect(page.locator("met-tab#ph-b")).toBeHidden();
   });
 
   test('sync-url="false" never writes the URL fragment on tab-originated activation, but the tab itself still activates', async ({

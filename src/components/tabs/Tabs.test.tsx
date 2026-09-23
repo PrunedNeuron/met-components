@@ -159,8 +159,49 @@ describe("Tabs - ARIA output and light-DOM mutation", () => {
     expect(tabA.getAttribute("role")).toBe("tabpanel");
     expect(tabA.hidden).toBe(false);
     expect(tabA.hasAttribute("inert")).toBe(false);
+    expect(tabA.getAttribute("tabindex")).toBe("0");
     expect(tabB.hidden).toBe(true);
-    expect(tabB.hasAttribute("inert")).toBe(true);
+    // `inert` is never applied alongside `hidden="until-found"` - it would
+    // exclude the panel's subtree from the browser's own find-in-page
+    // search, defeating the entire point of staying findable (see
+    // `applyEnhancedTabState`'s own comment). This jsdom environment
+    // reports `onbeforematch` support, so that's the path exercised here;
+    // the plain-hidden/no-support path (where `inert` DOES apply) is
+    // covered by its own dedicated test below.
+    expect(tabB.getAttribute("hidden")).toBe("until-found");
+    expect(tabB.hasAttribute("inert")).toBe(false);
+    expect(tabB.hasAttribute("tabindex")).toBe(false);
+  });
+
+  it("applies plain hidden + inert (no until-found) when beforematch isn't supported", async () => {
+    const original = Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      "onbeforematch",
+    );
+    // Simulating an unsupported browser requires the property to be
+    // genuinely absent, not merely `undefined` - `"onbeforematch" in
+    // document.body` must report `false`.
+    delete (HTMLElement.prototype as unknown as Record<string, unknown>)
+      .onbeforematch;
+    try {
+      const host = makeHost([
+        { id: "a", label: "A" },
+        { id: "b", label: "B" },
+      ]);
+      render(<Tabs container={fakeContainer(host)} label="My tabs" />);
+
+      await waitFor(() => {
+        const tabB = host.querySelector("#b") as HTMLElement;
+        expect(tabB.getAttribute("hidden")).toBe("");
+      });
+
+      const tabB = host.querySelector("#b") as HTMLElement;
+      expect(tabB.hasAttribute("inert")).toBe(true);
+    } finally {
+      if (original) {
+        Object.defineProperty(HTMLElement.prototype, "onbeforematch", original);
+      }
+    }
   });
 
   it("skips a disabled tab's button from being the initial focus/active target, but still renders it (aria-disabled via the native disabled attribute)", async () => {

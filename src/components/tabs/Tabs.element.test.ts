@@ -137,6 +137,43 @@ describe("<met-tabs> custom element (real attribute path)", () => {
     expect(events).toHaveLength(1);
   });
 
+  it("reflects a pointer-driven selection back onto the `active` property/attribute (not just the `active` property setter path)", async () => {
+    const el = mountTabs(
+      '<met-tab id="a" label="A"></met-tab><met-tab id="b" label="B"></met-tab>',
+    ) as HTMLElement & { active?: string };
+    await waitFor(() => {
+      expect(el.shadowRoot?.querySelectorAll('[role="tab"]')).toHaveLength(2);
+    });
+    // Reflected immediately once enhancement resolves an initial
+    // selection, even with no `active` authored - "a" (the first enabled
+    // tab) is genuinely live right now.
+    await waitFor(() => expect(el.getAttribute("active")).toBe("a"));
+
+    const buttonB = Array.from(
+      el.shadowRoot?.querySelectorAll("button") ?? [],
+    ).find((b) => b.textContent === "B") as HTMLButtonElement;
+    buttonB.click();
+
+    await waitFor(() => {
+      expect(el.getAttribute("active")).toBe("b");
+      expect(el.active).toBe("b");
+    });
+
+    // A later children mutation must treat this pointer-driven selection
+    // as the new stability baseline, not snap back to the original
+    // authored default (there was none authored here, but this proves the
+    // write-back doesn't itself destabilize anything): adding a new tab
+    // leaves "b" active.
+    const newTab = document.createElement("met-tab");
+    newTab.id = "c";
+    newTab.setAttribute("label", "C");
+    el.appendChild(newTab);
+    await waitFor(() => {
+      expect(el.shadowRoot?.querySelectorAll('[role="tab"]')).toHaveLength(3);
+    });
+    expect(el.querySelector('[id="b"]')).not.toHaveAttribute("hidden");
+  });
+
   it("a disabled tab's button carries the native disabled attribute and is skipped as a fallback active tab", async () => {
     const el = mountTabs(
       '<met-tab id="a" label="A" disabled></met-tab><met-tab id="b" label="B"></met-tab>',
@@ -178,6 +215,69 @@ describe("<met-tabs> custom element (real attribute path)", () => {
     );
     await waitFor(() => {
       expect(el).toHaveAttribute("data-enhanced");
+    });
+  });
+
+  it("a rejected activate() (bad id) leaves a real, enabled tab reachable via the roving tab order", async () => {
+    const el = mountTabs(
+      '<met-tab id="a" label="A"></met-tab><met-tab id="b" label="B"></met-tab>',
+    ) as HTMLElement & {
+      activate?: (id: string) => void;
+    };
+    await waitFor(() => {
+      expect(el.shadowRoot?.querySelectorAll('[role="tab"]')).toHaveLength(2);
+    });
+
+    el.activate?.("does-not-exist");
+
+    await waitFor(() => {
+      const buttons = Array.from(
+        el.shadowRoot?.querySelectorAll('[role="tab"]') ?? [],
+      ) as HTMLButtonElement[];
+      // Exactly one real, enabled tab has tabIndex 0 - a rejected request
+      // must never leave every button at tabIndex -1 (which would strand
+      // keyboard users out of the tablist entirely).
+      const focusTargets = buttons.filter((b) => b.tabIndex === 0);
+      expect(focusTargets).toHaveLength(1);
+      expect(focusTargets[0]?.textContent).toBe("A");
+    });
+  });
+
+  it("resets a panel removed from the DOM back to plain fallback state", async () => {
+    const el = mountTabs(
+      '<met-tab id="a" label="A"></met-tab><met-tab id="b" label="B"></met-tab>',
+    ) as HTMLElement & { active?: string };
+    await waitFor(() => {
+      expect(el.shadowRoot?.querySelectorAll('[role="tab"]')).toHaveLength(2);
+    });
+    el.active = "b";
+    await waitFor(() => {
+      expect(el.querySelector('[id="b"]')).not.toHaveAttribute("hidden");
+    });
+
+    const tabB = el.querySelector('[id="b"]') as HTMLElement;
+    tabB.remove();
+    document.body.appendChild(tabB);
+    hosts.push(tabB);
+
+    await waitFor(() => {
+      expect(tabB.hidden).toBe(false);
+      expect(tabB.hasAttribute("inert")).toBe(false);
+      expect(tabB.hasAttribute("role")).toBe(false);
+      expect(tabB.hasAttribute("aria-labelledby")).toBe(false);
+      expect(tabB.hasAttribute("tabindex")).toBe(false);
+    });
+  });
+
+  it("skips a blank/whitespace-only label's fallback heading emission concern on the TS side: warns and falls back to the tab's id as visible text", async () => {
+    const el = mountTabs(
+      '<met-tab id="a" label="   "></met-tab><met-tab id="b" label="B"></met-tab>',
+    );
+    await waitFor(() => {
+      const buttons = Array.from(
+        el.shadowRoot?.querySelectorAll('[role="tab"]') ?? [],
+      );
+      expect(buttons.map((b) => b.textContent)).toContain("a");
     });
   });
 
