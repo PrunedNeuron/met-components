@@ -200,9 +200,9 @@ export const LegacyDokuwiki: Story = {
         width: "min(760px, calc(100% - 32px))",
         margin: "24px auto",
         padding: "24px 28px",
-        background: "#e7e8e6",
-        color: "#242b2d",
-        font: "15px/1.5 Georgia, 'Times New Roman', serif",
+        background: "#eeeeef",
+        color: "#242428",
+        font: '15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif',
       }}
     >
       {/* Reproduces the real DokuWiki source exactly - a bold

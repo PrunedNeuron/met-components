@@ -69,6 +69,25 @@ met-reference:not(:defined) {
   scroll-margin-block-start: 6rem;
 }
 
+/* variant="legacy" pre-upgrade: the old-site bullet-list look (compact
+   spacing, no row separators, no modern card padding, inherited page
+   typography/background) - matching the enhanced legacy variant's own
+   presentation instead of the modern default just above. Kept tiny and
+   structural, the same "just enough to stay readable" scope as the rest
+   of this file - not a second legacy rendering system. */
+met-bibliography:not(:defined)[variant="legacy"] {
+  margin-block: 1em 0;
+}
+
+met-bibliography:not(:defined)[variant="legacy"] met-reference:not(:defined) {
+  display: list-item;
+  list-style-type: disc;
+  list-style-position: outside;
+  margin-inline-start: 1.5em;
+  padding-block: 0;
+  border-block-end: none;
+}
+
 met-figure[data-met-target-highlight],
 wiki-figure[data-met-target-highlight] {
   outline: 3px solid transparent;
