@@ -1,9 +1,0 @@
----
-"met-components": minor
----
-
-Added `<met-tabs>`/`<met-tab>` — a progressively-enhanced, accessible tab system for organizing long scientific pages into sections, replacing the legacy third-party `<tabs>`/`<pane>` DokuWiki syntax. Panels are server-rendered fully visible and stacked when JavaScript doesn't load, with a server-rendered fallback heading per tab; enhancement is atomic (a duplicate id, missing id, or every tab disabled leaves the fallback content intact). Enhanced `<met-tabs>` provides a full WAI-ARIA tablist with keyboard navigation (roving tabindex, Home/End, auto/manual activation, loop), five visual variants (`soft`/`underline`/`minimal`/`pill`/`bordered`), a horizontal or vertical (`orientation`) tab list built entirely from CSS logical properties (correct in right-to-left writing modes with no separate stylesheet), CSS-only entrance transitions honoring `prefers-reduced-motion`, and URL/hash deep-linking with descendant reveal (a fragment targeting an element inside an inactive panel activates and scrolls to it without rewriting the URL) — the foundation for future scholarly citation cross-references.
-
-Layout is responsive via CSS container queries scoped to the component's own available space, not the viewport (`fit`, `overflow`, `scrollControls`); `density="auto"` (the default) scales tab/tablist padding continuously with container width via `clamp()` and CSS Container Query Length units, rather than snapping between fixed breakpoints. A broad set of CSS custom properties is exposed for fine-grained visual customization (padding, radius, colors, border width, underline thickness, focus-ring styling) beyond the built-in variants.
-
-A new DokuWiki `flow` authoring content model (`<met tab>`'s body) supports genuine nested document flow — paragraphs, headings, lists, tables, links, math — interleaved with nested met-components, not just an atomic capture.
