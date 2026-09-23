@@ -7,19 +7,33 @@ import { ComponentReference } from "./docs/ComponentReference";
 
 # Xref
 
+The target owns its own title; a cross-reference just points to it. The
+normal, recommended syntax is just a `target`:
+
+```text
+... as shown in <met xref target="fig-turbulence">.
+```
+
+which renders whatever title its target carries - e.g. `Figure 2` for a
+`<met figure id="fig-turbulence" title="Figure 2">`. Use `format="short"`
+to abbreviate a label that clearly begins with "Figure":
+
+```text
+<met xref target="fig-turbulence" format="short">   →  Fig. 2
+```
+
+(`format="full"` is the default.) `text` is an escape hatch, not normal
+syntax - it always wins over the derived label, and also becomes the
+no-JavaScript fallback; without it, the raw `target` is shown instead -
+still readable, still a working native fragment link.
+
 `<met xref>` uses the same preview and reveal/navigation path as citations.
 Figure previews read the existing public Figure descriptor and state-change
-event, so they stay current without inspecting Figure's Shadow DOM.
-The shared `preview`, `smooth`, and `highlight` behaviors are configurable
+event, so they stay current without inspecting Figure's Shadow DOM. The
+shared `preview`, `smooth`, and `highlight` behaviors are configurable
 site-wide defaults, matching `<met cite>`.
 
 <Primary />
 <Controls />
-
-```text
-... as shown in <met xref
-    target="fig-2026-turbulence"
-    text="Fig. 2">.
-```
 
 <ComponentReference contract={xrefContract} />
