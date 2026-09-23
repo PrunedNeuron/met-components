@@ -51,16 +51,34 @@ met-reference:not(:defined) {
   scroll-margin-block-start: 6rem;
 }
 
-met-reference[data-met-target-highlight],
 met-figure[data-met-target-highlight],
 wiki-figure[data-met-target-highlight] {
-  outline: 3px solid color-mix(in srgb, var(--met-color-accent, #2f6feb) 22%, transparent);
+  outline: 3px solid transparent;
   outline-offset: 4px;
-  background: color-mix(in srgb, var(--met-color-accent, #2f6feb) 8%, transparent);
+  animation: met-scholar-figure-highlight 1500ms ease-out forwards;
+}
+
+@keyframes met-scholar-figure-highlight {
+  from {
+    outline-color: color-mix(in srgb, var(--met-color-accent, #2f6feb) 22%, transparent);
+    background: color-mix(in srgb, var(--met-color-accent, #2f6feb) 8%, transparent);
+  }
+  to {
+    outline-color: transparent;
+    background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  met-figure[data-met-target-highlight],
+  wiki-figure[data-met-target-highlight] {
+    animation: none;
+    outline-color: color-mix(in srgb, var(--met-color-accent, #2f6feb) 22%, transparent);
+    background: color-mix(in srgb, var(--met-color-accent, #2f6feb) 8%, transparent);
+  }
 }
 
 @media print {
-  met-reference[data-met-target-highlight],
   met-figure[data-met-target-highlight],
   wiki-figure[data-met-target-highlight] {
     outline: none;

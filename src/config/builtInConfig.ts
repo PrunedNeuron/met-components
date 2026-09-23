@@ -250,7 +250,11 @@ export const tabsDefaults: TabsDefaults = {
   scrollActive: true,
 };
 
-export const citeDefaults: CiteDefaults = { preview: true };
+export const citeDefaults: CiteDefaults = {
+  preview: true,
+  smooth: true,
+  highlight: true,
+};
 
 export const bibliographyDefaults: BibliographyDefaults = {
   variant: "plain",
@@ -260,7 +264,11 @@ export const bibliographyDefaults: BibliographyDefaults = {
   density: "compact",
 };
 
-export const xrefDefaults: XrefDefaults = { preview: true };
+export const xrefDefaults: XrefDefaults = {
+  preview: true,
+  smooth: true,
+  highlight: true,
+};
 
 export const builtInComponentDefaults: ComponentDefaultsConfig = {
   figure: figureDefaults,

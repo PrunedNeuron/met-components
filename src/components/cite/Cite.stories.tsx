@@ -11,6 +11,8 @@ const meta = {
     ref: "ref-kotsche-2026",
     mode: "parenthetical",
     preview: true,
+    smooth: true,
+    highlight: true,
   },
   argTypes: contractToArgTypes(citeContract),
   render: (args: CiteProps) => (
@@ -27,6 +29,12 @@ const meta = {
               text: args.text,
               preview:
                 args.preview === undefined ? undefined : String(args.preview),
+              smooth:
+                args.smooth === undefined ? undefined : String(args.smooth),
+              highlight:
+                args.highlight === undefined
+                  ? undefined
+                  : String(args.highlight),
             }).filter(
               (entry): entry is [string, string] => entry[1] !== undefined,
             ),
@@ -63,4 +71,17 @@ export const Default: Story = {};
 export const Narrative: Story = { args: { mode: "narrative" } };
 export const TextOverride: Story = {
   args: { text: "Kötsche et al. (2026)" },
+};
+export const PreviewOpen: Story = {
+  name: "Preview open (keyboard focus)",
+  play: async ({ canvasElement }) => {
+    await customElements.whenDefined("met-cite");
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => resolve()),
+    );
+    canvasElement
+      .querySelector("met-cite")
+      ?.shadowRoot?.querySelector<HTMLElement>("a")
+      ?.focus();
+  },
 };

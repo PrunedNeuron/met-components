@@ -74,4 +74,28 @@ export const referenceContract = defineComponentContract<ReferenceProps>()({
       description: "The DOI, copy, BibTeX, and citation-backlink actions.",
     },
   ],
+  cssProperties: [
+    {
+      name: "--met-reference-accent",
+      description: "Action, focus, and target-highlight accent.",
+      default: "var(--met-color-accent)",
+    },
+    {
+      name: "--met-reference-muted",
+      description: "Numbering and secondary action color.",
+      default: "var(--met-color-text-muted)",
+    },
+    {
+      name: "--met-reference-border",
+      description: "Reference action border color.",
+    },
+    {
+      name: "--met-reference-hover",
+      description: "Subtle reference-row hover surface.",
+    },
+    {
+      name: "--met-reference-highlight",
+      description: "Temporary target-highlight surface.",
+    },
+  ],
 });

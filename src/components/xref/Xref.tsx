@@ -19,6 +19,10 @@ export type XrefProps = {
   text?: string;
   /** Enables the read-only target hover/focus preview. */
   preview?: boolean;
+  /** Smoothly scrolls to the target unless reduced motion is requested. */
+  smooth?: boolean;
+  /** Briefly highlights the revealed document target. */
+  highlight?: boolean;
 };
 
 const warnedMissingTargets = new Set<string>();
@@ -27,6 +31,8 @@ export function Xref({
   target: targetId,
   text,
   preview = true,
+  smooth = true,
+  highlight = true,
 }: XrefProps & { container?: ShadowRoot }) {
   useSyncExternalStore(
     subscribeScholarRegistry,
@@ -43,7 +49,11 @@ export function Xref({
   const title = descriptor?.title || figure?.getAttribute("title") || undefined;
   const captionRaw =
     descriptor?.caption || figure?.getAttribute("caption") || undefined;
-  const caption = captionRaw ? toPlainText(captionRaw) : undefined;
+  const plainCaption = captionRaw ? toPlainText(captionRaw) : undefined;
+  const caption =
+    plainCaption && plainCaption.length > 240
+      ? `${plainCaption.slice(0, 237).trimEnd()}…`
+      : plainCaption;
   const source = descriptor?.src || figure?.getAttribute("src") || undefined;
   const image = source && isSafeUrl(source, true) ? source : undefined;
   const label = text || title || targetId;
@@ -82,7 +92,7 @@ export function Xref({
       onNavigate={(event) => {
         if (!(target instanceof HTMLElement)) return;
         event.preventDefault();
-        void navigateToScholarTarget(target);
+        void navigateToScholarTarget(target, { smooth, highlight });
       }}
     />
   );

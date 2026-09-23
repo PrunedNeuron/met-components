@@ -65,7 +65,12 @@ function writeFragment(id: string): void {
 
 export async function navigateToScholarTarget(
   target: HTMLElement,
-  options: { updateFragment?: boolean; focus?: boolean } = {},
+  options: {
+    updateFragment?: boolean;
+    focus?: boolean;
+    smooth?: boolean;
+    highlight?: boolean;
+  } = {},
 ): Promise<void> {
   for (const { tab, tabs } of containingTabs(target)) {
     if (tab.id && typeof tabs.activate === "function") {
@@ -74,11 +79,12 @@ export async function navigateToScholarTarget(
   }
   await nextLayout();
   target.scrollIntoView({
-    behavior: prefersReducedMotion() ? "auto" : "smooth",
+    behavior:
+      prefersReducedMotion() || options.smooth === false ? "auto" : "smooth",
     block: "center",
     inline: "nearest",
   });
-  highlightScholarTarget(target);
+  if (options.highlight !== false) highlightScholarTarget(target);
   if (options.updateFragment !== false && target.id) writeFragment(target.id);
   if (options.focus) {
     const focusTarget =

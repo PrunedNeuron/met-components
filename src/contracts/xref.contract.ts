@@ -31,12 +31,66 @@ export const xrefContract = defineComponentContract<XrefProps>()({
       security: "none",
       description: "Enables the target hover and focus preview.",
     },
+    smooth: {
+      attribute: "smooth",
+      kind: "boolean",
+      default: true,
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        "Smoothly scrolls to the target unless reduced motion is requested.",
+    },
+    highlight: {
+      attribute: "highlight",
+      kind: "boolean",
+      default: true,
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description: "Briefly highlights the revealed document target.",
+    },
   },
   cssParts: [
     { name: "link", description: "The real fragment cross-reference link." },
     {
       name: "preview",
       description: "The read-only contextual preview surface.",
+    },
+  ],
+  cssProperties: [
+    {
+      name: "--met-scholar-accent",
+      description: "Cross-reference accent and focus color.",
+      default: "var(--met-color-accent)",
+    },
+    {
+      name: "--met-scholar-surface",
+      description: "Opaque theme-derived preview surface.",
+      default: "var(--met-color-surface)",
+    },
+    {
+      name: "--met-scholar-border",
+      description: "Preview border color.",
+    },
+    {
+      name: "--met-scholar-muted",
+      description: "Secondary preview metadata color.",
+      default: "var(--met-color-text-muted)",
+    },
+    {
+      name: "--met-scholar-preview-width",
+      description: "Maximum preview width.",
+      default: "420px",
+    },
+    {
+      name: "--met-scholar-preview-radius",
+      description: "Preview corner radius.",
+      default: "var(--met-radius-lg)",
+    },
+    {
+      name: "--met-scholar-preview-shadow",
+      description: "Compact preview elevation.",
     },
   ],
 });

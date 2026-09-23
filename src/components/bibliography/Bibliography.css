@@ -32,6 +32,7 @@
 }
 
 ::slotted(met-reference) {
+  --met-reference-muted: var(--met-bibliography-muted);
   border-block-end: 1px solid var(--met-bibliography-border);
 }
 

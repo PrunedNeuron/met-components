@@ -22,6 +22,10 @@ export type CiteProps = {
   text?: string;
   /** Enables the read-only bibliographic hover/focus preview. */
   preview?: boolean;
+  /** Smoothly scrolls to the target unless reduced motion is requested. */
+  smooth?: boolean;
+  /** Briefly highlights the revealed bibliography target. */
+  highlight?: boolean;
 };
 
 const warnedMissingReferences = new Set<string>();
@@ -31,6 +35,8 @@ export function Cite({
   mode = "parenthetical",
   text,
   preview = true,
+  smooth = true,
+  highlight = true,
   container,
 }: CiteProps & { container?: ShadowRoot }) {
   useSyncExternalStore(
@@ -77,7 +83,7 @@ export function Cite({
         const target = getReferenceElement(referenceId);
         if (!target) return;
         event.preventDefault();
-        void navigateToScholarTarget(target);
+        void navigateToScholarTarget(target, { smooth, highlight });
       }}
     />
   );

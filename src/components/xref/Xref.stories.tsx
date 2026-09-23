@@ -7,7 +7,13 @@ import { Xref, type XrefProps } from "./Xref";
 const meta = {
   title: "Xref",
   component: Xref,
-  args: { target: "fig-2026-turbulence", text: "Fig. 2", preview: true },
+  args: {
+    target: "fig-2026-turbulence",
+    text: "Fig. 2",
+    preview: true,
+    smooth: true,
+    highlight: true,
+  },
   argTypes: contractToArgTypes(xrefContract),
   render: (args: XrefProps) => (
     <div style={{ maxWidth: 760, lineHeight: 1.7 }}>
@@ -22,6 +28,12 @@ const meta = {
               ...(args.preview === undefined
                 ? {}
                 : { preview: String(args.preview) }),
+              ...(args.smooth === undefined
+                ? {}
+                : { smooth: String(args.smooth) }),
+              ...(args.highlight === undefined
+                ? {}
+                : { highlight: String(args.highlight) }),
             },
           }}
         />

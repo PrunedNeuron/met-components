@@ -115,6 +115,42 @@ test.describe("scholarly navigation, tabs, and actions", () => {
     );
   });
 
+  test("authored navigation defaults can disable smooth scrolling and target highlighting", async ({
+    page,
+  }) => {
+    await page.goto("/scholarly.html");
+    await page.evaluate(() => {
+      const citation = document.querySelector("#cite-same-tab");
+      citation?.setAttribute("smooth", "false");
+      citation?.setAttribute("highlight", "false");
+      const target = document.querySelector<HTMLElement>("#ref-same-tab");
+      if (!target) return;
+      target.scrollIntoView = (options) => {
+        document.documentElement.dataset.scrollBehavior =
+          typeof options === "object" ? String(options.behavior) : "legacy";
+      };
+    });
+    await expect
+      .poll(() =>
+        page.locator("#cite-same-tab").evaluate((element) => ({
+          smooth: (element as HTMLElement & { smooth?: boolean }).smooth,
+          highlight: (element as HTMLElement & { highlight?: boolean })
+            .highlight,
+        })),
+      )
+      .toEqual({ smooth: false, highlight: false });
+
+    await citationLink(page, "#cite-same-tab").click();
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-scroll-behavior",
+      "auto",
+    );
+    await expect(page.locator("#ref-same-tab")).not.toHaveAttribute(
+      "data-met-target-highlight",
+      /.*/,
+    );
+  });
+
   test("citation navigation activates an inactive tab without moving focus to its tab button", async ({
     page,
   }) => {

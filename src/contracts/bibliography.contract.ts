@@ -95,4 +95,19 @@ export const bibliographyContract =
         description: "The semantic bibliography entry container.",
       },
     ],
+    cssProperties: [
+      {
+        name: "--met-bibliography-border",
+        description: "Thin row-separator color.",
+      },
+      {
+        name: "--met-bibliography-muted",
+        description: "Secondary bibliography text color.",
+        default: "var(--met-color-text-muted)",
+      },
+      {
+        name: "--met-bibliography-soft",
+        description: "Subtle background used by the soft variant.",
+      },
+    ],
   });

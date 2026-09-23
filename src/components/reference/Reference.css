@@ -94,8 +94,7 @@
 }
 
 @keyframes met-reference-highlight {
-  0% { box-shadow: 0 0 0 0 transparent; background: transparent; }
-  15% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--met-reference-accent) 19%, transparent); background: var(--met-reference-highlight); }
+  0% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--met-reference-accent) 19%, transparent); background: var(--met-reference-highlight); }
   100% { box-shadow: 0 0 0 0 transparent; background: transparent; }
 }
 
