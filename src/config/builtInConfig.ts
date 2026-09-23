@@ -10,6 +10,7 @@ import type {
   MathFont,
   RuntimeLightboxCaptionConfig,
   RuntimeTheme,
+  TabsDefaults,
 } from "./config.types";
 
 /**
@@ -226,11 +227,32 @@ export const carouselDefaults: CarouselDefaults = {
   autoplayDelay: 20_000,
 };
 
+// Byte-identical to Tabs.tsx's own destructuring defaults (verified by
+// builtInConfig.test.ts) - `active`/`label` are excluded (see
+// config.types.ts's own comment on `TabsDefaults`), matching Carousel's
+// `initialSlide` exclusion above.
+export const tabsDefaults: TabsDefaults = {
+  activation: "auto",
+  variant: "soft",
+  orientation: "horizontal",
+  fit: "content",
+  overflow: "scroll",
+  scrollControls: "auto",
+  density: "auto",
+  transition: "fade-up",
+  transitionDuration: 220,
+  syncUrl: true,
+  history: "replace",
+  loop: true,
+  scrollActive: true,
+};
+
 export const builtInComponentDefaults: ComponentDefaultsConfig = {
   figure: figureDefaults,
   "figure-grid": figureGridDefaults,
   math: mathDefaults,
   carousel: carouselDefaults,
+  tabs: tabsDefaults,
 };
 
 /**

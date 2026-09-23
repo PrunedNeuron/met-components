@@ -1,0 +1,140 @@
+import { useLayoutEffect, useRef, useState } from "react";
+import { tabContract } from "../../contracts/tab.contract";
+import { parseAttributeValue } from "../../custom-elements/propCoercion";
+
+// A brand-new component with no legacy alias (see tabs.contract.ts's own
+// header comment) - no `...aliases` spread needed, matching
+// useCarouselSlides.ts's own identical reasoning.
+const TAB_TAG_NAMES = new Set<string>([tabContract.tag]);
+
+function isTabElement(node: Element): node is HTMLElement {
+  return TAB_TAG_NAMES.has(node.tagName.toLowerCase());
+}
+
+export type TabDescriptor = {
+  /** The real `<met-tab>` light-DOM element this descriptor was read from - never rendered, moved, or cloned (TABS.md §5). */
+  element: HTMLElement;
+  /** Native `Element.id` - read directly, not through `tabContract`'s attribute machinery (see `defineMetLightElement.ts`'s own comment on why `id` is skipped there entirely). Empty string if absent - a structural validation problem `Tabs.tsx`'s own enhancement effect surfaces, not this hook's concern. */
+  id: string;
+  label: string;
+  disabled: boolean;
+};
+
+/** Undoes any enhancement-time mutation, restoring exactly the server-rendered stacked fallback (TABS.md §4/§15's "a partially-upgraded broken tab system is worse than an ordinary long document"). Lives here (not `Tabs.tsx`) since this hook's own `sync()` below also needs it, for a panel removed/reparented out of `<met-tabs>` while the instance stays enhanced. */
+export function resetTabToFallback(tabEl: HTMLElement): void {
+  tabEl.hidden = false;
+  tabEl.removeAttribute("inert");
+  tabEl.removeAttribute("role");
+  tabEl.removeAttribute("aria-labelledby");
+  tabEl.removeAttribute("tabindex");
+  const heading = tabEl.querySelector<HTMLElement>(
+    "[data-met-tab-fallback-heading]",
+  );
+  if (heading) heading.hidden = false;
+}
+
+function readDescriptor(element: HTMLElement): TabDescriptor {
+  const labelRaw = parseAttributeValue(
+    tabContract.props.label.kind,
+    element.getAttribute(tabContract.props.label.attribute as string),
+  );
+  const disabledRaw = parseAttributeValue(
+    tabContract.props.disabled.kind,
+    element.getAttribute(tabContract.props.disabled.attribute as string),
+  );
+  return {
+    element,
+    id: element.id,
+    label: typeof labelRaw === "string" ? labelRaw : "",
+    disabled: disabledRaw === true,
+  };
+}
+
+/**
+ * Tracks a `<met-tabs>` instance's direct `<met-tab>` light-DOM children -
+ * the Tabs analog of `useCarouselSlides.ts`, reading each child's
+ * `id`/`label`/`disabled` straight off its raw HTML attributes (never
+ * through its typed accessor properties) for the identical upgrade-order
+ * reason: `<met-tabs>` and `<met-tab>` upgrade independently (two separate
+ * `entries/*.ts` chunks), so a not-yet-upgraded `<met-tab>` still has no
+ * coerced properties at the exact moment this hook first syncs.
+ *
+ * DELIBERATE DEVIATION from `useCarouselSlides.ts`'s own observation
+ * scope: that hook observes `attributes: true` + `subtree: true` +
+ * `characterData: true` (any change anywhere inside a slide, since a
+ * slide's own body content IS part of its descriptor - see that hook's
+ * own comment). A tab panel's authored BODY CONTENT must never trigger a
+ * Tabs re-render at all (TABS.md §5's "never React-render scientific
+ * content", taken to its logical conclusion for OBSERVATION too, not just
+ * rendering - editing a paragraph inside a panel is not a "did the tab
+ * list change" event). This hook therefore observes, deliberately
+ * narrowly:
+ *
+ *   - `childList` on the host itself (add/remove/reorder of direct
+ *     `<met-tab>` children);
+ *   - `attributes` with `attributeFilter: ["id", "label", "disabled"]`,
+ *     scoped to each direct `<met-tab>` child individually (one
+ *     `observe()` call per child, no `subtree`) - so a live-preview edit
+ *     to a tab's own identity/label/enabled state is caught, but nothing
+ *     happening inside that tab's own authored content ever is.
+ *
+ * One `MutationObserver` instance total (multiple `observe()` targets on
+ * it, which the API fully supports) - not one per child - matching this
+ * project's "at most one MutationObserver per instance" performance
+ * target.
+ */
+export function useTabsChildren(container: unknown): TabDescriptor[] {
+  const host = (container as ShadowRoot | undefined)?.host;
+  const [children, setChildren] = useState<TabDescriptor[]>([]);
+  // Tracks every `<met-tab>` this hook currently believes is a direct
+  // child - diffed against the freshly-read set on every sync() so an
+  // element that just disappeared (removed or reparented elsewhere,
+  // rather than simply reordered) can be reset to plain fallback state
+  // before it's dropped from `children` and forgotten entirely (a real
+  // removed panel would otherwise stay however Tabs.tsx's own state-
+  // mutation effect last left it - hidden/inert/tabpanel-roled).
+  const trackedElementsRef = useRef<Set<HTMLElement>>(new Set());
+
+  // useLayoutEffect, not useEffect - matching useCarouselSlides.ts's own
+  // reasoning: the initial sync must land before first paint so a page
+  // that's pure slotted composition doesn't flash an un-enhanced/empty
+  // state for one frame.
+  useLayoutEffect(() => {
+    if (!(host instanceof HTMLElement)) {
+      setChildren([]);
+      return;
+    }
+    const hostEl = host;
+    const observer = new MutationObserver(sync);
+
+    function sync() {
+      const tabEls = Array.from(hostEl.children).filter(isTabElement);
+      const nextTracked = new Set(tabEls);
+      for (const previouslyTracked of trackedElementsRef.current) {
+        if (!nextTracked.has(previouslyTracked)) {
+          resetTabToFallback(previouslyTracked);
+        }
+      }
+      trackedElementsRef.current = nextTracked;
+      setChildren(tabEls.map(readDescriptor));
+
+      // Re-establish observation on every sync, covering children that
+      // were just added/reordered - simpler and, for the small number of
+      // tabs a real tablist ever has, cheaper than tracking an
+      // already-observed set to diff against.
+      observer.disconnect();
+      observer.observe(hostEl, { childList: true });
+      for (const tabEl of tabEls) {
+        observer.observe(tabEl, {
+          attributes: true,
+          attributeFilter: ["id", "label", "disabled"],
+        });
+      }
+    }
+
+    sync();
+    return () => observer.disconnect();
+  }, [host]);
+
+  return children;
+}

@@ -1,0 +1,160 @@
+import {
+  type ComponentContract,
+  type PropContractEntry,
+  shouldReflectToAttribute,
+} from "../contracts/componentContract";
+import { parseAttributeValue, stringifyPropValue } from "./propCoercion";
+import { upgradeProperty } from "./upgradeProperty";
+
+/**
+ * A small, tightly-scoped sibling of `defineMetElement.ts` for a
+ * contract-described custom element that needs correct, typed/coerced
+ * attribute<->property behavior but renders NOTHING of its own - no
+ * React, no Shadow DOM, no render step at all. Currently used only by
+ * `<met-tab>` (`components/tab/Tab.element.ts`) - do not generalize this
+ * beyond what that one real consumer needs (this project's own
+ * "don't build ahead of an actual need" discipline).
+ *
+ * WHY THIS EXISTS INSTEAD OF JUST CALLING `defineMetElement` WITH A
+ * HEADLESS REACT COMPONENT (the pattern every other "data-only child"
+ * component in this project uses, e.g. `<met-carousel-slide>`):
+ * `defineMetElement.ts`'s constructor UNCONDITIONALLY attaches a shadow
+ * root (`options?.shadow ?? "open"` - there is no way to opt out). A
+ * component like `CarouselSlide` gets away with this because it renders
+ * `null` behind `:host { display: none }` and has no visible light-DOM
+ * children of its own to project. `<met-tab>` is the opposite: its
+ * light-DOM children - the server-rendered no-JS fallback heading, the
+ * actual authored panel content (paragraphs, nested figures, MathJax/
+ * KaTeX state) - ARE the entire point (TABS.md §5's "never React-render
+ * scientific content"). If `<met-tab>` attached a shadow root with
+ * nothing projecting into it, those children would stop being part of
+ * the RENDERED tree the instant it upgrades - a real visual regression
+ * exactly when JS successfully loads, directly contradicting the
+ * progressive-enhancement guarantee. This helper attaches no shadow root
+ * at all, so `<met-tab>`'s visual output is bit-for-bit identical before
+ * and after its custom element registers.
+ *
+ * Reuses the exact same `parseAttributeValue`/`stringifyPropValue`
+ * (`propCoercion.ts`) and `upgradeProperty` (`upgradeProperty.ts`)
+ * primitives `defineMetElement.ts` does, so a light element's props get
+ * the identical native-boolean-attribute semantics, pre-upgrade-value
+ * replay, and attribute<->property sync as every other component - the
+ * "attribute/property correctness" this helper exists to provide, with
+ * none of the render machinery. No `container` prop injection (nothing
+ * here ever reads it - a light element renders nothing), no runtime-config
+ * auto-injection (nothing here ever has a `configurableDefault: true`
+ * prop to inject - a light element's props are always the same class of
+ * inherently-per-instance authoring choice `active`/`label` already are
+ * on `<met-tabs>` itself), no adopted stylesheets.
+ *
+ * A contract prop named `id` is deliberately skipped entirely (no custom
+ * accessor, not observed) - `Element.id` is already a correct, native
+ * IDL accessor every `HTMLElement` has (attribute reflection,
+ * `document.getElementById()`, MutationObserver `attributes` filtering,
+ * all already correct out of the box); shadowing it with an own-property
+ * accessor routed through this helper's own `#props` bookkeeping would
+ * add indirection for a case the platform already solves, for a contract
+ * entry that exists purely so `id` is fully documented as part of the
+ * component's real public authoring API (generated docs, Storybook,
+ * the DokuWiki manifest) - not because it needs this helper's own
+ * coercion machinery.
+ */
+export function defineMetLightElement<Props extends object>(
+  contract: ComponentContract<Props>,
+): void {
+  const tags = [contract.tag, ...(contract.aliases ?? [])];
+  for (const tag of tags) {
+    if (customElements.get(tag)) continue;
+    customElements.define(tag, createMetLightElementConstructor(contract));
+  }
+}
+
+function createMetLightElementConstructor<Props extends object>(
+  contract: ComponentContract<Props>,
+): CustomElementConstructor {
+  const propEntries = (
+    Object.entries(contract.props) as [string, PropContractEntry][]
+  ).filter(([, entry]) => entry.attribute !== "id");
+  const reflectedEntries = propEntries.filter(
+    ([, entry]) => entry.attribute !== false,
+  );
+  const propToAttr = new Map(
+    reflectedEntries.map(([key, entry]) => [key, entry.attribute as string]),
+  );
+  const attrToProp = new Map(
+    reflectedEntries.map(([key, entry]) => [entry.attribute as string, key]),
+  );
+  const observedAttributes = [...attrToProp.keys()];
+
+  class MetLightElement extends HTMLElement {
+    static get observedAttributes(): string[] {
+      return observedAttributes;
+    }
+
+    #props: Record<string, unknown> = {};
+
+    constructor() {
+      super();
+
+      // Authoritative initial read - see defineMetElement.ts's own
+      // identical comment on why this doesn't rely on
+      // attributeChangedCallback firing during upgrade for already-
+      // present attributes.
+      for (const [attrName, propName] of attrToProp) {
+        if (this.hasAttribute(attrName)) {
+          const entry = contract.props[propName as keyof Props] as unknown as
+            | PropContractEntry
+            | undefined;
+          if (entry) {
+            this.#props[propName] = parseAttributeValue(
+              entry.kind,
+              this.getAttribute(attrName),
+            );
+          }
+        }
+      }
+
+      for (const [propName, entry] of propEntries) {
+        const attrName = propToAttr.get(propName);
+        const preUpgradeValue = upgradeProperty(this, propName);
+
+        Object.defineProperty(this, propName, {
+          enumerable: true,
+          configurable: true,
+          get: (): unknown => this.#props[propName],
+          set: (value: unknown): void => {
+            this.#props[propName] = value;
+            if (attrName && shouldReflectToAttribute(entry)) {
+              const stringified = stringifyPropValue(entry.kind, value);
+              if (this.getAttribute(attrName) !== stringified) {
+                if (stringified === null) this.removeAttribute(attrName);
+                else this.setAttribute(attrName, stringified);
+              }
+            }
+          },
+        });
+
+        if (preUpgradeValue !== undefined) {
+          (this as unknown as Record<string, unknown>)[propName] =
+            preUpgradeValue;
+        }
+      }
+    }
+
+    attributeChangedCallback(
+      name: string,
+      _oldValue: string | null,
+      newValue: string | null,
+    ): void {
+      const propName = attrToProp.get(name);
+      if (!propName) return;
+      const entry = contract.props[propName as keyof Props] as unknown as
+        | PropContractEntry
+        | undefined;
+      if (!entry) return;
+      this.#props[propName] = parseAttributeValue(entry.kind, newValue);
+    }
+  }
+
+  return MetLightElement;
+}

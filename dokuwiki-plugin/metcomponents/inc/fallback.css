@@ -1,0 +1,39 @@
+/*
+ * Minimal, structural no-JS/progressive-enhancement fallback styling for
+ * <met-tabs>/<met-tab> (TABS.md §4) - injected as a plain page-level
+ * <style> tag by action.php's injectAssets(), NOT via adoptedStyleSheets
+ * (which only takes effect once a custom element upgrades and attaches a
+ * shadow root - structurally too late for the pre-upgrade/no-JS state
+ * this file exists to cover). This is the first CSS this plugin has ever
+ * injected (previously JS-only) - keep it deliberately small and
+ * structural. It only has to guarantee the stacked fallback document is
+ * readable, not reproduce Tabs.css's own polished visual design, which
+ * only matters once real component CSS has loaded.
+ *
+ * Undefined custom elements default to `display: inline` per the HTML
+ * living-standard UA stylesheet - without this rule, an un-upgraded
+ * <met-tabs>/<met-tab> would run its block-level children (headings,
+ * paragraphs, figures) together inline instead of stacking them as an
+ * ordinary long document. Never `met-tabs:not(:defined) { display: none }`
+ * or equivalent - that would hide content outright if the JS chunk fails
+ * to load, exactly what TABS.md §4 forbids.
+ */
+met-tabs,
+met-tab {
+  display: block;
+}
+
+/* Scoped to a host WITHOUT `data-enhanced` - once `<met-tabs>` enhances,
+   it toggles that attribute on itself (Tabs.tsx) and takes over rendering
+   its own panel separators via its own shadow stylesheet, which never
+   resets these physical properties. Without this scope, every second-or-
+   later panel would keep this stray top border/padding even after
+   enhancement, whenever a non-first tab becomes active (`<met-tab>` is
+   always a direct child of `<met-tabs>` per the `tabs` contract's
+   `allowedChildren`, so this descendant selector stops matching the
+   instant the host gets `data-enhanced`). */
+met-tabs:not([data-enhanced]) met-tab + met-tab {
+  margin-top: 1.5em;
+  padding-top: 1.5em;
+  border-top: 1px solid #d0d0d0;
+}

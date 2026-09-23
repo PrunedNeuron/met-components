@@ -1,0 +1,995 @@
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "../../shared/icons";
+import {
+  resolveNextActive,
+  type StateTransitionResult,
+  type TabsActivationSource,
+} from "./Tabs.stateTransition";
+import {
+  resetTabToFallback,
+  type TabDescriptor,
+  useTabsChildren,
+} from "./useTabsChildren";
+import { useTabsOverflow } from "./useTabsOverflow";
+import { useTabsUrlSync } from "./useTabsUrlSync";
+
+export type TabsProps = {
+  /** Accessible name for the tab list. Falls back to a generic label when omitted - real project pages should author an explicit one. */
+  label?: string;
+  /** Stable id of the active tab. The first enabled tab is used when absent or invalid. Not a global runtime-configurable default - it is inherently per-instance authoring, like Carousel's own `initialSlide`. */
+  active?: string;
+  /** Whether keyboard focus movement between tabs immediately selects the focused tab, or requires `Enter`/`Space`. */
+  activation?: "auto" | "manual";
+  /** Visual treatment. */
+  variant?: "soft" | "underline" | "minimal" | "pill" | "bordered";
+  /** Tab list axis - a horizontal row above the panel content (the default), or a vertical side column beside it. */
+  orientation?: "horizontal" | "vertical";
+  /** Intrinsic-width labels, or tabs stretched to fill the available width. */
+  fit?: "content" | "fill";
+  /** Narrow-space behavior for an overflowing tab strip. */
+  overflow?: "scroll" | "wrap";
+  /** Whether subtle edge scroll buttons appear on an overflowing tab strip. */
+  scrollControls?: "auto" | "always" | "never";
+  /** Spacing density. `"auto"` may adapt to the component's own available width via container queries. */
+  density?: "auto" | "compact" | "comfortable";
+  /** Panel entrance animation. Always disabled under `prefers-reduced-motion: reduce`, regardless of this prop. */
+  transition?: "none" | "fade" | "fade-up" | "slide";
+  /** Explicit panel-transition duration in milliseconds. */
+  transitionDuration?: number;
+  /** Keeps the active tab/descendant state reflected in the URL fragment. */
+  syncUrl?: boolean;
+  /** How tab-originated URL changes affect browser history. Never applies to a `hashchange`-originated activation, which never rewrites history itself. */
+  history?: "replace" | "push";
+  /** Whether arrow-key navigation wraps from the last tab back to the first, and vice versa. */
+  loop?: boolean;
+  /** Keeps the active tab's button scrolled into view in an overflowing tab strip. */
+  scrollActive?: boolean;
+};
+
+/** Feature-detects `hidden="until-found"`/`beforematch` (Chromium 102+) - TABS.md §10's explicitly optional/feature-detected progressive enhancement over plain `hidden`. */
+function supportsBeforeMatch(): boolean {
+  return typeof document !== "undefined" && "onbeforematch" in document.body;
+}
+
+type EnhancementState = {
+  activeId: string | undefined;
+  enhanced: boolean;
+};
+
+const BUTTON_DOM_ID_PREFIX = "tab-button-";
+
+/** DOM id of a tab's own shadow-rendered button - unique within one shadow root, which is all cross-referencing here ever needs (see this file's own comment on cross-shadow ARIA linking). */
+function buttonDomId(tabId: string): string {
+  return `${BUTTON_DOM_ID_PREFIX}${tabId}`;
+}
+
+/** The reverse of `buttonDomId` - recovers a tab id from the DOM id of whichever button element actually has focus right now. */
+function tabIdFromButtonDomId(domId: string): string | undefined {
+  return domId.startsWith(BUTTON_DOM_ID_PREFIX)
+    ? domId.slice(BUTTON_DOM_ID_PREFIX.length)
+    : undefined;
+}
+
+type ValidationResult =
+  | { valid: true; candidates: { id: string; disabled: boolean }[] }
+  | { valid: false; reason: string };
+
+/**
+ * Pure structural validation (TABS.md §4's "validate the tab structure
+ * before hiding anything" and §15's failure table) - never itself logs or
+ * mutates anything, so it can run freely on every render; the one caller
+ * (the enhancement effect below) only ever acts on/warns about a genuine
+ * change in its result, gated by that effect's own dependency array.
+ */
+function validateTabs(tabs: readonly TabDescriptor[]): ValidationResult {
+  if (tabs.length <= 1) {
+    return {
+      valid: false,
+      reason:
+        tabs.length === 0
+          ? "no <met-tab> children found"
+          : "only one <met-tab> child - an ordinary readable section needs no tab navigation",
+    };
+  }
+  const seenIds = new Set<string>();
+  for (const tab of tabs) {
+    if (!tab.id) {
+      return {
+        valid: false,
+        reason:
+          'a <met-tab> is missing a stable "id" - refusing to enhance rather than create an unstable deep-link identity',
+      };
+    }
+    if (!tab.label.trim()) {
+      return {
+        valid: false,
+        reason: `tab "${tab.id}" is missing a non-empty "label" - leaving fallback content in place`,
+      };
+    }
+    if (seenIds.has(tab.id)) {
+      return {
+        valid: false,
+        reason: `duplicate tab id "${tab.id}" - leaving fallback content in place`,
+      };
+    }
+    seenIds.add(tab.id);
+  }
+  if (tabs.every((tab) => tab.disabled)) {
+    return { valid: false, reason: "every tab is disabled" };
+  }
+  return {
+    valid: true,
+    candidates: tabs.map((tab) => ({ id: tab.id, disabled: tab.disabled })),
+  };
+}
+
+function applyEnhancedTabState(tabEl: HTMLElement, isActive: boolean): void {
+  tabEl.setAttribute("role", "tabpanel");
+  tabEl.setAttribute("aria-labelledby", buttonDomId(tabEl.id));
+  if (isActive) {
+    tabEl.removeAttribute("hidden");
+    tabEl.removeAttribute("inert");
+    // WAI-ARIA Tabs pattern: a tabpanel needs to be reachable via `Tab`
+    // from its own tab button even when its content contains no
+    // focusable element of its own (e.g. a panel that's pure prose) -
+    // `tabindex="0"` directly on the panel itself is the APG's own
+    // documented mechanism for this.
+    tabEl.setAttribute("tabindex", "0");
+  } else {
+    // `"until-found"` (TABS.md §10, feature-detected) lets the browser's
+    // own in-page Find reveal text inside an inactive panel and fire
+    // `beforematch` on it - handled below by this component's own
+    // `beforematch` listener, which routes it through the same
+    // `resolveNextActive`/`requestActivate` path as any other reveal.
+    // Plain presence-only `hidden` is the correct, fully-functional
+    // fallback wherever `beforematch` isn't supported (TABS.md §15's
+    // "unsupported optional web API -> normal core Tabs still work").
+    const usesBeforeMatch = supportsBeforeMatch();
+    tabEl.setAttribute("hidden", usesBeforeMatch ? "until-found" : "");
+    // `inert` excludes a subtree from the browser's own find-in-page
+    // search - directly at odds with `"until-found"`'s entire purpose of
+    // staying findable so `beforematch` can fire. Only the plain-hidden
+    // fallback (no find-in-page interaction possible anyway) gets `inert`.
+    if (usesBeforeMatch) tabEl.removeAttribute("inert");
+    else tabEl.setAttribute("inert", "");
+    tabEl.removeAttribute("tabindex");
+  }
+  const heading = tabEl.querySelector<HTMLElement>(
+    "[data-met-tab-fallback-heading]",
+  );
+  if (heading) heading.hidden = true;
+}
+
+/** Whether `button` is already fully visible inside `scroller` on the axis `orientation` scrolls - used by the `scroll-active` effect below to decide whether the very first resolution needs to scroll at all (PR review: an authored `active` need not be the first/already-visible tab). `scroller` may be `null` if it hasn't been measured yet - treated as "assume visible," matching the pre-existing "don't scroll on the very first, ordinary case" behavior. */
+function isButtonVisible(
+  button: HTMLElement,
+  scroller: HTMLElement | null,
+  orientation: "horizontal" | "vertical",
+): boolean {
+  if (!scroller) return true;
+  const scrollerRect = scroller.getBoundingClientRect();
+  const buttonRect = button.getBoundingClientRect();
+  if (orientation === "vertical") {
+    return (
+      buttonRect.top >= scrollerRect.top &&
+      buttonRect.bottom <= scrollerRect.bottom
+    );
+  }
+  return (
+    buttonRect.left >= scrollerRect.left &&
+    buttonRect.right <= scrollerRect.right
+  );
+}
+
+/**
+ * Scrolls `button` into view WITHIN `scroller`'s own bounds only, by
+ * directly adjusting `scrollLeft`/`scrollTop` by the visual pixel delta
+ * needed - deliberately NOT `button.scrollIntoView()`, which climbs every
+ * scrollable ancestor and would keep going past the tab strip's own
+ * scroller to the surrounding PAGE if this `<met-tabs>` instance itself
+ * isn't currently in the viewport (confirmed empirically: an authored
+ * `active` selecting an off-screen tab in an overflowing strip, on a
+ * component that itself sits below the fold, hijacked the whole page's
+ * scroll position on load - a real, surprising regression on an ordinary
+ * page, not just a test artifact). Using `getBoundingClientRect()` deltas
+ * rather than raw `scrollLeft` arithmetic is RTL-safe for free: adding/
+ * subtracting a visual pixel delta to the CURRENT `scrollLeft` moves the
+ * viewport by that amount regardless of which origin/sign convention the
+ * browser uses for `scrollLeft` in a right-to-left writing mode.
+ */
+function scrollButtonIntoScroller(
+  button: HTMLElement,
+  scroller: HTMLElement,
+  orientation: "horizontal" | "vertical",
+): void {
+  const buttonRect = button.getBoundingClientRect();
+  const scrollerRect = scroller.getBoundingClientRect();
+  if (orientation === "vertical") {
+    if (buttonRect.top < scrollerRect.top) {
+      scroller.scrollTop -= scrollerRect.top - buttonRect.top;
+    } else if (buttonRect.bottom > scrollerRect.bottom) {
+      scroller.scrollTop += buttonRect.bottom - scrollerRect.bottom;
+    }
+    return;
+  }
+  if (buttonRect.left < scrollerRect.left) {
+    scroller.scrollLeft -= scrollerRect.left - buttonRect.left;
+  } else if (buttonRect.right > scrollerRect.right) {
+    scroller.scrollLeft += buttonRect.right - scrollerRect.right;
+  }
+}
+
+function dispatchChangeEvent(
+  hostEl: HTMLElement,
+  result: StateTransitionResult,
+  source: TabsActivationSource,
+): void {
+  if (!result.changed || result.active === undefined) return;
+  hostEl.dispatchEvent(
+    new CustomEvent("met-tabs-change", {
+      bubbles: true,
+      composed: true,
+      detail: { active: result.active, previous: result.previous, source },
+    }),
+  );
+}
+
+/**
+ * `<met-tabs>`'s React component - the tablist/controller UI, rendered
+ * into this element's own Shadow DOM. It never renders, moves, clones, or
+ * otherwise takes ownership of panel content: every direct `<met-tab>`
+ * child stays exactly where DokuWiki/the author put it, in light DOM,
+ * untouched (TABS.md §5) - this component only ever toggles `hidden`/
+ * `inert`/ARIA attributes on those existing elements, imperatively, from
+ * `useLayoutEffect`. The shadow tree itself renders only the tablist
+ * chrome plus one plain, unstyled default `<slot>` that passively
+ * projects those light-DOM children through - required for them to be
+ * part of the rendered tree at all once this host has a shadow root (see
+ * this function's own JSX below for the full reasoning), not because
+ * anything needs `::slotted()` styling from inside the shadow root.
+ *
+ * Renders `null` (nothing at all - not even an empty tablist) until
+ * structural validation succeeds (TABS.md §4's atomic enhancement
+ * sequence) - the light-DOM fallback (every panel visible, fallback
+ * headings visible) stays exactly as DokuWiki rendered it in that case,
+ * which is the correct, safe behavior for zero/one tabs, duplicate ids, a
+ * missing id, or every tab disabled (see `validateTabs` above and TABS.md
+ * §15's failure table).
+ */
+export function Tabs({
+  label = "Tabbed content",
+  active: authoredActive,
+  activation = "auto",
+  variant = "soft",
+  orientation = "horizontal",
+  fit = "content",
+  overflow = "scroll",
+  scrollControls = "auto",
+  density = "auto",
+  transition = "fade-up",
+  // No default here (unlike every other prop) - see the `wrapperStyle`
+  // computation below for why `undefined` needs to survive all the way
+  // there, distinguishing "genuinely not authored/configured" (CSS's own
+  // `:host` fallback should control) from an explicit value (which must
+  // win over any CSS override).
+  transitionDuration,
+  syncUrl = true,
+  history = "replace",
+  loop = true,
+  scrollActive = true,
+  container,
+}: TabsProps & { container?: ShadowRoot }) {
+  const tabs = useTabsChildren(container);
+  const hostEl = (container as ShadowRoot | undefined)?.host as
+    | HTMLElement
+    | undefined;
+  const {
+    scrollerRef,
+    tablistRef,
+    isOverflowing,
+    canScrollStart,
+    canScrollEnd,
+    scrollByDirection,
+  } = useTabsOverflow(orientation);
+  // Populated by the merged ref callback on `.met-tabs__scroller` below -
+  // `useTabsOverflow`'s own `scrollerRef` is a setter-only callback (it
+  // keeps the actual node in its own internal state), so the scroll-active
+  // effect needs its own handle on the same element to measure visibility.
+  const scrollerElRef = useRef<HTMLElement | null>(null);
+
+  const [state, setState] = useState<EnhancementState>({
+    activeId: undefined,
+    enhanced: false,
+  });
+  const [focusedId, setFocusedId] = useState<string | undefined>(undefined);
+
+  const previousAuthoredActiveRef = useRef(authoredActive);
+  // Values written by this component's own live-selection reflection.
+  // The active attribute is observed by the custom-element adapter, so
+  // reflecting it causes a fresh React render that otherwise looks like
+  // a real author/API write. Mark internal writes before setAttribute()
+  // and consume the marker in the structural effect below.
+  const internallyReflectedActiveValuesRef = useRef(new Set<string>());
+  // Frozen at mount, NEVER updated afterward - unlike the live
+  // `authoredActive` prop (which the active-reflection effect below
+  // deliberately makes track the user's own last selection once they
+  // interact at all), this is the one place that still remembers the
+  // TRUE original page-load default. `requestReset` (PR review: restore
+  // the initial selection when history returns to no hash) needs exactly
+  // this - falling back to the live `authoredActive` here would
+  // incorrectly "reset" to whatever the user had most recently clicked,
+  // not the actual original default, once reflection has already
+  // overwritten it.
+  const initialAuthoredActiveRef = useRef(authoredActive);
+  const hasResolvedOnceRef = useRef(false);
+  const hasScrolledOnceRef = useRef(false);
+  const buttonRefs = useRef(new Map<string, HTMLButtonElement>());
+  // Latest-ref pattern (matches Carousel.tsx's own `slidesRef` and
+  // useTabsUrlSync.ts's own `requestActivateRef`) - lets `requestActivate`/
+  // `requestReset` read the CURRENT `state.activeId` synchronously, without
+  // needing a `setState` functional updater (whose own callback body is not
+  // a safe place for the side effects those two functions used to run
+  // there - see `pendingChangeRef` below).
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  // Metadata for the one activation that most recently changed `state.activeId`,
+  // consumed (and cleared) by the URL-write effect below - see that
+  // effect's own comment for why this is a ref rather than extra state.
+  const lastChangeRef = useRef<{
+    source: TabsActivationSource;
+    updateUrl: boolean;
+  } | null>(null);
+  // The one pending `met-tabs-change` dispatch (if any) produced by
+  // whichever call most recently changed `state.activeId` - consumed (and
+  // cleared) by the post-commit dispatch effect declared just after the
+  // light-DOM mutation effect below. A synchronous listener must never
+  // observe the event before the DOM mutation (hidden/inert/ARIA) that
+  // event describes has actually been applied, and React is free to
+  // replay a `setState` updater function - so this is recorded as plain
+  // ref-mutation data alongside a plain-object `setState` call, never
+  // dispatched from inside the updater itself.
+  const pendingChangeRef = useRef<{
+    result: StateTransitionResult;
+    source: TabsActivationSource;
+  } | null>(null);
+  // Coalesces the `active`-attribute-reflection microtask below to at most
+  // one pending write at a time - see that effect's own comment.
+  const activeReflectPendingRef = useRef(false);
+
+  const validation = validateTabs(tabs);
+  const enabledTabIds = validation.valid
+    ? validation.candidates
+        .filter((candidate) => !candidate.disabled)
+        .map((candidate) => candidate.id)
+    : [];
+  const effectiveFocusedId =
+    focusedId !== undefined && enabledTabIds.includes(focusedId)
+      ? focusedId
+      : state.activeId !== undefined && enabledTabIds.includes(state.activeId)
+        ? state.activeId
+        : enabledTabIds[0];
+  const tabIds = useMemo(() => tabs.map((tab) => tab.id), [tabs]);
+
+  // The one place "which tab is active" is ever computed from a fresh
+  // request - pointer clicks, keyboard activation, and the `activate()`/
+  // `active`-property paths below all funnel through this (TABS.md §11's
+  // "one clear state transition function").
+  const requestActivate = useCallback(
+    (
+      id: string,
+      source: TabsActivationSource,
+      focusButton: boolean,
+      // Defaults to this instance's own `syncUrl` setting for every
+      // caller except the URL-sync hook itself, which always passes an
+      // explicit `false` (see that hook's own header comment on why a
+      // hash-driven activation must never write straight back to the URL
+      // it just read, regardless of `syncUrl`).
+      updateUrl: boolean = syncUrl,
+    ) => {
+      if (!validation.valid) return;
+      const result = resolveNextActive({
+        candidates: validation.candidates,
+        currentActive: stateRef.current.activeId,
+        requestedActive: id,
+        authoredActive,
+      });
+      if (result.changed) {
+        lastChangeRef.current = { source, updateUrl };
+        pendingChangeRef.current = { result, source };
+      }
+      setState({
+        activeId: result.active,
+        enhanced: result.active !== undefined,
+      });
+      // Only ever the RESOLVED id - never the raw, possibly rejected/
+      // disabled/nonexistent `id` a caller asked for (a bad `activate()`
+      // call must not leave `focusedId` pointing at nothing, which would
+      // give every real tab button `tabIndex={-1}` and strand keyboard
+      // users out of the tablist entirely).
+      if (result.active !== undefined) setFocusedId(result.active);
+      if (focusButton) buttonRefs.current.get(result.active ?? id)?.focus();
+    },
+    [validation, authoredActive, syncUrl],
+  );
+
+  // Forces a fresh resolution as if nothing were currently active - used
+  // when the URL fragment itself resets to empty (e.g. the Back button
+  // returning past this instance's very first tab-originated history
+  // entry - see useTabsUrlSync.ts's own comment on this). Bypasses
+  // `resolveNextActive`'s own "stability" step (which would otherwise just
+  // keep whatever's currently selected) so this genuinely falls through to
+  // the TRUE original authored default/the first enabled tab, exactly like
+  // a fresh mount - deliberately `initialAuthoredActiveRef`, not the live
+  // `authoredActive` prop (see that ref's own comment on why).
+  const requestReset = useCallback(
+    (source: TabsActivationSource) => {
+      if (!validation.valid) return;
+      const previous = stateRef.current.activeId;
+      const resolved = resolveNextActive({
+        candidates: validation.candidates,
+        currentActive: undefined,
+        requestedActive: undefined,
+        authoredActive: initialAuthoredActiveRef.current,
+      });
+      const result: StateTransitionResult = {
+        ...resolved,
+        previous,
+        changed: resolved.active !== previous,
+      };
+      if (result.changed) {
+        lastChangeRef.current = { source, updateUrl: false };
+        pendingChangeRef.current = { result, source };
+      }
+      setState({
+        activeId: result.active,
+        enhanced: result.active !== undefined,
+      });
+      if (result.active !== undefined) setFocusedId(result.active);
+    },
+    [validation],
+  );
+
+  // Structural validation + initial/children-changed/authored-active-prop
+  // resolution - see Tabs.stateTransition.ts's own header comment for why
+  // an authored-`active`-prop change is distinguished from an ordinary
+  // children-list mutation here (both call resolveNextActive, but only a
+  // genuine authored-value CHANGE is passed as `requestedActive`).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `validation` (and its `candidates`/`reason` fields) is intentionally excluded - it's a fresh object every render, freshly recomputed from `tabs` right above; `tabs`/`authoredActive`/`validation.valid` below are its real, stable inputs.
+  useLayoutEffect(() => {
+    if (!validation.valid) {
+      setState((prev) =>
+        prev.enhanced || prev.activeId !== undefined
+          ? { activeId: undefined, enhanced: false }
+          : prev,
+      );
+      console.warn(
+        `met-tabs: ${validation.reason} - leaving fallback content in place.`,
+      );
+      return;
+    }
+    const wasInternalReflection =
+      authoredActive !== undefined &&
+      internallyReflectedActiveValuesRef.current.delete(authoredActive);
+    const authoredChanged =
+      !wasInternalReflection &&
+      authoredActive !== previousAuthoredActiveRef.current;
+    if (authoredChanged) {
+      // A genuine author/API write supersedes any internal values whose
+      // adapter renders were coalesced, so they must not mask a later write.
+      internallyReflectedActiveValuesRef.current.clear();
+    }
+    previousAuthoredActiveRef.current = authoredActive;
+
+    const result = resolveNextActive({
+      candidates: validation.candidates,
+      currentActive: stateRef.current.activeId,
+      requestedActive: authoredChanged ? authoredActive : undefined,
+      authoredActive,
+    });
+    // Only a genuine RE-resolution (not this instance's very first one) is
+    // "tabs-originated" in any URL-relevant sense - an authored `active`
+    // attribute changing dynamically, or a children mutation knocking the
+    // current selection back to some other valid tab, both behave like an
+    // ordinary `api`-sourced change for URL-write purposes (TABS.md
+    // §10/§11). The very first resolution never writes the URL itself -
+    // the URL-sync hook below is what decides whether the INITIAL fragment
+    // should override this default.
+    if (hasResolvedOnceRef.current && result.changed) {
+      lastChangeRef.current = { source: "api", updateUrl: syncUrl };
+      pendingChangeRef.current = { result, source: "api" };
+    }
+    hasResolvedOnceRef.current = true;
+    setState({
+      activeId: result.active,
+      enhanced: result.active !== undefined,
+    });
+  }, [tabs, authoredActive, validation.valid, syncUrl]);
+
+  // Light-DOM mutation - toggles hidden/inert/ARIA on the actual <met-tab>
+  // hosts, imperatively, never touching their own children (TABS.md §5).
+  useLayoutEffect(() => {
+    if (!state.enhanced) {
+      for (const tab of tabs) resetTabToFallback(tab.element);
+      return;
+    }
+    for (const tab of tabs) {
+      applyEnhancedTabState(tab.element, tab.id === state.activeId);
+    }
+  }, [tabs, state.enhanced, state.activeId]);
+
+  // Dispatches `met-tabs-change` for whichever activation most recently
+  // changed `state.activeId` - declared AFTER the light-DOM mutation effect
+  // above so React's guaranteed same-component `useLayoutEffect` ordering
+  // ensures this always runs once the DOM (hidden/inert/ARIA) actually
+  // reflects the new selection, never before it (a synchronous listener
+  // must see the post-commit state, not a render-time snapshot).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `state.activeId`/`state.enhanced` are deliberately listed even though the body only reads `pendingChangeRef` - they're what make this effect re-run in the same commit the light-DOM mutation effect (declared just above, same dependencies) applies the DOM change this dispatch must follow.
+  useLayoutEffect(() => {
+    const pending = pendingChangeRef.current;
+    pendingChangeRef.current = null;
+    if (!pending || !hostEl) return;
+    dispatchChangeEvent(hostEl, pending.result, pending.source);
+  }, [state.activeId, state.enhanced, hostEl]);
+
+  // Reflects the live selection back onto the host's own `active`
+  // attribute/property (TABS.md §12's public API surface) - without this,
+  // `tabsEl.active`/`tabsEl.getAttribute("active")` would permanently
+  // return whatever was authored at mount, even after the user has since
+  // clicked/keyed to a completely different tab. Safe to write back onto
+  // the same attribute the `active` prop is itself sourced from: the next
+  // render's `authoredActive` then simply equals `currentActive`, so
+  // `resolveNextActive` reports `changed: false` (a genuine no-op, not a
+  // loop) - and correctly makes this the new "stability" baseline for any
+  // later children-list mutation, matching a user's actual last choice
+  // rather than snapping back past it to the original authored default.
+  useLayoutEffect(() => {
+    if (!hostEl || state.activeId === undefined) return;
+    if (hostEl.getAttribute("active") === state.activeId) return;
+    // Coalesced to at most one pending microtask at a time: if a second
+    // (or third...) commit changes `state.activeId` again before the
+    // first-scheduled microtask has actually run, this guard skips
+    // scheduling a redundant one rather than letting several queue up.
+    // Critical for correctness, not just efficiency - reading
+    // `stateRef.current.activeId` (the LATEST value) only inside the
+    // microtask callback below, rather than closing over today's
+    // `state.activeId`, is what makes a single coalesced write always
+    // reflect wherever the selection ends up by the time it actually
+    // runs, instead of a stale snapshot from whichever commit happened to
+    // schedule first (confirmed empirically: closing over the per-commit
+    // value let an earlier, already-superseded activation write itself
+    // back after a later one, causing a real, briefly-visible revert-then-
+    // recorrect flicker - e.g. a direct descendant-hash reveal on load
+    // browsable moment where the JUST-revealed panel hid again).
+    if (activeReflectPendingRef.current) return;
+    activeReflectPendingRef.current = true;
+    // Deferred via a microtask, NOT written synchronously here - `active`
+    // is an observed contract attribute, so writing it fires
+    // `attributeChangedCallback` -> a nested `#render()` on this SAME
+    // root, from within this component's own commit. Confirmed
+    // empirically (in a real browser - jsdom does not reproduce this) that
+    // doing that write SYNCHRONOUSLY trips React's own "Maximum update
+    // depth exceeded" (error #185) safeguard: React's nested-update-depth
+    // tracking counts this kind of reentrant, same-root `root.render()`
+    // call the same way it counts a runaway `setState`-during-render loop,
+    // regardless of whether the values themselves would actually converge
+    // (they do, in exactly one pass) - the guaranteed reentrancy itself is
+    // what's unsafe, not the eventual result. Queuing the write for the
+    // next microtask lets the current synchronous commit (and all of its
+    // own effects) fully finish first, so the resulting `#render()` lands
+    // as an ordinary, independent top-level render instead of a nested
+    // one - breaking the reentrant call chain entirely.
+    queueMicrotask(() => {
+      activeReflectPendingRef.current = false;
+      const currentId = stateRef.current.activeId;
+      if (
+        hostEl.isConnected &&
+        currentId !== undefined &&
+        hostEl.getAttribute("active") !== currentId
+      ) {
+        internallyReflectedActiveValuesRef.current.add(currentId);
+        hostEl.setAttribute("active", currentId);
+      }
+    });
+  }, [hostEl, state.activeId]);
+
+  // Writes the resolved active tab to the URL fragment (TABS.md §10) -
+  // `lastChangeRef` (set by whichever call just changed `state.activeId`)
+  // is the single gate: `undefined`/`updateUrl: false` covers the initial
+  // mount, a `"url"`/`"reveal"`-sourced activation (which must NEVER write
+  // back - see useTabsUrlSync.ts), and any activation the caller
+  // explicitly opted out of via `activate(id, { updateUrl: false })).
+  // `history.replaceState`/`pushState`, not `location.hash =`, so this
+  // never itself fires a `hashchange` the URL-sync hook would otherwise
+  // have to filter back out.
+  useLayoutEffect(() => {
+    const change = lastChangeRef.current;
+    lastChangeRef.current = null;
+    if (!change?.updateUrl || state.activeId === undefined) return;
+    const url = `${window.location.pathname}${window.location.search}#${state.activeId}`;
+    if (history === "push") {
+      window.history.pushState(null, "", url);
+    } else {
+      window.history.replaceState(null, "", url);
+    }
+  }, [state.activeId, history]);
+
+  // TABS.md §10's URL/deep-link behavior: activates a tab whose id
+  // matches the current fragment directly, or reveals (without rewriting
+  // the URL) the panel containing a descendant the fragment targets -
+  // both on initial load and on every later `hashchange`. Disabled
+  // entirely by `syncUrl={false}` (decision 5's "disables the tabs-
+  // originated write path and the hashchange listener, but never disables
+  // direct `activate()` calls") and until enhancement actually succeeds
+  // (nothing to reveal into before then - the fallback stack is already
+  // fully visible, and a native browser anchor-scroll already reaches any
+  // fragment target for free in that state).
+  useTabsUrlSync({
+    hostEl,
+    enabled: syncUrl && state.enhanced,
+    tabIds,
+    requestActivate,
+    requestReset,
+  });
+
+  // `beforematch` (TABS.md §10's `hidden="until-found"` progressive
+  // enhancement - see `applyEnhancedTabState`'s own comment) - fires
+  // directly on a `<met-tab>` the instant the browser's own in-page Find
+  // is about to reveal text inside it. Delegated as one listener on the
+  // host rather than per-panel, matching this component's "no per-tab
+  // listeners" performance budget; `beforematch` bubbles, so this always
+  // sees it regardless of which panel it originated on.
+  useLayoutEffect(() => {
+    if (!state.enhanced || !hostEl || !supportsBeforeMatch()) return;
+    function handleBeforeMatch(event: Event): void {
+      const tabEl = event.target;
+      if (
+        tabEl instanceof HTMLElement &&
+        tabEl.parentElement === hostEl &&
+        tabEl.id
+      ) {
+        requestActivate(tabEl.id, "reveal", false, false);
+      }
+    }
+    hostEl.addEventListener("beforematch", handleBeforeMatch);
+    return () => hostEl.removeEventListener("beforematch", handleBeforeMatch);
+  }, [state.enhanced, hostEl, requestActivate]);
+
+  // Cross-shadow-boundary ARIA relationships (TABS.md §6): a plain
+  // `aria-controls`/`aria-labelledby` ID-reference ATTRIBUTE cannot
+  // resolve across the shadow boundary between this button (shadow DOM)
+  // and its panel (light DOM) - ID lookup for these relationships is
+  // scoped per shadow root/document. The modern element-reflection ARIA
+  // properties (`ariaControlsElements`/`ariaLabelledByElements`) exist
+  // specifically to solve this; feature-detected, since an unsupported
+  // browser should still get fully-working core Tabs (TABS.md §15's
+  // "unsupported optional web API -> normal core Tabs still work"). The
+  // plain attributes (set in JSX below) stay too - harmless, and correct
+  // for any tooling/browser that inspects a single flattened tree.
+  useLayoutEffect(() => {
+    if (!state.enhanced) return;
+    for (const tab of tabs) {
+      const button = buttonRefs.current.get(tab.id);
+      if (!button) continue;
+      if ("ariaControlsElements" in button) {
+        (
+          button as unknown as { ariaControlsElements: Element[] }
+        ).ariaControlsElements = [tab.element];
+      }
+      if ("ariaLabelledByElements" in tab.element) {
+        (
+          tab.element as unknown as { ariaLabelledByElements: Element[] }
+        ).ariaLabelledByElements = [button];
+      }
+    }
+  }, [tabs, state.enhanced]);
+
+  // `data-enhanced` - a cheap, useful hook for tests/CSS transition-in
+  // effects (see Tabs.stateTransition.ts's own file and this component's
+  // own header comment).
+  useLayoutEffect(() => {
+    hostEl?.toggleAttribute("data-enhanced", state.enhanced);
+  }, [hostEl, state.enhanced]);
+
+  // Keeps the active tab's own button visible in an overflowing strip
+  // (TABS.md §7's `scroll-active`). `{ block: "nearest" }` alongside
+  // `inline: "nearest"` stops this from also scrolling the surrounding
+  // PAGE vertically merely because the tablist is horizontally clipped.
+  // Feature-detected - TABS.md §15's "unsupported optional web API ->
+  // normal core Tabs still work" (also the reason a plain jsdom unit test
+  // environment, which doesn't implement `scrollIntoView` at all, never
+  // crashes exercising this). Skips the very first resolution ONLY when
+  // the initially-active button is already visible - the common case is
+  // the first enabled tab, always at/near the strip's own start by
+  // construction, where scrolling would only be an unwanted, surprising
+  // initial jump; confirmed empirically that calling `scrollIntoView` this
+  // early can nudge `scrollLeft` by a few px before the tablist's own
+  // layout (including the container-query density rule) has fully
+  // settled. A valid authored `active` can select ANY tab, though, so an
+  // overflowing strip initialized with e.g. its last tab active must still
+  // scroll it into view on that very first resolution - it may not be
+  // anywhere near the start. That one first-resolution scroll uses
+  // `scrollButtonIntoScroller` (scoped to the tab strip's own scroller),
+  // never `button.scrollIntoView()` - the latter climbs every scrollable
+  // ancestor and would keep going past the tab strip to the surrounding
+  // PAGE if this `<met-tabs>` instance itself isn't currently in the
+  // viewport at load time, hijacking the whole page's scroll position on
+  // an ordinary page (confirmed empirically) - a real regression this fix
+  // must not introduce. Every SUBSEQUENT activation keeps the pre-existing
+  // `scrollIntoView()` behavior unchanged - by then the user is already
+  // interacting with this component, so it's reasonably already in view.
+  useLayoutEffect(() => {
+    if (!scrollActive || !state.enhanced || state.activeId === undefined) {
+      return;
+    }
+    const button = buttonRefs.current.get(state.activeId);
+    if (!button) return;
+    if (!hasScrolledOnceRef.current) {
+      hasScrolledOnceRef.current = true;
+      if (isButtonVisible(button, scrollerElRef.current, orientation)) return;
+      if (scrollerElRef.current) {
+        scrollButtonIntoScroller(button, scrollerElRef.current, orientation);
+      }
+      return;
+    }
+    if (typeof button.scrollIntoView === "function") {
+      button.scrollIntoView({ inline: "nearest", block: "nearest" });
+    }
+  }, [scrollActive, state.enhanced, state.activeId, orientation]);
+
+  // The public `activate()` API (TABS.md §12) - attached directly onto
+  // the host element instance, not threaded through defineMetElement.ts's
+  // generic signature (which has a documented history of TS-inference
+  // breakage from added fields - see Figure's own `runtimeDefaults`
+  // gotcha). `updateUrl` defaults to this instance's own `syncUrl`
+  // setting when the caller doesn't explicitly override it (decision 5) -
+  // `requestActivate`'s own default parameter already does exactly that,
+  // so passing `options?.updateUrl` through unchanged (including
+  // `undefined`) is correct here.
+  useLayoutEffect(() => {
+    if (!hostEl) return;
+    const host = hostEl as unknown as {
+      activate?: (
+        id: string,
+        options?: { focus?: boolean; updateUrl?: boolean },
+      ) => void;
+    };
+    host.activate = (id, options) => {
+      requestActivate(id, "api", options?.focus ?? false, options?.updateUrl);
+    };
+    return () => {
+      host.activate = undefined;
+    };
+  }, [hostEl, requestActivate]);
+
+  const handleKeyDown = useCallback(
+    (event: React.KeyboardEvent) => {
+      if (!validation.valid) return;
+      const enabledIds = validation.candidates
+        .filter((candidate) => !candidate.disabled)
+        .map((candidate) => candidate.id);
+      if (enabledIds.length === 0) return;
+
+      // Derived from the REAL DOM focus target first (`event.target` -
+      // whichever button the keydown actually bubbled up from), not
+      // purely from internal React state - a real user reaches a
+      // `tabindex="-1"` button only via clicking it directly (which
+      // already routes through `requestActivate`/`setFocusedId`), but
+      // focus can also legitimately move via a direct, external
+      // `element.focus()` call this component never sees. Falling back
+      // to `focusedId`/`state.activeId` only covers the case where
+      // `event.target` isn't one of this tablist's own buttons at all
+      // (defensive; shouldn't normally happen since this handler is
+      // attached to the tablist itself). The `?? ""` tail is unreachable
+      // (the `enabledIds.length === 0` guard above already returned) -
+      // just satisfying `noUncheckedIndexedAccess`, which can't see that
+      // guarantee.
+      const targetId = tabIdFromButtonDomId(
+        (event.target as HTMLElement).id ?? "",
+      );
+      const currentFocus =
+        targetId ?? effectiveFocusedId ?? enabledIds[0] ?? "";
+      const currentIndex = Math.max(0, enabledIds.indexOf(currentFocus));
+
+      if (event.key === "Enter" || event.key === " ") {
+        if (activation === "manual" && currentFocus !== state.activeId) {
+          event.preventDefault();
+          requestActivate(currentFocus, "keyboard", true);
+        }
+        return;
+      }
+
+      // WAI-ARIA Tabs pattern: a VERTICAL tablist moves cross-tab focus
+      // with Up/Down, not Left/Right (which stay free for other uses,
+      // e.g. adjusting a value inside a panel) - Home/End are unaffected
+      // by orientation either way.
+      const previousKey = orientation === "vertical" ? "ArrowUp" : "ArrowLeft";
+      const nextKey = orientation === "vertical" ? "ArrowDown" : "ArrowRight";
+
+      let nextIndex: number;
+      switch (event.key) {
+        case previousKey:
+          nextIndex = currentIndex - 1;
+          break;
+        case nextKey:
+          nextIndex = currentIndex + 1;
+          break;
+        case "Home":
+          nextIndex = 0;
+          break;
+        case "End":
+          nextIndex = enabledIds.length - 1;
+          break;
+        default:
+          return;
+      }
+      event.preventDefault();
+      if (loop) {
+        nextIndex = (nextIndex + enabledIds.length) % enabledIds.length;
+      } else {
+        nextIndex = Math.max(0, Math.min(enabledIds.length - 1, nextIndex));
+      }
+      // `nextIndex` is always in range at this point (wrapped or clamped
+      // above) - the `?? ""` tail is unreachable, same as `currentFocus`
+      // above.
+      const nextId = enabledIds[nextIndex] ?? "";
+      if (activation === "auto") {
+        requestActivate(nextId, "keyboard", true);
+      } else {
+        setFocusedId(nextId);
+        buttonRefs.current.get(nextId)?.focus();
+      }
+    },
+    [
+      validation,
+      effectiveFocusedId,
+      state.activeId,
+      activation,
+      loop,
+      orientation,
+      requestActivate,
+    ],
+  );
+
+  if (!state.enhanced || !validation.valid) {
+    // A bare slot, no tablist chrome - NOT `null`. `defineMetElement.ts`
+    // attaches this host's shadow root unconditionally, in its
+    // constructor, independent of whatever this component ever renders;
+    // once that shadow root exists, this host's light-DOM `<met-tab>`
+    // children are excluded from the rendered/flattened tree entirely
+    // UNLESS a `<slot>` projects them (see the enhanced-render branch
+    // below for the full reasoning - the identical rule applies here).
+    // Returning `null` here would therefore permanently hide the
+    // server-rendered stacked fallback the instant `<met-tabs>` upgrades
+    // - exactly backwards from TABS.md §4/§15's "fail open to the
+    // stacked fallback," confirmed empirically as a real regression
+    // during this component's own development (see Tabs.element.test.ts's
+    // "does not enhance... with only one tab" case, which specifically
+    // asserts the panel stays visible in this branch).
+    return <slot />;
+  }
+
+  const showEdgeControls =
+    overflow === "scroll" &&
+    (scrollControls === "always" ||
+      (scrollControls === "auto" && isOverflowing));
+
+  // Only set when `transitionDuration` was genuinely authored/configured
+  // (not merely defaulted) - an inline style on this shadow-internal
+  // element beats ANY possible author override (an outside stylesheet
+  // can't even target `.met-tabs__wrapper` directly), so applying it
+  // unconditionally would make `--met-tabs-transition-duration` completely
+  // non-overridable via CSS. `:host`'s own bare `200ms` fallback (Tabs.css)
+  // covers the unset case.
+  const wrapperStyle =
+    transitionDuration !== undefined
+      ? ({
+          "--met-tabs-transition-duration": `${transitionDuration}ms`,
+        } as React.CSSProperties)
+      : undefined;
+
+  return (
+    <div
+      className="met-tabs__wrapper"
+      data-transition={transition}
+      data-orientation={orientation}
+      style={wrapperStyle}
+    >
+      {showEdgeControls && (
+        <button
+          type="button"
+          part="scroll-start"
+          className="met-tabs__edge met-tabs__edge--start"
+          aria-label={
+            orientation === "vertical"
+              ? "Scroll tabs up"
+              : "Scroll tabs backward"
+          }
+          disabled={!canScrollStart}
+          onClick={() => scrollByDirection("start")}
+        >
+          <ChevronLeft aria-hidden="true" />
+        </button>
+      )}
+      <div
+        ref={(node) => {
+          scrollerRef(node);
+          scrollerElRef.current = node;
+        }}
+        part="scroller"
+        className="met-tabs__scroller"
+        data-overflow={overflow}
+      >
+        <div
+          ref={tablistRef}
+          role="tablist"
+          part="tablist"
+          className="met-tabs__tablist"
+          aria-label={label}
+          aria-orientation={orientation === "vertical" ? "vertical" : undefined}
+          data-variant={variant}
+          data-fit={fit}
+          data-density={density}
+          onKeyDown={handleKeyDown}
+        >
+          {tabs.map((tab) => {
+            const isActive = tab.id === state.activeId;
+            const isFocusTarget = effectiveFocusedId === tab.id;
+            return (
+              <button
+                key={tab.id}
+                ref={(el) => {
+                  if (el) buttonRefs.current.set(tab.id, el);
+                  else buttonRefs.current.delete(tab.id);
+                }}
+                id={buttonDomId(tab.id)}
+                type="button"
+                role="tab"
+                part={isActive ? "tab active-tab" : "tab"}
+                className="met-tabs__tab"
+                aria-selected={isActive}
+                aria-controls={tab.id}
+                disabled={tab.disabled}
+                tabIndex={isFocusTarget ? 0 : -1}
+                onClick={() => requestActivate(tab.id, "pointer", false)}
+              >
+                <span className="met-tabs__tab-label">{tab.label.trim()}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      {showEdgeControls && (
+        <button
+          type="button"
+          part="scroll-end"
+          className="met-tabs__edge met-tabs__edge--end"
+          aria-label={
+            orientation === "vertical"
+              ? "Scroll tabs down"
+              : "Scroll tabs forward"
+          }
+          disabled={!canScrollEnd}
+          onClick={() => scrollByDirection("end")}
+        >
+          <ChevronRight aria-hidden="true" />
+        </button>
+      )}
+      {/*
+        A plain, unnamed default slot - required for this host's light-DOM
+        `<met-tab>` children to be part of the rendered/flattened tree AT
+        ALL. This is a fundamental Shadow DOM composition rule, completely
+        independent of styling: an element with an attached shadow root
+        whose shadow tree has no `<slot>` simply does not display its own
+        light-DOM children, however that CSS turns out (confirmed
+        empirically - omitting this slot left every `<met-tab>` with a
+        zero-size box and `offsetParent: null` despite `hidden` correctly
+        being `false`). Deliberately bare, with no `::slotted()` styling
+        from in here at all - see this file's own header comment: nothing
+        about panel content needs Shadow-DOM-crossing style scoping, it
+        only needs to exist in the render tree, which a plain `<slot>`
+        alone already guarantees.
+      */}
+      <slot />
+    </div>
+  );
+}

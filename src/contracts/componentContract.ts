@@ -145,7 +145,7 @@ export type ComponentCssPropertyContract = {
   default?: string;
 };
 
-export type DokuWikiContentModel = "leaf" | "components" | "rich";
+export type DokuWikiContentModel = "leaf" | "components" | "rich" | "flow";
 export type DokuWikiParagraphType = "normal" | "block" | "stack";
 
 export type ComponentDokuWikiContract = {
@@ -164,7 +164,17 @@ export type ComponentDokuWikiContract = {
    * legacy leaf form (e.g. FigureGrid's `images`).
    */
   legacyLeafDiscriminators?: readonly string[];
-  /** For `content: "components"`: allowed child component names. `"rich"` never has any - its body is rich text/HTML only, never nested met-components. */
+  /**
+   * For `content: "components"`: allowed child component names, curated
+   * per consumer (e.g. Carousel only nests `carousel-slide`). `"rich"`
+   * never has any - its body is rich text/HTML only, never nested
+   * met-components. `"flow"` never sets this either, for the opposite
+   * reason: genuine flow content admits every manifest-declared
+   * met-component generally (see `syntax/flow.php`'s own
+   * `acceptedModes()`), not a curated per-consumer list - a tab panel may
+   * nest a figure, a figure grid, inline math, even another tabs
+   * container, without each "flow" component needing to enumerate them.
+   */
   allowedChildren?: readonly string[];
 };
 

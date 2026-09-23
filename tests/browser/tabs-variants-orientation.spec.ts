@@ -1,0 +1,171 @@
+import { expect, test } from "@playwright/test";
+
+test.describe("met-tabs (additional variants)", () => {
+  test('variant="pill" renders fully-rounded tabs', async ({ page }) => {
+    await page.goto("/tabs.html");
+    const tabs = page.locator("met-tabs#pill-tabs");
+    await tabs.locator('[role="tablist"]').waitFor();
+
+    const activeTab = tabs.getByRole("tab", { name: "A" });
+    const { radius, height } = await activeTab.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        radius: Number.parseFloat(style.borderTopLeftRadius),
+        height: el.getBoundingClientRect().height,
+      };
+    });
+    // A genuine pill shape clamps its own corner radius to (at most) half
+    // its own height - browsers cap an over-large `border-radius` request
+    // automatically, so "close to height / 2" is the correct signal, not
+    // a literal 999px.
+    expect(radius).toBeGreaterThanOrEqual(height / 2 - 1);
+  });
+
+  test('variant="bordered" gives each tab its own visible outline', async ({
+    page,
+  }) => {
+    await page.goto("/tabs.html");
+    const tabs = page.locator("met-tabs#bordered-tabs");
+    await tabs.locator('[role="tablist"]').waitFor();
+
+    const activeTab = tabs.getByRole("tab", { name: "A" });
+    const style = await activeTab.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { width: cs.borderTopWidth, styleKind: cs.borderTopStyle };
+    });
+    expect(style.width).not.toBe("0px");
+    expect(style.styleKind).toBe("solid");
+  });
+});
+
+test.describe("met-tabs (vertical orientation)", () => {
+  test("renders a side tab column with aria-orientation=vertical, stacked top-to-bottom", async ({
+    page,
+  }) => {
+    await page.goto("/tabs.html");
+    const tabs = page.locator("met-tabs#vertical-tabs");
+    const tablist = tabs.locator('[role="tablist"]');
+    await tablist.waitFor();
+
+    await expect(tablist).toHaveAttribute("aria-orientation", "vertical");
+
+    const first = tabs.getByRole("tab", { name: "Abstract" });
+    const second = tabs.getByRole("tab", { name: "Final Report 2026" });
+    const [firstBox, secondBox] = await Promise.all([
+      first.boundingBox(),
+      second.boundingBox(),
+    ]);
+    expect(firstBox).not.toBeNull();
+    expect(secondBox).not.toBeNull();
+    // A vertical column: roughly the same horizontal position, the second
+    // tab strictly below the first.
+    expect(Math.abs((firstBox?.x ?? 0) - (secondBox?.x ?? 0))).toBeLessThan(2);
+    expect(secondBox?.y ?? 0).toBeGreaterThan(firstBox?.y ?? 0);
+  });
+
+  test("panel content sits beside (not below) the vertical tab column", async ({
+    page,
+  }) => {
+    await page.goto("/tabs.html");
+    const tabs = page.locator("met-tabs#vertical-tabs");
+    await tabs.locator('[role="tablist"]').waitFor();
+
+    const tablistBox = await tabs.locator('[role="tablist"]').boundingBox();
+    const panelBox = await page.locator("met-tab#v-a").boundingBox();
+    expect(tablistBox).not.toBeNull();
+    expect(panelBox).not.toBeNull();
+    // The panel starts to the right of (greater x than) the tab column,
+    // and roughly at the same vertical position - a row layout, not a
+    // column one.
+    expect(panelBox?.x ?? 0).toBeGreaterThan(
+      (tablistBox?.x ?? 0) + (tablistBox?.width ?? 0) - 5,
+    );
+  });
+
+  test("ArrowDown/ArrowUp move roving focus in vertical orientation; ArrowLeft/ArrowRight do not", async ({
+    page,
+  }) => {
+    await page.goto("/tabs.html");
+    const tabs = page.locator("met-tabs#vertical-tabs");
+    await tabs.locator('[role="tablist"]').waitFor();
+
+    const firstTab = tabs.getByRole("tab", { name: "Abstract" });
+    await firstTab.focus();
+
+    await page.keyboard.press("ArrowRight");
+    await expect(firstTab).toHaveAttribute("aria-selected", "true");
+
+    await page.keyboard.press("ArrowDown");
+    await expect(
+      tabs.getByRole("tab", { name: "Final Report 2026" }),
+    ).toHaveAttribute("aria-selected", "true");
+
+    await page.keyboard.press("ArrowUp");
+    await expect(firstTab).toHaveAttribute("aria-selected", "true");
+  });
+
+  test("disabled tabs are still skipped by Up/Down in vertical orientation", async ({
+    page,
+  }) => {
+    await page.goto("/tabs.html");
+    const tabs = page.locator("met-tabs#vertical-tabs");
+    await tabs.locator('[role="tablist"]').waitFor();
+
+    await tabs.getByRole("tab", { name: "2025" }).focus();
+    await page.keyboard.press("ArrowDown");
+    // "2024" is disabled and loop=true (the default) - Down from the last
+    // enabled tab wraps back to the first, skipping the disabled one.
+    await expect(tabs.getByRole("tab", { name: "Abstract" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+
+  test("shows edge scroll controls only when the vertical column genuinely overflows its constrained height, and scrolling reveals the rest", async ({
+    page,
+  }) => {
+    await page.goto("/tabs.html");
+    const tabs = page.locator("met-tabs#vertical-overflow-tabs");
+    await tabs.locator('[role="tablist"]').waitFor();
+
+    await expect(tabs.locator('[part~="scroll-end"]')).toBeVisible();
+    await expect(
+      tabs.getByRole("tab", { name: "August" }),
+    ).not.toBeInViewport();
+
+    await tabs.locator('[part~="scroll-end"]').click();
+    await expect(tabs.getByRole("tab", { name: "August" })).toBeInViewport({
+      timeout: 5000,
+    });
+  });
+
+  test("no horizontal page overflow in vertical orientation with a narrow container and a long label - the label wraps instead", async ({
+    page,
+  }) => {
+    await page.goto("/tabs.html");
+    const tabs = page.locator("met-tabs#vertical-narrow-tabs");
+    await tabs.locator('[role="tablist"]').waitFor();
+
+    const hasOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 1,
+    );
+    expect(hasOverflow).toBe(false);
+
+    // The long label genuinely wraps onto more than one line now (not
+    // merely "not ellipsized") - `getClientRects()` on the label SPAN
+    // ITSELF would report just one rect regardless (it's `inline-block`,
+    // a single atomic box from the outside); a `Range` over its text
+    // content reports one rect per actual visual line instead.
+    const longLabelButton = tabs.getByRole("tab", {
+      name: "An exceptionally long tab label that genuinely will not fit on one line at any reasonable width",
+    });
+    const lineCount = await longLabelButton.evaluate((el) => {
+      const span = el.querySelector("span");
+      if (!span) return 0;
+      const range = document.createRange();
+      range.selectNodeContents(span);
+      return range.getClientRects().length;
+    });
+    expect(lineCount).toBeGreaterThan(1);
+  });
+});

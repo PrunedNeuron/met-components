@@ -26,6 +26,8 @@ export const ELEMENT_IMPORTERS: Record<string, () => Promise<unknown>> = {
   math: () => import("../math/Math.element"),
   carousel: () => import("../carousel/Carousel.element"),
   "carousel-slide": () => import("../carousel-slide/CarouselSlide.element"),
+  tabs: () => import("../tabs/Tabs.element"),
+  tab: () => import("../tab/Tab.element"),
 };
 
 export const ELEMENT_TAGS = Object.keys(ELEMENT_IMPORTERS);

@@ -8,6 +8,7 @@ import {
 import { figureContract } from "../contracts/figure.contract";
 import { figureGridContract } from "../contracts/figure-grid.contract";
 import { mathContract } from "../contracts/math.contract";
+import { tabsContract } from "../contracts/tabs.contract";
 import {
   builtInComponentDefaults,
   builtInConfig,
@@ -17,6 +18,7 @@ import {
   mathDefaults,
   parseMsTokenToSeconds,
   parsePxToken,
+  tabsDefaults,
 } from "./builtInConfig";
 
 type NamedContract = { name: string; defaults: Record<string, unknown> };
@@ -26,6 +28,7 @@ const COMPONENTS: NamedContract[] = [
   { name: "figure-grid", defaults: figureGridDefaults },
   { name: "math", defaults: mathDefaults },
   { name: "carousel", defaults: carouselDefaults },
+  { name: "tabs", defaults: tabsDefaults },
 ];
 
 const CONTRACTS_BY_NAME: Record<
@@ -42,6 +45,7 @@ const CONTRACTS_BY_NAME: Record<
   carousel: carouselContract as unknown as ComponentContract<
     Record<string, unknown>
   >,
+  tabs: tabsContract as unknown as ComponentContract<Record<string, unknown>>,
 };
 
 describe("builtInConfig - shape validation against contracts", () => {
@@ -215,6 +219,7 @@ describe("builtInConfig - full object composition", () => {
     );
     expect(builtInConfig.runtime.components.math).toBe(mathDefaults);
     expect(builtInConfig.runtime.components.carousel).toBe(carouselDefaults);
+    expect(builtInConfig.runtime.components.tabs).toBe(tabsDefaults);
   });
 
   it("builtInConfig.build.math.font is a currently-valid MathJax font selection", () => {

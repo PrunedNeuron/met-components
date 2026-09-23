@@ -679,5 +679,199 @@ Before. <met-math tex="E=mc^2" display="true"></met-math> After.
 </p>',
 );
 
+echo "\nsyntax/flow.php genuine nested DokuWiki flow content (<met-tabs>/<met-tab>)\n";
+
+assertRenders(
+    'a Tabs container opens a scope and nested tabs render inside it, in order',
+    "<met tabs label=\"CORSIPP project reports\">\n<met tab id=\"abstract\" label=\"Abstract\">\ntext one\n</met>\n<met tab id=\"2025\" label=\"2025\">\ntext two\n</met>\n</met>",
+    '<met-tabs label="CORSIPP project reports"><met-tab id="abstract" label="Abstract">',
+);
+
+assertRenders(
+    // The core proof flow.php genuinely SUB-PARSES its body rather than
+    // atomically capturing it like syntax/rich.php - a real, separate
+    // <p> element per blank-line-separated block of prose, not one big
+    // blob wrapping the whole panel.
+    'a flow panel with multiple blank-line-separated paragraphs renders as multiple real <p> elements, not one blob',
+    "<met tab id=\"a\" label=\"A\">\nFirst paragraph.\n\nSecond paragraph.\n\nThird paragraph.\n</met>",
+    '<p>
+First paragraph.
+</p>
+
+<p>
+Second paragraph.
+</p>
+
+<p>
+Third paragraph.
+</p>',
+);
+
+assertRenders(
+    'a heading inside a flow panel renders as a real heading, and its own section div closes before the panel itself closes - not left open past </met-tab>',
+    "<met tab id=\"a\" label=\"A\">\n==== A Heading ====\n\nSome text.\n</met>",
+    '<h3 class="sectionedit1" id="a_heading">A Heading</h3>
+<div class="level3">
+
+<p>
+Some text.
+</p>
+
+</div>
+</met-tab>',
+);
+
+assertRenders(
+    // Reproduces the exact structural bug this container's ENTER/EXIT
+    // section-flag save/reset/restore exists to fix (see
+    // syntax/flow.php's own header comment and handle() comment): before
+    // that fix, an earlier version of this file left the heading's own
+    // `<div class="level3">` open past this panel's `</met-tab>`,
+    // closing only whenever some LATER heading (or end of document)
+    // happened to appear anywhere else on the page - confirmed directly
+    // against a real DokuWiki checkout, not assumed from reading the
+    // parser source alone.
+    'a heading inside a flow panel does not leave its own section div open past the panel\'s own closing tag, even with no later heading anywhere else on the page',
+    "<met tab id=\"a\" label=\"A\">\n==== Only Heading ====\ntext\n</met>\n\nOrdinary paragraph after the whole tab, outside any section.",
+    '</div>
+</met-tab>',
+);
+
+assertRenders(
+    // A tab panel is ordinary nested content from the surrounding page's
+    // own point of view - a heading OUTSIDE the tabs container, still
+    // open when the container starts, must stay open (unaffected) by
+    // whatever headings appear INSIDE the panel, and correctly wraps the
+    // panel content too, exactly as it would wrap any other content.
+    'a flow panel nested inside an already-open outer page section does not disturb that outer section\'s own boundary',
+    "==== Outer Section ====\nouter text before\n\n<met tabs label=\"T\">\n<met tab id=\"a\" label=\"A\">\ninner text, no heading\n</met>\n</met>\n\n==== Next Outer Section ====\nnext outer text",
+    '<met-tabs label="T"><met-tab id="a" label="A">',
+);
+
+assertRenders(
+    'ordered and unordered lists inside a flow panel render as real lists',
+    "<met tab id=\"a\" label=\"A\">\n  * bullet one\n  * bullet two\n  - number one\n  - number two\n</met>",
+    '<ul>
+<li class="level1"><div class="li"> bullet one</div>
+</li>
+<li class="level1"><div class="li"> bullet two</div>
+</li>
+</ul>
+<ol>
+<li class="level1"><div class="li"> number one</div>
+</li>
+<li class="level1"><div class="li"> number two</div>
+</li>
+</ol>',
+);
+
+assertRenders(
+    'an ordinary DokuWiki link inside a flow panel renders as a real link',
+    "<met tab id=\"a\" label=\"A\">\nSee [[https://example.com|the link]] here.\n</met>",
+    '<a href="https://example.com" class="urlextern" title="https://example.com" rel="ugc nofollow">the link</a>',
+);
+
+assertRenders(
+    'a table inside a flow panel renders as a real table',
+    "<met tab id=\"a\" label=\"A\">\n^ H1 ^ H2 ^\n| c1 | c2 |\n</met>",
+    '<table class="inline">',
+);
+
+assertRenders(
+    'a nested Figure inside a flow panel renders correctly, alongside real prose',
+    "<met tab id=\"a\" label=\"A\">\nBefore the figure.\n\n<met figure src=\"a.png\" title=\"Figure 1\">\n\nAfter the figure.\n</met>",
+    '<p>
+Before the figure.
+</p>
+<met-figure src="a.png" title="Figure 1"></met-figure>
+<p>
+After the figure.
+</p>',
+);
+
+assertRenders(
+    'a nested FigureGrid (a "components" container) composes correctly inside a flow panel (a "flow" container)',
+    "<met tab id=\"a\" label=\"A\">\ntext before\n\n<met figure-grid columns=\"2\">\n<met figure src=\"a.png\">\n<met figure src=\"b.png\">\n</met>\n\ntext after\n</met>",
+    '<met-figure-grid columns="2"><met-figure src="a.png"></met-figure><met-figure src="b.png"></met-figure></met-figure-grid>',
+);
+
+assertRenders(
+    'inline Math inside a flow panel renders correctly as phrasing content, without forcing its own paragraph break',
+    'The ideal gas law, <met math tex="pV=nRT">, relates pressure and volume.',
+    '<p>
+The ideal gas law, <met-math tex="pV=nRT"></met-math>, relates pressure and volume.
+</p>',
+);
+
+assertRenders(
+    'protected/code content keeps a flow panel\'s own <met .../></met> completely literal, never expanded',
+    "<met tab id=\"a\" label=\"A\">\n<code>\nliteral <met figure src=\"x.png\"> not expanded\n</code>\nAfter code.\n</met>",
+    '<pre class="code">literal &lt;met figure src=&quot;x.png&quot;&gt; not expanded</pre>',
+    ['<met-figure'],
+);
+
+assertRenders(
+    'a Tabs container may nest inside another Tabs container (basic self-nesting works naturally, same guarantee container.php already gives FigureGrid)',
+    "<met tabs label=\"Outer\">\n<met tab id=\"outer-a\" label=\"Outer A\">\nouter text\n<met tabs label=\"Inner\">\n<met tab id=\"inner-a\" label=\"Inner A\">\ninner text\n</met>\n</met>\n</met>\n</met>",
+    '<met-tabs label="Outer"><met-tab id="outer-a" label="Outer A">',
+);
+
+assertRenders(
+    // TABS.md §4's server-rendered no-JS/progressive-enhancement fallback
+    // heading - present in the raw HTML before any script runs, derived
+    // from the tab's own `label`, fixed at <h3> (see syntax/flow.php's
+    // own render() comment on why).
+    "each <met-tab> gets a server-rendered fallback heading (<h3 data-met-tab-fallback-heading>) derived from its label, marked for later JS-side hiding",
+    "<met tabs label=\"T\">\n<met tab id=\"abstract\" label=\"Abstract\">\ntext\n</met>\n</met>",
+    '<met-tab id="abstract" label="Abstract"><h3 data-met-tab-fallback-heading>Abstract</h3>',
+);
+
+assertRenders(
+    // A missing/whitespace-only label must not emit a visually-empty,
+    // meaningless <h3> into the server-rendered fallback stack - see
+    // syntax/flow.php's own render() comment.
+    'a <met-tab> with no label emits no fallback heading at all',
+    "<met tabs label=\"T\">\n<met tab id=\"a\">\ntext\n</met>\n</met>",
+    '<met-tab id="a">',
+    ['<h3 data-met-tab-fallback-heading>'],
+);
+
+assertRenders(
+    'a <met-tab> with a whitespace-only label emits no fallback heading either',
+    "<met tabs label=\"T\">\n<met tab id=\"a\" label=\"   \">\ntext\n</met>\n</met>",
+    '<met-tab id="a" label="   ">',
+    ['<h3 data-met-tab-fallback-heading>'],
+);
+
+assertRenders(
+    'a tab label containing HTML-significant characters is correctly escaped in both the label attribute and the fallback heading, never live markup',
+    "<met tabs label=\"T\">\n<met tab id=\"a\" label='<script>alert(1)</script>'>\ntext\n</met>\n</met>",
+    '<met-tab id="a" label="&lt;script&gt;alert(1)&lt;/script&gt;"><h3 data-met-tab-fallback-heading>&lt;script&gt;alert(1)&lt;/script&gt;</h3>',
+    ['<script>'],
+);
+
+assertRenders(
+    'a disabled tab carries its disabled attribute through untouched, using real HTML boolean-attribute semantics',
+    "<met tabs label=\"T\">\n<met tab id=\"a\" label=\"A\" disabled>\ntext\n</met>\n</met>",
+    '<met-tab id="a" label="A" disabled="true">',
+);
+
+assertRenders(
+    // The parser itself does not deduplicate/validate tab ids - both
+    // render verbatim; rejecting a duplicate id and keeping the fallback
+    // stacked content visible instead is <met-tabs>'s own JS-side
+    // enhancement responsibility (TABS.md §15's failure table), not
+    // something PHP-side parsing needs to (or safely can) resolve.
+    'duplicate tab ids are not deduplicated at parse time - both tabs render, verbatim, leaving id-uniqueness validation to <met-tabs> itself',
+    "<met tabs label=\"T\">\n<met tab id=\"dup\" label=\"One\">\ntext1\n</met>\n<met tab id=\"dup\" label=\"Two\">\ntext2\n</met>\n</met>",
+    '<met-tab id="dup" label="One">',
+);
+
+assertRenders(
+    'an unclosed flow panel does not crash the parser - it simply runs to the end of its content',
+    "<met tabs label=\"T\">\n<met tab id=\"a\" label=\"A\">\ntext, never closed",
+    '<met-tab id="a" label="A">',
+);
+
 echo $failures === 0 ? "\nALL CHECKS PASSED\n" : "\n$failures CHECK(S) FAILED\n";
 exit($failures === 0 ? 0 : 1);

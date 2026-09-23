@@ -91,6 +91,7 @@ const CONTENT_MODEL_LABEL: Record<DokuWikiContentModel, string> = {
   components:
     "Container — nests other met-components as children, closed by </met>",
   rich: "Rich — captures a text/HTML body between its tags, closed by </met>",
+  flow: "Flow — nests ordinary DokuWiki document flow and met-components alike, closed by </met>",
 };
 
 /**

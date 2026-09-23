@@ -2,11 +2,13 @@ import type { CarouselProps } from "../components/carousel/Carousel";
 import type { FigureProps } from "../components/figure/Figure";
 import type { FigureGridProps } from "../components/figure-grid/FigureGrid";
 import type { MathProps } from "../components/math/Math";
+import type { TabsProps } from "../components/tabs/Tabs";
 import type { carouselContract } from "../contracts/carousel.contract";
 import type { PropContractEntry } from "../contracts/componentContract";
 import type { figureContract } from "../contracts/figure.contract";
 import type { figureGridContract } from "../contracts/figure-grid.contract";
 import type { mathContract } from "../contracts/math.contract";
+import type { tabsContract } from "../contracts/tabs.contract";
 
 /**
  * The runtime config-shape counterpart to a component contract's
@@ -64,6 +66,14 @@ export type CarouselDefaults = ConfigurableDefaultsOf<
   CarouselProps,
   typeof carouselContract.props
 >;
+// `tab` is deliberately excluded, for the identical reason as
+// `carousel-slide` above - its only props (`id`/`label`/`disabled`) carry
+// per-instance authoring identity, never `configurableDefault: true`
+// (see tab.contract.ts's own header comment).
+export type TabsDefaults = ConfigurableDefaultsOf<
+  TabsProps,
+  typeof tabsContract.props
+>;
 
 /**
  * `runtime.components.<name>.defaults` for every registered component -
@@ -76,6 +86,7 @@ export type ComponentDefaultsConfig = {
   "figure-grid": FigureGridDefaults;
   math: MathDefaults;
   carousel: CarouselDefaults;
+  tabs: TabsDefaults;
 };
 
 /** The `math.font` build-time switch - see `build.config.yaml`'s own `math.font` comment and `src/shared/mathjax/engine.ts`'s `FONTS` map. `null` means "use KaTeX instead of MathJax". */

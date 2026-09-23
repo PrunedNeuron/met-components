@@ -92,6 +92,16 @@ imported side-effect-only from `bootstrap.ts`'s auto-discovery glob), and a
 if the new component shares Figure/FigureGrid's styling surface — see
 `ARCHITECTURE.md` §3.
 
+The one exception: a child component whose entire point is content it
+doesn't own React-rendering — its own real, authored light-DOM children
+(`<met-tab>`, `<met-carousel-slide>`) — should NOT use `defineMetElement`,
+since its constructor unconditionally attaches a shadow root, and a shadow
+root with no `<slot>` stops those children from being part of the rendered
+tree at all the instant it upgrades. Use `custom-elements/defineMetLightElement.ts`
+instead (see `Tab.element.ts`) for typed attribute↔property sync with no
+shadow root and no render step; `CarouselSlide` predates this helper and
+gets away with `defineMetElement` only because it renders nothing at all.
+
 ---
 
 ## 3. Testing in depth
