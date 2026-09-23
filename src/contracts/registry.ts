@@ -6,6 +6,7 @@ import { figureGridContract } from "./figure-grid.contract";
 import { mathContract } from "./math.contract";
 import { tabContract } from "./tab.contract";
 import { tabsContract } from "./tabs.contract";
+import { textContract } from "./text.contract";
 
 /**
  * The one canonical, deterministically-ordered list of every component
@@ -53,4 +54,5 @@ export const componentContracts: readonly ComponentContract<
   >,
   tabsContract as unknown as ComponentContract<Record<string, unknown>>,
   tabContract as unknown as ComponentContract<Record<string, unknown>>,
+  textContract as unknown as ComponentContract<Record<string, unknown>>,
 ];

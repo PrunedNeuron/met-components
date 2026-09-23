@@ -7,15 +7,16 @@ import { mathContract } from "./math.contract";
 import { componentContracts } from "./registry";
 import { tabContract } from "./tab.contract";
 import { tabsContract } from "./tabs.contract";
+import { textContract } from "./text.contract";
 
 describe("componentContracts registry", () => {
   it("lists every known component contract exactly once", () => {
-    expect(componentContracts).toHaveLength(7);
+    expect(componentContracts).toHaveLength(8);
     const names = componentContracts.map((c) => c.name);
     expect(new Set(names).size).toBe(names.length);
   });
 
-  it("includes figure, figure-grid, math, carousel, carousel-slide, tabs, and tab - the current known components", () => {
+  it("includes figure, figure-grid, math, carousel, carousel-slide, tabs, tab, and text - the current known components", () => {
     const names = componentContracts.map((c) => c.name);
     expect(names).toContain(figureContract.name);
     expect(names).toContain(figureGridContract.name);
@@ -24,6 +25,7 @@ describe("componentContracts registry", () => {
     expect(names).toContain(carouselSlideContract.name);
     expect(names).toContain(tabsContract.name);
     expect(names).toContain(tabContract.name);
+    expect(names).toContain(textContract.name);
   });
 
   it("every entry has a `name`, `tag`, and `props` - what every generator consuming this list actually reads", () => {

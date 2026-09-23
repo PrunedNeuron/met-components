@@ -168,4 +168,31 @@ test.describe("met-tabs (vertical orientation)", () => {
     });
     expect(lineCount).toBeGreaterThan(1);
   });
+
+  test("collapses to a top tab bar (panel stacked below, not beside) once the container is narrower than the responsive breakpoint", async ({
+    page,
+  }) => {
+    await page.goto("/tabs.html");
+    const tabs = page.locator("met-tabs#vertical-collapsed-tabs");
+    await tabs.locator('[role="tablist"]').waitFor();
+
+    const tablistBox = await tabs.locator('[role="tablist"]').boundingBox();
+    const panelBox = await page.locator("met-tab#vc-a").boundingBox();
+    expect(tablistBox).not.toBeNull();
+    expect(panelBox).not.toBeNull();
+    // A side-column layout would put the panel to the RIGHT of the tab
+    // list at roughly the same vertical position; the collapsed/top-bar
+    // layout instead puts the panel BELOW it, spanning back to the same
+    // inline start - the opposite of the "vertical orientation" side-
+    // column test above at a wide container.
+    expect(panelBox?.y ?? 0).toBeGreaterThanOrEqual(
+      (tablistBox?.y ?? 0) + (tablistBox?.height ?? 0) - 2,
+    );
+
+    // Still fully functional in the collapsed layout - clicking a tab
+    // still switches panels correctly.
+    await tabs.getByRole("tab", { name: "2025" }).click();
+    await expect(page.locator("met-tab#vc-b")).toBeVisible();
+    await expect(page.locator("met-tab#vc-a")).toBeHidden();
+  });
 });
