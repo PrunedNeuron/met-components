@@ -37,9 +37,7 @@ describe("<met-bibliography>/<met-reference>", () => {
     expect(
       bibliography.shadowRoot?.querySelector('[role="doc-bibliography"]'),
     ).not.toBeNull();
-    expect(
-      reference.shadowRoot?.querySelector('[role="doc-biblioentry"]'),
-    ).not.toBeNull();
+    expect(reference).toHaveAttribute("role", "doc-biblioentry");
   });
 
   it("adds DOI and BibTeX copy actions", async () => {

@@ -1,0 +1,309 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+const citationLink = (page: import("@playwright/test").Page, host: string) =>
+  page.locator(`${host} .met-scholar-link`);
+const preview = (page: import("@playwright/test").Page, host: string) =>
+  page.locator(`${host} .met-scholar-preview`);
+
+test.describe("scholarly citations and previews", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/scholarly.html");
+    await page.locator("met-cite#cite-kotsche .met-scholar-link").waitFor();
+  });
+
+  test("formats generated modes, preserves overrides, and keeps a missing target readable", async ({
+    page,
+  }) => {
+    await expect(citationLink(page, "#cite-kotsche")).toHaveText(
+      "(Kötsche et al., 2026)",
+    );
+    await expect(citationLink(page, "#cite-narrative")).toHaveText(
+      "Kötsche et al. (2026)",
+    );
+    await expect(citationLink(page, "#cite-override")).toHaveText(
+      "the ACP study",
+    );
+    await expect(citationLink(page, "#cite-missing")).toHaveText(
+      "(Missing, 2099)",
+    );
+    await expect(preview(page, "#cite-missing")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+  });
+
+  test("hover and keyboard focus open the preview; Escape closes it", async ({
+    page,
+  }) => {
+    const link = citationLink(page, "#cite-kotsche");
+    const card = preview(page, "#cite-kotsche");
+
+    await link.hover();
+    await expect(card).toHaveAttribute("aria-hidden", "false");
+    await expect(card).toContainText(
+      "Snow microphysical processes in orographic turbulence",
+    );
+    await expect(card.locator("a, button")).toHaveCount(0);
+
+    await page.keyboard.press("Escape");
+    await expect(card).toHaveAttribute("aria-hidden", "true");
+
+    await link.focus();
+    await expect(card).toHaveAttribute("aria-hidden", "false");
+    await page.keyboard.press("Escape");
+    await expect(card).toHaveAttribute("aria-hidden", "true");
+  });
+
+  test("crossing from citation to preview does not flicker, preview text is selectable, and delayed close uses a grace period", async ({
+    page,
+  }) => {
+    const link = citationLink(page, "#cite-kotsche");
+    const card = preview(page, "#cite-kotsche");
+    await link.hover();
+    await expect(card).toHaveAttribute("aria-hidden", "false");
+
+    const box = await card.boundingBox();
+    expect(box).not.toBeNull();
+    await page.mouse.move((box?.x ?? 0) + 20, (box?.y ?? 0) + 20);
+    await page.waitForTimeout(230);
+    await expect(card).toHaveAttribute("aria-hidden", "false");
+
+    const selected = await card
+      .locator(".met-scholar-preview__title")
+      .evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+        return selection?.toString() ?? "";
+      });
+    expect(selected).toContain("Snow microphysical processes");
+
+    await page.mouse.move(2, 2);
+    await page.waitForTimeout(100);
+    await expect(card).toHaveAttribute("aria-hidden", "false");
+    await page.evaluate(() => window.getSelection()?.removeAllRanges());
+    await page.waitForTimeout(230);
+    await expect(card).toHaveAttribute("aria-hidden", "true");
+  });
+
+  test("the scholarly surface has no automated accessibility violations", async ({
+    page,
+  }) => {
+    // DPUB-ARIA 1.1 deprecates doc-biblioentry while the component's public
+    // accessibility contract deliberately retains the author-requested role
+    // for scholarly-document consumers. Keep every other axe rule enabled.
+    const results = await new AxeBuilder({ page })
+      .disableRules(["aria-deprecated-role"])
+      .analyze();
+    expect(results.violations).toEqual([]);
+  });
+});
+
+test.describe("scholarly navigation, tabs, and actions", () => {
+  test("same-panel navigation updates the real fragment and highlights the target", async ({
+    page,
+  }) => {
+    await page.goto("/scholarly.html");
+    await citationLink(page, "#cite-same-tab").click();
+    await expect(page).toHaveURL(/#ref-same-tab$/);
+    await expect(page.locator("#ref-same-tab")).toHaveAttribute(
+      "data-met-target-highlight",
+      "",
+    );
+  });
+
+  test("citation navigation activates an inactive tab without moving focus to its tab button", async ({
+    page,
+  }) => {
+    await page.goto("/scholarly.html");
+    const tabs = page.locator("#report-tabs");
+    await tabs.locator('[role="tablist"]').waitFor();
+    await expect(page.locator("#final-report-2026")).toBeHidden();
+
+    await citationLink(page, "#cite-kotsche").click();
+    await expect(page.locator("#final-report-2026")).toBeVisible();
+    await expect(
+      tabs.getByRole("tab", { name: "Final Report 2026" }),
+    ).toHaveAttribute("aria-selected", "true");
+    await expect(page).toHaveURL(/#ref-2026-kotsche-2026$/);
+    await expect(page.locator("#ref-2026-kotsche-2026")).toHaveAttribute(
+      "data-met-target-highlight",
+      "",
+    );
+    await expect(citationLink(page, "#cite-kotsche")).toBeFocused();
+  });
+
+  test("an initial deep link to a reference inside an inactive tab reveals it", async ({
+    page,
+  }) => {
+    await page.goto("/scholarly.html#ref-2026-kotsche-2026");
+    const tabs = page.locator("#report-tabs");
+    await tabs.locator('[role="tablist"]').waitFor();
+    await expect(page.locator("#final-report-2026")).toBeVisible();
+    await expect(
+      tabs.getByRole("tab", { name: "Final Report 2026" }),
+    ).toHaveAttribute("aria-selected", "true");
+    await expect(page).toHaveURL(/#ref-2026-kotsche-2026$/);
+  });
+
+  test("reduced motion uses instant scrolling and disables preview movement", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript(() => {
+      const original = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = function (options) {
+        document.documentElement.dataset.scrollBehavior =
+          typeof options === "object" ? String(options.behavior) : "legacy";
+        return original.call(this, options);
+      };
+    });
+    await page.goto("/scholarly.html");
+    await citationLink(page, "#cite-kotsche").click();
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-scroll-behavior",
+      "auto",
+    );
+    await citationLink(page, "#cite-kotsche").hover();
+    await expect(preview(page, "#cite-kotsche")).toHaveCSS(
+      "transition-duration",
+      "0s",
+    );
+  });
+
+  test("citation counts backlink predictably and DOI/BibTeX actions copy normalized values", async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto("/scholarly.html#ref-2026-kotsche-2026");
+    const reference = page.locator("#ref-2026-kotsche-2026");
+    const actions = reference.locator(".met-reference__actions");
+    await expect(actions.getByRole("link", { name: "DOI ↗" })).toHaveAttribute(
+      "href",
+      "https://doi.org/10.5194/acp-26-3277-2026",
+    );
+    await expect(actions.getByRole("link", { name: "Cited 3×" })).toBeVisible();
+
+    await actions.getByRole("button", { name: "Copy DOI" }).click();
+    await expect(actions.getByRole("status")).toHaveText("DOI copied");
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .toBe("10.5194/acp-26-3277-2026");
+
+    await actions.getByRole("button", { name: "Copy BibTeX" }).click();
+    await expect(actions.getByRole("status")).toHaveText("BibTeX copied");
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .toContain("@article{Kotsche2026");
+
+    await actions.getByRole("link", { name: "Cited 3×" }).click();
+    await expect(page).toHaveURL(/#cite-kotsche$/);
+    await expect(citationLink(page, "#cite-kotsche")).toBeFocused();
+  });
+
+  test("figure xrefs use the descriptor preview and the same inactive-tab navigation", async ({
+    page,
+  }) => {
+    await page.goto("/scholarly.html");
+    const link = citationLink(page, "#xref-turbulence");
+    const card = preview(page, "#xref-turbulence");
+    await link.hover();
+    await expect(card).toHaveAttribute("aria-hidden", "false");
+    await expect(card).toContainText("Figure 2");
+    await expect(card).toContainText("Conceptual diagram of turbulence");
+    await expect(card.locator("img")).toHaveCount(1);
+
+    await link.click();
+    await expect(page.locator("#final-report-2026")).toBeVisible();
+    await expect(page).toHaveURL(/#fig-2026-turbulence$/);
+    await expect(page.locator("#fig-2026-turbulence")).toHaveAttribute(
+      "data-met-target-highlight",
+      "",
+    );
+  });
+
+  test("DokuWiki-style live DOM additions register and removals leave readable links without stale previews", async ({
+    page,
+  }) => {
+    await page.goto("/scholarly.html");
+    await page.evaluate(() => {
+      const zone = document.querySelector("#live-preview-zone");
+      if (!zone) return;
+      zone.innerHTML = `
+        <p>Dynamic <met-cite id="cite-dynamic" ref="ref-dynamic" text="(Dynamic, 2027)"></met-cite>.</p>
+        <met-reference id="ref-dynamic" author-short="Dynamic" year="2027" title="A dynamically inserted reference">
+          Dynamic, A., 2027: A dynamically inserted reference.
+        </met-reference>`;
+    });
+    const link = citationLink(page, "#cite-dynamic");
+    await expect(link).toHaveText("(Dynamic, 2027)");
+    await link.hover();
+    await expect(preview(page, "#cite-dynamic")).toContainText(
+      "A dynamically inserted reference",
+    );
+
+    await page.locator("#ref-dynamic").evaluate((element) => element.remove());
+    await expect(link).toHaveText("(Dynamic, 2027)");
+    await page.mouse.move(2, 2);
+    await page.waitForTimeout(220);
+    await link.hover();
+    await expect(preview(page, "#cite-dynamic")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+  });
+
+  test("reference actions are hidden in print", async ({ page }) => {
+    await page.goto("/scholarly.html#ref-2026-kotsche-2026");
+    await page.emulateMedia({ media: "print" });
+    await expect(
+      page.locator("#ref-2026-kotsche-2026 .met-reference__actions"),
+    ).toHaveCSS("display", "none");
+  });
+});
+
+test.describe("scholarly references without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("authored references remain normal flow content and text overrides provide inline fallback", async ({
+    page,
+  }) => {
+    await page.goto("/scholarly.html");
+    await expect(page.locator("#ref-2026-kotsche-2026")).toContainText(
+      "Snow microphysical processes in orographic turbulence",
+    );
+    await expect(page.locator("#ref-2026-kotsche-2026")).toBeVisible();
+    await expect(page.locator("#final-report-2026")).toBeVisible();
+    await expect(page.locator("#cite-kotsche")).toHaveCSS("display", "inline");
+    expect(
+      await page
+        .locator("#cite-kotsche")
+        .evaluate((element) =>
+          getComputedStyle(element, "::before").content.replaceAll('"', ""),
+        ),
+    ).toBe("(Kötsche et al., 2026)");
+    await expect(page.locator("#cite-kotsche a")).toHaveCount(0);
+  });
+});
+
+test.describe("scholarly references on touch", () => {
+  test.use({ hasTouch: true });
+
+  test("a tap navigates immediately instead of introducing a two-tap preview mode", async ({
+    page,
+  }) => {
+    await page.goto("/scholarly.html");
+    const link = citationLink(page, "#cite-kotsche");
+    await link.tap();
+    await expect(page).toHaveURL(/#ref-2026-kotsche-2026$/);
+    await expect(page.locator("#final-report-2026")).toBeVisible();
+    await expect(preview(page, "#cite-kotsche")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+  });
+});

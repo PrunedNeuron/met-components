@@ -1,9 +1,12 @@
 #!/usr/bin/env node
 // Static file server for tests/browser/*.spec.ts (see playwright.config.ts's
-// webServer). Serves two roots at once: this suite's own static HTML
+// webServer). Serves three roots at once: this suite's own static HTML
 // fixture pages (tests/browser/fixtures/) and the real built plugin
 // bundle (dokuwiki-plugin/metcomponents/dist/, referenced by fixture pages
-// as "./met-components.js" - the one filename vite.config.ts keeps fixed
+// as "./met-components.js" - the one filename vite.config.ts keeps fixed),
+// plus the plugin's page-level progressive-enhancement stylesheet
+// (dokuwiki-plugin/metcomponents/inc/fallback.css). This lets no-JS tests
+// exercise the exact CSS DokuWiki injects rather than a copied fixture.
 // across builds). Avoids either copying fixtures into dist/ (which
 // `pnpm run build`'s emptyOutDir would wipe on the next rebuild) or
 // pulling in a bundler/dev-server dependency for a handful of static
@@ -13,6 +16,7 @@ import { createServer } from "node:http";
 import { extname, join } from "node:path";
 
 const DIST_DIR = "dokuwiki-plugin/metcomponents/dist";
+const PLUGIN_INC_DIR = "dokuwiki-plugin/metcomponents/inc";
 const FIXTURES_DIR = "tests/browser/fixtures";
 const PORT = Number(process.env.BROWSER_TEST_PORT) || 4322;
 
@@ -36,7 +40,7 @@ const server = createServer((req, res) => {
   // paths reachable via a crafted request.
   const safePath = urlPath.replace(/^\/+/, "").replace(/\.\./g, "");
 
-  for (const root of [FIXTURES_DIR, DIST_DIR]) {
+  for (const root of [FIXTURES_DIR, DIST_DIR, PLUGIN_INC_DIR]) {
     const filePath = join(root, safePath);
     if (existsSync(filePath) && statSync(filePath).isFile()) {
       res.setHeader(

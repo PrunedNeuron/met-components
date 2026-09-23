@@ -803,6 +803,40 @@ The ideal gas law, <met-math tex="pV=nRT"></met-math>, relates pressure and volu
 </p>',
 );
 
+echo "scholarly reference authoring\n";
+
+assertRenders(
+    'an inline citation renders as the canonical met-cite custom element without breaking its prose paragraph',
+    'Published in ACP <met cite ref="ref-kotsche" mode="parenthetical" text="(Kötsche et al., 2026)">.',
+    '<p>
+Published in ACP <met-cite ref="ref-kotsche" mode="parenthetical" text="(Kötsche et al., 2026)"></met-cite>.
+</p>',
+);
+
+assertRenders(
+    'an inline figure cross-reference renders as the canonical met-xref custom element',
+    'See <met xref target="fig-turbulence" text="Fig. 2"> for the conceptual diagram.',
+    '<met-xref target="fig-turbulence" text="Fig. 2"></met-xref>',
+);
+
+assertRenders(
+    'a Figure stable id is preserved as a real native host id for cross-reference fragments',
+    '<met figure id="fig-turbulence" src="a.png" title="Figure 2">',
+    '<met-figure id="fig-turbulence" src="a.png" title="Figure 2"></met-figure>',
+);
+
+assertRenders(
+    'a bibliography composes direct references while preserving manually-authored DokuWiki flow content and links inside each stable target',
+    "<met bibliography id=\"refs-2026\" label=\"References\" variant=\"plain\">\n<met reference id=\"ref-kotsche\" author-short=\"Kötsche et al.\" year=\"2026\" title=\"Snow processes\" doi=\"10.5194/example\">\nKötsche et al., 2026: Snow processes, [[https://doi.org/10.5194/example|https://doi.org/10.5194/example]].\n</met>\n</met>",
+    '<met-bibliography id="refs-2026" label="References" variant="plain"><met-reference id="ref-kotsche" author-short="Kötsche et al." year="2026" title="Snow processes" doi="10.5194/example">',
+);
+
+assertRenders(
+    'the authoritative manually-authored reference body is rendered by DokuWiki rather than reconstructed from metadata',
+    "<met bibliography label=\"References\">\n<met reference id=\"ref-manual\" title=\"Metadata title\">\nManual **bibliography text** with [[https://example.com|a link]].\n</met>\n</met>",
+    '<strong>bibliography text</strong> with <a href="https://example.com" class="urlextern" title="https://example.com" rel="ugc nofollow">a link</a>',
+);
+
 assertRenders(
     'protected/code content keeps a flow panel\'s own <met .../></met> completely literal, never expanded',
     "<met tab id=\"a\" label=\"A\">\n<code>\nliteral <met figure src=\"x.png\"> not expanded\n</code>\nAfter code.\n</met>",

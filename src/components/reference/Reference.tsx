@@ -146,6 +146,16 @@ export function Reference({
   useEffect(installScholarHashEnhancement, []);
 
   useEffect(() => {
+    if (!host) return;
+    host.setAttribute("role", "doc-biblioentry");
+    return () => {
+      if (host.getAttribute("role") === "doc-biblioentry") {
+        host.removeAttribute("role");
+      }
+    };
+  }, [host]);
+
+  useEffect(() => {
     if (!status) return;
     const timer = window.setTimeout(() => setStatus(""), 2200);
     return () => window.clearTimeout(timer);
@@ -161,12 +171,11 @@ export function Reference({
   };
 
   return (
-    <article
+    <div
       className="met-reference"
       data-density={settings.density}
       data-variant={settings.variant}
       data-numbered={settings.numbered}
-      role="doc-biblioentry"
       part="entry"
     >
       {settings.numbered ? (
@@ -241,6 +250,6 @@ export function Reference({
           </div>
         ) : null}
       </div>
-    </article>
+    </div>
   );
 }

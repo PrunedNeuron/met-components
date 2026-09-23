@@ -1,14 +1,14 @@
 /*
  * Minimal, structural no-JS/progressive-enhancement fallback styling for
- * <met-tabs>/<met-tab> (TABS.md §4) - injected as a plain page-level
+ * <met-tabs>/<met-tab> and authored scholarly content - injected as a plain
+ * page-level
  * <style> tag by action.php's injectAssets(), NOT via adoptedStyleSheets
  * (which only takes effect once a custom element upgrades and attaches a
  * shadow root - structurally too late for the pre-upgrade/no-JS state
- * this file exists to cover). This is the first CSS this plugin has ever
- * injected (previously JS-only) - keep it deliberately small and
- * structural. It only has to guarantee the stacked fallback document is
- * readable, not reproduce Tabs.css's own polished visual design, which
- * only matters once real component CSS has loaded.
+ * this file exists to cover). Keep it deliberately small and structural.
+ * It only has to guarantee that stacked panels, references, and explicit
+ * citation labels stay readable; polished component styling starts after
+ * the independently-lazy custom elements have loaded.
  *
  * Undefined custom elements default to `display: inline` per the HTML
  * living-standard UA stylesheet - without this rule, an un-upgraded

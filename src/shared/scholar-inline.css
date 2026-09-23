@@ -47,7 +47,7 @@
   overflow: hidden;
   border: 1px solid var(--met-scholar-border);
   border-radius: var(--met-scholar-preview-radius);
-  background: color-mix(in srgb, var(--met-scholar-surface) 97%, transparent);
+  background: var(--met-scholar-surface);
   box-shadow: var(--met-scholar-preview-shadow);
   color: var(--met-color-text);
   font: inherit;
