@@ -80,7 +80,6 @@ export function Cite({
     <ScholarLink
       href={`#${encodeURIComponent(referenceId)}`}
       label={label}
-      role="doc-biblioref"
       previewEnabled={preview}
       previewModel={
         metadata

@@ -43,6 +43,8 @@ type BibliographySettings = {
   backlinks: boolean;
   density: "compact" | "comfortable";
   variant: "plain" | "soft" | "legacy";
+  /** Whether this reference is a direct child of a `<met-bibliography>` - only then is it a real list item (see the `role="listitem"` effect below: an orphaned listitem with no `role="list"` ancestor would itself be an accessibility violation). */
+  inBibliography: boolean;
   number?: number;
 };
 
@@ -52,6 +54,7 @@ const standaloneSettings: BibliographySettings = {
   backlinks: true,
   density: "compact",
   variant: "plain",
+  inBibliography: false,
 };
 
 function readSettings(host: HTMLElement): BibliographySettings {
@@ -74,6 +77,7 @@ function readSettings(host: HTMLElement): BibliographySettings {
         : parent.dataset.metBibliographyVariant === "legacy"
           ? "legacy"
           : "plain",
+    inBibliography: true,
     number: Math.max(1, references.indexOf(host) + 1),
   };
 }
@@ -151,13 +155,19 @@ export function Reference({
 
   useEffect(() => {
     if (!host) return;
-    host.setAttribute("role", "doc-biblioentry");
+    // Ordinary, current ARIA list semantics (a `role="list"` bibliography
+    // container - see Bibliography.tsx - and its entries as `listitem`s)
+    // rather than the deprecated DPUB `doc-biblioentry` role. Only applied
+    // when actually inside a bibliography: an orphaned `listitem` with no
+    // `role="list"` ancestor would itself be flagged.
+    if (!settings.inBibliography) return;
+    host.setAttribute("role", "listitem");
     return () => {
-      if (host.getAttribute("role") === "doc-biblioentry") {
+      if (host.getAttribute("role") === "listitem") {
         host.removeAttribute("role");
       }
     };
-  }, [host]);
+  }, [host, settings.inBibliography]);
 
   useEffect(() => {
     if (!status) return;
@@ -229,9 +239,8 @@ export function Reference({
             </button>
             {settings.backlinks && firstCitation ? (
               <a
-                className="met-reference__action"
+                className="met-reference__action met-reference__action--backlink"
                 href={`#${encodeURIComponent(firstCitation.id)}`}
-                role="doc-backlink"
                 title="Return to the first citation"
                 onClick={(event) => {
                   event.preventDefault();

@@ -63,7 +63,6 @@ export function Bibliography({
       className="met-bibliography"
       data-variant={variant}
       data-density={density}
-      role="doc-bibliography"
       aria-label={label && !showHeading ? label : undefined}
       aria-labelledby={showHeading ? headingId : undefined}
     >
@@ -76,9 +75,9 @@ export function Bibliography({
           {label}
         </HeadingTag>
       ) : null}
-      <div className="met-bibliography__list" part="list">
+      <ul className="met-bibliography__list" part="list">
         <slot />
-      </div>
+      </ul>
     </section>
   );
 }

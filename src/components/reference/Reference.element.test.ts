@@ -36,9 +36,9 @@ describe("<met-bibliography>/<met-reference>", () => {
       "Manually authored reference text.",
     );
     expect(
-      bibliography.shadowRoot?.querySelector('[role="doc-bibliography"]'),
+      bibliography.shadowRoot?.querySelector("ul.met-bibliography__list"),
     ).not.toBeNull();
-    expect(reference).toHaveAttribute("role", "doc-biblioentry");
+    expect(reference).toHaveAttribute("role", "listitem");
   });
 
   it("adds DOI and BibTeX copy actions", async () => {
@@ -79,7 +79,7 @@ describe("<met-bibliography>/<met-reference>", () => {
     const { reference } = mount();
     await waitFor(() =>
       expect(
-        reference.shadowRoot?.querySelector('[role="doc-backlink"]'),
+        reference.shadowRoot?.querySelector(".met-reference__action--backlink"),
       ).toHaveTextContent("Cited 1×"),
     );
   });
@@ -104,7 +104,7 @@ describe("<met-bibliography>/<met-reference>", () => {
     const { bibliography } = mount();
     await waitFor(() =>
       expect(
-        bibliography.shadowRoot?.querySelector('[role="doc-bibliography"]'),
+        bibliography.shadowRoot?.querySelector(".met-bibliography"),
       ).toHaveAttribute("aria-label", "References"),
     );
     expect(bibliography.shadowRoot?.querySelector("h2")).toBeNull();
@@ -117,7 +117,7 @@ describe("<met-bibliography>/<met-reference>", () => {
       const heading = bibliography.shadowRoot?.querySelector("h3");
       expect(heading).toHaveTextContent("References");
       expect(
-        bibliography.shadowRoot?.querySelector('[role="doc-bibliography"]'),
+        bibliography.shadowRoot?.querySelector(".met-bibliography"),
       ).toHaveAttribute("aria-labelledby", heading?.id);
     });
   });

@@ -8,7 +8,6 @@ export type ScholarLinkProps = {
   label: string;
   previewEnabled: boolean;
   previewModel?: ScholarPreviewModel;
-  role?: "doc-biblioref";
   onNavigate: (event: React.MouseEvent<HTMLAnchorElement>) => void;
 };
 
@@ -17,7 +16,6 @@ export function ScholarLink({
   label,
   previewEnabled,
   previewModel,
-  role,
   onNavigate,
 }: ScholarLinkProps) {
   const linkRef = useRef<HTMLAnchorElement>(null);
@@ -117,7 +115,6 @@ export function ScholarLink({
         className="met-scholar-link"
         part="link"
         href={href}
-        role={role}
         aria-describedby={open ? previewId : undefined}
         onPointerDown={(event) => {
           lastPointerType.current = event.pointerType;

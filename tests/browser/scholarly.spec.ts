@@ -108,12 +108,7 @@ test.describe("scholarly citations and previews", () => {
   test("the scholarly surface has no automated accessibility violations", async ({
     page,
   }) => {
-    // DPUB-ARIA 1.1 deprecates doc-biblioentry while the component's public
-    // accessibility contract deliberately retains the author-requested role
-    // for scholarly-document consumers. Keep every other axe rule enabled.
-    const results = await new AxeBuilder({ page })
-      .disableRules(["aria-deprecated-role"])
-      .analyze();
+    const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations).toEqual([]);
   });
 });

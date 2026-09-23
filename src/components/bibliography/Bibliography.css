@@ -37,6 +37,9 @@
 }
 
 .met-bibliography__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
   border-block-start: 1px solid var(--met-bibliography-border);
 }
 
