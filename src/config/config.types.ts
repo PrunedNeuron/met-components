@@ -139,6 +139,7 @@ export type RuntimeThemeColors = {
   text: string;
   textMuted: string;
   surface: string;
+  surfaceElevated: string;
 };
 
 export type RuntimeThemeRadius = {

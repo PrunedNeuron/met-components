@@ -54,6 +54,7 @@ const themeColorsSchema = v.strictObject({
   text: v.optional(v.string()),
   textMuted: v.optional(v.string()),
   surface: v.optional(v.string()),
+  surfaceElevated: v.optional(v.string()),
 });
 
 const themeRadiusSchema = v.strictObject({

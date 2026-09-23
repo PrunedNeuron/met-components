@@ -83,7 +83,7 @@ export const citeContract = defineComponentContract<CiteProps>()({
     {
       name: "--met-scholar-surface",
       description: "Opaque theme-derived preview surface.",
-      default: "var(--met-color-surface)",
+      default: "var(--met-color-surface-elevated)",
     },
     {
       name: "--met-scholar-border",

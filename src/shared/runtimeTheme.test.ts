@@ -8,6 +8,7 @@ const theme: RuntimeTheme = {
     text: "#111111",
     textMuted: "#222222",
     surface: "#eeeeee",
+    surfaceElevated: "#ffffff",
   },
   radius: { sm: "2px", md: "4px", lg: "8px" },
   motion: {
@@ -29,6 +30,7 @@ describe("buildRuntimeThemeCss", () => {
     expect(css).toContain("--met-color-text: #111111;");
     expect(css).toContain("--met-color-text-muted: #222222;");
     expect(css).toContain("--met-color-surface: #eeeeee;");
+    expect(css).toContain("--met-color-surface-elevated: #ffffff;");
     expect(css).toContain("--met-radius-sm: 2px;");
     expect(css).toContain("--met-radius-md: 4px;");
     expect(css).toContain("--met-radius-lg: 8px;");

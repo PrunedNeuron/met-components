@@ -31,6 +31,7 @@ export function buildRuntimeThemeCss(theme: RuntimeTheme): string {
   --met-color-text: ${theme.colors.text};
   --met-color-text-muted: ${theme.colors.textMuted};
   --met-color-surface: ${theme.colors.surface};
+  --met-color-surface-elevated: ${theme.colors.surfaceElevated};
   --met-radius-sm: ${theme.radius.sm};
   --met-radius-md: ${theme.radius.md};
   --met-radius-lg: ${theme.radius.lg};

@@ -42,6 +42,7 @@ const CSS_TOKEN_MAP = [
   ["colors.text", "--met-color-text", true],
   ["colors.text-muted", "--met-color-text-muted", true],
   ["colors.surface", "--met-color-surface", true],
+  ["colors.surface-elevated", "--met-color-surface-elevated", true],
   ["radius.sm", "--met-radius-sm", true],
   ["radius.md", "--met-radius-md", true],
   ["radius.lg", "--met-radius-lg", true],
@@ -164,6 +165,7 @@ ${cssLines.join("\n")}
       text: getPath(config, "colors.text"),
       textMuted: getPath(config, "colors.text-muted"),
       surface: getPath(config, "colors.surface"),
+      surfaceElevated: getPath(config, "colors.surface-elevated"),
     },
     radius: {
       sm: getPath(config, "radius.sm"),

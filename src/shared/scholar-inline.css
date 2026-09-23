@@ -3,7 +3,7 @@
   color: inherit;
   font: inherit;
   --met-scholar-accent: var(--met-color-accent);
-  --met-scholar-surface: var(--met-color-surface);
+  --met-scholar-surface: var(--met-color-surface-elevated);
   --met-scholar-border: color-mix(in srgb, var(--met-color-text) 18%, transparent);
   --met-scholar-muted: var(--met-color-text-muted);
   --met-scholar-preview-width: 420px;

@@ -89,6 +89,22 @@ test.describe("scholarly citations and previews", () => {
     await expect(card).toHaveAttribute("aria-hidden", "true");
   });
 
+  test("the preview surface is elevated (white) while the general surface token is unaffected", async ({
+    page,
+  }) => {
+    const link = citationLink(page, "#cite-kotsche");
+    const card = preview(page, "#cite-kotsche");
+    await link.hover();
+    await expect(card).toHaveAttribute("aria-hidden", "false");
+    await expect(card).toHaveCSS("background-color", "rgb(255, 255, 255)");
+
+    const actionSurface = await page
+      .locator("#ref-2026-kotsche-2026 .met-reference__action")
+      .first()
+      .evaluate((element) => getComputedStyle(element).backgroundColor);
+    expect(actionSurface).not.toBe("rgb(255, 255, 255)");
+  });
+
   test("the scholarly surface has no automated accessibility violations", async ({
     page,
   }) => {

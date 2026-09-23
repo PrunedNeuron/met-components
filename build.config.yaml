@@ -24,6 +24,11 @@ colors:
   text: "#17171a"
   text-muted: "#45454b"
   surface: "#eeeeef"
+  # A lighter, elevated surface for content that floats above the page
+  # (e.g. the scholarly citation/xref preview card) - distinct from the
+  # general `surface` token above so raising this doesn't also change
+  # ordinary section backgrounds.
+  surface-elevated: "#ffffff"
 
 radius:
   sm: 4px
