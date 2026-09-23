@@ -27,7 +27,10 @@ met-reference {
 
 /* Inline scientific links remain readable before their independently-lazy
    custom-element chunks upgrade. `text` is deliberately authoritative here:
-   generated author/year labels require reference metadata and therefore JS. */
+   generated author/year labels require reference metadata and therefore JS.
+   Without an authored `text` override, the raw `ref`/`target` identifier is
+   shown instead - still readable and still a working native fragment link,
+   never an empty/undefined-looking citation. */
 met-cite:not(:defined),
 met-xref:not(:defined) {
   display: inline;
@@ -35,10 +38,25 @@ met-xref:not(:defined) {
 
 met-cite:not(:defined)::before,
 met-xref:not(:defined)::before {
-  content: attr(text);
   color: inherit;
   text-decoration: underline dotted var(--met-color-accent, currentColor);
   text-underline-offset: 4px;
+}
+
+met-cite:not(:defined)[text]::before {
+  content: attr(text);
+}
+
+met-cite:not(:defined):not([text])::before {
+  content: attr(ref);
+}
+
+met-xref:not(:defined)[text]::before {
+  content: attr(text);
+}
+
+met-xref:not(:defined):not([text])::before {
+  content: attr(target);
 }
 
 met-bibliography:not(:defined) {

@@ -17,6 +17,8 @@ export type XrefProps = {
   target: string;
   /** Exact visible label; otherwise derived from supported targets. */
   text?: string;
+  /** The derived label's length: the full title, or a shortened form (e.g. "Figure 2" -> "Fig. 2"). */
+  format?: "full" | "short";
   /** Enables the read-only target hover/focus preview. */
   preview?: boolean;
   /** Smoothly scrolls to the target unless reduced motion is requested. */
@@ -27,9 +29,17 @@ export type XrefProps = {
 
 const warnedMissingTargets = new Set<string>();
 
+/** Shortens a label only when it clearly begins with "Figure" - anything
+ * else is returned unchanged rather than guessed at. */
+function shortenLabel(label: string): string {
+  const match = /^Figure\s+(.+)$/.exec(label);
+  return match ? `Fig. ${match[1]}` : label;
+}
+
 export function Xref({
   target: rawTarget,
   text,
+  format = "full",
   preview = true,
   smooth = true,
   highlight = true,
@@ -57,7 +67,12 @@ export function Xref({
       : plainCaption;
   const source = descriptor?.src || figure?.getAttribute("src") || undefined;
   const image = source && isSafeUrl(source, true) ? source : undefined;
-  const label = text || title || targetId;
+  const derivedLabel = title || targetId;
+  const label =
+    text ||
+    (format === "short" && derivedLabel
+      ? shortenLabel(derivedLabel)
+      : derivedLabel);
 
   useEffect(installScholarHashEnhancement, []);
   useEffect(() => {

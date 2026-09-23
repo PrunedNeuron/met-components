@@ -44,6 +44,28 @@ describe("<met-xref>", () => {
     });
   });
 
+  it('derives a shortened label with format="short", only for labels that clearly begin with Figure', async () => {
+    const figure = document.createElement("met-figure");
+    figure.id = "fig-turbulence";
+    figure.setAttribute("title", "Figure 2");
+    document.body.append(figure);
+
+    const element = xref("fig-turbulence");
+    element.setAttribute("format", "short");
+    await waitFor(() =>
+      expect(element.shadowRoot?.querySelector("a")).toHaveTextContent(
+        "Fig. 2",
+      ),
+    );
+
+    figure.setAttribute("title", "Conceptual overview");
+    await waitFor(() =>
+      expect(element.shadowRoot?.querySelector("a")).toHaveTextContent(
+        "Conceptual overview",
+      ),
+    );
+  });
+
   it("keeps an explicit label and native fragment link when its target is missing", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const element = xref("missing-figure", "Fig. 99");

@@ -22,6 +22,17 @@ export const xrefContract = defineComponentContract<XrefProps>()({
       security: "plain-text",
       description: "Exact visible cross-reference label.",
     },
+    format: {
+      attribute: "format",
+      kind: "enum",
+      values: ["full", "short"],
+      default: "full",
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        'The derived label\'s length - the full title, or a shortened form (e.g. "Figure 2" -> "Fig. 2").',
+    },
     preview: {
       attribute: "preview",
       kind: "boolean",

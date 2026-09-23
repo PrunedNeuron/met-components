@@ -324,6 +324,19 @@ test.describe("scholarly references without JavaScript", () => {
     ).toBe("(Kötsche et al., 2026)");
     await expect(page.locator("#cite-kotsche a")).toHaveCount(0);
   });
+
+  test("a citation without a text override falls back to its raw ref identifier", async ({
+    page,
+  }) => {
+    await page.goto("/scholarly.html");
+    expect(
+      await page
+        .locator("#cite-no-text")
+        .evaluate((element) =>
+          getComputedStyle(element, "::before").content.replaceAll('"', ""),
+        ),
+    ).toBe("ref-same-tab");
+  });
 });
 
 test.describe("scholarly references on touch", () => {

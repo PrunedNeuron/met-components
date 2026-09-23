@@ -9,7 +9,6 @@ const meta = {
   component: Xref,
   args: {
     target: "fig-2026-turbulence",
-    text: "Fig. 2",
     preview: true,
     smooth: true,
     highlight: true,
@@ -25,6 +24,7 @@ const meta = {
             attrs: {
               target: args.target,
               ...(args.text ? { text: args.text } : {}),
+              ...(args.format ? { format: args.format } : {}),
               ...(args.preview === undefined
                 ? {}
                 : { preview: String(args.preview) }),
@@ -59,3 +59,5 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
+export const Short: Story = { args: { format: "short" } };
+export const TextOverride: Story = { args: { text: "Fig. 2" } };
