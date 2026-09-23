@@ -34,7 +34,14 @@
   display: block;
   container: met-tabs / inline-size;
 
-  --met-tabs-gap: 2px;
+  /* 4px, not 2px - the soft/pill variants paint a real background box per
+     tab (not just text), so a very tight gap reads as the backgrounds
+     crowding/nearly touching one another rather than as distinct
+     buttons - confirmed as a real regression via a real-browser
+     screenshot, not just a stylesheet inspection. Enough room for each
+     tab's own hover/active background to read as its own separate,
+     clearly-bounded control. */
+  --met-tabs-gap: 4px;
   /* Internal-only "-base" defaults, NOT the public custom-property names
      themselves (see the `[data-density]` rules and `.met-tabs__tablist`/
      `.met-tabs__tab` consumption below) - an author's own
@@ -286,15 +293,7 @@
   transition:
     background var(--met-duration-fast) var(--met-easing-standard),
     color var(--met-duration-fast) var(--met-easing-standard),
-    border-color var(--met-duration-fast) var(--met-easing-standard),
-    transform var(--met-duration-fast) var(--met-easing-standard);
-}
-/* A small, orientation-agnostic hover lift (`scale`, not a directional
-   `translate` - identical, correct effect whether tabs run in a row or a
-   column, with no separate vertical-orientation override needed). Kept
-   deliberately subtle (3%) - a hint of interactivity, not a bounce. */
-.met-tabs__tab:hover:not(:disabled):not([aria-selected="true"]) {
-  transform: scale(1.03);
+    border-color var(--met-duration-fast) var(--met-easing-standard);
 }
 .met-tabs__tab:disabled {
   cursor: not-allowed;
