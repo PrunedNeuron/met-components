@@ -95,7 +95,16 @@ export async function navigateToScholarTarget(
 
 let hashEnhancementInstalled = false;
 
-/** Adds target highlighting to initial/back-forward scholarly fragments; Tabs remains the owner of reveal state. */
+/**
+ * Adds target highlighting to initial/back-forward scholarly fragments.
+ * Reuses `navigateToScholarTarget`'s own reveal sequencing (locate target
+ * -> activate containing tabs via their public `activate()` -> wait for
+ * layout/reveal -> scroll -> highlight) instead of racing Tabs' own,
+ * separate URL-sync effect: without this, a target inside an initially
+ * inactive `<met-tab>` could be highlighted while its panel is still
+ * hidden, if Tabs' own reveal happened to settle later. Never rewrites
+ * the fragment (already correct) or steals focus.
+ */
 export function installScholarHashEnhancement(): void {
   if (hashEnhancementInstalled || typeof window === "undefined") return;
   hashEnhancementInstalled = true;
@@ -110,7 +119,10 @@ export function installScholarHashEnhancement(): void {
     const target = document.getElementById(id);
     if (!(target instanceof HTMLElement)) return;
     if (!target.matches("met-reference, met-figure, wiki-figure")) return;
-    void nextLayout().then(() => highlightScholarTarget(target));
+    void navigateToScholarTarget(target, {
+      updateFragment: false,
+      focus: false,
+    });
   };
   window.addEventListener("hashchange", enhance);
   queueMicrotask(enhance);

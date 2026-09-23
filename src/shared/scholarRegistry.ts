@@ -42,13 +42,18 @@ function queueSync(): void {
   queueMicrotask(sync);
 }
 
-const SCHOLAR_SELECTOR = "met-reference, met-cite";
+// met-figure/wiki-figure included alongside the citation/reference tags
+// themselves: a figure xref target's title/caption/src feeds its preview
+// (see Xref.tsx), so an attribute change directly on one still matters -
+// not just met-reference/met-cite.
+const SCHOLAR_SELECTOR = "met-reference, met-cite, met-figure, wiki-figure";
 
 /** Whether a mutation record's target/added/removed node is a scholarly
  * element itself, inside one, or (for a removed/added subtree) contains
  * one - so an unrelated document mutation elsewhere on the page (a live
- * counter, streaming content, an unrelated app region) never triggers a
- * full registry rescan. */
+ * counter, streaming content, an unrelated app region, or an attribute
+ * matching the filter below on some other element entirely) never
+ * triggers a full registry rescan. */
 function isRelevantNode(node: Node): boolean {
   const element = node instanceof Element ? node : node.parentElement;
   if (!element) return false;
@@ -61,7 +66,7 @@ function isRelevantNode(node: Node): boolean {
 
 function queueSyncIfRelevant(records: MutationRecord[]): void {
   for (const record of records) {
-    if (record.type === "attributes" || isRelevantNode(record.target)) {
+    if (isRelevantNode(record.target)) {
       queueSync();
       return;
     }

@@ -41,4 +41,37 @@ describe("scholarRegistry mutation scoping", () => {
 
     unsubscribe();
   });
+
+  it("ignores a watched-attribute-name mutation on an unrelated element, but resyncs the same attribute on a scholarly element", async () => {
+    const unsubscribe = subscribeScholarRegistry(() => {});
+
+    // "id"/"title"/"src" are all in the registry's own attributeFilter -
+    // this proves that alone is no longer enough to trigger a resync.
+    const unrelated = document.createElement("div");
+    unrelated.id = "unrelated-before";
+    document.body.append(unrelated);
+    await flush();
+    const versionAfterAdd = getScholarRegistryVersion();
+
+    unrelated.id = "unrelated-after";
+    unrelated.setAttribute("title", "some unrelated title");
+    unrelated.setAttribute("src", "some-unrelated-src.png");
+    await flush();
+    expect(getScholarRegistryVersion()).toBe(versionAfterAdd);
+
+    const reference = document.createElement("met-reference");
+    reference.id = "ref-attr-scoping-test";
+    document.body.append(reference);
+    await flush();
+    const versionAfterReferenceAdd = getScholarRegistryVersion();
+    expect(versionAfterReferenceAdd).toBeGreaterThan(versionAfterAdd);
+
+    reference.setAttribute("year", "2024");
+    await flush();
+    expect(getScholarRegistryVersion()).toBeGreaterThan(
+      versionAfterReferenceAdd,
+    );
+
+    unsubscribe();
+  });
 });

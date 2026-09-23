@@ -183,17 +183,23 @@ test.describe("scholarly navigation, tabs, and actions", () => {
     await expect(citationLink(page, "#cite-kotsche")).toBeFocused();
   });
 
-  test("an initial deep link to a reference inside an inactive tab reveals it", async ({
+  test("an initial deep link to a reference inside an inactive tab reveals it, highlighting only after the panel is visible", async ({
     page,
   }) => {
     await page.goto("/scholarly.html#ref-2026-kotsche-2026");
     const tabs = page.locator("#report-tabs");
+    const target = page.locator("#ref-2026-kotsche-2026");
     await tabs.locator('[role="tablist"]').waitFor();
     await expect(page.locator("#final-report-2026")).toBeVisible();
     await expect(
       tabs.getByRole("tab", { name: "Final Report 2026" }),
     ).toHaveAttribute("aria-selected", "true");
     await expect(page).toHaveURL(/#ref-2026-kotsche-2026$/);
+    // The highlight only ever means anything once the target is actually
+    // visible - asserting both together catches a highlight applied while
+    // still hidden inside an inactive panel (a race with Tabs' own reveal).
+    await expect(target).toBeVisible();
+    await expect(target).toHaveAttribute("data-met-target-highlight", "");
   });
 
   test("reduced motion uses instant scrolling and disables preview movement", async ({
@@ -372,6 +378,22 @@ test.describe("scholarly references without JavaScript", () => {
           getComputedStyle(element, "::before").content.replaceAll('"', ""),
         ),
     ).toBe("ref-same-tab");
+  });
+
+  test("legacy references show a bullet-list look before upgrade, not the modern padded/bordered default", async ({
+    page,
+  }) => {
+    await page.goto("/scholarly.html");
+    const legacyReference = page.locator("#ref-legacy-one");
+    await expect(legacyReference).toBeVisible();
+    await expect(legacyReference).toHaveCSS("display", "list-item");
+    await expect(legacyReference).toHaveCSS("border-bottom-style", "none");
+    await expect(legacyReference).toHaveCSS("padding-top", "0px");
+    await expect(legacyReference).toHaveCSS("padding-bottom", "0px");
+
+    // The modern (non-legacy) default still gets its row separator/padding.
+    const modernReference = page.locator("#ref-2026-kotsche-2026");
+    await expect(modernReference).toHaveCSS("border-bottom-style", "solid");
   });
 });
 

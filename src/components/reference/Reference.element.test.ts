@@ -84,6 +84,26 @@ describe("<met-bibliography>/<met-reference>", () => {
     );
   });
 
+  it("leaves a modified click on the Cited N× backlink to native anchor behavior", async () => {
+    const citation = document.createElement("met-cite");
+    citation.setAttribute("ref", "ref-kotsche-2026");
+    document.body.append(citation);
+    const { reference } = mount();
+    const backlink = await waitFor(() => {
+      const link = reference.shadowRoot?.querySelector(
+        ".met-reference__action--backlink",
+      ) as HTMLAnchorElement;
+      expect(link).toHaveTextContent("Cited 1×");
+      return link;
+    });
+
+    // dispatchEvent returns false only when preventDefault() was called -
+    // by the time it returns, every handler has already run.
+    expect(fireEvent.click(backlink, { ctrlKey: true })).toBe(true);
+    expect(fireEvent.click(backlink, { button: 1 })).toBe(true);
+    expect(fireEvent.click(backlink)).toBe(false);
+  });
+
   it("generates a readable fallback only when no body was authored", async () => {
     const reference = document.createElement("met-reference");
     reference.id = "metadata-only";

@@ -107,6 +107,19 @@ describe("ReferenceMetadata", () => {
     );
   });
 
+  it("escapes a literal backslash in a single pass, without re-escaping its own substitution's braces", () => {
+    // A naive chain of .replaceAll() calls turns "\" into "\textbackslash{}"
+    // first, then a later brace-escaping step would re-escape THOSE
+    // braces too ("\textbackslash\{\}") - single-pass escaping must not.
+    const bibtex = referenceToBibtex({
+      ...metadata,
+      title: "C:\\path & {braced} value",
+    });
+    expect(bibtex).toContain(
+      "title = {C:\\textbackslash{}path \\& \\{braced\\} value}",
+    );
+  });
+
   it("generates a readable metadata fallback without fake fields", () => {
     const fallback = formatReferenceFallback(metadata);
     expect(fallback).toContain("Snow microphysical processes");

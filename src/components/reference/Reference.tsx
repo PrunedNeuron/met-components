@@ -243,6 +243,18 @@ export function Reference({
                 href={`#${encodeURIComponent(firstCitation.id)}`}
                 title="Return to the first citation"
                 onClick={(event) => {
+                  // Leave a modified click (open in new tab/window, ...)
+                  // or a non-primary button to native anchor behavior,
+                  // matching ScholarLink's own click handling.
+                  if (
+                    event.button !== 0 ||
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey
+                  ) {
+                    return;
+                  }
                   event.preventDefault();
                   void navigateToScholarTarget(firstCitation, {
                     updateFragment: true,

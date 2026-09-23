@@ -103,23 +103,34 @@ export function formatReferenceFallback(metadata: ReferenceMetadata): string {
     .join(", ");
 }
 
-/** Escapes the TeX-special characters BibTeX field values can plausibly
- * contain - backslash and braces first (so the backslashes this itself
- * introduces below are never re-escaped), then the other characters TeX
+/** One substitution per TeX-special character BibTeX field values can
+ * plausibly contain - backslash and braces, plus the other characters TeX
  * gives special meaning: & % $ # _ (simple backslash escapes) and ~ ^
  * (which need a TeX command, not a bare backslash, to render literally). */
+const BIBTEX_ESCAPES: Readonly<Record<string, string>> = {
+  "\\": "\\textbackslash{}",
+  "{": "\\{",
+  "}": "\\}",
+  "&": "\\&",
+  "%": "\\%",
+  $: "\\$",
+  "#": "\\#",
+  _: "\\_",
+  "~": "\\textasciitilde{}",
+  "^": "\\textasciicircum{}",
+};
+
+/** Single-pass escape: a global regex + function replacer scans the
+ * ORIGINAL string exactly once, substituting each special character as
+ * it's found - unlike a chain of `.replaceAll()` calls, none of the
+ * escaped output (e.g. the `{}` a backslash's own `\textbackslash{}`
+ * substitution introduces) is ever re-scanned/re-escaped by a later step
+ * in the chain. */
 function escapeBibtex(value: string): string {
-  return value
-    .replaceAll("\\", "\\textbackslash{}")
-    .replaceAll("{", "\\{")
-    .replaceAll("}", "\\}")
-    .replaceAll("&", "\\&")
-    .replaceAll("%", "\\%")
-    .replaceAll("$", "\\$")
-    .replaceAll("#", "\\#")
-    .replaceAll("_", "\\_")
-    .replaceAll("~", "\\textasciitilde{}")
-    .replaceAll("^", "\\textasciicircum{}");
+  return value.replace(
+    /[\\{}&%$#_~^]/g,
+    (character) => BIBTEX_ESCAPES[character] ?? character,
+  );
 }
 
 function defaultBibtexKey(metadata: ReferenceMetadata): string {
