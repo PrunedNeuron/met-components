@@ -122,6 +122,24 @@ describe("<met-bibliography>/<met-reference>", () => {
     });
   });
 
+  it("legacy always shows label as a bold line, never a heading, regardless of heading-level", async () => {
+    const { bibliography } = mount();
+    bibliography.setAttribute("variant", "legacy");
+    bibliography.setAttribute("heading-level", "2");
+    await waitFor(() => {
+      const label = bibliography.shadowRoot?.querySelector(
+        ".met-bibliography__legacy-label",
+      );
+      expect(label).not.toBeNull();
+      expect(label?.querySelector("strong")).toHaveTextContent("References");
+      expect(label?.textContent).toBe("References:");
+      expect(bibliography.shadowRoot?.querySelector("h2")).toBeNull();
+      expect(
+        bibliography.shadowRoot?.querySelector(".met-bibliography"),
+      ).toHaveAttribute("aria-labelledby", label?.id);
+    });
+  });
+
   it("defaults an unknown/missing reference type to @misc in generated BibTeX", async () => {
     const clipboard = { writeText: vi.fn().mockResolvedValue(undefined) };
     Object.defineProperty(navigator, "clipboard", {

@@ -311,6 +311,31 @@ test.describe("scholarly navigation, tabs, and actions", () => {
       page.locator("#ref-2026-kotsche-2026 .met-reference__actions"),
     ).toHaveCSS("display", "none");
   });
+
+  test("legacy variant shows a bold label line and tightly-spaced bullet references, no cards or actions", async ({
+    page,
+  }) => {
+    await page.goto("/scholarly.html");
+    const bibliography = page.locator("#refs-legacy");
+    const label = bibliography.locator(".met-bibliography__legacy-label");
+    await expect(label).toHaveText("References:");
+    await expect(label.locator("strong")).toHaveText("References");
+
+    const first = page.locator("#ref-legacy-one");
+    const second = page.locator("#ref-legacy-two");
+    await expect(first.locator(".met-reference__actions")).toHaveCount(0);
+    await expect(first.locator(".met-reference__number")).toHaveCount(0);
+
+    const firstBox = await first.boundingBox();
+    const secondBox = await second.boundingBox();
+    expect(firstBox).not.toBeNull();
+    expect(secondBox).not.toBeNull();
+    const gap =
+      (secondBox?.y ?? 0) - ((firstBox?.y ?? 0) + (firstBox?.height ?? 0));
+    // Tight, DokuWiki-<li>-like spacing: no visible per-item padding, just
+    // ordinary line-height between wrapped bullet items.
+    expect(gap).toBeLessThan(4);
+  });
 });
 
 test.describe("scholarly references without JavaScript", () => {

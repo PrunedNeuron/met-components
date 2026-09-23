@@ -205,13 +205,18 @@ export const LegacyDokuwiki: Story = {
         font: "15px/1.5 Georgia, 'Times New Roman', serif",
       }}
     >
-      <h2 style={{ marginTop: 0, fontFamily: "Arial, sans-serif" }}>
-        References
-      </h2>
+      {/* Reproduces the real DokuWiki source exactly - a bold
+          "**References**:" line + "\\" break inside <WRAP leftalign>,
+          never a wiki heading - see the component's own legacy-label
+          rendering. */}
       <RealElement
         spec={{
           name: "bibliography",
-          attrs: { id: "refs-2026", variant: "legacy" },
+          attrs: {
+            id: "refs-2026",
+            label: "References",
+            variant: "legacy",
+          },
           children: legacyReferences,
         }}
       />

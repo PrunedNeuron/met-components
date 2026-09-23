@@ -37,10 +37,18 @@ export function Bibliography({
 }: BibliographyProps & { container?: ShadowRoot }) {
   const headingId = `met-bibliography-${useId().replaceAll(":", "")}`;
   const host = container?.host;
-  const showHeading = Boolean(label) && headingLevel !== "none";
+  // Legacy replicates a real DokuWiki page's own literal source - a bold
+  // "**References**:" line followed by a manual "\\" break, never an
+  // actual wiki heading - so its label always renders that way,
+  // independent of heading-level (which has no equivalent in that source
+  // to duplicate in the first place).
+  const showLegacyLabel = variant === "legacy" && Boolean(label);
+  const showHeading =
+    !showLegacyLabel && Boolean(label) && headingLevel !== "none";
   const HeadingTag = showHeading
     ? (`h${headingLevel}` as "h2" | "h3" | "h4" | "h5" | "h6")
     : undefined;
+  const labelledById = showLegacyLabel || showHeading ? headingId : undefined;
 
   useLayoutEffect(() => {
     if (!(host instanceof HTMLElement)) return;
@@ -63,10 +71,14 @@ export function Bibliography({
       className="met-bibliography"
       data-variant={variant}
       data-density={density}
-      aria-label={label && !showHeading ? label : undefined}
-      aria-labelledby={showHeading ? headingId : undefined}
+      aria-label={label && !labelledById ? label : undefined}
+      aria-labelledby={labelledById}
     >
-      {showHeading && HeadingTag ? (
+      {showLegacyLabel ? (
+        <p id={headingId} className="met-bibliography__legacy-label">
+          <strong>{label}</strong>:
+        </p>
+      ) : showHeading && HeadingTag ? (
         <HeadingTag
           id={headingId}
           className="met-bibliography__heading"

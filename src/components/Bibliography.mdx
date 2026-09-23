@@ -67,14 +67,26 @@ its own visible heading.
 </met>
 ```
 
-Legacy/current-site appearance:
+`variant="legacy"` reproduces the exact current SPP2115 DokuWiki source -
+a bold `**References**:` line followed by a manual `\\` break, never a
+real wiki heading - so `label` always renders that way for `legacy`,
+regardless of `heading-level` (which has nothing to duplicate there in
+the first place):
 
 ```text
-=== References ===
-
-<met bibliography label="References" heading-level="none" variant="legacy">
+<met bibliography label="References" variant="legacy">
 <met reference id="kotsche-2026" ...>...</met>
 </met>
+```
+
+renders the same as the original:
+
+```text
+<WRAP leftalign>
+**References**:
+\\
+  * Kötsche, A., M. Maahn, ...
+</WRAP>
 ```
 
 ## Bibliography API

@@ -33,13 +33,16 @@
 }
 
 /* Compact DokuWiki-style bullet look: an ordinary list marker, no card,
-   no row separator, no hover surface, inherited page typography. */
+   no row separator, no hover surface, inherited page typography. Zero
+   padding, matching a plain <li> - the only spacing between entries is
+   ordinary line-height, exactly like the real DokuWiki <WRAP>/<ul> output
+   this variant reproduces. */
 .met-reference[data-variant="legacy"] {
   display: list-item;
   list-style-type: disc;
   list-style-position: outside;
   margin-inline-start: 0;
-  padding: 0.15rem 0;
+  padding: 0;
   border-radius: 0;
 }
 
