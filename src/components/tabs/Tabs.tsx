@@ -298,6 +298,12 @@ export function Tabs({
   const [focusedId, setFocusedId] = useState<string | undefined>(undefined);
 
   const previousAuthoredActiveRef = useRef(authoredActive);
+  // Values written by this component's own live-selection reflection.
+  // The active attribute is observed by the custom-element adapter, so
+  // reflecting it causes a fresh React render that otherwise looks like
+  // a real author/API write. Mark internal writes before setAttribute()
+  // and consume the marker in the structural effect below.
+  const internallyReflectedActiveValuesRef = useRef(new Set<string>());
   // Frozen at mount, NEVER updated afterward - unlike the live
   // `authoredActive` prop (which the active-reflection effect below
   // deliberately makes track the user's own last selection once they
@@ -437,7 +443,11 @@ export function Tabs({
       );
       return;
     }
+    const wasInternalReflection =
+      authoredActive !== undefined &&
+      internallyReflectedActiveValuesRef.current.delete(authoredActive);
     const authoredChanged =
+      !wasInternalReflection &&
       authoredActive !== previousAuthoredActiveRef.current;
     previousAuthoredActiveRef.current = authoredActive;
 
@@ -555,6 +565,7 @@ export function Tabs({
         currentId !== undefined &&
         hostEl.getAttribute("active") !== currentId
       ) {
+        internallyReflectedActiveValuesRef.current.add(currentId);
         hostEl.setAttribute("active", currentId);
       }
     });
