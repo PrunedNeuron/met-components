@@ -30,12 +30,13 @@ export const bibliographyContract =
       variant: {
         attribute: "variant",
         kind: "enum",
-        values: ["plain", "soft"],
+        values: ["plain", "soft", "legacy"],
         default: "plain",
         configurableDefault: true,
         inheritable: false,
         security: "none",
-        description: "Transparent rows or a subtly tinted section.",
+        description:
+          "Transparent rows, a subtly tinted section, or the compact legacy DokuWiki bullet-list look.",
       },
       numbered: {
         attribute: "numbered",

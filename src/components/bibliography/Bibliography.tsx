@@ -5,8 +5,8 @@ export type BibliographyProps = {
   id?: string;
   /** Visible bibliography heading. */
   label?: string;
-  /** Transparent rows by default, or a subtly tinted section. */
-  variant?: "plain" | "soft";
+  /** Transparent rows, a subtly tinted section, or the compact legacy DokuWiki look. */
+  variant?: "plain" | "soft" | "legacy";
   /** Shows quiet ordinal numbers beside direct reference children. */
   numbered?: boolean;
   /** Controls DOI/copy/BibTeX actions on child references. */

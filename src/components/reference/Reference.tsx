@@ -42,7 +42,7 @@ type BibliographySettings = {
   actions: "auto" | "none";
   backlinks: boolean;
   density: "compact" | "comfortable";
-  variant: "plain" | "soft";
+  variant: "plain" | "soft" | "legacy";
   number?: number;
 };
 
@@ -69,7 +69,11 @@ function readSettings(host: HTMLElement): BibliographySettings {
         ? "comfortable"
         : "compact",
     variant:
-      parent.dataset.metBibliographyVariant === "soft" ? "soft" : "plain",
+      parent.dataset.metBibliographyVariant === "soft"
+        ? "soft"
+        : parent.dataset.metBibliographyVariant === "legacy"
+          ? "legacy"
+          : "plain",
     number: Math.max(1, references.indexOf(host) + 1),
   };
 }
@@ -178,7 +182,7 @@ export function Reference({
       data-numbered={settings.numbered}
       part="entry"
     >
-      {settings.numbered ? (
+      {settings.numbered && settings.variant !== "legacy" ? (
         <span
           className="met-reference__number"
           part="number"
@@ -191,7 +195,7 @@ export function Reference({
         <div className="met-reference__content" part="content">
           {hasBody ? <slot /> : formatReferenceFallback(metadata)}
         </div>
-        {settings.actions === "auto" ? (
+        {settings.actions === "auto" && settings.variant !== "legacy" ? (
           <div className="met-reference__actions" part="actions">
             {metadata.doi ? (
               <>

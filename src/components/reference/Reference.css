@@ -28,8 +28,23 @@
 }
 
 .met-reference[data-variant="soft"],
-.met-reference:hover {
+.met-reference:not([data-variant="legacy"]):hover {
   background: var(--met-reference-hover);
+}
+
+/* Compact DokuWiki-style bullet look: an ordinary list marker, no card,
+   no row separator, no hover surface, inherited page typography. */
+.met-reference[data-variant="legacy"] {
+  display: list-item;
+  list-style-type: disc;
+  list-style-position: outside;
+  margin-inline-start: 0;
+  padding: 0.15rem 0;
+  border-radius: 0;
+}
+
+.met-reference[data-variant="legacy"] .met-reference__content {
+  line-height: inherit;
 }
 
 .met-reference__number {
