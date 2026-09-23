@@ -1,5 +1,5 @@
-import { waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "../tab/Tab.element";
 import "./Tabs.element";
 
@@ -269,16 +269,72 @@ describe("<met-tabs> custom element (real attribute path)", () => {
     });
   });
 
-  it("skips a blank/whitespace-only label's fallback heading emission concern on the TS side: warns and falls back to the tab's id as visible text", async () => {
+  it.each([
+    ["missing", ""],
+    ["empty", ' label=""'],
+    ["whitespace-only", ' label="   "'],
+  ])("does not enhance when a label is %s", async (_case, labelAttribute) => {
+    const spy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const el = mountTabs(
-      '<met-tab id="a" label="   "></met-tab><met-tab id="b" label="B"></met-tab>',
+      `<met-tab id="a"${labelAttribute}></met-tab><met-tab id="b" label="B"></met-tab>`,
     );
+
     await waitFor(() => {
-      const buttons = Array.from(
-        el.shadowRoot?.querySelectorAll('[role="tab"]') ?? [],
-      );
-      expect(buttons.map((b) => b.textContent)).toContain("a");
+      expect(spy).toHaveBeenCalledWith(expect.stringContaining("non-empty"));
     });
+    expect(el.shadowRoot?.querySelector('[role="tablist"]')).toBeNull();
+    expect((el.querySelector("#a") as HTMLElement).hidden).toBe(false);
+    expect((el.querySelector("#b") as HTMLElement).hidden).toBe(false);
+    spy.mockRestore();
+  });
+
+  it("reconciles the roving tab stop when the focused/active tab is disabled, renamed, or removed", async () => {
+    for (const mutation of ["disable", "rename", "remove"] as const) {
+      const el = mountTabs(
+        '<met-tab id="a" label="A"></met-tab>' +
+          '<met-tab id="b" label="B"></met-tab>' +
+          '<met-tab id="c" label="C"></met-tab>',
+      );
+      await waitFor(() => {
+        expect(el.shadowRoot?.querySelectorAll('[role="tab"]')).toHaveLength(3);
+      });
+
+      const buttonB = Array.from(
+        el.shadowRoot?.querySelectorAll('[role="tab"]') ?? [],
+      ).find((button) => button.textContent === "B") as HTMLButtonElement;
+      await act(async () => {
+        buttonB.click();
+        await Promise.resolve();
+      });
+      await waitFor(() =>
+        expect(buttonB).toHaveAttribute("aria-selected", "true"),
+      );
+
+      const tabB = el.querySelector('[id="b"]') as HTMLElement;
+      await act(async () => {
+        if (mutation === "disable") tabB.setAttribute("disabled", "");
+        if (mutation === "rename") tabB.id = "renamed-b";
+        if (mutation === "remove") tabB.remove();
+        await Promise.resolve();
+      });
+
+      await waitFor(() => {
+        const buttons = Array.from(
+          el.shadowRoot?.querySelectorAll('[role="tab"]') ?? [],
+        ) as HTMLButtonElement[];
+        const enabled = buttons.filter((button) => !button.disabled);
+        const rovingTargets = enabled.filter((button) => button.tabIndex === 0);
+        expect(rovingTargets).toHaveLength(1);
+        expect(rovingTargets[0]?.textContent).toBe("A");
+      });
+
+      await act(async () => {
+        el.remove();
+        await Promise.resolve();
+      });
+      hosts = hosts.filter((host) => host !== el);
+      window.history.replaceState(null, "", window.location.pathname);
+    }
   });
 
   it("does not enhance (and leaves fallback content stacked) with only one tab", async () => {

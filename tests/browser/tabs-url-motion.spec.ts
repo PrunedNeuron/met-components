@@ -81,6 +81,13 @@ test.describe("met-tabs (URL/deep-link sync)", () => {
       "aria-selected",
       "true",
     );
+    await tabs.evaluate((element) => {
+      element.addEventListener("met-tabs-change", (event) => {
+        (element as HTMLElement).dataset.lastTabsChange = JSON.stringify(
+          (event as CustomEvent).detail,
+        );
+      });
+    });
 
     await tabs.getByRole("tab", { name: "B" }).click();
     await expect(page).toHaveURL(/#ph-b$/);
@@ -99,8 +106,27 @@ test.describe("met-tabs (URL/deep-link sync)", () => {
       "aria-selected",
       "true",
     );
+    await expect(tabs.getByRole("tab", { name: "A" })).toHaveAttribute(
+      "tabindex",
+      "0",
+    );
+    await expect(tabs.getByRole("tab", { name: "B" })).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
+    await expect(tabs.getByRole("tab", { name: "B" })).toHaveAttribute(
+      "tabindex",
+      "-1",
+    );
     await expect(page.locator("met-tab#ph-a")).toBeVisible();
     await expect(page.locator("met-tab#ph-b")).toBeHidden();
+    await expect
+      .poll(() =>
+        tabs.evaluate((element) =>
+          JSON.parse((element as HTMLElement).dataset.lastTabsChange ?? "null"),
+        ),
+      )
+      .toEqual({ active: "ph-a", previous: "ph-b", source: "url" });
   });
 
   test('sync-url="false" never writes the URL fragment on tab-originated activation, but the tab itself still activates', async ({

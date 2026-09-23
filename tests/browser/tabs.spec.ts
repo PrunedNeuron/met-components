@@ -159,7 +159,7 @@ test.describe("met-tabs (core enhancement)", () => {
     expect(log.filter((entry) => entry === "doc-heard-it")).toHaveLength(1);
   });
 
-  test("the active property activates through the normal state path", async ({
+  test("the active property and activate() method use the normal state path", async ({
     page,
   }) => {
     await page.goto("/tabs.html");
@@ -169,10 +169,32 @@ test.describe("met-tabs (core enhancement)", () => {
     await page.evaluate(() => {
       const el = document.querySelector("met-tabs#tabs") as HTMLElement & {
         active?: string;
+        activate?: (id: string) => void;
       };
       el.active = "2025";
     });
 
+    await expect(page.locator('met-tab[id="2025"]')).toBeVisible();
+    await expect(tabs.getByRole("tab", { name: "2025" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+
+    await page.evaluate(() => {
+      const el = document.querySelector("met-tabs#tabs") as HTMLElement & {
+        active?: string;
+        activate?: (id: string) => void;
+      };
+      el.active = "abstract";
+    });
+    await expect(page.locator("met-tab#abstract")).toBeVisible();
+
+    await page.evaluate(() => {
+      const el = document.querySelector("met-tabs#tabs") as HTMLElement & {
+        activate?: (id: string) => void;
+      };
+      el.activate?.("2025");
+    });
     await expect(page.locator('met-tab[id="2025"]')).toBeVisible();
     await expect(tabs.getByRole("tab", { name: "2025" })).toHaveAttribute(
       "aria-selected",
@@ -358,20 +380,23 @@ test.describe("met-tabs (responsive/overflow)", () => {
       el.active = "o-8";
     });
 
-    const inView = await tabs.evaluate((el) => {
-      const scroller = el.shadowRoot?.querySelector(
-        ".met-tabs__scroller",
-      ) as HTMLElement;
-      const button = el.shadowRoot?.querySelector(
-        "#tab-button-o-8",
-      ) as HTMLElement;
-      const scrollerRect = scroller.getBoundingClientRect();
-      const buttonRect = button.getBoundingClientRect();
-      return (
-        buttonRect.left >= scrollerRect.left - 1 &&
-        buttonRect.right <= scrollerRect.right + 1
-      );
-    });
-    expect(inView).toBe(true);
+    await expect
+      .poll(() =>
+        tabs.evaluate((el) => {
+          const scroller = el.shadowRoot?.querySelector(
+            ".met-tabs__scroller",
+          ) as HTMLElement;
+          const button = el.shadowRoot?.querySelector(
+            "#tab-button-o-8",
+          ) as HTMLElement;
+          const scrollerRect = scroller.getBoundingClientRect();
+          const buttonRect = button.getBoundingClientRect();
+          return (
+            buttonRect.left >= scrollerRect.left - 1 &&
+            buttonRect.right <= scrollerRect.right + 1
+          );
+        }),
+      )
+      .toBe(true);
   });
 });

@@ -100,6 +100,12 @@ function validateTabs(tabs: readonly TabDescriptor[]): ValidationResult {
           'a <met-tab> is missing a stable "id" - refusing to enhance rather than create an unstable deep-link identity',
       };
     }
+    if (!tab.label.trim()) {
+      return {
+        valid: false,
+        reason: `tab "${tab.id}" is missing a non-empty "label" - leaving fallback content in place`,
+      };
+    }
     if (seenIds.has(tab.id)) {
       return {
         valid: false,
@@ -351,6 +357,17 @@ export function Tabs({
   const activeReflectPendingRef = useRef(false);
 
   const validation = validateTabs(tabs);
+  const enabledTabIds = validation.valid
+    ? validation.candidates
+        .filter((candidate) => !candidate.disabled)
+        .map((candidate) => candidate.id)
+    : [];
+  const effectiveFocusedId =
+    focusedId !== undefined && enabledTabIds.includes(focusedId)
+      ? focusedId
+      : state.activeId !== undefined && enabledTabIds.includes(state.activeId)
+        ? state.activeId
+        : enabledTabIds[0];
   const tabIds = useMemo(() => tabs.map((tab) => tab.id), [tabs]);
 
   // The one place "which tab is active" is ever computed from a fresh
@@ -407,12 +424,18 @@ export function Tabs({
   const requestReset = useCallback(
     (source: TabsActivationSource) => {
       if (!validation.valid) return;
-      const result = resolveNextActive({
+      const previous = stateRef.current.activeId;
+      const resolved = resolveNextActive({
         candidates: validation.candidates,
         currentActive: undefined,
         requestedActive: undefined,
         authoredActive: initialAuthoredActiveRef.current,
       });
+      const result: StateTransitionResult = {
+        ...resolved,
+        previous,
+        changed: resolved.active !== previous,
+      };
       if (result.changed) {
         lastChangeRef.current = { source, updateUrl: false };
         pendingChangeRef.current = { result, source };
@@ -421,6 +444,7 @@ export function Tabs({
         activeId: result.active,
         enhanced: result.active !== undefined,
       });
+      if (result.active !== undefined) setFocusedId(result.active);
     },
     [validation],
   );
@@ -449,15 +473,12 @@ export function Tabs({
     const authoredChanged =
       !wasInternalReflection &&
       authoredActive !== previousAuthoredActiveRef.current;
-    previousAuthoredActiveRef.current = authoredActive;
-
-    for (const tab of tabs) {
-      if (!tab.label.trim()) {
-        console.warn(
-          `met-tabs: tab "${tab.id}" has no label - falling back to its id as the visible label.`,
-        );
-      }
+    if (authoredChanged) {
+      // A genuine author/API write supersedes any internal values whose
+      // adapter renders were coalesced, so they must not mask a later write.
+      internallyReflectedActiveValuesRef.current.clear();
     }
+    previousAuthoredActiveRef.current = authoredActive;
 
     const result = resolveNextActive({
       candidates: validation.candidates,
@@ -766,7 +787,7 @@ export function Tabs({
         (event.target as HTMLElement).id ?? "",
       );
       const currentFocus =
-        targetId ?? focusedId ?? state.activeId ?? enabledIds[0] ?? "";
+        targetId ?? effectiveFocusedId ?? enabledIds[0] ?? "";
       const currentIndex = Math.max(0, enabledIds.indexOf(currentFocus));
 
       if (event.key === "Enter" || event.key === " ") {
@@ -820,7 +841,7 @@ export function Tabs({
     },
     [
       validation,
-      focusedId,
+      effectiveFocusedId,
       state.activeId,
       activation,
       loop,
@@ -912,7 +933,7 @@ export function Tabs({
         >
           {tabs.map((tab) => {
             const isActive = tab.id === state.activeId;
-            const isFocusTarget = (focusedId ?? state.activeId) === tab.id;
+            const isFocusTarget = effectiveFocusedId === tab.id;
             return (
               <button
                 key={tab.id}
@@ -931,9 +952,7 @@ export function Tabs({
                 tabIndex={isFocusTarget ? 0 : -1}
                 onClick={() => requestActivate(tab.id, "pointer", false)}
               >
-                <span className="met-tabs__tab-label">
-                  {tab.label.trim() || tab.id}
-                </span>
+                <span className="met-tabs__tab-label">{tab.label.trim()}</span>
               </button>
             );
           })}
