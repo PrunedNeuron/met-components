@@ -6,6 +6,7 @@ import { citeContract } from "./cite.contract";
 import { figureContract } from "./figure.contract";
 import { figureGridContract } from "./figure-grid.contract";
 import { mathContract } from "./math.contract";
+import { projectContract } from "./project.contract";
 import { referenceContract } from "./reference.contract";
 import { componentContracts } from "./registry";
 import { tabContract } from "./tab.contract";
@@ -15,7 +16,7 @@ import { xrefContract } from "./xref.contract";
 
 describe("componentContracts registry", () => {
   it("lists every known component contract exactly once", () => {
-    expect(componentContracts).toHaveLength(12);
+    expect(componentContracts).toHaveLength(13);
     const names = componentContracts.map((c) => c.name);
     expect(new Set(names).size).toBe(names.length);
   });
@@ -30,6 +31,7 @@ describe("componentContracts registry", () => {
     expect(names).toContain(tabsContract.name);
     expect(names).toContain(tabContract.name);
     expect(names).toContain(textContract.name);
+    expect(names).toContain(projectContract.name);
     expect(names).toContain(citeContract.name);
     expect(names).toContain(bibliographyContract.name);
     expect(names).toContain(referenceContract.name);

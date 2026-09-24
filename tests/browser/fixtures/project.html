@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Project fixture</title>
+<!-- Inlined verbatim from dokuwiki-plugin/metcomponents/inc/project.css -
+     action.php's own injectStylesheet() emits exactly this as a plain
+     <style> tag on every real DokuWiki page, independent of whether the
+     JS bundle below ever runs. This fixture is a plain static page (see
+     playwright.config.ts's own comment - no PHP involved), so it has to
+     carry its own copy the same way text.html already does for text.css. -->
+<style>
+met-project {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-inline: auto;
+
+  --met-project-radius-none: 0px;
+  --met-project-radius-sm: var(--met-radius-sm, 4px);
+  --met-project-radius-md: var(--met-radius-md, 6px);
+  --met-project-radius-lg: var(--met-radius-lg, 12px);
+  --met-project-radius-xl: 16px;
+
+  --met-project-shadow-none: none;
+  --met-project-shadow-subtle: 0 10px 28px rgba(16, 24, 40, 0.06);
+  --met-project-shadow-medium: 0 16px 40px rgba(16, 24, 40, 0.1);
+  --met-project-shadow-strong: 0 24px 56px rgba(16, 24, 40, 0.16);
+
+  --met-project-border-none: 0px solid transparent;
+  --met-project-border-subtle: 1px solid
+    color-mix(in srgb, var(--met-color-text, #17171a) 12%, transparent);
+  --met-project-border-strong: 1px solid
+    color-mix(in srgb, var(--met-color-text, #17171a) 28%, transparent);
+
+  --met-project-bg-elevated: var(--met-color-surface-elevated, #ffffff);
+  --met-project-bg-surface: var(--met-color-surface, #eeeeef);
+  --met-project-bg-transparent: transparent;
+  --met-project-bg-accent-soft: color-mix(
+    in srgb,
+    var(--met-color-accent, #2f6feb) 6%,
+    var(--met-color-surface-elevated, #ffffff)
+  );
+
+  --met-project-width-reading: 930px;
+  --met-project-width-default: 1240px;
+  --met-project-width-wide: 1440px;
+  --met-project-width-full: none;
+
+  --met-project-padding-none: 0px;
+  --met-project-padding-sm: 16px;
+  --met-project-padding-md: 24px;
+  --met-project-padding-lg: clamp(24px, 4vw, 48px);
+
+  --met-project-bg-resolved: var(--met-project-bg-elevated);
+  --met-project-border-resolved: var(--met-project-border-subtle);
+  --met-project-radius-resolved: var(--met-project-radius-xl);
+  --met-project-shadow-resolved: var(--met-project-shadow-subtle);
+  --met-project-overflow-resolved: clip;
+  --met-project-width-resolved: var(--met-project-width-default);
+  --met-project-padding-resolved: var(--met-project-padding-none);
+
+  max-width: var(--met-project-max-width, var(--met-project-width-resolved));
+  background: var(--met-project-background, var(--met-project-bg-resolved));
+  border: var(--met-project-border, var(--met-project-border-resolved));
+  border-radius: var(--met-project-radius, var(--met-project-radius-resolved));
+  box-shadow: var(--met-project-shadow, var(--met-project-shadow-resolved));
+  padding: var(--met-project-padding, var(--met-project-padding-resolved));
+  overflow: var(--met-project-overflow-resolved);
+}
+
+met-project[variant="plain"] {
+  --met-project-bg-resolved: var(--met-project-bg-transparent);
+  --met-project-border-resolved: var(--met-project-border-none);
+  --met-project-radius-resolved: var(--met-project-radius-none);
+  --met-project-shadow-resolved: var(--met-project-shadow-none);
+  --met-project-overflow-resolved: visible;
+}
+
+met-project[width="reading"] { --met-project-width-resolved: var(--met-project-width-reading); }
+met-project[width="default"] { --met-project-width-resolved: var(--met-project-width-default); }
+met-project[width="wide"] { --met-project-width-resolved: var(--met-project-width-wide); }
+met-project[width="full"] { --met-project-width-resolved: var(--met-project-width-full); }
+
+met-project[background="elevated"] { --met-project-bg-resolved: var(--met-project-bg-elevated); }
+met-project[background="surface"] { --met-project-bg-resolved: var(--met-project-bg-surface); }
+met-project[background="transparent"] { --met-project-bg-resolved: var(--met-project-bg-transparent); }
+met-project[background="accent-soft"] { --met-project-bg-resolved: var(--met-project-bg-accent-soft); }
+
+met-project[shadow="none"] { --met-project-shadow-resolved: var(--met-project-shadow-none); }
+met-project[shadow="subtle"] { --met-project-shadow-resolved: var(--met-project-shadow-subtle); }
+met-project[shadow="medium"] { --met-project-shadow-resolved: var(--met-project-shadow-medium); }
+met-project[shadow="strong"] { --met-project-shadow-resolved: var(--met-project-shadow-strong); }
+
+met-project[border="none"] { --met-project-border-resolved: var(--met-project-border-none); }
+met-project[border="subtle"] { --met-project-border-resolved: var(--met-project-border-subtle); }
+met-project[border="strong"] { --met-project-border-resolved: var(--met-project-border-strong); }
+
+met-project[radius="none"] { --met-project-radius-resolved: var(--met-project-radius-none); }
+met-project[radius="sm"] { --met-project-radius-resolved: var(--met-project-radius-sm); }
+met-project[radius="md"] { --met-project-radius-resolved: var(--met-project-radius-md); }
+met-project[radius="lg"] { --met-project-radius-resolved: var(--met-project-radius-lg); }
+met-project[radius="xl"] { --met-project-radius-resolved: var(--met-project-radius-xl); }
+
+met-project[overflow="clip"] { --met-project-overflow-resolved: clip; }
+met-project[overflow="visible"] { --met-project-overflow-resolved: visible; }
+
+met-project[padding="none"] { --met-project-padding-resolved: var(--met-project-padding-none); }
+met-project[padding="sm"] { --met-project-padding-resolved: var(--met-project-padding-sm); }
+met-project[padding="md"] { --met-project-padding-resolved: var(--met-project-padding-md); }
+met-project[padding="lg"] { --met-project-padding-resolved: var(--met-project-padding-lg); }
+
+@media print {
+  met-project {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    max-width: none;
+    width: auto;
+    overflow: visible;
+  }
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Project fixture</h1>
+
+<h2>Default (card)</h2>
+<met-project id="default"><p>Real authored project content.</p></met-project>
+
+<h2>variant="plain"</h2>
+<met-project id="plain" variant="plain"><p>Plain content.</p></met-project>
+
+<h2>Custom max-width</h2>
+<met-project id="custom-max-width" max-width="1360"><p>Custom max-width content.</p></met-project>
+
+<h2>Width presets</h2>
+<met-project id="width-reading" width="reading"><p>Reading width.</p></met-project>
+<met-project id="width-full" width="full"><p>Full width.</p></met-project>
+
+<h2>Nested components</h2>
+<met-project id="nested">
+  <met-tabs id="nested-tabs" label="Nested tabs">
+    <met-tab id="tab-a" label="A">
+      <h3 data-met-tab-fallback-heading>A</h3>
+      <p id="nested-tab-content">Nested tab content stays visible.</p>
+    </met-tab>
+    <met-tab id="tab-b" label="B">
+      <h3 data-met-tab-fallback-heading>B</h3>
+      <p>B content.</p>
+    </met-tab>
+  </met-tabs>
+</met-project>
+</main>
+<script type="module" src="./met-components.js"></script>
+</body>
+</html>

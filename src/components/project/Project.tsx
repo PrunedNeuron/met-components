@@ -1,0 +1,54 @@
+export type ProjectProps = {
+  /**
+   * `"card"` (default) is the polished CORSIPP-prototype surface;
+   * `"plain"` drops every card-chrome default (background, border,
+   * shadow, radius, clipping) while keeping the same width/container
+   * behavior. Deliberately not an HTML boolean like `card="false"` - see
+   * project.contract.ts's own comment.
+   */
+  variant?: "card" | "plain";
+  /** Named container width preset - see `maxWidth` for an exact pixel override. */
+  width?: "reading" | "default" | "wide" | "full";
+  /** Exact pixel `max-width`, overriding whatever `width` preset resolves to. */
+  maxWidth?: number;
+  /** Background surface token. */
+  background?: "elevated" | "surface" | "transparent" | "accent-soft";
+  /** Box-shadow elevation preset. */
+  shadow?: "none" | "subtle" | "medium" | "strong";
+  /** Outer border preset. */
+  border?: "none" | "subtle" | "strong";
+  /** Corner radius preset. */
+  radius?: "none" | "sm" | "md" | "lg" | "xl";
+  /** `overflow` - `"clip"` (default) lets nested full-width sections respect the card's own rounded corners. */
+  overflow?: "clip" | "visible";
+  /** Optional convenience inner padding - `"none"` (default) so children own their own spacing. */
+  padding?: "none" | "sm" | "md" | "lg";
+};
+
+// `<met-project>` has deliberately no React component and no Shadow DOM at
+// all - the same reasoning as `<met-tab>`/`<met-text>` (see each of their
+// own header comments, and `defineMetLightElement.ts`'s own header
+// comment for the full mechanism): the arbitrary authored project page -
+// a title, metadata, a `<met-tabs>` block, prose, figures, citations -
+// wrapped inside it IS the entire point. A shadow root with nothing
+// projecting into it would stop that content from being part of the
+// rendered tree the instant this upgrades.
+//
+// Unlike `<met-text>`, `<met-project>`'s visual effect (background,
+// border, shadow, radius, width, padding, overflow) is NOT expressed via
+// ordinary inherited CSS properties - box-model properties never
+// inherit - so it can't rely purely on a global attribute-selector
+// stylesheet reaching descendant content the way `<met-text>`'s
+// `text-align`/`text-transform`/`text-wrap` do. Instead,
+// `dokuwiki-plugin/metcomponents/inc/project.css` targets `met-project`
+// and its attributes DIRECTLY (not descendants), which still works
+// correctly before this custom element ever registers - see that file's
+// own header comment.
+//
+// `<met-project>` is registered via a small bespoke element
+// (`Project.element.ts`), not the generic `defineMetLightElement`,
+// because the numeric `max-width` prop needs one extra, genuinely
+// project-specific side effect (writing `--met-project-max-width` as an
+// inline style) that no other light element in this project needs -
+// see that file's own header comment for why this stays local rather
+// than generalizing `defineMetLightElement` itself.

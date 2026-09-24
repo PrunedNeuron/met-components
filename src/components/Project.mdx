@@ -1,0 +1,141 @@
+import { Controls, Meta, Primary } from "@storybook/addon-docs/blocks";
+import * as ProjectStories from "./project/Project.stories";
+import { projectContract } from "../contracts/project.contract";
+import { ComponentReference } from "./docs/ComponentReference";
+
+<Meta
+  of={ProjectStories}
+  summary="<met-project> - the top-level visual/container primitive for project pages: the outer article/card surface, closely reproducing the CORSIPP scholarly prototype."
+/>
+
+# Project
+
+`<met-project>` controls the **outer project/article surface** - the card
+shell a whole project page sits inside. Its default appearance closely
+reproduces the outer project/article card from the CORSIPP scholarly
+prototype: an elevated white surface, a quiet 1px border, a soft shadow,
+16px rounded corners, and no content padding of its own.
+
+It does **not** own:
+
+- title semantics
+- investigators / project metadata
+- tabs
+- prose typography
+- figures
+- citations
+- bibliography
+
+Those all remain composable children, authored exactly as they would be
+outside `<met-project>` - it wraps arbitrary DokuWiki flow content and
+nested met-components without cloning, serializing, or remounting any of
+it.
+
+## Recommended project-page structure
+
+```
+<met project>
+
+===== Project title =====
+
+Project metadata...
+
+<met tabs ...>
+    <met tab ...>
+        <met text justify wrap="pretty">
+            ...
+        </met>
+    </met>
+</met>
+
+</met>
+```
+
+Note the outer card itself carries **no padding by default** - its hero,
+tab bar, and panes own their own spacing independently, which is what
+lets a full-width tab strip visually join the card's own edges. Only set
+`padding` for a simpler page with no hero/tabs of its own.
+
+## Examples
+
+```
+<met project></met>
+
+<met project variant="plain"></met>
+
+<met project width="wide"></met>
+
+<met project max-width="1360"></met>
+
+<met project background="surface" shadow="none"></met>
+```
+
+## API
+
+- `variant="card" | "plain"` (default `card`) - `plain` drops the card
+  appearance (background/border/shadow/radius/clipping) while keeping the
+  same container/width behavior. Individual appearance props below still
+  override whichever this resolves to.
+- `width="reading" | "default" | "wide" | "full"` (default `default`) -
+  named project-container width presets (930px / 1240px / 1440px / no
+  finite max-width). The prototype corresponds to `width="default"`.
+- `max-width="<number>"` - an exact pixel maximum, overriding the `width`
+  preset (e.g. `max-width="1360"` means `max-width: 1360px`). Invalid or
+  non-positive values are ignored.
+- `background="elevated" | "surface" | "transparent" | "accent-soft"` -
+  maps to the shared surface tokens; `elevated` is the default under
+  `variant="card"`.
+- `shadow="none" | "subtle" | "medium" | "strong"` (default `subtle`) -
+  `subtle` closely matches the prototype's own
+  `0 10px 28px rgba(16, 24, 40, 0.06)`.
+- `border="none" | "subtle" | "strong"` (default `subtle`).
+- `radius="none" | "sm" | "md" | "lg" | "xl"` (default `xl`, ~16px).
+- `overflow="clip" | "visible"` (default `clip`) - clipping lets nested
+  full-width sections respect the card's own rounded corners.
+- `padding="none" | "sm" | "md" | "lg"` (default `none`) - a convenience
+  for simple card pages; a structured project page with a hero/tabs
+  should normally leave this at `none`.
+
+### CSS custom properties
+
+For exact, site-specific tuning without expanding the prop API further:
+
+- `--met-project-max-width`
+- `--met-project-background`
+- `--met-project-border`
+- `--met-project-radius`
+- `--met-project-shadow`
+- `--met-project-padding`
+
+Precedence: an explicit prop wins over a bare variant default, and any of
+the CSS custom properties above always wins over every preset, e.g.:
+
+```css
+met-project {
+  --met-project-background: #fbfaf7;
+}
+```
+
+Like `<met-tab>`/`<met-text>`, `<met-project>` has **no React component and
+no Shadow DOM at all** - its light-DOM content is never cloned, serialized,
+or remounted, and it retains identity across upgrade. Its visual effect
+comes from a small, unconditionally-injected global stylesheet
+(`dokuwiki-plugin/metcomponents/inc/project.css`) targeting `met-project`
+and its attributes directly, so the shell renders correctly even before
+the custom element ever registers. The one exception is the exact-pixel
+`max-width` prop, which needs a small amount of project-specific
+JavaScript to translate an arbitrary number into an inline CSS custom
+property - before that runs, `<met-project>` simply uses its `width`
+preset instead, a fully reasonable default.
+
+Under `@media print`, the card chrome (background/border/shadow/radius/
+max-width/clipping) is removed entirely - matching the prototype's own
+print philosophy of never printing a decorative outline around the
+article.
+
+<Primary />
+<Controls />
+
+## Reference / API
+
+<ComponentReference contract={projectContract} />
