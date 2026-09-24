@@ -33,11 +33,25 @@ It does **not** own:
 Those all remain composable children, authored exactly as they would be
 outside `<met-project>` - it wraps arbitrary DokuWiki flow content and
 nested met-components without cloning, serializing, or remounting any of
-it. The project-scoped Tabs integration below is pure CSS targeting a
-DIRECT `<met-tabs>`/`<met-tab>` child specifically (via `>` child
-selectors and Tabs' own public `--met-tabs-*` custom properties) - a
-`<met-tabs>` nested more deeply, or used anywhere outside a project at
-all, is completely unaffected. It never forks or reimplements Tabs.
+it. The project-scoped Tabs integration below is pure CSS targeting the
+project's own top-level `<met-tabs>`/`<met-tab>` specifically (via `>`
+child selectors, Tabs' own public `--met-tabs-panel-gap` custom property,
+and the standard `::part(tablist)` Shadow Parts API - never a private
+internal class) - a `<met-tabs>` nested more deeply inside a panel's own
+content, or used anywhere outside a project at all, is completely
+unaffected. It never forks or reimplements Tabs.
+
+A real DokuWiki page whose recommended structure (below) starts with a
+`===== heading =====` does NOT render `<met-tabs>` as `<met-project>`'s
+own direct child - DokuWiki wraps everything after a heading, up to the
+next same-or-higher heading, in `<div class="level{N}">`. Every
+`layout="article"` selector accounts for both shapes - a heading present
+(`<met-project> > [class^="level"] > <met-tabs>`) and absent
+(`<met-project> > <met-tabs>` directly) - confirmed against a real
+DokuWiki parse/render pass (see `test-syntax.php`'s own `<met project>`
+section), never assumed from a hand-written fixture alone. `[class^="level"]`
+is always anchored under `met-project >` first, never a bare, page-wide
+`.level1`/`.level2` rule.
 
 ## Recommended project-page structure
 
@@ -71,13 +85,18 @@ has no hero/tabs structure to speak of.
 
 ## `layout="article" | "box"`
 
-- **`article`** (default) - the composition described above: every direct
-  child of the project except a direct `<met-tabs>` gets a responsive
+- **`article`** (default) - the composition described above: every
+  top-level heading/metadata piece except `<met-tabs>` gets a responsive
   hero gutter (`--met-project-article-inline`); whichever of those
-  children immediately precedes `<met-tabs>` gets a single bottom divider
-  line; the tab strip stays edge-to-edge with its own internal gutter
-  widened to match (via Tabs' public `--met-tabs-padding-inline`); each
-  direct `<met-tab>` gets prototype-equivalent panel padding
+  pieces immediately precedes `<met-tabs>` gets a single bottom divider
+  line; the tab strip stays edge-to-edge, its own tablist gutter widened
+  to match via `::part(tablist)` (not the `--met-tabs-padding-inline`
+  custom property - Tabs.css's own `variant="soft"`/`"underline"`/
+  `"pill"`/`"bordered"`/`"minimal"` rules hardcode `padding-inline: 0` as
+  a literal value there, which silently defeats a plain custom-property
+  override regardless of variant; `::part(tablist)`, the standard Shadow
+  Parts API, is the one mechanism that actually wins); each top-level
+  `<met-tab>` gets prototype-equivalent panel padding
   (`--met-project-article-pane-inline`); and each direct child of that
   panel (a heading, `<met-text>`, a figure, ...) is centered to a 930px
   reading column (`--met-project-reading-width`). A narrow container also

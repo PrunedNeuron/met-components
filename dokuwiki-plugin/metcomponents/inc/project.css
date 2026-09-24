@@ -159,40 +159,85 @@ met-project {
    needing any JS of its own to write that attribute in.
 
    `layout="box"` is entirely unaffected by every rule in this section -
-   each selector is scoped, further, to a DIRECT `<met-tabs>`/`<met-tab>`
-   child specifically (never a `<met-tabs>` nested more deeply, and never
-   Tabs used anywhere outside a project at all - this integration lives
-   entirely in this project-scoped stylesheet, not in Tabs.css itself).
-   A project with no direct `<met-tabs>` child at all still gets the
-   hero-equivalent inline gutter on its own content under this default -
-   a reasonable "article" reading gutter even without tabs; `layout="box"`
-   opts out of that too.
-   ============================================================ */
+   this integration lives entirely in this project-scoped stylesheet,
+   never in Tabs.css itself, and never as a global `.level*` rule (see
+   `[class^="level"]` below - always anchored under `met-project >`).
+
+   REAL DOKUWIKI OUTPUT, NOT JUST THE HAND-WRITTEN BROWSER FIXTURE: a
+   real `<met project>` page whose recommended structure (Project.mdx)
+   starts with a `===== heading =====` does NOT emit `<met-tabs>` as
+   `<met-project>`'s own direct child - confirmed by rendering real
+   wikitext through this plugin's own `p_get_instructions`/`p_render`
+   pipeline against a pinned DokuWiki checkout (the same one
+   test-syntax.php exercises). A heading opens a DokuWiki *section*: the
+   heading itself (`<h1>`-`<h6>`) is emitted as a sibling of everything
+   that follows it, up to the next same-or-higher heading, which
+   DokuWiki wraps in `<div class="level{N}">` (`{N}` matching the
+   heading's own level) - so the real shape is:
+
+     <met-project>
+       <h2 class="sectionedit1">Title</h2>
+       <div class="level2">
+         <p>metadata...</p>
+         <met-tabs>...</met-tabs>
+       </div>
+     </met-project>
+
+   Every selector pair below therefore has two branches: a DIRECT child
+   of `<met-project>` (no heading precedes the content at all - met-tabs
+   really is a direct child then) and a child ONE level inside a
+   `[class^="level"]` wrapper (a heading precedes it - the realistic,
+   recommended-structure case). `[class^="level"]` matches DokuWiki's own
+   `level1`..`level6` generically without hardcoding every number, and is
+   always anchored under `met-project >` first - never a bare, unscoped
+   `.level1`/`.level2` rule reaching outside this component. Deeper
+   nesting (a heading INSIDE a tab panel, wrapping ITS OWN following
+   content in a further `[class^="level"]` div) is handled by the
+   reading-column rule using `met-tab > *` (the universal selector also
+   matches that inner wrapper div itself, centering everything inside it
+   in one step - no extra per-depth selector needed there). */
 
 /* ---- "hero": every direct child of an article-layout project EXCEPT
-   a direct <met-tabs> - <met-project> wraps real, unwrapped DokuWiki
-   flow (a heading, a metadata paragraph, ...), so there is no single
-   wrapping "hero" element to pad the way the prototype's own
-   `.hero { padding: ... }` does; giving each of those siblings the
-   same inline gutter produces the identical visual inset a wrapping
-   hero region would, without this component ever needing to know or
-   reshape that flow content's own markup. ---- */
-met-project:not([layout="box"]) > :not(met-tabs) {
+   a direct <met-tabs> or a `[class^="level"]` section wrapper (that
+   wrapper gets ITS OWN padding-inline instead, just below, which insets
+   everything inside it uniformly in one step) - <met-project> wraps
+   real, unwrapped DokuWiki flow, so there is no single wrapping "hero"
+   element to pad the way the prototype's own `.hero { padding: ... }`
+   does; giving each of these top-level pieces the same inline gutter
+   produces the identical visual inset a wrapping hero region would. ---- */
+met-project:not([layout="box"]) > :not(met-tabs):not([class^="level"]) {
   padding-inline: var(--met-project-article-inline);
 }
-met-project:not([layout="box"]) > :not(met-tabs):first-child {
+/* The section wrapper itself, when a heading precedes the content -
+   padding it directly insets every child inside it (a metadata
+   paragraph, ...) without needing a second selector per nesting depth. */
+met-project:not([layout="box"]) > [class^="level"] {
+  padding-inline: var(--met-project-article-inline);
+}
+/* <met-tabs> breaks back OUT of that inherited inset with an exactly
+   canceling negative margin, so it stays edge-to-edge with the card
+   regardless of the section wrapper's own padding - never applied to
+   the plain-direct-child branch (met-project:not([layout="box"]) >
+   met-tabs on its own), which was never padded to begin with and would
+   otherwise be pulled past the project's own edge. */
+met-project:not([layout="box"]) > [class^="level"] > met-tabs {
+  margin-inline: calc(-1 * var(--met-project-article-inline));
+}
+met-project:not([layout="box"]) > :not(met-tabs):not([class^="level"]):first-child {
   padding-block-start: clamp(30px, 4cqi, 48px);
 }
 /* The hero's own bottom edge IS the single divider line above the tab
    strip (matching the prototype's own `.hero { border-bottom }`) -
    deliberately not a second, tabs-owned top border, which would double
    the line (see this file's own header comment on "exactly one visual
-   line above and below"). `:has(+ met-tabs)` finds whichever direct
-   child actually immediately precedes <met-tabs>, however many hero
-   siblings there are. `margin-block-end: 0` join`s the divider flush
-   against that content - DokuWiki's own heading/paragraph bottom
-   margins would otherwise leave a stray gap before it. */
-met-project:not([layout="box"]) > :not(met-tabs):has(+ met-tabs) {
+   line above and below"). `:has(+ met-tabs)` finds whichever child
+   actually immediately precedes <met-tabs> - either a direct project
+   child (no heading) or a child of the section wrapper (the realistic
+   case). `margin-block-end: 0` joins the divider flush against that
+   content - DokuWiki's own heading/paragraph bottom margins would
+   otherwise leave a stray gap before it. */
+met-project:not([layout="box"]) > :not(met-tabs):has(+ met-tabs),
+met-project:not([layout="box"]) > [class^="level"] > :not(met-tabs):has(+ met-tabs) {
   padding-block-end: clamp(22px, 2.2cqi, 28px);
   border-bottom: 1px solid var(--met-project-divider-color);
   margin-block-end: 0;
@@ -201,65 +246,90 @@ met-project:not([layout="box"]) > :not(met-tabs):has(+ met-tabs) {
    leading hero content) gets the pane-equivalent bottom gutter instead
    - there is no third divider line to add here, since it's not
    adjacent to the tab strip at all. */
-met-project:not([layout="box"]) > :not(met-tabs):last-child {
+met-project:not([layout="box"]) > :not(met-tabs):not([class^="level"]):last-child,
+met-project:not([layout="box"]) > [class^="level"] > :not(met-tabs):last-child {
   padding-block-end: var(--met-project-article-pane-inline);
 }
 @container met-project (max-width: 720px) {
-  met-project:not([layout="box"]) > :not(met-tabs):first-child {
+  met-project:not([layout="box"]) > :not(met-tabs):not([class^="level"]):first-child {
     padding-block-start: 24px;
   }
-  met-project:not([layout="box"]) > :not(met-tabs):has(+ met-tabs) {
+  met-project:not([layout="box"]) > :not(met-tabs):has(+ met-tabs),
+  met-project:not([layout="box"]) > [class^="level"] > :not(met-tabs):has(+ met-tabs) {
     padding-block-end: 22px;
   }
 }
 
 /* ---- tab strip: stays edge-to-edge (no inline inset of its own - see
    the hero rule above for why the divider lines live on the hero/panel
-   sides instead), only its OWN internal gutter is widened to match via
-   Tabs' already-public `--met-tabs-padding-inline` custom property
-   (custom properties inherit through a shadow boundary normally, so
-   setting it here on the light-DOM `<met-tabs>` host reaches its
-   shadow-internal `.met-tabs__tablist` correctly - no `::part()` needed
-   for this one). `--met-tabs-panel-gap: 0` removes Tabs' own default
-   16px gap before the active panel, so the pane begins immediately
-   below the tab strip's own existing bottom divider (`.met-tabs__tablist`'s
-   `border-block-end`, already full-width here since <met-tabs> is a
-   plain block box filling this now-unpadded container) - one divider
-   above, one below, no gap either side. ---- */
-met-project:not([layout="box"]) > met-tabs {
-  --met-tabs-padding-inline: var(--met-project-article-inline);
+   sides instead; the breakout margin above handles the section-wrapper
+   case specifically). `--met-tabs-panel-gap: 0` removes Tabs' own
+   default 16px gap before the active panel, so the pane begins
+   immediately below the tab strip's own existing bottom divider
+   (`.met-tabs__tablist`'s `border-block-end`, already full-width here
+   since <met-tabs> is a plain block box filling this now-unpadded
+   container) - one divider above, one below, no gap either side.
+   Deliberately NOT using the public `--met-tabs-padding-inline` custom
+   property for the tablist's own INLINE inset below - Tabs.css's own
+   `variant="soft"/"underline"/"pill"/"bordered"/"minimal"` rules (every
+   variant except `"legacy"`, CORSIPP's own `variant="soft"` included)
+   hardcode `padding-inline: 0` as a literal value, not `var(...)`,
+   which silently defeats that custom property outright (confirmed
+   empirically in a real browser, not assumed from reading the
+   stylesheet). `::part(tablist)` - the public, documented Shadow Parts
+   API, not a private internal class - DOES win over that literal value
+   regardless of variant (also confirmed empirically), so it's the only
+   mechanism that actually works here. ---- */
+met-project:not([layout="box"]) > met-tabs,
+met-project:not([layout="box"]) > [class^="level"] > met-tabs {
   --met-tabs-panel-gap: 0px;
 }
+met-project:not([layout="box"]) > met-tabs::part(tablist),
+met-project:not([layout="box"]) > [class^="level"] > met-tabs::part(tablist) {
+  padding-inline: var(--met-project-article-inline);
+}
 @container met-project (max-width: 720px) {
-  met-project:not([layout="box"]) > met-tabs {
+  met-project:not([layout="box"]) > met-tabs::part(tablist),
+  met-project:not([layout="box"]) > [class^="level"] > met-tabs::part(tablist) {
     /* The prototype's own distinct mobile tab-strip inset (8px) - not
        the same value as the 18px hero/pane gutter at this width. */
-    --met-tabs-padding-inline: 8px;
+    padding-inline: 8px;
   }
 }
 
-/* ---- panel/pane: project-scoped padding on a DIRECT <met-tab> child of
-   a direct <met-tabs> - never `<met-tab>` globally (a tab used outside
-   a project, or nested deeper, is completely unaffected), and never
-   something an author has to remember to add by hand per tab. */
-met-project:not([layout="box"]) > met-tabs > met-tab {
+/* ---- panel/pane: project-scoped padding on a <met-tab> child of the
+   project's own top-level <met-tabs> (direct, or one section-wrapper
+   div deep) - never `<met-tab>` globally (a tab used outside a project,
+   or nested deeper inside another panel's own content, is completely
+   unaffected), and never something an author has to remember to add by
+   hand per tab. */
+met-project:not([layout="box"]) > met-tabs > met-tab,
+met-project:not([layout="box"]) > [class^="level"] > met-tabs > met-tab {
   padding: var(--met-project-article-pane-inline);
 }
 @container met-project (max-width: 720px) {
-  met-project:not([layout="box"]) > met-tabs > met-tab {
+  met-project:not([layout="box"]) > met-tabs > met-tab,
+  met-project:not([layout="box"]) > [class^="level"] > met-tabs > met-tab {
     padding: 24px 18px 36px;
   }
 }
 
 /* ---- centered reading column: every direct child of that panel (a
-   heading, `<met-text>`, a figure, ...) gets the prototype's 930px
+   heading, `<met-text>`, a figure, ... OR a DokuWiki section-wrapper div
+   from a heading INSIDE the panel itself) gets the prototype's 930px
    measure, centered - not just `<met-text>` specifically, so a plain
    heading or figure immediately inside the panel lines up with it too.
-   `max-width` alone already never forces anything narrower than its own
-   available space, so this needs no separate small-screen override to
-   stay `max-inline-size: 100%` there - a figure configured up to 900px
-   wide (comfortably inside this 930px column) fits unchanged. */
-met-project:not([layout="box"]) > met-tabs > met-tab > * {
+   The universal `*` selector already matches an in-panel section
+   wrapper the same way it matches any other direct child - constraining
+   IT to 930px+centered in one step correctly centers everything nested
+   inside it too (an ordinary block child fills its now-narrower parent),
+   with no separate rule needed per heading-nesting depth. `max-width`
+   alone already never forces anything narrower than its own available
+   space, so this needs no separate small-screen override to stay
+   `max-inline-size: 100%` there - a figure configured up to 900px wide
+   (comfortably inside this 930px column) fits unchanged. */
+met-project:not([layout="box"]) > met-tabs > met-tab > *,
+met-project:not([layout="box"]) > [class^="level"] > met-tabs > met-tab > * {
   max-width: var(--met-project-reading-width);
   margin-inline: auto;
 }
@@ -399,11 +469,15 @@ met-project[padding="lg"] {
      chrome, the same "no giant decorative card outline" philosophy as
      the outer card reset just above - printed pages don't need a
      divider line standing in for the tab strip they don't render
-     interactively anyway. */
+     interactively anyway. Covers both the direct-child and the
+     section-wrapper-div shape (see this file's own comment on the two). */
   met-project:not([layout="box"]) > :not(met-tabs),
-  met-project:not([layout="box"]) > met-tabs > met-tab {
+  met-project:not([layout="box"]) > [class^="level"] > :not(met-tabs),
+  met-project:not([layout="box"]) > met-tabs > met-tab,
+  met-project:not([layout="box"]) > [class^="level"] > met-tabs > met-tab {
     padding: 0;
     border-bottom: 0;
     margin-block-end: revert;
+    margin-inline: revert;
   }
 }

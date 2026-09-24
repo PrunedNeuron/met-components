@@ -73,6 +73,39 @@
     </met-tab>
   </met-tabs>
 </met-project>
+
+<h2>Real DokuWiki-generated structure - a heading wraps everything after it in &lt;div class="levelN"&gt;</h2>
+<!-- Reproduces, byte-for-byte, what `php test-syntax.php` confirms real
+     DokuWiki markup (===== Title =====, a metadata paragraph, then
+     <met tabs>) actually renders to - <met-tabs> is NOT a direct child of
+     <met-project> here, it's one <div class="level2"> deep (see
+     project.css's own header comment on this exact shape). This is the
+     REALISTIC, recommended-structure case (Project.mdx's own example
+     starts with a heading), not an edge case - the flat #article example
+     above only covers the no-heading shape. -->
+<met-project id="article-dokuwiki">
+<h2 class="sectionedit1" id="dokuwiki-title">Characterization of orography-influenced riming (CORSIPP)</h2>
+<div class="level2">
+<p id="dokuwiki-meta"><strong>Project based at:</strong> University of Leipzig, Phase 2</p>
+<met-tabs id="dokuwiki-tabs" label="CORSIPP project reports" variant="soft">
+  <met-tab id="dokuwiki-abstract" label="Abstract">
+    <h3 data-met-tab-fallback-heading>Abstract</h3>
+    <p id="dokuwiki-abstract-p1">Snowfall plays an important role in the Earth's water cycle, especially in orographically complex regions.</p>
+    <h3 class="sectionedit2" id="dokuwiki-inner-heading">A heading inside the panel</h3>
+    <div class="level3">
+      <p id="dokuwiki-inner-p">More text after an in-panel heading, itself wrapped in a nested section div.</p>
+      <met-text justify wrap="pretty" id="dokuwiki-inner-text">
+        <p>Justified reading content nested two DokuWiki section-wrappers deep.</p>
+      </met-text>
+    </div>
+  </met-tab>
+  <met-tab id="dokuwiki-2025" label="2025">
+    <h3 data-met-tab-fallback-heading>2025</h3>
+    <p>Second tab content.</p>
+  </met-tab>
+</met-tabs>
+</div>
+</met-project>
 </main>
 <script type="module" src="./met-components.js"></script>
 </body>
