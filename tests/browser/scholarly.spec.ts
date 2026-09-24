@@ -156,10 +156,7 @@ test.describe("scholarly citations and previews", () => {
       .disableRules(["color-contrast"])
       .analyze();
 
-    expect([
-      ...pageResults.violations,
-      ...tabResults.violations,
-    ]).toEqual([]);
+    expect([...pageResults.violations, ...tabResults.violations]).toEqual([]);
   });
 
   test("a long preview never exceeds the viewport height and scrolls internally instead", async ({

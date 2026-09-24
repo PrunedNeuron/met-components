@@ -26,10 +26,7 @@ test.describe("met-tabs accessibility", () => {
       .include("met-tabs")
       .disableRules(["color-contrast"])
       .analyze();
-    expect([
-      ...pageResults.violations,
-      ...tabResults.violations,
-    ]).toEqual([]);
+    expect([...pageResults.violations, ...tabResults.violations]).toEqual([]);
   });
 
   test("has no axe violations at a narrow (~360px) container width, with an overflowing tab strip", async ({
