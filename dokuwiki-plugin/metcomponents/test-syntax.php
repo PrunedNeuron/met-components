@@ -1051,5 +1051,73 @@ assertRenders(
     '<met-text justify="true">',
 );
 
+echo "\nsyntax/flow.php <met project> - reuses the same (flow, stack) mode as <met-tab>/<met-text>, no new PHP dispatch code\n";
+
+assertRenders(
+    'a plain <met project> with no attributes wraps a paragraph as a genuine container',
+    "<met project>\nAn ordinary paragraph.\n</met>",
+    '<met-project>
+<p>
+An ordinary paragraph.
+</p>
+</met-project>',
+);
+
+assertRenders(
+    'attribute passthrough: layout/variant/width/max-width all survive onto the rendered <met-project> tag',
+    '<met project layout="box" variant="plain" width="wide" max-width="1360">Some text.</met>',
+    '<met-project layout="box" variant="plain" width="wide" max-width="1360">',
+);
+
+// This is THE regression test project.css's own "layout=article" section
+// depends on (see that file's header comment): confirms, against a real
+// DokuWiki parse/render pass - not a hand-written browser fixture that
+// could silently drift from real output - that a heading before a
+// <met tabs> block does NOT leave <met-tabs> as <met-project>'s own
+// direct child. DokuWiki's real header()/section handling wraps
+// everything from just after the heading up to the next same-or-higher
+// heading (or the end of the container) in <div class="level{N}">,
+// {N} matching the heading's own level - so a real, recommended-structure
+// project page (Project.mdx's own example: a heading, then metadata,
+// then <met tabs>) nests <met-tabs> one <div class="levelN"> deep, not
+// as a sibling of the heading. project.css's own selectors must (and do,
+// per that file's own comment) account for BOTH shapes - this proves the
+// wrapped shape is real, not a hypothetical, so a future regression in
+// EITHER this plugin's own heading/section handling OR project.css's own
+// selectors would be caught by an actual failure here, not silently
+// missed the way it was during PR #40's own development (confirmed by
+// directly rendering through this same p_get_instructions/p_render
+// pipeline while writing this test).
+assertRenders(
+    'a heading before <met tabs> wraps the metadata paragraph AND <met-tabs> together in <div class="level2">, not as direct children of <met-project> - the real DokuWiki section-wrapper shape project.css must handle',
+    "<met project>\n\n===== Title =====\n\nmetadata paragraph\n\n<met tabs label=\"T\">\n<met tab id=\"a\" label=\"A\">\ntext\n</met>\n</met>\n\n</met>",
+    '<met-project>
+<h2 class="sectionedit1" id="title">Title</h2>
+<div class="level2">
+
+<p>
+metadata paragraph
+</p>
+<met-tabs label="T"><met-tab id="a" label="A">',
+);
+
+assertRenders(
+    'with NO heading at all, <met-tabs> IS a genuine direct child of <met-project> (no section wrapper - the flat shape project.css also handles)',
+    "<met project>\n<met tabs label=\"T\">\n<met tab id=\"a\" label=\"A\">\ntext\n</met>\n</met>\n</met>",
+    '<met-project><met-tabs label="T"><met-tab id="a" label="A">',
+);
+
+assertRenders(
+    '<met project> nests correctly around a <met tabs>/<met tab>/<met text> tree (the "flow" mode set is symmetric, not one-directional)',
+    "<met project>\n<met tabs label=\"T\">\n<met tab id=\"a\" label=\"A\">\n<met text justify>\ninner text\n</met>\n</met>\n</met>\n</met>",
+    '<met-project><met-tabs label="T"><met-tab id="a" label="A"><h3 data-met-tab-fallback-heading>A</h3><met-text justify="true">',
+);
+
+assertRenders(
+    'an unclosed <met project> does not crash the parser - it simply runs to the end of its content',
+    "<met project layout=\"box\">\ntext, never closed",
+    '<met-project layout="box">',
+);
+
 echo $failures === 0 ? "\nALL CHECKS PASSED\n" : "\n$failures CHECK(S) FAILED\n";
 exit($failures === 0 ? 0 : 1);

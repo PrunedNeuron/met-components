@@ -28,6 +28,7 @@ class action_plugin_metcomponents extends ActionPlugin
     {
         $this->injectStylesheet($event, 'fallback.css');
         $this->injectStylesheet($event, 'text.css');
+        $this->injectStylesheet($event, 'project.css');
 
         $bundle = DOKU_BASE . 'lib/plugins/metcomponents/dist/met-components.js';
 

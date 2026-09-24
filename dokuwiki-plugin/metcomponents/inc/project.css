@@ -1,0 +1,508 @@
+/*
+ * <met-project> (see src/components/project/Project.tsx's own header
+ * comment) needs no fallback/no-JS story of its own the way
+ * <met-tabs>/<met-tab> do in fallback.css - these rules ARE its entire
+ * visual effect, not a degraded stand-in for one, and they work
+ * identically whether or not the custom element has registered yet.
+ * Injected unconditionally by action.php, exactly like fallback.css/text.css.
+ *
+ * Unlike <met-text>'s text.css, <met-project>'s visual effect (background,
+ * border, shadow, radius, width, padding, overflow) is expressed on
+ * `met-project` ITSELF, not descendant content - box-model properties
+ * never inherit, so a plain tag/attribute selector targeting the element
+ * directly (not `met-project [x]`) is what makes this work before JS ever
+ * runs.
+ *
+ * Every literal value here mirrors a shared design token
+ * (`src/shared/generated-tokens.css`, only reachable inside a Shadow
+ * DOM's `:host`) with an inline hex/px fallback for the plain, un-scoped
+ * global stylesheet this file actually is - matching fallback.css's own
+ * `var(--met-color-accent, currentColor)` pattern.
+ */
+met-project {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-inline: auto;
+
+  /* Scopes layout="article"'s own responsive gutters (below) to this
+     component's own available inline size, not the browser viewport -
+     the same `container-type: inline-size` pattern Tabs.css already
+     uses on its own `:host`, applied here directly on the tag itself
+     since a light element has no `:host` of its own. This means the
+     composition responds correctly however this instance is actually
+     embedded (a full-bleed page, one column of a narrower layout, a
+     Storybook viewport story, ...), never solely to the outer browser
+     window. */
+  container: met-project / inline-size;
+
+  /* ---- preset value tables (never overridden directly - only ever
+     referenced by the "-resolved" custom properties below) ---- */
+  --met-project-radius-none: 0px;
+  --met-project-radius-sm: var(--met-radius-sm, 4px);
+  --met-project-radius-md: var(--met-radius-md, 6px);
+  --met-project-radius-lg: var(--met-radius-lg, 12px);
+  --met-project-radius-xl: 16px;
+
+  --met-project-shadow-none: none;
+  --met-project-shadow-subtle: 0 10px 28px rgba(16, 24, 40, 0.06);
+  --met-project-shadow-medium: 0 16px 40px rgba(16, 24, 40, 0.1);
+  --met-project-shadow-strong: 0 24px 56px rgba(16, 24, 40, 0.16);
+
+  /* Shared with layout="article"'s own hero/tabs divider lines below -
+     one formula, reused everywhere a quiet neutral line is needed,
+     rather than a second hardcoded copy. */
+  --met-project-divider-color: color-mix(
+    in srgb,
+    var(--met-color-text, #17171a) 12%,
+    transparent
+  );
+  --met-project-border-none: 0px solid transparent;
+  --met-project-border-subtle: 1px solid var(--met-project-divider-color);
+  --met-project-border-strong: 1px solid
+    color-mix(in srgb, var(--met-color-text, #17171a) 28%, transparent);
+
+  --met-project-bg-elevated: var(--met-color-surface-elevated, #ffffff);
+  --met-project-bg-surface: var(--met-color-surface, #eeeeef);
+  --met-project-bg-transparent: transparent;
+  --met-project-bg-accent-soft: color-mix(
+    in srgb,
+    var(--met-color-accent, #2f6feb) 6%,
+    var(--met-color-surface-elevated, #ffffff)
+  );
+
+  --met-project-width-reading: 930px;
+  --met-project-width-default: 1240px;
+  --met-project-width-wide: 1440px;
+  --met-project-width-full: none;
+
+  --met-project-padding-none: 0px;
+  --met-project-padding-sm: 16px;
+  --met-project-padding-md: 24px;
+  --met-project-padding-lg: clamp(24px, 4vw, 48px);
+
+  /* ---- layout="article" structural gutters (documented public
+     properties - see project.contract.ts's own `cssProperties`). `cqi`
+     (this element's own container-query inline size, see `container:`
+     above) drives these fluid formulas end to end - deliberately a
+     SINGLE continuous clamp() each, with no separate narrow-container
+     override on `met-project` itself: a `@container met-project (...)  {
+     met-project { ... } }` rule can never match its OWN query container
+     (a container is never a valid target of the container query it
+     itself establishes, per the CSS Containment spec) - a previous
+     version of this file had exactly that dead rule, which silently
+     never applied. Query a DESCENDANT of `met-project` instead when a
+     narrow-width override is genuinely needed (see `--met-project-tabs-inline`
+     and the panel-padding/typography rules further down, each scoped to
+     an actual child element, never the container itself). The floor
+     here (18px) is deliberately reached well before typical phone
+     widths so it reads as an effectively-fixed mobile value in practice,
+     without needing a second discrete rule to guarantee it. */
+  --met-project-article-inline: clamp(18px, 4.6cqi, 56px);
+  --met-project-article-pane-inline: clamp(18px, 5cqi, 54px);
+  /* layout="article"'s dedicated tab-strip NAVIGATION gutter - smaller
+     and distinct from the hero/pane gutter above (the prototype
+     deliberately insets the tab labels less than the title/prose, not
+     to match the reading column either - see the tab-strip rule below
+     for the full reasoning). Also `cqi`-fluid, floor reached before the
+     mobile breakpoint the same way. */
+  --met-project-tabs-inline: clamp(8px, 2.2cqi, 26px);
+  --met-project-reading-width: 930px;
+
+  /* ---- resolved defaults - variant="card" (the default) ---- */
+  --met-project-bg-resolved: var(--met-project-bg-elevated);
+  --met-project-border-resolved: var(--met-project-border-subtle);
+  --met-project-radius-resolved: var(--met-project-radius-xl);
+  --met-project-shadow-resolved: var(--met-project-shadow-subtle);
+  --met-project-overflow-resolved: clip;
+  --met-project-width-resolved: var(--met-project-width-default);
+  --met-project-padding-resolved: var(--met-project-padding-none);
+
+  /* Public escape-hatch custom properties (documented in
+     project.contract.ts's own `cssProperties`) always take precedence -
+     an author's own `met-project { --met-project-background: ... }`
+     override must win over every preset below regardless of how many
+     attribute selectors also matched, which is only possible if the
+     preset resolution above never touches these public names directly.
+     `max-width` reads the public name first, then the PRIVATE
+     `--met-project-max-width-attr` Project.element.ts writes from the
+     numeric `max-width` attribute/`maxWidth` property (see that file's
+     own comment on why it never writes the public name directly), then
+     finally the `width` preset - so an explicit CSS override always
+     outranks the attribute-derived value, never the other way around. */
+  max-width: var(
+    --met-project-max-width,
+    var(--met-project-max-width-attr, var(--met-project-width-resolved))
+  );
+  background: var(--met-project-background, var(--met-project-bg-resolved));
+  border: var(--met-project-border, var(--met-project-border-resolved));
+  border-radius: var(--met-project-radius, var(--met-project-radius-resolved));
+  box-shadow: var(--met-project-shadow, var(--met-project-shadow-resolved));
+  padding: var(--met-project-padding, var(--met-project-padding-resolved));
+  overflow: var(--met-project-overflow-resolved);
+}
+
+/* ============================================================
+   layout="article" (the DEFAULT - see below) - the polished scholarly-
+   project composition (hero / tabs strip bounded by two divider lines /
+   pane / centered 930px reading column) matching the supplied CORSIPP
+   prototype.
+
+   Every selector below reads `met-project:not([layout="box"])`, NOT
+   `met-project[layout="article"]` - `<met-project>` has no React render
+   step to ever apply a prop's own contract default (project.contract.ts's
+   `layout` default: "article") as a real HTML attribute the way a
+   Shadow-DOM component's runtime defaults do, so a plain, unauthored
+   `<met-project>` NEVER carries a literal `layout="article"` attribute
+   for an attribute-VALUE selector to match. Matching "the attribute is
+   anything other than the literal value 'box'" instead - true for both
+   an explicit `layout="article"` AND no `layout` attribute at all -
+   is what makes "article" the genuine default without this component
+   needing any JS of its own to write that attribute in.
+
+   `layout="box"` is entirely unaffected by every rule in this section -
+   this integration lives entirely in this project-scoped stylesheet,
+   never in Tabs.css itself, and never as a global `.level*` rule (see
+   `[class^="level"]` below - always anchored under `met-project >`).
+
+   REAL DOKUWIKI OUTPUT, NOT JUST THE HAND-WRITTEN BROWSER FIXTURE: a
+   real `<met project>` page whose recommended structure (Project.mdx)
+   starts with a `===== heading =====` does NOT emit `<met-tabs>` as
+   `<met-project>`'s own direct child - confirmed by rendering real
+   wikitext through this plugin's own `p_get_instructions`/`p_render`
+   pipeline against a pinned DokuWiki checkout (the same one
+   test-syntax.php exercises). A heading opens a DokuWiki *section*: the
+   heading itself (`<h1>`-`<h6>`) is emitted as a sibling of everything
+   that follows it, up to the next same-or-higher heading, which
+   DokuWiki wraps in `<div class="level{N}">` (`{N}` matching the
+   heading's own level) - so the real shape is:
+
+     <met-project>
+       <h2 class="sectionedit1">Title</h2>
+       <div class="level2">
+         <p>metadata...</p>
+         <met-tabs>...</met-tabs>
+       </div>
+     </met-project>
+
+   Every selector pair below therefore has two branches: a DIRECT child
+   of `<met-project>` (no heading precedes the content at all - met-tabs
+   really is a direct child then) and a child ONE level inside a
+   `[class^="level"]` wrapper (a heading precedes it - the realistic,
+   recommended-structure case). `[class^="level"]` matches DokuWiki's own
+   `level1`..`level6` generically without hardcoding every number, and is
+   always anchored under `met-project >` first - never a bare, unscoped
+   `.level1`/`.level2` rule reaching outside this component. Deeper
+   nesting (a heading INSIDE a tab panel, wrapping ITS OWN following
+   content in a further `[class^="level"]` div) is handled by the
+   reading-column rule using `met-tab > *` (the universal selector also
+   matches that inner wrapper div itself, centering everything inside it
+   in one step - no extra per-depth selector needed there). */
+
+/* ---- "hero": every direct child of an article-layout project EXCEPT
+   a direct <met-tabs> or a `[class^="level"]` section wrapper (that
+   wrapper gets ITS OWN padding-inline instead, just below, which insets
+   everything inside it uniformly in one step) - <met-project> wraps
+   real, unwrapped DokuWiki flow, so there is no single wrapping "hero"
+   element to pad the way the prototype's own `.hero { padding: ... }`
+   does; giving each of these top-level pieces the same inline gutter
+   produces the identical visual inset a wrapping hero region would. ---- */
+met-project:not([layout="box"]) > :not(met-tabs):not([class^="level"]) {
+  padding-inline: var(--met-project-article-inline);
+}
+/* The section wrapper itself, when a heading precedes the content -
+   padding it directly insets every child inside it (a metadata
+   paragraph, ...) without needing a second selector per nesting depth. */
+met-project:not([layout="box"]) > [class^="level"] {
+  padding-inline: var(--met-project-article-inline);
+}
+/* <met-tabs> breaks back OUT of that inherited inset with an exactly
+   canceling negative margin, so it stays edge-to-edge with the card
+   regardless of the section wrapper's own padding - never applied to
+   the plain-direct-child branch (met-project:not([layout="box"]) >
+   met-tabs on its own), which was never padded to begin with and would
+   otherwise be pulled past the project's own edge. */
+met-project:not([layout="box"]) > [class^="level"] > met-tabs {
+  margin-inline: calc(-1 * var(--met-project-article-inline));
+}
+met-project:not([layout="box"]) > :not(met-tabs):not([class^="level"]):first-child {
+  padding-block-start: clamp(30px, 4cqi, 48px);
+}
+/* Spacing before the divider line - the line ITSELF now lives on
+   <met-tabs>'s own top edge (below), never here. A border drawn on
+   THIS element would be inset by its own `padding-inline` (the direct-
+   child branch) or by the section-wrapper div's `padding-inline` (the
+   wrapped branch) - in both shapes this child's own box is narrower
+   than the full project width, so a border on it can never span the
+   full card width (confirmed as a real, visible regression: the top
+   divider rendered inset to match the hero gutter instead of spanning
+   edge-to-edge). `:has(+ met-tabs)` finds whichever child actually
+   immediately precedes <met-tabs> - either a direct project child (no
+   heading) or a child of the section wrapper (the realistic case).
+   `margin-block-end: 0` joins the content flush against that line -
+   DokuWiki's own heading/paragraph bottom margins would otherwise leave
+   a stray gap before it. */
+met-project:not([layout="box"]) > :not(met-tabs):has(+ met-tabs),
+met-project:not([layout="box"]) > [class^="level"] > :not(met-tabs):has(+ met-tabs) {
+  padding-block-end: clamp(22px, 2.2cqi, 28px);
+  margin-block-end: 0;
+}
+/* Content AFTER </met-tabs> (uncommon, but handled the same way as
+   leading hero content) gets the pane-equivalent bottom gutter instead
+   - there is no third divider line to add here, since it's not
+   adjacent to the tab strip at all. */
+met-project:not([layout="box"]) > :not(met-tabs):not([class^="level"]):last-child,
+met-project:not([layout="box"]) > [class^="level"] > :not(met-tabs):last-child {
+  padding-block-end: var(--met-project-article-pane-inline);
+}
+@container met-project (max-width: 720px) {
+  met-project:not([layout="box"]) > :not(met-tabs):not([class^="level"]):first-child {
+    padding-block-start: 24px;
+  }
+  met-project:not([layout="box"]) > :not(met-tabs):has(+ met-tabs),
+  met-project:not([layout="box"]) > [class^="level"] > :not(met-tabs):has(+ met-tabs) {
+    padding-block-end: 22px;
+  }
+}
+
+/* ---- tab strip: stays edge-to-edge (no inline inset of its own - the
+   breakout margin above handles the section-wrapper case specifically),
+   so BOTH divider lines end up genuinely full-width: the TOP one is
+   <met-tabs>'s own top border, added here (never on the hero content
+   that precedes it - see that rule's own comment on why that can't span
+   the full width); the BOTTOM one is Tabs' own existing internal
+   `.met-tabs__tablist { border-block-end }`, already full-width for the
+   identical reason (the tablist fills <met-tabs>'s own now-edge-to-edge
+   box). Two declarations, two different elements, never a doubled line
+   on the same edge. `:not(:first-child)` on the direct-child branch
+   skips the border when <met-tabs> is genuinely the project's only/
+   first content (nothing to divide it from); the wrapped branch always
+   gets it unconditionally - a `[class^="level"]` wrapper only exists
+   because a heading opened it, so hero content always precedes it
+   regardless of whether <met-tabs> is that wrapper's own first child.
+   `--met-tabs-panel-gap: 0` removes Tabs' own default 16px gap before
+   the active panel, so the pane begins immediately below the tab
+   strip's own bottom divider - no gap on either side of the strip. ---- */
+met-project:not([layout="box"]) > met-tabs:not(:first-child),
+met-project:not([layout="box"]) > [class^="level"] > met-tabs {
+  border-top: 1px solid var(--met-project-divider-color);
+}
+met-project:not([layout="box"]) > met-tabs,
+met-project:not([layout="box"]) > [class^="level"] > met-tabs {
+  --met-tabs-panel-gap: 0px;
+}
+/* The tab-strip's own NAVIGATION gutter - deliberately its own smaller,
+   dedicated `--met-project-tabs-inline` value, not the hero/pane gutter
+   reused: the prototype insets the tab labels less than the title/
+   metadata area (comfortable breathing room from the card edge, never
+   flush against it, but also never as generous as the hero inset).
+   Applied via `::part(tablist)` - the public, documented Shadow Parts
+   API - not the `--met-tabs-padding-inline` custom property: Tabs.css's
+   own `variant="soft"/"underline"/"pill"/"bordered"/"minimal"` rules
+   (every variant except `"legacy"`, CORSIPP's own `variant="soft"`
+   included) hardcode `padding-inline: 0` as a literal value, not
+   `var(...)`, which silently defeats that custom property outright
+   regardless of what Project sets it to (confirmed empirically in a
+   real browser, not assumed from reading the stylesheet); `::part()`
+   DOES win over that literal value regardless of variant (also
+   confirmed empirically), so it's the only mechanism that actually
+   works here. */
+met-project:not([layout="box"]) > met-tabs::part(tablist),
+met-project:not([layout="box"]) > [class^="level"] > met-tabs::part(tablist) {
+  padding-inline: var(--met-project-tabs-inline);
+}
+
+/* ---- panel/pane: project-scoped padding on a <met-tab> child of the
+   project's own top-level <met-tabs> (direct, or one section-wrapper
+   div deep) - never `<met-tab>` globally (a tab used outside a project,
+   or nested deeper inside another panel's own content, is completely
+   unaffected), and never something an author has to remember to add by
+   hand per tab. */
+met-project:not([layout="box"]) > met-tabs > met-tab,
+met-project:not([layout="box"]) > [class^="level"] > met-tabs > met-tab {
+  padding: var(--met-project-article-pane-inline);
+}
+@container met-project (max-width: 720px) {
+  met-project:not([layout="box"]) > met-tabs > met-tab,
+  met-project:not([layout="box"]) > [class^="level"] > met-tabs > met-tab {
+    padding: 24px 18px 36px;
+  }
+}
+
+/* ---- centered reading column: every direct child of that panel (a
+   heading, `<met-text>`, a figure, ... OR a DokuWiki section-wrapper div
+   from a heading INSIDE the panel itself) gets the prototype's 930px
+   measure, centered - not just `<met-text>` specifically, so a plain
+   heading or figure immediately inside the panel lines up with it too.
+   The universal `*` selector already matches an in-panel section
+   wrapper the same way it matches any other direct child - constraining
+   IT to 930px+centered in one step correctly centers everything nested
+   inside it too (an ordinary block child fills its now-narrower parent),
+   with no separate rule needed per heading-nesting depth. `max-width`
+   alone already never forces anything narrower than its own available
+   space, so this needs no separate small-screen override to stay
+   `max-inline-size: 100%` there - a figure configured up to 900px wide
+   (comfortably inside this 930px column) fits unchanged. */
+met-project:not([layout="box"]) > met-tabs > met-tab > *,
+met-project:not([layout="box"]) > [class^="level"] > met-tabs > met-tab > * {
+  max-width: var(--met-project-reading-width);
+  margin-inline: auto;
+}
+
+/* ---- responsive scholarly typography safeguard: at a narrow container
+   width, ordinary text-align: justify (`<met-text justify>`) can produce
+   visibly broken word-spacing ("rivers") once the usable measure gets
+   this tight - scoped to layout="article" specifically (never a global
+   `<met-text justify>` override elsewhere in this library) and driven by
+   this component's own container query, not the viewport, matching
+   every other responsive rule in this file. */
+@container met-project (max-width: 480px) {
+  met-project:not([layout="box"]) met-text[justify] {
+    text-align: start;
+  }
+}
+
+/* ---- variant="plain" - disables every card-chrome default at once.
+   Placed BEFORE the individual appearance-prop rules below so an
+   explicit prop (e.g. `variant="plain" shadow="subtle"`) still wins on
+   ordinary CSS cascade order, per this component's own documented
+   precedence (explicit prop > variant default). ---- */
+met-project[variant="plain"] {
+  --met-project-bg-resolved: var(--met-project-bg-transparent);
+  --met-project-border-resolved: var(--met-project-border-none);
+  --met-project-radius-resolved: var(--met-project-radius-none);
+  --met-project-shadow-resolved: var(--met-project-shadow-none);
+  --met-project-overflow-resolved: visible;
+}
+
+/* ---- width ---- */
+met-project[width="reading"] {
+  --met-project-width-resolved: var(--met-project-width-reading);
+}
+met-project[width="default"] {
+  --met-project-width-resolved: var(--met-project-width-default);
+}
+met-project[width="wide"] {
+  --met-project-width-resolved: var(--met-project-width-wide);
+}
+met-project[width="full"] {
+  --met-project-width-resolved: var(--met-project-width-full);
+}
+
+/* ---- background ---- */
+met-project[background="elevated"] {
+  --met-project-bg-resolved: var(--met-project-bg-elevated);
+}
+met-project[background="surface"] {
+  --met-project-bg-resolved: var(--met-project-bg-surface);
+}
+met-project[background="transparent"] {
+  --met-project-bg-resolved: var(--met-project-bg-transparent);
+}
+met-project[background="accent-soft"] {
+  --met-project-bg-resolved: var(--met-project-bg-accent-soft);
+}
+
+/* ---- shadow ---- */
+met-project[shadow="none"] {
+  --met-project-shadow-resolved: var(--met-project-shadow-none);
+}
+met-project[shadow="subtle"] {
+  --met-project-shadow-resolved: var(--met-project-shadow-subtle);
+}
+met-project[shadow="medium"] {
+  --met-project-shadow-resolved: var(--met-project-shadow-medium);
+}
+met-project[shadow="strong"] {
+  --met-project-shadow-resolved: var(--met-project-shadow-strong);
+}
+
+/* ---- border ---- */
+met-project[border="none"] {
+  --met-project-border-resolved: var(--met-project-border-none);
+}
+met-project[border="subtle"] {
+  --met-project-border-resolved: var(--met-project-border-subtle);
+}
+met-project[border="strong"] {
+  --met-project-border-resolved: var(--met-project-border-strong);
+}
+
+/* ---- radius ---- */
+met-project[radius="none"] {
+  --met-project-radius-resolved: var(--met-project-radius-none);
+}
+met-project[radius="sm"] {
+  --met-project-radius-resolved: var(--met-project-radius-sm);
+}
+met-project[radius="md"] {
+  --met-project-radius-resolved: var(--met-project-radius-md);
+}
+met-project[radius="lg"] {
+  --met-project-radius-resolved: var(--met-project-radius-lg);
+}
+met-project[radius="xl"] {
+  --met-project-radius-resolved: var(--met-project-radius-xl);
+}
+
+/* ---- overflow ---- */
+met-project[overflow="clip"] {
+  --met-project-overflow-resolved: clip;
+}
+met-project[overflow="visible"] {
+  --met-project-overflow-resolved: visible;
+}
+
+/* ---- padding ---- */
+met-project[padding="none"] {
+  --met-project-padding-resolved: var(--met-project-padding-none);
+}
+met-project[padding="sm"] {
+  --met-project-padding-resolved: var(--met-project-padding-sm);
+}
+met-project[padding="md"] {
+  --met-project-padding-resolved: var(--met-project-padding-md);
+}
+met-project[padding="lg"] {
+  --met-project-padding-resolved: var(--met-project-padding-lg);
+}
+
+/* Do not print a giant decorative card outline around the article - the
+   same print philosophy the CORSIPP prototype itself follows. */
+@media print {
+  met-project {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    max-width: none;
+    width: auto;
+    overflow: visible;
+  }
+
+  /* layout="article"'s own structural gutters/dividers are screen-only
+     chrome, the same "no giant decorative card outline" philosophy as
+     the outer card reset just above - printed pages don't need a
+     divider line standing in for the tab strip they don't render
+     interactively anyway. Covers both the direct-child and the
+     section-wrapper-div shape (see this file's own comment on the two). */
+  met-project:not([layout="box"]) > :not(met-tabs),
+  met-project:not([layout="box"]) > [class^="level"] > :not(met-tabs),
+  met-project:not([layout="box"]) > met-tabs > met-tab,
+  met-project:not([layout="box"]) > [class^="level"] > met-tabs > met-tab {
+    padding: 0;
+    border-bottom: 0;
+    margin-block-end: revert;
+    margin-inline: revert;
+  }
+  /* <met-tabs> own top divider/breakout margin, reset separately - the
+     selectors above deliberately exclude it (it needs `border-top`
+     reset, not `border-bottom`, and its own `margin-inline` is the
+     section-wrapper breakout, not the hero/panel spacing the shared
+     reset above targets). */
+  met-project:not([layout="box"]) > met-tabs,
+  met-project:not([layout="box"]) > [class^="level"] > met-tabs {
+    border-top: 0;
+    margin-inline: revert;
+  }
+}

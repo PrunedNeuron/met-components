@@ -1,0 +1,241 @@
+import { Controls, Meta, Primary } from "@storybook/addon-docs/blocks";
+import * as ProjectStories from "./project/Project.stories";
+import { projectContract } from "../contracts/project.contract";
+import { ComponentReference } from "./docs/ComponentReference";
+
+<Meta
+  of={ProjectStories}
+  summary="<met-project> - the top-level visual/container primitive for project pages: the outer article/card surface, closely reproducing the CORSIPP scholarly prototype."
+/>
+
+# Project
+
+`<met-project>` controls the **outer project/article surface** - the card
+shell a whole project page sits inside, AND (under the default
+`layout="article"`) the project-scoped integration between that surface
+and a direct `<met-tabs>` child: a hero gutter around the project's own
+heading/metadata, a tab strip bounded by exactly one divider line above
+and below, prototype-equivalent panel padding, and a centered 930px
+reading column - closely reproducing the supplied CORSIPP scholarly
+prototype at every width, from a ~1440px desktop down to an iPhone-sized
+~390px viewport.
+
+It does **not** own:
+
+- title semantics
+- investigators / project metadata
+- Tabs' own behavior (activation, keyboard navigation, overflow scrolling, ...)
+- prose typography
+- figures
+- citations
+- bibliography
+
+Those all remain composable children, authored exactly as they would be
+outside `<met-project>` - it wraps arbitrary DokuWiki flow content and
+nested met-components without cloning, serializing, or remounting any of
+it. The project-scoped Tabs integration below is pure CSS targeting the
+project's own top-level `<met-tabs>`/`<met-tab>` specifically (via `>`
+child selectors, Tabs' own public `--met-tabs-panel-gap` custom property,
+and the standard `::part(tablist)` Shadow Parts API - never a private
+internal class) - a `<met-tabs>` nested more deeply inside a panel's own
+content, or used anywhere outside a project at all, is completely
+unaffected. It never forks or reimplements Tabs.
+
+A real DokuWiki page whose recommended structure (below) starts with a
+`===== heading =====` does NOT render `<met-tabs>` as `<met-project>`'s
+own direct child - DokuWiki wraps everything after a heading, up to the
+next same-or-higher heading, in `<div class="level{N}">`. Every
+`layout="article"` selector accounts for both shapes - a heading present
+(`<met-project> > [class^="level"] > <met-tabs>`) and absent
+(`<met-project> > <met-tabs>` directly) - confirmed against a real
+DokuWiki parse/render pass (see `test-syntax.php`'s own `<met project>`
+section), never assumed from a hand-written fixture alone. `[class^="level"]`
+is always anchored under `met-project >` first, never a bare, page-wide
+`.level1`/`.level2` rule.
+
+## Recommended project-page structure
+
+```
+<met project>
+
+===== Project title =====
+
+Project metadata...
+
+<met tabs ...>
+    <met tab ...>
+        <met text justify wrap="pretty">
+            ...
+        </met>
+    </met>
+</met>
+
+</met>
+```
+
+Note the outer card itself carries **no padding of its own** - under
+`layout="article"` (the default), the hero gutter, tab strip, and panel
+padding described below come from this project-scoped integration
+targeting the project's own direct children, not from the outer
+`<met-project>` element's own box. This is what lets the tab strip
+visually join the card's own edges edge-to-edge while the heading/
+metadata/panel content still reads with a comfortable inset. Only reach
+for the plain `padding` prop (see below) on a `layout="box"` page that
+has no hero/tabs structure to speak of.
+
+## `layout="article" | "box"`
+
+- **`article`** (default) - the composition described above: every
+  top-level heading/metadata piece except `<met-tabs>` gets a responsive
+  hero gutter (`--met-project-article-inline`); `<met-tabs>` itself gets
+  a single top divider line (its own top border - never drawn on the
+  hero content that precedes it, since that content's own inline padding
+  would inset the line short of the card's full width) and keeps its
+  existing bottom divider (Tabs' own internal tablist border, already
+  full-width); the tab strip stays edge-to-edge, its own SMALLER,
+  dedicated navigation gutter (`--met-project-tabs-inline` - distinct
+  from, and narrower than, the hero gutter) applied via `::part(tablist)`
+  (not the `--met-tabs-padding-inline` custom property - Tabs.css's own
+  `variant="soft"`/`"underline"`/`"pill"`/`"bordered"`/`"minimal"` rules
+  hardcode `padding-inline: 0` as a literal value there, which silently
+  defeats a plain custom-property override regardless of variant;
+  `::part(tablist)`, the standard Shadow Parts API, is the one mechanism
+  that actually wins); each top-level `<met-tab>` gets prototype-equivalent
+  panel padding
+  (`--met-project-article-pane-inline`); and each direct child of that
+  panel (a heading, `<met-text>`, a figure, ...) is centered to a 930px
+  reading column (`--met-project-reading-width`). A narrow container also
+  falls back `<met-text justify>` to `text-align: start` to avoid visibly
+  broken justification word-spacing at a phone-width measure. Every one
+  of these numbers is driven by `<met-project>`'s own available width via
+  a CSS container query, not the browser viewport, so the composition
+  responds correctly wherever this instance is actually embedded.
+- **`box`** - none of the above. Plain generic-card behavior only - the
+  outer surface (`variant`/`background`/`shadow`/`border`/`radius`/
+  `overflow`/`width`/`padding`), nothing project-specific. Use this for a
+  project that's genuinely just meant to be a box around arbitrary
+  content, or a page with no hero/tabs structure at all.
+
+`variant="plain"` may use either layout.
+
+## Examples
+
+```
+<met project></met>
+
+<met project layout="box"></met>
+
+<met project variant="plain"></met>
+
+<met project width="wide"></met>
+
+<met project max-width="1360"></met>
+
+<met project background="surface" shadow="none"></met>
+```
+
+## API
+
+- `layout="article" | "box"` (default `article`) - see above.
+- `variant="card" | "plain"` (default `card`) - `plain` drops the card
+  appearance (background/border/shadow/radius/clipping) while keeping the
+  same container/width behavior. Individual appearance props below still
+  override whichever this resolves to.
+- `width="reading" | "default" | "wide" | "full"` (default `default`) -
+  named project-container width presets (930px / 1240px / 1440px / no
+  finite max-width). The prototype corresponds to `width="default"`.
+- `max-width="<number>"` - an exact pixel maximum, overriding the `width`
+  preset (e.g. `max-width="1360"` means `max-width: 1360px`). Invalid or
+  non-positive values are ignored.
+- `background="elevated" | "surface" | "transparent" | "accent-soft"` -
+  maps to the shared surface tokens; `elevated` is the default under
+  `variant="card"`.
+- `shadow="none" | "subtle" | "medium" | "strong"` (default `subtle`) -
+  `subtle` closely matches the prototype's own
+  `0 10px 28px rgba(16, 24, 40, 0.06)`.
+- `border="none" | "subtle" | "strong"` (default `subtle`).
+- `radius="none" | "sm" | "md" | "lg" | "xl"` (default `xl`, ~16px).
+- `overflow="clip" | "visible"` (default `clip`) - clipping lets nested
+  full-width sections respect the card's own rounded corners.
+- `padding="none" | "sm" | "md" | "lg"` (default `none`) - a convenience
+  for a `layout="box"` page; a `layout="article"` page should normally
+  leave this at `none` - see `layout` above for why.
+
+### CSS custom properties
+
+For exact, site-specific tuning without expanding the prop API further:
+
+- `--met-project-max-width`
+- `--met-project-background`
+- `--met-project-border`
+- `--met-project-radius`
+- `--met-project-shadow`
+- `--met-project-padding`
+- `--met-project-article-inline` - `layout="article"`'s hero (title/
+  metadata) inline gutter.
+- `--met-project-tabs-inline` - `layout="article"`'s dedicated,
+  smaller tab-strip navigation gutter (applied via `::part(tablist)`).
+- `--met-project-article-pane-inline` - `layout="article"`'s panel
+  padding basis.
+- `--met-project-reading-width` - `layout="article"`'s centered
+  reading-column max-width (default `930px`).
+
+Precedence: an explicit prop wins over a bare variant default, and any of
+the CSS custom properties above always wins over every preset, e.g.:
+
+```css
+met-project {
+  --met-project-background: #fbfaf7;
+}
+```
+
+Like `<met-tab>`/`<met-text>`, `<met-project>` has **no React component and
+no Shadow DOM at all** - its light-DOM content is never cloned, serialized,
+or remounted, and it retains identity across upgrade. Its visual effect
+comes from a small, unconditionally-injected global stylesheet
+(`dokuwiki-plugin/metcomponents/inc/project.css`) targeting `met-project`
+and its attributes directly, so the shell - and the entire `layout="article"`
+composition - renders correctly even before the custom element ever
+registers. The one exception is the exact-pixel `max-width` prop, which
+needs a small amount of project-specific JavaScript to translate an
+arbitrary number into an inline CSS custom property - before that runs,
+`<met-project>` simply uses its `width` preset instead, a fully reasonable
+default.
+
+Under `@media print`, the card chrome (background/border/shadow/radius/
+max-width/clipping) and `layout="article"`'s own structural gutters/
+dividers are removed entirely - matching the prototype's own print
+philosophy of never printing a decorative outline around the article.
+
+### A note on the surrounding page
+
+`<met-project>` never adds its own inline padding beyond what's described
+above, and its own `width: 100%` never claims more or less than whatever
+inline space its parent actually gives it - it cannot widen itself beyond
+a narrow ancestor. If a project page renders visibly narrower than this
+component's own stories/tests show at the same viewport width, the most
+likely cause is the surrounding DokuWiki page template's own content-area
+padding or a Bootstrap-style inherited max-width, not `<met-project>`
+itself - verify with your browser's own inspector on the real page before
+assuming a component bug. `<met-project>` deliberately does not attempt an
+automatic viewport-relative "breakout" of an unknown ancestor's padding
+(a `100vw`-based technique can only be applied safely once that ancestor's
+own layout is known - blindly guessing risks overlapping real page chrome,
+worse than the narrow-but-correct default). If a specific site's own
+wrapper is confirmed to add a fixed, known inset that a project page
+should visually break out of, do so explicitly and locally in that site's
+own CSS, e.g.:
+
+```css
+met-project {
+  margin-inline: calc(-1 * var(--site-content-padding));
+  width: calc(100% + 2 * var(--site-content-padding));
+}
+```
+
+<Primary />
+<Controls />
+
+## Reference / API
+
+<ComponentReference contract={projectContract} />

@@ -29,6 +29,7 @@ export const ELEMENT_IMPORTERS: Record<string, () => Promise<unknown>> = {
   tabs: () => import("../tabs/Tabs.element"),
   tab: () => import("../tab/Tab.element"),
   text: () => import("../text/Text.element"),
+  project: () => import("../project/Project.element"),
   cite: () => import("../cite/Cite.element"),
   bibliography: () => import("../bibliography/Bibliography.element"),
   reference: () => import("../reference/Reference.element"),

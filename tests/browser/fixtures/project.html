@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Project fixture</title>
+<!-- action.php's own injectStylesheet() inlines project.css as a plain
+     <style> tag on every real DokuWiki page, independent of whether the JS
+     bundle below ever runs. A blocking <link> to the real file (served
+     from dokuwiki-plugin/metcomponents/inc/ by
+     scripts/serve-browser-test-fixtures.mjs) is used here instead of a
+     literal copy, which drifted out of date once before (see
+     project-article.html's own identical note) - render-blocking the same
+     way an inline <style> is, so behaviorally identical for every test
+     that loads this page. -->
+<link rel="stylesheet" href="./project.css" />
+</head>
+<body>
+<main>
+<h1>Project fixture</h1>
+
+<h2>Default (card)</h2>
+<met-project id="default"><p>Real authored project content.</p></met-project>
+
+<h2>variant="plain"</h2>
+<met-project id="plain" variant="plain"><p>Plain content.</p></met-project>
+
+<h2>Custom max-width</h2>
+<met-project id="custom-max-width" max-width="1360"><p>Custom max-width content.</p></met-project>
+
+<h2>CSS custom-property override wins over the max-width attribute</h2>
+<met-project id="css-max-width-override" max-width="1360" style="--met-project-max-width: 800px"><p>CSS override content.</p></met-project>
+
+<h2>Width presets</h2>
+<met-project id="width-reading" width="reading"><p>Reading width.</p></met-project>
+<met-project id="width-full" width="full"><p>Full width.</p></met-project>
+
+<h2>Nested components</h2>
+<met-project id="nested">
+  <met-tabs id="nested-tabs" label="Nested tabs">
+    <met-tab id="tab-a" label="A">
+      <h3 data-met-tab-fallback-heading>A</h3>
+      <p id="nested-tab-content">Nested tab content stays visible.</p>
+    </met-tab>
+    <met-tab id="tab-b" label="B">
+      <h3 data-met-tab-fallback-heading>B</h3>
+      <p>B content.</p>
+    </met-tab>
+  </met-tabs>
+</met-project>
+
+<h2>layout="box" preserves the plain generic-card behavior</h2>
+<met-project id="box-layout" layout="box">
+  <h1 id="box-heading">Box layout heading</h1>
+  <met-tabs id="box-tabs" label="Box layout tabs">
+    <met-tab id="box-tab-a" label="A">
+      <h3 data-met-tab-fallback-heading>A</h3>
+      <p id="box-tab-content">Box layout tab content.</p>
+    </met-tab>
+    <met-tab id="box-tab-b" label="B">
+      <h3 data-met-tab-fallback-heading>B</h3>
+      <p>B content.</p>
+    </met-tab>
+  </met-tabs>
+</met-project>
+</main>
+<script type="module" src="./met-components.js"></script>
+</body>
+</html>
