@@ -60,7 +60,10 @@ met-project {
   --met-project-width-resolved: var(--met-project-width-default);
   --met-project-padding-resolved: var(--met-project-padding-none);
 
-  max-width: var(--met-project-max-width, var(--met-project-width-resolved));
+  max-width: var(
+    --met-project-max-width,
+    var(--met-project-max-width-attr, var(--met-project-width-resolved))
+  );
   background: var(--met-project-background, var(--met-project-bg-resolved));
   border: var(--met-project-border, var(--met-project-border-resolved));
   border-radius: var(--met-project-radius, var(--met-project-radius-resolved));
@@ -135,6 +138,9 @@ met-project[padding="lg"] { --met-project-padding-resolved: var(--met-project-pa
 
 <h2>Custom max-width</h2>
 <met-project id="custom-max-width" max-width="1360"><p>Custom max-width content.</p></met-project>
+
+<h2>CSS custom-property override wins over the max-width attribute</h2>
+<met-project id="css-max-width-override" max-width="1360" style="--met-project-max-width: 800px"><p>CSS override content.</p></met-project>
 
 <h2>Width presets</h2>
 <met-project id="width-reading" width="reading"><p>Reading width.</p></met-project>

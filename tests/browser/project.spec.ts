@@ -46,6 +46,18 @@ test.describe("<met-project>", () => {
     await expect(el).toHaveCSS("max-width", "1360px");
   });
 
+  test("an explicit --met-project-max-width CSS override wins over the max-width attribute", async ({
+    page,
+  }) => {
+    await page.goto("/project.html");
+    const el = page.locator("met-project#css-max-width-override");
+    // The attribute alone would resolve to 1360px (see the test above) -
+    // the inline `--met-project-max-width: 800px` custom property must
+    // still win, proving Project.element.ts's own attribute-derived write
+    // never touches this public escape-hatch name directly.
+    await expect(el).toHaveCSS("max-width", "800px");
+  });
+
   test("width presets resolve correctly", async ({ page }) => {
     await page.goto("/project.html");
     await expect(page.locator("met-project#width-reading")).toHaveCSS(

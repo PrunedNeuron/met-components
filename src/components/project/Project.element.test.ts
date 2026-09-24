@@ -91,7 +91,7 @@ describe("<met-project> custom element (real attribute path)", () => {
     expect(el.getAttribute("variant")).toBe("plain");
   });
 
-  describe("maxWidth -> --met-project-max-width inline style", () => {
+  describe("maxWidth -> --met-project-max-width-attr inline style", () => {
     it("sets the inline custom property for a valid positive number", () => {
       const el = document.createElement("met-project") as HTMLElement &
         Record<string, unknown>;
@@ -99,7 +99,7 @@ describe("<met-project> custom element (real attribute path)", () => {
       document.body.appendChild(el);
 
       expect(el.maxWidth).toBe(1360);
-      expect(el.style.getPropertyValue("--met-project-max-width")).toBe(
+      expect(el.style.getPropertyValue("--met-project-max-width-attr")).toBe(
         "1360px",
       );
     });
@@ -110,10 +110,14 @@ describe("<met-project> custom element (real attribute path)", () => {
       el.setAttribute("max-width", "-100");
       document.body.appendChild(el);
 
-      expect(el.style.getPropertyValue("--met-project-max-width")).toBe("");
+      expect(el.style.getPropertyValue("--met-project-max-width-attr")).toBe(
+        "",
+      );
 
       el.setAttribute("max-width", "0");
-      expect(el.style.getPropertyValue("--met-project-max-width")).toBe("");
+      expect(el.style.getPropertyValue("--met-project-max-width-attr")).toBe(
+        "",
+      );
     });
 
     it("ignores an unparseable max-width", () => {
@@ -123,7 +127,9 @@ describe("<met-project> custom element (real attribute path)", () => {
       document.body.appendChild(el);
 
       expect(el.maxWidth).toBeUndefined();
-      expect(el.style.getPropertyValue("--met-project-max-width")).toBe("");
+      expect(el.style.getPropertyValue("--met-project-max-width-attr")).toBe(
+        "",
+      );
     });
 
     it("removing the attribute removes the inline override", () => {
@@ -131,12 +137,14 @@ describe("<met-project> custom element (real attribute path)", () => {
         Record<string, unknown>;
       el.setAttribute("max-width", "1360");
       document.body.appendChild(el);
-      expect(el.style.getPropertyValue("--met-project-max-width")).toBe(
+      expect(el.style.getPropertyValue("--met-project-max-width-attr")).toBe(
         "1360px",
       );
 
       el.removeAttribute("max-width");
-      expect(el.style.getPropertyValue("--met-project-max-width")).toBe("");
+      expect(el.style.getPropertyValue("--met-project-max-width-attr")).toBe(
+        "",
+      );
     });
 
     it("a JS property assignment also syncs the inline style", () => {
@@ -146,13 +154,15 @@ describe("<met-project> custom element (real attribute path)", () => {
 
       el.maxWidth = 1500;
       expect(el.getAttribute("max-width")).toBe("1500");
-      expect(el.style.getPropertyValue("--met-project-max-width")).toBe(
+      expect(el.style.getPropertyValue("--met-project-max-width-attr")).toBe(
         "1500px",
       );
 
       el.maxWidth = undefined;
       expect(el.getAttribute("max-width")).toBeNull();
-      expect(el.style.getPropertyValue("--met-project-max-width")).toBe("");
+      expect(el.style.getPropertyValue("--met-project-max-width-attr")).toBe(
+        "",
+      );
     });
   });
 });

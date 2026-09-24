@@ -32,6 +32,18 @@ import { upgradeProperty } from "../../custom-elements/upgradeProperty";
  * needs that, and `<met-project>`'s numeric-prop-to-inline-style mapping
  * is a one-off, not the start of a pattern.
  *
+ * Writes to `--met-project-max-width-attr` (a private, undocumented
+ * name), never to the public `--met-project-max-width` escape hatch
+ * itself - `project.css`'s own `max-width` declaration reads the public
+ * name first and this private one second (`var(--met-project-max-width,
+ * var(--met-project-max-width-attr, ...))`). Writing straight to the
+ * public name would make an attribute-derived value win over an author's
+ * own `met-project { --met-project-max-width: ... }` stylesheet
+ * override - backwards from this component's own documented precedence
+ * (explicit CSS custom property always outranks a prop) - and would
+ * clobber a value a caller had already set on that same public property
+ * for any unrelated reason the moment `max-width` upgrades.
+ *
  * Progressive enhancement: before this registers (or with JS disabled
  * entirely), `max-width` has no effect and `<met-project>` simply uses
  * whatever its `width` preset resolves to (`project.css`'s own
@@ -50,7 +62,7 @@ const attrToProp = new Map(
 );
 const observedAttributes = [...attrToProp.keys()];
 
-const MAX_WIDTH_CSS_PROPERTY = "--met-project-max-width";
+const MAX_WIDTH_CSS_PROPERTY = "--met-project-max-width-attr";
 
 class MetProjectElement extends HTMLElement {
   static get observedAttributes(): string[] {
@@ -116,11 +128,12 @@ class MetProjectElement extends HTMLElement {
   }
 
   /**
-   * A valid (positive, finite) `maxWidth` sets the inline
-   * `--met-project-max-width` custom property, which `project.css`'s
-   * `max-width: var(--met-project-max-width, ...)` prefers over the
-   * `width` preset. An absent/invalid value removes it entirely, falling
-   * back to that preset - never a stale/incorrect override left behind.
+   * A valid (positive, finite) `maxWidth` sets the private
+   * `--met-project-max-width-attr` inline custom property (see this
+   * class's own header comment for why not the public
+   * `--met-project-max-width` name directly). An absent/invalid value
+   * removes it entirely, falling back to the `width` preset - never a
+   * stale/incorrect override left behind.
    */
   #syncMaxWidthStyle(): void {
     const value = this.#props.maxWidth;

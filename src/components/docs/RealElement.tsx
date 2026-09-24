@@ -73,8 +73,29 @@ export function buildElementTree(spec: RealElementSpec): HTMLElement {
   return el;
 }
 
+const MET_TAG_PATTERN = /<met-([a-z][a-z0-9-]*)/g;
+
+/**
+ * `spec.html` (a "flow"-content-model child, e.g. `<met-tab>`'s panel
+ * body - see `RealElementSpec.html`'s own comment) may itself contain
+ * literal nested `<met-*>` tags, not just plain HTML - a real project
+ * page's own tab panels routinely do. Those tag names aren't reachable
+ * through `spec.children` at all (that's a SEPARATE, structured way of
+ * nesting a spec, not how `html` embeds markup), so `collectNames` scans
+ * the raw markup for them too - without this, a component embedded only
+ * via `html` never gets registered, and silently renders as unenhanced
+ * fallback markup instead of the real custom element.
+ */
+function collectNamesFromHtml(html: string, out: Set<string>): void {
+  for (const match of html.matchAll(MET_TAG_PATTERN)) {
+    const name = match[1];
+    if (name) out.add(name);
+  }
+}
+
 function collectNames(spec: RealElementSpec, out: Set<string>): Set<string> {
   out.add(spec.name);
+  if (spec.html) collectNamesFromHtml(spec.html, out);
   for (const child of spec.children ?? []) collectNames(child, out);
   return out;
 }
@@ -153,7 +174,17 @@ export function RealElement({
     // this component's own render that genuinely needs a real host
     // element to already exist, which is exactly what this effect (running
     // after mount) guarantees.
-    host.removeAttribute("style");
+    //
+    // Deliberately does NOT `host.removeAttribute("style")` first - a
+    // stale inline style from a PREVIOUS render is already cleared by the
+    // "remove any attribute not in this render's own attrs" loop above
+    // ("style" is never itself a member of `attrs`). Clearing it again
+    // here would also wipe any inline style a custom element's own
+    // upgrade/attribute side effects just wrote as part of the
+    // `setAttribute` calls immediately above (e.g. `<met-project>`'s own
+    // `max-width` -> `--met-project-max-width-attr` sync) - confirmed as a
+    // real regression via Project's own `CustomMaxWidth` story, which
+    // silently lost its custom width this way.
     if (style) Object.assign(host.style, style);
     applySpecContent(host, spec);
   }, [ready, specKey]);

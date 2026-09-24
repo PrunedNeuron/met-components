@@ -1,4 +1,15 @@
 import type { Preview } from "@storybook/react-vite";
+// <met-project> (like <met-text>) has no Shadow DOM to adopt CSS into at
+// all - its entire visual effect is this plain, global attribute-selector
+// stylesheet (see project.css's own header comment), normally injected by
+// action.php exactly like fallback.css/text.css. Included here, unlike
+// text.css, because unlike <met-text>'s purely inherited text-align/
+// text-wrap/text-transform effects, <met-project>'s box-model properties
+// (background/border/shadow/radius/width/padding/overflow) ARE this
+// component's whole visible identity - without this, every Project story
+// would render as an invisible, unstyled block instead of demonstrating
+// the actual card shell.
+import projectCss from "../dokuwiki-plugin/metcomponents/inc/project.css?raw";
 import figureCss from "../src/components/figure/Figure.css?raw";
 import figureGridCss from "../src/components/figure-grid/FigureGrid.css?raw";
 import mathCss from "../src/components/math/Math.css?raw";
@@ -49,6 +60,18 @@ if (typeof document !== "undefined") {
   styleEl.setAttribute("data-source", "met-components-preview-tokens");
   styleEl.textContent = previewStyles;
   document.head.appendChild(styleEl);
+
+  // No `:host` rewrite needed/possible here - project.css is already a
+  // plain, un-scoped global stylesheet targeting `met-project` directly
+  // (see its own import comment above), exactly as action.php injects it
+  // on a real page. A separate <style> tag rather than folding into
+  // `previewStyles` above, so it's never accidentally run through that
+  // array's own `:host`->`:root` rewrite (a no-op here today, but not a
+  // transform this stylesheet is meant to need).
+  const projectStyleEl = document.createElement("style");
+  projectStyleEl.setAttribute("data-source", "met-components-preview-project");
+  projectStyleEl.textContent = projectCss;
+  document.head.appendChild(projectStyleEl);
 }
 
 const preview: Preview = {

@@ -77,8 +77,17 @@ met-project {
      an author's own `met-project { --met-project-background: ... }`
      override must win over every preset below regardless of how many
      attribute selectors also matched, which is only possible if the
-     preset resolution above never touches these public names directly. */
-  max-width: var(--met-project-max-width, var(--met-project-width-resolved));
+     preset resolution above never touches these public names directly.
+     `max-width` reads the public name first, then the PRIVATE
+     `--met-project-max-width-attr` Project.element.ts writes from the
+     numeric `max-width` attribute/`maxWidth` property (see that file's
+     own comment on why it never writes the public name directly), then
+     finally the `width` preset - so an explicit CSS override always
+     outranks the attribute-derived value, never the other way around. */
+  max-width: var(
+    --met-project-max-width,
+    var(--met-project-max-width-attr, var(--met-project-width-resolved))
+  );
   background: var(--met-project-background, var(--met-project-bg-resolved));
   border: var(--met-project-border, var(--met-project-border-resolved));
   border-radius: var(--met-project-radius, var(--met-project-radius-resolved));
