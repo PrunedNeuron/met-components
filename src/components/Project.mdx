@@ -185,7 +185,9 @@ For exact, site-specific tuning without expanding the prop API further:
 - `--met-project-dokuwiki-gutter` / `--met-project-dokuwiki-outer-gutter`
   - `layout="article"`'s DokuWiki-page mobile breakout (only active when
     `<met-project>` is nested inside a real DokuWiki page's own
-    `.page`/`#dokuwiki__content` wrapper) - see project.css's own "REAL
+    `.page`/`#dokuwiki__content` wrapper). `--met-project-dokuwiki-gutter`
+    is OPT-IN (default `0px`, a genuine no-op) - set it to your own
+    deployment's real measured ancestor gutter; see project.css's own "REAL
     mobile DokuWiki page-chrome breakout" comment for the full mechanism.
 
 Precedence: an explicit prop wins over a bare variant default, and any of

@@ -494,26 +494,62 @@ test.describe('<met-project layout="article"> without JavaScript', () => {
  * The REAL mobile regression this branch exists to fix - see
  * project.css's own "REAL mobile DokuWiki page-chrome breakout" comment
  * and tests/browser/fixtures/project-dokuwiki-mobile.html's own header
- * comment for the full reasoning. Unlike every test above (which loads
- * project-article.html's synthetic `<main style="padding: 0 16px">`
- * wrapper - a fixture that can only ever prove "Project width == its own
- * immediate parent's content width", never catch a bug where the parent
- * ITSELF is too narrow), this fixture reproduces the real DokuWiki/
- * Bootstrap3 ancestor chain (`.dokuwiki > .container > .row >
- * #content.col-sm-9 > .page#dokuwiki__content > <met-project>`) that
- * actually produced the reported regression: a ~402px viewport
- * rendering a ~310px-wide card (a ~46px gutter lost on EACH side to
- * ancestor padding alone, before this component's own content padding
- * ever enters the picture). Commenting out project.css's own breakout
- * rule reproduces exactly that bad geometry against this fixture - the
- * assertions below are what catch it.
+ * comment for the full reasoning, INCLUDING the guessed-default mistake
+ * an earlier version of this fix made and why the mechanism is now
+ * opt-in (`--met-project-dokuwiki-gutter` defaults to 0px, a true
+ * no-op) rather than shipping any nonzero default. Unlike every test
+ * above (which loads project-article.html's synthetic
+ * `<main style="padding: 0 16px">` wrapper - a fixture that can only
+ * ever prove "Project width == its own immediate parent's content
+ * width", never catch a bug where the parent ITSELF is too narrow),
+ * this fixture reproduces `.page`/`#dokuwiki__content` - DokuWiki
+ * core's own real, universal content wrapper - nested inside a
+ * synthetic Bootstrap-grid-shaped ancestor chain standing in for
+ * "some real template imposes inline padding here" in general.
  */
-test.describe('<met-project layout="article"> - real DokuWiki/Bootstrap3 ancestor chain (the actual reported mobile regression)', () => {
+test.describe('<met-project layout="article"> - real DokuWiki ancestor chain, opt-in breakout', () => {
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
   });
 
-  test("~402px: near-full-width card with only a small outer gutter, no horizontal overflow (the primary acceptance criterion)", async ({
+  test("default (no opt-in): --met-project-dokuwiki-gutter's 0px default is a genuine no-op, even nested inside .page/#dokuwiki__content", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 402, height: 900 });
+    await page.goto("/project-dokuwiki-mobile.html");
+    expect(await noHorizontalOverflow(page)).toBe(0);
+
+    const geometry = await page.evaluate(() => {
+      const project = (
+        document.querySelector("met-project#dokuwiki-mobile-default") as Element
+      ).getBoundingClientRect();
+      const pageEl = document.querySelector(".page") as Element;
+      const pageRect = pageEl.getBoundingClientRect();
+      const pageStyle = getComputedStyle(pageEl);
+      return {
+        projectLeft: project.left,
+        projectWidth: project.width,
+        pageContentLeft: pageRect.left + parseFloat(pageStyle.paddingLeft),
+        pageContentWidth:
+          pageRect.width -
+          parseFloat(pageStyle.paddingLeft) -
+          parseFloat(pageStyle.paddingRight),
+      };
+    });
+    // Without an explicit opt-in, the card is exactly `.page`'s own
+    // content box - no breakout, no extra margin, the same geometry a
+    // plain, un-opted-in `met-project` would have anywhere else. This is
+    // what makes shipping this mechanism safe on a real page this
+    // library has never measured: it changes nothing until asked to.
+    expect(
+      Math.abs(geometry.projectLeft - geometry.pageContentLeft),
+    ).toBeLessThan(1);
+    expect(
+      Math.abs(geometry.projectWidth - geometry.pageContentWidth),
+    ).toBeLessThan(1);
+  });
+
+  test("tuned (opted in with this fixture's own measured 46px): near-full-width card with only a small outer gutter, no horizontal overflow", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 402, height: 900 });
@@ -522,7 +558,7 @@ test.describe('<met-project layout="article"> - real DokuWiki/Bootstrap3 ancesto
 
     const geometry = await page.evaluate(() => {
       const rect = (
-        document.querySelector("met-project#dokuwiki-mobile") as Element
+        document.querySelector("met-project#dokuwiki-mobile-tuned") as Element
       ).getBoundingClientRect();
       return {
         projectWidth: rect.width,
@@ -531,15 +567,15 @@ test.describe('<met-project layout="article"> - real DokuWiki/Bootstrap3 ancesto
       };
     });
 
-    // Before this fix, this exact ancestor chain reproduced the reported
-    // regression: a ~402px viewport rendering a ~310px-wide card. The
-    // card must now use nearly the full viewport - comfortably more than
-    // the old ~310px figure, never anywhere close to it again.
+    // Once a deployment measures its own real ancestor gutter and opts
+    // in (this fixture's own synthetic 46px), the card uses nearly the
+    // full viewport - comfortably more than the reported ~310px
+    // regression figure, never anywhere close to it.
     expect(geometry.projectWidth).toBeGreaterThan(370);
     // Only the small, deliberate `--met-project-dokuwiki-outer-gutter`
     // inset (8-12px, per the supplied prototype) should remain on each
-    // side - never the old ~46px ancestor-imposed gutter, and never
-    // fully edge-to-edge (0px) either.
+    // side - never the full ~46px opted-in gutter, and never fully
+    // edge-to-edge (0px) either.
     expect(geometry.leftGutter).toBeGreaterThan(4);
     expect(geometry.leftGutter).toBeLessThan(20);
     expect(geometry.rightGutter).toBeGreaterThan(4);
@@ -549,7 +585,7 @@ test.describe('<met-project layout="article"> - real DokuWiki/Bootstrap3 ancesto
     );
   });
 
-  test('layout="box" is unaffected - stays inside the page\'s own ancestor padding, no breakout applied', async ({
+  test('layout="box" is unaffected even when opted in - stays inside the page\'s own ancestor padding, no breakout applied', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 402, height: 900 });
@@ -567,9 +603,11 @@ test.describe('<met-project layout="article"> - real DokuWiki/Bootstrap3 ancesto
         pageContentLeft: pageRect.left + parseFloat(pageStyle.paddingLeft),
       };
     });
-    // A box-layout project never breaks out of the page's own padding -
-    // its left edge sits exactly at `.page`'s own content-box edge, the
-    // same as any other ordinary block-level DokuWiki content.
+    // A box-layout project never breaks out of the page's own padding,
+    // even with `--met-project-dokuwiki-gutter` set on it directly (see
+    // the fixture's own inline `style` on this element) - its left edge
+    // sits exactly at `.page`'s own content-box edge, the same as any
+    // other ordinary block-level DokuWiki content.
     expect(Math.abs(geometry.boxLeft - geometry.pageContentLeft)).toBeLessThan(
       1,
     );
@@ -578,10 +616,10 @@ test.describe('<met-project layout="article"> - real DokuWiki/Bootstrap3 ancesto
   // A small sanity set of arbitrary widths (never a device matrix, and
   // never turned into their own CSS rules - see project.css's own
   // comment on why every formula here is a continuous clamp()) verifying
-  // the layout changes smoothly with no overflow at any of them, not
-  // just at the one primary regression width above.
+  // the TUNED instance's layout changes smoothly with no overflow at any
+  // of them, not just at the one primary regression width above.
   for (const width of [320, 393, 402, 430, 617, 900, 1440]) {
-    test(`${width}px: no horizontal overflow, project stays within its own ancestor column`, async ({
+    test(`${width}px: no horizontal overflow, tuned project stays within its own ancestor column`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 1000 });
@@ -590,7 +628,7 @@ test.describe('<met-project layout="article"> - real DokuWiki/Bootstrap3 ancesto
 
       const geometry = await page.evaluate(() => {
         const rect = (
-          document.querySelector("met-project#dokuwiki-mobile") as Element
+          document.querySelector("met-project#dokuwiki-mobile-tuned") as Element
         ).getBoundingClientRect();
         return {
           left: rect.left,

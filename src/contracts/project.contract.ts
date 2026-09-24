@@ -210,8 +210,8 @@ export const projectContract = defineComponentContract<ProjectProps>()({
     {
       name: "--met-project-dokuwiki-gutter",
       description:
-        "layout=\"article\" only, and only when `<met-project>` is nested inside a real DokuWiki page's own `.page`/`#dokuwiki__content` wrapper (never in a plain embedding): the TOTAL known inline gutter already imposed by the surrounding page template/grid chrome (e.g. this deployment's Bootstrap3 `.container`/`.row`/`.col-sm-9` grid plus `.page`'s own padding) that this component cancels via a negative `margin-inline` breakout, so the card can use nearly the full DokuWiki content column instead of being squeezed twice. Set this once, to the real measured total for your own deployment's template, if it differs from the built-in default.",
-      default: "46px",
+        "layout=\"article\" only, and only when `<met-project>` is nested inside a real DokuWiki page's own `.page`/`#dokuwiki__content` wrapper (never in a plain embedding): OPT-IN, defaulting to 0px (a genuine no-op - the card keeps its ordinary `margin-inline: auto` / `width: 100%` behavior until you set this). Set it to your own deployment's REAL, measured total inline gutter already imposed by the surrounding page template/grid chrome, and this component cancels exactly that via a negative `margin-inline` breakout, so the card can use nearly the full DokuWiki content column instead of being squeezed twice. This is deliberately NOT pre-filled with a guessed value for any specific template - an earlier version of this property shipped a nonzero default reverse-engineered from a reported regression figure without confirming it against the real deployment's own CSS, and that guess made a real page visibly worse (broken centering, not just an imperfect width). Measure your own template's real ancestor padding and set this once, e.g. `met-project { --met-project-dokuwiki-gutter: 46px; }`.",
+      default: "0px",
     },
     {
       name: "--met-project-dokuwiki-outer-gutter",

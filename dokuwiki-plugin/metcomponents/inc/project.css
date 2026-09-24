@@ -148,82 +148,82 @@ met-project {
 }
 
 /* ============================================================
-   REAL mobile DokuWiki page-chrome breakout (layout="article" only).
+   REAL mobile DokuWiki page-chrome breakout (layout="article" only) -
+   OPT-IN, via `--met-project-dokuwiki-gutter`. Default is 0 (a genuine
+   no-op) - see below for why guessing a nonzero default here was a real,
+   confirmed mistake.
 
-   The problem this fixes: on the real, deployed DokuWiki page (not this
-   repo's own synthetic browser-test fixtures, which wrap `<met-project>`
-   in a plain `<main>`), `<met-project>` never sits directly under
-   `<body>` - it's nested several levels inside the site's own template
-   chrome. Two layers of that chrome are structural, not a per-page
-   authoring choice, and their combined inline padding was silently
-   shrinking the card on a narrow viewport (measured against the real
-   page: a ~402px viewport rendering a ~310px-wide card - ~46px lost to
-   ancestor padding on EACH side):
+   The problem this exists to fix: on the real, deployed DokuWiki page
+   (not this repo's own synthetic browser-test fixtures, which wrap
+   `<met-project>` in a plain `<main>`), `<met-project>` never sits
+   directly under `<body>` - it's nested several levels inside the
+   site's own template chrome, whose combined inline padding can shrink
+   the card on a narrow viewport well beyond what its own internal
+   gutters account for.
 
-     1. DokuWiki core itself ALWAYS wraps rendered page content in
-        `<div class="page" ... id="dokuwiki__content">` (`tpl_content()`'s
-        own wrapper) - true of literally every DokuWiki template,
-        including the default one, not an assumption specific to this
-        deployment.
-     2. This deployment's own template is Bootstrap3 (see README.md's
-        "Local DokuWiki integration" section / docker/compose.yaml's own
-        "Patches Bootstrap3" step), which additionally nests that inside
-        its own `.container > .row > #content.col-sm-9` grid. Bootstrap
-        3's grid math is fixed, verifiable CSS, unchanged since 3.0, not
-        a guess: `.container` carries `padding-inline: 15px`, `.row`
-        cancels exactly that with `margin-inline: -15px`, and
-        `[class*="col-"]` (`.col-sm-9` included) re-adds
-        `padding-inline: 15px` - net effect, AT EVERY VIEWPORT WIDTH
-        (these are flat px values, not proportional/breakpoint-scoped
-        ones), is that the real usable content column sits exactly one
-        15px gutter in from the grid's own outer edge. `.page` itself
-        then carries its own additional fixed inline padding on top of
-        that, in this template - together, the real source of the
-        reported mobile squeeze.
+   An earlier version of this rule shipped a guessed nonzero default
+   (46px, reverse-engineered from a reported "~402px viewport, ~310px
+   card" regression figure, combined with an ASSUMPTION that this
+   deployment's template used an unmodified Bootstrap 3
+   `.container`/`.row`/`.col-sm-9` grid - a real, environment-verifiable
+   CSS fact in isolation, but never actually confirmed against this
+   template's own real CSS). That assumption was wrong: this
+   deployment's real stylesheets (site-supplied, not part of this repo)
+   show a CUSTOM `.dw-container` class for the navbar - not Bootstrap's
+   own `.container` - and nothing here confirms the content column uses
+   the standard grid at all. Shipping that guessed 46px as an always-on
+   default made a REAL page visibly worse (an unwanted negative margin
+   the real ancestor chain never actually had enough padding to
+   safely absorb, breaking the card's own centering) - a materially
+   different failure from the original bug, not a variation of it.
 
-   `--met-project-dokuwiki-gutter` names that TOTAL known ancestor
-   gutter as one public, documented, inheritable custom property - tune
-   it once (here, or by setting it from a site-specific stylesheet
-   higher up the page, since custom properties inherit) rather than
-   duplicating a measured number across several rules. The 46px default
-   below is calibrated directly against the reported real-page
-   regression figures (a ~402px viewport producing a ~310px card); this
-   environment had no live/staging access to the deployed site to
-   re-measure it independently - re-verify against the real page and
-   adjust this one property if the real total ever drifts from it.
+   The mechanism (margin-inline cancel + matching width widen - never
+   `width: 100vw`, which can't account for a real, possibly asymmetric/
+   sidebar-bearing ancestor chain and can silently introduce page-level
+   horizontal overflow) is sound and worth keeping, but its EXACT
+   cancellation amount is deployment-specific real estate this component
+   cannot know without a real, live measurement - guessing it from a
+   report figure alone is exactly the "do not guess" mistake this file's
+   own commit history now explicitly warns against repeating. Defaulting
+   to 0px keeps `<met-project>` at its ordinary `margin-inline: auto` /
+   `width: 100%` behavior (established on `met-project` itself, above)
+   everywhere until a real deployment opts in with its own measured
+   value, e.g. from a site-specific stylesheet:
 
-   Cancelling it via `margin-inline: calc(...)` + a matching `width`
-   widening - never `width: 100vw`, which can't account for a real,
-   possibly asymmetric/sidebar-bearing ancestor chain and can silently
-   introduce page-level horizontal overflow - moves this card out to
-   the edge of its own immediate DokuWiki content column, then back in
-   by a small, deliberate `--met-project-dokuwiki-outer-gutter` (the
-   prototype's own small ~8-12px mobile outer inset, itself a fluid
-   `clamp()`, not a flat device constant). Because the cancellation
-   never exceeds the REAL ancestor gutter it's calibrated against, the
-   card can never overlap a Bootstrap3 sidebar column (`.col-sm-3`) or
-   escape `.page`'s own box - it only ever reaches back to an edge that
-   ancestor already owns.
+     met-project { --met-project-dokuwiki-gutter: <measured>px; }
 
-   Scoped to `.page`/`#dokuwiki__content` specifically (DokuWiki's own
-   universal content wrapper - see point 1 above) so this NEVER applies
-   to a plain, non-DokuWiki embedding (a Storybook story, this repo's
-   own browser-test fixtures using a synthetic `<main>` wrapper, a future
-   consumer with no such chrome at all) - those keep the ordinary
-   `margin-inline: auto` / `width: 100%` centering behavior already
-   established on `met-project` itself above, completely unaffected.
+   (custom properties inherit, so this can also be set once higher up
+   the page, such as on `.page`/`body`, rather than repeated per
+   instance). Scoped to `.page`/`#dokuwiki__content` - DokuWiki core's
+   own universal content wrapper (`tpl_content()`'s own wrapper, true of
+   literally every DokuWiki template, including the default one) - so
+   this stays entirely inert for a plain, non-DokuWiki embedding (a
+   Storybook story, this repo's own browser-test fixtures using a
+   synthetic `<main>` wrapper) even once a real deployment does opt in.
    Never applied to `layout="box"` (`:not([layout="box"])`) - a box
    layout is an ordinary generic container and must stay inside whatever
    padding the surrounding page chrome already applies, per this
    component's own documented layout contract. ---- */
 :is(.page, #dokuwiki__content) met-project:not([layout="box"]) {
-  --met-project-dokuwiki-outer-gutter: clamp(8px, 2.5vw, 16px);
+  /* `min()` with the (never-negative) gutter itself, not a bare
+     `clamp()` - this is what makes 0px (the default above) a TRUE
+     no-op: at `--met-project-dokuwiki-gutter: 0px`, this also resolves
+     to exactly 0px, so BOTH declarations below reduce to `margin-inline:
+     0` / `width: 100%` - the same effective box the plain, un-opted-in
+     `met-project` rule (top of file) already produces, not merely
+     "small" but neither zero nor selected against real measurement.
+     Once a deployment opts in with a real measured gutter, this simply
+     caps at its own small clamp() ceiling as before. */
+  --met-project-dokuwiki-outer-gutter: min(
+    clamp(8px, 2.5vw, 16px),
+    var(--met-project-dokuwiki-gutter, 0px)
+  );
   margin-inline: calc(
     var(--met-project-dokuwiki-outer-gutter) -
-      var(--met-project-dokuwiki-gutter, 46px)
+      var(--met-project-dokuwiki-gutter, 0px)
   );
   width: calc(
-    100% + 2 * var(--met-project-dokuwiki-gutter, 46px) -
+    100% + 2 * var(--met-project-dokuwiki-gutter, 0px) -
       2 * var(--met-project-dokuwiki-outer-gutter)
   );
 }
