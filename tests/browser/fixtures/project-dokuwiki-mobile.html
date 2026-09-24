@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Project real-DokuWiki-ancestor fixture</title>
+<!-- This fixture exists for exactly one reason: project-article.html's own
+     <main style="max-width: 1440px; padding: 0 16px"> wrapper is a
+     synthetic, hand-written stand-in - it does NOT reproduce the real
+     ancestor chain a real DokuWiki page actually renders <met-project>
+     inside of, and testing against it alone previously proved only
+     "Project width == its own immediate synthetic parent's content width",
+     which can never catch a bug where the PARENT ITSELF is too narrow.
+
+     The chain below reproduces the real one, as closely as this
+     environment could verify without live/staging access to the deployed
+     site (see project.css's own "REAL mobile DokuWiki page-chrome
+     breakout" comment for the full reasoning):
+
+       .dokuwiki                          (DokuWiki's own outermost wrapper)
+         .container                       (Bootstrap3 template grid)
+           .row
+             #content.col-sm-9
+               .page#dokuwiki__content    (DokuWiki core's own universal
+                                            content wrapper - tpl_content())
+                 <met-project>            (this component)
+
+     `.container`/`.row`/`.col-sm-9`'s own padding/margin values below are
+     copied verbatim from Bootstrap 3's own grid.less (unchanged since
+     3.0, real/verifiable CSS, not guessed): container 15px padding, row
+     -15px margin (cancels it), column 15px padding (re-adds a single net
+     15px gutter) - present at every viewport width, not just above a
+     breakpoint, since Bootstrap's own column padding rule isn't itself
+     wrapped in a `@media` query. `.page`'s own extra padding-inline
+     (31px) is what pushes the total to the ~46px/side this fixture is
+     deliberately calibrated to reproduce - the real, reported regression
+     figures (a ~402px viewport rendering a ~310px-wide card): 15+31=46. -->
+<style>
+  body { margin: 0; }
+  met-tabs, met-tab { display: block; }
+
+  .container {
+    box-sizing: border-box;
+    margin-inline: auto;
+    padding-inline: 15px;
+  }
+  .row {
+    box-sizing: border-box;
+    margin-inline: -15px;
+  }
+  #content.col-sm-9 {
+    box-sizing: border-box;
+    padding-inline: 15px;
+  }
+  .page {
+    box-sizing: border-box;
+    padding-inline: 31px;
+  }
+</style>
+<link rel="stylesheet" href="./text.css" />
+<link rel="stylesheet" href="./project.css" />
+</head>
+<body>
+<div class="dokuwiki">
+  <div id="dokuwiki__top">
+    <div class="container">
+      <div class="row">
+        <div id="content" class="col-sm-9">
+          <div class="page group" id="dokuwiki__content">
+
+<met-project id="dokuwiki-mobile" layout="article">
+<h2 class="sectionedit1" id="mobile-title">Characterization of orography-influenced riming and secondary ice production (CORSIPP)</h2>
+<div class="level2">
+<p id="mobile-meta"><strong>Project based at:</strong> University of Leipzig</p>
+<met-tabs id="mobile-tabs" label="CORSIPP report years" variant="soft">
+  <met-tab id="mobile-abstract" label="Abstract">
+    <h3 data-met-tab-fallback-heading>Abstract</h3>
+    <met-text justify wrap="pretty">
+      <p id="mobile-abstract-p1">Snowfall plays an important role in the Earth's water cycle, especially in orographically complex regions.</p>
+    </met-text>
+  </met-tab>
+  <met-tab id="mobile-2025" label="2025">
+    <h3 data-met-tab-fallback-heading>2025</h3>
+    <p>Second tab content.</p>
+  </met-tab>
+</met-tabs>
+</div>
+</met-project>
+
+<h2>layout="box" stays inside the page's own padding (no breakout)</h2>
+<met-project id="dokuwiki-mobile-box" layout="box">
+  <h3 id="mobile-box-heading">Box layout heading</h3>
+  <p id="mobile-box-content">Box layout content, deliberately unaffected by the article breakout above.</p>
+</met-project>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="module" src="./met-components.js"></script>
+</body>
+</html>

@@ -162,8 +162,15 @@ test.describe('<met-project layout="article">', () => {
     // card - applied to the panel's direct child (<met-text>, a real
     // top-level content wrapper per project.mdx's own recommended
     // structure), not to every nested descendant paragraph inside it.
+    // `--met-project-reading-width` is now `min(100%, 58.125rem)` (see
+    // project.css's own comment on that formula) rather than a flat
+    // `930px` - Chromium's own computed-style serialization keeps a
+    // `min()` containing a percentage as the formula itself rather than
+    // resolving it to a pixel length (expected CSSOM behavior, not a
+    // regression): 58.125rem is exactly 930px at the default 16px root
+    // font-size, the same cap this reading column always had.
     const readingColumn = page.locator("met-tab#abstract > met-text");
-    await expect(readingColumn).toHaveCSS("max-width", "930px");
+    await expect(readingColumn).toHaveCSS("max-width", "min(100%, 930px)");
     const readingBox = await readingColumn.boundingBox();
     expect(readingBox).not.toBeNull();
     if (readingBox && projectBox) {
@@ -229,7 +236,7 @@ test.describe('<met-project layout="article">', () => {
     expect(geometry.outerGutter).toBeLessThan(40);
   });
 
-  test("mobile: the panel gets the prototype's 24px/18px/36px responsive padding", async ({
+  test("mobile: the panel gets the prototype's ~24px/~18px/~36px pane padding, from continuous cqi formulas (not a discrete breakpoint)", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 393, height: 852 });
@@ -238,14 +245,24 @@ test.describe('<met-project layout="article">', () => {
     const padding = await panel.evaluate((el) => {
       const c = getComputedStyle(el);
       return {
-        top: c.paddingTop,
-        inline: c.paddingLeft,
-        bottom: c.paddingBottom,
+        top: parseFloat(c.paddingTop),
+        inline: parseFloat(c.paddingLeft),
+        bottom: parseFloat(c.paddingBottom),
       };
     });
-    expect(padding.top).toBe("24px");
-    expect(padding.inline).toBe("18px");
-    expect(padding.bottom).toBe("36px");
+    // Each of the three pane-padding custom properties (project.css's own
+    // `--met-project-article-pane-top/-inline/-bottom`) is a single
+    // continuous `cqi` clamp() now, not a shared value plus a discrete
+    // `@container ... { padding: 24px 18px 36px }` breakpoint swap - at
+    // this fixture's own container width, top/bottom already sit exactly
+    // at their own clamp() floor (24px/36px), and inline sits a fraction
+    // of a pixel above its own floor (18px) rather than landing on it
+    // exactly, which a tolerance-based assertion (not a legacy exact-px
+    // one) correctly allows for.
+    expect(padding.top).toBe(24);
+    expect(padding.inline).toBeGreaterThanOrEqual(18);
+    expect(padding.inline).toBeLessThan(19);
+    expect(padding.bottom).toBe(36);
   });
 
   test("mobile: a narrow reading column falls back to text-align: start instead of justify", async ({
@@ -471,4 +488,119 @@ test.describe('<met-project layout="article"> without JavaScript', () => {
     await expect(page.locator("#dokuwiki-abstract-p1")).toBeVisible();
     await expect(page.locator("#dokuwiki-inner-p")).toBeVisible();
   });
+});
+
+/**
+ * The REAL mobile regression this branch exists to fix - see
+ * project.css's own "REAL mobile DokuWiki page-chrome breakout" comment
+ * and tests/browser/fixtures/project-dokuwiki-mobile.html's own header
+ * comment for the full reasoning. Unlike every test above (which loads
+ * project-article.html's synthetic `<main style="padding: 0 16px">`
+ * wrapper - a fixture that can only ever prove "Project width == its own
+ * immediate parent's content width", never catch a bug where the parent
+ * ITSELF is too narrow), this fixture reproduces the real DokuWiki/
+ * Bootstrap3 ancestor chain (`.dokuwiki > .container > .row >
+ * #content.col-sm-9 > .page#dokuwiki__content > <met-project>`) that
+ * actually produced the reported regression: a ~402px viewport
+ * rendering a ~310px-wide card (a ~46px gutter lost on EACH side to
+ * ancestor padding alone, before this component's own content padding
+ * ever enters the picture). Commenting out project.css's own breakout
+ * rule reproduces exactly that bad geometry against this fixture - the
+ * assertions below are what catch it.
+ */
+test.describe('<met-project layout="article"> - real DokuWiki/Bootstrap3 ancestor chain (the actual reported mobile regression)', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+  });
+
+  test("~402px: near-full-width card with only a small outer gutter, no horizontal overflow (the primary acceptance criterion)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 402, height: 900 });
+    await page.goto("/project-dokuwiki-mobile.html");
+    expect(await noHorizontalOverflow(page)).toBe(0);
+
+    const geometry = await page.evaluate(() => {
+      const rect = (
+        document.querySelector("met-project#dokuwiki-mobile") as Element
+      ).getBoundingClientRect();
+      return {
+        projectWidth: rect.width,
+        leftGutter: rect.left,
+        rightGutter: window.innerWidth - rect.right,
+      };
+    });
+
+    // Before this fix, this exact ancestor chain reproduced the reported
+    // regression: a ~402px viewport rendering a ~310px-wide card. The
+    // card must now use nearly the full viewport - comfortably more than
+    // the old ~310px figure, never anywhere close to it again.
+    expect(geometry.projectWidth).toBeGreaterThan(370);
+    // Only the small, deliberate `--met-project-dokuwiki-outer-gutter`
+    // inset (8-12px, per the supplied prototype) should remain on each
+    // side - never the old ~46px ancestor-imposed gutter, and never
+    // fully edge-to-edge (0px) either.
+    expect(geometry.leftGutter).toBeGreaterThan(4);
+    expect(geometry.leftGutter).toBeLessThan(20);
+    expect(geometry.rightGutter).toBeGreaterThan(4);
+    expect(geometry.rightGutter).toBeLessThan(20);
+    expect(Math.abs(geometry.leftGutter - geometry.rightGutter)).toBeLessThan(
+      2,
+    );
+  });
+
+  test('layout="box" is unaffected - stays inside the page\'s own ancestor padding, no breakout applied', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 402, height: 900 });
+    await page.goto("/project-dokuwiki-mobile.html");
+
+    const geometry = await page.evaluate(() => {
+      const box = (
+        document.querySelector("met-project#dokuwiki-mobile-box") as Element
+      ).getBoundingClientRect();
+      const pageEl = document.querySelector(".page") as Element;
+      const pageRect = pageEl.getBoundingClientRect();
+      const pageStyle = getComputedStyle(pageEl);
+      return {
+        boxLeft: box.left,
+        pageContentLeft: pageRect.left + parseFloat(pageStyle.paddingLeft),
+      };
+    });
+    // A box-layout project never breaks out of the page's own padding -
+    // its left edge sits exactly at `.page`'s own content-box edge, the
+    // same as any other ordinary block-level DokuWiki content.
+    expect(Math.abs(geometry.boxLeft - geometry.pageContentLeft)).toBeLessThan(
+      1,
+    );
+  });
+
+  // A small sanity set of arbitrary widths (never a device matrix, and
+  // never turned into their own CSS rules - see project.css's own
+  // comment on why every formula here is a continuous clamp()) verifying
+  // the layout changes smoothly with no overflow at any of them, not
+  // just at the one primary regression width above.
+  for (const width of [320, 393, 402, 430, 617, 900, 1440]) {
+    test(`${width}px: no horizontal overflow, project stays within its own ancestor column`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.goto("/project-dokuwiki-mobile.html");
+      expect(await noHorizontalOverflow(page)).toBe(0);
+
+      const geometry = await page.evaluate(() => {
+        const rect = (
+          document.querySelector("met-project#dokuwiki-mobile") as Element
+        ).getBoundingClientRect();
+        return {
+          left: rect.left,
+          right: window.innerWidth - rect.right,
+          width: rect.width,
+        };
+      });
+      expect(geometry.left).toBeGreaterThan(0);
+      expect(geometry.right).toBeGreaterThan(0);
+      expect(geometry.width).toBeGreaterThan(0);
+    });
+  }
 });

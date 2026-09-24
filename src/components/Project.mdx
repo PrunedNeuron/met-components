@@ -175,10 +175,18 @@ For exact, site-specific tuning without expanding the prop API further:
   metadata) inline gutter.
 - `--met-project-tabs-inline` - `layout="article"`'s dedicated,
   smaller tab-strip navigation gutter (applied via `::part(tablist)`).
-- `--met-project-article-pane-inline` - `layout="article"`'s panel
-  padding basis.
+- `--met-project-article-pane-inline` / `--met-project-article-pane-top` /
+  `--met-project-article-pane-bottom` - `layout="article"`'s panel
+  padding, as three independent continuous formulas (inline, block-start,
+  block-end).
 - `--met-project-reading-width` - `layout="article"`'s centered
-  reading-column max-width (default `930px`).
+  reading-column max-inline-size (default `min(100%, 58.125rem)` - 930px
+  at the default root font-size, scaling with it rather than a flat px).
+- `--met-project-dokuwiki-gutter` / `--met-project-dokuwiki-outer-gutter`
+  - `layout="article"`'s DokuWiki-page mobile breakout (only active when
+    `<met-project>` is nested inside a real DokuWiki page's own
+    `.page`/`#dokuwiki__content` wrapper) - see project.css's own "REAL
+    mobile DokuWiki page-chrome breakout" comment for the full mechanism.
 
 Precedence: an explicit prop wins over a bare variant default, and any of
 the CSS custom properties above always wins over every preset, e.g.:
