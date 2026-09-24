@@ -847,11 +847,6 @@ export function FigureGrid({
     // switching it to "normal" only when row-forced-width is active lets
     // that fit-content actually work.
     setGridVar("--met-figure-row-forced-container-type", "normal");
-    // Standalone Figures carry 2rem vertical page-flow spacing on their
-    // container. Inside a row that spacing would inflate every slotted
-    // Figure's box beyond the forced image height and push the grid caption
-    // down, so row composition removes it.
-    setGridVar("--met-figure-row-forced-margin", "0");
   }
   if (isPositive(minItemWidth)) {
     setGridVar("--met-grid-min-item-width", `${minItemWidth}px`);
