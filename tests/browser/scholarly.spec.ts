@@ -367,6 +367,34 @@ test.describe("scholarly navigation, tabs, and actions", () => {
     ).toHaveCSS("display", "none");
   });
 
+  test("heading-level renders the requested semantic tag AND visibly scales its size - not just a same-looking tag swap", async ({
+    page,
+  }) => {
+    await page.goto("/scholarly.html");
+    // `#refs-legacy` (not `#refs-2026`, which sits inside an inactive tab
+    // panel by default) is already visible outside any tabs.
+    const bibliography = page.locator("#refs-legacy");
+    await bibliography.locator('[part="list"]').waitFor();
+
+    const sizeFor = async (level: string) => {
+      await bibliography.evaluate(
+        (el, l) => el.setAttribute("heading-level", l),
+        level,
+      );
+      const heading = bibliography.locator(
+        `h${level}.met-bibliography__heading`,
+      );
+      await expect(heading).toBeVisible();
+      return Number.parseFloat(
+        await heading.evaluate((el) => getComputedStyle(el).fontSize),
+      );
+    };
+
+    const h2Size = await sizeFor("2");
+    const h6Size = await sizeFor("6");
+    expect(h2Size).toBeGreaterThan(h6Size);
+  });
+
   test("legacy variant with heading-level=none renders no internal heading (the page's own heading names it) and shows tightly-spaced bullet references, no cards or actions", async ({
     page,
   }) => {
