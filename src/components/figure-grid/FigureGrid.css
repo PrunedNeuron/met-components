@@ -114,11 +114,16 @@
    make sure the projected element itself actually fills the <li>'s own
    grid/row sizing (the .met-figure-grid__item rules above already give
    the <li> its width; a slotted custom element defaults to its own
-   intrinsic content width otherwise, not the space it was given). */
+   intrinsic content width otherwise, not the space it was given).
+   FigureGrid also owns the collection's vertical rhythm in every layout
+   (grid, justified, row): --met-figure-composed-margin resets each
+   slotted Figure's own standalone 2rem margin (Figure.css) to 0 so it
+   doesn't stack on top of the grid's own shared-caption spacing. */
 .met-figure-grid__item--slotted ::slotted(met-figure),
 .met-figure-grid__item--slotted ::slotted(wiki-figure) {
   display: block;
   width: 100%;
+  --met-figure-composed-margin: 0;
 }
 /* layout="row" overrides the width:100% above: that <li> sizes itself
    FROM its slotted child's own content (flex:0 1 auto - see below), so a
