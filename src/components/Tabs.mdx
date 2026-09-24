@@ -129,9 +129,32 @@ the already-active tab.
   control look.
 - `variant="bordered"` - each tab carries its own quiet outline, an
   index-card/folder style rather than a shared background wash.
+- `variant="legacy"` - compatibility styling matching the previous
+  Bootswrapper/DokuWiki tab appearance while retaining modern met-tabs
+  behavior and accessibility.
 
-Active/inactive font weight stays identical in every variant, so selecting
-a tab never shifts its own label width.
+Active/inactive font weight stays identical in every variant except
+`legacy`, where selecting a tab never shifts its own label width for every
+other variant, but `legacy` intentionally goes bold on the active tab to
+match the old appearance.
+
+`variant="legacy"` is a purely visual compatibility skin - it still uses the
+same WAI-ARIA tablist, keyboard behavior, and URL sync as every other
+variant. Pair it with `overflow="wrap"` to reproduce the old wrapped
+Bootstrap tab row at narrow widths (the default `overflow="scroll"` never
+wraps a tab strip into multiple rows on its own):
+
+```
+<met tabs
+    label="CORSIPP project reports"
+    active="abstract"
+    variant="legacy"
+    overflow="wrap">
+
+    ...
+
+</met>
+```
 
 ## Orientation: a horizontal bar or a vertical side column
 

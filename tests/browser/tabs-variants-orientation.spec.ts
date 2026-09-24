@@ -36,6 +36,61 @@ test.describe("met-tabs (additional variants)", () => {
     expect(style.width).not.toBe("0px");
     expect(style.styleKind).toBe("solid");
   });
+
+  test('variant="legacy" gives the active tab a bold, primary-colored background and the inactive tab a lighter background at medium weight', async ({
+    page,
+  }) => {
+    await page.goto("/tabs.html");
+    const tabs = page.locator("met-tabs#legacy-tabs");
+    await tabs.locator('[role="tablist"]').waitFor();
+
+    const activeTab = tabs.getByRole("tab", { name: "A" });
+    const inactiveTab = tabs.getByRole("tab", { name: "B" });
+    await expect(activeTab).toHaveAttribute("aria-selected", "true");
+    await expect(inactiveTab).toHaveAttribute("aria-selected", "false");
+
+    const [activeStyle, inactiveStyle] = await Promise.all([
+      activeTab.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return { bg: cs.backgroundColor, weight: cs.fontWeight };
+      }),
+      inactiveTab.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return { bg: cs.backgroundColor, weight: cs.fontWeight };
+      }),
+    ]);
+    // The active tab's own background differs from the inactive tab's -
+    // primary-colored vs. the light `#f8f9fa` fallback - and only the
+    // active tab goes bold (TABS.md brief's legacy-only font-weight rule).
+    expect(activeStyle.bg).not.toBe(inactiveStyle.bg);
+    expect(Number(activeStyle.weight)).toBeGreaterThan(
+      Number(inactiveStyle.weight),
+    );
+  });
+
+  test('variant="legacy" with overflow="wrap" wraps the tab strip onto multiple rows in a narrow container', async ({
+    page,
+  }) => {
+    await page.goto("/tabs.html");
+    const tabs = page.locator("met-tabs#legacy-wrap-tabs");
+    const tablist = tabs.locator('[role="tablist"]');
+    await tablist.waitFor();
+
+    const wrapped = await tablist.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return style.flexWrap === "wrap";
+    });
+    expect(wrapped).toBe(true);
+
+    const [firstBox, lastBox] = await Promise.all([
+      tabs.getByRole("tab").first().boundingBox(),
+      tabs.getByRole("tab").last().boundingBox(),
+    ]);
+    expect(firstBox).not.toBeNull();
+    expect(lastBox).not.toBeNull();
+    // Genuinely wrapped onto a later row, not merely overflowing off-screen.
+    expect(lastBox?.y ?? 0).toBeGreaterThan((firstBox?.y ?? 0) + 5);
+  });
 });
 
 test.describe("met-tabs (vertical orientation)", () => {

@@ -265,4 +265,23 @@ describe("Tabs - variant/fit/density pass-through", () => {
       expect(tablist).toHaveAttribute("data-density", "compact");
     });
   });
+
+  it('accepts variant="legacy" and reflects it as data-variant on the tablist', async () => {
+    const host = makeHost([
+      { id: "a", label: "A" },
+      { id: "b", label: "B" },
+    ]);
+    const { container } = render(
+      <Tabs container={fakeContainer(host)} variant="legacy" active="a" />,
+    );
+
+    await waitFor(() => {
+      const tablist = container.querySelector('[role="tablist"]');
+      expect(tablist).toHaveAttribute("data-variant", "legacy");
+      const tabs = container.querySelectorAll('[role="tab"]');
+      expect(tabs).toHaveLength(2);
+      expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+      expect(tabs[1]).toHaveAttribute("aria-selected", "false");
+    });
+  });
 });

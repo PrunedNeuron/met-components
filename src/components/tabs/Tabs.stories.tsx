@@ -176,6 +176,32 @@ export const VariantBordered: Story = {
 };
 
 /**
+ * `variant="legacy"` - compatibility styling matching the previous
+ * Bootswrapper/DokuWiki tab appearance, while still running through the
+ * exact same tab engine (WAI-ARIA tablist, keyboard, URL sync, ...) as
+ * every other variant.
+ */
+export const VariantLegacy: Story = {
+  name: 'variant="legacy"',
+  args: { variant: "legacy" },
+};
+
+/**
+ * `variant="legacy"` + `overflow="wrap"` - reproduces the old wrapped
+ * Bootstrap tab row at narrow widths, easy to compare against the plain
+ * `overflow="scroll"` default above.
+ */
+export const VariantLegacyWrap: Story = {
+  name: 'variant="legacy", overflow="wrap" (narrow)',
+  args: { variant: "legacy", overflow: "wrap" },
+  render: (args) => (
+    <div style={{ width: 360 }}>
+      <RealElement spec={specFor(args, CORSIPP_TABS)} />
+    </div>
+  ),
+};
+
+/**
  * `orientation="vertical"` - a side tab column beside the panel content,
  * for a settings-panel/reference-sidebar layout. Cross-tab arrow
  * navigation uses Up/Down here, not Left/Right (TABS.md's own vertical-

@@ -67,13 +67,13 @@ export const tabsContract = defineComponentContract<TabsProps>()({
     variant: {
       attribute: "variant",
       kind: "enum",
-      values: ["soft", "underline", "minimal", "pill", "bordered"],
+      values: ["soft", "underline", "minimal", "pill", "bordered", "legacy"],
       default: "soft",
       configurableDefault: true,
       inheritable: false,
       security: "none",
       description:
-        'Visual treatment: a soft accent-tinted active surface (the default), a traditional underline indicator, a restrained, mostly-typographic minimal treatment for embedded use, fully-rounded "pill" tabs, or a bordered/boxed treatment where each tab carries its own outline.',
+        'Visual treatment: a soft accent-tinted active surface (the default), a traditional underline indicator, a restrained, mostly-typographic minimal treatment for embedded use, fully-rounded "pill" tabs, a bordered/boxed treatment where each tab carries its own outline, or "legacy" - compatibility styling matching the previous Bootswrapper/DokuWiki tab appearance while retaining modern met-tabs behavior and accessibility.',
     },
     orientation: {
       attribute: "orientation",
