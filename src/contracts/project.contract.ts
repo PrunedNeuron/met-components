@@ -17,9 +17,13 @@ import { defineComponentContract } from "./componentContract";
  * and nest every other met-component generally, not a curated per-
  * consumer list.
  *
- * Deliberately small: this component owns only the outer surface
- * (variant/width/background/shadow/border/radius/overflow/padding) - no
- * title semantics, no project metadata, no tabs behavior. A future
+ * Deliberately small: this component owns only the outer surface and,
+ * under `layout="article"`, the project-scoped INTEGRATION between that
+ * surface and a direct `<met-tabs>` child (gutters, dividers, panel
+ * padding, reading-column width - see project.css's own "layout=article"
+ * section) - no title semantics, no project metadata, and no Tabs
+ * behavior of its own (Tabs used anywhere else, or nested more deeply
+ * inside a project, is entirely unaffected). A future
  * `<met-project-header>` is an explicitly separate, not-yet-built
  * component.
  */
@@ -31,6 +35,17 @@ export const projectContract = defineComponentContract<ProjectProps>()({
     paragraph: "stack",
   },
   props: {
+    layout: {
+      attribute: "layout",
+      kind: "enum",
+      values: ["article", "box"],
+      default: "article",
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        '`"article"` (default) is the polished scholarly-project composition matching the supplied prototype: a project-scoped hero gutter around a project\'s own non-tabs content, a direct `<met-tabs>` child integrated edge-to-edge and bounded above/below by exactly one divider line each, its panels getting prototype-equivalent pane padding, and their own content centered to a 930px reading column - all driven by this component\'s own available width via a container query, not the viewport. `"box"` preserves the plain generic-card behavior (no structural gutters/tabs integration at all) for a project that\'s literally meant to be a box around arbitrary content. Independent of `variant` - `variant="plain"` may use either layout.',
+    },
     variant: {
       attribute: "variant",
       kind: "enum",
@@ -155,6 +170,24 @@ export const projectContract = defineComponentContract<ProjectProps>()({
     {
       name: "--met-project-padding",
       description: "Exact `padding` override.",
+    },
+    {
+      name: "--met-project-article-inline",
+      description:
+        'layout="article" only: the hero/tab-strip inline gutter (desktop: fluid up to 56px; ≤720px container width: 18px).',
+      default: "clamp(26px, 4.6cqi, 56px)",
+    },
+    {
+      name: "--met-project-article-pane-inline",
+      description:
+        "layout=\"article\" only: the tab panel's own padding basis (desktop: fluid up to 54px, applied to every side; ≤720px container width: 18px, used for the panel's inline sides only).",
+      default: "clamp(24px, 5cqi, 54px)",
+    },
+    {
+      name: "--met-project-reading-width",
+      description:
+        'layout="article" only: the centered reading-column max-width applied to each direct child of a project tab panel.',
+      default: "930px",
     },
   ],
 });

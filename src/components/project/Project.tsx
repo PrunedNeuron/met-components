@@ -7,6 +7,15 @@ export type ProjectProps = {
    * project.contract.ts's own comment.
    */
   variant?: "card" | "plain";
+  /**
+   * `"article"` (default) is the polished scholarly-project composition
+   * (hero gutter, a direct `<met-tabs>` child integrated edge-to-edge
+   * and bounded by dividers, panel padding, a centered 930px reading
+   * column). `"box"` preserves the plain generic-card behavior with no
+   * structural gutters/tabs integration - see project.contract.ts's own
+   * comment.
+   */
+  layout?: "article" | "box";
   /** Named container width preset - see `maxWidth` for an exact pixel override. */
   width?: "reading" | "default" | "wide" | "full";
   /** Exact pixel `max-width`, overriding whatever `width` preset resolves to. */
@@ -48,7 +57,7 @@ export type ProjectProps = {
 // `<met-project>` is registered via a small bespoke element
 // (`Project.element.ts`), not the generic `defineMetLightElement`,
 // because the numeric `max-width` prop needs one extra, genuinely
-// project-specific side effect (writing `--met-project-max-width` as an
-// inline style) that no other light element in this project needs -
+// project-specific side effect (writing `--met-project-max-width-attr` as
+// an inline style) that no other light element in this project needs -
 // see that file's own header comment for why this stays local rather
 // than generalizing `defineMetLightElement` itself.

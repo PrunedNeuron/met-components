@@ -19,6 +19,7 @@ describe("<met-project> custom element (real attribute path)", () => {
       Record<string, unknown>;
     document.body.appendChild(el);
 
+    expect(el.layout).toBeUndefined();
     expect(el.variant).toBeUndefined();
     expect(el.width).toBeUndefined();
     expect(el.maxWidth).toBeUndefined();
@@ -34,6 +35,7 @@ describe("<met-project> custom element (real attribute path)", () => {
   it("exposes every prop as a real, correctly-coerced typed property", () => {
     const el = document.createElement("met-project") as HTMLElement &
       Record<string, unknown>;
+    el.setAttribute("layout", "box");
     el.setAttribute("variant", "plain");
     el.setAttribute("width", "wide");
     el.setAttribute("background", "surface");
@@ -44,6 +46,7 @@ describe("<met-project> custom element (real attribute path)", () => {
     el.setAttribute("padding", "md");
     document.body.appendChild(el);
 
+    expect(el.layout).toBe("box");
     expect(el.variant).toBe("plain");
     expect(el.width).toBe("wide");
     expect(el.background).toBe("surface");

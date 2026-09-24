@@ -25,6 +25,17 @@ met-project {
   width: 100%;
   margin-inline: auto;
 
+  /* Scopes layout="article"'s own responsive gutters (below) to this
+     component's own available inline size, not the browser viewport -
+     the same `container-type: inline-size` pattern Tabs.css already
+     uses on its own `:host`, applied here directly on the tag itself
+     since a light element has no `:host` of its own. This means the
+     composition responds correctly however this instance is actually
+     embedded (a full-bleed page, one column of a narrower layout, a
+     Storybook viewport story, ...), never solely to the outer browser
+     window. */
+  container: met-project / inline-size;
+
   /* ---- preset value tables (never overridden directly - only ever
      referenced by the "-resolved" custom properties below) ---- */
   --met-project-radius-none: 0px;
@@ -38,9 +49,16 @@ met-project {
   --met-project-shadow-medium: 0 16px 40px rgba(16, 24, 40, 0.1);
   --met-project-shadow-strong: 0 24px 56px rgba(16, 24, 40, 0.16);
 
+  /* Shared with layout="article"'s own hero/tabs divider lines below -
+     one formula, reused everywhere a quiet neutral line is needed,
+     rather than a second hardcoded copy. */
+  --met-project-divider-color: color-mix(
+    in srgb,
+    var(--met-color-text, #17171a) 12%,
+    transparent
+  );
   --met-project-border-none: 0px solid transparent;
-  --met-project-border-subtle: 1px solid
-    color-mix(in srgb, var(--met-color-text, #17171a) 12%, transparent);
+  --met-project-border-subtle: 1px solid var(--met-project-divider-color);
   --met-project-border-strong: 1px solid
     color-mix(in srgb, var(--met-color-text, #17171a) 28%, transparent);
 
@@ -62,6 +80,19 @@ met-project {
   --met-project-padding-sm: 16px;
   --met-project-padding-md: 24px;
   --met-project-padding-lg: clamp(24px, 4vw, 48px);
+
+  /* ---- layout="article" structural gutters (documented public
+     properties - see project.contract.ts's own `cssProperties`). `cqi`
+     (this element's own container-query inline size, see `container:`
+     above) drives the fluid desktop range; the `@container` rule further
+     down replaces both with the prototype's own fixed mobile values
+     (18px) below its ~720px breakpoint - a plain `clamp()` alone can't
+     express that discrete jump, only a fluid range within one side of
+     it, which is why this needs an explicit narrow-container override
+     rather than one continuous formula. */
+  --met-project-article-inline: clamp(26px, 4.6cqi, 56px);
+  --met-project-article-pane-inline: clamp(24px, 5cqi, 54px);
+  --met-project-reading-width: 930px;
 
   /* ---- resolved defaults - variant="card" (the default) ---- */
   --met-project-bg-resolved: var(--met-project-bg-elevated);
@@ -94,6 +125,156 @@ met-project {
   box-shadow: var(--met-project-shadow, var(--met-project-shadow-resolved));
   padding: var(--met-project-padding, var(--met-project-padding-resolved));
   overflow: var(--met-project-overflow-resolved);
+}
+
+/* Discrete mobile override for the fluid `cqi` ranges above (see their
+   own comment on why this can't be one continuous clamp()) - a
+   container query on `met-project` itself, not a viewport media query,
+   per this file's own "respond to available width, not the browser
+   window" principle. 720px matches the supplied prototype's own
+   breakpoint exactly. */
+@container met-project (max-width: 720px) {
+  met-project {
+    --met-project-article-inline: 18px;
+    --met-project-article-pane-inline: 18px;
+  }
+}
+
+/* ============================================================
+   layout="article" (the DEFAULT - see below) - the polished scholarly-
+   project composition (hero / tabs strip bounded by two divider lines /
+   pane / centered 930px reading column) matching the supplied CORSIPP
+   prototype.
+
+   Every selector below reads `met-project:not([layout="box"])`, NOT
+   `met-project[layout="article"]` - `<met-project>` has no React render
+   step to ever apply a prop's own contract default (project.contract.ts's
+   `layout` default: "article") as a real HTML attribute the way a
+   Shadow-DOM component's runtime defaults do, so a plain, unauthored
+   `<met-project>` NEVER carries a literal `layout="article"` attribute
+   for an attribute-VALUE selector to match. Matching "the attribute is
+   anything other than the literal value 'box'" instead - true for both
+   an explicit `layout="article"` AND no `layout` attribute at all -
+   is what makes "article" the genuine default without this component
+   needing any JS of its own to write that attribute in.
+
+   `layout="box"` is entirely unaffected by every rule in this section -
+   each selector is scoped, further, to a DIRECT `<met-tabs>`/`<met-tab>`
+   child specifically (never a `<met-tabs>` nested more deeply, and never
+   Tabs used anywhere outside a project at all - this integration lives
+   entirely in this project-scoped stylesheet, not in Tabs.css itself).
+   A project with no direct `<met-tabs>` child at all still gets the
+   hero-equivalent inline gutter on its own content under this default -
+   a reasonable "article" reading gutter even without tabs; `layout="box"`
+   opts out of that too.
+   ============================================================ */
+
+/* ---- "hero": every direct child of an article-layout project EXCEPT
+   a direct <met-tabs> - <met-project> wraps real, unwrapped DokuWiki
+   flow (a heading, a metadata paragraph, ...), so there is no single
+   wrapping "hero" element to pad the way the prototype's own
+   `.hero { padding: ... }` does; giving each of those siblings the
+   same inline gutter produces the identical visual inset a wrapping
+   hero region would, without this component ever needing to know or
+   reshape that flow content's own markup. ---- */
+met-project:not([layout="box"]) > :not(met-tabs) {
+  padding-inline: var(--met-project-article-inline);
+}
+met-project:not([layout="box"]) > :not(met-tabs):first-child {
+  padding-block-start: clamp(30px, 4cqi, 48px);
+}
+/* The hero's own bottom edge IS the single divider line above the tab
+   strip (matching the prototype's own `.hero { border-bottom }`) -
+   deliberately not a second, tabs-owned top border, which would double
+   the line (see this file's own header comment on "exactly one visual
+   line above and below"). `:has(+ met-tabs)` finds whichever direct
+   child actually immediately precedes <met-tabs>, however many hero
+   siblings there are. `margin-block-end: 0` join`s the divider flush
+   against that content - DokuWiki's own heading/paragraph bottom
+   margins would otherwise leave a stray gap before it. */
+met-project:not([layout="box"]) > :not(met-tabs):has(+ met-tabs) {
+  padding-block-end: clamp(22px, 2.2cqi, 28px);
+  border-bottom: 1px solid var(--met-project-divider-color);
+  margin-block-end: 0;
+}
+/* Content AFTER </met-tabs> (uncommon, but handled the same way as
+   leading hero content) gets the pane-equivalent bottom gutter instead
+   - there is no third divider line to add here, since it's not
+   adjacent to the tab strip at all. */
+met-project:not([layout="box"]) > :not(met-tabs):last-child {
+  padding-block-end: var(--met-project-article-pane-inline);
+}
+@container met-project (max-width: 720px) {
+  met-project:not([layout="box"]) > :not(met-tabs):first-child {
+    padding-block-start: 24px;
+  }
+  met-project:not([layout="box"]) > :not(met-tabs):has(+ met-tabs) {
+    padding-block-end: 22px;
+  }
+}
+
+/* ---- tab strip: stays edge-to-edge (no inline inset of its own - see
+   the hero rule above for why the divider lines live on the hero/panel
+   sides instead), only its OWN internal gutter is widened to match via
+   Tabs' already-public `--met-tabs-padding-inline` custom property
+   (custom properties inherit through a shadow boundary normally, so
+   setting it here on the light-DOM `<met-tabs>` host reaches its
+   shadow-internal `.met-tabs__tablist` correctly - no `::part()` needed
+   for this one). `--met-tabs-panel-gap: 0` removes Tabs' own default
+   16px gap before the active panel, so the pane begins immediately
+   below the tab strip's own existing bottom divider (`.met-tabs__tablist`'s
+   `border-block-end`, already full-width here since <met-tabs> is a
+   plain block box filling this now-unpadded container) - one divider
+   above, one below, no gap either side. ---- */
+met-project:not([layout="box"]) > met-tabs {
+  --met-tabs-padding-inline: var(--met-project-article-inline);
+  --met-tabs-panel-gap: 0px;
+}
+@container met-project (max-width: 720px) {
+  met-project:not([layout="box"]) > met-tabs {
+    /* The prototype's own distinct mobile tab-strip inset (8px) - not
+       the same value as the 18px hero/pane gutter at this width. */
+    --met-tabs-padding-inline: 8px;
+  }
+}
+
+/* ---- panel/pane: project-scoped padding on a DIRECT <met-tab> child of
+   a direct <met-tabs> - never `<met-tab>` globally (a tab used outside
+   a project, or nested deeper, is completely unaffected), and never
+   something an author has to remember to add by hand per tab. */
+met-project:not([layout="box"]) > met-tabs > met-tab {
+  padding: var(--met-project-article-pane-inline);
+}
+@container met-project (max-width: 720px) {
+  met-project:not([layout="box"]) > met-tabs > met-tab {
+    padding: 24px 18px 36px;
+  }
+}
+
+/* ---- centered reading column: every direct child of that panel (a
+   heading, `<met-text>`, a figure, ...) gets the prototype's 930px
+   measure, centered - not just `<met-text>` specifically, so a plain
+   heading or figure immediately inside the panel lines up with it too.
+   `max-width` alone already never forces anything narrower than its own
+   available space, so this needs no separate small-screen override to
+   stay `max-inline-size: 100%` there - a figure configured up to 900px
+   wide (comfortably inside this 930px column) fits unchanged. */
+met-project:not([layout="box"]) > met-tabs > met-tab > * {
+  max-width: var(--met-project-reading-width);
+  margin-inline: auto;
+}
+
+/* ---- responsive scholarly typography safeguard: at a narrow container
+   width, ordinary text-align: justify (`<met-text justify>`) can produce
+   visibly broken word-spacing ("rivers") once the usable measure gets
+   this tight - scoped to layout="article" specifically (never a global
+   `<met-text justify>` override elsewhere in this library) and driven by
+   this component's own container query, not the viewport, matching
+   every other responsive rule in this file. */
+@container met-project (max-width: 480px) {
+  met-project:not([layout="box"]) met-text[justify] {
+    text-align: start;
+  }
 }
 
 /* ---- variant="plain" - disables every card-chrome default at once.
@@ -212,5 +393,17 @@ met-project[padding="lg"] {
     max-width: none;
     width: auto;
     overflow: visible;
+  }
+
+  /* layout="article"'s own structural gutters/dividers are screen-only
+     chrome, the same "no giant decorative card outline" philosophy as
+     the outer card reset just above - printed pages don't need a
+     divider line standing in for the tab strip they don't render
+     interactively anyway. */
+  met-project:not([layout="box"]) > :not(met-tabs),
+  met-project:not([layout="box"]) > met-tabs > met-tab {
+    padding: 0;
+    border-bottom: 0;
+    margin-block-end: revert;
   }
 }
