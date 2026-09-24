@@ -37,18 +37,17 @@ export function Bibliography({
 }: BibliographyProps & { container?: ShadowRoot }) {
   const headingId = `met-bibliography-${useId().replaceAll(":", "")}`;
   const host = container?.host;
-  // Legacy replicates a real DokuWiki page's own literal source - a bold
-  // "**References**:" line followed by a manual "\\" break, never an
-  // actual wiki heading - so its label always renders that way,
-  // independent of heading-level (which has no equivalent in that source
-  // to duplicate in the first place).
-  const showLegacyLabel = variant === "legacy" && Boolean(label);
-  const showHeading =
-    !showLegacyLabel && Boolean(label) && headingLevel !== "none";
+  // variant controls presentation; heading-level controls the visible
+  // heading. Legacy never overrides heading semantics - a real CORSIPP
+  // page provides its own wiki heading (=== References ===) directly
+  // above the component, so heading-level="none" (the default) renders
+  // no internal visible heading for legacy exactly as it does for every
+  // other variant. label still names the section accessibly either way.
+  const showHeading = Boolean(label) && headingLevel !== "none";
   const HeadingTag = showHeading
     ? (`h${headingLevel}` as "h2" | "h3" | "h4" | "h5" | "h6")
     : undefined;
-  const labelledById = showLegacyLabel || showHeading ? headingId : undefined;
+  const labelledById = showHeading ? headingId : undefined;
 
   useLayoutEffect(() => {
     if (!(host instanceof HTMLElement)) return;
@@ -74,11 +73,7 @@ export function Bibliography({
       aria-label={label && !labelledById ? label : undefined}
       aria-labelledby={labelledById}
     >
-      {showLegacyLabel ? (
-        <p id={headingId} className="met-bibliography__legacy-label">
-          <strong>{label}</strong>:
-        </p>
-      ) : showHeading && HeadingTag ? (
+      {showHeading && HeadingTag ? (
         <HeadingTag
           id={headingId}
           className="met-bibliography__heading"

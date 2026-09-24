@@ -23,13 +23,6 @@
   margin-block: 1em 0;
 }
 
-.met-bibliography__legacy-label {
-  margin: 0 0 0.2em;
-  color: inherit;
-  font: inherit;
-  font-weight: normal;
-}
-
 .met-bibliography[data-variant="legacy"] .met-bibliography__list {
   border-block-start: none;
   padding-inline-start: 1.5em;

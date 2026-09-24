@@ -142,22 +142,40 @@ describe("<met-bibliography>/<met-reference>", () => {
     });
   });
 
-  it("legacy always shows label as a bold line, never a heading, regardless of heading-level", async () => {
+  it("legacy with heading-level=none renders no internal visible heading, only naming the section accessibly", async () => {
     const { bibliography } = mount();
     bibliography.setAttribute("variant", "legacy");
-    bibliography.setAttribute("heading-level", "2");
-    await waitFor(() => {
-      const label = bibliography.shadowRoot?.querySelector(
-        ".met-bibliography__legacy-label",
-      );
-      expect(label).not.toBeNull();
-      expect(label?.querySelector("strong")).toHaveTextContent("References");
-      expect(label?.textContent).toBe("References:");
-      expect(bibliography.shadowRoot?.querySelector("h2")).toBeNull();
+    bibliography.setAttribute("heading-level", "none");
+    await waitFor(() =>
       expect(
         bibliography.shadowRoot?.querySelector(".met-bibliography"),
-      ).toHaveAttribute("aria-labelledby", label?.id);
+      ).toHaveAttribute("aria-label", "References"),
+    );
+    expect(
+      bibliography.shadowRoot?.querySelector(".met-bibliography__heading"),
+    ).toBeNull();
+    expect(
+      bibliography.shadowRoot?.querySelector(".met-bibliography__legacy-label"),
+    ).toBeNull();
+    for (const level of [2, 3, 4, 5, 6]) {
+      expect(bibliography.shadowRoot?.querySelector(`h${level}`)).toBeNull();
+    }
+  });
+
+  it("legacy with an explicit heading-level renders a real heading, not a special legacy label", async () => {
+    const { bibliography } = mount();
+    bibliography.setAttribute("variant", "legacy");
+    bibliography.setAttribute("heading-level", "3");
+    await waitFor(() => {
+      const heading = bibliography.shadowRoot?.querySelector("h3");
+      expect(heading).toHaveTextContent("References");
+      expect(
+        bibliography.shadowRoot?.querySelector(".met-bibliography"),
+      ).toHaveAttribute("aria-labelledby", heading?.id);
     });
+    expect(
+      bibliography.shadowRoot?.querySelector(".met-bibliography__legacy-label"),
+    ).toBeNull();
   });
 
   it("defaults an unknown/missing reference type to @misc in generated BibTeX", async () => {

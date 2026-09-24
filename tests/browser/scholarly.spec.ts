@@ -318,14 +318,22 @@ test.describe("scholarly navigation, tabs, and actions", () => {
     ).toHaveCSS("display", "none");
   });
 
-  test("legacy variant shows a bold label line and tightly-spaced bullet references, no cards or actions", async ({
+  test("legacy variant with heading-level=none renders no internal heading (the page's own heading names it) and shows tightly-spaced bullet references, no cards or actions", async ({
     page,
   }) => {
     await page.goto("/scholarly.html");
     const bibliography = page.locator("#refs-legacy");
-    const label = bibliography.locator(".met-bibliography__legacy-label");
-    await expect(label).toHaveText("References:");
-    await expect(label.locator("strong")).toHaveText("References");
+    await expect(
+      bibliography.locator(".met-bibliography__legacy-label"),
+    ).toHaveCount(0);
+    await expect(
+      bibliography.locator(".met-bibliography__heading"),
+    ).toHaveCount(0);
+    await expect(bibliography.locator("h2, h3, h4, h5, h6")).toHaveCount(0);
+    await expect(bibliography.locator(".met-bibliography")).toHaveAttribute(
+      "aria-label",
+      "References",
+    );
 
     const first = page.locator("#ref-legacy-one");
     const second = page.locator("#ref-legacy-two");
