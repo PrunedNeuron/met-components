@@ -18,6 +18,20 @@ async function noHorizontalOverflow(page: Page): Promise<number> {
   );
 }
 
+// Every geometry assertion in this file measures exact pixel positions
+// immediately after navigation, with no wait for Tabs' own default
+// `transition="fade-up"` panel-entrance animation (translateY(4px) -> 0
+// over ~220ms) to settle - a real, confirmed flake on CI's slower/
+// differently-timed browser (caught a panel still ~3.6px into that
+// transform, not a product bug). `prefers-reduced-motion: reduce`
+// unconditionally disables that animation (TABS.md's own guarantee,
+// already exercised by tabs-accessibility.spec.ts's identical pattern),
+// making every measurement in this file deterministic instead of timing-
+// dependent.
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+});
+
 test.describe('<met-project layout="article">', () => {
   test("is the default layout - applies with no layout attribute authored at all", async ({
     page,
