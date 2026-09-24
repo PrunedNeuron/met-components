@@ -319,6 +319,24 @@
   max-width: var(--met-tabs-tab-label-max-width);
 }
 
+/* None of `soft`/`underline`/`pill`/`bordered` paint a surrounding tinted
+   surface behind the whole tablist (only `minimal`'s own inactive rest
+   state looks like this at a glance, hence its own identical rule
+   below) - each tab's active/hover treatment is scoped to that tab
+   alone. The tablist's own inline padding therefore only ever reads as
+   an unwanted gap before the first tab and after the last, visibly
+   misaligning it from the plain-text content/divider around it (a real,
+   confirmed regression from a real page render, not a hypothetical) -
+   never as breathing room for any actual chrome. Horizontal only,
+   exactly like `minimal`'s own rule - a vertical side column has no
+   equivalent alignment-with-surrounding-text expectation. */
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__tablist[data-variant="soft"],
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__tablist[data-variant="underline"],
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__tablist[data-variant="pill"],
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__tablist[data-variant="bordered"] {
+  padding-inline: 0;
+}
+
 /* ---- variant: soft (the default) ---- */
 .met-tabs__tablist[data-variant="soft"] .met-tabs__tab:hover:not(:disabled) {
   color: var(--met-tabs-tab-hover-color);
