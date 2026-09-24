@@ -11,15 +11,10 @@ import {
 import { figureContract } from "./figure.contract";
 import { figureGridContract } from "./figure-grid.contract";
 import { mathContract } from "./math.contract";
+import { componentContracts } from "./registry";
 
 const ALL_CONTRACTS: ComponentContract<Record<string, unknown>>[] = [
-  figureContract as unknown as ComponentContract<Record<string, unknown>>,
-  figureGridContract as unknown as ComponentContract<Record<string, unknown>>,
-  mathContract as unknown as ComponentContract<Record<string, unknown>>,
-  carouselContract as unknown as ComponentContract<Record<string, unknown>>,
-  carouselSlideContract as unknown as ComponentContract<
-    Record<string, unknown>
-  >,
+  ...componentContracts,
 ];
 
 describe("component contracts - structural invariants (design.md §75)", () => {
@@ -156,6 +151,7 @@ describe("component contracts - structural invariants (design.md §75)", () => {
 describe("contractToPropSchema - frozen against pre-contract schemas", () => {
   it("figure", () => {
     expect(contractToPropSchema(figureContract)).toEqual({
+      id: "string",
       src: "string",
       alt: "string",
       decorative: "boolean",

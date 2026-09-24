@@ -1,7 +1,9 @@
 import generatedConfig from "../shared/generated-config.json";
 import type {
+  BibliographyDefaults,
   BuildConfig,
   CarouselDefaults,
+  CiteDefaults,
   ComponentDefaultsConfig,
   ConfigShape,
   FigureDefaults,
@@ -11,6 +13,7 @@ import type {
   RuntimeLightboxCaptionConfig,
   RuntimeTheme,
   TabsDefaults,
+  XrefDefaults,
 } from "./config.types";
 
 /**
@@ -247,12 +250,37 @@ export const tabsDefaults: TabsDefaults = {
   scrollActive: true,
 };
 
+export const citeDefaults: CiteDefaults = {
+  preview: true,
+  smooth: true,
+  highlight: true,
+};
+
+export const bibliographyDefaults: BibliographyDefaults = {
+  variant: "plain",
+  numbered: true,
+  actions: "auto",
+  backlinks: true,
+  density: "compact",
+  headingLevel: "none",
+};
+
+export const xrefDefaults: XrefDefaults = {
+  preview: true,
+  smooth: true,
+  highlight: true,
+  format: "full",
+};
+
 export const builtInComponentDefaults: ComponentDefaultsConfig = {
   figure: figureDefaults,
   "figure-grid": figureGridDefaults,
   math: mathDefaults,
   carousel: carouselDefaults,
   tabs: tabsDefaults,
+  cite: citeDefaults,
+  bibliography: bibliographyDefaults,
+  xref: xrefDefaults,
 };
 
 /**

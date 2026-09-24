@@ -83,6 +83,15 @@ if (!Element.prototype.setPointerCapture) {
   Element.prototype.hasPointerCapture = () => false;
 }
 
+// Element.scrollIntoView - jsdom implements no real layout/scrolling, so
+// this is entirely absent (confirmed: calling it throws "is not a
+// function"). Needed by shared/scholarNavigation.ts's real click/deep-link
+// navigation path, which several scholarly reference tests now exercise
+// end to end. A harmless no-op, same as window.scrollTo above.
+if (!Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = () => {};
+}
+
 // jsdom's HTMLDialogElement has no showModal/close at all (confirmed:
 // jsdom 25's impl is a bare subclass with neither method). `.open` is
 // already a working reflected attribute without help. This stand-in only

@@ -24,6 +24,17 @@ declare global {
     "wiki-figure-grid": HTMLElement;
     "met-math": HTMLElement;
     "wiki-math": HTMLElement;
+    "met-tabs": HTMLElement & {
+      activate?: (
+        id: string,
+        options?: { focus?: boolean; updateUrl?: boolean },
+      ) => void;
+    };
+    "met-tab": HTMLElement;
+    "met-cite": HTMLElement;
+    "met-bibliography": HTMLElement;
+    "met-reference": HTMLElement;
+    "met-xref": HTMLElement;
   }
 
   interface HTMLElementEventMap {

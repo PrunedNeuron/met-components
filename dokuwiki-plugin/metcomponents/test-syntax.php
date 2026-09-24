@@ -503,8 +503,25 @@ assertRenders(
 );
 
 assertRenders(
-    'a stray closing </met> with no matching open container renders as literal text, not a crash',
+    // Superseded by syntax/figure-caption.php's own new body-caption
+    // mechanism (see the dedicated section below): a `<met figure ...>`
+    // followed by `</met>` with nothing meaningful in between is no
+    // longer a stray/meaningless closing tag that leaks into the page as
+    // literal text - it is now the (trivial, empty-body) body-caption
+    // form, and compiles to a plain, correctly self-closed
+    // `<met-figure>` with no stray text at all. A genuinely UNRELATED
+    // stray `</met>` (one with no `<met figure ...>`/`<met ...>` opener
+    // immediately before it at all) still renders as literal text -
+    // covered by "an unrelated stray closing </met> ..." below.
+    'a `<met figure ...>` immediately followed by `</met>` compiles to a plain self-closed figure, not literal stray text',
     "<met figure src=\"a.png\">\n</met>",
+    '<met-figure src="a.png"></met-figure>',
+    ['&lt;/met&gt;'],
+);
+
+assertRenders(
+    'an unrelated stray closing </met>, with no <met .../<wc ...> opener immediately before it, still renders as literal text, not a crash',
+    "Some text.\n</met>",
     '&lt;/met&gt;',
 );
 
@@ -513,6 +530,93 @@ assertRenders(
     "<code>\n<met figure-grid columns=\"2\">\n<met figure src=\"a.png\">\n</met>\n</code>",
     '&lt;met figure-grid columns=&quot;2&quot;&gt;',
     ['<met-figure-grid', '<met-figure '],
+);
+
+echo "\nsyntax/figure-caption.php real DokuWiki/component content in figure captions\n";
+
+assertRenders(
+    'a figure with a real body-caption compiles the body into a real light-DOM child targeting the caption slot',
+    "<met figure src=\"a.png\" title=\"Figure 1\">\nA caption with a citation.\n</met>",
+    '<met-figure src="a.png" title="Figure 1"><span slot="caption">A caption with a citation.</span></met-figure>',
+);
+
+assertRenders(
+    'a <met cite> inside a figure body-caption compiles to a real, live <met-cite> element - not text, not an attribute',
+    "<met figure src=\"a.png\">\nSee <met cite ref=\"ref-1\" text=\"(Doe, 2020)\"> for details.\n</met>",
+    '<span slot="caption">See <met-cite ref="ref-1" text="(Doe, 2020)"></met-cite> for details.</span>',
+);
+
+assertRenders(
+    'a <met xref> inside a figure body-caption also compiles to a real, live <met-xref> element',
+    "<met figure src=\"a.png\">\nCompare <met xref target=\"fig-2\" text=\"Fig. 2\">.\n</met>",
+    '<met-xref target="fig-2" text="Fig. 2"></met-xref>',
+);
+
+assertRenders(
+    'a figure body-caption allows a small fixed allowlist of inline formatting - bold, italic, links, line breaks',
+    "<met figure src=\"a.png\">\nA <strong>bold</strong> word, a <a href=\"https://example.com\">link</a>,<br>and a line break.\n</met>",
+    '<span slot="caption">A <strong>bold</strong> word, a <a href="https://example.com" rel="noopener noreferrer">link</a>,<br>and a line break.</span>',
+);
+
+assertRenders(
+    // The rest of RichCaption.tsx's own ALLOWED_TAGS plain-text-formatting
+    // subset (underline, small print), aligned rather than a narrower,
+    // drifting copy - see compileInlineCaptionBody()'s own header comment.
+    'a figure body-caption also allows underline and small print, matching RichCaption.tsx\'s own allowlist',
+    "<met figure src=\"a.png\">\nAn <u>underlined</u> word and <small>small print</small>.\n</met>",
+    '<span slot="caption">An <u>underlined</u> word and <small>small print</small>.</span>',
+);
+
+assertRenders(
+    "a figure body-caption never emits an unsafe href - the link's own text still renders",
+    "<met figure src=\"a.png\">\nA <a href=\"javascript:alert(1)\">bad link</a>.\n</met>",
+    'A bad link.',
+    ['href="javascript', '<a href'],
+);
+
+assertRenders(
+    'a figure body-caption entity-escapes any tag outside the small fixed allowlist - never live, unsanitized markup',
+    "<met figure src=\"a.png\">\nSafe <script>alert(1)</script> text.\n</met>",
+    '&lt;script&gt;alert(1)&lt;/script&gt;',
+    ['<script>'],
+);
+
+assertRenders(
+    // The exact backward-compatibility guarantee this whole mechanism
+    // depends on: syntax/figure-caption.php's own getSort() (157) is
+    // LOWER than syntax/leaf.php's (158), but its pattern only succeeds
+    // when a real closing </met> actually follows - every already-
+    // published self-closing figure (no </met> anywhere) is completely
+    // unaffected, matched by syntax/leaf.php exactly as before.
+    'a plain self-closing figure with no </met> anywhere renders exactly as before - zero behavior change',
+    '<met figure src="a.png" caption="A plain caption">',
+    '<met-figure src="a.png" caption="A plain caption"></met-figure>',
+    ['slot="caption"'],
+);
+
+assertRenders(
+    // The regression this mechanism must never reintroduce (see
+    // syntax/figure-caption.php's own header/getSort() comments): two
+    // plain, self-closed sibling Figures nested inside one
+    // <met-figure-grid>...</met> must keep rendering exactly as the
+    // existing "a FigureGrid container opens a scope..." test above
+    // already covers - the first Figure's own body-caption pattern must
+    // never greedily swallow the second Figure and the FigureGrid's own
+    // closing </met>.
+    'a figure-grid with two plain nested figures is unaffected by the new body-caption mechanism (no regression)',
+    "<met figure-grid columns=\"2\">\n<met figure src=\"a.png\" title=\"A\">\n<met figure src=\"b.png\" title=\"B\">\n</met>",
+    '<met-figure-grid columns="2"><met-figure src="a.png" title="A"></met-figure><met-figure src="b.png" title="B"></met-figure></met-figure-grid>',
+);
+
+assertRenders(
+    'a figure-grid nested before a standalone body-caption figure is unaffected either - the body-caption mechanism never spans a </met> that belongs to something else, and the standalone figure after it still gets its own real body-caption',
+    "<met figure-grid columns=\"1\">\n<met figure src=\"a.png\">\n</met>\n\nA figure with a body:\n\n<met figure src=\"b.png\">\nA real body-caption here.\n</met>",
+    '<met-figure-grid columns="1"><met-figure src="a.png"></met-figure></met-figure-grid>',
+);
+assertRenders(
+    'the standalone figure after that figure-grid still gets its own real body-caption, independently',
+    "<met figure-grid columns=\"1\">\n<met figure src=\"a.png\">\n</met>\n\nA figure with a body:\n\n<met figure src=\"b.png\">\nA real body-caption here.\n</met>",
+    '<met-figure src="b.png"><span slot="caption">A real body-caption here.</span></met-figure>',
 );
 
 echo "\nsyntax/container.php nested Carousel composition\n";
@@ -801,6 +905,40 @@ assertRenders(
     '<p>
 The ideal gas law, <met-math tex="pV=nRT"></met-math>, relates pressure and volume.
 </p>',
+);
+
+echo "scholarly reference authoring\n";
+
+assertRenders(
+    'an inline citation renders as the canonical met-cite custom element without breaking its prose paragraph',
+    'Published in ACP <met cite ref="ref-kotsche" mode="parenthetical" text="(Kötsche et al., 2026)">.',
+    '<p>
+Published in ACP <met-cite ref="ref-kotsche" mode="parenthetical" text="(Kötsche et al., 2026)"></met-cite>.
+</p>',
+);
+
+assertRenders(
+    'an inline figure cross-reference renders as the canonical met-xref custom element',
+    'See <met xref target="fig-turbulence" text="Fig. 2"> for the conceptual diagram.',
+    '<met-xref target="fig-turbulence" text="Fig. 2"></met-xref>',
+);
+
+assertRenders(
+    'a Figure stable id is preserved as a real native host id for cross-reference fragments',
+    '<met figure id="fig-turbulence" src="a.png" title="Figure 2">',
+    '<met-figure id="fig-turbulence" src="a.png" title="Figure 2"></met-figure>',
+);
+
+assertRenders(
+    'a bibliography composes direct references while preserving manually-authored DokuWiki flow content and links inside each stable target',
+    "<met bibliography id=\"refs-2026\" label=\"References\" variant=\"plain\">\n<met reference id=\"ref-kotsche\" author-short=\"Kötsche et al.\" year=\"2026\" title=\"Snow processes\" doi=\"10.5194/example\">\nKötsche et al., 2026: Snow processes, [[https://doi.org/10.5194/example|https://doi.org/10.5194/example]].\n</met>\n</met>",
+    '<met-bibliography id="refs-2026" label="References" variant="plain"><met-reference id="ref-kotsche" author-short="Kötsche et al." year="2026" title="Snow processes" doi="10.5194/example">',
+);
+
+assertRenders(
+    'the authoritative manually-authored reference body is rendered by DokuWiki rather than reconstructed from metadata',
+    "<met bibliography label=\"References\">\n<met reference id=\"ref-manual\" title=\"Metadata title\">\nManual **bibliography text** with [[https://example.com|a link]].\n</met>\n</met>",
+    '<strong>bibliography text</strong> with <a href="https://example.com" class="urlextern" title="https://example.com" rel="ugc nofollow">a link</a>',
 );
 
 assertRenders(

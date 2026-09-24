@@ -30,6 +30,44 @@
   display: none;
 }
 
+/* Scholarly xref target highlight (see shared/scholarNavigation.ts). Also
+   defined in dokuwiki-plugin/metcomponents/inc/fallback.css so a real
+   DokuWiki page still shows it before this component's own JS/CSS chunk
+   loads - kept here too so it works for every consumer of the bundled
+   element (Storybook, a direct custom-element embedding) that never loads
+   that page-level fallback stylesheet. */
+:host([data-met-target-highlight]) {
+  outline: 3px solid transparent;
+  outline-offset: 4px;
+  animation: met-figure-target-highlight 1500ms ease-out forwards;
+}
+
+@keyframes met-figure-target-highlight {
+  from {
+    outline-color: color-mix(in srgb, var(--met-color-accent, #2f6feb) 22%, transparent);
+    background: color-mix(in srgb, var(--met-color-accent, #2f6feb) 8%, transparent);
+  }
+  to {
+    outline-color: transparent;
+    background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host([data-met-target-highlight]) {
+    animation: none;
+    outline-color: color-mix(in srgb, var(--met-color-accent, #2f6feb) 22%, transparent);
+    background: color-mix(in srgb, var(--met-color-accent, #2f6feb) 8%, transparent);
+  }
+}
+
+@media print {
+  :host([data-met-target-highlight]) {
+    outline: none;
+    background: transparent;
+  }
+}
+
 .met-figure {
   display: block;
   position: relative;

@@ -50,6 +50,7 @@ export type FigureCoreProps = {
 
   isCaptionTop: boolean;
   captionHtml: string;
+  hasBodyCaption: boolean;
   attributionHtml: string;
   resolvedAlign: "left" | "center" | "right" | "justify";
   captionStyle: string;
@@ -78,6 +79,7 @@ export function FigureCore({
   fetchPriority,
   isCaptionTop,
   captionHtml,
+  hasBodyCaption,
   attributionHtml,
   resolvedAlign,
   captionStyle,
@@ -140,13 +142,22 @@ export function FigureCore({
     </div>
   );
 
-  const captionBlock = (captionHtml || attributionHtml) && (
+  const captionBlock = (captionHtml || attributionHtml || hasBodyCaption) && (
     <figcaption
       className={`met-figure__caption${resolvedAlign ? ` met-figure__caption--${resolvedAlign}` : ""}${captionStyle !== "default" ? ` met-figure__caption--style-${captionStyle}` : ""}${captionTextWrap && captionTextWrap !== "wrap" ? ` met-figure__caption--wrap-${captionTextWrap}` : ""}`}
       part="caption"
     >
       {captionHtml && (
         <RichCaption html={captionHtml} className="met-figure__text" />
+      )}
+      {hasBodyCaption && (
+        // The real light-DOM body-caption content (see
+        // useFigureCaptionBody.ts's own comment) - projected natively by
+        // the browser, never read/re-rendered as a string by React, so a
+        // nested <met-cite>/<met-xref> keeps its own real behavior.
+        <span className="met-figure__text met-figure__text--body">
+          <slot name="caption" />
+        </span>
       )}
       {attributionHtml && (
         <RichCaption

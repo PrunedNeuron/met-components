@@ -1,0 +1,203 @@
+import { fireEvent, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import "../bibliography/Bibliography.element";
+import "../cite/Cite.element";
+import "./Reference.element";
+
+afterEach(() => {
+  document.body.replaceChildren();
+  vi.restoreAllMocks();
+});
+
+function mount(): { bibliography: HTMLElement; reference: HTMLElement } {
+  const bibliography = document.createElement("met-bibliography");
+  bibliography.setAttribute("label", "References");
+  const reference = document.createElement("met-reference");
+  reference.id = "ref-kotsche-2026";
+  reference.setAttribute("author-short", "Kötsche et al.");
+  reference.setAttribute("year", "2026");
+  reference.setAttribute("authors", "Kötsche, A.; Maahn, M.");
+  reference.setAttribute("publication-title", "Snow microphysical processes");
+  reference.setAttribute("doi", "10.5194/acp-26-3277-2026");
+  reference.setAttribute("type", "article");
+  reference.innerHTML = "<p>Manually authored <em>reference</em> text.</p>";
+  bibliography.append(reference);
+  document.body.append(bibliography);
+  return { bibliography, reference };
+}
+
+describe("<met-bibliography>/<met-reference>", () => {
+  it("preserves and slots the authoritative light-DOM body", async () => {
+    const { bibliography, reference } = mount();
+    await waitFor(() =>
+      expect(reference.shadowRoot?.querySelector("slot")).not.toBeNull(),
+    );
+    expect(reference.querySelector("p")?.textContent).toBe(
+      "Manually authored reference text.",
+    );
+    expect(
+      bibliography.shadowRoot?.querySelector("ul.met-bibliography__list"),
+    ).not.toBeNull();
+    expect(reference).toHaveAttribute("role", "listitem");
+  });
+
+  it("adds DOI and BibTeX copy actions", async () => {
+    const clipboard = { writeText: vi.fn().mockResolvedValue(undefined) };
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: clipboard,
+    });
+    const { reference } = mount();
+    await waitFor(() =>
+      expect(reference.shadowRoot?.querySelectorAll("button").length).toBe(2),
+    );
+    const buttons = Array.from(
+      reference.shadowRoot?.querySelectorAll("button") ?? [],
+    );
+    fireEvent.click(
+      buttons.find((button) => button.textContent === "Copy DOI") as Element,
+    );
+    await waitFor(() =>
+      expect(clipboard.writeText).toHaveBeenCalledWith(
+        "10.5194/acp-26-3277-2026",
+      ),
+    );
+    fireEvent.click(
+      buttons.find((button) => button.textContent === "Copy BibTeX") as Element,
+    );
+    await waitFor(() =>
+      expect(clipboard.writeText.mock.calls[1]?.[0]).toContain(
+        "@article{kotsche2026",
+      ),
+    );
+  });
+
+  it("shows a live citation count and simple first-citation backlink", async () => {
+    const citation = document.createElement("met-cite");
+    citation.setAttribute("ref", "ref-kotsche-2026");
+    document.body.append(citation);
+    const { reference } = mount();
+    await waitFor(() =>
+      expect(
+        reference.shadowRoot?.querySelector(".met-reference__action--backlink"),
+      ).toHaveTextContent("Cited 1×"),
+    );
+  });
+
+  it("leaves a modified click on the Cited N× backlink to native anchor behavior", async () => {
+    const citation = document.createElement("met-cite");
+    citation.setAttribute("ref", "ref-kotsche-2026");
+    document.body.append(citation);
+    const { reference } = mount();
+    const backlink = await waitFor(() => {
+      const link = reference.shadowRoot?.querySelector(
+        ".met-reference__action--backlink",
+      ) as HTMLAnchorElement;
+      expect(link).toHaveTextContent("Cited 1×");
+      return link;
+    });
+
+    // dispatchEvent returns false only when preventDefault() was called -
+    // by the time it returns, every handler has already run.
+    expect(fireEvent.click(backlink, { ctrlKey: true })).toBe(true);
+    expect(fireEvent.click(backlink, { button: 1 })).toBe(true);
+    expect(fireEvent.click(backlink)).toBe(false);
+  });
+
+  it("generates a readable fallback only when no body was authored", async () => {
+    const reference = document.createElement("met-reference");
+    reference.id = "metadata-only";
+    reference.setAttribute("authors", "Kötsche, A.; Maahn, M.");
+    reference.setAttribute("year", "2026");
+    reference.setAttribute("publication-title", "Snow microphysical processes");
+    document.body.append(reference);
+    await waitFor(() =>
+      expect(
+        reference.shadowRoot?.querySelector(".met-reference__content"),
+      ).toHaveTextContent(
+        "Kötsche, A.; Maahn, M., 2026, Snow microphysical processes",
+      ),
+    );
+  });
+
+  it("renders no visible heading by default, naming the section accessibly instead", async () => {
+    const { bibliography } = mount();
+    await waitFor(() =>
+      expect(
+        bibliography.shadowRoot?.querySelector(".met-bibliography"),
+      ).toHaveAttribute("aria-label", "References"),
+    );
+    expect(bibliography.shadowRoot?.querySelector("h2")).toBeNull();
+  });
+
+  it("renders a visible heading at the requested level when heading-level is set", async () => {
+    const { bibliography } = mount();
+    bibliography.setAttribute("heading-level", "3");
+    await waitFor(() => {
+      const heading = bibliography.shadowRoot?.querySelector("h3");
+      expect(heading).toHaveTextContent("References");
+      expect(
+        bibliography.shadowRoot?.querySelector(".met-bibliography"),
+      ).toHaveAttribute("aria-labelledby", heading?.id);
+    });
+  });
+
+  it("legacy with heading-level=none renders no internal visible heading, only naming the section accessibly", async () => {
+    const { bibliography } = mount();
+    bibliography.setAttribute("variant", "legacy");
+    bibliography.setAttribute("heading-level", "none");
+    await waitFor(() =>
+      expect(
+        bibliography.shadowRoot?.querySelector(".met-bibliography"),
+      ).toHaveAttribute("aria-label", "References"),
+    );
+    expect(
+      bibliography.shadowRoot?.querySelector(".met-bibliography__heading"),
+    ).toBeNull();
+    expect(
+      bibliography.shadowRoot?.querySelector(".met-bibliography__legacy-label"),
+    ).toBeNull();
+    for (const level of [2, 3, 4, 5, 6]) {
+      expect(bibliography.shadowRoot?.querySelector(`h${level}`)).toBeNull();
+    }
+  });
+
+  it("legacy with an explicit heading-level renders a real heading, not a special legacy label", async () => {
+    const { bibliography } = mount();
+    bibliography.setAttribute("variant", "legacy");
+    bibliography.setAttribute("heading-level", "3");
+    await waitFor(() => {
+      const heading = bibliography.shadowRoot?.querySelector("h3");
+      expect(heading).toHaveTextContent("References");
+      expect(
+        bibliography.shadowRoot?.querySelector(".met-bibliography"),
+      ).toHaveAttribute("aria-labelledby", heading?.id);
+    });
+    expect(
+      bibliography.shadowRoot?.querySelector(".met-bibliography__legacy-label"),
+    ).toBeNull();
+  });
+
+  it("defaults an unknown/missing reference type to @misc in generated BibTeX", async () => {
+    const clipboard = { writeText: vi.fn().mockResolvedValue(undefined) };
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: clipboard,
+    });
+    const reference = document.createElement("met-reference");
+    reference.id = "untyped-ref";
+    reference.setAttribute("authors", "Kötsche, A.");
+    reference.setAttribute("year", "2026");
+    document.body.append(reference);
+    await waitFor(() =>
+      expect(reference.shadowRoot?.querySelectorAll("button").length).toBe(1),
+    );
+    const button = reference.shadowRoot?.querySelector("button") as Element;
+    fireEvent.click(button);
+    await waitFor(() =>
+      expect(clipboard.writeText).toHaveBeenCalledWith(
+        expect.stringContaining("@misc{"),
+      ),
+    );
+  });
+});

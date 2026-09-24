@@ -1,0 +1,98 @@
+import { Controls, Meta, Primary } from "@storybook/addon-docs/blocks";
+import * as BibliographyStories from "./bibliography/Bibliography.stories";
+import { bibliographyContract } from "../contracts/bibliography.contract";
+import { referenceContract } from "../contracts/reference.contract";
+import { ComponentReference } from "./docs/ComponentReference";
+
+<Meta of={BibliographyStories} />
+
+# Bibliography and reference entries
+
+The target owns all of its bibliographic information; a citation only ever
+points to it (see `<met cite>`). `<met bibliography>` progressively
+enhances direct `<met reference>` children. Each reference's DokuWiki body
+remains its authoritative visible text; metadata only drives generated
+inline citation labels, previews, DOI/BibTeX actions, and a readable
+fallback when no body was supplied. This allows one page or even one entry
+to migrate at a time.
+
+<Primary />
+<Controls />
+
+```text
+<met reference
+    id="kotsche-2026"
+    author-short="Kötsche et al."
+    year="2026"
+    authors="Kötsche, A.; Maahn, M.; Ettrichrätz, V.; Kalesse-Los, H."
+    publication-title="Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations"
+    container-title="Atmospheric Chemistry and Physics"
+    volume="26"
+    issue="4"
+    pages="3277–3297"
+    doi="10.5194/acp-26-3277-2026"
+    type="article">
+
+Kötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow
+microphysical processes in orographic turbulence revealed by cloud radar
+and in situ snowfall camera observations, Atmospheric Chemistry and
+Physics, 26(4), 3277–3297.
+
+</met>
+```
+
+`<met bibliography>` comes in three presentations (`variant`):
+
+- **`plain`** (default) - the new, polished scholarly presentation: quiet
+  ordinal numbers, DOI/copy/BibTeX actions, subtle row hover.
+- **`soft`** - the same presentation inside a subtle tinted section
+  surface.
+- **`legacy`** - the current SPP2115/DokuWiki-style bullet list: ordinary
+  disc markers, compact spacing, inherited page typography/background, no
+  cards, no action row. Uses the exact same engine (metadata, citation
+  registry, previews, navigation) underneath - only the presentation
+  differs.
+
+A page's own heading (e.g. `=== References ===`) already names the
+section, so `heading-level="none"` (the default) renders no duplicate
+visible heading - `label` still names the section accessibly. Pass an
+explicit `heading-level="2".."6"` for a standalone bibliography that needs
+its own visible heading.
+
+```text
+=== References ===
+
+<met bibliography label="References" heading-level="none" variant="plain">
+<met reference id="kotsche-2026" ...>...</met>
+</met>
+```
+
+`variant` and `heading-level` are independent: `variant` only ever
+controls presentation (bullets, spacing, row chrome, numbering/actions),
+never document-heading semantics - so on the real CORSIPP page, which
+already provides its own wiki heading directly above the component, a
+migrated section looks like:
+
+```text
+=== References ===
+
+<met bibliography
+    label="References"
+    heading-level="none"
+    variant="legacy">
+<met reference id="kotsche-2026" ...>...</met>
+</met>
+```
+
+exactly like the `plain`/`soft` example above - no internal visible
+heading, `label` still names the section accessibly. Passing an explicit
+`heading-level="2".."6"` renders a real heading for `legacy` too, the same
+as any other variant.
+
+## Bibliography API
+
+<ComponentReference contract={bibliographyContract} />
+
+## Reference entry API
+
+<ComponentReference contract={referenceContract} />

@@ -1,4 +1,6 @@
+import { bibliographyContract } from "../contracts/bibliography.contract";
 import { carouselContract } from "../contracts/carousel.contract";
+import { citeContract } from "../contracts/cite.contract";
 import {
   type ComponentContract,
   configurableDefaultKeys,
@@ -7,6 +9,7 @@ import { figureContract } from "../contracts/figure.contract";
 import { figureGridContract } from "../contracts/figure-grid.contract";
 import { mathContract } from "../contracts/math.contract";
 import { tabsContract } from "../contracts/tabs.contract";
+import { xrefContract } from "../contracts/xref.contract";
 import type { ComponentDefaultsConfig } from "./config.types";
 
 /**
@@ -33,6 +36,11 @@ const CONTRACTS_BY_COMPONENT: {
     Record<string, unknown>
   >,
   tabs: tabsContract as unknown as ComponentContract<Record<string, unknown>>,
+  cite: citeContract as unknown as ComponentContract<Record<string, unknown>>,
+  bibliography: bibliographyContract as unknown as ComponentContract<
+    Record<string, unknown>
+  >,
+  xref: xrefContract as unknown as ComponentContract<Record<string, unknown>>,
 };
 
 // Warn once per (component, key) pair, not once per call - a runtime

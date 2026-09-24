@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Scholarly references fixture</title>
+  <link rel="stylesheet" href="./fallback.css" />
+  <style>
+    :root {
+      --met-color-accent: #286a83;
+      --met-color-surface: #f7f7f5;
+      --met-color-text: #242b2d;
+      --met-color-text-muted: #667174;
+    }
+
+    html { scroll-behavior: auto; }
+    body {
+      margin: 0;
+      background: #e7e8e6;
+      color: var(--met-color-text);
+      font-family: Georgia, "Times New Roman", serif;
+      line-height: 1.65;
+    }
+    main {
+      width: min(760px, calc(100% - 48px));
+      min-height: 1900px;
+      margin: 28px auto;
+      padding: 38px 44px;
+      background: #f1f1ef;
+      border: 1px solid #d3d5d3;
+    }
+    h1, h2, h3 { font-family: Arial, sans-serif; line-height: 1.25; }
+    .spacer { height: 520px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>CORSIPP scholarly references</h1>
+  <p>
+    Addressing this research gap forms the second study during CORSIPP,
+    published in ACP <met-cite
+      id="cite-kotsche"
+      ref="ref-2026-kotsche-2026"
+      mode="parenthetical"
+      text="(Kötsche et al., 2026)"></met-cite>.
+  </p>
+  <p>
+    A narrative form reads <met-cite
+      id="cite-narrative"
+      ref="ref-2026-kotsche-2026"
+      mode="narrative"></met-cite>, while an exact author override remains
+    <met-cite id="cite-override" ref="ref-2026-kotsche-2026" text="the ACP study"></met-cite>.
+  </p>
+  <p>
+    A reference in this panel can be reached through
+    <met-cite id="cite-same-tab" ref="ref-same-tab" text="(Local, 2025)"></met-cite>.
+  </p>
+  <p>
+    The turbulence layer is discussed by comparing observations above and
+    below it (see <met-xref
+      id="xref-turbulence"
+      target="fig-2026-turbulence"
+      text="Fig. 2"></met-xref>).
+  </p>
+
+  <met-reference
+    id="ref-same-tab"
+    author-short="Local"
+    year="2025"
+    authors="Local, A."
+    publication-title="A local same-panel reference"
+    container-title="Test Journal">
+    Local, A., 2025: A local same-panel reference, Test Journal.
+  </met-reference>
+
+  <met-tabs id="report-tabs" label="CORSIPP reports">
+    <met-tab id="overview" label="Overview">
+      <h3 data-met-tab-fallback-heading>Overview</h3>
+      <p>The overview panel is active initially.</p>
+    </met-tab>
+    <met-tab id="final-report-2026" label="Final Report 2026">
+      <h3 data-met-tab-fallback-heading>Final Report 2026</h3>
+      <met-figure
+        id="fig-2026-turbulence"
+        src="./images/split-luminance.png"
+        width="800"
+        title="Figure 2"
+        caption="Conceptual diagram of turbulence and snow microphysical processes above and below the shear layer."
+        lightbox="false"></met-figure>
+
+      <met-bibliography id="refs-2026" label="References" variant="plain">
+        <met-reference
+          id="ref-2026-kotsche-2026"
+          author-short="Kötsche et al."
+          year="2026"
+          authors="Kötsche, A.; Maahn, M.; Ettrichrätz, V.; Kalesse-Los, H."
+          publication-title="Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations"
+          container-title="Atmospheric Chemistry and Physics"
+          volume="26"
+          issue="4"
+          pages="3277–3297"
+          doi="10.5194/acp-26-3277-2026"
+          type="article"
+          bibtex-key="Kotsche2026">
+          Kötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026:
+          Snow microphysical processes in orographic turbulence revealed by
+          cloud radar and in situ snowfall camera observations,
+          <em>Atmospheric Chemistry and Physics</em>, 26(4), 3277–3297.
+        </met-reference>
+      </met-bibliography>
+    </met-tab>
+  </met-tabs>
+
+  <p id="legacy-intro">
+    Below is the legacy DokuWiki-style bibliography variant.
+  </p>
+  <h2>References</h2>
+  <met-bibliography
+    id="refs-legacy"
+    label="References"
+    heading-level="none"
+    variant="legacy">
+    <met-reference
+      id="ref-legacy-one"
+      author-short="Kalesse et al."
+      year="2019"
+      authors="Kalesse, H.; Vogl, T.; Paduraru, C.; Luke, E."
+      publication-title="Development and validation of a supervised machine learning radar Doppler spectra peak-finding algorithm"
+      container-title="Atmospheric Measurement Techniques"
+      volume="12"
+      issue="8"
+      pages="4591–4617">
+      Kalesse, H., T. Vogl, C. Paduraru, and E. Luke, 2019: Development and
+      validation of a supervised machine learning radar Doppler spectra
+      peak-finding algorithm, Atmospheric Measurement Techniques, 12(8),
+      4591–4617.
+    </met-reference>
+    <met-reference
+      id="ref-legacy-two"
+      author-short="Mech et al."
+      year="2020"
+      authors="Mech, M.; Maahn, M.; Kneifel, S.; Ori, D.; Orlandi, E.; Kollias, P.; Schemann, V.; Crewell, S."
+      publication-title="PAMTRA 1.0: The Passive and Active Microwave radiative TRAnsfer tool for simulating radiometer and radar measurements of the cloudy atmosphere"
+      container-title="Geoscientific Model Development"
+      volume="13"
+      issue="9"
+      pages="4229–4251">
+      Mech, M., M. Maahn, S. Kneifel, D. Ori, E. Orlandi, P. Kollias, V.
+      Schemann, and S. Crewell, 2020: PAMTRA 1.0: The Passive and Active
+      Microwave radiative TRAnsfer tool for simulating radiometer and radar
+      measurements of the cloudy atmosphere, Geoscientific Model Development,
+      13(9), 4229–4251.
+    </met-reference>
+  </met-bibliography>
+  <p id="missing-citation">
+    Missing metadata remains readable:
+    <met-cite id="cite-missing" ref="missing-reference" text="(Missing, 2099)"></met-cite>.
+  </p>
+  <p id="no-text-citation">
+    No-JS without a text override falls back to the raw identifier:
+    <met-cite id="cite-no-text" ref="ref-same-tab"></met-cite>.
+  </p>
+  <div id="live-preview-zone"></div>
+  <div class="spacer" aria-hidden="true"></div>
+</main>
+<script type="module" src="./met-components.js"></script>
+</body>
+</html>

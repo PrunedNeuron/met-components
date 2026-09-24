@@ -29,6 +29,7 @@ import { isSafeUrl } from "../../shared/urlSafety";
 import { useAttributionHtml } from "../../shared/useAttributionHtml";
 import { mightContainMath, useCaptionHtml } from "../../shared/useCaptionHtml";
 import { useEntranceAnimation } from "../../shared/useEntranceAnimation";
+import { useFigureCaptionBody } from "../../shared/useFigureCaptionBody";
 import { useImageLoadStatus } from "../../shared/useImageLoadStatus";
 import { useLightboxState } from "../../shared/useLightboxState";
 import { DEFAULT_MAX_ZOOM } from "../../shared/useLightboxZoom";
@@ -67,6 +68,8 @@ const KNOWN_HOVER_EFFECTS = [
 ] as const;
 
 export type FigureProps = FrameProps & {
+  /** Stable document identifier used by fragment links and `<met-xref>`. */
+  id?: string;
   /** Image URL — any format the browser supports (PNG, JPEG, SVG, WebP, AVIF, `data:` URIs, ...). */
   src: string;
   /**
@@ -297,6 +300,27 @@ export function Figure({
     captionAlign?: "left" | "center" | "right" | "justify";
   };
 }) {
+  // Real DokuWiki/component content authored inside this figure's body
+  // (`<met figure ...> ... </met>`, compiled server-side by
+  // dokuwiki-plugin/metcomponents/syntax/figure-caption.php) - see
+  // useFigureCaptionBody.ts's own comment. Takes precedence over the
+  // `caption` attribute (never both) wherever a caption VALUE is needed;
+  // `title` still applies either way. `plainText` (never live markup) is
+  // the only thing anything other than FigureCore's own `<slot>` ever
+  // sees of it - the alt-text fallback, the state-change descriptor
+  // FigureGrid/Xref previews read, and the lightbox's own caption all
+  // need a plain string, never a clone of the live citation elements.
+  // Computed first (ahead of every other hook/derived value below, several
+  // of which - `className`, `resolvedAlt`, `captionHtml` - already read
+  // it) rather than nearer its first use.
+  const hostEl =
+    container instanceof ShadowRoot && container.host instanceof HTMLElement
+      ? container.host
+      : undefined;
+  const { hasBodyCaption, plainText: bodyCaptionText } =
+    useFigureCaptionBody(hostEl);
+  const effectiveCaption = hasBodyCaption ? bodyCaptionText : caption;
+
   // Refuses an unsafe URL scheme (javascript:, an un-allowlisted custom
   // scheme) before it ever reaches a real `<a href>` or this href-
   // conditional lightbox default - see urlSafety.ts's own header comment
@@ -527,7 +551,7 @@ export function Figure({
     // Gives the figure a minimum reading width when a caption is present
     // (see Figure.css). Checked here rather than via captionHtml (computed
     // later) to avoid reordering.
-    ...(title || caption || source || credit || license
+    ...(title || caption || hasBodyCaption || source || credit || license
       ? ["met-figure--has-caption"]
       : []),
   ].join(" ");
@@ -556,20 +580,34 @@ export function Figure({
   // this (a missing `alt` fell straight to `""` there, skipping the
   // caption/title fallback a standalone Figure with identical props would
   // apply).
-  const resolvedAlt = resolveFigureAlt({ alt, caption, title, decorative });
+  const resolvedAlt = resolveFigureAlt({
+    alt,
+    caption: effectiveCaption,
+    title,
+    decorative,
+  });
   warnIfMissingFigureAltText("<met-figure>", {
     src,
     alt,
-    caption,
+    caption: effectiveCaption,
     title,
     decorative,
   });
 
   // Combines title+caption into sanitized HTML, then post-processes for
-  // auto-linked URLs and math - see shared/RichCaption.tsx.
-  const captionHtml = useCaptionHtml(title, caption, captionStyle);
+  // auto-linked URLs and math - see shared/RichCaption.tsx. The `caption`
+  // attribute is skipped entirely when a real body-caption is present
+  // (precedence: body wins, never both) - `title` still merges in either
+  // way, so a body-caption figure can still show a "Figure 1: " lead-in
+  // ahead of its own real light-DOM content (FigureCore.tsx's own
+  // `<slot name="caption">`).
+  const captionHtml = useCaptionHtml(
+    title,
+    hasBodyCaption ? "" : caption,
+    captionStyle,
+  );
   const captionMightNeedMath = mightContainMath(
-    `${title ?? ""} ${caption ?? ""} ${lightboxCaption ?? ""}`,
+    `${title ?? ""} ${effectiveCaption ?? ""} ${lightboxCaption ?? ""}`,
   );
   useMathPreload(captionMightNeedMath);
 
@@ -580,9 +618,16 @@ export function Figure({
     lightboxCaption === "false" ||
     hideLightboxCaption === true ||
     !(hideLightboxCaption === false || showLightboxCaption === true);
+  // A body-caption's plain text (never its live markup - never the
+  // slotted elements themselves) is what the lightbox falls back to when
+  // no separate `lightboxCaption` was given: cloning/re-parenting the
+  // real <met-cite>/<met-xref> elements into the lightbox would duplicate
+  // their behavior (two live previews for the same citation), which
+  // design.md explicitly rules out - a plain-text summary there instead
+  // is still meaningful for a reader and stays inert.
   const lightboxCaptionHtml = useCaptionHtml(
     lightboxDisabled ? "" : title,
-    lightboxDisabled ? "" : (lightboxCaption ?? caption),
+    lightboxDisabled ? "" : (lightboxCaption ?? effectiveCaption),
     captionStyle,
   );
   const attributionHtml = useAttributionHtml(source, credit, license);
@@ -616,7 +661,7 @@ export function Figure({
       alt: resolvedAlt,
       ratio: descriptorRatio,
       title,
-      caption,
+      caption: effectiveCaption,
       lightboxCaptionHtml,
       captionAlign: resolvedAlign,
       captionTextWrap,
@@ -645,7 +690,7 @@ export function Figure({
     resolvedAlt,
     descriptorRatio,
     title,
-    caption,
+    effectiveCaption,
     lightboxCaptionHtml,
     resolvedAlign,
     captionTextWrap,
@@ -709,6 +754,7 @@ export function Figure({
         fetchPriority={fetchPriority}
         isCaptionTop={isCaptionTop}
         captionHtml={captionHtml}
+        hasBodyCaption={hasBodyCaption}
         attributionHtml={attributionHtml}
         resolvedAlign={resolvedAlign}
         captionStyle={captionStyle}

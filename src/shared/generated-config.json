@@ -10,7 +10,8 @@
       "accent": "#2f6feb",
       "text": "#17171a",
       "textMuted": "#45454b",
-      "surface": "#eeeeef"
+      "surface": "#eeeeef",
+      "surfaceElevated": "#ffffff"
     },
     "radius": {
       "sm": "4px",

@@ -1,0 +1,47 @@
+import { Controls, Meta, Primary } from "@storybook/addon-docs/blocks";
+import * as CiteStories from "./cite/Cite.stories";
+import { citeContract } from "../contracts/cite.contract";
+import { ComponentReference } from "./docs/ComponentReference";
+
+<Meta of={CiteStories} />
+
+# Cite
+
+The target owns its metadata; a citation just points to it. The normal,
+recommended syntax is just a `ref`:
+
+```text
+published in ACP <met cite ref="kotsche-2026">.
+```
+
+which renders `(Kötsche et al., 2026)` - author/year generated from the
+`<met reference id="kotsche-2026">` it points to. Choose the inline
+grammar with `mode`:
+
+```text
+<met cite ref="kotsche-2026" mode="narrative">   →  Kötsche et al. (2026)
+<met cite ref="kotsche-2026" mode="bare">        →  Kötsche et al., 2026
+```
+
+(`mode="parenthetical"`, `(Kötsche et al., 2026)`, is the default.) `text`
+is an escape hatch, not normal syntax - use it only when an exact display
+string is needed:
+
+```text
+<met cite ref="kotsche-2026" text="Kötsche and colleagues (2026)">
+```
+
+It also becomes the no-JavaScript fallback (shown verbatim before the
+component upgrades); without it, the raw `ref` is shown instead - still
+readable, still a working native fragment link.
+
+Hover or keyboard-focus opens a selectable, read-only preview; touch taps
+keep ordinary one-tap navigation. `preview`, `smooth`, and `highlight` are
+configurable site-wide defaults. Reduced-motion preferences always replace
+smooth scrolling with instant navigation, even when `smooth` remains
+enabled.
+
+<Primary />
+<Controls />
+
+<ComponentReference contract={citeContract} />

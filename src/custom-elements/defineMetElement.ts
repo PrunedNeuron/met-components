@@ -139,10 +139,15 @@ function createMetElementConstructor<Props extends object>(
   sheets: readonly CSSStyleSheet[],
   shadowMode: "open" | "closed" | undefined,
 ): CustomElementConstructor {
-  const propEntries = Object.entries(contract.props) as [
-    string,
-    PropContractEntry,
-  ][];
+  // A contract may document the host's stable HTML `id` (Figure and the
+  // scholarly-reference targets do), but `HTMLElement.id` is already the
+  // correct native IDL property. Keep it out of the adapter's private prop
+  // store/accessor machinery so `document.getElementById()`, fragment
+  // navigation, and browser-native attribute reflection remain authoritative.
+  // This mirrors defineMetLightElement's long-standing native-id rule.
+  const propEntries = (
+    Object.entries(contract.props) as [string, PropContractEntry][]
+  ).filter(([, entry]) => entry.attribute !== "id");
   const reflectedEntries = propEntries.filter(
     ([, entry]) => entry.attribute !== false,
   );

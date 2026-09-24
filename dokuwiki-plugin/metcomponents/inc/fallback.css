@@ -1,14 +1,14 @@
 /*
  * Minimal, structural no-JS/progressive-enhancement fallback styling for
- * <met-tabs>/<met-tab> (TABS.md §4) - injected as a plain page-level
+ * <met-tabs>/<met-tab> and authored scholarly content - injected as a plain
+ * page-level
  * <style> tag by action.php's injectAssets(), NOT via adoptedStyleSheets
  * (which only takes effect once a custom element upgrades and attaches a
  * shadow root - structurally too late for the pre-upgrade/no-JS state
- * this file exists to cover). This is the first CSS this plugin has ever
- * injected (previously JS-only) - keep it deliberately small and
- * structural. It only has to guarantee the stacked fallback document is
- * readable, not reproduce Tabs.css's own polished visual design, which
- * only matters once real component CSS has loaded.
+ * this file exists to cover). Keep it deliberately small and structural.
+ * It only has to guarantee that stacked panels, references, and explicit
+ * citation labels stay readable; polished component styling starts after
+ * the independently-lazy custom elements have loaded.
  *
  * Undefined custom elements default to `display: inline` per the HTML
  * living-standard UA stylesheet - without this rule, an un-upgraded
@@ -19,8 +19,108 @@
  * to load, exactly what TABS.md §4 forbids.
  */
 met-tabs,
-met-tab {
+met-tab,
+met-bibliography,
+met-reference {
   display: block;
+}
+
+/* Inline scientific links remain readable before their independently-lazy
+   custom-element chunks upgrade. `text` is deliberately authoritative here:
+   generated author/year labels require reference metadata and therefore JS.
+   Without an authored `text` override, the raw `ref`/`target` identifier is
+   shown instead - still readable and still a working native fragment link,
+   never an empty/undefined-looking citation. */
+met-cite:not(:defined),
+met-xref:not(:defined) {
+  display: inline;
+}
+
+met-cite:not(:defined)::before,
+met-xref:not(:defined)::before {
+  color: inherit;
+  text-decoration: underline dotted var(--met-color-accent, currentColor);
+  text-underline-offset: 4px;
+}
+
+met-cite:not(:defined)[text]::before {
+  content: attr(text);
+}
+
+met-cite:not(:defined):not([text])::before {
+  content: attr(ref);
+}
+
+met-xref:not(:defined)[text]::before {
+  content: attr(text);
+}
+
+met-xref:not(:defined):not([text])::before {
+  content: attr(target);
+}
+
+met-bibliography:not(:defined) {
+  margin-block: 2rem 0;
+}
+
+met-reference:not(:defined) {
+  padding-block: 0.85rem;
+  border-block-end: 1px solid rgba(0, 0, 0, 0.14);
+  scroll-margin-block-start: 6rem;
+}
+
+/* variant="legacy" pre-upgrade: the old-site bullet-list look (compact
+   spacing, no row separators, no modern card padding, inherited page
+   typography/background) - matching the enhanced legacy variant's own
+   presentation instead of the modern default just above. Kept tiny and
+   structural, the same "just enough to stay readable" scope as the rest
+   of this file - not a second legacy rendering system. */
+met-bibliography:not(:defined)[variant="legacy"] {
+  margin-block: 1em 0;
+}
+
+met-bibliography:not(:defined)[variant="legacy"] met-reference:not(:defined) {
+  display: list-item;
+  list-style-type: disc;
+  list-style-position: outside;
+  margin-inline-start: 1.5em;
+  padding-block: 0;
+  border-block-end: none;
+}
+
+met-figure[data-met-target-highlight],
+wiki-figure[data-met-target-highlight] {
+  outline: 3px solid transparent;
+  outline-offset: 4px;
+  animation: met-scholar-figure-highlight 1500ms ease-out forwards;
+}
+
+@keyframes met-scholar-figure-highlight {
+  from {
+    outline-color: color-mix(in srgb, var(--met-color-accent, #2f6feb) 22%, transparent);
+    background: color-mix(in srgb, var(--met-color-accent, #2f6feb) 8%, transparent);
+  }
+  to {
+    outline-color: transparent;
+    background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  met-figure[data-met-target-highlight],
+  wiki-figure[data-met-target-highlight] {
+    animation: none;
+    outline-color: color-mix(in srgb, var(--met-color-accent, #2f6feb) 22%, transparent);
+    background: color-mix(in srgb, var(--met-color-accent, #2f6feb) 8%, transparent);
+  }
+}
+
+@media print {
+  met-figure[data-met-target-highlight],
+  wiki-figure[data-met-target-highlight] {
+    outline: none;
+    background: transparent;
+  }
 }
 
 /* Scoped to a host WITHOUT `data-enhanced` - once `<met-tabs>` enhances,

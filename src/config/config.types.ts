@@ -1,14 +1,20 @@
+import type { BibliographyProps } from "../components/bibliography/Bibliography";
 import type { CarouselProps } from "../components/carousel/Carousel";
+import type { CiteProps } from "../components/cite/Cite";
 import type { FigureProps } from "../components/figure/Figure";
 import type { FigureGridProps } from "../components/figure-grid/FigureGrid";
 import type { MathProps } from "../components/math/Math";
 import type { TabsProps } from "../components/tabs/Tabs";
+import type { XrefProps } from "../components/xref/Xref";
+import type { bibliographyContract } from "../contracts/bibliography.contract";
 import type { carouselContract } from "../contracts/carousel.contract";
+import type { citeContract } from "../contracts/cite.contract";
 import type { PropContractEntry } from "../contracts/componentContract";
 import type { figureContract } from "../contracts/figure.contract";
 import type { figureGridContract } from "../contracts/figure-grid.contract";
 import type { mathContract } from "../contracts/math.contract";
 import type { tabsContract } from "../contracts/tabs.contract";
+import type { xrefContract } from "../contracts/xref.contract";
 
 /**
  * The runtime config-shape counterpart to a component contract's
@@ -78,6 +84,18 @@ export type TabsDefaults = ConfigurableDefaultsOf<
 // above - `justify`/`align`/`wrap`/`case` are all per-instance authoring
 // choices, never `configurableDefault: true` (see text.contract.ts's own
 // header comment).
+export type CiteDefaults = ConfigurableDefaultsOf<
+  CiteProps,
+  typeof citeContract.props
+>;
+export type BibliographyDefaults = ConfigurableDefaultsOf<
+  BibliographyProps,
+  typeof bibliographyContract.props
+>;
+export type XrefDefaults = ConfigurableDefaultsOf<
+  XrefProps,
+  typeof xrefContract.props
+>;
 
 /**
  * `runtime.components.<name>.defaults` for every registered component -
@@ -91,6 +109,9 @@ export type ComponentDefaultsConfig = {
   math: MathDefaults;
   carousel: CarouselDefaults;
   tabs: TabsDefaults;
+  cite: CiteDefaults;
+  bibliography: BibliographyDefaults;
+  xref: XrefDefaults;
 };
 
 /** The `math.font` build-time switch - see `build.config.yaml`'s own `math.font` comment and `src/shared/mathjax/engine.ts`'s `FONTS` map. `null` means "use KaTeX instead of MathJax". */
@@ -118,6 +139,7 @@ export type RuntimeThemeColors = {
   text: string;
   textMuted: string;
   surface: string;
+  surfaceElevated: string;
 };
 
 export type RuntimeThemeRadius = {

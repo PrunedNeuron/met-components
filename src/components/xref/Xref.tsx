@@ -1,0 +1,130 @@
+import { useEffect, useSyncExternalStore } from "react";
+import { getFigureDescriptor } from "../../shared/figureDescriptor";
+import { toPlainText } from "../../shared/plainText";
+import { ScholarLink } from "../../shared/ScholarLink";
+import { useScholarHostLabel } from "../../shared/scholarHostLabel";
+import {
+  installScholarHashEnhancement,
+  navigateToScholarTarget,
+} from "../../shared/scholarNavigation";
+import {
+  getScholarRegistryVersion,
+  subscribeScholarRegistry,
+} from "../../shared/scholarRegistry";
+import { isSafeUrl } from "../../shared/urlSafety";
+
+export type XrefProps = {
+  /** Stable id of the target document element. */
+  target: string;
+  /** Exact visible label; otherwise derived from supported targets. */
+  text?: string;
+  /** The derived label's length: the full title, or a shortened form (e.g. "Figure 2" -> "Fig. 2"). */
+  format?: "full" | "short";
+  /** Enables the read-only target hover/focus preview. */
+  preview?: boolean;
+  /** Smoothly scrolls to the target unless reduced motion is requested. */
+  smooth?: boolean;
+  /** Briefly highlights the revealed document target. */
+  highlight?: boolean;
+};
+
+const warnedMissingTargets = new Set<string>();
+
+/** Shortens a label only when it clearly begins with "Figure" - anything
+ * else is returned unchanged rather than guessed at. */
+function shortenLabel(label: string): string {
+  const match = /^Figure\s+(.+)$/.exec(label);
+  return match ? `Fig. ${match[1]}` : label;
+}
+
+export function Xref({
+  target: rawTarget,
+  text,
+  format = "full",
+  preview = true,
+  smooth = true,
+  highlight = true,
+  container,
+}: XrefProps & { container?: ShadowRoot }) {
+  useSyncExternalStore(
+    subscribeScholarRegistry,
+    getScholarRegistryVersion,
+    getScholarRegistryVersion,
+  );
+  const targetId = rawTarget?.trim();
+  const target = targetId ? document.getElementById(targetId) : null;
+  const figure =
+    target instanceof HTMLElement &&
+    (target.localName === "met-figure" || target.localName === "wiki-figure")
+      ? target
+      : undefined;
+  const descriptor = figure ? getFigureDescriptor(figure) : undefined;
+  const titleRaw =
+    descriptor?.title || figure?.getAttribute("title") || undefined;
+  const title = titleRaw ? toPlainText(titleRaw) : undefined;
+  const captionRaw =
+    descriptor?.caption || figure?.getAttribute("caption") || undefined;
+  const plainCaption = captionRaw ? toPlainText(captionRaw) : undefined;
+  const caption =
+    plainCaption && plainCaption.length > 240
+      ? `${plainCaption.slice(0, 237).trimEnd()}…`
+      : plainCaption;
+  const source = descriptor?.src || figure?.getAttribute("src") || undefined;
+  const image = source && isSafeUrl(source, true) ? source : undefined;
+  const derivedLabel = title || targetId;
+  const label =
+    text ||
+    (format === "short" && derivedLabel
+      ? shortenLabel(derivedLabel)
+      : derivedLabel);
+
+  useScholarHostLabel(
+    container?.host instanceof HTMLElement ? container.host : undefined,
+    targetId ? label : undefined,
+  );
+
+  useEffect(installScholarHashEnhancement, []);
+  useEffect(() => {
+    if (
+      import.meta.env.DEV &&
+      targetId &&
+      !target &&
+      !warnedMissingTargets.has(targetId)
+    ) {
+      warnedMissingTargets.add(targetId);
+      console.warn(
+        `<met-xref>: no element with id="${targetId}" is currently present; keeping the cross-reference readable and its native fragment link intact.`,
+      );
+    }
+  }, [target, targetId]);
+
+  if (!targetId) {
+    // Malformed markup (missing/blank target): fall back to plain, inert
+    // readable text rather than a broken `#undefined` link.
+    return text ?? null;
+  }
+
+  return (
+    <ScholarLink
+      href={`#${encodeURIComponent(targetId)}`}
+      label={label}
+      previewEnabled={preview}
+      previewModel={
+        figure
+          ? {
+              kind: "figure",
+              label: title || "Figure",
+              title,
+              caption,
+              image,
+            }
+          : undefined
+      }
+      onNavigate={(event) => {
+        if (!(target instanceof HTMLElement)) return;
+        event.preventDefault();
+        void navigateToScholarTarget(target, { smooth, highlight });
+      }}
+    />
+  );
+}
