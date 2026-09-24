@@ -103,6 +103,90 @@ describe("<met-figure> custom element (real attribute path)", () => {
     document.body.removeChild(el);
   });
 
+  describe("body-caption (real DokuWiki/component content authored inside the figure, see dokuwiki-plugin/metcomponents/syntax/figure-caption.php)", () => {
+    it("projects a real light-DOM `[slot=caption]` child via a native <slot>, not as a string", async () => {
+      const el = document.createElement("met-figure");
+      el.setAttribute("src", "img.png");
+      const body = document.createElement("span");
+      body.setAttribute("slot", "caption");
+      body.innerHTML =
+        'See <met-cite ref="ref-1" text="(Doe, 2020)"></met-cite> for details.';
+      el.appendChild(body);
+      document.body.appendChild(el);
+
+      await waitFor(() => {
+        expect(
+          el.shadowRoot?.querySelector('slot[name="caption"]'),
+        ).toBeInTheDocument();
+      });
+
+      // The real <met-cite> stays exactly where the author put it, in the
+      // light DOM - never cloned/re-parented into the shadow tree.
+      expect(el.querySelector("met-cite")).not.toBeNull();
+      expect(
+        el.shadowRoot?.querySelector('slot[name="caption"] met-cite'),
+      ).toBeNull();
+
+      document.body.removeChild(el);
+    });
+
+    it("a body-caption wins over the caption attribute (precedence: body > caption > none)", async () => {
+      const el = document.createElement("met-figure");
+      el.setAttribute("src", "img.png");
+      el.setAttribute("caption", "attribute caption - should be ignored");
+      const body = document.createElement("span");
+      body.setAttribute("slot", "caption");
+      body.textContent = "body caption wins";
+      el.appendChild(body);
+      document.body.appendChild(el);
+
+      await waitFor(() => {
+        expect(
+          el.shadowRoot?.querySelector(".met-figure__caption"),
+        ).toBeInTheDocument();
+      });
+
+      const captionText =
+        el.shadowRoot?.querySelector(".met-figure__caption")?.textContent ?? "";
+      expect(captionText).not.toContain("attribute caption");
+
+      document.body.removeChild(el);
+    });
+
+    it("adds the has-caption modifier class for a body-caption exactly like an attribute caption", async () => {
+      const el = document.createElement("met-figure");
+      el.setAttribute("src", "img.png");
+      const body = document.createElement("span");
+      body.setAttribute("slot", "caption");
+      body.textContent = "a body caption";
+      el.appendChild(body);
+      document.body.appendChild(el);
+
+      await waitFor(() => {
+        expect(el.shadowRoot?.querySelector(".met-figure")).toHaveClass(
+          "met-figure--has-caption",
+        );
+      });
+
+      document.body.removeChild(el);
+    });
+
+    it("with no caption attribute and no body-caption, renders no caption block at all", async () => {
+      const el = document.createElement("met-figure");
+      el.setAttribute("src", "img.png");
+      document.body.appendChild(el);
+
+      await waitFor(() => {
+        expect(
+          el.shadowRoot?.querySelector(".met-figure__media"),
+        ).toBeInTheDocument();
+      });
+      expect(el.shadowRoot?.querySelector(".met-figure__caption")).toBeNull();
+
+      document.body.removeChild(el);
+    });
+  });
+
   it("the legacy wiki-figure tag renders identically to met-figure - the actual point of keeping it registered", async () => {
     const el = document.createElement("wiki-figure");
     el.setAttribute("src", "img.png");

@@ -546,4 +546,137 @@ final class metcomponents_component_manifest
         }
         return $byAttr;
     }
+
+    /** Formatting tags a figure body-caption may use directly, verbatim -
+     * intentionally the exact same small vocabulary shared/RichCaption.tsx's
+     * own `ALLOWED_TAGS` allows for an authored `caption="..."` attribute
+     * (minus `p`/`div`/`h1`-`h6`, which a caption's own phrasing content
+     * has no use for), so a body-caption and an attribute-caption read
+     * identically once rendered - not a separate, drifting allowlist. */
+    private const CAPTION_BODY_ALLOWED_TAGS = [
+        'strong', 'em', 'b', 'i', 'br', 'sup', 'sub', 'code', 'span',
+    ];
+
+    /**
+     * Compiles a figure body-caption's raw captured text (see
+     * syntax/figure-caption.php) into safe XHTML for direct, real
+     * light-DOM emission - unlike syntax/rich.php's own render() (which
+     * compiles an atomic body into the `caption="..."` ATTRIBUTE slot
+     * specifically so the browser only ever decodes it as a plain string,
+     * never live markup - see that file's own extensive security
+     * comment), a figure body-caption's whole point is to give a nested
+     * `<met cite>`/`<met xref>` a REAL element with its own live
+     * hover/focus preview and click navigation, which an attribute value
+     * could never do. That means THIS content, uniquely among every
+     * authoring form this plugin supports, becomes real page HTML the
+     * browser's own HTML parser sees immediately, well before any
+     * client-side sanitizer (DOMPurify/`sanitizeRichText()`) ever runs -
+     * so this function, not that later JS-side pass, is this content's
+     * REAL and ONLY security boundary. It therefore:
+     *
+     *   1. expands `<met cite/xref/math ...>` shorthand (the exact
+     *      "leaf"/"normal"-paragraph manifest bucket syntax/inline.php
+     *      itself already compiles, generically - never a citation-
+     *      specific check) into its real, already-audited compiled output
+     *      tag via the SAME parseAttrs()/buildSafeAttrString()/outputTag()
+     *      pipeline used everywhere else in this plugin;
+     *   2. passes through a small fixed allowlist of inline formatting
+     *      tags (self::CAPTION_BODY_ALLOWED_TAGS) verbatim, plus a
+     *      separately-validated `<a href="...">` (isSafeUrl(), same
+     *      navigation-url policy `href`/`fullSrc` attributes already get);
+     *   3. entity-escapes literally everything else - including any OTHER
+     *      raw HTML tag an author might type (`<script>`, `<img>`,
+     *      `<style>`, an on*-bearing tag, ...) - as inert literal text,
+     *      never live markup.
+     *
+     * This is deliberately a small, fixed allowlist compiler, not a
+     * general HTML sanitizer/parser framework - the smallest mechanism
+     * that lets a figure caption's body contain plain text, links,
+     * formatting, line breaks, math, and citations/cross-references, and
+     * nothing else.
+     */
+    public static function compileInlineCaptionBody(string $body): string
+    {
+        $inlineNames = array_keys(self::componentsByAuthoring('leaf', 'normal'));
+        $token = '(?:[^\'">]|"[^"]*"|\'[^\']*\')';
+        $quotedNames = array_map(static fn($n) => preg_quote($n, '/'), $inlineNames);
+
+        $shorthandPattern = $quotedNames === []
+            ? null
+            : '/^<(?:met|wc)\s+(?=(?:' . implode('|', $quotedNames) . ')(?:\s|>))' . $token . '*>$/';
+
+        // Splits the body on every real HTML tag (opening, closing, or
+        // self-closing) so each piece can be judged independently: a
+        // plain-text run between tags is entity-escaped outright, and
+        // each tag is either the met-shorthand pattern above (expanded),
+        // an allowlisted formatting tag (passed through as-is), a
+        // separately-handled `<a href>`/`</a>`, or anything else
+        // (escaped as literal text, exactly like plain text).
+        $pieces = preg_split('/(<[^>]*>)/', $body, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY);
+
+        // Tracks how many currently-open `<a href="...">` tags had their
+        // href rejected as unsafe, so this method can drop the MATCHING
+        // `</a>` too instead of leaving a stray, unopened closing tag once
+        // the opening one was silently skipped below.
+        $openUnsafeLinks = 0;
+
+        $out = '';
+        foreach ($pieces as $piece) {
+            if ($piece === '') {
+                continue;
+            }
+            if ($piece[0] !== '<') {
+                $out .= htmlspecialchars($piece, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                continue;
+            }
+
+            if ($shorthandPattern !== null && preg_match($shorthandPattern, $piece)) {
+                $inner = trim(preg_replace('/^<(?:met|wc)\s+/', '', substr($piece, 0, -1)));
+                [$name, $attrs] = array_pad(preg_split('/\s+/', $inner, 2), 2, '');
+                $tag = self::outputTag($name);
+                $safeAttrs = self::buildSafeAttrString($name, self::parseAttrs($attrs));
+                $out .= '<' . $tag . $safeAttrs . '></' . $tag . '>';
+                continue;
+            }
+
+            if (
+                preg_match('#^</?([a-zA-Z][a-zA-Z0-9]*)\s*/?>$#', $piece, $m)
+                && in_array(strtolower($m[1]), self::CAPTION_BODY_ALLOWED_TAGS, true)
+            ) {
+                $isClosing = $piece[1] === '/';
+                $tagName = strtolower($m[1]);
+                $out .= $isClosing ? ('</' . $tagName . '>') : ('<' . $tagName . '>');
+                continue;
+            }
+
+            if (preg_match('#^<a\s+href\s*=\s*(["\'])(.*?)\1\s*>$#is', $piece, $m)) {
+                $href = $m[2];
+                if (self::isSafeUrl($href, false)) {
+                    $out .= '<a href="'
+                        . htmlspecialchars($href, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                        . '" rel="noopener noreferrer">';
+                } else {
+                    $openUnsafeLinks++;
+                }
+                continue;
+            }
+            if (strtolower($piece) === '</a>') {
+                if ($openUnsafeLinks > 0) {
+                    $openUnsafeLinks--;
+                } else {
+                    $out .= '</a>';
+                }
+                continue;
+            }
+
+            // Anything else - an unrecognized tag, a malformed fragment,
+            // an on*-bearing or otherwise unsafe element - is not live
+            // markup this project trusts; escaped as literal text
+            // instead, the same fail-closed policy buildSafeAttrString()'s
+            // own on*-attribute stripping already applies elsewhere.
+            $out .= htmlspecialchars($piece, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        }
+
+        return $out;
+    }
 }
