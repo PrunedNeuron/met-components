@@ -450,42 +450,48 @@
 }
 
 /* ---- variant: legacy - compatibility styling matching the previous
-   Bootswrapper/DokuWiki tab appearance (index-card tabs joined to a
-   single bottom divider) while running through the exact same tab
+   Bootswrapper/DokuWiki tab appearance 1:1 (the real, shipped
+   `.bs-wrap-nav[data-nav-type="tabs"] > ul.nav-tabs` rules, not a
+   reconstruction from memory) while running through the exact same tab
    engine/markup as every other variant - only presentation differs here.
-   `#f8f9fa`/`#eef1f3` are legacy-specific fallbacks with no equivalent
-   semantic token in this project's palette (see this file's own
-   generated-tokens.css import); text/active colors still map onto the
-   existing `--met-color-accent`/`--met-color-surface-elevated` tokens
-   rather than inventing new site-only variables. ---- */
+   `#f8f9fa`/`#eef1f3`/`#d4d9de` are the old stylesheet's own literal
+   colors, with no equivalent semantic token in this project's palette
+   (see this file's own generated-tokens.css import) - kept as
+   legacy-specific fallbacks rather than inventing new site-only
+   variables. The shared divider/border tone reuses this component's own
+   existing `--met-tabs-border-color` (the old stylesheet's `var(--color-
+   border)` played the identical role there, on both the tab borders and
+   the tablist's own bottom divider). ---- */
 .met-tabs__tablist[data-variant="legacy"] {
   --met-tabs-legacy-bg: #f8f9fa;
   --met-tabs-legacy-bg-hover: #eef1f3;
-  --met-tabs-legacy-border: color-mix(in srgb, var(--met-color-text) 25%, transparent);
-  --met-tabs-legacy-border-hover: color-mix(in srgb, var(--met-color-text) 40%, transparent);
+  --met-tabs-legacy-border-hover: #d4d9de;
   /* Plain `--met-color-accent` text on the `#f8f9fa`/`#eef1f3` legacy
      backgrounds measures ~4.3:1 (confirmed via axe) - short of the 4.5:1
-     AA text minimum. Reusing the same darkened "accent-strong" mix the
-     `soft`/`pill`/`bordered` variants already use for their own
-     active-state contrast fix (`--met-tabs-tab-active-color`, `:host`
-     above) clears AA here too, with no new color invented. */
+     AA text minimum the old stylesheet's own (unknown, presumably
+     already-AA) `--color-primary` didn't need to worry about. Reusing
+     the same darkened "accent-strong" mix the `soft`/`pill`/`bordered`
+     variants already use for their own active-state contrast fix
+     (`--met-tabs-tab-active-color`, `:host` above) clears AA here too,
+     with no new color invented. */
   --met-tabs-legacy-text: var(--met-tabs-tab-active-color);
   --met-tabs-legacy-text-hover: color-mix(in srgb, var(--met-tabs-tab-active-color) 85%, black);
   --met-tabs-legacy-active-bg: var(--met-color-accent);
   --met-tabs-legacy-active-text: var(--met-color-surface-elevated);
   /* Fixed, non-fluid padding - the old Bootswrapper tabs' own literal
      `10px 20px`, not this component's usual `cqi`-driven density
-     clamp(). A second, narrower value kicks in below the same 480px
-     container breakpoint the responsive/vertical-collapse rules already
-     use (see the dedicated `@container` block just below this one). */
+     clamp(). A narrower `9px 16px` (and a tighter `0.2rem` gap) kicks in
+     below the old stylesheet's own `48em`/768px breakpoint - see the
+     dedicated `@container` block just below this one. */
   --met-tabs-tab-padding-inline-base: 20px;
   --met-tabs-tab-padding-block-base: 10px;
   gap: 0.25rem;
 }
-@container met-tabs (max-width: 480px) {
+@container met-tabs (max-width: 768px) {
   .met-tabs__tablist[data-variant="legacy"] {
     --met-tabs-tab-padding-inline-base: 16px;
     --met-tabs-tab-padding-block-base: 9px;
+    gap: 0.2rem;
   }
 }
 /* The old wrapped Bootstrap tab row sat flush against its own bottom
@@ -497,7 +503,7 @@
   align-items: flex-end;
 }
 .met-tabs__tablist[data-variant="legacy"] .met-tabs__tab {
-  border: 1px solid var(--met-tabs-legacy-border);
+  border: 1px solid var(--met-tabs-border-color);
   background: var(--met-tabs-legacy-bg);
   color: var(--met-tabs-legacy-text);
   box-shadow: none;
@@ -514,15 +520,41 @@
   border-end-start-radius: 0;
   border-end-end-radius: 0;
 }
+/* The old `.nav-tabs .nav-link { margin: 0 0 -1px }` join - EVERY tab (not
+   only the active one) overlaps the tablist's own bottom divider by 1px,
+   sitting flush against it rather than floating above it; combined with
+   `align-items: flex-end` above, this is what makes the active tab's own
+   (same-color-as-divider) bottom border read as one continuous line into
+   the divider, rather than two visibly separate strokes. */
+.met-tabs__wrapper[data-orientation="horizontal"]
+  .met-tabs__tablist[data-variant="legacy"]
+  .met-tabs__tab {
+  margin-block-end: -1px;
+}
 .met-tabs__tablist[data-variant="legacy"] .met-tabs__tab:hover:not(:disabled) {
-  background: var(--met-tabs-legacy-bg-hover);
   border-color: var(--met-tabs-legacy-border-hover);
+  background: var(--met-tabs-legacy-bg-hover);
   color: var(--met-tabs-legacy-text-hover);
   box-shadow: none;
 }
+/* The bottom edge stays the plain divider tone on hover, deliberately NOT
+   darkened along with the other three sides above - it's the edge that
+   visually merges into the shared tablist divider, not a standalone
+   stroke of its own. Horizontal only; a vertical tab column has no
+   equivalent shared divider edge to preserve. */
+.met-tabs__wrapper[data-orientation="horizontal"]
+  .met-tabs__tablist[data-variant="legacy"]
+  .met-tabs__tab:hover:not(:disabled) {
+  border-block-end-color: var(--met-tabs-border-color);
+}
 .met-tabs__tablist[data-variant="legacy"] .met-tabs__tab[aria-selected="true"] {
-  background: var(--met-tabs-legacy-active-bg);
+  /* Lifted above the divider/adjacent tabs and its own -1px overlap, so
+     its border reads as covering the divider rather than the divider
+     showing faintly through it. */
+  position: relative;
+  z-index: 1;
   border-color: var(--met-tabs-legacy-active-bg);
+  background: var(--met-tabs-legacy-active-bg);
   color: var(--met-tabs-legacy-active-text);
   /* The one variant where active/inactive font-weight deliberately
      differ - historical fidelity to the old Bootswrapper look, never
@@ -532,15 +564,16 @@
   box-shadow: none;
   cursor: default;
 }
-/* The old `.nav-tabs .nav-link.active { margin-bottom: -1px }` join - the
-   active tab overlaps the tablist's own bottom divider by 1px instead of
-   sitting flush above it, so its own (same-color) border reads as a
-   single continuous line straight into the divider rather than two
-   visibly separate strokes. */
-.met-tabs__wrapper[data-orientation="horizontal"]
-  .met-tabs__tablist[data-variant="legacy"]
-  .met-tabs__tab[aria-selected="true"] {
-  margin-block-end: -1px;
+/* Reasserts the active tab's own colors against the plain `:hover` rule
+   above, which would otherwise win on specificity while the active tab
+   itself is hovered/focused (the old stylesheet's own dedicated
+   `li.active > a:is(:hover, :focus)` rule, for the identical reason). */
+.met-tabs__tablist[data-variant="legacy"]
+  .met-tabs__tab[aria-selected="true"]:hover:not(:disabled) {
+  border-color: var(--met-tabs-legacy-active-bg);
+  background: var(--met-tabs-legacy-active-bg);
+  color: var(--met-tabs-legacy-active-text);
+  box-shadow: none;
 }
 
 /* ---- overflow edge scroll controls (scroll-controls="auto"|"always") -
