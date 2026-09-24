@@ -8,6 +8,28 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReferenceMetadata } from "./referenceMetadata";
 
+/** Must stay in sync with --met-scholar-preview-exit-duration in
+ * scholar-inline.css - the JS timer that finally calls hidePopover() adds
+ * a small buffer on top so a slow paint never cuts the CSS transition
+ * short. */
+const EXIT_DURATION_MS = 135;
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
+
+type OpenRaf = { first: number; second: number };
+
+function clearOpenRaf(ref: { current: OpenRaf | undefined }): void {
+  if (!ref.current) return;
+  cancelAnimationFrame(ref.current.first);
+  cancelAnimationFrame(ref.current.second);
+  ref.current = undefined;
+}
+
 export type ScholarPreviewModel =
   | { kind: "citation"; metadata: ReferenceMetadata; triggerLabel: string }
   | {
@@ -59,6 +81,13 @@ export function ScholarPreview({
     if (open) setHasOpened(true);
   }, [open]);
 
+  const closeTimerRef = useRef<number | undefined>(undefined);
+  const openRafRef = useRef<OpenRaf | undefined>(undefined);
+
+  // Drives data-open/data-closing directly on the DOM node (imperative,
+  // not React state) - purely a visual/animation concern with no bearing
+  // on anything else rendered, and it needs precise control over exactly
+  // when hidePopover() actually runs relative to the CSS transition.
   useLayoutEffect(() => {
     const preview = previewRef.current;
     if (!preview) return;
@@ -66,14 +95,65 @@ export function ScholarPreview({
       showPopover?: () => void;
       hidePopover?: () => void;
     };
-    try {
-      if (open && model) popover.showPopover?.();
-      else popover.hidePopover?.();
-    } catch {
-      // The element may have disconnected between React commit and this effect.
-      // Its `hidden` fallback below still leaves no dead overlay behind.
+
+    window.clearTimeout(closeTimerRef.current);
+    clearOpenRaf(openRafRef);
+
+    if (open && model) {
+      preview.dataset.closing = "false";
+      try {
+        if (!preview.matches(":popover-open")) popover.showPopover?.();
+      } catch {
+        // The element may have disconnected between React commit and this
+        // effect. Its `hidden` fallback below still leaves no dead overlay.
+      }
+      // Starts from the closed visual baseline, then flips to the open
+      // state on the next paint so the enter transition actually runs
+      // (a same-frame attribute change would never transition).
+      preview.dataset.open = "false";
+      const first = requestAnimationFrame(() => {
+        const second = requestAnimationFrame(() => {
+          preview.dataset.open = "true";
+        });
+        openRafRef.current = { first, second };
+      });
+      openRafRef.current = { first, second: 0 };
+      return;
     }
+
+    preview.dataset.open = "false";
+    const wasOpenOrClosing =
+      preview.dataset.closing === "true" || preview.matches(":popover-open");
+    if (!wasOpenOrClosing) return;
+
+    if (prefersReducedMotion()) {
+      preview.dataset.closing = "false";
+      try {
+        if (preview.matches(":popover-open")) popover.hidePopover?.();
+      } catch {
+        // See above.
+      }
+      return;
+    }
+
+    preview.dataset.closing = "true";
+    closeTimerRef.current = window.setTimeout(() => {
+      preview.dataset.closing = "false";
+      try {
+        if (preview.matches(":popover-open")) popover.hidePopover?.();
+      } catch {
+        // See above.
+      }
+    }, EXIT_DURATION_MS + 20);
   }, [open, model]);
+
+  useEffect(
+    () => () => {
+      window.clearTimeout(closeTimerRef.current);
+      clearOpenRaf(openRafRef);
+    },
+    [],
+  );
 
   useEffect(() => {
     const preview = previewRef.current;
@@ -83,9 +163,10 @@ export function ScholarPreview({
         strategy: "fixed",
         placement: "bottom",
         middleware: [offset(9), flip({ padding: 12 }), shift({ padding: 12 })],
-      }).then(({ x, y }) => {
+      }).then(({ x, y, placement }) => {
         preview.style.left = `${Math.round(x)}px`;
         preview.style.top = `${Math.round(y)}px`;
+        preview.dataset.side = placement.split("-")[0];
       });
     });
   }, [open, trigger, model]);

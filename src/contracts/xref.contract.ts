@@ -103,5 +103,16 @@ export const xrefContract = defineComponentContract<XrefProps>()({
       name: "--met-scholar-preview-shadow",
       description: "Compact preview elevation.",
     },
+    {
+      name: "--met-scholar-preview-enter-duration",
+      description: "Open transition duration.",
+      default: "160ms",
+    },
+    {
+      name: "--met-scholar-preview-exit-duration",
+      description:
+        "Close transition duration, after the interaction grace period.",
+      default: "135ms",
+    },
   ],
 });

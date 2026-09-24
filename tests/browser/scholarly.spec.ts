@@ -55,6 +55,42 @@ test.describe("scholarly citations and previews", () => {
     await expect(card).toHaveAttribute("aria-hidden", "true");
   });
 
+  test("the preview exposes its resolved Floating UI side and stays within the viewport at narrow widths", async ({
+    page,
+  }) => {
+    const link = citationLink(page, "#cite-kotsche");
+    const card = preview(page, "#cite-kotsche");
+
+    await link.hover();
+    await expect(card).toHaveAttribute("data-side", /top|bottom|left|right/);
+    let box = await card.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box?.x).toBeGreaterThanOrEqual(0);
+    expect(box?.y).toBeGreaterThanOrEqual(0);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(
+      page.viewportSize()?.width ?? Number.POSITIVE_INFINITY,
+    );
+
+    for (const size of [
+      { width: 320, height: 700 },
+      { width: 360, height: 700 },
+      { width: 390, height: 800 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.mouse.move(0, 0);
+      await page.waitForTimeout(230);
+      await link.hover();
+      await expect(card).toHaveAttribute("aria-hidden", "false");
+      box = await card.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box?.x).toBeGreaterThanOrEqual(0);
+      expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(size.width);
+      expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(
+        size.height,
+      );
+    }
+  });
+
   test("crossing from citation to preview does not flicker, preview text is selectable, and delayed close uses a grace period", async ({
     page,
   }) => {
@@ -110,6 +146,20 @@ test.describe("scholarly citations and previews", () => {
   }) => {
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations).toEqual([]);
+  });
+
+  test("a long preview never exceeds the viewport height and scrolls internally instead", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 800, height: 400 });
+    const link = citationLink(page, "#cite-kotsche");
+    const card = preview(page, "#cite-kotsche");
+    await link.hover();
+    await expect(card).toHaveAttribute("aria-hidden", "false");
+    const box = await card.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box?.height ?? 0).toBeLessThanOrEqual(400);
+    await expect(card).toHaveCSS("overflow-y", "auto");
   });
 });
 
@@ -221,10 +271,9 @@ test.describe("scholarly navigation, tabs, and actions", () => {
       "auto",
     );
     await citationLink(page, "#cite-kotsche").hover();
-    await expect(preview(page, "#cite-kotsche")).toHaveCSS(
-      "transition-duration",
-      "0s",
-    );
+    const card = preview(page, "#cite-kotsche");
+    await expect(card).toHaveCSS("transition-duration", "0s");
+    await expect(card).toHaveCSS("transform", "none");
   });
 
   test("citation counts backlink predictably and DOI/BibTeX actions copy normalized values", async ({

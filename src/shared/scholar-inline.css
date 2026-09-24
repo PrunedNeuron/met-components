@@ -9,6 +9,11 @@
   --met-scholar-preview-width: 420px;
   --met-scholar-preview-radius: var(--met-radius-lg);
   --met-scholar-preview-shadow: 0 14px 34px rgba(16, 24, 40, 0.14), 0 3px 8px rgba(16, 24, 40, 0.06);
+  --met-scholar-preview-edge: 12px;
+  --met-scholar-preview-enter-duration: 160ms;
+  --met-scholar-preview-exit-duration: 135ms;
+  --met-scholar-preview-enter-easing: cubic-bezier(0.16, 1, 0.3, 1);
+  --met-scholar-preview-exit-easing: cubic-bezier(0.4, 0, 1, 1);
 }
 
 .met-scholar-link {
@@ -40,11 +45,18 @@
 .met-scholar-preview[popover] {
   position: fixed;
   z-index: 1000;
-  width: min(var(--met-scholar-preview-width), calc(100vw - 24px));
+  /* Its declared width must include the 1px border, or a narrow-viewport
+     width like calc(100vw - 12px) still overflows by 2px (the border on
+     each side) - exactly the kind of off-by-a-couple-pixels overflow the
+     responsive requirements rule out. */
+  box-sizing: border-box;
+  width: min(var(--met-scholar-preview-width), calc(100vw - (2 * var(--met-scholar-preview-edge))));
   max-width: none;
+  max-height: min(72vh, 460px);
   margin: 0;
   padding: 0;
-  overflow: hidden;
+  overflow: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--met-scholar-border);
   border-radius: var(--met-scholar-preview-radius);
   background: var(--met-scholar-surface);
@@ -53,15 +65,63 @@
   font: inherit;
   cursor: text;
   user-select: text;
+  scrollbar-width: thin;
+
+  /* Closed/pre-open baseline: a tiny placement-aware offset toward the
+     trigger (see the [data-side] rules below) plus an almost-imperceptible
+     scale - reused as-is for the closing state, since the difference
+     between "3px" and "4px" here is not visually meaningful. */
   opacity: 0;
-  transform: translateY(5px) scale(0.985);
-  transition: opacity var(--met-duration-fast) var(--met-easing-standard), transform var(--met-duration-fast) var(--met-easing-standard);
+  transform: translate3d(var(--met-scholar-closed-x, 0px), var(--met-scholar-closed-y, -4px), 0) scale(0.995);
+  transform-origin: var(--met-scholar-origin-x, 50%) var(--met-scholar-origin-y, 0%);
+  pointer-events: none;
+  transition: opacity var(--met-scholar-preview-exit-duration) var(--met-scholar-preview-exit-easing), transform var(--met-scholar-preview-exit-duration) var(--met-scholar-preview-exit-easing);
 }
 
-.met-scholar-preview[popover]:popover-open,
-.met-scholar-preview[popover]:not([hidden])[aria-hidden="false"] {
+/* Placement-aware motion: only ever a tiny VISUAL offset toward the
+   trigger, never top/left - Floating UI (ScholarPreview.tsx) still owns
+   real positioning and writes the resolved side here. */
+.met-scholar-preview[data-side="bottom"] {
+  --met-scholar-closed-x: 0px;
+  --met-scholar-closed-y: -4px;
+  --met-scholar-origin-x: 50%;
+  --met-scholar-origin-y: 0%;
+}
+.met-scholar-preview[data-side="top"] {
+  --met-scholar-closed-x: 0px;
+  --met-scholar-closed-y: 4px;
+  --met-scholar-origin-x: 50%;
+  --met-scholar-origin-y: 100%;
+}
+.met-scholar-preview[data-side="right"] {
+  --met-scholar-closed-x: -4px;
+  --met-scholar-closed-y: 0px;
+  --met-scholar-origin-x: 0%;
+  --met-scholar-origin-y: 50%;
+}
+.met-scholar-preview[data-side="left"] {
+  --met-scholar-closed-x: 4px;
+  --met-scholar-closed-y: 0px;
+  --met-scholar-origin-x: 100%;
+  --met-scholar-origin-y: 50%;
+}
+
+.met-scholar-preview[data-open="true"] {
   opacity: 1;
-  transform: translateY(0) scale(1);
+  transform: translate3d(0, 0, 0) scale(1);
+  pointer-events: auto;
+  transition: opacity var(--met-scholar-preview-enter-duration) var(--met-scholar-preview-enter-easing), transform var(--met-scholar-preview-enter-duration) var(--met-scholar-preview-enter-easing);
+}
+
+/* An explicit closing state, driven by ScholarPreview.tsx, guarantees a
+   visible mouse-away exit: hidePopover() only runs once this transition
+   has had time to finish, rather than cutting the fade short. Never
+   interactive while closing. */
+.met-scholar-preview[data-closing="true"] {
+  opacity: 0;
+  transform: translate3d(var(--met-scholar-closed-x, 0px), var(--met-scholar-closed-y, -4px), 0) scale(0.997);
+  pointer-events: none;
+  transition: opacity var(--met-scholar-preview-exit-duration) var(--met-scholar-preview-exit-easing), transform var(--met-scholar-preview-exit-duration) var(--met-scholar-preview-exit-easing);
 }
 
 .met-scholar-preview__image {
@@ -113,10 +173,34 @@
   font-size: 0.74rem;
 }
 
+@media (max-width: 560px) {
+  :host {
+    --met-scholar-preview-edge: 8px;
+  }
+
+  .met-scholar-preview[popover] {
+    width: calc(100vw - 16px);
+    max-height: min(68vh, 420px);
+  }
+
+  .met-scholar-preview__body {
+    padding: 13px 14px 14px;
+  }
+}
+
+@media (max-width: 360px) {
+  .met-scholar-preview[popover] {
+    width: calc(100vw - 12px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .met-scholar-link,
-  .met-scholar-preview[popover] {
+  .met-scholar-preview[popover],
+  .met-scholar-preview[data-open="true"],
+  .met-scholar-preview[data-closing="true"] {
     transition: none;
+    transform: none;
   }
 }
 
