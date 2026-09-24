@@ -147,17 +147,29 @@ export function FigureCore({
       className={`met-figure__caption${resolvedAlign ? ` met-figure__caption--${resolvedAlign}` : ""}${captionStyle !== "default" ? ` met-figure__caption--style-${captionStyle}` : ""}${captionTextWrap && captionTextWrap !== "wrap" ? ` met-figure__caption--wrap-${captionTextWrap}` : ""}`}
       part="caption"
     >
-      {captionHtml && (
-        <RichCaption html={captionHtml} className="met-figure__text" />
-      )}
-      {hasBodyCaption && (
-        // The real light-DOM body-caption content (see
-        // useFigureCaptionBody.ts's own comment) - projected natively by
-        // the browser, never read/re-rendered as a string by React, so a
-        // nested <met-cite>/<met-xref> keeps its own real behavior.
+      {hasBodyCaption ? (
+        // Keep the title and real light-DOM body caption in one inline
+        // text wrapper, matching the existing attribute-caption layout
+        // ("Figure 1: caption..."). The slot stays live, so nested
+        // <met-cite>/<met-xref> elements retain their own behavior.
         <span className="met-figure__text met-figure__text--body">
+          {captionHtml && (
+            <>
+              <RichCaption
+                html={captionHtml}
+                className="met-figure__body-title"
+              />
+              {captionStyle === "badge" || captionStyle === "eyebrow"
+                ? " "
+                : ": "}
+            </>
+          )}
           <slot name="caption" />
         </span>
+      ) : (
+        captionHtml && (
+          <RichCaption html={captionHtml} className="met-figure__text" />
+        )
       )}
       {attributionHtml && (
         <RichCaption
