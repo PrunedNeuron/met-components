@@ -1,5 +1,16 @@
 # met-components
 
+## 1.3.0
+
+### Minor Changes
+
+- 7963702: Add first-class scholarly citations, bibliographies, references, and figure cross-references with accessible previews, tab-aware fragment navigation, progressive enhancement, and DokuWiki authoring support.
+- 726c8d5: Added `variant="legacy"` to `<met-tabs>` — compatibility styling matching the previous Bootswrapper/DokuWiki tab appearance (index-card tabs joined to a single bottom divider, bold active tab) while running through the exact same WAI-ARIA tablist engine, keyboard behavior, and URL sync as every other variant. Pair it with `overflow="wrap"` to reproduce the old wrapped Bootstrap tab row at narrow widths.
+
+### Patch Changes
+
+- 9a99d6b: Fix excessive vertical whitespace above a `FigureGrid`'s shared caption when it contains slotted `<met-figure>`/`<wiki-figure>` children in `layout="grid"` or `layout="justified"`. Each slotted figure's standalone 2rem margin no longer stacks on top of the grid's own caption spacing; standalone figures are unaffected.
+
 ## 1.2.0
 
 ### Minor Changes
