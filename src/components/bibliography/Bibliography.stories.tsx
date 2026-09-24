@@ -211,12 +211,13 @@ export const LegacyDokuwiki: Story = {
       }}
     >
       {/* The real CORSIPP page provides its own DokuWiki heading directly
-          above the component ("=== References ===", a level-4 heading in
-          DokuWiki's syntax) - the surrounding page, not the component,
-          renders it here too. heading-level="none" below means the
-          component itself renders no second, duplicate heading; label
-          still names the section accessibly. */}
-      <h4 style={{ margin: "0 0 0.5em", fontWeight: 700 }}>References</h4>
+          above the component ("=== References ===") - the surrounding
+          page, not the component, renders it here too (h2, since this
+          story has no other page-level headings above it to nest under).
+          heading-level="none" below means the component itself renders no
+          second, duplicate heading; label still names the section
+          accessibly. */}
+      <h2 style={{ margin: "0 0 0.5em", fontWeight: 700 }}>References</h2>
       <RealElement
         spec={{
           name: "bibliography",
