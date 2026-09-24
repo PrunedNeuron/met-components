@@ -19,8 +19,15 @@
   background: var(--met-bibliography-soft);
 }
 
+/* No margin of its own at all - the real DokuWiki legacy references
+   section sits directly under the page's own wiki heading (e.g. `===
+   References ===`) with no extra component-imposed gap beyond that
+   heading's own margin; an additional top/bottom margin here just
+   doubled up on that spacing (see Bibliography.stories.tsx's own
+   `LegacyDokuwiki` story, which already renders that surrounding
+   heading). */
 .met-bibliography[data-variant="legacy"] {
-  margin-block: 1em 0;
+  margin-block: 0;
 }
 
 .met-bibliography[data-variant="legacy"] .met-bibliography__list {
