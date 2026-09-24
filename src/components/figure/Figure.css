@@ -129,10 +129,14 @@
      FigureGrid row anyway. */
   container-type: var(--met-figure-row-forced-container-type, inline-size);
   /* Standalone centering and vertical rhythm live here. Any FigureGrid
-     composition (grid, justified, or row) overrides this to 0 so
-     FigureGrid owns the collection's vertical rhythm instead of each
-     slotted Figure's own page-flow spacing stacking on top of it. */
-  margin: var(--met-figure-composed-margin, 2rem auto);
+     composition (grid, justified, or row) overrides the block value to 0
+     so FigureGrid owns the collection's vertical rhythm instead of each
+     slotted Figure's own page-flow spacing stacking on top of it - the
+     inline `auto` is kept as its own value (not part of the custom
+     property) so a composed Figure narrower than its cell (capped by
+     --met-figure-max-width) still centers horizontally instead of the
+     var's 0 also clearing that auto margin via the shorthand. */
+  margin: var(--met-figure-composed-margin, 2rem) auto;
   /* Must match .met-figure's own max-width, or the container query below
      would measure this element's unconstrained width instead of the
      effective width .met-figure actually renders at. */

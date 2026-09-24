@@ -146,3 +146,56 @@ test("standalone <met-figure> (not composed in a grid) keeps its normal 2rem aut
   expect(marginTop).toBe("32px");
   expect(marginBottom).toBe("32px");
 });
+
+test('layout="grid" - a slotted <met-figure> narrower than its cell (capped by --met-figure-max-width) still centers horizontally', async ({
+  page,
+}) => {
+  await page.goto("/figure-grid-slotted.html");
+
+  await page.evaluate(
+    ({ src }) => {
+      const grid = document.createElement("met-figure-grid");
+      grid.setAttribute("title", "Figure 1");
+      grid.setAttribute("caption", "A short caption.");
+      grid.setAttribute("min-item-width", "600");
+
+      const fig = document.createElement("met-figure");
+      fig.setAttribute("src", src);
+      fig.setAttribute("style", "--met-figure-max-width: 150px");
+      grid.appendChild(fig);
+
+      document.querySelector("#host")?.appendChild(grid);
+    },
+    { src: IMG },
+  );
+
+  await page.waitForFunction(
+    () =>
+      customElements.get("met-figure") !== undefined &&
+      customElements.get("met-figure-grid") !== undefined,
+  );
+  await page.waitForTimeout(500);
+
+  const { marginLeft, marginRight, containerWidth, cellWidth } =
+    await page.evaluate(() => {
+      const fig = document.querySelector("met-figure") as HTMLElement;
+      const container = fig.shadowRoot?.querySelector(
+        ".met-figure-container",
+      ) as HTMLElement;
+      const style = getComputedStyle(container);
+      return {
+        marginLeft: style.marginLeft,
+        marginRight: style.marginRight,
+        containerWidth: container.getBoundingClientRect().width,
+        cellWidth: fig.getBoundingClientRect().width,
+      };
+    });
+
+  // Container is capped narrower than the cell it's composed into, so
+  // the auto inline margins must still resolve to equal, non-zero values
+  // to keep it centered - the vertical-margin fix must not have cleared
+  // them via the margin shorthand.
+  expect(containerWidth).toBeLessThan(cellWidth - 10);
+  expect(marginLeft).toBe(marginRight);
+  expect(Number.parseFloat(marginLeft)).toBeGreaterThan(0);
+});
