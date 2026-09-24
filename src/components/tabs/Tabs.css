@@ -454,30 +454,43 @@
    `.bs-wrap-nav[data-nav-type="tabs"] > ul.nav-tabs` rules, not a
    reconstruction from memory) while running through the exact same tab
    engine/markup as every other variant - only presentation differs here.
-   `#f8f9fa`/`#eef1f3`/`#d4d9de` are the old stylesheet's own literal
-   colors, with no equivalent semantic token in this project's palette
-   (see this file's own generated-tokens.css import) - kept as
-   legacy-specific fallbacks rather than inventing new site-only
-   variables. The shared divider/border tone reuses this component's own
-   existing `--met-tabs-border-color` (the old stylesheet's `var(--color-
-   border)` played the identical role there, on both the tab borders and
-   the tablist's own bottom divider). ---- */
+   `#eef1f3`/`#d4d9de` are the old stylesheet's own literal colors, with
+   no equivalent semantic token in this project's palette (see this
+   file's own generated-tokens.css import) - kept as legacy-specific
+   fallbacks rather than inventing new site-only variables. The shared
+   divider/border tone reuses this component's own existing
+   `--met-tabs-border-color` (the old stylesheet's `var(--color-border)`
+   played the identical role there, on both the tab borders and the
+   tablist's own bottom divider). Inactive tabs are plain white, matching
+   the rendered reference page exactly. ---- */
 .met-tabs__tablist[data-variant="legacy"] {
-  --met-tabs-legacy-bg: #f8f9fa;
+  --met-tabs-legacy-bg: #fff;
   --met-tabs-legacy-bg-hover: #eef1f3;
   --met-tabs-legacy-border-hover: #d4d9de;
-  /* Plain `--met-color-accent` text on the `#f8f9fa`/`#eef1f3` legacy
-     backgrounds measures ~4.3:1 (confirmed via axe) - short of the 4.5:1
-     AA text minimum the old stylesheet's own (unknown, presumably
-     already-AA) `--color-primary` didn't need to worry about. Reusing
-     the same darkened "accent-strong" mix the `soft`/`pill`/`bordered`
-     variants already use for their own active-state contrast fix
-     (`--met-tabs-tab-active-color`, `:host` above) clears AA here too,
-     with no new color invented. */
-  --met-tabs-legacy-text: var(--met-tabs-tab-active-color);
-  --met-tabs-legacy-text-hover: color-mix(in srgb, var(--met-tabs-tab-active-color) 85%, black);
+  /* The exact old primary blue, unmodified - a deliberate exception to
+     this project's usual AA-contrast-checked palette (TABS.md's own
+     accessibility bar everywhere else). `legacy` exists purely to
+     reproduce a fixed historical look pixel-for-pixel; darkening this
+     color for contrast would defeat that purpose, so the two axe checks
+     that would otherwise flag it explicitly exclude the legacy fixtures
+     (tabs-accessibility.spec.ts) rather than this variant compromising
+     on its own reason for existing. */
+  --met-tabs-legacy-text: var(--met-color-accent);
+  --met-tabs-legacy-text-hover: color-mix(in srgb, var(--met-color-accent) 85%, black);
   --met-tabs-legacy-active-bg: var(--met-color-accent);
   --met-tabs-legacy-active-text: var(--met-color-surface-elevated);
+  /* The old `ul.nav-tabs` itself carried NO padding at all (`margin: 0;
+     padding: 0`) - every bit of visible spacing came from the tab
+     buttons' own padding below, not the tablist container. Zeroing this
+     component's usual tablist padding (normally driven by the density
+     system) is what lets a tab's own bottom edge/border land exactly on
+     the tablist's `border-block-end` divider below, instead of floating
+     above it inside unwanted container padding. The "-base" (not the
+     public `--met-tabs-padding-inline`/`-block`) names, same reasoning
+     as the density rules above: an author's own external override of
+     the public custom property must still win regardless of `variant`. */
+  --met-tabs-padding-inline-base: 0px;
+  --met-tabs-padding-block-base: 0px;
   /* Fixed, non-fluid padding - the old Bootswrapper tabs' own literal
      `10px 20px`, not this component's usual `cqi`-driven density
      clamp(). A narrower `9px 16px` (and a tighter `0.2rem` gap) kicks in
