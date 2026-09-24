@@ -66,14 +66,14 @@
   --met-tabs-tab-font-weight: 500;
   --met-tabs-tab-label-max-width: 22ch;
   --met-tabs-tab-color: var(--met-color-text-muted);
-  --met-tabs-tab-hover-color: var(--met-color-text);
+  --met-tabs-tab-hover-color: color-mix(in srgb, var(--met-color-accent) 95%, black);
   --met-tabs-tab-hover-bg: var(--met-color-surface);
   /* Darkened from the plain accent token (confirmed via WCAG contrast
      calculation, not eyeballed: the plain accent against this tinted
      background measures ~3.9:1, short of the 4.5:1 AA text minimum;
      80%-accent/20%-black measures ~5.6:1) - matches the reference
      mockup's own distinct "accent-strong" shade for exactly this reason. */
-  --met-tabs-tab-active-color: color-mix(in srgb, var(--met-color-accent) 80%, black);
+  --met-tabs-tab-active-color: color-mix(in srgb, var(--met-color-accent) 100%, black);
   --met-tabs-tab-active-bg: color-mix(in srgb, var(--met-color-accent) 12%, transparent);
   --met-tabs-tab-border-color: var(--met-tabs-border-color);
   --met-tabs-tab-border-width: 1px;

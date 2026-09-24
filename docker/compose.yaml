@@ -104,6 +104,7 @@ services:
           /var/www/html/data/cache \
           /var/www/html/data/index \
           /var/www/html/data/log \
+          /var/www/html/data/locks \
           /var/www/html/data/media \
           /var/www/html/data/media_attic \
           /var/www/html/data/media_meta \
