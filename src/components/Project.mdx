@@ -219,29 +219,37 @@ philosophy of never printing a decorative outline around the article.
 
 ### A note on the surrounding page
 
-`<met-project>` never adds its own inline padding beyond what's described
-above, and its own `width: 100%` never claims more or less than whatever
-inline space its parent actually gives it - it cannot widen itself beyond
-a narrow ancestor. If a project page renders visibly narrower than this
-component's own stories/tests show at the same viewport width, the most
-likely cause is the surrounding DokuWiki page template's own content-area
-padding or a Bootstrap-style inherited max-width, not `<met-project>`
-itself - verify with your browser's own inspector on the real page before
-assuming a component bug. `<met-project>` deliberately does not attempt an
-automatic viewport-relative "breakout" of an unknown ancestor's padding
-(a `100vw`-based technique can only be applied safely once that ancestor's
-own layout is known - blindly guessing risks overlapping real page chrome,
-worse than the narrow-but-correct default). If a specific site's own
-wrapper is confirmed to add a fixed, known inset that a project page
-should visually break out of, do so explicitly and locally in that site's
-own CSS, e.g.:
+Outside a real DokuWiki page's own `.page`/`#dokuwiki__content` wrapper
+(a plain embedding, this library's own stories/tests, ...), `<met-project>`
+never adds its own inline padding beyond what's described above, and its
+own `width: 100%` never claims more or less than whatever inline space
+its parent actually gives it - it cannot widen itself beyond a narrow
+ancestor there.
+
+Nested inside `.page`/`#dokuwiki__content` specifically (DokuWiki core's
+own universal content wrapper - present in every DokuWiki template),
+`layout="article"` CAN break out of a known, fixed amount of surrounding
+page-template padding - but only when you opt in, via
+`--met-project-dokuwiki-gutter` (default `0px`, a genuine no-op - see
+project.css's own "REAL mobile DokuWiki page-chrome breakout" comment
+for the full mechanism, including why this stays opt-in rather than
+guessing a value for your specific template). If a project page renders
+visibly narrower than this component's own stories/tests show at the
+same viewport width, first verify with your browser's own inspector
+what the real surrounding page template actually imposes (content-area
+padding, a Bootstrap-style grid gutter, an inherited max-width) - then,
+once you have a real measured total, opt in once:
 
 ```css
 met-project {
-  margin-inline: calc(-1 * var(--site-content-padding));
-  width: calc(100% + 2 * var(--site-content-padding));
+  --met-project-dokuwiki-gutter: 46px; /* your own measured total */
 }
 ```
+
+(Custom properties inherit, so this can also be set once higher up the
+page - on `.page`/`body` - rather than repeated per instance.) This
+scales to your own deployment's real ancestor chrome, never a guessed
+number this library ships pre-filled for a template it hasn't measured.
 
 <Primary />
 <Controls />

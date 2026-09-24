@@ -75,6 +75,18 @@ met-project {
   --met-project-width-default: 1240px;
   --met-project-width-wide: 1440px;
   --met-project-width-full: none;
+  /* Numeric stand-in for the "full" preset above, used ONLY internally
+     by the DokuWiki breakout's own min()-based width/margin math further
+     down this file - `min()`/`calc()` cannot accept the `none` keyword
+     as one of their arguments (it isn't a `<length-percentage>`; mixing
+     it in invalidates the whole expression), so that math needs a real,
+     enormous length standing in for "no effective cap" instead.
+     Practically indistinguishable from `none` for any real viewport,
+     and never used for the actual PUBLIC `max-width: none` result
+     `width="full"` itself still resolves to (see `--met-project-width-resolved-numeric`
+     below, always kept a strict parallel to `--met-project-width-resolved`
+     itself, never a replacement for it). */
+  --met-project-width-full-numeric: 999999px;
 
   --met-project-padding-none: 0px;
   --met-project-padding-sm: 16px;
@@ -121,6 +133,7 @@ met-project {
   --met-project-shadow-resolved: var(--met-project-shadow-subtle);
   --met-project-overflow-resolved: clip;
   --met-project-width-resolved: var(--met-project-width-default);
+  --met-project-width-resolved-numeric: var(--met-project-width-default);
   --met-project-padding-resolved: var(--met-project-padding-none);
 
   /* Public escape-hatch custom properties (documented in
@@ -203,28 +216,89 @@ met-project {
    Never applied to `layout="box"` (`:not([layout="box"])`) - a box
    layout is an ordinary generic container and must stay inside whatever
    padding the surrounding page chrome already applies, per this
-   component's own documented layout contract. ---- */
+   component's own documented layout contract.
+
+   Margin is computed explicitly from the SAME already-clamped width the
+   `width` declaration below resolves to - not `margin-inline: auto` (a
+   real, confirmed dead end tried while fixing this: CSS2.1 §10.3.3's
+   own centering rule explicitly forbids a BOTH-auto margin pair from
+   ever going negative, silently clamping the overflow side to 0 instead
+   - so `auto` here just pins the card to one edge exactly like the
+   bug it was meant to fix, never a genuine centered breakout), and NOT
+   two independent `calc()` expressions on `margin-inline`/`width` either
+   (this file's own previous version): whenever a `width`/`max-width`
+   preset (`width="reading"`, an explicit `max-width`, or even the plain
+   1240px default) clamps the raw breakout formula down, two INDEPENDENT
+   calc()s go visibly out of sync with each other, and the CSS box
+   model's own over-constrained-equation rule then silently DISCARDS the
+   specified `margin-inline-end` and recomputes it to satisfy the box
+   equation while keeping `margin-inline-start` exactly as specified -
+   pinning the card to one edge with the rest of its available space
+   dumped onto the other side. Computing `--met-project-dokuwiki-effective-width`
+   ONCE (the raw formula capped by the exact same `max-width` resolution
+   chain the real `max-width` property below already uses - see
+   `--met-project-width-resolved-numeric`, top preset block, for why
+   that needs its own numeric stand-in for the "full" preset's `none`)
+   and deriving BOTH `width` and `margin-inline` from that single value
+   keeps them mutually consistent by construction, so the browser's own
+   equation is never over-constrained in the first place - correct
+   whether or not a cap actually binds, with no separate reliance on
+   auto-margin behavior at all. ---- */
 :is(.page, #dokuwiki__content) met-project:not([layout="box"]) {
-  /* `min()` with the (never-negative) gutter itself, not a bare
-     `clamp()` - this is what makes 0px (the default above) a TRUE
-     no-op: at `--met-project-dokuwiki-gutter: 0px`, this also resolves
-     to exactly 0px, so BOTH declarations below reduce to `margin-inline:
-     0` / `width: 100%` - the same effective box the plain, un-opted-in
-     `met-project` rule (top of file) already produces, not merely
-     "small" but neither zero nor selected against real measurement.
-     Once a deployment opts in with a real measured gutter, this simply
-     caps at its own small clamp() ceiling as before. */
-  --met-project-dokuwiki-outer-gutter: min(
-    clamp(8px, 2.5vw, 16px),
-    var(--met-project-dokuwiki-gutter, 0px)
-  );
-  margin-inline: calc(
-    var(--met-project-dokuwiki-outer-gutter) -
-      var(--met-project-dokuwiki-gutter, 0px)
-  );
-  width: calc(
+  /* This rule NEVER assigns `--met-project-dokuwiki-outer-gutter` itself
+     - it only ever READS it, via `var()`'s own fallback, directly at
+     the one place it's used below. Assigning it here (even as
+     `var(--met-project-dokuwiki-outer-gutter, <default>)`, tried while
+     fixing this) is a real, confirmed bug: a custom property that
+     refers to ITSELF is a genuine CSS cyclic reference (CSS Custom
+     Properties spec) the instant nothing else in the cascade also sets
+     it on this element (the common case here) - not "falls back to the
+     var()'s own fallback" as the syntax visually suggests, but
+     GUARANTEED-INVALID outright, which then poisons every other
+     property below that reads it (`raw-width` -> `effective-width` ->
+     `width` all silently become invalid too, at which point `width`
+     falls through to the base `met-project { width: 100% }` rule
+     instead - confirmed directly via `getComputedStyle`, not assumed).
+     Reading it with an inline fallback, and never redeclaring it, means
+     an explicit override (an inline `style`, an inherited value from
+     higher up the page, or any other rule that actually sets it) is
+     simply the only real source of that property's value in the
+     cascade, so `var()` uses it correctly with no cycle at all -
+     simpler AND correct, unlike the assignment this replaces. `min()`
+     with the (never-negative) gutter itself, not a bare `clamp()`,
+     inside that same fallback - this is what makes 0px (the default
+     above) a TRUE no-op when nothing overrides either property: at
+     `--met-project-dokuwiki-gutter: 0px`, the fallback also resolves to
+     exactly 0px, so `width` below reduces to exactly `100%` - the same
+     effective box the plain, un-opted-in `met-project` rule (top of
+     file) already produces. Once a deployment opts in with a real
+     measured gutter, this simply caps at its own small clamp() ceiling
+     as before. */
+  --met-project-dokuwiki-raw-width: calc(
     100% + 2 * var(--met-project-dokuwiki-gutter, 0px) -
-      2 * var(--met-project-dokuwiki-outer-gutter)
+      2 *
+        var(
+          --met-project-dokuwiki-outer-gutter,
+          min(clamp(8px, 2.5vw, 16px), var(--met-project-dokuwiki-gutter, 0px))
+        )
+  );
+  /* The exact same fallback chain the real `max-width` property
+     (top preset block) already reads - `--met-project-max-width` (the
+     public CSS override) first, then `--met-project-max-width-attr`
+     (the `max-width` attribute/prop), then whichever `width` preset
+     resolved - just substituting the numeric stand-in for "full"'s
+     `none` (see that property's own comment). */
+  --met-project-dokuwiki-max-width-numeric: var(
+    --met-project-max-width,
+    var(--met-project-max-width-attr, var(--met-project-width-resolved-numeric))
+  );
+  --met-project-dokuwiki-effective-width: min(
+    var(--met-project-dokuwiki-raw-width),
+    var(--met-project-dokuwiki-max-width-numeric)
+  );
+  width: var(--met-project-dokuwiki-effective-width);
+  margin-inline: calc(
+    (100% - var(--met-project-dokuwiki-effective-width)) / 2
   );
 }
 @media print {
@@ -490,17 +564,25 @@ met-project[variant="plain"] {
 }
 
 /* ---- width ---- */
+/* Each rule keeps `--met-project-width-resolved-numeric` a strict
+   parallel to `--met-project-width-resolved` itself (see that
+   property's own comment, top preset block, for why the "full" case
+   needs a distinct numeric stand-in rather than reusing `none`). */
 met-project[width="reading"] {
   --met-project-width-resolved: var(--met-project-width-reading);
+  --met-project-width-resolved-numeric: var(--met-project-width-reading);
 }
 met-project[width="default"] {
   --met-project-width-resolved: var(--met-project-width-default);
+  --met-project-width-resolved-numeric: var(--met-project-width-default);
 }
 met-project[width="wide"] {
   --met-project-width-resolved: var(--met-project-width-wide);
+  --met-project-width-resolved-numeric: var(--met-project-width-wide);
 }
 met-project[width="full"] {
   --met-project-width-resolved: var(--met-project-width-full);
+  --met-project-width-resolved-numeric: var(--met-project-width-full-numeric);
 }
 
 /* ---- background ---- */

@@ -103,6 +103,18 @@
 </div>
 </met-project>
 
+<h2>Tuned + width="reading" (930px max-width, clamps the breakout width well below this wide .page column) - must stay centered, not pinned to one edge</h2>
+<met-project id="dokuwiki-mobile-clamped" layout="article" width="reading" style="--met-project-dokuwiki-gutter: 46px">
+  <h3 id="clamped-heading">Clamped, still-centered project</h3>
+  <p id="clamped-content">A width="reading" cap should still center normally even though the breakout's own raw width formula computes far wider than 930px here.</p>
+</met-project>
+
+<h2>Tuned, with an explicit site-level --met-project-dokuwiki-outer-gutter override (must win over the built-in computed default)</h2>
+<met-project id="dokuwiki-mobile-outer-override" layout="article" style="--met-project-dokuwiki-gutter: 46px; --met-project-dokuwiki-outer-gutter: 20px">
+  <h3 id="outer-override-heading">Explicit outer-gutter override</h3>
+  <p id="outer-override-content">The public --met-project-dokuwiki-outer-gutter custom property must be overridable like any other documented custom property.</p>
+</met-project>
+
 <h2>layout="box" stays inside the page's own padding (no breakout, even when tuned)</h2>
 <met-project id="dokuwiki-mobile-box" layout="box" style="--met-project-dokuwiki-gutter: 46px">
   <h3 id="mobile-box-heading">Box layout heading</h3>

@@ -585,6 +585,72 @@ test.describe('<met-project layout="article"> - real DokuWiki ancestor chain, op
     );
   });
 
+  test('tuned + width="reading": stays CENTERED even though max-width clamps the breakout formula well below it (regression for the box-model over-constraint bug)', async ({
+    page,
+  }) => {
+    // A wide desktop viewport, so the .page column (viewport minus this
+    // fixture's own synthetic 46px-per-side ancestor padding) is far
+    // wider than the 930px `width="reading"` cap - the exact condition
+    // that exposed the bug: an explicit `margin-inline` on both sides
+    // (rather than `auto`) made the browser silently discard one side's
+    // margin once `max-width` clamped the box, pinning it to one edge
+    // with all the leftover space dumped on the other.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/project-dokuwiki-mobile.html");
+    expect(await noHorizontalOverflow(page)).toBe(0);
+
+    const geometry = await page.evaluate(() => {
+      const project = (
+        document.querySelector("met-project#dokuwiki-mobile-clamped") as Element
+      ).getBoundingClientRect();
+      const pageEl = document.querySelector(".page") as Element;
+      const pageRect = pageEl.getBoundingClientRect();
+      const pageStyle = getComputedStyle(pageEl);
+      const pageContentLeft = pageRect.left + parseFloat(pageStyle.paddingLeft);
+      const pageContentRight =
+        pageRect.right - parseFloat(pageStyle.paddingRight);
+      return {
+        width: project.width,
+        leftGap: project.left - pageContentLeft,
+        rightGap: pageContentRight - project.right,
+      };
+    });
+
+    expect(Math.round(geometry.width)).toBe(930);
+    // Both gaps must be positive (the card never touches, let alone
+    // crosses, the page column's own edges) and equal (genuinely
+    // centered, not pinned to the start edge).
+    expect(geometry.leftGap).toBeGreaterThan(0);
+    expect(geometry.rightGap).toBeGreaterThan(0);
+    expect(Math.abs(geometry.leftGap - geometry.rightGap)).toBeLessThan(1);
+  });
+
+  test("tuned, with an explicit --met-project-dokuwiki-outer-gutter override: the public custom property is genuinely overridable (regression for the specificity bug)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 402, height: 900 });
+    await page.goto("/project-dokuwiki-mobile.html");
+
+    const geometry = await page.evaluate(() => {
+      const rect = (
+        document.querySelector(
+          "met-project#dokuwiki-mobile-outer-override",
+        ) as Element
+      ).getBoundingClientRect();
+      return {
+        leftGutter: rect.left,
+        rightGutter: window.innerWidth - rect.right,
+      };
+    });
+    // The fixture sets --met-project-dokuwiki-outer-gutter: 20px inline
+    // on this element - an ordinary, documented custom-property override
+    // that must win over project.css's own computed default (a min()
+    // clamp topping out at 16px), not be silently defeated by that
+    // rule's own #dokuwiki__content ID selector specificity.
+    expect(Math.round(geometry.leftGutter)).toBe(20);
+    expect(Math.round(geometry.rightGutter)).toBe(20);
+  });
+
   test('layout="box" is unaffected even when opted in - stays inside the page\'s own ancestor padding, no breakout applied', async ({
     page,
   }) => {
