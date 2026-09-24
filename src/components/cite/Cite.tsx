@@ -4,6 +4,7 @@ import {
   formatCitation,
 } from "../../shared/referenceMetadata";
 import { ScholarLink } from "../../shared/ScholarLink";
+import { useScholarHostLabel } from "../../shared/scholarHostLabel";
 import { navigateToScholarTarget } from "../../shared/scholarNavigation";
 import {
   ensureCitationId,
@@ -49,6 +50,11 @@ export function Cite({
   const metadata = referenceId ? getReferenceMetadata(referenceId) : undefined;
   const label =
     text ?? (metadata ? formatCitation([metadata], mode) : referenceId);
+
+  useScholarHostLabel(
+    host instanceof HTMLElement ? host : undefined,
+    referenceId ? label : undefined,
+  );
 
   useEffect(() => {
     if (!(host instanceof HTMLElement) || !referenceId) return;

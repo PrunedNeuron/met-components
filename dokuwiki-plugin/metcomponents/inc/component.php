@@ -548,13 +548,15 @@ final class metcomponents_component_manifest
     }
 
     /** Formatting tags a figure body-caption may use directly, verbatim -
-     * intentionally the exact same small vocabulary shared/RichCaption.tsx's
-     * own `ALLOWED_TAGS` allows for an authored `caption="..."` attribute
-     * (minus `p`/`div`/`h1`-`h6`, which a caption's own phrasing content
-     * has no use for), so a body-caption and an attribute-caption read
+     * the plain-text-formatting subset of shared/RichCaption.tsx's own
+     * `ALLOWED_TAGS` allowlist for an authored `caption="..."` attribute
+     * (everything there except `a`, handled separately below with its own
+     * href validation, and `img`/`svg`/its child shapes, which a figure's
+     * OWN image already covers - a caption has no real use for a second,
+     * independent image), so a body-caption and an attribute-caption read
      * identically once rendered - not a separate, drifting allowlist. */
     private const CAPTION_BODY_ALLOWED_TAGS = [
-        'strong', 'em', 'b', 'i', 'br', 'sup', 'sub', 'code', 'span',
+        'strong', 'b', 'em', 'i', 'u', 'span', 'br', 'code', 'sub', 'sup', 'small',
     ];
 
     /**

@@ -559,6 +559,15 @@ assertRenders(
 );
 
 assertRenders(
+    // The rest of RichCaption.tsx's own ALLOWED_TAGS plain-text-formatting
+    // subset (underline, small print), aligned rather than a narrower,
+    // drifting copy - see compileInlineCaptionBody()'s own header comment.
+    'a figure body-caption also allows underline and small print, matching RichCaption.tsx\'s own allowlist',
+    "<met figure src=\"a.png\">\nAn <u>underlined</u> word and <small>small print</small>.\n</met>",
+    '<span slot="caption">An <u>underlined</u> word and <small>small print</small>.</span>',
+);
+
+assertRenders(
     "a figure body-caption never emits an unsafe href - the link's own text still renders",
     "<met figure src=\"a.png\">\nA <a href=\"javascript:alert(1)\">bad link</a>.\n</met>",
     'A bad link.',

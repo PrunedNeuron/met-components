@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { getFigureDescriptor } from "../../shared/figureDescriptor";
 import { toPlainText } from "../../shared/plainText";
 import { ScholarLink } from "../../shared/ScholarLink";
+import { useScholarHostLabel } from "../../shared/scholarHostLabel";
 import {
   installScholarHashEnhancement,
   navigateToScholarTarget,
@@ -43,6 +44,7 @@ export function Xref({
   preview = true,
   smooth = true,
   highlight = true,
+  container,
 }: XrefProps & { container?: ShadowRoot }) {
   useSyncExternalStore(
     subscribeScholarRegistry,
@@ -75,6 +77,11 @@ export function Xref({
     (format === "short" && derivedLabel
       ? shortenLabel(derivedLabel)
       : derivedLabel);
+
+  useScholarHostLabel(
+    container?.host instanceof HTMLElement ? container.host : undefined,
+    targetId ? label : undefined,
+  );
 
   useEffect(installScholarHashEnhancement, []);
   useEffect(() => {

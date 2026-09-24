@@ -1,5 +1,7 @@
 import { waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import "../cite/Cite.element";
+import "../xref/Xref.element";
 import "./Figure.element";
 
 // The Figure.test.tsx suite renders <Figure> directly with JS props - it
@@ -128,6 +130,52 @@ describe("<met-figure> custom element (real attribute path)", () => {
       ).toBeNull();
 
       document.body.removeChild(el);
+    });
+
+    it("a live <met-cite>'s resolved label survives into the derived plain text (alt fallback), not just its light-DOM (empty) content", async () => {
+      const el = document.createElement("met-figure");
+      el.setAttribute("src", "img.png");
+      const body = document.createElement("span");
+      body.setAttribute("slot", "caption");
+      body.innerHTML =
+        'See <met-cite ref="ref-1" text="(Doe, 2020)"></met-cite> for details.';
+      el.appendChild(body);
+      document.body.appendChild(el);
+
+      await waitFor(() => {
+        expect(el.shadowRoot?.querySelector("img")).toHaveAttribute(
+          "alt",
+          "See (Doe, 2020) for details.",
+        );
+      });
+
+      document.body.removeChild(el);
+    });
+
+    it("a live <met-xref>'s resolved label also survives into the derived plain text", async () => {
+      const target = document.createElement("met-figure");
+      target.id = "fig-target";
+      target.setAttribute("src", "target.png");
+      target.setAttribute("title", "Figure 2");
+      document.body.appendChild(target);
+
+      const el = document.createElement("met-figure");
+      el.setAttribute("src", "img.png");
+      const body = document.createElement("span");
+      body.setAttribute("slot", "caption");
+      body.innerHTML = 'Compare <met-xref target="fig-target"></met-xref>.';
+      el.appendChild(body);
+      document.body.appendChild(el);
+
+      await waitFor(() => {
+        expect(el.shadowRoot?.querySelector("img")).toHaveAttribute(
+          "alt",
+          "Compare Figure 2.",
+        );
+      });
+
+      document.body.removeChild(el);
+      document.body.removeChild(target);
     });
 
     it("a body-caption wins over the caption attribute (precedence: body > caption > none)", async () => {

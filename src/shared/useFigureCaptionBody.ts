@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { extractReadableText, SCHOLAR_LABEL_ATTR } from "./scholarHostLabel";
 
 export type FigureCaptionBodyState = {
   hasBodyCaption: boolean;
@@ -12,7 +13,12 @@ function readCaptionBody(
 ): FigureCaptionBodyState {
   const slotted = host?.querySelector(':scope > [slot="caption"]');
   if (!slotted) return EMPTY;
-  return { hasBodyCaption: true, plainText: slotted.textContent?.trim() ?? "" };
+  // extractReadableText() (never `.textContent` directly) substitutes a
+  // nested <met-cite>/<met-xref>'s own resolved `data-met-label` for its
+  // (light-DOM-empty) content - see scholarHostLabel.ts's own comment on
+  // why that label only ever lives in that component's own shadow root
+  // otherwise. This function never inspects shadow DOM itself.
+  return { hasBodyCaption: true, plainText: extractReadableText(slotted) };
 }
 
 /**
@@ -52,6 +58,13 @@ export function useFigureCaptionBody(
       childList: true,
       subtree: true,
       characterData: true,
+      // A nested <met-cite>/<met-xref>'s own `data-met-label` (see
+      // scholarHostLabel.ts) can resolve or change asynchronously - after
+      // this figure's own initial mount, once the scholar registry syncs
+      // - well after childList/characterData settle, so this must be
+      // observed too for the derived plain text to stay reactive.
+      attributes: true,
+      attributeFilter: [SCHOLAR_LABEL_ATTR],
     });
     return () => observer.disconnect();
   }, [host]);
