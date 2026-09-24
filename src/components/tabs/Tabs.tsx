@@ -10,7 +10,7 @@ import {
   type TabDescriptor,
   useTabsChildren,
 } from "./useTabsChildren";
-import { useTabsOverflow } from "./useTabsOverflow";
+import { measureTabsOverflow, useTabsOverflow } from "./useTabsOverflow";
 import { useTabsUrlSync } from "./useTabsUrlSync";
 
 export type TabsProps = {
@@ -160,24 +160,86 @@ function applyEnhancedTabState(tabEl: HTMLElement, isActive: boolean): void {
   if (heading) heading.hidden = true;
 }
 
-/** Whether `button` is already fully visible inside `scroller` on the axis `orientation` scrolls - used by the `scroll-active` effect below to decide whether the very first resolution needs to scroll at all (PR review: an authored `active` need not be the first/already-visible tab). `scroller` may be `null` if it hasn't been measured yet - treated as "assume visible," matching the pre-existing "don't scroll on the very first, ordinary case" behavior. */
+/**
+ * How much of `scroller`'s own leading/trailing edge is currently (or, at
+ * this exact synchronous moment, ABOUT to be) reserved as clearance for a
+ * floating edge-scroll chevron - see Tabs.css's own `[data-edge-start]`/
+ * `[data-edge-end]` rule this mirrors. `isButtonVisible`/
+ * `scrollButtonIntoScroller` below need this so they never treat a tab
+ * sitting behind that reserved strip as "visible"/"already in place."
+ *
+ * Deliberately re-measures via `measureTabsOverflow` directly, rather than
+ * reading the scroller's OWN current computed padding (which would be the
+ * simpler-looking approach) - on this component's very first commit, the
+ * `scroll-active` effect below runs in the SAME pre-paint layout-effect
+ * flush as `useTabsOverflow`'s own first measurement, but BEFORE that
+ * hook's state update has actually re-rendered/re-committed the DOM with
+ * its own reserved padding applied (confirmed empirically: the padding-
+ * unaware version of this function let an authored off-screen `active` tab
+ * land exactly behind the about-to-appear end control). Re-running the
+ * same pure formula here reads the scroller's REAL, already-current
+ * layout (`scrollWidth`/`clientWidth` are accurate synchronously inside a
+ * layout effect, independent of whether React has re-rendered yet), so
+ * this always reflects the clearance that's either already applied or is
+ * about to be on the very next commit - correct either way.
+ */
+function getEdgeInsets(
+  scroller: HTMLElement,
+  orientation: "horizontal" | "vertical",
+  edgeControlsEnabled: boolean,
+): { leading: number; trailing: number } {
+  if (!edgeControlsEnabled) return { leading: 0, trailing: 0 };
+  const { isOverflowing } = measureTabsOverflow(scroller, orientation);
+  if (!isOverflowing) return { leading: 0, trailing: 0 };
+  // Symmetric, NOT keyed to the CURRENT `canScrollStart`/`canScrollEnd`
+  // (tried while fixing this - a real, confirmed bug in its own right):
+  // this is only ever consulted from the scroll-active effect's very
+  // first, one-time positioning of an authored off-screen `active` tab,
+  // computed BEFORE that scroll happens - at that moment `canScrollStart`
+  // is still `false` (we're still at rest, position 0), even though the
+  // DESTINATION this is about to scroll to will legitimately need
+  // leading clearance too (having moved away from the very start). Using
+  // only the pre-scroll state reserved solely the trailing side, so the
+  // target position computed against that under-estimated bound got
+  // silently clamped short by the browser once actually assigned
+  // (confirmed directly - the button landed exactly one edge-control's
+  // width shy of where it needed to be). Reserving both sides whenever
+  // genuinely overflowing is a safe over-estimate for this one-time
+  // computation - landing a few px earlier than strictly necessary in
+  // the rare case the destination is itself exactly at one extreme is
+  // imperceptible, unlike under-reserving.
+  //
+  // Mirrors Tabs.css's own `--met-tabs-edge-size` (2rem at the default
+  // 16px root font-size) - this only needs to be a safe, same-order-of-
+  // magnitude clearance estimate for scroll-positioning purposes, not a
+  // pixel-perfect readout, so a plain constant (rather than parsing the
+  // custom property's own un-resolved `"2rem"` string via
+  // `getPropertyValue`, which `getComputedStyle` never resolves to a used
+  // pixel value for a plain custom property) is the simplest correct
+  // choice here.
+  const EDGE_SIZE_PX = 32;
+  return { leading: EDGE_SIZE_PX, trailing: EDGE_SIZE_PX };
+}
+
+/** Whether `button` is already fully visible inside `scroller` on the axis `orientation` scrolls - used by the `scroll-active` effect below to decide whether the very first resolution needs to scroll at all (PR review: an authored `active` need not be the first/already-visible tab). `scroller` may be `null` if it hasn't been measured yet - treated as "assume visible," matching the pre-existing "don't scroll on the very first, ordinary case" behavior. `insets` excludes whatever edge-scroll-control clearance (Tabs.css's own `--met-tabs-edge-size`) is reserved on each side - see `getEdgeInsets`'s own comment. */
 function isButtonVisible(
   button: HTMLElement,
   scroller: HTMLElement | null,
   orientation: "horizontal" | "vertical",
+  insets: { leading: number; trailing: number },
 ): boolean {
   if (!scroller) return true;
   const scrollerRect = scroller.getBoundingClientRect();
   const buttonRect = button.getBoundingClientRect();
   if (orientation === "vertical") {
     return (
-      buttonRect.top >= scrollerRect.top &&
-      buttonRect.bottom <= scrollerRect.bottom
+      buttonRect.top >= scrollerRect.top + insets.leading &&
+      buttonRect.bottom <= scrollerRect.bottom - insets.trailing
     );
   }
   return (
-    buttonRect.left >= scrollerRect.left &&
-    buttonRect.right <= scrollerRect.right
+    buttonRect.left >= scrollerRect.left + insets.leading &&
+    buttonRect.right <= scrollerRect.right - insets.trailing
   );
 }
 
@@ -196,26 +258,37 @@ function isButtonVisible(
  * subtracting a visual pixel delta to the CURRENT `scrollLeft` moves the
  * viewport by that amount regardless of which origin/sign convention the
  * browser uses for `scrollLeft` in a right-to-left writing mode.
+ *
+ * `insets` excludes whatever edge-scroll-control clearance is reserved on
+ * each side, the same as `isButtonVisible` above - otherwise this could
+ * scroll a button to sit exactly at the scroller's raw geometric edge,
+ * directly behind where a floating chevron (and its own reserved padding)
+ * then renders.
  */
 function scrollButtonIntoScroller(
   button: HTMLElement,
   scroller: HTMLElement,
   orientation: "horizontal" | "vertical",
+  insets: { leading: number; trailing: number },
 ): void {
   const buttonRect = button.getBoundingClientRect();
   const scrollerRect = scroller.getBoundingClientRect();
   if (orientation === "vertical") {
-    if (buttonRect.top < scrollerRect.top) {
-      scroller.scrollTop -= scrollerRect.top - buttonRect.top;
-    } else if (buttonRect.bottom > scrollerRect.bottom) {
-      scroller.scrollTop += buttonRect.bottom - scrollerRect.bottom;
+    const top = scrollerRect.top + insets.leading;
+    const bottom = scrollerRect.bottom - insets.trailing;
+    if (buttonRect.top < top) {
+      scroller.scrollTop -= top - buttonRect.top;
+    } else if (buttonRect.bottom > bottom) {
+      scroller.scrollTop += buttonRect.bottom - bottom;
     }
     return;
   }
-  if (buttonRect.left < scrollerRect.left) {
-    scroller.scrollLeft -= scrollerRect.left - buttonRect.left;
-  } else if (buttonRect.right > scrollerRect.right) {
-    scroller.scrollLeft += buttonRect.right - scrollerRect.right;
+  const left = scrollerRect.left + insets.leading;
+  const right = scrollerRect.right - insets.trailing;
+  if (buttonRect.left < left) {
+    scroller.scrollLeft -= left - buttonRect.left;
+  } else if (buttonRect.right > right) {
+    scroller.scrollLeft += buttonRect.right - right;
   }
 }
 
@@ -725,16 +798,95 @@ export function Tabs({
     if (!button) return;
     if (!hasScrolledOnceRef.current) {
       hasScrolledOnceRef.current = true;
-      if (isButtonVisible(button, scrollerElRef.current, orientation)) return;
-      if (scrollerElRef.current) {
-        scrollButtonIntoScroller(button, scrollerElRef.current, orientation);
+      const scroller = scrollerElRef.current;
+      // Recomputed from props directly (not the `edgeControlsEnabled`/
+      // `isOverflowing` render-time values) - this effect can run before
+      // `useTabsOverflow`'s own first measurement has committed, so those
+      // would still read their pre-mount defaults here. See
+      // `getEdgeInsets`'s own comment for the full reasoning.
+      const freshEdgeControlsEnabled =
+        overflow === "scroll" &&
+        (scrollControls === "always" ||
+          (scrollControls === "auto" &&
+            (scroller
+              ? measureTabsOverflow(scroller, orientation).isOverflowing
+              : false)));
+      const insets = scroller
+        ? getEdgeInsets(scroller, orientation, freshEdgeControlsEnabled)
+        : { leading: 0, trailing: 0 };
+      if (isButtonVisible(button, scroller, orientation, insets)) return;
+      if (scroller) {
+        // Forces the SAME reserved-clearance padding Tabs.css's own
+        // `[data-edge-start]`/`[data-edge-end]` rule will apply, directly
+        // and synchronously, for exactly the duration of this one scroll
+        // computation - not merely computing a padding-AWARE target
+        // position (`insets`, already threaded through
+        // `scrollButtonIntoScroller` above). Real, confirmed reason: the
+        // browser's own `scrollLeft` setter clamps to whatever range is
+        // ACTUALLY scrollable right now, and at this exact point in this
+        // component's very first commit, React has not yet re-rendered
+        // with the `data-edge-*` attribute that CSS rule reads - the
+        // reserved padding genuinely isn't part of the DOM's own layout
+        // yet, so a target position computed to land inside it gets
+        // silently truncated back to the smaller PRE-padding max
+        // scrollable range (confirmed directly: the intended scroll
+        // landed exactly at the pre-padding boundary, short by precisely
+        // the reserved amount). Applying the same padding here first
+        // means the scroller's own `scrollWidth` already reflects it
+        // before `scrollLeft` is set, so nothing gets clamped away -
+        // removed again immediately after, since the eventual React
+        // re-render (already in flight from `useTabsOverflow`'s own
+        // state update this same commit) applies the identical value
+        // through the ordinary CSS rule from then on.
+        const startProp =
+          orientation === "vertical"
+            ? "padding-block-start"
+            : "padding-inline-start";
+        const endProp =
+          orientation === "vertical"
+            ? "padding-block-end"
+            : "padding-inline-end";
+        if (insets.leading) {
+          scroller.style.setProperty(startProp, `${insets.leading}px`);
+        }
+        if (insets.trailing) {
+          scroller.style.setProperty(endProp, `${insets.trailing}px`);
+        }
+        scrollButtonIntoScroller(button, scroller, orientation, insets);
+        // Deferred to the NEXT animation frame, not removed immediately -
+        // a second, equally real confirmed bug: `scrollLeft` is clamped to
+        // the CURRENTLY scrollable range on every read, not just at
+        // assignment time, so removing this same inline padding right
+        // away (before React's own synchronous same-commit re-render has
+        // actually PAINTED the equivalent CSS-driven padding) shrinks the
+        // scrollable range straight back down and silently snaps the
+        // scroll position that was just set back with it. `requestAnimationFrame`
+        // runs after the browser's next paint - by then, `useTabsOverflow`'s
+        // own state update (already scheduled this same commit) has
+        // definitely flushed and re-rendered with the real
+        // `data-edge-start`/`data-edge-end`-driven CSS rule providing the
+        // identical padding, so removing the now-redundant inline override
+        // at that point is safe and leaves nothing to go stale later
+        // (e.g. once the user scrolls further and a direction's own
+        // clearance should genuinely disappear again).
+        requestAnimationFrame(() => {
+          scroller.style.removeProperty(startProp);
+          scroller.style.removeProperty(endProp);
+        });
       }
       return;
     }
     if (typeof button.scrollIntoView === "function") {
       button.scrollIntoView({ inline: "nearest", block: "nearest" });
     }
-  }, [scrollActive, state.enhanced, state.activeId, orientation]);
+  }, [
+    scrollActive,
+    state.enhanced,
+    state.activeId,
+    orientation,
+    overflow,
+    scrollControls,
+  ]);
 
   // The public `activate()` API (TABS.md §12) - attached directly onto
   // the host element instance, not threaded through defineMetElement.ts's
@@ -868,10 +1020,20 @@ export function Tabs({
     return <slot />;
   }
 
-  const showEdgeControls =
+  const edgeControlsEnabled =
     overflow === "scroll" &&
     (scrollControls === "always" ||
       (scrollControls === "auto" && isOverflowing));
+  // Directional availability gates RENDERING itself, not a `disabled`
+  // attribute on an always-present control - a visible-but-disabled edge
+  // button read as a tall, permanently-present bar even with nothing left
+  // to scroll toward, the opposite of the "small, contextual chevron"
+  // treatment this component targets (TABS.md §8/§18). This applies even
+  // under `scroll-controls="always"`: that prop still means "show the
+  // explicit affordance whenever this direction is genuinely scrollable,"
+  // never "show a useless control pointing nowhere."
+  const showStartControl = edgeControlsEnabled && canScrollStart;
+  const showEndControl = edgeControlsEnabled && canScrollEnd;
 
   // Only set when `transitionDuration` was genuinely authored/configured
   // (not merely defaulted) - an inline style on this shadow-internal
@@ -894,7 +1056,7 @@ export function Tabs({
       data-orientation={orientation}
       style={wrapperStyle}
     >
-      {showEdgeControls && (
+      {showStartControl && (
         <button
           type="button"
           part="scroll-start"
@@ -904,7 +1066,6 @@ export function Tabs({
               ? "Scroll tabs up"
               : "Scroll tabs backward"
           }
-          disabled={!canScrollStart}
           onClick={() => scrollByDirection("start")}
         >
           <ChevronLeft aria-hidden="true" />
@@ -918,6 +1079,42 @@ export function Tabs({
         part="scroller"
         className="met-tabs__scroller"
         data-overflow={overflow}
+        // Reserves clearance so a floating chevron never sits on top of
+        // the first/last tab's own label - and reserves nothing at all
+        // when there's no possibility of either control showing at all
+        // (`scroll-controls="never"`, a non-overflowing strip), keeping
+        // the strip visually compact rather than permanently padded for a
+        // control that can never show. See Tabs.css's own
+        // `--met-tabs-edge-size`-driven rule for the other half of this.
+        //
+        // The two sides are deliberately NOT symmetric here, for a real,
+        // confirmed reason: `data-edge-end` tracks `showEndControl`
+        // (`canScrollEnd`) directly - reactive, toggling off once
+        // genuinely scrolled to the end - because REMOVING trailing
+        // padding only shrinks this scroller's own `scrollWidth` ceiling,
+        // which the browser's own `scrollLeft` clamping already handles
+        // safely with no visible artifact. `data-edge-start` tracks
+        // `edgeControlsEnabled` alone instead (present whenever the strip
+        // CAN ever show a start control, not only once `canScrollStart`
+        // is momentarily true) - toggling `padding-inline-start` reactively
+        // the same way `data-edge-end` does was tried and is a genuine
+        // bug, not just an imperfection: adding/removing space BEFORE the
+        // scroll origin changes what a fixed `scrollLeft` value visually
+        // means, so the instant a user scrolls even slightly away from
+        // the very start (`canScrollStart` flipping true) the leading
+        // clearance would appear and every already-scrolled tab would
+        // visibly JUMP sideways by that same amount - confirmed directly
+        // (an authored `active` tab landed initially correct, then jumped
+        // to poke out from under the end control on the very next frame,
+        // traced to exactly this). A small constant leading gap present
+        // from the first overflowing render, before any control has even
+        // appeared yet, is a minor, largely imperceptible compactness
+        // trade-off against that real, user-visible jump bug - the
+        // chevron's own RENDERING still stays correctly gated on
+        // `showStartControl` above either way, so nothing is ever visibly
+        // pointing nowhere.
+        data-edge-start={edgeControlsEnabled ? "" : undefined}
+        data-edge-end={showEndControl ? "" : undefined}
       >
         <div
           ref={tablistRef}
@@ -958,7 +1155,7 @@ export function Tabs({
           })}
         </div>
       </div>
-      {showEdgeControls && (
+      {showEndControl && (
         <button
           type="button"
           part="scroll-end"
@@ -968,7 +1165,6 @@ export function Tabs({
               ? "Scroll tabs down"
               : "Scroll tabs forward"
           }
-          disabled={!canScrollEnd}
           onClick={() => scrollByDirection("end")}
         >
           <ChevronRight aria-hidden="true" />

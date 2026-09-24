@@ -82,6 +82,13 @@
   --met-tabs-focus-ring-width: 2px;
   --met-tabs-border-color: color-mix(in srgb, var(--met-color-text) 12%, transparent);
   --met-tabs-panel-gap: 16px;
+  /* Single source of truth for the compact edge-scroll-control's own
+     square footprint - shared by the button's own sizing AND the
+     scroller's conditional clearance padding below, so the two can never
+     drift out of sync, and by the touch/coarse-pointer override further
+     down (zeroing this one property there turns off both the button and
+     its clearance together, see that rule's own comment). */
+  --met-tabs-edge-size: 2rem;
   /* Overridden inline per-instance from the `transition-duration` prop
      (see Tabs.tsx's own JSX) - this bare value only matters for a
      `<met-tabs>` instance that somehow renders before that inline style
@@ -608,19 +615,32 @@
 }
 
 /* ---- overflow edge scroll controls (scroll-controls="auto"|"always") -
-   a horizontal strip pinned to the inline edges (spanning the full
-   block-size) in the default orientation; a horizontal bar pinned to the
-   block edges (spanning the full inline-size) in `orientation="vertical"`,
-   scrolling the column up/down instead of left/right. The chevron icons
-   themselves are the SAME two components either way (`ChevronLeft`/
-   `ChevronRight`) - rotated 90° via CSS below rather than importing a
-   second up/down icon pair purely for a presentational difference. ---- */
+   small, standalone, contextual chevrons - NEVER a full-block-size bar
+   spanning the whole strip (the previous `inset-block: 0` treatment this
+   replaces; TABS.md §8/§18's own CORSIPP reference has no edge-control
+   treatment at all, and a tall vertical bar at each side read as a UI
+   artifact, not a deliberate control). Each control only ever RENDERS
+   when that direction is genuinely scrollable (Tabs.tsx's own
+   `showStartControl`/`showEndControl`) - there is no `:disabled` state
+   to style here at all; an unavailable direction is simply absent, never
+   a visible-but-inert bar. Centered on the CROSS axis via `inset-*-start:
+   50%` + a matching `translate` (the classic "unknown-size box, centered
+   without knowing its own dimensions" technique) rather than stretching
+   to fill it, at a fixed compact `--met-tabs-edge-size` (2rem) square -
+   small enough to read as "a chevron with a hit target," never as a
+   slab. The chevron icons themselves are the SAME two components either
+   way (`ChevronLeft`/`ChevronRight`) - rotated 90° via CSS below rather
+   than importing a second up/down icon pair purely for a presentational
+   difference. ---- */
 .met-tabs__edge {
   position: absolute;
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 1;
+  inline-size: var(--met-tabs-edge-size);
+  block-size: var(--met-tabs-edge-size);
+  border-radius: var(--met-tabs-tab-radius);
   appearance: none;
   border: 0;
   /* Deliberately no background at rest - see this rule's own removal
@@ -630,14 +650,18 @@
   background: transparent;
   cursor: pointer;
   color: var(--met-tabs-tab-color);
+  transition:
+    background var(--met-duration-fast) var(--met-easing-standard),
+    color var(--met-duration-fast) var(--met-easing-standard),
+    transform var(--met-duration-fast) var(--met-easing-standard);
 }
 .met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__edge {
-  inset-block: 0;
-  padding-inline: 6px;
+  inset-block-start: 50%;
+  translate: 0 -50%;
 }
 .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__edge {
-  inset-inline: 0;
-  padding-block: 6px;
+  inset-inline-start: 50%;
+  translate: -50% 0;
 }
 .met-tabs__edge:hover {
   color: var(--met-color-text);
@@ -645,35 +669,30 @@
 }
 .met-tabs__edge:focus-visible {
   outline: var(--met-tabs-focus-ring-width) solid var(--met-tabs-focus-ring-color);
-  outline-offset: -2px;
+  outline-offset: 2px;
 }
-/* No CORSIPP prototype (TABS.md §8/§18's own design reference) has any
-   edge-control treatment at all - overflow there is native scroll only.
-   This component still offers explicit edge buttons (TABS.md §7), but
-   the fading linear-gradient "vignette" previously behind them - meant
-   to hint at more content past the edge - read as a stray blur/haze
-   artifact rather than a deliberate effect and didn't match that quiet,
-   precise reference aesthetic anywhere else in this stylesheet. Removed
-   outright rather than replaced with a solid mask: a plain icon button
-   floating directly over the tab strip, with no backdrop at rest, is the
-   correct "quiet" treatment here - the small icon glyph itself is
-   sufficient affordance, and a permanently-opaque swatch behind it would
-   itself be a new, undocumented visual element the reference never has. */
+/* A restrained press affordance - `translate` (not `transform`, which the
+   centering rules above already use) keeps this independent of the
+   orientation-specific centering offset instead of having to repeat it
+   here per orientation. */
+.met-tabs__edge:active {
+  scale: 0.94;
+}
 .met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__edge--start {
-  inset-inline-start: 0;
+  inset-inline-start: 4px;
 }
 .met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__edge--end {
-  inset-inline-end: 0;
+  inset-inline-end: 4px;
 }
 .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__edge--start {
-  inset-block-start: 0;
+  inset-block-start: 4px;
 }
 .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__edge--end {
-  inset-block-end: 0;
+  inset-block-end: 4px;
 }
 .met-tabs__edge svg {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
 }
 .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__edge svg {
   /* Left-pointing rotated 90° clockwise points up (the "start" control);
@@ -689,6 +708,76 @@
    vertical's up/down meaning is unaffected by inline direction. */
 .met-tabs__wrapper[data-orientation="horizontal"]:dir(rtl) .met-tabs__edge svg {
   transform: scaleX(-1);
+}
+
+/* Clearance so a floating chevron never sits on top of a tab's own
+   label - never reserved for a control that can never show
+   (`scroll-controls="never"`, a non-overflowing strip). Padding on the
+   SCROLLER itself (not the tablist) - it opens up genuinely blank,
+   scrollable space at that edge for the absolutely-positioned sibling
+   button to occupy, rather than shifting every tab's own layout.
+
+   The two attributes are deliberately NOT symmetric (see Tabs.tsx's own
+   comment on its `data-edge-start`/`data-edge-end` for the full, real
+   reasoning): `data-edge-end` tracks `showEndControl` (`canScrollEnd`)
+   directly, toggling off once genuinely scrolled to the end - safe,
+   since shrinking the scrollable range at the FAR edge only moves this
+   scroller's own `scrollWidth` ceiling, which `scrollLeft`'s own native
+   clamping already handles with no visible artifact. `data-edge-start`
+   tracks `edgeControlsEnabled` alone instead - present from the very
+   first overflowing render, not only once `canScrollStart` becomes
+   momentarily true - because reactively toggling space BEFORE the
+   scroll origin the same way is a confirmed, real bug: it changes what
+   a fixed `scrollLeft` value visually means, so content already
+   scrolled into place would visibly JUMP sideways the instant a user
+   scrolls even slightly away from the very start. The chevron BUTTON
+   itself still only renders once `showStartControl` is genuinely true
+   either way (Tabs.tsx's own JSX) - only this reserved clearance is
+   asymmetric, never the control's own visibility. */
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__scroller[data-edge-start] {
+  padding-inline-start: var(--met-tabs-edge-size);
+}
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__scroller[data-edge-end] {
+  padding-inline-end: var(--met-tabs-edge-size);
+}
+.met-tabs__wrapper[data-orientation="vertical"] .met-tabs__scroller[data-edge-start] {
+  padding-block-start: var(--met-tabs-edge-size);
+}
+.met-tabs__wrapper[data-orientation="vertical"] .met-tabs__scroller[data-edge-end] {
+  padding-block-end: var(--met-tabs-edge-size);
+}
+
+/* ---- touch/coarse-pointer presentation: no explicit chevrons at all -
+   a capability query (`hover`/`pointer`), never a viewport/device-width
+   check, since what actually matters is whether THIS input mechanism can
+   hover/point precisely, not how wide the screen happens to be (a
+   touch-only tablet in landscape can easily be wider than the container-
+   query collapse breakpoint above). Native horizontal scrolling/swipe on
+   `.met-tabs__scroller` is completely untouched - only the explicit
+   button affordance and its own reserved clearance disappear; a
+   partially visible next tab is sufficient affordance on a touch
+   surface, matching the supplied prototype's own plain, chrome-free
+   mobile tab strip. Zeroing `--met-tabs-edge-size` here (rather than a
+   second, separate padding override) turns off the scroller's own
+   conditional clearance for free - same single source of truth the
+   button's own sizing already uses, so there's nothing left to keep in
+   sync by hand. */
+@media (hover: none), (pointer: coarse) {
+  .met-tabs__wrapper {
+    --met-tabs-edge-size: 0px;
+  }
+  .met-tabs__edge {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .met-tabs__edge {
+    transition: none;
+  }
+  .met-tabs__edge:active {
+    scale: 1;
+  }
 }
 
 /* ---- responsive collapse: below a usable side-column width,
@@ -740,18 +829,23 @@
     min-inline-size: 0;
     text-align: center;
   }
+  /* Collapsed mode scrolls the INLINE axis (left/right), exactly like the
+     default horizontal orientation - the edge controls and the
+     scroller's own conditional clearance both need the same "centered on
+     the block/cross axis, inset along the inline axis" treatment
+     horizontal orientation uses, reassigned here rather than duplicated
+     as a parallel ruleset (per this section's own header comment). */
   .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__edge {
     inset-inline: unset;
-    inset-block: 0;
-    padding-inline: 6px;
-    padding-block: 0;
+    inset-block-start: 50%;
+    translate: 0 -50%;
   }
   .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__edge--start {
-    inset-inline-start: 0;
-    inset-block-start: unset;
+    inset-inline-start: 4px;
+    inset-block-start: 50%;
   }
   .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__edge--end {
-    inset-inline-end: 0;
+    inset-inline-end: 4px;
     inset-block-end: unset;
   }
   .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__edge svg {
@@ -759,6 +853,14 @@
   }
   .met-tabs__wrapper[data-orientation="vertical"]:dir(rtl) .met-tabs__edge svg {
     transform: scaleX(-1);
+  }
+  .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__scroller[data-edge-start] {
+    padding-block-start: 0;
+    padding-inline-start: var(--met-tabs-edge-size);
+  }
+  .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__scroller[data-edge-end] {
+    padding-block-end: 0;
+    padding-inline-end: var(--met-tabs-edge-size);
   }
   .met-tabs__wrapper[data-orientation="vertical"]
     .met-tabs__tablist[data-variant="underline"]

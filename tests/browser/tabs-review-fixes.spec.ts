@@ -18,10 +18,10 @@ test.describe("met-tabs (RTL overflow navigation - User#7)", () => {
 
     // At rest: scrolled to the strip's own visual start (RTL's negative-
     // scrollLeft model puts that at scrollLeft === 0) - the start control
-    // is disabled, the end control (more content toward the visual left)
-    // is enabled.
-    await expect(tabs.locator('[part~="scroll-start"]')).toBeDisabled();
-    await expect(tabs.locator('[part~="scroll-end"]')).toBeEnabled();
+    // is entirely ABSENT (nothing to scroll toward), the end control
+    // (more content toward the visual left) is present.
+    await expect(tabs.locator('[part~="scroll-start"]')).toHaveCount(0);
+    await expect(tabs.locator('[part~="scroll-end"]')).toBeVisible();
 
     await tabs.locator('[part~="scroll-end"]').click();
     // In the negative-scrollLeft RTL model, scrolling "end" makes
@@ -36,7 +36,7 @@ test.describe("met-tabs (RTL overflow navigation - User#7)", () => {
       )
       .toBeLessThan(0);
 
-    await expect(tabs.locator('[part~="scroll-start"]')).toBeEnabled();
+    await expect(tabs.locator('[part~="scroll-start"]')).toBeVisible();
   });
 });
 
