@@ -21,7 +21,7 @@ export type TabsProps = {
   /** Whether keyboard focus movement between tabs immediately selects the focused tab, or requires `Enter`/`Space`. */
   activation?: "auto" | "manual";
   /** Visual treatment. */
-  variant?: "soft" | "underline" | "minimal" | "pill" | "bordered";
+  variant?: "soft" | "underline" | "minimal" | "pill" | "bordered" | "legacy";
   /** Tab list axis - a horizontal row above the panel content (the default), or a vertical side column beside it. */
   orientation?: "horizontal" | "vertical";
   /** Intrinsic-width labels, or tabs stretched to fill the available width. */

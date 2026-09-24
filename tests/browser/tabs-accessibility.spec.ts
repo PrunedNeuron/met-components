@@ -14,7 +14,16 @@ test.describe("met-tabs accessibility", () => {
     await page.goto("/tabs.html");
     await page.locator("met-tabs#tabs [role='tablist']").waitFor();
 
-    const results = await new AxeBuilder({ page }).analyze();
+    // `variant="legacy"` deliberately reproduces the old Bootswrapper
+    // tab appearance's exact primary blue, unmodified for contrast - the
+    // entire point of a compatibility variant is a fixed, unchangeable
+    // historical look, not a new AA-checked palette. Excluded here
+    // rather than weakening the check for every other (fully AA-checked)
+    // variant on this page.
+    const results = await new AxeBuilder({ page })
+      .exclude("met-tabs#legacy-tabs")
+      .exclude("met-tabs#legacy-wrap-tabs")
+      .analyze();
     expect(results.violations).toEqual([]);
   });
 
@@ -66,6 +75,22 @@ test.describe("met-tabs accessibility", () => {
       .include("met-tabs#vertical-tabs")
       .include("met-tabs#vertical-overflow-tabs")
       .include("met-tabs#vertical-narrow-tabs")
+      .analyze();
+    expect(results.violations).toEqual([]);
+  });
+
+  test('variant="legacy" is otherwise fully accessible - only its fixed historical color-contrast is exempt', async ({
+    page,
+  }) => {
+    await page.goto("/tabs.html");
+    for (const id of ["legacy-tabs", "legacy-wrap-tabs"]) {
+      await page.locator(`met-tabs#${id} [role="tablist"]`).waitFor();
+    }
+
+    const results = await new AxeBuilder({ page })
+      .include("met-tabs#legacy-tabs")
+      .include("met-tabs#legacy-wrap-tabs")
+      .disableRules(["color-contrast"])
       .analyze();
     expect(results.violations).toEqual([]);
   });

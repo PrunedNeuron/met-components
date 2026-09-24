@@ -19,21 +19,55 @@
   background: var(--met-bibliography-soft);
 }
 
+/* No margin of its own at all - the real DokuWiki legacy references
+   section sits directly under the page's own wiki heading (e.g. `===
+   References ===`) with no extra component-imposed gap beyond that
+   heading's own margin; an additional top/bottom margin here just
+   doubled up on that spacing (see Bibliography.stories.tsx's own
+   `LegacyDokuwiki` story, which already renders that surrounding
+   heading). */
 .met-bibliography[data-variant="legacy"] {
-  margin-block: 1em 0;
+  margin-block: 0;
 }
 
 .met-bibliography[data-variant="legacy"] .met-bibliography__list {
   border-block-start: none;
-  padding-inline-start: 1.5em;
+  /* A bit more room than a bare browser-default `<ul>` - the bullet
+     marker (`list-style-type: disc`, set on `.met-reference[data-variant=
+     "legacy"]` in Reference.css) otherwise sits too close to the
+     surrounding text's own left edge to read clearly as an indented
+     list. */
+  padding-inline-start: 2em;
 }
 
 .met-bibliography__heading {
   margin: 0 0 0.75rem;
   color: inherit;
   font: inherit;
-  font-size: 1.35em;
   font-weight: 650;
+}
+
+/* `heading-level` picks the actual rendered tag (h2-h6, per
+   Bibliography.tsx), which changes its semantic rank in the page
+   outline/accessibility tree regardless of this CSS - but without a
+   size scale keyed to that same tag, every level painted visually
+   identical (all inheriting one fixed 1.35em), which read as the prop
+   doing nothing. `h3` keeps its pre-existing 1.35em unchanged (it was
+   already the de facto default look); the rest scale around it. */
+.met-bibliography__heading:is(h2) {
+  font-size: 1.5em;
+}
+.met-bibliography__heading:is(h3) {
+  font-size: 1.35em;
+}
+.met-bibliography__heading:is(h4) {
+  font-size: 1.2em;
+}
+.met-bibliography__heading:is(h5) {
+  font-size: 1.05em;
+}
+.met-bibliography__heading:is(h6) {
+  font-size: 0.95em;
 }
 
 .met-bibliography__list {
