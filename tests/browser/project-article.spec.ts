@@ -18,6 +18,36 @@ async function noHorizontalOverflow(page: Page): Promise<number> {
   );
 }
 
+// Real geometry for the "near-full-width mobile card" requirement - the
+// Project card's own width against the fixture's own declared main
+// content-box width (no <met-project>-introduced narrowing at all), and
+// the total outer page gutter left over between the card and the raw
+// viewport edge (the fixture's own `<main style="padding: 0 16px">`,
+// never a `100vw` trick or an unexplained negative margin).
+async function projectCardGeometry(page: Page): Promise<{
+  mainContentWidth: number;
+  projectWidth: number;
+  outerGutter: number;
+}> {
+  return page.evaluate(() => {
+    const main = document.querySelector("main") as Element;
+    const mainRect = main.getBoundingClientRect();
+    const mainStyle = getComputedStyle(main);
+    const mainContentWidth =
+      mainRect.width -
+      parseFloat(mainStyle.paddingLeft) -
+      parseFloat(mainStyle.paddingRight);
+    const project = (
+      document.querySelector("met-project#article") as Element
+    ).getBoundingClientRect();
+    return {
+      mainContentWidth,
+      projectWidth: project.width,
+      outerGutter: window.innerWidth - project.width,
+    };
+  });
+}
+
 // Every geometry assertion in this file measures exact pixel positions
 // immediately after navigation, with no wait for Tabs' own default
 // `transition="fade-up"` panel-entrance animation (translateY(4px) -> 0
@@ -39,12 +69,20 @@ test.describe('<met-project layout="article">', () => {
     await page.goto("/project-article.html");
     const el = page.locator("met-project#article-default");
     await expect(el).not.toHaveAttribute("layout");
-    await expect(el.locator("#default-meta")).toHaveCSS(
+    // The divider lives on <met-tabs>'s own top border now, never on the
+    // hero content that precedes it (see project.css's own comment on
+    // why a border on the padded hero sibling could never span the
+    // card's full width).
+    await expect(el.locator("#default-tabs")).toHaveCSS(
+      "border-top-width",
+      "1px",
+    );
+    await expect(el.locator("#default-meta")).not.toHaveCSS(
       "border-bottom-width",
       "1px",
     );
     await expect(el.locator("#default-heading")).not.toHaveCSS(
-      "border-bottom-width",
+      "border-top-width",
       "1px",
     );
     await expect(el.locator("#default-meta")).not.toHaveCSS(
@@ -67,14 +105,16 @@ test.describe('<met-project layout="article">', () => {
     const meta = page.locator("met-project#article > #meta");
     const tabs = page.locator("#tabs");
 
-    // Exactly one divider between the hero content and the tab strip -
-    // the hero sibling immediately before <met-tabs> owns it, not Tabs
-    // itself (see project.css's own comment on why).
-    await expect(meta).toHaveCSS("border-bottom-width", "1px");
-    await expect(heading).not.toHaveCSS("border-bottom-width", "1px");
+    // Exactly one divider above the tab strip - <met-tabs>'s own top
+    // border, never drawn on the hero content that precedes it (a border
+    // on that padded sibling could never span the card's full width -
+    // see project.css's own comment on why).
+    await expect(tabs).toHaveCSS("border-top-width", "1px");
+    await expect(meta).not.toHaveCSS("border-bottom-width", "1px");
+    await expect(heading).not.toHaveCSS("border-top-width", "1px");
 
-    // No gap between the hero's own divider and the tab strip, or
-    // between the tab strip and the panel.
+    // No gap between the hero content and the tab strip's own top
+    // divider, or between the tab strip and the panel.
     const metaBox = await meta.boundingBox();
     const tabsBox = await tabs.boundingBox();
     expect(metaBox).not.toBeNull();
@@ -96,6 +136,27 @@ test.describe('<met-project layout="article">', () => {
         Math.abs(tabsBox.x + tabsBox.width - (projectBox.x + projectBox.width)),
       ).toBeLessThan(1.5);
     }
+
+    // Both divider lines <met-tabs> owns - its own top border, and Tabs'
+    // own internal tablist bottom border - genuinely span the card's
+    // full width, not just exist as a 1px line somewhere inside it.
+    const dividerGeometry = await page.evaluate(() => {
+      const projectRect = (
+        document.querySelector("met-project#article") as Element
+      ).getBoundingClientRect();
+      const tabsHost = document.querySelector("#tabs") as Element;
+      const tablist = (
+        (tabsHost.shadowRoot as ShadowRoot).querySelector(
+          "[role='tablist']",
+        ) as Element
+      ).getBoundingClientRect();
+      return {
+        tablistLeftFlush: Math.abs(tablist.left - projectRect.left),
+        tablistRightFlush: Math.abs(tablist.right - projectRect.right),
+      };
+    });
+    expect(dividerGeometry.tablistLeftFlush).toBeLessThan(1.5);
+    expect(dividerGeometry.tablistRightFlush).toBeLessThan(1.5);
 
     // The reading column is 930px, centered, narrower than the 1240px
     // card - applied to the panel's direct child (<met-text>, a real
@@ -122,12 +183,24 @@ test.describe('<met-project layout="article">', () => {
     }
   });
 
-  test("mobile (393px): near-full-width card, tabs stay one scrollable row, no horizontal overflow", async ({
+  test("mobile (393px): near-full-width card with only a modest outer page gutter, tabs stay one scrollable row, no horizontal overflow", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 393, height: 852 });
     await page.goto("/project-article.html");
     expect(await noHorizontalOverflow(page)).toBe(0);
+
+    // The Project card occupies exactly the fixture's own declared main
+    // content width (`<main style="padding: 0 16px">`) - no additional
+    // narrowing introduced by <met-project> itself - with only a modest
+    // outer page gutter (2 * 16px) between the card and the raw viewport
+    // edge, never something closer to half the screen.
+    const geometry = await projectCardGeometry(page);
+    expect(
+      Math.abs(geometry.projectWidth - geometry.mainContentWidth),
+    ).toBeLessThan(1);
+    expect(geometry.outerGutter).toBeGreaterThan(0);
+    expect(geometry.outerGutter).toBeLessThan(40);
 
     const tabButtons = page.locator("#tabs [role='tab']");
     const ys = await tabButtons.evaluateAll((els) =>
@@ -141,10 +214,19 @@ test.describe('<met-project layout="article">', () => {
     await expect(activeTab).toBeVisible();
   });
 
-  test("mobile (430px): no horizontal overflow", async ({ page }) => {
+  test("mobile (430px): near-full-width card with only a modest outer page gutter, no horizontal overflow", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 430, height: 932 });
     await page.goto("/project-article.html");
     expect(await noHorizontalOverflow(page)).toBe(0);
+
+    const geometry = await projectCardGeometry(page);
+    expect(
+      Math.abs(geometry.projectWidth - geometry.mainContentWidth),
+    ).toBeLessThan(1);
+    expect(geometry.outerGutter).toBeGreaterThan(0);
+    expect(geometry.outerGutter).toBeLessThan(40);
   });
 
   test("mobile: the panel gets the prototype's 24px/18px/36px responsive padding", async ({
@@ -230,32 +312,52 @@ test.describe('<met-project layout="article"> - real DokuWiki-generated structur
         document.querySelector("met-tab#dokuwiki-abstract") as Element
       ).getBoundingClientRect();
       return {
-        gapMetaToTablist: tablist.top - meta.bottom,
+        // The divider itself is <met-tabs>'s own top border - flush
+        // against the metadata paragraph's own bottom edge (0 gap), with
+        // the tablist (inside that border) offset from met-tabs' own top
+        // by exactly the border's width.
+        gapMetaToTabsTop: tabs.top - meta.bottom,
         gapTablistToPanel: panel.top - tablist.bottom,
         tabsFlushWithProjectLeft: Math.abs(tabs.left - project.left),
         tabsFlushWithProjectRight: Math.abs(tabs.right - project.right),
+        tablistFlushWithProjectLeft: Math.abs(tablist.left - project.left),
+        tablistFlushWithProjectRight: Math.abs(tablist.right - project.right),
         firstTabInsetFromProjectEdge: firstTab.left - project.left,
       };
     });
 
-    expect(geometry.gapMetaToTablist).toBe(0);
+    expect(geometry.gapMetaToTabsTop).toBe(0);
     expect(geometry.gapTablistToPanel).toBe(0);
     expect(geometry.tabsFlushWithProjectLeft).toBeLessThan(1.5);
     expect(geometry.tabsFlushWithProjectRight).toBeLessThan(1.5);
-    // The tab strip itself is edge-to-edge (asserted above), but the
-    // first tab LABEL still gets a deliberate, comfortable inset from
-    // the card edge (task requirement: never flush against the card
-    // border) - via `::part(tablist)`, the only mechanism that actually
-    // works against `variant="soft"`'s own internal `padding-inline: 0`
-    // (see project.css's own comment).
-    expect(geometry.firstTabInsetFromProjectEdge).toBeGreaterThan(40);
+    // The bottom divider (Tabs' own internal tablist border) is also
+    // genuinely full-width, not just present somewhere inside the strip.
+    expect(geometry.tablistFlushWithProjectLeft).toBeLessThan(1.5);
+    expect(geometry.tablistFlushWithProjectRight).toBeLessThan(1.5);
+    // The tab strip itself is edge-to-edge (asserted above), and the
+    // first tab LABEL gets its own SMALLER, dedicated navigation inset
+    // (`--met-project-tabs-inline`, deliberately narrower than the hero
+    // gutter - never flush against the card edge, but never as generous
+    // as the hero inset either) via `::part(tablist)`, the only
+    // mechanism that actually wins against `variant="soft"`'s own
+    // internal `padding-inline: 0` (see project.css's own comment). A
+    // previous version of this test required > 40px here, which locked
+    // in the WRONG (too generous, hero-reusing) geometry; the correct
+    // desktop value is the tabs-inline clamp's own ceiling (26px) plus
+    // the project's 1px border.
+    expect(geometry.firstTabInsetFromProjectEdge).toBeGreaterThan(15);
+    expect(geometry.firstTabInsetFromProjectEdge).toBeLessThan(35);
 
-    await expect(page.locator("#dokuwiki-meta")).toHaveCSS(
+    await expect(page.locator("#dokuwiki-tabs")).toHaveCSS(
+      "border-top-width",
+      "1px",
+    );
+    await expect(page.locator("#dokuwiki-meta")).not.toHaveCSS(
       "border-bottom-width",
       "1px",
     );
     await expect(page.locator("#dokuwiki-title")).not.toHaveCSS(
-      "border-bottom-width",
+      "border-top-width",
       "1px",
     );
   });
@@ -274,7 +376,13 @@ test.describe('<met-project layout="article"> - real DokuWiki-generated structur
             ) as Element,
           ).paddingLeft,
       );
-    expect(paddingInline).not.toBe("0px");
+    // Confirms `variant="soft"` genuinely receives the dedicated
+    // tab-strip inset (not just "not exactly 0px") - the clamp's own
+    // floor (8px) is the smallest value this can ever resolve to at any
+    // container width, so anything below it would mean the override
+    // isn't actually winning against `variant="soft"`'s own hardcoded
+    // `padding-inline: 0`.
+    expect(parseFloat(paddingInline)).toBeGreaterThanOrEqual(7);
   });
 
   test("a heading inside a tab panel (a second, nested section-wrapper div) still centers to the 930px reading column", async ({

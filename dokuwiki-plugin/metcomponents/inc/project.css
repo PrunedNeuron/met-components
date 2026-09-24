@@ -84,14 +84,29 @@ met-project {
   /* ---- layout="article" structural gutters (documented public
      properties - see project.contract.ts's own `cssProperties`). `cqi`
      (this element's own container-query inline size, see `container:`
-     above) drives the fluid desktop range; the `@container` rule further
-     down replaces both with the prototype's own fixed mobile values
-     (18px) below its ~720px breakpoint - a plain `clamp()` alone can't
-     express that discrete jump, only a fluid range within one side of
-     it, which is why this needs an explicit narrow-container override
-     rather than one continuous formula. */
-  --met-project-article-inline: clamp(26px, 4.6cqi, 56px);
-  --met-project-article-pane-inline: clamp(24px, 5cqi, 54px);
+     above) drives these fluid formulas end to end - deliberately a
+     SINGLE continuous clamp() each, with no separate narrow-container
+     override on `met-project` itself: a `@container met-project (...)  {
+     met-project { ... } }` rule can never match its OWN query container
+     (a container is never a valid target of the container query it
+     itself establishes, per the CSS Containment spec) - a previous
+     version of this file had exactly that dead rule, which silently
+     never applied. Query a DESCENDANT of `met-project` instead when a
+     narrow-width override is genuinely needed (see `--met-project-tabs-inline`
+     and the panel-padding/typography rules further down, each scoped to
+     an actual child element, never the container itself). The floor
+     here (18px) is deliberately reached well before typical phone
+     widths so it reads as an effectively-fixed mobile value in practice,
+     without needing a second discrete rule to guarantee it. */
+  --met-project-article-inline: clamp(18px, 4.6cqi, 56px);
+  --met-project-article-pane-inline: clamp(18px, 5cqi, 54px);
+  /* layout="article"'s dedicated tab-strip NAVIGATION gutter - smaller
+     and distinct from the hero/pane gutter above (the prototype
+     deliberately insets the tab labels less than the title/prose, not
+     to match the reading column either - see the tab-strip rule below
+     for the full reasoning). Also `cqi`-fluid, floor reached before the
+     mobile breakpoint the same way. */
+  --met-project-tabs-inline: clamp(8px, 2.2cqi, 26px);
   --met-project-reading-width: 930px;
 
   /* ---- resolved defaults - variant="card" (the default) ---- */
@@ -125,19 +140,6 @@ met-project {
   box-shadow: var(--met-project-shadow, var(--met-project-shadow-resolved));
   padding: var(--met-project-padding, var(--met-project-padding-resolved));
   overflow: var(--met-project-overflow-resolved);
-}
-
-/* Discrete mobile override for the fluid `cqi` ranges above (see their
-   own comment on why this can't be one continuous clamp()) - a
-   container query on `met-project` itself, not a viewport media query,
-   per this file's own "respond to available width, not the browser
-   window" principle. 720px matches the supplied prototype's own
-   breakpoint exactly. */
-@container met-project (max-width: 720px) {
-  met-project {
-    --met-project-article-inline: 18px;
-    --met-project-article-pane-inline: 18px;
-  }
 }
 
 /* ============================================================
@@ -226,20 +228,23 @@ met-project:not([layout="box"]) > [class^="level"] > met-tabs {
 met-project:not([layout="box"]) > :not(met-tabs):not([class^="level"]):first-child {
   padding-block-start: clamp(30px, 4cqi, 48px);
 }
-/* The hero's own bottom edge IS the single divider line above the tab
-   strip (matching the prototype's own `.hero { border-bottom }`) -
-   deliberately not a second, tabs-owned top border, which would double
-   the line (see this file's own header comment on "exactly one visual
-   line above and below"). `:has(+ met-tabs)` finds whichever child
-   actually immediately precedes <met-tabs> - either a direct project
-   child (no heading) or a child of the section wrapper (the realistic
-   case). `margin-block-end: 0` joins the divider flush against that
-   content - DokuWiki's own heading/paragraph bottom margins would
-   otherwise leave a stray gap before it. */
+/* Spacing before the divider line - the line ITSELF now lives on
+   <met-tabs>'s own top edge (below), never here. A border drawn on
+   THIS element would be inset by its own `padding-inline` (the direct-
+   child branch) or by the section-wrapper div's `padding-inline` (the
+   wrapped branch) - in both shapes this child's own box is narrower
+   than the full project width, so a border on it can never span the
+   full card width (confirmed as a real, visible regression: the top
+   divider rendered inset to match the hero gutter instead of spanning
+   edge-to-edge). `:has(+ met-tabs)` finds whichever child actually
+   immediately precedes <met-tabs> - either a direct project child (no
+   heading) or a child of the section wrapper (the realistic case).
+   `margin-block-end: 0` joins the content flush against that line -
+   DokuWiki's own heading/paragraph bottom margins would otherwise leave
+   a stray gap before it. */
 met-project:not([layout="box"]) > :not(met-tabs):has(+ met-tabs),
 met-project:not([layout="box"]) > [class^="level"] > :not(met-tabs):has(+ met-tabs) {
   padding-block-end: clamp(22px, 2.2cqi, 28px);
-  border-bottom: 1px solid var(--met-project-divider-color);
   margin-block-end: 0;
 }
 /* Content AFTER </met-tabs> (uncommon, but handled the same way as
@@ -260,41 +265,51 @@ met-project:not([layout="box"]) > [class^="level"] > :not(met-tabs):last-child {
   }
 }
 
-/* ---- tab strip: stays edge-to-edge (no inline inset of its own - see
-   the hero rule above for why the divider lines live on the hero/panel
-   sides instead; the breakout margin above handles the section-wrapper
-   case specifically). `--met-tabs-panel-gap: 0` removes Tabs' own
-   default 16px gap before the active panel, so the pane begins
-   immediately below the tab strip's own existing bottom divider
-   (`.met-tabs__tablist`'s `border-block-end`, already full-width here
-   since <met-tabs> is a plain block box filling this now-unpadded
-   container) - one divider above, one below, no gap either side.
-   Deliberately NOT using the public `--met-tabs-padding-inline` custom
-   property for the tablist's own INLINE inset below - Tabs.css's own
-   `variant="soft"/"underline"/"pill"/"bordered"/"minimal"` rules (every
-   variant except `"legacy"`, CORSIPP's own `variant="soft"` included)
-   hardcode `padding-inline: 0` as a literal value, not `var(...)`,
-   which silently defeats that custom property outright (confirmed
-   empirically in a real browser, not assumed from reading the
-   stylesheet). `::part(tablist)` - the public, documented Shadow Parts
-   API, not a private internal class - DOES win over that literal value
-   regardless of variant (also confirmed empirically), so it's the only
-   mechanism that actually works here. ---- */
+/* ---- tab strip: stays edge-to-edge (no inline inset of its own - the
+   breakout margin above handles the section-wrapper case specifically),
+   so BOTH divider lines end up genuinely full-width: the TOP one is
+   <met-tabs>'s own top border, added here (never on the hero content
+   that precedes it - see that rule's own comment on why that can't span
+   the full width); the BOTTOM one is Tabs' own existing internal
+   `.met-tabs__tablist { border-block-end }`, already full-width for the
+   identical reason (the tablist fills <met-tabs>'s own now-edge-to-edge
+   box). Two declarations, two different elements, never a doubled line
+   on the same edge. `:not(:first-child)` on the direct-child branch
+   skips the border when <met-tabs> is genuinely the project's only/
+   first content (nothing to divide it from); the wrapped branch always
+   gets it unconditionally - a `[class^="level"]` wrapper only exists
+   because a heading opened it, so hero content always precedes it
+   regardless of whether <met-tabs> is that wrapper's own first child.
+   `--met-tabs-panel-gap: 0` removes Tabs' own default 16px gap before
+   the active panel, so the pane begins immediately below the tab
+   strip's own bottom divider - no gap on either side of the strip. ---- */
+met-project:not([layout="box"]) > met-tabs:not(:first-child),
+met-project:not([layout="box"]) > [class^="level"] > met-tabs {
+  border-top: 1px solid var(--met-project-divider-color);
+}
 met-project:not([layout="box"]) > met-tabs,
 met-project:not([layout="box"]) > [class^="level"] > met-tabs {
   --met-tabs-panel-gap: 0px;
 }
+/* The tab-strip's own NAVIGATION gutter - deliberately its own smaller,
+   dedicated `--met-project-tabs-inline` value, not the hero/pane gutter
+   reused: the prototype insets the tab labels less than the title/
+   metadata area (comfortable breathing room from the card edge, never
+   flush against it, but also never as generous as the hero inset).
+   Applied via `::part(tablist)` - the public, documented Shadow Parts
+   API - not the `--met-tabs-padding-inline` custom property: Tabs.css's
+   own `variant="soft"/"underline"/"pill"/"bordered"/"minimal"` rules
+   (every variant except `"legacy"`, CORSIPP's own `variant="soft"`
+   included) hardcode `padding-inline: 0` as a literal value, not
+   `var(...)`, which silently defeats that custom property outright
+   regardless of what Project sets it to (confirmed empirically in a
+   real browser, not assumed from reading the stylesheet); `::part()`
+   DOES win over that literal value regardless of variant (also
+   confirmed empirically), so it's the only mechanism that actually
+   works here. */
 met-project:not([layout="box"]) > met-tabs::part(tablist),
 met-project:not([layout="box"]) > [class^="level"] > met-tabs::part(tablist) {
-  padding-inline: var(--met-project-article-inline);
-}
-@container met-project (max-width: 720px) {
-  met-project:not([layout="box"]) > met-tabs::part(tablist),
-  met-project:not([layout="box"]) > [class^="level"] > met-tabs::part(tablist) {
-    /* The prototype's own distinct mobile tab-strip inset (8px) - not
-       the same value as the 18px hero/pane gutter at this width. */
-    padding-inline: 8px;
-  }
+  padding-inline: var(--met-project-tabs-inline);
 }
 
 /* ---- panel/pane: project-scoped padding on a <met-tab> child of the
@@ -478,6 +493,16 @@ met-project[padding="lg"] {
     padding: 0;
     border-bottom: 0;
     margin-block-end: revert;
+    margin-inline: revert;
+  }
+  /* <met-tabs> own top divider/breakout margin, reset separately - the
+     selectors above deliberately exclude it (it needs `border-top`
+     reset, not `border-bottom`, and its own `margin-inline` is the
+     section-wrapper breakout, not the hero/panel spacing the shared
+     reset above targets). */
+  met-project:not([layout="box"]) > met-tabs,
+  met-project:not([layout="box"]) > [class^="level"] > met-tabs {
+    border-top: 0;
     margin-inline: revert;
   }
 }

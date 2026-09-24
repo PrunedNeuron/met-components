@@ -174,14 +174,20 @@ export const projectContract = defineComponentContract<ProjectProps>()({
     {
       name: "--met-project-article-inline",
       description:
-        'layout="article" only: the hero/tab-strip inline gutter (desktop: fluid up to 56px; ≤720px container width: 18px).',
-      default: "clamp(26px, 4.6cqi, 56px)",
+        'layout="article" only: the hero (title/metadata) inline gutter - a single fluid clamp() driven by this element\'s own container-query width, from 18px at narrow widths up to 56px on a wide desktop card.',
+      default: "clamp(18px, 4.6cqi, 56px)",
+    },
+    {
+      name: "--met-project-tabs-inline",
+      description:
+        'layout="article" only: the tab strip\'s own dedicated NAVIGATION gutter (applied via `::part(tablist)`) - deliberately smaller than the hero gutter above, since the prototype insets the tab labels less than the title/metadata area. Fluid from 8px at narrow widths up to 26px on a wide desktop card.',
+      default: "clamp(8px, 2.2cqi, 26px)",
     },
     {
       name: "--met-project-article-pane-inline",
       description:
-        "layout=\"article\" only: the tab panel's own padding basis (desktop: fluid up to 54px, applied to every side; ≤720px container width: 18px, used for the panel's inline sides only).",
-      default: "clamp(24px, 5cqi, 54px)",
+        'layout="article" only: the tab panel\'s own padding basis (desktop: fluid up to 54px, applied to every side; ≤720px container width: 24px/18px/36px, set directly on the panel).',
+      default: "clamp(18px, 5cqi, 54px)",
     },
     {
       name: "--met-project-reading-width",

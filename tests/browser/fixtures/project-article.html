@@ -14,7 +14,7 @@
      would be a real drift risk; a <link> in <head> is render-blocking the
      same way an inline <style> is, so this is behaviorally identical for
      every test that loads this page. -->
-<style>met-tabs, met-tab { display: block; }</style>
+<style>body { margin: 0; } met-tabs, met-tab { display: block; }</style>
 <link rel="stylesheet" href="./text.css" />
 <link rel="stylesheet" href="./project.css" />
 </head>

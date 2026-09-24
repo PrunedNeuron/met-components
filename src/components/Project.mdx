@@ -87,16 +87,21 @@ has no hero/tabs structure to speak of.
 
 - **`article`** (default) - the composition described above: every
   top-level heading/metadata piece except `<met-tabs>` gets a responsive
-  hero gutter (`--met-project-article-inline`); whichever of those
-  pieces immediately precedes `<met-tabs>` gets a single bottom divider
-  line; the tab strip stays edge-to-edge, its own tablist gutter widened
-  to match via `::part(tablist)` (not the `--met-tabs-padding-inline`
-  custom property - Tabs.css's own `variant="soft"`/`"underline"`/
-  `"pill"`/`"bordered"`/`"minimal"` rules hardcode `padding-inline: 0` as
-  a literal value there, which silently defeats a plain custom-property
-  override regardless of variant; `::part(tablist)`, the standard Shadow
-  Parts API, is the one mechanism that actually wins); each top-level
-  `<met-tab>` gets prototype-equivalent panel padding
+  hero gutter (`--met-project-article-inline`); `<met-tabs>` itself gets
+  a single top divider line (its own top border - never drawn on the
+  hero content that precedes it, since that content's own inline padding
+  would inset the line short of the card's full width) and keeps its
+  existing bottom divider (Tabs' own internal tablist border, already
+  full-width); the tab strip stays edge-to-edge, its own SMALLER,
+  dedicated navigation gutter (`--met-project-tabs-inline` - distinct
+  from, and narrower than, the hero gutter) applied via `::part(tablist)`
+  (not the `--met-tabs-padding-inline` custom property - Tabs.css's own
+  `variant="soft"`/`"underline"`/`"pill"`/`"bordered"`/`"minimal"` rules
+  hardcode `padding-inline: 0` as a literal value there, which silently
+  defeats a plain custom-property override regardless of variant;
+  `::part(tablist)`, the standard Shadow Parts API, is the one mechanism
+  that actually wins); each top-level `<met-tab>` gets prototype-equivalent
+  panel padding
   (`--met-project-article-pane-inline`); and each direct child of that
   panel (a heading, `<met-text>`, a figure, ...) is centered to a 930px
   reading column (`--met-project-reading-width`). A narrow container also
@@ -166,8 +171,10 @@ For exact, site-specific tuning without expanding the prop API further:
 - `--met-project-radius`
 - `--met-project-shadow`
 - `--met-project-padding`
-- `--met-project-article-inline` - `layout="article"`'s hero/tab-strip
-  inline gutter.
+- `--met-project-article-inline` - `layout="article"`'s hero (title/
+  metadata) inline gutter.
+- `--met-project-tabs-inline` - `layout="article"`'s dedicated,
+  smaller tab-strip navigation gutter (applied via `::part(tablist)`).
 - `--met-project-article-pane-inline` - `layout="article"`'s panel
   padding basis.
 - `--met-project-reading-width` - `layout="article"`'s centered
