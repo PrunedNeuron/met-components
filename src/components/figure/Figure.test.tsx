@@ -134,6 +134,23 @@ describe("Figure", () => {
     expect(figure?.className).not.toContain("met-figure--frame");
   });
 
+  it('variant="modern" combined with modifiers="quiet" carries both classes, so the CSS combination rule (.met-figure--modern.met-figure--quiet) can match - the actual chrome-suppression is a CSS cascade fact verified in the Playwright spec, not something jsdom can assert', () => {
+    const { container } = render(
+      <Figure src="img.png" caption="x" variant="modern" modifiers="quiet" />,
+    );
+    const figure = container.querySelector("figure");
+    expect(figure).toHaveClass("met-figure--modern", "met-figure--quiet");
+  });
+
+  it('captionDivider is suppressed for variant="modern" + modifiers="quiet" together, same as quiet alone', () => {
+    const { container } = render(
+      <Figure src="img.png" caption="x" variant="modern" modifiers="quiet" />,
+    );
+    expect(container.querySelector("figure")?.className).not.toContain(
+      "met-figure--caption-divider",
+    );
+  });
+
   describe('variant="modern" as a preset (existing appearance props override it)', () => {
     // These only assert the override var is ABSENT/PRESENT on the wrapper's
     // inline style - jsdom cannot resolve CSS var()/color-mix() cascade at
@@ -206,7 +223,7 @@ describe("Figure", () => {
       expect(figure.style.getPropertyValue("--met-figure-bg")).toBe("#f7f7f7");
     });
 
-    it("a non-modern variant never gets the override vars either, even with explicit shadow/radius/border-*", () => {
+    it("explicit shadow/radius on a non-modern variant still emit the shared override vars - the JS-side writing isn't modern-gated, only the CSS that consumes them is", () => {
       const { container } = render(
         <Figure
           src="img.png"

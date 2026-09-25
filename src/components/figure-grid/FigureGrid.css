@@ -346,7 +346,7 @@ button.met-figure-grid-item__media:focus-visible {
    to each real item's own <figure> instead, for legacy images[] entries
    directly and for a slotted <met-figure> child as an implicit
    figureDefaults.variant default (see that file's own
-   slottedFigureDefaults comment) - so a modern grid reads as a set of
+   effectiveFigureDefaults comment) - so a modern grid reads as a set of
    individually-carded figures rather than one big card wrapping the
    whole collection. Shares its actual token values with Figure.css's own
    .met-figure--modern via figure-base.css's :host block. */

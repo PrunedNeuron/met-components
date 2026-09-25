@@ -691,6 +691,50 @@ button.met-figure__media {
   opacity: 0.85;
 }
 
+/* quiet + modern: quiet's own defining promise ("zero chrome anywhere",
+   above) must win outright when both are combined
+   (variant="modern" modifiers="quiet", or modifiers="modern quiet") -
+   without this, modern's own outer-card chrome (elevated surface, border,
+   shadow, radius/clipping, padded caption section) would still show
+   through, silently breaking that promise. Scoped narrowly to this exact
+   two-class combination - plain modern and plain quiet (the overwhelming
+   majority of usage) are completely untouched by any rule below. */
+.met-figure--modern.met-figure--quiet {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  /* Restores the plain (non-modern) figure's own un-rounded, un-clipped
+     shape - modern's own overflow:hidden exists only to clip the media to
+     the card's rounded corners, which no longer apply here; left in
+     place, it would keep invisibly clipping content (e.g. a hover-lift
+     shadow or focus ring) to a now-chromeless, still-hidden card box. */
+  border-radius: 0;
+  overflow: visible;
+}
+.met-figure--modern.met-figure--quiet .met-figure__media {
+  /* modern's own .met-figure--modern .met-figure__media rule
+     unconditionally zeroes border-radius (correct for modern alone, since
+     the card clips to its own rounding) - restored here to the ordinary,
+     generic --met-figure-radius token instead, so quiet's own media
+     geometry (whatever radius/shadow/border the plain .met-figure__media
+     base rule and quiet's own !important media rule above already
+     produce for quiet alone) is preserved rather than forced square. */
+  border-radius: var(--met-figure-radius);
+}
+.met-figure--modern.met-figure--quiet:not(.met-figure--overlay) .met-figure__caption {
+  /* The exact same recipe quiet alone already produces (this file's
+     .met-figure--quiet .met-figure__caption rule above, layered on the
+     base .met-figure__caption rule's own margin-top/padding/color) -
+     restored here in place of modern's own literal caption
+     padding/color/font-size/line-height. */
+  margin-top: var(--met-figure-gap);
+  padding: 0;
+  color: var(--met-figure-caption-color);
+  font-size: calc(var(--met-figure-caption-size) * 0.9);
+  line-height: normal;
+  opacity: 0.85;
+}
+
 @container (min-width: 640px) {
   .met-figure--float-left,
   .met-figure--float-right {

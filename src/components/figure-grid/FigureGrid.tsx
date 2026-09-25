@@ -541,7 +541,7 @@ export function FigureGrid({
   captionStyle = "default",
   captionTextWrap = "wrap",
   captionPosition,
-  captionDivider = "auto",
+  captionDivider,
   captionMinWidth,
   width,
   columns,
@@ -617,7 +617,7 @@ export function FigureGrid({
   // class wrapping the WHOLE collection in one big card; it applies per
   // item instead: each legacy images[] entry's own GridItem card directly
   // (isModern prop, below), and for slotted <met-figure> children, as an
-  // implicit figureDefaults.variant default (slottedFigureDefaults,
+  // implicit figureDefaults.variant default (effectiveFigureDefaults,
   // below) - so the grid's own variant="modern" already works
   // consistently for both authoring forms with no figure-defaults needed.
   // Passing "modern" to addKnownModifier here would just add it to
@@ -651,10 +651,22 @@ export function FigureGrid({
   // just because this mechanism exists, which is new, unrequested
   // behavior for every existing non-modern FigureGrid. captionDivider is
   // NOT gated on isModernVariant - it's a general, variant-independent
-  // concept, so an explicit grid-level "none"/"line" flows to children
-  // regardless of the grid's own variant; "auto" itself is never injected
-  // (gated on `!== "auto"` instead), since "auto" is meaningless without
-  // knowing the CHILD's own resolved variant.
+  // concept, so an explicit grid-level value flows to children regardless
+  // of the grid's own variant.
+  //
+  // captionDivider is gated on `!== undefined`, NOT `!== "auto"` - those
+  // are different things. `captionDivider` is destructured WITHOUT a
+  // default above specifically so this distinction survives: the custom-
+  // element adapter never injects a contract's builtin `default` as a
+  // prop value (only a real attribute or a genuine runtime-config
+  // override reaches here), so `captionDivider === undefined` means
+  // "author/runtime genuinely never set this," while an explicit
+  // `caption-divider="auto"` (written out loud, or supplied by a
+  // site-wide runtime default) is a real, present value indistinguishable
+  // from `"none"`/`"line"` at this layer - and must participate in the
+  // same gap-fill precedence they do, so it can still override a LOWER
+  // Figure builtin/runtime default of e.g. "line". Only a genuinely
+  // absent `captionDivider` here injects nothing at all.
   //
   // Deliberately NOT folded into validFigureDefaults itself - the legacy
   // images[] path (GridItem's own figureDefaults prop, effectiveLoadAnimation,
@@ -672,7 +684,7 @@ export function FigureGrid({
       ...(isModernVariant && borderWidth !== undefined && { borderWidth }),
       ...(isModernVariant && borderColor !== undefined && { borderColor }),
       ...(isModernVariant && borderOpacity !== undefined && { borderOpacity }),
-      ...(captionDivider !== "auto" && { captionDivider }),
+      ...(captionDivider !== undefined && { captionDivider }),
     };
     const gaps = Object.fromEntries(
       Object.entries(gridLevelDefaults).filter(
@@ -699,11 +711,17 @@ export function FigureGrid({
   // (minus the overlay/quiet checks, which GridItem applies itself per
   // item against its own resolved captionOverlay - a legacy entry's
   // overlay state is per-image, not grid-wide, unlike quiet, which isn't
-  // even a FigureGrid-level concept). "auto" only shows it for
-  // variant="modern"; "line" shows it regardless of variant; "none"
-  // always suppresses it.
+  // even a FigureGrid-level concept). Resolved against the SAME "auto"
+  // builtin fallback a standalone Figure applies (captionDivider is
+  // destructured without a default above, specifically so an explicit
+  // "auto" survives the inheritance gap-fill above unchanged from a
+  // genuinely absent value - see that block's own comment) - "auto" only
+  // shows it for variant="modern"; "line" shows it regardless of variant;
+  // "none" always suppresses it.
+  const resolvedCaptionDivider = captionDivider ?? "auto";
   const isCaptionDivider =
-    captionDivider !== "none" && (captionDivider === "line" || isModernVariant);
+    resolvedCaptionDivider !== "none" &&
+    (resolvedCaptionDivider === "line" || isModernVariant);
   if (captionPosition === "top") applied.add("caption-top");
   const activeHoverEffects = parseModifiers(
     hoverEffect,

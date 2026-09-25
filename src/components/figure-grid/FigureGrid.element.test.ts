@@ -280,6 +280,78 @@ describe("<met-figure-grid> custom element (real attribute path)", () => {
     document.body.removeChild(el);
   });
 
+  it("no caption-divider attribute on the grid at all: nothing is injected into a slotted child (the built-in 'auto' default is never itself pushed down as a real attribute)", async () => {
+    const el = document.createElement("met-figure-grid");
+    const child = document.createElement("met-figure");
+    child.setAttribute("src", "a.png");
+    el.appendChild(child);
+    document.body.appendChild(el);
+
+    await waitFor(() => {
+      expect(child.shadowRoot?.querySelector("figure")).toBeInTheDocument();
+    });
+    expect(child).not.toHaveAttribute("caption-divider");
+
+    document.body.removeChild(el);
+  });
+
+  it('an EXPLICIT grid-level caption-divider="auto" genuinely becomes the slotted child\'s collection default (a real attribute reaches the child) - distinct from the grid never setting caption-divider at all', async () => {
+    const el = document.createElement("met-figure-grid");
+    el.setAttribute("caption-divider", "auto");
+    const child = document.createElement("met-figure");
+    child.setAttribute("src", "a.png");
+    el.appendChild(child);
+    document.body.appendChild(el);
+
+    await waitFor(() => {
+      expect(child.shadowRoot?.querySelector("figure")).toBeInTheDocument();
+    });
+    // The explicit "auto" was genuinely propagated as a real attribute -
+    // not silently treated the same as the grid never setting it (see the
+    // preceding test, where no attribute is injected at all). This is the
+    // structural proof that an explicit "auto" can still win over a lower
+    // (e.g. runtime Figure) default of something else, like "line" -
+    // without this, an explicit "auto" would be indistinguishable from
+    // "unset" and would never override anything.
+    expect(child).toHaveAttribute("caption-divider", "auto");
+
+    document.body.removeChild(el);
+  });
+
+  it("a slotted child's own explicit caption-divider beats an explicit grid-level value", async () => {
+    const el = document.createElement("met-figure-grid");
+    el.setAttribute("caption-divider", "line");
+    const child = document.createElement("met-figure");
+    child.setAttribute("src", "a.png");
+    child.setAttribute("caption-divider", "none");
+    el.appendChild(child);
+    document.body.appendChild(el);
+
+    await waitFor(() => {
+      expect(child.shadowRoot?.querySelector("figure")).toBeInTheDocument();
+    });
+    expect(child).toHaveAttribute("caption-divider", "none");
+
+    document.body.removeChild(el);
+  });
+
+  it("figure-defaults.captionDivider beats the grid-level caption-divider gap-fill", async () => {
+    const el = document.createElement("met-figure-grid");
+    el.setAttribute("caption-divider", "line");
+    el.setAttribute("figure-defaults", '{"captionDivider":"none"}');
+    const child = document.createElement("met-figure");
+    child.setAttribute("src", "a.png");
+    el.appendChild(child);
+    document.body.appendChild(el);
+
+    await waitFor(() => {
+      expect(child.shadowRoot?.querySelector("figure")).toBeInTheDocument();
+    });
+    expect(child).toHaveAttribute("caption-divider", "none");
+
+    document.body.removeChild(el);
+  });
+
   it("removing the grid-level shadow re-resolves a slotted child back to no override var", async () => {
     const el = document.createElement("met-figure-grid");
     el.setAttribute("variant", "modern");

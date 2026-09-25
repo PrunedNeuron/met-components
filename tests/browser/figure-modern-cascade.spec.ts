@@ -68,6 +68,8 @@ async function mediaComputedStyle(
     return {
       backgroundColor: style.backgroundColor,
       borderTopWidth: style.borderTopWidth,
+      borderTopColor: style.borderTopColor,
+      borderRadius: style.borderTopLeftRadius,
       boxShadow: style.boxShadow,
     };
   }, id);
@@ -95,16 +97,30 @@ test.describe('variant="modern" as a preset - real cascade/fallback behavior', (
     await page.goto("/figure-grid-slotted.html");
   });
 
-  test("modern's own default border/radius are its literal preset values, not the generic :host defaults", async ({
+  test("modern's own default border/radius/shadow are its literal preset values, not the generic :host defaults", async ({
     page,
   }) => {
     await mountFigure(page, "modern-default", {
       variant: "modern",
       caption: "x",
     });
+    // Also mounted here (not just in the shadow="none" test below) so this
+    // one test alone proves modern's default shadow is neither empty nor
+    // coincidentally identical to an ordinary figure's own invisible
+    // default - i.e. that modern really does supply its own subtle preset
+    // shadow out of the box, not just that shadow="none" can remove it.
+    await mountFigure(page, "plain-baseline-for-default", { caption: "x" });
+
     const style = await cardComputedStyle(page, "modern-default");
+    const plainBaseline = await mediaComputedStyle(
+      page,
+      "plain-baseline-for-default",
+    );
     expect(style.borderRadius).toBe("14px");
     expect(style.borderTopWidth).toBe("1px");
+    expect(style.boxShadow).not.toBe("none");
+    expect(style.boxShadow).not.toBe("");
+    expect(style.boxShadow).not.toBe(plainBaseline.boxShadow);
   });
 
   test("shadow=\"none\" removes modern's own default shadow entirely - resolves the same as an ordinary figure's own (invisible) default shadow", async ({
@@ -185,11 +201,34 @@ test.describe('variant="modern" as a preset - real cascade/fallback behavior', (
       "border-opacity": "1",
       caption: "x",
     });
-    const style = await cardComputedStyle(page, "modern-border-color");
-    // border-opacity=1 fully resolves color-mix to the override color alone
-    // - Chromium serializes a color-mix() result through the CSS Color 4
-    // color() function rather than back to rgb(), even at 100%.
-    expect(style.borderTopColor).toBe("color(srgb 1 0 0)");
+    // The plain (non-modern) .met-figure__media base rule resolves
+    // borderColor/borderOpacity through the exact same
+    // `color-mix(in srgb, <color> calc(<opacity> * 100%), transparent)`
+    // formula (Figure.css) - comparing against it verifies the override
+    // took effect without hardcoding Chromium's own current color-mix()
+    // serialization (CSS Color 4's color() function rather than rgb(),
+    // even at 100% - a detail that could change across browser versions).
+    await mountFigure(page, "plain-border-color", {
+      "border-width": "1",
+      "border-color": "rgb(255, 0, 0)",
+      "border-opacity": "1",
+      caption: "x",
+    });
+
+    const modern = await cardComputedStyle(page, "modern-border-color");
+    const plain = await mediaComputedStyle(page, "plain-border-color");
+    expect(modern.borderTopColor).toBe(plain.borderTopColor);
+    // And it genuinely differs from modern's own neutral preset default -
+    // the override actually took effect, not just coincidentally equal.
+    await mountFigure(page, "modern-default-border-color", {
+      variant: "modern",
+      caption: "x",
+    });
+    const modernDefault = await cardComputedStyle(
+      page,
+      "modern-default-border-color",
+    );
+    expect(modern.borderTopColor).not.toBe(modernDefault.borderTopColor);
   });
 
   test("background overrides the media placeholder only - the outer card's own surface is untouched", async ({
@@ -263,5 +302,102 @@ test.describe('variant="modern" as a preset - real cascade/fallback behavior', (
     });
     const style = await cardComputedStyle(page, "modern-full-bleed");
     expect(style.borderRadius).toBe("0px");
+  });
+
+  test("modifiers=\"quiet\" wins over modern's own chrome when combined - no outer border/shadow/surface/caption padding/divider, and the media keeps quiet's ordinary (non-square) geometry", async ({
+    page,
+  }) => {
+    await mountFigure(page, "modern-quiet", {
+      variant: "modern",
+      modifiers: "quiet",
+      caption: "x",
+    });
+    // Plain quiet (no modern) - the ground truth this combination must
+    // match, rather than a set of independently-guessed values.
+    await mountFigure(page, "quiet-only", {
+      modifiers: "quiet",
+      caption: "x",
+    });
+
+    const modernQuietCard = await cardComputedStyle(page, "modern-quiet");
+    const quietOnlyCard = await cardComputedStyle(page, "quiet-only");
+    expect(modernQuietCard.borderTopWidth).toBe("0px");
+    expect(modernQuietCard.boxShadow).toBe("none");
+    expect(modernQuietCard.borderRadius).toBe(quietOnlyCard.borderRadius);
+    expect(modernQuietCard.backgroundColor).toBe(quietOnlyCard.backgroundColor);
+
+    const modernQuietMedia = await mediaComputedStyle(page, "modern-quiet");
+    const quietOnlyMedia = await mediaComputedStyle(page, "quiet-only");
+    // Not forced square (border-radius: 0) by modern's own media rule -
+    // matches plain quiet's own (non-zero, generic) media radius exactly.
+    expect(modernQuietMedia.borderRadius).toBe(quietOnlyMedia.borderRadius);
+    expect(modernQuietMedia.borderRadius).not.toBe("0px");
+
+    const modernQuietCaption = await captionBorders(page, "modern-quiet");
+    expect(modernQuietCaption.borderTopWidth).toBe("0px");
+    expect(modernQuietCaption.borderBottomWidth).toBe("0px");
+
+    const modernQuietClass = await page.evaluate(() => {
+      const fig = document.getElementById("modern-quiet") as HTMLElement;
+      return fig.shadowRoot?.querySelector("figure")?.className ?? "";
+    });
+    expect(modernQuietClass).not.toContain("met-figure--caption-divider");
+  });
+});
+
+test.describe('<met-figure-grid> variant="modern" - the separate .met-figure-grid-item--modern selector also consumes the override chain', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/figure-grid-slotted.html");
+  });
+
+  test('shadow="none" radius="8" on a legacy images[] grid overrides every modern item, with no doubled inner image border', async ({
+    page,
+  }) => {
+    await page.evaluate(
+      ({ src }) => {
+        const grid = document.createElement("met-figure-grid");
+        grid.setAttribute("variant", "modern");
+        grid.setAttribute("shadow", "none");
+        grid.setAttribute("radius", "8");
+        grid.setAttribute(
+          "images",
+          JSON.stringify([
+            { src, alt: "A" },
+            { src, alt: "B" },
+          ]),
+        );
+        document.querySelector("#host")?.appendChild(grid);
+      },
+      { src: IMG },
+    );
+    await page.waitForFunction(
+      () => customElements.get("met-figure-grid") !== undefined,
+    );
+
+    const { itemStyle, imgBorderWidth } = await page.evaluate(() => {
+      const grid = document.querySelector("met-figure-grid") as HTMLElement;
+      const item = grid.shadowRoot?.querySelector(
+        ".met-figure-grid-item--modern",
+      ) as HTMLElement;
+      const img = item.querySelector(
+        ".met-figure-grid-item__img",
+      ) as HTMLElement;
+      const style = getComputedStyle(item);
+      return {
+        itemStyle: {
+          boxShadow: style.boxShadow,
+          borderRadius: style.borderTopLeftRadius,
+        },
+        imgBorderWidth: getComputedStyle(img).borderTopWidth,
+      };
+    });
+
+    // shadow="none" resolves through SHADOW_PRESETS.none's own all-zero,
+    // fully-transparent value (a real, invisible box-shadow declaration),
+    // not literally "none" - same Chromium serialization already
+    // established in the Figure-level shadow="none" test above.
+    expect(itemStyle.boxShadow).toBe("rgba(0, 0, 0, 0) 0px 0px 0px 0px");
+    expect(itemStyle.borderRadius).toBe("8px");
+    expect(imgBorderWidth).toBe("0px");
   });
 });
