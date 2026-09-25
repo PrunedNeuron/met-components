@@ -105,6 +105,31 @@ describe("<met-figure> custom element (real attribute path)", () => {
     document.body.removeChild(el);
   });
 
+  it('a real <met-figure variant="modern"> with no shadow attribute has element.shadow undefined, no shadow attribute, and writes no --met-figure-shadow-override - the custom-element adapter installs a `shadow` accessor for every contract prop regardless of whether it\'s set, so this checks the resolved value/attribute/CSS-var, not own-property presence', async () => {
+    const el = document.createElement("met-figure") as HTMLElement & {
+      shadow?: string;
+    };
+    el.setAttribute("src", "img.png");
+    el.setAttribute("caption", "x");
+    el.setAttribute("variant", "modern");
+    document.body.appendChild(el);
+
+    await waitFor(() => {
+      expect(el.shadowRoot?.querySelector("figure")).toHaveClass(
+        "met-figure--modern",
+      );
+    });
+
+    expect(el.shadow).toBeUndefined();
+    expect(el.hasAttribute("shadow")).toBe(false);
+    const wrapper = el.shadowRoot?.querySelector("div") as HTMLElement;
+    expect(wrapper.style.getPropertyValue("--met-figure-shadow-override")).toBe(
+      "",
+    );
+
+    document.body.removeChild(el);
+  });
+
   describe("body-caption (real DokuWiki/component content authored inside the figure, see dokuwiki-plugin/metcomponents/syntax/figure-caption.php)", () => {
     it("projects a real light-DOM `[slot=caption]` child via a native <slot>, not as a string", async () => {
       const el = document.createElement("met-figure");

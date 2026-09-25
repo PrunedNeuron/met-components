@@ -167,6 +167,146 @@ describe("<met-figure-grid> custom element (real attribute path)", () => {
     document.body.removeChild(el);
   });
 
+  it('grid-level variant="modern" + shadow="none" give a slotted child with no own shadow the override var, without needing figure-defaults', async () => {
+    const el = document.createElement("met-figure-grid");
+    el.setAttribute("variant", "modern");
+    el.setAttribute("shadow", "none");
+    const child = document.createElement("met-figure");
+    child.setAttribute("src", "a.png");
+    el.appendChild(child);
+    document.body.appendChild(el);
+
+    await waitFor(() => {
+      expect(child.shadowRoot?.querySelector("figure")).toHaveClass(
+        "met-figure--modern",
+      );
+    });
+    const wrapper = child.shadowRoot?.querySelector("div") as HTMLElement;
+    expect(
+      wrapper.style.getPropertyValue("--met-figure-shadow-override"),
+    ).not.toBe("");
+
+    document.body.removeChild(el);
+  });
+
+  it("an explicit figure-defaults.shadow beats the grid-level shadow gap-fill", async () => {
+    const el = document.createElement("met-figure-grid");
+    el.setAttribute("variant", "modern");
+    el.setAttribute("shadow", "strong");
+    el.setAttribute("figure-defaults", '{"shadow":"soft"}');
+    const child = document.createElement("met-figure");
+    child.setAttribute("src", "a.png");
+    el.appendChild(child);
+    document.body.appendChild(el);
+
+    await waitFor(() => {
+      const wrapper = child.shadowRoot?.querySelector("div") as HTMLElement;
+      expect(
+        wrapper.style.getPropertyValue("--met-figure-shadow-override"),
+      ).not.toBe("");
+    });
+    // "soft" (figure-defaults) won, not "strong" (the grid-level gap-fill
+    // value) - useFigureChildren.ts applies a resolved figureDefaults
+    // value as a real attribute on the child, so this checks the actual
+    // value that landed, not just that some override fired.
+    expect(child).toHaveAttribute("shadow", "soft");
+
+    document.body.removeChild(el);
+  });
+
+  it("a child's own explicit shadow beats both figure-defaults and the grid-level value", async () => {
+    const el = document.createElement("met-figure-grid");
+    el.setAttribute("variant", "modern");
+    el.setAttribute("shadow", "strong");
+    el.setAttribute("figure-defaults", '{"shadow":"soft"}');
+    const child = document.createElement("met-figure");
+    child.setAttribute("src", "a.png");
+    child.setAttribute("shadow", "none");
+    el.appendChild(child);
+    document.body.appendChild(el);
+
+    await waitFor(() => {
+      expect(child.shadowRoot?.querySelector("figure")).toHaveClass(
+        "met-figure--modern",
+      );
+    });
+    expect(child).toHaveAttribute("shadow", "none");
+
+    document.body.removeChild(el);
+  });
+
+  it("a non-modern grid never propagates shadow/radius/border-* to a slotted child, even when the grid itself sets them", async () => {
+    const el = document.createElement("met-figure-grid");
+    el.setAttribute("shadow", "strong");
+    el.setAttribute("radius", "20");
+    const child = document.createElement("met-figure");
+    child.setAttribute("src", "a.png");
+    el.appendChild(child);
+    document.body.appendChild(el);
+
+    await waitFor(() => {
+      expect(child.shadowRoot?.querySelector("figure")).toBeInTheDocument();
+    });
+    const wrapper = child.shadowRoot?.querySelector("div") as HTMLElement;
+    expect(wrapper.style.getPropertyValue("--met-figure-shadow-override")).toBe(
+      "",
+    );
+    expect(wrapper.style.getPropertyValue("--met-figure-radius-override")).toBe(
+      "",
+    );
+
+    document.body.removeChild(el);
+  });
+
+  it('grid-level caption-divider="none" suppresses a slotted child\'s divider even under variant="modern", and propagates regardless of variant (unlike the 5 style props)', async () => {
+    const el = document.createElement("met-figure-grid");
+    el.setAttribute("variant", "modern");
+    el.setAttribute("caption-divider", "none");
+    const child = document.createElement("met-figure");
+    child.setAttribute("src", "a.png");
+    child.setAttribute("caption", "x");
+    el.appendChild(child);
+    document.body.appendChild(el);
+
+    await waitFor(() => {
+      expect(child.shadowRoot?.querySelector("figure")).toHaveClass(
+        "met-figure--modern",
+      );
+    });
+    expect(
+      child.shadowRoot?.querySelector("figure")?.className ?? "",
+    ).not.toContain("met-figure--caption-divider");
+
+    document.body.removeChild(el);
+  });
+
+  it("removing the grid-level shadow re-resolves a slotted child back to no override var", async () => {
+    const el = document.createElement("met-figure-grid");
+    el.setAttribute("variant", "modern");
+    el.setAttribute("shadow", "none");
+    const child = document.createElement("met-figure");
+    child.setAttribute("src", "a.png");
+    el.appendChild(child);
+    document.body.appendChild(el);
+
+    await waitFor(() => {
+      const wrapper = child.shadowRoot?.querySelector("div") as HTMLElement;
+      expect(
+        wrapper.style.getPropertyValue("--met-figure-shadow-override"),
+      ).not.toBe("");
+    });
+
+    el.removeAttribute("shadow");
+    await waitFor(() => {
+      const wrapper = child.shadowRoot?.querySelector("div") as HTMLElement;
+      expect(
+        wrapper.style.getPropertyValue("--met-figure-shadow-override"),
+      ).toBe("");
+    });
+
+    document.body.removeChild(el);
+  });
+
   it("the legacy wiki-figure-grid tag renders identically to met-figure-grid - the actual point of keeping it registered", async () => {
     const el = document.createElement("wiki-figure-grid");
     el.setAttribute("images", JSON.stringify([{ src: "a.png", alt: "A" }]));

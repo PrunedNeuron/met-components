@@ -149,6 +149,7 @@ const frameDefaults = {
   captionTextWrap: "wrap",
   captionMinWidth: 320,
   captionPosition: "bottom",
+  captionDivider: "auto",
   variant: undefined,
   radius: parsePxToken(
     builtInTheme.radius.md,

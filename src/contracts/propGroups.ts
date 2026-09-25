@@ -83,6 +83,17 @@ export const FRAME_PROP_CONTRACT = {
     security: "none",
     description: "Whether the caption renders above or below the media.",
   },
+  captionDivider: {
+    attribute: "caption-divider",
+    kind: "enum",
+    values: ["auto", "none", "line"],
+    default: "auto",
+    configurableDefault: true,
+    inheritable: true,
+    security: "none",
+    description:
+      'Boundary line between media and caption. "auto" (default): shown for variant="modern", hidden otherwise. "none": always suppressed. "line": shown whenever the caption occupies its own distinct section - suppressed regardless of this value when the caption is overlaid on the media (captionOverlay/"always"/"hover") or variant="quiet" (zero chrome by design), since neither has a separate caption section for a divider to bound.',
+  },
   modifiers: {
     attribute: "modifiers",
     kind: "string",

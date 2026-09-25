@@ -71,6 +71,7 @@ describe("parseFigureDefaults", () => {
       captionTextWrap: "pretty",
       captionMinWidth: 400,
       captionPosition: "top",
+      captionDivider: "line",
       variant: "card",
       radius: 8,
       shadow: "soft",

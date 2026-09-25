@@ -70,6 +70,17 @@ export type FrameProps = {
   /** Whether the caption renders above or below the media. */
   captionPosition?: "top" | "bottom";
   /**
+   * Boundary line between media and caption. `"auto"` (default): shown
+   * for `variant="modern"`, hidden otherwise. `"none"`: always
+   * suppressed. `"line"`: shown whenever the caption occupies its own
+   * distinct section — suppressed regardless of this value when the
+   * caption is overlaid on the media (`captionOverlay`/`"always"`/`"hover"`)
+   * or `variant="quiet"` (zero chrome by design), since neither has a
+   * separate caption section for a divider to bound.
+   * @default "auto"
+   */
+  captionDivider?: "auto" | "none" | "line";
+  /**
    * Legacy space-separated modifier tokens (still fully supported):
    * `natural`, `fit`, `outline`, `overlay`, `reveal`, `card`, `frame`,
    * `quiet`, `float-left`, `float-right`, `caption-top`, `side`,
@@ -162,6 +173,7 @@ export const FRAME_PROP_SCHEMA = {
   captionTextWrap: "string",
   captionMinWidth: "number",
   captionPosition: "string",
+  captionDivider: "string",
   modifiers: "string",
   variant: "string",
   radius: "number",

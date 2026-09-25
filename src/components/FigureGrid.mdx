@@ -277,6 +277,37 @@ own explicit value, which always wins over either:
   <met figure src="tile_1.png" title="Figure 2" variant="card">
 </met>`} />
 
+`variant="modern"` is a **preset, not an isolated system** here too, same
+as on a standalone `<met figure>`: `shadow`/`radius`/`borderWidth`/
+`borderColor`/`borderOpacity` set on the grid still override the matching
+part of modern's own defaults, applied per item — for legacy `images[]`
+entries directly, and as a collection default for slotted children (see
+"Collection defaults" below):
+
+<CodeTabs source={`<met figure-grid images='[{"src":"tile_0.png","alt":""},{"src":"tile_1.png","alt":""},{"src":"tile_2.png","alt":""},{"src":"tile_3.png","alt":""}]' columns="2" variant="modern" shadow="medium" radius="10">`} />
+
+<SwatchGrid>
+  <Swatch label="overridden" value='variant="modern" shadow="medium" radius="10"' description="Each item's own shadow/radius override modern's own subtler defaults, without needing figureDefaults or any per-item prop.">
+    <FigureGrid images={Array.from({ length: 4 }, (_, i) => ({ src: sampleRadarTile(i), alt: "" }))} columns={2} variant="modern" shadow="medium" radius={10} />
+  </Swatch>
+</SwatchGrid>
+
+**Collection defaults for slotted children.** The grid-level `variant`,
+the 5 style props above, and `captionDivider` (see FigureGrid.mdx's own
+API table) each fill only a genuine *gap* in a slotted child's own
+resolved props — never overriding an explicit `figureDefaults` value or
+the child's own explicit prop:
+
+<CodeTabs source={`<met figure-grid variant="modern" shadow="soft" caption-divider="line">
+  <met figure src="tile_0.png" title="Figure 1">
+  <met figure src="tile_1.png" title="Figure 2" shadow="none">
+</met>`} />
+
+Here, Figure 1 (no `shadow` of its own) picks up the grid's `shadow="soft"`
+gap-fill; Figure 2's own explicit `shadow="none"` wins outright, regardless
+of what the grid sets. Both get `caption-divider="line"` from the grid,
+since neither sets its own.
+
 ## `columns` — reflow, not fixed breakpoints
 
 The column count is a continuous formula against the grid's own rendered

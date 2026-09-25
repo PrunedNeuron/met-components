@@ -290,6 +290,42 @@ describe("FigureGrid", () => {
     }
   });
 
+  it("variant=\"modern\" + shadow/radius override propagate to every legacy item's own override vars (via the item's own buildFrameStyleVars-derived inline style, applied grid-wide since legacy images[] entries have no per-item override today)", () => {
+    const { container } = render(
+      <FigureGrid images={images} variant="modern" shadow="none" radius={6} />,
+    );
+    const wrapper = container.firstChild as HTMLElement;
+    expect(
+      wrapper.style.getPropertyValue("--met-figure-shadow-override"),
+    ).not.toBe("");
+    expect(wrapper.style.getPropertyValue("--met-figure-radius-override")).toBe(
+      "6px",
+    );
+  });
+
+  it('caption-divider="none" suppresses the per-item divider class even under variant="modern"', () => {
+    const { container } = render(
+      <FigureGrid images={images} variant="modern" captionDivider="none" />,
+    );
+    const items = container.querySelectorAll(".met-figure-grid-item");
+    for (const item of items) {
+      expect(item.className).not.toContain(
+        "met-figure-grid-item--caption-divider",
+      );
+    }
+  });
+
+  it('captionDivider="auto" (default) applies the divider class per item under variant="modern"', () => {
+    const { container } = render(
+      <FigureGrid images={images} variant="modern" />,
+    );
+    const items = container.querySelectorAll(".met-figure-grid-item");
+    expect(items.length).toBeGreaterThan(0);
+    for (const item of items) {
+      expect(item).toHaveClass("met-figure-grid-item--caption-divider");
+    }
+  });
+
   it("uses a plain space (not a colon) as the separator for captionStyle='badge', matching Figure", () => {
     const { container } = render(
       <FigureGrid

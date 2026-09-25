@@ -352,14 +352,34 @@ button.met-figure-grid-item__media:focus-visible {
    .met-figure--modern via figure-base.css's :host block. */
 .met-figure-grid-item--modern {
   background: var(--met-figure-modern-bg);
-  border: var(--met-figure-modern-border);
-  border-radius: var(--met-figure-modern-radius);
-  box-shadow: var(--met-figure-modern-shadow);
+  /* Mirrors Figure.css's identical .met-figure--modern rule - see that
+     rule's own comment for why these override vars (written only by the
+     grid's own single buildFrameStyleVars call, only when shadow/radius/
+     border-* is genuinely explicit) are needed instead of a plain CSS
+     var() fallback. */
+  border-width: var(--met-figure-border-width-override, var(--met-figure-modern-border-width));
+  border-style: solid;
+  border-color: color-mix(
+    in srgb,
+    var(--met-figure-border-color-override, var(--met-figure-modern-border-color))
+      calc(var(--met-figure-border-opacity-override, var(--met-figure-modern-border-opacity)) * 100%),
+    transparent
+  );
+  border-radius: var(--met-figure-radius-override, var(--met-figure-modern-radius));
+  box-shadow: var(--met-figure-shadow-override, var(--met-figure-modern-shadow));
+  box-sizing: border-box;
   overflow: hidden;
 }
 .met-figure-grid-item--modern .met-figure-grid-item__img {
   border-radius: 0;
   box-shadow: none;
+  /* No border of its own - the item card above is the only element that
+     draws a border for modern, so it's never doubled with the base
+     .met-figure-grid-item__img rule's own generic border. background is
+     intentionally left to that base rule too (`background:
+     var(--met-figure-bg)`), so `background` keeps its documented
+     media-only meaning under variant="modern" here too. */
+  border: none;
 }
 /* Same focus-ring fix as Figure.css's identical .met-figure--modern rule:
    the base button.met-figure-grid-item__media:focus-visible rule above
@@ -504,6 +524,18 @@ button.met-figure-grid-item__media:focus-visible {
 .met-figure-grid-item--caption-top .met-figure-grid-item__caption {
   margin-top: 0;
   margin-bottom: 0.4rem;
+}
+
+/* captionDivider prop, item-level - mirrors Figure.css's identical
+   .met-figure--caption-divider rules. FigureGrid.tsx only ever adds this
+   class to an item that has no overlay caption of its own, so no
+   overlay :not(...) guard is needed here either. */
+.met-figure-grid-item--caption-divider:not(.met-figure-grid-item--caption-top) .met-figure-grid-item__caption {
+  border-top: var(--met-figure-caption-divider-width) solid var(--met-figure-caption-divider-color);
+}
+.met-figure-grid-item--caption-divider.met-figure-grid-item--caption-top .met-figure-grid-item__caption {
+  border-bottom: var(--met-figure-caption-divider-width) solid var(--met-figure-caption-divider-color);
+  border-top: none;
 }
 
 /* source/credit/license metadata line - see Figure.css's identical rule

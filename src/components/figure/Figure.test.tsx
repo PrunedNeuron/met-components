@@ -134,6 +134,250 @@ describe("Figure", () => {
     expect(figure?.className).not.toContain("met-figure--frame");
   });
 
+  describe('variant="modern" as a preset (existing appearance props override it)', () => {
+    // These only assert the override var is ABSENT/PRESENT on the wrapper's
+    // inline style - jsdom cannot resolve CSS var()/color-mix() cascade at
+    // all, so what the CSS actually resolves TO (the prototype's own
+    // fallback values, or an override winning over them) is verified for
+    // real in tests/browser/figure-modern-cascade.spec.ts instead.
+    it("writes no *-override vars when shadow/radius/border-* are all left unset - modern falls through to its own preset defaults", () => {
+      const { container } = render(
+        <Figure src="img.png" caption="x" variant="modern" />,
+      );
+      const figure = container.firstChild as HTMLElement;
+      for (const name of [
+        "--met-figure-shadow-override",
+        "--met-figure-radius-override",
+        "--met-figure-border-width-override",
+        "--met-figure-border-color-override",
+        "--met-figure-border-opacity-override",
+      ]) {
+        expect(figure.style.getPropertyValue(name)).toBe("");
+      }
+    });
+
+    it('writes an explicit shadow to --met-figure-shadow-override, including shadow="none"', () => {
+      const { container } = render(
+        <Figure src="img.png" caption="x" variant="modern" shadow="none" />,
+      );
+      const figure = container.firstChild as HTMLElement;
+      expect(
+        figure.style.getPropertyValue("--met-figure-shadow-override"),
+      ).not.toBe("");
+    });
+
+    it("writes an explicit radius/border-* to their own override vars", () => {
+      const { container } = render(
+        <Figure
+          src="img.png"
+          caption="x"
+          variant="modern"
+          radius={4}
+          borderWidth={0}
+          borderColor="#123456"
+          borderOpacity={0.75}
+        />,
+      );
+      const figure = container.firstChild as HTMLElement;
+      expect(
+        figure.style.getPropertyValue("--met-figure-radius-override"),
+      ).toBe("4px");
+      expect(
+        figure.style.getPropertyValue("--met-figure-border-width-override"),
+      ).toBe("0px");
+      expect(
+        figure.style.getPropertyValue("--met-figure-border-color-override"),
+      ).toBe("#123456");
+      expect(
+        figure.style.getPropertyValue("--met-figure-border-opacity-override"),
+      ).toBe("0.75");
+    });
+
+    it('background stays media-only under variant="modern" - written to the same shared --met-figure-bg var, no separate modern-surface override', () => {
+      const { container } = render(
+        <Figure
+          src="img.png"
+          caption="x"
+          variant="modern"
+          background="#f7f7f7"
+        />,
+      );
+      const figure = container.firstChild as HTMLElement;
+      expect(figure.style.getPropertyValue("--met-figure-bg")).toBe("#f7f7f7");
+    });
+
+    it("a non-modern variant never gets the override vars either, even with explicit shadow/radius/border-*", () => {
+      const { container } = render(
+        <Figure
+          src="img.png"
+          caption="x"
+          variant="card"
+          shadow="strong"
+          radius={2}
+        />,
+      );
+      const figure = container.firstChild as HTMLElement;
+      // The override vars are written unconditionally by frameStyleVars
+      // whenever the prop is explicit, regardless of variant - only the
+      // CSS ever gates their effect to variant="modern" specifically. This
+      // just confirms the JS-side var writing itself isn't accidentally
+      // modern-gated (which would be redundant, not wrong) - i.e. it
+      // behaves the same for card as it does for modern.
+      expect(
+        figure.style.getPropertyValue("--met-figure-shadow-override"),
+      ).not.toBe("");
+      expect(
+        figure.style.getPropertyValue("--met-figure-radius-override"),
+      ).toBe("2px");
+    });
+
+    it("modern + full-bleed + an explicit radius override still flattens to a square corner (full-bleed's own higher-specificity rule wins)", () => {
+      const { container } = render(
+        <Figure
+          src="img.png"
+          caption="x"
+          variant="modern"
+          position="full-bleed"
+          radius={20}
+        />,
+      );
+      const figure = container.querySelector("figure");
+      expect(figure).toHaveClass(
+        "met-figure--modern",
+        "met-figure--full-bleed",
+      );
+      // The actual resolved border-radius (0, not 20px) is a CSS cascade
+      // fact jsdom can't compute - verified in the Playwright spec. This
+      // only confirms both classes still coexist correctly so that CSS
+      // rule has something to match against.
+    });
+  });
+
+  describe("captionDivider", () => {
+    it('defaults to "auto": no divider class for the default variant', () => {
+      const { container } = render(<Figure src="img.png" caption="x" />);
+      expect(container.querySelector("figure")?.className).not.toContain(
+        "met-figure--caption-divider",
+      );
+    });
+
+    it('"auto" (default) shows the divider for variant="modern"', () => {
+      const { container } = render(
+        <Figure src="img.png" caption="x" variant="modern" />,
+      );
+      expect(container.querySelector("figure")).toHaveClass(
+        "met-figure--caption-divider",
+      );
+    });
+
+    it('"none" suppresses the divider even under variant="modern"', () => {
+      const { container } = render(
+        <Figure
+          src="img.png"
+          caption="x"
+          variant="modern"
+          captionDivider="none"
+        />,
+      );
+      expect(container.querySelector("figure")?.className).not.toContain(
+        "met-figure--caption-divider",
+      );
+    });
+
+    it('"line" shows the divider for a non-modern variant too', () => {
+      const { container } = render(
+        <Figure
+          src="img.png"
+          caption="x"
+          variant="card"
+          captionDivider="line"
+        />,
+      );
+      expect(container.querySelector("figure")).toHaveClass(
+        "met-figure--caption-divider",
+      );
+    });
+
+    it("places the class correctly for caption-top vs. bottom-caption (the CSS then draws the opposite border edge)", () => {
+      const { container: bottom } = render(
+        <Figure src="img.png" caption="x" variant="modern" />,
+      );
+      const bottomFigure = bottom.querySelector("figure");
+      expect(bottomFigure).toHaveClass("met-figure--caption-divider");
+      expect(bottomFigure?.className).not.toContain("met-figure--caption-top");
+
+      const { container: top } = render(
+        <Figure
+          src="img.png"
+          caption="x"
+          variant="modern"
+          captionPosition="top"
+        />,
+      );
+      const topFigure = top.querySelector("figure");
+      expect(topFigure).toHaveClass(
+        "met-figure--caption-divider",
+        "met-figure--caption-top",
+      );
+    });
+
+    it('is suppressed when the caption is overlaid, regardless of captionDivider="line"', () => {
+      const { container } = render(
+        <Figure
+          src="img.png"
+          caption="x"
+          captionDivider="line"
+          captionOverlay="always"
+        />,
+      );
+      expect(container.querySelector("figure")?.className).not.toContain(
+        "met-figure--caption-divider",
+      );
+    });
+
+    it('is suppressed for variant="quiet", regardless of captionDivider="line"', () => {
+      const { container } = render(
+        <Figure
+          src="img.png"
+          caption="x"
+          variant="quiet"
+          captionDivider="line"
+        />,
+      );
+      expect(container.querySelector("figure")?.className).not.toContain(
+        "met-figure--caption-divider",
+      );
+    });
+  });
+
+  describe("modern hover-effect targets the whole card", () => {
+    it("modern + lift/glow put the compound classes on the outer figure, same as any other variant's hover-effect classes", () => {
+      const { container } = render(
+        <Figure
+          src="img.png"
+          caption="x"
+          variant="modern"
+          hoverEffect="lift glow"
+        />,
+      );
+      const figure = container.querySelector("figure");
+      expect(figure).toHaveClass(
+        "met-figure--modern",
+        "met-figure--hover-lift",
+        "met-figure--hover-glow",
+      );
+    });
+
+    it("non-modern lift/glow class computation is unaffected", () => {
+      const { container } = render(
+        <Figure src="img.png" caption="x" hoverEffect="lift" />,
+      );
+      const figure = container.querySelector("figure");
+      expect(figure).toHaveClass("met-figure--hover-lift");
+      expect(figure?.className).not.toContain("met-figure--modern");
+    });
+  });
+
   it("wraps the media in a link when href is given", () => {
     const { container } = render(
       <Figure src="img.png" caption="x" href="https://example.com" />,

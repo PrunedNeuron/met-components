@@ -96,13 +96,26 @@
      already reaches for (its own hardcoded #ffffff), so a modern card
      reads as elevated above the page the same way a card one does. */
   --met-figure-modern-bg: var(--met-color-surface-elevated);
-  --met-figure-modern-border: 1px solid color-mix(in srgb, var(--met-color-text) 12%, transparent);
+  /* Split into width/color/opacity (rather than one shorthand) so
+     borderColor/borderOpacity can each override modern's preset
+     independently via the *-override vars below - a single shorthand
+     token can't be partially overridden. */
+  --met-figure-modern-border-width: 1px;
+  --met-figure-modern-border-color: var(--met-color-text);
+  --met-figure-modern-border-opacity: 0.12;
   --met-figure-modern-radius: 14px;
   --met-figure-modern-shadow: 0 2px 8px rgba(16, 24, 40, 0.035);
   --met-figure-modern-caption-padding: 1rem 1.125rem 1.125rem;
   --met-figure-modern-caption-color: var(--met-color-text-muted);
   --met-figure-modern-caption-size: 0.94rem;
   --met-figure-modern-caption-line-height: 1.58;
+
+  /* Variant-agnostic media/caption boundary line (captionDivider prop) -
+     weaker (8%) than modern's own border (12%), reusing the same
+     --met-color-text token every other border in this project derives
+     its color from rather than a new hardcoded hex. */
+  --met-figure-caption-divider-color: color-mix(in srgb, var(--met-color-text) 8%, transparent);
+  --met-figure-caption-divider-width: 1px;
 }
 
 /* Lightbox scrim - a native <dialog> (see shared/Lightbox.tsx), shown via

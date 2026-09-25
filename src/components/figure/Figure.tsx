@@ -242,6 +242,7 @@ export function Figure({
   captionStyle = "default",
   captionTextWrap = "wrap",
   captionPosition,
+  captionDivider = "auto",
   lightboxCaption,
   hideLightboxCaption,
   showLightboxCaption,
@@ -544,6 +545,18 @@ export function Figure({
 
   const entranceRef = useEntranceAnimation<HTMLElement>(loadAnimation);
 
+  // Suppressed whenever the caption has no distinct section of its own to
+  // bound a divider against: overlaid over the media (captionOverlay), or
+  // variant="quiet" (zero chrome anywhere, by design) - regardless of what
+  // captionDivider itself says. "auto" (the default) only shows the
+  // divider for variant="modern"; "line" shows it for any variant (subject
+  // to the same two suppressions); "none" always suppresses it.
+  const showCaptionDivider =
+    !applied.has("overlay") &&
+    !applied.has("quiet") &&
+    (captionDivider === "line" ||
+      (captionDivider === "auto" && applied.has("modern")));
+
   const className = [
     "met-figure",
     ...Array.from(applied).map((m) => `met-figure--${m}`),
@@ -555,6 +568,7 @@ export function Figure({
     ...(title || caption || hasBodyCaption || source || credit || license
       ? ["met-figure--has-caption"]
       : []),
+    ...(showCaptionDivider ? ["met-figure--caption-divider"] : []),
   ].join(" ");
 
   // Shared styling tokens - see shared/frameStyleVars.ts (also used by

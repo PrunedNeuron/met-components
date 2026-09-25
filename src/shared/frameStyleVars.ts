@@ -71,6 +71,37 @@ export function buildFrameStyleVars(props: FrameStyleProps): CSSProperties {
       String(Math.min(Math.max(borderOpacity, 0), 1)),
     );
   }
+
+  // Preset-override vars: variant="modern" (and any future preset variant)
+  // reads its own literal defaults from figure-base.css's always-declared
+  // --met-figure-modern-* tokens, so a plain `var(--met-figure-shadow,
+  // fallback)` CSS fallback can never fire - the generic tokens above are
+  // ALSO always declared on :host with real values, meaning "unset" and
+  // "explicitly the same as the default" are indistinguishable in CSS.
+  // These parallel "-override" vars are never declared in any stylesheet,
+  // only ever written here, and only when the prop is genuinely explicit -
+  // so `var(--met-figure-shadow-override, var(--met-figure-modern-shadow))`
+  // in Figure.css can correctly fall through to the preset default when
+  // the author wrote nothing, while still honoring an explicit override
+  // (including an explicit "back to the generic default" value).
+  if (isNonNegative(radius)) {
+    setVar("--met-figure-radius-override", `${radius}px`);
+  }
+  setVar(
+    "--met-figure-shadow-override",
+    shadow ? SHADOW_PRESETS[shadow] : undefined,
+  );
+  if (isNonNegative(borderWidth)) {
+    setVar("--met-figure-border-width-override", `${borderWidth}px`);
+  }
+  setVar("--met-figure-border-color-override", borderColor);
+  if (borderOpacity !== undefined && Number.isFinite(borderOpacity)) {
+    setVar(
+      "--met-figure-border-opacity-override",
+      String(Math.min(Math.max(borderOpacity, 0), 1)),
+    );
+  }
+
   if (isNonNegative(hoverIntensity)) {
     setVar("--met-figure-hover-intensity", String(hoverIntensity));
   }

@@ -144,6 +144,26 @@ profile rarely matches an arbitrary crop.
   </Swatch>
 </SwatchGrid>
 
+`variant="modern"` is a **preset, not an isolated system**: it supplies its
+own subtle defaults for `shadow`, `radius`, `borderWidth`, `borderColor`,
+and `borderOpacity`, but every one of those props still overrides the
+matching part of the preset when set explicitly — including setting one
+back to a value that happens to look like "off" (`shadow="none"`). There is
+no separate family of `modern-*` props; the same props every other variant
+already reads apply here too.
+
+<CodeTabs source={`<met figure src="goes16.jpg" title="Cloud composite" variant="modern" width="240">`} />
+<CodeTabs source={`<met figure src="goes16.jpg" title="Cloud composite" variant="modern" shadow="strong" radius="4" border-width="0" width="240">`} />
+
+<SwatchGrid>
+  <Swatch label="defaults" value='variant="modern"' description="No shadow/radius/border props set — modern's own literal preset values apply (14px radius, a 1px neutral border, an extremely subtle shadow).">
+    <Figure src={sampleSatelliteView()} title="Cloud composite" variant="modern" width={240} />
+  </Swatch>
+  <Swatch label="overridden" value='variant="modern" shadow="strong" radius="4" border-width="0"' description="Every explicit prop wins over modern's own default for that same aspect — shadow becomes pronounced, corners nearly square, and the border disappears entirely, while the rest of modern's look (surface, clipped media, padded caption) stays.">
+    <Figure src={sampleSatelliteView()} title="Cloud composite" variant="modern" shadow="strong" radius={4} borderWidth={0} width={240} />
+  </Swatch>
+</SwatchGrid>
+
 ## `position` — page-flow placement
 
 <CodeTabs source={`<met figure src="goes16.jpg" title="Fig. 3" caption="Cloud shield ahead of the front." position="float-left" width="160" variant="card">`} />
@@ -289,6 +309,37 @@ already wrapped above the new text.
   </Swatch>
 </SwatchGrid>
 
+## `captionDivider` — media/caption boundary line
+
+A thin line between the image and its caption, independent of `variant` —
+`"auto"` (the default) shows it for `variant="modern"` and hides it
+everywhere else; `"none"` always suppresses it; `"line"` shows it for any
+variant whose caption sits in its own distinct section below (or above)
+the media. It's drawn on whichever edge the caption actually sits against
+— the bottom of the image for the default `captionPosition="bottom"`, the
+top of the image for `captionPosition="top"`.
+
+`captionDivider="line"` is suppressed — not "always shown" — whenever the
+caption has no distinct section of its own to bound: an overlaid caption
+(`captionOverlay="always"`/`"hover"`) and `variant="quiet"` (zero chrome by
+design) both skip it regardless of this prop's value.
+
+<CodeTabs source={`<met figure src="analysis.png" title="Fig. 1" caption="Shown automatically under modern." variant="modern" width="220">`} />
+<CodeTabs source={`<met figure src="analysis.png" title="Fig. 1" caption="Opted in on a non-modern variant." variant="outline" caption-divider="line" width="220">`} />
+<CodeTabs source={`<met figure src="analysis.png" title="Fig. 1" caption="Suppressed even under modern." variant="modern" caption-divider="none" width="220">`} />
+
+<SwatchGrid>
+  <Swatch label='"auto" + modern' value='variant="modern"' description="The default — shown automatically for variant=&quot;modern&quot;, no extra prop needed.">
+    <Figure src={sampleSynopticChart()} title="Fig. 1" caption="Shown automatically under modern." variant="modern" width={220} />
+  </Swatch>
+  <Swatch label='"line" + outline' value='variant="outline" caption-divider="line"' description="Opted in on a non-modern variant — variant-independent, so it works with any chrome preset.">
+    <Figure src={sampleSynopticChart()} title="Fig. 1" caption="Opted in on a non-modern variant." variant="outline" captionDivider="line" width={220} />
+  </Swatch>
+  <Swatch label='"none" + modern' value='variant="modern" caption-divider="none"' description="Suppressed even under modern, which would otherwise show it by default.">
+    <Figure src={sampleSynopticChart()} title="Fig. 1" caption="Suppressed even under modern." variant="modern" captionDivider="none" width={220} />
+  </Swatch>
+</SwatchGrid>
+
 ## `captionMinWidth` — reading-width floor
 
 A narrow figure with a full-sentence caption otherwise crushes the text
@@ -343,6 +394,10 @@ independent of any preset:
 
 ## `shadow` — drop-shadow strength
 
+Also overrides `variant="modern"`'s own subtle default shadow when set
+explicitly — `shadow="none"` removes it entirely, same as for any other
+variant.
+
 <CodeTabs source={`<met figure src="analysis.png" variant="card" shadow="none" width="200">`} />
 <CodeTabs source={`<met figure src="analysis.png" variant="card" shadow="soft" width="200">`} />
 <CodeTabs source={`<met figure src="analysis.png" variant="card" shadow="medium" width="200">`} />
@@ -368,6 +423,11 @@ independent of any preset:
 Space-separated: combine any number, e.g. `hover-effect="zoom lift"`. **Hover
 each image below** to see its effect (`hoverIntensity` controls strength,
 `hoverDuration` controls speed).
+
+Under `variant="modern"`, `lift`/`glow` move the whole card (its border,
+background, and shadow together), not just the clipped image inside it —
+every other variant's `lift`/`glow` (and `zoom`/`brighten`/`desaturate`
+under any variant, including modern) is unaffected.
 
 <CodeTabs source={`<met figure src="goes16.jpg" variant="card" hover-effect="zoom" width="200">`} />
 <CodeTabs source={`<met figure src="goes16.jpg" variant="card" hover-effect="lift" width="200">`} />
