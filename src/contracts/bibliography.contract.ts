@@ -89,6 +89,16 @@ export const bibliographyContract =
         description:
           "Renders label as a visible heading at this level, or not at all (the default) when the surrounding page already provides its own heading.",
       },
+      previews: {
+        attribute: "previews",
+        kind: "boolean",
+        default: true,
+        configurableDefault: true,
+        inheritable: false,
+        security: "none",
+        description:
+          "Enables the read-only scholarly hover/focus preview popover for every met-cite/met-xref in this bibliography's own content scope (ordinary body text and Figure body captions alike). Click navigation, smooth scrolling, and target highlighting are unaffected either way.",
+      },
     },
     slots: [
       {

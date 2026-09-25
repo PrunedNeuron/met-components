@@ -75,6 +75,30 @@
   --met-lightbox-chrome-h: calc(2 * var(--met-lightbox-toolbar-row-h) + 4rem + 0.65rem);
   --met-lightbox-image-floor: min(320px, 36vh);
   --met-lightbox-caption-cap: calc(100vh - var(--met-lightbox-chrome-h) - var(--met-lightbox-image-floor));
+
+  /* variant="modern" - a restrained academic card (soft secondary
+     surface, thin border, ~14px radius, clipped media, an extremely
+     subtle shadow, and a padded muted caption), mapped onto this
+     project's own design tokens rather than the prototype's literal
+     hardcoded values. Defined once here so Figure.css's
+     .met-figure--modern and FigureGrid.css's .met-figure-grid-item--modern
+     (a genuinely different BEM namespace - FigureGrid doesn't reuse
+     Figure's own component, so its per-item markup can't share a
+     selector with Figure's) consume the exact same values instead of
+     two independently-maintained copies - only the selectors differ, not
+     the styling itself. color-mix (not a hardcoded border color) keeps
+     the border legible against both this token's own light default and
+     whatever dark-theme override a consuming page applies to
+     --met-color-text, matching how every other border in this project
+     already derives its color. */
+  --met-figure-modern-bg: var(--met-color-surface);
+  --met-figure-modern-border: 1px solid color-mix(in srgb, var(--met-color-text) 12%, transparent);
+  --met-figure-modern-radius: 14px;
+  --met-figure-modern-shadow: 0 2px 8px rgba(16, 24, 40, 0.035);
+  --met-figure-modern-caption-padding: 1rem 1.125rem 1.125rem;
+  --met-figure-modern-caption-color: var(--met-color-text-muted);
+  --met-figure-modern-caption-size: 0.94rem;
+  --met-figure-modern-caption-line-height: 1.58;
 }
 
 /* Lightbox scrim - a native <dialog> (see shared/Lightbox.tsx), shown via

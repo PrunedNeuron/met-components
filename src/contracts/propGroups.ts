@@ -95,12 +95,12 @@ export const FRAME_PROP_CONTRACT = {
   variant: {
     attribute: "variant",
     kind: "enum",
-    values: ["outline", "card", "frame", "quiet"],
+    values: ["outline", "card", "frame", "quiet", "modern"],
     configurableDefault: true,
     inheritable: true,
     security: "none",
     description:
-      'Visual chrome preset. "quiet" is Figure-only (warned at runtime on FigureGrid).',
+      'Visual chrome preset. "quiet" is Figure-only (warned at runtime on FigureGrid). "modern" (a restrained academic card) applies per-item on FigureGrid rather than wrapping the whole collection.',
   },
   radius: {
     attribute: "radius",

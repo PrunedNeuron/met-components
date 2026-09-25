@@ -1,5 +1,6 @@
-import { waitFor } from "@testing-library/react";
+import { fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "../bibliography/Bibliography.element";
 import "../figure/Figure.element";
 import "./Xref.element";
 
@@ -116,5 +117,97 @@ describe("<met-xref>", () => {
       expect(whitespaceTarget.shadowRoot?.textContent).toBe("Fig. 99"),
     );
     expect(whitespaceTarget.shadowRoot?.querySelector("a")).toBeNull();
+  });
+});
+
+describe("<met-xref> bibliography-level previews (scope resolution)", () => {
+  let scopeSequence = 0;
+
+  function scope(previews: boolean | undefined): {
+    section: HTMLElement;
+    element: HTMLElement;
+  } {
+    scopeSequence += 1;
+    const targetId = `fig-scope-target-${scopeSequence}`;
+    const section = document.createElement("section");
+    const figure = document.createElement("met-figure");
+    figure.id = targetId;
+    figure.setAttribute("src", "target.png");
+    figure.setAttribute("title", "Figure 2");
+    section.appendChild(figure);
+    const element = xref(targetId);
+    section.appendChild(element);
+    const bib = document.createElement("met-bibliography");
+    if (previews !== undefined) bib.setAttribute("previews", String(previews));
+    section.appendChild(bib);
+    document.body.appendChild(section);
+    return { section, element };
+  }
+
+  it("previews default to enabled when no controlling bibliography sets previews at all", async () => {
+    const { element } = scope(undefined);
+    await waitFor(() =>
+      expect(element.shadowRoot?.querySelector("a")).not.toBeNull(),
+    );
+    const link = element.shadowRoot?.querySelector("a") as HTMLAnchorElement;
+    fireEvent.focus(link);
+    await waitFor(() =>
+      expect(
+        element.shadowRoot?.querySelector(".met-scholar-preview"),
+      ).toHaveAttribute("aria-hidden", "false"),
+    );
+  });
+
+  it("the scope's controlling bibliography previews=false disables this xref's preview", async () => {
+    const { element } = scope(false);
+    await waitFor(() =>
+      expect(element.shadowRoot?.querySelector("a")).not.toBeNull(),
+    );
+    const link = element.shadowRoot?.querySelector("a") as HTMLAnchorElement;
+    fireEvent.focus(link);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(
+      element.shadowRoot?.querySelector(".met-scholar-preview"),
+    ).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("click navigation still works when the scope's bibliography disables previews", async () => {
+    const { element } = scope(false);
+    await waitFor(() =>
+      expect(element.shadowRoot?.querySelector("a")).not.toBeNull(),
+    );
+    const link = element.shadowRoot?.querySelector("a") as HTMLAnchorElement;
+    expect(fireEvent.click(link)).toBe(false);
+    expect(link.getAttribute("href")).toMatch(/^#fig-scope-target-/);
+  });
+
+  it("multiple local bibliographies/scopes do not interfere with each other", async () => {
+    const { element: elementOff } = scope(false);
+    const { element: elementOn } = scope(true);
+
+    await waitFor(() => {
+      expect(elementOff.shadowRoot?.querySelector("a")).not.toBeNull();
+      expect(elementOn.shadowRoot?.querySelector("a")).not.toBeNull();
+    });
+
+    const linkOff = elementOff.shadowRoot?.querySelector(
+      "a",
+    ) as HTMLAnchorElement;
+    fireEvent.focus(linkOff);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(
+      elementOff.shadowRoot?.querySelector(".met-scholar-preview"),
+    ).toHaveAttribute("aria-hidden", "true");
+    fireEvent.blur(linkOff);
+
+    const linkOn = elementOn.shadowRoot?.querySelector(
+      "a",
+    ) as HTMLAnchorElement;
+    fireEvent.focus(linkOn);
+    await waitFor(() =>
+      expect(
+        elementOn.shadowRoot?.querySelector(".met-scholar-preview"),
+      ).toHaveAttribute("aria-hidden", "false"),
+    );
   });
 });

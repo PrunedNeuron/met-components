@@ -231,14 +231,20 @@ erroring.
 
 ## `variant` — chrome preset
 
-Note: `frame` wraps the *whole grid* as one framed unit, not each thumbnail
-individually — that's what per-thumbnail styling would do instead, which
-this component doesn't expose (by design: a gallery reads as one figure,
-not several).
+Note: `outline`/`card`/`frame` wrap the *whole grid* as one unit, not each
+thumbnail individually. `variant="modern"` is the one exception — it styles
+each actual figure/item with the same restrained academic card instead of
+wrapping the whole collection, since a modern gallery reads as a set of
+individually-carded figures, not one big card. That applies automatically
+to legacy `images[]` entries; a slotted `<met figure>` child needs
+`figureDefaults='{"variant":"modern"}'` instead, since this component
+can't reach into a separate custom element's own styling directly (see
+below).
 
 <CodeTabs source={`<met figure-grid images='[{"src":"tile_0.png","alt":""},{"src":"tile_1.png","alt":""},{"src":"tile_2.png","alt":""},{"src":"tile_3.png","alt":""}]' columns="2" variant="outline">`} />
 <CodeTabs source={`<met figure-grid images='[{"src":"tile_0.png","alt":""},{"src":"tile_1.png","alt":""},{"src":"tile_2.png","alt":""},{"src":"tile_3.png","alt":""}]' columns="2" variant="card">`} />
 <CodeTabs source={`<met figure-grid images='[{"src":"tile_0.png","alt":""},{"src":"tile_1.png","alt":""},{"src":"tile_2.png","alt":""},{"src":"tile_3.png","alt":""}]' columns="2" variant="frame">`} />
+<CodeTabs source={`<met figure-grid images='[{"src":"tile_0.png","alt":""},{"src":"tile_1.png","alt":""},{"src":"tile_2.png","alt":""},{"src":"tile_3.png","alt":""}]' columns="2" variant="modern">`} />
 
 <SwatchGrid>
   <Swatch label="outline" value='variant="outline"' description="A subtle border around the whole grid.">
@@ -250,7 +256,15 @@ not several).
   <Swatch label="frame" value='variant="frame"' description="Generous mat padding around the whole grid, the traditional picture-frame look.">
     <FigureGrid images={Array.from({ length: 4 }, (_, i) => ({ src: sampleRadarTile(i), alt: "" }))} columns={2} variant="frame" />
   </Swatch>
+  <Swatch label="modern" value='variant="modern"' description="Each item gets its own restrained academic card — secondary surface, thin border, clipped media, padded muted caption — rather than the whole grid being wrapped in one.">
+    <FigureGrid images={Array.from({ length: 4 }, (_, i) => ({ src: sampleRadarTile(i), alt: "" }))} columns={2} variant="modern" />
+  </Swatch>
 </SwatchGrid>
+
+<CodeTabs source={`<met figure-grid figure-defaults='{"variant":"modern"}'>
+  <met figure src="tile_0.png" alt="Frame 1">
+  <met figure src="tile_1.png" alt="Frame 2">
+</met figure-grid>`} />
 
 ## `columns` — reflow, not fixed breakpoints
 

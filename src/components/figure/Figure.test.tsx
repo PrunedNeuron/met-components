@@ -117,6 +117,23 @@ describe("Figure", () => {
     expect(figure?.className).not.toContain("not-a-real-one");
   });
 
+  it('variant="modern" applies its class without disturbing the existing default style/other variants', () => {
+    const { container: defaultRender } = render(
+      <Figure src="img.png" title="Figure 1" caption="x" />,
+    );
+    expect(defaultRender.querySelector("figure")?.className).not.toContain(
+      "met-figure--modern",
+    );
+
+    const { container } = render(
+      <Figure src="img.png" title="Figure 1" caption="x" variant="modern" />,
+    );
+    const figure = container.querySelector("figure");
+    expect(figure).toHaveClass("met-figure", "met-figure--modern");
+    expect(figure?.className).not.toContain("met-figure--card");
+    expect(figure?.className).not.toContain("met-figure--frame");
+  });
+
   it("wraps the media in a link when href is given", () => {
     const { container } = render(
       <Figure src="img.png" caption="x" href="https://example.com" />,

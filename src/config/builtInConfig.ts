@@ -263,6 +263,7 @@ export const bibliographyDefaults: BibliographyDefaults = {
   backlinks: true,
   density: "compact",
   headingLevel: "none",
+  previews: true,
 };
 
 export const xrefDefaults: XrefDefaults = {

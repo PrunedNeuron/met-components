@@ -124,6 +124,7 @@ profile rarely matches an arbitrary crop.
 <CodeTabs source={`<met figure src="goes16.jpg" title="Cloud composite" variant="card" width="240">`} />
 <CodeTabs source={`<met figure src="goes16.jpg" title="Cloud composite" variant="frame" width="240">`} />
 <CodeTabs source={`<met figure src="goes16.jpg" title="Cloud composite" variant="quiet" width="240">`} />
+<CodeTabs source={`<met figure src="goes16.jpg" title="Cloud composite" variant="modern" width="240">`} />
 
 <SwatchGrid>
   <Swatch label="outline" value='variant="outline"' description="A subtle 1px border — the lightest-touch way to visually separate a figure from surrounding text.">
@@ -137,6 +138,9 @@ profile rarely matches an arbitrary crop.
   </Swatch>
   <Swatch label="quiet" value='variant="quiet"' description="Zero chrome anywhere — no shadow, no border — blends into surrounding text. The opposite of card/frame.">
     <Figure src={sampleSatelliteView()} title="Cloud composite" variant="quiet" width={240} />
+  </Swatch>
+  <Swatch label="modern" value='variant="modern"' description="A restrained academic card — soft secondary surface, thin border, clipped media, an extremely subtle shadow, and a padded muted caption. On FigureGrid, this applies per item rather than wrapping the whole collection (see FigureGrid.mdx).">
+    <Figure src={sampleSatelliteView()} title="Cloud composite" variant="modern" width={240} />
   </Swatch>
 </SwatchGrid>
 

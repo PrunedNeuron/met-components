@@ -46,8 +46,9 @@ const KNOWN_MODIFIERS = [
   "outline", // shorthand for a subtle default border - see borderWidth/borderColor/borderOpacity for fine control
   "overlay",
   "reveal",
-  "card", // modern: subtle border, soft shadow, tight padding
+  "card", // subtle border, soft shadow, tight padding
   "frame", // traditional: generous mat padding, hairline border, square corners - a picture-frame look, distinct from card
+  "modern", // restrained academic card: secondary surface, thin border, clipped media, subtle shadow, padded muted caption - see Figure.css
   "quiet", // the opposite of both: zero chrome anywhere, blends into surrounding text, overrides shadow/border props
   "float-left",
   "float-right",

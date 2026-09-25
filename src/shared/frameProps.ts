@@ -76,8 +76,16 @@ export type FrameProps = {
    * `full-bleed`. Prefer the dedicated props above for new content.
    */
   modifiers?: string;
-  /** Visual chrome preset. `"quiet"` is Figure-only (warned at runtime on FigureGrid). */
-  variant?: "outline" | "card" | "frame" | "quiet";
+  /**
+   * Visual chrome preset. `"quiet"` is Figure-only (warned at runtime on
+   * FigureGrid). `"modern"` — a restrained academic card (soft secondary
+   * surface, thin border, clipped media, subtle shadow, padded muted
+   * caption) — applies per-item on FigureGrid rather than wrapping the
+   * whole collection in one card: automatic for legacy `images[]` entries,
+   * and via `figureDefaults={{ variant: "modern" }}` for slotted `<met
+   * figure>` children.
+   */
+  variant?: "outline" | "card" | "frame" | "quiet" | "modern";
   /** Corner rounding, in px. */
   radius?: number;
   /** Drop-shadow strength. */

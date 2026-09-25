@@ -89,6 +89,37 @@ heading, `label` still names the section accessibly. Passing an explicit
 `heading-level="2".."6"` renders a real heading for `legacy` too, the same
 as any other variant.
 
+## `previews` — the scholarly hover/focus popover switch
+
+`previews="true"` (the default) enables the read-only hover/focus preview
+popover for every `<met cite>`/`<met xref>` in this bibliography's own
+content scope — ordinary body text and Figure body captions alike.
+`previews="false"` disables it, for that same scope, without authors
+needing to add `preview="false"` to every citation/cross-reference by
+hand. Click navigation, smooth scrolling, and target highlighting are
+completely unaffected either way — citations/xrefs stay normal links.
+
+```text
+<met bibliography label="References" previews="false">
+<met reference id="kotsche-2026" ...>...</met>
+</met>
+```
+
+A citation identifies its owning bibliography through its target
+`<met reference>`'s own parent, so this always works unambiguously. A
+cross-reference has no bibliography of its own, so it resolves whichever
+bibliography structurally controls its local content scope — the
+bibliography and the xref sharing the deepest common DOM ancestor on the
+page (no `<met tab>` dependency, so multiple independent bibliographies -
+e.g. one per tab - never interfere with each other). An xref with no
+resolvable controlling bibliography (e.g. no bibliography present yet)
+keeps the shared default: previews enabled.
+
+A citation/xref's own `preview` prop still applies underneath this - both
+must allow it for a popover to actually show - so an author can still
+force a single citation/xref off with `preview="false"` regardless of the
+bibliography setting, but never needs to do the reverse.
+
 ## Bibliography API
 
 <ComponentReference contract={bibliographyContract} />

@@ -275,6 +275,7 @@ function GridItem({
   index,
   displayIndex,
   isLightbox,
+  isModern,
   loadAnimation,
   justifiedBox,
   figureDefaults,
@@ -294,6 +295,8 @@ function GridItem({
   displayIndex: number | undefined;
   /** This item's own resolved lightbox participation - see FigureGrid.tsx's own `resolveLightboxIntent` call. */
   isLightbox: boolean;
+  /** Whether the grid's own `variant="modern"` is active - applies the same restrained-academic-card treatment (see Figure.css's `.met-figure--modern`, whose tokens this shares via figure-base.css) to this item's own card, rather than the whole collection. */
+  isModern: boolean;
   loadAnimation: AnimationStyle;
   /** `layout="justified"`'s own computed box for this item - see FigureGrid.tsx's own justifiedRatios/justifiedBoxes. Takes full precedence over `img.width`/`img.height`/`img.ratio` when present. */
   justifiedBox?: JustifiedBox;
@@ -468,6 +471,7 @@ function GridItem({
     "met-figure-grid-item",
     ...Array.from(itemApplied).map((m) => `met-figure-grid-item--${m}`),
     ...(isLightbox ? ["met-figure-grid-item--lightbox"] : []),
+    ...(isModern ? ["met-figure-grid-item--modern"] : []),
   ].join(" ");
 
   const captionBlock = hasCaptionContent && (
@@ -601,7 +605,18 @@ export function FigureGrid({
   const applied = parseModifiers(modifiers, KNOWN_MODIFIERS, "met-figure-grid");
   // FigureGrid only has variant/captionPosition equivalents to Figure's
   // discoverable props - no fit/position/captionOverlay concept here.
-  if (variant) {
+  // variant="modern" is handled separately, below (isModernVariant) -
+  // unlike outline/card/frame, it never becomes a met-figure-grid--modern
+  // class wrapping the WHOLE collection in one big card; it applies per
+  // item instead (each legacy images[] entry's own GridItem card - a
+  // slotted <met-figure> child needs figureDefaults={{variant:"modern"}}
+  // instead, since this component has no way to reach into a separate
+  // custom element's own shadow root). Passing it to addKnownModifier
+  // here would just add it to KNOWN_MODIFIERS's warn-on-unknown set for
+  // nothing, the same reason "quiet" (Figure-only) is never added there
+  // either - see addKnownModifier's own header comment.
+  const isModernVariant = variant === "modern";
+  if (variant && !isModernVariant) {
     addKnownModifier(
       applied,
       variant,
@@ -1044,6 +1059,7 @@ export function FigureGrid({
                     index={i}
                     displayIndex={galleryIndexForFullIndex[i]}
                     isLightbox={legacyItemLightbox[i] ?? false}
+                    isModern={isModernVariant}
                     loadAnimation={effectiveLoadAnimation}
                     justifiedBox={isJustified ? justifiedBoxes[i] : undefined}
                     figureDefaults={validFigureDefaults}

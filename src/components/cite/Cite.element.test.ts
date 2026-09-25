@@ -1,5 +1,6 @@
 import { fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "../bibliography/Bibliography.element";
 import "../reference/Reference.element";
 import "./Cite.element";
 
@@ -131,5 +132,110 @@ describe("<met-cite>", () => {
     expect(fireEvent.click(link, { ctrlKey: true })).toBe(true);
     expect(fireEvent.click(link, { button: 1 })).toBe(true);
     expect(fireEvent.click(link)).toBe(false);
+  });
+});
+
+describe("<met-cite> bibliography-level previews", () => {
+  function bibliographyWithReference(previews?: boolean): {
+    bibliography: HTMLElement;
+    reference: HTMLElement;
+  } {
+    const bib = document.createElement("met-bibliography");
+    if (previews !== undefined) {
+      bib.setAttribute("previews", String(previews));
+    }
+    const ref = document.createElement("met-reference");
+    ref.id = "ref-bib-previews";
+    ref.setAttribute("author-short", "Doe et al.");
+    ref.setAttribute("year", "2020");
+    bib.append(ref);
+    document.body.append(bib);
+    mounted.push(bib);
+    return { bibliography: bib, reference: ref };
+  }
+
+  it("previews default to enabled when the owning bibliography doesn't set the previews attribute at all", async () => {
+    bibliographyWithReference();
+    const element = citation({ ref: "ref-bib-previews" });
+    await waitFor(() =>
+      expect(element.shadowRoot?.querySelector("a")).not.toBeNull(),
+    );
+    const link = element.shadowRoot?.querySelector("a") as HTMLAnchorElement;
+    fireEvent.focus(link);
+    await waitFor(() =>
+      expect(
+        element.shadowRoot?.querySelector(".met-scholar-preview"),
+      ).toHaveAttribute("aria-hidden", "false"),
+    );
+  });
+
+  it("the owning bibliography's previews=\"false\" disables this citation's hover/focus preview", async () => {
+    bibliographyWithReference(false);
+    const element = citation({ ref: "ref-bib-previews" });
+    await waitFor(() =>
+      expect(element.shadowRoot?.querySelector("a")).not.toBeNull(),
+    );
+    const link = element.shadowRoot?.querySelector("a") as HTMLAnchorElement;
+    fireEvent.focus(link);
+    // Give any (incorrect) async open a chance to happen before asserting
+    // it never did - the preview element stays permanently closed rather
+    // than merely "not yet open".
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(
+      element.shadowRoot?.querySelector(".met-scholar-preview"),
+    ).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("click navigation still works when the owning bibliography disables previews", async () => {
+    bibliographyWithReference(false);
+    const element = citation({ ref: "ref-bib-previews" });
+    await waitFor(() =>
+      expect(element.shadowRoot?.querySelector("a")).not.toBeNull(),
+    );
+    const link = element.shadowRoot?.querySelector("a") as HTMLAnchorElement;
+    // dispatchEvent returns false only when preventDefault() was called -
+    // i.e. this component's own in-page navigation actually ran, exactly
+    // like the unrelated preview toggle never happened.
+    expect(fireEvent.click(link)).toBe(false);
+    expect(link).toHaveAttribute("href", "#ref-bib-previews");
+  });
+
+  it("updating the bibliography's previews prop at runtime updates citation behavior dynamically", async () => {
+    const { bibliography } = bibliographyWithReference(true);
+    const element = citation({ ref: "ref-bib-previews" });
+    await waitFor(() =>
+      expect(element.shadowRoot?.querySelector("a")).not.toBeNull(),
+    );
+    const link = element.shadowRoot?.querySelector("a") as HTMLAnchorElement;
+    fireEvent.focus(link);
+    await waitFor(() =>
+      expect(
+        element.shadowRoot?.querySelector(".met-scholar-preview"),
+      ).toHaveAttribute("aria-hidden", "false"),
+    );
+    fireEvent.blur(link);
+    await waitFor(() =>
+      expect(
+        element.shadowRoot?.querySelector(".met-scholar-preview"),
+      ).toHaveAttribute("aria-hidden", "true"),
+    );
+
+    bibliography.setAttribute("previews", "false");
+    // Waits for the new previews value to actually reach this citation
+    // (Bibliography's own re-render/dataset write, then the scholar
+    // registry's separate MutationObserver noticing that dataset change -
+    // see scholarRegistry.ts's own attributeFilter) BEFORE focusing -
+    // ScholarLink only ever consults previewEnabled at the moment it
+    // opens, so focusing before that propagation finished would prove
+    // nothing about the updated value.
+    await waitFor(() =>
+      expect(bibliography.dataset.metBibliographyPreviews).toBe("false"),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    fireEvent.focus(link);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(
+      element.shadowRoot?.querySelector(".met-scholar-preview"),
+    ).toHaveAttribute("aria-hidden", "true");
   });
 });

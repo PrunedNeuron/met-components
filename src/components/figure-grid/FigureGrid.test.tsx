@@ -276,6 +276,20 @@ describe("FigureGrid", () => {
     );
   });
 
+  it('variant="modern" applies the card class per legacy item, never to the whole grid wrapper', () => {
+    const { container } = render(
+      <FigureGrid images={images} variant="modern" />,
+    );
+    expect(
+      container.querySelector(".met-figure-grid")?.className,
+    ).not.toContain("met-figure-grid--modern");
+    const items = container.querySelectorAll(".met-figure-grid-item");
+    expect(items.length).toBe(images.length);
+    for (const item of items) {
+      expect(item).toHaveClass("met-figure-grid-item--modern");
+    }
+  });
+
   it("uses a plain space (not a colon) as the separator for captionStyle='badge', matching Figure", () => {
     const { container } = render(
       <FigureGrid
@@ -391,6 +405,20 @@ describe("FigureGrid", () => {
       container.querySelector(".met-figure-grid")?.className,
     ).not.toContain("layout-row");
   });
+
+  it.each(["grid", "row", "justified"] as const)(
+    'variant="modern" applies the per-item card class under layout="%s" too',
+    (layout) => {
+      const { container } = render(
+        <FigureGrid images={images} variant="modern" layout={layout} />,
+      );
+      const items = container.querySelectorAll(".met-figure-grid-item");
+      expect(items.length).toBe(images.length);
+      for (const item of items) {
+        expect(item).toHaveClass("met-figure-grid-item--modern");
+      }
+    },
+  );
 
   it("applies the layout-row class and --met-grid-row-height when layout='row'", () => {
     const { container } = render(

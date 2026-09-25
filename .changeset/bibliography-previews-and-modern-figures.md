@@ -1,0 +1,7 @@
+---
+"met-components": minor
+---
+
+Added `previews` to `<met-bibliography>` (default `true`) - a single, bibliography-level switch for the scholarly hover/focus preview popover on every `<met-cite>`/`<met-xref>` in that bibliography's own content scope, including inside Figure body captions. Click navigation, smooth scrolling, and target highlighting are unaffected either way. A citation resolves its owning bibliography unambiguously through its target `<met-reference>`'s own parent; a cross-reference (with no bibliography of its own) resolves whichever bibliography structurally controls its local content scope - the bibliography and the xref sharing the deepest common DOM ancestor on the page, with no `<met-tab>` dependency, so multiple independent bibliographies (e.g. one per tab) never interfere with each other. Falls back to enabled when no controlling bibliography can be resolved. The existing per-`<met-cite>`/`<met-xref>` `preview` prop still applies underneath this.
+
+Added `variant="modern"` to `<met-figure>`/`<met-figure-grid>` - a restrained academic card (soft secondary surface, thin border, ~14px radius, clipped media, an extremely subtle shadow, and a padded muted caption). On `<met-figure-grid>`, this applies per item rather than wrapping the whole collection in one card: automatic for legacy `images[]` entries, and via `figureDefaults={{ variant: "modern" }}`/`figure-defaults='{"variant":"modern"}'` for slotted `<met-figure>` children. Existing variants (`outline`/`card`/`frame`/`quiet`) and the default style are unchanged.

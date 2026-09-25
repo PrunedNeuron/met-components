@@ -132,6 +132,41 @@ describe("<met-figure> custom element (real attribute path)", () => {
       document.body.removeChild(el);
     });
 
+    it('variant="modern" keeps a live body-caption <met-cite> fully working (link + card class both present)', async () => {
+      const reference = document.createElement("met-reference");
+      reference.id = "ref-modern-1";
+      reference.setAttribute("author-short", "Doe et al.");
+      reference.setAttribute("year", "2020");
+      document.body.appendChild(reference);
+
+      const el = document.createElement("met-figure");
+      el.setAttribute("src", "img.png");
+      el.setAttribute("variant", "modern");
+      const body = document.createElement("span");
+      body.setAttribute("slot", "caption");
+      body.innerHTML = 'See <met-cite ref="ref-modern-1"></met-cite>.';
+      el.appendChild(body);
+      document.body.appendChild(el);
+
+      await waitFor(() => {
+        expect(el.shadowRoot?.querySelector("figure")).toHaveClass(
+          "met-figure--modern",
+        );
+      });
+      expect(el.shadowRoot?.querySelector(".met-figure__caption")).not.toBe(
+        null,
+      );
+      const cite = el.querySelector("met-cite") as HTMLElement;
+      await waitFor(() =>
+        expect(cite.shadowRoot?.querySelector("a")).toHaveTextContent(
+          "(Doe et al., 2020)",
+        ),
+      );
+
+      document.body.removeChild(el);
+      document.body.removeChild(reference);
+    });
+
     it("a live <met-cite>'s resolved label survives into the derived plain text (alt fallback), not just its light-DOM (empty) content", async () => {
       const el = document.createElement("met-figure");
       el.setAttribute("src", "img.png");

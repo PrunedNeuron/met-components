@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { getFigureDescriptor } from "../../shared/figureDescriptor";
 import { toPlainText } from "../../shared/plainText";
 import { ScholarLink } from "../../shared/ScholarLink";
+import { resolveXrefPreviewEnabled } from "../../shared/scholarBibliographyScope";
 import { useScholarHostLabel } from "../../shared/scholarHostLabel";
 import {
   installScholarHashEnhancement,
@@ -78,10 +79,17 @@ export function Xref({
       ? shortenLabel(derivedLabel)
       : derivedLabel);
 
-  useScholarHostLabel(
-    container?.host instanceof HTMLElement ? container.host : undefined,
-    targetId ? label : undefined,
-  );
+  const hostEl =
+    container?.host instanceof HTMLElement ? container.host : undefined;
+  // Unlike a citation (whose owning bibliography is unambiguous - see
+  // Cite.tsx), a cross-reference's target has no bibliography of its own,
+  // so this resolves whichever bibliography controls THIS xref's own
+  // local content scope instead (see scholarBibliographyScope.ts's own
+  // comment on that generic, Tabs-independent resolution). Both this and
+  // the per-xref `preview` prop must allow it for the popover to show.
+  const previewEnabled = preview && resolveXrefPreviewEnabled(hostEl);
+
+  useScholarHostLabel(hostEl, targetId ? label : undefined);
 
   useEffect(installScholarHashEnhancement, []);
   useEffect(() => {
@@ -108,7 +116,7 @@ export function Xref({
     <ScholarLink
       href={`#${encodeURIComponent(targetId)}`}
       label={label}
-      previewEnabled={preview}
+      previewEnabled={previewEnabled}
       previewModel={
         figure
           ? {

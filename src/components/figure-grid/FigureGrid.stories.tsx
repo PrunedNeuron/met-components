@@ -40,6 +40,14 @@ export const WithLightbox: Story = {
   },
 };
 
+export const ModernVariant: Story = {
+  name: 'variant="modern"',
+  args: {
+    variant: "modern",
+    columns: 3,
+  },
+};
+
 export const RowLayout: Story = {
   name: 'layout="row"',
   args: {

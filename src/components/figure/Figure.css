@@ -571,6 +571,32 @@ button.met-figure__media {
   margin-top: 0.85rem;
 }
 
+/* modern: a restrained academic card - see shared/figure-base.css's
+   :host block for the actual token values (shared with FigureGrid's
+   .met-figure-grid-item--modern rather than duplicated here). Clipped
+   media: the image's own corners are squared off (border-radius: 0
+   below) and simply clipped by this card's own overflow:hidden, rather
+   than trying to keep two independent radii in visual sync. */
+.met-figure--modern {
+  background: var(--met-figure-modern-bg);
+  border: var(--met-figure-modern-border);
+  border-radius: var(--met-figure-modern-radius);
+  box-shadow: var(--met-figure-modern-shadow);
+  overflow: hidden;
+}
+.met-figure--modern .met-figure__media {
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--met-figure-modern-bg);
+}
+.met-figure--modern:not(.met-figure--overlay) .met-figure__caption {
+  margin-top: 0;
+  padding: var(--met-figure-modern-caption-padding);
+  color: var(--met-figure-modern-caption-color);
+  font-size: var(--met-figure-modern-caption-size);
+  line-height: var(--met-figure-modern-caption-line-height);
+}
+
 /* quiet: the opposite of card/frame - zero chrome, blends into
    surrounding prose. !important overrides shadow/border props on
    purpose, since quiet's entire point is guaranteeing nothing shows. */

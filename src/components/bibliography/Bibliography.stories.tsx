@@ -38,6 +38,9 @@ function bibliographySpec(args: BibliographyProps): RealElementSpec {
         : { backlinks: String(args.backlinks) }),
       ...(args.density ? { density: args.density } : {}),
       ...(args.headingLevel ? { "heading-level": args.headingLevel } : {}),
+      ...(args.previews === undefined
+        ? {}
+        : { previews: String(args.previews) }),
     },
     children: [reference],
   };
@@ -118,6 +121,10 @@ export const CorsippDokuwikiContext: Story = {
 };
 export const SoftComfortable: Story = {
   args: { variant: "soft", density: "comfortable" },
+};
+export const PreviewsDisabled: Story = {
+  name: 'previews="false"',
+  args: { previews: false },
 };
 
 const legacyReferences: RealElementSpec[] = [

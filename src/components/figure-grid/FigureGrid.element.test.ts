@@ -1,5 +1,6 @@
 import { waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import "../figure/Figure.element";
 import "./FigureGrid.element";
 
 describe("<met-figure-grid> custom element (real attribute path)", () => {
@@ -24,6 +25,33 @@ describe("<met-figure-grid> custom element (real attribute path)", () => {
       );
       expect(captionEl).toHaveClass("met-figure-grid__caption--center");
     });
+
+    document.body.removeChild(el);
+  });
+
+  it('figure-defaults=\'{"variant":"modern"}\' gives each slotted <met-figure> child the modern card, without a variant of its own set on the grid element itself', async () => {
+    const el = document.createElement("met-figure-grid");
+    el.setAttribute("figure-defaults", '{"variant":"modern"}');
+    const first = document.createElement("met-figure");
+    first.setAttribute("src", "a.png");
+    const second = document.createElement("met-figure");
+    second.setAttribute("src", "b.png");
+    el.appendChild(first);
+    el.appendChild(second);
+    document.body.appendChild(el);
+
+    await waitFor(() => {
+      expect(first.shadowRoot?.querySelector("figure")).toHaveClass(
+        "met-figure--modern",
+      );
+      expect(second.shadowRoot?.querySelector("figure")).toHaveClass(
+        "met-figure--modern",
+      );
+    });
+    // Never a grid-wide wrapper class - each child styles itself.
+    expect(
+      el.shadowRoot?.querySelector(".met-figure-grid")?.className ?? "",
+    ).not.toContain("met-figure-grid--modern");
 
     document.body.removeChild(el);
   });
