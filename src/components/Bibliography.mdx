@@ -110,10 +110,14 @@ A citation identifies its owning bibliography through its target
 cross-reference has no bibliography of its own, so it resolves whichever
 bibliography structurally controls its local content scope — the
 bibliography and the xref sharing the deepest common DOM ancestor on the
-page (no `<met tab>` dependency, so multiple independent bibliographies -
-e.g. one per tab - never interfere with each other). An xref with no
-resolvable controlling bibliography (e.g. no bibliography present yet)
-keeps the shared default: previews enabled.
+page (no `<met tab>` dependency), which in practice resolves each of
+several independent local scopes — e.g. one per tab — to its own nearby
+bibliography, without needing to know what's actually separating them. If
+two or more bibliographies are equally local to a given xref (a genuine
+DOM-structural tie, not just "more than one bibliography exists"), the
+scope is treated as unresolved rather than picking one by document order.
+An xref with no resolvable controlling bibliography — none present yet,
+or exactly this tied case — keeps the shared default: previews enabled.
 
 A citation/xref's own `preview` prop still applies underneath this - both
 must allow it for a popover to actually show - so an author can still

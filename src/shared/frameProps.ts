@@ -81,9 +81,10 @@ export type FrameProps = {
    * FigureGrid). `"modern"` — a restrained academic card (soft secondary
    * surface, thin border, clipped media, subtle shadow, padded muted
    * caption) — applies per-item on FigureGrid rather than wrapping the
-   * whole collection in one card: automatic for legacy `images[]` entries,
-   * and via `figureDefaults={{ variant: "modern" }}` for slotted `<met
-   * figure>` children.
+   * whole collection in one card: for both legacy `images[]` entries and
+   * slotted `<met figure>` children automatically, unless a child (or
+   * `figureDefaults.variant`) sets its own `variant` explicitly, which
+   * always wins.
    */
   variant?: "outline" | "card" | "frame" | "quiet" | "modern";
   /** Corner rounding, in px. */

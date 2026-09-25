@@ -90,8 +90,12 @@
      the border legible against both this token's own light default and
      whatever dark-theme override a consuming page applies to
      --met-color-text, matching how every other border in this project
-     already derives its color. */
-  --met-figure-modern-bg: var(--met-color-surface);
+     already derives its color. --met-color-surface-elevated (not the
+     base --met-color-surface) is the lighter, elevated tier that matches
+     the prototype's own frame surface - the same token .met-figure--card
+     already reaches for (its own hardcoded #ffffff), so a modern card
+     reads as elevated above the page the same way a card one does. */
+  --met-figure-modern-bg: var(--met-color-surface-elevated);
   --met-figure-modern-border: 1px solid color-mix(in srgb, var(--met-color-text) 12%, transparent);
   --met-figure-modern-radius: 14px;
   --met-figure-modern-shadow: 0 2px 8px rgba(16, 24, 40, 0.035);

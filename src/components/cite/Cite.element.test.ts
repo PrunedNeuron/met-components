@@ -238,4 +238,36 @@ describe("<met-cite> bibliography-level previews", () => {
       element.shadowRoot?.querySelector(".met-scholar-preview"),
     ).toHaveAttribute("aria-hidden", "true");
   });
+
+  it("closes an already-open preview immediately once the owning bibliography's previews flip to false, without a blur/pointerleave", async () => {
+    const { bibliography } = bibliographyWithReference(true);
+    const element = citation({ ref: "ref-bib-previews" });
+    await waitFor(() =>
+      expect(element.shadowRoot?.querySelector("a")).not.toBeNull(),
+    );
+    const link = element.shadowRoot?.querySelector("a") as HTMLAnchorElement;
+
+    // 1. Open the preview.
+    fireEvent.focus(link);
+    await waitFor(() =>
+      expect(
+        element.shadowRoot?.querySelector(".met-scholar-preview"),
+      ).toHaveAttribute("aria-hidden", "false"),
+    );
+
+    // 2. Flip the bibliography to previews=false while the citation is
+    // still focused (no blur/pointerleave in between).
+    bibliography.setAttribute("previews", "false");
+
+    // 3. The already-open popover closes on its own.
+    await waitFor(() =>
+      expect(
+        element.shadowRoot?.querySelector(".met-scholar-preview"),
+      ).toHaveAttribute("aria-hidden", "true"),
+    );
+
+    // Click navigation is unaffected by any of this.
+    expect(fireEvent.click(link)).toBe(false);
+    expect(link).toHaveAttribute("href", "#ref-bib-previews");
+  });
 });

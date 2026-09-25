@@ -236,10 +236,9 @@ thumbnail individually. `variant="modern"` is the one exception — it styles
 each actual figure/item with the same restrained academic card instead of
 wrapping the whole collection, since a modern gallery reads as a set of
 individually-carded figures, not one big card. That applies automatically
-to legacy `images[]` entries; a slotted `<met figure>` child needs
-`figureDefaults='{"variant":"modern"}'` instead, since this component
-can't reach into a separate custom element's own styling directly (see
-below).
+to both authoring forms: legacy `images[]` entries directly, and slotted
+`<met figure>` children as a collection default (an explicit `variant` on
+a child, or in `figureDefaults`, still wins — see below).
 
 <CodeTabs source={`<met figure-grid images='[{"src":"tile_0.png","alt":""},{"src":"tile_1.png","alt":""},{"src":"tile_2.png","alt":""},{"src":"tile_3.png","alt":""}]' columns="2" variant="outline">`} />
 <CodeTabs source={`<met figure-grid images='[{"src":"tile_0.png","alt":""},{"src":"tile_1.png","alt":""},{"src":"tile_2.png","alt":""},{"src":"tile_3.png","alt":""}]' columns="2" variant="card">`} />
@@ -261,10 +260,22 @@ below).
   </Swatch>
 </SwatchGrid>
 
+Slotted `<met figure>` children get the same treatment automatically,
+with no `figureDefaults` needed for the common case:
+
+<CodeTabs source={`<met figure-grid variant="modern">
+  <met figure src="tile_0.png" title="Figure 1">
+  <met figure src="tile_1.png" title="Figure 2">
+</met>`} />
+
+`figureDefaults` remains available to override that default (or set
+`variant` to anything else) collection-wide, independent of the child's
+own explicit value, which always wins over either:
+
 <CodeTabs source={`<met figure-grid figure-defaults='{"variant":"modern"}'>
-  <met figure src="tile_0.png" alt="Frame 1">
-  <met figure src="tile_1.png" alt="Frame 2">
-</met figure-grid>`} />
+  <met figure src="tile_0.png" title="Figure 1">
+  <met figure src="tile_1.png" title="Figure 2" variant="card">
+</met>`} />
 
 ## `columns` — reflow, not fixed breakpoints
 

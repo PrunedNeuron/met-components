@@ -100,7 +100,7 @@ export const FRAME_PROP_CONTRACT = {
     inheritable: true,
     security: "none",
     description:
-      'Visual chrome preset. "quiet" is Figure-only (warned at runtime on FigureGrid). "modern" (a restrained academic card) applies per-item on FigureGrid rather than wrapping the whole collection.',
+      'Visual chrome preset. "quiet" is Figure-only (warned at runtime on FigureGrid). "modern" (a restrained academic card) applies per-item on FigureGrid rather than wrapping the whole collection - automatically for both legacy images[] entries and slotted <met-figure> children.',
   },
   radius: {
     attribute: "radius",

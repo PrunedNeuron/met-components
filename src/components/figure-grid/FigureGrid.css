@@ -343,9 +343,10 @@ button.met-figure-grid-item__media:focus-visible {
 
 /* modern: unlike card/frame above, this is never a whole-grid class -
    FigureGrid.tsx's own isModernVariant applies met-figure-grid-item--modern
-   to each real item's own <figure> instead (legacy images[] entries only;
-   a slotted <met-figure> child needs figureDefaults={{variant:"modern"}}
-   - see that file's own comment), so a modern grid reads as a set of
+   to each real item's own <figure> instead, for legacy images[] entries
+   directly and for a slotted <met-figure> child as an implicit
+   figureDefaults.variant default (see that file's own
+   slottedFigureDefaults comment) - so a modern grid reads as a set of
    individually-carded figures rather than one big card wrapping the
    whole collection. Shares its actual token values with Figure.css's own
    .met-figure--modern via figure-base.css's :host block. */
@@ -359,6 +360,13 @@ button.met-figure-grid-item__media:focus-visible {
 .met-figure-grid-item--modern .met-figure-grid-item__img {
   border-radius: 0;
   box-shadow: none;
+}
+/* Same focus-ring fix as Figure.css's identical .met-figure--modern rule:
+   the base button.met-figure-grid-item__media:focus-visible rule above
+   draws its outline outside the border box, which this card's own
+   overflow:hidden (just above) would otherwise clip. */
+.met-figure-grid-item--modern button.met-figure-grid-item__media:focus-visible {
+  outline-offset: -2px;
 }
 .met-figure-grid-item--modern .met-figure-grid-item__caption {
   margin-top: 0;

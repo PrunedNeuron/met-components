@@ -608,13 +608,15 @@ export function FigureGrid({
   // variant="modern" is handled separately, below (isModernVariant) -
   // unlike outline/card/frame, it never becomes a met-figure-grid--modern
   // class wrapping the WHOLE collection in one big card; it applies per
-  // item instead (each legacy images[] entry's own GridItem card - a
-  // slotted <met-figure> child needs figureDefaults={{variant:"modern"}}
-  // instead, since this component has no way to reach into a separate
-  // custom element's own shadow root). Passing it to addKnownModifier
-  // here would just add it to KNOWN_MODIFIERS's warn-on-unknown set for
-  // nothing, the same reason "quiet" (Figure-only) is never added there
-  // either - see addKnownModifier's own header comment.
+  // item instead: each legacy images[] entry's own GridItem card directly
+  // (isModern prop, below), and for slotted <met-figure> children, as an
+  // implicit figureDefaults.variant default (slottedFigureDefaults,
+  // below) - so the grid's own variant="modern" already works
+  // consistently for both authoring forms with no figure-defaults needed.
+  // Passing "modern" to addKnownModifier here would just add it to
+  // KNOWN_MODIFIERS's warn-on-unknown set for nothing, the same reason
+  // "quiet" (Figure-only) is never added there either - see
+  // addKnownModifier's own header comment.
   const isModernVariant = variant === "modern";
   if (variant && !isModernVariant) {
     addKnownModifier(
@@ -625,6 +627,27 @@ export function FigureGrid({
       "variant",
     );
   }
+  // The slotted-composition path's own figureDefaults (useFigureChildren,
+  // below): identical to validFigureDefaults, except variant="modern"
+  // (isModernVariant) additionally supplies "modern" as the collection
+  // default when the author hasn't already set figureDefaults.variant
+  // themselves - that explicit value always wins (this only ever fills a
+  // gap, never overrides one), matching the precedence design.md already
+  // specifies for every other figureDefaults key: Figure built-in <
+  // runtime Figure default < this < the child's own explicit value.
+  // Deliberately NOT folded into validFigureDefaults itself - the legacy
+  // images[] path (GridItem's own figureDefaults prop, effectiveLoadAnimation,
+  // the lightbox-caption fallbacks below) has no notion of a per-item
+  // `variant` at all (see isModern, applied directly as its own class
+  // instead), so there's nothing for it to affect there either way; kept
+  // separate anyway so a future legacy-path figureDefaults.variant use
+  // doesn't silently inherit this grid-level-only behavior by accident.
+  const slottedFigureDefaults = useMemo(() => {
+    if (!isModernVariant || validFigureDefaults.variant !== undefined) {
+      return validFigureDefaults;
+    }
+    return { ...validFigureDefaults, variant: "modern" as const };
+  }, [validFigureDefaults, isModernVariant]);
   if (captionPosition === "top") applied.add("caption-top");
   const activeHoverEffects = parseModifiers(
     hoverEffect,
@@ -658,7 +681,7 @@ export function FigureGrid({
   // instead of the legacy `images`-array path below. The two are
   // mutually exclusive per instance, not merged - a grid either has real
   // Figure children or a legacy `images` array, never both at once.
-  const figureChildren = useFigureChildren(container, validFigureDefaults);
+  const figureChildren = useFigureChildren(container, slottedFigureDefaults);
   const hasSlottedChildren = figureChildren.length > 0;
 
   // Each legacy item's own resolved lightbox participation - the same

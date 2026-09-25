@@ -22,7 +22,7 @@ function readBibliographyPreviews(bibliography: Element | undefined): boolean {
  * `<met-bibliography>` (its direct parent, the only supported bibliography
  * shape - see Bibliography.tsx's `<slot />`) already unambiguously
  * identifies which bibliography's `previews` setting governs it, so no
- * DOM-proximity heuristic is needed here the way `resolveScopePreviews`
+ * DOM-proximity heuristic is needed here the way `resolveControllingBibliography`
  * below needs for a cross-reference. A reference with no bibliography
  * parent (a standalone `<met-reference>`, or one not yet found) defaults
  * to enabled, matching the bibliography-level default itself.
@@ -88,10 +88,20 @@ function nearestCommonAncestor(a: Element, b: Element): Element | null {
  * runs (a `<met-tab>` panel, a plain `<section>`, article chrome, ...).
  * Deliberately has no notion of tabs, sections, or any other specific
  * container type - it only ever asks "which bibliography and this xref
- * share the deepest common ancestor," which keeps multiple independent
- * bibliography scopes on one page (e.g. one per tab) from interfering
- * with each other without this module needing to know what's actually
- * separating them.
+ * share the deepest common ancestor."
+ *
+ * Returns `undefined` - "no controlling bibliography" - whenever that
+ * deepest-common-ancestor depth is shared by two or more bibliographies,
+ * not just when none exists at all. Document order (whichever one
+ * `document.querySelectorAll` happens to return first) is never used as a
+ * silent tie-breaker: two bibliographies genuinely equidistant from this
+ * xref (e.g. two sibling `<met-bibliography>` elements under the same
+ * parent, with no more-local one to prefer) means the scope is
+ * legitimately ambiguous, and `resolveXrefPreviewEnabled` below already
+ * treats "no controlling bibliography" as the safe fallback (previews
+ * stay enabled) - the same fallback an unresolvable scope should get,
+ * rather than one of the tied bibliographies winning by accident of
+ * iteration order.
  */
 export function resolveControllingBibliography(
   host: Element | undefined,
@@ -99,18 +109,20 @@ export function resolveControllingBibliography(
   if (!host || typeof document === "undefined") return undefined;
   const bibliographies =
     document.querySelectorAll<HTMLElement>("met-bibliography");
-  let best: HTMLElement | undefined;
   let bestDepth = -1;
+  let winners: HTMLElement[] = [];
   for (const bibliography of bibliographies) {
     const ancestor = nearestCommonAncestor(host, bibliography);
     if (!ancestor) continue;
     const depth = elementDepth(ancestor);
     if (depth > bestDepth) {
       bestDepth = depth;
-      best = bibliography;
+      winners = [bibliography];
+    } else if (depth === bestDepth) {
+      winners.push(bibliography);
     }
   }
-  return best;
+  return winners.length === 1 ? winners[0] : undefined;
 }
 
 /**

@@ -596,6 +596,57 @@ button.met-figure__media {
   font-size: var(--met-figure-modern-caption-size);
   line-height: var(--met-figure-modern-caption-line-height);
 }
+/* The prototype's own figure margin (2.25rem auto) — a touch more than
+   every other variant's shared 2rem default (figure-base.css's :host
+   block). Targets .met-figure-container (the actual margin/centering
+   box - see that class's own comment in this file), not .met-figure
+   itself, via :has() since variant classes only ever land on the inner
+   .met-figure. var(--met-figure-composed-margin, 2.25rem) - not a bare
+   literal - so this still respects FigureGrid's own zeroing of a slotted
+   modern Figure's standalone margin when composed inside a grid (see
+   that custom property's own comment on .met-figure-container) instead
+   of silently reintroducing the "excessive vertical whitespace" bug a
+   literal override here would cause. */
+.met-figure-container:has(.met-figure--modern) {
+  margin: var(--met-figure-composed-margin, 2.25rem) auto;
+}
+/* Keyboard focus ring fix: .met-figure__media's own :focus-visible rule
+   (this file, lightbox section) draws its outline OUTSIDE the element's
+   border box (outline-offset: 2px) - normally fine, but modern's own
+   overflow:hidden above (needed to clip the image to the card's rounded
+   corners) would otherwise clip that outline away too, especially when
+   the media sits flush against the card edge (no caption, no padding).
+   A negative offset draws the same ring INSIDE the border box instead,
+   which overflow:hidden never clips - still a clearly visible focus
+   indicator, just inset rather than outset. */
+/* .met-figure--lightbox.met-figure--modern (not just .met-figure--modern)
+   so this reliably outranks the lightbox section's own
+   .met-figure--lightbox .met-figure__media:focus-visible rule further
+   down this file at equal specificity otherwise (source order would let
+   that later, unqualified rule win back the +2px outset offset this is
+   overriding) - and correctly scoped, since outline-offset only matters
+   on the focusable lightbox trigger to begin with. */
+.met-figure--modern.met-figure--lightbox .met-figure__media:focus-visible {
+  outline-offset: -2px;
+}
+/* full-bleed ("no rounding, no inset" - see .met-figure--full-bleed's
+   own comment) must still win when combined with modern: modern's own
+   border-radius/caption padding above are literal values, not the
+   shared --met-figure-radius token full-bleed resets to 0, so without
+   this override a modern+full-bleed figure would stay rounded and keep
+   its horizontal caption padding despite explicitly asking for neither.
+   Higher specificity than either rule alone (four classes) - safe
+   regardless of source order. */
+.met-figure--modern.met-figure--full-bleed {
+  border-radius: 0;
+}
+.met-figure--modern.met-figure--full-bleed .met-figure__media {
+  border-radius: 0;
+}
+.met-figure--modern.met-figure--full-bleed:not(.met-figure--overlay) .met-figure__caption {
+  padding-left: 0;
+  padding-right: 0;
+}
 
 /* quiet: the opposite of card/frame - zero chrome, blends into
    surrounding prose. !important overrides shadow/border props on

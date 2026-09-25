@@ -113,4 +113,54 @@ describe("resolveControllingBibliography / resolveXrefPreviewEnabled", () => {
     expect(resolveXrefPreviewEnabled(xrefA)).toBe(false);
     expect(resolveXrefPreviewEnabled(xrefB)).toBe(true);
   });
+
+  it("two equally-local bibliographies tie for the deepest common ancestor and resolve as unresolved (undefined), never by document order", () => {
+    // Two sibling bibliographies directly under the same parent as the
+    // xref - both share exactly the same (parent) nearest common
+    // ancestor with the xref, so neither is more "local" than the other.
+    const parent = document.createElement("section");
+    const host = document.createElement("met-xref");
+    const bibFirst = document.createElement("met-bibliography");
+    bibFirst.dataset.metBibliographyPreviews = "false";
+    const bibSecond = document.createElement("met-bibliography");
+    bibSecond.dataset.metBibliographyPreviews = "false";
+    parent.append(host, bibFirst, bibSecond);
+    document.body.appendChild(parent);
+
+    expect(resolveControllingBibliography(host)).toBeUndefined();
+  });
+
+  it("an unresolved (tied) scope keeps previews enabled regardless of what the tied bibliographies themselves are set to", () => {
+    const parent = document.createElement("section");
+    const host = document.createElement("met-xref");
+    const bibOff1 = document.createElement("met-bibliography");
+    bibOff1.dataset.metBibliographyPreviews = "false";
+    const bibOff2 = document.createElement("met-bibliography");
+    bibOff2.dataset.metBibliographyPreviews = "false";
+    parent.append(host, bibOff1, bibOff2);
+    document.body.appendChild(parent);
+
+    // Both tied bibliographies say previews=false, yet the xref's own
+    // scope is genuinely ambiguous - it must NOT silently inherit either
+    // one's setting, and instead falls back to the shared safe default.
+    expect(resolveXrefPreviewEnabled(host)).toBe(true);
+  });
+
+  it("a uniquely-deepest bibliography still resolves normally even when other, less-local bibliographies also exist on the page", () => {
+    const outer = document.createElement("main");
+    const farBib = document.createElement("met-bibliography");
+    farBib.dataset.metBibliographyPreviews = "false";
+    outer.appendChild(farBib);
+
+    const scope = document.createElement("section");
+    const host = document.createElement("met-xref");
+    const nearBib = document.createElement("met-bibliography");
+    nearBib.dataset.metBibliographyPreviews = "true";
+    scope.append(host, nearBib);
+    outer.appendChild(scope);
+    document.body.appendChild(outer);
+
+    expect(resolveControllingBibliography(host)).toBe(nearBib);
+    expect(resolveXrefPreviewEnabled(host)).toBe(true);
+  });
 });
