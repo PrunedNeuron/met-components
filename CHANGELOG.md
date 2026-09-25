@@ -1,5 +1,17 @@
 # met-components
 
+## 1.4.0
+
+### Minor Changes
+
+- 5eb96c8: Fix `<met-project>`'s composition to match the CORSIPP prototype's full article structure, not just its outer card. Adds a `layout="article" | "box"` prop (`article` is now the default): a project-scoped hero gutter, a direct `<met-tabs>` child integrated edge-to-edge and bounded by exactly one divider line above and below, prototype-equivalent panel padding, and a centered 930px reading column - all driven by the project's own available width via a container query, with a documented `--met-project-article-inline` / `--met-project-article-pane-inline` / `--met-project-reading-width` escape hatch. `layout="box"` preserves the previous plain generic-card behavior.
+- 4c2f8bf: Add `<met-project>`, the top-level visual/container primitive for project pages - a light-DOM wrapper reproducing the CORSIPP prototype's outer article/card surface (elevated background, quiet border, soft shadow, 16px radius, clipped overflow, no content padding by default), with `variant`/`width`/`max-width`/`background`/`shadow`/`border`/`radius`/`overflow`/`padding` props and matching `--met-project-*` CSS custom properties.
+
+### Patch Changes
+
+- 9ec18ad: Fix `<met-project layout="article">` rendering far narrower than intended on a real mobile DokuWiki page (surrounding page-template chrome was compounding with the card's own gutter, producing a ~310px card on a ~402px viewport). `<met-project>` can now break out of that ancestor padding when nested inside DokuWiki's own `.page`/`#dokuwiki__content` wrapper, using nearly the full mobile content column - **opt-in** via the new `--met-project-dokuwiki-gutter` custom property (defaults to `0px`, a genuine no-op), since this component cannot know a specific deployment's real ancestor padding on its own; set it once to your own measured value. Also replaces several fixed/breakpoint-based `layout="article"` spacing rules with continuous, container-query-driven (`cqi`) formulas, and the reading-column measure with a `rem`-based one - same desktop appearance, smoother scaling at in-between widths. New public CSS custom properties: `--met-project-dokuwiki-gutter`, `--met-project-dokuwiki-outer-gutter`, `--met-project-article-pane-top`, `--met-project-article-pane-bottom`.
+- 6dcba6a: Fix `<met-project layout="article">`'s composition against real DokuWiki-generated markup. A heading before a project's own `<met-tabs>` (the recommended structure) makes DokuWiki wrap everything after it in `<div class="level{N}">`, so `<met-tabs>` was never actually a direct child of `<met-project>` on a real page - every hero/tabs/panel/reading-column selector now accounts for both that shape and the direct-child (no-heading) shape, confirmed against a real DokuWiki parse/render pass. Also fixes the tab-strip's own inline inset, which the `--met-tabs-padding-inline` custom property could never actually apply for `variant="soft"` (CORSIPP's own variant) or most other Tabs variants, since Tabs.css hardcodes a literal `padding-inline: 0` for them - now set via the standard `::part(tablist)` Shadow Parts API instead, which correctly overrides it.
+
 ## 1.3.0
 
 ### Minor Changes
