@@ -275,6 +275,8 @@ function GridItem({
   index,
   displayIndex,
   isLightbox,
+  isModern,
+  isCaptionDivider,
   loadAnimation,
   justifiedBox,
   figureDefaults,
@@ -294,6 +296,10 @@ function GridItem({
   displayIndex: number | undefined;
   /** This item's own resolved lightbox participation - see FigureGrid.tsx's own `resolveLightboxIntent` call. */
   isLightbox: boolean;
+  /** Whether the grid's own `variant="modern"` is active - applies the same restrained-academic-card treatment (see Figure.css's `.met-figure--modern`, whose tokens this shares via figure-base.css) to this item's own card, rather than the whole collection. */
+  isModern: boolean;
+  /** Whether this item should show the media/caption boundary line - see FigureGrid.tsx's own `isCaptionDivider`. Applied only when this item has no overlay caption of its own (checked against the item's own resolved captionOverlay, not the grid-level captionDivider value alone). */
+  isCaptionDivider: boolean;
   loadAnimation: AnimationStyle;
   /** `layout="justified"`'s own computed box for this item - see FigureGrid.tsx's own justifiedRatios/justifiedBoxes. Takes full precedence over `img.width`/`img.height`/`img.ratio` when present. */
   justifiedBox?: JustifiedBox;
@@ -468,6 +474,10 @@ function GridItem({
     "met-figure-grid-item",
     ...Array.from(itemApplied).map((m) => `met-figure-grid-item--${m}`),
     ...(isLightbox ? ["met-figure-grid-item--lightbox"] : []),
+    ...(isModern ? ["met-figure-grid-item--modern"] : []),
+    ...(isCaptionDivider && !itemApplied.has("overlay")
+      ? ["met-figure-grid-item--caption-divider"]
+      : []),
   ].join(" ");
 
   const captionBlock = hasCaptionContent && (
@@ -531,6 +541,7 @@ export function FigureGrid({
   captionStyle = "default",
   captionTextWrap = "wrap",
   captionPosition,
+  captionDivider,
   captionMinWidth,
   width,
   columns,
@@ -601,7 +612,20 @@ export function FigureGrid({
   const applied = parseModifiers(modifiers, KNOWN_MODIFIERS, "met-figure-grid");
   // FigureGrid only has variant/captionPosition equivalents to Figure's
   // discoverable props - no fit/position/captionOverlay concept here.
-  if (variant) {
+  // variant="modern" is handled separately, below (isModernVariant) -
+  // unlike outline/card/frame, it never becomes a met-figure-grid--modern
+  // class wrapping the WHOLE collection in one big card; it applies per
+  // item instead: each legacy images[] entry's own GridItem card directly
+  // (isModern prop, below), and for slotted <met-figure> children, as an
+  // implicit figureDefaults.variant default (effectiveFigureDefaults,
+  // below) - so the grid's own variant="modern" already works
+  // consistently for both authoring forms with no figure-defaults needed.
+  // Passing "modern" to addKnownModifier here would just add it to
+  // KNOWN_MODIFIERS's warn-on-unknown set for nothing, the same reason
+  // "quiet" (Figure-only) is never added there either - see
+  // addKnownModifier's own header comment.
+  const isModernVariant = variant === "modern";
+  if (variant && !isModernVariant) {
     addKnownModifier(
       applied,
       variant,
@@ -610,6 +634,94 @@ export function FigureGrid({
       "variant",
     );
   }
+  // The slotted-composition path's own figureDefaults (useFigureChildren,
+  // below): identical to validFigureDefaults, except a grid-level "gap
+  // fill" for variant (when isModernVariant) plus the 5 modern-appearance
+  // props (shadow/radius/borderWidth/borderColor/borderOpacity, also only
+  // when isModernVariant) and captionDivider (variant-independent) - each
+  // only ever fills a genuine GAP in figureDefaults, never overrides an
+  // explicit figureDefaults.<key> the author already set, matching the
+  // precedence design.md already specifies for every figureDefaults key:
+  // Figure built-in < runtime Figure default < this < the child's own
+  // explicit value.
+  //
+  // The 5 appearance props are deliberately gated on isModernVariant -
+  // without that gate, a non-modern grid (card/frame/outline/unset) would
+  // start silently propagating shadow/radius/border-* to slotted children
+  // just because this mechanism exists, which is new, unrequested
+  // behavior for every existing non-modern FigureGrid. captionDivider is
+  // NOT gated on isModernVariant - it's a general, variant-independent
+  // concept, so an explicit grid-level value flows to children regardless
+  // of the grid's own variant.
+  //
+  // captionDivider is gated on `!== undefined`, NOT `!== "auto"` - those
+  // are different things. `captionDivider` is destructured WITHOUT a
+  // default above specifically so this distinction survives: the custom-
+  // element adapter never injects a contract's builtin `default` as a
+  // prop value (only a real attribute or a genuine runtime-config
+  // override reaches here), so `captionDivider === undefined` means
+  // "author/runtime genuinely never set this," while an explicit
+  // `caption-divider="auto"` (written out loud, or supplied by a
+  // site-wide runtime default) is a real, present value indistinguishable
+  // from `"none"`/`"line"` at this layer - and must participate in the
+  // same gap-fill precedence they do, so it can still override a LOWER
+  // Figure builtin/runtime default of e.g. "line". Only a genuinely
+  // absent `captionDivider` here injects nothing at all.
+  //
+  // Deliberately NOT folded into validFigureDefaults itself - the legacy
+  // images[] path (GridItem's own figureDefaults prop, effectiveLoadAnimation,
+  // the lightbox-caption fallbacks below) has no notion of a per-item
+  // `variant`/appearance-preset override at all (see isModern/isCaptionDivider,
+  // applied directly to each item below instead), so there's nothing for
+  // it to affect there either way; kept separate anyway so a future
+  // legacy-path figureDefaults use doesn't silently inherit this
+  // grid-level-only behavior by accident.
+  const effectiveFigureDefaults = useMemo(() => {
+    const gridLevelDefaults = {
+      ...(isModernVariant && { variant: "modern" as const }),
+      ...(isModernVariant && shadow !== undefined && { shadow }),
+      ...(isModernVariant && radius !== undefined && { radius }),
+      ...(isModernVariant && borderWidth !== undefined && { borderWidth }),
+      ...(isModernVariant && borderColor !== undefined && { borderColor }),
+      ...(isModernVariant && borderOpacity !== undefined && { borderOpacity }),
+      ...(captionDivider !== undefined && { captionDivider }),
+    };
+    const gaps = Object.fromEntries(
+      Object.entries(gridLevelDefaults).filter(
+        ([key]) =>
+          validFigureDefaults[key as keyof InheritableFigureDefaults] ===
+          undefined,
+      ),
+    );
+    return Object.keys(gaps).length === 0
+      ? validFigureDefaults
+      : { ...validFigureDefaults, ...gaps };
+  }, [
+    validFigureDefaults,
+    isModernVariant,
+    shadow,
+    radius,
+    borderWidth,
+    borderColor,
+    borderOpacity,
+    captionDivider,
+  ]);
+  // Grid-level resolution for the legacy images[] path's own per-item
+  // GridItem, mirroring Figure.tsx's identical showCaptionDivider formula
+  // (minus the overlay/quiet checks, which GridItem applies itself per
+  // item against its own resolved captionOverlay - a legacy entry's
+  // overlay state is per-image, not grid-wide, unlike quiet, which isn't
+  // even a FigureGrid-level concept). Resolved against the SAME "auto"
+  // builtin fallback a standalone Figure applies (captionDivider is
+  // destructured without a default above, specifically so an explicit
+  // "auto" survives the inheritance gap-fill above unchanged from a
+  // genuinely absent value - see that block's own comment) - "auto" only
+  // shows it for variant="modern"; "line" shows it regardless of variant;
+  // "none" always suppresses it.
+  const resolvedCaptionDivider = captionDivider ?? "auto";
+  const isCaptionDivider =
+    resolvedCaptionDivider !== "none" &&
+    (resolvedCaptionDivider === "line" || isModernVariant);
   if (captionPosition === "top") applied.add("caption-top");
   const activeHoverEffects = parseModifiers(
     hoverEffect,
@@ -643,7 +755,7 @@ export function FigureGrid({
   // instead of the legacy `images`-array path below. The two are
   // mutually exclusive per instance, not merged - a grid either has real
   // Figure children or a legacy `images` array, never both at once.
-  const figureChildren = useFigureChildren(container, validFigureDefaults);
+  const figureChildren = useFigureChildren(container, effectiveFigureDefaults);
   const hasSlottedChildren = figureChildren.length > 0;
 
   // Each legacy item's own resolved lightbox participation - the same
@@ -1044,6 +1156,8 @@ export function FigureGrid({
                     index={i}
                     displayIndex={galleryIndexForFullIndex[i]}
                     isLightbox={legacyItemLightbox[i] ?? false}
+                    isModern={isModernVariant}
+                    isCaptionDivider={isCaptionDivider}
                     loadAnimation={effectiveLoadAnimation}
                     justifiedBox={isJustified ? justifiedBoxes[i] : undefined}
                     figureDefaults={validFigureDefaults}

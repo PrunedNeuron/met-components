@@ -149,6 +149,7 @@ const frameDefaults = {
   captionTextWrap: "wrap",
   captionMinWidth: 320,
   captionPosition: "bottom",
+  captionDivider: "auto",
   variant: undefined,
   radius: parsePxToken(
     builtInTheme.radius.md,
@@ -263,6 +264,7 @@ export const bibliographyDefaults: BibliographyDefaults = {
   backlinks: true,
   density: "compact",
   headingLevel: "none",
+  previews: true,
 };
 
 export const xrefDefaults: XrefDefaults = {

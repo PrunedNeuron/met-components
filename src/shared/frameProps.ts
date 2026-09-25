@@ -70,14 +70,34 @@ export type FrameProps = {
   /** Whether the caption renders above or below the media. */
   captionPosition?: "top" | "bottom";
   /**
+   * Boundary line between media and caption. `"auto"` (default): shown
+   * for `variant="modern"`, hidden otherwise. `"none"`: always
+   * suppressed. `"line"`: shown whenever the caption occupies its own
+   * distinct section — suppressed regardless of this value when the
+   * caption is overlaid on the media (`captionOverlay`/`"always"`/`"hover"`)
+   * or `variant="quiet"` (zero chrome by design), since neither has a
+   * separate caption section for a divider to bound.
+   * @default "auto"
+   */
+  captionDivider?: "auto" | "none" | "line";
+  /**
    * Legacy space-separated modifier tokens (still fully supported):
    * `natural`, `fit`, `outline`, `overlay`, `reveal`, `card`, `frame`,
    * `quiet`, `float-left`, `float-right`, `caption-top`, `side`,
    * `full-bleed`. Prefer the dedicated props above for new content.
    */
   modifiers?: string;
-  /** Visual chrome preset. `"quiet"` is Figure-only (warned at runtime on FigureGrid). */
-  variant?: "outline" | "card" | "frame" | "quiet";
+  /**
+   * Visual chrome preset. `"quiet"` is Figure-only (warned at runtime on
+   * FigureGrid). `"modern"` — a restrained academic card (soft secondary
+   * surface, thin border, clipped media, subtle shadow, padded muted
+   * caption) — applies per-item on FigureGrid rather than wrapping the
+   * whole collection in one card: for both legacy `images[]` entries and
+   * slotted `<met figure>` children automatically, unless a child (or
+   * `figureDefaults.variant`) sets its own `variant` explicitly, which
+   * always wins.
+   */
+  variant?: "outline" | "card" | "frame" | "quiet" | "modern";
   /** Corner rounding, in px. */
   radius?: number;
   /** Drop-shadow strength. */
@@ -153,6 +173,7 @@ export const FRAME_PROP_SCHEMA = {
   captionTextWrap: "string",
   captionMinWidth: "number",
   captionPosition: "string",
+  captionDivider: "string",
   modifiers: "string",
   variant: "string",
   radius: "number",

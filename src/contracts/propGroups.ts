@@ -83,6 +83,17 @@ export const FRAME_PROP_CONTRACT = {
     security: "none",
     description: "Whether the caption renders above or below the media.",
   },
+  captionDivider: {
+    attribute: "caption-divider",
+    kind: "enum",
+    values: ["auto", "none", "line"],
+    default: "auto",
+    configurableDefault: true,
+    inheritable: true,
+    security: "none",
+    description:
+      'Boundary line between media and caption. "auto" (default): shown for variant="modern", hidden otherwise. "none": always suppressed. "line": shown whenever the caption occupies its own distinct section - suppressed regardless of this value when the caption is overlaid on the media (captionOverlay/"always"/"hover") or variant="quiet" (zero chrome by design), since neither has a separate caption section for a divider to bound.',
+  },
   modifiers: {
     attribute: "modifiers",
     kind: "string",
@@ -95,12 +106,12 @@ export const FRAME_PROP_CONTRACT = {
   variant: {
     attribute: "variant",
     kind: "enum",
-    values: ["outline", "card", "frame", "quiet"],
+    values: ["outline", "card", "frame", "quiet", "modern"],
     configurableDefault: true,
     inheritable: true,
     security: "none",
     description:
-      'Visual chrome preset. "quiet" is Figure-only (warned at runtime on FigureGrid).',
+      'Visual chrome preset. "quiet" is Figure-only (warned at runtime on FigureGrid). "modern" (a restrained academic card) applies per-item on FigureGrid rather than wrapping the whole collection - automatically for both legacy images[] entries and slotted <met-figure> children.',
   },
   radius: {
     attribute: "radius",

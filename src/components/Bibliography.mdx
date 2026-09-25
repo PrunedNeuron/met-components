@@ -89,6 +89,41 @@ heading, `label` still names the section accessibly. Passing an explicit
 `heading-level="2".."6"` renders a real heading for `legacy` too, the same
 as any other variant.
 
+## `previews` — the scholarly hover/focus popover switch
+
+`previews="true"` (the default) enables the read-only hover/focus preview
+popover for every `<met cite>`/`<met xref>` in this bibliography's own
+content scope — ordinary body text and Figure body captions alike.
+`previews="false"` disables it, for that same scope, without authors
+needing to add `preview="false"` to every citation/cross-reference by
+hand. Click navigation, smooth scrolling, and target highlighting are
+completely unaffected either way — citations/xrefs stay normal links.
+
+```text
+<met bibliography label="References" previews="false">
+<met reference id="kotsche-2026" ...>...</met>
+</met>
+```
+
+A citation identifies its owning bibliography through its target
+`<met reference>`'s own parent, so this always works unambiguously. A
+cross-reference has no bibliography of its own, so it resolves whichever
+bibliography structurally controls its local content scope — the
+bibliography and the xref sharing the deepest common DOM ancestor on the
+page (no `<met tab>` dependency), which in practice resolves each of
+several independent local scopes — e.g. one per tab — to its own nearby
+bibliography, without needing to know what's actually separating them. If
+two or more bibliographies are equally local to a given xref (a genuine
+DOM-structural tie, not just "more than one bibliography exists"), the
+scope is treated as unresolved rather than picking one by document order.
+An xref with no resolvable controlling bibliography — none present yet,
+or exactly this tied case — keeps the shared default: previews enabled.
+
+A citation/xref's own `preview` prop still applies underneath this - both
+must allow it for a popover to actually show - so an author can still
+force a single citation/xref off with `preview="false"` regardless of the
+bibliography setting, but never needs to do the reverse.
+
 ## Bibliography API
 
 <ComponentReference contract={bibliographyContract} />

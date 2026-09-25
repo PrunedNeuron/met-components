@@ -50,6 +50,18 @@ export const CardVariant: Story = {
   },
 };
 
+export const ModernVariant: Story = {
+  name: 'variant="modern"',
+  args: {
+    src: sampleSatelliteView(),
+    title: "Figure 2",
+    caption:
+      "A restrained academic card: secondary surface, thin border, clipped media, and a padded muted caption.",
+    variant: "modern",
+    width: 700,
+  },
+};
+
 export const OverlayOnHover: Story = {
   name: 'captionOverlay="hover"',
   args: {

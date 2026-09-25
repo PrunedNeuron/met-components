@@ -45,8 +45,14 @@ function queueSync(): void {
 // met-figure/wiki-figure included alongside the citation/reference tags
 // themselves: a figure xref target's title/caption/src feeds its preview
 // (see Xref.tsx), so an attribute change directly on one still matters -
-// not just met-reference/met-cite.
-const SCHOLAR_SELECTOR = "met-reference, met-cite, met-figure, wiki-figure";
+// not just met-reference/met-cite. met-bibliography is included too: its
+// `previews` setting (see Bibliography.tsx/scholarBibliographyScope.ts)
+// changing must re-render every Cite/Xref subscribed to this registry the
+// same way a reference/citation attribute change already does - without
+// this, Cite/Xref would only pick up a runtime previews="false"/"true"
+// flip on some unrelated future re-render, not reactively.
+const SCHOLAR_SELECTOR =
+  "met-reference, met-cite, met-figure, wiki-figure, met-bibliography";
 
 /** Whether a mutation record's target/added/removed node is a scholarly
  * element itself, inside one, or (for a removed/added subtree) contains
@@ -107,6 +113,7 @@ function ensureStarted(): void {
       "bibtex-key",
       "src",
       "caption",
+      "data-met-bibliography-previews",
     ],
   });
   document.addEventListener(FIGURE_STATE_CHANGE_EVENT, queueSync);

@@ -105,6 +105,31 @@ describe("<met-figure> custom element (real attribute path)", () => {
     document.body.removeChild(el);
   });
 
+  it('a real <met-figure variant="modern"> with no shadow attribute has element.shadow undefined, no shadow attribute, and writes no --met-figure-shadow-override - the custom-element adapter installs a `shadow` accessor for every contract prop regardless of whether it\'s set, so this checks the resolved value/attribute/CSS-var, not own-property presence', async () => {
+    const el = document.createElement("met-figure") as HTMLElement & {
+      shadow?: string;
+    };
+    el.setAttribute("src", "img.png");
+    el.setAttribute("caption", "x");
+    el.setAttribute("variant", "modern");
+    document.body.appendChild(el);
+
+    await waitFor(() => {
+      expect(el.shadowRoot?.querySelector("figure")).toHaveClass(
+        "met-figure--modern",
+      );
+    });
+
+    expect(el.shadow).toBeUndefined();
+    expect(el.hasAttribute("shadow")).toBe(false);
+    const wrapper = el.shadowRoot?.querySelector("div") as HTMLElement;
+    expect(wrapper.style.getPropertyValue("--met-figure-shadow-override")).toBe(
+      "",
+    );
+
+    document.body.removeChild(el);
+  });
+
   describe("body-caption (real DokuWiki/component content authored inside the figure, see dokuwiki-plugin/metcomponents/syntax/figure-caption.php)", () => {
     it("projects a real light-DOM `[slot=caption]` child via a native <slot>, not as a string", async () => {
       const el = document.createElement("met-figure");
@@ -130,6 +155,41 @@ describe("<met-figure> custom element (real attribute path)", () => {
       ).toBeNull();
 
       document.body.removeChild(el);
+    });
+
+    it('variant="modern" keeps a live body-caption <met-cite> fully working (link + card class both present)', async () => {
+      const reference = document.createElement("met-reference");
+      reference.id = "ref-modern-1";
+      reference.setAttribute("author-short", "Doe et al.");
+      reference.setAttribute("year", "2020");
+      document.body.appendChild(reference);
+
+      const el = document.createElement("met-figure");
+      el.setAttribute("src", "img.png");
+      el.setAttribute("variant", "modern");
+      const body = document.createElement("span");
+      body.setAttribute("slot", "caption");
+      body.innerHTML = 'See <met-cite ref="ref-modern-1"></met-cite>.';
+      el.appendChild(body);
+      document.body.appendChild(el);
+
+      await waitFor(() => {
+        expect(el.shadowRoot?.querySelector("figure")).toHaveClass(
+          "met-figure--modern",
+        );
+      });
+      expect(el.shadowRoot?.querySelector(".met-figure__caption")).not.toBe(
+        null,
+      );
+      const cite = el.querySelector("met-cite") as HTMLElement;
+      await waitFor(() =>
+        expect(cite.shadowRoot?.querySelector("a")).toHaveTextContent(
+          "(Doe et al., 2020)",
+        ),
+      );
+
+      document.body.removeChild(el);
+      document.body.removeChild(reference);
     });
 
     it("a live <met-cite>'s resolved label survives into the derived plain text (alt fallback), not just its light-DOM (empty) content", async () => {

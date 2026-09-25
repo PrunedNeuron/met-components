@@ -571,6 +571,110 @@ button.met-figure__media {
   margin-top: 0.85rem;
 }
 
+/* modern: a restrained academic card - see shared/figure-base.css's
+   :host block for the actual token values (shared with FigureGrid's
+   .met-figure-grid-item--modern rather than duplicated here). Clipped
+   media: the image's own corners are squared off (border-radius: 0
+   below) and simply clipped by this card's own overflow:hidden, rather
+   than trying to keep two independent radii in visual sync. */
+.met-figure--modern {
+  background: var(--met-figure-modern-bg);
+  /* Each override var (written only by buildFrameStyleVars, only when
+     the matching prop is genuinely explicit - see frameStyleVars.ts's own
+     comment) falls through to modern's own literal preset default when
+     absent - a plain var(--met-figure-shadow, ...) can't do this, since
+     --met-figure-shadow is itself always declared with a real value on
+     :host, so its CSS fallback would never fire. */
+  border-width: var(--met-figure-border-width-override, var(--met-figure-modern-border-width));
+  border-style: solid;
+  border-color: color-mix(
+    in srgb,
+    var(--met-figure-border-color-override, var(--met-figure-modern-border-color))
+      calc(var(--met-figure-border-opacity-override, var(--met-figure-modern-border-opacity)) * 100%),
+    transparent
+  );
+  border-radius: var(--met-figure-radius-override, var(--met-figure-modern-radius));
+  box-shadow: var(--met-figure-shadow-override, var(--met-figure-modern-shadow));
+  /* The card now genuinely owns a border that participates in width math
+     (an explicit borderWidth override can make it nonzero) - without
+     this, that border would expand the card past its nominal width
+     instead of being carved out of it. */
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.met-figure--modern .met-figure__media {
+  border-radius: 0;
+  box-shadow: none;
+  /* No border of its own - the outer card above is the only element that
+     ever draws a border for modern, so an explicit borderWidth/etc.
+     override never doubles up as an inner ring around the image too. */
+  border: none;
+  /* background intentionally NOT set here - falls through to the base
+     .met-figure__media rule's `background: var(--met-figure-bg)`, so the
+     existing `background` prop keeps its documented media/placeholder
+     meaning even under variant="modern". The outer card's own surface
+     (--met-figure-modern-bg) is set on .met-figure--modern above and is
+     a completely separate concept from a media placeholder color. */
+}
+.met-figure--modern:not(.met-figure--overlay) .met-figure__caption {
+  margin-top: 0;
+  padding: var(--met-figure-modern-caption-padding);
+  color: var(--met-figure-modern-caption-color);
+  font-size: var(--met-figure-modern-caption-size);
+  line-height: var(--met-figure-modern-caption-line-height);
+}
+/* The prototype's own figure margin (2.25rem auto) — a touch more than
+   every other variant's shared 2rem default (figure-base.css's :host
+   block). Targets .met-figure-container (the actual margin/centering
+   box - see that class's own comment in this file), not .met-figure
+   itself, via :has() since variant classes only ever land on the inner
+   .met-figure. var(--met-figure-composed-margin, 2.25rem) - not a bare
+   literal - so this still respects FigureGrid's own zeroing of a slotted
+   modern Figure's standalone margin when composed inside a grid (see
+   that custom property's own comment on .met-figure-container) instead
+   of silently reintroducing the "excessive vertical whitespace" bug a
+   literal override here would cause. */
+.met-figure-container:has(.met-figure--modern) {
+  margin: var(--met-figure-composed-margin, 2.25rem) auto;
+}
+/* Keyboard focus ring fix: .met-figure__media's own :focus-visible rule
+   (this file, lightbox section) draws its outline OUTSIDE the element's
+   border box (outline-offset: 2px) - normally fine, but modern's own
+   overflow:hidden above (needed to clip the image to the card's rounded
+   corners) would otherwise clip that outline away too, especially when
+   the media sits flush against the card edge (no caption, no padding).
+   A negative offset draws the same ring INSIDE the border box instead,
+   which overflow:hidden never clips - still a clearly visible focus
+   indicator, just inset rather than outset. */
+/* .met-figure--lightbox.met-figure--modern (not just .met-figure--modern)
+   so this reliably outranks the lightbox section's own
+   .met-figure--lightbox .met-figure__media:focus-visible rule further
+   down this file at equal specificity otherwise (source order would let
+   that later, unqualified rule win back the +2px outset offset this is
+   overriding) - and correctly scoped, since outline-offset only matters
+   on the focusable lightbox trigger to begin with. */
+.met-figure--modern.met-figure--lightbox .met-figure__media:focus-visible {
+  outline-offset: -2px;
+}
+/* full-bleed ("no rounding, no inset" - see .met-figure--full-bleed's
+   own comment) must still win when combined with modern: modern's own
+   border-radius/caption padding above are literal values, not the
+   shared --met-figure-radius token full-bleed resets to 0, so without
+   this override a modern+full-bleed figure would stay rounded and keep
+   its horizontal caption padding despite explicitly asking for neither.
+   Higher specificity than either rule alone (four classes) - safe
+   regardless of source order. */
+.met-figure--modern.met-figure--full-bleed {
+  border-radius: 0;
+}
+.met-figure--modern.met-figure--full-bleed .met-figure__media {
+  border-radius: 0;
+}
+.met-figure--modern.met-figure--full-bleed:not(.met-figure--overlay) .met-figure__caption {
+  padding-left: 0;
+  padding-right: 0;
+}
+
 /* quiet: the opposite of card/frame - zero chrome, blends into
    surrounding prose. !important overrides shadow/border props on
    purpose, since quiet's entire point is guaranteeing nothing shows. */
@@ -584,6 +688,50 @@ button.met-figure__media {
 }
 .met-figure--quiet .met-figure__caption {
   font-size: calc(var(--met-figure-caption-size) * 0.9);
+  opacity: 0.85;
+}
+
+/* quiet + modern: quiet's own defining promise ("zero chrome anywhere",
+   above) must win outright when both are combined
+   (variant="modern" modifiers="quiet", or modifiers="modern quiet") -
+   without this, modern's own outer-card chrome (elevated surface, border,
+   shadow, radius/clipping, padded caption section) would still show
+   through, silently breaking that promise. Scoped narrowly to this exact
+   two-class combination - plain modern and plain quiet (the overwhelming
+   majority of usage) are completely untouched by any rule below. */
+.met-figure--modern.met-figure--quiet {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  /* Restores the plain (non-modern) figure's own un-rounded, un-clipped
+     shape - modern's own overflow:hidden exists only to clip the media to
+     the card's rounded corners, which no longer apply here; left in
+     place, it would keep invisibly clipping content (e.g. a hover-lift
+     shadow or focus ring) to a now-chromeless, still-hidden card box. */
+  border-radius: 0;
+  overflow: visible;
+}
+.met-figure--modern.met-figure--quiet .met-figure__media {
+  /* modern's own .met-figure--modern .met-figure__media rule
+     unconditionally zeroes border-radius (correct for modern alone, since
+     the card clips to its own rounding) - restored here to the ordinary,
+     generic --met-figure-radius token instead, so quiet's own media
+     geometry (whatever radius/shadow/border the plain .met-figure__media
+     base rule and quiet's own !important media rule above already
+     produce for quiet alone) is preserved rather than forced square. */
+  border-radius: var(--met-figure-radius);
+}
+.met-figure--modern.met-figure--quiet:not(.met-figure--overlay) .met-figure__caption {
+  /* The exact same recipe quiet alone already produces (this file's
+     .met-figure--quiet .met-figure__caption rule above, layered on the
+     base .met-figure__caption rule's own margin-top/padding/color) -
+     restored here in place of modern's own literal caption
+     padding/color/font-size/line-height. */
+  margin-top: var(--met-figure-gap);
+  padding: 0;
+  color: var(--met-figure-caption-color);
+  font-size: calc(var(--met-figure-caption-size) * 0.9);
+  line-height: normal;
   opacity: 0.85;
 }
 
@@ -625,12 +773,17 @@ button.met-figure__media {
   transform: scale(calc(1 + 0.045 * var(--met-figure-hover-intensity)));
 }
 
-.met-figure--hover-lift .met-figure__media {
+/* :not(.met-figure--modern) on every rule in this block: modern's own
+   card owns lift/glow instead (below) - the whole card moves/glows, not
+   just its clipped inner image, since for modern the image is merely a
+   flush-fit child of the actual visual card. Every other variant's
+   lift/glow behavior here is completely unchanged. */
+.met-figure--hover-lift:not(.met-figure--modern) .met-figure__media {
   transition: transform var(--met-figure-hover-duration) var(--met-figure-easing), box-shadow var(--met-figure-hover-duration) var(--met-figure-easing);
   will-change: transform, box-shadow;
 }
-.met-figure--hover-lift:hover .met-figure__media,
-.met-figure--hover-lift:focus-within .met-figure__media {
+.met-figure--hover-lift:not(.met-figure--modern):hover .met-figure__media,
+.met-figure--hover-lift:not(.met-figure--modern):focus-within .met-figure__media {
   transform: translateY(calc(-3px * var(--met-figure-hover-intensity)));
   /* Its own value, not var(--met-figure-shadow) - that token defaults to
      invisible, which would make lift's elevation shadow silently do
@@ -639,13 +792,40 @@ button.met-figure__media {
 }
 
 /* glow: a soft ring in the accent color on hover/focus. */
-.met-figure--hover-glow .met-figure__media {
+.met-figure--hover-glow:not(.met-figure--modern) .met-figure__media {
   transition: box-shadow var(--met-figure-hover-duration) var(--met-figure-easing);
   will-change: box-shadow;
 }
-.met-figure--hover-glow:hover .met-figure__media,
-.met-figure--hover-glow:focus-within .met-figure__media {
+.met-figure--hover-glow:not(.met-figure--modern):hover .met-figure__media,
+.met-figure--hover-glow:not(.met-figure--modern):focus-within .met-figure__media {
   box-shadow: 0 0 0 calc(3px * var(--met-figure-hover-intensity)) color-mix(in srgb, var(--met-figure-accent) 35%, transparent), var(--met-figure-shadow);
+}
+
+/* modern + lift/glow: targets the whole card (.met-figure--modern itself,
+   the element that actually clips via overflow:hidden), not the clipped
+   .met-figure__media child - a box-shadow/transform on the clipping
+   element itself is never clipped by its own overflow:hidden, only by an
+   ancestor's, so this also sidesteps any clipping risk structurally. */
+.met-figure--modern.met-figure--hover-lift {
+  transition: transform var(--met-figure-hover-duration) var(--met-figure-easing), box-shadow var(--met-figure-hover-duration) var(--met-figure-easing);
+  will-change: transform, box-shadow;
+}
+.met-figure--modern.met-figure--hover-lift:hover,
+.met-figure--modern.met-figure--hover-lift:focus-within {
+  transform: translateY(calc(-3px * var(--met-figure-hover-intensity)));
+  box-shadow: 0 calc(4px * var(--met-figure-hover-intensity)) calc(14px * var(--met-figure-hover-intensity)) rgba(0, 0, 0, 0.16);
+}
+.met-figure--modern.met-figure--hover-glow {
+  transition: box-shadow var(--met-figure-hover-duration) var(--met-figure-easing);
+  will-change: box-shadow;
+}
+.met-figure--modern.met-figure--hover-glow:hover,
+.met-figure--modern.met-figure--hover-glow:focus-within {
+  /* Layers the glow ring on top of modern's own resolved shadow (preset
+     default or an explicit shadow override) rather than the plain
+     generic --met-figure-shadow token, so it composes correctly with a
+     shadow override too instead of silently dropping it on hover. */
+  box-shadow: 0 0 0 calc(3px * var(--met-figure-hover-intensity)) color-mix(in srgb, var(--met-figure-accent) 35%, transparent), var(--met-figure-shadow-override, var(--met-figure-modern-shadow));
 }
 
 /* brighten: a gentle highlight, no movement - the most restrained hover option. */
@@ -793,6 +973,8 @@ button.met-figure__media {
 @media (prefers-reduced-motion: reduce) {
   .met-figure--hover-lift .met-figure__media,
   .met-figure--hover-glow .met-figure__media,
+  .met-figure--modern.met-figure--hover-lift,
+  .met-figure--modern.met-figure--hover-glow,
   .met-figure--hover-zoom .met-figure__img,
   .met-figure--hover-brighten .met-figure__img,
   .met-figure--hover-desaturate .met-figure__img,
@@ -823,6 +1005,22 @@ button.met-figure__media {
 .met-figure--caption-top .met-figure__caption {
   margin-top: 0;
   margin-bottom: var(--met-figure-gap);
+}
+
+/* captionDivider prop - a variant-agnostic boundary line between media
+   and caption. Figure.tsx only ever adds the --caption-divider class when
+   the caption genuinely occupies its own distinct section (never when
+   overlaid, never for variant="quiet"), so no :not(...) guards are needed
+   here - unlike modern's own border above, this class is never present
+   on an overlay/quiet figure to begin with. The two selectors below only
+   ever match one at a time (bottom-caption vs. caption-top), so the
+   divider is drawn on exactly one edge, never doubled. */
+.met-figure--caption-divider:not(.met-figure--caption-top) .met-figure__caption {
+  border-top: var(--met-figure-caption-divider-width) solid var(--met-figure-caption-divider-color);
+}
+.met-figure--caption-divider.met-figure--caption-top .met-figure__caption {
+  border-bottom: var(--met-figure-caption-divider-width) solid var(--met-figure-caption-divider-color);
+  border-top: none;
 }
 
 /* side: image and caption as two columns when there's ENOUGH ROOM (a

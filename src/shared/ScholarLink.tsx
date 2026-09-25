@@ -75,6 +75,22 @@ export function ScholarLink({
     setOpen(true);
   };
 
+  // previewEnabled can flip false mid-interaction (e.g. a bibliography's
+  // `previews` prop toggling while this citation/xref's popover is
+  // already open on hover/focus) - openNow() only ever consults it at the
+  // moment a preview is requested, so without this, an already-open
+  // popover would otherwise stay open indefinitely until some unrelated
+  // interaction (blur, pointerleave, Escape) happened to close it.
+  // closeNow() both clears any pending scheduleClose() timer and sets
+  // open false immediately - a no-op (safe, no extra render) if nothing
+  // was open to begin with. Deliberately does not also reset the
+  // trigger/pointer "stay open" refs - previewEnabled turning back on
+  // later should still respect a pointer/focus genuinely still present.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: closeNow is a fresh closure every render (not memoized), but it only ever reads refs/the stable setOpen dispatcher - intentionally NOT a dependency, since adding it would rerun this effect on every render instead of only when previewEnabled itself changes.
+  useEffect(() => {
+    if (!previewEnabled) closeNow();
+  }, [previewEnabled]);
+
   useEffect(() => {
     if (!open) return;
     const onPointerUp = () => {
