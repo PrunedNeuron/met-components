@@ -75,6 +75,18 @@ met-project {
   --met-project-width-default: 1240px;
   --met-project-width-wide: 1440px;
   --met-project-width-full: none;
+  /* Numeric stand-in for the "full" preset above, used ONLY internally
+     by the DokuWiki breakout's own min()-based width/margin math further
+     down this file - `min()`/`calc()` cannot accept the `none` keyword
+     as one of their arguments (it isn't a `<length-percentage>`; mixing
+     it in invalidates the whole expression), so that math needs a real,
+     enormous length standing in for "no effective cap" instead.
+     Practically indistinguishable from `none` for any real viewport,
+     and never used for the actual PUBLIC `max-width: none` result
+     `width="full"` itself still resolves to (see `--met-project-width-resolved-numeric`
+     below, always kept a strict parallel to `--met-project-width-resolved`
+     itself, never a replacement for it). */
+  --met-project-width-full-numeric: 999999px;
 
   --met-project-padding-none: 0px;
   --met-project-padding-sm: 16px;
@@ -100,6 +112,11 @@ met-project {
      without needing a second discrete rule to guarantee it. */
   --met-project-article-inline: clamp(18px, 4.6cqi, 56px);
   --met-project-article-pane-inline: clamp(18px, 5cqi, 54px);
+  /* Block-axis pane padding - see the panel/pane rule further down for
+     why these are two more independent continuous formulas rather than
+     a discrete breakpoint swap of the shared inline value above. */
+  --met-project-article-pane-top: clamp(24px, 5cqi + 5px, 54px);
+  --met-project-article-pane-bottom: clamp(36px, 5cqi + 17px, 54px);
   /* layout="article"'s dedicated tab-strip NAVIGATION gutter - smaller
      and distinct from the hero/pane gutter above (the prototype
      deliberately insets the tab labels less than the title/prose, not
@@ -107,7 +124,7 @@ met-project {
      for the full reasoning). Also `cqi`-fluid, floor reached before the
      mobile breakpoint the same way. */
   --met-project-tabs-inline: clamp(8px, 2.2cqi, 26px);
-  --met-project-reading-width: 930px;
+  --met-project-reading-width: min(100%, 58.125rem);
 
   /* ---- resolved defaults - variant="card" (the default) ---- */
   --met-project-bg-resolved: var(--met-project-bg-elevated);
@@ -116,6 +133,7 @@ met-project {
   --met-project-shadow-resolved: var(--met-project-shadow-subtle);
   --met-project-overflow-resolved: clip;
   --met-project-width-resolved: var(--met-project-width-default);
+  --met-project-width-resolved-numeric: var(--met-project-width-default);
   --met-project-padding-resolved: var(--met-project-padding-none);
 
   /* Public escape-hatch custom properties (documented in
@@ -140,6 +158,160 @@ met-project {
   box-shadow: var(--met-project-shadow, var(--met-project-shadow-resolved));
   padding: var(--met-project-padding, var(--met-project-padding-resolved));
   overflow: var(--met-project-overflow-resolved);
+}
+
+/* ============================================================
+   REAL mobile DokuWiki page-chrome breakout (layout="article" only) -
+   OPT-IN, via `--met-project-dokuwiki-gutter`. Default is 0 (a genuine
+   no-op) - see below for why guessing a nonzero default here was a real,
+   confirmed mistake.
+
+   The problem this exists to fix: on the real, deployed DokuWiki page
+   (not this repo's own synthetic browser-test fixtures, which wrap
+   `<met-project>` in a plain `<main>`), `<met-project>` never sits
+   directly under `<body>` - it's nested several levels inside the
+   site's own template chrome, whose combined inline padding can shrink
+   the card on a narrow viewport well beyond what its own internal
+   gutters account for.
+
+   An earlier version of this rule shipped a guessed nonzero default
+   (46px, reverse-engineered from a reported "~402px viewport, ~310px
+   card" regression figure, combined with an ASSUMPTION that this
+   deployment's template used an unmodified Bootstrap 3
+   `.container`/`.row`/`.col-sm-9` grid - a real, environment-verifiable
+   CSS fact in isolation, but never actually confirmed against this
+   template's own real CSS). That assumption was wrong: this
+   deployment's real stylesheets (site-supplied, not part of this repo)
+   show a CUSTOM `.dw-container` class for the navbar - not Bootstrap's
+   own `.container` - and nothing here confirms the content column uses
+   the standard grid at all. Shipping that guessed 46px as an always-on
+   default made a REAL page visibly worse (an unwanted negative margin
+   the real ancestor chain never actually had enough padding to
+   safely absorb, breaking the card's own centering) - a materially
+   different failure from the original bug, not a variation of it.
+
+   The mechanism (margin-inline cancel + matching width widen - never
+   `width: 100vw`, which can't account for a real, possibly asymmetric/
+   sidebar-bearing ancestor chain and can silently introduce page-level
+   horizontal overflow) is sound and worth keeping, but its EXACT
+   cancellation amount is deployment-specific real estate this component
+   cannot know without a real, live measurement - guessing it from a
+   report figure alone is exactly the "do not guess" mistake this file's
+   own commit history now explicitly warns against repeating. Defaulting
+   to 0px keeps `<met-project>` at its ordinary `margin-inline: auto` /
+   `width: 100%` behavior (established on `met-project` itself, above)
+   everywhere until a real deployment opts in with its own measured
+   value, e.g. from a site-specific stylesheet:
+
+     met-project { --met-project-dokuwiki-gutter: <measured>px; }
+
+   (custom properties inherit, so this can also be set once higher up
+   the page, such as on `.page`/`body`, rather than repeated per
+   instance). Scoped to `.page`/`#dokuwiki__content` - DokuWiki core's
+   own universal content wrapper (`tpl_content()`'s own wrapper, true of
+   literally every DokuWiki template, including the default one) - so
+   this stays entirely inert for a plain, non-DokuWiki embedding (a
+   Storybook story, this repo's own browser-test fixtures using a
+   synthetic `<main>` wrapper) even once a real deployment does opt in.
+   Never applied to `layout="box"` (`:not([layout="box"])`) - a box
+   layout is an ordinary generic container and must stay inside whatever
+   padding the surrounding page chrome already applies, per this
+   component's own documented layout contract.
+
+   Margin is computed explicitly from the SAME already-clamped width the
+   `width` declaration below resolves to - not `margin-inline: auto` (a
+   real, confirmed dead end tried while fixing this: CSS2.1 §10.3.3's
+   own centering rule explicitly forbids a BOTH-auto margin pair from
+   ever going negative, silently clamping the overflow side to 0 instead
+   - so `auto` here just pins the card to one edge exactly like the
+   bug it was meant to fix, never a genuine centered breakout), and NOT
+   two independent `calc()` expressions on `margin-inline`/`width` either
+   (this file's own previous version): whenever a `width`/`max-width`
+   preset (`width="reading"`, an explicit `max-width`, or even the plain
+   1240px default) clamps the raw breakout formula down, two INDEPENDENT
+   calc()s go visibly out of sync with each other, and the CSS box
+   model's own over-constrained-equation rule then silently DISCARDS the
+   specified `margin-inline-end` and recomputes it to satisfy the box
+   equation while keeping `margin-inline-start` exactly as specified -
+   pinning the card to one edge with the rest of its available space
+   dumped onto the other side. Computing `--met-project-dokuwiki-effective-width`
+   ONCE (the raw formula capped by the exact same `max-width` resolution
+   chain the real `max-width` property below already uses - see
+   `--met-project-width-resolved-numeric`, top preset block, for why
+   that needs its own numeric stand-in for the "full" preset's `none`)
+   and deriving BOTH `width` and `margin-inline` from that single value
+   keeps them mutually consistent by construction, so the browser's own
+   equation is never over-constrained in the first place - correct
+   whether or not a cap actually binds, with no separate reliance on
+   auto-margin behavior at all. ---- */
+:is(.page, #dokuwiki__content) met-project:not([layout="box"]) {
+  /* This rule NEVER assigns `--met-project-dokuwiki-outer-gutter` itself
+     - it only ever READS it, via `var()`'s own fallback, directly at
+     the one place it's used below. Assigning it here (even as
+     `var(--met-project-dokuwiki-outer-gutter, <default>)`, tried while
+     fixing this) is a real, confirmed bug: a custom property that
+     refers to ITSELF is a genuine CSS cyclic reference (CSS Custom
+     Properties spec) the instant nothing else in the cascade also sets
+     it on this element (the common case here) - not "falls back to the
+     var()'s own fallback" as the syntax visually suggests, but
+     GUARANTEED-INVALID outright, which then poisons every other
+     property below that reads it (`raw-width` -> `effective-width` ->
+     `width` all silently become invalid too, at which point `width`
+     falls through to the base `met-project { width: 100% }` rule
+     instead - confirmed directly via `getComputedStyle`, not assumed).
+     Reading it with an inline fallback, and never redeclaring it, means
+     an explicit override (an inline `style`, an inherited value from
+     higher up the page, or any other rule that actually sets it) is
+     simply the only real source of that property's value in the
+     cascade, so `var()` uses it correctly with no cycle at all -
+     simpler AND correct, unlike the assignment this replaces. `min()`
+     with the (never-negative) gutter itself, not a bare `clamp()`,
+     inside that same fallback - this is what makes 0px (the default
+     above) a TRUE no-op when nothing overrides either property: at
+     `--met-project-dokuwiki-gutter: 0px`, the fallback also resolves to
+     exactly 0px, so `width` below reduces to exactly `100%` - the same
+     effective box the plain, un-opted-in `met-project` rule (top of
+     file) already produces. Once a deployment opts in with a real
+     measured gutter, this simply caps at its own small clamp() ceiling
+     as before. */
+  --met-project-dokuwiki-raw-width: calc(
+    100% + 2 * var(--met-project-dokuwiki-gutter, 0px) -
+      2 *
+        var(
+          --met-project-dokuwiki-outer-gutter,
+          min(clamp(8px, 2.5vw, 16px), var(--met-project-dokuwiki-gutter, 0px))
+        )
+  );
+  /* The exact same fallback chain the real `max-width` property
+     (top preset block) already reads - `--met-project-max-width` (the
+     public CSS override) first, then `--met-project-max-width-attr`
+     (the `max-width` attribute/prop), then whichever `width` preset
+     resolved - just substituting the numeric stand-in for "full"'s
+     `none` (see that property's own comment). */
+  --met-project-dokuwiki-max-width-numeric: var(
+    --met-project-max-width,
+    var(--met-project-max-width-attr, var(--met-project-width-resolved-numeric))
+  );
+  --met-project-dokuwiki-effective-width: min(
+    var(--met-project-dokuwiki-raw-width),
+    var(--met-project-dokuwiki-max-width-numeric)
+  );
+  width: var(--met-project-dokuwiki-effective-width);
+  margin-inline: calc(
+    (100% - var(--met-project-dokuwiki-effective-width)) / 2
+  );
+}
+@media print {
+  /* The breakout above is screen-only chrome integration, the same
+     "no giant decorative outline" print philosophy the existing
+     `@media print` block (further below) already applies to the card
+     itself - printed output should use the page's own natural content
+     width, not a negative-margin breakout meant for an on-screen
+     Bootstrap3 grid. */
+  :is(.page, #dokuwiki__content) met-project:not([layout="box"]) {
+    margin-inline: 0;
+    width: auto;
+  }
 }
 
 /* ============================================================
@@ -226,7 +398,7 @@ met-project:not([layout="box"]) > [class^="level"] > met-tabs {
   margin-inline: calc(-1 * var(--met-project-article-inline));
 }
 met-project:not([layout="box"]) > :not(met-tabs):not([class^="level"]):first-child {
-  padding-block-start: clamp(30px, 4cqi, 48px);
+  padding-block-start: clamp(24px, 4cqi, 48px);
 }
 /* Spacing before the divider line - the line ITSELF now lives on
    <met-tabs>'s own top edge (below), never here. A border drawn on
@@ -255,16 +427,6 @@ met-project:not([layout="box"]) > :not(met-tabs):not([class^="level"]):last-chil
 met-project:not([layout="box"]) > [class^="level"] > :not(met-tabs):last-child {
   padding-block-end: var(--met-project-article-pane-inline);
 }
-@container met-project (max-width: 720px) {
-  met-project:not([layout="box"]) > :not(met-tabs):not([class^="level"]):first-child {
-    padding-block-start: 24px;
-  }
-  met-project:not([layout="box"]) > :not(met-tabs):has(+ met-tabs),
-  met-project:not([layout="box"]) > [class^="level"] > :not(met-tabs):has(+ met-tabs) {
-    padding-block-end: 22px;
-  }
-}
-
 /* ---- tab strip: stays edge-to-edge (no inline inset of its own - the
    breakout margin above handles the section-wrapper case specifically),
    so BOTH divider lines end up genuinely full-width: the TOP one is
@@ -317,35 +479,61 @@ met-project:not([layout="box"]) > [class^="level"] > met-tabs::part(tablist) {
    div deep) - never `<met-tab>` globally (a tab used outside a project,
    or nested deeper inside another panel's own content, is completely
    unaffected), and never something an author has to remember to add by
-   hand per tab. */
+   hand per tab.
+
+   Three independent, continuous `cqi` formulas (top/inline/bottom),
+   not a single shared value plus a discrete `@container ... { padding:
+   24px 18px 36px }` breakpoint swap (a previous version of this file
+   had exactly that jump) - each floor below is the same asymmetric
+   24px/18px/36px the prototype wants at a narrow container width, each
+   ceiling converges on the same 54px this pane already used uniformly
+   at a wide desktop width, and every width between interpolates
+   smoothly instead of snapping between two hardcoded states. */
 met-project:not([layout="box"]) > met-tabs > met-tab,
 met-project:not([layout="box"]) > [class^="level"] > met-tabs > met-tab {
-  padding: var(--met-project-article-pane-inline);
-}
-@container met-project (max-width: 720px) {
-  met-project:not([layout="box"]) > met-tabs > met-tab,
-  met-project:not([layout="box"]) > [class^="level"] > met-tabs > met-tab {
-    padding: 24px 18px 36px;
-  }
+  padding-block: var(--met-project-article-pane-top)
+    var(--met-project-article-pane-bottom);
+  padding-inline: var(--met-project-article-pane-inline);
 }
 
 /* ---- centered reading column: every direct child of that panel (a
    heading, `<met-text>`, a figure, ... OR a DokuWiki section-wrapper div
-   from a heading INSIDE the panel itself) gets the prototype's 930px
-   measure, centered - not just `<met-text>` specifically, so a plain
-   heading or figure immediately inside the panel lines up with it too.
-   The universal `*` selector already matches an in-panel section
-   wrapper the same way it matches any other direct child - constraining
-   IT to 930px+centered in one step correctly centers everything nested
-   inside it too (an ordinary block child fills its now-narrower parent),
-   with no separate rule needed per heading-nesting depth. `max-width`
-   alone already never forces anything narrower than its own available
-   space, so this needs no separate small-screen override to stay
-   `max-inline-size: 100%` there - a figure configured up to 900px wide
-   (comfortably inside this 930px column) fits unchanged. */
+   from a heading INSIDE the panel itself) gets a readable measure,
+   centered - not just `<met-text>` specifically, so a plain heading or
+   figure immediately inside the panel lines up with it too. The
+   universal `*` selector already matches an in-panel section wrapper
+   the same way it matches any other direct child - constraining IT in
+   one step correctly centers everything nested inside it too (an
+   ordinary block child fills its now-narrower parent), with no separate
+   rule needed per heading-nesting depth. `max-inline-size` alone
+   already never forces anything narrower than its own available space,
+   so this needs no separate small-screen override to stay effectively
+   `100%` there - a figure configured up to 900px wide (comfortably
+   inside this column at its own desktop ceiling) fits unchanged.
+
+   `--met-project-reading-width` (see the top preset block above) is
+   `rem`-based, not a flat px constant: `58.125rem` reproduces this
+   component's own previous flat 930px desktop measure EXACTLY at the
+   default 16px root font size (58.125 * 16 = 930, so PR #40's already-
+   established desktop appearance is unchanged), while still scaling
+   with the reader's own root font-size/browser zoom the way a flat px
+   value never does - a real, if modest, readability win a flat
+   constant can't offer. A genuine `ch`-based measure (glyph-count-
+   driven, arguably the more semantically "correct" prose measure) was
+   deliberately NOT used here instead: this plugin's own stylesheets set
+   no `font-family`/`font-size` of their own anywhere (the real page's
+   typography comes entirely from its host DokuWiki template, which this
+   environment had no live access to verify), so `ch`'s actual resolved
+   width is unverifiable per deployment and could easily land far
+   narrower than the established 930px look at an ordinary body font
+   size - too large a risk to this component's own settled desktop
+   appearance for this focused a change. The outer `min(100%, ...)` is
+   what makes this shrink naturally on a narrow container instead of
+   ever overflowing it - unchanged from the flat-930px version's own
+   identical guarantee. */
 met-project:not([layout="box"]) > met-tabs > met-tab > *,
 met-project:not([layout="box"]) > [class^="level"] > met-tabs > met-tab > * {
-  max-width: var(--met-project-reading-width);
+  max-inline-size: var(--met-project-reading-width);
   margin-inline: auto;
 }
 
@@ -376,17 +564,25 @@ met-project[variant="plain"] {
 }
 
 /* ---- width ---- */
+/* Each rule keeps `--met-project-width-resolved-numeric` a strict
+   parallel to `--met-project-width-resolved` itself (see that
+   property's own comment, top preset block, for why the "full" case
+   needs a distinct numeric stand-in rather than reusing `none`). */
 met-project[width="reading"] {
   --met-project-width-resolved: var(--met-project-width-reading);
+  --met-project-width-resolved-numeric: var(--met-project-width-reading);
 }
 met-project[width="default"] {
   --met-project-width-resolved: var(--met-project-width-default);
+  --met-project-width-resolved-numeric: var(--met-project-width-default);
 }
 met-project[width="wide"] {
   --met-project-width-resolved: var(--met-project-width-wide);
+  --met-project-width-resolved-numeric: var(--met-project-width-wide);
 }
 met-project[width="full"] {
   --met-project-width-resolved: var(--met-project-width-full);
+  --met-project-width-resolved-numeric: var(--met-project-width-full-numeric);
 }
 
 /* ---- background ---- */

@@ -1,5 +1,20 @@
 import { expect, test } from "@playwright/test";
 
+/** A real touch-capable browser context - Chromium derives `(hover: none)`/
+ * `(pointer: coarse)` from `hasTouch`, a genuine capability-query match
+ * (not a viewport/device-width check), matching Tabs.css's own suppression
+ * rule exactly. */
+async function newTouchPage(
+  browser: import("@playwright/test").Browser,
+): Promise<{
+  page: import("@playwright/test").Page;
+  context: import("@playwright/test").BrowserContext;
+}> {
+  const context = await browser.newContext({ hasTouch: true });
+  const page = await context.newPage();
+  return { page, context };
+}
+
 test.describe("met-tabs (core enhancement)", () => {
   test("pointer click selects a tab and reveals its panel", async ({
     page,
@@ -272,8 +287,10 @@ test.describe("met-tabs (responsive/overflow)", () => {
     await tabs.locator('[role="tablist"]').waitFor();
 
     await expect(tabs.locator('[part~="scroll-end"]')).toBeVisible();
-    // Start control is disabled at the very start of the strip.
-    await expect(tabs.locator('[part~="scroll-start"]')).toBeDisabled();
+    // The start control is entirely ABSENT at the very start of the strip
+    // - never a visible-but-disabled bar (TABS.md's own compact-chevron
+    // treatment: directional availability gates rendering itself).
+    await expect(tabs.locator('[part~="scroll-start"]')).toHaveCount(0);
 
     await tabs.locator('[part~="scroll-end"]').click();
     await expect
@@ -285,6 +302,92 @@ test.describe("met-tabs (responsive/overflow)", () => {
         ),
       )
       .toBeGreaterThan(0);
+    // Having scrolled away from the very start, the start control now
+    // appears too - both controls present in the middle of the strip.
+    await expect(tabs.locator('[part~="scroll-start"]')).toBeVisible();
+    await expect(tabs.locator('[part~="scroll-end"]')).toBeVisible();
+
+    // Neither control overlaps the tab it floats nearest to - the
+    // reserved clearance (Tabs.css's own `[data-edge-start]`/
+    // `[data-edge-end]` rule) keeps every visible tab's own label
+    // genuinely readable, not partially hidden under a chevron.
+    const overlap = await tabs.evaluate((el) => {
+      const shadow = el.shadowRoot as ShadowRoot;
+      const scroller = shadow.querySelector(".met-tabs__scroller") as Element;
+      const scrollerRect = scroller.getBoundingClientRect();
+      const startControl = shadow.querySelector('[part~="scroll-start"]');
+      const endControl = shadow.querySelector('[part~="scroll-end"]');
+      // Only tabs actually visible within the scroller's own clipped
+      // viewport right now - a scrolled-away tab's raw
+      // `getBoundingClientRect()` can still report a position that
+      // happens to align with a control's row even though the scroller's
+      // own `overflow` genuinely clips it from view.
+      const visibleTabs = Array.from(
+        shadow.querySelectorAll(".met-tabs__tab"),
+      ).filter((tab) => {
+        const r = tab.getBoundingClientRect();
+        return r.right > scrollerRect.left && r.left < scrollerRect.right;
+      });
+      // A few px of edge graze between a control's own hit-target padding
+      // and a tab's own outer edge (sub-pixel layout rounding, or a tab
+      // still mid-transition toward its settled scrolled position) is not
+      // a real "obscures the label" defect - a tab's own READABLE glyphs
+      // sit well inside its own padding-inline. This only flags a
+      // genuinely meaningful overlap.
+      const MEANINGFUL_OVERLAP_PX = 8;
+      const overlapAmount = (a: DOMRect, b: DOMRect) => {
+        const x = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        return x > 0 && y > 0 ? Math.min(x, y) : 0;
+      };
+      for (const control of [startControl, endControl]) {
+        if (!control) continue;
+        const controlRect = control.getBoundingClientRect();
+        for (const tab of visibleTabs) {
+          if (
+            overlapAmount(controlRect, tab.getBoundingClientRect()) >
+            MEANINGFUL_OVERLAP_PX
+          ) {
+            return true;
+          }
+        }
+      }
+      return false;
+    });
+    expect(overlap).toBe(false);
+  });
+
+  test("touch/coarse-pointer: explicit chevrons stay suppressed even when overflowing, but the strip still scrolls", async ({
+    browser,
+  }) => {
+    const { page, context } = await newTouchPage(browser);
+    try {
+      await page.goto("/tabs.html");
+      const tabs = page.locator("met-tabs#overflow-tabs");
+      await tabs.locator('[role="tablist"]').waitFor();
+
+      // No VISIBLE chevrons at all under a coarse pointer - the button
+      // still renders (JS gates it on `canScroll*`/`scrollControls`
+      // alone, independent of pointer type), only Tabs.css's own
+      // `(hover: none), (pointer: coarse)` rule hides it, so this checks
+      // visibility, not DOM presence (see the "shows edge scroll
+      // controls..." test above for the fine-pointer, present-and-visible
+      // case on this exact strip).
+      await expect(tabs.locator('[part~="scroll-end"]')).toBeHidden();
+
+      // Native scrolling itself is completely untouched - only the
+      // explicit button affordance disappears.
+      const scrolled = await tabs.evaluate((el) => {
+        const scroller = el.shadowRoot?.querySelector(
+          ".met-tabs__scroller",
+        ) as HTMLElement;
+        scroller.scrollLeft = 40;
+        return scroller.scrollLeft > 0;
+      });
+      expect(scrolled).toBe(true);
+    } finally {
+      await context.close();
+    }
   });
 
   test("a non-overflowing tab strip shows no edge controls at all", async ({
@@ -296,6 +399,29 @@ test.describe("met-tabs (responsive/overflow)", () => {
 
     await expect(tabs.locator('[part~="scroll-start"]')).toHaveCount(0);
     await expect(tabs.locator('[part~="scroll-end"]')).toHaveCount(0);
+  });
+
+  test('scroll-controls="never" never shows explicit chevrons, even overflowing', async ({
+    page,
+  }) => {
+    await page.goto("/tabs.html");
+    const tabs = page.locator("met-tabs#overflow-tabs");
+    await tabs.evaluate((el) => {
+      (el as HTMLElement).setAttribute("scroll-controls", "never");
+    });
+    await tabs.locator('[role="tablist"]').waitFor();
+    await expect(tabs.locator('[part~="scroll-start"]')).toHaveCount(0);
+    await expect(tabs.locator('[part~="scroll-end"]')).toHaveCount(0);
+    // The strip itself remains genuinely scrollable (never disabled) even
+    // with no explicit control shown.
+    const scrolled = await tabs.evaluate((el) => {
+      const scroller = el.shadowRoot?.querySelector(
+        ".met-tabs__scroller",
+      ) as HTMLElement;
+      scroller.scrollLeft = 40;
+      return scroller.scrollLeft > 0;
+    });
+    expect(scrolled).toBe(true);
   });
 
   test("no horizontal page overflow at a narrow (320-360px) container width", async ({

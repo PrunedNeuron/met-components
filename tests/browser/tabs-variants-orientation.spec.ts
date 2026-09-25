@@ -188,6 +188,27 @@ test.describe("met-tabs (vertical orientation)", () => {
       tabs.getByRole("tab", { name: "August" }),
     ).not.toBeInViewport();
 
+    // Two clicks, not one - the compact edge controls now reserve real
+    // scrollable clearance at both ends of the column (so a floating
+    // chevron never sits on top of a tab's own label), which genuinely
+    // lengthens `scrollHeight`; a single 80%-of-viewport click no longer
+    // reaches this far-down a target on its own.
+    // Two clicks, not one - the compact edge controls now reserve real
+    // scrollable clearance at both ends of the column, which genuinely
+    // lengthens `scrollHeight`; a single 80%-of-viewport click no longer
+    // reaches this far-down a target on its own. Waited between clicks so
+    // the second click's own scroll delta is computed from the FIRST
+    // click's already-settled (not still-animating) position.
+    await tabs.locator('[part~="scroll-end"]').click();
+    await expect
+      .poll(() =>
+        tabs.evaluate(
+          (el) =>
+            (el.shadowRoot?.querySelector(".met-tabs__scroller") as HTMLElement)
+              ?.scrollTop,
+        ),
+      )
+      .toBeGreaterThan(0);
     await tabs.locator('[part~="scroll-end"]').click();
     await expect(tabs.getByRole("tab", { name: "August" })).toBeInViewport({
       timeout: 5000,

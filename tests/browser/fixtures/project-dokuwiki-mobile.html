@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Project real-DokuWiki-ancestor fixture</title>
+<!-- This fixture exists for exactly one reason: project-article.html's own
+     <main style="max-width: 1440px; padding: 0 16px"> wrapper is a
+     synthetic, hand-written stand-in - it does NOT reproduce a real
+     DokuWiki page's own ancestor chain around <met-project>, and testing
+     against it alone previously proved only "Project width == its own
+     immediate synthetic parent's content width", which can never catch a
+     bug where the PARENT ITSELF is too narrow.
+
+     `.page`/`#dokuwiki__content` below IS DokuWiki core's own universal
+     content wrapper (`tpl_content()`'s own wrapper, true of every
+     DokuWiki template) - genuinely real, not a guess. The
+     `.container`/`.row`/`.col-sm-9` Bootstrap-grid classes and their
+     15px/-15px/15px padding/margin values around it, however, are this
+     fixture's own SYNTHETIC stand-in for "some real ancestor chrome
+     imposes inline padding here" - see project.css's own "REAL mobile
+     DokuWiki page-chrome breakout" comment for why this component no
+     longer ships a guessed default for that amount: a previous version
+     of this fixture (and of that CSS rule) assumed this deployment's
+     real template used an unmodified Bootstrap 3 grid without ever
+     confirming it against the real site's own CSS, and shipping that
+     guess as an always-on default made the REAL page visibly worse, not
+     merely imperfect.
+
+     `--met-project-dokuwiki-gutter` is therefore OPT-IN (project.css's
+     own default: 0px, a true no-op). This fixture exercises BOTH states
+     side by side, on an IDENTICAL ancestor chain: #dokuwiki-mobile-default
+     (no opt-in - proves the default genuinely does nothing extra, same
+     geometry a plain `met-project` would have here) and
+     #dokuwiki-mobile-tuned (opts in with an inline `style` setting
+     `--met-project-dokuwiki-gutter` to this fixture's own synthetic
+     46px total - proving the MECHANISM itself works correctly once a
+     real deployment measures and supplies its own real value). -->
+<style>
+  body { margin: 0; }
+  met-tabs, met-tab { display: block; }
+
+  .container {
+    box-sizing: border-box;
+    margin-inline: auto;
+    padding-inline: 15px;
+  }
+  .row {
+    box-sizing: border-box;
+    margin-inline: -15px;
+  }
+  #content.col-sm-9 {
+    box-sizing: border-box;
+    padding-inline: 15px;
+  }
+  .page {
+    box-sizing: border-box;
+    padding-inline: 31px;
+  }
+</style>
+<link rel="stylesheet" href="./text.css" />
+<link rel="stylesheet" href="./project.css" />
+</head>
+<body>
+<div class="dokuwiki">
+  <div id="dokuwiki__top">
+    <div class="container">
+      <div class="row">
+        <div id="content" class="col-sm-9">
+          <div class="page group" id="dokuwiki__content">
+
+<h2>Default (no opt-in) - --met-project-dokuwiki-gutter stays at its 0px built-in default</h2>
+<met-project id="dokuwiki-mobile-default" layout="article">
+<h2 class="sectionedit1" id="default-title">Default, un-tuned project</h2>
+<div class="level2">
+<p id="default-meta"><strong>Project based at:</strong> University of Leipzig</p>
+<met-tabs id="default-tabs" label="Report years" variant="soft">
+  <met-tab id="default-abstract" label="Abstract">
+    <h3 data-met-tab-fallback-heading>Abstract</h3>
+    <p>Default, un-tuned content.</p>
+  </met-tab>
+</met-tabs>
+</div>
+</met-project>
+
+<h2>Tuned - --met-project-dokuwiki-gutter set explicitly to this fixture's own synthetic 46px total (15px Bootstrap-grid + 31px .page, both above)</h2>
+<met-project id="dokuwiki-mobile-tuned" layout="article" style="--met-project-dokuwiki-gutter: 46px">
+<h2 class="sectionedit1" id="tuned-title">Characterization of orography-influenced riming and secondary ice production (CORSIPP)</h2>
+<div class="level2">
+<p id="tuned-meta"><strong>Project based at:</strong> University of Leipzig</p>
+<met-tabs id="tuned-tabs" label="CORSIPP report years" variant="soft">
+  <met-tab id="tuned-abstract" label="Abstract">
+    <h3 data-met-tab-fallback-heading>Abstract</h3>
+    <met-text justify wrap="pretty">
+      <p id="tuned-abstract-p1">Snowfall plays an important role in the Earth's water cycle, especially in orographically complex regions.</p>
+    </met-text>
+  </met-tab>
+  <met-tab id="tuned-2025" label="2025">
+    <h3 data-met-tab-fallback-heading>2025</h3>
+    <p>Second tab content.</p>
+  </met-tab>
+</met-tabs>
+</div>
+</met-project>
+
+<h2>Tuned + width="reading" (930px max-width, clamps the breakout width well below this wide .page column) - must stay centered, not pinned to one edge</h2>
+<met-project id="dokuwiki-mobile-clamped" layout="article" width="reading" style="--met-project-dokuwiki-gutter: 46px">
+  <h3 id="clamped-heading">Clamped, still-centered project</h3>
+  <p id="clamped-content">A width="reading" cap should still center normally even though the breakout's own raw width formula computes far wider than 930px here.</p>
+</met-project>
+
+<h2>Tuned, with an explicit site-level --met-project-dokuwiki-outer-gutter override (must win over the built-in computed default)</h2>
+<met-project id="dokuwiki-mobile-outer-override" layout="article" style="--met-project-dokuwiki-gutter: 46px; --met-project-dokuwiki-outer-gutter: 20px">
+  <h3 id="outer-override-heading">Explicit outer-gutter override</h3>
+  <p id="outer-override-content">The public --met-project-dokuwiki-outer-gutter custom property must be overridable like any other documented custom property.</p>
+</met-project>
+
+<h2>layout="box" stays inside the page's own padding (no breakout, even when tuned)</h2>
+<met-project id="dokuwiki-mobile-box" layout="box" style="--met-project-dokuwiki-gutter: 46px">
+  <h3 id="mobile-box-heading">Box layout heading</h3>
+  <p id="mobile-box-content">Box layout content, deliberately unaffected by the article breakout above.</p>
+</met-project>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="module" src="./met-components.js"></script>
+</body>
+</html>

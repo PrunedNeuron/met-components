@@ -14,6 +14,55 @@ export type UseTabsOverflowResult = {
   scrollByDirection: (direction: "start" | "end") => void;
 };
 
+export type TabsOverflowMeasurement = {
+  isOverflowing: boolean;
+  canScrollStart: boolean;
+  canScrollEnd: boolean;
+};
+
+/**
+ * The pure overflow/scroll-position formula itself, extracted so it can
+ * also be read synchronously OUTSIDE this hook's own React state (Tabs.tsx's
+ * `scroll-active` effect needs a FRESH read of "will an edge control's own
+ * reserved clearance apply here" at a moment before this hook's
+ * `useLayoutEffect` below has necessarily committed that state yet - see
+ * that effect's own comment). Both call sites now share this one formula
+ * instead of maintaining it twice.
+ */
+export function measureTabsOverflow(
+  scrollerEl: HTMLElement,
+  orientation: "horizontal" | "vertical",
+): TabsOverflowMeasurement {
+  if (orientation === "vertical") {
+    const overflowing = scrollerEl.scrollHeight > scrollerEl.clientHeight + 1;
+    return {
+      isOverflowing: overflowing,
+      canScrollStart: scrollerEl.scrollTop > 1,
+      canScrollEnd:
+        scrollerEl.scrollTop + scrollerEl.clientHeight <
+        scrollerEl.scrollHeight - 1,
+    };
+  }
+  const overflowing = scrollerEl.scrollWidth > scrollerEl.clientWidth + 1;
+  if (isRtl(scrollerEl)) {
+    const maxNegativeScroll = -(
+      scrollerEl.scrollWidth - scrollerEl.clientWidth
+    );
+    return {
+      isOverflowing: overflowing,
+      canScrollStart: scrollerEl.scrollLeft < -1,
+      canScrollEnd: scrollerEl.scrollLeft > maxNegativeScroll + 1,
+    };
+  }
+  return {
+    isOverflowing: overflowing,
+    canScrollStart: scrollerEl.scrollLeft > 1,
+    canScrollEnd:
+      scrollerEl.scrollLeft + scrollerEl.clientWidth <
+      scrollerEl.scrollWidth - 1,
+  };
+}
+
 /**
  * Overflow/scroll-position tracking for the tab strip (TABS.md §7) - one
  * `ResizeObserver` (this instance's own budget in full - matches the
@@ -58,32 +107,10 @@ export function useTabsOverflow(
 
     function measure() {
       if (!scrollerEl) return;
-      if (orientation === "vertical") {
-        const overflowing =
-          scrollerEl.scrollHeight > scrollerEl.clientHeight + 1;
-        setIsOverflowing(overflowing);
-        setCanScrollStart(scrollerEl.scrollTop > 1);
-        setCanScrollEnd(
-          scrollerEl.scrollTop + scrollerEl.clientHeight <
-            scrollerEl.scrollHeight - 1,
-        );
-        return;
-      }
-      const overflowing = scrollerEl.scrollWidth > scrollerEl.clientWidth + 1;
-      setIsOverflowing(overflowing);
-      if (isRtl(scrollerEl)) {
-        const maxNegativeScroll = -(
-          scrollerEl.scrollWidth - scrollerEl.clientWidth
-        );
-        setCanScrollStart(scrollerEl.scrollLeft < -1);
-        setCanScrollEnd(scrollerEl.scrollLeft > maxNegativeScroll + 1);
-        return;
-      }
-      setCanScrollStart(scrollerEl.scrollLeft > 1);
-      setCanScrollEnd(
-        scrollerEl.scrollLeft + scrollerEl.clientWidth <
-          scrollerEl.scrollWidth - 1,
-      );
+      const result = measureTabsOverflow(scrollerEl, orientation);
+      setIsOverflowing(result.isOverflowing);
+      setCanScrollStart(result.canScrollStart);
+      setCanScrollEnd(result.canScrollEnd);
     }
 
     measure();

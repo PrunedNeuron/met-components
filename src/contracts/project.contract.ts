@@ -186,14 +186,38 @@ export const projectContract = defineComponentContract<ProjectProps>()({
     {
       name: "--met-project-article-pane-inline",
       description:
-        'layout="article" only: the tab panel\'s own padding basis (desktop: fluid up to 54px, applied to every side; ≤720px container width: 24px/18px/36px, set directly on the panel).',
+        'layout="article" only: the tab panel\'s own inline (left/right) padding - a single continuous `cqi`-fluid clamp() from 18px at a narrow container width up to 54px on a wide desktop card, no discrete breakpoint.',
       default: "clamp(18px, 5cqi, 54px)",
+    },
+    {
+      name: "--met-project-article-pane-top",
+      description:
+        'layout="article" only: the tab panel\'s own block-start (top) padding - continuous and independent of `--met-project-article-pane-inline`, from 24px at a narrow container width up to the same 54px ceiling.',
+      default: "clamp(24px, 5cqi + 5px, 54px)",
+    },
+    {
+      name: "--met-project-article-pane-bottom",
+      description:
+        'layout="article" only: the tab panel\'s own block-end (bottom) padding - continuous and independent of the other two pane properties, from 36px at a narrow container width up to the same 54px ceiling.',
+      default: "clamp(36px, 5cqi + 17px, 54px)",
     },
     {
       name: "--met-project-reading-width",
       description:
-        'layout="article" only: the centered reading-column max-width applied to each direct child of a project tab panel.',
-      default: "930px",
+        "layout=\"article\" only: the centered reading-column max-inline-size applied to each direct child of a project tab panel - `rem`-based (58.125rem = 930px at the default 16px root font size, exactly matching this component's previous flat desktop measure) so it scales with the reader's own root font-size/browser zoom instead of staying pinned to a flat px value, and never forced wider than the panel's own available space.",
+      default: "min(100%, 58.125rem)",
+    },
+    {
+      name: "--met-project-dokuwiki-gutter",
+      description:
+        "layout=\"article\" only, and only when `<met-project>` is nested inside a real DokuWiki page's own `.page`/`#dokuwiki__content` wrapper (never in a plain embedding): OPT-IN, defaulting to 0px (a genuine no-op - the card keeps its ordinary `margin-inline: auto` / `width: 100%` behavior until you set this). Set it to your own deployment's REAL, measured total inline gutter already imposed by the surrounding page template/grid chrome, and this component cancels exactly that via a negative `margin-inline` breakout, so the card can use nearly the full DokuWiki content column instead of being squeezed twice. This is deliberately NOT pre-filled with a guessed value for any specific template - an earlier version of this property shipped a nonzero default reverse-engineered from a reported regression figure without confirming it against the real deployment's own CSS, and that guess made a real page visibly worse (broken centering, not just an imperfect width). Measure your own template's real ancestor padding and set this once, e.g. `met-project { --met-project-dokuwiki-gutter: 46px; }`.",
+      default: "0px",
+    },
+    {
+      name: "--met-project-dokuwiki-outer-gutter",
+      description:
+        'layout="article" only, same `.page`/`#dokuwiki__content` scope as `--met-project-dokuwiki-gutter`: the small, deliberate outer margin left BETWEEN the viewport edge and the card after that breakout - a fluid clamp(), not a flat device constant.',
+      default: "clamp(8px, 2.5vw, 16px)",
     },
   ],
 });
