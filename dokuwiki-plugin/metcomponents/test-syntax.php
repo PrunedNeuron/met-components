@@ -1119,5 +1119,123 @@ assertRenders(
     '<met-project layout="box">',
 );
 
+echo "\nsyntax/container.php <met card-grid>/<met card> - a curated (components) container nesting another curated (components) container, matching FigureGrid's own precedent\n";
+
+assertRenders(
+    'a card-grid container opens a scope and a nested card renders inside it',
+    "<met card-grid columns=\"3\">\n<met card title=\"A\">\n</met>",
+    '<met-card-grid columns="3"><met-card title="A"></met-card>',
+    ['<pre'],
+);
+
+assertRenders(
+    'Math is not accepted as a card-grid child (not in allowedChildren) - it does not render as a nested component inside one',
+    "<met card-grid>\n<met math>x^2</met math>\n</met>",
+    '<met-card-grid>',
+    ['<met-math'],
+);
+
+echo "\nsyntax/container.php <met card>/<met card-section> - a curated (components) container nesting a flow child, exactly like <met carousel-slide> never nests further components but here card-section itself admits genuine flow content\n";
+
+assertRenders(
+    'a card composes a nested card-section, and the card-section itself renders as a real flow child',
+    "<met card title=\"Dr. Leonie von Terzi\">\n<met card-section>\nProse.\n</met>\n</met>",
+    '<met-card title="Dr. Leonie von Terzi"><met-card-section>',
+    ['<pre'],
+);
+
+assertRenders(
+    'Math is not accepted as a direct card child (not in allowedChildren) - it does not render as a nested component inside one',
+    "<met card title=\"x\">\n<met math>x^2</met math>\n</met>",
+    '<met-card title="x">',
+    ['<met-math'],
+);
+
+echo "\nsyntax/flow.php <met card-section> - reuses the same (flow, stack) mode as <met-tab>/<met-text>/<met-project>, no new PHP dispatch code, and genuinely admits prose, lists, and nested met-components\n";
+
+assertRenders(
+    'a card-section containing an ordinary prose paragraph renders as a real <p>, not flattened/escaped',
+    "<met card-section>\nPhysics-based QPE using polarimetric radars and commercial microwave links.\n</met>",
+    '<met-card-section>
+<p>
+Physics-based QPE using polarimetric radars and commercial microwave links.',
+    ['<pre'],
+);
+
+assertRenders(
+    'a card-section containing a bulleted list renders as a real <ul>/<li> list, not flattened text',
+    "<met card-section>\n  * Full exploitation of radar polarimetry\n  * Improved processing of CML data\n</met>",
+    '<ul',
+    ['<pre'],
+);
+assertRenders(
+    'the same bulleted-list card-section really contains two real <li> items',
+    "<met card-section>\n  * Full exploitation of radar polarimetry\n  * Improved processing of CML data\n</met>",
+    '<li',
+);
+
+assertRenders(
+    'a bold-only "heading-like" line inside a card-section does not get bad auto-paragraph wrapping - it renders as a real <strong>, still inside its own paragraph',
+    "<met card-section>\n**Core Objectives:**\n</met>",
+    "<met-card-section>\n<p>\n<strong>Core Objectives:",
+    ['<pre'],
+);
+
+assertRenders(
+    'a nested Figure inside a card-section renders correctly, alongside real prose - proving card-section\'s "flow" content model genuinely admits other met-components, not just text',
+    "<met card-section>\nSee below.\n\n<met figure src=\"a.png\" caption=\"x\">\n</met>",
+    '<met-card-section>
+<p>
+See below.',
+);
+assertRenders(
+    'the nested Figure from the same card-section really renders as a real <met-figure>',
+    "<met card-section>\nSee below.\n\n<met figure src=\"a.png\" caption=\"x\">\n</met>",
+    '<met-figure src="a.png" caption="x">',
+);
+
+assertRenders(
+    'the deep case: a card-grid with a card containing three card-sections (prose, a bold line, and a list) all render cleanly with no raw tag leakage',
+    "<met card-grid sort=\"asc\" sort-by=\"start-date\" sort-type=\"date\">\n" .
+        "<met card title=\"P1\" data-start-date=\"2025-07-28\">\n" .
+        "<met card-section>\nProse.\n</met>\n" .
+        "<met card-section>\n**Core Objectives:**\n</met>\n" .
+        "<met card-section>\n  * One\n  * Two\n</met>\n" .
+        "</met>\n</met>",
+    '<met-card-grid sort="asc" sort-by="start-date" sort-type="date"><met-card title="P1" data-start-date="2025-07-28"><met-card-section>
+<p>
+Prose.',
+    ['<pre'],
+);
+
+assertRenders(
+    'an unclosed card-section does not crash the parser - it simply runs to the end of its content',
+    "<met card-section>\ntext, never closed",
+    '<met-card-section>',
+);
+
+echo "\narbitrary safe data-* attributes on <met card> survive verbatim (generic pass-through, no card-specific PHP special-casing - see inc/component.php's own parseAttrs()/buildSafeAttrString())\n";
+
+assertRenders(
+    'an arbitrary data-start-date attribute on <met card> survives verbatim onto the rendered <met-card> tag - it is not a special Card prop, purely generic pass-through',
+    '<met card title="x" data-start-date="2025-07-28">',
+    'data-start-date="2025-07-28"',
+    ['<pre'],
+);
+
+assertRenders(
+    'a second, differently-named arbitrary data-* attribute (data-priority) also survives verbatim, proving this is genuinely generic and not a start-date-specific allowance',
+    '<met card title="x" data-priority="10">',
+    'data-priority="10"',
+    ['<pre'],
+);
+
+assertRenders(
+    'an unsafe href on <met card> is dropped, same as any other navigation-url attribute elsewhere in this plugin - no card-specific carve-out in the URL allowlist',
+    '<met card title="x" href="javascript:alert(1)">',
+    '<met-card title="x">',
+    ['javascript:'],
+);
+
 echo $failures === 0 ? "\nALL CHECKS PASSED\n" : "\n$failures CHECK(S) FAILED\n";
 exit($failures === 0 ? 0 : 1);
