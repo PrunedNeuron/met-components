@@ -234,8 +234,8 @@ class MetCardGridElement extends HTMLElement {
     this.#refreshAttributeObservers(cards);
     this.#refreshStructureObservers(cards);
     this.#applyCardDefaults();
-    this.#applySortOrRestore(cards);
     this.#recomputeStructure();
+    this.#applySortOrRestore(cards);
   }
 
   #refreshAttributeObservers(cards: HTMLElement[]): void {
@@ -447,14 +447,18 @@ class MetCardGridElement extends HTMLElement {
     }
     if (mediaTrackMode === "none") hasMedia = false;
 
-    if (
-      maxSectionCount !== this.#maxSectionCount ||
-      hasMedia !== this.#hasMediaAggregate
-    ) {
-      this.#maxSectionCount = maxSectionCount;
-      this.#hasMediaAggregate = hasMedia;
-      this.#broadcastOrderChange(this.#directCards());
-    }
+    // Always update and broadcast, even when the computed values happen
+    // to match the previous ones - NOT an "only on change" optimization.
+    // A newly-mounted card attaches its order-change listener only after
+    // this method may have already run once (e.g. during this grid's own
+    // connectedCallback, before any child has upgraded) - suppressing an
+    // "unchanged" broadcast would silently starve that card of the
+    // current aggregate state forever, since nothing else would ever
+    // prompt a resend of an already-correct value. The cost of a spurious
+    // broadcast is cheap (each card just recomputes its own live index).
+    this.#maxSectionCount = maxSectionCount;
+    this.#hasMediaAggregate = hasMedia;
+    this.#broadcastOrderChange(this.#directCards());
   }
 }
 

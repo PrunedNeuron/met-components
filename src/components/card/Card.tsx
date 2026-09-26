@@ -160,12 +160,19 @@ export function Card({
     };
   }, [host, resolvedHoverEffect]);
 
-  const sections = useCardSections(container);
+  // Called BEFORE useCardSections below, and both use useLayoutEffect -
+  // this attaches the order-change listener before useCardSections's own
+  // layout effect dispatches this card's structure-change (which the
+  // parent grid may reply to synchronously, in the same event-dispatch
+  // call). Layout effects run in hook-call order within one component,
+  // so this ordering is what makes the very first synchronous round trip
+  // land on an already-listening card instead of racing past it.
   const {
     rowSpan: broadcastRowSpan,
     hasMedia: broadcastHasMedia,
     staggerDelay,
   } = useCardGridCoordination(host);
+  const sections = useCardSections(container);
 
   const {
     status: imgStatus,

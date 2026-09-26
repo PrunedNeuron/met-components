@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import {
   CARD_GRID_ORDER_CHANGE_EVENT,
   type CardGridOrderChangeDetail,
@@ -34,7 +34,7 @@ export function useCardGridCoordination(
     staggerDelay: 0,
   });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!host) return;
     const grid = host.closest("met-card-grid");
     if (!grid) {
