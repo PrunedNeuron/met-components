@@ -72,6 +72,8 @@ file doesn't get re-verified against caniuse on every edit).
 | `:has()` | A handful of ancestor-aware layout fixes (e.g. widening a figure/grid wrapper when a narrow caption needs more room than the image itself does). |
 | `color-mix()` | Border-color/opacity composition (`--met-figure-border-opacity` applied to an author-given border color). |
 | `aspect-ratio` | Figure's own `ratio` prop; row/justified-layout error-tile placeholders. |
+| CSS Grid `subgrid` (`grid-template-rows: subgrid`) | **Required**, not a progressive-enhancement nicety — `<met-card>`'s cross-card section alignment (`Card.css`'s `:host` rule) depends on it entirely; there is deliberately no JS measurement fallback for a browser lacking it (see `ARCHITECTURE.md` §14). A browser without `subgrid` still renders every card's own content correctly, just without cross-card row alignment. |
+| `Element.prototype.moveBefore` | Optional, feature-detected — `<met-card-grid>`'s sort engine and `defineMetElement.ts`'s `connectedMoveCallback` use it where available for a genuinely state-preserving physical reorder; a deferred-`disconnectedCallback` fallback (see `ARCHITECTURE.md` §14) keeps sorting equally correct, just via a different mechanism, where it's absent. |
 
 Math rendering (`shared/mathjax/`) has its own, separate constraint:
 MathJax v4 (the default) and KaTeX (the build-time alternative) each
