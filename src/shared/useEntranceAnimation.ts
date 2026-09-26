@@ -36,17 +36,41 @@ const PRESETS: Record<
  * rather than pulling in a library helper for that part - the platform
  * already does this for free, so there's no reason to ship bytes for it.
  *
- * `delaySeconds` supports staggering a list of elements (see FigureGrid).
+ * `delaySeconds` supports staggering a list of elements (see FigureGrid) -
+ * for a physically-reordered list (`<met-card-grid>`'s sort engine), this
+ * can keep changing for an element long after it mounts. Two things must
+ * both hold at once, which is why this hook is written the way it is
+ * below rather than simply depending on `delaySeconds`:
+ *
+ * 1. "Play once on first reveal" (this hook's whole contract) means once
+ *    an element has ACTUALLY revealed, nothing later may hide/replay it -
+ *    a card that already faded in must not flicker back to hidden merely
+ *    because a resort changed its stagger delay.
+ * 2. A card that hasn't revealed yet (still scrolled out of view) SHOULD
+ *    still use its most current stagger delay once it finally does reveal
+ *    - freezing it at whatever delay was current at mount would make a
+ *    resort before the first reveal produce a stale, wrong stagger.
  */
 export function useEntranceAnimation<T extends HTMLElement>(
   style: AnimationStyle,
   delaySeconds = 0,
 ) {
   const ref = useRef<T>(null);
+  const hasRevealedRef = useRef(false);
+  // Updated on every render (never inside an effect, never as an effect
+  // dependency) so observeOnce's callback below - which may fire long
+  // after mount - always reads whatever delay is current AT THE MOMENT
+  // the element actually reveals, not a value captured once at mount.
+  const delayRef = useRef(delaySeconds);
+  delayRef.current = delaySeconds;
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || style === "none") return;
+    // Once genuinely revealed, this effect is permanently a no-op for
+    // this element - see this hook's own header comment, point 1. A
+    // later re-run (style changing, in the unlikely event it does) must
+    // never re-hide/re-observe an already-revealed element.
+    if (!el || style === "none" || hasRevealedRef.current) return;
 
     const reduceMotion =
       typeof window.matchMedia === "function" &&
@@ -58,6 +82,7 @@ export function useEntranceAnimation<T extends HTMLElement>(
       // partial/hidden state ever visible to someone who asked for less
       // motion.
       Object.assign(el.style, preset.final as Record<string, string>);
+      hasRevealedRef.current = true;
       return;
     }
 
@@ -71,7 +96,8 @@ export function useEntranceAnimation<T extends HTMLElement>(
     // own comment for why. Behavior is identical to a dedicated observer
     // for this one-shot use case: reveal once, then stop watching.
     const stopObserving = observeOnce(el, 0.15, () => {
-      animate(
+      hasRevealedRef.current = true;
+      const controls = animate(
         el,
         {
           opacity: [0, 1],
@@ -84,13 +110,42 @@ export function useEntranceAnimation<T extends HTMLElement>(
           // project.
           duration: 0.5,
           ease: [0.4, 0, 0.2, 1],
-          delay: delaySeconds,
+          // The freshest delay as of the moment this element actually
+          // revealed - see this hook's own header comment, point 2 -
+          // not the `delaySeconds` this effect closed over at mount.
+          delay: delayRef.current,
         },
       );
+      // Both the WAAPI animation itself AND the inline style it leaves
+      // behind assert authority over opacity/transform that outranks
+      // ordinary CSS - including Card.css's own `:hover` lift/zoom rules
+      // - for as long as either lingers (confirmed via motion-dom's own
+      // type defs: the returned controls are backed by a native
+      // Animation, not a plain style write). Once the reveal finishes,
+      // release BOTH: cancel the animation (drops the WAAPI-level
+      // override) and remove the inline properties this effect itself
+      // set above (drops the inline-style-level override) - so CSS
+      // (including a later `:hover`) regains normal authority. Safe/
+      // seamless: `preset.final` (opacity 1, transform none) is
+      // identical to plain CSS's own initial values for an element
+      // Card.css never otherwise constrains outside `:hover`, so there
+      // is nothing to visually snap back to.
+      controls.finished
+        .then(() => {
+          controls.cancel();
+          el.style.removeProperty("opacity");
+          el.style.removeProperty("transform");
+        })
+        .catch(() => {
+          // A cancelled/interrupted animation rejects `finished` - never
+          // a reason to leave stale inline styles behind either.
+          el.style.removeProperty("opacity");
+          el.style.removeProperty("transform");
+        });
     });
 
     return stopObserving;
-  }, [style, delaySeconds]);
+  }, [style]);
 
   return ref;
 }

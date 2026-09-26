@@ -297,11 +297,15 @@ final class metcomponents_component_manifest
      * container.php/flow.php's own ENTER handling, after this SAME
      * frame's own validity as a child of whatever was already open has
      * been decided via isChildAllowed() below (which must be called
-     * BEFORE this, so it still sees only the parent's frame on top). */
-    public static function pushOpenScope(Doku_Handler $handler, string $name, string $kind): void
+     * BEFORE this, so it still sees only the parent's frame on top).
+     * $valid records that same decision on the frame itself - see
+     * isChildAllowed()'s own comment for why a frame that isn't valid
+     * can never be a legitimate validation scope for ITS OWN children
+     * either, since it will not exist in the rendered output at all. */
+    public static function pushOpenScope(Doku_Handler $handler, string $name, string $kind, bool $valid): void
     {
         $stack = $handler->getStatus(self::OPEN_SCOPE_STACK_KEY) ?? [];
-        $stack[] = ['name' => $name, 'kind' => $kind];
+        $stack[] = ['name' => $name, 'kind' => $kind, 'valid' => $valid];
         $handler->setStatus(self::OPEN_SCOPE_STACK_KEY, $stack);
     }
 
@@ -323,10 +327,27 @@ final class metcomponents_component_manifest
      * own frame (if any) is pushed via pushOpenScope() above, so this
      * still sees only the parent.
      *
-     * Unrestricted (returns true) at document top level (stack empty -
-     * no enclosing met-component container at all), inside any `flow`-
-     * kind scope (deliberately unrestricted by design), and if the
-     * enclosing container's own manifest entry is missing or declares no
+     * Walks the stack from the top, SKIPPING any frame marked invalid -
+     * an invalid frame will not exist in the rendered output at all
+     * (container.php's/flow.php's own render() drops just that wrapper
+     * tag), so it can never be a legitimate validation scope for its own
+     * children either. Without this, `<met card-grid><met figure-grid>
+     * <met figure ...></met></met></met>` would validate the inner
+     * Figure against figure-grid's own allowedChildren (passes) even
+     * though figure-grid itself is invalid under card-grid and gets
+     * dropped at render time - the EFFECTIVE rendered relationship is
+     * Figure directly under CardGrid, exactly what CardGrid's own
+     * allowedChildren forbids. Self-consistent by construction: every
+     * frame's own `valid` flag was itself computed by an earlier call to
+     * this same function (against whatever frames were open at the
+     * time), so a chain of several consecutive invalid wrappers is
+     * walked through correctly with no separate pass needed.
+     *
+     * Unrestricted (returns true) once the walk reaches document top
+     * level (no valid enclosing met-component container left at all) or
+     * a valid `flow`-kind scope (deliberately unrestricted by design -
+     * see flow.php's own header comment), and if the nearest valid
+     * container's own manifest entry is missing or declares no
      * `allowedChildren` at all (fails OPEN the same way `load()`'s own
      * missing/corrupt-manifest fallback does - a manifest this PHP
      * version doesn't fully understand yet should degrade to today's
@@ -336,35 +357,66 @@ final class metcomponents_component_manifest
     public static function isChildAllowed(Doku_Handler $handler, string $childName): bool
     {
         $stack = $handler->getStatus(self::OPEN_SCOPE_STACK_KEY) ?? [];
+        for ($i = count($stack) - 1; $i >= 0; $i--) {
+            $frame = $stack[$i];
+            if (!$frame['valid']) {
+                continue;
+            }
+            if ($frame['kind'] !== 'components') {
+                return true;
+            }
+            // Self-nesting is unconditionally allowed, exactly matching
+            // container.php's own mode-level guarantee (self::OWN_MODE is
+            // unconditionally included in nestableModes() regardless of what
+            // the manifest says) - a structural property of the container
+            // MECHANISM itself (design.md §31: portability across DokuWiki
+            // versions/parser implementations), never something an
+            // individual component's own `allowedChildren` declares (e.g.
+            // figure-grid's own list is genuinely just `["figure"]`, never
+            // itself - confirmed directly against figure-grid.contract.ts).
+            // Without this, a plain `<met figure-grid><met figure-grid>...`
+            // self-nest - an already-supported, tested feature - would be
+            // wrongly rejected by this per-instance check the moment it
+            // consults figure-grid's own real allowedChildren. Applies to
+            // whichever (valid) frame this walk actually lands on, not
+            // necessarily the immediate parent.
+            if ($childName === $frame['name']) {
+                return true;
+            }
+            $entry = self::load()['components'][$frame['name']] ?? null;
+            $allowed = $entry['authoring']['allowedChildren'] ?? null;
+            if ($allowed === null) {
+                return true;
+            }
+            return in_array($childName, $allowed, true);
+        }
+        return true;
+    }
+
+    /**
+     * Whether the combined open-scope stack's own nearest-enclosing frame
+     * is itself valid (or the stack is empty - top level, always
+     * "valid") - true if nothing here needs suppressing, false if the
+     * immediately-enclosing scope is an invalid wrapper about to be
+     * dropped from the rendered output. Used by flow.php's own
+     * DOKU_LEXER_UNMATCHED handling to suppress loose prose that would
+     * otherwise flatten directly into whatever the invalid wrapper's own
+     * nearest VALID ancestor turns out to be (see isChildAllowed()'s own
+     * comment) once that wrapper disappears - "flattening arbitrary prose
+     * into a components-only parent" is exactly as structurally invalid
+     * as a stray nested component would be there. Deliberately checks
+     * only the IMMEDIATE top frame (not a walked-past-invalid frame the
+     * way isChildAllowed() does) - this only ever needs to know whether
+     * the text being emitted RIGHT NOW belongs to a wrapper that is
+     * itself being dropped, not what its own effective ancestor is.
+     */
+    public static function isCurrentScopeValid(Doku_Handler $handler): bool
+    {
+        $stack = $handler->getStatus(self::OPEN_SCOPE_STACK_KEY) ?? [];
         if ($stack === []) {
             return true;
         }
-        $top = $stack[count($stack) - 1];
-        if ($top['kind'] !== 'components') {
-            return true;
-        }
-        // Self-nesting is unconditionally allowed, exactly matching
-        // container.php's own mode-level guarantee (self::OWN_MODE is
-        // unconditionally included in nestableModes() regardless of what
-        // the manifest says) - a structural property of the container
-        // MECHANISM itself (design.md §31: portability across DokuWiki
-        // versions/parser implementations), never something an
-        // individual component's own `allowedChildren` declares (e.g.
-        // figure-grid's own list is genuinely just `["figure"]`, never
-        // itself - confirmed directly against figure-grid.contract.ts).
-        // Without this, a plain `<met figure-grid><met figure-grid>...`
-        // self-nest - an already-supported, tested feature - would be
-        // wrongly rejected by this per-instance check the moment it
-        // consults figure-grid's own real allowedChildren.
-        if ($childName === $top['name']) {
-            return true;
-        }
-        $entry = self::load()['components'][$top['name']] ?? null;
-        $allowed = $entry['authoring']['allowedChildren'] ?? null;
-        if ($allowed === null) {
-            return true;
-        }
-        return in_array($childName, $allowed, true);
+        return (bool) $stack[count($stack) - 1]['valid'];
     }
 
     /** The tag's real, safe output name: "met-" plus the component name

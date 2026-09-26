@@ -18,22 +18,22 @@
   --met-card-bg: var(--met-color-surface);
   --met-card-media-bg: var(--met-color-surface-muted, #eee);
   --met-card-placeholder-bg: var(--met-color-surface-muted, #eee);
-  /* Self-referencing fallback (`var(--met-card-text)` on the right,
-     inside `--met-card-text`'s own declaration, resolves to whatever
-     value already INHERITED from an ancestor - never the value being
-     computed here): this same file is adopted into TWO separate shadow
-     roots (Card.css's and CardSection.css's), and CardSection is a
-     light-DOM descendant of Card, so an explicit Card `textColor`/
+  /* --met-card-text/--met-card-muted are DELIBERATELY NOT declared here,
+     even though every other Tier-2 token is - see Card.css's own `:host`
+     for the real default and this file's own header comment for why.
+     `var(--x, fallback)` inside `--x`'s OWN declaration is not "inherit
+     the ancestor value, or this fallback" - it is a genuine CSS cyclic
+     custom-property reference (a property that depends on itself, even
+     guarded by a fallback, computes to its guaranteed-invalid value per
+     the Custom Properties spec) - a real bug this file used to have here.
+     Because this one file is adopted into TWO separate shadow roots
+     (Card's and CardSection's), and CardSection is a light-DOM descendant
+     of Card, the correct way to let an explicit Card `textColor`/
      `mutedColor` (written onto Card's own host - see cardStyleVars.ts)
-     genuinely inherits down into CardSection's shadow host via ordinary
-     custom-property inheritance. Without this fallback, CardSection's
-     own copy of this rule would unconditionally overwrite that inherited
-     value with the plain Tier-1 default the instant it's declared
-     directly on CardSection's OWN `:host` - a directly-declared property
-     always wins over an inherited one, masking the parent Card's
-     override even though it successfully cascaded all the way down. */
-  --met-card-text: var(--met-card-text, var(--met-color-text));
-  --met-card-muted: var(--met-card-muted, var(--met-color-text-muted));
+     genuinely reach CardSection is for CardSection to never redeclare
+     these properties at all - see CardSection.css's own consumption
+     sites, each with its own `var(--met-card-text, var(--met-color-text))`
+     -style fallback for the standalone (no Card ancestor) case. */
   --met-card-accent: var(--met-color-accent);
   --met-card-border-width: 0px;
   --met-card-border-color: rgba(0, 0, 0, 1);

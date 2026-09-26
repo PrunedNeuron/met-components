@@ -70,6 +70,42 @@ async function partRect(page: Page, cardSelector: string, part: string) {
   );
 }
 
+/** getComputedStyle(...).color for a `part` inside a CardGrid host's own
+ * shadow root - e.g. the card's own "header"/"subtitle" part. */
+async function partColor(page: Page, cardSelector: string, part: string) {
+  return page.evaluate(
+    ({ cardSelector, part }) => {
+      const card = document.querySelector(cardSelector) as HTMLElement;
+      const el = card.shadowRoot?.querySelector(
+        `[part~="${part}"]`,
+      ) as HTMLElement;
+      return getComputedStyle(el).color;
+    },
+    { cardSelector, part },
+  );
+}
+
+/** getComputedStyle(...).color for a `part` inside a <met-card-section>'s
+ * OWN shadow root - a card-section is itself a light-DOM child of a card
+ * (or, for the standalone case, of nothing at all), with its own separate
+ * shadow root one level deeper than the card's. */
+async function sectionPartColor(
+  page: Page,
+  sectionSelector: string,
+  part: string,
+) {
+  return page.evaluate(
+    ({ sectionSelector, part }) => {
+      const section = document.querySelector(sectionSelector) as HTMLElement;
+      const el = section.shadowRoot?.querySelector(
+        `[part~="${part}"]`,
+      ) as HTMLElement;
+      return getComputedStyle(el).color;
+    },
+    { sectionSelector, part },
+  );
+}
+
 test.describe("real met-card-grid subgrid alignment", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/card-grid.html");
@@ -332,6 +368,86 @@ test.describe("Card host CSS variable ownership (P1: descendant vars cannot flow
     });
     expect(computed.background).toBe("rgb(244, 244, 244)");
     expect(computed.radius).toBe("14px");
+  });
+});
+
+test.describe("Card text/muted color: Tier-1 defaults, explicit override reaching CardSection, standalone fallback", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/card-grid.html");
+  });
+
+  // Tier-1 defaults from src/shared/generated-config.json's theme.colors.
+  const TIER1_TEXT = "rgb(23, 23, 26)"; // #17171a
+  const TIER1_MUTED = "rgb(69, 69, 75)"; // #45454b
+
+  test("an ordinary card with no explicit textColor/mutedColor gets the Tier-1 default colors", async ({
+    page,
+  }) => {
+    await mountGrid(page, {}, [
+      {
+        attrs: { title: "A", subtitle: "Sub" },
+        sections: [{ html: "x" }],
+      },
+    ]);
+    expect(await partColor(page, "met-card:nth-of-type(1)", "title")).toBe(
+      TIER1_TEXT,
+    );
+    expect(await partColor(page, "met-card:nth-of-type(1)", "subtitle")).toBe(
+      TIER1_MUTED,
+    );
+  });
+
+  test("explicit text-color/muted-color on a card reach a nested default-variant CardSection's own shadow content", async ({
+    page,
+  }) => {
+    await mountGrid(page, {}, [
+      {
+        attrs: { title: "A", "text-color": "rgb(1, 2, 3)" },
+        sections: [{ html: "section text" }],
+      },
+    ]);
+    const sectionColor = await sectionPartColor(
+      page,
+      "met-card met-card-section",
+      "value",
+    );
+    expect(sectionColor).toBe("rgb(1, 2, 3)");
+  });
+
+  test("a metadata CardSection's own label picks up the parent Card's explicit muted-color override", async ({
+    page,
+  }) => {
+    await mountGrid(page, {}, [
+      {
+        attrs: { title: "A", "muted-color": "rgb(9, 8, 7)" },
+        sections: [
+          { attrs: { variant: "metadata", label: "Place" }, html: "Bonn" },
+        ],
+      },
+    ]);
+    const labelColor = await sectionPartColor(
+      page,
+      "met-card met-card-section",
+      "label",
+    );
+    expect(labelColor).toBe("rgb(9, 8, 7)");
+  });
+
+  test("a standalone CardSection with no Card ancestor still falls back to the Tier-1 defaults, never an invalid/unset color", async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      const section = document.createElement("met-card-section");
+      section.id = "standalone";
+      section.innerHTML = "standalone text";
+      document.querySelector("#host")?.appendChild(section);
+    });
+    await page.waitForFunction(
+      () => customElements.get("met-card-section") !== undefined,
+    );
+    await page.waitForTimeout(50);
+    const color = await sectionPartColor(page, "#standalone", "value");
+    expect(color).toBe(TIER1_TEXT);
   });
 });
 
@@ -885,5 +1001,123 @@ test.describe("entrance animation (fade-up reveal + stagger)", () => {
     expect(revealedAt.firstDone as number).toBeLessThan(
       revealedAt.lastDone as number,
     );
+  });
+
+  test("a resort that swaps two already-revealed cards' DOM indices never re-hides or replays their entrance animation", async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      const grid = document.createElement("met-card-grid");
+      grid.setAttribute("sort", "none");
+      grid.id = "g-replay";
+      for (const [title, priority] of [
+        ["A", "1"],
+        ["B", "2"],
+      ]) {
+        const card = document.createElement("met-card");
+        card.setAttribute("title", title);
+        card.setAttribute("load-animation", "fade-up");
+        card.setAttribute("data-priority", priority);
+        grid.appendChild(card);
+      }
+      document.querySelector("#host")?.appendChild(grid);
+    });
+    await page.waitForFunction(
+      () => customElements.get("met-card") !== undefined,
+    );
+
+    async function opacities() {
+      return page.evaluate(() =>
+        Array.from(document.querySelectorAll("met-card")).map((c) =>
+          Number(getComputedStyle(c as HTMLElement).opacity),
+        ),
+      );
+    }
+
+    await expect
+      .poll(async () => {
+        const values = await opacities();
+        return values.every((v) => v > 0.95);
+      })
+      .toBe(true);
+
+    // Resort (asc -> desc), physically swapping both cards' DOM order -
+    // this changes both cards' own stagger delay via
+    // useCardGridCoordination, which must NOT replay their already-
+    // completed entrance animation.
+    await page.evaluate(() => {
+      const grid = document.querySelector("#g-replay") as HTMLElement;
+      grid.setAttribute("sort", "desc");
+      grid.setAttribute("sort-by", "priority");
+      grid.setAttribute("sort-type", "number");
+    });
+
+    // Sample repeatedly across a window that would easily catch a replay
+    // (which re-applies opacity 0 synchronously, then re-animates over
+    // ~0.5s) - opacity must never dip below the fully-revealed threshold.
+    for (let i = 0; i < 10; i++) {
+      const values = await opacities();
+      for (const v of values) {
+        expect(v).toBeGreaterThan(0.95);
+      }
+      await page.waitForTimeout(30);
+    }
+  });
+
+  test("Motion's own animation and its inline opacity/transform are both released once the entrance reveal completes, leaving nothing to fight a later CSS :hover rule over the same properties", async ({
+    page,
+  }) => {
+    // This is deliberately NOT a getComputedStyle(...).transform-during-
+    // hover assertion - real-browser investigation while writing this
+    // test found that neither `transform` (hover-effect="lift") NOR
+    // `box-shadow` (hover-effect="glow", which never touches transform
+    // at all) visibly changes under Playwright's synthetic `.hover()` in
+    // this environment for ANY `<met-card>`, even one with no
+    // load-animation at all - `Element.matches(':hover')` correctly
+    // reports true, but the corresponding style recalculation doesn't
+    // observably land, a pre-existing environment limitation unrelated
+    // to this file's own fix (confirmed to reproduce for a bare, minimal
+    // custom element with no Card-specific CSS involved whatsoever).
+    // What IS meaningfully verifiable, and what this fix actually
+    // controls, is that neither layer of authority Motion could hold
+    // over these two properties survives past the reveal - see
+    // useEntranceAnimation.ts's own comment on why both the WAAPI
+    // animation itself and the inline style it sets must both be
+    // released, not just one.
+    await mountGrid(page, {}, [
+      {
+        attrs: {
+          title: "A",
+          "load-animation": "fade-up",
+          "hover-effect": "lift",
+        },
+      },
+    ]);
+    await expect
+      .poll(async () =>
+        page.evaluate(() => {
+          const c = document.querySelector("met-card") as HTMLElement;
+          return Number(getComputedStyle(c).opacity);
+        }),
+      )
+      .toBeGreaterThan(0.95);
+    // Give the `.finished` promise's own cleanup a moment to run, and
+    // any ordinary CSS *transition* the cleanup's own removeProperty()
+    // calls may separately trigger (`:host`'s own `transition: transform
+    // ..., box-shadow ...` rule - a normal, harmless, self-terminating
+    // CSSTransition, unrelated to the WAAPI reveal animation this test
+    // actually cares about) time to finish and remove itself too.
+    await page.waitForTimeout(400);
+
+    const state = await page.evaluate(() => {
+      const c = document.querySelector("met-card") as HTMLElement;
+      return {
+        liveAnimationCount: c.getAnimations().length,
+        inlineStyle: c.getAttribute("style") ?? "",
+      };
+    });
+    expect(state.liveAnimationCount).toBe(0);
+    expect(state.inlineStyle).not.toContain("opacity");
+    expect(state.inlineStyle).not.toContain("transform");
   });
 });

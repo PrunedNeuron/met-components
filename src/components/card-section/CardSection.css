@@ -3,7 +3,11 @@
 }
 
 .met-card-section {
-  color: var(--met-card-text);
+  /* Never declares --met-card-text itself (see card-base.css's own
+     comment) - only ever consumes it, with a Tier-1 fallback for a
+     standalone <met-card-section> with no <met-card> ancestor to
+     genuinely inherit a value from. */
+  color: var(--met-card-text, var(--met-color-text));
 }
 
 .met-card-section__value {
@@ -36,7 +40,7 @@
 
 .met-card-section__label {
   font-weight: 600;
-  color: var(--met-card-muted);
+  color: var(--met-card-muted, var(--met-color-text-muted));
 }
 
 .met-card-section__label[data-align="right"] {
@@ -45,5 +49,5 @@
 
 .met-card-section[data-variant="emphasis"] .met-card-section__value {
   font-weight: 600;
-  color: var(--met-card-text);
+  color: var(--met-card-text, var(--met-color-text));
 }

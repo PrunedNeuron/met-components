@@ -1174,6 +1174,22 @@ assertRenders(
     ['<pre'],
 );
 
+echo "\nsyntax/container.php+flow.php: an INVALID intermediate wrapper must not become the authoritative validation scope for its own descendants - a child valid only under the invalid wrapper's own allowedChildren must not leak through once that wrapper is dropped\n";
+
+assertRenders(
+    'a Figure nested inside a FigureGrid nested inside a CardGrid: FigureGrid is not a legal CardGrid child (dropped), so Figure - legal only under FigureGrid, never under CardGrid directly - must ALSO be rejected, not validated against the doomed FigureGrid wrapper',
+    "<met card-grid>\n<met figure-grid>\n<met figure src=\"a.png\">\n</met>\n</met>\n</met>",
+    '<met-card-grid>',
+    ['<met-figure-grid', '<met-figure'],
+);
+
+assertRenders(
+    'a Tabs panel opened directly under a Card (not a legal Card child - only card-section is): the invalid <met-tabs> wrapper, its own loose prose, and a Figure nested inside it all disappear rather than flattening into the Card once the wrapper is dropped',
+    "<met card title=\"x\">\n<met tabs>\nSome loose prose.\n<met figure src=\"a.png\">\n</met>\n</met>\n</met>",
+    '<met-card title="x">',
+    ['<met-tabs', 'Some loose prose', '<met-figure'],
+);
+
 echo "\nsyntax/flow.php <met card-section> - reuses the same (flow, stack) mode as <met-tab>/<met-text>/<met-project>, no new PHP dispatch code, and genuinely admits prose, lists, and nested met-components\n";
 
 assertRenders(

@@ -201,7 +201,7 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
                 // stack - called before this instance's own frame is
                 // pushed, so it still only sees its parent's frame.
                 $valid = metcomponents_component_manifest::isChildAllowed($handler, $name);
-                metcomponents_component_manifest::pushOpenScope($handler, $name, 'components');
+                metcomponents_component_manifest::pushOpenScope($handler, $name, 'components', $valid);
                 $stack = $handler->getStatus(self::STACK_STATUS_KEY) ?? [];
                 $stack[] = ['name' => $name, 'valid' => $valid];
                 $handler->setStatus(self::STACK_STATUS_KEY, $stack);

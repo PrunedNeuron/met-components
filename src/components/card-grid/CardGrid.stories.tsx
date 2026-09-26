@@ -55,6 +55,13 @@ export const ColumnsCap: Story = {
  * (`data-start-date="2019-10-01"`) coexisting with a human-facing period
  * label ("Winter Term 2019/2020") that reads nothing like it.
  *
+ * Data is transcribed verbatim from the real page this replaces
+ * (spp2115's "External Research Stays") - names, affiliations, places,
+ * periods, funder, and target URLs all match the source exactly,
+ * including that BOTH "Dr. Soumi Dutta" entries share the identical name
+ * and affiliation ("University of Cologne") in the source itself - only
+ * their own Place/Time-Period distinguish them, never a name suffix.
+ *
  * The ten entries below are authored in a DELIBERATELY scrambled order
  * (not chronological, not alphabetical) so the sort itself - not
  * authoring order - is what produces the real chronological sequence:
@@ -64,8 +71,8 @@ export const ColumnsCap: Story = {
  *   3. Audrey Teisseire                                2023-02-27
  *   4. Dr. Leonie von Terzi                            2023-06-11
  *   5. Anton Kötsche                                   2023-10-24
- *   6. Dr. Soumi Dutta (LMU)                           2023-11-13
- *   7. Dr. Soumi Dutta (DWD)                           2024-10-21
+ *   6. Dr. Soumi Dutta (LMU stay)                      2023-11-13
+ *   7. Dr. Soumi Dutta (DWD stay)                      2024-10-21
  *   8. Dr. Leonie von Terzi & Dr. Stefan Kneifel        2025-07-28
  *   9. Paul Ockenfuß                                   2025-09-21
  *  10. Dr. Martin Radenz                                2026-07-13
@@ -74,6 +81,7 @@ export const ColumnsCap: Story = {
  * exact rendered order.
  */
 export const CaseStudyResearchStays: Story = {
+  parameters: { a11y: { test: "error" } },
   render: () => {
     const researchers: {
       name: string;
@@ -82,86 +90,97 @@ export const CaseStudyResearchStays: Story = {
       period: string;
       funder: string;
       startDate: string;
+      href: string;
     }[] = [
       {
         name: "Paul Ockenfuß",
-        affiliation: "Leipzig University, Germany",
-        place: "University of Reading, UK",
-        period: "21.09.2025 – 10.10.2025",
-        funder: "SPP2115",
+        affiliation: "Ludwig-Maximilians-University of Munich (LMU)",
+        place: "University of Helsinki, Finland",
+        period: "21.09.2025 – 19.10.2025",
+        funder: "PROM Network Funds",
         startDate: "2025-09-21",
+        href: "https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=excursions:university_of_helsinki_research_stay",
       },
       {
         name: "Dr. Martin Radenz",
-        affiliation: "Leipzig University, Germany",
-        place: "University of Colorado Boulder, USA",
-        period: "13.07.2026 – 31.07.2026",
-        funder: "DFG",
+        affiliation: "Leibniz Institute for Tropospheric Research (TROPOS)",
+        place: "Ludwig-Maximilians-University of Munich (LMU), Germany",
+        period: "13.07.2026 – 24.07.2026",
+        funder: "PROM Network Funds",
         startDate: "2026-07-13",
+        href: "https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=excursions:lmu_martin_radenz",
       },
       {
         name: "Junghwa Lee",
-        affiliation: "Leipzig University, Germany",
-        place: "University of Bonn, Germany",
-        period: "16.06.2019 – 30.06.2019",
-        funder: "DFG",
+        affiliation: "Leibniz Institute for Tropospheric Research (TROPOS)",
+        place: "Kochi University of Technology, Japan",
+        period: "16.06.2019 – 28.06.2019",
+        funder: "PROM Network Funds",
         startDate: "2019-06-16",
+        href: "https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=excursions:kochi_university_research_stay",
       },
       {
-        name: "Dr. Soumi Dutta (DWD)",
-        affiliation: "Leipzig University, Germany",
-        place: "Deutscher Wetterdienst, Germany",
-        period: "21.10.2024 – 08.11.2024",
-        funder: "SPP2115",
+        name: "Dr. Soumi Dutta",
+        affiliation: "University of Cologne",
+        place: "Deutscher Wetterdienst (DWD), Offenbach, Germany",
+        period: "21.10.2024 – 25.10.2024",
+        funder: "PROM Network Funds",
         startDate: "2024-10-21",
+        href: "https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=excursions:dwd_soumi_dutta",
       },
       {
         name: "Anton Kötsche",
-        affiliation: "Leipzig University, Germany",
-        place: "University of Cologne, Germany",
-        period: "24.10.2023 – 10.11.2023",
-        funder: "DFG",
+        affiliation: "University of Leipzig",
+        place: "University of Oklahoma, USA",
+        period: "24.10.2023 – 08.11.2023",
+        funder: "PROM Network Funds",
         startDate: "2023-10-24",
+        href: "https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=excursions:oklahoma_university_research_stay",
       },
       {
         name: "Prof. Dr. Johannes Quaas",
-        affiliation: "Leipzig University, Germany",
-        place: "Kochi University of Technology, Japan",
+        affiliation: "University of Leipzig",
+        place: "NASA Goddard Institute for Space Studies, New York, USA",
         period: "Winter Term 2019/2020",
-        funder: "SPP2115",
+        funder: "PROM Network Funds",
         startDate: "2019-10-01",
+        href: "https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=excursions:nasa_giss_research_stay",
       },
       {
         name: "Dr. Leonie von Terzi & Dr. Stefan Kneifel",
-        affiliation: "University of Cologne, Germany",
-        place: "University of Reading, UK",
-        period: "28.07.2025 – 15.08.2025",
-        funder: "SPP2115",
+        affiliation: "Ludwig-Maximilians-University of Munich (LMU)",
+        place: "Johannes Gutenberg University of Mainz, Germany",
+        period: "28.07.2025 – 01.08.2025",
+        funder: "PROM Network Funds",
         startDate: "2025-07-28",
+        href: "https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=excursions:mainz_vonterzi_kneifel",
       },
       {
         name: "Audrey Teisseire",
-        affiliation: "Leipzig University, Germany",
-        place: "University of Oklahoma, USA",
-        period: "27.02.2023 – 17.03.2023",
-        funder: "SPP2115",
+        affiliation: "Leibniz Institute for Tropospheric Research (TROPOS)",
+        place: "École Polytechnique Fédérale de Lausanne (EPFL), Switzerland",
+        period: "27.02.2023 – 27.03.2023",
+        funder: "PROM Network Funds",
         startDate: "2023-02-27",
+        href: "https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=excursions:epfl_research_stay_audrey",
       },
       {
-        name: "Dr. Soumi Dutta (LMU)",
-        affiliation: "Leipzig University, Germany",
-        place: "Ludwig Maximilian University of Munich, Germany",
-        period: "13.11.2023 – 01.12.2023",
-        funder: "SPP2115",
+        name: "Dr. Soumi Dutta",
+        affiliation: "University of Cologne",
+        place: "Ludwig-Maximilians-University of Munich (LMU), Germany",
+        period: "13.11.2023 – 17.11.2023",
+        funder: "PROM Network Funds",
         startDate: "2023-11-13",
+        href: "https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=excursions:lmu_soumi_dutta",
       },
       {
         name: "Dr. Leonie von Terzi",
-        affiliation: "University of Cologne, Germany",
-        place: "Kochi University of Technology, Japan",
-        period: "11.06.2023 – 23.06.2023",
-        funder: "SPP2115",
+        affiliation: "Ludwig-Maximilians-University of Munich (LMU)",
+        place: "École Polytechnique Fédérale de Lausanne (EPFL), Switzerland",
+        period: "11.06.2023 – 30.06.2023",
+        funder: "PROM Network Funds",
         startDate: "2023-06-11",
+        href: "https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=excursions:epfl_research_stay",
       },
     ];
 
@@ -182,6 +201,7 @@ export const CaseStudyResearchStays: Story = {
           alt: `${r.name}'s host institution`,
           title: r.name,
           subtitle: `(${r.affiliation})`,
+          href: r.href,
           variant: "flush",
           "image-fit": "fill",
           radius: "14",
@@ -206,6 +226,13 @@ export const CaseStudyResearchStays: Story = {
  * design: inset cards, `#eeeeee` background, sorting disabled entirely
  * (authored order P1/P2/P3/P4/C1 is preserved exactly).
  *
+ * Data - titles, descriptions, objectives, and target URLs - is
+ * transcribed verbatim from the real page this replaces (RealPEP's
+ * "Projects" page): P1 Quantitative Precipitation Estimation (QPE), P2
+ * Quantitative Precipitation Nowcasting (QPN), P3 Quantitative
+ * Precipitation Forecasting (QPF), P4 Flash Flood Prediction (FFP), C1
+ * Infrastructure.
+ *
  * Each project gets THREE separate, independently subgrid-aligned
  * `card-section`s - description, an "Core Objectives:" heading, and the
  * objectives list itself - not one section holding both the heading and
@@ -217,48 +244,65 @@ export const CaseStudyResearchStays: Story = {
  * sections, not their internal sub-parts).
  */
 export const CaseStudyRealPEPProjects: Story = {
+  parameters: { a11y: { test: "error" } },
   render: () => {
     const projects = [
       {
         id: "P1",
-        title: "Quantitative Precipitation Estimation",
+        title: "Quantitative Precipitation Estimation (QPE)",
         description:
           "Physics-based QPE using polarimetric radars and commercial microwave links.",
         objectives: [
           "Full exploitation of radar polarimetry",
           "Improved processing of CML data",
+          "Merging of CML and radar data and exploiting CML for constraining polarimetric QPE algorithms",
         ],
+        href: "https://www2.meteo.uni-bonn.de/realpep/doku.php?id=projects:QPE",
       },
       {
         id: "P2",
-        title: "Data Fusion and Merging",
-        description:
-          "Merging CML and radar data into a unified precipitation product.",
+        title: "Quantitative Precipitation Nowcasting (QPN)",
+        description: "Object-based weather analysis and Nowcasting.",
         objectives: [
-          "Merging CML and radar data",
-          "Uncertainty quantification",
+          "Extrapolate trends of the cells' velocity, shape, intensity, and size in time",
+          "Exploit the information of especially polarimetry-based process descriptors on future developments",
         ],
+        href: "https://www2.meteo.uni-bonn.de/realpep/doku.php?id=projects:QPN",
       },
       {
         id: "P3",
-        title: "Hydrological Applications",
+        title: "Quantitative Precipitation Forecasting (QPF)",
         description:
-          "Applying improved precipitation products to hydrological modeling.",
-        objectives: ["Flood forecasting", "Urban drainage modeling"],
+          "Assimilation of polarimetric information and observation-based nowcasted fields in numerical weather prediction.",
+        objectives: [
+          "Polarimetric moments and radar-derived mixing ratios",
+          "Gridded information from 3D composite",
+          "Nowcasted fields",
+        ],
+        href: "https://www2.meteo.uni-bonn.de/realpep/doku.php?id=projects:QPF",
       },
       {
         id: "P4",
-        title: "Machine Learning Retrieval",
+        title: "Flash Flood Prediction (FFP)",
         description:
-          "ML-based retrieval algorithms for precipitation nowcasting.",
-        objectives: ["Neural network retrieval", "Nowcasting evaluation"],
+          "Evaluation of QPE and QPN improvements in a flash flood nowcasting framework with data assimilation.",
+        objectives: [
+          "Evaluate QPE/QPN/QPF data improved by P1, P2, and P3",
+          "Apply a physically based hydrological model",
+          "Improve real-time data assimilation of discharge and soil moisture",
+        ],
+        href: "https://www2.meteo.uni-bonn.de/realpep/doku.php?id=projects:Hydro",
       },
       {
         id: "C1",
-        title: "Coordination and Outreach",
+        title: "Infrastructure",
         description:
-          "Cross-project coordination, data management, and public outreach.",
-        objectives: ["Data management plan", "Public outreach events"],
+          "Multi-Sensor Compositing for Hydrometeor Classification, High-Impact Weather, Nowcasting and Data Assimilation.",
+        objectives: [
+          "Build and maintain a data collection and exploitation platform that mirrors the current status of best practice to organize, exchange, and implement data and algorithms between projects",
+          "Fundamental research in convection initiation",
+        ],
+        href: "https://www2.meteo.uni-bonn.de/realpep/doku.php?id=projects:Infrastructure",
       },
     ];
 
@@ -271,6 +315,7 @@ export const CaseStudyRealPEPProjects: Story = {
           image: IMG,
           alt: `${p.title} illustration`,
           title: `${p.id}: ${p.title}`,
+          href: p.href,
           variant: "inset",
           background: "#eeeeee",
           radius: "10",

@@ -7,6 +7,17 @@
  * shares tracks with its siblings through).
  */
 :host {
+  /* Card's own default for these two tokens, declared here (not in the
+     shared card-base.css) specifically so it's a plain, non-cyclic
+     declaration - see card-base.css's own comment on why a shared
+     declaration reused by both Card's and CardSection's shadow roots
+     can't safely be both "the default" and "a passthrough" at once.
+     `cardStyleVars.ts`'s own explicit textColor/mutedColor writes go
+     straight onto this same host as inline style, which always wins
+     over this stylesheet-level default regardless of this split. */
+  --met-card-text: var(--met-color-text);
+  --met-card-muted: var(--met-color-text-muted);
+
   display: grid;
   grid-template-rows: subgrid;
   grid-row: span var(--met-card-row-span, 2);

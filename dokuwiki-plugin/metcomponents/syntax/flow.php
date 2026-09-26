@@ -282,13 +282,20 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                 // Per-specific-open-container check - see
                 // container.php's own handle()/isChildAllowed() comment
                 // for the full reasoning; this container's own combined
-                // open-scope frame is pushed as kind 'flow', so any
-                // further-nested leaf/container instance checked against
-                // isChildAllowed() while inside THIS scope always comes
-                // back unrestricted, matching this class's own deliberate
-                // "flow doesn't use allowedChildren" design.
+                // open-scope frame is pushed as kind 'flow' - when THIS
+                // frame is itself valid, any further-nested leaf/
+                // container instance checked against isChildAllowed()
+                // while inside it comes back unrestricted, matching this
+                // class's own deliberate "flow doesn't use
+                // allowedChildren" design. When it's NOT valid (e.g. a
+                // `<met tabs>` opened directly under a `<met card>`,
+                // which only allows card-section), isChildAllowed()'s own
+                // walk skips straight past this frame to find the real
+                // nearest-VALID ancestor instead - never trusting an
+                // about-to-be-dropped wrapper as anyone's effective
+                // parent, in either direction (components or flow).
                 $valid = metcomponents_component_manifest::isChildAllowed($handler, $name);
-                metcomponents_component_manifest::pushOpenScope($handler, $name, 'flow');
+                metcomponents_component_manifest::pushOpenScope($handler, $name, 'flow', $valid);
                 $stack = $handler->getStatus(self::STACK_STATUS_KEY) ?? [];
                 $sectionWasOpen = (bool) $handler->getStatus('section');
                 $handler->setStatus('section', false);
@@ -320,6 +327,18 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
         // 'cdata' instruction (not returned as this plugin's own data,
         // unlike container.php's own UNMATCHED case, which has no literal
         // prose to preserve at all and returns false to add nothing).
+        //
+        // ...unless the scope this text would land in is itself an
+        // invalid wrapper about to be dropped entirely from the rendered
+        // output (see isCurrentScopeValid()'s own comment) - flattening
+        // loose prose directly into whatever that wrapper's own
+        // components-only ancestor turns out to be once it disappears is
+        // exactly as structurally wrong as a stray nested component
+        // would be there, so this drops it the same fail-safe way
+        // container.php's own UNMATCHED case drops insignificant content.
+        if (!metcomponents_component_manifest::isCurrentScopeValid($handler)) {
+            return false;
+        }
         $handler->addCall('cdata', [$match], $pos);
         return false;
     }
