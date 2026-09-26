@@ -189,16 +189,30 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
             case DOKU_LEXER_ENTER:
                 $inner = trim(preg_replace('/^<(?:met|wc)\s+/', '', substr($match, 0, -1)));
                 [$name, $attrs] = array_pad(preg_split('/\s+/', $inner, 2), 2, '');
+                // Per-specific-open-container check (design.md/the P2
+                // finding this fixes): nestableModes()/accepts() above
+                // only gate whether $name's MODE is nestable inside
+                // SOME container at all - the global union across every
+                // manifest container, since they all share this one
+                // mode. Whether it is actually a legal child of the
+                // container that is genuinely, nearest-enclosing THIS
+                // specific instance is a separate, per-instance question
+                // isChildAllowed() answers from the combined open-scope
+                // stack - called before this instance's own frame is
+                // pushed, so it still only sees its parent's frame.
+                $valid = metcomponents_component_manifest::isChildAllowed($handler, $name);
+                metcomponents_component_manifest::pushOpenScope($handler, $name, 'components');
                 $stack = $handler->getStatus(self::STACK_STATUS_KEY) ?? [];
-                $stack[] = $name;
+                $stack[] = ['name' => $name, 'valid' => $valid];
                 $handler->setStatus(self::STACK_STATUS_KEY, $stack);
-                return ['state' => $state, 'name' => $name, 'attrs' => $attrs];
+                return ['state' => $state, 'name' => $name, 'attrs' => $attrs, 'valid' => $valid];
 
             case DOKU_LEXER_EXIT:
+                metcomponents_component_manifest::popOpenScope($handler);
                 $stack = $handler->getStatus(self::STACK_STATUS_KEY) ?? [];
-                $name = array_pop($stack) ?? '';
+                $frame = array_pop($stack) ?? ['name' => '', 'valid' => true];
                 $handler->setStatus(self::STACK_STATUS_KEY, $stack);
-                return ['state' => $state, 'name' => $name];
+                return ['state' => $state, 'name' => $frame['name'], 'valid' => $frame['valid']];
         }
 
         // DOKU_LEXER_UNMATCHED: whitespace between an entry and its
@@ -216,6 +230,18 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
     {
         if ($format !== 'xhtml') {
             return false;
+        }
+
+        // Not a legal child of its own genuinely nearest-enclosing
+        // container (see handle()'s own comment on isChildAllowed()) -
+        // fail safe by dropping only THIS wrapper tag, never its inner
+        // content: whatever this instance contains still renders,
+        // unwrapped, exactly as literal top-level content would, rather
+        // than either silently accepting an illegal nesting relationship
+        // the manifest never sanctioned or discarding real authored
+        // content outright.
+        if ($data['valid'] === false) {
+            return true;
         }
 
         $tag = metcomponents_component_manifest::outputTag($data['name']);

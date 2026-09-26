@@ -37,7 +37,7 @@
    it back to the same as the generic default). See Figure's own
    `variant="modern"` fix (frameStyleVars.ts) for the precedent this
    mirrors. */
-:host([variant="flush"]) {
+:host([data-resolved-variant="flush"]) {
   --met-card-flush-radius-default: 14px;
   --met-card-flush-shadow-default: 0 1px 2px rgba(0, 0, 0, 0.04),
     0 8px 24px rgba(0, 0, 0, 0.08);
@@ -61,22 +61,22 @@
   );
 }
 
-:host([variant="flush"]) .met-card__media {
+:host([data-resolved-variant="flush"]) .met-card__media {
   background: var(
     --met-card-media-bg-override,
     var(--met-card-flush-media-bg-default)
   );
 }
 
-:host([variant="flush"]) .met-card__header,
-:host([variant="flush"]) .met-card__sections {
+:host([data-resolved-variant="flush"]) .met-card__header,
+:host([data-resolved-variant="flush"]) .met-card__sections {
   padding-inline: var(
     --met-card-content-padding-override,
     var(--met-card-flush-content-padding-default)
   );
 }
 
-:host([variant="inset"]) {
+:host([data-resolved-variant="inset"]) {
   --met-card-inset-radius-default: 10px;
   --met-card-inset-shadow-default: 0 1px 2px rgba(0, 0, 0, 0.04),
     0 4px 12px rgba(0, 0, 0, 0.06);
@@ -103,7 +103,7 @@
   );
 }
 
-:host([variant="inset"]) .met-card__media {
+:host([data-resolved-variant="inset"]) .met-card__media {
   border-radius: var(--met-card-image-radius-override, var(--met-card-radius));
   overflow: hidden;
 }
@@ -111,7 +111,12 @@
 /* --- Structural layout: media+header, one nested subgrid when linked -- */
 .met-card__header-link {
   display: grid;
-  grid-row: span 2;
+  /* Spans only the header track (1) when no media track is reserved for
+     this grid - spanning 2 unconditionally would consume a row the grid
+     never allocated for a media-less card, pushing every section below
+     it into the wrong shared track (see Card.tsx's own
+     `--met-card-header-link-span` comment). */
+  grid-row: span var(--met-card-header-link-span, 2);
   grid-template-rows: subgrid;
   text-decoration: none;
   color: inherit;

@@ -279,16 +279,27 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                 // state of its own, so injecting one extra, correctly
                 // positioned 'section_close' call right before our own
                 // EXIT is sufficient.
+                // Per-specific-open-container check - see
+                // container.php's own handle()/isChildAllowed() comment
+                // for the full reasoning; this container's own combined
+                // open-scope frame is pushed as kind 'flow', so any
+                // further-nested leaf/container instance checked against
+                // isChildAllowed() while inside THIS scope always comes
+                // back unrestricted, matching this class's own deliberate
+                // "flow doesn't use allowedChildren" design.
+                $valid = metcomponents_component_manifest::isChildAllowed($handler, $name);
+                metcomponents_component_manifest::pushOpenScope($handler, $name, 'flow');
                 $stack = $handler->getStatus(self::STACK_STATUS_KEY) ?? [];
                 $sectionWasOpen = (bool) $handler->getStatus('section');
                 $handler->setStatus('section', false);
-                $stack[] = ['name' => $name, 'sectionWasOpen' => $sectionWasOpen];
+                $stack[] = ['name' => $name, 'sectionWasOpen' => $sectionWasOpen, 'valid' => $valid];
                 $handler->setStatus(self::STACK_STATUS_KEY, $stack);
-                return ['state' => $state, 'name' => $name, 'attrs' => $attrs];
+                return ['state' => $state, 'name' => $name, 'attrs' => $attrs, 'valid' => $valid];
 
             case DOKU_LEXER_EXIT:
+                metcomponents_component_manifest::popOpenScope($handler);
                 $stack = $handler->getStatus(self::STACK_STATUS_KEY) ?? [];
-                $frame = array_pop($stack) ?? ['name' => '', 'sectionWasOpen' => false];
+                $frame = array_pop($stack) ?? ['name' => '', 'sectionWasOpen' => false, 'valid' => true];
                 $handler->setStatus(self::STACK_STATUS_KEY, $stack);
 
                 // Close whatever section OUR OWN content opened (if any)
@@ -300,7 +311,7 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                 }
                 $handler->setStatus('section', $frame['sectionWasOpen']);
 
-                return ['state' => $state, 'name' => $frame['name']];
+                return ['state' => $state, 'name' => $frame['name'], 'valid' => $frame['valid']];
         }
 
         // DOKU_LEXER_UNMATCHED: real prose text no accepted nested mode's
@@ -317,6 +328,16 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
     {
         if ($format !== 'xhtml') {
             return false;
+        }
+
+        // Not a legal child of its own genuinely nearest-enclosing
+        // container - see container.php's own render() comment on the
+        // identical check for the full reasoning. Its own flow content
+        // (real DokuWiki calls interleaved between ENTER/EXIT) still
+        // renders unwrapped; only this specific wrapper tag (and, for a
+        // `tab`, its fallback heading below) is dropped.
+        if ($data['valid'] === false) {
+            return true;
         }
 
         if ($data['state'] === DOKU_LEXER_ENTER) {

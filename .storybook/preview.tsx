@@ -9,6 +9,7 @@ import type { Preview } from "@storybook/react-vite";
 // component's whole visible identity - without this, every Project story
 // would render as an invisible, unstyled block instead of demonstrating
 // the actual card shell.
+import cardGridCss from "../dokuwiki-plugin/metcomponents/inc/card-grid.css?raw";
 import projectCss from "../dokuwiki-plugin/metcomponents/inc/project.css?raw";
 import figureCss from "../src/components/figure/Figure.css?raw";
 import figureGridCss from "../src/components/figure-grid/FigureGrid.css?raw";
@@ -72,6 +73,22 @@ if (typeof document !== "undefined") {
   projectStyleEl.setAttribute("data-source", "met-components-preview-project");
   projectStyleEl.textContent = projectCss;
   document.head.appendChild(projectStyleEl);
+
+  // <met-card-grid> is the same kind of deliberately-shadow-less
+  // component as <met-project> (see card-grid.css's own header comment:
+  // its direct <met-card> children must stay genuine light-DOM grid
+  // items for subgrid to work), so its entire layout is likewise this
+  // plain, global stylesheet rather than an adoptedStyleSheets shadow
+  // root - without injecting it here, every CardGrid story would render
+  // as an unstyled stack of elements instead of the real responsive
+  // grid.
+  const cardGridStyleEl = document.createElement("style");
+  cardGridStyleEl.setAttribute(
+    "data-source",
+    "met-components-preview-card-grid",
+  );
+  cardGridStyleEl.textContent = cardGridCss;
+  document.head.appendChild(cardGridStyleEl);
 }
 
 const preview: Preview = {

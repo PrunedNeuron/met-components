@@ -131,7 +131,12 @@ export function Card({
     hoverEffect?: string;
   };
 }) {
-  const variantDefaults = VARIANT_BUILTIN_DEFAULTS[variant];
+  // A malformed/unrecognized enum-shaped attribute value (parseAttributeValue
+  // never validates against the contract's own `values` list - see
+  // propCoercion.ts) must not crash render; fall back to "plain" rather
+  // than indexing this map with `undefined`.
+  const variantDefaults =
+    VARIANT_BUILTIN_DEFAULTS[variant] ?? VARIANT_BUILTIN_DEFAULTS.plain;
   const resolvedImageFit =
     imageFit ?? runtimeDefaults?.imageFit ?? variantDefaults.imageFit;
   const resolvedLoadAnimation =
@@ -142,23 +147,6 @@ export function Card({
     hoverEffect ?? runtimeDefaults?.hoverEffect ?? variantDefaults.hoverEffect;
   const host =
     container?.host instanceof HTMLElement ? container.host : undefined;
-
-  // `hoverEffect` is contextDependent (its built-in default depends on
-  // `variant`), so its RESOLVED value isn't necessarily what's reflected
-  // on the host's own `hover-effect` attribute (defineMetElement only
-  // reflects the raw prop as authored, never a component-internal
-  // fallback). `:host:hover`'s own CSS transform needs to read the
-  // resolved value, so it's written here as a dedicated, internal data
-  // attribute directly on the host - the same "component writes a real
-  // attribute onto its own host in an effect" pattern Reference.tsx uses
-  // for its `role="listitem"`.
-  useLayoutEffect(() => {
-    if (!host) return;
-    host.setAttribute("data-resolved-hover-effect", resolvedHoverEffect);
-    return () => {
-      host.removeAttribute("data-resolved-hover-effect");
-    };
-  }, [host, resolvedHoverEffect]);
 
   // Called BEFORE useCardSections below, and both use useLayoutEffect -
   // this attaches the order-change listener before useCardSections's own
@@ -180,10 +168,27 @@ export function Card({
     imgRef,
   } = useImageLoadStatus(image);
 
-  const entranceRef = useEntranceAnimation<HTMLDivElement>(
+  // useEntranceAnimation's ref is normally attached via JSX `ref={...}` on
+  // a rendered element - but the only element this component's own JSX
+  // fully wraps everything in is a `display: contents` div (see below),
+  // which generates no box at all: opacity/transform have no visible
+  // target, and IntersectionObserver can never observe a real
+  // intersection rectangle for it. The actual visual "card" box is
+  // :host itself (Card.css's `:host` rule owns the surface/shadow/
+  // radius), which isn't part of this component's own render tree at
+  // all (it's the shadow host, one level outside the shadow root) - so
+  // the ref is assigned imperatively here instead of via JSX. This runs
+  // in a layout effect, which - regardless of hook call order - always
+  // commits before any passive effect in the same React commit,
+  // including useEntranceAnimation's own internal `useEffect`; by the
+  // time that effect reads `entranceRef.current`, it's already `host`.
+  const entranceRef = useEntranceAnimation<HTMLElement>(
     resolvedLoadAnimation,
     staggerDelay,
   );
+  useLayoutEffect(() => {
+    entranceRef.current = host ?? null;
+  }, [host, entranceRef]);
 
   // See Figure.tsx's own identical pattern/comment - an unsafe href is
   // treated as though it were never given at all, not rendered as a
@@ -200,43 +205,92 @@ export function Card({
   // own structural facts rather than an undefined broadcast value.
   const hasMedia = broadcastHasMedia ?? ownHasMedia;
   const rowSpan = broadcastRowSpan ?? (hasMedia ? 2 : 1) + sections.length;
+  // The nested-subgrid header-link wrapper only ever contributes a media
+  // track when one is actually reserved - spanning 2 unconditionally
+  // would consume a row the grid never allocated for a media-less card,
+  // pushing every section below it into the wrong shared track.
+  const headerLinkSpan = hasMedia ? 2 : 1;
 
-  const style = {
-    // `display: "contents"` is load-bearing, not cosmetic: this wrapper
-    // must generate no box of its own, so its children (media/header
-    // link, header, sections) become the ACTUAL top-level rendered nodes
-    // that participate in :host's own `grid-template-rows: subgrid` -
-    // exactly what the Phase 0 spike proved works. A `display:contents`
-    // element still participates in ordinary CSS inheritance, so the
-    // custom properties set here still cascade into its children even
-    // though it generates no box itself. `variant` is read directly off
-    // the host element via `:host([variant="..."])` in Card.css (it's
-    // already a real reflected HTML attribute via the contract);
-    // `hover-effect`'s RESOLVED value (see `data-resolved-hover-effect`
-    // above) is contextDependent, so it's written explicitly instead.
-    display: "contents",
-    ...buildCardStyleVars({
-      background,
-      mediaBackground,
-      textColor,
-      mutedColor,
-      accentColor,
-      radius,
-      shadow,
-      borderWidth,
-      borderColor,
-      borderOpacity,
-      padding,
-      contentPadding,
-      imageHeight,
-      imageRadius,
-      hoverIntensity,
-      hoverDuration,
-    }),
-    "--met-card-row-span": rowSpan,
-  } as CSSProperties;
+  // Custom properties `:host`'s own CSS reads (--met-card-row-span, the
+  // override-var pattern's inputs, the resolved variant/hover-effect
+  // selectors) MUST be written onto the host element itself - a property
+  // set on a descendant inside the shadow tree never flows back UP to an
+  // ancestor (:host), even though it does flow further down to that
+  // descendant's own children. Written imperatively (not via a `style`
+  // prop on any rendered JSX) for the same reason `entranceRef` above is:
+  // the host isn't part of this component's own render tree. Also covers
+  // `variant`'s resolved value (see `data-resolved-variant` below):
+  // `defineMetElement`'s runtime-default auto-fill injects a
+  // `configurableDefault` prop straight into React's props object,
+  // bypassing the property setter that would otherwise reflect it to the
+  // host's `variant` attribute - so the ATTRIBUTE `:host([variant=...])`
+  // selects on can silently disagree with the value actually in effect.
+  useLayoutEffect(() => {
+    if (!host) return;
+    const vars = {
+      ...buildCardStyleVars({
+        background,
+        mediaBackground,
+        textColor,
+        mutedColor,
+        accentColor,
+        radius,
+        shadow,
+        borderWidth,
+        borderColor,
+        borderOpacity,
+        padding,
+        contentPadding,
+        imageHeight,
+        imageRadius,
+        hoverIntensity,
+        hoverDuration,
+      }),
+      "--met-card-row-span": String(rowSpan),
+      "--met-card-header-link-span": String(headerLinkSpan),
+    };
+    for (const [name, value] of Object.entries(vars)) {
+      if (value === undefined) continue;
+      host.style.setProperty(name, String(value));
+    }
+    host.setAttribute("data-resolved-hover-effect", resolvedHoverEffect);
+    host.setAttribute("data-resolved-variant", variant);
+    return () => {
+      for (const name of Object.keys(vars)) {
+        host.style.removeProperty(name);
+      }
+      host.removeAttribute("data-resolved-hover-effect");
+      host.removeAttribute("data-resolved-variant");
+    };
+  }, [
+    host,
+    background,
+    mediaBackground,
+    textColor,
+    mutedColor,
+    accentColor,
+    radius,
+    shadow,
+    borderWidth,
+    borderColor,
+    borderOpacity,
+    padding,
+    contentPadding,
+    imageHeight,
+    imageRadius,
+    hoverIntensity,
+    hoverDuration,
+    rowSpan,
+    headerLinkSpan,
+    resolvedHoverEffect,
+    variant,
+  ]);
 
-  const HeadingTag = HEADING_TAGS[headingLevel];
+  // Malformed/unrecognized `heading-level` (see the variant fallback's
+  // own comment on why this can't be trusted to always be one of the
+  // contract's declared enum values) falls back to level 3 rather than
+  // indexing this map with `undefined` and crashing render.
+  const HeadingTag = HEADING_TAGS[headingLevel] ?? HEADING_TAGS["3"];
 
   const resolvedAlt = decorative ? "" : (alt ?? "");
   if (image && !decorative && !alt) {
@@ -245,11 +299,28 @@ export function Card({
     );
   }
 
+  // `imageRatio` describes the MEDIA BOX's own ratio, not the <img>'s -
+  // an <img> already stretched to `width:100%; height:100%` inside a
+  // box whose own height is otherwise fixed (Card.css's default
+  // `--met-card-image-height`) has both dimensions definite, so CSS
+  // `aspect-ratio` on the image itself can never have any layout effect
+  // at all. When an explicit ratio is given and no explicit imageHeight
+  // overrides it, the media box's own fixed-height default is relaxed
+  // (`height: auto`) so the ratio actually governs its size; an explicit
+  // `imageHeight` always wins over `imageRatio` (matches ordinary CSS
+  // `aspect-ratio` + explicit `height` precedence).
+  const mediaBoxStyle: CSSProperties = {};
+  if (imageRatio) {
+    mediaBoxStyle.aspectRatio = imageRatio;
+    if (imageHeight === undefined) mediaBoxStyle.height = "auto";
+  }
+
   const mediaEl = hasMedia ? (
     <div
       className="met-card__media"
       part="media"
       data-status={ownHasMedia ? imgStatus : "empty"}
+      style={mediaBoxStyle}
     >
       {ownHasMedia ? (
         <>
@@ -264,7 +335,6 @@ export function Card({
             style={{
               objectFit: resolvedImageFit,
               objectPosition: imagePosition,
-              aspectRatio: imageRatio,
             }}
             onLoad={() => setImgStatus("loaded")}
             onError={() => setImgStatus("error")}
@@ -293,7 +363,7 @@ export function Card({
   );
 
   return (
-    <div ref={entranceRef} className="met-card" style={style}>
+    <div className="met-card" style={{ display: "contents" }}>
       {safeHref ? (
         <a className="met-card__header-link" part="header-link" href={safeHref}>
           {mediaEl}

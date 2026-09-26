@@ -82,6 +82,12 @@ class MetCardGridElement extends HTMLElement {
   // and nothing has overridden it since" apart from "someone else
   // claimed this after we set it".
   #injectedByCard = new WeakMap<HTMLElement, Map<string, unknown>>();
+  // WeakMap keys aren't enumerable, so a parallel Set tracks which cards
+  // currently carry injected defaults - needed to revert a card's
+  // grid-owned values when it stops being a direct child (removed or
+  // reparented elsewhere), mirroring useFigureChildren.ts's own
+  // revert-on-removal behavior.
+  #cardsWithInjectedDefaults = new Set<HTMLElement>();
 
   // Structural aggregation state.
   #maxSectionCount = 0;
@@ -135,9 +141,13 @@ class MetCardGridElement extends HTMLElement {
       CARD_STRUCTURE_CHANGE_EVENT,
       this.#onCardStructureChange,
     );
-    this.#unsubscribeRuntimeConfig = subscribeRuntimeConfig(() =>
-      this.#applyLayoutStyle(),
-    );
+    this.#unsubscribeRuntimeConfig = subscribeRuntimeConfig(() => {
+      this.#applyLayoutStyle();
+      // A runtime-config change can change the resolved `mediaTrack`
+      // default (see #recomputeStructure), which is a structural
+      // aggregate, not just layout CSS - it must be recomputed too.
+      this.#recomputeStructure();
+    });
     this.#applyLayoutStyle();
     this.#sync();
   }
@@ -185,6 +195,13 @@ class MetCardGridElement extends HTMLElement {
       this.#sync();
     } else if (propName === "cardDefaults") {
       this.#applyCardDefaults();
+    } else if (propName === "mediaTrack") {
+      // Changing media-track mode changes the grid-wide aggregate
+      // (hasMedia/rowSpan) itself, not just the layout CSS vars -
+      // #applyLayoutStyle() alone would leave every card's own broadcast
+      // state stale until an unrelated child mutation happened to
+      // trigger a recompute.
+      this.#recomputeStructure();
     } else {
       this.#applyLayoutStyle();
     }
@@ -293,7 +310,20 @@ class MetCardGridElement extends HTMLElement {
     const defaults: InheritableCardDefaults = parseCardDefaults(
       this.#props.cardDefaults,
     );
-    for (const card of this.#directCards()) {
+    const currentCards = new Set(this.#directCards());
+    for (const card of this.#cardsWithInjectedDefaults) {
+      if (currentCards.has(card)) continue;
+      const injected = this.#injectedByCard.get(card);
+      if (injected) {
+        const cardAsProps = card as unknown as Record<string, unknown>;
+        for (const [key, lastValue] of injected) {
+          if (cardAsProps[key] === lastValue) cardAsProps[key] = undefined;
+        }
+      }
+      this.#injectedByCard.delete(card);
+      this.#cardsWithInjectedDefaults.delete(card);
+    }
+    for (const card of currentCards) {
       const cardAsProps = card as unknown as Record<string, unknown>;
       const injected =
         this.#injectedByCard.get(card) ?? new Map<string, unknown>();
@@ -328,8 +358,13 @@ class MetCardGridElement extends HTMLElement {
         injected.delete(key);
       }
 
-      if (injected.size > 0) this.#injectedByCard.set(card, injected);
-      else this.#injectedByCard.delete(card);
+      if (injected.size > 0) {
+        this.#injectedByCard.set(card, injected);
+        this.#cardsWithInjectedDefaults.add(card);
+      } else {
+        this.#injectedByCard.delete(card);
+        this.#cardsWithInjectedDefaults.delete(card);
+      }
     }
   }
 
@@ -433,7 +468,7 @@ class MetCardGridElement extends HTMLElement {
    */
   #recomputeStructure(): void {
     const mediaTrackMode =
-      (this.#props.mediaTrack as string | undefined) ?? "auto";
+      (this.#resolvedProps().mediaTrack as string | undefined) ?? "auto";
     let maxSectionCount = 0;
     let hasMedia = mediaTrackMode === "always";
     for (const card of this.#directCards()) {

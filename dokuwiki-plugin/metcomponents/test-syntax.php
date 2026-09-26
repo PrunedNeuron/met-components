@@ -1151,6 +1151,29 @@ assertRenders(
     ['<met-math'],
 );
 
+echo "\nsyntax/container.php per-open-container allowedChildren enforcement - a child valid for SOME manifest container (the global union nestableModes()/accepts() alone would accept) must still be rejected as a child of a SPECIFIC container whose own allowedChildren does not name it, not just a child no container anywhere admits (Math, above)\n";
+
+assertRenders(
+    'a Figure (a legal FigureGrid child) is NOT accepted directly inside a card-grid, whose own allowedChildren is only [\"card\"] - the wrapping <met-figure> tag is dropped even though Figure IS a legal child of some other manifest container',
+    "<met card-grid>\n<met figure src=\"a.png\">\n</met>",
+    '<met-card-grid>',
+    ['<met-figure'],
+);
+
+assertRenders(
+    'a Card (a legal CardGrid child) is NOT accepted directly inside a figure-grid, whose own allowedChildren is only [\"figure\"] - symmetric with the previous case',
+    "<met figure-grid>\n<met card title=\"x\">\n</met>\n</met>",
+    '<met-figure-grid>',
+    ['<met-card'],
+);
+
+assertRenders(
+    'a Figure nested inside a card-section (a "flow" scope, deliberately unrestricted) still renders normally, even though its own nearest "components" ancestor further out is a card whose allowedChildren is only ["card-section"] - the flow scope in between must shield it from that check, not inherit it',
+    "<met card title=\"x\">\n<met card-section>\nProse. <met figure src=\"a.png\"> more prose.\n</met>\n</met>",
+    '<met-figure src="a.png">',
+    ['<pre'],
+);
+
 echo "\nsyntax/flow.php <met card-section> - reuses the same (flow, stack) mode as <met-tab>/<met-text>/<met-project>, no new PHP dispatch code, and genuinely admits prose, lists, and nested met-components\n";
 
 assertRenders(

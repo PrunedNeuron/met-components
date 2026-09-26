@@ -260,6 +260,113 @@ final class metcomponents_component_manifest
         return $modes;
     }
 
+    /** Shared status-bag key for the combined open-scope stack that both
+     * syntax/container.php ("components"-content containers) and
+     * syntax/flow.php ("flow"-content containers) push a frame onto at
+     * their own ENTER and pop at their own EXIT, alongside each class's
+     * own separately-keyed stack (which each still needs unchanged, for
+     * its own name/exit matching and, for flow.php, its heading-section
+     * isolation bookkeeping).
+     *
+     * `nestableModes()`/`accepts()` (container.php) validate only that
+     * SOME manifest container allows a given child mode to nest AT ALL -
+     * a real gap when several containers share this one PHP mode/class,
+     * since a child valid for one container's own `allowedChildren`
+     * (e.g. Figure under FigureGrid) is accepted just as readily nested
+     * under a DIFFERENT container whose own `allowedChildren` never
+     * actually names it (e.g. Figure directly under CardGrid, whose real
+     * `allowedChildren` is only `["card"]`). Enforcing the SPECIFIC
+     * currently-open container's own list needs to know, at
+     * handle()-time, exactly which container is immediately/nearest
+     * enclosing a given tag - which requires the two content models'
+     * stacks to be considered together, in one combined open/close
+     * order, not read independently: a leaf nested inside a `flow`
+     * container (e.g. `<met figure>` inside a `<met card-section>`,
+     * itself nested inside a `<met card>`) must NOT be checked against
+     * the flow container's own more-distant "components" ancestor at
+     * all - `flow` content is deliberately unrestricted (see flow.php's
+     * own header comment, "flow doesn't use allowedChildren") - only
+     * against its own truly nearest enclosing scope, whichever kind that
+     * is. This combined stack is exactly what answers "what, and of
+     * which kind, is nearest" - each class's own pre-existing stack
+     * cannot, since it only ever sees frames of its own kind.
+     */
+    private const OPEN_SCOPE_STACK_KEY = 'metcomponents_open_scope_stack';
+
+    /** Pushes one frame onto the combined open-scope stack - called by
+     * container.php/flow.php's own ENTER handling, after this SAME
+     * frame's own validity as a child of whatever was already open has
+     * been decided via isChildAllowed() below (which must be called
+     * BEFORE this, so it still sees only the parent's frame on top). */
+    public static function pushOpenScope(Doku_Handler $handler, string $name, string $kind): void
+    {
+        $stack = $handler->getStatus(self::OPEN_SCOPE_STACK_KEY) ?? [];
+        $stack[] = ['name' => $name, 'kind' => $kind];
+        $handler->setStatus(self::OPEN_SCOPE_STACK_KEY, $stack);
+    }
+
+    /** Pops the combined open-scope stack - called by container.php/
+     * flow.php's own EXIT handling, symmetric with pushOpenScope() above. */
+    public static function popOpenScope(Doku_Handler $handler): void
+    {
+        $stack = $handler->getStatus(self::OPEN_SCOPE_STACK_KEY) ?? [];
+        array_pop($stack);
+        $handler->setStatus(self::OPEN_SCOPE_STACK_KEY, $stack);
+    }
+
+    /**
+     * Whether $childName may legally open/appear as a direct child of
+     * whatever is currently nearest-enclosing on the combined open-scope
+     * stack, per that specific container's own manifest
+     * `authoring.allowedChildren` - see OPEN_SCOPE_STACK_KEY's own
+     * comment for the full reasoning. Must be called BEFORE the child's
+     * own frame (if any) is pushed via pushOpenScope() above, so this
+     * still sees only the parent.
+     *
+     * Unrestricted (returns true) at document top level (stack empty -
+     * no enclosing met-component container at all), inside any `flow`-
+     * kind scope (deliberately unrestricted by design), and if the
+     * enclosing container's own manifest entry is missing or declares no
+     * `allowedChildren` at all (fails OPEN the same way `load()`'s own
+     * missing/corrupt-manifest fallback does - a manifest this PHP
+     * version doesn't fully understand yet should degrade to today's
+     * pre-existing behavior, never start rejecting markup it previously
+     * accepted).
+     */
+    public static function isChildAllowed(Doku_Handler $handler, string $childName): bool
+    {
+        $stack = $handler->getStatus(self::OPEN_SCOPE_STACK_KEY) ?? [];
+        if ($stack === []) {
+            return true;
+        }
+        $top = $stack[count($stack) - 1];
+        if ($top['kind'] !== 'components') {
+            return true;
+        }
+        // Self-nesting is unconditionally allowed, exactly matching
+        // container.php's own mode-level guarantee (self::OWN_MODE is
+        // unconditionally included in nestableModes() regardless of what
+        // the manifest says) - a structural property of the container
+        // MECHANISM itself (design.md §31: portability across DokuWiki
+        // versions/parser implementations), never something an
+        // individual component's own `allowedChildren` declares (e.g.
+        // figure-grid's own list is genuinely just `["figure"]`, never
+        // itself - confirmed directly against figure-grid.contract.ts).
+        // Without this, a plain `<met figure-grid><met figure-grid>...`
+        // self-nest - an already-supported, tested feature - would be
+        // wrongly rejected by this per-instance check the moment it
+        // consults figure-grid's own real allowedChildren.
+        if ($childName === $top['name']) {
+            return true;
+        }
+        $entry = self::load()['components'][$top['name']] ?? null;
+        $allowed = $entry['authoring']['allowedChildren'] ?? null;
+        if ($allowed === null) {
+            return true;
+        }
+        return in_array($childName, $allowed, true);
+    }
+
     /** The tag's real, safe output name: "met-" plus the component name
      * with anything outside [a-z0-9-] stripped - moved verbatim from the
      * original syntax.php::render(). Component names come from the

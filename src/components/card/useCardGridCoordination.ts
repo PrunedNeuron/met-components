@@ -16,13 +16,20 @@ export type CardGridCoordination = {
 
 /**
  * Listens for `CARD_GRID_ORDER_CHANGE_EVENT` on the nearest ancestor
- * `<met-card-grid>` (found once, since a card's grid ancestor never
- * changes without the card itself being torn down and reconnected under
- * a different parent - a real DOM operation, not something to guard
- * against reactively here). On receipt (and once at mount), recomputes
- * this card's own current index fresh from live DOM order - never
- * cached across a reorder - to derive its stagger delay, matching
- * FigureGrid's own `index * STAGGER_STEP_SECONDS` pattern but adapted to
+ * `<met-card-grid>`. Deliberately re-derived from the live DOM on every
+ * render (not cached once in a mount-only effect) and used as the
+ * effect's own dependency: `defineMetElement.ts`'s move-safety mechanism
+ * (`connectedMoveCallback`/the deferred-disconnect fallback) can now
+ * genuinely reparent an already-upgraded `<met-card>` without tearing
+ * its React tree down at all, so a mount-only lookup would permanently
+ * keep listening on a now-stale former ancestor after such a move rather
+ * than rebinding to the new one - see defineMetElement.ts's own comment
+ * on why both its move paths always re-render, which is exactly what
+ * lets this recomputed value change and re-trigger this effect. On
+ * receipt (and once at mount/rebind), recomputes this card's own current
+ * index fresh from live DOM order - never cached across a reorder - to
+ * derive its stagger delay, matching FigureGrid's own
+ * `index * STAGGER_STEP_SECONDS` pattern but adapted to
  * physically-reordered light DOM rather than a React-rendered list.
  */
 export function useCardGridCoordination(
@@ -34,17 +41,17 @@ export function useCardGridCoordination(
     staggerDelay: 0,
   });
 
+  const gridEl = host?.closest("met-card-grid") ?? null;
+
   useLayoutEffect(() => {
-    if (!host) return;
-    const grid = host.closest("met-card-grid");
-    if (!grid) {
+    if (!host || !gridEl) {
       setState({ rowSpan: undefined, hasMedia: undefined, staggerDelay: 0 });
       return;
     }
-    const gridEl = grid;
+    const grid = gridEl;
 
     function computeIndex(): number {
-      const cards = Array.from(gridEl.children).filter(
+      const cards = Array.from(grid.children).filter(
         (el) => el.tagName.toLowerCase() === "met-card",
       );
       return cards.indexOf(host as Element);
@@ -59,7 +66,7 @@ export function useCardGridCoordination(
       });
     }
 
-    gridEl.addEventListener(CARD_GRID_ORDER_CHANGE_EVENT, onOrderChange);
+    grid.addEventListener(CARD_GRID_ORDER_CHANGE_EVENT, onOrderChange);
     // Initial state before the grid's own first broadcast lands - the
     // grid recomputes and re-broadcasts synchronously in response to
     // this card's own structure-change dispatch (see useCardSections.ts),
@@ -71,9 +78,9 @@ export function useCardGridCoordination(
     }));
 
     return () => {
-      gridEl.removeEventListener(CARD_GRID_ORDER_CHANGE_EVENT, onOrderChange);
+      grid.removeEventListener(CARD_GRID_ORDER_CHANGE_EVENT, onOrderChange);
     };
-  }, [host]);
+  }, [host, gridEl]);
 
   return state;
 }

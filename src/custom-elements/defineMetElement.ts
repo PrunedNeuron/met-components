@@ -306,6 +306,15 @@ function createMetElementConstructor<Props extends object>(
         // never a real disconnect. `#connected` was already left `true`
         // by disconnectedCallback below for exactly this reason.
         this.#pendingDisconnectCleanup = null;
+        // Re-render defensively, exactly like connectedMoveCallback does
+        // (see its own comment) - cheap, and gives any hook whose value
+        // depends on this element's CURRENT ancestry (e.g. Card's own
+        // `useCardGridCoordination`, which recomputes its nearest
+        // `<met-card-grid>` from the live DOM on every render rather than
+        // caching it once - see that hook's own comment) a chance to
+        // notice a genuine cross-parent move through this same fallback
+        // path, not just the platform's own `moveBefore()` path.
+        this.#render();
         return;
       }
       this.#connected = true;
