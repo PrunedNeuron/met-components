@@ -2,6 +2,9 @@ import generatedConfig from "../shared/generated-config.json";
 import type {
   BibliographyDefaults,
   BuildConfig,
+  CardDefaults,
+  CardGridDefaults,
+  CardSectionDefaults,
   CarouselDefaults,
   CiteDefaults,
   ComponentDefaultsConfig,
@@ -274,6 +277,28 @@ export const xrefDefaults: XrefDefaults = {
   format: "full",
 };
 
+// Only card.contract.ts props that are BOTH `configurableDefault: true`
+// AND carry a literal `default` are recorded here - matching
+// `figureDefaults` above, a prop with no literal default (its real
+// default is a design token or a `contextDependent` variant-based
+// resolution - see Card.tsx's own `VARIANT_BUILTIN_DEFAULTS`) is simply
+// omitted, exactly as genuinely "unset" as any of Figure's own omitted
+// design-token-backed props.
+export const cardDefaults: CardDefaults = {
+  variant: "plain",
+  loading: "lazy",
+  hoverIntensity: 1,
+};
+
+export const cardGridDefaults: CardGridDefaults = {
+  minCardWidth: 240,
+  mediaTrack: "auto",
+};
+
+export const cardSectionDefaults: CardSectionDefaults = {
+  labelAlign: "left",
+};
+
 export const builtInComponentDefaults: ComponentDefaultsConfig = {
   figure: figureDefaults,
   "figure-grid": figureGridDefaults,
@@ -283,6 +308,9 @@ export const builtInComponentDefaults: ComponentDefaultsConfig = {
   cite: citeDefaults,
   bibliography: bibliographyDefaults,
   xref: xrefDefaults,
+  "card-grid": cardGridDefaults,
+  card: cardDefaults,
+  "card-section": cardSectionDefaults,
 };
 
 /**

@@ -1,0 +1,49 @@
+:host {
+  display: block;
+}
+
+.met-card-section {
+  color: var(--met-card-text);
+}
+
+.met-card-section__value {
+  /* Genuine DokuWiki flow content (prose, lists, nested met-components)
+     renders exactly as authored - no synthesized/flattened markup. */
+  line-height: 1.5;
+}
+
+.met-card-section__value :first-child {
+  margin-top: 0;
+}
+
+.met-card-section__value :last-child {
+  margin-bottom: 0;
+}
+
+.met-card-section__value ul,
+.met-card-section__value ol {
+  padding-inline-start: 1.25em;
+  margin: 0.35em 0;
+}
+
+/* variant="metadata": a generic two-column label/value treatment. */
+.met-card-section[data-variant="metadata"] {
+  display: grid;
+  grid-template-columns: var(--met-card-section-label-width, 8em) 1fr;
+  gap: 0.25em 0.75em;
+  align-items: baseline;
+}
+
+.met-card-section__label {
+  font-weight: 600;
+  color: var(--met-card-muted);
+}
+
+.met-card-section__label[data-align="right"] {
+  text-align: right;
+}
+
+.met-card-section[data-variant="emphasis"] .met-card-section__value {
+  font-weight: 600;
+  color: var(--met-card-text);
+}

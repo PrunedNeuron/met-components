@@ -1,5 +1,8 @@
 import * as v from "valibot";
 import { bibliographyContract } from "../contracts/bibliography.contract";
+import { cardContract } from "../contracts/card.contract";
+import { cardGridContract } from "../contracts/card-grid.contract";
+import { cardSectionContract } from "../contracts/card-section.contract";
 import { carouselContract } from "../contracts/carousel.contract";
 import { citeContract } from "../contracts/cite.contract";
 import type {
@@ -136,6 +139,23 @@ const componentsSchema = v.strictObject({
   xref: v.optional(
     contractDefaultsSchema(
       xrefContract as unknown as ComponentContract<Record<string, unknown>>,
+    ),
+  ),
+  "card-grid": v.optional(
+    contractDefaultsSchema(
+      cardGridContract as unknown as ComponentContract<Record<string, unknown>>,
+    ),
+  ),
+  card: v.optional(
+    contractDefaultsSchema(
+      cardContract as unknown as ComponentContract<Record<string, unknown>>,
+    ),
+  ),
+  "card-section": v.optional(
+    contractDefaultsSchema(
+      cardSectionContract as unknown as ComponentContract<
+        Record<string, unknown>
+      >,
     ),
   ),
 });

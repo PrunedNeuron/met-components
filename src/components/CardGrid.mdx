@@ -1,0 +1,86 @@
+import { Controls, Meta, Primary } from "@storybook/addon-docs/blocks";
+import * as CardGridStories from "./card-grid/CardGrid.stories";
+import { cardGridContract } from "../contracts/card-grid.contract";
+import { ComponentReference } from "./docs/ComponentReference";
+
+<Meta
+  of={CardGridStories}
+  summary="<met-card-grid> - a generic collection component: responsive layout, cross-card section alignment via CSS subgrid, and optional generic data-* sorting. Owns no domain-specific concepts at all."
+/>
+
+# CardGrid
+
+`<met-card-grid>` owns collection concerns only: responsive layout, preferred
+column count, gaps, cross-card section alignment (always on), and optional
+sorting. It knows nothing about its children's content - see `Card.mdx`/
+`CardSection.mdx` for the two components it composes.
+
+```
+<met card-grid columns="5" min-card-width="220" gap="28">
+<met card ...>...</met>
+<met card ...>...</met>
+</met>
+```
+
+## Responsive layout
+
+Column count is intrinsically responsive to the grid's own available inline
+size via CSS Grid `auto-fit`/`minmax()` - **not** a viewport media-query
+ladder and **not** JS row detection. `columns` is a preferred maximum (a
+ceiling, not a guarantee cards become unusably narrow); `min-card-width` is
+the floor a card's width never shrinks below before wrapping to fewer
+columns.
+
+## Section alignment (CSS subgrid, no JS measurement)
+
+Corresponding `<met-card-section>` tracks (and the media/header tracks) align
+across every card in the same visual row purely via CSS Grid `subgrid` -
+proven in a real browser by this repository's own Playwright regression
+suite. There is no `getBoundingClientRect()`-based alignment engine, no
+JS-computed `min-height`, and no ResizeObserver reflow loop of the kind the
+hand-built pages this system replaces used to need. The grid's own structural
+`row-gap` always stays `0` (it would otherwise leak between a single card's
+internal media/header/section tracks) - the public `gap`/`row-gap` prop
+instead controls visual spacing *between* rows of cards.
+
+## Sorting - disabled by default, purely generic
+
+```
+<met card-grid sort="asc" sort-by="start-date" sort-type="date">
+<met card data-start-date="2025-07-28" ...>...</met>
+```
+
+- `sort="none"` (the default) always retains authored order.
+- `sort-by` is a **generic key name**, never a special Card prop -
+  `sort-by="start-date"` simply means "read `data-start-date` on each direct
+  `<met-card>` child." Any page can do `sort-by="priority"` with
+  `data-priority="10"` without any Card API change.
+- `sort-type="date"` requires a strict, timezone-free ISO calendar key
+  (`YYYY-MM-DD`), compared as plain strings - never `new Date(...)`, which
+  would introduce timezone semantics this system deliberately avoids. A
+  card's `data-start-date` may safely differ from its human-facing visible
+  text (e.g. `data-start-date="2019-10-01"` while displaying "Winter Term
+  2019/2020").
+- Sorting physically reorders the light-DOM `<met-card>` nodes - never CSS
+  `order` - so rendered, keyboard, and accessibility order always agree.
+- Missing/invalid sort keys always sort after every valid value, regardless
+  of direction; equal keys retain their relative authored order (a stable
+  sort).
+
+## Case studies
+
+**External Research Stays** (`CaseStudyResearchStays` below) - a 5-column
+flush-card grid sorted ascending by `data-start-date`, with sample data
+authored out of chronological order to demonstrate the resort.
+
+**RealPEP Projects** (`CaseStudyRealPEPProjects` below) - a 300px-minimum
+inset-card grid with sorting disabled, proving the identical three components
+express a materially different design while preserving authored order
+(P1/P2/P3/P4/C1).
+
+<Primary />
+<Controls />
+
+## Reference / API
+
+<ComponentReference contract={cardGridContract} />

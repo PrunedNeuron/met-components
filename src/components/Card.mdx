@@ -1,0 +1,70 @@
+import { Controls, Meta, Primary } from "@storybook/addon-docs/blocks";
+import * as CardStories from "./card/Card.stories";
+import { cardContract } from "../contracts/card.contract";
+import { ComponentReference } from "./docs/ComponentReference";
+
+<Meta
+  of={CardStories}
+  summary="<met-card> - a generic, presentation-focused card: optional media, title/subtitle/link, a visual preset, and projection of arbitrary <met-card-section> children."
+/>
+
+# Card
+
+`<met-card>` owns card presentation only - it knows nothing about research
+stays, projects, dates, or objectives. Combined with `<met-card-grid>` (layout)
+and `<met-card-section>` (content), the same three generic components express
+both the External Research Stays and RealPEP Projects real-world designs (see
+`CardGrid.mdx`'s two case studies).
+
+```
+<met card image="..." title="..." subtitle="..." href="..." variant="flush">
+<met card-section variant="metadata" label="Place">...</met>
+</met>
+```
+
+## Variants are overridable presets
+
+`variant="inset"`/`"flush"`/`"plain"` are **presets of defaults, never locked
+styles** - any explicit appearance prop (`radius`, `shadow`, `background`,
+`border-width`, ...) always overrides the preset's own default for that
+property, following the same override-CSS-variable pattern that fixed
+`<met-figure>`'s own `variant="modern"` (`Card.css`'s `var(--met-card-x-override,
+var(--met-card-<variant>-x-default))` chain).
+
+- `flush`: image to the card's edges, padded heading/sections below.
+- `inset`: image inset within a padded card.
+- `plain`: no preset chrome at all - just the generic tokens.
+
+## Link scope
+
+When `href` is set, only the media+heading region becomes a single link
+(wrapped in a nested-subgrid `<a part="header-link">`) - never the whole card
+body, since a card's own sections may hold their own independent interactive
+content.
+
+## Section alignment (subgrid, no JS measurement)
+
+`<met-card>` is itself a CSS Grid subgrid participant of its parent
+`<met-card-grid>` - `:host { display: grid; grid-template-rows: subgrid; }`.
+Corresponding sections align across every card in the same visual row purely
+through CSS Grid's own track-sharing, never `getBoundingClientRect()` or a
+JS-computed `min-height`. A card with fewer sections than its row-mates simply
+spans the same total track count without rendering any placeholder content for
+the tracks it doesn't use.
+
+## Animation, hover, and images
+
+`load-animation` reuses the shared `AnimationStyle` union
+(`none`/`fade`/`fade-up`/`fade-scale`/`zoom-in`). `hover-effect` is a
+space-separated composable token list (`lift`, `zoom`, `glow` - e.g.
+`hover-effect="lift zoom"`), matching this library's existing composable
+hover-effect convention. Images reuse the shared `useImageLoadStatus`
+skeleton/fade-in state machine, default to `loading="lazy"`, and respect
+`prefers-reduced-motion` by removing entrance/hover movement entirely.
+
+<Primary />
+<Controls />
+
+## Reference / API
+
+<ComponentReference contract={cardContract} />

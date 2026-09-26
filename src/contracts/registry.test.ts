@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { bibliographyContract } from "./bibliography.contract";
+import { cardContract } from "./card.contract";
+import { cardGridContract } from "./card-grid.contract";
+import { cardSectionContract } from "./card-section.contract";
 import { carouselContract } from "./carousel.contract";
 import { carouselSlideContract } from "./carousel-slide.contract";
 import { citeContract } from "./cite.contract";
@@ -16,7 +19,7 @@ import { xrefContract } from "./xref.contract";
 
 describe("componentContracts registry", () => {
   it("lists every known component contract exactly once", () => {
-    expect(componentContracts).toHaveLength(13);
+    expect(componentContracts).toHaveLength(16);
     const names = componentContracts.map((c) => c.name);
     expect(new Set(names).size).toBe(names.length);
   });
@@ -36,6 +39,9 @@ describe("componentContracts registry", () => {
     expect(names).toContain(bibliographyContract.name);
     expect(names).toContain(referenceContract.name);
     expect(names).toContain(xrefContract.name);
+    expect(names).toContain(cardGridContract.name);
+    expect(names).toContain(cardContract.name);
+    expect(names).toContain(cardSectionContract.name);
   });
 
   it("every entry has a `name`, `tag`, and `props` - what every generator consuming this list actually reads", () => {

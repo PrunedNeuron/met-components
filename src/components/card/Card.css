@@ -1,0 +1,252 @@
+/*
+ * `:host` IS the subgrid participant AND the card's own visual surface -
+ * there is no separate "card" wrapper element (see Card.tsx's own
+ * `display: contents` comment for why: the shadow root's real top-level
+ * rendered nodes, wrapped only by a boxless `display:contents` div, must
+ * be the direct grid items :host's `grid-template-rows: subgrid`
+ * shares tracks with its siblings through).
+ */
+:host {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span var(--met-card-row-span, 2);
+  overflow: hidden; /* clips media corners to the host's own radius */
+  color: var(--met-card-text);
+  background: var(--met-card-bg);
+  border-radius: var(--met-card-radius);
+  box-shadow: var(--met-card-shadow);
+  border-style: solid;
+  border-width: var(--met-card-border-width);
+  border-color: color-mix(
+    in srgb,
+    var(--met-card-border-color) calc(var(--met-card-border-opacity) * 100%),
+    transparent
+  );
+  padding: var(--met-card-padding);
+}
+
+/* --- Variant presets: overridable defaults, never locked styles -------
+   Each preset declares its OWN literal defaults as separate tokens
+   (never referenced with a CSS fallback anywhere else), and every
+   property below reads `var(--met-card-x-override, var(--met-card-
+   <variant>-x-default))` - the override var is only ever present in the
+   DOM when the corresponding prop was genuinely explicit
+   (cardStyleVars.ts's `buildCardStyleVars`), so this correctly falls
+   through to the preset default only when the author wrote nothing,
+   while still honoring an explicit value (including explicitly setting
+   it back to the same as the generic default). See Figure's own
+   `variant="modern"` fix (frameStyleVars.ts) for the precedent this
+   mirrors. */
+:host([variant="flush"]) {
+  --met-card-flush-radius-default: 14px;
+  --met-card-flush-shadow-default: 0 1px 2px rgba(0, 0, 0, 0.04),
+    0 8px 24px rgba(0, 0, 0, 0.08);
+  --met-card-flush-bg-default: #f4f4f4;
+  --met-card-flush-media-bg-default: #e2e2e2;
+  --met-card-flush-border-width-default: 0px;
+  --met-card-flush-content-padding-default: 1.25rem;
+
+  border-radius: var(
+    --met-card-radius-override,
+    var(--met-card-flush-radius-default)
+  );
+  box-shadow: var(
+    --met-card-shadow-override,
+    var(--met-card-flush-shadow-default)
+  );
+  background: var(--met-card-bg-override, var(--met-card-flush-bg-default));
+  border-width: var(
+    --met-card-border-width-override,
+    var(--met-card-flush-border-width-default)
+  );
+}
+
+:host([variant="flush"]) .met-card__media {
+  background: var(
+    --met-card-media-bg-override,
+    var(--met-card-flush-media-bg-default)
+  );
+}
+
+:host([variant="flush"]) .met-card__header,
+:host([variant="flush"]) .met-card__sections {
+  padding-inline: var(
+    --met-card-content-padding-override,
+    var(--met-card-flush-content-padding-default)
+  );
+}
+
+:host([variant="inset"]) {
+  --met-card-inset-radius-default: 10px;
+  --met-card-inset-shadow-default: 0 1px 2px rgba(0, 0, 0, 0.04),
+    0 4px 12px rgba(0, 0, 0, 0.06);
+  --met-card-inset-bg-default: #eeeeee;
+  --met-card-inset-padding-default: 16px;
+  --met-card-inset-border-width-default: 0px;
+
+  border-radius: var(
+    --met-card-radius-override,
+    var(--met-card-inset-radius-default)
+  );
+  box-shadow: var(
+    --met-card-shadow-override,
+    var(--met-card-inset-shadow-default)
+  );
+  background: var(--met-card-bg-override, var(--met-card-inset-bg-default));
+  padding: var(
+    --met-card-padding-override,
+    var(--met-card-inset-padding-default)
+  );
+  border-width: var(
+    --met-card-border-width-override,
+    var(--met-card-inset-border-width-default)
+  );
+}
+
+:host([variant="inset"]) .met-card__media {
+  border-radius: var(--met-card-image-radius-override, var(--met-card-radius));
+  overflow: hidden;
+}
+
+/* --- Structural layout: media+header, one nested subgrid when linked -- */
+.met-card__header-link {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  text-decoration: none;
+  color: inherit;
+}
+
+.met-card__media {
+  background: var(--met-card-media-bg);
+  height: var(--met-card-image-height, 200px);
+  overflow: hidden;
+  position: relative;
+}
+
+.met-card__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--met-card-image-radius);
+  opacity: 1;
+  transition: opacity var(--met-card-hover-duration, 0.3s) var(--met-card-easing);
+}
+
+.met-card__media[data-status="loading"] .met-card__image {
+  opacity: 0;
+}
+
+.met-card__media[data-status="loading"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    var(--met-card-placeholder-bg) 25%,
+    color-mix(in srgb, var(--met-card-placeholder-bg) 60%, white) 50%,
+    var(--met-card-placeholder-bg) 75%
+  );
+  background-size: 200% 100%;
+  animation: met-card-shimmer 1.4s ease-in-out infinite;
+}
+
+.met-card__image-error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  color: var(--met-card-muted);
+  background: var(--met-card-placeholder-bg);
+}
+
+@keyframes met-card-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.met-card__header {
+  padding-block: 0.75rem 0.25rem;
+  padding-inline: var(--met-card-content-padding);
+  display: flex;
+  flex-direction: column;
+  gap: var(--met-card-header-gap);
+}
+
+.met-card__title {
+  margin: 0;
+  font-size: var(--met-card-title-size);
+  font-weight: var(--met-card-title-weight);
+  line-height: 1.3;
+}
+
+.met-card__subtitle {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--met-card-muted);
+}
+
+.met-card__sections {
+  display: contents;
+}
+
+.met-card__section {
+  padding-block: 0.35rem;
+  padding-inline: var(--met-card-content-padding);
+}
+
+.met-card__section:last-child {
+  padding-bottom: max(0.75rem, var(--met-card-content-padding));
+}
+
+/* --- Hover interaction ------------------------------------------------- */
+:host {
+  transition: transform var(--met-card-hover-duration) var(--met-card-easing),
+    box-shadow var(--met-card-hover-duration) var(--met-card-easing);
+}
+
+:host([data-resolved-hover-effect~="lift"]):hover {
+  transform: translateY(
+    calc(-1 * var(--met-card-hover-lift) * var(--met-card-hover-intensity, 1))
+  );
+}
+
+:host([data-resolved-hover-effect~="glow"]):hover {
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--met-card-accent) 40%, transparent);
+}
+
+:host([data-resolved-hover-effect~="zoom"]):hover .met-card__image {
+  transform: scale(calc(1 + 0.04 * var(--met-card-hover-intensity, 1)));
+}
+
+.met-card__image {
+  transform: scale(1);
+  transition: transform var(--met-card-hover-duration, 0.3s) var(--met-card-easing),
+    opacity var(--met-card-hover-duration, 0.3s) var(--met-card-easing);
+}
+
+a.met-card__header-link:focus-visible,
+:host(:focus-visible) {
+  outline: 2px solid var(--met-card-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host,
+  .met-card__image {
+    transition: none !important;
+  }
+  :host([data-resolved-hover-effect~="lift"]):hover {
+    transform: none;
+  }
+  :host([data-resolved-hover-effect~="zoom"]):hover .met-card__image {
+    transform: none;
+  }
+}

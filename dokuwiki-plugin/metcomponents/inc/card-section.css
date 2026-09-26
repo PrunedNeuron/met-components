@@ -1,0 +1,19 @@
+/*
+ * Pre-upgrade/no-JS fallback for <met-card-section variant="metadata">'s
+ * label only - everything else (ordinary flow content: prose, lists,
+ * links) already renders correctly before JS runs, since it's plain
+ * authored HTML with no shadow root standing between it and the page.
+ *
+ * :not(:defined) means this rule only ever matches BEFORE the real
+ * element upgrades and registers its Shadow DOM (see
+ * CardSection.tsx's own comment) - the instant it upgrades, `:defined`
+ * starts matching, this rule stops applying, and the component's own
+ * real `part="label"` Shadow-DOM element takes over. No manual
+ * suppression state, no risk of the two ever being visible at once.
+ */
+met-card-section:not(:defined)[variant="metadata"][label]::before {
+  content: attr(label);
+  display: block;
+  font-weight: 600;
+  margin-block-end: 0.25em;
+}

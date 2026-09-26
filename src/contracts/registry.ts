@@ -1,4 +1,7 @@
 import { bibliographyContract } from "./bibliography.contract";
+import { cardContract } from "./card.contract";
+import { cardGridContract } from "./card-grid.contract";
+import { cardSectionContract } from "./card-section.contract";
 import { carouselContract } from "./carousel.contract";
 import { carouselSlideContract } from "./carousel-slide.contract";
 import { citeContract } from "./cite.contract";
@@ -65,4 +68,7 @@ export const componentContracts: readonly ComponentContract<
   bibliographyContract as unknown as ComponentContract<Record<string, unknown>>,
   referenceContract as unknown as ComponentContract<Record<string, unknown>>,
   xrefContract as unknown as ComponentContract<Record<string, unknown>>,
+  cardGridContract as unknown as ComponentContract<Record<string, unknown>>,
+  cardContract as unknown as ComponentContract<Record<string, unknown>>,
+  cardSectionContract as unknown as ComponentContract<Record<string, unknown>>,
 ];

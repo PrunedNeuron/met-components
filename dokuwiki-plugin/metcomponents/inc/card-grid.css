@@ -1,0 +1,78 @@
+/*
+ * <met-card-grid>'s ENTIRE visual layout - it has no Shadow DOM (its
+ * direct <met-card> children must remain genuine light-DOM CSS grid
+ * items for subgrid to work at all), so unlike every other collection
+ * component in this project, its styling can't live in an
+ * adoptedStyleSheets shadow root. This is a deliberate, documented
+ * architectural deviation (see docs/ARCHITECTURE.md's card-system
+ * section) - CardGrid.element.ts writes the "-attr" custom properties
+ * below directly onto the element as inline style from its resolved
+ * props/contract defaults (mirroring Project.element.ts's own
+ * attribute->inline-var pattern), while the plain, un-suffixed
+ * `--met-card-grid-*` names stay free for an author's own CSS to
+ * override - `var(--public-name, var(--attr-name, <fallback>))` always
+ * prefers an explicit author override over CardGrid's own resolved
+ * value.
+ *
+ * Intrinsically responsive to the grid's own available inline size via
+ * CSS Grid `auto-fit`/`minmax()` - no viewport media queries, no JS row
+ * detection. `columns` (a preferred maximum, not a guarantee) is
+ * expressed the same way FigureGrid's own flex-basis formula already
+ * works, translated to real grid tracks (subgrid requires a genuine
+ * grid ancestor, so this can't stay flexbox): the ideal per-column width
+ * if exactly `columns` columns fit is used as `minmax()`'s lower bound
+ * whenever it's larger than the configured floor, capping the effective
+ * column count without ever hardcoding a breakpoint.
+ */
+met-card-grid {
+  display: grid;
+  --met-card-grid-col-count: var(
+    --met-card-grid-columns,
+    var(--met-card-grid-columns-attr, 999)
+  );
+  --met-card-grid-column-gap-resolved: var(
+    --met-card-grid-column-gap,
+    var(--met-card-grid-column-gap-attr, 1.75rem)
+  );
+  --met-card-grid-min-width-resolved: var(
+    --met-card-grid-min-width,
+    var(--met-card-grid-min-width-attr, 240px)
+  );
+  --met-card-grid-ideal-width: calc(
+    (
+        100% -
+          (var(--met-card-grid-col-count) - 1) *
+          var(--met-card-grid-column-gap-resolved)
+      ) /
+      var(--met-card-grid-col-count)
+  );
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(
+      max(
+        var(--met-card-grid-min-width-resolved),
+        var(--met-card-grid-ideal-width)
+      ),
+      1fr
+    )
+  );
+  column-gap: var(--met-card-grid-column-gap-resolved);
+  /* Structural - always zero. Every direct card shares this grid's row
+     tracks via subgrid, so a nonzero row-gap here would apply BETWEEN a
+     single card's own internal media/header/section tracks, not just
+     between visual rows of cards. Visual row spacing is applied below,
+     as margin-block-end on each card, never here. */
+  row-gap: 0;
+  align-items: start;
+}
+
+met-card-grid > met-card {
+  margin-block-end: var(
+    --met-card-grid-row-gap,
+    var(--met-card-grid-row-gap-attr, 1.75rem)
+  );
+}
+
+met-card-grid > met-card:last-child {
+  margin-block-end: 0;
+}

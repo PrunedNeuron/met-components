@@ -1,0 +1,41 @@
+/*
+ * Shared between Card.css and CardSection.css - both components inject
+ * this into their own separate Shadow DOM root (see figure-base.css's
+ * own comment for the identical reasoning). Tier-2 `--met-card-*` tokens
+ * default to the same Tier-1 primitives Figure/FigureGrid already use,
+ * so cards visually cohere with the rest of the design system without
+ * duplicating literal values.
+ */
+@import "./generated-tokens.css";
+
+:host {
+  /* --- Tier 2: component tokens -------------------------------------
+     Always declared with a real value. Preset-variant defaults (below)
+     are declared separately and never referenced with a CSS fallback
+     elsewhere - see Card.css's own override-var comment for why. */
+  --met-card-radius: var(--met-radius-md);
+  --met-card-shadow: 0 0 0 0 rgba(0, 0, 0, 0);
+  --met-card-bg: var(--met-color-surface);
+  --met-card-media-bg: var(--met-color-surface-muted, #eee);
+  --met-card-placeholder-bg: var(--met-color-surface-muted, #eee);
+  --met-card-text: var(--met-color-text);
+  --met-card-muted: var(--met-color-text-muted);
+  --met-card-accent: var(--met-color-accent);
+  --met-card-border-width: 0px;
+  --met-card-border-color: rgba(0, 0, 0, 1);
+  --met-card-border-opacity: 0.08;
+  --met-card-padding: 0px;
+  --met-card-content-padding: 1rem;
+  --met-card-title-size: 1.0625rem;
+  --met-card-title-weight: 600;
+  --met-card-header-gap: 0.25rem;
+  --met-card-section-spacing: 0.75rem;
+  --met-card-image-height: 200px;
+  --met-card-image-radius: 0px;
+  --met-card-hover-intensity: 1;
+  --met-card-hover-lift: 4px;
+  --met-card-easing: var(--met-easing-standard);
+  --met-card-hover-duration: var(--met-duration-fast);
+
+  --met-card-section-label-width: 8em;
+}
