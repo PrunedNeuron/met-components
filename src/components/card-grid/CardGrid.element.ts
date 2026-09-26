@@ -480,7 +480,6 @@ class MetCardGridElement extends HTMLElement {
         hasMedia = true;
       }
     }
-    if (mediaTrackMode === "none") hasMedia = false;
 
     // Always update and broadcast, even when the computed values happen
     // to match the previous ones - NOT an "only on change" optimization.

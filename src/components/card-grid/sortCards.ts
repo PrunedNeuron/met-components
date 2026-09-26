@@ -3,7 +3,12 @@ export type SortType = "text" | "number" | "date";
 
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+// February's own entry is the NON-leap value (28) - the leap-year
+// exception is applied separately below via isLeapYear(), never baked
+// into this table itself (a bug this file's own tests caught: an
+// earlier version hardcoded 29 here, which meant a non-leap Feb 29 - the
+// entire point of tracking leap years at all - was wrongly accepted).
+const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
 function isLeapYear(year: number): boolean {
   return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;

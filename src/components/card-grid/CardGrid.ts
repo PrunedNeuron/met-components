@@ -22,8 +22,10 @@ export type CardGridProps = {
   cardDefaults?: Record<string, unknown>;
   /**
    * "auto" (default): every card reserves the media track iff any direct
-   * card has media. "always"/"none" force that decision regardless of
-   * actual card content.
+   * card has media. "always" forces the track on regardless of actual
+   * card content. There is deliberately no "none" - see
+   * card-grid.contract.ts's own comment on why that mode has no clean
+   * semantics.
    */
-  mediaTrack?: "auto" | "always" | "none";
+  mediaTrack?: "auto" | "always";
 };

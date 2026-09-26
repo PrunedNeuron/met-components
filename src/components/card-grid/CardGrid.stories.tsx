@@ -34,7 +34,7 @@ const meta = {
         ],
       })),
     };
-    return <RealElement spec={spec} style={{ display: "block" }} />;
+    return <RealElement spec={spec} />;
   },
 } satisfies Meta<CardGridProps>;
 
@@ -54,6 +54,24 @@ export const ColumnsCap: Story = {
  * chronological order, including a machine sort key
  * (`data-start-date="2019-10-01"`) coexisting with a human-facing period
  * label ("Winter Term 2019/2020") that reads nothing like it.
+ *
+ * The ten entries below are authored in a DELIBERATELY scrambled order
+ * (not chronological, not alphabetical) so the sort itself - not
+ * authoring order - is what produces the real chronological sequence:
+ *
+ *   1. Junghwa Lee                                    2019-06-16
+ *   2. Prof. Dr. Johannes Quaas                        2019-10-01
+ *   3. Audrey Teisseire                                2023-02-27
+ *   4. Dr. Leonie von Terzi                            2023-06-11
+ *   5. Anton Kötsche                                   2023-10-24
+ *   6. Dr. Soumi Dutta (LMU)                           2023-11-13
+ *   7. Dr. Soumi Dutta (DWD)                           2024-10-21
+ *   8. Dr. Leonie von Terzi & Dr. Stefan Kneifel        2025-07-28
+ *   9. Paul Ockenfuß                                   2025-09-21
+ *  10. Dr. Martin Radenz                                2026-07-13
+ *
+ * `card-grid-layout.spec.ts`'s own case-study-derived tests assert this
+ * exact rendered order.
  */
 export const CaseStudyResearchStays: Story = {
   render: () => {
@@ -66,12 +84,44 @@ export const CaseStudyResearchStays: Story = {
       startDate: string;
     }[] = [
       {
+        name: "Paul Ockenfuß",
+        affiliation: "Leipzig University, Germany",
+        place: "University of Reading, UK",
+        period: "21.09.2025 – 10.10.2025",
+        funder: "SPP2115",
+        startDate: "2025-09-21",
+      },
+      {
+        name: "Dr. Martin Radenz",
+        affiliation: "Leipzig University, Germany",
+        place: "University of Colorado Boulder, USA",
+        period: "13.07.2026 – 31.07.2026",
+        funder: "DFG",
+        startDate: "2026-07-13",
+      },
+      {
+        name: "Junghwa Lee",
+        affiliation: "Leipzig University, Germany",
+        place: "University of Bonn, Germany",
+        period: "16.06.2019 – 30.06.2019",
+        funder: "DFG",
+        startDate: "2019-06-16",
+      },
+      {
+        name: "Dr. Soumi Dutta (DWD)",
+        affiliation: "Leipzig University, Germany",
+        place: "Deutscher Wetterdienst, Germany",
+        period: "21.10.2024 – 08.11.2024",
+        funder: "SPP2115",
+        startDate: "2024-10-21",
+      },
+      {
         name: "Anton Kötsche",
         affiliation: "Leipzig University, Germany",
         place: "University of Cologne, Germany",
-        period: "01.09.2025 – 30.09.2025",
+        period: "24.10.2023 – 10.11.2023",
         funder: "DFG",
-        startDate: "2025-09-01",
+        startDate: "2023-10-24",
       },
       {
         name: "Prof. Dr. Johannes Quaas",
@@ -82,44 +132,36 @@ export const CaseStudyResearchStays: Story = {
         startDate: "2019-10-01",
       },
       {
-        name: "Audrey Teisseire",
-        affiliation: "Leipzig University, Germany",
-        place: "University of Oklahoma, USA",
-        period: "01.12.2025 – 20.12.2025",
-        funder: "SPP2115",
-        startDate: "2025-12-01",
-      },
-      {
-        name: "Junghwa Lee",
-        affiliation: "Leipzig University, Germany",
-        place: "University of Bonn, Germany",
-        period: "01.03.2025 – 31.03.2025",
-        funder: "DFG",
-        startDate: "2025-03-01",
-      },
-      {
-        name: "Dr. Leonie von Terzi",
-        affiliation: "University of Cologne, Germany",
-        place: "Kochi University of Technology, Japan",
-        period: "16.06.2025 – 28.06.2025",
-        funder: "SPP2115",
-        startDate: "2025-06-16",
-      },
-      {
-        name: "Paul Ockenfß",
-        affiliation: "Leipzig University, Germany",
-        place: "University of Reading, UK",
-        period: "21.09.2025 – 10.10.2025",
-        funder: "SPP2115",
-        startDate: "2025-09-21",
-      },
-      {
         name: "Dr. Leonie von Terzi & Dr. Stefan Kneifel",
         affiliation: "University of Cologne, Germany",
         place: "University of Reading, UK",
         period: "28.07.2025 – 15.08.2025",
         funder: "SPP2115",
         startDate: "2025-07-28",
+      },
+      {
+        name: "Audrey Teisseire",
+        affiliation: "Leipzig University, Germany",
+        place: "University of Oklahoma, USA",
+        period: "27.02.2023 – 17.03.2023",
+        funder: "SPP2115",
+        startDate: "2023-02-27",
+      },
+      {
+        name: "Dr. Soumi Dutta (LMU)",
+        affiliation: "Leipzig University, Germany",
+        place: "Ludwig Maximilian University of Munich, Germany",
+        period: "13.11.2023 – 01.12.2023",
+        funder: "SPP2115",
+        startDate: "2023-11-13",
+      },
+      {
+        name: "Dr. Leonie von Terzi",
+        affiliation: "University of Cologne, Germany",
+        place: "Kochi University of Technology, Japan",
+        period: "11.06.2023 – 23.06.2023",
+        funder: "SPP2115",
+        startDate: "2023-06-11",
       },
     ];
 
@@ -154,7 +196,7 @@ export const CaseStudyResearchStays: Story = {
         ],
       })),
     };
-    return <RealElement spec={spec} style={{ display: "block" }} />;
+    return <RealElement spec={spec} />;
   },
 };
 
@@ -163,6 +205,16 @@ export const CaseStudyResearchStays: Story = {
  * components (no domain-specific card) express a materially different
  * design: inset cards, `#eeeeee` background, sorting disabled entirely
  * (authored order P1/P2/P3/P4/C1 is preserved exactly).
+ *
+ * Each project gets THREE separate, independently subgrid-aligned
+ * `card-section`s - description, an "Core Objectives:" heading, and the
+ * objectives list itself - not one section holding both the heading and
+ * the list. Splitting them is what lets a project with a longer
+ * description (or more objectives) grow only ITS OWN description (or
+ * objectives-list) track without also pushing every other project's
+ * "Core Objectives:" heading out of alignment with its row-mates', which
+ * a single combined section could never achieve (subgrid aligns whole
+ * sections, not their internal sub-parts).
  */
 export const CaseStudyRealPEPProjects: Story = {
   render: () => {
@@ -230,13 +282,15 @@ export const CaseStudyRealPEPProjects: Story = {
           { name: "card-section", html: `<p>${p.description}</p>` },
           {
             name: "card-section",
-            html: `<p><strong>Core Objectives:</strong></p><ul>${p.objectives
-              .map((o) => `<li>${o}</li>`)
-              .join("")}</ul>`,
+            html: "<p><strong>Core Objectives:</strong></p>",
+          },
+          {
+            name: "card-section",
+            html: `<ul>${p.objectives.map((o) => `<li>${o}</li>`).join("")}</ul>`,
           },
         ],
       })),
     };
-    return <RealElement spec={spec} style={{ display: "block" }} />;
+    return <RealElement spec={spec} />;
   },
 };

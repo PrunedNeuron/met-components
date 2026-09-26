@@ -18,8 +18,22 @@
   --met-card-bg: var(--met-color-surface);
   --met-card-media-bg: var(--met-color-surface-muted, #eee);
   --met-card-placeholder-bg: var(--met-color-surface-muted, #eee);
-  --met-card-text: var(--met-color-text);
-  --met-card-muted: var(--met-color-text-muted);
+  /* Self-referencing fallback (`var(--met-card-text)` on the right,
+     inside `--met-card-text`'s own declaration, resolves to whatever
+     value already INHERITED from an ancestor - never the value being
+     computed here): this same file is adopted into TWO separate shadow
+     roots (Card.css's and CardSection.css's), and CardSection is a
+     light-DOM descendant of Card, so an explicit Card `textColor`/
+     `mutedColor` (written onto Card's own host - see cardStyleVars.ts)
+     genuinely inherits down into CardSection's shadow host via ordinary
+     custom-property inheritance. Without this fallback, CardSection's
+     own copy of this rule would unconditionally overwrite that inherited
+     value with the plain Tier-1 default the instant it's declared
+     directly on CardSection's OWN `:host` - a directly-declared property
+     always wins over an inherited one, masking the parent Card's
+     override even though it successfully cascaded all the way down. */
+  --met-card-text: var(--met-card-text, var(--met-color-text));
+  --met-card-muted: var(--met-card-muted, var(--met-color-text-muted));
   --met-card-accent: var(--met-color-accent);
   --met-card-border-width: 0px;
   --met-card-border-color: rgba(0, 0, 0, 1);

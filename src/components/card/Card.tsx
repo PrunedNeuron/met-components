@@ -201,9 +201,15 @@ export function Card({
   }
 
   const ownHasMedia = Boolean(image);
-  // Standalone (no <met-card-grid> ancestor): fall back to this card's
-  // own structural facts rather than an undefined broadcast value.
-  const hasMedia = broadcastHasMedia ?? ownHasMedia;
+  // This card's own media (an authored `image`) always renders,
+  // regardless of what the grid broadcasts - a grid-wide "no track"
+  // signal must never be able to mask a card's own real content (a real
+  // bug: mediaTrack="always"/"auto" both already imply this card's own
+  // image counts, but nothing here should DEPEND on that agreement to
+  // stay safe). The broadcast value only ever *adds* an empty placeholder
+  // track for a media-less card sharing a row with one that does have
+  // media - it can never subtract this card's own.
+  const hasMedia = ownHasMedia || Boolean(broadcastHasMedia);
   const rowSpan = broadcastRowSpan ?? (hasMedia ? 2 : 1) + sections.length;
   // The nested-subgrid header-link wrapper only ever contributes a media
   // track when one is actually reserved - spanning 2 unconditionally

@@ -17,6 +17,7 @@ import { buildRuntimeThemeCss } from "../shared/runtimeTheme";
 import { RUNTIME_THEME_SHEET_KEY } from "../shared/runtimeThemeSheet";
 import { getSheet } from "../shared/stylesheets";
 import { parseAttributeValue, stringifyPropValue } from "./propCoercion";
+import { resolveAutoInjectableDefaults } from "./runtimeDefaultInjection";
 import { upgradeProperty } from "./upgradeProperty";
 
 declare global {
@@ -445,20 +446,23 @@ function createMetElementConstructor<Props extends object>(
       const runtimeOverride = getRuntimeConfigOverride()?.components?.[
         contract.name as keyof ComponentDefaultsConfig
       ] as Record<string, unknown> | undefined;
+      // The actual auto-fill loop below is `runtimeDefaultInjection.ts`'s
+      // own `resolveAutoInjectableDefaults` - CardGrid.element.ts's
+      // bespoke equivalent (extracted specifically so IT could reuse this
+      // exact mechanism without `defineMetElement`) calls the identical
+      // function. Calling it here too, rather than keeping this file's
+      // own separate inline copy of the same loop, is what actually makes
+      // it shared in fact, not just in a header comment - two independent
+      // copies of "auto-fill from the override delta" could otherwise
+      // silently drift apart.
       const renderProps: Record<string, unknown> = {
-        ...this.#props,
+        ...resolveAutoInjectableDefaults(
+          contract.name as keyof ComponentDefaultsConfig,
+          autoInjectKeys,
+          this.#props,
+        ),
         runtimeDefaults: runtimeOverride,
       };
-      if (runtimeOverride) {
-        for (const key of autoInjectKeys) {
-          if (
-            renderProps[key] === undefined &&
-            runtimeOverride[key] !== undefined
-          ) {
-            renderProps[key] = runtimeOverride[key];
-          }
-        }
-      }
       this.#root.render(createElement(ReactComponent, renderProps as Props));
     }
   }

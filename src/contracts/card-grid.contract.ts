@@ -124,7 +124,14 @@ export const cardGridContract = defineComponentContract<CardGridProps>()({
     mediaTrack: {
       attribute: "media-track",
       kind: "enum",
-      values: ["auto", "always", "none"],
+      // No "none" mode: forcing the shared media track off grid-wide
+      // while a card still has a real `image` would either silently
+      // hide that card's own media (masking real authored content - a
+      // real bug caught in review) or desync it from a row-mate's
+      // uniform span (breaking subgrid alignment) - there is no clean
+      // semantics for "never reserve" that doesn't do one or the other,
+      // so this mode was removed rather than shipped with either flaw.
+      values: ["auto", "always"],
       default: "auto",
       configurableDefault: true,
       inheritable: false,

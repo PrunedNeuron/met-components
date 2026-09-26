@@ -214,6 +214,187 @@ test.describe("real met-card-grid subgrid alignment", () => {
   });
 });
 
+test.describe("Card host CSS variable ownership (P1: descendant vars cannot flow up to :host)", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/card-grid.html");
+  });
+
+  test("a 5-track card (media + header + 3 sections) receives the matching --met-card-row-span and grid-row span on the HOST itself", async ({
+    page,
+  }) => {
+    await mountGrid(page, {}, [
+      {
+        attrs: { image: IMG, title: "Five tracks" },
+        sections: [{ html: "a" }, { html: "b" }, { html: "c" }],
+      },
+    ]);
+    // The custom property must be readable directly off the HOST's own
+    // inline style (card.style, not a descendant's) - this is exactly
+    // the P1 bug: a var set on a shadow-tree descendant can never flow
+    // back up to :host at all, so this assertion alone would fail
+    // outright against the old (buggy) code, regardless of any geometry
+    // check.
+    const rowSpanVar = await page.evaluate(() => {
+      const card = document.querySelector("met-card") as HTMLElement;
+      return card.style.getPropertyValue("--met-card-row-span");
+    });
+    // media(1) + header(1) + 3 sections = 5.
+    expect(rowSpanVar).toBe("5");
+
+    // Geometry confirms :host's own `grid-row: span var(--met-card-row-span)`
+    // rule actually consumed that value: all 5 tracks (media, header,
+    // section a/b/c) are laid out top-to-bottom inside the card with no
+    // overlap, in that order.
+    const tops = await page.evaluate(() => {
+      const card = document.querySelector("met-card") as HTMLElement;
+      const parts = ["media", "header", "section"];
+      return parts.flatMap((part) =>
+        Array.from(
+          card.shadowRoot?.querySelectorAll(`[part~="${part}"]`) ?? [],
+        ).map((el) => (el as HTMLElement).getBoundingClientRect().top),
+      );
+    });
+    expect(tops.length).toBe(5);
+    for (let i = 1; i < tops.length; i++) {
+      expect(tops[i]).toBeGreaterThan(tops[i - 1] - 1);
+    }
+  });
+
+  test("an explicit background/radius/shadow/padding override the plain variant's own base values on the host", async ({
+    page,
+  }) => {
+    await mountGrid(page, {}, [
+      {
+        attrs: {
+          variant: "plain",
+          background: "#123456",
+          radius: "22",
+          shadow: "strong",
+          padding: "31",
+          title: "Plain override",
+        },
+        sections: [{ html: "x" }],
+      },
+    ]);
+    const computed = await page.evaluate(() => {
+      const card = document.querySelector("met-card") as HTMLElement;
+      const style = getComputedStyle(card);
+      return {
+        background: style.backgroundColor,
+        radius: style.borderRadius,
+        padding: style.paddingTop,
+      };
+    });
+    expect(computed.background).toBe("rgb(18, 52, 86)");
+    expect(computed.radius).toBe("22px");
+    expect(computed.padding).toBe("31px");
+  });
+
+  test("an explicit background/radius override the flush PRESET's own defaults on the host, not just plain's", async ({
+    page,
+  }) => {
+    await mountGrid(page, {}, [
+      {
+        attrs: {
+          variant: "flush",
+          background: "#654321",
+          radius: "3",
+          title: "Flush override",
+        },
+        sections: [{ html: "x" }],
+      },
+    ]);
+    const computed = await page.evaluate(() => {
+      const card = document.querySelector("met-card") as HTMLElement;
+      const style = getComputedStyle(card);
+      return { background: style.backgroundColor, radius: style.borderRadius };
+    });
+    // flush's own built-in defaults are #f4f4f4 / 14px - the explicit
+    // values above must win over BOTH the plain base AND this preset's
+    // own literal defaults.
+    expect(computed.background).toBe("rgb(101, 67, 33)");
+    expect(computed.radius).toBe("3px");
+  });
+
+  test("with no explicit override, the flush preset's own literal default background/radius apply", async ({
+    page,
+  }) => {
+    await mountGrid(page, {}, [
+      {
+        attrs: { variant: "flush", title: "Flush default" },
+        sections: [{ html: "x" }],
+      },
+    ]);
+    const computed = await page.evaluate(() => {
+      const card = document.querySelector("met-card") as HTMLElement;
+      const style = getComputedStyle(card);
+      return { background: style.backgroundColor, radius: style.borderRadius };
+    });
+    expect(computed.background).toBe("rgb(244, 244, 244)");
+    expect(computed.radius).toBe("14px");
+  });
+});
+
+test.describe("header-link structural span (media track presence)", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/card-grid.html");
+  });
+
+  test("an href card in an all-text (no-media) grid spans only the header track, not media+header", async ({
+    page,
+  }) => {
+    await mountGrid(page, {}, [
+      {
+        attrs: { title: "A", href: "https://example.com/a" },
+        sections: [{ html: "s0" }],
+      },
+      {
+        attrs: { title: "B", href: "https://example.com/b" },
+        sections: [{ html: "s0" }],
+      },
+    ]);
+    // The --met-card-header-link-span var itself is 1 (no media track
+    // reserved) - the direct, host-scoped analogue of the P1 host-CSS-var
+    // assertions above, checked for the LINK wrapper's own span input.
+    const spanVar = await page.evaluate(() => {
+      const card = document.querySelector("met-card") as HTMLElement;
+      return card.style.getPropertyValue("--met-card-header-link-span");
+    });
+    expect(spanVar).toBe("1");
+
+    // Geometry: the header (inside the link) still starts at the very
+    // top of the card - no empty media track was reserved above it.
+    const cardTop = await page.evaluate(
+      () => document.querySelector("met-card")!.getBoundingClientRect().top,
+    );
+    const headerTop = (
+      await partRect(page, "met-card:nth-of-type(1)", "header")
+    ).top;
+    expect(headerTop - cardTop).toBeLessThan(5);
+  });
+
+  test("an href card spans media+header (2 tracks) when the grid reserves a media track", async ({
+    page,
+  }) => {
+    await mountGrid(page, {}, [
+      {
+        attrs: { title: "A", image: IMG, href: "https://example.com/a" },
+        sections: [{ html: "s0" }],
+      },
+    ]);
+    const spanVar = await page.evaluate(() => {
+      const card = document.querySelector("met-card") as HTMLElement;
+      return card.style.getPropertyValue("--met-card-header-link-span");
+    });
+    expect(spanVar).toBe("2");
+
+    // Geometry: the header sits below the media box, not overlapping it.
+    const media = await partRect(page, "met-card:nth-of-type(1)", "media");
+    const header = await partRect(page, "met-card:nth-of-type(1)", "header");
+    expect(header.top).toBeGreaterThanOrEqual(media.bottom - 1);
+  });
+});
+
 test.describe("media-track reservation (grid-wide, reactive)", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/card-grid.html");
@@ -245,6 +426,49 @@ test.describe("media-track reservation (grid-wide, reactive)", () => {
       await partRect(page, "met-card:nth-of-type(1)", "header")
     ).top;
     expect(headerRect - cardRect).toBeLessThan(5);
+  });
+
+  test("media-track live attribute changes recompute the grid-wide broadcast reactively", async ({
+    page,
+  }) => {
+    await mountGrid(page, { id: "g" }, [
+      { attrs: { title: "A" }, sections: [{ html: "x" }] },
+    ]);
+    // No image anywhere, default "auto" - no media track, header at top.
+    let cardTop = await page.evaluate(
+      () => document.querySelector("met-card")!.getBoundingClientRect().top,
+    );
+    let headerTop = (await partRect(page, "met-card:nth-of-type(1)", "header"))
+      .top;
+    expect(headerTop - cardTop).toBeLessThan(5);
+
+    await page.evaluate(() => {
+      document.querySelector("#g")?.setAttribute("media-track", "always");
+    });
+    await page.waitForTimeout(50);
+    cardTop = await page.evaluate(
+      () => document.querySelector("met-card")!.getBoundingClientRect().top,
+    );
+    headerTop = (await partRect(page, "met-card:nth-of-type(1)", "header")).top;
+    // Now a media track is reserved - the header is pushed down below it.
+    expect(headerTop - cardTop).toBeGreaterThan(20);
+  });
+
+  test("a card's own real image is never suppressed by the grid's media-track broadcast", async ({
+    page,
+  }) => {
+    await mountGrid(page, {}, [
+      { attrs: { title: "Has image", image: IMG }, sections: [{ html: "x" }] },
+    ]);
+    const status = await page.evaluate(() => {
+      const card = document.querySelector("met-card") as HTMLElement;
+      const media = card.shadowRoot?.querySelector('[part~="media"]');
+      return media?.getAttribute("data-status");
+    });
+    // The card's own <img> genuinely rendered and is loading/loaded, not
+    // suppressed by any grid-level broadcast value.
+    expect(status).not.toBeNull();
+    expect(["loading", "loaded"]).toContain(status);
   });
 });
 
@@ -415,6 +639,70 @@ test.describe("physical DOM sorting preserves upgraded Card state (move-safe reo
     // flashed back to "loading" from an unmount/remount.
     expect(status).toBe("loaded");
   });
+
+  test("resorting preserves keyboard focus on the same underlying focusable node through a same-parent physical move", async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      const grid = document.createElement("met-card-grid");
+      grid.setAttribute("sort", "none");
+      grid.id = "g3";
+      for (const [title, priority] of [
+        ["A", "1"],
+        ["B", "2"],
+      ]) {
+        const card = document.createElement("met-card");
+        card.setAttribute("title", title);
+        card.setAttribute("href", `https://example.com/${title}`);
+        card.setAttribute("data-priority", priority);
+        grid.appendChild(card);
+      }
+      document.querySelector("#host")?.appendChild(grid);
+    });
+    await page.waitForFunction(
+      () => customElements.get("met-card") !== undefined,
+    );
+    await page.waitForTimeout(50);
+
+    // Focus card "A"'s own header-link inside its shadow root.
+    await page.evaluate(() => {
+      const card = document.querySelector('met-card[title="A"]') as HTMLElement;
+      const link = card.shadowRoot?.querySelector(
+        '[part~="header-link"]',
+      ) as HTMLElement;
+      link.focus();
+    });
+    const focusedBefore = await page.evaluate(() => {
+      const card = document.querySelector('met-card[title="A"]') as HTMLElement;
+      const link = card.shadowRoot?.querySelector('[part~="header-link"]');
+      return (
+        document.activeElement === card &&
+        card.shadowRoot?.activeElement === link
+      );
+    });
+    expect(focusedBefore).toBe(true);
+
+    // Resort (asc -> desc), physically moving card "A" from first to last
+    // within the SAME parent grid - the scenario the move-safety
+    // mechanism exists for.
+    await page.evaluate(() => {
+      const grid = document.querySelector("#g3") as HTMLElement;
+      grid.setAttribute("sort", "desc");
+      grid.setAttribute("sort-by", "priority");
+      grid.setAttribute("sort-type", "number");
+    });
+    await page.waitForTimeout(100);
+
+    const focusedAfter = await page.evaluate(() => {
+      const card = document.querySelector('met-card[title="A"]') as HTMLElement;
+      const link = card.shadowRoot?.querySelector('[part~="header-link"]');
+      return (
+        document.activeElement === card &&
+        card.shadowRoot?.activeElement === link
+      );
+    });
+    expect(focusedAfter).toBe(true);
+  });
 });
 
 test.describe("cardDefaults ownership", () => {
@@ -480,5 +768,122 @@ test.describe("reduced motion", () => {
       return getComputedStyle(c).transform;
     });
     expect(["none", "matrix(1, 0, 0, 1, 0, 0)"]).toContain(transform);
+  });
+
+  test("prefers-reduced-motion bypasses the entrance animation entirely - the host is immediately fully visible", async ({
+    page,
+  }) => {
+    await mountGrid(page, {}, [
+      { attrs: { title: "A", "load-animation": "fade-up" } },
+    ]);
+    const opacity = await page.evaluate(() => {
+      const c = document.querySelector("met-card") as HTMLElement;
+      return c.style.opacity;
+    });
+    expect(opacity === "" || opacity === "1").toBe(true);
+  });
+});
+
+test.describe("entrance animation (fade-up reveal + stagger)", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/card-grid.html");
+  });
+
+  test("a card with load-animation=fade-up starts hidden and transitions to fully visible on its own host element", async ({
+    page,
+  }) => {
+    await mountGrid(page, {}, [
+      { attrs: { title: "A", "load-animation": "fade-up" } },
+    ]);
+    // Caught early, before the reveal completes: the host itself (not
+    // some inner display:contents wrapper, which has no rendered box at
+    // all to animate) starts at opacity 0.
+    const initialOpacity = await page.evaluate(() => {
+      const c = document.querySelector("met-card") as HTMLElement;
+      return Number(c.style.opacity || getComputedStyle(c).opacity);
+    });
+    expect(initialOpacity).toBeLessThan(1);
+
+    await expect
+      .poll(async () =>
+        page.evaluate(() => {
+          const c = document.querySelector("met-card") as HTMLElement;
+          return Number(getComputedStyle(c).opacity);
+        }),
+      )
+      .toBeGreaterThan(0.95);
+  });
+
+  test("stagger delay follows the FINAL sorted order, not authored order", async ({
+    page,
+  }) => {
+    await mountGrid(
+      page,
+      {
+        columns: "1",
+        sort: "asc",
+        "sort-by": "priority",
+        "sort-type": "number",
+      },
+      [
+        {
+          attrs: {
+            title: "LastVisually",
+            "data-priority": "2",
+            "load-animation": "fade-up",
+          },
+        },
+        {
+          attrs: {
+            title: "FirstVisually",
+            "data-priority": "1",
+            "load-animation": "fade-up",
+          },
+        },
+      ],
+    );
+    // After the asc sort, "FirstVisually" (priority 1) is DOM/visual index
+    // 0, and must therefore finish revealing no later than "LastVisually"
+    // (index 1, stagger delay one step further out).
+    const revealedAt = await page.evaluate(
+      async (): Promise<{
+        firstDone: number | null;
+        lastDone: number | null;
+      }> => {
+        function opacityOf(title: string): number {
+          const c = document.querySelector(
+            `met-card[title="${title}"]`,
+          ) as HTMLElement;
+          return Number(getComputedStyle(c).opacity);
+        }
+        const start = performance.now();
+        let firstDone: number | null = null;
+        let lastDone: number | null = null;
+        await new Promise<void>((resolve) => {
+          const check = () => {
+            if (firstDone === null && opacityOf("FirstVisually") > 0.95) {
+              firstDone = performance.now() - start;
+            }
+            if (lastDone === null && opacityOf("LastVisually") > 0.95) {
+              lastDone = performance.now() - start;
+            }
+            if (firstDone !== null && lastDone !== null) {
+              resolve();
+            } else if (performance.now() - start > 2000) {
+              resolve();
+            } else {
+              requestAnimationFrame(check);
+            }
+          };
+          requestAnimationFrame(check);
+        });
+        return { firstDone, lastDone };
+      },
+    );
+    expect(revealedAt.firstDone).not.toBeNull();
+    expect(revealedAt.lastDone).not.toBeNull();
+    expect(revealedAt.firstDone as number).toBeLessThan(
+      revealedAt.lastDone as number,
+    );
   });
 });
