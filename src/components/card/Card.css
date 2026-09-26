@@ -17,6 +17,10 @@
      over this stylesheet-level default regardless of this split. */
   --met-card-text: var(--met-color-text);
   --met-card-muted: var(--met-color-text-muted);
+  /* Mirrors this rule's own box-shadow expression below - the hover
+     rule's own comment explains why this needs to exist as a readable
+     property, not just a computed value. */
+  --met-card-effective-shadow: var(--met-card-shadow);
 
   display: grid;
   grid-template-rows: subgrid;
@@ -57,14 +61,18 @@
   --met-card-flush-border-width-default: 0px;
   --met-card-flush-content-padding-default: 1.25rem;
 
+  /* Mirrors this rule's own box-shadow expression below - see the base
+     :host rule's own comment on --met-card-effective-shadow. */
+  --met-card-effective-shadow: var(
+    --met-card-shadow-override,
+    var(--met-card-flush-shadow-default)
+  );
+
   border-radius: var(
     --met-card-radius-override,
     var(--met-card-flush-radius-default)
   );
-  box-shadow: var(
-    --met-card-shadow-override,
-    var(--met-card-flush-shadow-default)
-  );
+  box-shadow: var(--met-card-effective-shadow);
   background: var(--met-card-bg-override, var(--met-card-flush-bg-default));
   border-width: var(
     --met-card-border-width-override,
@@ -95,14 +103,18 @@
   --met-card-inset-padding-default: 16px;
   --met-card-inset-border-width-default: 0px;
 
+  /* Mirrors this rule's own box-shadow expression below - see the base
+     :host rule's own comment on --met-card-effective-shadow. */
+  --met-card-effective-shadow: var(
+    --met-card-shadow-override,
+    var(--met-card-inset-shadow-default)
+  );
+
   border-radius: var(
     --met-card-radius-override,
     var(--met-card-inset-radius-default)
   );
-  box-shadow: var(
-    --met-card-shadow-override,
-    var(--met-card-inset-shadow-default)
-  );
+  box-shadow: var(--met-card-effective-shadow);
   background: var(--met-card-bg-override, var(--met-card-inset-bg-default));
   padding: var(
     --met-card-padding-override,
@@ -270,13 +282,23 @@
         var(--met-card-hover-lift-enabled, 0)
     )
   );
-  /* A 0px spread (lift-enabled/glow-enabled var is 0) is visually
-     identical to no box-shadow at all - see this block's own header
-     comment for why this is multiplied rather than conditioned via a
-     second attribute-bearing compound. */
-  box-shadow: 0 0 0
-    calc(3px * var(--met-card-hover-glow-enabled, 0))
-    color-mix(in srgb, var(--met-card-accent) 40%, transparent);
+  /* Two composed box-shadow LAYERS, not a replacement - a plain
+     `box-shadow: <glow ring>` here would unconditionally overwrite
+     whatever box-shadow the base/variant-preset/explicit-shadow rules
+     above already decided (same specificity, later in the cascade,
+     always wins), stripping a flush/inset card's own preset shadow - or
+     an explicit shadow="..." - down to nothing (or an invisible ring)
+     merely by hovering it, even with no hover effect at all. The first
+     layer, `--met-card-effective-shadow`, is exactly whatever shadow was
+     already in effect (mirrored alongside each place that decides it -
+     see the base :host rule's own comment); the second layer is the glow
+     ring, whose 0px spread and fully-transparent color when
+     `--met-card-hover-glow-enabled` is 0 contribute nothing visually -
+     see this block's own header comment for why this is multiplied
+     rather than conditioned via a second attribute-bearing compound. */
+  box-shadow: var(--met-card-effective-shadow),
+    0 0 0 calc(3px * var(--met-card-hover-glow-enabled, 0))
+      color-mix(in srgb, var(--met-card-accent) 40%, transparent);
 }
 
 :host(:hover) .met-card__image {

@@ -1189,4 +1189,118 @@ test.describe("entrance animation (fade-up reveal + stagger)", () => {
     await page.mouse.move(0, 0);
     await expect.poll(imageTransform).toBe(baseline);
   });
+
+  async function cardBoxShadow(page: Page): Promise<string> {
+    return page.evaluate(() => {
+      const card = document.querySelector("met-card") as HTMLElement;
+      return getComputedStyle(card).boxShadow;
+    });
+  }
+
+  /**
+   * `:host`'s own `transition: ..., box-shadow ...` means a box-shadow
+   * read taken too soon after mount (or too soon after a real style
+   * change) can land mid-CSS-transition, not the settled value - `poll`
+   * here waits for two consecutive reads to agree, proving the
+   * transition has actually finished, rather than a fixed guessed delay.
+   */
+  async function stableCardBoxShadow(page: Page): Promise<string> {
+    let previous: string | null = null;
+    await expect
+      .poll(async () => {
+        const current = await cardBoxShadow(page);
+        const stable = current === previous;
+        previous = current;
+        return stable;
+      })
+      .toBe(true);
+    return cardBoxShadow(page);
+  }
+
+  test("a flush-variant card with hover-effect=lift keeps its own preset shadow while hovered, not just the hover glow ring", async ({
+    page,
+  }) => {
+    await mountGrid(page, {}, [
+      { attrs: { title: "A", variant: "flush", "hover-effect": "lift" } },
+    ]);
+    // Flush's own preset shadow default (Card.css) has a distinctive
+    // "8px 24px" blur/spread pair - present before hover, and must
+    // remain present (composed, not replaced) while hovering.
+    const before = await stableCardBoxShadow(page);
+    expect(before).toContain("8px 24px");
+
+    await page.locator("met-card").first().hover();
+    const during = await stableCardBoxShadow(page);
+    expect(during).toContain("8px 24px");
+  });
+
+  test("an inset-variant card with hover-effect=lift keeps its own preset shadow while hovered", async ({
+    page,
+  }) => {
+    await mountGrid(page, {}, [
+      { attrs: { title: "A", variant: "inset", "hover-effect": "lift" } },
+    ]);
+    // Inset's own preset shadow default has a distinctive "4px 12px"
+    // blur/spread pair.
+    const before = await stableCardBoxShadow(page);
+    expect(before).toContain("4px 12px");
+
+    await page.locator("met-card").first().hover();
+    const during = await stableCardBoxShadow(page);
+    expect(during).toContain("4px 12px");
+  });
+
+  test("an explicit shadow=strong survives lift+zoom hover unreplaced", async ({
+    page,
+  }) => {
+    await mountGrid(page, {}, [
+      {
+        attrs: {
+          title: "A",
+          shadow: "strong",
+          "hover-effect": "lift zoom",
+        },
+      },
+    ]);
+    // shared/shadowPresets.ts's own "strong" preset has a distinctive
+    // "16px 40px" blur/spread pair.
+    const before = await stableCardBoxShadow(page);
+    expect(before).toContain("16px 40px");
+
+    await page.locator("met-card").first().hover();
+    const during = await stableCardBoxShadow(page);
+    expect(during).toContain("16px 40px");
+  });
+
+  test("a card with a preset shadow but no hover-effect at all is not touched by hovering", async ({
+    page,
+  }) => {
+    await mountGrid(page, {}, [{ attrs: { title: "A", variant: "flush" } }]);
+    const before = await stableCardBoxShadow(page);
+    expect(before).toContain("8px 24px");
+
+    await page.locator("met-card").first().hover();
+    const during = await stableCardBoxShadow(page);
+    expect(during).toContain("8px 24px");
+  });
+
+  test("hover-effect=glow composes its ring with the existing shadow instead of replacing it", async ({
+    page,
+  }) => {
+    await mountGrid(page, {}, [
+      { attrs: { title: "A", variant: "flush", "hover-effect": "glow" } },
+    ]);
+    const before = await stableCardBoxShadow(page);
+    expect(before).toContain("8px 24px");
+    // The glow ring itself is inert (0 spread, fully transparent) until
+    // hovered.
+    expect(before).not.toContain("3px");
+
+    await page.locator("met-card").first().hover();
+    const during = await stableCardBoxShadow(page);
+    // The flush preset shadow is still present (composed, not replaced)...
+    expect(during).toContain("8px 24px");
+    // ...AND the glow ring's own 3px spread is now also present.
+    expect(during).toContain("3px");
+  });
 });

@@ -141,7 +141,14 @@ final class metcomponents_component_manifest
                         'content' => 'components',
                         'paragraph' => 'block',
                         'legacyLeafWhenAttributes' => ['images'],
-                        'allowedChildren' => ['figure'],
+                        // Kept in sync with figure-grid.contract.ts's own
+                        // honest self-nesting declaration - now that
+                        // isChildAllowed() no longer has a universal
+                        // same-name bypass, a stale fallback here would
+                        // silently regress FigureGrid's own already-
+                        // supported self-nesting whenever the generated
+                        // manifest is missing/corrupt.
+                        'allowedChildren' => ['figure', 'figure-grid'],
                     ],
                     'attributes' => [],
                 ],
