@@ -222,24 +222,70 @@
 }
 
 /* --- Hover interaction ------------------------------------------------- */
+/* `--met-card-hover-*-enabled` decouples "which hover effect is
+   requested" (an attribute check) from the ACTUAL `:hover`-conditioned
+   rule below - confirmed empirically (real-browser Playwright
+   investigation, not assumed) that a compound selector combining
+   `:host()`, an attribute selector, AND `:hover` together - in any order
+   (`:host([attr]):hover`, `:host(:hover)[attr]`, even with the base
+   `:host` rule itself carrying the attribute condition) - never matches
+   in this engine, even though `:host(:hover)` alone, `[attr]` alone, and
+   `[attr]:hover` on a plain (non-shadow-host) element each work
+   correctly on their own. Reproduced with a minimal custom element
+   carrying none of this project's own CSS, so it is a genuine engine
+   limitation around `:host()` + attribute-selector + `:hover`, not
+   anything specific to this component, to Motion's own reveal-cleanup
+   fix, to adoptedStyleSheets, or to Playwright's synthetic `.hover()`.
+   The fix: a plain, attribute-free `:host(:hover)` rule (proven to work)
+   multiplies its effect by a custom property that a SEPARATE,
+   `:hover`-free `:host([attr])` rule (also proven to work on its own)
+   sets to 0 or 1 - each half of the original broken compound now matches
+   correctly on its own, and CSS custom-property inheritance/cascading
+   does the rest, with identical visible behavior to the (broken) direct
+   compound this replaces. */
 :host {
+  --met-card-hover-lift-enabled: 0;
+  --met-card-hover-glow-enabled: 0;
+  --met-card-hover-zoom-enabled: 0;
   transition: transform var(--met-card-hover-duration) var(--met-card-easing),
     box-shadow var(--met-card-hover-duration) var(--met-card-easing);
 }
 
-:host([data-resolved-hover-effect~="lift"]):hover {
-  transform: translateY(
-    calc(-1 * var(--met-card-hover-lift) * var(--met-card-hover-intensity, 1))
-  );
+:host([data-resolved-hover-effect~="lift"]) {
+  --met-card-hover-lift-enabled: 1;
 }
 
-:host([data-resolved-hover-effect~="glow"]):hover {
-  box-shadow: 0 0 0 3px
+:host([data-resolved-hover-effect~="glow"]) {
+  --met-card-hover-glow-enabled: 1;
+}
+
+:host([data-resolved-hover-effect~="zoom"]) {
+  --met-card-hover-zoom-enabled: 1;
+}
+
+:host(:hover) {
+  transform: translateY(
+    calc(
+      -1 * var(--met-card-hover-lift) * var(--met-card-hover-intensity, 1) *
+        var(--met-card-hover-lift-enabled, 0)
+    )
+  );
+  /* A 0px spread (lift-enabled/glow-enabled var is 0) is visually
+     identical to no box-shadow at all - see this block's own header
+     comment for why this is multiplied rather than conditioned via a
+     second attribute-bearing compound. */
+  box-shadow: 0 0 0
+    calc(3px * var(--met-card-hover-glow-enabled, 0))
     color-mix(in srgb, var(--met-card-accent) 40%, transparent);
 }
 
-:host([data-resolved-hover-effect~="zoom"]):hover .met-card__image {
-  transform: scale(calc(1 + 0.04 * var(--met-card-hover-intensity, 1)));
+:host(:hover) .met-card__image {
+  transform: scale(
+    calc(
+      1 + 0.04 * var(--met-card-hover-intensity, 1) *
+        var(--met-card-hover-zoom-enabled, 0)
+    )
+  );
 }
 
 .met-card__image {
@@ -266,10 +312,13 @@ a.met-card__header-link:focus-visible,
   .met-card__image {
     transition: none !important;
   }
-  :host([data-resolved-hover-effect~="lift"]):hover {
+  :host(:hover) {
+    /* Only `transform` (lift) is motion - `box-shadow` (glow) is left
+       alone here, matching this block's own pre-existing behavior:
+       glow was never gated by reduced-motion before this fix either. */
     transform: none;
   }
-  :host([data-resolved-hover-effect~="zoom"]):hover .met-card__image {
+  :host(:hover) .met-card__image {
     transform: none;
   }
 }

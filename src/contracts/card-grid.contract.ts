@@ -137,7 +137,7 @@ export const cardGridContract = defineComponentContract<CardGridProps>()({
       inheritable: false,
       security: "none",
       description:
-        '"auto" (default): every direct card reserves the media track iff any direct card currently has media. "always"/"none" force that decision regardless of actual card content.',
+        '"auto" (default): every direct card reserves the media track iff any direct card currently has media. "always" forces the media track on regardless of actual card content.',
     },
   },
   cssProperties: [

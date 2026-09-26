@@ -24,7 +24,13 @@ export const figureGridContract = defineComponentContract<FigureGridProps>()({
     content: "components",
     paragraph: "block",
     legacyLeafDiscriminators: ["images"],
-    allowedChildren: ["figure"],
+    // "figure-grid" is included alongside "figure" so that FigureGrid's
+    // own intentional self-nesting feature is an honest manifest fact,
+    // not a universal PHP-side same-name bypass (removed from
+    // isChildAllowed() in inc/component.php - see that function's own
+    // comment) that would also have wrongly legalized every OTHER
+    // components-kind component nesting inside itself.
+    allowedChildren: ["figure", "figure-grid"],
   },
   props: {
     images: {

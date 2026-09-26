@@ -1067,23 +1067,6 @@ test.describe("entrance animation (fade-up reveal + stagger)", () => {
   test("Motion's own animation and its inline opacity/transform are both released once the entrance reveal completes, leaving nothing to fight a later CSS :hover rule over the same properties", async ({
     page,
   }) => {
-    // This is deliberately NOT a getComputedStyle(...).transform-during-
-    // hover assertion - real-browser investigation while writing this
-    // test found that neither `transform` (hover-effect="lift") NOR
-    // `box-shadow` (hover-effect="glow", which never touches transform
-    // at all) visibly changes under Playwright's synthetic `.hover()` in
-    // this environment for ANY `<met-card>`, even one with no
-    // load-animation at all - `Element.matches(':hover')` correctly
-    // reports true, but the corresponding style recalculation doesn't
-    // observably land, a pre-existing environment limitation unrelated
-    // to this file's own fix (confirmed to reproduce for a bare, minimal
-    // custom element with no Card-specific CSS involved whatsoever).
-    // What IS meaningfully verifiable, and what this fix actually
-    // controls, is that neither layer of authority Motion could hold
-    // over these two properties survives past the reveal - see
-    // useEntranceAnimation.ts's own comment on why both the WAAPI
-    // animation itself and the inline style it sets must both be
-    // released, not just one.
     await mountGrid(page, {}, [
       {
         attrs: {
@@ -1119,5 +1102,91 @@ test.describe("entrance animation (fade-up reveal + stagger)", () => {
     expect(state.liveAnimationCount).toBe(0);
     expect(state.inlineStyle).not.toContain("opacity");
     expect(state.inlineStyle).not.toContain("transform");
+  });
+
+  test("hover-effect=lift genuinely moves the card once a fade-up entrance has fully completed, and returns to baseline once the mouse leaves", async ({
+    page,
+  }) => {
+    // Root-caused (real-browser investigation, not assumed) rather than
+    // accepted as an environment limitation: Card.css used to gate this
+    // effect with a compound selector combining `:host()`, an attribute
+    // selector, AND `:hover` together
+    // (`:host([data-resolved-hover-effect~="lift"]):hover`) - confirmed,
+    // via a minimal custom element carrying none of this project's own
+    // CSS, that this exact compound shape never matches in this engine
+    // regardless of ordering, even though `:host(:hover)` alone and a
+    // plain `[attr]:hover` both work correctly on their own. Card.css now
+    // decouples the attribute check (a separate, `:hover`-free
+    // `:host([attr])` rule setting a `--met-card-hover-*-enabled` custom
+    // property) from the actual `:hover`-conditioned rule (a plain
+    // `:host(:hover)` multiplying by that property) - see that file's
+    // own comment for the full mechanism. This test proves the actual
+    // visible behavior end to end, not a proxy for it.
+    await mountGrid(page, {}, [
+      {
+        attrs: {
+          title: "A",
+          "load-animation": "fade-up",
+          "hover-effect": "lift",
+        },
+      },
+    ]);
+    const card = page.locator("met-card").first();
+
+    // Wait for the entrance reveal AND Motion's own cleanup to fully
+    // finish (same "ready" gate as the Motion-cleanup test above) before
+    // ever touching hover - a still-live WAAPI animation would otherwise
+    // outrank the CSS :hover rule this test cares about.
+    await expect
+      .poll(async () =>
+        card.evaluate((c) => Number(getComputedStyle(c).opacity)),
+      )
+      .toBeGreaterThan(0.95);
+    await expect
+      .poll(async () => card.evaluate((c) => c.getAnimations().length))
+      .toBe(0);
+
+    const baseline = await card.evaluate((c) => getComputedStyle(c).transform);
+    expect(["none", "matrix(1, 0, 0, 1, 0, 0)"]).toContain(baseline);
+
+    await card.hover();
+    await expect
+      .poll(async () => card.evaluate((c) => getComputedStyle(c).transform))
+      .not.toBe(baseline);
+    const lifted = await card.evaluate((c) => getComputedStyle(c).transform);
+    // translateY(-4px) as a 2D matrix: matrix(1, 0, 0, 1, 0, <negative>).
+    const liftedY = Number(lifted.match(/matrix\([^)]*,\s*([-\d.]+)\)/)?.[1]);
+    expect(liftedY).toBeLessThan(0);
+
+    await page.mouse.move(0, 0);
+    await expect
+      .poll(async () => card.evaluate((c) => getComputedStyle(c).transform))
+      .toBe(baseline);
+  });
+
+  test("hover-effect=zoom genuinely scales the card's own image on hover, and reverts once the mouse leaves", async ({
+    page,
+  }) => {
+    await mountGrid(page, {}, [
+      { attrs: { title: "A", image: IMG, "hover-effect": "zoom" } },
+    ]);
+
+    async function imageTransform(): Promise<string> {
+      return page.evaluate(() => {
+        const card = document.querySelector("met-card") as HTMLElement;
+        const image = card.shadowRoot?.querySelector(
+          '[part~="image"]',
+        ) as HTMLElement;
+        return getComputedStyle(image).transform;
+      });
+    }
+
+    const baseline = await imageTransform();
+
+    await page.locator("met-card").first().hover();
+    await expect.poll(imageTransform).not.toBe(baseline);
+
+    await page.mouse.move(0, 0);
+    await expect.poll(imageTransform).toBe(baseline);
   });
 });

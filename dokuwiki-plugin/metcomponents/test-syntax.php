@@ -477,9 +477,37 @@ assertRenders(
     // Figure, with the innermost Figure and innermost FigureGrid both
     // correctly closed by their own respective </met> before the outer
     // FigureGrid's own closing </met> is reached.
-    'a FigureGrid may nest inside another FigureGrid (self-nesting)',
+    'a FigureGrid may nest inside another FigureGrid (self-nesting) - now legalized honestly through figure-grid.contract.ts\'s own allowedChildren (["figure", "figure-grid"]), not a universal PHP-side same-name bypass',
     "<met figure-grid columns=\"2\">\n<met figure-grid columns=\"1\">\n<met figure src=\"inner.png\">\n</met>\n<met figure src=\"outer.png\">\n</met>",
     '<met-figure-grid columns="2"><met-figure-grid columns="1"><met-figure src="inner.png"></met-figure></met-figure-grid><met-figure src="outer.png"></met-figure></met-figure-grid>',
+);
+
+echo "\nisChildAllowed() no longer universally legalizes same-name self-nesting for every components-kind component - only a component that genuinely declares itself in its own allowedChildren (FigureGrid, above) may self-nest\n";
+
+assertRenders(
+    'a Card directly inside another Card is REJECTED - Card\'s own allowedChildren is only ["card-section"], and self-nesting is no longer a free universal pass',
+    "<met card title=\"outer\">\n<met card title=\"inner\">\n</met>\n</met>",
+    '<met-card title="outer">',
+    ['<met-card title="inner"'],
+);
+
+assertRenders(
+    'a CardGrid directly inside another CardGrid is REJECTED - CardGrid\'s own allowedChildren is only ["card"]',
+    "<met card-grid>\n<met card-grid>\n</met>\n</met>",
+    '<met-card-grid>',
+    ['<met-card-grid><met-card-grid>'],
+);
+
+assertRenders(
+    'ordinary CardGrid -> Card nesting (single level, unaffected by the bypass removal) still renders correctly',
+    "<met card-grid>\n<met card title=\"x\">\n</met>\n</met>",
+    '<met-card-grid><met-card title="x">',
+);
+
+assertRenders(
+    'ordinary Card -> CardSection nesting (single level, unaffected by the bypass removal) still renders correctly',
+    "<met card title=\"x\">\n<met card-section>\nProse.\n</met>\n</met>",
+    '<met-card title="x"><met-card-section>',
 );
 
 assertRenders(
@@ -681,6 +709,29 @@ assertRenders(
     "<met carousel>\n<met carousel-slide src=\"a.png\">",
     '<met-carousel>',
     ['<met-carousel-slide', '</met-carousel-slide>', '</met-carousel>'],
+);
+
+echo "\nsyntax/rich.php per-open-container allowedChildren enforcement - a rich component (CarouselSlide) is atomic (no ENTER/EXIT of its own), but still must not bypass isChildAllowed() the way leaf/container/flow already don't\n";
+
+assertRenders(
+    'a carousel-slide directly inside a Carousel (its own legal parent) still renders normally',
+    "<met carousel label=\"x\">\n<met carousel-slide src=\"a.png\" title=\"A\">\nCaption\n</met>\n</met>",
+    '<met-carousel-slide src="a.png" title="A"',
+    ['<pre'],
+);
+
+assertRenders(
+    'a carousel-slide directly inside a Card (Card only allows card-section) is rejected - the carousel-slide never renders at all',
+    "<met card title=\"x\">\n<met carousel-slide src=\"a.png\">\nCaption\n</met>\n</met>",
+    '<met-card title="x">',
+    ['<met-carousel-slide'],
+);
+
+assertRenders(
+    'a carousel-slide nested through an invalid intermediate wrapper (a <met tab> opened directly under Card) is validated against the nearest VALID ancestor (Card), not the doomed <met tab> - and is rejected there too',
+    "<met card title=\"x\">\n<met tab id=\"bad\" label=\"Bad\">\n<met carousel-slide src=\"a.png\">\nCaption\n</met>\n</met>\n</met>",
+    '<met-card title="x">',
+    ['<met-tab', '<met-carousel-slide'],
 );
 
 echo "\nsyntax/rich.php rich caption body content\n";
@@ -1183,11 +1234,40 @@ assertRenders(
     ['<met-figure-grid', '<met-figure'],
 );
 
+echo "\nsyntax/flow.php: an invalid flow wrapper's ENTIRE subtree (not just literal UNMATCHED prose) must be suppressed - formatting/lists/links/headings/nested met-components all flatten via render()'s own shared \$renderer->doc buffer, so dropping only the wrapper's own tag is not enough\n";
+
 assertRenders(
-    'a Tabs panel opened directly under a Card (not a legal Card child - only card-section is): the invalid <met-tabs> wrapper, its own loose prose, and a Figure nested inside it all disappear rather than flattening into the Card once the wrapper is dropped',
-    "<met card title=\"x\">\n<met tabs>\nSome loose prose.\n<met figure src=\"a.png\">\n</met>\n</met>\n</met>",
+    'a <met tab> panel opened directly under a Card (not a legal Card child - only card-section is): bold text, a list, and a link inside its body must ALL disappear along with the invalid wrapper tag, none of them flattening into the Card',
+    "<met card title=\"x\">\n<met tab id=\"bad\" label=\"Bad\">\n**This text must not leak**\n\n  * Neither must this list\n\n[[https://example.com|Nor this link]]\n</met>\n</met>",
     '<met-card title="x">',
-    ['<met-tabs', 'Some loose prose', '<met-figure'],
+    ['<met-tab', 'This text must not leak', 'Neither must this list', 'Nor this link', 'example.com'],
+);
+
+assertRenders(
+    'a met-component nested inside that same invalid <met tab> body also does not leak, even though Figure would otherwise be a legal Card descendant elsewhere',
+    "<met card title=\"x\">\n<met tab id=\"bad\" label=\"Bad\">\n<met figure src=\"a.png\">\n</met>\n</met>",
+    '<met-card title="x">',
+    ['<met-tab', '<met-figure'],
+);
+
+assertRenders(
+    // A heading's VISIBLE rendered output (the real <h#> tag and its own
+    // section-wrapper <div class="levelN">) is correctly suppressed here
+    // - proving the buffer-swap mechanism works for headings too, not
+    // just plain formatting/lists/links. One known, documented residual
+    // gap (see beginRenderSuppression()'s own comment in
+    // inc/component.php): DokuWiki's section-EDIT-BUTTON metadata (an
+    // invisible `<!-- EDIT{...} -->` HTML comment carrying the heading's
+    // own title as JSON, used only by the wiki's own edit-section UI, not
+    // rendered as visible content at all) is tracked as side-channel
+    // renderer state rather than written through $renderer->doc during
+    // this span, so it is NOT caught by the swap - out of scope, since
+    // this affects only that invisible machine-readable comment, never
+    // anything a reader actually sees.
+    'a heading inside that same invalid <met tab> body does not leak its VISIBLE rendering into the Card (its own <h#> tag and section-wrapper div are both suppressed)',
+    "<met card title=\"x\">\n<met tab id=\"bad\" label=\"Bad\">\n==== A heading ====\n</met>\n</met>",
+    '<met-card title="x">',
+    ['<met-tab', '<h1', '<h2', '<h3', '<h4', 'class="level'],
 );
 
 echo "\nsyntax/flow.php <met card-section> - reuses the same (flow, stack) mode as <met-tab>/<met-text>/<met-project>, no new PHP dispatch code, and genuinely admits prose, lists, and nested met-components\n";

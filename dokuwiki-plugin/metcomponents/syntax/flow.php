@@ -295,18 +295,34 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                 // about-to-be-dropped wrapper as anyone's effective
                 // parent, in either direction (components or flow).
                 $valid = metcomponents_component_manifest::isChildAllowed($handler, $name);
-                metcomponents_component_manifest::pushOpenScope($handler, $name, 'flow', $valid);
+                $suppressionStartedHere = metcomponents_component_manifest::pushOpenScope($handler, $name, 'flow', $valid);
                 $stack = $handler->getStatus(self::STACK_STATUS_KEY) ?? [];
                 $sectionWasOpen = (bool) $handler->getStatus('section');
                 $handler->setStatus('section', false);
-                $stack[] = ['name' => $name, 'sectionWasOpen' => $sectionWasOpen, 'valid' => $valid];
+                $stack[] = [
+                    'name' => $name,
+                    'sectionWasOpen' => $sectionWasOpen,
+                    'valid' => $valid,
+                    'suppressionStartedHere' => $suppressionStartedHere,
+                ];
                 $handler->setStatus(self::STACK_STATUS_KEY, $stack);
-                return ['state' => $state, 'name' => $name, 'attrs' => $attrs, 'valid' => $valid];
+                return [
+                    'state' => $state,
+                    'name' => $name,
+                    'attrs' => $attrs,
+                    'valid' => $valid,
+                    'suppressionStartedHere' => $suppressionStartedHere,
+                ];
 
             case DOKU_LEXER_EXIT:
                 metcomponents_component_manifest::popOpenScope($handler);
                 $stack = $handler->getStatus(self::STACK_STATUS_KEY) ?? [];
-                $frame = array_pop($stack) ?? ['name' => '', 'sectionWasOpen' => false, 'valid' => true];
+                $frame = array_pop($stack) ?? [
+                    'name' => '',
+                    'sectionWasOpen' => false,
+                    'valid' => true,
+                    'suppressionStartedHere' => false,
+                ];
                 $handler->setStatus(self::STACK_STATUS_KEY, $stack);
 
                 // Close whatever section OUR OWN content opened (if any)
@@ -318,7 +334,12 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                 }
                 $handler->setStatus('section', $frame['sectionWasOpen']);
 
-                return ['state' => $state, 'name' => $frame['name'], 'valid' => $frame['valid']];
+                return [
+                    'state' => $state,
+                    'name' => $frame['name'],
+                    'valid' => $frame['valid'],
+                    'suppressionStartedHere' => $frame['suppressionStartedHere'],
+                ];
         }
 
         // DOKU_LEXER_UNMATCHED: real prose text no accepted nested mode's
@@ -350,12 +371,30 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
         }
 
         // Not a legal child of its own genuinely nearest-enclosing
-        // container - see container.php's own render() comment on the
-        // identical check for the full reasoning. Its own flow content
-        // (real DokuWiki calls interleaved between ENTER/EXIT) still
-        // renders unwrapped; only this specific wrapper tag (and, for a
-        // `tab`, its fallback heading below) is dropped.
+        // container. Unlike container.php's own identical-looking check
+        // (whose "components"-only content is ALREADY exhaustively
+        // self-validated per nested met-component, since accepts()
+        // admits no other content type there), genuine flow content can
+        // also carry arbitrary interleaved prose/formatting/lists/
+        // headings/links that are NOT individually checked against
+        // isChildAllowed() at all - so dropping only this wrapper's own
+        // tag and letting that content "render unwrapped" would flatten
+        // it straight into whatever more-distant valid ancestor
+        // isChildAllowed()'s own walk finds, exactly the reach-through
+        // bug this round's review found. Instead, beginRenderSuppression()/
+        // endRenderSuppression() below buffer-swap $renderer->doc for the
+        // ENTER..EXIT span the very first invalid frame in a (possibly
+        // multi-level) chain opens, discarding this wrapper's ENTIRE
+        // subtree - see pushOpenScope()'s and beginRenderSuppression()'s
+        // own comments in inc/component.php for the full mechanism.
+        if ($data['state'] === DOKU_LEXER_ENTER) {
+            metcomponents_component_manifest::beginRenderSuppression($renderer, $data['suppressionStartedHere']);
+        }
+
         if ($data['valid'] === false) {
+            if ($data['state'] === DOKU_LEXER_EXIT) {
+                metcomponents_component_manifest::endRenderSuppression($renderer, $data['suppressionStartedHere']);
+            }
             return true;
         }
 

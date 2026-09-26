@@ -87,6 +87,16 @@ function useReferenceHostState(host: HTMLElement | undefined) {
     hasBody: Boolean(host?.textContent?.trim()),
     settings: host ? readSettings(host) : standaloneSettings,
   }));
+  // Derived at render time, not read fresh only inside the effect body -
+  // see useCardGridCoordination.ts's own identical `gridEl` pattern for
+  // the full reasoning. A state-preserving cross-parent move (via
+  // defineMetElement.ts's connectedMoveCallback/deferred-disconnect
+  // fallback, both of which call #render() on every move) never changes
+  // `host`'s own identity, so an effect keyed only on `[host]` would stay
+  // bound to the OLD bibliography parent forever after such a move -
+  // `parentEl` gives React a genuinely new dependency VALUE to detect
+  // that the parent changed, even though `host` itself didn't.
+  const parentEl = host?.parentElement ?? null;
   useLayoutEffect(() => {
     if (!host) return;
     const sync = () =>
@@ -100,8 +110,8 @@ function useReferenceHostState(host: HTMLElement | undefined) {
       subtree: true,
       characterData: true,
     });
-    if (host.parentElement) {
-      observer.observe(host.parentElement, {
+    if (parentEl) {
+      observer.observe(parentEl, {
         childList: true,
         attributes: true,
         attributeFilter: [
@@ -115,7 +125,7 @@ function useReferenceHostState(host: HTMLElement | undefined) {
     }
     sync();
     return () => observer.disconnect();
-  }, [host]);
+  }, [host, parentEl]);
   return state;
 }
 
