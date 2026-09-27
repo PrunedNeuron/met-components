@@ -137,4 +137,86 @@ describe("<met-card-grid> cardDefaults revert on card removal", () => {
 
     document.body.removeChild(card);
   });
+
+  it("reapplies cardDefaults immediately when a card's own explicit override is removed, not only on the next unrelated grid mutation", async () => {
+    const grid = document.createElement("met-card-grid");
+    grid.setAttribute("card-defaults", JSON.stringify({ variant: "flush" }));
+    const card = document.createElement("met-card");
+    card.setAttribute("variant", "inset");
+    grid.appendChild(card);
+    document.body.appendChild(grid);
+    await sleep();
+
+    // The card's own explicit "inset" wins over the grid's "flush" default.
+    expect(card.getAttribute("variant")).toBe("inset");
+
+    card.removeAttribute("variant");
+    await sleep();
+
+    // Removing the override must let the still-active cardDefaults value
+    // apply right away - not stay stuck on Card's own runtime/built-in
+    // default until some unrelated grid-level mutation happens to call
+    // #sync() again.
+    expect(card.getAttribute("variant")).toBe("flush");
+
+    document.body.removeChild(grid);
+  });
+
+  it("releases still-injected defaults when the grid itself disconnects, not only when a card individually leaves a still-connected grid", async () => {
+    const grid = document.createElement("met-card-grid");
+    grid.setAttribute("card-defaults", JSON.stringify({ variant: "flush" }));
+    const card = document.createElement("met-card");
+    grid.appendChild(card);
+    document.body.appendChild(grid);
+    await sleep();
+
+    expect(card.getAttribute("variant")).toBe("flush");
+
+    // Disconnect the GRID itself first (not the card) - its own
+    // MutationObservers are torn down, so #applyCardDefaults() can never
+    // run for it again.
+    document.body.removeChild(grid);
+    await sleep();
+
+    // The card, still holding the grid's injected attribute, is now
+    // moved on its own into a brand-new grid with no cardDefaults at
+    // all. If the stale attribute survived the old grid's disconnect,
+    // the new grid would wrongly treat it as authored and never clear it.
+    const newGrid = document.createElement("met-card-grid");
+    newGrid.appendChild(card);
+    document.body.appendChild(newGrid);
+    await sleep();
+
+    expect(card.getAttribute("variant")).toBeNull();
+
+    document.body.removeChild(newGrid);
+  });
+});
+
+describe("<met-card-grid> sort=none preserves live authored order", () => {
+  it("keeps a card inserted before existing children exactly where it was inserted, instead of rewriting the DOM back to the original observation order", async () => {
+    const grid = document.createElement("met-card-grid");
+    grid.setAttribute("sort", "none");
+    const a = document.createElement("met-card");
+    a.id = "a";
+    const b = document.createElement("met-card");
+    b.id = "b";
+    grid.append(a, b);
+    document.body.appendChild(grid);
+    await sleep();
+
+    expect(Array.from(grid.children).map((c) => c.id)).toEqual(["a", "b"]);
+
+    const c = document.createElement("met-card");
+    c.id = "c";
+    grid.insertBefore(c, a);
+    await sleep();
+
+    // sort="none" promises authored order is retained - the live DOM
+    // order the author just created (C, A, B) IS that authored order,
+    // and must not be silently undone back to A, B, C on the next sync.
+    expect(Array.from(grid.children).map((c) => c.id)).toEqual(["c", "a", "b"]);
+
+    document.body.removeChild(grid);
+  });
 });

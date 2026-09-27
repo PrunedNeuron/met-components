@@ -41,7 +41,19 @@ export function useCardGridCoordination(
     staggerDelay: 0,
   });
 
-  const gridEl = host?.closest("met-card-grid") ?? null;
+  // Direct-parent check, not `host?.closest("met-card-grid")` - a Card
+  // nested more deeply (e.g. inside a CardSection's own flow content,
+  // which explicitly admits nested met-components) would otherwise bind
+  // to a distant ANCESTOR grid it isn't actually a direct item of - that
+  // grid's own `#directCards()` (CardGrid.element.ts) never counts it
+  // for structural aggregation at all, so it has no business receiving
+  // that grid's rowSpan/hasMedia broadcast (which would misapply the
+  // outer grid's own media-track reservation, for one, to a card the
+  // outer grid doesn't know exists).
+  const gridEl =
+    host?.parentElement?.tagName.toLowerCase() === "met-card-grid"
+      ? host.parentElement
+      : null;
 
   useLayoutEffect(() => {
     if (!host || !gridEl) {

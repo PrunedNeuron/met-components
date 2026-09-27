@@ -1,7 +1,10 @@
 import { cardContract } from "../../contracts/card.contract";
 import { cardGridContract } from "../../contracts/card-grid.contract";
 import type { PropContractEntry } from "../../contracts/componentContract";
-import { autoInjectableDefaultKeys } from "../../contracts/componentContract";
+import {
+  autoInjectableDefaultKeys,
+  inheritablePropKeys,
+} from "../../contracts/componentContract";
 import {
   parseAttributeValue,
   stringifyPropValue,
@@ -35,6 +38,25 @@ const attrToProp = new Map(
 const observedAttributes = [...attrToProp.keys()];
 const CARD_GRID_AUTO_INJECT_KEYS = autoInjectableDefaultKeys(cardGridContract);
 
+// Every Card attribute `cardDefaults` can inject (see
+// `cardDefaults.schema.ts`'s own `INHERITABLE_KEYS`) - watched on each
+// direct card so removing an author-set override (e.g. `variant="inset"`)
+// re-triggers `#applyCardDefaults()` immediately, the same way setting one
+// already does via the ordinary attribute-mutation path. Without this, a
+// removed override left the card on its own runtime/built-in default,
+// silently ignoring an still-active `cardDefaults` value for that key
+// until some UNRELATED grid mutation happened to call `#sync()` again.
+const CARD_INHERITABLE_ATTRS = inheritablePropKeys(cardContract)
+  .map(
+    (key) =>
+      (
+        cardContract.props[key as keyof typeof cardContract.props] as
+          | PropContractEntry
+          | undefined
+      )?.attribute,
+  )
+  .filter((attr): attr is string => typeof attr === "string");
+
 const MAX_STAGGERED_ITEMS = 8;
 
 function isCardElement(node: Element): node is HTMLElement {
@@ -67,6 +89,11 @@ class MetCardGridElement extends HTMLElement {
 
   #props: Record<string, unknown> = {};
   #connected = false;
+  // Mirrors defineMetElement.ts's own `#hasRenderedOnce` - only this
+  // instance's very first connect ever defers on a page-wide runtime-
+  // config fetch already under way (see connectedCallback's own
+  // comment); a later reconnect never re-defers.
+  #hasSyncedOnce = false;
   #childObserver: MutationObserver | null = null;
   #attributeObservers = new Map<HTMLElement, MutationObserver>();
   #structureObserversByCard = new Map<HTMLElement, MutationObserver>();
@@ -148,12 +175,51 @@ class MetCardGridElement extends HTMLElement {
       // aggregate, not just layout CSS - it must be recomputed too.
       this.#recomputeStructure();
     });
+
+    // Defers only this instance's very first sync, and only when a
+    // page-wide runtime-config fetch is genuinely already under way -
+    // see defineMetElement.ts's own `__MET_COMPONENTS_CONFIG_READY__`
+    // comment for the full mechanism this mirrors. Without this, a
+    // configured `columns`/gap/`minCardWidth`/`mediaTrack="always"`
+    // paints with CardGrid's own built-in defaults first, then visibly
+    // reflows once the fetch resolves and the runtime-config
+    // subscription above fires - exactly the flash every other
+    // `defineMetElement`-based component already avoids.
+    // `loadRuntimeConfig` always settles (fails open on any error), so
+    // this never hangs indefinitely under normal network conditions.
+    const pendingConfig = this.#hasSyncedOnce
+      ? undefined
+      : window.__MET_COMPONENTS_CONFIG_READY__;
+    if (pendingConfig) {
+      const onSettled = () => {
+        if (!this.#connected) return;
+        this.#hasSyncedOnce = true;
+        this.#applyLayoutStyle();
+        this.#sync();
+      };
+      pendingConfig.then(onSettled, onSettled);
+      return;
+    }
+    this.#hasSyncedOnce = true;
     this.#applyLayoutStyle();
     this.#sync();
   }
 
   disconnectedCallback(): void {
     this.#connected = false;
+    // Revert any values this (now-disconnecting) grid still owns on its
+    // cards BEFORE anything else - once this method returns, this grid's
+    // own observers are all torn down, so `#applyCardDefaults()` never
+    // runs for it again. A card later extracted from a disconnected
+    // grid (e.g. `grid.remove()`, then the card is moved elsewhere on
+    // its own) would otherwise keep a stale grid-injected attribute
+    // (say `variant="inset"`) looking exactly like something the AUTHOR
+    // set - `card.hasAttribute(attrName)` would then be true, and any
+    // grid that later adopts it would wrongly treat that stale value as
+    // authored and never override it again.
+    for (const card of [...this.#cardsWithInjectedDefaults]) {
+      this.#revertInjectedDefaults(card);
+    }
     this.#childObserver?.disconnect();
     this.#childObserver = null;
     for (const observer of this.#attributeObservers.values()) {
@@ -243,9 +309,31 @@ class MetCardGridElement extends HTMLElement {
 
   #sync(): void {
     const cards = this.#directCards();
-    for (const card of cards) {
-      if (!this.#originalIndex.has(card)) {
-        this.#originalIndex.set(card, this.#nextOriginalIndex++);
+    const sort = (this.#props.sort as string | undefined) ?? "none";
+    const sortBy = this.#props.sortBy as string | undefined;
+    if (sort === "none" || !sortBy) {
+      // While unsorted, the CURRENT light-DOM order IS "authored order"
+      // by definition - re-deriving the whole ledger from it on every
+      // sync (not just assigning brand-new cards the next free index)
+      // is what makes inserting/reordering children directly (without
+      // going through this element's own sort engine) take effect
+      // immediately, rather than being silently undone on the very next
+      // sync by `#applySortOrRestore` re-sorting back to a stale ledger.
+      cards.forEach((card, index) => {
+        this.#originalIndex.set(card, index);
+      });
+      this.#nextOriginalIndex = cards.length;
+    } else {
+      // An active sort has already physically scrambled DOM order away
+      // from "authored" - only a genuinely NEW card (never seen before)
+      // gets a fresh index here, appended logically last; every
+      // previously-known card's own authored-order position is left
+      // untouched so switching back to sort="none" later still restores
+      // it correctly.
+      for (const card of cards) {
+        if (!this.#originalIndex.has(card)) {
+          this.#originalIndex.set(card, this.#nextOriginalIndex++);
+        }
       }
     }
     this.#refreshAttributeObservers(cards);
@@ -285,14 +373,47 @@ class MetCardGridElement extends HTMLElement {
     }
     for (const card of cards) {
       if (this.#structureObserversByCard.has(card)) continue;
-      const observer = new MutationObserver(() => this.#recomputeStructure());
+      const observer = new MutationObserver((records) => {
+        let structural = false;
+        let defaultsAffected = false;
+        for (const record of records) {
+          if (record.type === "childList" || record.attributeName === "image") {
+            structural = true;
+          } else {
+            defaultsAffected = true;
+          }
+        }
+        if (structural) this.#recomputeStructure();
+        if (defaultsAffected) this.#applyCardDefaults();
+      });
       observer.observe(card, {
         childList: true,
         attributes: true,
-        attributeFilter: ["image"],
+        attributeFilter: ["image", ...CARD_INHERITABLE_ATTRS],
       });
       this.#structureObserversByCard.set(card, observer);
     }
+  }
+
+  /**
+   * Reverts a single card's still-grid-owned injected values back to
+   * unset (only the ones nothing else has since claimed - see
+   * `#applyCardDefaults()`'s own "stillOurs" reasoning) and stops
+   * tracking it. Shared by that method's own removed-card cleanup loop
+   * and `disconnectedCallback()` - see that method's own comment for why
+   * a disconnecting grid must do this too, not just a card leaving one
+   * that's still connected.
+   */
+  #revertInjectedDefaults(card: HTMLElement): void {
+    const injected = this.#injectedByCard.get(card);
+    if (injected) {
+      const cardAsProps = card as unknown as Record<string, unknown>;
+      for (const [key, lastValue] of injected) {
+        if (cardAsProps[key] === lastValue) cardAsProps[key] = undefined;
+      }
+    }
+    this.#injectedByCard.delete(card);
+    this.#cardsWithInjectedDefaults.delete(card);
   }
 
   /**
@@ -313,15 +434,7 @@ class MetCardGridElement extends HTMLElement {
     const currentCards = new Set(this.#directCards());
     for (const card of this.#cardsWithInjectedDefaults) {
       if (currentCards.has(card)) continue;
-      const injected = this.#injectedByCard.get(card);
-      if (injected) {
-        const cardAsProps = card as unknown as Record<string, unknown>;
-        for (const [key, lastValue] of injected) {
-          if (cardAsProps[key] === lastValue) cardAsProps[key] = undefined;
-        }
-      }
-      this.#injectedByCard.delete(card);
-      this.#cardsWithInjectedDefaults.delete(card);
+      this.#revertInjectedDefaults(card);
     }
     for (const card of currentCards) {
       const cardAsProps = card as unknown as Record<string, unknown>;
@@ -421,13 +534,32 @@ class MetCardGridElement extends HTMLElement {
     const alreadyInOrder = current.every((el, i) => el === targetOrder[i]);
     if (alreadyInOrder) return;
 
+    const moveBefore = (
+      this as unknown as {
+        moveBefore?: (node: Node, ref: Node | null) => void;
+      }
+    ).moveBefore?.bind(this);
+
+    // `moveBefore()` is a real, state-preserving reparent (per spec) and
+    // never disturbs native DOM focus - only the `appendChild()` fallback
+    // does (a remove+reinsert, which clears focus even though
+    // defineMetElement.ts's deferred-disconnect mechanism keeps the
+    // React tree itself intact). Captured before the move - walking down
+    // through however many nested shadow roots to the actual focused
+    // descendant, since a top-level `document.activeElement` alone would
+    // only ever report the outermost focused HOST, never the `<a>`
+    // inside its shadow root that a Tab press actually landed on.
+    let focusedElement: Element | null = null;
+    if (!moveBefore) {
+      let active: Element | null = document.activeElement;
+      while (active?.shadowRoot?.activeElement) {
+        active = active.shadowRoot.activeElement;
+      }
+      if (active && this.contains(active)) focusedElement = active;
+    }
+
     this.#childObserver?.disconnect();
     try {
-      const moveBefore = (
-        this as unknown as {
-          moveBefore?: (node: Node, ref: Node | null) => void;
-        }
-      ).moveBefore?.bind(this);
       for (const card of targetOrder) {
         if (moveBefore) {
           moveBefore(card, null);
@@ -437,6 +569,10 @@ class MetCardGridElement extends HTMLElement {
       }
     } finally {
       this.#childObserver?.observe(this, { childList: true });
+    }
+
+    if (focusedElement instanceof HTMLElement) {
+      focusedElement.focus({ preventScroll: true });
     }
   }
 

@@ -47,8 +47,17 @@ describe("buildCardStyleVars", () => {
     expect("--met-card-border-width" in vars).toBe(false);
   });
 
-  it("requires a strictly positive imageHeight (zero is rejected)", () => {
+  it("honors a zero imageHeight - the contract's own declared minimum, not silently dropped", () => {
     const vars = buildCardStyleVars({ imageHeight: 0 }) as Record<
+      string,
+      unknown
+    >;
+    expect(vars["--met-card-image-height"]).toBe("0px");
+    expect(vars["--met-card-image-height-override"]).toBe("0px");
+  });
+
+  it("rejects a negative imageHeight", () => {
+    const vars = buildCardStyleVars({ imageHeight: -5 }) as Record<
       string,
       unknown
     >;

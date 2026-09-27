@@ -357,9 +357,11 @@ export function Card({
 
   const headerEl = (
     <div className="met-card__header" part="header">
-      <HeadingTag className="met-card__title" part="title">
-        {title}
-      </HeadingTag>
+      {title ? (
+        <HeadingTag className="met-card__title" part="title">
+          {title}
+        </HeadingTag>
+      ) : null}
       {subtitle ? (
         <p className="met-card__subtitle" part="subtitle">
           {subtitle}

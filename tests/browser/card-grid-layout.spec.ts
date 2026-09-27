@@ -1373,3 +1373,161 @@ test.describe("entrance animation (fade-up reveal + stagger)", () => {
     expect(during).toContain("3px");
   });
 });
+
+test.describe("CardSection real-browser fixes (::slotted, unlabeled metadata, empty heading)", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/card-grid.html");
+  });
+
+  test("a metadata section with no label lets its value use the full row width, not just the label column", async ({
+    page,
+  }) => {
+    await mountGrid(page, {}, [
+      {
+        attrs: { title: "A" },
+        sections: [
+          {
+            attrs: { variant: "metadata" },
+            html: "A long value with no label at all.",
+          },
+        ],
+      },
+    ]);
+    const widths = await page.evaluate(() => {
+      const section = document.querySelector("met-card-section") as HTMLElement;
+      const sectionRect = section.shadowRoot
+        ?.querySelector('[part="section"]')
+        ?.getBoundingClientRect();
+      const valueRect = section.shadowRoot
+        ?.querySelector('[part="value"]')
+        ?.getBoundingClientRect();
+      return { section: sectionRect?.width, value: valueRect?.width };
+    });
+    // The value column must use (approximately) the section's own full
+    // width - not be squeezed into just the 90px label column, which is
+    // what a stray two-column grid-template-columns would otherwise do
+    // once the label element itself is genuinely absent (no label prop).
+    expect(widths.value).toBeGreaterThan(200);
+    expect(widths.value).toBeCloseTo(widths.section ?? 0, 0);
+  });
+
+  test("a labeled metadata section still keeps its narrow label column (unaffected by the unlabeled fix)", async ({
+    page,
+  }) => {
+    await mountGrid(page, {}, [
+      {
+        attrs: { title: "A" },
+        sections: [
+          {
+            attrs: { variant: "metadata", label: "Place" },
+            html: "Some value",
+          },
+        ],
+      },
+    ]);
+    const widths = await page.evaluate(() => {
+      const section = document.querySelector("met-card-section") as HTMLElement;
+      const labelRect = section.shadowRoot
+        ?.querySelector('[part="label"]')
+        ?.getBoundingClientRect();
+      return labelRect?.width;
+    });
+    // Still the ~90px default label column - well under the full section
+    // width.
+    expect(widths).toBeLessThan(150);
+  });
+
+  test("slotted flow content's first/last child margins are collapsed via ::slotted, and lists get their intended indent", async ({
+    page,
+  }) => {
+    await mountGrid(page, {}, [
+      {
+        attrs: { title: "A" },
+        sections: [
+          {
+            html: "<p>First.</p><ul><li>One</li></ul><p>Last.</p>",
+          },
+        ],
+      },
+    ]);
+    const info = await page.evaluate(() => {
+      const section = document.querySelector("met-card-section") as HTMLElement;
+      const firstP = section.querySelector("p") as HTMLElement;
+      const ps = section.querySelectorAll("p");
+      const lastP = ps[ps.length - 1] as HTMLElement;
+      const ul = section.querySelector("ul") as HTMLElement;
+      return {
+        firstMarginTop: getComputedStyle(firstP).marginTop,
+        lastMarginBottom: getComputedStyle(lastP).marginBottom,
+        ulPaddingInlineStart: getComputedStyle(ul).paddingInlineStart,
+      };
+    });
+    // Before the ::slotted() fix, these plain descendant selectors never
+    // matched slotted light-DOM content at all - margins/list styling
+    // silently depended entirely on page-global CSS instead.
+    expect(info.firstMarginTop).toBe("0px");
+    expect(info.lastMarginBottom).toBe("0px");
+    expect(info.ulPaddingInlineStart).not.toBe("0px");
+  });
+
+  test("a card with no title at all renders no empty heading element, but the header track still exists for alignment", async ({
+    page,
+  }) => {
+    await mountGrid(page, {}, [
+      { attrs: {}, sections: [{ html: "Section only, no title." }] },
+      { attrs: { title: "Has a title" }, sections: [{ html: "x" }] },
+    ]);
+    const info = await page.evaluate(() => {
+      const cards = Array.from(document.querySelectorAll("met-card"));
+      return cards.map((c) => {
+        const header = c.shadowRoot?.querySelector('[part="header"]');
+        const heading = header?.querySelector(
+          "h1, h2, h3, h4, h5, h6",
+        ) as HTMLElement | null;
+        return {
+          headerExists: !!header,
+          headingExists: !!heading,
+          headingText: heading?.textContent ?? null,
+        };
+      });
+    });
+    expect(info[0].headerExists).toBe(true);
+    expect(info[0].headingExists).toBe(false);
+    expect(info[1].headingExists).toBe(true);
+    expect(info[1].headingText).toBe("Has a title");
+  });
+
+  test("a Card nested inside a CardSection's own flow content (not a direct grid child) does not bind to the outer grid's media-track broadcast", async ({
+    page,
+  }) => {
+    // The outer grid's own only DIRECT card has an image, so its
+    // hasMedia broadcast is true - but the INNER card, nested inside the
+    // outer card's own CardSection flow content, is not one of the outer
+    // grid's direct items at all (CardGrid.element.ts's #directCards()
+    // only ever counts Array.from(this.children)) and must not receive
+    // that outer broadcast merely because host.closest("met-card-grid")
+    // would otherwise find it several levels up.
+    await mountGrid(page, {}, [
+      {
+        attrs: { title: "Outer", image: IMG },
+        sections: [
+          {
+            html: '<met-card title="Inner"><met-card-section>nested</met-card-section></met-card>',
+          },
+        ],
+      },
+    ]);
+    await page.waitForFunction(() =>
+      Array.from(document.querySelectorAll("met-card")).every(
+        (c) => c.shadowRoot?.querySelector('[part="header"]') != null,
+      ),
+    );
+    const innerHasMediaPlaceholder = await page.evaluate(() => {
+      const inner = document.querySelector(
+        'met-card[title="Inner"]',
+      ) as HTMLElement;
+      return inner.shadowRoot?.querySelector('[part="media"]') != null;
+    });
+    expect(innerHasMediaPlaceholder).toBe(false);
+  });
+});

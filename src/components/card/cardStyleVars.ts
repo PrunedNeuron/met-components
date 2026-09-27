@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { isNonNegative, isPositive, makeVarSetter } from "../../shared/cssVars";
+import { isNonNegative, makeVarSetter } from "../../shared/cssVars";
 import { SHADOW_PRESETS } from "../../shared/shadowPresets";
 
 export type CardStyleProps = {
@@ -82,7 +82,7 @@ export function buildCardStyleVars(props: CardStyleProps): CSSProperties {
   if (isNonNegative(contentPadding)) {
     setVar("--met-card-content-padding", `${contentPadding}px`);
   }
-  if (isPositive(imageHeight)) {
+  if (isNonNegative(imageHeight)) {
     setVar("--met-card-image-height", `${imageHeight}px`);
   }
   if (isNonNegative(imageRadius)) {
@@ -120,7 +120,7 @@ export function buildCardStyleVars(props: CardStyleProps): CSSProperties {
   if (isNonNegative(contentPadding)) {
     setVar("--met-card-content-padding-override", `${contentPadding}px`);
   }
-  if (isPositive(imageHeight)) {
+  if (isNonNegative(imageHeight)) {
     setVar("--met-card-image-height-override", `${imageHeight}px`);
   }
   if (isNonNegative(imageRadius)) {
