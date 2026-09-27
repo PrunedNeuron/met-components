@@ -36,7 +36,7 @@
 
 services:
   dokuwiki:
-    image: php:8.2-apache
+    image: php:7.4.33-apache
     init: true
 
     ports:
