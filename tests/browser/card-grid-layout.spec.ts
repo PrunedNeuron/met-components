@@ -1463,6 +1463,43 @@ test.describe("CardSection real-browser fixes (::slotted, unlabeled metadata, em
     expect(widths).toBeLessThan(150);
   });
 
+  test("a real DokuWiki-shaped slotted <p> metadata value inherits the compact metadata font-size, not the page's own competing global paragraph style", async ({
+    page,
+  }) => {
+    // Mimics a real DokuWiki page's own global typography (injected by
+    // action.php independently of this component), which declares an
+    // explicit font-size directly on `p` - exactly the kind of rule that
+    // beats plain shadow-DOM inheritance for a slotted light-DOM element.
+    await page.addStyleTag({ content: "p { font-size: 1rem; }" });
+    await mountGrid(page, {}, [
+      {
+        attrs: { title: "A" },
+        sections: [
+          {
+            attrs: { variant: "metadata", label: "Place" },
+            html: "<p>University of Oklahoma, USA</p>",
+          },
+        ],
+      },
+    ]);
+    const fontSizes = await page.evaluate(() => {
+      const section = document.querySelector("met-card-section") as HTMLElement;
+      const label = section.shadowRoot?.querySelector(
+        '[part="label"]',
+      ) as HTMLElement;
+      const p = section.querySelector("p") as HTMLElement;
+      return {
+        label: getComputedStyle(label).fontSize,
+        value: getComputedStyle(p).fontSize,
+      };
+    });
+    // 0.875rem at the default 16px root font-size - the metadata
+    // section's own compact scale, not the page's competing 1rem
+    // paragraph style - and the label/value use the identical size.
+    expect(fontSizes.value).toBe("14px");
+    expect(fontSizes.value).toBe(fontSizes.label);
+  });
+
   test("slotted flow content's first/last child margins are collapsed via ::slotted, and lists get their intended indent", async ({
     page,
   }) => {

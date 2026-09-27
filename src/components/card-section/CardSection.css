@@ -65,6 +65,36 @@
   line-height: 1.5;
 }
 
+/* The directly slotted metadata value (a real DokuWiki-authored light-DOM
+   `<p>`, not shadow-tree content) sits in the flat tree as a child of
+   `.met-card-section__value`'s own `<slot>`, so it would ordinarily just
+   INHERIT this variant's compact font-size/line-height above - except a
+   host page's own global typography (e.g. DokuWiki's page-content styles)
+   typically declares its own explicit font-size directly on `p`, which
+   wins over inheritance for that element.
+   `!important` here is load-bearing, not stylistic preference - confirmed
+   empirically (a minimal reproduction outside this project's own build):
+   for a NORMAL-importance declaration, a light-DOM/host-document rule
+   that directly targets a slotted element beats a shadow-tree
+   `::slotted()` rule targeting the same element, REGARDLESS of the
+   `::slotted()` rule's own higher specificity - shadow-including tree
+   order, not specificity, decides the winner there. Per the CSS Cascade
+   spec, marking the shadow-tree declaration `!important` reverses that
+   tree-order priority, which is the only way (short of asking every
+   consuming page to raise its own `p` rule's specificity) for a Shadow-
+   DOM component to reliably override a page's own direct element
+   styling on light-DOM content it did not author. `inherit`, not a
+   literal value, still keeps `--met-card-section-font-size` fully
+   author-overridable - this only forces INHERITANCE itself to win, not
+   what gets inherited. Scoped to variant="metadata" only - default/
+   emphasis are untouched. */
+.met-card-section[data-variant="metadata"]
+  .met-card-section__value
+  ::slotted(*) {
+  font-size: inherit !important;
+  line-height: inherit !important;
+}
+
 /* `label` is optional even with variant="metadata" (CardSection.tsx's own
    `showLabel` only renders `.met-card-section__label` when both are
    true) - without it, the two-column grid above would still stand, and
