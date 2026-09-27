@@ -38,7 +38,7 @@ met-card-grid {
       var(--met-card-grid-col-count)
   );
   grid-template-columns: repeat(
-    auto-fit,
+    var(--met-card-grid-fill-mode-attr, auto-fit),
     minmax(
       max(
         var(--met-card-grid-min-width-resolved),

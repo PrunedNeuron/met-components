@@ -1829,3 +1829,153 @@ test.describe("Card title-size (generic CSS font-size passthrough)", () => {
     expect(await titleFontSize(page)).toBe("16px");
   });
 });
+
+test.describe("CardGrid fill-width (auto-fit vs auto-fill unused-track behavior)", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/card-grid.html");
+  });
+
+  async function cardWidths(page: Page): Promise<number[]> {
+    return page.evaluate(() =>
+      Array.from(document.querySelectorAll("met-card")).map(
+        (card) => card.getBoundingClientRect().width,
+      ),
+    );
+  }
+
+  async function hostWidth(page: Page): Promise<number> {
+    return page.evaluate(
+      () =>
+        (document.getElementById("host") as HTMLElement).getBoundingClientRect()
+          .width,
+    );
+  }
+
+  test("default/omitted fill-width still expands two cards in a 3-column-capable grid (unchanged existing behavior)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await mountGrid(
+      page,
+      { columns: "3", "min-card-width": "300", gap: "20" },
+      [{ attrs: { title: "A" } }, { attrs: { title: "B" } }],
+    );
+    const widths = await cardWidths(page);
+    const host = await hostWidth(page);
+    // No fill-width attribute at all - the empty third track collapses
+    // (auto-fit) and the two present cards expand to roughly half the
+    // available width each.
+    const expectedHalf = (host - 20) / 2;
+    expect(Math.abs(widths[0] - expectedHalf)).toBeLessThan(2);
+    expect(Math.abs(widths[1] - expectedHalf)).toBeLessThan(2);
+  });
+
+  test('fill-width="false" preserves the unused third track - real leftover horizontal space remains instead of the two cards stretching wider', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await mountGrid(
+      page,
+      {
+        columns: "3",
+        "min-card-width": "300",
+        gap: "20",
+        "fill-width": "false",
+      },
+      [{ attrs: { title: "A" } }, { attrs: { title: "B" } }],
+    );
+    const widths = await cardWidths(page);
+    const host = await hostWidth(page);
+    const expectedThird = (host - 2 * 20) / 3;
+    // The two rendered cards plus the gap between them leave roughly a
+    // whole extra column-width of genuinely unused space - not absorbed
+    // by either card.
+    const usedWidth = widths[0] + 20 + widths[1];
+    expect(host - usedWidth).toBeGreaterThan(expectedThird - 5);
+  });
+
+  test('fill-width="false" keeps the two cards at approximately one-third width each, not stretched to half', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await mountGrid(
+      page,
+      {
+        columns: "3",
+        "min-card-width": "300",
+        gap: "20",
+        "fill-width": "false",
+      },
+      [{ attrs: { title: "A" } }, { attrs: { title: "B" } }],
+    );
+    const widths = await cardWidths(page);
+    const host = await hostWidth(page);
+    const expectedThird = (host - 2 * 20) / 3;
+    expect(Math.abs(widths[0] - expectedThird)).toBeLessThan(2);
+    expect(Math.abs(widths[1] - expectedThird)).toBeLessThan(2);
+  });
+
+  test("narrowing the grid still reduces the effective column count responsively, even with fill-width=false", async ({
+    page,
+  }) => {
+    await mountGrid(
+      page,
+      {
+        columns: "3",
+        "min-card-width": "300",
+        gap: "20",
+        "fill-width": "false",
+      },
+      [
+        { attrs: { title: "A" } },
+        { attrs: { title: "B" } },
+        { attrs: { title: "C" } },
+      ],
+    );
+
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.waitForTimeout(50);
+    const wideTops = await page.evaluate(() =>
+      Array.from(document.querySelectorAll("met-card")).map(
+        (c) => c.getBoundingClientRect().top,
+      ),
+    );
+    expect(Math.abs(wideTops[0] - wideTops[1])).toBeLessThan(2);
+    expect(Math.abs(wideTops[1] - wideTops[2])).toBeLessThan(2);
+
+    // At 500px with a 300px floor, at most one column fits - every card
+    // must stack into its own row, still responsively, despite
+    // fill-width=false's unused-track preservation at the wider size
+    // above.
+    await page.setViewportSize({ width: 500, height: 900 });
+    await page.waitForTimeout(50);
+    const narrowTops = await page.evaluate(() =>
+      Array.from(document.querySelectorAll("met-card")).map(
+        (c) => c.getBoundingClientRect().top,
+      ),
+    );
+    expect(narrowTops[1]).toBeGreaterThan(narrowTops[0]);
+    expect(narrowTops[2]).toBeGreaterThan(narrowTops[1]);
+  });
+
+  test('explicitly setting fill-width="true" matches the existing default behavior', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await mountGrid(
+      page,
+      {
+        columns: "3",
+        "min-card-width": "300",
+        gap: "20",
+        "fill-width": "true",
+      },
+      [{ attrs: { title: "A" } }, { attrs: { title: "B" } }],
+    );
+    const widths = await cardWidths(page);
+    const host = await hostWidth(page);
+    const expectedHalf = (host - 20) / 2;
+    expect(Math.abs(widths[0] - expectedHalf)).toBeLessThan(2);
+    expect(Math.abs(widths[1] - expectedHalf)).toBeLessThan(2);
+  });
+});

@@ -139,6 +139,16 @@ export const cardGridContract = defineComponentContract<CardGridProps>()({
       description:
         '"auto" (default): every direct card reserves the media track iff any direct card currently has media. "always" forces the media track on regardless of actual card content.',
     },
+    fillWidth: {
+      attribute: "fill-width",
+      kind: "boolean",
+      default: true,
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        "true (default): unused column slots collapse and the remaining cards expand to fill the available width. false: unused slots are preserved instead, so a partially filled row keeps the width implied by the configured column capacity rather than stretching its cards wider.",
+    },
   },
   cssProperties: [
     {

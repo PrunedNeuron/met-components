@@ -339,6 +339,7 @@ export const cardDefaults: CardDefaults = {
 export const cardGridDefaults: CardGridDefaults = {
   minCardWidth: 240,
   mediaTrack: "auto",
+  fillWidth: true,
   // No literal contract default and no clean px correspondence (all
   // three are `rem`-based CSS fallbacks in card-grid.css, and `columns`'s
   // own CSS fallback, 999, is a "no effective cap" sentinel rather than a

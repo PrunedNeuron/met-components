@@ -15,8 +15,15 @@
  * value.
  *
  * Intrinsically responsive to the grid's own available inline size via
- * CSS Grid `auto-fit`/`minmax()` - no viewport media queries, no JS row
- * detection. `columns` (a preferred maximum, not a guarantee) is
+ * CSS Grid `repeat()`/`minmax()` - no viewport media queries, no JS row
+ * detection. `repeat()`'s own fill keyword is `auto-fit` by default
+ * (`fillWidth=true`, unused tracks collapse and the remaining cards
+ * expand to fill the row) or `auto-fill` (`fillWidth=false`, unused
+ * tracks are preserved instead - see `--met-card-grid-fill-mode-attr`
+ * below) - the two keywords differ ONLY in whether an empty track that
+ * could fit another card collapses or not; the responsive column-count
+ * math (this comment's own next paragraph) is identical either way.
+ * `columns` (a preferred maximum, not a guarantee) is
  * expressed the same way FigureGrid's own flex-basis formula already
  * works, translated to real grid tracks (subgrid requires a genuine
  * grid ancestor, so this can't stay flexbox): the ideal per-column width
@@ -51,7 +58,7 @@ met-card-grid {
       var(--met-card-grid-col-count)
   );
   grid-template-columns: repeat(
-    auto-fit,
+    var(--met-card-grid-fill-mode-attr, auto-fit),
     minmax(
       max(
         var(--met-card-grid-min-width-resolved),

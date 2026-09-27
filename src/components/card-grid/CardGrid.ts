@@ -28,4 +28,12 @@ export type CardGridProps = {
    * semantics.
    */
   mediaTrack?: "auto" | "always";
+  /**
+   * `true` (default): unused column tracks collapse and the remaining
+   * cards expand to fill the available width. `false`: unused tracks are
+   * preserved instead - a partially filled row keeps the width implied
+   * by the grid's configured column capacity, rather than stretching its
+   * cards wider.
+   */
+  fillWidth?: boolean;
 };

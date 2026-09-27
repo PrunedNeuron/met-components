@@ -301,6 +301,19 @@ class MetCardGridElement extends HTMLElement {
     const rowGap = resolved.rowGap ?? resolved.gap;
     setNumber("--met-card-grid-column-gap-attr", columnGap, "px");
     setNumber("--met-card-grid-row-gap-attr", rowGap, "px");
+    // A literal `auto-fit`/`auto-fill` token, substituted directly into
+    // `inc/card-grid.css`'s own `repeat(var(--met-card-grid-fill-mode-attr,
+    // auto-fit), ...)` - valid CSS: a custom property's value is plain
+    // token substitution, so this works exactly like the numeric `-attr`
+    // properties above despite not being a length/number itself.
+    // `resolved.fillWidth === false` is the only case that switches away
+    // from the default (`auto-fit`, this contract's own declared
+    // default) - anything else (`true`, or unresolved/undefined) keeps
+    // today's existing behavior unchanged.
+    this.style.setProperty(
+      "--met-card-grid-fill-mode-attr",
+      resolved.fillWidth === false ? "auto-fill" : "auto-fit",
+    );
   }
 
   #directCards(): HTMLElement[] {
