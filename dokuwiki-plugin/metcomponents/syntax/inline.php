@@ -83,13 +83,26 @@ class syntax_plugin_metcomponents_inline extends SyntaxPlugin
         // readable from its own file alone.
         $inner = trim(preg_replace('/^<(?:met|wc)\s+/', '', substr($match, 0, -1)));
         [$name, $attrs] = array_pad(preg_split('/\s+/', $inner, 2), 2, '');
-        return ['name' => $name, 'attrs' => $attrs];
+        // Per-specific-open-container check - see
+        // syntax/container.php's own handle()/isChildAllowed() comment
+        // for the full reasoning (leaf.php's identical check applies it
+        // to the block-leaf case). Today's manifest happens to already
+        // exclude every "leaf"/"normal" component from every container's
+        // `allowedChildren` (Math never appears in any of them), so this
+        // is a no-op change in practice, but keeps this class correct
+        // against a future manifest that changes that.
+        $valid = metcomponents_component_manifest::isChildAllowed($handler, $name);
+        return ['name' => $name, 'attrs' => $attrs, 'valid' => $valid];
     }
 
     public function render($format, Doku_Renderer $renderer, $data): bool
     {
         if ($format !== 'xhtml') {
             return false;
+        }
+
+        if ($data['valid'] === false) {
+            return true;
         }
 
         $tag = metcomponents_component_manifest::outputTag($data['name']);

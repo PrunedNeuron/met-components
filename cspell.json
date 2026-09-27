@@ -216,7 +216,9 @@
     "linkifies",
     "linkified",
     "catchable",
-    "browsable"
+    "browsable",
+    "alignable",
+    "reparent"
   ],
   "flagWords": [],
   "overrides": [

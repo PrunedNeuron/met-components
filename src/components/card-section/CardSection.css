@@ -1,0 +1,153 @@
+:host {
+  display: block;
+}
+
+.met-card-section {
+  /* Never declares --met-card-text itself (see card-base.css's own
+     comment) - only ever consumes it, with a Tier-1 fallback for a
+     standalone <met-card-section> with no <met-card> ancestor to
+     genuinely inherit a value from. */
+  color: var(--met-card-text, var(--met-color-text));
+}
+
+.met-card-section__value {
+  /* Genuine DokuWiki flow content (prose, lists, nested met-components)
+     renders exactly as authored - no synthesized/flattened markup. */
+  line-height: 1.5;
+}
+
+/* `::slotted(...)`, not a plain descendant combinator - the authored
+   flow content (prose, lists, nested met-components) projected through
+   `.met-card-section__value`'s own `<slot />` is light-DOM content, and
+   an ordinary selector inside this shadow stylesheet cannot match across
+   the slot boundary at all (it would simply never match anything, ever -
+   confirmed: these rules were dead code before this fix). `::slotted()`
+   only matches the DIRECTLY assigned top-level nodes (never their own
+   descendants), which is exactly what's needed here: the first/last
+   *slotted* element's own OUTER margin, and any directly-slotted `ul`/
+   `ol`.
+   `!important` on the two outer-margin resets specifically (not the list
+   indent rules below, which don't compete with anything) - same
+   shadow-tree-vs-light-DOM cascade issue as the metadata font-size fix
+   above: a host page's own typography commonly gives `<p>` (or other
+   flow elements) an explicit margin, which - per the CSS Cascade spec's
+   shadow-tree importance reversal - beats a normal-importance
+   `::slotted()` rule regardless of specificity. Scoped to exactly
+   `:first-child`/`:last-child` (never `*`) so only the OUTER edges are
+   touched - margins BETWEEN multiple slotted siblings are always left
+   exactly as authored/as the page's own typography renders them. */
+.met-card-section__value ::slotted(:first-child) {
+  margin-top: 0 !important;
+}
+
+.met-card-section__value ::slotted(:last-child) {
+  margin-bottom: 0 !important;
+}
+
+.met-card-section__value ::slotted(ul),
+.met-card-section__value ::slotted(ol) {
+  padding-inline-start: 1.25em;
+  margin: 0.35em 0;
+}
+
+/* variant="metadata": a generic two-column label/value treatment - the
+   compact type size/label width/gap match the original hand-built
+   Research Stays page's own metadata rows; every other variant is
+   unaffected. `--met-card-section-label-width` has its own dedicated
+   `label-width` prop (see card-base.css's own comment); the other two
+   tokens have no prop at all, by design - authors override them with a
+   plain CSS custom-property declaration on the light-DOM host (or an
+   ancestor), which cascades in cleanly since nothing here (or in
+   card-base.css) ever SETS them unconditionally, only reads them with a
+   fallback. `minmax(0, 1fr)`, not a bare `1fr`, for the value column - a
+   bare `1fr` resolves its minimum from the column's own min-content size
+   (an unbroken long institution name/place string), which can blow the
+   column past the label column's own intended width; `0` removes that
+   floor so the browser wraps/shrinks the text instead of overflowing. */
+.met-card-section[data-variant="metadata"] {
+  display: grid;
+  grid-template-columns: var(--met-card-section-label-width, 90px) minmax(
+      0,
+      1fr
+    );
+  gap: 0.25em var(--met-card-section-column-gap, 12px);
+  align-items: baseline;
+  font-size: var(--met-card-section-font-size, 0.875rem);
+  line-height: 1.5;
+}
+
+/* The directly slotted metadata value (a real DokuWiki-authored light-DOM
+   `<p>`, not shadow-tree content) sits in the flat tree as a child of
+   `.met-card-section__value`'s own `<slot>`, so it would ordinarily just
+   INHERIT this variant's compact font-size/line-height above - except a
+   host page's own global typography (e.g. DokuWiki's page-content styles)
+   typically declares its own explicit font-size directly on `p`, which
+   wins over inheritance for that element.
+   `!important` here is load-bearing, not stylistic preference - confirmed
+   empirically (a minimal reproduction outside this project's own build):
+   for a NORMAL-importance declaration, a light-DOM/host-document rule
+   that directly targets a slotted element beats a shadow-tree
+   `::slotted()` rule targeting the same element, REGARDLESS of the
+   `::slotted()` rule's own higher specificity - shadow-including tree
+   order, not specificity, decides the winner there. Per the CSS Cascade
+   spec, marking the shadow-tree declaration `!important` reverses that
+   tree-order priority, which is the only way (short of asking every
+   consuming page to raise its own `p` rule's specificity) for a Shadow-
+   DOM component to reliably override a page's own direct element
+   styling on light-DOM content it did not author. `inherit`, not a
+   literal value, still keeps `--met-card-section-font-size` fully
+   author-overridable - this only forces INHERITANCE itself to win, not
+   what gets inherited. Scoped to variant="metadata" only - default/
+   emphasis are untouched. */
+.met-card-section[data-variant="metadata"]
+  .met-card-section__value
+  ::slotted(*) {
+  font-size: inherit !important;
+  line-height: inherit !important;
+}
+
+/* `label` is optional even with variant="metadata" (CardSection.tsx's own
+   `showLabel` only renders `.met-card-section__label` when both are
+   true) - without it, the two-column grid above would still stand, and
+   the sole remaining `.met-card-section__value` grid item would auto-
+   place into the first (90px-wide) column rather than using the row's
+   full width. Collapsing to a single implicit column whenever no label
+   element is actually present lets the value use the whole row. */
+.met-card-section[data-variant="metadata"]:not(:has(.met-card-section__label)) {
+  grid-template-columns: 1fr;
+}
+
+.met-card-section__label {
+  font-weight: 600;
+  color: var(--met-card-muted, var(--met-color-text-muted));
+}
+
+.met-card-section__label[data-align="right"] {
+  text-align: right;
+}
+
+.met-card-section[data-variant="emphasis"] .met-card-section__value {
+  font-weight: 600;
+  color: var(--met-card-text, var(--met-color-text));
+}
+
+/* Same shadow-tree-vs-light-DOM cascade issue as the metadata font-size
+   fix above: the slotted value is typically a real DokuWiki-authored
+   light-DOM `<p>`, which would ordinarily just INHERIT the 600 weight
+   set on `.met-card-section__value` above - except a host page's own
+   global typography commonly declares its own explicit `font-weight`
+   directly on `p`, which wins over plain inheritance for that element
+   regardless of the ::slotted() rule's own higher specificity (per the
+   CSS Cascade spec's shadow-tree importance reversal - `!important` on
+   THIS side is what reverses it back). `inherit`, not a literal `600`,
+   so this stays a pure pass-through of whatever `.met-card-section__value`
+   above resolves to - nothing here duplicates or hardcodes that value.
+   Scoped to variant="emphasis" only - default/metadata are untouched;
+   only `font-weight` is forced (not `color` or anything else), matching
+   the narrow "outer margin normalization only" precedent above rather
+   than taking ownership of all slotted typography. */
+.met-card-section[data-variant="emphasis"]
+  .met-card-section__value
+  ::slotted(*) {
+  font-weight: inherit !important;
+}

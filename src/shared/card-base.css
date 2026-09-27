@@ -1,0 +1,72 @@
+/*
+ * Shared between Card.css and CardSection.css - both components inject
+ * this into their own separate Shadow DOM root (see figure-base.css's
+ * own comment for the identical reasoning). Tier-2 `--met-card-*` tokens
+ * default to the same Tier-1 primitives Figure/FigureGrid already use,
+ * so cards visually cohere with the rest of the design system without
+ * duplicating literal values.
+ */
+@import "./generated-tokens.css";
+
+:host {
+  /* --- Tier 2: component tokens -------------------------------------
+     Always declared with a real value. Preset-variant defaults (below)
+     are declared separately and never referenced with a CSS fallback
+     elsewhere - see Card.css's own override-var comment for why. */
+  --met-card-radius: var(--met-radius-md);
+  --met-card-shadow: 0 0 0 0 rgba(0, 0, 0, 0);
+  --met-card-bg: var(--met-color-surface);
+  --met-card-media-bg: var(--met-color-surface-muted, #eee);
+  --met-card-placeholder-bg: var(--met-color-surface-muted, #eee);
+  /* --met-card-text/--met-card-muted are DELIBERATELY NOT declared here,
+     even though every other Tier-2 token is - see Card.css's own `:host`
+     for the real default and this file's own header comment for why.
+     `var(--x, fallback)` inside `--x`'s OWN declaration is not "inherit
+     the ancestor value, or this fallback" - it is a genuine CSS cyclic
+     custom-property reference (a property that depends on itself, even
+     guarded by a fallback, computes to its guaranteed-invalid value per
+     the Custom Properties spec) - a real bug this file used to have here.
+     Because this one file is adopted into TWO separate shadow roots
+     (Card's and CardSection's), and CardSection is a light-DOM descendant
+     of Card, the correct way to let an explicit Card `textColor`/
+     `mutedColor` (written onto Card's own host - see cardStyleVars.ts)
+     genuinely reach CardSection is for CardSection to never redeclare
+     these properties at all - see CardSection.css's own consumption
+     sites, each with its own `var(--met-card-text, var(--met-color-text))`
+     -style fallback for the standalone (no Card ancestor) case. */
+  --met-card-accent: var(--met-color-accent);
+  --met-card-border-width: 0px;
+  --met-card-border-color: rgba(0, 0, 0, 1);
+  --met-card-border-opacity: 0.08;
+  --met-card-padding: 0px;
+  --met-card-content-padding: 1rem;
+  --met-card-title-size: 1.0625rem;
+  --met-card-title-weight: 600;
+  --met-card-header-gap: 0.25rem;
+  --met-card-section-spacing: 0.75rem;
+  --met-card-image-height: 200px;
+  --met-card-image-radius: 0px;
+  --met-card-hover-intensity: 1;
+  --met-card-hover-lift: 4px;
+  --met-card-easing: var(--met-easing-standard);
+  --met-card-hover-duration: var(--met-duration-fast);
+
+  /* Compact metadata-variant label column (CardSection.css's own
+     data-variant="metadata" rule) - matches the original hand-built
+     Research Stays page's own metadata rows, not an overly wide generic
+     default. Has its own dedicated `label-width` prop (labelWidth ->
+     inline style), so declaring a real value here is safe: inline style
+     always wins regardless of this declaration.
+     `--met-card-section-column-gap`/`--met-card-section-font-size`
+     (consumed by CardSection.css) are DELIBERATELY NOT declared here -
+     unlike label-width, they have no dedicated prop/inline-style override
+     path, so an unconditional value here would out-specificity a plain
+     external author rule targeting the same host with no attribute/class
+     qualifier (`:host {}`'s own specificity beats a bare type selector).
+     Leaving them genuinely unset means CardSection.css's own
+     `var(--met-card-section-column-gap, 12px)`-style fallback is the ONLY
+     place a value is ever set for them, so an author's own CSS
+     (targeting the light-DOM host or an ancestor) always cascades in
+     with zero specificity contest - see that file's own comment. */
+  --met-card-section-label-width: 90px;
+}

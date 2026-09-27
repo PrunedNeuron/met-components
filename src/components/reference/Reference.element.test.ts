@@ -178,6 +178,47 @@ describe("<met-bibliography>/<met-reference>", () => {
     ).toBeNull();
   });
 
+  it("updates settings/numbering/role after a cross-parent move from one bibliography to another, without destroying the element", async () => {
+    // Regression for the same "[host]-only effect dependency" bug class
+    // Card already had fixed for its own grid-coordination hook - see
+    // useReferenceHostState's own comment on why `parentEl`, not just
+    // `host`, must be in the effect's dependency array.
+    const { bibliography: bibliographyA, reference } = mount();
+    const bibliographyB = document.createElement("met-bibliography");
+    bibliographyB.setAttribute("label", "Other References");
+    bibliographyB.setAttribute("numbered", "false");
+    const otherRef = document.createElement("met-reference");
+    otherRef.id = "ref-other";
+    otherRef.setAttribute("authors", "Other, A.");
+    otherRef.setAttribute("year", "2020");
+    bibliographyB.append(otherRef);
+    document.body.append(bibliographyB);
+
+    await waitFor(() =>
+      expect(
+        reference.shadowRoot?.querySelector(".met-reference__number"),
+      ).not.toBeNull(),
+    );
+    const shadowRootBefore = reference.shadowRoot;
+
+    // A plain synchronous reparent - defineMetElement.ts's deferred-
+    // disconnect fallback (disconnectedCallback's cleanup deferred by one
+    // microtask, cancelled if connectedCallback fires again before it
+    // runs) keeps this the SAME React root/custom element instance rather
+    // than tearing it down and recreating it.
+    bibliographyB.append(reference);
+
+    await waitFor(() =>
+      expect(
+        reference.shadowRoot?.querySelector(".met-reference__number"),
+      ).toBeNull(),
+    );
+    expect(reference.shadowRoot).toBe(shadowRootBefore);
+    expect(reference).toHaveAttribute("role", "listitem");
+    expect(reference.parentElement).toBe(bibliographyB);
+    expect(bibliographyA.contains(reference)).toBe(false);
+  });
+
   it("defaults an unknown/missing reference type to @misc in generated BibTeX", async () => {
     const clipboard = { writeText: vi.fn().mockResolvedValue(undefined) };
     Object.defineProperty(navigator, "clipboard", {

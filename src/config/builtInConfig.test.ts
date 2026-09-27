@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { bibliographyContract } from "../contracts/bibliography.contract";
+import { cardContract } from "../contracts/card.contract";
+import { cardGridContract } from "../contracts/card-grid.contract";
+import { cardSectionContract } from "../contracts/card-section.contract";
 import { carouselContract } from "../contracts/carousel.contract";
 import { citeContract } from "../contracts/cite.contract";
 import {
@@ -16,6 +19,9 @@ import {
   bibliographyDefaults,
   builtInComponentDefaults,
   builtInConfig,
+  cardDefaults,
+  cardGridDefaults,
+  cardSectionDefaults,
   carouselDefaults,
   citeDefaults,
   figureDefaults,
@@ -38,6 +44,9 @@ const COMPONENTS: NamedContract[] = [
   { name: "cite", defaults: citeDefaults },
   { name: "bibliography", defaults: bibliographyDefaults },
   { name: "xref", defaults: xrefDefaults },
+  { name: "card", defaults: cardDefaults },
+  { name: "card-grid", defaults: cardGridDefaults },
+  { name: "card-section", defaults: cardSectionDefaults },
 ];
 
 const CONTRACTS_BY_NAME: Record<
@@ -60,6 +69,13 @@ const CONTRACTS_BY_NAME: Record<
     Record<string, unknown>
   >,
   xref: xrefContract as unknown as ComponentContract<Record<string, unknown>>,
+  card: cardContract as unknown as ComponentContract<Record<string, unknown>>,
+  "card-grid": cardGridContract as unknown as ComponentContract<
+    Record<string, unknown>
+  >,
+  "card-section": cardSectionContract as unknown as ComponentContract<
+    Record<string, unknown>
+  >,
 };
 
 describe("builtInConfig - shape validation against contracts", () => {

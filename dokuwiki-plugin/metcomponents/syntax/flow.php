@@ -279,16 +279,50 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                 // state of its own, so injecting one extra, correctly
                 // positioned 'section_close' call right before our own
                 // EXIT is sufficient.
+                // Per-specific-open-container check - see
+                // container.php's own handle()/isChildAllowed() comment
+                // for the full reasoning; this container's own combined
+                // open-scope frame is pushed as kind 'flow' - when THIS
+                // frame is itself valid, any further-nested leaf/
+                // container instance checked against isChildAllowed()
+                // while inside it comes back unrestricted, matching this
+                // class's own deliberate "flow doesn't use
+                // allowedChildren" design. When it's NOT valid (e.g. a
+                // `<met tabs>` opened directly under a `<met card>`,
+                // which only allows card-section), isChildAllowed()'s own
+                // walk skips straight past this frame to find the real
+                // nearest-VALID ancestor instead - never trusting an
+                // about-to-be-dropped wrapper as anyone's effective
+                // parent, in either direction (components or flow).
+                $valid = metcomponents_component_manifest::isChildAllowed($handler, $name);
+                $suppressionStartedHere = metcomponents_component_manifest::pushOpenScope($handler, $name, 'flow', $valid);
                 $stack = $handler->getStatus(self::STACK_STATUS_KEY) ?? [];
                 $sectionWasOpen = (bool) $handler->getStatus('section');
                 $handler->setStatus('section', false);
-                $stack[] = ['name' => $name, 'sectionWasOpen' => $sectionWasOpen];
+                $stack[] = [
+                    'name' => $name,
+                    'sectionWasOpen' => $sectionWasOpen,
+                    'valid' => $valid,
+                    'suppressionStartedHere' => $suppressionStartedHere,
+                ];
                 $handler->setStatus(self::STACK_STATUS_KEY, $stack);
-                return ['state' => $state, 'name' => $name, 'attrs' => $attrs];
+                return [
+                    'state' => $state,
+                    'name' => $name,
+                    'attrs' => $attrs,
+                    'valid' => $valid,
+                    'suppressionStartedHere' => $suppressionStartedHere,
+                ];
 
             case DOKU_LEXER_EXIT:
+                metcomponents_component_manifest::popOpenScope($handler);
                 $stack = $handler->getStatus(self::STACK_STATUS_KEY) ?? [];
-                $frame = array_pop($stack) ?? ['name' => '', 'sectionWasOpen' => false];
+                $frame = array_pop($stack) ?? [
+                    'name' => '',
+                    'sectionWasOpen' => false,
+                    'valid' => true,
+                    'suppressionStartedHere' => false,
+                ];
                 $handler->setStatus(self::STACK_STATUS_KEY, $stack);
 
                 // Close whatever section OUR OWN content opened (if any)
@@ -300,7 +334,12 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                 }
                 $handler->setStatus('section', $frame['sectionWasOpen']);
 
-                return ['state' => $state, 'name' => $frame['name']];
+                return [
+                    'state' => $state,
+                    'name' => $frame['name'],
+                    'valid' => $frame['valid'],
+                    'suppressionStartedHere' => $frame['suppressionStartedHere'],
+                ];
         }
 
         // DOKU_LEXER_UNMATCHED: real prose text no accepted nested mode's
@@ -309,6 +348,18 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
         // 'cdata' instruction (not returned as this plugin's own data,
         // unlike container.php's own UNMATCHED case, which has no literal
         // prose to preserve at all and returns false to add nothing).
+        //
+        // ...unless the scope this text would land in is itself an
+        // invalid wrapper about to be dropped entirely from the rendered
+        // output (see isCurrentScopeValid()'s own comment) - flattening
+        // loose prose directly into whatever that wrapper's own
+        // components-only ancestor turns out to be once it disappears is
+        // exactly as structurally wrong as a stray nested component
+        // would be there, so this drops it the same fail-safe way
+        // container.php's own UNMATCHED case drops insignificant content.
+        if (!metcomponents_component_manifest::isCurrentScopeValid($handler)) {
+            return false;
+        }
         $handler->addCall('cdata', [$match], $pos);
         return false;
     }
@@ -317,6 +368,34 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
     {
         if ($format !== 'xhtml') {
             return false;
+        }
+
+        // Not a legal child of its own genuinely nearest-enclosing
+        // container. Unlike container.php's own identical-looking check
+        // (whose "components"-only content is ALREADY exhaustively
+        // self-validated per nested met-component, since accepts()
+        // admits no other content type there), genuine flow content can
+        // also carry arbitrary interleaved prose/formatting/lists/
+        // headings/links that are NOT individually checked against
+        // isChildAllowed() at all - so dropping only this wrapper's own
+        // tag and letting that content "render unwrapped" would flatten
+        // it straight into whatever more-distant valid ancestor
+        // isChildAllowed()'s own walk finds, exactly the reach-through
+        // bug this round's review found. Instead, beginRenderSuppression()/
+        // endRenderSuppression() below buffer-swap $renderer->doc for the
+        // ENTER..EXIT span the very first invalid frame in a (possibly
+        // multi-level) chain opens, discarding this wrapper's ENTIRE
+        // subtree - see pushOpenScope()'s and beginRenderSuppression()'s
+        // own comments in inc/component.php for the full mechanism.
+        if ($data['state'] === DOKU_LEXER_ENTER) {
+            metcomponents_component_manifest::beginRenderSuppression($renderer, $data['suppressionStartedHere']);
+        }
+
+        if ($data['valid'] === false) {
+            if ($data['state'] === DOKU_LEXER_EXIT) {
+                metcomponents_component_manifest::endRenderSuppression($renderer, $data['suppressionStartedHere']);
+            }
+            return true;
         }
 
         if ($data['state'] === DOKU_LEXER_ENTER) {

@@ -249,6 +249,12 @@ reference to keep in sync.
   two independently-lazy-loaded custom elements upgrades first) rather
   than through React JSX, since Swiper Core needs to directly own
   `.swiper-wrapper`'s children.
+- `<met-card-grid>` / `<met-card>` / `<met-card-section>` — a generic,
+  domain-agnostic card collection system (no `research-stay`/`project-card`
+  component exists; the same three components express both a research-
+  stays page and a projects page through props/variants alone). See §14
+  for the full architecture, including why `<met-card-grid>` is the one
+  collection component with no Shadow DOM at all.
 
 FigureGrid has two mutually exclusive render paths per instance (never
 both at once) — see §11 for the nested-composition one, and design.md
@@ -1348,6 +1354,103 @@ outputs above, there's no "keep this wired up" step - it's purely
 additional, generated export.
 
 ---
+
+## 14. The generic card system: CSS subgrid, no JS measurement
+
+`<met-card-grid>` (collection layout/sorting), `<met-card>` (presentation),
+and `<met-card-section>` (one alignable content track) replace what used to
+be hand-built, page-specific HTML/CSS/JS (an External Research Stays page,
+a RealPEP Projects page) whose JS measured rendered geometry
+(`getBoundingClientRect()`), grouped cards into visual rows, and set
+computed `min-height` values to keep corresponding sections aligned across
+a row — reactively rerun on font load, image load, and `ResizeObserver`.
+That entire measurement engine is gone. Alignment is CSS Grid `subgrid`,
+proven end-to-end in a real browser before any of the three components
+were built (`tests/browser/subgrid-card-proof.*`, a throwaway `sg-grid`/
+`sg-card` fixture) and re-proven against the real components afterward
+(`tests/browser/card-grid-layout.spec.ts`).
+
+- **Content model**: `card-grid` and `card` are both `content: "components"`
+  (a curated container, matching FigureGrid's own `allowedChildren`
+  grammar — `card-grid` only nests `card`, `card` only nests
+  `card-section`). `card-section` is `content: "flow"` (matching
+  `<met-tab>`/`<met-text>`/`<met-project>`/`<met-reference>`'s own
+  grammar) specifically because a section must admit genuine prose, lists,
+  and nested met-components, not just curated children.
+- **`<met-card-section>` is a real Shadow-DOM component** (`defineMetElement`,
+  a genuine `<slot />`) — matching `<met-reference>`'s own precedent, not a
+  light element. Its `variant="metadata"` label is real Shadow-DOM content
+  (`part="label"`); the only pseudo-element involved
+  (`met-card-section:not(:defined)[variant="metadata"][label]::before` in
+  `inc/card-section.css`) is a pre-upgrade/no-JS visual fallback only.
+- **`<met-card-grid>` has no Shadow DOM at all** — the one deliberate
+  exception among this project's collection components. Its direct
+  `<met-card>` children must remain genuine light-DOM CSS grid items for
+  `subgrid` to work; a Shadow-DOM `<ul>` wrapper (FigureGrid's own
+  approach) would put a shadow boundary between the grid and its items,
+  breaking that. It's registered as a bespoke `HTMLElement` subclass
+  (`CardGrid.element.ts`, modeled on `Project.element.ts`), not through
+  `defineMetElement` (forces a shadow root) or `defineMetLightElement` (no
+  lifecycle hook beyond attribute sync — this needs `MutationObserver`-driven
+  sorting and `cardDefaults` injection). Consequently its entire visual
+  layout lives in the DokuWiki plugin's injected global stylesheet
+  (`dokuwiki-plugin/metcomponents/inc/card-grid.css`), not an
+  `adoptedStyleSheets` shadow root — a real-browser Playwright fixture
+  exercising it must inline a copy of that CSS itself (see
+  `tests/browser/fixtures/card-grid.html`'s own comment), the same way
+  `text.html` already does for `text.css`.
+- **`:host` is the subgrid participant** — `<met-card>`'s own `:host` CSS
+  sets `display: grid; grid-template-rows: subgrid; grid-row: span N`
+  directly; there is no separate "card" wrapper element consuming that
+  role. Its single JSX root is a `display: contents` div (custom
+  properties still cascade through `display: contents`, even though it
+  generates no box) so its *children* — media, the header (wrapped in a
+  nested-subgrid `<a part="header-link">` only when `href` is set), and
+  one wrapper per section — are the actual top-level shadow-rendered
+  nodes that participate in `:host`'s own subgrid.
+- **Uniform grid-wide span, no fabricated DOM**: `<met-card-grid>`
+  aggregates `maxSectionCount` and media-track presence across every
+  direct card (never inspecting visual rows — wrapping is unknown ahead of
+  time) and broadcasts one shared row-span to every card via a private,
+  non-public coordination event (`met-card-grid-order-change` —
+  `shared/cardGridEvents.ts`). A card with fewer sections than its
+  row-mates spans the same total tracks; the tracks beyond its own real
+  section wrappers are simply absent, never a synthesized placeholder
+  element. A companion event (`met-card-structure-change`) reports a
+  card's own structural facts (section count, media presence) upward.
+  **Caution for future changes to this aggregation**: the very first
+  recompute happens during the grid's own `connectedCallback`, before any
+  child card has attached its listener — an "only broadcast when the
+  computed value actually changes" optimization here will silently starve
+  every card that mounts afterward of an already-correct-but-never-resent
+  value (a real bug, caught by `card-grid-layout.spec.ts`'s media-track
+  test). The aggregation always re-broadcasts, unconditionally.
+- **Variants are overridable presets, not fixed styles** — `inset`/
+  `flush`/`plain` follow the exact parallel `-override` CSS custom-property
+  pattern that fixed `<met-figure>`'s own `variant="modern"` bug (see §9's
+  settled decisions and `shared/frameStyleVars.ts`): an explicit appearance
+  prop always overrides the preset's own default for that property.
+  `Card.css`/`cardStyleVars.ts` are the card-specific counterparts;
+  `CardProps` deliberately does NOT extend `FrameProps`/spread
+  `FRAME_PROP_CONTRACT` (Figure's `background` means "media placeholder
+  background"; Card's own `background` means "card surface" — genuinely
+  different semantics behind the same name).
+- **Sorting is physical DOM reordering**, disabled by default, keyed by
+  fully generic `data-<sort-by>` attributes (never a domain-specific prop —
+  `sort-by="start-date"` and `sort-by="priority"` both work with zero
+  component changes). Comparison never uses `new Date(...)` (a strict
+  `YYYY-MM-DD` calendar-key validation instead, compared as plain
+  strings). Physical reordering — never CSS `order` — keeps rendered,
+  keyboard, and accessibility order in agreement.
+- **A physical DOM move must not tear down an upgraded Card's React
+  state.** `defineMetElement.ts` implements `connectedMoveCallback` (for
+  `Element.prototype.moveBefore`, where supported) and defers its
+  `disconnectedCallback` cleanup by one microtask, cancelling it outright
+  if `connectedCallback` fires again first (a synchronous
+  `insertBefore`/`appendChild` reparent, the fallback path) — a real,
+  general adapter improvement, not card-specific, that keeps `<met-card>`'s
+  image-load state and entrance animation intact across a resort. See that
+  file's own `disconnectedCallback`/`connectedMoveCallback` comments.
 
 ## Keeping this file current
 

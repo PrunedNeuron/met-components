@@ -34,6 +34,9 @@ export const ELEMENT_IMPORTERS: Record<string, () => Promise<unknown>> = {
   bibliography: () => import("../bibliography/Bibliography.element"),
   reference: () => import("../reference/Reference.element"),
   xref: () => import("../xref/Xref.element"),
+  "card-grid": () => import("../card-grid/CardGrid.element"),
+  card: () => import("../card/Card.element"),
+  "card-section": () => import("../card-section/CardSection.element"),
 };
 
 export const ELEMENT_TAGS = Object.keys(ELEMENT_IMPORTERS);

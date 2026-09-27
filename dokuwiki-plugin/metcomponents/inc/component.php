@@ -141,7 +141,14 @@ final class metcomponents_component_manifest
                         'content' => 'components',
                         'paragraph' => 'block',
                         'legacyLeafWhenAttributes' => ['images'],
-                        'allowedChildren' => ['figure'],
+                        // Kept in sync with figure-grid.contract.ts's own
+                        // honest self-nesting declaration - now that
+                        // isChildAllowed() no longer has a universal
+                        // same-name bypass, a stale fallback here would
+                        // silently regress FigureGrid's own already-
+                        // supported self-nesting whenever the generated
+                        // manifest is missing/corrupt.
+                        'allowedChildren' => ['figure', 'figure-grid'],
                     ],
                     'attributes' => [],
                 ],
@@ -258,6 +265,247 @@ final class metcomponents_component_manifest
             }
         }
         return $modes;
+    }
+
+    /** Shared status-bag key for the combined open-scope stack that both
+     * syntax/container.php ("components"-content containers) and
+     * syntax/flow.php ("flow"-content containers) push a frame onto at
+     * their own ENTER and pop at their own EXIT, alongside each class's
+     * own separately-keyed stack (which each still needs unchanged, for
+     * its own name/exit matching and, for flow.php, its heading-section
+     * isolation bookkeeping).
+     *
+     * `nestableModes()`/`accepts()` (container.php) validate only that
+     * SOME manifest container allows a given child mode to nest AT ALL -
+     * a real gap when several containers share this one PHP mode/class,
+     * since a child valid for one container's own `allowedChildren`
+     * (e.g. Figure under FigureGrid) is accepted just as readily nested
+     * under a DIFFERENT container whose own `allowedChildren` never
+     * actually names it (e.g. Figure directly under CardGrid, whose real
+     * `allowedChildren` is only `["card"]`). Enforcing the SPECIFIC
+     * currently-open container's own list needs to know, at
+     * handle()-time, exactly which container is immediately/nearest
+     * enclosing a given tag - which requires the two content models'
+     * stacks to be considered together, in one combined open/close
+     * order, not read independently: a leaf nested inside a `flow`
+     * container (e.g. `<met figure>` inside a `<met card-section>`,
+     * itself nested inside a `<met card>`) must NOT be checked against
+     * the flow container's own more-distant "components" ancestor at
+     * all - `flow` content is deliberately unrestricted (see flow.php's
+     * own header comment, "flow doesn't use allowedChildren") - only
+     * against its own truly nearest enclosing scope, whichever kind that
+     * is. This combined stack is exactly what answers "what, and of
+     * which kind, is nearest" - each class's own pre-existing stack
+     * cannot, since it only ever sees frames of its own kind.
+     */
+    private const OPEN_SCOPE_STACK_KEY = 'metcomponents_open_scope_stack';
+
+    /** Pushes one frame onto the combined open-scope stack - called by
+     * container.php/flow.php's own ENTER handling, after this SAME
+     * frame's own validity as a child of whatever was already open has
+     * been decided via isChildAllowed() below (which must be called
+     * BEFORE this, so it still sees only the parent's frame on top).
+     * $valid records that same decision on the frame itself - see
+     * isChildAllowed()'s own comment for why a frame that isn't valid
+     * can never be a legitimate validation scope for ITS OWN children
+     * either, since it will not exist in the rendered output at all.
+     *
+     * Also computes two derived fields, from the PRE-push top-of-stack:
+     * - 'suppressed': true if this frame itself is invalid, OR its own
+     *   parent frame is already suppressed (suppression is inherited
+     *   down the whole subtree once started - see beginRenderSuppression()
+     *   below for why).
+     * - 'suppressionStartedHere': true only when THIS frame is the one
+     *   that first became suppressed (invalid, with a parent that was
+     *   not already suppressed) - by construction this can only be true
+     *   when $valid is false, since a valid frame can only inherit
+     *   'suppressed' from its parent, never originate it. Used by
+     *   flow.php's own render() to know exactly where to swap
+     *   $renderer->doc out and back in - see beginRenderSuppression()'s
+     *   own comment for the full mechanism.
+     *
+     * Returns the freshly-pushed frame's own 'suppressionStartedHere'
+     * value directly, so a caller (flow.php's own handle()) can carry it
+     * into its own returned render data without needing to know anything
+     * about this stack's internal frame shape. */
+    public static function pushOpenScope(Doku_Handler $handler, string $name, string $kind, bool $valid): bool
+    {
+        $stack = $handler->getStatus(self::OPEN_SCOPE_STACK_KEY) ?? [];
+        $parentSuppressed = $stack !== [] && $stack[count($stack) - 1]['suppressed'];
+        $suppressed = !$valid || $parentSuppressed;
+        $suppressionStartedHere = $suppressed && !$parentSuppressed;
+        $stack[] = [
+            'name' => $name,
+            'kind' => $kind,
+            'valid' => $valid,
+            'suppressed' => $suppressed,
+            'suppressionStartedHere' => $suppressionStartedHere,
+        ];
+        $handler->setStatus(self::OPEN_SCOPE_STACK_KEY, $stack);
+        return $suppressionStartedHere;
+    }
+
+    /** Pops the combined open-scope stack - called by container.php/
+     * flow.php's own EXIT handling, symmetric with pushOpenScope() above. */
+    public static function popOpenScope(Doku_Handler $handler): void
+    {
+        $stack = $handler->getStatus(self::OPEN_SCOPE_STACK_KEY) ?? [];
+        array_pop($stack);
+        $handler->setStatus(self::OPEN_SCOPE_STACK_KEY, $stack);
+    }
+
+    /**
+     * Whether $childName may legally open/appear as a direct child of
+     * whatever is currently nearest-enclosing on the combined open-scope
+     * stack, per that specific container's own manifest
+     * `authoring.allowedChildren` - see OPEN_SCOPE_STACK_KEY's own
+     * comment for the full reasoning. Must be called BEFORE the child's
+     * own frame (if any) is pushed via pushOpenScope() above, so this
+     * still sees only the parent.
+     *
+     * Walks the stack from the top, SKIPPING any frame marked invalid -
+     * an invalid frame will not exist in the rendered output at all
+     * (container.php's/flow.php's own render() drops just that wrapper
+     * tag), so it can never be a legitimate validation scope for its own
+     * children either. Without this, `<met card-grid><met figure-grid>
+     * <met figure ...></met></met></met>` would validate the inner
+     * Figure against figure-grid's own allowedChildren (passes) even
+     * though figure-grid itself is invalid under card-grid and gets
+     * dropped at render time - the EFFECTIVE rendered relationship is
+     * Figure directly under CardGrid, exactly what CardGrid's own
+     * allowedChildren forbids. Self-consistent by construction: every
+     * frame's own `valid` flag was itself computed by an earlier call to
+     * this same function (against whatever frames were open at the
+     * time), so a chain of several consecutive invalid wrappers is
+     * walked through correctly with no separate pass needed.
+     *
+     * Unrestricted (returns true) once the walk reaches document top
+     * level (no valid enclosing met-component container left at all) or
+     * a valid `flow`-kind scope (deliberately unrestricted by design -
+     * see flow.php's own header comment), and if the nearest valid
+     * container's own manifest entry is missing or declares no
+     * `allowedChildren` at all (fails OPEN the same way `load()`'s own
+     * missing/corrupt-manifest fallback does - a manifest this PHP
+     * version doesn't fully understand yet should degrade to today's
+     * pre-existing behavior, never start rejecting markup it previously
+     * accepted).
+     */
+    public static function isChildAllowed(Doku_Handler $handler, string $childName): bool
+    {
+        $stack = $handler->getStatus(self::OPEN_SCOPE_STACK_KEY) ?? [];
+        for ($i = count($stack) - 1; $i >= 0; $i--) {
+            $frame = $stack[$i];
+            if (!$frame['valid']) {
+                continue;
+            }
+            if ($frame['kind'] !== 'components') {
+                return true;
+            }
+            // NOTE: self-nesting is deliberately NOT unconditionally
+            // allowed here. container.php's own mode-level guarantee
+            // (self::OWN_MODE unconditionally included in nestableModes())
+            // is about the PHP Lexer mode accepting itself recursively -
+            // needed because different components sharing that one mode
+            // legitimately nest - but actual per-instance component
+            // legality is a manifest decision, not a property of the
+            // mechanism. A component that genuinely supports self-nesting
+            // (e.g. FigureGrid) declares that honestly in its own
+            // `allowedChildren` (see figure-grid.contract.ts) instead.
+            $entry = self::load()['components'][$frame['name']] ?? null;
+            $allowed = $entry['authoring']['allowedChildren'] ?? null;
+            if ($allowed === null) {
+                return true;
+            }
+            return in_array($childName, $allowed, true);
+        }
+        return true;
+    }
+
+    /**
+     * Whether the combined open-scope stack's own nearest-enclosing frame
+     * is itself valid (or the stack is empty - top level, always
+     * "valid") - true if nothing here needs suppressing, false if the
+     * immediately-enclosing scope is an invalid wrapper about to be
+     * dropped from the rendered output. Used by flow.php's own
+     * DOKU_LEXER_UNMATCHED handling to suppress loose prose that would
+     * otherwise flatten directly into whatever the invalid wrapper's own
+     * nearest VALID ancestor turns out to be (see isChildAllowed()'s own
+     * comment) once that wrapper disappears - "flattening arbitrary prose
+     * into a components-only parent" is exactly as structurally invalid
+     * as a stray nested component would be there. Deliberately checks
+     * only the IMMEDIATE top frame (not a walked-past-invalid frame the
+     * way isChildAllowed() does) - this only ever needs to know whether
+     * the text being emitted RIGHT NOW belongs to a wrapper that is
+     * itself being dropped, not what its own effective ancestor is.
+     */
+    public static function isCurrentScopeValid(Doku_Handler $handler): bool
+    {
+        $stack = $handler->getStatus(self::OPEN_SCOPE_STACK_KEY) ?? [];
+        if ($stack === []) {
+            return true;
+        }
+        return (bool) $stack[count($stack) - 1]['valid'];
+    }
+
+    /** Run-time-only (never stored in the Handler's per-parse status bag,
+     * unlike OPEN_SCOPE_STACK_KEY above - this is a render()-phase concern,
+     * not a handle()-phase one) scratch stack of saved `$renderer->doc`
+     * buffers - see beginRenderSuppression()/endRenderSuppression() below. */
+    private static array $renderSuppressionStack = [];
+
+    /**
+     * Swaps $renderer->doc out for an empty scratch string, ONLY when
+     * $suppressionStartedHere is true (this frame is the one that first
+     * became suppressed - see pushOpenScope()'s own comment). Paired with
+     * endRenderSuppression() below, called around the ENTER..EXIT span of
+     * an invalid flow wrapper in flow.php's own render().
+     *
+     * WHY a buffer swap, not a per-content-type check: every DokuWiki
+     * renderer method - every built-in one (bold, list, heading, link,
+     * table, cdata) and every met-component's own render() - writes to
+     * this ONE shared $renderer->doc property. Swapping it to empty for
+     * exactly this span transparently discards ALL nested output of ANY
+     * kind (formatting, lists, headings, links, tables, nested
+     * met-components of any content model) without needing a separate
+     * check inside each individual renderer class. This also correctly
+     * closes the "reach-through" gap for a nested frame that is itself
+     * genuinely VALID against a more distant ancestor (isChildAllowed()'s
+     * own walk-past-invalid-frames behavior) but is still logically inside
+     * this doomed subtree: since 'suppressionStartedHere' is never true
+     * for that nested valid frame (only 'suppressed', inherited - see
+     * pushOpenScope()), its own render() call still writes into the still-
+     * swapped scratch buffer here, and is discarded right along with
+     * everything else in this subtree - no change needed to that nested
+     * frame's own valid/invalid computation.
+     *
+     * KNOWN RESIDUAL LIMITATION (documented, not fixed here): DokuWiki's
+     * renderer also tracks side-channel metadata beyond `$this->doc` (for
+     * example TOC/heading registration via addToc()) that this buffer
+     * swap does not undo - a heading inside a suppressed invalid wrapper
+     * would still register in the page's TOC even though its visible HTML
+     * output is discarded. Out of scope: this fix targets visible-HTML
+     * leakage, which is what every regression test in this area asserts.
+     */
+    public static function beginRenderSuppression(Doku_Renderer $renderer, bool $suppressionStartedHere): void
+    {
+        if (!$suppressionStartedHere) {
+            return;
+        }
+        self::$renderSuppressionStack[] = $renderer->doc;
+        $renderer->doc = '';
+    }
+
+    /** Restores whatever `$renderer->doc` held before the matching
+     * beginRenderSuppression() call - a no-op unless
+     * $suppressionStartedHere is true, symmetric with that method. The
+     * suppressed content accumulated in between is simply discarded by
+     * never being appended back. */
+    public static function endRenderSuppression(Doku_Renderer $renderer, bool $suppressionStartedHere): void
+    {
+        if (!$suppressionStartedHere) {
+            return;
+        }
+        $renderer->doc = array_pop(self::$renderSuppressionStack) ?? $renderer->doc;
     }
 
     /** The tag's real, safe output name: "met-" plus the component name

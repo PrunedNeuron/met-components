@@ -1,4 +1,7 @@
 import { bibliographyContract } from "../contracts/bibliography.contract";
+import { cardContract } from "../contracts/card.contract";
+import { cardGridContract } from "../contracts/card-grid.contract";
+import { cardSectionContract } from "../contracts/card-section.contract";
 import { carouselContract } from "../contracts/carousel.contract";
 import { citeContract } from "../contracts/cite.contract";
 import {
@@ -41,6 +44,13 @@ const CONTRACTS_BY_COMPONENT: {
     Record<string, unknown>
   >,
   xref: xrefContract as unknown as ComponentContract<Record<string, unknown>>,
+  "card-grid": cardGridContract as unknown as ComponentContract<
+    Record<string, unknown>
+  >,
+  card: cardContract as unknown as ComponentContract<Record<string, unknown>>,
+  "card-section": cardSectionContract as unknown as ComponentContract<
+    Record<string, unknown>
+  >,
 };
 
 // Warn once per (component, key) pair, not once per call - a runtime

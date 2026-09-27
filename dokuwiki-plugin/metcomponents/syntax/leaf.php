@@ -153,13 +153,29 @@ class syntax_plugin_metcomponents_leaf extends SyntaxPlugin
         // and the trailing ">".
         $inner = trim(preg_replace('/^<(?:met|wc)\s+/', '', substr($match, 0, -1)));
         [$name, $attrs] = array_pad(preg_split('/\s+/', $inner, 2), 2, '');
-        return ['name' => $name, 'attrs' => $attrs];
+        // Per-specific-open-container check - see
+        // syntax/container.php's own handle()/isChildAllowed() comment
+        // for the full reasoning. A leaf has no body/EXIT of its own
+        // (nothing to push onto the combined open-scope stack), so this
+        // is the only check it ever needs.
+        $valid = metcomponents_component_manifest::isChildAllowed($handler, $name);
+        return ['name' => $name, 'attrs' => $attrs, 'valid' => $valid];
     }
 
     public function render($format, Doku_Renderer $renderer, $data): bool
     {
         if ($format !== 'xhtml') {
             return false;
+        }
+
+        // Not a legal child of its own genuinely nearest-enclosing
+        // container - see container.php's own render() comment on the
+        // identical check for the full reasoning. A leaf has no inner
+        // content of its own to preserve, so this simply drops it
+        // entirely rather than emitting a component the manifest never
+        // sanctioned for this specific nesting.
+        if ($data['valid'] === false) {
+            return true;
         }
 
         $tag = metcomponents_component_manifest::outputTag($data['name']);

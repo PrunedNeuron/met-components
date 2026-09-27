@@ -1,0 +1,356 @@
+/*
+ * `:host` IS the subgrid participant AND the card's own visual surface -
+ * there is no separate "card" wrapper element (see Card.tsx's own
+ * `display: contents` comment for why: the shadow root's real top-level
+ * rendered nodes, wrapped only by a boxless `display:contents` div, must
+ * be the direct grid items :host's `grid-template-rows: subgrid`
+ * shares tracks with its siblings through).
+ */
+:host {
+  /* Card's own default for these two tokens, declared here (not in the
+     shared card-base.css) specifically so it's a plain, non-cyclic
+     declaration - see card-base.css's own comment on why a shared
+     declaration reused by both Card's and CardSection's shadow roots
+     can't safely be both "the default" and "a passthrough" at once.
+     `cardStyleVars.ts`'s own explicit textColor/mutedColor writes go
+     straight onto this same host as inline style, which always wins
+     over this stylesheet-level default regardless of this split. */
+  --met-card-text: var(--met-color-text);
+  --met-card-muted: var(--met-color-text-muted);
+  /* Mirrors this rule's own box-shadow expression below - the hover
+     rule's own comment explains why this needs to exist as a readable
+     property, not just a computed value. */
+  --met-card-effective-shadow: var(--met-card-shadow);
+
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span var(--met-card-row-span, 2);
+  overflow: hidden; /* clips media corners to the host's own radius */
+  color: var(--met-card-text);
+  background: var(--met-card-bg);
+  border-radius: var(--met-card-radius);
+  box-shadow: var(--met-card-shadow);
+  border-style: solid;
+  border-width: var(--met-card-border-width);
+  border-color: color-mix(
+    in srgb,
+    var(--met-card-border-color) calc(var(--met-card-border-opacity) * 100%),
+    transparent
+  );
+  padding: var(--met-card-padding);
+}
+
+/* --- Variant presets: overridable defaults, never locked styles -------
+   Each preset declares its OWN literal defaults as separate tokens
+   (never referenced with a CSS fallback anywhere else), and every
+   property below reads `var(--met-card-x-override, var(--met-card-
+   <variant>-x-default))` - the override var is only ever present in the
+   DOM when the corresponding prop was genuinely explicit
+   (cardStyleVars.ts's `buildCardStyleVars`), so this correctly falls
+   through to the preset default only when the author wrote nothing,
+   while still honoring an explicit value (including explicitly setting
+   it back to the same as the generic default). See Figure's own
+   `variant="modern"` fix (frameStyleVars.ts) for the precedent this
+   mirrors. */
+:host([data-resolved-variant="flush"]) {
+  --met-card-flush-radius-default: 14px;
+  --met-card-flush-shadow-default: 0 1px 2px rgba(0, 0, 0, 0.04),
+    0 8px 24px rgba(0, 0, 0, 0.08);
+  --met-card-flush-bg-default: linear-gradient(
+    145deg,
+    #f0f1f3 0%,
+    #e8eaed 100%
+  );
+  --met-card-flush-media-bg-default: #ffffff;
+  --met-card-flush-border-width-default: 0px;
+  --met-card-flush-content-padding-default: 1.25rem;
+
+  /* Mirrors this rule's own box-shadow expression below - see the base
+     :host rule's own comment on --met-card-effective-shadow. */
+  --met-card-effective-shadow: var(
+    --met-card-shadow-override,
+    var(--met-card-flush-shadow-default)
+  );
+
+  border-radius: var(
+    --met-card-radius-override,
+    var(--met-card-flush-radius-default)
+  );
+  box-shadow: var(--met-card-effective-shadow);
+  background: var(--met-card-bg-override, var(--met-card-flush-bg-default));
+  border-width: var(
+    --met-card-border-width-override,
+    var(--met-card-flush-border-width-default)
+  );
+}
+
+:host([data-resolved-variant="flush"]) .met-card__media {
+  background: var(
+    --met-card-media-bg-override,
+    var(--met-card-flush-media-bg-default)
+  );
+}
+
+/* `.met-card__section` (not `.met-card__sections`, its plain
+   `display: contents` wrapper - see that rule below): a `display:
+   contents` element renders no box of its own, so padding-inline set on
+   IT has no effect at all - only each real `.met-card__section` child
+   actually paints a padding box, exactly like `.met-card__header`
+   alongside it here. */
+:host([data-resolved-variant="flush"]) .met-card__header,
+:host([data-resolved-variant="flush"]) .met-card__section {
+  padding-inline: var(
+    --met-card-content-padding-override,
+    var(--met-card-flush-content-padding-default)
+  );
+}
+
+:host([data-resolved-variant="inset"]) {
+  --met-card-inset-radius-default: 10px;
+  --met-card-inset-shadow-default: 0 1px 2px rgba(0, 0, 0, 0.04),
+    0 4px 12px rgba(0, 0, 0, 0.06);
+  --met-card-inset-bg-default: #eeeeee;
+  --met-card-inset-padding-default: 16px;
+  --met-card-inset-border-width-default: 0px;
+
+  /* Mirrors this rule's own box-shadow expression below - see the base
+     :host rule's own comment on --met-card-effective-shadow. */
+  --met-card-effective-shadow: var(
+    --met-card-shadow-override,
+    var(--met-card-inset-shadow-default)
+  );
+
+  border-radius: var(
+    --met-card-radius-override,
+    var(--met-card-inset-radius-default)
+  );
+  box-shadow: var(--met-card-effective-shadow);
+  background: var(--met-card-bg-override, var(--met-card-inset-bg-default));
+  padding: var(
+    --met-card-padding-override,
+    var(--met-card-inset-padding-default)
+  );
+  border-width: var(
+    --met-card-border-width-override,
+    var(--met-card-inset-border-width-default)
+  );
+}
+
+:host([data-resolved-variant="inset"]) .met-card__media {
+  border-radius: var(--met-card-image-radius-override, var(--met-card-radius));
+  overflow: hidden;
+}
+
+/* --- Structural layout: media+header, one nested subgrid when linked -- */
+.met-card__header-link {
+  display: grid;
+  /* Spans only the header track (1) when no media track is reserved for
+     this grid - spanning 2 unconditionally would consume a row the grid
+     never allocated for a media-less card, pushing every section below
+     it into the wrong shared track (see Card.tsx's own
+     `--met-card-header-link-span` comment). */
+  grid-row: span var(--met-card-header-link-span, 2);
+  grid-template-rows: subgrid;
+  text-decoration: none;
+  color: inherit;
+}
+
+.met-card__media {
+  background: var(--met-card-media-bg);
+  height: var(--met-card-image-height, 200px);
+  overflow: hidden;
+  position: relative;
+}
+
+.met-card__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--met-card-image-radius);
+  opacity: 1;
+  transition: opacity var(--met-card-hover-duration, 0.3s) var(--met-card-easing);
+}
+
+.met-card__media[data-status="loading"] .met-card__image {
+  opacity: 0;
+}
+
+.met-card__media[data-status="loading"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    var(--met-card-placeholder-bg) 25%,
+    color-mix(in srgb, var(--met-card-placeholder-bg) 60%, white) 50%,
+    var(--met-card-placeholder-bg) 75%
+  );
+  background-size: 200% 100%;
+  animation: met-card-shimmer 1.4s ease-in-out infinite;
+}
+
+.met-card__image-error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  color: var(--met-card-muted);
+  background: var(--met-card-placeholder-bg);
+}
+
+@keyframes met-card-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.met-card__header {
+  padding-block: 0.75rem 0.25rem;
+  padding-inline: var(--met-card-content-padding);
+  display: flex;
+  flex-direction: column;
+  gap: var(--met-card-header-gap);
+}
+
+.met-card__title {
+  margin: 0;
+  font-size: var(--met-card-title-size);
+  font-weight: var(--met-card-title-weight);
+  line-height: 1.3;
+}
+
+.met-card__subtitle {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--met-card-muted);
+}
+
+.met-card__sections {
+  display: contents;
+}
+
+.met-card__section {
+  padding-block: 0.35rem;
+  padding-inline: var(--met-card-content-padding);
+}
+
+.met-card__section:last-child {
+  padding-bottom: max(0.75rem, var(--met-card-content-padding));
+}
+
+/* --- Hover interaction ------------------------------------------------- */
+/* `--met-card-hover-*-enabled` decouples "which hover effect is
+   requested" (an attribute check) from the ACTUAL `:hover`-conditioned
+   rule below - confirmed empirically (real-browser Playwright
+   investigation, not assumed) that a compound selector combining
+   `:host()`, an attribute selector, AND `:hover` together - in any order
+   (`:host([attr]):hover`, `:host(:hover)[attr]`, even with the base
+   `:host` rule itself carrying the attribute condition) - never matches
+   in this engine, even though `:host(:hover)` alone, `[attr]` alone, and
+   `[attr]:hover` on a plain (non-shadow-host) element each work
+   correctly on their own. Reproduced with a minimal custom element
+   carrying none of this project's own CSS, so it is a genuine engine
+   limitation around `:host()` + attribute-selector + `:hover`, not
+   anything specific to this component, to Motion's own reveal-cleanup
+   fix, to adoptedStyleSheets, or to Playwright's synthetic `.hover()`.
+   The fix: a plain, attribute-free `:host(:hover)` rule (proven to work)
+   multiplies its effect by a custom property that a SEPARATE,
+   `:hover`-free `:host([attr])` rule (also proven to work on its own)
+   sets to 0 or 1 - each half of the original broken compound now matches
+   correctly on its own, and CSS custom-property inheritance/cascading
+   does the rest, with identical visible behavior to the (broken) direct
+   compound this replaces. */
+:host {
+  --met-card-hover-lift-enabled: 0;
+  --met-card-hover-glow-enabled: 0;
+  --met-card-hover-zoom-enabled: 0;
+  transition: transform var(--met-card-hover-duration) var(--met-card-easing),
+    box-shadow var(--met-card-hover-duration) var(--met-card-easing);
+}
+
+:host([data-resolved-hover-effect~="lift"]) {
+  --met-card-hover-lift-enabled: 1;
+}
+
+:host([data-resolved-hover-effect~="glow"]) {
+  --met-card-hover-glow-enabled: 1;
+}
+
+:host([data-resolved-hover-effect~="zoom"]) {
+  --met-card-hover-zoom-enabled: 1;
+}
+
+:host(:hover) {
+  transform: translateY(
+    calc(
+      -1 * var(--met-card-hover-lift) * var(--met-card-hover-intensity, 1) *
+        var(--met-card-hover-lift-enabled, 0)
+    )
+  );
+  /* Two composed box-shadow LAYERS, not a replacement - a plain
+     `box-shadow: <glow ring>` here would unconditionally overwrite
+     whatever box-shadow the base/variant-preset/explicit-shadow rules
+     above already decided (same specificity, later in the cascade,
+     always wins), stripping a flush/inset card's own preset shadow - or
+     an explicit shadow="..." - down to nothing (or an invisible ring)
+     merely by hovering it, even with no hover effect at all. The first
+     layer, `--met-card-effective-shadow`, is exactly whatever shadow was
+     already in effect (mirrored alongside each place that decides it -
+     see the base :host rule's own comment); the second layer is the glow
+     ring, whose 0px spread and fully-transparent color when
+     `--met-card-hover-glow-enabled` is 0 contribute nothing visually -
+     see this block's own header comment for why this is multiplied
+     rather than conditioned via a second attribute-bearing compound. */
+  box-shadow: var(--met-card-effective-shadow),
+    0 0 0 calc(3px * var(--met-card-hover-glow-enabled, 0))
+      color-mix(in srgb, var(--met-card-accent) 40%, transparent);
+}
+
+:host(:hover) .met-card__image {
+  transform: scale(
+    calc(
+      1 + 0.04 * var(--met-card-hover-intensity, 1) *
+        var(--met-card-hover-zoom-enabled, 0)
+    )
+  );
+}
+
+.met-card__image {
+  transform: scale(1);
+  transition: transform var(--met-card-hover-duration, 0.3s) var(--met-card-easing),
+    opacity var(--met-card-hover-duration, 0.3s) var(--met-card-easing);
+}
+
+a.met-card__header-link:focus-visible,
+:host(:focus-visible) {
+  outline: 2px solid var(--met-card-accent);
+  /* Negative (inset), not the usual outward offset: `:host`'s own
+     `overflow: hidden` (above, clipping media corners to the card's
+     radius) clips ANY descendant paint that extends past its own border
+     box, including a focus outline drawn outward from it - confirmed
+     this genuinely clips `.met-card__header-link`'s own outline, a
+     shadow-tree descendant of `:host`. Drawing the ring 2px INSIDE the
+     element's own box instead keeps it fully within the clip region. */
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host,
+  .met-card__image {
+    transition: none !important;
+  }
+  :host(:hover) {
+    /* Only `transform` (lift) is motion - `box-shadow` (glow) is left
+       alone here, matching this block's own pre-existing behavior:
+       glow was never gated by reduced-motion before this fix either. */
+    transform: none;
+  }
+  :host(:hover) .met-card__image {
+    transform: none;
+  }
+}

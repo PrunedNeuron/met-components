@@ -1,4 +1,7 @@
 import type { BibliographyProps } from "../components/bibliography/Bibliography";
+import type { CardProps } from "../components/card/Card";
+import type { CardGridProps } from "../components/card-grid/CardGrid";
+import type { CardSectionProps } from "../components/card-section/CardSection";
 import type { CarouselProps } from "../components/carousel/Carousel";
 import type { CiteProps } from "../components/cite/Cite";
 import type { FigureProps } from "../components/figure/Figure";
@@ -7,6 +10,9 @@ import type { MathProps } from "../components/math/Math";
 import type { TabsProps } from "../components/tabs/Tabs";
 import type { XrefProps } from "../components/xref/Xref";
 import type { bibliographyContract } from "../contracts/bibliography.contract";
+import type { cardContract } from "../contracts/card.contract";
+import type { cardGridContract } from "../contracts/card-grid.contract";
+import type { cardSectionContract } from "../contracts/card-section.contract";
 import type { carouselContract } from "../contracts/carousel.contract";
 import type { citeContract } from "../contracts/cite.contract";
 import type { PropContractEntry } from "../contracts/componentContract";
@@ -96,6 +102,18 @@ export type XrefDefaults = ConfigurableDefaultsOf<
   XrefProps,
   typeof xrefContract.props
 >;
+export type CardDefaults = ConfigurableDefaultsOf<
+  CardProps,
+  typeof cardContract.props
+>;
+export type CardGridDefaults = ConfigurableDefaultsOf<
+  CardGridProps,
+  typeof cardGridContract.props
+>;
+export type CardSectionDefaults = ConfigurableDefaultsOf<
+  CardSectionProps,
+  typeof cardSectionContract.props
+>;
 
 /**
  * `runtime.components.<name>.defaults` for every registered component -
@@ -112,6 +130,9 @@ export type ComponentDefaultsConfig = {
   cite: CiteDefaults;
   bibliography: BibliographyDefaults;
   xref: XrefDefaults;
+  "card-grid": CardGridDefaults;
+  card: CardDefaults;
+  "card-section": CardSectionDefaults;
 };
 
 /** The `math.font` build-time switch - see `build.config.yaml`'s own `math.font` comment and `src/shared/mathjax/engine.ts`'s `FONTS` map. `null` means "use KaTeX instead of MathJax". */

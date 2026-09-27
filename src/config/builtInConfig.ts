@@ -2,6 +2,9 @@ import generatedConfig from "../shared/generated-config.json";
 import type {
   BibliographyDefaults,
   BuildConfig,
+  CardDefaults,
+  CardGridDefaults,
+  CardSectionDefaults,
   CarouselDefaults,
   CiteDefaults,
   ComponentDefaultsConfig,
@@ -274,6 +277,90 @@ export const xrefDefaults: XrefDefaults = {
   format: "full",
 };
 
+// Every card.contract.ts prop with `configurableDefault: true` gets an
+// explicit entry here - matching the established builtInConfig
+// invariant every other component's own defaults object satisfies (see
+// builtInConfig.test.ts's "every configurableDefault:true prop has a
+// corresponding entry" check, which the card family was initially
+// missing entirely). Where the prop has a literal contract `default`
+// (variant/loading/hoverIntensity), or its own real default is a design
+// token card-base.css/Card.css reference the SAME way `frameDefaults`
+// above derives Figure's, that concrete value is recorded. Where the
+// real default is genuinely "unset" (a `contextDependent` prop Card.tsx
+// resolves itself from `variant` - imageFit/loadAnimation/hoverEffect -
+// or a prop with no CSS-literal correspondence at all - imageRatio/
+// imagePosition/fetchPriority/contentPadding, the last being `rem`-based
+// with no established rem-to-px conversion helper here), the key is
+// still present with an explicit `undefined` value, exactly like
+// Figure's own `captionAlign`/`variant`/`hoverEffect` above.
+export const cardDefaults: CardDefaults = {
+  variant: "plain",
+  background: builtInTheme.colors.surface,
+  // card-base.css :host --met-card-media-bg's own literal CSS fallback
+  // (`var(--met-color-surface-muted, #eee)` - no such token is actually
+  // generated, so the fallback IS the real value).
+  mediaBackground: "#eee",
+  textColor: builtInTheme.colors.text,
+  mutedColor: builtInTheme.colors.textMuted,
+  accentColor: builtInTheme.colors.accent,
+  radius: parsePxToken(
+    builtInTheme.radius.md,
+    "card-base.css :host --met-card-radius",
+  ),
+  shadow: "none",
+  borderWidth: 0,
+  borderColor: FIGURE_BASE_BORDER_COLOR,
+  borderOpacity: 0.08,
+  padding: 0,
+  contentPadding: undefined,
+  // card-base.css :host --met-card-title-size (1.0625rem) - same
+  // "rem-based, no established rem-to-px conversion helper here" reason
+  // as contentPadding above.
+  titleSize: undefined,
+  // Card.css .met-card__media's own literal CSS fallback
+  // (`var(--met-card-image-height, 200px)`).
+  imageHeight: 200,
+  imageRatio: undefined,
+  imageFit: undefined,
+  imagePosition: undefined,
+  // card-base.css :host --met-card-image-radius.
+  imageRadius: 0,
+  loading: "lazy",
+  fetchPriority: undefined,
+  loadAnimation: undefined,
+  hoverEffect: undefined,
+  hoverIntensity: 1,
+  hoverDuration: parseMsTokenToSeconds(
+    builtInTheme.motion.duration.fast,
+    "card-base.css :host --met-card-hover-duration (references --met-duration-fast)",
+  ),
+};
+
+export const cardGridDefaults: CardGridDefaults = {
+  minCardWidth: 240,
+  mediaTrack: "auto",
+  fillWidth: true,
+  // No literal contract default and no clean px correspondence (all
+  // three are `rem`-based CSS fallbacks in card-grid.css, and `columns`'s
+  // own CSS fallback, 999, is a "no effective cap" sentinel rather than a
+  // real design default) - genuinely unset, like Card's own
+  // `contentPadding` above.
+  columns: undefined,
+  gap: undefined,
+  columnGap: undefined,
+  rowGap: undefined,
+};
+
+export const cardSectionDefaults: CardSectionDefaults = {
+  labelAlign: "left",
+  // card-base.css :host --met-card-section-label-width (90px) is this
+  // prop's real CSS-level default - not restated here, matching
+  // cardGridDefaults's own rem/px-based CSS-fallback keys above, which
+  // also stay genuinely unset rather than duplicating a value CSS
+  // already owns.
+  labelWidth: undefined,
+};
+
 export const builtInComponentDefaults: ComponentDefaultsConfig = {
   figure: figureDefaults,
   "figure-grid": figureGridDefaults,
@@ -283,6 +370,9 @@ export const builtInComponentDefaults: ComponentDefaultsConfig = {
   cite: citeDefaults,
   bibliography: bibliographyDefaults,
   xref: xrefDefaults,
+  "card-grid": cardGridDefaults,
+  card: cardDefaults,
+  "card-section": cardSectionDefaults,
 };
 
 /**

@@ -17,6 +17,7 @@ import { buildRuntimeThemeCss } from "../shared/runtimeTheme";
 import { RUNTIME_THEME_SHEET_KEY } from "../shared/runtimeThemeSheet";
 import { getSheet } from "../shared/stylesheets";
 import { parseAttributeValue, stringifyPropValue } from "./propCoercion";
+import { resolveAutoInjectableDefaults } from "./runtimeDefaultInjection";
 import { upgradeProperty } from "./upgradeProperty";
 
 declare global {
@@ -185,6 +186,11 @@ function createMetElementConstructor<Props extends object>(
     #connected = false;
     #unsubscribeRuntimeConfig: (() => void) | null = null;
     #hasRenderedOnce = false;
+    // Set by disconnectedCallback, cleared by connectedCallback or once
+    // actually run - see both methods' own comments on the move-safety
+    // mechanism this implements (approved plan: "Physical DOM sorting
+    // must preserve upgraded Card state").
+    #pendingDisconnectCleanup: (() => void) | null = null;
 
     constructor() {
       super();
@@ -271,7 +277,47 @@ function createMetElementConstructor<Props extends object>(
       }
     }
 
+    /**
+     * Invoked by the platform instead of disconnectedCallback+
+     * connectedCallback when this element is moved via the standard
+     * `Element.prototype.moveBefore()` (where supported) - a genuinely
+     * state-preserving reparent: React root, runtime-config subscription,
+     * and all component-local state stay exactly as they were.
+     * disconnectedCallback never fires for this kind of move at all, so
+     * there is nothing here to cancel - `#connected` was never flipped.
+     * Re-renders defensively (cheap, and correct even though nothing
+     * currently depends on this element's position) rather than assuming
+     * no consumer ever will.
+     */
+    connectedMoveCallback(): void {
+      if (this.#connected) this.#render();
+    }
+
     connectedCallback(): void {
+      if (this.#pendingDisconnectCleanup) {
+        // disconnectedCallback ran earlier in this same task and
+        // connectedCallback is firing again before that cleanup's
+        // deferred microtask has run - on an engine without
+        // Element.prototype.moveBefore, this is exactly what a plain
+        // synchronous insertBefore()/appendChild() reparent looks like
+        // (CardGrid's sort-engine fallback path). Treat it as a move:
+        // cancel the pending cleanup outright, keeping the existing React
+        // root and runtime-config subscription untouched - never create a
+        // second root, never unsubscribe/resubscribe for a move that was
+        // never a real disconnect. `#connected` was already left `true`
+        // by disconnectedCallback below for exactly this reason.
+        this.#pendingDisconnectCleanup = null;
+        // Re-render defensively, exactly like connectedMoveCallback does
+        // (see its own comment) - cheap, and gives any hook whose value
+        // depends on this element's CURRENT ancestry (e.g. Card's own
+        // `useCardGridCoordination`, which recomputes its nearest
+        // `<met-card-grid>` from the live DOM on every render rather than
+        // caching it once - see that hook's own comment) a chance to
+        // notice a genuine cross-parent move through this same fallback
+        // path, not just the platform's own `moveBefore()` path.
+        this.#render();
+        return;
+      }
       this.#connected = true;
       // Re-renders on every future runtime-config load, not just this
       // one subscription callback firing once - a page's config may load
@@ -314,12 +360,43 @@ function createMetElementConstructor<Props extends object>(
       this.#render();
     }
 
+    /**
+     * Deferred (not immediate) destructive cleanup - see the approved
+     * plan's "Physical DOM sorting must preserve upgraded Card state"
+     * section. A plain `insertBefore()`/`appendChild()` reparent (the
+     * fallback used on engines without `Element.prototype.moveBefore`,
+     * e.g. by `<met-card-grid>`'s sort engine) triggers
+     * disconnectedCallback immediately followed by connectedCallback,
+     * synchronously, within the same task. Rather than tearing the React
+     * root down here and immediately recreating it in connectedCallback
+     * (a real, visible teardown/remount - resetting image-load state,
+     * replaying entrance animations, losing focus), the actual cleanup
+     * (unsubscribe + unmount) is deferred by one microtask; if
+     * connectedCallback fires again before that microtask runs, it
+     * cancels this cleanup outright instead (see connectedCallback's own
+     * comment) - a move, not a real removal. `#connected` deliberately
+     * stays `true` through this deferred window (not flipped to `false`
+     * here) so a move is never observably "disconnected" for even a
+     * moment; the cleanup closure itself is what actually flips it once
+     * it determines the removal was real.
+     */
     disconnectedCallback(): void {
-      this.#connected = false;
-      this.#unsubscribeRuntimeConfig?.();
-      this.#unsubscribeRuntimeConfig = null;
-      this.#root?.unmount();
-      this.#root = null;
+      const unsubscribe = this.#unsubscribeRuntimeConfig;
+      const root = this.#root;
+      const cleanup = () => {
+        this.#connected = false;
+        unsubscribe?.();
+        this.#unsubscribeRuntimeConfig = null;
+        root?.unmount();
+        this.#root = null;
+      };
+      this.#pendingDisconnectCleanup = cleanup;
+      queueMicrotask(() => {
+        if (this.#pendingDisconnectCleanup === cleanup) {
+          this.#pendingDisconnectCleanup = null;
+          cleanup();
+        }
+      });
     }
 
     attributeChangedCallback(
@@ -369,20 +446,23 @@ function createMetElementConstructor<Props extends object>(
       const runtimeOverride = getRuntimeConfigOverride()?.components?.[
         contract.name as keyof ComponentDefaultsConfig
       ] as Record<string, unknown> | undefined;
+      // The actual auto-fill loop below is `runtimeDefaultInjection.ts`'s
+      // own `resolveAutoInjectableDefaults` - CardGrid.element.ts's
+      // bespoke equivalent (extracted specifically so IT could reuse this
+      // exact mechanism without `defineMetElement`) calls the identical
+      // function. Calling it here too, rather than keeping this file's
+      // own separate inline copy of the same loop, is what actually makes
+      // it shared in fact, not just in a header comment - two independent
+      // copies of "auto-fill from the override delta" could otherwise
+      // silently drift apart.
       const renderProps: Record<string, unknown> = {
-        ...this.#props,
+        ...resolveAutoInjectableDefaults(
+          contract.name as keyof ComponentDefaultsConfig,
+          autoInjectKeys,
+          this.#props,
+        ),
         runtimeDefaults: runtimeOverride,
       };
-      if (runtimeOverride) {
-        for (const key of autoInjectKeys) {
-          if (
-            renderProps[key] === undefined &&
-            runtimeOverride[key] !== undefined
-          ) {
-            renderProps[key] = runtimeOverride[key];
-          }
-        }
-      }
       this.#root.render(createElement(ReactComponent, renderProps as Props));
     }
   }

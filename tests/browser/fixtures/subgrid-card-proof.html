@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Subgrid card proof fixture</title>
+<style>
+  /* Structural parent grid - the exact mechanism met-card-grid will use:
+     light-DOM grid container, subgrid children, row-gap:0 so the parent's
+     own row-gap never leaks between a card's internal media/header/section
+     tracks (visual spacing between rows of cards is a separate, later
+     concern - see tests/browser/subgrid-card-proof.spec.ts's row-gap
+     assertion and the corresponding plan section). */
+  sg-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    column-gap: 16px;
+    row-gap: 0;
+    align-items: start;
+  }
+  sg-card {
+    display: grid;
+    grid-template-rows: subgrid;
+  }
+</style>
+</head>
+<body>
+<main>
+  <!-- Row 1: three cards, unequal header/section content heights, one with
+       href (nested subgrid header-link), two without. Proves alignment
+       survives the extra link-wrapper level and that href/no-href cards
+       align identically. -->
+  <sg-grid id="row1">
+    <sg-card id="a" href="#" style="grid-row: span 4;">
+      <span slot="media">M</span>
+      <span slot="header">One line header</span>
+      <span slot="section-0">short</span>
+      <span slot="section-1"><a href="https://example.com/" tabindex="0" id="a-focusable">focusable</a></span>
+    </sg-card>
+    <sg-card id="b" style="grid-row: span 4;">
+      <span slot="media">M</span>
+      <span slot="header">A much longer header that wraps across three full lines of text in this narrow column</span>
+      <span slot="section-0">short</span>
+      <span slot="section-1">short</span>
+    </sg-card>
+    <sg-card id="c" href="#" style="grid-row: span 4;">
+      <span slot="media">M</span>
+      <span slot="header">One line header</span>
+      <span slot="section-0">A section value with a great deal more text than its row-mates, deliberately long enough that it must wrap across several lines even at this column's full available width, in order to grow this shared track measurably taller than the other cards in the same visual row.</span>
+      <span slot="section-1">short</span>
+    </sg-card>
+  </sg-grid>
+
+  <!-- Row 2 (separate <sg-grid>, standing in for a second visual row): must
+       NOT share tracks with row 1. -->
+  <sg-grid id="row2">
+    <sg-card id="d" style="grid-row: span 4;">
+      <span slot="media">M</span>
+      <span slot="header">Row 2 header</span>
+      <span slot="section-0">x</span>
+      <span slot="section-1">x</span>
+    </sg-card>
+  </sg-grid>
+
+  <!-- Row 3: mismatched section counts (2 vs 4 tracks) sharing the same
+       grid-wide span, per the corrected "no fake trailing wrapper" rule -
+       the 2-section card simply omits its section-1 slot/content, it does
+       not render an empty placeholder element. -->
+  <sg-grid id="row3">
+    <sg-card id="e" data-sections="2" style="grid-row: span 4;">
+      <span slot="media">M</span>
+      <span slot="header">4-track card</span>
+      <span slot="section-0">s0</span>
+      <span slot="section-1">s1</span>
+    </sg-card>
+    <sg-card id="f" data-sections="1" style="grid-row: span 4;">
+      <span slot="media">M</span>
+      <span slot="header">2-track card</span>
+      <span slot="section-0">s0 only, no section-1 wrapper rendered at all</span>
+    </sg-card>
+  </sg-grid>
+</main>
+
+<script type="module">
+  class SgCard extends HTMLElement {
+    constructor() {
+      super();
+      const root = this.attachShadow({ mode: "open" });
+      const hasHref = this.hasAttribute("href");
+      // Mirrors the real Card's rule: render exactly as many section-track
+      // wrapper divs as this card actually has sections (default 2 in this
+      // fixture) - never a synthesized placeholder for a track this card
+      // doesn't use. The grid-wide uniform `grid-row: span N` (set via the
+      // inline style on each <sg-card> in the fixture markup) is what keeps
+      // a shorter card's trailing tracks aligned-but-empty, not extra DOM.
+      const sectionCount = Number(this.dataset.sections ?? 2);
+      const sectionSlots = Array.from(
+        { length: sectionCount },
+        (_, i) => `<div part="section"><slot name="section-${i}"></slot></div>`,
+      ).join("");
+      root.innerHTML = `
+        <style>
+          :host { display: grid; grid-template-rows: subgrid; }
+          [part="header-link"] {
+            display: grid;
+            grid-row: span 2;
+            grid-template-rows: subgrid;
+            text-decoration: none;
+            color: inherit;
+          }
+          [part="media"] { background: #ddd; }
+          [part="header"] { font-weight: bold; }
+          [part="section"] { border-top: 1px solid #eee; }
+        </style>
+        ${
+          hasHref
+            ? `<a part="header-link" href="${this.getAttribute("href")}">
+                 <div part="media"><slot name="media"></slot></div>
+                 <div part="header"><slot name="header"></slot></div>
+               </a>`
+            : `<div part="media"><slot name="media"></slot></div>
+               <div part="header"><slot name="header"></slot></div>`
+        }
+        ${sectionSlots}
+      `;
+    }
+  }
+  customElements.define("sg-card", SgCard);
+
+  class SgGrid extends HTMLElement {}
+  customElements.define("sg-grid", SgGrid);
+</script>
+</body>
+</html>
