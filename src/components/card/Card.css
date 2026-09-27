@@ -91,8 +91,14 @@
   );
 }
 
+/* `.met-card__section` (not `.met-card__sections`, its plain
+   `display: contents` wrapper - see that rule below): a `display:
+   contents` element renders no box of its own, so padding-inline set on
+   IT has no effect at all - only each real `.met-card__section` child
+   actually paints a padding box, exactly like `.met-card__header`
+   alongside it here. */
 :host([data-resolved-variant="flush"]) .met-card__header,
-:host([data-resolved-variant="flush"]) .met-card__sections {
+:host([data-resolved-variant="flush"]) .met-card__section {
   padding-inline: var(
     --met-card-content-padding-override,
     var(--met-card-flush-content-padding-default)

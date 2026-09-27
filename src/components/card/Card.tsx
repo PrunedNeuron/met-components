@@ -1,6 +1,9 @@
 import { type CSSProperties, useLayoutEffect } from "react";
 import { isSafeUrl } from "../../shared/urlSafety";
-import { useEntranceAnimation } from "../../shared/useEntranceAnimation";
+import {
+  ANIMATION_STYLES,
+  useEntranceAnimation,
+} from "../../shared/useEntranceAnimation";
 import { useImageLoadStatus } from "../../shared/useImageLoadStatus";
 import { buildCardStyleVars } from "./cardStyleVars";
 import { useCardGridCoordination } from "./useCardGridCoordination";
@@ -139,10 +142,18 @@ export function Card({
     VARIANT_BUILTIN_DEFAULTS[variant] ?? VARIANT_BUILTIN_DEFAULTS.plain;
   const resolvedImageFit =
     imageFit ?? runtimeDefaults?.imageFit ?? variantDefaults.imageFit;
-  const resolvedLoadAnimation =
+  // Same malformed-enum-attribute concern as `variant` above -
+  // `loadAnimation` reaches useEntranceAnimation() below, which would
+  // throw (`PRESETS[style]` is `undefined` for an unrecognized style)
+  // rather than crash render, this falls back to "none" - genuinely no
+  // animation, the same behavior an author who wrote nothing at all gets.
+  const rawLoadAnimation =
     loadAnimation ??
     runtimeDefaults?.loadAnimation ??
     variantDefaults.loadAnimation;
+  const resolvedLoadAnimation = ANIMATION_STYLES.includes(rawLoadAnimation)
+    ? rawLoadAnimation
+    : "none";
   const resolvedHoverEffect =
     hoverEffect ?? runtimeDefaults?.hoverEffect ?? variantDefaults.hoverEffect;
   const host =
@@ -370,9 +381,19 @@ export function Card({
     </div>
   );
 
+  // A card with `href` but no image, title, or subtitle would otherwise
+  // wrap two empty elements in a focusable `<a>` with no accessible name
+  // at all (no text content, no image alt) - a real WCAG defect, not just
+  // a cosmetic one. There's nothing here to click anyway in that case
+  // (mediaEl/headerEl render nothing visible), so simply not wrapping is
+  // the correct fix, not inventing a synthetic label for content that
+  // doesn't exist.
+  const hasHeaderLinkContent =
+    Boolean(mediaEl) || Boolean(title) || Boolean(subtitle);
+
   return (
     <div className="met-card" style={{ display: "contents" }}>
-      {safeHref ? (
+      {safeHref && hasHeaderLinkContent ? (
         <a className="met-card__header-link" part="header-link" href={safeHref}>
           {mediaEl}
           {headerEl}

@@ -79,13 +79,27 @@ export function useCardGridCoordination(
     }
 
     grid.addEventListener(CARD_GRID_ORDER_CHANGE_EVENT, onOrderChange);
-    // Initial state before the grid's own first broadcast lands - the
-    // grid recomputes and re-broadcasts synchronously in response to
-    // this card's own structure-change dispatch (see useCardSections.ts),
-    // so this only matters for the brief window before that round-trip
-    // completes.
+    // Read the grid's CURRENT rowSpan/hasMedia synchronously right here,
+    // rather than only ever waiting for its next async broadcast to land.
+    // `useCardSections.ts`'s own structure-change dispatch (what normally
+    // prompts that broadcast) only fires on this CARD's own mount or when
+    // its own section count/`image` attribute changes - never merely
+    // because THIS effect re-ran after a cross-grid move (this card's own
+    // React tree, and thus that other hook's mount-time state, survives a
+    // move unchanged - see defineMetElement.ts's move-safety mechanism).
+    // Without this, a card moved into an already-settled grid could keep
+    // its PREVIOUS grid's stale rowSpan/hasMedia indefinitely, until some
+    // unrelated later mutation happened to trigger a fresh broadcast here.
+    const gridWithSnapshot = grid as HTMLElement & {
+      getStructuralAggregate?: () => {
+        rowSpan: number;
+        hasMedia: boolean;
+      };
+    };
+    const snapshot = gridWithSnapshot.getStructuralAggregate?.();
     setState((prev) => ({
-      ...prev,
+      rowSpan: snapshot?.rowSpan ?? prev.rowSpan,
+      hasMedia: snapshot?.hasMedia ?? prev.hasMedia,
       staggerDelay: computeStaggerDelay(Math.max(0, computeIndex())),
     }));
 

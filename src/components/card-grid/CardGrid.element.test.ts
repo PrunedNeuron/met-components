@@ -193,6 +193,48 @@ describe("<met-card-grid> cardDefaults revert on card removal", () => {
   });
 });
 
+describe("<met-card-grid> cross-grid move rebinds rowSpan/hasMedia immediately", () => {
+  it("a card moved into an already-settled grid renders that grid's CURRENT media-track state, not the previous grid's stale one", async () => {
+    const gridA = document.createElement("met-card-grid");
+    document.body.appendChild(gridA);
+    await sleep();
+
+    const gridB = document.createElement("met-card-grid");
+    // Grid B already has a card with an image before the move - its
+    // settled hasMedia aggregate (true) is deliberately different from
+    // grid A's (false - grid A never had any card with an image).
+    const existing = document.createElement("met-card");
+    existing.setAttribute("image", "x.png");
+    gridB.appendChild(existing);
+    document.body.appendChild(gridB);
+    await sleep();
+
+    // This card has no image of its own - whether it renders a (reserved,
+    // empty) media track depends entirely on its parent grid's broadcast
+    // hasMedia aggregate, not on anything of its own.
+    const card = document.createElement("met-card");
+    gridA.appendChild(card);
+    await sleep();
+    expect(card.shadowRoot?.querySelector(".met-card__media")).toBeNull();
+
+    // The actual move: gridA -> gridB, an already-connected, already-
+    // settled grid. Nothing about the CARD's own structure changes here
+    // (no section/image mutation), so useCardSections.ts's own mount-time
+    // structure-change dispatch never re-fires for it - only
+    // `getStructuralAggregate()` (read synchronously right after
+    // useCardGridCoordination's effect rebinds to gridB) can supply the
+    // correct, current hasMedia value without waiting on some later,
+    // unrelated mutation to trigger a fresh broadcast.
+    gridB.appendChild(card);
+    await sleep();
+
+    expect(card.shadowRoot?.querySelector(".met-card__media")).not.toBeNull();
+
+    document.body.removeChild(gridA);
+    document.body.removeChild(gridB);
+  });
+});
+
 describe("<met-card-grid> sort=none preserves live authored order", () => {
   it("keeps a card inserted before existing children exactly where it was inserted, instead of rewriting the DOM back to the original observation order", async () => {
     const grid = document.createElement("met-card-grid");

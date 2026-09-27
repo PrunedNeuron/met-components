@@ -594,15 +594,13 @@ class MetCardGridElement extends HTMLElement {
   }
 
   /**
-   * Grid-wide, reactive structural aggregation - see the approved plan's
-   * "Uniform subgrid span across a grid" and "Media-track reservation"
-   * sections. Never inspects visual rows (which would reintroduce
-   * geometry/layout awareness); recomputes from every direct card's own
-   * current structural facts (its `image` attribute presence, its direct
-   * `<met-card-section>` child count) each time a card reports a
-   * structure change or cards are added/removed.
+   * Shared by `#recomputeStructure()` and the public
+   * `getStructuralAggregate()` snapshot below - computes fresh from every
+   * direct card's own current structural facts (its `image` attribute
+   * presence, its direct `<met-card-section>` child count). Never inspects
+   * visual rows (which would reintroduce geometry/layout awareness).
    */
-  #recomputeStructure(): void {
+  #computeAggregate(): { maxSectionCount: number; hasMedia: boolean } {
     const mediaTrackMode =
       (this.#resolvedProps().mediaTrack as string | undefined) ?? "auto";
     let maxSectionCount = 0;
@@ -616,6 +614,34 @@ class MetCardGridElement extends HTMLElement {
         hasMedia = true;
       }
     }
+    return { maxSectionCount, hasMedia };
+  }
+
+  /**
+   * Public, synchronous snapshot of this grid's CURRENT structural
+   * aggregate - same shape as `CARD_GRID_ORDER_CHANGE_EVENT`'s own detail.
+   * `useCardGridCoordination.ts` calls this immediately after attaching
+   * its listener (rather than only ever waiting passively for this grid's
+   * own next async, MutationObserver-driven broadcast) so a card that just
+   * became a direct child - e.g. reparented here from a different
+   * `<met-card-grid>`, where `defineMetElement.ts`'s move-safety mechanism
+   * preserves its React tree instead of remounting it - can never be left
+   * holding its PREVIOUS grid's stale `rowSpan`/`hasMedia` broadcast until
+   * some unrelated later mutation happens to trigger a fresh one here.
+   */
+  getStructuralAggregate(): CardGridOrderChangeDetail {
+    const { maxSectionCount, hasMedia } = this.#computeAggregate();
+    return { rowSpan: 1 + maxSectionCount + (hasMedia ? 1 : 0), hasMedia };
+  }
+
+  /**
+   * Grid-wide, reactive structural aggregation - see the approved plan's
+   * "Uniform subgrid span across a grid" and "Media-track reservation"
+   * sections. Recomputes and broadcasts each time a card reports a
+   * structure change or cards are added/removed.
+   */
+  #recomputeStructure(): void {
+    const { maxSectionCount, hasMedia } = this.#computeAggregate();
 
     // Always update and broadcast, even when the computed values happen
     // to match the previous ones - NOT an "only on change" optimization.

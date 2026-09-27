@@ -29,6 +29,23 @@ const PRESETS: Record<
 };
 
 /**
+ * The full valid `AnimationStyle` value set, derived from `PRESETS` itself
+ * (never hand-duplicated) - for a caller that receives an unvalidated
+ * enum-shaped attribute value (HTML attributes are never runtime-checked
+ * against a contract's own `values` list - see propCoercion.ts) and needs
+ * to fall back safely before this hook ever sees it, the way Card.tsx
+ * already does for `variant`. `style === "none"` already short-circuits
+ * safely inside this hook without ever touching `PRESETS`, so a malformed
+ * value must be caught BEFORE it reaches here - `PRESETS[style]` for an
+ * unrecognized key is `undefined`, and this hook's own `preset.initial`/
+ * `preset.final` access would throw.
+ */
+export const ANIMATION_STYLES: readonly AnimationStyle[] = [
+  "none",
+  ...(Object.keys(PRESETS) as Exclude<AnimationStyle, "none">[]),
+];
+
+/**
  * Reveals an element with a real spring-physics animation (via Motion) the
  * first time it scrolls into view - opt-in, and off by default (`"none"`
  * does nothing, no observer is even created). Uses the browser's native

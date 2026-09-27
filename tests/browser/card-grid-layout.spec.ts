@@ -431,6 +431,32 @@ test.describe("Card host CSS variable ownership (P1: descendant vars cannot flow
     expect(computed.backgroundImage).toContain("145deg");
     expect(computed.radius).toBe("14px");
   });
+
+  test("the flush preset's content padding reaches real sections, not just the header - .met-card__sections itself is display:contents and never paints a box", async ({
+    page,
+  }) => {
+    await mountGrid(page, {}, [
+      {
+        attrs: { variant: "flush", title: "Flush padding" },
+        sections: [{ html: "Section content" }],
+      },
+    ]);
+    const paddings = await page.evaluate(() => {
+      const card = document.querySelector("met-card") as HTMLElement;
+      const root = card.shadowRoot as ShadowRoot;
+      const header = root.querySelector(".met-card__header") as HTMLElement;
+      const section = root.querySelector(".met-card__section") as HTMLElement;
+      return {
+        header: getComputedStyle(header).paddingInlineStart,
+        section: getComputedStyle(section).paddingInlineStart,
+      };
+    });
+    // Both must use the flush preset's 1.25rem (20px), not the generic
+    // 1rem (16px) default - a mismatch here is exactly the horizontal
+    // misalignment this regression guards against.
+    expect(paddings.header).toBe("20px");
+    expect(paddings.section).toBe("20px");
+  });
 });
 
 test.describe("Card text/muted color: Tier-1 defaults, explicit override reaching CardSection, standalone fallback", () => {

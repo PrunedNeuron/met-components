@@ -80,3 +80,48 @@ describe("<met-card> resolved-variant precedence (authored / runtime / explicit)
     document.body.removeChild(el);
   });
 });
+
+describe("<met-card> load-animation attribute validation", () => {
+  it("never throws for a malformed load-animation value - falls back to no animation instead", async () => {
+    const el = document.createElement("met-card");
+    // HTML attributes are never runtime-validated against a contract's
+    // own `values` list (see propCoercion.ts) - an out-of-range string
+    // here used to reach `useEntranceAnimation` unchecked, where
+    // `PRESETS[style]` is `undefined` for an unrecognized key and its
+    // own `.initial`/`.final` access throws.
+    el.setAttribute("load-animation", "not-a-real-style");
+    expect(() => document.body.appendChild(el)).not.toThrow();
+    await waitFor(() => {
+      expect(el.shadowRoot?.querySelector(".met-card__header")).not.toBeNull();
+    });
+    document.body.removeChild(el);
+  });
+});
+
+describe("<met-card> header-link accessible name", () => {
+  it("does not wrap an empty header/media region in a focusable <a> when href is set but there is no image, title, or subtitle", async () => {
+    const el = document.createElement("met-card");
+    el.setAttribute("href", "https://example.com/");
+    document.body.appendChild(el);
+    await waitFor(() => {
+      expect(el.shadowRoot?.querySelector(".met-card__header")).not.toBeNull();
+    });
+    // No accessible name possible here (no text, no image alt) - the
+    // link must simply not exist rather than exist with none.
+    expect(el.shadowRoot?.querySelector("a.met-card__header-link")).toBeNull();
+    document.body.removeChild(el);
+  });
+
+  it("still renders the header-link anchor when there is a title to give it an accessible name", async () => {
+    const el = document.createElement("met-card");
+    el.setAttribute("href", "https://example.com/");
+    el.setAttribute("title", "A real title");
+    document.body.appendChild(el);
+    await waitFor(() => {
+      expect(
+        el.shadowRoot?.querySelector("a.met-card__header-link"),
+      ).not.toBeNull();
+    });
+    document.body.removeChild(el);
+  });
+});
