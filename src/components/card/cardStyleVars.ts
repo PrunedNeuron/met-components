@@ -15,6 +15,7 @@ export type CardStyleProps = {
   borderOpacity?: number;
   padding?: number;
   contentPadding?: number;
+  titleSize?: string;
   imageHeight?: number;
   imageRadius?: number;
   hoverIntensity?: number;
@@ -49,6 +50,7 @@ export function buildCardStyleVars(props: CardStyleProps): CSSProperties {
     borderOpacity,
     padding,
     contentPadding,
+    titleSize,
     imageHeight,
     imageRadius,
     hoverIntensity,
@@ -82,6 +84,13 @@ export function buildCardStyleVars(props: CardStyleProps): CSSProperties {
   if (isNonNegative(contentPadding)) {
     setVar("--met-card-content-padding", `${contentPadding}px`);
   }
+  // A raw CSS font-size value (e.g. "1.25rem", "20px", a clamp()
+  // expression) - written through verbatim, never suffixed with "px" the
+  // way the numeric px-based tokens above are. No parallel `-override`
+  // token: unlike the props above, no variant preset defines a competing
+  // `--met-card-*-title-size-default`, so this ordinary custom property
+  // is sufficient on its own.
+  setVar("--met-card-title-size", titleSize);
   if (isNonNegative(imageHeight)) {
     setVar("--met-card-image-height", `${imageHeight}px`);
   }

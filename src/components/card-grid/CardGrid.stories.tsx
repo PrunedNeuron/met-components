@@ -316,7 +316,16 @@ export const CaseStudyRealPEPProjects: Story = {
 
     const spec: RealElementSpec = {
       name: "card-grid",
-      attrs: { "min-card-width": "300", gap: "30" },
+      attrs: {
+        "min-card-width": "300",
+        gap: "30",
+        // The original page's larger title scale - set once here via
+        // cardDefaults rather than repeated on every card's own
+        // attributes, matching the same "grid-wide default, per-card
+        // explicit value only when it needs to differ" precedent this
+        // grid already relies on for variant/background/etc. below.
+        "card-defaults": JSON.stringify({ titleSize: "1.25rem" }),
+      },
       children: projects.map((p) => ({
         name: "card",
         attrs: {

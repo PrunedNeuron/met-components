@@ -30,6 +30,7 @@ export type CardProps = {
   borderOpacity?: number;
   padding?: number;
   contentPadding?: number;
+  titleSize?: string;
   imageHeight?: number;
   imageRatio?: string;
   imageFit?: "cover" | "contain" | "fill" | "none";
@@ -113,6 +114,7 @@ export function Card({
   borderOpacity,
   padding,
   contentPadding,
+  titleSize,
   imageHeight,
   imageRatio,
   imageFit,
@@ -258,6 +260,7 @@ export function Card({
         borderOpacity,
         padding,
         contentPadding,
+        titleSize,
         imageHeight,
         imageRadius,
         hoverIntensity,
@@ -293,6 +296,7 @@ export function Card({
     borderOpacity,
     padding,
     contentPadding,
+    titleSize,
     imageHeight,
     imageRadius,
     hoverIntensity,

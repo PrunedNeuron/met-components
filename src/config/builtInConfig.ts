@@ -313,6 +313,10 @@ export const cardDefaults: CardDefaults = {
   borderOpacity: 0.08,
   padding: 0,
   contentPadding: undefined,
+  // card-base.css :host --met-card-title-size (1.0625rem) - same
+  // "rem-based, no established rem-to-px conversion helper here" reason
+  // as contentPadding above.
+  titleSize: undefined,
   // Card.css .met-card__media's own literal CSS fallback
   // (`var(--met-card-image-height, 200px)`).
   imageHeight: 200,

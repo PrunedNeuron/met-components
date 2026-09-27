@@ -64,6 +64,29 @@ describe("buildCardStyleVars", () => {
     expect("--met-card-image-height" in vars).toBe(false);
   });
 
+  it("writes titleSize verbatim, in any CSS unit, without an override counterpart (no variant preset defines a competing title-size default)", () => {
+    const vars = buildCardStyleVars({
+      titleSize: "1.25rem",
+    }) as Record<string, unknown>;
+    expect(vars["--met-card-title-size"]).toBe("1.25rem");
+    expect("--met-card-title-size-override" in vars).toBe(false);
+  });
+
+  it("passes through arbitrary valid CSS font-size expressions for titleSize unchanged - never appends px or otherwise reinterprets the unit", () => {
+    for (const value of ["20px", "1.2em", "clamp(1.1rem, 1.5vw, 1.3rem)"]) {
+      const vars = buildCardStyleVars({ titleSize: value }) as Record<
+        string,
+        unknown
+      >;
+      expect(vars["--met-card-title-size"]).toBe(value);
+    }
+  });
+
+  it("writes nothing for titleSize when not given at all - the CSS default (card-base.css's 1.0625rem) applies", () => {
+    const vars = buildCardStyleVars({}) as Record<string, unknown>;
+    expect("--met-card-title-size" in vars).toBe(false);
+  });
+
   it("writes textColor/mutedColor/accentColor without an override counterpart (not part of the preset-override system)", () => {
     const vars = buildCardStyleVars({
       textColor: "#111",

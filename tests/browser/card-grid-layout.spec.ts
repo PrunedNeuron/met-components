@@ -1768,3 +1768,64 @@ test.describe("Card header-link accessible name (grid-reserved media / decorativ
     );
   });
 });
+
+test.describe("Card title-size (generic CSS font-size passthrough)", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/card-grid.html");
+  });
+
+  async function titleFontSize(page: Page): Promise<string> {
+    return page.evaluate(() => {
+      const card = document.querySelector("met-card") as HTMLElement;
+      const title = card.shadowRoot?.querySelector(
+        ".met-card__title",
+      ) as HTMLElement;
+      return getComputedStyle(title).fontSize;
+    });
+  }
+
+  test("default Card title still uses the existing 1.0625rem default (17px at the default root size) - unchanged by this feature", async ({
+    page,
+  }) => {
+    await mountGrid(page, {}, [{ attrs: { title: "A" } }]);
+    expect(await titleFontSize(page)).toBe("17px");
+  });
+
+  test('title-size="1.25rem" works', async ({ page }) => {
+    await mountGrid(page, {}, [
+      { attrs: { title: "A", "title-size": "1.25rem" } },
+    ]);
+    expect(await titleFontSize(page)).toBe("20px");
+  });
+
+  test('another valid unit such as title-size="20px" works', async ({
+    page,
+  }) => {
+    await mountGrid(page, {}, [
+      { attrs: { title: "A", "title-size": "20px" } },
+    ]);
+    expect(await titleFontSize(page)).toBe("20px");
+  });
+
+  test('card-defaults=\'{"titleSize":"1.25rem"}\' applies to child Cards', async ({
+    page,
+  }) => {
+    await mountGrid(
+      page,
+      { "card-defaults": JSON.stringify({ titleSize: "1.25rem" }) },
+      [{ attrs: { title: "A" } }],
+    );
+    expect(await titleFontSize(page)).toBe("20px");
+  });
+
+  test("an explicit child title-size overrides the grid's card-defaults", async ({
+    page,
+  }) => {
+    await mountGrid(
+      page,
+      { "card-defaults": JSON.stringify({ titleSize: "1.25rem" }) },
+      [{ attrs: { title: "A", "title-size": "16px" } }],
+    );
+    expect(await titleFontSize(page)).toBe("16px");
+  });
+});

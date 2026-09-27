@@ -227,6 +227,15 @@ export const cardContract = defineComponentContract<CardProps>()({
       description:
         "Padding around the header/sections content area specifically, independent of `padding`.",
     },
+    titleSize: {
+      attribute: "title-size",
+      kind: "string",
+      configurableDefault: true,
+      inheritable: true,
+      security: "none",
+      description:
+        'CSS font-size value for the Card title, e.g. "1.25rem", "20px", or "clamp(1.1rem, 1.5vw, 1.3rem)".',
+    },
     imageHeight: {
       attribute: "image-height",
       kind: "number",
