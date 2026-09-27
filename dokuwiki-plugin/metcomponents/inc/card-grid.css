@@ -38,6 +38,10 @@ met-card-grid {
     --met-card-grid-min-width,
     var(--met-card-grid-min-width-attr, 240px)
   );
+  --met-card-grid-row-gap-resolved: var(
+    --met-card-grid-row-gap,
+    var(--met-card-grid-row-gap-attr, 1.75rem)
+  );
   --met-card-grid-ideal-width: calc(
     (
         100% -
@@ -60,19 +64,50 @@ met-card-grid {
   /* Structural - always zero. Every direct card shares this grid's row
      tracks via subgrid, so a nonzero row-gap here would apply BETWEEN a
      single card's own internal media/header/section tracks, not just
-     between visual rows of cards. Visual row spacing is applied below,
-     as margin-block-end on each card, never here. */
+     between visual rows of cards (confirmed empirically, not merely
+     assumed from the spec: subgrid's own gap DOES pick up the ancestor
+     grid's row-gap for shared line pairs in this engine). Visual row
+     spacing is applied below, as margin-block-end on each card, never
+     here. */
   row-gap: 0;
-  align-items: start;
+  /* `stretch` (CSS Grid's own default, stated explicitly here rather than
+     merely omitted) - not `start`. Every direct card shares its row's
+     tracks via subgrid, and those shared tracks are already sized
+     correctly to the tallest content among all cards using them (that's
+     the whole point of subgrid); `align-items: start` let a SHORTER
+     card's own outer box shrink to its own natural content height and
+     sit at the top of that (larger) row area instead of stretching to
+     fill it, so only the card whose content genuinely needed the full
+     row height reached the row's true bottom edge - a real, visible
+     unequal-row-height bug, not cosmetic. `stretch` makes every card's
+     own box fill its full row-track span, so row-mates' visible bottom
+     edges always align. */
+  align-items: stretch;
 }
 
 met-card-grid > met-card {
-  margin-block-end: var(
-    --met-card-grid-row-gap,
-    var(--met-card-grid-row-gap-attr, 1.75rem)
-  );
-}
-
-met-card-grid > met-card:last-child {
-  margin-block-end: 0;
+  /* Every direct card gets the EXACT SAME margin-block-end - no
+     `:last-child`/`:nth-child`/`:first-child` exception of any kind.
+     `:last-child` (removed) meant "last DOM child", never "last VISUAL
+     row" - columns can wrap 5 -> 4 -> 3 -> 2 -> 1, and a row can hold
+     several cards, so zeroing the margin on a single DOM-position-based
+     card (whichever edge - first or last) is wrong the moment more than
+     one card shares that row: it desyncs that one card's own top-of-row
+     margin from its actual row-mates', which independently breaks
+     alignment WITHIN that row (confirmed empirically while fixing this -
+     an earlier `:first-child`-based attempt broke the very
+     multi-card-per-row alignment tests this fix must not regress).
+     There is consequently a genuine one-row-gap of residual blank space
+     below the final visual row - CSS has no native way to select "every
+     card in the LAST visual row" (row membership depends on the current,
+     responsive column count, which no static selector can express, and
+     neither JS measurement nor a brittle nth-child guess at that count
+     are acceptable ways to find out). That residual space is harmless
+     (an ordinary, expected trailing margin below a stacked collection,
+     the same as a list's own last item) and is NOT the bug this fix
+     targets - the actual reported defect (unequal card heights within a
+     shared row, and asymmetric margin between literal row-mates) is
+     fully fixed by this uniform margin plus `align-items: stretch`
+     above. */
+  margin-block-end: var(--met-card-grid-row-gap-resolved);
 }

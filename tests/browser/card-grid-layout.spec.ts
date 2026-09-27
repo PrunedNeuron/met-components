@@ -205,6 +205,61 @@ test.describe("real met-card-grid subgrid alignment", () => {
     expect(hasMinHeight).toBe(false);
   });
 
+  test("all cards in a five-card row share the exact same outer bottom edge, even when the DOM-last card's own title is substantially taller", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await mountGrid(page, { columns: "5", "min-card-width": "150" }, [
+      { attrs: { title: "A" }, sections: [{ html: "x" }] },
+      { attrs: { title: "B" }, sections: [{ html: "y" }] },
+      { attrs: { title: "C" }, sections: [{ html: "z" }] },
+      { attrs: { title: "D" }, sections: [{ html: "w" }] },
+      // The DOM-LAST card, deliberately given a much taller title so its
+      // own header track grows - a regression for the exact bug where
+      // `align-items: start` let shorter row-mates stop short of the
+      // row's true (taller) height, and `:last-child { margin-block-end:
+      // 0 }` gave this specific card different row-spacing semantics
+      // than its actual row-mates.
+      {
+        attrs: {
+          title:
+            "A substantially longer title that wraps across several lines at this column width",
+        },
+        sections: [{ html: "v" }],
+      },
+    ]);
+
+    async function cardBottoms(): Promise<number[]> {
+      return page.evaluate(() =>
+        Array.from(document.querySelectorAll("met-card")).map(
+          (card) => card.getBoundingClientRect().bottom,
+        ),
+      );
+    }
+
+    const bottoms = await cardBottoms();
+    expect(bottoms).toHaveLength(5);
+    for (const bottom of bottoms) {
+      expect(bottom).toBeCloseTo(bottoms[0], 0);
+    }
+
+    // Narrow the same grid so it wraps to fewer columns - cards sharing
+    // whichever new row still normalize to equal bottom edges.
+    await page.setViewportSize({ width: 700, height: 900 });
+    await page.waitForTimeout(50);
+    const narrowedBottoms = await cardBottoms();
+    // At this width with a 150px floor, the first two cards ("A"/"B")
+    // still share row 1 - the tall-titled card is now in a later row on
+    // its own and isn't part of this specific alignment claim.
+    const header0 = await partRect(page, "met-card:nth-of-type(1)", "header");
+    const header1 = await partRect(page, "met-card:nth-of-type(2)", "header");
+    if (Math.abs(header0.left - header1.left) < 1) {
+      // Wrapped to a single column - no shared-row claim to make here.
+    } else {
+      expect(narrowedBottoms[0]).toBeCloseTo(narrowedBottoms[1], 0);
+    }
+  });
+
   test("responsive wrapping (narrowing the grid's own width) preserves alignment after reflow", async ({
     page,
   }) => {
@@ -345,9 +400,9 @@ test.describe("Card host CSS variable ownership (P1: descendant vars cannot flow
       const style = getComputedStyle(card);
       return { background: style.backgroundColor, radius: style.borderRadius };
     });
-    // flush's own built-in defaults are #f4f4f4 / 14px - the explicit
-    // values above must win over BOTH the plain base AND this preset's
-    // own literal defaults.
+    // flush's own built-in defaults are a gray gradient / 14px - the
+    // explicit values above must win over BOTH the plain base AND this
+    // preset's own literal defaults.
     expect(computed.background).toBe("rgb(101, 67, 33)");
     expect(computed.radius).toBe("3px");
   });
@@ -364,9 +419,16 @@ test.describe("Card host CSS variable ownership (P1: descendant vars cannot flow
     const computed = await page.evaluate(() => {
       const card = document.querySelector("met-card") as HTMLElement;
       const style = getComputedStyle(card);
-      return { background: style.backgroundColor, radius: style.borderRadius };
+      return {
+        backgroundImage: style.backgroundImage,
+        radius: style.borderRadius,
+      };
     });
-    expect(computed.background).toBe("rgb(244, 244, 244)");
+    // The flush preset's default surface is a restrained diagonal
+    // gradient (matching the original Research Stays page design), not a
+    // flat color - see Card.css's own --met-card-flush-bg-default.
+    expect(computed.backgroundImage).toContain("linear-gradient");
+    expect(computed.backgroundImage).toContain("145deg");
     expect(computed.radius).toBe("14px");
   });
 });
@@ -636,8 +698,15 @@ test.describe("sorting order agreement (visual, keyboard, accessibility)", () =>
     );
     expect(titles).toEqual(["High", "Mid", "Low"]);
 
-    // Keyboard order: Tab through the header-links, in DOM order.
-    await page.locator("body").click();
+    // Keyboard order: Tab through the header-links, in DOM order. Clicks
+    // a fixed top-left corner, not body's own bounding-box center (the
+    // default `.click()` target) - the grid's own uniform row-gap margin
+    // (see card-grid.css's own comment on why a small, harmless trailing
+    // gap below the last row is an accepted trade-off) can make body's
+    // measured box tall enough that its literal center lands on a card,
+    // which would otherwise navigate away via that card's own link
+    // before any Tab press happens.
+    await page.locator("body").click({ position: { x: 2, y: 2 } });
     const focusOrder: string[] = [];
     for (let i = 0; i < 6; i++) {
       await page.keyboard.press("Tab");

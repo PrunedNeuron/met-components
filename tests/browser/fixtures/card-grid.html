@@ -25,6 +25,10 @@ met-card-grid {
     --met-card-grid-min-width,
     var(--met-card-grid-min-width-attr, 240px)
   );
+  --met-card-grid-row-gap-resolved: var(
+    --met-card-grid-row-gap,
+    var(--met-card-grid-row-gap-attr, 1.75rem)
+  );
   --met-card-grid-ideal-width: calc(
     (
         100% -
@@ -45,16 +49,10 @@ met-card-grid {
   );
   column-gap: var(--met-card-grid-column-gap-resolved);
   row-gap: 0;
-  align-items: start;
+  align-items: stretch;
 }
 met-card-grid > met-card {
-  margin-block-end: var(
-    --met-card-grid-row-gap,
-    var(--met-card-grid-row-gap-attr, 1.75rem)
-  );
-}
-met-card-grid > met-card:last-child {
-  margin-block-end: 0;
+  margin-block-end: var(--met-card-grid-row-gap-resolved);
 }
 met-card-section:not(:defined)[variant="metadata"][label]::before {
   content: attr(label);

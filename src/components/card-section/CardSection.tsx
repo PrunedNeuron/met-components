@@ -14,7 +14,7 @@ export type CardSectionProps = {
    * (`met-card-section:not(:defined)`).
    */
   label?: string;
-  /** Label column width, e.g. "8em" or "120px". Only meaningful with `variant="metadata"`. */
+  /** Label column width, e.g. "90px" or "8em". Only meaningful with `variant="metadata"`. */
   labelWidth?: string;
   /** Label text alignment within its column. Only meaningful with `variant="metadata"`. */
   labelAlign?: "left" | "right";

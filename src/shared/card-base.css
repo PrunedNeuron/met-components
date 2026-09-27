@@ -51,5 +51,22 @@
   --met-card-easing: var(--met-easing-standard);
   --met-card-hover-duration: var(--met-duration-fast);
 
-  --met-card-section-label-width: 8em;
+  /* Compact metadata-variant label column (CardSection.css's own
+     data-variant="metadata" rule) - matches the original hand-built
+     Research Stays page's own metadata rows, not an overly wide generic
+     default. Has its own dedicated `label-width` prop (labelWidth ->
+     inline style), so declaring a real value here is safe: inline style
+     always wins regardless of this declaration.
+     `--met-card-section-column-gap`/`--met-card-section-font-size`
+     (consumed by CardSection.css) are DELIBERATELY NOT declared here -
+     unlike label-width, they have no dedicated prop/inline-style override
+     path, so an unconditional value here would out-specificity a plain
+     external author rule targeting the same host with no attribute/class
+     qualifier (`:host {}`'s own specificity beats a bare type selector).
+     Leaving them genuinely unset means CardSection.css's own
+     `var(--met-card-section-column-gap, 12px)`-style fallback is the ONLY
+     place a value is ever set for them, so an author's own CSS
+     (targeting the light-DOM host or an ancestor) always cascades in
+     with zero specificity contest - see that file's own comment. */
+  --met-card-section-label-width: 90px;
 }

@@ -52,7 +52,7 @@ export const cardSectionContract = defineComponentContract<CardSectionProps>()({
       inheritable: false,
       security: "none",
       description:
-        'Label column width (any CSS length, e.g. "8em"). Only meaningful with variant="metadata".',
+        'Label column width (any CSS length, e.g. "90px"). Only meaningful with variant="metadata".',
     },
     labelAlign: {
       attribute: "label-align",

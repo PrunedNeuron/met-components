@@ -189,7 +189,7 @@ export const CaseStudyResearchStays: Story = {
       attrs: {
         columns: "5",
         "min-card-width": "220",
-        gap: "28",
+        gap: "24",
         sort: "asc",
         "sort-by": "start-date",
         "sort-type": "date",
@@ -216,7 +216,15 @@ export const CaseStudyResearchStays: Story = {
         ],
       })),
     };
-    return <RealElement spec={spec} />;
+    // 98%, not the full available width, so the grid still reads as a
+    // contained page column (matching the original hand-built page)
+    // rather than edge-to-edge - a Storybook-demo-only presentational
+    // wrapper, not a runtime component API.
+    return (
+      <div style={{ width: "98%", margin: "0 auto" }}>
+        <RealElement spec={spec} />
+      </div>
+    );
   },
 };
 

@@ -348,10 +348,11 @@ export const cardGridDefaults: CardGridDefaults = {
 
 export const cardSectionDefaults: CardSectionDefaults = {
   labelAlign: "left",
-  // card-base.css :host --met-card-section-label-width is `em`-based
-  // (8em) - no established em-to-px conversion helper here, so this
-  // stays genuinely unset, like cardGridDefaults's own rem-based keys
-  // above.
+  // card-base.css :host --met-card-section-label-width (90px) is this
+  // prop's real CSS-level default - not restated here, matching
+  // cardGridDefaults's own rem/px-based CSS-fallback keys above, which
+  // also stay genuinely unset rather than duplicating a value CSS
+  // already owns.
   labelWidth: undefined,
 };
 
