@@ -46,11 +46,18 @@ const meta = {
         },
       ],
     };
+    // Width-constrained via a plain Storybook-only wrapper div, NOT via
+    // `RealElement`'s own `style` prop - that prop is applied directly to
+    // the real `<met-card>` host's own inline style (see RealElement.tsx's
+    // own comment), which would permanently override Card.css's `:host {
+    // display: grid; ... }` with `display: block` - the exact layout mode
+    // the subgrid/row-span mechanism depends on. Production markup never
+    // does this, so neither should the story: the host keeps its real
+    // `display: grid`, and only an ordinary ancestor constrains width.
     return (
-      <RealElement
-        spec={spec}
-        style={{ display: "block", maxWidth: "320px" }}
-      />
+      <div style={{ maxWidth: "320px" }}>
+        <RealElement spec={spec} />
+      </div>
     );
   },
 } satisfies Meta<CardProps>;

@@ -381,15 +381,21 @@ export function Card({
     </div>
   );
 
-  // A card with `href` but no image, title, or subtitle would otherwise
-  // wrap two empty elements in a focusable `<a>` with no accessible name
-  // at all (no text content, no image alt) - a real WCAG defect, not just
-  // a cosmetic one. There's nothing here to click anyway in that case
-  // (mediaEl/headerEl render nothing visible), so simply not wrapping is
-  // the correct fix, not inventing a synthetic label for content that
-  // doesn't exist.
+  // A card with `href` but no ACCESSIBLE header/media content would
+  // otherwise wrap a focusable `<a>` with no accessible name at all - a
+  // real WCAG defect. `Boolean(mediaEl)` alone is the wrong test here:
+  // `mediaEl` renders whenever `hasMedia` is true, which also covers a
+  // grid-reserved EMPTY placeholder track (this card has no image of its
+  // own, but shares a row with one that does - see `hasMedia` above) -
+  // an empty div with no accessible content of its own. A real `<img>`
+  // with `decorative` (or simply no `alt` at all) is likewise
+  // intentionally excluded from the accessibility tree (`resolvedAlt ===
+  // ""`, below) - its DOM presence is not accessible content either.
+  // Only this card's own image, when it actually carries meaningful alt
+  // text, counts.
+  const hasAccessibleMedia = ownHasMedia && Boolean(resolvedAlt);
   const hasHeaderLinkContent =
-    Boolean(mediaEl) || Boolean(title) || Boolean(subtitle);
+    Boolean(title) || Boolean(subtitle) || hasAccessibleMedia;
 
   return (
     <div className="met-card" style={{ display: "contents" }}>

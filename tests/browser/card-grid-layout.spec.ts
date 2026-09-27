@@ -1594,3 +1594,177 @@ test.describe("CardSection real-browser fixes (::slotted, unlabeled metadata, em
     expect(innerHasMediaPlaceholder).toBe(false);
   });
 });
+
+test.describe("CardSection variant cascade correctness against competing page-global typography", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/card-grid.html");
+  });
+
+  test("emphasis: a real slotted <p> reaches the emphasis semibold weight even against a competing page p{font-weight:400} rule", async ({
+    page,
+  }) => {
+    // Mimics a real DokuWiki page's own global typography, which commonly
+    // declares an explicit font-weight directly on `p` - exactly the kind
+    // of rule that would otherwise beat plain shadow-DOM inheritance for
+    // a slotted light-DOM element (same class of bug as the metadata
+    // font-size fix).
+    await page.addStyleTag({ content: "p { font-weight: 400; }" });
+    await mountGrid(page, {}, [
+      {
+        attrs: { title: "A" },
+        sections: [
+          {
+            attrs: { variant: "emphasis" },
+            html: "<p>Core Objectives:</p>",
+          },
+        ],
+      },
+    ]);
+    const weight = await page.evaluate(() => {
+      const section = document.querySelector("met-card-section") as HTMLElement;
+      const p = section.querySelector("p") as HTMLElement;
+      return getComputedStyle(p).fontWeight;
+    });
+    expect(weight).toBe("600");
+  });
+
+  test("default: the same competing page CSS leaves an ordinary CardSection's slotted <p> at its own regular weight, never emphasized", async ({
+    page,
+  }) => {
+    await page.addStyleTag({ content: "p { font-weight: 400; }" });
+    await mountGrid(page, {}, [
+      {
+        attrs: { title: "A" },
+        sections: [{ html: "<p>Ordinary prose.</p>" }],
+      },
+    ]);
+    const weight = await page.evaluate(() => {
+      const section = document.querySelector("met-card-section") as HTMLElement;
+      const p = section.querySelector("p") as HTMLElement;
+      return getComputedStyle(p).fontWeight;
+    });
+    expect(weight).toBe("400");
+  });
+
+  test("outer first/last margin normalization survives a competing page p{margin} rule, without wiping margins BETWEEN multiple slotted children", async ({
+    page,
+  }) => {
+    await page.addStyleTag({ content: "p { margin: 1em 0; }" });
+    await mountGrid(page, {}, [
+      {
+        attrs: { title: "A" },
+        sections: [{ html: "<p>First.</p><p>Middle.</p><p>Last.</p>" }],
+      },
+    ]);
+    const margins = await page.evaluate(() => {
+      const section = document.querySelector("met-card-section") as HTMLElement;
+      return Array.from(section.querySelectorAll("p")).map((p) => ({
+        top: getComputedStyle(p).marginTop,
+        bottom: getComputedStyle(p).marginBottom,
+      }));
+    });
+    // Only the OUTER edges are normalized...
+    expect(margins[0].top).toBe("0px");
+    expect(margins[2].bottom).toBe("0px");
+    // ...every other edge - including the spacing BETWEEN the three
+    // paragraphs - is left exactly as the page's own competing CSS
+    // renders it (1em = 16px at the default root font-size), never
+    // wiped out as a side effect of the outer-edge fix.
+    expect(margins[0].bottom).toBe("16px");
+    expect(margins[1].top).toBe("16px");
+    expect(margins[1].bottom).toBe("16px");
+    expect(margins[2].top).toBe("16px");
+  });
+});
+
+test.describe("Card header-link accessible name (grid-reserved media / decorative images)", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/card-grid.html");
+  });
+
+  test("href + title -> link exists and has the expected accessible name", async ({
+    page,
+  }) => {
+    await mountGrid(page, {}, [
+      { attrs: { href: "https://example.com/", title: "A Card" } },
+    ]);
+    await expect(page.getByRole("link", { name: "A Card" })).toHaveCount(1);
+  });
+
+  test("href + non-decorative image with meaningful alt, no title/subtitle -> link exists and is named by the image", async ({
+    page,
+  }) => {
+    await mountGrid(page, {}, [
+      {
+        attrs: {
+          href: "https://example.com/",
+          image: IMG,
+          alt: "A meaningful description",
+        },
+      },
+    ]);
+    await expect(
+      page.getByRole("link", { name: "A meaningful description" }),
+    ).toHaveCount(1);
+  });
+
+  test("href + no title/subtitle/image -> no empty header link", async ({
+    page,
+  }) => {
+    await mountGrid(page, {}, [
+      {
+        attrs: { href: "https://example.com/" },
+        sections: [{ html: "<p>Just a section.</p>" }],
+      },
+    ]);
+    await expect(page.getByRole("link")).toHaveCount(0);
+  });
+
+  test("href + media track reserved only because another grid card has an image -> no empty header link", async ({
+    page,
+  }) => {
+    // The first card's own real image makes the grid broadcast
+    // hasMedia=true - the second card (no image of its own) receives an
+    // empty, reserved media placeholder purely for row alignment. That
+    // placeholder must never count as accessible link content for the
+    // second card's own href.
+    await mountGrid(page, {}, [
+      { attrs: { title: "Has image", image: IMG, alt: "x" } },
+      {
+        attrs: { href: "https://example.com/" },
+        sections: [{ html: "<p>No media of its own.</p>" }],
+      },
+    ]);
+    await expect(page.getByRole("link")).toHaveCount(0);
+  });
+
+  test("href + decorative image + no title/subtitle -> no unnamed header link", async ({
+    page,
+  }) => {
+    await mountGrid(page, {}, [
+      {
+        attrs: { href: "https://example.com/", image: IMG, decorative: "" },
+        sections: [{ html: "<p>Section only.</p>" }],
+      },
+    ]);
+    await expect(page.getByRole("link")).toHaveCount(0);
+  });
+
+  test("href + decorative image + title -> link exists and is named by the title", async ({
+    page,
+  }) => {
+    await mountGrid(page, {}, [
+      {
+        attrs: {
+          href: "https://example.com/",
+          image: IMG,
+          decorative: "",
+          title: "Titled Card",
+        },
+      },
+    ]);
+    await expect(page.getByRole("link", { name: "Titled Card" })).toHaveCount(
+      1,
+    );
+  });
+});

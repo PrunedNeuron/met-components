@@ -7,7 +7,7 @@ import type { CardSectionProps } from "./CardSection";
 /**
  * `<met-card-section>` is normally used inside a `<met-card>` (see
  * `Card.stories.tsx`) - these stories exercise it standalone to show its
- * two variants' own visible behavior in isolation.
+ * three variants' own visible behavior in isolation.
  */
 const meta = {
   title: "CardSection",
@@ -47,6 +47,32 @@ export const Metadata: Story = {
 
 export const MetadataRightAligned: Story = {
   args: { variant: "metadata", label: "Time Period", labelAlign: "right" },
+};
+
+/**
+ * `variant="emphasis"` on real DokuWiki-shaped flow content (a plain
+ * `<p>`, not a manually-authored `<strong>`) - exercises the actual
+ * public API a DokuWiki author would write, the same way the other
+ * stories exercise `variant="metadata"` through the real attribute
+ * rather than hand-rolled markup.
+ */
+export const Emphasis: Story = {
+  args: { variant: "emphasis" },
+  render: (args) => {
+    const attrs: Record<string, string> = {};
+    if (args.variant) attrs.variant = args.variant;
+    const spec: RealElementSpec = {
+      name: "card-section",
+      attrs,
+      html: "<p>Core Objectives:</p>",
+    };
+    return (
+      <RealElement
+        spec={spec}
+        style={{ display: "block", maxWidth: "360px" }}
+      />
+    );
+  },
 };
 
 export const FlowContentWithList: Story = {

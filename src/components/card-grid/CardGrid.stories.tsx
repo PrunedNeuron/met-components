@@ -335,7 +335,8 @@ export const CaseStudyRealPEPProjects: Story = {
           { name: "card-section", html: `<p>${p.description}</p>` },
           {
             name: "card-section",
-            html: "<p><strong>Core Objectives:</strong></p>",
+            attrs: { variant: "emphasis" },
+            html: "<p>Core Objectives:</p>",
           },
           {
             name: "card-section",

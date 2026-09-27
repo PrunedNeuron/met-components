@@ -24,13 +24,24 @@
    confirmed: these rules were dead code before this fix). `::slotted()`
    only matches the DIRECTLY assigned top-level nodes (never their own
    descendants), which is exactly what's needed here: the first/last
-   *slotted* element's own margin, and any directly-slotted `ul`/`ol`. */
+   *slotted* element's own OUTER margin, and any directly-slotted `ul`/
+   `ol`.
+   `!important` on the two outer-margin resets specifically (not the list
+   indent rules below, which don't compete with anything) - same
+   shadow-tree-vs-light-DOM cascade issue as the metadata font-size fix
+   above: a host page's own typography commonly gives `<p>` (or other
+   flow elements) an explicit margin, which - per the CSS Cascade spec's
+   shadow-tree importance reversal - beats a normal-importance
+   `::slotted()` rule regardless of specificity. Scoped to exactly
+   `:first-child`/`:last-child` (never `*`) so only the OUTER edges are
+   touched - margins BETWEEN multiple slotted siblings are always left
+   exactly as authored/as the page's own typography renders them. */
 .met-card-section__value ::slotted(:first-child) {
-  margin-top: 0;
+  margin-top: 0 !important;
 }
 
 .met-card-section__value ::slotted(:last-child) {
-  margin-bottom: 0;
+  margin-bottom: 0 !important;
 }
 
 .met-card-section__value ::slotted(ul),
@@ -118,4 +129,25 @@
 .met-card-section[data-variant="emphasis"] .met-card-section__value {
   font-weight: 600;
   color: var(--met-card-text, var(--met-color-text));
+}
+
+/* Same shadow-tree-vs-light-DOM cascade issue as the metadata font-size
+   fix above: the slotted value is typically a real DokuWiki-authored
+   light-DOM `<p>`, which would ordinarily just INHERIT the 600 weight
+   set on `.met-card-section__value` above - except a host page's own
+   global typography commonly declares its own explicit `font-weight`
+   directly on `p`, which wins over plain inheritance for that element
+   regardless of the ::slotted() rule's own higher specificity (per the
+   CSS Cascade spec's shadow-tree importance reversal - `!important` on
+   THIS side is what reverses it back). `inherit`, not a literal `600`,
+   so this stays a pure pass-through of whatever `.met-card-section__value`
+   above resolves to - nothing here duplicates or hardcodes that value.
+   Scoped to variant="emphasis" only - default/metadata are untouched;
+   only `font-weight` is forced (not `color` or anything else), matching
+   the narrow "outer margin normalization only" precedent above rather
+   than taking ownership of all slotted typography. */
+.met-card-section[data-variant="emphasis"]
+  .met-card-section__value
+  ::slotted(*) {
+  font-weight: inherit !important;
 }
