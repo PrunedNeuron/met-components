@@ -110,17 +110,7 @@ export const figureGridContract = defineComponentContract<FigureGridProps>()({
       inheritable: false,
       security: "none",
       description:
-        '"grid": fixed column count. "row": every image in a row shares one common height, no wrapping. "justified": a real justified-gallery algorithm packs images into as many full-width rows as needed.',
-    },
-    rowHeight: {
-      attribute: "row-height",
-      kind: "number",
-      min: 0,
-      configurableDefault: true,
-      inheritable: false,
-      security: "none",
-      description:
-        'Shared row height in px. Only meaningful when `layout="row"` - see `targetRowHeight` for `layout="justified"`.',
+        '"grid": fixed column count. "row": a single balanced row of complete figures - each image keeps its own real aspect ratio, each caption is constrained to its own image\'s width, and every item\'s total rendered height (image + caption) is solved to match, so figures align at both edges; never wraps by accident, and falls back to a one-column stack at a genuinely narrow container width. "justified": a real justified-gallery algorithm packs images (equal height per row) into as many full-width rows as needed.',
     },
     targetRowHeight: {
       attribute: "target-row-height",
@@ -131,7 +121,7 @@ export const figureGridContract = defineComponentContract<FigureGridProps>()({
       inheritable: false,
       security: "none",
       description:
-        'The justified-gallery row-packing algorithm\'s target row height, in px. Only meaningful when `layout="justified"` - distinct from `rowHeight`, which is `layout="row"`\'s own fixed height.',
+        'The justified-gallery row-packing algorithm\'s target row height, in px. Only meaningful when `layout="justified"` - `layout="row"` has no equivalent fixed/target height; it solves each item\'s own total rendered height to match the others instead.',
     },
     ...withoutInheritance(FRAME_PROP_CONTRACT),
   },

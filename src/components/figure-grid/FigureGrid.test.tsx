@@ -456,17 +456,25 @@ describe("FigureGrid", () => {
     },
   );
 
-  it("applies the layout-row class and --met-grid-row-height when layout='row'", () => {
-    const { container } = render(
-      <FigureGrid images={images} layout="row" rowHeight={180} />,
-    );
+  it("applies the layout-row class, and no per-item inline width, before the container has been measured (jsdom's ResizeObserver mock never fires)", () => {
+    const { container } = render(<FigureGrid images={images} layout="row" />);
     expect(container.querySelector(".met-figure-grid")).toHaveClass(
       "met-figure-grid--layout-row",
     );
-    const wrapper = container.firstChild as HTMLElement;
-    expect(wrapper.style.getPropertyValue("--met-grid-row-height")).toBe(
-      "180px",
-    );
+    // The row-balancing algorithm (shared/useRowBalanceLayout.ts) needs a
+    // real ResizeObserver measurement before it can compute per-item
+    // pixel widths - see that hook's own header comment. jsdom's
+    // ResizeObserver mock (test-setup.ts) never actually fires, so this
+    // component-level test only exercises the class/wiring; the real
+    // balanced-row math itself is covered by
+    // shared/useRowBalanceLayout.test.tsx (a controllable ResizeObserver
+    // stand-in) and the tests/browser/row-layout-*.spec.ts Playwright
+    // specs (real layout).
+    const items = container.querySelectorAll(".met-figure-grid__item");
+    expect(items.length).toBe(images.length);
+    for (const item of items) {
+      expect((item as HTMLElement).style.width).toBe("");
+    }
   });
 
   it("applies a per-image width/height override as an inline style on that image only", () => {
@@ -1193,7 +1201,7 @@ describe('layout="justified" (shared/justifiedLayout.ts)', () => {
     expect(item.style.width).toBe("");
   });
 
-  it("targetRowHeight (not rowHeight) drives justified sizing - rowHeight has no effect on layout=justified", () => {
+  it("targetRowHeight drives justified sizing; an unset targetRowHeight falls back to its own built-in default (220), not any layout='row' concept", () => {
     const images = [
       { src: "a.png", intrinsicWidth: 1600, intrinsicHeight: 900 },
     ];
@@ -1207,16 +1215,14 @@ describe('layout="justified" (shared/justifiedLayout.ts)', () => {
     ) as HTMLImageElement;
     expect(Number.parseFloat(targetThumb.style.height)).toBeCloseTo(80, 0);
 
-    const { container: withIgnoredRowHeight } = render(
-      <FigureGrid images={images} layout="justified" rowHeight={80} />,
+    const { container: withDefault } = render(
+      <FigureGrid images={images} layout="justified" />,
     );
     fireResize(1000);
-    const ignoredThumb = withIgnoredRowHeight.querySelector(
+    const defaultThumb = withDefault.querySelector(
       ".met-figure-grid-item__img",
     ) as HTMLImageElement;
-    // rowHeight is layout="row"'s own prop now - unset targetRowHeight
-    // falls back to its own built-in default (220), not to rowHeight.
-    expect(Number.parseFloat(ignoredThumb.style.height)).toBeCloseTo(220, 0);
+    expect(Number.parseFloat(defaultThumb.style.height)).toBeCloseTo(220, 0);
   });
 
   it("applies computed per-item width/height once the container is measured, from intrinsicWidth/Height", () => {

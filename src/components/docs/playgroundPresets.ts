@@ -85,7 +85,6 @@ export const FIGURE_GRID_PRESETS: PlaygroundPreset[] = [
         {"src":"${PHOTO_C}","title":"Panel B"}
         ]'
     layout="row"
-    row-height="220"
     variant="card">`,
   },
   {

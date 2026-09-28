@@ -1,0 +1,331 @@
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
+
+export type RowBalanceBox = {
+  width: number;
+};
+
+export type UseRowBalanceLayoutResult = {
+  /** Attach to the items container (the `<ul>`) - measures its actual rendered width, exactly like `useJustifiedLayout`'s own `containerRef`. */
+  containerRef: (node: HTMLElement | null) => void;
+  /** Returns a stable per-index callback ref - attach to each item's own outer element (the `<li>`, for both a legacy `GridItem` and a slotted `<met-figure>` child's wrapper). See this file's own header comment for why measuring THIS element (rather than reaching into a slotted child's separate Shadow DOM for its caption) is what makes composition work uniformly. */
+  itemRef: (index: number) => (node: HTMLElement | null) => void;
+  /** One box per item, in order - `[]` before the container is first measured, or while `isStacked` is true (the caller falls back to CSS in both cases - see FigureGrid.tsx). */
+  boxes: RowBalanceBox[];
+  /** True once the container is measured and a single unwrapped row would squeeze every item below a readable width - see `MIN_AVG_ITEM_WIDTH`. A deliberate, deterministic fallback to a one-column stack (FigureGrid.css's own `--row-stacked` class), not an accidental `flex-wrap`. */
+  isStacked: boolean;
+};
+
+const DEFAULT_RATIO = 1;
+// A floor under any single item's own solved width - keeps a pathological
+// caption (one taller, on its own, than the whole row's target height)
+// from driving that item's width to zero or negative rather than merely
+// "as narrow as this algorithm can make it while still fitting the row".
+const MIN_ITEM_WIDTH = 60;
+// Below this average per-item share of the container, an unwrapped single
+// row reads as unreadably cramped - the row deliberately stacks into one
+// column instead (see `isStacked`) rather than letting every item keep
+// shrinking, or accidentally wrapping via a `flex-wrap` the base items
+// container would otherwise inherit.
+const MIN_AVG_ITEM_WIDTH = 160;
+// Hard cap on how many measure-then-resolve passes a single "problem"
+// (this exact containerWidth + ratio set) gets before this hook just
+// settles on its latest solution rather than continuing to chase a moving
+// target - real caption text only re-wraps at a handful of discrete width
+// breakpoints, so a genuine fixed point is normally reached in 2-4 passes;
+// this is a safety net against a pathological oscillation, not the
+// expected path.
+const MAX_ITERATIONS = 8;
+// Below this, two widths are treated as "the same" - both for deciding
+// whether a new solved width is worth re-rendering for, and for deciding
+// whether a freshly measured height actually changed. Keeps the algorithm
+// from chasing sub-pixel float noise forever.
+const SETTLE_TOLERANCE_PX = 0.5;
+
+/**
+ * The measuring/solving half of `layout="row"`'s balanced-row algorithm -
+ * a true single-row layout where every item's TOTAL rendered height (image
+ * plus whatever caption/attribution it has, not just the image) matches,
+ * while each item's own image keeps its real aspect ratio and its caption
+ * never renders wider than its own image (see FigureGrid.tsx's own
+ * `GridItem`/slotted-item render for how `boxes` is applied).
+ *
+ * The core difficulty (see this component's spec): a caption's rendered
+ * height depends on the width it wraps to, which is exactly the thing
+ * this algorithm is solving for - there's no closed-form answer from
+ * aspect ratios alone the way `justifiedLayout.ts` has for image-only
+ * rows. This hook solves it with a real measured fixed-point iteration
+ * instead of guessing:
+ *
+ * 1. Each item's own outer element (whatever `itemRef(i)` is attached to)
+ *    is watched with a `ResizeObserver` - not its caption specifically.
+ *    Watching the whole item's rendered height, at whatever width was
+ *    last applied to it, is what lets this same algorithm work for both a
+ *    legacy `GridItem` (caption in the same Shadow DOM as this hook) and a
+ *    slotted `<met-figure>` child (its own, separate Shadow DOM this hook
+ *    has no other way to see into) with zero special-casing - the `<li>`
+ *    it renders inside always reports that child's true total rendered
+ *    height, image and caption together, regardless of what's inside it.
+ * 2. From a measured total height at a known applied width, this derives
+ *    that item's own "non-image" height (whatever isn't the image itself,
+ *    at that image's own aspect ratio) - effectively its caption's height
+ *    at that width, without this hook ever needing to know what that
+ *    content actually is.
+ * 3. A common target total-figure height T is solved in closed form (see
+ *    below) from every item's current "non-image height" estimate, sized
+ *    so the row's resulting item widths sum to exactly the container's
+ *    width.
+ * 4. That new per-item width is applied (by the caller, via `boxes`),
+ *    which may make a caption re-wrap to a different height - the
+ *    ResizeObserver reports the new measurement, and this hook re-solves
+ *    for a new T. Repeats until the solved widths stop changing
+ *    (a real fixed point - most rows converge in a couple of passes,
+ *    since caption height only actually changes at a handful of discrete
+ *    text-wrap widths) or `MAX_ITERATIONS` is hit.
+ *
+ * The closed-form solve for T, given container width `W` (already net of
+ * gaps), each item's aspect ratio `r_i`, and its current "non-image
+ * height" estimate `c_i`:
+ *
+ *   width_i = r_i * (T - c_i)                              (image at height T-c_i, at its own aspect ratio)
+ *   sum(width_i) = W
+ *   => T * sum(r_i) - sum(r_i * c_i) = W
+ *   => T = (W + sum(r_i * c_i)) / sum(r_i)
+ *
+ * This is a linearization (it assumes `c_i` stays constant across this one
+ * pass, even though changing `width_i` can change it) - not an exact
+ * closed-form solution to the real problem, which has no closed form at
+ * all (caption height as a function of width is a real-DOM step function,
+ * not a smooth one). Re-measuring and re-solving is what corrects for
+ * that linearization error on the next pass, converging on the real
+ * answer rather than a one-shot approximation of it.
+ */
+export function useRowBalanceLayout(
+  ratios: readonly number[],
+  gap: number,
+): UseRowBalanceLayoutResult {
+  const [containerEl, setContainerEl] = useState<HTMLElement | null>(null);
+  const [containerWidth, setContainerWidth] = useState(0);
+  const containerRef = useCallback((node: HTMLElement | null) => {
+    setContainerEl(node);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!containerEl) {
+      setContainerWidth(0);
+      return;
+    }
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      const width =
+        entry.borderBoxSize?.[0]?.inlineSize ?? entry.contentRect.width;
+      setContainerWidth(width);
+    });
+    observer.observe(containerEl);
+    return () => observer.disconnect();
+  }, [containerEl]);
+
+  const count = ratios.length;
+  const safeRatios = ratios.map((r) =>
+    Number.isFinite(r) && r > 0 ? r : DEFAULT_RATIO,
+  );
+  const ratioSignature = safeRatios.join(",");
+
+  // Each item's latest measured TOTAL rendered height (image + caption,
+  // whatever it has) at whatever width was last applied to it - a plain
+  // mutable map, not React state, since a raw measurement on its own
+  // shouldn't force a re-render; `scheduleRecompute` (below) is the only
+  // thing that actually does, once per coalesced batch of observer
+  // callbacks rather than once per item.
+  const measuredHeights = useRef<Map<number, number>>(new Map());
+  const itemObservers = useRef<Map<number, ResizeObserver>>(new Map());
+  const [recomputeTick, setRecomputeTick] = useState(0);
+  const tickScheduled = useRef(false);
+
+  const scheduleRecompute = useCallback(() => {
+    if (tickScheduled.current) return;
+    tickScheduled.current = true;
+    // Coalesces every item's ResizeObserver firing for the same reflow
+    // (the normal case: a freshly solved width applied to every item at
+    // once) into a single recompute pass rather than N of them.
+    queueMicrotask(() => {
+      tickScheduled.current = false;
+      setRecomputeTick((t) => t + 1);
+    });
+  }, []);
+
+  // One stable callback-ref instance per index, cached rather than
+  // created fresh on every call - `itemRef(i)` is typically called
+  // directly inline in a render (`ref={itemRef(i)}`), and a fresh
+  // function identity every render would make React detach and
+  // re-attach (disconnect and re-observe) that item's ResizeObserver on
+  // every single render, not just when the underlying DOM node actually
+  // changes - constant, unnecessary observer churn, and a real risk of
+  // losing a measurement between the detach and the next observation
+  // firing.
+  const itemRefCache = useRef<Map<number, (node: HTMLElement | null) => void>>(
+    new Map(),
+  );
+
+  const itemRef = useCallback(
+    (index: number) => {
+      const cached = itemRefCache.current.get(index);
+      if (cached) return cached;
+      const ref = (node: HTMLElement | null) => {
+        const existing = itemObservers.current.get(index);
+        if (existing) {
+          existing.disconnect();
+          itemObservers.current.delete(index);
+        }
+        if (!node) {
+          measuredHeights.current.delete(index);
+          return;
+        }
+        const observer = new ResizeObserver((entries) => {
+          const entry = entries[0];
+          if (!entry) return;
+          const height =
+            entry.borderBoxSize?.[0]?.blockSize ?? entry.contentRect.height;
+          const prev = measuredHeights.current.get(index);
+          if (
+            prev !== undefined &&
+            Math.abs(prev - height) < SETTLE_TOLERANCE_PX
+          ) {
+            return;
+          }
+          measuredHeights.current.set(index, height);
+          scheduleRecompute();
+        });
+        observer.observe(node);
+        itemObservers.current.set(index, observer);
+      };
+      itemRefCache.current.set(index, ref);
+      return ref;
+    },
+    [scheduleRecompute],
+  );
+
+  // Disconnects every still-live per-item observer on unmount - a normal
+  // re-render never reaches this (itemRef's own cleanup, called with
+  // `null` when React detaches a ref from a removed/replaced node, already
+  // disconnects that one observer), only the whole hook instance going
+  // away.
+  useLayoutEffect(() => {
+    return () => {
+      for (const observer of itemObservers.current.values()) {
+        observer.disconnect();
+      }
+      itemObservers.current.clear();
+    };
+  }, []);
+
+  const [widths, setWidths] = useState<number[]>([]);
+  // Identifies the current "problem" this hook is solving - a genuinely
+  // new container width or ratio set resets the iteration budget below;
+  // a recompute triggered by a fresh measurement of the SAME problem
+  // keeps counting against it, so a pathological non-converging case
+  // still settles deterministically rather than re-rendering forever.
+  const problemKeyRef = useRef<string>("");
+  const iterationRef = useRef(0);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `widths` (read via `prevWidths`/`changed` below, both derived from `safeRatios`) is deliberately read, not depended on - the same reason `useJustifiedLayout` doesn't depend on its own output either. This effect's job is reacting to a NEW measurement/container/ratio input, not to its own previous result; depending on `widths` would re-trigger this same effect from its own `setWidths` call, defeating the `changed` check's whole purpose of stopping once a fixed point is reached. `safeRatios`/`ratioSignature` are a fresh array/string every render derived from `ratios` (already a dependency via `ratioSignature`), not independent state.
+  useLayoutEffect(() => {
+    const problemKey = `${containerWidth}|${ratioSignature}|${gap}`;
+    if (problemKeyRef.current !== problemKey) {
+      problemKeyRef.current = problemKey;
+      iterationRef.current = 0;
+    }
+
+    // Prunes bookkeeping for any index beyond the current item count - a
+    // shrunk item list (e.g. a slotted child removed) would otherwise
+    // leak a stale cached ref/observer/measurement for an index nothing
+    // renders anymore.
+    for (const [index, observer] of itemObservers.current) {
+      if (index >= count) {
+        observer.disconnect();
+        itemObservers.current.delete(index);
+      }
+    }
+    for (const index of measuredHeights.current.keys()) {
+      if (index >= count) measuredHeights.current.delete(index);
+    }
+    for (const index of itemRefCache.current.keys()) {
+      if (index >= count) itemRefCache.current.delete(index);
+    }
+
+    if (!(containerWidth > 0) || count === 0) {
+      if (widths.length !== 0) setWidths([]);
+      return;
+    }
+    if (iterationRef.current >= MAX_ITERATIONS) return;
+
+    const totalGap = gap * Math.max(0, count - 1);
+    const availableWidth = Math.max(0, containerWidth - totalGap);
+    const sumRatios = safeRatios.reduce((sum, r) => sum + r, 0);
+
+    // The widths this pass's measurements were actually taken at - the
+    // very first pass (nothing measured yet) has no such widths, so it
+    // falls back to a plain aspect-ratio split ignoring captions
+    // entirely, exactly `justifiedLayout.ts`'s single-row case. That's
+    // already a reasonable starting point, and the real measurement it
+    // produces feeds the next pass.
+    const prevWidths =
+      widths.length === count
+        ? widths
+        : safeRatios.map((r) => (r / sumRatios) * availableWidth);
+
+    // Each item's own "non-image" (caption/attribution) height estimate,
+    // derived from its last real measurement - see this file's own header
+    // comment for the full derivation.
+    const nonImageHeights = safeRatios.map((r, i) => {
+      const measured = measuredHeights.current.get(i);
+      if (measured === undefined) return 0;
+      const prevWidth = prevWidths[i] ?? 0;
+      const imageHeightAtPrevWidth = prevWidth / r;
+      return Math.max(0, measured - imageHeightAtPrevWidth);
+    });
+
+    const weightedNonImageSum = safeRatios.reduce(
+      (sum, r, i) => sum + r * (nonImageHeights[i] ?? 0),
+      0,
+    );
+    const targetTotalHeight =
+      (availableWidth + weightedNonImageSum) / sumRatios;
+
+    const rawWidths = safeRatios.map((r, i) => {
+      const imageHeight = targetTotalHeight - (nonImageHeights[i] ?? 0);
+      return Math.max(MIN_ITEM_WIDTH, r * imageHeight);
+    });
+
+    // Renormalizes so the row still sums to exactly `availableWidth` even
+    // after the floor above clamped one or more pathological items -
+    // proportionally redistributes the shortfall/excess across every item
+    // rather than visibly under- or over-filling the container.
+    const rawSum = rawWidths.reduce((sum, w) => sum + w, 0);
+    const scale = rawSum > 0 ? availableWidth / rawSum : 1;
+    const nextWidths = rawWidths.map((w) => w * scale);
+
+    const changed =
+      nextWidths.length !== widths.length ||
+      nextWidths.some(
+        (w, i) => Math.abs(w - (widths[i] ?? 0)) > SETTLE_TOLERANCE_PX,
+      );
+
+    if (changed) {
+      iterationRef.current += 1;
+      setWidths(nextWidths);
+    }
+  }, [containerWidth, ratioSignature, gap, count, recomputeTick]);
+
+  const isStacked =
+    containerWidth > 0 &&
+    count > 0 &&
+    containerWidth / count < MIN_AVG_ITEM_WIDTH;
+
+  const boxes: RowBalanceBox[] =
+    containerWidth > 0 && !isStacked && widths.length === count
+      ? widths.map((width) => ({ width }))
+      : [];
+
+  return { containerRef, itemRef, boxes, isStacked };
+}

@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { isPositive, makeVarSetter } from "../../shared/cssVars";
 import { FIGURE_REQUEST_OPEN_EVENT } from "../../shared/figureEvents";
 import type { FrameProps } from "../../shared/frameProps";
@@ -31,6 +31,8 @@ import { useJustifiedLayout } from "../../shared/useJustifiedLayout";
 import { useLightboxState } from "../../shared/useLightboxState";
 import { DEFAULT_MAX_ZOOM } from "../../shared/useLightboxZoom";
 import { useMathPreload } from "../../shared/useMathPreload";
+import type { RowBalanceBox } from "../../shared/useRowBalanceLayout";
+import { useRowBalanceLayout } from "../../shared/useRowBalanceLayout";
 import {
   type InheritableFigureDefaults,
   parseFigureDefaults,
@@ -48,13 +50,16 @@ import { parseFigureSpecs } from "./figureSpec.schema";
 // real rendered result always agree with each other, even if not
 // exactly with grid/row mode's own gap.
 const JUSTIFIED_GAP_PX = 10;
-// `targetRowHeight`'s own built-in default - deliberately the same
-// numeric value as `--met-grid-row-height`'s CSS default (FigureGrid.css,
-// `rowHeight`'s own fallback for "row" mode) purely because 220px happens
-// to be a reasonable default row height for both, not because the two
-// props are related - `targetRowHeight` (justified layout's solved-for
-// target) and `rowHeight` (row layout's fixed, unsolved height) are
-// otherwise fully independent, each meaningful only in its own layout.
+// `layout="row"`'s own balanced-row algorithm (useRowBalanceLayout.ts)
+// needs this exact same real-pixel gap approximation for its own row-width
+// math, for the same reason justified layout does - reusing the identical
+// constant, rather than a second independently-maintained one, is what
+// keeps the two literally identical the way they're documented to be.
+const ROW_GAP_PX = JUSTIFIED_GAP_PX;
+// `targetRowHeight`'s own built-in default - `layout="justified"`'s own
+// solved-for target row height. `layout="row"` has no equivalent fixed/
+// target height anymore - see useRowBalanceLayout.ts: every item's own
+// TOTAL rendered height (image + caption) is solved to match, not preset.
 const DEFAULT_JUSTIFIED_ROW_HEIGHT = 220;
 
 // Pure layout/style modifiers only - see Figure.tsx for the same
@@ -249,22 +254,30 @@ export type FigureGridProps = FrameProps & {
    */
   minItemWidth?: number;
   /**
-   * `"grid"` (default): fixed column count. `"row"`: every image in a
-   * row shares one common height, widths follow each image's own aspect
-   * ratio - a single row, no wrapping. `"justified"`: like `"row"`, but
-   * a real justified-gallery algorithm packs images into as many full-
-   * width rows as needed (Flickr-style) - see `shared/justifiedLayout.ts`.
+   * `"grid"` (default): fixed column count. `"row"`: a single balanced
+   * row of complete figures - each image keeps its own real aspect ratio
+   * (scaled, never cropped/distorted), each caption is constrained to
+   * exactly its own image's width, and every item's TOTAL rendered
+   * height (image + caption together) is solved to match, so the row's
+   * figures align at both top and bottom even when aspect ratios and
+   * caption lengths differ - widths differ between items instead (see
+   * `shared/useRowBalanceLayout.ts`). Never wraps by accident; a
+   * genuinely narrow container instead falls back to a deliberate
+   * one-column stack. `"justified"`: a real justified-gallery algorithm
+   * packs images (equal height per row, no caption-height balancing)
+   * into as many full-width rows as needed (Flickr-style) - see
+   * `shared/justifiedLayout.ts`.
    * @default "grid"
    */
   layout?: "grid" | "row" | "justified";
-  /** Shared row height in px. Only meaningful when `layout="row"` - see `targetRowHeight` for `layout="justified"`. */
-  rowHeight?: number; // px
   /**
    * The justified-gallery row-packing algorithm's target row height, in
    * px - rows are solved to land as close to this as each row's own
    * image aspect ratios allow (see `shared/justifiedLayout.ts`). Only
-   * meaningful when `layout="justified"`; distinct from `rowHeight`,
-   * which is `layout="row"`'s own fixed (never solved-for) height.
+   * meaningful when `layout="justified"` - `layout="row"` has no
+   * equivalent fixed/target height; it solves each item's own total
+   * rendered height to match the others instead (see
+   * `shared/useRowBalanceLayout.ts`).
    * @default 220
    */
   targetRowHeight?: number; // px
@@ -279,6 +292,8 @@ function GridItem({
   isCaptionDivider,
   loadAnimation,
   justifiedBox,
+  rowBox,
+  rowItemRef,
   figureDefaults,
   onOpen,
 }: {
@@ -301,14 +316,33 @@ function GridItem({
   /** Whether this item should show the media/caption boundary line - see FigureGrid.tsx's own `isCaptionDivider`. Applied only when this item has no overlay caption of its own (checked against the item's own resolved captionOverlay, not the grid-level captionDivider value alone). */
   isCaptionDivider: boolean;
   loadAnimation: AnimationStyle;
-  /** `layout="justified"`'s own computed box for this item - see FigureGrid.tsx's own justifiedRatios/justifiedBoxes. Takes full precedence over `img.width`/`img.height`/`img.ratio` when present. */
+  /** `layout="justified"`'s own computed box for this item - see FigureGrid.tsx's own itemRatios/justifiedBoxes. Takes full precedence over `img.width`/`img.height`/`img.ratio` when present. */
   justifiedBox?: JustifiedBox;
+  /** `layout="row"`'s own computed box for this item (see `shared/useRowBalanceLayout.ts`) - unlike `justifiedBox`, this only sets the `<li>`'s own width; the image itself is left to the base CSS's own `width:100%; height:auto` (real aspect ratio, never cropped) rather than an explicit height + `object-fit:cover`. */
+  rowBox?: RowBalanceBox;
+  /** `layout="row"`'s own per-item measurement ref (see `shared/useRowBalanceLayout.ts`'s own `itemRef`) - attached to this same `<li>` so the balancing algorithm can watch its actual total rendered height (image + caption together). */
+  rowItemRef?: (node: HTMLElement | null) => void;
   /** Collection-level defaults for this item's own inheritable Figure props - see figureDefaults.schema.ts. Precedence: Figure built-in < this < the item's own explicit value, symmetric with the slotted-composition path's own figureDefaults handling. */
   figureDefaults: InheritableFigureDefaults;
   onOpen: (index: number, trigger: HTMLButtonElement) => void;
 }) {
   const delay = Math.min(index, MAX_STAGGERED_ITEMS) * STAGGER_STEP_SECONDS;
   const entranceRef = useEntranceAnimation<HTMLLIElement>(loadAnimation, delay);
+  // A stable merged ref (not a fresh inline function every render) -
+  // `rowItemRef` is itself already a stable, cached-per-index callback
+  // (see useRowBalanceLayout.ts's own `itemRef`), so keying this on it
+  // (rather than recreating on every render) is what actually lets that
+  // stability reach the DOM: a fresh wrapper function every render would
+  // make React detach and reattach - so disconnect and re-observe - this
+  // item's ResizeObserver on every single render, not just when its
+  // underlying node genuinely changes.
+  const mergedLiRef = useCallback(
+    (node: HTMLLIElement | null) => {
+      entranceRef.current = node;
+      rowItemRef?.(node);
+    },
+    [entranceRef, rowItemRef],
+  );
 
   const {
     status: imgStatus,
@@ -498,8 +532,14 @@ function GridItem({
   return (
     <li
       className={`met-figure-grid__item${hasCaptionContent ? " met-figure-grid__item--has-caption" : ""}`}
-      style={justifiedBox ? { width: justifiedBox.width } : undefined}
-      ref={entranceRef}
+      style={
+        justifiedBox
+          ? { width: justifiedBox.width }
+          : rowBox
+            ? { width: rowBox.width }
+            : undefined
+      }
+      ref={mergedLiRef}
     >
       {/* A bare <figcaption> directly under <li> (no enclosing <figure>)
           isn't valid HTML - <figcaption>'s only conforming parent is a
@@ -547,7 +587,6 @@ export function FigureGrid({
   columns,
   minItemWidth,
   layout = "grid",
-  rowHeight,
   targetRowHeight,
   modifiers,
   variant,
@@ -813,20 +852,22 @@ export function FigureGrid({
     }
   }, [isOpen, galleryIndex, count, close]);
 
-  // layout="justified" (design.md's justified-gallery grid API cleanup) -
-  // works identically across both render paths above: a slotted child's
-  // ratio comes from its own already-reported FigureDescriptor (updated
-  // live once its image loads and reports met-figure-metrics - see
-  // useFigureChildren.ts), a legacy entry's from figureSpecRatio(). The
-  // hook itself is called unconditionally (rules of hooks) regardless of
-  // `layout` - harmless when unused, and keeps this component's hook
-  // order stable across a `layout` prop change.
-  const justifiedRatios = hasSlottedChildren
+  // layout="justified"/layout="row" (design.md's justified-gallery grid
+  // API cleanup, and this component's own row-layout fix) - each item's
+  // aspect ratio, needed by both algorithms, works identically across
+  // both render paths above: a slotted child's ratio comes from its own
+  // already-reported FigureDescriptor (updated live once its image loads
+  // and reports met-figure-metrics - see useFigureChildren.ts), a legacy
+  // entry's from figureSpecRatio(). Both hooks below are called
+  // unconditionally (rules of hooks) regardless of `layout` - harmless
+  // when unused, and keeps this component's hook order stable across a
+  // `layout` prop change.
+  const itemRatios = hasSlottedChildren
     ? figureChildren.map((c) => c.descriptor?.ratio ?? Number.NaN)
     : validImages.map(figureSpecRatio);
   const { containerRef: justifiedContainerRef, rows: justifiedRows } =
     useJustifiedLayout(
-      justifiedRatios,
+      itemRatios,
       targetRowHeight ?? DEFAULT_JUSTIFIED_ROW_HEIGHT,
       JUSTIFIED_GAP_PX,
     );
@@ -837,6 +878,17 @@ export function FigureGrid({
   // the render below falls back to naturally (no per-item inline
   // width/height until this is populated).
   const justifiedBoxes = justifiedRows.flat();
+  // layout="row"'s own balanced-row algorithm - see
+  // shared/useRowBalanceLayout.ts's own header comment for the full
+  // algorithm. `rowBoxes` is `[]` (falls back to CSS, see
+  // FigureGrid.css) before the container is first measured, or while
+  // `isRowStacked` is true.
+  const {
+    containerRef: rowContainerRef,
+    itemRef: rowItemRef,
+    boxes: rowBoxes,
+    isStacked: isRowStacked,
+  } = useRowBalanceLayout(itemRatios, ROW_GAP_PX);
 
   // The interceptable half of design.md §31's request/cancel pattern
   // (see shared/figureEvents.ts, Figure.tsx's own `handleOpen`): every
@@ -890,13 +942,20 @@ export function FigureGrid({
     ...Array.from(activeHoverEffects).map((m) => `met-figure-grid--hover-${m}`),
     ...(isLightbox ? ["met-figure-grid--lightbox"] : []),
     ...(layout === "row" ? ["met-figure-grid--layout-row"] : []),
+    // A deliberate, JS-measured fallback (useRowBalanceLayout.ts's own
+    // `isStacked`) to a one-column stack at a genuinely narrow container
+    // width - not the accidental `flex-wrap` this component used to
+    // inherit from the base items container.
+    ...(layout === "row" && isRowStacked
+      ? ["met-figure-grid--row-stacked"]
+      : []),
     ...(layout === "justified" ? ["met-figure-grid--layout-justified"] : []),
     ...(isColumnsAuto ? ["met-figure-grid--columns-auto"] : []),
     ...(title || caption ? ["met-figure-grid--has-caption"] : []),
   ].join(" ");
 
   // Shared styling tokens - see shared/frameStyleVars.ts (also used by
-  // Figure). columns/rowHeight/minItemWidth are FigureGrid-only, applied
+  // Figure). columns/minItemWidth are FigureGrid-only, applied
   // separately.
   const gridStyle = buildFrameStyleVars({
     width,
@@ -915,51 +974,6 @@ export function FigureGrid({
   if (isPositive(numericColumns)) {
     setGridVar("--met-grid-columns", String(Math.floor(numericColumns)));
   }
-  if (isPositive(rowHeight)) {
-    setGridVar("--met-grid-row-height", `${rowHeight}px`);
-  }
-  if (layout === "row") {
-    // Lets a real slotted <met-figure> child (a separate Shadow DOM this
-    // grid's own met-figure-grid-item__* rules can never reach) still
-    // participate in "every image in a row shares one common height" -
-    // see Figure.css's own comment on these two custom properties, which
-    // it only ever consumes when they're actually set (i.e. only in this
-    // branch). Not gated by isPositive(rowHeight) the way
-    // --met-grid-row-height above is - that only needs setting when the
-    // author overrides the CSS-only 220px default, but these two need
-    // setting unconditionally whenever layout="row" is active, matching
-    // that same effective default (rowHeight ?? 220) explicitly, since a
-    // slotted child's own shadow root has no way to see FigureGrid.css's
-    // :host default at all.
-    setGridVar(
-      "--met-figure-row-forced-height",
-      `${isPositive(rowHeight) ? rowHeight : 220}px`,
-    );
-    // "fit-content", not "auto": every ancestor box between the slotted
-    // <met-figure>'s own :host and its innermost <img> (.met-figure,
-    // .met-figure-container, .met-figure__media) is an ordinary block/flex
-    // box, not a replaced element - "auto" on one of those means "fill
-    // available width" (the same effective behavior as the width:100%
-    // this is overriding), not "shrink to content" the way it does for a
-    // replaced element like <img>. "fit-content" gives every one of those
-    // levels real shrink-to-fit sizing, so the whole chain collapses down
-    // to the actual rendered image width instead of each level trying to
-    // fill 100% of a parent that is itself only trying to shrink to ITS
-    // content - a circular width:100% dependency with nothing to resolve
-    // it, which previously collapsed the whole chain (and its own <li>,
-    // whose flex-basis:auto needs a real intrinsic contribution from
-    // this exact subtree) to zero width.
-    setGridVar("--met-figure-row-forced-width", "fit-content");
-    // .met-figure-container's own container-type:inline-size (Figure.css)
-    // gives it inline-size containment for its unrelated @container
-    // (float/side layout) rules - which also means its OWN width can
-    // never be computed from its content, fit-content included (that's
-    // what containment means). Irrelevant here anyway (side/float layout
-    // doesn't apply to a Figure composed inside a FigureGrid row), so
-    // switching it to "normal" only when row-forced-width is active lets
-    // that fit-content actually work.
-    setGridVar("--met-figure-row-forced-container-type", "normal");
-  }
   if (isPositive(minItemWidth)) {
     setGridVar("--met-grid-min-item-width", `${minItemWidth}px`);
   }
@@ -968,6 +982,12 @@ export function FigureGrid({
   // row-packing math above already used) and the actual rendered gap can
   // never silently disagree with each other.
   setGridVar("--met-justified-gap", `${JUSTIFIED_GAP_PX}px`);
+  // Same reasoning as --met-justified-gap above, for layout="row"'s own
+  // balanced-row math (useRowBalanceLayout.ts) - currently the identical
+  // value (ROW_GAP_PX === JUSTIFIED_GAP_PX), kept as its own CSS variable
+  // anyway so the two layouts' own gap rules stay independently
+  // adjustable without this JS having to know which one is active.
+  setGridVar("--met-row-gap", `${ROW_GAP_PX}px`);
 
   const captionHtml = useCaptionHtml(title, caption, captionStyle);
   const captionMightNeedMath = mightContainMath(
@@ -1094,6 +1114,7 @@ export function FigureGrid({
       }));
 
   const isJustified = layout === "justified";
+  const isRow = layout === "row";
   // Per-src occurrence counter for GridItem's own React key below - see
   // that map's own comment.
   const srcOccurrence = new Map<string, number>();
@@ -1116,7 +1137,13 @@ export function FigureGrid({
         <ul
           className="met-figure-grid__items"
           part="items"
-          ref={isJustified ? justifiedContainerRef : undefined}
+          ref={
+            isJustified
+              ? justifiedContainerRef
+              : isRow
+                ? rowContainerRef
+                : undefined
+          }
         >
           {hasSlottedChildren
             ? figureChildren.map((child, i) => {
@@ -1126,13 +1153,23 @@ export function FigureGrid({
                 // determines a matching height on its own, since that's
                 // exactly the ratio this box was computed from in the
                 // first place; forcing both independently risks the two
-                // disagreeing by a rounding hair.
-                const box = isJustified ? justifiedBoxes[i] : undefined;
+                // disagreeing by a rounding hair. layout="row"'s own
+                // balanced-row box works exactly the same way - see
+                // useRowBalanceLayout.ts's own header comment for why
+                // measuring THIS <li> (rather than reaching into the
+                // slotted child's own separate Shadow DOM) is what lets
+                // row balancing work for slotted composition too.
+                const box = isJustified
+                  ? justifiedBoxes[i]
+                  : isRow
+                    ? rowBoxes[i]
+                    : undefined;
                 return (
                   <li
                     key={child.slotName}
                     className="met-figure-grid__item met-figure-grid__item--slotted"
                     style={box ? { width: box.width } : undefined}
+                    ref={isRow ? rowItemRef(i) : undefined}
                   >
                     <slot name={child.slotName} />
                   </li>
@@ -1160,6 +1197,8 @@ export function FigureGrid({
                     isCaptionDivider={isCaptionDivider}
                     loadAnimation={effectiveLoadAnimation}
                     justifiedBox={isJustified ? justifiedBoxes[i] : undefined}
+                    rowBox={isRow ? rowBoxes[i] : undefined}
+                    rowItemRef={isRow ? rowItemRef(i) : undefined}
                     figureDefaults={validFigureDefaults}
                     onOpen={(idx, trigger) => {
                       const galleryIdx = galleryIndexForFullIndex[idx];
