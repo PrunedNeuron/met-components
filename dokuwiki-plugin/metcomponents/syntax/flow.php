@@ -370,6 +370,26 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
             return false;
         }
 
+        // Legacy-cached-instruction compatibility: an upgraded DokuWiki
+        // install can still hold render instructions compiled by an
+        // OLDER build of this plugin, before 'valid'/
+        // 'suppressionStartedHere' existed in handle()'s own returned
+        // data - DokuWiki never recompiles a page's cached instructions
+        // just because the plugin changed. Normalized here, once, into
+        // local values used consistently for the rest of this method
+        // (rather than repeatedly re-deriving the same fallback at each
+        // use site) so a missing key never reaches
+        // beginRenderSuppression()/endRenderSuppression() (both strictly
+        // typed `bool` - see their own docblocks) as `null`, which is a
+        // TypeError, not a warning. Compatibility semantics: missing
+        // 'valid' => true (an old instruction predates isChildAllowed()
+        // ever being able to say otherwise, so it was always considered
+        // valid), missing 'suppressionStartedHere' => false (an old
+        // instruction predates render-suppression existing at all, so it
+        // never started one).
+        $valid = (bool) ($data['valid'] ?? true);
+        $suppressionStartedHere = (bool) ($data['suppressionStartedHere'] ?? false);
+
         // Not a legal child of its own genuinely nearest-enclosing
         // container. Unlike container.php's own identical-looking check
         // (whose "components"-only content is ALREADY exhaustively
@@ -388,12 +408,12 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
         // subtree - see pushOpenScope()'s and beginRenderSuppression()'s
         // own comments in inc/component.php for the full mechanism.
         if ($data['state'] === DOKU_LEXER_ENTER) {
-            metcomponents_component_manifest::beginRenderSuppression($renderer, $data['suppressionStartedHere']);
+            metcomponents_component_manifest::beginRenderSuppression($renderer, $suppressionStartedHere);
         }
 
-        if ($data['valid'] === false) {
+        if ($valid === false) {
             if ($data['state'] === DOKU_LEXER_EXIT) {
-                metcomponents_component_manifest::endRenderSuppression($renderer, $data['suppressionStartedHere']);
+                metcomponents_component_manifest::endRenderSuppression($renderer, $suppressionStartedHere);
             }
             return true;
         }

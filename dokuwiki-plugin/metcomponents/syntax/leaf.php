@@ -174,7 +174,16 @@ class syntax_plugin_metcomponents_leaf extends SyntaxPlugin
         // content of its own to preserve, so this simply drops it
         // entirely rather than emitting a component the manifest never
         // sanctioned for this specific nesting.
-        if ($data['valid'] === false) {
+        //
+        // Legacy-cached-instruction compatibility: an old cached
+        // instruction compiled before handle() ever returned 'valid'
+        // lacks the key entirely - defaulting a missing key to `true`
+        // (rather than letting `$data['valid'] === false` read an
+        // undefined array index directly) avoids both the PHP
+        // undefined-key warning and any incorrect invalidation of markup
+        // that predates isChildAllowed() ever being able to say
+        // otherwise.
+        if (($data['valid'] ?? true) === false) {
             return true;
         }
 
