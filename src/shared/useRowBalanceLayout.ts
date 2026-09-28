@@ -42,6 +42,76 @@ const MAX_ITERATIONS = 8;
 const SETTLE_TOLERANCE_PX = 0.5;
 
 /**
+ * Distributes `availableWidth` across `rawWidths` proportionally, the same
+ * way a plain `w * (availableWidth / sum(rawWidths))` scale would - except
+ * no result ever ends up under `minWidth`, even after that scaling.
+ *
+ * A single global scale can't guarantee that on its own: one item's raw
+ * (unclamped) width can already be at or below `minWidth` (a genuinely
+ * extreme aspect ratio, or a caption tall enough to eat nearly this row's
+ * whole target height), while the OTHER items' raw widths sum to more than
+ * `availableWidth` allows - scaling every item down by the same factor to
+ * make the total fit then pushes that already-small item below the floor
+ * a second time, silently defeating it. This instead "water-fills": clamp
+ * whichever items are below `minWidth` at exactly `minWidth`, remove them
+ * from the pool, and redistribute only the REMAINING width across the
+ * REMAINING (unclamped) items - repeating until nothing new clamps. Each
+ * clamped item can only ever take width away from items not yet clamped,
+ * never push an already-settled item back under the floor.
+ *
+ * If `minWidth * rawWidths.length` genuinely exceeds `availableWidth`
+ * itself (every item can't simultaneously honor the floor - a real
+ * possibility this hook's own `isStacked` heuristic is meant to catch
+ * first, via `MIN_AVG_ITEM_WIDTH`, before this function ever needs to
+ * make that call itself), this still returns every item at exactly
+ * `minWidth` - visibly over-filling the row rather than silently
+ * shrinking any one item below the floor callers actually asked for.
+ */
+function distributeWithFloor(
+  rawWidths: readonly number[],
+  availableWidth: number,
+  minWidth: number,
+): number[] {
+  const n = rawWidths.length;
+  const result = new Array<number>(n).fill(0);
+  const clamped = new Array<boolean>(n).fill(false);
+  let remainingWidth = availableWidth;
+
+  // At most n passes: each pass either clamps at least one more item
+  // (bounded by n items total) or finishes by scaling every still-open
+  // item at once.
+  for (let pass = 0; pass < n; pass++) {
+    const openIndices: number[] = [];
+    let openSum = 0;
+    for (let i = 0; i < n; i++) {
+      if (clamped[i]) continue;
+      openIndices.push(i);
+      openSum += rawWidths[i] ?? 0;
+    }
+    if (openIndices.length === 0) break;
+
+    const scale = openSum > 0 ? Math.max(0, remainingWidth) / openSum : 0;
+    let clampedAnyThisPass = false;
+    for (const i of openIndices) {
+      const scaled = (rawWidths[i] ?? 0) * scale;
+      if (scaled < minWidth) {
+        result[i] = minWidth;
+        clamped[i] = true;
+        remainingWidth -= minWidth;
+        clampedAnyThisPass = true;
+      }
+    }
+    if (!clampedAnyThisPass) {
+      for (const i of openIndices) {
+        result[i] = (rawWidths[i] ?? 0) * scale;
+      }
+      break;
+    }
+  }
+  return result;
+}
+
+/**
  * The measuring/solving half of `layout="row"`'s balanced-row algorithm -
  * a true single-row layout where every item's TOTAL rendered height (image
  * plus whatever caption/attribution it has, not just the image) matches,
@@ -292,18 +362,21 @@ export function useRowBalanceLayout(
     const targetTotalHeight =
       (availableWidth + weightedNonImageSum) / sumRatios;
 
+    // Unclamped, purely ratio/target-height-derived width - fed straight
+    // into distributeWithFloor below, which is what actually applies
+    // MIN_ITEM_WIDTH (and, unlike a plain per-item floor followed by a
+    // single global renormalizing scale, keeps that floor from being
+    // silently undone again by that same renormalization - see that
+    // function's own header comment).
     const rawWidths = safeRatios.map((r, i) => {
       const imageHeight = targetTotalHeight - (nonImageHeights[i] ?? 0);
-      return Math.max(MIN_ITEM_WIDTH, r * imageHeight);
+      return r * imageHeight;
     });
-
-    // Renormalizes so the row still sums to exactly `availableWidth` even
-    // after the floor above clamped one or more pathological items -
-    // proportionally redistributes the shortfall/excess across every item
-    // rather than visibly under- or over-filling the container.
-    const rawSum = rawWidths.reduce((sum, w) => sum + w, 0);
-    const scale = rawSum > 0 ? availableWidth / rawSum : 1;
-    const nextWidths = rawWidths.map((w) => w * scale);
+    const nextWidths = distributeWithFloor(
+      rawWidths,
+      availableWidth,
+      MIN_ITEM_WIDTH,
+    );
 
     const changed =
       nextWidths.length !== widths.length ||
@@ -314,6 +387,18 @@ export function useRowBalanceLayout(
     if (changed) {
       iterationRef.current += 1;
       setWidths(nextWidths);
+    } else {
+      // A genuine fixed point for THIS pass - not "no more attempts left
+      // ever for this width/ratio combination". Resetting here (rather
+      // than only on a new problemKey) is what stops MAX_ITERATIONS from
+      // permanently disabling balancing for a container width/ratio set
+      // that happens to persist across many later, unrelated content
+      // changes (a caption edited after its own fonts/images finish
+      // loading, a slotted child's own re-render, ...) - each such
+      // change is its own new convergence attempt and deserves its own
+      // full budget, even though `problemKey` (containerWidth|ratios|gap)
+      // never itself changes for it.
+      iterationRef.current = 0;
     }
   }, [containerWidth, ratioSignature, gap, count, recomputeTick]);
 

@@ -351,3 +351,57 @@ test('layout="row" - the legacy images[] entries still work, including with the 
   await grid.locator(".met-figure-grid-item__media").first().click();
   await expect(grid.locator(".met-lightbox")).toBeVisible();
 });
+
+test('layout="row" - a legacy images[] entry with no ratio/intrinsicWidth/intrinsicHeight still balances, once its own image loads', async ({
+  page,
+}) => {
+  // The minimal, common legacy authoring form - just `src`/`alt` - has no
+  // static way to tell FigureGrid its own real aspect ratio up front
+  // (figureSpecRatio() returns NaN for it). GridItem's own `onNaturalRatio`
+  // (FigureGrid.tsx) closes that gap once the image actually loads, the
+  // same way a slotted <met-figure> child already does via its own
+  // descriptor - without it, this row would permanently balance against a
+  // wrong 1:1 assumption for both these very-non-square images.
+  await page.goto("/figure-grid.html");
+  await page.setViewportSize({ width: 1100, height: 900 });
+
+  await page.evaluate(
+    ({ wide, tall }) => {
+      const grid = document.createElement("met-figure-grid");
+      grid.setAttribute(
+        "images",
+        JSON.stringify([
+          { src: wide, alt: "Wide" },
+          { src: tall, alt: "Tall" },
+        ]),
+      );
+      grid.setAttribute("layout", "row");
+      document.querySelector("main")?.appendChild(grid);
+    },
+    { wide: WIDE_LANDSCAPE, tall: TALL_PORTRAIT },
+  );
+
+  await page.waitForFunction(
+    () => customElements.get("met-figure-grid") !== undefined,
+  );
+  await waitForStableRowLayout(page);
+
+  const boxes = await page.evaluate(() => {
+    const grids = document.querySelectorAll("met-figure-grid");
+    const grid = grids[grids.length - 1] as HTMLElement;
+    const imgs = Array.from(
+      grid.shadowRoot?.querySelectorAll(".met-figure-grid-item__img") ?? [],
+    ) as HTMLImageElement[];
+    return imgs.map((img) => img.getBoundingClientRect());
+  });
+  expect(boxes).toHaveLength(2);
+  const [wideBox, tallBox] = boxes as [DOMRect, DOMRect];
+
+  // Balanced (equal total height), not the wrong 1:1-assumed equal WIDTH
+  // split a permanently-NaN ratio would produce.
+  expect(Math.abs(wideBox.height - tallBox.height)).toBeLessThan(2);
+  // Real aspect ratios preserved - the 1600x600 landscape image renders
+  // substantially wider than the 600x1000 portrait one at that shared
+  // height, not roughly the same width a 1:1 fallback would produce.
+  expect(wideBox.width).toBeGreaterThan(tallBox.width * 2);
+});

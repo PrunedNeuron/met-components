@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isPositive, makeVarSetter } from "../../shared/cssVars";
 import { FIGURE_REQUEST_OPEN_EVENT } from "../../shared/figureEvents";
 import type { FrameProps } from "../../shared/frameProps";
@@ -296,6 +296,7 @@ function GridItem({
   rowItemRef,
   figureDefaults,
   onOpen,
+  onNaturalRatio,
 }: {
   img: FigureSpec;
   index: number;
@@ -325,6 +326,19 @@ function GridItem({
   /** Collection-level defaults for this item's own inheritable Figure props - see figureDefaults.schema.ts. Precedence: Figure built-in < this < the item's own explicit value, symmetric with the slotted-composition path's own figureDefaults handling. */
   figureDefaults: InheritableFigureDefaults;
   onOpen: (index: number, trigger: HTMLButtonElement) => void;
+  /**
+   * Reports this item's own loaded image's real natural aspect ratio -
+   * only meaningful (and only ever called) when `img` gave FigureGrid.tsx's
+   * own `figureSpecRatio()` nothing to go on (no `ratio`/`intrinsicWidth`+
+   * `intrinsicHeight`/`width`+`height`), the same gap a standalone/slotted
+   * `<met-figure>` already closes for itself via its own `loadedAspectRatio`
+   * state (see Figure.tsx). Without this, a plain legacy `images[]` entry
+   * with only `src` permanently reports `NaN` to `layout="row"`'s own
+   * balancing algorithm (and `layout="justified"`'s row-packing math),
+   * which most authors of that minimal a legacy entry aren't otherwise
+   * ever told to work around.
+   */
+  onNaturalRatio?: (index: number, ratio: number) => void;
 }) {
   const delay = Math.min(index, MAX_STAGGERED_ITEMS) * STAGGER_STEP_SECONDS;
   const entranceRef = useEntranceAnimation<HTMLLIElement>(loadAnimation, delay);
@@ -437,7 +451,16 @@ function GridItem({
           style={sizeStyle}
           // See Figure.tsx: loading="lazy" is unreliable inside a Shadow DOM.
           decoding="async"
-          onLoad={() => setImgStatus("loaded")}
+          onLoad={(e) => {
+            setImgStatus("loaded");
+            const target = e.currentTarget;
+            if (target.naturalWidth > 0 && target.naturalHeight > 0) {
+              onNaturalRatio?.(
+                index,
+                target.naturalWidth / target.naturalHeight,
+              );
+            }
+          }}
           onError={() => setImgStatus("error")}
         />
         {isLightbox && (
@@ -862,9 +885,36 @@ export function FigureGrid({
   // unconditionally (rules of hooks) regardless of `layout` - harmless
   // when unused, and keeps this component's hook order stable across a
   // `layout` prop change.
+  // Legacy `images[]` entries have no descriptor/event mechanism of their
+  // own to report a loaded image's real natural size the way a slotted
+  // `<met-figure>` child does - without this, an entry given none of
+  // `ratio`/`intrinsicWidth`+`intrinsicHeight`/`width`+`height` (a plain
+  // `{ src }`, the common minimal case) permanently reports `NaN` to
+  // `itemRatios` below, even long after its own `<img>` has actually
+  // loaded and its true natural size is sitting right there - see
+  // GridItem's own `onNaturalRatio` (mirrors Figure.tsx's identical
+  // `loadedAspectRatio` fallback for the exact same gap). Keyed by index,
+  // matching every other per-item array this component already keeps in
+  // `validImages` order.
+  const [legacyLoadedRatios, setLegacyLoadedRatios] = useState<
+    Record<number, number>
+  >({});
+  const handleLegacyNaturalRatio = useCallback(
+    (index: number, ratio: number) => {
+      setLegacyLoadedRatios((prev) =>
+        prev[index] === ratio ? prev : { ...prev, [index]: ratio },
+      );
+    },
+    [],
+  );
   const itemRatios = hasSlottedChildren
     ? figureChildren.map((c) => c.descriptor?.ratio ?? Number.NaN)
-    : validImages.map(figureSpecRatio);
+    : validImages.map((img, i) => {
+        const staticRatio = figureSpecRatio(img);
+        return Number.isFinite(staticRatio)
+          ? staticRatio
+          : (legacyLoadedRatios[i] ?? Number.NaN);
+      });
   const { containerRef: justifiedContainerRef, rows: justifiedRows } =
     useJustifiedLayout(
       itemRatios,
@@ -1206,6 +1256,16 @@ export function FigureGrid({
                       lastTriggerRef.current = trigger;
                       open(galleryIdx);
                     }}
+                    // Only relevant when this item's own static ratio is
+                    // actually consumed for layout (row/justified - see
+                    // itemRatios above) - skipped for the default grid
+                    // layout so a loading image there never triggers a
+                    // needless extra re-render for a value nothing reads.
+                    onNaturalRatio={
+                      isRow || isJustified
+                        ? handleLegacyNaturalRatio
+                        : undefined
+                    }
                   />
                 );
               })}

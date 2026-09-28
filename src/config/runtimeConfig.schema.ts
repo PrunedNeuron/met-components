@@ -37,7 +37,25 @@ import { xrefContract } from "../contracts/xref.contract";
  * this needs the full `PropContractEntry` per key, not just the key list).
  */
 
-/** `runtime.components.<name>.defaults` schema for one contract - a `strictObject` (unknown keys rejected) of every `configurableDefault: true` prop, each itself optional (a runtime override need not touch every prop). */
+/**
+ * `runtime.components.<name>.defaults` schema for one contract - every
+ * `configurableDefault: true` prop, each itself optional (a runtime
+ * override need not touch every prop).
+ *
+ * A plain `v.object` (unknown keys silently stripped), deliberately NOT
+ * `v.strictObject` (unknown keys reject the WHOLE payload) - a contract
+ * prop can be removed (a breaking API change, like `layout="row"`'s own
+ * former `rowHeight`) while a site's already-deployed `config.yaml` still
+ * configures it under this exact object. `loadRuntimeConfig`'s own
+ * `safeParse` call validates this schema as one unit nested inside the
+ * whole `runtimeConfigSchema` - a `strictObject` failure anywhere in that
+ * tree fails the ENTIRE parse, discarding every other still-valid
+ * override (theme colors, every other component's own defaults, ...)
+ * right along with the one genuinely stale key, which is a far worse
+ * outcome than just quietly dropping that one obsolete key and moving on.
+ * This still validates every KNOWN key's own shape as strictly as before -
+ * only a key this contract no longer recognizes at all is affected.
+ */
 function contractDefaultsSchema(
   contract: ComponentContract<Record<string, unknown>>,
 ) {
@@ -49,7 +67,7 @@ function contractDefaultsSchema(
     if (!entry.configurableDefault) continue;
     entries[key] = v.optional(propContractEntryToValibotSchema(entry));
   }
-  return v.strictObject(entries);
+  return v.object(entries);
 }
 
 const themeColorsSchema = v.strictObject({
