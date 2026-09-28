@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-// Regression test: layout="row" with slotted <met-figure> children, no
-// explicit row-height (the default), plus a title/caption - the exact
-// shape that previously collapsed both slotted figures to zero width
+// Regression test: layout="row" with slotted <met-figure> children plus a
+// title/caption - the exact shape that previously collapsed both slotted
+// figures to zero width
 // (invisible images, a caption stuck at its --met-caption-min-width
 // floor). Root cause was two-fold: (1) every ordinary block box between
 // each slotted <met-figure>'s own :host and its <img>
@@ -20,7 +20,7 @@ const CHART_A =
 const CHART_B =
   "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27816%27 height=%27774%27%3E%3Crect width=%27816%27 height=%27774%27 fill=%27%23e83e3e%27/%3E%3C/svg%3E";
 
-test('layout="row" with slotted children, no explicit row-height, and a caption - images render at their real size, not collapsed to zero width', async ({
+test('layout="row" with slotted children and a caption - images render at their real size, not collapsed to zero width', async ({
   page,
 }) => {
   await page.goto("/figure-grid-slotted.html");

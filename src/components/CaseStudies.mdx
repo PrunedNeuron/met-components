@@ -245,8 +245,8 @@ Dr. Leonie von Terzi and Dr. Stefan Kneifel (LMU Munich) spent a week in the
 cold chamber at Johannes Gutenberg University Mainz, growing dendritic ice
 crystals and then warming them into the needle-growth regime to watch how
 the habit responds. The before/after comparison is a natural fit for
-`layout="row"` — both panels share one height, and each keeps its own
-temperature label as a per-image `title`:
+`layout="row"` — both panels finish at the same overall rendered height,
+and each keeps its own temperature label as a per-image `title`:
 
 <CodeTabs source={`<met figure-grid
     images='[
@@ -254,7 +254,6 @@ temperature label as a per-image `title`:
         {"src":"https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=excursions:exc_mainz_vonterzi_kneifel_5.png","alt":"Dendritic structures after 20 minutes at −7 °C","title":"−7 °C (+20 min)"}
         ]'
     layout="row"
-    row-height="260"
     title="Figure 3"
     caption="Dendritic structures growing. First panel: dendritic structures at −15 °C. Second panel: dendritic structures after 20 minutes of growth time at −7 °C — columnar growth has begun filling the space between the dendrite's branches."
     modifiers="card"
@@ -276,7 +275,6 @@ temperature label as a per-image `title`:
     },
   ]}
   layout="row"
-  rowHeight={260}
   title="Figure 3"
   caption="Dendritic structures growing. First panel: dendritic structures at −15 °C. Second panel: dendritic structures after 20 minutes of growth time at −7 °C — columnar growth has begun filling the space between the dendrite's branches."
   variant="card"
