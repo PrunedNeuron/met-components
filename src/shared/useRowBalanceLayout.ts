@@ -297,9 +297,34 @@ export function useRowBalanceLayout(
   // still settles deterministically rather than re-rendering forever.
   const problemKeyRef = useRef<string>("");
   const iterationRef = useRef(0);
+  // Set right after this hook calls `setWidths` (below), cleared at the
+  // very top of the NEXT effect run, regardless of what that run does -
+  // a one-shot "the very next recompute tick, if one arrives, is the
+  // expected echo of the write I just made" marker. This is what lets
+  // `MAX_ITERATIONS` bound one convergence attempt instead of a
+  // containerWidth/ratio combination's entire lifetime: once capped, a
+  // recompute tick that arrives with this flag still set is just the
+  // real DOM settling from this hook's own last applied width (expected,
+  // already accounted for - skip it without attempting another write,
+  // which is what actually stops a genuinely oscillating layout from
+  // immediately looping again). A tick that arrives with this flag
+  // already clear, while still capped, could only have been caused by
+  // something else entirely - new/changed caption content, a slotted
+  // child's own re-render, a font finishing loading, anything that
+  // changes a measured height without this hook itself having written
+  // anything new - which is exactly the "later, independent" case that
+  // deserves its own fresh attempt, so that tick re-arms the budget
+  // instead of being silently dropped forever.
+  const awaitingOwnWriteEchoRef = useRef(false);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `widths` (read via `prevWidths`/`changed` below, both derived from `safeRatios`) is deliberately read, not depended on - the same reason `useJustifiedLayout` doesn't depend on its own output either. This effect's job is reacting to a NEW measurement/container/ratio input, not to its own previous result; depending on `widths` would re-trigger this same effect from its own `setWidths` call, defeating the `changed` check's whole purpose of stopping once a fixed point is reached. `safeRatios`/`ratioSignature` are a fresh array/string every render derived from `ratios` (already a dependency via `ratioSignature`), not independent state.
   useLayoutEffect(() => {
+    // Consumed unconditionally, right at the top, before any branch below
+    // can return early - a stale `true` left over from a run that took a
+    // different path must never leak into a later, unrelated run.
+    const isOwnWriteEcho = awaitingOwnWriteEchoRef.current;
+    awaitingOwnWriteEchoRef.current = false;
+
     const problemKey = `${containerWidth}|${ratioSignature}|${gap}`;
     if (problemKeyRef.current !== problemKey) {
       problemKeyRef.current = problemKey;
@@ -327,7 +352,13 @@ export function useRowBalanceLayout(
       if (widths.length !== 0) setWidths([]);
       return;
     }
-    if (iterationRef.current >= MAX_ITERATIONS) return;
+    if (iterationRef.current >= MAX_ITERATIONS) {
+      if (isOwnWriteEcho) return;
+      // Re-arm: something other than this hook's own last write caused
+      // this tick, at the same container width and ratios - see
+      // `awaitingOwnWriteEchoRef`'s own comment above.
+      iterationRef.current = 0;
+    }
 
     const totalGap = gap * Math.max(0, count - 1);
     const availableWidth = Math.max(0, containerWidth - totalGap);
@@ -386,6 +417,10 @@ export function useRowBalanceLayout(
 
     if (changed) {
       iterationRef.current += 1;
+      // This write's own eventual reflow is what the NEXT effect run's
+      // `isOwnWriteEcho` check (above) expects to see - see
+      // `awaitingOwnWriteEchoRef`'s own comment for the full mechanism.
+      awaitingOwnWriteEchoRef.current = true;
       setWidths(nextWidths);
     } else {
       // A genuine fixed point for THIS pass - not "no more attempts left

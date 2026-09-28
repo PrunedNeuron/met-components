@@ -209,4 +209,48 @@ describe("useRowBalanceLayout", () => {
     expect(latest?.isStacked).toBe(false);
     expect(latest?.boxes).toHaveLength(3);
   });
+
+  it("re-arms the iteration budget for a later, independent measurement change after a genuinely non-converging attempt exhausts it - MAX_ITERATIONS bounds one convergence attempt, not the containerWidth/ratio combination's whole lifetime", async () => {
+    let latest: Result | undefined;
+    const { getByTestId } = render(
+      <Harness ratios={[1, 1]} gap={0} onResult={(r) => (latest = r)} />,
+    );
+    const item0 = getByTestId("row-item-0");
+
+    // The container's own first measurement is itself this hook's first
+    // "write" (widths go from [] to an even split) - one convergence
+    // attempt already spent.
+    await fireResizeFor(getByTestId("row-container"), 1000, 0);
+
+    // Item 0's measured height alternates wildly on every single
+    // subsequent tick, so its own "non-image height" estimate - and so
+    // the solved widths - never settles to a fixed point: a genuinely
+    // oscillating layout, by construction. Firing this 7 more times
+    // drives the iteration counter from 1 up to exactly MAX_ITERATIONS
+    // (8) - each fire is itself a real write (`changed` stays true the
+    // whole way), so this loop's own last iteration is the 8th write.
+    for (let i = 0; i < 7; i++) {
+      await fireResizeFor(item0, 0, i % 2 === 0 ? 900 : 100);
+    }
+    const widthsAtCap = [latest?.boxes[0]?.width, latest?.boxes[1]?.width];
+    expect(widthsAtCap[0]).toBeDefined();
+
+    // One more oscillating tick - in a real browser, this is exactly the
+    // natural reflow this hook's own 8th (capping) write would itself
+    // cause. Consumed as that expected echo (see `awaitingOwnWriteEchoRef`'s
+    // own comment in useRowBalanceLayout.ts) rather than treated as a
+    // fresh attempt - proving the budget genuinely stopped, not merely
+    // "hasn't reached the wrong answer yet".
+    await fireResizeFor(item0, 0, 700);
+    expect(latest?.boxes[0]?.width).toBeCloseTo(widthsAtCap[0] ?? 0, 5);
+    expect(latest?.boxes[1]?.width).toBeCloseTo(widthsAtCap[1] ?? 0, 5);
+
+    // A LATER, independent measurement change - container width and
+    // ratios both still unchanged - must still start a fresh convergence
+    // attempt rather than being silently dropped forever just because
+    // this exact containerWidth/ratio combination already burned through
+    // a budget once.
+    await fireResizeFor(item0, 0, 50);
+    expect(latest?.boxes[0]?.width).not.toBeCloseTo(widthsAtCap[0] ?? 0, 1);
+  });
 });

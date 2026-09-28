@@ -44,10 +44,12 @@ describe("runtimeConfigSchema - valid input", () => {
     // stay robust against going forward: `rowHeight` was a real, publicly
     // `configurableDefault: true` prop (row-height) removed as part of
     // layout="row"'s balanced-row rewrite - an already-deployed site's
-    // config.yaml can still legitimately set it. A `strictObject` here
-    // would reject this ENTIRE payload (theme override included) over
-    // that one now-unknown key; contractDefaultsSchema's own plain
-    // `v.object` instead strips just that key and keeps everything else.
+    // config.yaml can still legitimately set it. This is a narrow, named
+    // exception (`contractDefaultsSchemaWithDeprecatedKeys`, scoped to
+    // exactly this one deprecated key on figure-grid) - NOT a general
+    // relaxation of unknown-key validation; every other component, and
+    // every other unknown key on figure-grid itself, still rejects (see
+    // the "invalid input" tests below).
     const result = safeParse(runtimeConfigSchema, {
       theme: { colors: { accent: "#ff0000" } },
       components: {
@@ -59,28 +61,6 @@ describe("runtimeConfigSchema - valid input", () => {
       expect(result.output).toEqual({
         theme: { colors: { accent: "#ff0000" } },
         components: { "figure-grid": { columns: 3 } },
-      });
-    }
-  });
-
-  it("silently strips an unknown key under components.carousel (e.g. carousel-slide content props are not configurable) rather than rejecting the whole config", () => {
-    // A per-component `defaults` object degrades gracefully on an unknown
-    // key instead of failing the entire runtime-config parse over it - see
-    // contractDefaultsSchema's own comment (runtimeConfig.schema.ts) for
-    // why: a contract prop removal (a real, supported breaking change -
-    // e.g. layout="row"'s own former `rowHeight`) would otherwise mean an
-    // already-deployed site's config.yaml silently loses EVERY override
-    // (theme, every other component) the moment it still configures that
-    // one now-gone key.
-    const result = safeParse(runtimeConfigSchema, {
-      components: {
-        carousel: { label: "not configurable", autoplay: true },
-      },
-    });
-    expect(result.success).toBe(true);
-    if (result.success) {
-      expect(result.output).toEqual({
-        components: { carousel: { autoplay: true } },
       });
     }
   });
@@ -126,36 +106,43 @@ describe("runtimeConfigSchema - invalid input", () => {
     expect(result.success).toBe(false);
   });
 
-  it("silently strips an unknown key nested inside components.figure rather than rejecting the whole config", () => {
+  it("rejects an unknown key nested inside components.figure", () => {
     const result = safeParse(runtimeConfigSchema, {
-      components: { figure: { notARealProp: "x", radius: 12 } },
+      components: { figure: { notARealProp: "x" } },
     });
-    expect(result.success).toBe(true);
-    if (result.success) {
-      expect(result.output).toEqual({ components: { figure: { radius: 12 } } });
-    }
+    expect(result.success).toBe(false);
   });
 
-  it("silently strips a prop that's real on FigureProps but not configurableDefault:true (e.g. src)", () => {
+  it("rejects a prop that's real on FigureProps but not configurableDefault:true (e.g. src)", () => {
     const result = safeParse(runtimeConfigSchema, {
-      components: { figure: { src: "storm.png", radius: 12 } },
+      components: { figure: { src: "storm.png" } },
     });
-    expect(result.success).toBe(true);
-    if (result.success) {
-      expect(result.output).toEqual({ components: { figure: { radius: 12 } } });
-    }
+    expect(result.success).toBe(false);
   });
 
-  it("silently strips a component prop placed under the wrong component", () => {
-    // `columns` is a figure-grid-only prop, so from `components.figure`'s
-    // own defaults schema it's just another unknown key.
+  it("rejects a component prop placed under the wrong component", () => {
     const result = safeParse(runtimeConfigSchema, {
-      components: { figure: { columns: 3, radius: 12 } },
+      components: { figure: { columns: 3 } },
     });
-    expect(result.success).toBe(true);
-    if (result.success) {
-      expect(result.output).toEqual({ components: { figure: { radius: 12 } } });
-    }
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects an unknown key under components.carousel (e.g. carousel-slide content props are not configurable)", () => {
+    const result = safeParse(runtimeConfigSchema, {
+      components: { carousel: { label: "not configurable" } },
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects an unknown key nested inside components['figure-grid'] that isn't the one deprecated rowHeight exception", () => {
+    // contractDefaultsSchemaWithDeprecatedKeys is a narrow, named
+    // allowance for exactly `rowHeight` (see the "upgrades a config..."
+    // test above) - any OTHER unknown key on figure-grid still rejects
+    // the whole payload like every other component does.
+    const result = safeParse(runtimeConfigSchema, {
+      components: { "figure-grid": { notARealProp: "x" } },
+    });
+    expect(result.success).toBe(false);
   });
 
   it("parseRuntimeConfig throws a ValiError with a readable message on failure", () => {
