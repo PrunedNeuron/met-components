@@ -1362,6 +1362,7 @@ require_once __DIR__ . '/syntax/flow.php';
 require_once __DIR__ . '/syntax/leaf.php';
 require_once __DIR__ . '/syntax/container.php';
 require_once __DIR__ . '/syntax/rich.php';
+require_once __DIR__ . '/syntax/inline.php';
 
 /** Direct render() harness bypassing handle()/the Lexer entirely - the
  * only way to actually construct the exact legacy shape being tested
@@ -1418,6 +1419,7 @@ $flow = new syntax_plugin_metcomponents_flow();
 $leaf = new syntax_plugin_metcomponents_leaf();
 $container = new syntax_plugin_metcomponents_container();
 $rich = new syntax_plugin_metcomponents_rich();
+$inline = new syntax_plugin_metcomponents_inline();
 
 assertRenderDirect(
     'flow.php::render() tolerates a legacy ENTER/EXIT pair missing "valid" AND "suppressionStartedHere" entirely (compiled before either field existed) - normalizes both to their legacy-compatible defaults (valid => true, suppressionStartedHere => false) and renders exactly as a current, explicitly-valid instruction would',
@@ -1514,6 +1516,24 @@ assertRenderDirect(
     $rich,
     [
         ['name' => 'carousel-slide', 'attrs' => 'src="a.png"', 'body' => 'Caption text', 'valid' => false],
+    ],
+    '',
+);
+
+assertRenderDirect(
+    'inline.php::render() tolerates a legacy cached Math instruction missing "valid" entirely - defaults to valid and renders exactly as a current, explicitly-valid instruction would',
+    $inline,
+    [
+        ['name' => 'math', 'attrs' => 'tex="x^2"'],
+    ],
+    '<met-math tex="x^2"></met-math>',
+);
+
+assertRenderDirect(
+    'inline.php::render() current (non-legacy) invalid-inline dropping is unchanged: an explicit valid=false instruction still renders nothing at all',
+    $inline,
+    [
+        ['name' => 'math', 'attrs' => 'tex="x^2"', 'valid' => false],
     ],
     '',
 );

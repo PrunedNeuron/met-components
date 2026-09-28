@@ -101,7 +101,11 @@ class syntax_plugin_metcomponents_inline extends SyntaxPlugin
             return false;
         }
 
-        if ($data['valid'] === false) {
+        // Legacy-cached-instruction compatibility - see syntax/leaf.php's
+        // own render() comment on the identical default: a missing
+        // 'valid' key (an instruction cached before handle() ever
+        // returned it) means "valid", not "invalid".
+        if (($data['valid'] ?? true) === false) {
             return true;
         }
 
