@@ -240,7 +240,11 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
         // than either silently accepting an illegal nesting relationship
         // the manifest never sanctioned or discarding real authored
         // content outright.
-        if ($data['valid'] === false) {
+        // Legacy-cached-instruction compatibility - see syntax/leaf.php's
+        // own render() comment on the identical default: a missing
+        // 'valid' key (an instruction cached before handle() ever
+        // returned it) means "valid", not "invalid".
+        if (($data['valid'] ?? true) === false) {
             return true;
         }
 

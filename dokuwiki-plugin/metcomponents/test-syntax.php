@@ -1356,5 +1356,167 @@ assertRenders(
     ['javascript:'],
 );
 
+echo "\nlegacy-cached-instruction compatibility: an upgraded DokuWiki install may still hold render instructions compiled by an OLDER build of this plugin, from before 'valid'/'suppressionStartedHere' existed in handle()'s own returned data at all (DokuWiki never recompiles a page's cached instructions just because the plugin changed) - render() must tolerate that missing data, not throw a TypeError calling beginRenderSuppression()/endRenderSuppression() with null, and not merely happen to avoid a crash while still emitting a PHP undefined-array-key warning\n";
+
+require_once __DIR__ . '/syntax/flow.php';
+require_once __DIR__ . '/syntax/leaf.php';
+require_once __DIR__ . '/syntax/container.php';
+require_once __DIR__ . '/syntax/rich.php';
+
+/** Direct render() harness bypassing handle()/the Lexer entirely - the
+ * only way to actually construct the exact legacy shape being tested
+ * (a real cached instruction's $data array missing keys handle() always
+ * populates today), since going through a real wiki-text parse can never
+ * produce that shape with the CURRENT plugin build. Runs each call under
+ * a custom error handler so a PHP warning/notice (e.g. an undefined
+ * array key) fails the assertion exactly like a thrown TypeError would,
+ * rather than passing silently just because nothing fatal happened. */
+function assertRenderDirect(string $label, $plugin, array $calls, string $expectedDoc, string $seed = ''): void
+{
+    global $failures;
+
+    $renderer = p_get_renderer('xhtml');
+    $renderer->doc = $seed;
+
+    $triggered = null;
+    set_error_handler(function (int $errno, string $errstr) use (&$triggered): bool {
+        $triggered = $errstr;
+        return true;
+    });
+
+    try {
+        foreach ($calls as $data) {
+            $plugin->render('xhtml', $renderer, $data);
+        }
+    } catch (\Throwable $e) {
+        restore_error_handler();
+        $failures++;
+        echo "  FAIL  $label\n";
+        echo "        threw " . get_class($e) . ": " . $e->getMessage() . "\n";
+        return;
+    }
+    restore_error_handler();
+
+    if ($triggered !== null) {
+        $failures++;
+        echo "  FAIL  $label\n";
+        echo "        triggered a PHP warning/notice: $triggered\n";
+        return;
+    }
+
+    if ($renderer->doc === $expectedDoc) {
+        echo "  PASS  $label\n";
+    } else {
+        $failures++;
+        echo "  FAIL  $label\n";
+        echo "        expected: $expectedDoc\n";
+        echo "        got: {$renderer->doc}\n";
+    }
+}
+
+$flow = new syntax_plugin_metcomponents_flow();
+$leaf = new syntax_plugin_metcomponents_leaf();
+$container = new syntax_plugin_metcomponents_container();
+$rich = new syntax_plugin_metcomponents_rich();
+
+assertRenderDirect(
+    'flow.php::render() tolerates a legacy ENTER/EXIT pair missing "valid" AND "suppressionStartedHere" entirely (compiled before either field existed) - normalizes both to their legacy-compatible defaults (valid => true, suppressionStartedHere => false) and renders exactly as a current, explicitly-valid instruction would',
+    $flow,
+    [
+        ['state' => DOKU_LEXER_ENTER, 'name' => 'tab', 'attrs' => 'id="a" label="A"'],
+        ['state' => DOKU_LEXER_EXIT, 'name' => 'tab'],
+    ],
+    '<met-tab id="a" label="A"><h3 data-met-tab-fallback-heading>A</h3></met-tab>',
+);
+
+assertRenderDirect(
+    'flow.php::render() tolerates a legacy invalid ENTER/EXIT pair that carries "valid" but predates "suppressionStartedHere" - normalizes the missing key to false and still suppresses this wrapper\'s own tag, without ever passing null into beginRenderSuppression()/endRenderSuppression() (both strictly typed bool)',
+    $flow,
+    [
+        ['state' => DOKU_LEXER_ENTER, 'name' => 'tab', 'attrs' => 'id="bad" label="Bad"', 'valid' => false],
+        ['state' => DOKU_LEXER_EXIT, 'name' => 'tab', 'valid' => false],
+    ],
+    'before',
+    'before',
+);
+
+assertRenderDirect(
+    'flow.php::render() current (non-legacy) invalid-flow suppression is unchanged by this fix: an ENTER/EXIT pair with valid=false and suppressionStartedHere=true still buffer-swaps $renderer->doc for the whole span and discards everything written inside it, restoring the pre-existing content afterward',
+    $flow,
+    [
+        ['state' => DOKU_LEXER_ENTER, 'name' => 'tab', 'attrs' => 'id="bad" label="Bad"', 'valid' => false, 'suppressionStartedHere' => true],
+        ['state' => DOKU_LEXER_EXIT, 'name' => 'tab', 'valid' => false, 'suppressionStartedHere' => true],
+    ],
+    'before',
+    'before',
+);
+
+assertRenderDirect(
+    'leaf.php::render() tolerates a legacy leaf instruction missing "valid" entirely - defaults to valid and renders exactly as a current, explicitly-valid instruction would',
+    $leaf,
+    [
+        ['name' => 'figure', 'attrs' => 'src="a.png"'],
+    ],
+    '<met-figure src="a.png"></met-figure>',
+);
+
+assertRenderDirect(
+    'leaf.php::render() current (non-legacy) invalid-leaf dropping is unchanged: an explicit valid=false instruction still renders nothing at all',
+    $leaf,
+    [
+        ['name' => 'figure', 'attrs' => 'src="a.png"', 'valid' => false],
+    ],
+    '',
+);
+
+assertRenderDirect(
+    'container.php::render() tolerates a legacy ENTER/EXIT pair missing "valid" entirely - defaults to valid and renders exactly as a current, explicitly-valid instruction would',
+    $container,
+    [
+        ['state' => DOKU_LEXER_ENTER, 'name' => 'figure-grid', 'attrs' => 'columns="2"'],
+        ['state' => DOKU_LEXER_EXIT, 'name' => 'figure-grid'],
+    ],
+    '<met-figure-grid columns="2"></met-figure-grid>',
+);
+
+assertRenderDirect(
+    'container.php::render() current (non-legacy) invalid-container dropping is unchanged: an explicit valid=false ENTER/EXIT pair still renders neither the opening nor the closing tag',
+    $container,
+    [
+        ['state' => DOKU_LEXER_ENTER, 'name' => 'figure-grid', 'attrs' => 'columns="2"', 'valid' => false],
+        ['state' => DOKU_LEXER_EXIT, 'name' => 'figure-grid', 'valid' => false],
+    ],
+    '',
+);
+
+assertRenderDirect(
+    'rich.php::render() tolerates a legacy rich instruction missing "valid" entirely - defaults to valid and renders exactly as a current, explicitly-valid instruction would',
+    $rich,
+    [
+        ['name' => 'carousel-slide', 'attrs' => 'src="a.png"', 'body' => 'Caption text', 'valid' => true],
+    ],
+    '<met-carousel-slide src="a.png" caption="Caption text"></met-carousel-slide>',
+);
+// The same legacy instruction, but with 'valid' actually absent - proves
+// the default applies, not that this particular fixture happened to
+// already carry it.
+assertRenderDirect(
+    'rich.php::render() legacy-missing "valid" case, confirmed with the key genuinely absent from the data array (not merely set to true)',
+    $rich,
+    [
+        ['name' => 'carousel-slide', 'attrs' => 'src="a.png"', 'body' => 'Caption text'],
+    ],
+    '<met-carousel-slide src="a.png" caption="Caption text"></met-carousel-slide>',
+);
+
+assertRenderDirect(
+    'rich.php::render() current (non-legacy) invalid-rich dropping is unchanged: an explicit valid=false instruction still renders nothing at all',
+    $rich,
+    [
+        ['name' => 'carousel-slide', 'attrs' => 'src="a.png"', 'body' => 'Caption text', 'valid' => false],
+    ],
+    '',
+);
+
 echo $failures === 0 ? "\nALL CHECKS PASSED\n" : "\n$failures CHECK(S) FAILED\n";
 exit($failures === 0 ? 0 : 1);
