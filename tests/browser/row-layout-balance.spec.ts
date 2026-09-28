@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { waitForStableRowLayout } from "./rowLayoutTestUtils";
 
 // The real regression case this component's spec calls out: one wide
 // landscape image with a long, multi-sentence caption, next to a tall
@@ -68,10 +69,13 @@ async function buildSlottedRow(
       return !!img && img.complete && img.naturalWidth > 0;
     });
   });
-  // Gives the balanced-row algorithm's own measure/resolve/re-measure
-  // passes (shared/useRowBalanceLayout.ts) time to settle to a fixed
-  // point before this test starts reading layout.
-  await page.waitForTimeout(500);
+  // Polls actual rendered widths until the balanced-row algorithm
+  // (shared/useRowBalanceLayout.ts) reaches a real fixed point, rather
+  // than guessing a fixed delay - see rowLayoutTestUtils.ts's own header
+  // comment for why.
+  await waitForStableRowLayout(page, {
+    itemSelector: ".met-figure-grid__item--slotted",
+  });
 }
 
 type ItemLayout = {
@@ -81,6 +85,13 @@ type ItemLayout = {
   liHeight: number;
   imgWidth: number;
   imgHeight: number;
+  // The media box's own OUTER (border-box) width - the actual visual
+  // "image box" the spec's caption-width rule means, as opposed to
+  // imgWidth (the <img> element's own content-box width, which the
+  // outline `figure-defaults` variant's border legitimately shrinks by
+  // 2px relative to the media box around it - see this file's own
+  // caption-width test for why the two aren't the same measurement).
+  mediaWidth: number;
   captionWidth: number | null;
 };
 
@@ -100,13 +111,18 @@ async function readItemLayouts(
       const figEl = slot.assignedElements()[0] as HTMLElement;
       const figRoot = figEl.shadowRoot;
       const img = figRoot?.querySelector("img") as HTMLImageElement;
+      const media = figRoot?.querySelector(".met-figure__media") as
+        | HTMLElement
+        | undefined;
       const caption = figRoot?.querySelector(
         ".met-figure__caption, figcaption",
       ) as HTMLElement | null;
       const imgRect = img.getBoundingClientRect();
+      const mediaRect = media?.getBoundingClientRect();
       return {
         liLeft: liRect.left,
         liTop: liRect.top,
+        mediaWidth: mediaRect?.width ?? imgRect.width,
         liWidth: liRect.width,
         liHeight: liRect.height,
         imgWidth: imgRect.width,
@@ -167,7 +183,14 @@ test('layout="row" - a long caption stays constrained to exactly its own image\'
   for (const item of items) {
     expect(item.captionWidth).not.toBeNull();
     expect(Math.abs((item.captionWidth ?? 0) - item.liWidth)).toBeLessThan(2);
-    expect(Math.abs(item.liWidth - item.imgWidth)).toBeLessThan(2);
+    // Compared against the media box's own outer (border-box) width, not
+    // the <img> element's content-box width directly - the fixture's
+    // `figure-defaults='{"variant":"outline"}'` (the spec's own real
+    // regression case) draws a 1px border around the media box, which
+    // legitimately shrinks the <img>'s own 100%-of-content-box width by
+    // 2px without the visual image/media box itself (what the caption
+    // must actually match) being any narrower than the <li>.
+    expect(Math.abs(item.liWidth - item.mediaWidth)).toBeLessThan(2);
   }
 });
 
@@ -219,7 +242,9 @@ test('layout="row" - resizing the container recalculates the balanced row', asyn
   const wideAtWideViewport = beforeItems[0].liWidth;
 
   await page.setViewportSize({ width: 700, height: 900 });
-  await page.waitForTimeout(500);
+  await waitForStableRowLayout(page, {
+    itemSelector: ".met-figure-grid__item--slotted",
+  });
   const [wideAfter, tallAfter] = (await readItemLayouts(page)) as [
     ItemLayout,
     ItemLayout,
@@ -268,8 +293,29 @@ test('layout="row" - the legacy images[] entries still work, including with the 
       grid.setAttribute(
         "images",
         JSON.stringify([
-          { src: wide, alt: "Wide", title: "Wide", caption: longCaption },
-          { src: tall, alt: "Tall", title: "Tall", caption: shortCaption },
+          {
+            src: wide,
+            alt: "Wide",
+            title: "Wide",
+            caption: longCaption,
+            // A legacy images[] entry has no way to report its own
+            // loaded natural size back to FigureGrid the way a slotted
+            // <met-figure> child does (see FigureGrid.tsx's own
+            // figureSpecRatio) - layout="row"/"justified" both need a
+            // real ratio up front for this entry to size correctly, the
+            // same documented requirement FigureGrid.mdx already states
+            // for layout="justified".
+            intrinsicWidth: 1600,
+            intrinsicHeight: 600,
+          },
+          {
+            src: tall,
+            alt: "Tall",
+            title: "Tall",
+            caption: shortCaption,
+            intrinsicWidth: 600,
+            intrinsicHeight: 1000,
+          },
         ]),
       );
       grid.setAttribute("layout", "row");
@@ -287,7 +333,7 @@ test('layout="row" - the legacy images[] entries still work, including with the 
   await page.waitForFunction(
     () => customElements.get("met-figure-grid") !== undefined,
   );
-  await page.waitForTimeout(500);
+  await waitForStableRowLayout(page);
 
   const heights = await page.evaluate(() => {
     const grids = document.querySelectorAll("met-figure-grid");

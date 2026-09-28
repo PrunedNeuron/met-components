@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { waitForStableRowLayout } from "./rowLayoutTestUtils";
 
 // Two images of different aspect ratios - if the shared caption (or a
 // per-item <li>) were pulled wider than its own image, a short caption
@@ -36,7 +37,7 @@ test("layout=row's shared caption and row width both track the images' own rende
   await page.waitForFunction(
     () => customElements.get("met-figure-grid") !== undefined,
   );
-  await page.waitForTimeout(500);
+  await waitForStableRowLayout(page);
 
   const result = await page.evaluate(() => {
     const grids = document.querySelectorAll("met-figure-grid");

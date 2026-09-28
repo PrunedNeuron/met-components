@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { waitForStableRowLayout } from "./rowLayoutTestUtils";
 
 // Regression test: layout="row" with slotted <met-figure> children plus a
 // title/caption - the exact shape that previously collapsed both slotted
@@ -50,7 +51,9 @@ test('layout="row" with slotted children and a caption - images render at their 
       customElements.get("met-figure") !== undefined &&
       customElements.get("met-figure-grid") !== undefined,
   );
-  await page.waitForTimeout(500);
+  await waitForStableRowLayout(page, {
+    itemSelector: ".met-figure-grid__item--slotted",
+  });
 
   const result = await page.evaluate(() => {
     const slottedFigures = Array.from(document.querySelectorAll("met-figure"));

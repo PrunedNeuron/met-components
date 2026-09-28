@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { waitForStableRowLayout } from "./rowLayoutTestUtils";
 
 // Real-browser coverage for layout="row" slotted composition (a real
 // nested <met-figure> child, in its own separate Shadow DOM, not the
@@ -58,6 +59,15 @@ test('layout="row" gives every slotted child the same rendered height, with widt
         | undefined;
       return !!img && img.complete && img.naturalWidth > 0;
     });
+  });
+  // Polls actual rendered widths until the balanced-row algorithm
+  // (shared/useRowBalanceLayout.ts) reaches a real fixed point, rather
+  // than guessing a fixed delay - see rowLayoutTestUtils.ts's own header
+  // comment for why a hardcoded wait is unreliable here (this fixture in
+  // particular needs a ratio-correction pass, once each slotted child's
+  // real aspect ratio is known, on top of the first measure/solve pass).
+  await waitForStableRowLayout(page, {
+    itemSelector: ".met-figure-grid__item--slotted",
   });
 
   const boxes = await page.evaluate(() => {

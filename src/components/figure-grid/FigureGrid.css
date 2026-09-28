@@ -143,6 +143,19 @@
 .met-figure-grid--layout-row .met-figure-grid__items {
   flex-wrap: nowrap;
   gap: var(--met-row-gap, var(--met-figure-gap));
+  /* flex-start, not the default stretch: a flex container's default
+     cross-axis behavior stretches every item's own box to match the
+     row's tallest item - which would make every <li> silently REPORT
+     that same stretched height to useRowBalanceLayout.ts's own
+     ResizeObserver, regardless of that item's actual own content height.
+     The algorithm's whole fixed-point solve depends on measuring each
+     item's real, un-stretched total height (image + caption together) -
+     under the default stretch behavior it never gets that real signal at
+     all (every item always measures as "exactly as tall as the current
+     tallest one"), so it can settle on a genuinely wrong, or even
+     browser-timing-dependent, split instead of solving for equal
+     heights as designed. */
+  align-items: flex-start;
 }
 .met-figure-grid--layout-row .met-figure-grid__item {
   /* flex:0 0 auto (not the default 1 1 ...): every item already has an
