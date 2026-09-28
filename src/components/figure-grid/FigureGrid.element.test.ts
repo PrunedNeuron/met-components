@@ -102,13 +102,16 @@ describe("<met-figure-grid> custom element (real attribute path)", () => {
       expect(plain.shadowRoot?.querySelector("figure")).toHaveClass(
         "met-figure--modern",
       );
+      // Each custom element owns an independent React root. The plain
+      // child's root committing does not guarantee this sibling's root
+      // has committed in the same turn, so wait for BOTH rendered states
+      // before asserting precedence instead of racing the second root.
+      const explicitFigure = explicit.shadowRoot?.querySelector("figure");
+      expect(explicitFigure).toHaveClass("met-figure--outline");
+      expect(explicitFigure?.className ?? "").not.toContain(
+        "met-figure--modern",
+      );
     });
-    expect(explicit.shadowRoot?.querySelector("figure")).toHaveClass(
-      "met-figure--outline",
-    );
-    expect(
-      explicit.shadowRoot?.querySelector("figure")?.className ?? "",
-    ).not.toContain("met-figure--modern");
     // The authored attribute itself is untouched - never clobbered.
     expect(explicit).toHaveAttribute("variant", "outline");
 
