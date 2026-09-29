@@ -1,16 +1,15 @@
 import { expect, test } from "@playwright/test";
+import { waitForStableRowLayout } from "./rowLayoutTestUtils";
 
-// Two images of different aspect ratios, both wide enough that their
-// combined rendered width at a real row-height genuinely differs from the
-// grid's own available container width - if the shared caption (or the
-// row itself) were pulled wider than the images, a short caption text
-// alone wouldn't reveal it (see this test's own regression history: the
-// legacy images[] GridItem's own <figure> wrapper - introduced when the
-// legacy path converged onto Figure's shared resolution logic - never
+// Two images of different aspect ratios - if the shared caption (or a
+// per-item <li>) were pulled wider than its own image, a short caption
+// text alone wouldn't reveal it (see this test's own regression history:
+// the legacy images[] GridItem's own <figure> wrapper - introduced when
+// the legacy path converged onto Figure's shared resolution logic - never
 // reset the browser's UA-stylesheet default `figure { margin: 1em 40px }`,
 // which silently added 80px of phantom width to every item in
 // layout="row" specifically, where each item is sized from its own
-// content rather than a fixed column share).
+// solved pixel width rather than a fixed column share).
 const CHART_A =
   "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27960%27 height=%27774%27%3E%3Crect width=%27960%27 height=%27774%27 fill=%27%232f6feb%27/%3E%3C/svg%3E";
 const CHART_B =
@@ -28,7 +27,6 @@ test("layout=row's shared caption and row width both track the images' own rende
       grid.setAttribute("caption", "A short caption.");
       grid.setAttribute("columns", "2");
       grid.setAttribute("layout", "row");
-      grid.setAttribute("row-height", "400");
       grid.setAttribute("zoomable", "");
       grid.setAttribute("lightbox", "");
       document.querySelector("main")?.appendChild(grid);
@@ -39,7 +37,7 @@ test("layout=row's shared caption and row width both track the images' own rende
   await page.waitForFunction(
     () => customElements.get("met-figure-grid") !== undefined,
   );
-  await page.waitForTimeout(500);
+  await waitForStableRowLayout(page);
 
   const result = await page.evaluate(() => {
     const grids = document.querySelectorAll("met-figure-grid");
@@ -63,9 +61,9 @@ test("layout=row's shared caption and row width both track the images' own rende
     };
   });
 
-  // The row shrink-wraps to its own content - the shared caption
-  // (`.met-fill-width`) must match that exactly, not the phantom-inflated
-  // width the unreset <figure> margin used to produce.
+  // The shared caption (`.met-fill-width`) must match the items row's own
+  // rendered width exactly, not the phantom-inflated width the unreset
+  // <figure> margin used to produce.
   expect(Math.abs(result.captionWidth - result.itemsWidth)).toBeLessThan(2);
 
   // Each <li> should hug its own image - not the image plus 80px of

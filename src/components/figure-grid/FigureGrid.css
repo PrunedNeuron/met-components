@@ -1,10 +1,9 @@
-/* All design tokens except --met-grid-columns and --met-grid-row-height
-   live in shared/figure-base.css's :host block - see Figure.css's :host
-   comment for why (the lightbox renders as a sibling, not a descendant). */
+/* All design tokens except --met-grid-columns live in
+   shared/figure-base.css's :host block - see Figure.css's :host comment
+   for why (the lightbox renders as a sibling, not a descendant). */
 :host {
   display: block;
   --met-grid-columns: 6;
-  --met-grid-row-height: 220px;
 }
 :host([hidden]) {
   display: none;
@@ -22,18 +21,12 @@
   max-width: var(--met-figure-max-width);
   margin: 2rem auto;
 }
-/* layout="row" shrink-wraps the whole grid to the row's content width -
-   see the layout="row" section below. This is also why the row-height
-   responsiveness rule further down uses a viewport media query rather
-   than a container query: container-type would break the width:fit-content
-   dependency chain this shrink-wrap relies on. */
-.met-figure-grid--layout-row {
-  width: fit-content;
-}
 /* Same narrow-caption min-width fix as Figure.css's
-   .met-figure--has-caption - meaningfully affects only layout="row",
-   where rendered width is driven by image aspect ratio rather than
-   stretched to fill columns. */
+   .met-figure--has-caption - meaningfully affects the default grid
+   layout's own narrow-column case. layout="row" needs no equivalent: its
+   own balanced-row algorithm already sizes the whole row to fill the
+   container width (shared/useRowBalanceLayout.ts), so there's no
+   narrower-than-container case for this to widen. */
 .met-figure-grid--has-caption {
   min-width: min(var(--met-caption-min-width), 100%);
 }
@@ -125,107 +118,71 @@
   width: 100%;
   --met-figure-composed-margin: 0;
 }
-/* layout="row" overrides the width:100% above: that <li> sizes itself
-   FROM its slotted child's own content (flex:0 1 auto - see below), so a
-   child forced to width:100% of a container that is itself trying to
-   size from that same child is a circular dependency with nothing to
-   resolve it - the <li> (and every ordinary block box inside the
-   slotted Figure's own shadow root feeding off this same custom
-   property - see Figure.css's own comment on it) previously collapsed
-   to zero width. fit-content lets this host size itself from its own
-   shadow content's actual rendered width instead. */
-.met-figure-grid--layout-row .met-figure-grid__item--slotted ::slotted(met-figure),
-.met-figure-grid--layout-row .met-figure-grid__item--slotted ::slotted(wiki-figure) {
-  width: var(--met-figure-row-forced-width, 100%);
-  max-width: 100%;
-}
+/* layout="row" needs no equivalent override of the width:100% above - the
+   balanced-row algorithm (shared/useRowBalanceLayout.ts) sizes each <li>
+   with an explicit inline pixel width (same technique layout="justified"
+   already uses below), which a width:100% slotted child simply fills, no
+   fit-content/shrink-to-fit trick required. */
 
-/* layout="row" - an opt-in alternative to the column-count grid above,
-   which stays unchanged (the default). Every image in a row shares one
-   common height (--met-grid-row-height); width follows each image's own
-   aspect ratio. A simple flex-row pattern, not a full justified-gallery
-   algorithm. */
+/* layout="row" - a single balanced row of complete figures (image +
+   caption together), replacing the column-count grid above for this one
+   collection. shared/useRowBalanceLayout.ts computes each item's own
+   pixel width (applied as an inline style on its <li>, exactly like
+   layout="justified"'s own boxes below) so that every item's TOTAL
+   rendered height - not just its image - matches every other item's,
+   while each image keeps its own real aspect ratio (the stylesheet never
+   forces an explicit image height or object-fit:cover the way the old
+   fixed-row-height design did) and each caption is constrained to
+   exactly its own <li>'s width (met-fill-width, already the default
+   caption behavior - see .met-fill-width in shared/figure-base.css) so
+   it can never render wider than its own image.
+   `flex-wrap: nowrap` is the actual fix for "a row can wrap onto
+   multiple lines" - the base .met-figure-grid__items rule above sets
+   flex-wrap:wrap for grid/justified's own reflow, which layout="row"
+   must not inherit. */
 .met-figure-grid--layout-row .met-figure-grid__items {
-  /* flex-start (not the default stretch), so items with a per-image
-     caption of varying length don't stretch to match the tallest item in
-     their row - only the images themselves share a height. */
+  flex-wrap: nowrap;
+  gap: var(--met-row-gap, var(--met-figure-gap));
+  /* flex-start, not the default stretch: a flex container's default
+     cross-axis behavior stretches every item's own box to match the
+     row's tallest item - which would make every <li> silently REPORT
+     that same stretched height to useRowBalanceLayout.ts's own
+     ResizeObserver, regardless of that item's actual own content height.
+     The algorithm's whole fixed-point solve depends on measuring each
+     item's real, un-stretched total height (image + caption together) -
+     under the default stretch behavior it never gets that real signal at
+     all (every item always measures as "exactly as tall as the current
+     tallest one"), so it can settle on a genuinely wrong, or even
+     browser-timing-dependent, split instead of solving for equal
+     heights as designed. */
   align-items: flex-start;
 }
 .met-figure-grid--layout-row .met-figure-grid__item {
-  display: flex;
-  flex-direction: column;
-  flex: 0 1 auto;
-  /* Overrides a flex item's default min-width:auto, which would
-     otherwise refuse to let the item shrink below its intrinsic size. */
+  /* flex:0 0 auto (not the default 1 1 ...): every item already has an
+     exact solved pixel width from useRowBalanceLayout.ts - this stops
+     the browser from also trying to grow/shrink it away from that exact
+     size to fill leftover row space, the same reason layout="justified"
+     sets this below. */
+  flex: 0 0 auto;
   min-width: 0;
   max-width: 100%;
-  /* align-items:center (not the default stretch) - once a per-image
-     caption's min-width (below) makes this item wider than the image's
-     own width, stretch would otherwise stretch the image to fill that
-     extra width too, since an explicit width:auto still computes to
-     "auto" for stretch purposes. */
-  align-items: center;
-}
-/* Per-image captions in row mode have the same narrow-caption problem as
-   a standalone Figure. A smaller floor than the whole-grid one above
-   (70%) since an individual item's caption is typically shorter, scaled
-   from the same captionMinWidth prop. Must come after the base
-   .met-figure-grid__item rule above (equal specificity - source order
-   decides the tie, or this min-width silently loses to that rule's
-   min-width:0). */
-.met-figure-grid--layout-row .met-figure-grid__item--has-caption {
-  min-width: min(calc(var(--met-caption-min-width) * 0.7), 100%);
-}
-/* This general rule (any thumb nested anywhere under .met-figure-grid__item
-   - a plain descendant selector, since GridItem's own wrapper elements sit
-   between them) must come BEFORE the more specific
-   .met-figure-grid-item__media rule below: both have equal (0,3,0)
-   specificity, so source order is what lets the button-wrapped case's
-   own height:100% correctly win over this one instead of the reverse. */
-.met-figure-grid--layout-row .met-figure-grid__item .met-figure-grid-item__img {
-  height: var(--met-grid-row-height);
-  width: auto;
-  flex-shrink: 1;
-  min-width: 0;
-}
-/* The fixed height goes on the actual visible image box (the lightbox
-   button wrapper, or the <img> itself), not the <li> - the <li> stays
-   content-sized so an optional per-image caption stacks below the image
-   at its own natural height. */
-.met-figure-grid--layout-row .met-figure-grid-item__media {
-  display: block;
-  height: var(--met-grid-row-height);
-  width: auto;
-  flex-shrink: 1;
-  min-width: 0;
-}
-.met-figure-grid--layout-row .met-figure-grid-item__media .met-figure-grid-item__img {
-  height: 100%;
-  width: auto;
+  box-sizing: border-box;
 }
 .met-figure-grid--layout-row .met-figure-grid-item__error {
-  height: var(--met-grid-row-height);
-  width: auto;
   aspect-ratio: 4 / 3;
 }
 
-/* Scales the row height down as the viewport narrows - a fixed
-   row-height that looks fine on desktop can make each row nearly as tall
-   as it is wide on mobile. A viewport media query rather than a
-   container query here: container-type on any ancestor between this
-   rule and the row-mode grid breaks the width:fit-content dependency
-   chain the shrink-wrap relies on, collapsing the grid to zero width.
-   The column-count formula (grid mode) is unaffected and stays fully
-   container-correct. */
-@media (max-width: 640px) {
-  .met-figure-grid--layout-row {
-    --met-grid-row-height: min(var(--met-grid-row-height), 220px);
-  }
+/* A deliberate, JS-measured fallback (useRowBalanceLayout.ts's own
+   `isStacked`) for a container too narrow to hold a readable single row -
+   not the accidental flex-wrap this component used to inherit. Each item
+   renders full-width, one per line, at its own natural aspect ratio. */
+.met-figure-grid--row-stacked .met-figure-grid__items {
+  flex-direction: column;
+  flex-wrap: nowrap;
 }
-@media (max-width: 420px) {
-  .met-figure-grid--layout-row {
-    --met-grid-row-height: min(var(--met-grid-row-height), 150px);
-  }
+.met-figure-grid--row-stacked .met-figure-grid__item {
+  width: 100%;
+  max-width: 100%;
 }
 
 /* layout="justified" - shared/justifiedLayout.ts computes each item's

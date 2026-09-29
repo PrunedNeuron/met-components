@@ -179,7 +179,6 @@ erroring.
 <CodeTabs source={`<met figure-grid
   images='[{"src":"tile_6.png","alt":"Frame 0"},{"src":"tile_7.png","alt":"Frame 1"},{"src":"tile_8.png","alt":"Frame 2"},{"src":"tile_9.png","alt":"Frame 3"}]'
   layout="row"
-  row-height="110"
   variant="outline">`} />
 <CodeTabs source={`<met figure-grid
   images='[
@@ -202,15 +201,14 @@ erroring.
       variant="outline"
     />
   </Swatch>
-  <Swatch label="row" value='layout="row"' description="Every image in a row shares one common height (rowHeight); widths follow each image's own aspect ratio, like a photo contact sheet — a single row, no wrapping. Better when images have genuinely different aspect ratios — a wide satellite swath next to a tall vertical profile.">
+  <Swatch label="row" value='layout="row"' description="A single balanced row of complete figures — each image keeps its own real aspect ratio (scaled, never cropped), each caption is constrained to exactly its own image's width, and every figure's TOTAL rendered height (image + caption together) is solved to match the others, so the row's figures align at both edges even when aspect ratios and caption lengths differ. Never wraps by accident; a genuinely narrow container falls back to a deliberate one-column stack. Better when images have genuinely different aspect ratios — a wide satellite swath next to a tall vertical profile.">
     <FigureGrid
       images={Array.from({ length: 4 }, (_, i) => ({ src: sampleRadarTile(i + 6), alt: `Frame ${i}` }))}
       layout="row"
-      rowHeight={110}
       variant="outline"
     />
   </Swatch>
-  <Swatch label="justified" value='layout="justified"' description="Like row, but a real justified-gallery algorithm (Flickr-style) packs images into as many full-width rows as needed instead of a single un-wrapped one — the way most photo galleries with mixed aspect ratios actually look. targetRowHeight (not rowHeight, which is row-mode's own fixed height) sets the height each row is solved to land close to. Needs each image's real aspect ratio up front (intrinsicWidth/intrinsicHeight below, or width/height as a fallback) — without either, an image falls back to a plain square until more information is available.">
+  <Swatch label="justified" value='layout="justified"' description="A real justified-gallery algorithm (Flickr-style) that packs images into as many full-width rows as needed, each row's own image height solved to land close to targetRowHeight — the way most photo galleries with mixed aspect ratios actually look. Unlike row, justified equalizes only image height per row, not each figure's total rendered height. Needs each image's real aspect ratio up front (intrinsicWidth/intrinsicHeight below, or width/height as a fallback) — without either, an image falls back to a plain square until more information is available.">
     <FigureGrid
       images={[
         { src: sampleRadarTile(20, 800, 450), alt: "Wide", intrinsicWidth: 800, intrinsicHeight: 450 },

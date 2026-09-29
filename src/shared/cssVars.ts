@@ -18,7 +18,7 @@ export function makeVarSetter(style: CSSProperties) {
 /**
  * True for a genuinely positive, finite number - the validation used for
  * props where 0 is meaningless and should be treated as "not set" (width,
- * columns, rowHeight, per-image width/height overrides, ...).
+ * columns, per-image width/height overrides, ...).
  */
 export function isPositive(n: number | undefined): n is number {
   return typeof n === "number" && Number.isFinite(n) && n > 0;

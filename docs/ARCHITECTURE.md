@@ -1120,12 +1120,14 @@ skipped cleanly rather than leaving a gap in the gallery's numbering.
 
 **`layout="justified"`** (design.md's grid-API-cleanup, a third layout
 mode alongside `"grid"`/`"row"`) is a real Flickr-style justified-gallery
-algorithm, driven by its own dedicated `targetRowHeight` prop - distinct
-from `rowHeight`, which remains `layout="row"`'s own fixed (never
-solved-for) height; the two props were originally one shared `rowHeight`
-that `layout="justified"` silently repurposed as its target, which read
-as the same concept as row mode's fixed height while actually meaning
-something different, so they were split once that ambiguity was found.
+algorithm, driven by its own dedicated `targetRowHeight` prop - `"row"`
+has no equivalent fixed/target-height prop of its own (see the
+balanced-row entry below): the two once shared one `rowHeight` prop that
+`layout="justified"` silently repurposed as its own solved-for target,
+which read as the same concept as row mode's fixed height while actually
+meaning something different, so they were split once that ambiguity was
+found, and `rowHeight` was later removed outright once `layout="row"`
+itself stopped being a fixed-height mode at all.
 `shared/justifiedLayout.ts`'s `computeJustifiedLayout()` is a
 pure function (ratios + container width + target row height + gap in →
 per-item pixel boxes out, packed into as many full-width rows as needed,
@@ -1144,6 +1146,43 @@ paths: a slotted child's ratio comes from its own already-reported
 `FigureSpec` entry's from `intrinsicWidth`/`intrinsicHeight` (added
 alongside `width`/`height` specifically for this), falling back to
 `width`/`height` and then a plain square when neither is given.
+
+**`layout="row"`** was originally "every image in a row shares one fixed
+media height (`rowHeight`), widths follow aspect ratio" - a mode that,
+among other problems, could actually wrap onto multiple lines (it
+inherited `flex-wrap: wrap` from the base items container despite being
+documented as a single unwrapped row) and let a per-item caption's own
+minimum-width floor make that item's `<figure>` wider than its own
+image. It was redefined into a real **balanced row of complete
+figures**: every item's TOTAL rendered height - image and caption
+together, not just the image - is solved to match every other item's,
+so the row's figures align at both the top and bottom edges even when
+aspect ratios and caption lengths genuinely differ; each image keeps its
+own real aspect ratio (scaled, never cropped); and each caption is
+constrained to exactly its own image's width by construction (both are
+set from the same solved per-item pixel width), which is what makes the
+old independent caption-minimum-width overflow structurally impossible
+rather than something the stylesheet has to separately defend against.
+`shared/useRowBalanceLayout.ts` is this algorithm - unlike justified
+layout, there's no closed-form answer from aspect ratios alone (a
+caption's rendered height depends on the width it wraps to, which is
+exactly what's being solved for), so it's a real measured fixed-point
+iteration instead: a closed-form target total-figure height is solved
+per pass from every item's last-measured "non-image" height, applied as
+each item's new pixel width, then re-measured (each item's own outer
+`<li>` is watched with a `ResizeObserver` - not its caption specifically,
+which is what lets the same algorithm work identically for a legacy
+`GridItem` and for a slotted `<met-figure>` child's own separate Shadow
+DOM, with no special-casing or cross-shadow-boundary CSS custom
+properties needed for either) - repeating until the solved widths stop
+changing (real caption text only re-wraps at a handful of discrete
+width breakpoints, so this normally converges in 2-4 passes) or a hard
+iteration cap is hit. A genuinely narrow container falls back to a
+deliberate, JS-measured one-column stack (`isStacked`, driving
+FigureGrid.css's own `--row-stacked` modifier class) rather than
+accidental wrapping. `rowHeight` (the old fixed-height prop) was removed
+from the public contract entirely once row mode stopped being a
+fixed-height concept - there is nothing left for it to configure.
 
 ---
 

@@ -91,14 +91,14 @@ navigation, a counter, and mousewheel zoom on each photo.
 
 ### Comparing model runs or ensemble members
 
-`layout="row"` keeps every panel at one shared height so a reader compares
-them at a glance, rather than a `columns`-based grid that would force
-differently-shaped panels into equal-width boxes.
+`layout="row"` keeps every panel's overall rendered height matched (image
+and caption together) so a reader compares them at a glance, rather than a
+`columns`-based grid that would force differently-shaped panels into
+equal-width boxes.
 
 <CodeTabs source={`<met figure-grid
   images='[{"src":"run_2p8km.png","title":"2.8 km"},{"src":"run_1km.png","title":"1.0 km"},{"src":"run_0p5km.png","title":"0.5 km"}]'
   layout="row"
-  row-height="200"
   modifiers="card">`} />
 
 <FigureGrid
@@ -108,7 +108,6 @@ differently-shaped panels into equal-width boxes.
     { src: sampleRadarTile(19), title: "0.5 km" },
   ]}
   layout="row"
-  rowHeight={140}
   variant="card"
 />
 
@@ -480,7 +479,7 @@ values are deliberately identical:
 
 ### `columns={0}` or a negative column count
 
-`columns` (and `rowHeight`, and per-image `width`/`height`) only accept a
+`columns` (and per-image `width`/`height`) only accept a
 genuinely positive, finite number as meaningful — `0`, a negative value,
 or `NaN` are treated as **not set at all**, falling back to the grid's own
 automatic reflow formula rather than erroring or visually collapsing to
@@ -613,20 +612,21 @@ oddly left-heavy:
 
 ### `layout="row"` with a per-image height override
 
-`rowHeight` sets every image in the row to one shared height via a CSS
-custom property — but a per-image `height` override in `images[]` is
-applied as an inline style directly on that image, which always wins over
-a class-based CSS rule regardless of specificity. The two aren't mutually
-exclusive validation — combining them is a real way to make **one** frame
-in an otherwise-uniform row deliberately stand out, not a bug:
+`layout="row"`'s own balanced-row algorithm solves each image's size from
+its real aspect ratio and its neighbors' caption heights — but a per-image
+`height` (and/or `width`) override in `images[]` is still applied as an
+inline style directly on that image, which always wins over the
+algorithm's own computed size. The two aren't mutually exclusive — an
+override deliberately breaks that one panel out of the row's own balanced
+alignment, on purpose, or by an accidental leftover per-image height a
+wiki author forgot to remove:
 
 <CodeTabs source={`<met figure-grid
   images='[{"src":"run_2p8km.png","title":"2.8 km"},{"src":"run_1km.png","title":"1.0 km (highlighted)","height":220},{"src":"run_0p5km.png","title":"0.5 km"}]'
   layout="row"
-  row-height="120"
   modifiers="card">`} />
 
-<Swatch label="rowHeight={120} + one image's own height={220}" value="images: [{...}, {height: 220}, {...}]" description="Every other panel obeys the shared 120px row height; the middle one overrides it to 220px and visibly breaks the row's alignment — on purpose, or by an accidental leftover per-image height a wiki author forgot to remove.">
+<Swatch label="one image's own height={220} override" value="images: [{...}, {height: 220}, {...}]" description="The other two panels stay balanced with each other; the middle one overrides its own height to 220px and visibly breaks out of that alignment.">
   <FigureGrid
     images={[
       { src: sampleRadarTile(60), title: "2.8 km" },
@@ -634,7 +634,6 @@ in an otherwise-uniform row deliberately stand out, not a bug:
       { src: sampleRadarTile(62), title: "0.5 km" },
     ]}
     layout="row"
-    rowHeight={120}
     variant="card"
   />
 </Swatch>

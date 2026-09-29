@@ -52,7 +52,6 @@ export const RowLayout: Story = {
   name: 'layout="row"',
   args: {
     layout: "row",
-    rowHeight: 160,
     columns: undefined,
   },
 };

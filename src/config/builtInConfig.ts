@@ -42,7 +42,7 @@ import type {
  *    hoverDuration below - resolved through `shared/figure-base.css`'s
  *    `:host` block, which itself defaults to `generated-tokens.css`'s
  *    build-time tokens) or FigureGrid's own CSS-only defaults
- *    (columns/rowHeight, `FigureGrid.css`), or is genuinely absent
+ *    (columns, `FigureGrid.css`), or is genuinely absent
  *    (captionAlign/variant/hoverEffect - "unset" IS the real default,
  *    documented at each one below).
  *
@@ -210,12 +210,11 @@ export const figureGridDefaults: FigureGridDefaults = {
   // FigureGrid.css .met-figure-grid__item's own var(--met-grid-min-item-width, 200px) fallback.
   minItemWidth: 200,
   layout: "grid",
-  // FigureGrid.css :host --met-grid-row-height ("row" layout's own fixed
-  // height - see figure-grid.contract.ts's own comment on why this is
-  // distinct from targetRowHeight below).
-  rowHeight: 220,
   // FigureGrid.tsx's own DEFAULT_JUSTIFIED_ROW_HEIGHT ("justified"
-  // layout's solved-for target height).
+  // layout's solved-for target height). "row" layout has no equivalent
+  // fixed/target height - see shared/useRowBalanceLayout.ts: every
+  // item's own total rendered height (image + caption) is solved to
+  // match the others, not preset.
   targetRowHeight: 220,
 };
 

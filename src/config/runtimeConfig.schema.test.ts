@@ -39,11 +39,30 @@ describe("runtimeConfigSchema - valid input", () => {
     expect(result.success).toBe(true);
   });
 
-  it("rejects an unknown key under components.carousel (e.g. carousel-slide content props are not configurable)", () => {
+  it("upgrades a config still configuring the removed figure-grid rowHeight without discarding the rest of the payload", () => {
+    // The exact regression this project's runtime-config schema has to
+    // stay robust against going forward: `rowHeight` was a real, publicly
+    // `configurableDefault: true` prop (row-height) removed as part of
+    // layout="row"'s balanced-row rewrite - an already-deployed site's
+    // config.yaml can still legitimately set it. This is a narrow, named
+    // exception (`contractDefaultsSchemaWithDeprecatedKeys`, scoped to
+    // exactly this one deprecated key on figure-grid) - NOT a general
+    // relaxation of unknown-key validation; every other component, and
+    // every other unknown key on figure-grid itself, still rejects (see
+    // the "invalid input" tests below).
     const result = safeParse(runtimeConfigSchema, {
-      components: { carousel: { label: "not configurable" } },
+      theme: { colors: { accent: "#ff0000" } },
+      components: {
+        "figure-grid": { rowHeight: 220, columns: 3 },
+      },
     });
-    expect(result.success).toBe(false);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.output).toEqual({
+        theme: { colors: { accent: "#ff0000" } },
+        components: { "figure-grid": { columns: 3 } },
+      });
+    }
   });
 
   it("accepts a partial lightbox.caption override", () => {
@@ -104,6 +123,24 @@ describe("runtimeConfigSchema - invalid input", () => {
   it("rejects a component prop placed under the wrong component", () => {
     const result = safeParse(runtimeConfigSchema, {
       components: { figure: { columns: 3 } },
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects an unknown key under components.carousel (e.g. carousel-slide content props are not configurable)", () => {
+    const result = safeParse(runtimeConfigSchema, {
+      components: { carousel: { label: "not configurable" } },
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects an unknown key nested inside components['figure-grid'] that isn't the one deprecated rowHeight exception", () => {
+    // contractDefaultsSchemaWithDeprecatedKeys is a narrow, named
+    // allowance for exactly `rowHeight` (see the "upgrades a config..."
+    // test above) - any OTHER unknown key on figure-grid still rejects
+    // the whole payload like every other component does.
+    const result = safeParse(runtimeConfigSchema, {
+      components: { "figure-grid": { notARealProp: "x" } },
     });
     expect(result.success).toBe(false);
   });

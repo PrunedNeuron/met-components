@@ -37,7 +37,18 @@ import { xrefContract } from "../contracts/xref.contract";
  * this needs the full `PropContractEntry` per key, not just the key list).
  */
 
-/** `runtime.components.<name>.defaults` schema for one contract - a `strictObject` (unknown keys rejected) of every `configurableDefault: true` prop, each itself optional (a runtime override need not touch every prop). */
+/**
+ * `runtime.components.<name>.defaults` schema for one contract - a
+ * `strictObject` (unknown keys reject the whole payload) of every
+ * `configurableDefault: true` prop, each itself optional (a runtime
+ * override need not touch every prop). Deliberately strict, not loose -
+ * an unknown key here is almost always a typo, a prop placed under the
+ * wrong component, or a real-but-not-configurable prop, and staying
+ * strict is what catches those at config-load time instead of silently
+ * ignoring them (see `runtimeConfig.schema.test.ts`'s own "rejects an
+ * unknown key" cases). See `contractDefaultsSchemaWithDeprecatedKeys`
+ * below for the one narrow, deliberate exception to this.
+ */
 function contractDefaultsSchema(
   contract: ComponentContract<Record<string, unknown>>,
 ) {
@@ -50,6 +61,53 @@ function contractDefaultsSchema(
     entries[key] = v.optional(propContractEntryToValibotSchema(entry));
   }
   return v.strictObject(entries);
+}
+
+/**
+ * `contractDefaultsSchema`'s own strictness, PLUS a specific, named
+ * allowance for `deprecatedKeys` - each accepted as any value and then
+ * stripped from the parsed output entirely (never reaches
+ * `RuntimeConfigOutput`, so nothing downstream can act on a ghost key
+ * whose feature no longer exists). This is deliberately NOT a blanket
+ * "unknown keys are fine" relaxation (that would silently swallow real
+ * typos and misplaced props too - see `contractDefaultsSchema`'s own
+ * comment for why that stays strict) - only a contract prop this project
+ * has actually, deliberately removed (a real breaking change, recorded in
+ * its own Changeset) belongs in `deprecatedKeys`, and only for as long as
+ * an already-deployed site's `config.yaml` might realistically still set
+ * it.
+ *
+ * Without this, removing a `configurableDefault: true` prop - like
+ * `layout="row"`'s own former `rowHeight` - would mean `loadRuntimeConfig`'s
+ * `safeParse` call rejects an already-deployed site's ENTIRE runtime
+ * config the moment it still sets that one now-gone key, discarding every
+ * other still-valid override (theme colors, every other component's own
+ * defaults, ...) right along with it - a far worse outcome than quietly
+ * dropping the one obsolete key and moving on.
+ */
+function contractDefaultsSchemaWithDeprecatedKeys(
+  contract: ComponentContract<Record<string, unknown>>,
+  deprecatedKeys: readonly string[],
+) {
+  const entries: Record<string, v.GenericSchema> = {};
+  for (const [key, entry] of Object.entries(contract.props) as [
+    string,
+    PropContractEntry,
+  ][]) {
+    if (!entry.configurableDefault) continue;
+    entries[key] = v.optional(propContractEntryToValibotSchema(entry));
+  }
+  for (const key of deprecatedKeys) {
+    entries[key] = v.optional(v.unknown());
+  }
+  return v.pipe(
+    v.strictObject(entries),
+    v.transform((value) => {
+      const stripped = { ...value } as Record<string, unknown>;
+      for (const key of deprecatedKeys) delete stripped[key];
+      return stripped;
+    }),
+  );
 }
 
 const themeColorsSchema = v.strictObject({
@@ -102,11 +160,18 @@ const componentsSchema = v.strictObject({
       figureContract as unknown as ComponentContract<Record<string, unknown>>,
     ),
   ),
+  // `rowHeight` was removed as part of layout="row"'s balanced-row
+  // rewrite (a real breaking change, recorded in its own Changeset) - see
+  // `contractDefaultsSchemaWithDeprecatedKeys`'s own comment for why an
+  // already-deployed site's config.yaml still setting it needs to keep
+  // loading (with that one key ignored) rather than losing its entire
+  // runtime config over it.
   "figure-grid": v.optional(
-    contractDefaultsSchema(
+    contractDefaultsSchemaWithDeprecatedKeys(
       figureGridContract as unknown as ComponentContract<
         Record<string, unknown>
       >,
+      ["rowHeight"],
     ),
   ),
   math: v.optional(
