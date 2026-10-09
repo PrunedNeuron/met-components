@@ -77,12 +77,52 @@ class TableBehavior implements LightElementBehavior {
 
   constructor(host: HTMLElement) {
     this.#host = host;
-    this.#children = new MutationObserver(() => this.update());
+    this.#children = new MutationObserver((records) =>
+      this.#onMutations(records),
+    );
     this.#resize = new ResizeObserver(() => this.#syncScrollable());
   }
 
   connected(): void {
+    this.#observe();
+    // disconnected() stops the resize observer; an already-framed table
+    // that is re-inserted must be watched again.
+    if (this.#frame) this.#resize.observe(this.#frame);
+    if (this.#table) this.#resize.observe(this.#table);
+  }
+
+  #observe(): void {
     this.#children.observe(this.#host, { childList: true });
+    if (this.#table) {
+      this.#children.observe(this.#table, { childList: true, subtree: true });
+    }
+  }
+
+  /**
+   * Re-enhances on host child changes and on rows/cells arriving or
+   * leaving inside the table. Ignores everything else in the table's
+   * subtree: MathJax rewrites cell contents asynchronously (spans,
+   * `mjx-container`), and reacting to that would loop.
+   */
+  #onMutations(records: MutationRecord[]): void {
+    const structural = (nodes: NodeList) =>
+      [...nodes].some(
+        (n) =>
+          n instanceof HTMLTableCellElement ||
+          n instanceof HTMLTableRowElement ||
+          n instanceof HTMLTableSectionElement,
+      );
+    let tableChanged = false;
+    let hostChanged = false;
+    for (const r of records) {
+      if (r.target === this.#host) hostChanged = true;
+      else if (structural(r.addedNodes) || structural(r.removedNodes)) {
+        tableChanged = true;
+      }
+    }
+    if (!hostChanged && !tableChanged) return;
+    if (tableChanged && this.#table) this.#typeset.delete(this.#table);
+    this.update();
   }
 
   disconnected(): void {
@@ -101,9 +141,7 @@ class TableBehavior implements LightElementBehavior {
     this.#syncTypeset();
     this.#syncScrollable();
     this.#syncAnimation();
-    if (this.#host.isConnected) {
-      this.#children.observe(this.#host, { childList: true });
-    }
+    if (this.#host.isConnected) this.#observe();
   }
 
   #setVar(name: string, value: string | null): void {
@@ -114,6 +152,10 @@ class TableBehavior implements LightElementBehavior {
 
   #syncVars(): void {
     const h = this.#host;
+    // The parsed boolean (every false spelling), resolved against the
+    // variant's own default - table.css keys off this, not the raw attribute.
+    const striped = h.striped ?? h.variant === "bands";
+    h.setAttribute("data-met-striped", String(striped));
     const width = h.width?.trim();
     this.#setVar(
       "width",

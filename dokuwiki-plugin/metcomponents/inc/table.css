@@ -144,8 +144,11 @@ met-table[variant="bands"] {
   --met-table-v-row-rule: 0px;
 }
 
-met-table[variant="bands"]:not([striped="false"]),
-met-table[striped]:not([striped="false"]) {
+/* `data-met-striped` is the parsed boolean Table.element.ts writes (so every
+   false spelling - "false", "no", "0" - turns striping off). The attribute
+   selectors keep the pre-upgrade / no-JS rendering reasonable. */
+met-table:is([variant="bands"], [striped]):not([striped="false"], [data-met-striped="false"]),
+met-table[data-met-striped="true"] {
   --met-table-v-stripe: color-mix(
     in srgb,
     var(--met-color-text, #17171a) 4.5%,
@@ -314,7 +317,10 @@ met-table .met-table__caption {
   color: var(--met-table-caption-color, var(--met-color-text, #17171a));
   font-size: 0.9em;
   line-height: 1.55;
-  text-align: var(--met-table-caption-align, left);
+  text-align: var(
+    --met-table-caption-align,
+    var(--met-table-caption-align-attr, left)
+  );
   overflow-wrap: anywhere;
 }
 
@@ -322,10 +328,10 @@ met-table[caption-position="top"] .met-table__caption {
   padding: 0 0 0.65em;
 }
 
-met-table[caption-align="center"] .met-table__caption {
-  text-align: center;
+met-table[caption-align="center"] {
+  --met-table-caption-align-attr: center;
 }
 
-met-table[caption-align="right"] .met-table__caption {
-  text-align: right;
+met-table[caption-align="right"] {
+  --met-table-caption-align-attr: right;
 }

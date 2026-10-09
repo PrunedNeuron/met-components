@@ -181,4 +181,54 @@ describe("<met-table>", () => {
     const el = mount({ "load-animation": "bogus" });
     expect(el.style.opacity).toBe("");
   });
+
+  it("resolves striping from the parsed boolean, whatever the false spelling", () => {
+    const striped = (attrs: Record<string, string>) =>
+      mount(attrs).getAttribute("data-met-striped");
+    expect(striped({})).toBe("false");
+    expect(striped({ striped: "" })).toBe("true");
+    expect(striped({ variant: "bands" })).toBe("true");
+    for (const off of ["false", "no", "0", "False"]) {
+      expect(striped({ variant: "bands", striped: off })).toBe("false");
+    }
+  });
+
+  it("re-enhances rows added to an already-enhanced table, ignoring unrelated edits", async () => {
+    const el = mount({ "column-align": "left right" });
+    const tbody = el.querySelector("table") as HTMLTableElement;
+    const row = tbody.insertRow();
+    row.insertCell().textContent = "x";
+    row.insertCell().textContent = "y";
+    await vi.waitFor(() =>
+      expect(row.cells[1]?.getAttribute("data-met-align")).toBe("right"),
+    );
+    expect(typesetMath).toHaveBeenCalledTimes(2);
+
+    typesetMath.mockClear();
+    row.cells[0]?.append(document.createElement("span"));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(typesetMath).not.toHaveBeenCalled();
+  });
+
+  it("keeps the scroll frame observed after being detached and re-attached", () => {
+    const observed: Element[] = [];
+    const Original = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class {
+      observe(target: Element) {
+        observed.push(target);
+      }
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+    try {
+      const el = mount();
+      const frame = el.querySelector(".met-table__frame");
+      el.remove();
+      observed.length = 0;
+      document.body.appendChild(el);
+      expect(observed).toContain(frame);
+    } finally {
+      globalThis.ResizeObserver = Original;
+    }
+  });
 });

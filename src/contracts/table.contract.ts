@@ -223,4 +223,62 @@ export const tableContract = defineComponentContract<TableProps>()({
         'Space-separated per-column text alignment, e.g. `"left right right"` (`-` skips a column). Cells with their own DokuWiki alignment (`  text  `) keep it.',
     },
   },
+  cssProperties: [
+    {
+      name: "--met-table-width",
+      description: "Overrides the `width` prop (any CSS length).",
+    },
+    {
+      name: "--met-table-max-width",
+      description: "Overrides the `max-width` prop (any CSS length).",
+    },
+    {
+      name: "--met-table-border-color",
+      description: "Overrides the `border-color` prop and variant default.",
+    },
+    {
+      name: "--met-table-border-width",
+      description: "Overrides the `border-width` prop and variant default.",
+    },
+    {
+      name: "--met-table-radius",
+      description: "Overrides the `radius` prop and variant default.",
+    },
+    {
+      name: "--met-table-shadow",
+      description:
+        "Overrides the `shadow` prop and variant default (any box-shadow).",
+    },
+    {
+      name: "--met-table-background",
+      description: "Overrides the `background` prop and variant default.",
+    },
+    {
+      name: "--met-table-header-background",
+      description:
+        "Overrides the `header-background` prop and variant default.",
+    },
+    {
+      name: "--met-table-text-color",
+      description: "Overrides the `text-color` prop.",
+      default: "var(--met-color-text)",
+    },
+    {
+      name: "--met-table-stripe",
+      description: "Background of striped rows.",
+    },
+    {
+      name: "--met-table-hover-background",
+      description: "Background of a hovered row or cell (`hover-effect`).",
+    },
+    {
+      name: "--met-table-caption-color",
+      description: "Caption text color.",
+      default: "var(--met-color-text)",
+    },
+    {
+      name: "--met-table-caption-align",
+      description: "Overrides the `caption-align` prop.",
+    },
+  ],
 });

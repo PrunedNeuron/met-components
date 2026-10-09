@@ -203,4 +203,34 @@ test.describe("<met-table>", () => {
       )
       .toBe("1");
   });
+
+  test("a public custom property outranks the caption-align prop", async ({
+    page,
+  }) => {
+    await mount(page, { caption: "Caption", "caption-align": "center" });
+    const align = () =>
+      page
+        .locator(".met-table__caption")
+        .evaluate((el) => getComputedStyle(el).textAlign);
+    expect(await align()).toBe("center");
+    await page
+      .locator("met-table")
+      .evaluate((el) =>
+        el.style.setProperty("--met-table-caption-align", "right"),
+      );
+    expect(await align()).toBe("right");
+  });
+
+  test("every false spelling of striped turns bands striping off", async ({
+    page,
+  }) => {
+    for (const off of ["false", "no", "0"]) {
+      await mount(page, { variant: "bands", striped: off });
+      const bg = await page
+        .locator("tr:has(td)")
+        .nth(1)
+        .evaluate((el) => getComputedStyle(el).backgroundColor);
+      expect(bg, off).toBe("rgba(0, 0, 0, 0)");
+    }
+  });
 });
