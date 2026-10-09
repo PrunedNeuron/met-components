@@ -58,7 +58,6 @@ test.describe("<met-table>", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/table.html");
     await page.addStyleTag({ content: TABLE_CSS });
-    await page.evaluate(() => customElements.whenDefined("met-table"));
   });
 
   for (const viewport of [1280, 360]) {
