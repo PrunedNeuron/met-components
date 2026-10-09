@@ -1,0 +1,55 @@
+import { Controls, Meta, Primary } from "@storybook/addon-docs/blocks";
+import * as TableStories from "./table/Table.stories";
+import { tableContract } from "../contracts/table.contract";
+import { ComponentReference } from "./docs/ComponentReference";
+
+<Meta
+  of={TableStories}
+  summary="<met-table> - a responsive, styled wrapper around a real HTML table, with caption, four variants and grouped headers."
+/>
+
+# Table
+
+`<met-table>` wraps **one real HTML table** and adds a responsive scroll
+frame, an optional caption (title + rich text, above or below) and four
+visual variants. The table itself is ordinary DokuWiki table syntax, so
+cells can hold links, formatting, `<met math>` and `$LaTeX$` - math is
+typeset with the project's existing math engine.
+
+```text
+<met table title="Table 1." caption="Peak discharge for six events." variant="academic">
+^ Scenario ^ $Q_\mathrm{peak}$ (m³ s⁻¹) ^^^ Relative error (%) ^^^
+^ :::      ^ a ^ b ^ c ^ a ^ b ^ c ^
+^ Sentinel-1 DA | 969 | 122 | 425 | 3.1 | 39 | 29 |
+</met>
+```
+
+- `^` makes a header cell, `|` a data cell.
+- An **empty cell after a header cell** (`^^`) continues its `colspan`.
+- `:::` continues the cell above (`rowspan`).
+- Two header rows give grouped headers.
+
+## Layout guarantees
+
+- The caption is a sibling of the scrolling frame, so caption and table
+  are **always exactly the same width** - including on mobile. A table
+  wider than its container scrolls horizontally inside the frame; the page
+  never overflows.
+- The caption uses the normal primary text color.
+- A scrolling frame is keyboard-focusable and named by the caption.
+
+## Variants
+
+`modern` (default), `academic`, `grid` and `bands` are presets: explicit
+props (`border-color`, `border-width`, `radius`, `shadow`, `background`,
+`header-background`, `text-color`, `striped`, `density`) still override
+them. `column-widths` and `column-align` take space-separated per-column
+values. Public custom properties (`--met-table-border-color`,
+`--met-table-radius`, ...) outrank props.
+
+<Primary />
+<Controls />
+
+## Reference / API
+
+<ComponentReference contract={tableContract} />

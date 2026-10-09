@@ -139,6 +139,7 @@ const preview: Preview = {
           "Bibliography",
           "Reference entry",
           "Xref",
+          "Table",
           "Recipes",
           "Case Studies",
           "Reference",

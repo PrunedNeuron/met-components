@@ -932,6 +932,36 @@ assertRenders(
     '<table class="inline">',
 );
 
+$tableWikitext = "<met table variant=\"academic\" title=\"Table 1.\" caption=\"Peak discharge.\">\n^ Scenario ^ Group ^^^\n^ :::      ^ a ^ b ^ c ^\n| Run 1 | 1 | 2 | 3 |\n</met>";
+foreach ([
+    '<met-table variant="academic" title="Table 1." caption="Peak discharge.">',
+    '<table class="inline">',
+    'rowspan="2"',
+    'colspan="3"',
+    '</table>',
+    '</met-table>',
+] as $expected) {
+    assertRenders("a <met table> wraps a real table with header, colspan and rowspan cells ($expected)", $tableWikitext, $expected);
+}
+
+$cellsWikitext = "<met table>\n^ Name ^ Value ^\n| [[https://example.com|link]] | **bold** and \$Q_\\mathrm{peak}\$ |\n| <met math tex=\"x^2\"> | //it// |\n</met>";
+foreach ([
+    '<a href="https://example.com"',
+    '<strong>bold</strong>',
+    '$Q_\\mathrm{peak}$',
+    '<met-math tex="x^2"',
+    '<em>it</em>',
+] as $expected) {
+    assertRenders("a <met table> admits rich content inside cells ($expected)", $cellsWikitext, $expected);
+}
+
+assertRenders(
+    'a <met table> drops event-handler attributes',
+    "<met table onclick=\"alert(1)\" variant=\"grid\">\n^ H ^\n| c |\n</met>",
+    '<met-table variant="grid">',
+    ['onclick'],
+);
+
 assertRenders(
     'a nested Figure inside a flow panel renders correctly, alongside real prose',
     "<met tab id=\"a\" label=\"A\">\nBefore the figure.\n\n<met figure src=\"a.png\" title=\"Figure 1\">\n\nAfter the figure.\n</met>",
