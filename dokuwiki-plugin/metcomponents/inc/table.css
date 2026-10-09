@@ -1,0 +1,331 @@
+/*
+ * <met-table> (see src/components/table/Table.tsx's own header comment).
+ * Like project.css, this stylesheet IS the component's appearance and is
+ * injected unconditionally by action.php; it applies to the DokuWiki
+ * table markup before the custom element ever registers. Selectors on the
+ * table's own parts (`.met-table__frame`, `.met-table__table`, ...) only
+ * match after Table.element.ts has framed/classed the table.
+ *
+ * Specificity: DokuWiki templates style `div.dokuwiki table.inline` and
+ * its th/td (0,2,2). Table rules here repeat `.met-table__table` so they
+ * win regardless of stylesheet order.
+ *
+ * Precedence for every styled value (highest first):
+ *   1. public `--met-table-<name>` custom property (author stylesheet)
+ *   2. private `--met-table-<name>-attr` (written by Table.element.ts
+ *      from an explicit prop)
+ *   3. the active variant's `--met-table-v-<name>` default
+ * resolved once per instance into `--met-table-r-<name>`. Never
+ * `--x: var(--x)` (a cyclic reference).
+ *
+ * Literal fallbacks mirror src/shared/generated-tokens.css, whose tokens
+ * only exist inside a shadow root's :host.
+ */
+met-table {
+  display: block;
+  box-sizing: border-box;
+  min-width: 0;
+  width: var(--met-table-width, var(--met-table-width-attr, 100%));
+  max-width: min(
+    100%,
+    var(--met-table-max-width, var(--met-table-max-width-attr, 100%))
+  );
+  margin-block: 1.5em;
+  margin-inline: 0;
+
+  /* ---- density ---- */
+  --met-table-v-pad-y: 0.6em;
+  --met-table-v-pad-x: 0.95em;
+  --met-table-v-font-size: 1em;
+
+  /* ---- variant defaults: modern ---- */
+  --met-table-v-border-width: 1px;
+  --met-table-v-border-color: color-mix(
+    in srgb,
+    var(--met-color-text, #17171a) 12%,
+    transparent
+  );
+  --met-table-v-rule-color: color-mix(
+    in srgb,
+    var(--met-table-r-border-color) 65%,
+    transparent
+  );
+  --met-table-v-radius: var(--met-radius-lg, 12px);
+  --met-table-v-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.03), 0 4px 12px rgba(0, 0, 0, 0.04);
+  --met-table-v-background: var(--met-color-surface-elevated, #ffffff);
+  --met-table-v-header-background: color-mix(
+    in srgb,
+    var(--met-color-text, #17171a) 4%,
+    var(--met-color-surface-elevated, #ffffff)
+  );
+  --met-table-v-row-rule: var(--met-table-r-border-width);
+  --met-table-v-col-rule: 0px;
+  --met-table-v-stripe: transparent;
+
+  /* ---- resolved (explicit prop/override > variant default) ---- */
+  --met-table-r-border-width: var(
+    --met-table-border-width,
+    var(--met-table-border-width-attr, var(--met-table-v-border-width))
+  );
+  --met-table-r-border-color: var(
+    --met-table-border-color,
+    var(--met-table-border-color-attr, var(--met-table-v-border-color))
+  );
+  --met-table-r-radius: var(
+    --met-table-radius,
+    var(--met-table-radius-attr, var(--met-table-v-radius))
+  );
+  --met-table-r-shadow: var(
+    --met-table-shadow,
+    var(--met-table-shadow-attr, var(--met-table-v-shadow))
+  );
+  --met-table-r-background: var(
+    --met-table-background,
+    var(--met-table-background-attr, var(--met-table-v-background))
+  );
+  --met-table-r-header-background: var(
+    --met-table-header-background,
+    var(
+      --met-table-header-background-attr,
+      var(--met-table-v-header-background)
+    )
+  );
+  --met-table-r-text-color: var(
+    --met-table-text-color,
+    var(--met-table-text-color-attr, var(--met-color-text, #17171a))
+  );
+  --met-table-r-hover: var(
+    --met-table-hover-background,
+    color-mix(in srgb, var(--met-color-accent, #2f6feb) 9%, transparent)
+  );
+  --met-table-r-stripe: var(--met-table-stripe, var(--met-table-v-stripe));
+}
+
+met-table[density="compact"] {
+  --met-table-v-pad-y: 0.32em;
+  --met-table-v-pad-x: 0.65em;
+  --met-table-v-font-size: 0.9em;
+}
+
+met-table[density="comfortable"] {
+  --met-table-v-pad-y: 0.9em;
+  --met-table-v-pad-x: 1.25em;
+}
+
+/* ---- variant: academic - journal rules, no frame chrome ---- */
+met-table[variant="academic"] {
+  --met-table-v-border-color: var(--met-color-text, #17171a);
+  --met-table-v-rule-color: var(--met-table-r-border-color);
+  --met-table-v-radius: 0px;
+  --met-table-v-shadow: none;
+  --met-table-v-background: transparent;
+  --met-table-v-header-background: transparent;
+  --met-table-v-row-rule: 0px;
+}
+
+/* ---- variant: grid - every cell bordered ---- */
+met-table[variant="grid"] {
+  --met-table-v-border-color: color-mix(
+    in srgb,
+    var(--met-color-text, #17171a) 28%,
+    transparent
+  );
+  --met-table-v-rule-color: var(--met-table-r-border-color);
+  --met-table-v-radius: var(--met-radius-sm, 4px);
+  --met-table-v-shadow: none;
+  --met-table-v-header-background: var(--met-color-surface, #eeeeef);
+  --met-table-v-col-rule: var(--met-table-r-border-width);
+}
+
+/* ---- variant: bands - zebra rows ---- */
+met-table[variant="bands"] {
+  --met-table-v-shadow: none;
+  --met-table-v-row-rule: 0px;
+}
+
+met-table[variant="bands"]:not([striped="false"]),
+met-table[striped]:not([striped="false"]) {
+  --met-table-v-stripe: color-mix(
+    in srgb,
+    var(--met-color-text, #17171a) 4.5%,
+    transparent
+  );
+}
+
+/* ---- placement ---- */
+met-table[align="center"] {
+  margin-inline: auto;
+}
+
+met-table[align="right"] {
+  margin-inline-start: auto;
+}
+
+/* ---- scroll frame: border/radius/shadow live here, so caption and
+   frame are both exactly the host's width ---- */
+met-table .met-table__frame.met-table__frame.met-table__frame {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  background: var(--met-table-r-background);
+  color: var(--met-table-r-text-color);
+  border: var(--met-table-r-border-width) solid var(--met-table-r-border-color);
+  border-radius: var(--met-table-r-radius);
+  box-shadow: var(--met-table-r-shadow);
+}
+
+met-table[variant="academic"]
+  .met-table__frame.met-table__frame.met-table__frame {
+  border-inline: 0;
+  border-block-width: calc(var(--met-table-r-border-width) * 2);
+}
+
+met-table .met-table__frame:focus-visible {
+  outline: 2px solid var(--met-color-accent, #2f6feb);
+  outline-offset: 2px;
+}
+
+/* ---- the table ---- */
+met-table .met-table__frame > table.met-table__table.met-table__table {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 100%;
+  max-width: none;
+  margin: 0;
+  border: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: transparent;
+  color: inherit;
+  font-size: var(--met-table-v-font-size);
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+met-table .met-table__frame .met-table__table.met-table__table :is(th, td) {
+  box-sizing: border-box;
+  margin: 0;
+  padding: var(--met-table-v-pad-y) var(--met-table-v-pad-x);
+  border: 0;
+  border-bottom: var(--met-table-v-row-rule) solid var(--met-table-v-rule-color);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  vertical-align: middle;
+}
+
+/* The last row never draws a rule - the frame is the bottom edge. */
+met-table .met-table__frame .met-table__table.met-table__table tr:last-child > :is(th, td),
+met-table .met-table__frame .met-table__table.met-table__table tbody:last-child > tr:last-child > * {
+  border-bottom-width: 0;
+}
+
+met-table .met-table__frame .met-table__table.met-table__table :is(th, td):not(:last-child) {
+  border-inline-end: var(--met-table-v-col-rule) solid
+    var(--met-table-v-rule-color);
+}
+
+/* ---- header rows (any row made only of <th>) ---- */
+met-table .met-table__frame .met-table__table.met-table__table tr:not(:has(> td)) > th {
+  background: var(--met-table-r-header-background);
+  font-weight: 600;
+  text-align: center;
+  vertical-align: bottom;
+}
+
+/* A header row that is not the last one (a column-group row) keeps a
+   hairline under each group; the rule under the LAST header row is the
+   stronger separator from the body. */
+met-table .met-table__frame .met-table__table.met-table__table tr:not(:has(> td)) > th[colspan] {
+  border-bottom: var(--met-table-r-border-width) solid
+    var(--met-table-v-rule-color);
+}
+
+met-table .met-table__frame .met-table__table.met-table__table tr:not(:has(> td)):has(+ tr > td) > th,
+met-table .met-table__frame .met-table__table.met-table__table thead:has(+ tbody) tr:last-child > th {
+  border-bottom: var(--met-table-r-border-width) solid
+    var(--met-table-r-border-color);
+}
+
+/* A row-header cell (a <th> sharing a row with <td>s). */
+met-table .met-table__frame .met-table__table.met-table__table tr:has(> td) > th {
+  background: transparent;
+  font-weight: 600;
+  text-align: left;
+}
+
+/* ---- zebra rows ---- */
+met-table .met-table__frame .met-table__table.met-table__table tr:has(> td):nth-child(even) {
+  background: var(--met-table-r-stripe);
+}
+
+/* ---- alignment: per-column prop, then DokuWiki's own cell classes ---- */
+met-table .met-table__frame .met-table__table.met-table__table :is(th, td)[data-met-align="left"] {
+  text-align: left;
+}
+
+met-table .met-table__frame .met-table__table.met-table__table :is(th, td)[data-met-align="center"] {
+  text-align: center;
+}
+
+met-table .met-table__frame .met-table__table.met-table__table :is(th, td)[data-met-align="right"] {
+  text-align: right;
+}
+
+met-table .met-table__frame .met-table__table.met-table__table :is(th, td).leftalign {
+  text-align: left;
+}
+
+met-table .met-table__frame .met-table__table.met-table__table :is(th, td).centeralign {
+  text-align: center;
+}
+
+met-table .met-table__frame .met-table__table.met-table__table :is(th, td).rightalign {
+  text-align: right;
+}
+
+/* ---- hover ---- */
+met-table[hover-effect~="row"] .met-table__frame table tr:has(> td):hover > *,
+met-table[hover-effect~="cell"] .met-table__frame table td:hover {
+  background: var(--met-table-r-hover);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  met-table[hover-effect] .met-table__frame table :is(th, td) {
+    transition: background-color var(--met-duration-instant, 100ms)
+      var(--met-easing-standard, cubic-bezier(0.4, 0, 0.2, 1));
+  }
+}
+
+/* ---- caption: a sibling of the frame, so it is always exactly as wide
+   as the table frame; primary text color, never muted ---- */
+met-table .met-table__caption {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.65em 0 0;
+  color: var(--met-table-caption-color, var(--met-color-text, #17171a));
+  font-size: 0.9em;
+  line-height: 1.55;
+  text-align: var(--met-table-caption-align, left);
+  overflow-wrap: anywhere;
+}
+
+met-table[caption-position="top"] .met-table__caption {
+  padding: 0 0 0.65em;
+}
+
+met-table[caption-align="center"] .met-table__caption {
+  text-align: center;
+}
+
+met-table[caption-align="right"] .met-table__caption {
+  text-align: right;
+}

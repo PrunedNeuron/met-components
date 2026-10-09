@@ -169,6 +169,7 @@ class TableBehavior implements LightElementBehavior {
         frame.append(table);
       }
       frame.classList.add("met-table__frame");
+      table.classList.add("met-table__table");
       this.#frame = frame;
       this.#resize.observe(frame);
       this.#resize.observe(table);

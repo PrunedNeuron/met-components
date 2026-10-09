@@ -11,6 +11,7 @@ import type { Preview } from "@storybook/react-vite";
 // the actual card shell.
 import cardGridCss from "../dokuwiki-plugin/metcomponents/inc/card-grid.css?raw";
 import projectCss from "../dokuwiki-plugin/metcomponents/inc/project.css?raw";
+import tableCss from "../dokuwiki-plugin/metcomponents/inc/table.css?raw";
 import figureCss from "../src/components/figure/Figure.css?raw";
 import figureGridCss from "../src/components/figure-grid/FigureGrid.css?raw";
 import mathCss from "../src/components/math/Math.css?raw";
@@ -73,6 +74,13 @@ if (typeof document !== "undefined") {
   projectStyleEl.setAttribute("data-source", "met-components-preview-project");
   projectStyleEl.textContent = projectCss;
   document.head.appendChild(projectStyleEl);
+
+  // <met-table> is likewise a shadow-less light element whose entire
+  // appearance is its plain, global plugin stylesheet (table.css).
+  const tableStyleEl = document.createElement("style");
+  tableStyleEl.setAttribute("data-source", "met-components-preview-table");
+  tableStyleEl.textContent = tableCss;
+  document.head.appendChild(tableStyleEl);
 
   // <met-card-grid> is the same kind of deliberately-shadow-less
   // component as <met-project> (see card-grid.css's own header comment:
