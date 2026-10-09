@@ -1,0 +1,331 @@
+import { tableContract } from "../../contracts/table.contract";
+import {
+  defineMetLightElement,
+  type LightElementBehavior,
+} from "../../custom-elements/defineMetLightElement";
+import {
+  buildCaptionHtml,
+  postProcess,
+  sanitizeRichText,
+  typesetMath,
+} from "../../shared/RichCaption";
+import { SHADOW_PRESETS } from "../../shared/shadowPresets";
+import {
+  ANIMATION_STYLES,
+  type AnimationStyle,
+  runEntranceAnimation,
+} from "../../shared/useEntranceAnimation";
+import type { TableProps } from "./Table";
+
+type TableHost = HTMLElement & Partial<TableProps>;
+
+const ALIGNMENTS = ["left", "center", "right"] as const;
+const LENGTH = /^\d+(?:\.\d+)?(?:px|%|rem|em|ch|ex|vw|vh|cm|mm|in|pt)$/;
+const NUMBER = /^\d+(?:\.\d+)?$/;
+
+let captionCounter = 0;
+
+/** A bare number is px; a number with a known unit is kept; anything else is rejected. */
+function toLength(token: string | undefined): string | null {
+  if (!token) return null;
+  if (NUMBER.test(token)) return `${token}px`;
+  return LENGTH.test(token) ? token : null;
+}
+
+/**
+ * Validates a CSS color before it is written into a custom property, so a
+ * malformed or hostile value (e.g. `url(...)`, a stray `;`) is ignored
+ * rather than reaching the stylesheet.
+ */
+function toColor(value: string | undefined): string | null {
+  const v = value?.trim();
+  if (!v) return null;
+  if (typeof CSS !== "undefined" && typeof CSS.supports === "function") {
+    return CSS.supports("color", v) ? v : null;
+  }
+  return /^[#\w(),.%\s/-]+$/.test(v) ? v : null;
+}
+
+function tokens(value: string | undefined): string[] {
+  return value?.trim() ? value.trim().split(/\s+/) : [];
+}
+
+/**
+ * `<met-table>` enhances the one authored table it wraps, in place:
+ * - frames it in a horizontally scrollable region (DokuWiki's own
+ *   `div.table` wrapper when present),
+ * - generates a caption as a sibling of that frame - so frame and caption
+ *   are always exactly as wide as the host, on any viewport,
+ * - applies `column-widths`/`column-align`, typesets math in cells once,
+ * - and plays the optional entrance animation.
+ * Every step is idempotent so attribute edits and late-arriving children
+ * (parser-created elements connect before their content) just re-run it.
+ * Appearance is entirely `inc/table.css`; JS only writes private custom
+ * properties for values CSS can't express as attribute selectors.
+ */
+class TableBehavior implements LightElementBehavior {
+  readonly #host: TableHost;
+  readonly #children: MutationObserver;
+  readonly #resize: ResizeObserver;
+  #table: HTMLTableElement | null = null;
+  #frame: HTMLElement | null = null;
+  #caption: HTMLElement | null = null;
+  #captionHtml = "";
+  #typeset = new WeakSet<HTMLTableElement>();
+  #animation: { style: AnimationStyle; stop?: () => void } | null = null;
+  #revealed = false;
+
+  constructor(host: HTMLElement) {
+    this.#host = host;
+    this.#children = new MutationObserver(() => this.update());
+    this.#resize = new ResizeObserver(() => this.#syncScrollable());
+  }
+
+  connected(): void {
+    this.#children.observe(this.#host, { childList: true });
+  }
+
+  disconnected(): void {
+    this.#children.disconnect();
+    this.#resize.disconnect();
+    this.#stopAnimation();
+  }
+
+  update(): void {
+    // Our own DOM changes below must not re-trigger this.
+    this.#children.disconnect();
+    this.#syncVars();
+    this.#syncFrame();
+    this.#syncCaption();
+    this.#syncColumns();
+    this.#syncTypeset();
+    this.#syncScrollable();
+    this.#syncAnimation();
+    if (this.#host.isConnected) {
+      this.#children.observe(this.#host, { childList: true });
+    }
+  }
+
+  #setVar(name: string, value: string | null): void {
+    const prop = `--met-table-${name}-attr`;
+    if (value === null) this.#host.style.removeProperty(prop);
+    else this.#host.style.setProperty(prop, value);
+  }
+
+  #syncVars(): void {
+    const h = this.#host;
+    const width = h.width?.trim();
+    this.#setVar(
+      "width",
+      width === "fit"
+        ? "fit-content"
+        : width === "full"
+          ? null
+          : toLength(width),
+    );
+    this.#setVar(
+      "max-width",
+      typeof h.maxWidth === "number" && h.maxWidth > 0
+        ? `${h.maxWidth}px`
+        : null,
+    );
+    this.#setVar("border-color", toColor(h.borderColor));
+    this.#setVar("background", toColor(h.background));
+    this.#setVar("header-background", toColor(h.headerBackground));
+    this.#setVar("text-color", toColor(h.textColor));
+    this.#setVar(
+      "border-width",
+      typeof h.borderWidth === "number" && h.borderWidth >= 0
+        ? `${h.borderWidth}px`
+        : null,
+    );
+    this.#setVar(
+      "radius",
+      typeof h.radius === "number" && h.radius >= 0 ? `${h.radius}px` : null,
+    );
+    this.#setVar(
+      "shadow",
+      h.shadow ? (SHADOW_PRESETS[h.shadow] ?? null) : null,
+    );
+  }
+
+  #syncFrame(): void {
+    const table = this.#host.querySelector("table");
+    if (table !== this.#table) {
+      this.#resize.disconnect();
+      this.#table = table;
+      this.#frame = null;
+    }
+    if (!table) return;
+
+    if (!this.#frame?.contains(table)) {
+      const parent = table.parentElement as HTMLElement;
+      let frame: HTMLElement;
+      if (parent.parentElement === this.#host && parent.matches(".table")) {
+        frame = parent;
+      } else {
+        frame = document.createElement("div");
+        table.before(frame);
+        frame.append(table);
+      }
+      frame.classList.add("met-table__frame");
+      this.#frame = frame;
+      this.#resize.observe(frame);
+      this.#resize.observe(table);
+    }
+  }
+
+  #syncCaption(): void {
+    const h = this.#host;
+    const frame = this.#frame;
+    const html = frame
+      ? sanitizeRichText(buildCaptionHtml(h.title, h.caption))
+      : "";
+
+    if (!html || !frame) {
+      this.#caption?.remove();
+      this.#caption = null;
+      this.#captionHtml = "";
+      this.#unlabelTable();
+      return;
+    }
+
+    if (!this.#caption) {
+      this.#caption = document.createElement("div");
+      this.#caption.className = "met-table__caption";
+      this.#caption.id = `met-table-caption-${++captionCounter}`;
+    }
+    const caption = this.#caption;
+    if (html !== this.#captionHtml) {
+      this.#captionHtml = html;
+      caption.innerHTML = html;
+      postProcess(caption, html);
+    }
+    if (h.captionPosition === "top") {
+      if (caption.nextElementSibling !== frame) frame.before(caption);
+    } else if (caption.previousElementSibling !== frame) {
+      frame.after(caption);
+    }
+    if (this.#table && !this.#table.hasAttribute("aria-labelledby")) {
+      this.#table.setAttribute("aria-labelledby", caption.id);
+    }
+  }
+
+  #unlabelTable(): void {
+    const t = this.#table;
+    if (t?.getAttribute("aria-labelledby")?.startsWith("met-table-caption-")) {
+      t.removeAttribute("aria-labelledby");
+    }
+  }
+
+  #syncColumns(): void {
+    const table = this.#table;
+    if (!table) return;
+
+    table.querySelector(":scope > colgroup[data-met-generated]")?.remove();
+    const widths = tokens(this.#host.columnWidths).map(toLength);
+    if (widths.some(Boolean)) {
+      const colgroup = document.createElement("colgroup");
+      colgroup.setAttribute("data-met-generated", "");
+      for (const width of widths) {
+        const col = document.createElement("col");
+        if (width) col.style.width = width;
+        colgroup.append(col);
+      }
+      table.prepend(colgroup);
+    }
+
+    for (const cell of table.querySelectorAll("[data-met-align]")) {
+      cell.removeAttribute("data-met-align");
+    }
+    const aligns = tokens(this.#host.columnAlign).map((t) =>
+      (ALIGNMENTS as readonly string[]).includes(t) ? t : null,
+    );
+    if (!aligns.some(Boolean)) return;
+
+    // Walk the row/col grid so rowspan/colspan cells land in the right
+    // column. Only single-column cells take a column alignment; spanning
+    // (group) headers keep their own, and an author's explicit DokuWiki
+    // alignment class always wins.
+    const taken: boolean[][] = [];
+    [...table.rows].forEach((row, r) => {
+      let col = 0;
+      for (const cell of row.cells) {
+        while (taken[r]?.[col]) col++;
+        for (let dr = 0; dr < cell.rowSpan; dr++) {
+          taken[r + dr] ??= [];
+          for (let dc = 0; dc < cell.colSpan; dc++) {
+            (taken[r + dr] as boolean[])[col + dc] = true;
+          }
+        }
+        const align = aligns[col];
+        if (
+          align &&
+          cell.colSpan === 1 &&
+          !cell.matches(".leftalign, .centeralign, .rightalign")
+        ) {
+          cell.setAttribute("data-met-align", align);
+        }
+        col += cell.colSpan;
+      }
+    });
+  }
+
+  #syncTypeset(): void {
+    const table = this.#table;
+    const frame = this.#frame;
+    if (!table || !frame || this.#typeset.has(table)) return;
+    this.#typeset.add(table);
+    typesetMath(frame, frame.innerHTML);
+  }
+
+  /** A horizontally scrolling region must be keyboard-reachable and named. */
+  #syncScrollable(): void {
+    const frame = this.#frame;
+    if (!frame) return;
+    if (frame.scrollWidth > frame.clientWidth) {
+      frame.tabIndex = 0;
+      frame.setAttribute("role", "region");
+      if (this.#caption) {
+        frame.setAttribute("aria-labelledby", this.#caption.id);
+        frame.removeAttribute("aria-label");
+      } else {
+        frame.setAttribute("aria-label", "Scrollable table");
+      }
+    } else {
+      frame.removeAttribute("tabindex");
+      frame.removeAttribute("role");
+      frame.removeAttribute("aria-label");
+      frame.removeAttribute("aria-labelledby");
+    }
+  }
+
+  #syncAnimation(): void {
+    const requested = this.#host.loadAnimation as AnimationStyle | undefined;
+    const style =
+      requested && ANIMATION_STYLES.includes(requested) ? requested : "none";
+    if (this.#revealed || this.#animation?.style === style) return;
+    this.#stopAnimation();
+    if (style === "none") return;
+    this.#animation = { style };
+    this.#animation.stop = runEntranceAnimation(
+      this.#host,
+      style,
+      () => 0,
+      () => {
+        this.#revealed = true;
+      },
+    );
+  }
+
+  #stopAnimation(): void {
+    this.#animation?.stop?.();
+    if (!this.#revealed && this.#animation) {
+      this.#host.style.removeProperty("opacity");
+      this.#host.style.removeProperty("transform");
+    }
+    this.#animation = null;
+  }
+}
+
+defineMetLightElement(tableContract, (host) => new TableBehavior(host));

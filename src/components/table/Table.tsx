@@ -1,0 +1,52 @@
+export type TableProps = {
+  /** Visual preset. Explicit styling props still override it. */
+  variant?: "modern" | "academic" | "grid" | "bands";
+  /** `"full"` (default), `"fit"` (shrink to content), or a CSS length (a bare number is px). */
+  width?: string;
+  /** Exact pixel `max-width`. */
+  maxWidth?: number;
+  /** Cell padding preset. */
+  density?: "compact" | "normal" | "comfortable";
+  /** Caption text (rich text: links, formatting, LaTeX). */
+  caption?: string;
+  /** Optional bold label rendered before the caption. */
+  title?: string;
+  /** Caption above or below the table. */
+  captionPosition?: "top" | "bottom";
+  /** Caption text alignment. */
+  captionAlign?: "left" | "center" | "right";
+  /** Horizontal placement of a table narrower than its container. */
+  align?: "left" | "center" | "right";
+  /** Alternating row backgrounds. */
+  striped?: boolean;
+  /** Any CSS color. */
+  borderColor?: string;
+  /** Border width in px. */
+  borderWidth?: number;
+  /** Corner radius in px. */
+  radius?: number;
+  /** Box-shadow elevation preset. */
+  shadow?: "none" | "soft" | "medium" | "strong";
+  /** Any CSS color. */
+  background?: string;
+  /** Any CSS color. */
+  headerBackground?: string;
+  /** Any CSS color. */
+  textColor?: string;
+  /** Space-separated hover effects: `row`, `cell`. */
+  hoverEffect?: string;
+  /** Entrance animation played once on scroll into view. */
+  loadAnimation?: "none" | "fade" | "fade-up" | "fade-scale" | "zoom-in";
+  /** Space-separated CSS lengths, one per column (bare numbers are px; `-` or `auto` leaves a column unsized). */
+  columnWidths?: string;
+  /** Space-separated per-column text alignment: `left`, `center`, `right` (`-` skips a column). */
+  columnAlign?: string;
+};
+
+// `<met-table>` has deliberately no React component and no Shadow DOM, for
+// the same reason as `<met-project>`/`<met-tab>` (see
+// `custom-elements/defineMetLightElement.ts`): the authored table - real
+// `<table>` markup from DokuWiki syntax, with links, formatting and math in
+// its cells - must stay part of the rendered tree. Its appearance is
+// `dokuwiki-plugin/metcomponents/inc/table.css`; behavior lives in
+// `Table.element.ts`.

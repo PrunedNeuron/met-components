@@ -12,6 +12,7 @@ import { mathContract } from "./math.contract";
 import { projectContract } from "./project.contract";
 import { referenceContract } from "./reference.contract";
 import { tabContract } from "./tab.contract";
+import { tableContract } from "./table.contract";
 import { tabsContract } from "./tabs.contract";
 import { textContract } from "./text.contract";
 import { xrefContract } from "./xref.contract";
@@ -71,4 +72,5 @@ export const componentContracts: readonly ComponentContract<
   cardGridContract as unknown as ComponentContract<Record<string, unknown>>,
   cardContract as unknown as ComponentContract<Record<string, unknown>>,
   cardSectionContract as unknown as ComponentContract<Record<string, unknown>>,
+  tableContract as unknown as ComponentContract<Record<string, unknown>>,
 ];

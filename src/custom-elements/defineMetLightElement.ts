@@ -10,10 +10,10 @@ import { upgradeProperty } from "./upgradeProperty";
  * A small, tightly-scoped sibling of `defineMetElement.ts` for a
  * contract-described custom element that needs correct, typed/coerced
  * attribute<->property behavior but renders NOTHING of its own - no
- * React, no Shadow DOM, no render step at all. Currently used only by
- * `<met-tab>` (`components/tab/Tab.element.ts`) - do not generalize this
- * beyond what that one real consumer needs (this project's own
- * "don't build ahead of an actual need" discipline).
+ * React, no Shadow DOM, no render step at all. Used by `<met-tab>`,
+ * `<met-text>` and `<met-table>`; only `<met-table>` passes the optional
+ * `createBehavior` hook (it enhances its own authored light DOM in place -
+ * still no shadow root, no React).
  *
  * WHY THIS EXISTS INSTEAD OF JUST CALLING `defineMetElement` WITH A
  * HEADLESS REACT COMPONENT (the pattern every other "data-only child"
@@ -61,16 +61,35 @@ import { upgradeProperty } from "./upgradeProperty";
  */
 export function defineMetLightElement<Props extends object>(
   contract: ComponentContract<Props>,
+  createBehavior?: (host: HTMLElement) => LightElementBehavior,
 ): void {
   const tags = [contract.tag, ...(contract.aliases ?? [])];
   for (const tag of tags) {
     if (customElements.get(tag)) continue;
-    customElements.define(tag, createMetLightElementConstructor(contract));
+    customElements.define(
+      tag,
+      createMetLightElementConstructor(contract, createBehavior),
+    );
   }
 }
 
+/**
+ * Optional imperative behavior for a light element that must enhance its
+ * own authored light-DOM content (e.g. `<met-table>` wrapping its table
+ * and generating a caption). Props are read from the host's own typed
+ * accessors. `update` runs on every observed attribute change and once on
+ * each connect, `connected`/`disconnected` on the matching lifecycle
+ * callbacks.
+ */
+export type LightElementBehavior = {
+  connected?(): void;
+  disconnected?(): void;
+  update?(): void;
+};
+
 function createMetLightElementConstructor<Props extends object>(
   contract: ComponentContract<Props>,
+  createBehavior?: (host: HTMLElement) => LightElementBehavior,
 ): CustomElementConstructor {
   const propEntries = (
     Object.entries(contract.props) as [string, PropContractEntry][]
@@ -92,6 +111,7 @@ function createMetLightElementConstructor<Props extends object>(
     }
 
     #props: Record<string, unknown> = {};
+    #behavior: LightElementBehavior | undefined;
 
     constructor() {
       super();
@@ -139,6 +159,17 @@ function createMetLightElementConstructor<Props extends object>(
             preUpgradeValue;
         }
       }
+
+      this.#behavior = createBehavior?.(this);
+    }
+
+    connectedCallback(): void {
+      this.#behavior?.connected?.();
+      this.#behavior?.update?.();
+    }
+
+    disconnectedCallback(): void {
+      this.#behavior?.disconnected?.();
     }
 
     attributeChangedCallback(
@@ -153,6 +184,7 @@ function createMetLightElementConstructor<Props extends object>(
         | undefined;
       if (!entry) return;
       this.#props[propName] = parseAttributeValue(entry.kind, newValue);
+      if (this.isConnected) this.#behavior?.update?.();
     }
   }
 

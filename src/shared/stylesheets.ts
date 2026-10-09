@@ -38,13 +38,16 @@ export function updateSheet(key: string, css: string): CSSStyleSheet {
 }
 
 /**
- * Adds `sheet` to `node`'s shadow root - a no-op if it's already there,
- * or if `node` isn't inside a shadow root at all. Shared by RichCaption.tsx
- * and Math.tsx.
+ * Adds `sheet` to the shadow root (or, for light-DOM content, the
+ * document) `node` lives in - a no-op if it's already there. Shared by
+ * RichCaption.tsx and Math.tsx.
  */
 export function adoptIntoShadowRoot(node: Node, sheet: CSSStyleSheet): void {
   const root = node.getRootNode();
-  if (!(root instanceof ShadowRoot)) return;
+  // Light-DOM components (no shadow root, e.g. `<met-table>`) live in the
+  // document itself, so their math CSS must be adopted there.
+  if (!(root instanceof ShadowRoot) && !(root instanceof Document)) return;
+  if (!Array.isArray(root.adoptedStyleSheets)) return;
   if (!root.adoptedStyleSheets.includes(sheet)) {
     root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
   }

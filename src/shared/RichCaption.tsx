@@ -242,6 +242,16 @@ function postProcessWithMathJax(el: HTMLElement, html: string): void {
  */
 export function postProcess(el: HTMLElement, html: string): void {
   autoLinkifyUrls(el);
+  typesetMath(el, html);
+}
+
+/**
+ * Math-only half of `postProcess` (no URL auto-linking): typesets
+ * `$..$`/`$$..$$`/`\(..\)`/`\[..\]` inside `el` in place with whichever
+ * engine this build is configured for. For authored content that must not
+ * be rewritten beyond math (e.g. `<met-table>` cells).
+ */
+export function typesetMath(el: HTMLElement, html: string): void {
   if (!mightContainMath(html)) return;
   if (MATH_FONT) {
     postProcessWithMathJax(el, html);
