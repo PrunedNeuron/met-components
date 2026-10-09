@@ -57,7 +57,7 @@ describe("<met-table>", () => {
     const frame = el.querySelector(".met-table__frame");
     const caption = el.querySelector(".met-table__caption");
     expect(caption?.innerHTML).toBe(
-      "<strong>Table 1.</strong>: Peak <em>values</em>",
+      "<strong>Table 1.</strong> Peak <em>values</em>",
     );
     expect(frame?.nextElementSibling).toBe(caption);
     expect(caption?.parentElement).toBe(frame?.parentElement);
@@ -230,5 +230,27 @@ describe("<met-table>", () => {
     } finally {
       globalThis.ResizeObserver = Original;
     }
+  });
+
+  it("joins a title without closing punctuation to the caption with a colon", () => {
+    const el = mount({ title: "Results", caption: "Peak" });
+    expect(el.querySelector(".met-table__caption")?.innerHTML).toBe(
+      "<strong>Results</strong>: Peak",
+    );
+  });
+
+  it("enhances a table that arrives later inside an existing wrapper", async () => {
+    const el = document.createElement("met-table");
+    el.setAttribute("caption", "Late");
+    el.innerHTML = '<div class="table"></div>';
+    document.body.appendChild(el);
+    const wrapper = el.querySelector(".table") as HTMLElement;
+    expect(el.querySelector(".met-table__caption")).toBeNull();
+
+    wrapper.innerHTML = "<table><tr><td>1</td></tr></table>";
+    await vi.waitFor(() =>
+      expect(el.querySelector(".met-table__caption")?.textContent).toBe("Late"),
+    );
+    expect(wrapper.classList.contains("met-table__frame")).toBe(true);
   });
 });

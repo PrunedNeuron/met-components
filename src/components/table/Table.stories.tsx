@@ -53,7 +53,7 @@ const P4_CAPTION =
   "Peak discharge $Q_\\mathrm{peak}$ and its relative error for the six evaluated events (a–f).<br>Relative error is $|Q_\\mathrm{sim}-Q_\\mathrm{obs}|/Q_\\mathrm{obs}\\times 100$, where the observed peak comes from the gauge record.<br>DA: data assimilation; OL: open loop.";
 
 const P4_ATTRS: Record<string, string> = {
-  title: "Table 4.",
+  title: "Table 1.",
   caption: P4_CAPTION,
   "column-align":
     "left right right right right right right right right right right right right",

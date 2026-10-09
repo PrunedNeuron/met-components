@@ -25,6 +25,17 @@ const NUMBER = /^\d+(?:\.\d+)?$/;
 
 let captionCounter = 0;
 
+/**
+ * Title + caption as one rich-text string. Unlike Figure's captions, a
+ * table title is typically a label that already ends in punctuation
+ * ("Table 1."), so it is joined with a plain space rather than `: `.
+ */
+function tableCaptionHtml(title?: string, caption?: string): string {
+  if (!title || !caption) return buildCaptionHtml(title, caption);
+  const separator = /[.:!?]\s*$/.test(title) ? " " : ": ";
+  return `<strong>${title}</strong>${separator}${caption}`;
+}
+
 /** A bare number is px; a number with a known unit is kept; anything else is rejected. */
 function toLength(token: string | undefined): string | null {
   if (!token) return null;
@@ -95,6 +106,12 @@ class TableBehavior implements LightElementBehavior {
     this.#children.observe(this.#host, { childList: true });
     if (this.#table) {
       this.#children.observe(this.#table, { childList: true, subtree: true });
+    } else {
+      // No table yet: it may still arrive inside an existing wrapper
+      // (DokuWiki's `div.table`), which a host-only observer would miss.
+      for (const child of this.#host.children) {
+        this.#children.observe(child, { childList: true, subtree: true });
+      }
     }
   }
 
@@ -108,6 +125,7 @@ class TableBehavior implements LightElementBehavior {
     const structural = (nodes: NodeList) =>
       [...nodes].some(
         (n) =>
+          n instanceof HTMLTableElement ||
           n instanceof HTMLTableCellElement ||
           n instanceof HTMLTableRowElement ||
           n instanceof HTMLTableSectionElement,
@@ -222,7 +240,7 @@ class TableBehavior implements LightElementBehavior {
     const h = this.#host;
     const frame = this.#frame;
     const html = frame
-      ? sanitizeRichText(buildCaptionHtml(h.title, h.caption))
+      ? sanitizeRichText(tableCaptionHtml(h.title, h.caption))
       : "";
 
     if (!html || !frame) {
