@@ -46,7 +46,7 @@ LaTeX, and responsive layout. See the Storybook "Case Studies" page
 
 **Trust model:** edit access is restricted to fully trusted individuals —
 currently almost entirely one person. This is why the caption sanitization
-allowlist (`RichCaption.tsx`) stays reasonably permissive (real HTML in
+allowlist (`RichText.tsx`) stays reasonably permissive (real HTML in
 captions is treated at the same trust level as the project's own
 `htmlok`-style passthrough elsewhere) rather than locked down further, and
 why `syntax.php`'s attribute handling is a generic safety net (blocking
@@ -139,7 +139,8 @@ one new one-line file here, nothing else needs to change.
 **Shared code** (`src/shared/`): the lightbox system (`Lightbox.tsx`,
 `useLightboxState.ts`, `useLightboxZoom.ts`, `useLightboxCaptionHeight.ts`,
 `useLightboxCaptionWidth.ts`, `useScrollLock.ts`, `useExpandableCaption.ts`),
-the caption/sanitization pipeline (`RichCaption.tsx`, `useCaptionHtml.ts`,
+the rich-text/sanitization pipeline (`RichText.tsx`, `RichCaption.tsx`,
+`useCaptionHtml.ts`,
 `copyableMath.ts`, `useAttributionHtml.ts`), math rendering
 (`mathRenderer.ts`, `mathConfig.ts`, `mathjax/`, `katexStyles.ts`), the
 constructable-stylesheets machinery (`stylesheets.ts`), typed
@@ -345,7 +346,7 @@ Both engines' code stays in the codebase, dispatched by a build-time config valu
 - `src/shared/mathConfig.ts` reads that value from `generated-config.json`
   once, at module scope (`MATH_FONT`).
 - `src/shared/mathRenderer.ts` dispatches `<met-math>`'s single-expression
-  rendering to whichever engine is configured; `src/shared/RichCaption.tsx`
+  rendering to whichever engine is configured; `src/shared/RichText.tsx`
   has its own dispatch for scanning mixed prose+math caption text (a
   different underlying primitive per engine).
 - Both branches are reached only via dynamic `import()`, so only the one
@@ -612,7 +613,7 @@ distinct from the tag/syntax aliases above, which are permanent by policy.
 - **Carousel**: `<met-carousel>`/`<met-carousel-slide>`, built on Swiper 14 Core — see §3.
 - **Trust model**: wiki editors are fully trusted individuals — informs
   `syntax.php`'s security design (a generic safety net, not a strict
-  allowlist) and `RichCaption.tsx`'s permissive sanitization.
+  allowlist) and `RichText.tsx`'s permissive sanitization.
 - **Math rendering engine**: MathJax v4 + New Computer Modern +
   `matchFontHeight` is the live default, with KaTeX kept as a
   fully-supported, one-line (`build.config.yaml`'s `math.font: null`)
@@ -756,7 +757,7 @@ see §5's invariants):
   real, parseable markup the BROWSER'S OWN HTML PARSER could act on the
   moment the page's raw HTML response reaches it - well before
   `<met-carousel-slide>` ever upgrades, and well before
-  `sanitizeRichText()`/DOMPurify (`shared/RichCaption.tsx`) ever gets a
+  `sanitizeRichText()`/DOMPurify (`shared/RichText.tsx`) ever gets a
   chance to look at it. Compiling into an attribute instead means the
   browser only ever decodes an HTML attribute value into a plain JS
   string, never re-parses it as markup - DOMPurify remains the first and
@@ -841,6 +842,29 @@ see §5's invariants):
   its P4 output is committed as `tests/browser/fixtures/table-composed.golden.html`,
   which the Playwright suite loads into Chromium and the Storybook example
   serializer (`tableExamples.ts`) is tested against.
+
+- **Table presentation** (`inc/table.css`, `Table.element.ts`) - one shell,
+  four variants, no per-column hacks. The element builds
+  the shell `met-table > .met-table__shell`, holding
+  `.met-table__scroll-wrap > .met-table__scroll > table` (the scroll region is
+  DokuWiki's own `div.table`, reused) followed by `.met-table__caption`: the caption lives inside the shell, only the inner
+  scroll region scrolls (and only then does it get `tabindex`/`role`), and
+  the host is an inline-size container so type and padding scale with the
+  component's own width (the 13-column P4 table fits from 620px up). One
+  occupancy walk over the table (the same one `column-align` needs) writes
+  the only markers CSS cannot derive from rowspan/colspan: `data-met-head`
+  on header-tier rows, `data-met-group` (a|b) on group-header cells,
+  `data-met-label` on the row-label column, `data-met-group-end` /
+  `data-met-end` on cells that end a column group / the table. Everything
+  else (rules, column lines, stripes) is native cell borders and
+  `:nth-child(even of ...)`. Authored cell content is never rewritten, and
+  `cell.php`'s inline `background-color`/`color` win over every CSS surface.
+  Variants are `modern`, `academic`, `matrix`, `contrast` (`grid` = `matrix`,
+  `bands` = `modern` + `striped`, resolved in JS to `data-met-variant`).
+  Cells, headers and captions share `RichText.tsx` (`enhanceRichDom()` for
+  the trusted server-rendered DOM, `RichText` for sanitized strings): links,
+  auto-URLs, math through the single MathJax engine (KaTeX fallback) and
+  copy-as-LaTeX.
 
 - **`syntax/flow.php`** (`syntax_plugin_metcomponents_flow`) - the
   **genuine-nested-flow** parser, matching every `flow`+`stack` manifest

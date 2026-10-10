@@ -364,3 +364,164 @@ export const FOOTER_TABLE: TableSpec = {
   ],
   foot: [[header("Total", { scope: "row" }), "2.0"]],
 };
+
+/**
+ * Three column groups of different widths (2, 3 and 2 columns) over a
+ * rowspan label, with a footer: nothing in the stylesheet assumes P4's two
+ * equal groups of six.
+ */
+export const GROUPS_TABLE: TableSpec = {
+  attrs: {
+    title: "Table 4.",
+    caption: "Column groups of different widths, with a footer row.",
+  },
+  head: [
+    [
+      header("Site", { scope: "col", rowspan: 2 }),
+      header("Soil", { scope: "colgroup", colspan: 2 }),
+      header("Climate", { scope: "colgroup", colspan: 3 }),
+      header("Land use", { scope: "colgroup", colspan: 2 }),
+    ],
+    ["sand", "clay", "temp.", "rain", "wind", "forest", "crop"].map((l) =>
+      header(l, { scope: "col" }),
+    ),
+  ],
+  body: [
+    [
+      header("Eifel", { scope: "row" }),
+      "38",
+      "22",
+      "8.1",
+      "812",
+      "4.2",
+      "44",
+      "12",
+    ],
+    [
+      header("Harz", { scope: "row" }),
+      "41",
+      "19",
+      "6.9",
+      "1034",
+      "5.0",
+      "61",
+      "4",
+    ],
+  ],
+  foot: [
+    [
+      header("Mean", { scope: "row" }),
+      "40",
+      "21",
+      "7.5",
+      "923",
+      "4.6",
+      "53",
+      "8",
+    ],
+  ],
+};
+
+/** Row labels long enough to need wrapping: the label column grows and wraps, it is never crushed. */
+export const LONG_LABELS_TABLE: TableSpec = {
+  attrs: {
+    title: "Table 5.",
+    caption: "Long row labels wrap inside the label column.",
+  },
+  head: [
+    [
+      header("Product", { scope: "col" }),
+      header("Peak", { scope: "col" }),
+      header("Error (%)", { scope: "col" }),
+    ],
+  ],
+  body: [
+    [
+      header("Sentinel-1 data assimilation (radar soil moisture)", {
+        scope: "row",
+      }),
+      "969",
+      "3.1",
+    ],
+    [
+      header("ESA Climate Change Initiative assimilation", { scope: "row" }),
+      "1015",
+      "1.5",
+    ],
+    [
+      header("ParFlow Community Land Model, open-loop simulation", {
+        scope: "row",
+      }),
+      "949",
+      "5.1",
+    ],
+  ],
+};
+
+/**
+ * Any number of column groups can be coloured: each group header is a cell
+ * and takes its own `background` and `text-color`, which win over the
+ * variant's two base group surfaces.
+ */
+export const GROUP_COLORS_TABLE: TableSpec = {
+  attrs: {
+    title: "Table 6.",
+    caption: "Four column groups, each with its own explicit colours.",
+  },
+  head: [
+    [
+      header("Scenario", { scope: "col", rowspan: 2 }),
+      header("Spring", {
+        scope: "colgroup",
+        colspan: 2,
+        background: "#e6f4ea",
+        textColor: "#137333",
+      }),
+      header("Summer", {
+        scope: "colgroup",
+        colspan: 2,
+        background: "#fef7e0",
+        textColor: "#b06000",
+      }),
+      header("Autumn", {
+        scope: "colgroup",
+        colspan: 2,
+        background: "#fce8e6",
+        textColor: "#c5221f",
+      }),
+      header("Winter", {
+        scope: "colgroup",
+        colspan: 2,
+        background: "#e8f0fe",
+        textColor: "#1a56c7",
+      }),
+    ],
+    ["Q", "err", "Q", "err", "Q", "err", "Q", "err"].map((l) =>
+      header(l, { scope: "col" }),
+    ),
+  ],
+  body: [
+    [
+      header("A", { scope: "row" }),
+      "12",
+      "3.1",
+      "9",
+      "2.0",
+      "14",
+      "4.4",
+      "20",
+      "1.2",
+    ],
+    [
+      header("B", { scope: "row" }),
+      "15",
+      "2.8",
+      "11",
+      "1.7",
+      "13",
+      "3.9",
+      "24",
+      "1.0",
+    ],
+  ],
+};

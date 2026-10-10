@@ -5,6 +5,8 @@ import { tableCellContract } from "../contracts/table-cell.contract";
 import { ComponentReference } from "./docs/ComponentReference";
 import {
   FOOTER_TABLE,
+  GROUP_COLORS_TABLE,
+  GROUPS_TABLE,
   P4_TABLE,
   SIMPLE_TABLE,
   toComposedSource,
@@ -17,8 +19,8 @@ import {
 
 # Table
 
-`<met-table>` is a **real HTML table** with a responsive scroll frame, an
-optional caption (title + rich text, above or below) and four visual
+`<met-table>` is a **real HTML table** in one shell with its caption (title +
+rich text, above or below), a responsive scroll region and four visual
 variants. You author it with nested `<met table-...>` parts - no DokuWiki
 table separators - and the DokuWiki plugin compiles them on the server to
 valid, semantic `<table>` markup that works **without JavaScript**; the
@@ -52,9 +54,12 @@ Each cell takes these independent attributes. Quote every value.
 
 <ComponentReference contract={tableCellContract} />
 
-A cell's body is **inline** content: text, DokuWiki formatting
-(`**bold**`, `//italic//`, `<sub>`, `<sup>`), links, `$inline LaTeX$` and
-`<met math tex="...">`. Block content (paragraphs, lists, figures, nested
+A cell's body is **inline** content, with the same capabilities as a caption:
+text, DokuWiki formatting (`**bold**`, `//italic//`, `<sub>`, `<sup>`,
+`''monospace''`), links and bare URLs, `{{media}}`, `$inline LaTeX$`,
+`<met math tex="...">`, `<met cite ...>` and `<met xref ...>`. Cells, header
+cells and the caption all go through the same rich-text pipeline, so math is
+typeset by the one shared engine and copies back as LaTeX. Block content (paragraphs, lists, figures, nested
 tables) is not supported inside a cell. Cell text is kept literal - DokuWiki's
 typography substitutions are off, so `(c)` stays `(c)` and `$f'(x)$` reaches
 the math engine untouched.
@@ -77,21 +82,93 @@ The same table, live:
 
 <Source language="html" dark code={toComposedSource(FOOTER_TABLE)} />
 
-## Variants and layout
+## Variants
 
-`modern` (default), `academic`, `grid` and `bands` are presets: explicit
-props (`border-color`, `border-width`, `radius`, `shadow`, `background`,
-`header-background`, `text-color`, `striped`, `density`) still override
-them. `column-widths` and `column-align` take space-separated per-column
-values. Public custom properties (`--met-table-border-color`,
-`--met-table-radius`, ...) outrank props.
+Four real variants, each a distinct design (not a re-skin):
 
-- The caption is a sibling of the scrolling frame, so caption and table are
-  **always exactly the same width** - including on mobile. A table wider than
-  its container scrolls horizontally inside the frame; the page never
-  overflows.
-- The caption uses the normal primary text color.
-- A scrolling frame is keyboard-focusable and named by the caption.
+- `modern` (default) - a 14px-radius elevated panel with the caption
+  **inside** it, two softly tinted group-header surfaces and quiet row rules.
+- `academic` - journal-style rules on open paper: no card, no shadow, serif by
+  default, a heavy rule above and below (caption included) and under the
+  header.
+- `matrix` - a joined grid across **both** header tiers with banded group
+  headings and a neutral first column; column lines `all` by default.
+- `contrast` - a dark ink header plane with lighter group panels over a quiet
+  data field; column lines `groups` by default.
+
+`grid` and `bands` are kept as documented aliases for existing content:
+`grid` is `matrix`, and `bands` is `modern` with `striped` on (an explicit
+`striped="false"` wins). Use the four names above in new content.
+
+<Canvas of={TableStories.AllVariants} />
+
+### Modifiers
+
+These are independent of the variant. An explicit value always wins over the
+variant's default, and nothing that has a default is ever written when you do
+not set it, so it cannot defeat a preset.
+
+- `striped` - alternating body rows (counted over body rows only, whatever
+  the header height).
+- `column-lines="none|groups|all"` - vertical separators across both header
+  tiers and the body; `groups` draws only the label-column and group
+  boundaries, and the last column never has one. Defaults: `matrix` `all`,
+  `contrast` `groups`, others `none`.
+- `font-family="sans|serif|mono|inherit"` - `academic` defaults to serif.
+  Math keeps its own math font.
+- `radius` (an explicit `0` is valid), `border-width`, `border-color`,
+  `shadow`, `background`, `header-background`, `text-color`, `density`.
+- `caption-position`, `caption-align`; `hover-effect="row|cell"` is a light
+  wash with no movement; `load-animation` is opt-in.
+
+<Canvas of={TableStories.ColumnLines} />
+
+### Group header colors
+
+Group headers alternate between two base surfaces that you can set from CSS:
+`--met-table-group-a-surface` and `--met-table-group-b-surface` (any color;
+`transparent` removes it). For any number of groups, give each group header
+cell its own `background` and `text-color`.
+
+<Source language="html" dark code={toComposedSource(GROUP_COLORS_TABLE)} />
+
+<Canvas of={TableStories.ExplicitGroupColors} />
+
+Precedence, highest first: an explicit cell `background`/`text-color` > a
+public `--met-table-*` custom property > the matching prop > the variant's
+own value > the global `--met-color-*` token. Column widths and alignment
+(`column-widths`, `column-align`) take space-separated per-column values.
+
+Group boundaries and footers adapt to any column structure:
+
+<Source language="html" dark code={toComposedSource(GROUPS_TABLE)} />
+
+<Canvas of={TableStories.AlternateGroupsAndFooter} />
+
+### Layout, dark mode and motion
+
+- The table sizes itself against **its own container**. The 13-column P4 table
+  fits without a scrollbar from a 620px container up (at default type and
+  density); narrower, or with long content, large text or zoom, it scrolls
+  **inside the table** and the page never overflows.
+- The caption is inside the same shell as the table (above it with
+  `caption-position="top"`) and always exactly its width. It uses the normal
+  primary text color.
+- A scrolling region is keyboard-focusable and named by the caption **only
+  while it actually overflows**; edge fades show on the side with more to
+  reveal.
+- Dark mode follows `prefers-color-scheme` and `[data-theme="dark"]` on the
+  root (an explicit `[data-theme="light"]` stays light). Colors come from the
+  `--met-color-*` tokens when the site defines them (so a site's own dark
+  theme is used as is) and from built-in dark fallbacks when it does not.
+- Hover and fade transitions use `--met-duration-fast` and
+  `--met-easing-standard` (override with `--met-table-hover-duration` and
+  `--met-table-easing`) and are off under `prefers-reduced-motion`.
+- Printing drops the scroll region and fits the table to the page.
+
+<Canvas of={TableStories.ContainerWidths} />
+
+<Canvas of={TableStories.DarkMode} />
 
 ## Legacy DokuWiki syntax
 

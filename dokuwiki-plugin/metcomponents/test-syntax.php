@@ -1759,6 +1759,24 @@ assertHtml(
 );
 
 assertHtml(
+    'cells have the same inline capabilities as captions: autolinked URLs, media, monospace, citations and cross-references (no block or raw HTML)',
+    renderWiki('<met table><met table-body><met table-row>
+<met table-cell>https://auto.example/x [[wiki:page|internal]] \'\'mono\'\' {{wiki:img.png?40|alt}}</met>
+<met table-cell>see <met cite ref="smith2020" /> and <met xref target="fig1" /></met>
+</met></met></met>'),
+    [
+        '<a href="https://auto.example/x" class="urlextern"',
+        '>internal</a>',
+        '<code>mono</code>',
+        '<img src="',
+        'alt="alt"',
+        '<met-cite ref="smith2020"></met-cite>',
+        '<met-xref target="fig1"></met-xref>',
+    ],
+    ['<p>', '<ul>'],
+);
+
+assertHtml(
     'cell text stays literal: no typography substitution of (c), quotes, apostrophes in LaTeX or smileys',
     renderWiki("<met table><met table-body><met table-row><met table-cell>(c)</met><met table-cell>\$f'(x)\$ and 3x4 and \"q\" 8-)</met></met></met></met>"),
     ['<td>(c)</td>', '<td>$f&#039;(x)$ and 3x4 and &quot;q&quot; 8-)</td>'],

@@ -1,10 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { type ReactNode, useEffect } from "react";
 import { tableContract } from "../../contracts/table.contract";
 import { contractToArgTypes } from "../docs/contractToArgTypes";
 import { RealElement } from "../docs/RealElement";
 import type { TableProps } from "./Table";
 import {
   FOOTER_TABLE,
+  GROUP_COLORS_TABLE,
+  GROUPS_TABLE,
+  LONG_LABELS_TABLE,
   P4_TABLE,
   RICH_TEXT_TABLE,
   SIMPLE_TABLE,
@@ -30,6 +34,8 @@ function attrsFromArgs(args: TableProps): Record<string, string> {
   set("caption-align", args.captionAlign);
   set("align", args.align);
   if (args.striped) attrs.striped = "true";
+  set("column-lines", args.columnLines);
+  set("font-family", args.fontFamily);
   set("border-color", args.borderColor);
   set("border-width", args.borderWidth);
   set("radius", args.radius);
@@ -121,28 +127,63 @@ export const Default: Story = {};
  */
 export const P4ScientificTable: Story = exampleStory(P4_TABLE);
 
+/** Quiet elevation: a rounded panel with the caption inside it and two softly tinted group headers. */
 export const Modern: Story = {
   args: { variant: "modern" },
   ...exampleStory(P4_TABLE),
 };
+
+/** Journal typesetting: booktabs-like rules on open paper, serif by default, no shadow. */
 export const Academic: Story = {
   args: { variant: "academic" },
   ...exampleStory(P4_TABLE),
 };
-export const Grid: Story = {
-  args: { variant: "grid" },
-  ...exampleStory(P4_TABLE),
-};
-export const Bands: Story = {
-  args: { variant: "bands" },
+
+/** An analytical grid: joined cell borders across both header tiers, banded group headings, a neutral first column. */
+export const Matrix: Story = {
+  args: { variant: "matrix" },
   ...exampleStory(P4_TABLE),
 };
 
-/** All four variants side by side. */
+/** A dark ink header plane with lighter group panels; column lines between groups. */
+export const Contrast: Story = {
+  args: { variant: "contrast" },
+  ...exampleStory(P4_TABLE),
+};
+
+const VARIANTS = ["modern", "academic", "matrix", "contrast"] as const;
+
+/** All four variants, one below the other. */
 export const AllVariants: Story = {
   render: (args) => (
     <div style={{ display: "grid", gap: "2rem" }}>
-      {(["modern", "academic", "grid", "bands"] as const).map((variant) => (
+      {VARIANTS.map((variant) => (
+        <RealElement
+          key={variant}
+          spec={toRealElementSpec({
+            ...P4_TABLE,
+            attrs: {
+              ...P4_TABLE.attrs,
+              ...attrsFromArgs(args),
+              variant,
+              title: `${variant}.`,
+            },
+          })}
+        />
+      ))}
+    </div>
+  ),
+};
+
+/**
+ * The pre-redesign names still work: `grid` is `matrix`, `bands` is
+ * `modern` with `striped` on (`striped="false"` turns it off). New content
+ * should use the four variant names.
+ */
+export const LegacyVariantAliases: Story = {
+  render: (args) => (
+    <div style={{ display: "grid", gap: "2rem" }}>
+      {(["grid", "bands"] as const).map((variant) => (
         <RealElement
           key={variant}
           spec={toRealElementSpec({
@@ -151,10 +192,177 @@ export const AllVariants: Story = {
               ...SIMPLE_TABLE.attrs,
               ...attrsFromArgs(args),
               variant,
-              title: `${variant}.`,
+              title: `variant="${variant}".`,
             },
           })}
         />
+      ))}
+    </div>
+  ),
+};
+
+/** `column-lines` is independent of the variant: `none`, `groups` (group boundaries) or `all`. */
+export const ColumnLines: Story = {
+  render: (args) => (
+    <div style={{ display: "grid", gap: "2rem" }}>
+      {(["none", "groups", "all"] as const).map((lines) => (
+        <RealElement
+          key={lines}
+          spec={toRealElementSpec({
+            ...P4_TABLE,
+            attrs: {
+              ...P4_TABLE.attrs,
+              ...attrsFromArgs(args),
+              "column-lines": lines,
+              title: `column-lines="${lines}".`,
+              caption: "",
+            },
+          })}
+        />
+      ))}
+    </div>
+  ),
+};
+
+/** `font-family` is independent of the variant; `academic` merely defaults to serif. */
+export const FontFamilies: Story = {
+  render: (args) => (
+    <div style={{ display: "grid", gap: "2rem" }}>
+      {(["sans", "serif", "mono", "inherit"] as const).map((family) => (
+        <RealElement
+          key={family}
+          spec={toRealElementSpec({
+            ...SIMPLE_TABLE,
+            attrs: {
+              ...SIMPLE_TABLE.attrs,
+              ...attrsFromArgs(args),
+              "font-family": family,
+              title: `font-family="${family}".`,
+            },
+          })}
+        />
+      ))}
+    </div>
+  ),
+};
+
+/** An explicit `radius="0"` is honored, whatever the variant's own default. */
+export const RadiusZero: Story = {
+  args: { radius: 0 },
+  ...exampleStory(SIMPLE_TABLE),
+};
+
+/** Group headers of unequal widths over a rowspan label, with a footer row. */
+export const AlternateGroupsAndFooter: Story = exampleStory(GROUPS_TABLE);
+
+/** Long row labels wrap inside the label column instead of crushing it. */
+export const LongRowLabels: Story = exampleStory(LONG_LABELS_TABLE);
+
+/** Any number of groups: each group header takes its own `background` and `text-color`. */
+export const ExplicitGroupColors: Story = exampleStory(GROUP_COLORS_TABLE);
+
+/**
+ * The base group surfaces are public CSS tokens, so one stylesheet rule
+ * restyles every group of every table (a cell's own colour still wins).
+ */
+export const GroupSurfaceTokens: Story = {
+  render: (args) => (
+    <div
+      style={
+        {
+          "--met-table-group-a-surface": "#e6f4ea",
+          "--met-table-group-b-surface": "#fef7e0",
+        } as React.CSSProperties
+      }
+    >
+      <ComposedExample spec={P4_TABLE} args={args} />
+    </div>
+  ),
+};
+
+/** What a site's own dark theme supplies (Storybook defines the light tokens at the page root). */
+const DARK_TOKENS = {
+  "--met-color-text": "#e9eef6",
+  "--met-color-text-muted": "#b0bccd",
+  "--met-color-surface": "#222c38",
+  "--met-color-surface-elevated": "#1b2632",
+} as React.CSSProperties;
+
+function Theme({
+  theme,
+  children,
+}: {
+  theme: "dark" | "light";
+  children: ReactNode;
+}) {
+  useEffect(() => {
+    const root = document.documentElement;
+    const previous = root.getAttribute("data-theme");
+    root.setAttribute("data-theme", theme);
+    return () => {
+      if (previous === null) root.removeAttribute("data-theme");
+      else root.setAttribute("data-theme", previous);
+    };
+  }, [theme]);
+  return (
+    <div
+      style={{
+        padding: "1rem",
+        background: theme === "dark" ? "#111923" : "#f5f6f8",
+        ...(theme === "dark" ? DARK_TOKENS : {}),
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Dark mode follows the system preference, and `[data-theme="dark"]` on the
+ * root forces it (an explicit `[data-theme="light"]` forces light). Colours
+ * come from the `--met-color-*` tokens when the site defines them (this
+ * story plays a site whose dark theme does), and from built-in dark
+ * fallbacks when it does not.
+ */
+export const DarkMode: Story = {
+  render: (args) => (
+    <Theme theme="dark">
+      <div style={{ display: "grid", gap: "2rem" }}>
+        {VARIANTS.map((variant) => (
+          <RealElement
+            key={variant}
+            spec={toRealElementSpec({
+              ...P4_TABLE,
+              attrs: {
+                ...P4_TABLE.attrs,
+                ...attrsFromArgs(args),
+                variant,
+              },
+            })}
+          />
+        ))}
+      </div>
+    </Theme>
+  ),
+};
+
+/**
+ * The table sizes itself against its own container, not the viewport: the
+ * 13-column P4 table fits without a scrollbar from 620px up, and below that
+ * scrolls inside itself (the page never overflows).
+ */
+export const ContainerWidths: Story = {
+  render: (args) => (
+    <div style={{ display: "grid", gap: "2rem" }}>
+      {[800, 720, 620, 520, 420, 320].map((width) => (
+        <div key={width}>
+          <p style={{ margin: "0 0 0.5rem", fontSize: "0.8rem" }}>
+            {width}px container
+          </p>
+          <div style={{ width, maxWidth: "100%" }}>
+            <ComposedExample spec={P4_TABLE} args={args} />
+          </div>
+        </div>
       ))}
     </div>
   ),
@@ -200,7 +408,7 @@ export const ExplicitStyling: Story = {
 };
 
 export const FitWidthCentered: Story = {
-  args: { width: "fit", align: "center", variant: "grid" },
+  args: { width: "fit", align: "center", variant: "matrix" },
   ...exampleStory(SIMPLE_TABLE),
 };
 
@@ -209,7 +417,7 @@ export const EntranceAnimation: Story = {
   ...exampleStory(SIMPLE_TABLE),
 };
 
-/** A 360px-wide container: the frame scrolls horizontally, the caption keeps the frame's width. */
+/** A 360px-wide container: the table scrolls inside its shell, and the caption keeps the shell's width. */
 export const NarrowScreenOverflow: Story = {
   render: (args) => (
     <div
