@@ -787,6 +787,61 @@ see §5's invariants):
   one didn't. Verified directly against real "Mort" and "Jack Jackrum"
   DokuWiki checkouts, not by code inspection alone - see
   `test-syntax.php`'s own dedicated regression test.
+- **Composed tables** (`<met table>` with nested `<met table-head|body|foot>`
+  > `<met table-row>` > `<met table-cell>`) - a *second authoring form* of
+  the `table` component, compiled **on the server** to native table HTML,
+  so it is valid without JavaScript and the browser never has to "repair"
+  an invalid structure such as a custom element placed inside a `<table>`:
+
+  ```html
+  <met-table><div class="table"><table class="inline">
+    <thead><tr><th scope="col">...</th></tr></thead>
+    <tbody><tr><td>...</td></tr></tbody>
+  </table></div></met-table>
+  ```
+
+  No new framework - three small extensions of the existing classes, all
+  driven by the manifest:
+
+  - `syntax/container.php` also handles the parts (`table-head`,
+    `table-body`, `table-foot`, `table-row` are `components`/`block`
+    containers with `allowedChildren`) and a second entry pattern for
+    `table` itself, chosen by a lookahead on its first child
+    (`composedWhenFirstChild`; `flow.php`'s own `table` pattern carries the
+    mirrored negative lookahead, so exactly one form matches - the same
+    idea as FigureGrid's `legacyLeafDiscriminators`). The composed table is
+    therefore a components-only container: DokuWiki table syntax inside it is
+    dropped, and a part inside a legacy table is rejected - the two forms
+    cannot be mixed. `'block'` ptype means `Block::process()` opens no
+    paragraph inside it, so no stray `<p>` ever lands between `<table>`,
+    `<tbody>` and `<tr>`.
+  - `syntax/cell.php` (`plugin_metcomponents_cell`) is the one new shape,
+    `phrasing`/`block`: a sub-parsed container for a single cell, accepting
+    only inline modes (`formatting` + `substition`, plus the inline met
+    modes such as `<met math>`) and none of the typography substitutions, so
+    `(c)` and `$f'(x)$` stay literal. It validates every attribute
+    (`buildCellMarkup()` in `inc/component.php`) and compiles `align` to
+    DokuWiki's own alignment classes and the rest to a validated inline
+    `style`.
+  - New optional contract/manifest fields: `element` (native tag),
+    `allowedParents`, `onInvalid: "suppress"`, `requiredChildren`,
+    `composedWhenFirstChild`, `partOf`. `allowedParents` is checked by
+    `isChildAllowed()` against the nearest *valid* `components` frame, so a
+    part under a `flow` scope (a legacy table, a tab) or at page level is
+    invalid. `onInvalid: "suppress"` discards an invalid part's whole
+    subtree through the same buffer-swap `flow.php` uses; a composed table
+    without its required `table-body` is buffered and replaced by a
+    comment. Every drop leaves a developer-facing HTML comment, and every
+    part still opens and closes its scope, so the rest of the page is
+    unaffected. The parts have no custom element, React component or entry
+    file; their docs live on the Table page (`partOf`).
+
+  `test-syntax.php` renders the composed syntax through the real parser and
+  checks the output against the HTML content model (`tableStructureErrors()`);
+  its P4 output is committed as `tests/browser/fixtures/table-composed.golden.html`,
+  which the Playwright suite loads into Chromium and the Storybook example
+  serializer (`tableExamples.ts`) is tested against.
+
 - **`syntax/flow.php`** (`syntax_plugin_metcomponents_flow`) - the
   **genuine-nested-flow** parser, matching every `flow`+`stack` manifest
   component (currently just `<met-tab>`, TABS.md's Tabs feature) - a real

@@ -1,70 +1,19 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { tableContract } from "../../contracts/table.contract";
 import { contractToArgTypes } from "../docs/contractToArgTypes";
-import { RealElement, type RealElementSpec } from "../docs/RealElement";
+import { RealElement } from "../docs/RealElement";
 import type { TableProps } from "./Table";
-
-const LETTERS = ["a", "b", "c", "d", "e", "f"] as const;
-
-const P4_ROWS: [string, string[], string[]][] = [
-  [
-    "Sentinel-1 DA",
-    ["969", "122", "425", "125", "420", "300"],
-    ["3.1", "39", "29", "8.3", "30", "43"],
-  ],
-  [
-    "ESA CCI DA",
-    ["1015", "142", "460", "130", "450", "320"],
-    ["1.5", "29", "23", "4.1", "25", "39"],
-  ],
-  [
-    "ParFlow/CLM-OL",
-    ["949", "77", "392", "76", "380", "225"],
-    ["5.1", "61", "34", "36", "36", "51"],
-  ],
-];
-
-/**
- * The P4 scientific table, as the markup DokuWiki's native table syntax
- * compiles to (`^ ... ^^^^^^` for `colspan`, `:::` for `rowspan`): one
- * Scenario column, two column groups of six sub-columns (a-f) each. The
- * group headers carry KaTeX/MathJax math.
- */
-const P4_TABLE_HTML = `<div class="table"><table class="inline">
-<thead>
-<tr>
-<th class="col0" rowspan="2" scope="col">Scenario</th>
-<th class="col1" colspan="6" scope="colgroup">$Q_\\mathrm{peak}$ (m³ s⁻¹)</th>
-<th class="col7" colspan="6" scope="colgroup">Relative error (%)</th>
-</tr>
-<tr>${[...LETTERS, ...LETTERS].map((l) => `<th scope="col">${l}</th>`).join("")}</tr>
-</thead>
-<tbody>
-${P4_ROWS.map(
-  ([name, q, err]) =>
-    `<tr><th scope="row">${name}</th>${[...q, ...err]
-      .map((v) => `<td>${v}</td>`)
-      .join("")}</tr>`,
-).join("\n")}
-</tbody>
-</table></div>`;
-
-const P4_CAPTION =
-  "Peak discharge $Q_\\mathrm{peak}$ and its relative error for the six evaluated events (a–f).<br>Relative error is $|Q_\\mathrm{sim}-Q_\\mathrm{obs}|/Q_\\mathrm{obs}\\times 100$, where the observed peak comes from the gauge record.<br>DA: data assimilation; OL: open loop.";
-
-const P4_ATTRS: Record<string, string> = {
-  title: "Table 1.",
-  caption: P4_CAPTION,
-  "column-align":
-    "left right right right right right right right right right right right right",
-};
-
-const SIMPLE_TABLE_HTML = `<div class="table"><table class="inline">
-<tr><th>Product</th><th>Resolution</th><th>Latency</th></tr>
-<tr><td>Sentinel-1 GRD</td><td>10 m</td><td>~3 h</td></tr>
-<tr><td><a href="https://example.org">ESA CCI</a> soil moisture</td><td>0.25°</td><td>~1 d</td></tr>
-<tr><td>ParFlow/CLM</td><td>$1\\,\\mathrm{km}$</td><td><em>model</em></td></tr>
-</table></div>`;
+import {
+  FOOTER_TABLE,
+  P4_TABLE,
+  RICH_TEXT_TABLE,
+  SIMPLE_TABLE,
+  SPANS_TABLE,
+  STYLED_CELLS_TABLE,
+  type TableSpec,
+  toComposedSource,
+  toRealElementSpec,
+} from "./tableExamples";
 
 function attrsFromArgs(args: TableProps): Record<string, string> {
   const attrs: Record<string, string> = {};
@@ -95,61 +44,98 @@ function attrsFromArgs(args: TableProps): Record<string, string> {
   return attrs;
 }
 
-function tableSpec(
-  args: TableProps,
-  html: string,
-  base: Record<string, string> = {},
-): RealElementSpec {
-  return { name: "table", attrs: { ...base, ...attrsFromArgs(args) }, html };
+/**
+ * A live `<met-table>` mounted from a typed example spec, with the
+ * composed `<met table-...>` source an author writes shown underneath.
+ * Both come from the same spec (see `tableExamples.ts`), and the
+ * native HTML mounted here is exactly what the DokuWiki plugin compiles
+ * that source to (a test pins it to the plugin's own output).
+ */
+function ComposedExample({
+  spec,
+  args,
+}: {
+  spec: TableSpec;
+  args: TableProps;
+}) {
+  const merged: TableSpec = {
+    ...spec,
+    attrs: { ...spec.attrs, ...attrsFromArgs(args) },
+  };
+  return (
+    <div>
+      <RealElement spec={toRealElementSpec(merged)} />
+      <details style={{ marginTop: "1rem" }}>
+        <summary style={{ cursor: "pointer", fontSize: "0.85rem" }}>
+          DokuWiki source (composed syntax)
+        </summary>
+        <pre
+          style={{
+            margin: "0.5rem 0 0",
+            padding: "0.75rem",
+            overflowX: "auto",
+            fontSize: "0.78rem",
+            lineHeight: 1.5,
+            background: "rgba(0,0,0,0.04)",
+            borderRadius: 6,
+          }}
+        >
+          {toComposedSource(merged)}
+        </pre>
+      </details>
+    </div>
+  );
 }
 
+const exampleStory = (spec: TableSpec): Story => ({
+  render: (args) => <ComposedExample spec={spec} args={args} />,
+});
+
 /**
- * `<met-table>` has no React implementation and no Shadow DOM: it enhances
- * the real table markup DokuWiki's table syntax produces. Every story
- * mounts the real registered element (`RealElement`) so the actual
- * `table.css` rules and caption/scroll behavior apply.
+ * `<met-table>` has no React implementation and no Shadow DOM: the DokuWiki
+ * plugin compiles the nested `<met table-head|body|foot>` > `<met
+ * table-row>` > `<met table-cell>` syntax (the recommended way to author a
+ * table) into native table HTML on the server, and the element enhances
+ * that. Every story mounts the real registered element (`RealElement`) so
+ * the actual `table.css` rules and caption/scroll behavior apply, and
+ * shows the source an author writes.
  */
 const meta = {
   title: "Table",
   args: {},
   argTypes: contractToArgTypes(tableContract),
-  render: (args) => (
-    <RealElement
-      spec={tableSpec(args, SIMPLE_TABLE_HTML, {
-        title: "Table 1.",
-        caption: "Satellite and model products compared in this study.",
-      })}
-    />
-  ),
+  render: (args) => <ComposedExample spec={SIMPLE_TABLE} args={args} />,
 } satisfies Meta<TableProps>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** A simple two-column-style table: header row, body rows, a link and inline math. */
 export const Default: Story = {};
 
-/** Grouped headers (`colspan`/`rowspan`), math in headers and caption, a multi-line caption. */
-const renderP4 = (args: TableProps) => (
-  <RealElement spec={tableSpec(args, P4_TABLE_HTML, P4_ATTRS)} />
-);
-
-export const P4ScientificTable: Story = { render: renderP4 };
+/**
+ * The P4 scientific table in composed syntax: one Scenario column, a
+ * grouped `Q_peak (m³ s⁻¹)` block and a grouped relative-error (%) block
+ * of six sub-columns each, LaTeX in the group header and caption, a
+ * multi-line caption.
+ */
+export const P4ScientificTable: Story = exampleStory(P4_TABLE);
 
 export const Modern: Story = {
   args: { variant: "modern" },
-  render: renderP4,
+  ...exampleStory(P4_TABLE),
 };
 export const Academic: Story = {
   args: { variant: "academic" },
-  render: renderP4,
+  ...exampleStory(P4_TABLE),
 };
 export const Grid: Story = {
   args: { variant: "grid" },
-  render: renderP4,
+  ...exampleStory(P4_TABLE),
 };
 export const Bands: Story = {
   args: { variant: "bands" },
-  render: renderP4,
+  ...exampleStory(P4_TABLE),
 };
 
 /** All four variants side by side. */
@@ -159,15 +145,32 @@ export const AllVariants: Story = {
       {(["modern", "academic", "grid", "bands"] as const).map((variant) => (
         <RealElement
           key={variant}
-          spec={tableSpec({ ...args, variant }, SIMPLE_TABLE_HTML, {
-            title: `${variant}:`,
-            caption: "Same table, different preset.",
+          spec={toRealElementSpec({
+            ...SIMPLE_TABLE,
+            attrs: {
+              ...SIMPLE_TABLE.attrs,
+              ...attrsFromArgs(args),
+              variant,
+              title: `${variant}.`,
+            },
           })}
         />
       ))}
     </div>
   ),
 };
+
+/** Two header rows, `colspan` header groups, and a row header with `rowspan`. */
+export const GroupedHeadersAndSpans: Story = exampleStory(SPANS_TABLE);
+
+/** `align`, `valign`, `width`, `nowrap`, `background` and `text-color`, each set per cell. */
+export const CellLevelStyling: Story = exampleStory(STYLED_CELLS_TABLE);
+
+/** Formatting, links, sub/superscripts, inline LaTeX and `<met math>` in cells. */
+export const RichTextAndLaTeX: Story = exampleStory(RICH_TEXT_TABLE);
+
+/** An optional `<met table-foot>` section. */
+export const WithFooter: Story = exampleStory(FOOTER_TABLE);
 
 /** Caption above the table, centered, with striping and a row hover effect. */
 export const CaptionTopStripedHover: Story = {
@@ -177,9 +180,10 @@ export const CaptionTopStripedHover: Story = {
     striped: true,
     hoverEffect: "row",
   },
+  ...exampleStory(SIMPLE_TABLE),
 };
 
-/** Explicit styling props override the variant preset. */
+/** Explicit styling props override the variant preset; `column-align` and `column-widths` set per-column defaults. */
 export const ExplicitStyling: Story = {
   args: {
     variant: "academic",
@@ -192,14 +196,17 @@ export const ExplicitStyling: Story = {
     columnAlign: "left center right",
     columnWidths: "50% - 8rem",
   },
+  ...exampleStory(SIMPLE_TABLE),
 };
 
 export const FitWidthCentered: Story = {
   args: { width: "fit", align: "center", variant: "grid" },
+  ...exampleStory(SIMPLE_TABLE),
 };
 
 export const EntranceAnimation: Story = {
   args: { loadAnimation: "fade-up" },
+  ...exampleStory(SIMPLE_TABLE),
 };
 
 /** A 360px-wide container: the frame scrolls horizontally, the caption keeps the frame's width. */
@@ -209,7 +216,59 @@ export const NarrowScreenOverflow: Story = {
       style={{ width: 360, border: "1px dashed #c0c4cc", padding: 0 }}
       data-testid="narrow"
     >
-      {renderP4(args)}
+      <ComposedExample spec={P4_TABLE} args={args} />
+    </div>
+  ),
+};
+
+const LEGACY_SOURCE = `<met table title="Table 1." caption="Satellite and model products compared in this study.">
+^ Product        ^ Resolution ^ Latency ^
+| Sentinel-1 GRD | 10 m       | ~3 h    |
+| ParFlow/CLM    | 1 km       | model   |
+</met>`;
+
+const LEGACY_HTML = `<div class="table"><table class="inline">
+<tr><th>Product</th><th>Resolution</th><th>Latency</th></tr>
+<tr><td>Sentinel-1 GRD</td><td>10 m</td><td>~3 h</td></tr>
+<tr><td>ParFlow/CLM</td><td>1 km</td><td>model</td></tr>
+</table></div>`;
+
+/**
+ * The original DokuWiki table syntax (`^` header cells, `|` data cells, `^^`
+ * for `colspan`, `:::` for `rowspan`) keeps working inside `<met table>`
+ * exactly as before. It cannot be combined with the composed parts in one
+ * table.
+ */
+export const LegacyDokuWikiSyntax: Story = {
+  render: (args) => (
+    <div>
+      <RealElement
+        spec={{
+          name: "table",
+          attrs: {
+            title: "Table 1.",
+            caption: "Satellite and model products compared in this study.",
+            ...attrsFromArgs(args),
+          },
+          html: LEGACY_HTML,
+        }}
+      />
+      <details style={{ marginTop: "1rem" }}>
+        <summary style={{ cursor: "pointer", fontSize: "0.85rem" }}>
+          DokuWiki source (legacy syntax)
+        </summary>
+        <pre
+          style={{
+            margin: "0.5rem 0 0",
+            padding: "0.75rem",
+            fontSize: "0.78rem",
+            background: "rgba(0,0,0,0.04)",
+            borderRadius: 6,
+          }}
+        >
+          {LEGACY_SOURCE}
+        </pre>
+      </details>
     </div>
   ),
 };

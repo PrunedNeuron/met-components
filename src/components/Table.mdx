@@ -1,44 +1,83 @@
-import { Controls, Meta, Primary } from "@storybook/addon-docs/blocks";
+import { Canvas, Controls, Meta, Source } from "@storybook/addon-docs/blocks";
 import * as TableStories from "./table/Table.stories";
 import { tableContract } from "../contracts/table.contract";
+import { tableCellContract } from "../contracts/table-cell.contract";
 import { ComponentReference } from "./docs/ComponentReference";
+import {
+  FOOTER_TABLE,
+  P4_TABLE,
+  SIMPLE_TABLE,
+  toComposedSource,
+} from "./table/tableExamples";
 
 <Meta
   of={TableStories}
-  summary="<met-table> - a responsive, styled wrapper around a real HTML table, with caption, four variants and grouped headers."
+  summary="<met-table> - a responsive, styled table with caption, four variants, grouped headers and per-cell control, authored with nested <met table-...> parts."
 />
 
 # Table
 
-`<met-table>` wraps **one real HTML table** and adds a responsive scroll
-frame, an optional caption (title + rich text, above or below) and four
-visual variants. The table itself is ordinary DokuWiki table syntax, so
-cells can hold links, formatting, `<met math>` and `$LaTeX$` - math is
-typeset with the project's existing math engine.
+`<met-table>` is a **real HTML table** with a responsive scroll frame, an
+optional caption (title + rich text, above or below) and four visual
+variants. You author it with nested `<met table-...>` parts - no DokuWiki
+table separators - and the DokuWiki plugin compiles them on the server to
+valid, semantic `<table>` markup that works **without JavaScript**; the
+element then adds the styling, scrolling and math typesetting.
 
-```text
-<met table title="Table 1." caption="Peak discharge for six events." variant="academic">
-^ Scenario ^ $Q_\mathrm{peak}$ (m³ s⁻¹) ^^^ Relative error (%) ^^^
-^ :::      ^ a ^ b ^ c ^ a ^ b ^ c ^
-^ Sentinel-1 DA | 969 | 122 | 425 | 3.1 | 39 | 29 |
-</met>
-```
+## Composed syntax (recommended)
 
-- `^` makes a header cell, `|` a data cell.
-- An **empty cell after a header cell** (`^^`) continues its `colspan`.
-- `:::` continues the cell above (`rowspan`).
-- Two header rows give grouped headers.
+<Source language="html" dark code={toComposedSource(SIMPLE_TABLE)} />
 
-## Layout guarantees
+- `<met table>` becomes `<met-table>` wrapping one `<table>`
+- `<met table-head>` becomes `<thead>`
+- `<met table-body>` becomes `<tbody>`
+- `<met table-foot>` becomes `<tfoot>` (optional)
+- `<met table-row>` becomes `<tr>`
+- `<met table-cell header>` becomes `<th>`, and `<met table-cell>` becomes `<td>`
 
-- The caption is a sibling of the scrolling frame, so caption and table
-  are **always exactly the same width** - including on mobile. A table
-  wider than its container scrolls horizontally inside the frame; the page
-  never overflows.
-- The caption uses the normal primary text color.
-- A scrolling frame is keyboard-focusable and named by the caption.
+The nesting is strict: `table` > `table-head` / `table-body` / `table-foot`
+> `table-row` > `table-cell`. A table needs at least one `table-body`;
+`table-head` and `table-foot` are optional, and a table may have several
+header rows or several body rows. Whitespace and newlines between the parts
+are ignored.
 
-## Variants
+A part in the wrong place (a row outside a section, a cell directly in a
+body, a body without a table, stray text between rows) is **dropped**, and
+the plugin leaves an HTML comment in the page source saying why, so a typo
+never breaks the rest of the page.
+
+### Cells
+
+Each cell takes these independent attributes. Quote every value.
+
+<ComponentReference contract={tableCellContract} />
+
+A cell's body is **inline** content: text, DokuWiki formatting
+(`**bold**`, `//italic//`, `<sub>`, `<sup>`), links, `$inline LaTeX$` and
+`<met math tex="...">`. Block content (paragraphs, lists, figures, nested
+tables) is not supported inside a cell. Cell text is kept literal - DokuWiki's
+typography substitutions are off, so `(c)` stays `(c)` and `$f'(x)$` reaches
+the math engine untouched.
+
+An explicit cell `align`, `width`, `background` or `text-color` always wins
+over the table's `column-align`, `column-widths`, stripes and variant colors.
+
+### A scientific table
+
+The P4 example: grouped `Q_peak` and relative-error headers (six columns
+each), LaTeX in the header and caption, a multi-line caption.
+
+<Source language="html" dark code={toComposedSource(P4_TABLE)} />
+
+The same table, live:
+
+<Canvas of={TableStories.P4ScientificTable} />
+
+### Footer rows
+
+<Source language="html" dark code={toComposedSource(FOOTER_TABLE)} />
+
+## Variants and layout
 
 `modern` (default), `academic`, `grid` and `bands` are presets: explicit
 props (`border-color`, `border-width`, `radius`, `shadow`, `background`,
@@ -47,7 +86,33 @@ them. `column-widths` and `column-align` take space-separated per-column
 values. Public custom properties (`--met-table-border-color`,
 `--met-table-radius`, ...) outrank props.
 
-<Primary />
+- The caption is a sibling of the scrolling frame, so caption and table are
+  **always exactly the same width** - including on mobile. A table wider than
+  its container scrolls horizontally inside the frame; the page never
+  overflows.
+- The caption uses the normal primary text color.
+- A scrolling frame is keyboard-focusable and named by the caption.
+
+## Legacy DokuWiki syntax
+
+The original syntax keeps working, unchanged:
+
+```text
+<met table variant="academic">
+^ Name ^ Value ^
+| Example | 123 |
+</met>
+```
+
+- `^` makes a header cell, `|` a data cell.
+- An **empty cell after a header cell** (`^^`) continues its `colspan`.
+- `:::` continues the cell above (`rowspan`).
+
+The two forms cannot be mixed in one table: if the first thing inside
+`<met table>` is a `<met table-...>` part the table uses the composed form
+(DokuWiki table lines inside it are ignored), otherwise it is a legacy table
+and any `<met table-...>` part inside it is dropped.
+
 <Controls />
 
 ## Reference / API

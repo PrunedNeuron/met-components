@@ -1967,7 +1967,10 @@ $p4Rows = [
     ['ParFlow/CLM-OL', ['949', '77', '392', '76', '380', '225'], ['5.1', '61', '34', '36', '36', '51']],
 ];
 $letters = ['(a)', '(b)', '(c)', '(d)', '(e)', '(f)'];
-$p4 = '<met table title="Table 1." caption="Simulated peak discharge Q_peak and relative error for six events." width="800" align="center">'
+$p4Caption = 'Peak discharge $Q_\mathrm{peak}$ and its relative error for the six evaluated events (a)–(f).<br>Relative error is $|Q_\mathrm{sim}-Q_\mathrm{obs}|/Q_\mathrm{obs}\times 100$, where the observed peak comes from the gauge record.<br>DA: data assimilation; OL: open loop.';
+// Must stay identical to P4_TABLE in src/components/table/tableExamples.ts
+// (tableExamples.test.ts compares that module's output to the golden file).
+$p4 = '<met table title="Table 1." caption="' . $p4Caption . '" column-align="left right right right right right right right right right right right right">'
     . '<met table-head><met table-row>'
     . '<met table-cell header scope="col" rowspan="2">Scenario</met>'
     . '<met table-cell header scope="colgroup" colspan="6">$Q_{\mathrm{peak}}\;(\mathrm{m}^{3}\,\mathrm{s}^{-1})$</met>'
