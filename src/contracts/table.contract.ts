@@ -4,12 +4,21 @@ import { defineComponentContract } from "./componentContract";
 /**
  * `<met-table>` - a responsive, styled wrapper around one real HTML table.
  *
- * `content: "flow"` / `paragraph: "stack"` - identical to `tab.contract.ts`:
- * the authored table is ordinary DokuWiki table syntax (`^ header ^`,
- * `| cell |`, `^^` for colspan, `:::` for rowspan, any number of header
- * rows for grouped headers), which already compiles to semantic
- * `<table>`/`<th>`/`<td>` and admits links, formatting, `<met math>` and
- * `$..$` LaTeX in cells. No child elements are needed.
+ * Two authoring forms, both compiled to the same native
+ * `<div class="table"><table>` consumed by the `<met-table>` element:
+ *
+ * 1. Composed (recommended): nested `<met table-head>`/`<met table-body>`/
+ *    `<met table-foot>` > `<met table-row>` > `<met table-cell>` (see the
+ *    `table-*.contract.ts` files). Compiled server-side, valid without
+ *    JavaScript.
+ * 2. Legacy: `content: "flow"` / `paragraph: "stack"` - identical to
+ *    `tab.contract.ts`; ordinary DokuWiki table syntax (`^ header ^`,
+ *    `| cell |`, `^^` for colspan, `:::` for rowspan), which already
+ *    compiles to semantic `<table>`/`<th>`/`<td>` and admits links,
+ *    formatting, `<met math>` and `$..$` LaTeX in cells.
+ *
+ * The two cannot be mixed in one table: the composed form is selected
+ * when the first child is a table part (`composedWhenFirstChild`).
  *
  * Every styling prop is optional and only overrides what the `variant`
  * preset resolves to. Nothing here is `configurableDefault`: the table is
@@ -21,6 +30,20 @@ export const tableContract = defineComponentContract<TableProps>()({
   dokuwiki: {
     content: "flow",
     paragraph: "stack",
+    // Second authoring form (recommended): explicit nested parts
+    // (`table-head`/`table-body`/`table-foot` > `table-row` >
+    // `table-cell`), chosen when the first child is a table part and
+    // compiled to native table HTML on the server. In that form only
+    // sections are allowed directly inside, and a body is required.
+    composedWhenFirstChild: [
+      "table-head",
+      "table-body",
+      "table-foot",
+      "table-row",
+      "table-cell",
+    ],
+    allowedChildren: ["table-head", "table-body", "table-foot"],
+    requiredChildren: ["table-body"],
   },
   props: {
     variant: {

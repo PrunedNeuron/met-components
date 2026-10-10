@@ -13,6 +13,11 @@ import { projectContract } from "./project.contract";
 import { referenceContract } from "./reference.contract";
 import { tabContract } from "./tab.contract";
 import { tableContract } from "./table.contract";
+import { tableBodyContract } from "./table-body.contract";
+import { tableCellContract } from "./table-cell.contract";
+import { tableFootContract } from "./table-foot.contract";
+import { tableHeadContract } from "./table-head.contract";
+import { tableRowContract } from "./table-row.contract";
 import { tabsContract } from "./tabs.contract";
 import { textContract } from "./text.contract";
 import { xrefContract } from "./xref.contract";
@@ -73,4 +78,9 @@ export const componentContracts: readonly ComponentContract<
   cardContract as unknown as ComponentContract<Record<string, unknown>>,
   cardSectionContract as unknown as ComponentContract<Record<string, unknown>>,
   tableContract as unknown as ComponentContract<Record<string, unknown>>,
+  tableHeadContract as unknown as ComponentContract<Record<string, unknown>>,
+  tableBodyContract as unknown as ComponentContract<Record<string, unknown>>,
+  tableFootContract as unknown as ComponentContract<Record<string, unknown>>,
+  tableRowContract as unknown as ComponentContract<Record<string, unknown>>,
+  tableCellContract as unknown as ComponentContract<Record<string, unknown>>,
 ];

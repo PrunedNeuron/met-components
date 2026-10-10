@@ -42,6 +42,9 @@ describe("Storybook docs coverage", () => {
   it("every registered component has its own *.stories.tsx and *.mdx page", () => {
     const missing: string[] = [];
     for (const contract of componentContracts) {
+      // Structural parts of another component (e.g. `table-row`) are
+      // documented on their parent's page.
+      if (contract.dokuwiki?.partOf) continue;
       const pascal = kebabToPascal(contract.name);
       const storiesPath = resolve(
         ROOT,
@@ -55,7 +58,10 @@ describe("Storybook docs coverage", () => {
   });
 
   it("elementImporters.ts (Playground/RealElement's real-custom-element map) has an entry for every registered component", () => {
-    const registryNames = componentContracts.map((c) => c.name).sort();
+    const registryNames = componentContracts
+      .filter((c) => !c.dokuwiki?.partOf)
+      .map((c) => c.name)
+      .sort();
     const importerNames = [...ELEMENT_TAGS].sort();
     expect(importerNames).toEqual(registryNames);
   });

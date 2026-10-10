@@ -50,3 +50,36 @@ export type TableProps = {
 // its cells - must stay part of the rendered tree. Its appearance is
 // `dokuwiki-plugin/metcomponents/inc/table.css`; behavior lives in
 // `Table.element.ts`.
+
+/**
+ * Props of `<met table-cell>`. The composed table parts (`table-head`,
+ * `table-body`, `table-foot`, `table-row`, `table-cell`) are authoring
+ * syntax only: the DokuWiki plugin compiles them to native
+ * `thead`/`tbody`/`tfoot`/`tr`/`th`/`td` on the server, so they have no
+ * React component or custom element. The section and row parts take no
+ * props.
+ */
+export type TableCellProps = {
+  /** Render a header cell (`<th>`) instead of a data cell (`<td>`). */
+  header?: boolean;
+  /** Number of columns the cell spans (positive integer). */
+  colspan?: number;
+  /** Number of rows the cell spans (positive integer). */
+  rowspan?: number;
+  /** Which cells a header cell labels. Only valid together with `header`. */
+  scope?: "row" | "col" | "rowgroup" | "colgroup";
+  /** Horizontal text alignment. */
+  align?: "left" | "center" | "right";
+  /** Vertical alignment. */
+  valign?: "top" | "middle" | "bottom";
+  /** Cell width: a number (px) or a CSS length such as `8rem` or `20%`. */
+  width?: string;
+  /** Prevent the cell's text from wrapping. */
+  nowrap?: boolean;
+  /** Cell background color (any CSS color). */
+  background?: string;
+  /** Cell text color (any CSS color). */
+  textColor?: string;
+};
+
+export type TablePartProps = Record<string, never>;

@@ -94,6 +94,9 @@ export function contractToManifestEntry(contract) {
       kind: entry.kind,
       security: entry.security,
     };
+    if (entry.kind === "enum" && entry.values?.length) {
+      attributes[propName].values = entry.values;
+    }
   }
 
   const authoring = {
@@ -106,6 +109,21 @@ export function contractToManifestEntry(contract) {
   }
   if (contract.dokuwiki.allowedChildren?.length) {
     authoring.allowedChildren = contract.dokuwiki.allowedChildren;
+  }
+  if (contract.dokuwiki.element) {
+    authoring.element = contract.dokuwiki.element;
+  }
+  if (contract.dokuwiki.allowedParents?.length) {
+    authoring.allowedParents = contract.dokuwiki.allowedParents;
+  }
+  if (contract.dokuwiki.onInvalid) {
+    authoring.onInvalid = contract.dokuwiki.onInvalid;
+  }
+  if (contract.dokuwiki.composedWhenFirstChild?.length) {
+    authoring.composedWhenFirstChild = contract.dokuwiki.composedWhenFirstChild;
+  }
+  if (contract.dokuwiki.requiredChildren?.length) {
+    authoring.requiredChildren = contract.dokuwiki.requiredChildren;
   }
 
   return {
