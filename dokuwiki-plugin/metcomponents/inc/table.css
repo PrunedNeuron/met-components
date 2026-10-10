@@ -335,3 +335,10 @@ met-table[caption-align="center"] {
 met-table[caption-align="right"] {
   --met-table-caption-align-attr: right;
 }
+
+/* ---- footer rows (<tfoot>): a rule above, emphasized text ---- */
+met-table .met-table__frame .met-table__table.met-table__table tfoot > tr > :is(th, td) {
+  border-top: var(--met-table-r-border-width) solid var(--met-table-r-border-color);
+  background: var(--met-table-r-header-background);
+  font-weight: 600;
+}
