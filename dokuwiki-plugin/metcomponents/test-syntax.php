@@ -1568,5 +1568,449 @@ assertRenderDirect(
     '',
 );
 
+
+echo "\nComposed <met table> (table-head/body/foot > table-row > table-cell) - syntax/container.php + syntax/cell.php\n";
+
+/** Renders wikitext through the real DokuWiki parser to XHTML. */
+function renderWiki(string $wikitext): string
+{
+    $info = [];
+    return p_render('xhtml', p_get_instructions($wikitext), $info);
+}
+
+/** Collapses whitespace around tags and runs of whitespace, so assertions
+ * can compare structure without caring about indentation. */
+function normHtml(string $html): string
+{
+    return trim(preg_replace('/\s+/', ' ', preg_replace_callback('/>\s+|\s+</', static fn($m) => $m[0][0] === '>' ? '>' : '<', $html)));
+}
+
+/** The `<met-table>...</met-table>` fragment(s) of a rendered page. */
+function tableFragment(string $html): string
+{
+    return preg_match('#<met-table\b.*?</met-table>#s', $html, $m) ? $m[0] : '';
+}
+
+/**
+ * Structural validity of every <table> in `$html`, without a browser: every
+ * tag is matched on a stack and checked against the HTML content model the
+ * browser parser enforces (and would otherwise silently "repair" by
+ * reparenting) - table children are only thead/tbody/tfoot/colgroup/
+ * caption, sections hold only tr, tr holds only th/td - and nothing but
+ * whitespace/comments may sit directly in those elements, and no <p> may
+ * open inside table structure. Returns a list of problems (empty = valid).
+ */
+function tableStructureErrors(string $html): array
+{
+    $html = preg_replace('/<!--.*?-->/s', '', $html);
+    $errors = [];
+    $stack = [];
+    $void = ['br', 'img', 'hr', 'input', 'col', 'meta', 'link', 'wbr'];
+    $allowedChildren = [
+        'table' => ['thead', 'tbody', 'tfoot', 'colgroup', 'caption'],
+        'thead' => ['tr'], 'tbody' => ['tr'], 'tfoot' => ['tr'],
+        'tr' => ['th', 'td'],
+    ];
+    $structural = ['table', 'thead', 'tbody', 'tfoot', 'tr'];
+    $parts = preg_split('/(<\/?[a-zA-Z][a-zA-Z0-9-]*\b[^>]*>)/', $html, -1, PREG_SPLIT_DELIM_CAPTURE);
+    foreach ($parts as $part) {
+        if ($part === '') {
+            continue;
+        }
+        if (!preg_match('/^<(\/?)([a-zA-Z][a-zA-Z0-9-]*)\b/', $part, $m)) {
+            if (trim($part) !== '' && $stack !== [] && in_array(end($stack), $structural, true)) {
+                $errors[] = 'text directly inside <' . end($stack) . '>: ' . trim($part);
+            }
+            continue;
+        }
+        $tag = strtolower($m[2]);
+        if (in_array($tag, $void, true)) {
+            continue;
+        }
+        if ($m[1] === '/') {
+            $top = array_pop($stack);
+            if ($top !== $tag) {
+                $errors[] = "unbalanced </$tag> (open: " . ($top ?? 'none') . ')';
+            }
+            continue;
+        }
+        $parent = $stack === [] ? null : end($stack);
+        if ($parent !== null && isset($allowedChildren[$parent]) && !in_array($tag, $allowedChildren[$parent], true)) {
+            $errors[] = "<$tag> directly inside <$parent>";
+        }
+        if (in_array($tag, ['thead', 'tbody', 'tfoot', 'tr'], true) && !in_array($parent, ['table', 'thead', 'tbody', 'tfoot'], true)) {
+            $errors[] = "<$tag> outside table structure";
+        }
+        if (in_array($tag, ['th', 'td'], true) && $parent !== 'tr') {
+            $errors[] = "<$tag> outside a <tr>";
+        }
+        if ($tag === 'p' && array_intersect($stack, ['thead', 'tbody', 'tfoot', 'tr']) !== []) {
+            $errors[] = '<p> inside table structure';
+        }
+        $stack[] = $tag;
+    }
+    if ($stack !== []) {
+        $errors[] = 'unclosed: ' . implode(',', $stack);
+    }
+    return $errors;
+}
+
+function assertHtml(string $label, string $html, array $contains = [], array $notContains = []): void
+{
+    global $failures;
+    $normalized = normHtml($html);
+    $problems = [];
+    foreach ($contains as $needle) {
+        if (!str_contains($normalized, $needle)) {
+            $problems[] = "missing: $needle";
+        }
+    }
+    foreach ($notContains as $needle) {
+        if (str_contains($normalized, $needle)) {
+            $problems[] = "unexpected: $needle";
+        }
+    }
+    $problems = array_merge($problems, tableStructureErrors($html));
+    if ($problems === []) {
+        echo "  PASS  $label\n";
+    } else {
+        $failures++;
+        echo "  FAIL  $label\n";
+        foreach ($problems as $problem) {
+            echo "        $problem\n";
+        }
+        echo "        got: $normalized\n";
+    }
+}
+
+assertHtml(
+    'a simple two-column composed table compiles to exactly the native table the legacy syntax produces',
+    renderWiki('<met table><met table-head><met table-row><met table-cell header scope="col">Name</met><met table-cell header scope="col">Value</met></met></met><met table-body><met table-row><met table-cell>Example</met><met table-cell>123</met></met></met></met>'),
+    ['<met-table><div class="table"><table class="inline"><thead><tr><th scope="col">Name</th><th scope="col">Value</th></tr></thead><tbody><tr><td>Example</td><td>123</td></tr></tbody></table></div></met-table>'],
+    ['<met-table-', '<met-table-row', '<p>'],
+);
+
+assertHtml(
+    'table attributes reach the <met-table> host (existing attribute security still applies); header, body and footer sections render in order',
+    renderWiki('<met table variant="grid" title="Table 1" caption="Totals" onclick="x()"><met table-head><met table-row><met table-cell header>H</met></met></met><met table-body><met table-row><met table-cell>b</met></met></met><met table-foot><met table-row><met table-cell>f</met></met></met></met>'),
+    ['<met-table variant="grid" title="Table 1" caption="Totals">', '<thead><tr><th>H</th></tr></thead><tbody><tr><td>b</td></tr></tbody><tfoot><tr><td>f</td></tr></tfoot></table>'],
+    ['onclick'],
+);
+
+assertHtml(
+    'a table with only a body (no head, no foot) is valid',
+    renderWiki('<met table><met table-body><met table-row><met table-cell>only</met></met></met></met>'),
+    ['<table class="inline"><tbody><tr><td>only</td></tr></tbody></table>'],
+    ['<thead>', '<tfoot>'],
+);
+
+assertHtml(
+    'multiple header rows, multiple body rows, colspan, rowspan and explicit row/column header scopes are emitted natively',
+    renderWiki('<met table>
+<met table-head>
+  <met table-row>
+    <met table-cell header scope="col" rowspan="2">Scenario</met>
+    <met table-cell header scope="colgroup" colspan="2">Group</met>
+  </met>
+  <met table-row>
+    <met table-cell header scope="col">a</met>
+    <met table-cell header scope="col">b</met>
+  </met>
+</met>
+<met table-body>
+  <met table-row>
+    <met table-cell header scope="row">Run 1</met><met table-cell>1</met><met table-cell>2</met>
+  </met>
+  <met table-row>
+    <met table-cell header scope="row">Run 2</met><met table-cell>3</met><met table-cell>4</met>
+  </met>
+</met>
+</met>'),
+    [
+        '<th scope="col" rowspan="2">Scenario</th>',
+        '<th scope="colgroup" colspan="2">Group</th>',
+        '<tr><th scope="col">a</th><th scope="col">b</th></tr></thead>',
+        '<tbody><tr><th scope="row">Run 1</th><td>1</td><td>2</td></tr><tr><th scope="row">Run 2</th><td>3</td><td>4</td></tr></tbody>',
+    ],
+    ['<p>'],
+);
+
+assertHtml(
+    'cells keep real inline content: formatting, links, sub/superscript, inline LaTeX, <met math>, and escape markup characters',
+    renderWiki('<met table><met table-body><met table-row>
+<met table-cell>**bold** //italic// <sub>2</sub><sup>3</sup> [[https://example.com|link]]</met>
+<met table-cell>$Q_{\mathrm{peak}}\;(\mathrm{m}^{3}\,\mathrm{s}^{-1})$ and <met math tex="x^2"></met>
+<met table-cell>a < b & c</met>
+</met></met></met>'),
+    [
+        '<strong>bold</strong><em>italic</em><sub>2</sub><sup>3</sup><a href="https://example.com"',
+        '>link</a></td>',
+        '$Q_{\mathrm{peak}}\;(\mathrm{m}^{3}\,\mathrm{s}^{-1})$ and<met-math tex="x^2"></met-math></td>',
+        'a &lt; b &amp; c',
+    ],
+);
+
+assertHtml(
+    'cell text stays literal: no typography substitution of (c), quotes, apostrophes in LaTeX or smileys',
+    renderWiki("<met table><met table-body><met table-row><met table-cell>(c)</met><met table-cell>\$f'(x)\$ and 3x4 and \"q\" 8-)</met></met></met></met>"),
+    ['<td>(c)</td>', '<td>$f&#039;(x)$ and 3x4 and &quot;q&quot; 8-)</td>'],
+    ['©', '×', '“', '’'],
+);
+
+assertHtml(
+    'cell appearance: alignment becomes the DokuWiki alignment class, the rest a validated inline style',
+    renderWiki('<met table><met table-body><met table-row><met table-cell align="right" valign="top" width="8rem" nowrap background="#eef" text-color="rgb(10, 20, 30)" colspan="1">v</met></met></met></met>'),
+    ['<td class="rightalign" style="vertical-align:top;width:8rem;white-space:nowrap;background-color:#eef;color:rgb(10, 20, 30)">v</td>'],
+    ['colspan'],
+);
+
+assertHtml(
+    'cell attribute validation: invalid or unsafe values are dropped (with a developer comment), never emitted',
+    renderWiki('<met table><met table-body><met table-row><met table-cell colspan="0" rowspan="abc" scope="row" align="middle" valign="up" width="ev il" background="red;background-image:url(x)" text-color="expression(1)" onclick="alert(1)" bogus="1">v</met></met></met></met>'),
+    [
+        '<td><!--',
+        'invalid "colspan" ignored',
+        'invalid "rowspan" ignored',
+        '"scope" ignored (it is only valid together with "header")',
+        'invalid "align" ignored',
+        'invalid "valign" ignored',
+        'invalid "width" ignored',
+        'invalid "background" ignored',
+        'invalid "text-color" ignored',
+        'unknown attribute "bogus" ignored',
+        '-->v</td>',
+    ],
+    ['style=', 'url(', 'onclick', 'alert', 'colspan="', 'rowspan="', ' scope='],
+);
+
+assertHtml(
+    'a header cell rejects an invalid scope but keeps the th',
+    renderWiki('<met table><met table-body><met table-row><met table-cell header scope="diagonal">v</met></met></met></met>'),
+    ['<th><!--', 'invalid "scope" ignored', '-->v</th>'],
+    [' scope='],
+);
+
+assertHtml(
+    'indentation and newlines between composed tags produce no paragraphs and no stray text nodes',
+    renderWiki("Before.\n\n<met table caption=\"c\">\n\n   <met table-body>\n\n      <met table-row>\n\n         <met table-cell>\n             one\n         </met>\n\n      </met>\n\n   </met>\n\n</met>\n\nAfter."),
+    ['<p>Before.</p>', '<td>one</td>', '<p>After.</p>'],
+    ['<p></p>'],
+);
+
+assertHtml(
+    'a composed table works inside a <met tab> alongside prose',
+    renderWiki("<met tabs><met tab id=\"a\" label=\"A\">\nIntro text.\n\n<met table caption=\"c\"><met table-body><met table-row><met table-cell>in tab</met></met></met></met>\n\nOutro text.\n</met></met>"),
+    [
+        '<met-tab id="a" label="A">',
+        '<p>Intro text.</p><met-table caption="c"><div class="table"><table class="inline"><tbody><tr><td>in tab</td></tr></tbody></table></div></met-table><p>Outro text.</p></met-tab>',
+    ],
+);
+
+assertHtml(
+    'a composed table works inside <met text>',
+    renderWiki('<met text justify><met table><met table-body><met table-row><met table-cell>in text</met></met></met></met></met>'),
+    ['<met-text justify="true"><met-table><div class="table"><table class="inline"><tbody><tr><td>in text</td></tr></tbody></table></div></met-table></met-text>'],
+);
+
+assertHtml(
+    'malformed: a row outside any section is discarded with a comment; the valid rows and the rest of the page survive',
+    renderWiki("<met table>\n<met table-body><met table-row><met table-cell>ok</met></met></met>\n<met table-row><met table-cell>stray</met></met>\n</met>\n\nPage tail."),
+    ['<tbody><tr><td>ok</td></tr></tbody>', '"met table-row" ignored: it is only allowed directly inside', '<p>Page tail.</p>'],
+    ['stray'],
+);
+
+assertHtml(
+    'malformed: a cell placed directly in a section is discarded with a comment',
+    renderWiki("<met table><met table-body><met table-cell>loose</met><met table-row><met table-cell>ok</met></met></met></met>\n\nPage tail."),
+    ['<tbody><!--', '"met table-cell" ignored', '<tr><td>ok</td></tr></tbody>', '<p>Page tail.</p>'],
+    ['loose'],
+);
+
+assertHtml(
+    'malformed: a section outside any table never emits table structure',
+    renderWiki("<met table-body><met table-row><met table-cell>orphan</met></met></met>\n\nPage tail."),
+    ['"met table-body" ignored', '<p>Page tail.</p>'],
+    ['<tr', '<td', 'orphan', '<tbody'],
+);
+
+assertHtml(
+    'malformed: a table with no table-body is replaced by a comment instead of half a table',
+    renderWiki("<met table><met table-head><met table-row><met table-cell header>H</met></met></met></met>\n\nPage tail."),
+    ['"met table" ignored: it needs at least one "met table-body"', '<p>Page tail.</p>'],
+    ['<table', '<met-table', 'H'],
+);
+
+assertHtml(
+    'malformed: stray prose inside the composed form is dropped with a comment, not rendered into the table',
+    renderWiki("<met table><met table-body>hello <met table-row><met table-cell>a</met></met></met>\noops</met>\n\nPage tail."),
+    ['<tbody><tr><td>a</td></tr><!--', 'text ignored directly inside "met table-body"', 'text ignored directly inside "met table"', '<p>Page tail.</p>'],
+    ['hello', 'oops'],
+);
+
+assertHtml(
+    'malformed: a table-part used inside a legacy DokuWiki-syntax table is rejected - the two forms cannot be mixed',
+    renderWiki("<met table>\n^ A ^ B ^\n| 1 | 2 |\n<met table-body><met table-row><met table-cell>CELLTEXT</met></met></met>\n</met>\n\nPage tail."),
+    ['<table class="inline">', '<th class="col0">A</th>', '"met table-body" ignored', 'cannot be mixed with DokuWiki table syntax', '<p>Page tail.</p>'],
+    ['CELLTEXT'],
+);
+
+assertHtml(
+    'malformed: a composed table inside a container that does not allow it is discarded whole',
+    renderWiki("<met figure-grid><met table><met table-body><met table-row><met table-cell>z</met></met></met></met></met>\n\nPage tail."),
+    ['<met-figure-grid>', '"met table" ignored', '<p>Page tail.</p>'],
+    ['<table', '<td', 'z</'],
+);
+
+assertHtml(
+    'a bare table-cell (or table-row) at page level does not leak content or unbalance later markup',
+    renderWiki("<met table-cell>x</met>\n\n<met table-row><met table-cell>y</met></met>\n\nPage tail."),
+    ['<p>Page tail.</p>'],
+    ['<td', '<tr', '>x<', '>y<'],
+);
+
+// Backward compatibility: native DokuWiki syntax is untouched.
+assertHtml(
+    'legacy native DokuWiki table syntax inside <met table> still renders exactly as before',
+    renderWiki("<met table variant=\"academic\">\n^ Name ^ Value ^\n| Example | 123 |\n</met>"),
+    ['<met-table variant="academic"><div class="table sectionedit1"><table class="inline">', '<th class="col0">Name</th>', '<td class="col0">Example</td>'],
+    ['<met-table-', 'ignored'],
+);
+
+assertHtml(
+    'legacy syntax with rowspan/colspan (^^ and :::) still renders',
+    renderWiki("<met table>\n^ A ^ Group ^^\n^ ::: ^ x ^ y ^\n| r | 1 | 2 |\n</met>"),
+    ['colspan="2"', 'rowspan="2"'],
+    ['ignored'],
+);
+
+// The task's example, verbatim (single body row), then the full P4 table.
+$specExample = <<<'WIKI'
+<met table
+    variant="modern"
+    title="Table 1"
+    caption="Simulated peak discharge..."
+    width="800"
+    align="center">
+
+    <met table-head>
+        <met table-row>
+            <met table-cell header scope="col" rowspan="2">
+                Scenario
+            </met>
+            <met table-cell header scope="colgroup" colspan="6">
+                $Q_{\mathrm{peak}}\;(\mathrm{m}^{3}\,\mathrm{s}^{-1})$
+            </met>
+            <met table-cell header scope="colgroup" colspan="6">
+                Relative error (%)
+            </met>
+        </met>
+
+        <met table-row>
+            <met table-cell header scope="col">(a)</met>
+            <met table-cell header scope="col">(b)</met>
+            <met table-cell header scope="col">(c)</met>
+            <met table-cell header scope="col">(d)</met>
+            <met table-cell header scope="col">(e)</met>
+            <met table-cell header scope="col">(f)</met>
+            <met table-cell header scope="col">(a)</met>
+            <met table-cell header scope="col">(b)</met>
+            <met table-cell header scope="col">(c)</met>
+            <met table-cell header scope="col">(d)</met>
+            <met table-cell header scope="col">(e)</met>
+            <met table-cell header scope="col">(f)</met>
+        </met>
+    </met>
+
+    <met table-body>
+        <met table-row>
+            <met table-cell header scope="row">Sentinel-1 DA</met>
+            <met table-cell>969</met>
+            <met table-cell>122</met>
+            <met table-cell>425</met>
+            <met table-cell>125</met>
+            <met table-cell>420</met>
+            <met table-cell>300</met>
+            <met table-cell>3.1</met>
+            <met table-cell>39</met>
+            <met table-cell>29</met>
+            <met table-cell>8.3</met>
+            <met table-cell>30</met>
+            <met table-cell>43</met>
+        </met>
+    </met>
+</met>
+WIKI;
+$specHtml = renderWiki($specExample);
+assertHtml(
+    'the task\'s example works exactly as written: grouped LaTeX headers, 12 sub-columns, a row header and 12 values',
+    $specHtml,
+    [
+        '<met-table variant="modern" title="Table 1" caption="Simulated peak discharge..." width="800" align="center">',
+        '<th scope="col" rowspan="2">Scenario</th>',
+        '<th scope="colgroup" colspan="6">$Q_{\mathrm{peak}}\;(\mathrm{m}^{3}\,\mathrm{s}^{-1})$</th>',
+        '<th scope="colgroup" colspan="6">Relative error (%)</th>',
+        '<th scope="row">Sentinel-1 DA</th><td>969</td><td>122</td><td>425</td><td>125</td><td>420</td><td>300</td><td>3.1</td><td>39</td><td>29</td><td>8.3</td><td>30</td><td>43</td>',
+    ],
+    ['<p>', 'ignored'],
+);
+if (preg_match_all('/<th[ >]/', $specHtml) === 16 && preg_match_all('/<td[ >]/', $specHtml) === 12) {
+    echo "  PASS  the example yields 16 header cells and 12 data cells\n";
+} else {
+    $failures++;
+    echo "  FAIL  the example yields 16 header cells and 12 data cells\n";
+}
+
+// Full P4 scientific table (three scenarios x twelve values), composed.
+$p4Rows = [
+    ['Sentinel-1 DA', ['969', '122', '425', '125', '420', '300'], ['3.1', '39', '29', '8.3', '30', '43']],
+    ['ESA CCI DA', ['1015', '142', '460', '130', '450', '320'], ['1.5', '29', '23', '4.1', '25', '39']],
+    ['ParFlow/CLM-OL', ['949', '77', '392', '76', '380', '225'], ['5.1', '61', '34', '36', '36', '51']],
+];
+$letters = ['(a)', '(b)', '(c)', '(d)', '(e)', '(f)'];
+$p4 = '<met table title="Table 1." caption="Simulated peak discharge Q_peak and relative error for six events." width="800" align="center">'
+    . '<met table-head><met table-row>'
+    . '<met table-cell header scope="col" rowspan="2">Scenario</met>'
+    . '<met table-cell header scope="colgroup" colspan="6">$Q_{\mathrm{peak}}\;(\mathrm{m}^{3}\,\mathrm{s}^{-1})$</met>'
+    . '<met table-cell header scope="colgroup" colspan="6">Relative error (%)</met></met><met table-row>';
+foreach ([...$letters, ...$letters] as $letter) {
+    $p4 .= '<met table-cell header scope="col">' . $letter . '</met>';
+}
+$p4 .= '</met></met><met table-body>';
+foreach ($p4Rows as [$scenario, $q, $err]) {
+    $p4 .= '<met table-row><met table-cell header scope="row">' . $scenario . '</met>';
+    foreach ([...$q, ...$err] as $value) {
+        $p4 .= '<met table-cell>' . $value . '</met>';
+    }
+    $p4 .= '</met>';
+}
+$p4 .= '</met></met>';
+$p4Html = renderWiki($p4);
+assertHtml(
+    'the full P4 scientific table (3 scenarios x 12 values) compiles to valid native table HTML',
+    $p4Html,
+    ['</tr><tr><th scope="row">ESA CCI DA</th><td>1015</td>', '<td>39</td></tr><tr><th scope="row">ParFlow/CLM-OL</th>'],
+    ['<p>', 'ignored'],
+);
+
+// Golden file: the exact P4 markup the browser tests load, kept in sync
+// with the plugin by this very comparison (set MET_UPDATE_GOLDEN=1 to
+// rewrite it after an intentional change).
+$goldenDir = getenv('MET_GOLDEN_DIR');
+if ($goldenDir !== false && $goldenDir !== '') {
+    $goldenPath = rtrim($goldenDir, '/') . '/table-composed.golden.html';
+    $fragment = tableFragment($p4Html) . "\n";
+    if (getenv('MET_UPDATE_GOLDEN') === '1') {
+        file_put_contents($goldenPath, $fragment);
+        echo "  INFO  wrote $goldenPath\n";
+    } elseif (is_file($goldenPath) && file_get_contents($goldenPath) === $fragment) {
+        echo "  PASS  the P4 golden fixture used by the browser tests matches the plugin's output\n";
+    } else {
+        $failures++;
+        echo "  FAIL  the P4 golden fixture used by the browser tests is out of date (re-run with MET_UPDATE_GOLDEN=1)\n";
+    }
+} else {
+    echo "  SKIP  golden fixture comparison (MET_GOLDEN_DIR not set)\n";
+}
+
 echo $failures === 0 ? "\nALL CHECKS PASSED\n" : "\n$failures CHECK(S) FAILED\n";
 exit($failures === 0 ? 0 : 1);

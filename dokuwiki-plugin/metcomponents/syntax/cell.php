@@ -25,7 +25,13 @@ require_once __DIR__ . '/../inc/component.php';
  * breaks inside a cell stay plain whitespace and a blank line can never
  * open a paragraph; it also accepts no lists, headings, tables, code
  * blocks, or other met-components - block content in a cell is out of
- * scope, and anything it does not accept simply stays literal text.
+ * scope, and anything it does not accept simply stays literal text. The
+ * same goes for DokuWiki's typography substitutions ((c) -> (c), curly
+ * quotes, 3x4 -> multiplication sign, smileys): a scientific table must
+ * keep "(c)" and an apostrophe inside `$f'(x)$` exactly as typed. A
+ * DokuWiki line break (`\\` followed by whitespace) is still a line break,
+ * which also means a LaTeX `\\` row separator inside a cell must be
+ * written as `\cr` or kept in a `<met math tex="...">` attribute.
  *
  * Whether a cell is legal where it appears (only directly inside
  * `<met table-row>`) is decided by the manifest's `allowedParents` through
@@ -42,6 +48,10 @@ class syntax_plugin_metcomponents_cell extends SyntaxPlugin
     private const STACK_STATUS_KEY = 'metcomponents_cell_stack';
 
     private const OWN_MODE = 'plugin_metcomponents_cell';
+
+    /** DokuWiki typography modes a cell does not apply - see
+     * acceptedModes(). */
+    private const LITERAL_TEXT_MODES = ['entity', 'multiplyentity', 'quotes', 'smiley'];
 
     private static ?array $acceptedModesCache = null;
 
@@ -64,6 +74,16 @@ class syntax_plugin_metcomponents_cell extends SyntaxPlugin
         foreach (['formatting', 'substition'] as $category) {
             foreach ($PARSER_MODES[$category] ?? [] as $mode) {
                 if (strpos($mode, 'plugin_metcomponents_') === 0 && $mode !== 'plugin_metcomponents_inline') {
+                    continue;
+                }
+                // DokuWiki's typography substitutions rewrite cell text:
+                // `(c)` becomes (c), `3x4` becomes a multiplication sign,
+                // a lone apostrophe or a pair of quotes becomes curly
+                // quotes, `8-)` becomes a smiley. In a scientific table
+                // that corrupts panel labels like "(c)" and apostrophes
+                // inside `$f'(x)$` LaTeX before the math engine ever sees
+                // them, so cell text is kept literal.
+                if (in_array($mode, self::LITERAL_TEXT_MODES, true)) {
                     continue;
                 }
                 $modes[] = $mode;
