@@ -19,7 +19,7 @@ async function load(page: Page, html = GOLDEN, javaScript = true) {
     (document.getElementById("host") as HTMLElement).innerHTML = markup;
   }, html);
   if (javaScript) {
-    await expect(page.locator("met-table .met-table__frame")).toHaveCount(1);
+    await expect(page.locator("met-table .met-table__scroll")).toHaveCount(1);
   }
 }
 
@@ -105,7 +105,7 @@ test.describe("composed <met table> output in a real browser", () => {
     await load(page);
     const w = await page.evaluate(() => {
       const host = document.querySelector("met-table") as HTMLElement;
-      const frame = host.querySelector(".met-table__frame") as HTMLElement;
+      const frame = host.querySelector(".met-table__scroll") as HTMLElement;
       const caption = host.querySelector(".met-table__caption") as HTMLElement;
       return {
         caption: caption.getBoundingClientRect().width,

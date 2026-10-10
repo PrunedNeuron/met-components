@@ -52,13 +52,13 @@ export const tableContract = defineComponentContract<TableProps>()({
     variant: {
       attribute: "variant",
       kind: "enum",
-      values: ["modern", "academic", "grid", "bands"],
+      values: ["modern", "academic", "matrix", "contrast", "grid", "bands"],
       default: "modern",
       configurableDefault: false,
       inheritable: false,
       security: "none",
       description:
-        '`"modern"` (default): rounded frame, subtle border and shadow. `"academic"`: minimal journal-style horizontal rules. `"grid"`: full cell borders for dense data. `"bands"`: alternating row backgrounds. Explicit styling props override the preset.',
+        '`"modern"` (default): a rounded, elevated panel with the caption inside it and two softly tinted group-header surfaces. `"academic"`: journal-style horizontal rules on open paper, serif by default, no shadow. `"matrix"`: a joined grid across both header tiers with banded group headings and a neutral first column (column lines `all` by default). `"contrast"`: a dark ink header plane with lighter group panels (column lines `groups` by default). `"grid"` is an alias of `matrix`; `"bands"` is an alias of `modern` with `striped` on (`striped="false"` turns it off). Stripes, column lines, font, density, radius, caption and colors are independent of the variant, and explicit props override the preset.',
     },
     width: {
       attribute: "width",
@@ -147,6 +147,26 @@ export const tableContract = defineComponentContract<TableProps>()({
       security: "none",
       description:
         'Alternating row backgrounds on any variant. `variant="bands"` is striped by default (`striped="false"` turns it off).',
+    },
+    columnLines: {
+      attribute: "column-lines",
+      kind: "enum",
+      values: ["none", "groups", "all"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        'Vertical separators on any variant, across both header tiers: `"none"`, `"groups"` (only between column groups and after the first column) or `"all"`. Defaults to the variant\'s own (`matrix`: `all`, `contrast`: `groups`, others `none`); an explicit value always wins.',
+    },
+    fontFamily: {
+      attribute: "font-family",
+      kind: "enum",
+      values: ["sans", "serif", "mono", "inherit"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        'Typeface for the table and caption, independent of the variant: `"sans"`, `"serif"`, `"mono"`, or `"inherit"` (the surrounding page font). Defaults to the variant\'s own (`academic`: serif, others sans). Math keeps its own math font.',
     },
     borderColor: {
       attribute: "border-color",
@@ -264,11 +284,13 @@ export const tableContract = defineComponentContract<TableProps>()({
     },
     {
       name: "--met-table-border-width",
-      description: "Overrides the `border-width` prop and variant default.",
+      description:
+        "Overrides the `border-width` prop and variant default (for `academic`, the weight of its outer and header rules).",
     },
     {
       name: "--met-table-radius",
-      description: "Overrides the `radius` prop and variant default.",
+      description:
+        "Overrides the `radius` prop and variant default (`0` is valid).",
     },
     {
       name: "--met-table-shadow",
@@ -282,7 +304,7 @@ export const tableContract = defineComponentContract<TableProps>()({
     {
       name: "--met-table-header-background",
       description:
-        "Overrides the `header-background` prop and variant default.",
+        "Overrides the `header-background` prop and variant default (also the surface group tints are mixed into).",
     },
     {
       name: "--met-table-text-color",
@@ -290,17 +312,100 @@ export const tableContract = defineComponentContract<TableProps>()({
       default: "var(--met-color-text)",
     },
     {
-      name: "--met-table-stripe",
-      description: "Background of striped rows.",
+      name: "--met-table-header-text-color",
+      description: "Header text color (top header tier).",
+    },
+    {
+      name: "--met-table-subheader-text-color",
+      description: "Text color of the second and lower header tiers.",
+    },
+    {
+      name: "--met-table-group-a-surface",
+      description:
+        "Base surface of the odd column-group headers (any CSS color, `transparent` removes it). A cell's own `background` always wins.",
+    },
+    {
+      name: "--met-table-group-b-surface",
+      description:
+        "Base surface of the even column-group headers (any CSS color, `transparent` removes it). A cell's own `background` always wins.",
+    },
+    {
+      name: "--met-table-stripe-background",
+      description:
+        "Background of striped rows (`--met-table-stripe` is the older name).",
     },
     {
       name: "--met-table-hover-background",
       description: "Background of a hovered row or cell (`hover-effect`).",
     },
     {
-      name: "--met-table-caption-color",
+      name: "--met-table-hover-duration",
+      description: "Hover transition duration.",
+      default: "var(--met-duration-fast)",
+    },
+    {
+      name: "--met-table-easing",
+      description: "Hover transition easing.",
+      default: "var(--met-easing-standard)",
+    },
+    {
+      name: "--met-table-row-rule-color",
+      description: "Color of the rules between body rows.",
+    },
+    {
+      name: "--met-table-header-rule-color",
+      description: "Color of the rule under the header.",
+    },
+    {
+      name: "--met-table-column-rule-color",
+      description: "Color of the column lines (`column-lines`).",
+    },
+    {
+      name: "--met-table-font-family",
+      description: "Overrides the `font-family` prop and variant default.",
+    },
+    {
+      name: "--met-table-font-size",
+      description: "Table font size.",
+      default: "clamp(12px, 1.65cqi, 13.5px)",
+    },
+    {
+      name: "--met-table-cell-pad-x",
+      description: "Horizontal cell padding.",
+      default: "clamp(3px, 0.71cqi, 7px)",
+    },
+    {
+      name: "--met-table-cell-pad-y",
+      description: "Vertical cell padding (set by `density`).",
+    },
+    {
+      name: "--met-table-label-column-width",
+      description: "Width of the first (row-label) column.",
+      default: "clamp(140px, 20cqi, 180px)",
+    },
+    {
+      name: "--met-table-cell-white-space",
+      description:
+        "Cell wrapping; `normal` lets prose cells wrap instead of scrolling.",
+      default: "nowrap",
+    },
+    {
+      name: "--met-table-caption-text-color",
       description: "Caption text color.",
       default: "var(--met-color-text)",
+    },
+    {
+      name: "--met-table-caption-color",
+      description: "Older name of `--met-table-caption-text-color`.",
+    },
+    {
+      name: "--met-table-caption-background",
+      description: "Caption surface.",
+    },
+    {
+      name: "--met-table-caption-size",
+      description: "Caption font size.",
+      default: "12.5px",
     },
     {
       name: "--met-table-caption-align",

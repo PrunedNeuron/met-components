@@ -1,6 +1,9 @@
 export type TableProps = {
-  /** Visual preset. Explicit styling props still override it. */
-  variant?: "modern" | "academic" | "grid" | "bands";
+  /**
+   * Visual preset. Explicit styling props still override it. `grid` is an
+   * alias of `matrix`, `bands` of `modern` with `striped` on.
+   */
+  variant?: "modern" | "academic" | "matrix" | "contrast" | "grid" | "bands";
   /** `"full"` (default), `"fit"` (shrink to content), or a CSS length (a bare number is px). */
   width?: string;
   /** Exact pixel `max-width`. */
@@ -19,6 +22,10 @@ export type TableProps = {
   align?: "left" | "center" | "right";
   /** Alternating row backgrounds. */
   striped?: boolean;
+  /** Vertical separators: none, between column groups, or every column. */
+  columnLines?: "none" | "groups" | "all";
+  /** Typeface family (math keeps its own font). */
+  fontFamily?: "sans" | "serif" | "mono" | "inherit";
   /** Any CSS color. */
   borderColor?: string;
   /** Border width in px. */

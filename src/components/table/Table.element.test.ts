@@ -39,34 +39,46 @@ describe("<met-table>", () => {
     expect(el.querySelectorAll("td")).toHaveLength(3);
   });
 
-  it("reuses DokuWiki's div.table as the scroll frame, or wraps a bare table", () => {
+  it("builds one shell and reuses DokuWiki's div.table as the scroller, or wraps a bare table", () => {
     const wrapped = mount();
-    const frame = wrapped.querySelector("table")?.parentElement;
-    expect(frame?.className).toContain("table");
-    expect(frame?.classList.contains("met-table__frame")).toBe(true);
+    const scroller = wrapped.querySelector("table")?.parentElement;
+    expect(scroller?.classList.contains("table")).toBe(true);
+    expect(scroller?.classList.contains("met-table__scroll")).toBe(true);
+    // met-table > shell > scroll-wrap > scroller (the DokuWiki div.table)
+    expect(scroller?.parentElement?.className).toBe("met-table__scroll-wrap");
+    expect(scroller?.parentElement?.parentElement?.className).toBe(
+      "met-table__shell",
+    );
+    expect(scroller?.parentElement?.parentElement?.parentElement).toBe(wrapped);
+    expect(wrapped.children).toHaveLength(1);
 
     const bare = mount({}, "<table><tr><td>x</td></tr></table>");
-    const bareFrame = bare.querySelector("table")?.parentElement;
-    expect(bareFrame?.tagName).toBe("DIV");
-    expect(bareFrame?.classList.contains("met-table__frame")).toBe(true);
-    expect(bareFrame?.parentElement).toBe(bare);
+    const bareScroller = bare.querySelector("table")?.parentElement;
+    expect(bareScroller?.tagName).toBe("DIV");
+    expect(bareScroller?.classList.contains("met-table__scroll")).toBe(true);
+    expect(bareScroller?.hasAttribute("data-met-generated")).toBe(true);
+    expect(bareScroller?.parentElement?.className).toBe(
+      "met-table__scroll-wrap",
+    );
   });
 
-  it("generates a caption sibling of the frame, below by default, above on request", () => {
+  it("generates the caption inside the shell, below by default, above on request", () => {
     const el = mount({ title: "Table 1.", caption: "Peak <em>values</em>" });
-    const frame = el.querySelector(".met-table__frame");
+    const shell = el.querySelector(".met-table__shell");
+    const wrap = el.querySelector(".met-table__scroll-wrap");
     const caption = el.querySelector(".met-table__caption");
     expect(caption?.innerHTML).toBe(
       "<strong>Table 1.</strong> Peak <em>values</em>",
     );
-    expect(frame?.nextElementSibling).toBe(caption);
-    expect(caption?.parentElement).toBe(frame?.parentElement);
+    expect(caption?.parentElement).toBe(shell);
+    expect(wrap?.nextElementSibling).toBe(caption);
     expect(el.querySelector("table")?.getAttribute("aria-labelledby")).toBe(
       caption?.id,
     );
 
     el.setAttribute("caption-position", "top");
-    expect(caption?.nextElementSibling).toBe(frame);
+    expect(caption?.nextElementSibling).toBe(wrap);
+    expect(caption?.parentElement).toBe(shell);
   });
 
   it("sanitizes caption markup and removes the caption when cleared", () => {
@@ -147,7 +159,7 @@ describe("<met-table>", () => {
   it("typesets cell math once per table", () => {
     const el = mount();
     expect(typesetMath).toHaveBeenCalledTimes(1);
-    el.setAttribute("variant", "grid");
+    el.setAttribute("variant", "matrix");
     el.setAttribute("caption", "x");
     expect(typesetMath).toHaveBeenCalledTimes(1);
   });
@@ -210,7 +222,7 @@ describe("<met-table>", () => {
     expect(typesetMath).not.toHaveBeenCalled();
   });
 
-  it("keeps the scroll frame observed after being detached and re-attached", () => {
+  it("keeps the scroll region observed after being detached and re-attached", () => {
     const observed: Element[] = [];
     const Original = globalThis.ResizeObserver;
     globalThis.ResizeObserver = class {
@@ -222,11 +234,11 @@ describe("<met-table>", () => {
     } as unknown as typeof ResizeObserver;
     try {
       const el = mount();
-      const frame = el.querySelector(".met-table__frame");
+      const scroller = el.querySelector(".met-table__scroll");
       el.remove();
       observed.length = 0;
       document.body.appendChild(el);
-      expect(observed).toContain(frame);
+      expect(observed).toContain(scroller);
     } finally {
       globalThis.ResizeObserver = Original;
     }
@@ -251,12 +263,13 @@ describe("<met-table>", () => {
     await vi.waitFor(() =>
       expect(el.querySelector(".met-table__caption")?.textContent).toBe("Late"),
     );
-    expect(wrapper.classList.contains("met-table__frame")).toBe(true);
+    expect(wrapper.classList.contains("met-table__scroll")).toBe(true);
+    expect(wrapper.parentElement?.className).toBe("met-table__scroll-wrap");
   });
 
   it("re-enhances a table replaced inside its frame", async () => {
     const el = mount({ "column-align": "left right" });
-    const frame = el.querySelector(".met-table__frame") as HTMLElement;
+    const frame = el.querySelector(".met-table__scroll") as HTMLElement;
     const oldTable = frame.querySelector("table") as HTMLTableElement;
     typesetMath.mockClear();
 
@@ -269,7 +282,7 @@ describe("<met-table>", () => {
         "right",
       ),
     );
-    expect(next.classList.contains("met-table__table")).toBe(true);
+    expect(next.classList.contains("met-table__data")).toBe(true);
     expect(el.querySelector("table")).toBe(next);
     expect(oldTable.isConnected).toBe(false);
     expect(typesetMath).toHaveBeenCalledTimes(1);
@@ -277,7 +290,7 @@ describe("<met-table>", () => {
 
   it("drops the stale aria-labelledby when the caption is removed from an overflowing frame", () => {
     const el = mount({ caption: "Peak" });
-    const frame = el.querySelector(".met-table__frame") as HTMLElement;
+    const frame = el.querySelector(".met-table__scroll") as HTMLElement;
     // jsdom has no layout: fake an overflowing frame.
     Object.defineProperty(frame, "scrollWidth", { value: 500 });
     Object.defineProperty(frame, "clientWidth", { value: 100 });
@@ -325,7 +338,7 @@ describe("<met-table>", () => {
 
   it("removes a generated wrapper and its accessibility state when the table is removed", async () => {
     const el = mount({ caption: "c" }, "<table><tr><td>x</td></tr></table>");
-    const frame = el.querySelector(".met-table__frame") as HTMLElement;
+    const frame = el.querySelector(".met-table__scroll") as HTMLElement;
     Object.defineProperty(frame, "scrollWidth", { value: 500 });
     Object.defineProperty(frame, "clientWidth", { value: 100 });
     el.setAttribute("title", "t");
@@ -333,7 +346,7 @@ describe("<met-table>", () => {
 
     el.querySelector("table")?.remove();
     await vi.waitFor(() =>
-      expect(el.querySelector(".met-table__frame")).toBeNull(),
+      expect(el.querySelector(".met-table__shell")).toBeNull(),
     );
     expect(frame.isConnected).toBe(false);
     expect(frame.hasAttribute("tabindex")).toBe(false);
@@ -342,13 +355,14 @@ describe("<met-table>", () => {
     // A later table is framed exactly once.
     el.insertAdjacentHTML("beforeend", "<table><tr><td>y</td></tr></table>");
     await vi.waitFor(() =>
-      expect(el.querySelectorAll(".met-table__frame")).toHaveLength(1),
+      expect(el.querySelectorAll(".met-table__scroll")).toHaveLength(1),
     );
+    expect(el.querySelectorAll(".met-table__shell")).toHaveLength(1);
   });
 
   it("keeps DokuWiki's own wrapper when its table is removed, clearing its accessibility state", async () => {
     const el = mount({ caption: "c" });
-    const wrapper = el.querySelector(".met-table__frame") as HTMLElement;
+    const wrapper = el.querySelector(".met-table__scroll") as HTMLElement;
     Object.defineProperty(wrapper, "scrollWidth", { value: 500 });
     Object.defineProperty(wrapper, "clientWidth", { value: 100 });
     el.setAttribute("title", "t");
@@ -358,5 +372,127 @@ describe("<met-table>", () => {
     await vi.waitFor(() => expect(wrapper.hasAttribute("role")).toBe(false));
     expect(wrapper.isConnected).toBe(true);
     expect(wrapper.hasAttribute("tabindex")).toBe(false);
+    // The shell is gone and DokuWiki's wrapper is a plain host child again.
+    expect(el.querySelector(".met-table__shell")).toBeNull();
+    expect(wrapper.parentElement).toBe(el);
+    expect(wrapper.classList.contains("met-table__scroll")).toBe(false);
+  });
+
+  it("resolves variants, aliases and column lines to a closed set of attributes", () => {
+    const resolved = (attrs: Record<string, string>) => {
+      const el = mount(attrs);
+      return [
+        el.getAttribute("data-met-variant"),
+        el.getAttribute("data-met-lines"),
+        el.getAttribute("data-met-striped"),
+      ];
+    };
+    expect(resolved({})).toEqual(["modern", "none", "false"]);
+    expect(resolved({ variant: "academic" })).toEqual([
+      "academic",
+      "none",
+      "false",
+    ]);
+    expect(resolved({ variant: "matrix" })).toEqual(["matrix", "all", "false"]);
+    expect(resolved({ variant: "contrast" })).toEqual([
+      "contrast",
+      "groups",
+      "false",
+    ]);
+    // Aliases: grid is matrix; bands is modern with striping on.
+    expect(resolved({ variant: "grid" })).toEqual(["matrix", "all", "false"]);
+    expect(resolved({ variant: "bands" })).toEqual(["modern", "none", "true"]);
+    expect(resolved({ variant: "bands", striped: "false" })[2]).toBe("false");
+    // An explicit column-lines wins over the variant's default; junk does not.
+    expect(resolved({ variant: "matrix", "column-lines": "none" })[1]).toBe(
+      "none",
+    );
+    expect(resolved({ variant: "modern", "column-lines": "all" })[1]).toBe(
+      "all",
+    );
+    expect(resolved({ variant: "contrast", "column-lines": "junk" })[1]).toBe(
+      "groups",
+    );
+    expect(resolved({ variant: "nope" })[0]).toBe("modern");
+  });
+
+  it("marks header tiers, group headers, the label column and column ends from the grid", () => {
+    const el = mount();
+    const attr = (sel: string, name: string) =>
+      el.querySelector(sel)?.getAttribute(name);
+    const row = (n: number) => `tr:nth-child(${n})`;
+    expect(attr(row(1), "data-met-head")).toBe("first");
+    expect(attr(row(2), "data-met-head")).toBe("last");
+    expect(el.querySelector(row(3))?.hasAttribute("data-met-head")).toBe(false);
+
+    // Only a spanning <th> above another header tier is a group header.
+    expect(attr(`${row(1)} > th[colspan]`, "data-met-group")).toBe("a");
+    expect(
+      el.querySelector(`${row(2)} > th`)?.hasAttribute("data-met-group"),
+    ).toBe(false);
+    // Every column-0 cell is a label (the body rows start with a <td> here,
+    // so no label column - see the next test for one that has it).
+    expect(el.querySelector("[data-met-label]")).toBeNull();
+    // The last column is marked on every row, across the rowspan.
+    expect(attr(`${row(1)} > th[colspan]`, "data-met-end")).toBe("");
+    expect(attr(`${row(2)} > th:nth-child(2)`, "data-met-end")).toBe("");
+    expect(attr(`${row(2)} > th:nth-child(1)`, "data-met-end")).toBeNull();
+    expect(attr(`${row(3)} > td:nth-child(3)`, "data-met-end")).toBe("");
+  });
+
+  it("derives group boundaries and the label column for the P4 shape, with no column-count assumptions", () => {
+    const l = (n: number) =>
+      Array.from({ length: n }, (_, i) => `<th>${i}</th>`).join("");
+    const cells = (n: number) =>
+      Array.from({ length: n }, (_, i) => `<td>${i}</td>`).join("");
+    const el = mount(
+      {},
+      `<table>
+<tr><th rowspan="2">S</th><th colspan="3">A</th><th colspan="2">B</th></tr>
+<tr>${l(5)}</tr>
+<tr><th>r</th>${cells(5)}</tr></table>`,
+    );
+    const ends = (r: number) =>
+      [
+        ...(el.querySelectorAll(
+          `tr:nth-child(${r}) > *`,
+        ) as NodeListOf<HTMLElement>),
+      ]
+        .map((c) => (c.hasAttribute("data-met-group-end") ? "|" : "."))
+        .join("");
+    // Boundaries after the label column and after group A; never the last.
+    expect(ends(1)).toBe("||.");
+    expect(ends(2)).toBe("..|..");
+    expect(ends(3)).toBe("|..|..");
+    // The spanning header cell and the body row label.
+    expect(el.querySelectorAll("[data-met-label]")).toHaveLength(2);
+    expect(
+      [...el.querySelectorAll("th[data-met-group]")].map((c) =>
+        c.getAttribute("data-met-group"),
+      ),
+    ).toEqual(["a", "b"]);
+  });
+
+  it("recomputes markers when rows change and never touches authored cell content", async () => {
+    const el = mount({}, "<table><tr><td>a</td><td>b</td></tr></table>");
+    const cell = el.querySelector("td") as HTMLElement;
+    const before = el
+      .querySelector("table")
+      ?.innerHTML.replace(/ data-met-\w+(="[^"]*")?/g, "");
+    expect(cell.hasAttribute("data-met-end")).toBe(false);
+    const row = (el.querySelector("table") as HTMLTableElement).insertRow();
+    row.insertCell().textContent = "c";
+    row.insertCell().textContent = "d";
+    row.insertCell().textContent = "e";
+    await vi.waitFor(() =>
+      expect(row.cells[2]?.hasAttribute("data-met-end")).toBe(true),
+    );
+    // The first row's last cell is no longer the table's last column.
+    expect(
+      (el.querySelector("td:nth-child(2)") as HTMLElement).hasAttribute(
+        "data-met-end",
+      ),
+    ).toBe(false);
+    expect(before).toBe("<tbody><tr><td>a</td><td>b</td></tr></tbody>");
   });
 });

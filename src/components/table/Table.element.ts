@@ -21,6 +21,17 @@ import type { TableProps } from "./Table";
 type TableHost = HTMLElement & Partial<TableProps>;
 
 const ALIGNMENTS = ["left", "center", "right"] as const;
+const VARIANTS = ["modern", "academic", "matrix", "contrast"] as const;
+type Variant = (typeof VARIANTS)[number];
+const COLUMN_LINES = ["none", "groups", "all"] as const;
+type ColumnLines = (typeof COLUMN_LINES)[number];
+/** Column lines a variant draws unless `column-lines` says otherwise. */
+const DEFAULT_LINES: Record<Variant, ColumnLines> = {
+  modern: "none",
+  academic: "none",
+  matrix: "all",
+  contrast: "groups",
+};
 const LENGTH = /^\d+(?:\.\d+)?(?:px|%|rem|em|ch|ex|vw|vh|cm|mm|in|pt)$/;
 const NUMBER = /^\d+(?:\.\d+)?$/;
 
@@ -58,29 +69,104 @@ function toColor(value: string | undefined): string | null {
   return /^[#\w(),.%\s/-]+$/.test(v) ? v : null;
 }
 
+/**
+ * `grid` and `bands` are the pre-redesign names, kept as documented aliases:
+ * `grid` is `matrix`; `bands` is `modern` (its default stripes are applied
+ * in `#syncVars`).
+ */
+function resolveVariant(value: string | undefined): Variant {
+  if (value === "grid") return "matrix";
+  if (value === "bands") return "modern";
+  return (VARIANTS as readonly string[]).includes(value ?? "")
+    ? (value as Variant)
+    : "modern";
+}
+
+/** Writes an attribute only when it changes (or removes it for `null`). */
+function setAttr(el: Element, name: string, value: string | null): void {
+  if (value === null) {
+    if (el.hasAttribute(name)) el.removeAttribute(name);
+  } else if (el.getAttribute(name) !== value) {
+    el.setAttribute(name, value);
+  }
+}
+
 function tokens(value: string | undefined): string[] {
   return value?.trim() ? value.trim().split(/\s+/) : [];
 }
 
+type Slot = { cell: HTMLTableCellElement; row: number; col: number };
+
+/**
+ * Places every cell on the row/column grid, so `rowspan`/`colspan` cells
+ * land on the right columns. This is the one thing CSS cannot derive: a
+ * cell's column index (and so which cells end a column group or the table).
+ */
+function mapGrid(rows: readonly HTMLTableRowElement[]): {
+  slots: Slot[];
+  columns: number;
+} {
+  const taken: boolean[][] = [];
+  const slots: Slot[] = [];
+  let columns = 0;
+  rows.forEach((row, r) => {
+    let col = 0;
+    for (const cell of row.cells) {
+      while (taken[r]?.[col]) col++;
+      for (let dr = 0; dr < cell.rowSpan; dr++) {
+        taken[r + dr] ??= [];
+        for (let dc = 0; dc < cell.colSpan; dc++) {
+          (taken[r + dr] as boolean[])[col + dc] = true;
+        }
+      }
+      slots.push({ cell, row: r, col });
+      col += cell.colSpan;
+      columns = Math.max(columns, col);
+    }
+  });
+  return { slots, columns };
+}
+
+/**
+ * Header tiers: a `<thead>`'s rows, else (DokuWiki emits none) the leading
+ * rows made only of `<th>` that precede the first row holding a `<td>`.
+ */
+function headerRows(
+  table: HTMLTableElement,
+  rows: readonly HTMLTableRowElement[],
+): Set<HTMLTableRowElement> {
+  if (table.tHead?.rows.length) return new Set(table.tHead.rows);
+  const firstData = rows.findIndex((row) =>
+    [...row.cells].some((cell) => cell.tagName === "TD"),
+  );
+  return new Set(firstData > 0 ? rows.slice(0, firstData) : []);
+}
+
 /**
  * `<met-table>` enhances the one authored table it wraps, in place:
- * - frames it in a horizontally scrollable region (DokuWiki's own
- *   `div.table` wrapper when present),
- * - generates a caption as a sibling of that frame - so frame and caption
- *   are always exactly as wide as the host, on any viewport,
+ * - builds one shell around it (`met-table > .met-table__shell`) holding a
+ *   horizontally scrollable region (DokuWiki's own `div.table` wrapper when
+ *   present, reused as `.met-table__scroll`) and the generated caption, so
+ *   the caption is inside the same surface and only the table scrolls,
+ * - marks what CSS cannot derive from the table itself (header tiers,
+ *   column groups, the label column, the last column) as `data-met-*`,
  * - applies `column-widths`/`column-align`, typesets math in cells once,
  * - and plays the optional entrance animation.
  * Every step is idempotent so attribute edits and late-arriving children
  * (parser-created elements connect before their content) just re-run it.
- * Appearance is entirely `inc/table.css`; JS only writes private custom
- * properties for values CSS can't express as attribute selectors.
+ * Authored cell content is never rewritten. Appearance is entirely
+ * `inc/table.css`; JS only writes private custom properties for values CSS
+ * can't express as attribute selectors.
  */
 class TableBehavior implements LightElementBehavior {
   readonly #host: TableHost;
   readonly #children: MutationObserver;
   readonly #resize: ResizeObserver;
+  readonly #onScroll = (): void => this.#syncScrollable();
   #table: HTMLTableElement | null = null;
-  #frame: HTMLElement | null = null;
+  #shell: HTMLElement | null = null;
+  #wrap: HTMLElement | null = null;
+  #scroller: HTMLElement | null = null;
   #caption: HTMLElement | null = null;
   #captionHtml = "";
   #typeset = new WeakSet<HTMLTableElement>();
@@ -97,9 +183,18 @@ class TableBehavior implements LightElementBehavior {
 
   connected(): void {
     this.#observe();
-    // disconnected() stops the resize observer; an already-framed table
-    // that is re-inserted must be watched again.
-    if (this.#frame) this.#resize.observe(this.#frame);
+    // disconnected() stops both observers; an already-enhanced table that is
+    // re-inserted must be watched again.
+    this.#watchScroller();
+  }
+
+  #watchScroller(): void {
+    if (this.#scroller) {
+      this.#resize.observe(this.#scroller);
+      this.#scroller.addEventListener("scroll", this.#onScroll, {
+        passive: true,
+      });
+    }
     if (this.#table) this.#resize.observe(this.#table);
   }
 
@@ -112,10 +207,10 @@ class TableBehavior implements LightElementBehavior {
         characterData: true,
       });
       // The table may also be swapped out through its stable wrapper
-      // (`frame.replaceChildren(newTable)`): the old table cannot report
-      // its own removal, so watch the frame's direct children too.
-      if (this.#frame && this.#frame !== this.#host) {
-        this.#children.observe(this.#frame, { childList: true });
+      // (`scroller.replaceChildren(newTable)`): the old table cannot report
+      // its own removal, so watch the scroller's direct children too.
+      if (this.#scroller) {
+        this.#children.observe(this.#scroller, { childList: true });
       }
     } else {
       // No table yet: it may still arrive inside an existing wrapper
@@ -181,6 +276,7 @@ class TableBehavior implements LightElementBehavior {
   disconnected(): void {
     this.#children.disconnect();
     this.#resize.disconnect();
+    this.#scroller?.removeEventListener("scroll", this.#onScroll);
     this.#stopAnimation();
     // Typesetting that was in flight (or done) while attached may have
     // adopted its stylesheet into a root this table no longer belongs to;
@@ -192,9 +288,9 @@ class TableBehavior implements LightElementBehavior {
     // Our own DOM changes below must not re-trigger this.
     this.#children.disconnect();
     this.#syncVars();
-    this.#syncFrame();
+    this.#syncShell();
     this.#syncCaption();
-    this.#syncColumns();
+    this.#syncGrid();
     this.#syncTypeset();
     this.#syncScrollable();
     this.#syncAnimation();
@@ -209,10 +305,20 @@ class TableBehavior implements LightElementBehavior {
 
   #syncVars(): void {
     const h = this.#host;
-    // The parsed boolean (every false spelling), resolved against the
-    // variant's own default - table.css keys off this, not the raw attribute.
+    const variant = resolveVariant(h.variant);
+    // Resolved presets, so table.css keys off a closed set of values: the
+    // legacy aliases, the parsed boolean (every false spelling) and the
+    // variant's own default column lines. `bands` is `modern` + stripes
+    // unless `striped` says otherwise.
     const striped = h.striped ?? h.variant === "bands";
-    h.setAttribute("data-met-striped", String(striped));
+    const lines = (COLUMN_LINES as readonly string[]).includes(
+      h.columnLines ?? "",
+    )
+      ? (h.columnLines as ColumnLines)
+      : DEFAULT_LINES[variant];
+    setAttr(h, "data-met-variant", variant);
+    setAttr(h, "data-met-striped", String(striped));
+    setAttr(h, "data-met-lines", lines);
     const width = h.width?.trim();
     this.#setVar(
       "width",
@@ -248,60 +354,126 @@ class TableBehavior implements LightElementBehavior {
     );
   }
 
-  #syncFrame(): void {
-    const table = this.#host.querySelector("table");
+  /**
+   * Builds (once) `.met-table__shell > .met-table__scroll-wrap >
+   * .met-table__scroll > table`. DokuWiki's own `div.table` is reused as the
+   * scroller; otherwise one is generated. Moves nodes, never rewrites them.
+   */
+  #syncShell(): void {
+    const host = this.#host;
+    // `host.replaceChildren(...)` / `innerHTML` detached the whole shell.
+    if (this.#shell && this.#shell.parentElement !== host) {
+      this.#dropShell();
+    }
+    const table = host.querySelector("table");
     if (table !== this.#table) {
       this.#resize.disconnect();
-      const previous = this.#frame;
       this.#table = table;
-      this.#frame = null;
-      // The table is gone (not merely replaced inside the same frame):
-      // don't leave a focusable empty scroll region, or a generated
-      // wrapper that a later table would then be framed a second time by.
-      if (previous && !(table && previous.contains(table))) {
-        this.#releaseFrame(previous);
+    }
+    if (!table) {
+      this.#releaseShell();
+      return;
+    }
+
+    if (!this.#scroller?.contains(table)) {
+      const parent = table.parentElement as HTMLElement;
+      let scroller: HTMLElement;
+      if (
+        parent.matches(".table") &&
+        (parent.parentElement === host || parent.parentElement === this.#wrap)
+      ) {
+        scroller = parent;
+      } else {
+        scroller = document.createElement("div");
+        scroller.setAttribute("data-met-generated", "");
+        table.before(scroller);
+        scroller.append(table);
+      }
+      this.#bindScroller(scroller);
+    }
+    const scroller = this.#scroller as HTMLElement;
+    table.classList.add("met-table__data");
+
+    if (!this.#shell) {
+      this.#shell = document.createElement("div");
+      this.#shell.className = "met-table__shell";
+      this.#wrap = document.createElement("div");
+      this.#wrap.className = "met-table__scroll-wrap";
+      this.#shell.append(this.#wrap);
+      scroller.before(this.#shell);
+    }
+    if (scroller.parentElement !== this.#wrap) {
+      (this.#wrap as HTMLElement).append(scroller);
+    }
+    this.#watchScroller();
+  }
+
+  /** Makes `scroller` the scroll region, retiring the previous one. */
+  #bindScroller(scroller: HTMLElement): void {
+    const previous = this.#scroller;
+    if (previous && previous !== scroller) {
+      this.#retireScroller(previous);
+      // An authored wrapper that is not ours stays where it was.
+      if (!previous.hasAttribute("data-met-generated")) {
+        this.#shell?.before(previous);
+      } else if (previous.parentElement) {
+        previous.remove();
       }
     }
-    if (!table) return;
+    scroller.classList.add("met-table__scroll");
+    this.#scroller = scroller;
+  }
 
-    if (!this.#frame?.contains(table)) {
-      const parent = table.parentElement as HTMLElement;
-      let frame: HTMLElement;
-      if (parent.parentElement === this.#host && parent.matches(".table")) {
-        frame = parent;
-      } else {
-        frame = document.createElement("div");
-        frame.setAttribute("data-met-generated", "");
-        table.before(frame);
-        frame.append(table);
-      }
-      frame.classList.add("met-table__frame");
-      table.classList.add("met-table__table");
-      this.#frame = frame;
-      this.#resize.observe(frame);
-      this.#resize.observe(table);
+  #retireScroller(scroller: HTMLElement): void {
+    scroller.removeEventListener("scroll", this.#onScroll);
+    scroller.classList.remove("met-table__scroll");
+    for (const attr of ["tabindex", "role", "aria-label", "aria-labelledby"]) {
+      scroller.removeAttribute(attr);
     }
   }
 
-  #releaseFrame(frame: HTMLElement): void {
-    for (const attr of ["tabindex", "role", "aria-label", "aria-labelledby"]) {
-      frame.removeAttribute(attr);
+  #dropShell(): void {
+    this.#shell = null;
+    this.#wrap = null;
+    this.#caption?.remove();
+    this.#captionHtml = "";
+    if (this.#scroller) this.#retireScroller(this.#scroller);
+    this.#scroller = null;
+  }
+
+  /** The table is gone: undo the shell without leaving a focusable remnant. */
+  #releaseShell(): void {
+    const shell = this.#shell;
+    const scroller = this.#scroller;
+    this.#caption?.remove();
+    this.#caption = null;
+    this.#captionHtml = "";
+    if (scroller) this.#retireScroller(scroller);
+    if (shell?.parentElement === this.#host) {
+      // Only a wrapper this component created is removed; DokuWiki's own
+      // `div.table` stays (and is reused if a table comes back).
+      const kept = !scroller
+        ? []
+        : scroller.hasAttribute("data-met-generated")
+          ? [...scroller.childNodes]
+          : [scroller];
+      shell.replaceWith(...kept);
     }
-    // Only a wrapper this component created is removed; DokuWiki's own
-    // `div.table` stays (and is reused if a table comes back).
-    if (frame.hasAttribute("data-met-generated")) {
-      frame.replaceWith(...frame.childNodes);
-    }
+    this.#shell = null;
+    this.#wrap = null;
+    this.#scroller = null;
   }
 
   #syncCaption(): void {
     const h = this.#host;
-    const frame = this.#frame;
-    const html = frame
-      ? sanitizeRichText(tableCaptionHtml(h.title, h.caption))
-      : "";
+    const shell = this.#shell;
+    const wrap = this.#wrap;
+    const html =
+      shell && wrap
+        ? sanitizeRichText(tableCaptionHtml(h.title, h.caption))
+        : "";
 
-    if (!html || !frame) {
+    if (!html || !shell || !wrap) {
       this.#caption?.remove();
       this.#caption = null;
       this.#captionHtml = "";
@@ -321,9 +493,9 @@ class TableBehavior implements LightElementBehavior {
       postProcess(caption, html);
     }
     if (h.captionPosition === "top") {
-      if (caption.nextElementSibling !== frame) frame.before(caption);
-    } else if (caption.previousElementSibling !== frame) {
-      frame.after(caption);
+      if (caption.nextElementSibling !== wrap) wrap.before(caption);
+    } else if (caption.previousElementSibling !== wrap) {
+      wrap.after(caption);
     }
     if (this.#table && !this.#table.hasAttribute("aria-labelledby")) {
       this.#table.setAttribute("aria-labelledby", caption.id);
@@ -337,7 +509,12 @@ class TableBehavior implements LightElementBehavior {
     }
   }
 
-  #syncColumns(): void {
+  /**
+   * One walk over the row/column grid for everything that depends on a
+   * cell's column: `column-widths`, `column-align`, and the markers
+   * table.css needs and cannot derive (`data-met-*`, see its header).
+   */
+  #syncGrid(): void {
     const table = this.#table;
     if (!table) return;
 
@@ -354,81 +531,140 @@ class TableBehavior implements LightElementBehavior {
       table.prepend(colgroup);
     }
 
-    for (const cell of table.querySelectorAll("[data-met-align]")) {
-      cell.removeAttribute("data-met-align");
-    }
+    const rows = [...table.rows];
+    const { slots, columns } = mapGrid(rows);
+    const head = headerRows(table, rows);
+    const headRows = rows.filter((row) => head.has(row));
     const aligns = tokens(this.#host.columnAlign).map((t) =>
       (ALIGNMENTS as readonly string[]).includes(t) ? t : null,
     );
-    if (!aligns.some(Boolean)) return;
 
-    // Walk the row/col grid so rowspan/colspan cells land in the right
-    // column. Only single-column cells take a column alignment; spanning
-    // (group) headers keep their own, and an author's explicit DokuWiki
-    // alignment class always wins.
-    const taken: boolean[][] = [];
-    [...table.rows].forEach((row, r) => {
-      let col = 0;
-      for (const cell of row.cells) {
-        while (taken[r]?.[col]) col++;
-        for (let dr = 0; dr < cell.rowSpan; dr++) {
-          taken[r + dr] ??= [];
-          for (let dc = 0; dc < cell.colSpan; dc++) {
-            (taken[r + dr] as boolean[])[col + dc] = true;
-          }
-        }
-        const align = aligns[col];
-        if (
-          align &&
+    // A row-header column: every column-0 cell is then a label.
+    const labelled = slots.some(
+      (s) =>
+        s.col === 0 &&
+        s.cell.tagName === "TH" &&
+        !head.has(rows[s.row] as HTMLTableRowElement),
+    );
+    // Group headers: spanning `<th>` in a header tier that has another tier
+    // below it. Alternating tone is what makes adjacent groups legible.
+    const groupTone = new Map<HTMLTableCellElement, "a" | "b">();
+    const boundaries = new Set<number>();
+    if (labelled) boundaries.add(0);
+    for (const slot of slots) {
+      const tier = headRows.indexOf(rows[slot.row] as HTMLTableRowElement);
+      if (
+        tier >= 0 &&
+        tier < headRows.length - 1 &&
+        slot.cell.tagName === "TH" &&
+        slot.cell.colSpan > 1
+      ) {
+        groupTone.set(slot.cell, groupTone.size % 2 === 0 ? "a" : "b");
+        boundaries.add(slot.col + slot.cell.colSpan - 1);
+      }
+    }
+    boundaries.delete(columns - 1);
+
+    rows.forEach((row) => {
+      const tier = headRows.indexOf(row);
+      setAttr(
+        row,
+        "data-met-head",
+        tier < 0
+          ? null
+          : [
+              tier === 0 ? "first" : "",
+              tier === headRows.length - 1 ? "last" : "",
+              headRows.length === 1 ? "single" : "",
+            ]
+              .filter(Boolean)
+              .join(" "),
+      );
+    });
+
+    for (const { cell, col } of slots) {
+      const end = col + cell.colSpan - 1;
+      setAttr(cell, "data-met-group", groupTone.get(cell) ?? null);
+      setAttr(
+        cell,
+        "data-met-label",
+        labelled && col === 0 && cell.colSpan === 1 ? "" : null,
+      );
+      setAttr(cell, "data-met-group-end", boundaries.has(end) ? "" : null);
+      setAttr(cell, "data-met-end", end === columns - 1 ? "" : null);
+      // Only single-column cells take a column alignment; spanning (group)
+      // headers keep their own, and an author's explicit DokuWiki alignment
+      // class always wins.
+      const align = aligns[col];
+      setAttr(
+        cell,
+        "data-met-align",
+        align &&
           cell.colSpan === 1 &&
           !cell.matches(".leftalign, .centeralign, .rightalign")
-        ) {
-          cell.setAttribute("data-met-align", align);
-        }
-        col += cell.colSpan;
-      }
-    });
+          ? align
+          : null,
+      );
+    }
   }
 
   #syncTypeset(): void {
     const table = this.#table;
-    const frame = this.#frame;
+    const scroller = this.#scroller;
     // Not while detached: the math stylesheet is adopted into the root the
     // table lives in, which a detached table does not have yet.
     if (
       !table ||
-      !frame ||
+      !scroller ||
       !this.#host.isConnected ||
       this.#typeset.has(table)
     ) {
       return;
     }
     this.#typeset.add(table);
-    enhanceRichDom(frame);
+    enhanceRichDom(scroller);
   }
 
-  /** A horizontally scrolling region must be keyboard-reachable and named. */
+  /**
+   * A horizontally scrolling region must be keyboard-reachable and named,
+   * and the wrapper shows a fade only on the side that has more to reveal.
+   */
   #syncScrollable(): void {
-    const frame = this.#frame;
-    if (!frame) return;
-    if (frame.scrollWidth > frame.clientWidth) {
-      frame.tabIndex = 0;
-      frame.setAttribute("role", "region");
+    const scroller = this.#scroller;
+    if (!scroller) return;
+    const max = scroller.scrollWidth - scroller.clientWidth;
+    const overflow = max > 1;
+    if (overflow) {
+      setAttr(scroller, "tabindex", "0");
+      setAttr(scroller, "role", "region");
       if (this.#caption) {
-        frame.setAttribute("aria-labelledby", this.#caption.id);
-        frame.removeAttribute("aria-label");
+        setAttr(scroller, "aria-labelledby", this.#caption.id);
+        setAttr(scroller, "aria-label", null);
       } else {
-        frame.setAttribute("aria-label", "Scrollable table");
-        // A caption removed since the frame was last named must not leave
+        setAttr(scroller, "aria-label", "Scrollable table");
+        // A caption removed since the region was last named must not leave
         // a dangling reference to its (deleted) id.
-        frame.removeAttribute("aria-labelledby");
+        setAttr(scroller, "aria-labelledby", null);
       }
     } else {
-      frame.removeAttribute("tabindex");
-      frame.removeAttribute("role");
-      frame.removeAttribute("aria-label");
-      frame.removeAttribute("aria-labelledby");
+      for (const attr of [
+        "tabindex",
+        "role",
+        "aria-label",
+        "aria-labelledby",
+      ]) {
+        setAttr(scroller, attr, null);
+      }
     }
+    const wrap = this.#wrap;
+    if (!wrap) return;
+    // `scrollLeft` is 0 at the start edge and negative toward the end in RTL.
+    const x = scroller.scrollLeft;
+    const rtl = getComputedStyle(scroller).direction === "rtl";
+    const hiddenLeft = rtl ? max + x : x;
+    const hiddenRight = rtl ? -x : max - x;
+    setAttr(wrap, "data-left", String(overflow && hiddenLeft > 1));
+    setAttr(wrap, "data-right", String(overflow && hiddenRight > 1));
   }
 
   #syncAnimation(): void {
