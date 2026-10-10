@@ -227,8 +227,17 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
         foreach (metcomponents_component_manifest::componentsByAuthoring('flow', 'stack') as $name => $entry) {
             $quotedName = preg_quote($name, '/');
 
+            // A component with a composed authoring form (`table`)
+            // yields to syntax/container.php's pattern when its first
+            // child is one of the composed parts - the exact complement
+            // of that pattern's lookahead.
+            $composedFirst = metcomponents_component_manifest::composedFirstChildAlternation($name);
+            $notComposed = $composedFirst === ''
+                ? ''
+                : '(?!\s*<(?:met|wc)\s+(?:' . $composedFirst . ')(?:\s|>))';
+
             $this->Lexer->addEntryPattern(
-                '<(?:met|wc)\s+(?=' . $quotedName . '(?:\s|>))' . $token . '*>',
+                '<(?:met|wc)\s+(?=' . $quotedName . '(?:\s|>))' . $token . '*>' . $notComposed,
                 $mode,
                 self::OWN_MODE,
             );

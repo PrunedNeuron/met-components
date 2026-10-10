@@ -44,6 +44,9 @@ export const tableContract = defineComponentContract<TableProps>()({
     ],
     allowedChildren: ["table-head", "table-body", "table-foot"],
     requiredChildren: ["table-body"],
+    // An illegal composed table (e.g. inside a figure-grid) is discarded
+    // whole, since its parts are only valid inside a table.
+    onInvalid: "suppress",
   },
   props: {
     variant: {
