@@ -290,4 +290,73 @@ describe("<met-table>", () => {
     expect(frame.hasAttribute("aria-labelledby")).toBe(false);
     expect(frame.getAttribute("aria-label")).toBe("Scrollable table");
   });
+
+  it("re-typesets a cell whose text gains math delimiters, but ignores edits inside typeset output", async () => {
+    const el = mount();
+    const cell = el.querySelector("td") as HTMLTableCellElement;
+    typesetMath.mockClear();
+
+    cell.textContent = "$x$";
+    await vi.waitFor(() => expect(typesetMath).toHaveBeenCalledTimes(1));
+
+    // What MathJax/KaTeX do to a cell: add typeset output, then touch it.
+    typesetMath.mockClear();
+    const math = document.createElement("mjx-container");
+    cell.append(math);
+    math.append(document.createTextNode("$not-authored$"));
+    (math.firstChild as Text).data = "$still-not-authored$";
+    await new Promise((r) => setTimeout(r, 20));
+    expect(typesetMath).not.toHaveBeenCalled();
+
+    // Plain text edits without delimiters do not retrigger either.
+    (cell.firstChild as Text).data = "no math";
+    await new Promise((r) => setTimeout(r, 20));
+    expect(typesetMath).not.toHaveBeenCalled();
+  });
+
+  it("typesets again after being detached and re-attached", () => {
+    const el = mount();
+    expect(typesetMath).toHaveBeenCalledTimes(1);
+    el.remove();
+    typesetMath.mockClear();
+    document.body.appendChild(el);
+    expect(typesetMath).toHaveBeenCalledTimes(1);
+  });
+
+  it("removes a generated wrapper and its accessibility state when the table is removed", async () => {
+    const el = mount({ caption: "c" }, "<table><tr><td>x</td></tr></table>");
+    const frame = el.querySelector(".met-table__frame") as HTMLElement;
+    Object.defineProperty(frame, "scrollWidth", { value: 500 });
+    Object.defineProperty(frame, "clientWidth", { value: 100 });
+    el.setAttribute("title", "t");
+    expect(frame.getAttribute("role")).toBe("region");
+
+    el.querySelector("table")?.remove();
+    await vi.waitFor(() =>
+      expect(el.querySelector(".met-table__frame")).toBeNull(),
+    );
+    expect(frame.isConnected).toBe(false);
+    expect(frame.hasAttribute("tabindex")).toBe(false);
+    expect(el.querySelector(".met-table__caption")).toBeNull();
+
+    // A later table is framed exactly once.
+    el.insertAdjacentHTML("beforeend", "<table><tr><td>y</td></tr></table>");
+    await vi.waitFor(() =>
+      expect(el.querySelectorAll(".met-table__frame")).toHaveLength(1),
+    );
+  });
+
+  it("keeps DokuWiki's own wrapper when its table is removed, clearing its accessibility state", async () => {
+    const el = mount({ caption: "c" });
+    const wrapper = el.querySelector(".met-table__frame") as HTMLElement;
+    Object.defineProperty(wrapper, "scrollWidth", { value: 500 });
+    Object.defineProperty(wrapper, "clientWidth", { value: 100 });
+    el.setAttribute("title", "t");
+    expect(wrapper.getAttribute("role")).toBe("region");
+
+    wrapper.querySelector("table")?.remove();
+    await vi.waitFor(() => expect(wrapper.hasAttribute("role")).toBe(false));
+    expect(wrapper.isConnected).toBe(true);
+    expect(wrapper.hasAttribute("tabindex")).toBe(false);
+  });
 });

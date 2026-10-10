@@ -5,6 +5,7 @@ import {
 } from "../../custom-elements/defineMetLightElement";
 import {
   buildCaptionHtml,
+  mightContainMath,
   postProcess,
   sanitizeRichText,
   typesetMath,
@@ -105,7 +106,11 @@ class TableBehavior implements LightElementBehavior {
   #observe(): void {
     this.#children.observe(this.#host, { childList: true });
     if (this.#table) {
-      this.#children.observe(this.#table, { childList: true, subtree: true });
+      this.#children.observe(this.#table, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
       // The table may also be swapped out through its stable wrapper
       // (`frame.replaceChildren(newTable)`): the old table cannot report
       // its own removal, so watch the frame's direct children too.
@@ -116,16 +121,21 @@ class TableBehavior implements LightElementBehavior {
       // No table yet: it may still arrive inside an existing wrapper
       // (DokuWiki's `div.table`), which a host-only observer would miss.
       for (const child of this.#host.children) {
-        this.#children.observe(child, { childList: true, subtree: true });
+        this.#children.observe(child, {
+          childList: true,
+          subtree: true,
+          characterData: true,
+        });
       }
     }
   }
 
   /**
-   * Re-enhances on host child changes and on rows/cells arriving or
-   * leaving inside the table. Ignores everything else in the table's
-   * subtree: MathJax rewrites cell contents asynchronously (spans,
-   * `mjx-container`), and reacting to that would loop.
+   * Re-enhances on host child changes, on rows/cells arriving or leaving
+   * inside the table, and on authored text that gains math delimiters
+   * (`cell.textContent = "$x$"`). Ignores everything produced inside
+   * typeset output: MathJax/KaTeX rewrite cell contents asynchronously
+   * (`mjx-container`, split text nodes), and reacting to that would loop.
    */
   #onMutations(records: MutationRecord[]): void {
     const structural = (nodes: NodeList) =>
@@ -136,11 +146,30 @@ class TableBehavior implements LightElementBehavior {
           n instanceof HTMLTableRowElement ||
           n instanceof HTMLTableSectionElement,
       );
+    const insideMath = (node: Node) =>
+      // `mjx-container` holds all of MathJax's output (its assistive MathML
+      // and every other `mjx-*` element are descendants of it).
+      (node instanceof Element ? node : node.parentElement)?.closest(
+        "mjx-container, .katex",
+      ) != null;
+    const authoredMath = (r: MutationRecord) => {
+      if (insideMath(r.target)) return false;
+      if (r.type === "characterData") {
+        return mightContainMath((r.target as CharacterData).data);
+      }
+      return [...r.addedNodes].some(
+        (n) => n instanceof Text && mightContainMath(n.data),
+      );
+    };
     let tableChanged = false;
     let hostChanged = false;
     for (const r of records) {
       if (r.target === this.#host) hostChanged = true;
-      else if (structural(r.addedNodes) || structural(r.removedNodes)) {
+      else if (
+        structural(r.addedNodes) ||
+        structural(r.removedNodes) ||
+        authoredMath(r)
+      ) {
         tableChanged = true;
       }
     }
@@ -153,6 +182,10 @@ class TableBehavior implements LightElementBehavior {
     this.#children.disconnect();
     this.#resize.disconnect();
     this.#stopAnimation();
+    // Typesetting that was in flight (or done) while attached may have
+    // adopted its stylesheet into a root this table no longer belongs to;
+    // reattaching must run the (idempotent) typeset again.
+    this.#typeset = new WeakSet();
   }
 
   update(): void {
@@ -219,8 +252,15 @@ class TableBehavior implements LightElementBehavior {
     const table = this.#host.querySelector("table");
     if (table !== this.#table) {
       this.#resize.disconnect();
+      const previous = this.#frame;
       this.#table = table;
       this.#frame = null;
+      // The table is gone (not merely replaced inside the same frame):
+      // don't leave a focusable empty scroll region, or a generated
+      // wrapper that a later table would then be framed a second time by.
+      if (previous && !(table && previous.contains(table))) {
+        this.#releaseFrame(previous);
+      }
     }
     if (!table) return;
 
@@ -231,6 +271,7 @@ class TableBehavior implements LightElementBehavior {
         frame = parent;
       } else {
         frame = document.createElement("div");
+        frame.setAttribute("data-met-generated", "");
         table.before(frame);
         frame.append(table);
       }
@@ -239,6 +280,17 @@ class TableBehavior implements LightElementBehavior {
       this.#frame = frame;
       this.#resize.observe(frame);
       this.#resize.observe(table);
+    }
+  }
+
+  #releaseFrame(frame: HTMLElement): void {
+    for (const attr of ["tabindex", "role", "aria-label", "aria-labelledby"]) {
+      frame.removeAttribute(attr);
+    }
+    // Only a wrapper this component created is removed; DokuWiki's own
+    // `div.table` stays (and is reused if a table comes back).
+    if (frame.hasAttribute("data-met-generated")) {
+      frame.replaceWith(...frame.childNodes);
     }
   }
 
@@ -341,7 +393,16 @@ class TableBehavior implements LightElementBehavior {
   #syncTypeset(): void {
     const table = this.#table;
     const frame = this.#frame;
-    if (!table || !frame || this.#typeset.has(table)) return;
+    // Not while detached: the math stylesheet is adopted into the root the
+    // table lives in, which a detached table does not have yet.
+    if (
+      !table ||
+      !frame ||
+      !this.#host.isConnected ||
+      this.#typeset.has(table)
+    ) {
+      return;
+    }
     this.#typeset.add(table);
     typesetMath(frame, frame.innerHTML);
   }

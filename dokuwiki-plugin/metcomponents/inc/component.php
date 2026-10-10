@@ -584,6 +584,87 @@ final class metcomponents_component_manifest
         return (bool) $stack[count($stack) - 1]['valid'];
     }
 
+    /** The syntax classes whose scopes can open a render buffer. */
+    private const SCOPE_PLUGINS = ['metcomponents_flow', 'metcomponents_container', 'metcomponents_cell'];
+
+    /**
+     * Closes, at the end of the document, every scope whose renderer opened a
+     * render buffer but that DokuWiki never closed.
+     *
+     * DokuWiki runs an unclosed container to the end of the input WITHOUT an
+     * EXIT instruction. Most components don't care, but a scope that swaps
+     * `$renderer->doc` for a scratch buffer on ENTER (an invalid
+     * `onInvalid: "suppress"` part, an invalid flow wrapper, a composed table
+     * held back until its closing tag) would never restore it, throwing away
+     * everything rendered before it. Called from action.php on
+     * `PARSER_HANDLER_DONE` - `Handler::finalize()`, before the document
+     * start/end instructions are added, so the repaired list is what gets
+     * cached. Pairs our ENTER/EXIT instructions on a stack and appends a
+     * synthetic EXIT (innermost first, built from the ENTER's own data) for
+     * each ENTER left open that opened a buffer. Scopes that open no buffer
+     * are left exactly as they were.
+     *
+     * @param array $calls the handler's final instruction list
+     */
+    public static function repairUnclosedScopes(array &$calls): void
+    {
+        $open = [];
+        foreach ($calls as $call) {
+            if (($call[0] ?? null) !== 'plugin') {
+                continue;
+            }
+            [$plugin, $data, $state] = $call[1] + [null, [], null];
+            if (!in_array($plugin, self::SCOPE_PLUGINS, true) || !is_array($data)) {
+                continue;
+            }
+            if ($state === DOKU_LEXER_ENTER) {
+                if ($open !== [] && ($data['valid'] ?? true)) {
+                    $open[count($open) - 1]['seen'][$data['name'] ?? ''] = true;
+                }
+                $open[] = ['plugin' => $plugin, 'data' => $data, 'seen' => []];
+            } elseif ($state === DOKU_LEXER_EXIT) {
+                array_pop($open);
+            }
+        }
+        if ($open === []) {
+            return;
+        }
+
+        $last = end($calls);
+        $pos = is_array($last) ? ($last[2] ?? 0) : 0;
+        foreach (array_reverse($open) as $frame) {
+            $data = $frame['data'];
+            $name = (string) ($data['name'] ?? '');
+            $valid = (bool) ($data['valid'] ?? true);
+            $suppressionStarted = (bool) ($data['suppressionStartedHere'] ?? false);
+            $composedHost = $frame['plugin'] === 'metcomponents_container'
+                && $valid
+                && !empty(self::entry($name)['authoring']['composedWhenFirstChild']);
+            if (!$suppressionStarted && !$composedHost) {
+                continue;
+            }
+
+            $exit = [
+                'state' => DOKU_LEXER_EXIT,
+                'name' => $name,
+                'valid' => $valid,
+                'suppressionStartedHere' => $suppressionStarted,
+            ];
+            if ($frame['plugin'] === 'metcomponents_container') {
+                $complete = true;
+                foreach (self::entry($name)['authoring']['requiredChildren'] ?? [] as $required) {
+                    if (empty($frame['seen'][$required])) {
+                        $complete = false;
+                    }
+                }
+                $exit['complete'] = $complete;
+            } elseif ($frame['plugin'] === 'metcomponents_cell') {
+                $exit['tag'] = $data['tag'] ?? 'td';
+            }
+            $calls[] = ['plugin', [$frame['plugin'], $exit, DOKU_LEXER_EXIT, ''], $pos];
+        }
+    }
+
     /** Run-time-only (never stored in the Handler's per-parse status bag,
      * unlike OPEN_SCOPE_STACK_KEY above - this is a render()-phase concern,
      * not a handle()-phase one) scratch stack of saved `$renderer->doc`

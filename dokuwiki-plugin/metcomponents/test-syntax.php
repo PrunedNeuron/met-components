@@ -1877,6 +1877,37 @@ assertHtml(
     ['LEAK'],
 );
 
+// Unclosed constructs: DokuWiki emits no EXIT for them, so a scope that swaps
+// the render buffer must be closed for it (action.php, PARSER_HANDLER_DONE) -
+// otherwise everything rendered before it is lost.
+assertHtml(
+    'unclosed composed table: the page before it survives and the table is closed properly',
+    renderWiki("Text before.\n\n<met table caption=\"c\"><met table-body><met table-row><met table-cell>ok</met></met></met>\n\nTrailing."),
+    ['<p>Text before.</p>', '<tbody><tr><td>ok</td></tr></tbody></table></div></met-table>'],
+);
+
+assertHtml(
+    'unclosed composed table without a body: the page before it survives and the table is replaced by a comment',
+    renderWiki("Text before.\n\n<met table><met table-head><met table-row><met table-cell header>H</met></met></met>\n\nTrailing."),
+    ['<p>Text before.</p>', '"met table" ignored: it needs at least one "met table-body"'],
+    ['<table', '<met-table'],
+);
+
+assertHtml(
+    'unclosed invalid table-row at page level: the page before it survives and the row is discarded',
+    renderWiki("Text before.\n\n<met table-row><met table-cell>LEAK</met>\n\nTrailing text."),
+    ['<p>Text before.</p>', '"met table-row" ignored'],
+    ['LEAK', '<tr', '<td'],
+);
+
+assertHtml(
+    'unclosed invalid flow wrapper under a card (an invalid <met tab>): the page before it survives',
+    renderWiki("Text before.\n\n<met card><met tab id=\"a\" label=\"A\">\nLEAK text"),
+    ['<p>Text before.</p>'],
+    ['LEAK'],
+    false,
+);
+
 assertHtml(
     'a bare table-cell (or table-row) at page level does not leak content or unbalance later markup',
     renderWiki("<met table-cell>x</met>\n\n<met table-row><met table-cell>y</met></met>\n\nPage tail."),

@@ -177,4 +177,39 @@ test.describe("composed <met table> output in a real browser", () => {
     const foot = await style("tfoot th");
     expect(Number(foot.weight)).toBeGreaterThanOrEqual(600);
   });
+
+  test("text set on an existing cell is typeset, and the result is stable", async ({
+    page,
+  }) => {
+    await load(page);
+    const cell = page.locator("tbody td").first();
+    await cell.evaluate((el) => {
+      el.textContent = "$x^{2}$";
+    });
+    await expect(cell.locator("mjx-container")).toBeVisible();
+
+    // MathJax rewrote the cell; that must not retrigger typesetting. Watch
+    // the cell for a while and require the DOM to stop changing.
+    const changes = await cell.evaluate(
+      (el) =>
+        new Promise<number>((resolve) => {
+          let count = 0;
+          const observer = new MutationObserver((records) => {
+            count += records.length;
+          });
+          observer.observe(el, {
+            childList: true,
+            subtree: true,
+            characterData: true,
+            attributes: true,
+          });
+          setTimeout(() => {
+            observer.disconnect();
+            resolve(count);
+          }, 600);
+        }),
+    );
+    expect(changes).toBe(0);
+    await expect(cell.locator("mjx-container")).toHaveCount(1);
+  });
 });
