@@ -1655,7 +1655,13 @@ function tableStructureErrors(string $html): array
     return $errors;
 }
 
-function assertHtml(string $label, string $html, array $contains = [], array $notContains = []): void
+/**
+ * `$checkStructure` is false only for assertions about LEGACY DokuWiki
+ * tables, whose markup is DokuWiki's own (older releases emit a bare <tr>
+ * after </thead>, which browsers accept) - the structure check exists to
+ * prove the composed output is valid, not to police DokuWiki's renderer.
+ */
+function assertHtml(string $label, string $html, array $contains = [], array $notContains = [], bool $checkStructure = true): void
 {
     global $failures;
     $normalized = normHtml($html);
@@ -1670,7 +1676,9 @@ function assertHtml(string $label, string $html, array $contains = [], array $no
             $problems[] = "unexpected: $needle";
         }
     }
-    $problems = array_merge($problems, tableStructureErrors($html));
+    if ($checkStructure) {
+        $problems = array_merge($problems, tableStructureErrors($html));
+    }
     if ($problems === []) {
         echo "  PASS  $label\n";
     } else {
@@ -1852,6 +1860,7 @@ assertHtml(
     renderWiki("<met table>\n^ A ^ B ^\n| 1 | 2 |\n<met table-body><met table-row><met table-cell>CELLTEXT</met></met></met>\n</met>\n\nPage tail."),
     ['<table class="inline">', '<th class="col0">A</th>', '"met table-body" ignored', 'cannot be mixed with DokuWiki table syntax', '<p>Page tail.</p>'],
     ['CELLTEXT'],
+    false,
 );
 
 assertHtml(
@@ -1874,6 +1883,7 @@ assertHtml(
     renderWiki("<met table variant=\"academic\">\n^ Name ^ Value ^\n| Example | 123 |\n</met>"),
     ['<met-table variant="academic"><div class="table sectionedit1"><table class="inline">', '<th class="col0">Name</th>', '<td class="col0">Example</td>'],
     ['<met-table-', 'ignored'],
+    false,
 );
 
 assertHtml(
@@ -1881,6 +1891,7 @@ assertHtml(
     renderWiki("<met table>\n^ A ^ Group ^^\n^ ::: ^ x ^ y ^\n| r | 1 | 2 |\n</met>"),
     ['colspan="2"', 'rowspan="2"'],
     ['ignored'],
+    false,
 );
 
 // The task's example, verbatim (single body row), then the full P4 table.
