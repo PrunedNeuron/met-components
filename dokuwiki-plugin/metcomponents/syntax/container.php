@@ -218,7 +218,7 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
                 // stack - called before this instance's own frame is
                 // pushed, so it still only sees its parent's frame.
                 $valid = metcomponents_component_manifest::isChildAllowed($handler, $name);
-                $suppressionStartedHere = metcomponents_component_manifest::pushOpenScope($handler, $name, 'components', $valid);
+                $suppressionStartedHere = metcomponents_component_manifest::pushOpenScope($handler, $name, 'components', $valid, metcomponents_component_manifest::suppressesWhenInvalid($name));
                 $stack = $handler->getStatus(self::STACK_STATUS_KEY) ?? [];
                 // Record which children each container has actually seen
                 // (a valid one only), for `requiredChildren` - checked at

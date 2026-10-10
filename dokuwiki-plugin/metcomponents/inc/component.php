@@ -440,11 +440,16 @@ final class metcomponents_component_manifest
      * value directly, so a caller (flow.php's own handle()) can carry it
      * into its own returned render data without needing to know anything
      * about this stack's internal frame shape. */
-    public static function pushOpenScope(Doku_Handler $handler, string $name, string $kind, bool $valid): bool
+    public static function pushOpenScope(Doku_Handler $handler, string $name, string $kind, bool $valid, bool $suppresses = true): bool
     {
         $stack = $handler->getStatus(self::OPEN_SCOPE_STACK_KEY) ?? [];
         $parentSuppressed = $stack !== [] && $stack[count($stack) - 1]['suppressed'];
-        $suppressed = !$valid || $parentSuppressed;
+        // Only an invalid frame whose renderer actually buffers (and
+        // discards) its subtree counts as suppressed. An invalid container
+        // that merely "unwraps" (its content still renders) must not mark
+        // its descendants suppressed - a suppress-policy part nested
+        // inside it has to start its own buffer.
+        $suppressed = (!$valid && $suppresses) || $parentSuppressed;
         $suppressionStartedHere = $suppressed && !$parentSuppressed;
         $stack[] = [
             'name' => $name,

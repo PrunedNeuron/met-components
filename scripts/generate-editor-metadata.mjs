@@ -241,8 +241,18 @@ async function loadContracts() {
   }
 }
 
+/**
+ * Contracts with `dokuwiki.partOf` are DokuWiki authoring syntax only
+ * (`<met table-row>` and friends): the plugin compiles them to native HTML,
+ * so there is no `<met-table-row>` custom element or module to describe.
+ * They stay in the PHP manifest, which reads the registry directly.
+ */
+export function browserContracts(contracts) {
+  return contracts.filter((contract) => !contract.dokuwiki?.partOf);
+}
+
 async function main() {
-  const contracts = await loadContracts();
+  const contracts = browserContracts(await loadContracts());
 
   const cem = {
     schemaVersion: CEM_SCHEMA_VERSION,

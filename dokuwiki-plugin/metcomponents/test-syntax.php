@@ -1871,6 +1871,13 @@ assertHtml(
 );
 
 assertHtml(
+    'malformed: a table part nested through an invalid unwrapped container (figure-grid inside a table-head) is still discarded - its rows must not validate against the more distant head and leak',
+    renderWiki("<met table><met table-head><met figure-grid><met table-body><met table-row><met table-cell>LEAK</met></met></met></met></met><met table-body><met table-row><met table-cell>ok</met></met></met></met>\n\nPage tail."),
+    ['<tbody><tr><td>ok</td></tr></tbody>', '<p>Page tail.</p>'],
+    ['LEAK'],
+);
+
+assertHtml(
     'a bare table-cell (or table-row) at page level does not leak content or unbalance later markup',
     renderWiki("<met table-cell>x</met>\n\n<met table-row><met table-cell>y</met></met>\n\nPage tail."),
     ['<p>Page tail.</p>'],

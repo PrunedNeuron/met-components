@@ -106,6 +106,12 @@ class TableBehavior implements LightElementBehavior {
     this.#children.observe(this.#host, { childList: true });
     if (this.#table) {
       this.#children.observe(this.#table, { childList: true, subtree: true });
+      // The table may also be swapped out through its stable wrapper
+      // (`frame.replaceChildren(newTable)`): the old table cannot report
+      // its own removal, so watch the frame's direct children too.
+      if (this.#frame && this.#frame !== this.#host) {
+        this.#children.observe(this.#frame, { childList: true });
+      }
     } else {
       // No table yet: it may still arrive inside an existing wrapper
       // (DokuWiki's `div.table`), which a host-only observer would miss.
@@ -352,6 +358,9 @@ class TableBehavior implements LightElementBehavior {
         frame.removeAttribute("aria-label");
       } else {
         frame.setAttribute("aria-label", "Scrollable table");
+        // A caption removed since the frame was last named must not leave
+        // a dangling reference to its (deleted) id.
+        frame.removeAttribute("aria-labelledby");
       }
     } else {
       frame.removeAttribute("tabindex");

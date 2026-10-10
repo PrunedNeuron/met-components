@@ -253,4 +253,41 @@ describe("<met-table>", () => {
     );
     expect(wrapper.classList.contains("met-table__frame")).toBe(true);
   });
+
+  it("re-enhances a table replaced inside its frame", async () => {
+    const el = mount({ "column-align": "left right" });
+    const frame = el.querySelector(".met-table__frame") as HTMLElement;
+    const oldTable = frame.querySelector("table") as HTMLTableElement;
+    typesetMath.mockClear();
+
+    const next = document.createElement("table");
+    next.innerHTML = "<tr><td>a</td><td>b</td></tr>";
+    frame.replaceChildren(next);
+
+    await vi.waitFor(() =>
+      expect(next.rows[0]?.cells[1]?.getAttribute("data-met-align")).toBe(
+        "right",
+      ),
+    );
+    expect(next.classList.contains("met-table__table")).toBe(true);
+    expect(el.querySelector("table")).toBe(next);
+    expect(oldTable.isConnected).toBe(false);
+    expect(typesetMath).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops the stale aria-labelledby when the caption is removed from an overflowing frame", () => {
+    const el = mount({ caption: "Peak" });
+    const frame = el.querySelector(".met-table__frame") as HTMLElement;
+    // jsdom has no layout: fake an overflowing frame.
+    Object.defineProperty(frame, "scrollWidth", { value: 500 });
+    Object.defineProperty(frame, "clientWidth", { value: 100 });
+    el.setAttribute("title", "x");
+    expect(frame.getAttribute("aria-labelledby")).toMatch(/met-table-caption/);
+
+    el.removeAttribute("caption");
+    el.removeAttribute("title");
+    expect(el.querySelector(".met-table__caption")).toBeNull();
+    expect(frame.hasAttribute("aria-labelledby")).toBe(false);
+    expect(frame.getAttribute("aria-label")).toBe("Scrollable table");
+  });
 });
