@@ -3,13 +3,13 @@ import {
   defineMetLightElement,
   type LightElementBehavior,
 } from "../../custom-elements/defineMetLightElement";
+import { buildCaptionHtml } from "../../shared/RichCaption";
 import {
-  buildCaptionHtml,
+  enhanceRichDom,
   mightContainMath,
   postProcess,
   sanitizeRichText,
-  typesetMath,
-} from "../../shared/RichCaption";
+} from "../../shared/RichText";
 import { SHADOW_PRESETS } from "../../shared/shadowPresets";
 import {
   ANIMATION_STYLES,
@@ -404,7 +404,7 @@ class TableBehavior implements LightElementBehavior {
       return;
     }
     this.#typeset.add(table);
-    typesetMath(frame, frame.innerHTML);
+    enhanceRichDom(frame);
   }
 
   /** A horizontally scrolling region must be keyboard-reachable and named. */

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type SwiperCore from "swiper";
 import { dispatchHostEvent } from "../../shared/hostEvents";
 import { ArrowLeft, ArrowRight, Pause, Play } from "../../shared/icons";
-import { RichCaption, sanitizeRichText } from "../../shared/RichCaption";
+import { RichCaption } from "../../shared/RichCaption";
+import { sanitizeRichText } from "../../shared/RichText";
 import {
   A11y,
   Autoplay,

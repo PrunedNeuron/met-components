@@ -1,0 +1,125 @@
+import { render } from "@testing-library/react";
+import { createElement } from "react";
+import { describe, expect, it, vi } from "vitest";
+import {
+  enhanceRichDom,
+  mightContainMath,
+  RichText,
+  sanitizeRichText,
+} from "./RichText";
+
+const typeset = vi.hoisted(() => vi.fn());
+vi.mock("./mathjax/engine", () => ({
+  renderMathInScope: async (el: HTMLElement) => {
+    typeset(el);
+    return "";
+  },
+  warmUpEngine: async () => {},
+}));
+vi.mock("./mathConfig", () => ({ MATH_FONT: "mathjax-newcm" }));
+
+function cell(html: string): HTMLElement {
+  const el = document.createElement("td");
+  el.innerHTML = html;
+  document.body.append(el);
+  return el;
+}
+
+describe("sanitizeRichText (untrusted string HTML)", () => {
+  it("keeps links and inline formatting, drops script and event handlers", () => {
+    const out = sanitizeRichText(
+      '<b>x</b> <a href="https://a.test" onclick="evil()">l</a><script>1</script><img src=x onerror=evil()>',
+    );
+    expect(out).toContain("<b>x</b>");
+    expect(out).toContain('href="https://a.test"');
+    expect(out).not.toMatch(/onclick|onerror|script/);
+  });
+
+  it("forces rel=noopener on target=_blank links", () => {
+    const out = sanitizeRichText(
+      '<a href="https://a.test" target="_blank">l</a>',
+    );
+    expect(out).toContain('rel="noopener noreferrer"');
+  });
+});
+
+describe("enhanceRichDom (trusted, already-parsed DOM)", () => {
+  it("links bare URLs in plain text and leaves existing anchors alone", () => {
+    const el = cell(
+      'see https://example.org/x and <a href="https://kept.test">https://kept.test</a>',
+    );
+    const existing = el.querySelector("a") as HTMLAnchorElement;
+    enhanceRichDom(el);
+    const anchors = [...el.querySelectorAll("a")];
+    expect(anchors).toHaveLength(2);
+    expect(anchors[1]).toBe(existing);
+    expect(anchors[0]?.getAttribute("href")).toBe("https://example.org/x");
+    expect(anchors[0]?.rel).toBe("noopener noreferrer");
+  });
+
+  it("never touches code, pre, rendered math or <met-math>", () => {
+    const el = cell(
+      "<code>https://c.test</code><pre>https://p.test</pre>" +
+        "<mjx-container>https://m.test</mjx-container>" +
+        '<span class="katex">https://k.test</span><met-math>https://x.test</met-math>',
+    );
+    const before = el.innerHTML;
+    enhanceRichDom(el);
+    expect(el.innerHTML).toBe(before);
+    expect(el.querySelectorAll("a")).toHaveLength(0);
+  });
+
+  it("is idempotent: repeated passes add no anchors and keep the same nodes", () => {
+    const el = cell("https://example.org <em>x</em> and https://second.test/a");
+    enhanceRichDom(el);
+    const snapshot = el.innerHTML;
+    const em = el.querySelector("em");
+    enhanceRichDom(el);
+    enhanceRichDom(el);
+    expect(el.innerHTML).toBe(snapshot);
+    expect(el.querySelector("em")).toBe(em);
+    expect(el.querySelectorAll("a")).toHaveLength(2);
+  });
+
+  it("only loads the math engine for text that still has raw delimiters", async () => {
+    typeset.mockClear();
+    enhanceRichDom(cell("plain text, 5 apples"));
+    enhanceRichDom(
+      cell("<mjx-container>x</mjx-container> and <code>$not$</code>"),
+    );
+    await Promise.resolve();
+    expect(typeset).not.toHaveBeenCalled();
+
+    const math = cell("value $x^2$ here");
+    enhanceRichDom(math);
+    await vi.waitFor(() => expect(typeset).toHaveBeenCalledTimes(1));
+    expect(typeset).toHaveBeenCalledWith(math);
+  });
+
+  it("detects math delimiters", () => {
+    expect(mightContainMath("a $x$ b")).toBe(true);
+    expect(mightContainMath("\\(x\\)")).toBe(true);
+    expect(mightContainMath("no math")).toBe(false);
+  });
+});
+
+describe("RichText component", () => {
+  it("renders sanitized HTML, links bare URLs, and keeps enhanced content across parent re-renders", async () => {
+    const html = sanitizeRichText("<strong>T</strong> https://example.org");
+    const { container, rerender } = render(
+      createElement("div", { "data-n": 1 }, createElement(RichText, { html })),
+    );
+    await vi.waitFor(() =>
+      expect(container.querySelector("a")?.getAttribute("href")).toBe(
+        "https://example.org",
+      ),
+    );
+    const anchor = container.querySelector("a");
+
+    rerender(
+      createElement("div", { "data-n": 2 }, createElement(RichText, { html })),
+    );
+    expect(container.querySelector("a")).toBe(anchor);
+    expect(container.querySelectorAll("a")).toHaveLength(1);
+  });
+});

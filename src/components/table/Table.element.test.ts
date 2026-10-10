@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const typesetMath = vi.fn();
-vi.mock("../../shared/RichCaption", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../shared/RichCaption")>()),
-  typesetMath: (...args: unknown[]) => typesetMath(...args),
+vi.mock("../../shared/RichText", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../shared/RichText")>()),
+  enhanceRichDom: (...args: unknown[]) => typesetMath(...args),
   postProcess: vi.fn(),
 }));
 
