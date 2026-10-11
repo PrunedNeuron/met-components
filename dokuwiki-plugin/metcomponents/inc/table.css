@@ -217,7 +217,7 @@ met-table {
     --met-table-font-size,
     clamp(12px, 1.65cqi, 13.5px)
   );
-  --met-table-r-padx: var(--met-table-cell-pad-x, clamp(3px, 0.71cqi, 7px));
+  --met-table-r-padx: var(--met-table-cell-pad-x, clamp(5px, 0.71cqi, 7px));
   --met-table-r-pady: var(--met-table-cell-pad-y, 11px);
   --met-table-r-label-width: var(
     --met-table-label-column-width,
@@ -496,8 +496,9 @@ met-table .met-table__scroll-wrap[data-right="true"]::after {
   opacity: 1;
 }
 
-/* ---- the table. `P` = met-table .met-table__shell .met-table__data.met-table__data ---- */
-met-table .met-table__shell .met-table__data.met-table__data {
+/* ---- the table (the table class is repeated so these outrank a template's
+   `.dokuwiki table.inline tr:hover td`) ---- */
+met-table .met-table__shell .met-table__data.met-table__data.met-table__data {
   box-sizing: border-box;
   width: 100%;
   /* Never narrower than its unbreakable content: below that the scroller
@@ -528,7 +529,7 @@ met-table[font-family="inherit"] .met-table__caption {
   font-family: var(--met-table-font-family, inherit);
 }
 
-met-table .met-table__shell .met-table__data.met-table__data :is(th, td) {
+met-table .met-table__shell .met-table__data.met-table__data.met-table__data :is(th, td) {
   box-sizing: border-box;
   margin: 0;
   padding: var(--met-table-r-pady) var(--met-table-r-padx);
@@ -542,7 +543,7 @@ met-table .met-table__shell .met-table__data.met-table__data :is(th, td) {
   white-space: var(--met-table-cell-white-space, nowrap);
 }
 
-met-table .met-table__shell .met-table__data.met-table__data td {
+met-table .met-table__shell .met-table__data.met-table__data.met-table__data td {
   font-weight: 480;
 }
 
@@ -551,14 +552,14 @@ met-table .met-table__shell .met-table__data.met-table__data td {
    transparent over it and an explicit cell background simply wins. ---- */
 met-table
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   tr[data-met-head] {
   background: var(--met-table-r-header-surface);
 }
 
 met-table
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   tr[data-met-head]
   > th {
   color: var(--met-table-r-head-ink);
@@ -567,7 +568,7 @@ met-table
 
 met-table
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   tr[data-met-head~="first"]
   > th {
   padding-block: var(--met-table-v-head1-top) var(--met-table-v-head1-bottom);
@@ -576,7 +577,7 @@ met-table
 /* Lower tiers (sub-labels such as (a)-(f)) are lighter and a touch smaller. */
 met-table
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   tr[data-met-head]:not([data-met-head~="first"])
   > th {
   padding-block: var(--met-table-v-head2-top) var(--met-table-v-head2-bottom);
@@ -588,7 +589,7 @@ met-table
 
 met-table
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   tr[data-met-head~="single"]
   > th {
   padding-block: var(--met-table-r-pady);
@@ -597,7 +598,7 @@ met-table
 /* ---- group headers (a spanning <th> above another header tier) ---- */
 met-table
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   tr[data-met-head]
   > th[data-met-group] {
   padding-inline: 2px;
@@ -611,7 +612,7 @@ met-table
 
 met-table
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   tr[data-met-head]
   > th[data-met-group="a"] {
   background: var(--met-table-r-group-a);
@@ -619,7 +620,7 @@ met-table
 
 met-table
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   tr[data-met-head]
   > th[data-met-group="b"] {
   background: var(--met-table-r-group-b);
@@ -631,7 +632,7 @@ met-table
    float above them.) */
 met-table:is([data-met-variant="modern"], [data-met-variant="contrast"])
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   tr[data-met-head]
   > th[data-met-group] {
   padding-block: calc(var(--met-table-v-head1-top) + 7px)
@@ -645,7 +646,7 @@ met-table:is([data-met-variant="modern"], [data-met-variant="contrast"])
 /* matrix: the surface is a full-bleed band. */
 met-table[data-met-variant="matrix"]
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   tr[data-met-head]
   > th[data-met-group] {
   padding-block: 19px 14px;
@@ -653,7 +654,7 @@ met-table[data-met-variant="matrix"]
 
 met-table[data-met-variant="academic"]
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   tr[data-met-head]
   > th[data-met-group] {
   padding-block: var(--met-table-v-head1-top) var(--met-table-v-head1-bottom);
@@ -662,7 +663,7 @@ met-table[data-met-variant="academic"]
 
 met-table[data-met-variant="contrast"]
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   tr[data-met-head]
   > th[data-met-group] {
   letter-spacing: 0;
@@ -671,7 +672,7 @@ met-table[data-met-variant="contrast"]
 /* matrix: banded heading tiers, joined across both header rows */
 met-table[data-met-variant="matrix"]
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   tr[data-met-head]:not([data-met-head~="first"])
   > th {
   background: var(--met-table-v-subhead);
@@ -679,7 +680,7 @@ met-table[data-met-variant="matrix"]
 
 met-table[data-met-variant="matrix"]
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   tr[data-met-head]:not([data-met-head~="last"])
   > th:not([rowspan]) {
   border-block-end: var(--met-table-r-grid-width) solid
@@ -689,7 +690,7 @@ met-table[data-met-variant="matrix"]
 /* ---- row labels (<th> in a body row) and the label column ---- */
 met-table
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   tr:not([data-met-head])
   > th {
   font-size: 1.015em;
@@ -698,17 +699,19 @@ met-table
   text-align: start;
 }
 
-met-table .met-table__shell .met-table__data.met-table__data [data-met-label] {
+met-table .met-table__shell .met-table__data.met-table__data.met-table__data [data-met-label] {
   padding-inline-start: var(--met-table-r-inset);
   text-align: start;
 }
 
-/* A label may wrap when it is long, but never below the label width. */
+/* A label may wrap when it is long, but never below the label width (a content
+   width, so the column also has its padding on top of it). */
 met-table
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   tr:not([data-met-head])
   > th[data-met-label] {
+  box-sizing: content-box;
   width: var(--met-table-r-label-width);
   min-width: var(--met-table-r-label-width);
   max-width: max(var(--met-table-r-label-width), 16em);
@@ -718,7 +721,7 @@ met-table
 
 met-table[data-met-variant="matrix"]
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   tr:not([data-met-head])
   > [data-met-label] {
   background: color-mix(
@@ -732,7 +735,7 @@ met-table[data-met-variant="matrix"]
    through its merged rows or an extra one at the table's bottom ---- */
 met-table
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   :is(
     tr:not([data-met-head]) + tr:not([data-met-head]),
     tbody + tbody > tr:first-child,
@@ -744,7 +747,7 @@ met-table
 
 met-table
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   :is(
     tr[data-met-head] + tr:not([data-met-head]),
     thead + tbody > tr:first-child,
@@ -761,11 +764,11 @@ met-table
    label column; the table's last column never has one. ---- */
 met-table[data-met-lines="all"]
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   :is(th, td):not([data-met-end], [data-met-group]),
 met-table[data-met-lines="groups"]
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   :is(th, td)[data-met-group-end]:not([data-met-end], [data-met-group]) {
   border-inline-end: var(--met-table-r-grid-width) solid
     var(--met-table-r-column-rule);
@@ -777,21 +780,21 @@ met-table[data-met-lines="all"]:is(
     [data-met-variant="academic"]
   )
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   th[data-met-group]:not([data-met-end]),
 met-table[data-met-lines="groups"]:is(
     [data-met-variant="matrix"],
     [data-met-variant="academic"]
   )
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   th[data-met-group][data-met-group-end]:not([data-met-end]) {
   border-inline-end: var(--met-table-r-grid-width) solid
     var(--met-table-r-column-rule);
 }
 
 /* ---- footer rows: emphasized, on the header surface ---- */
-met-table .met-table__shell .met-table__data.met-table__data tfoot > tr > * {
+met-table .met-table__shell .met-table__data.met-table__data.met-table__data tfoot > tr > * {
   background: var(--met-table-r-header-surface);
   font-weight: 600;
 }
@@ -799,7 +802,7 @@ met-table .met-table__shell .met-table__data.met-table__data tfoot > tr > * {
 /* ---- zebra rows (the parsed `striped`, counted over body rows only) ---- */
 met-table[data-met-striped="true"]
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   tbody
   > tr:nth-child(even of :not([data-met-head])) {
   background: var(--met-table-r-stripe);
@@ -808,39 +811,39 @@ met-table[data-met-striped="true"]
 /* ---- alignment: per-column prop, then DokuWiki's own cell classes ---- */
 met-table
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   :is(th, td)[data-met-align="left"] {
   text-align: left;
 }
 
 met-table
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   :is(th, td)[data-met-align="center"] {
   text-align: center;
 }
 
 met-table
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   :is(th, td)[data-met-align="right"] {
   text-align: right;
 }
 
-met-table .met-table__shell .met-table__data.met-table__data :is(th, td).leftalign {
+met-table .met-table__shell .met-table__data.met-table__data.met-table__data :is(th, td).leftalign {
   text-align: left;
 }
 
 met-table
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   :is(th, td).centeralign {
   text-align: center;
 }
 
 met-table
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   :is(th, td).rightalign {
   text-align: right;
 }
@@ -848,12 +851,12 @@ met-table
 /* ---- hover: a light wash only; no movement, no layout change ---- */
 met-table[hover-effect~="row"]
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   tr:not([data-met-head]):hover
   > *,
 met-table[hover-effect~="cell"]
   .met-table__shell
-  .met-table__data.met-table__data
+  .met-table__data.met-table__data.met-table__data
   td:hover {
   background: var(--met-table-r-hover);
 }
@@ -934,7 +937,7 @@ met-table[caption-align="right"] {
     overflow: visible;
   }
 
-  met-table .met-table__shell .met-table__data.met-table__data {
+  met-table .met-table__shell .met-table__data.met-table__data.met-table__data {
     min-width: 0;
   }
 

@@ -590,6 +590,9 @@ test.describe("<met-table>", () => {
       page,
     }) => {
       await mount(page, { "hover-effect": "row" }, P4);
+      // The header math changes row geometry as it typesets: wait for it.
+      await expect(page.locator("th mjx-container").first()).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
       const row = page.locator("tr:nth-child(4)");
       const box = () =>
         row.evaluate((el) => {
@@ -739,6 +742,68 @@ test.describe("<met-table>", () => {
       "visible",
     );
     expect(await style(page, "met-table", "container-type")).toBe("normal");
+  });
+
+  test.describe("inside a DokuWiki page template", () => {
+    // The rules DokuWiki's default template applies to every table
+    // (lib/tpl/dokuwiki/css/basic.less, content.less, design.less).
+    const TEMPLATE_CSS = `
+table { border-collapse: collapse; empty-cells: show; border-spacing: 0; border: 1px solid #ccc; }
+th, td { padding: .3em .5em; margin: 0; vertical-align: top; border: 1px solid #ccc; }
+th { font-weight: bold; background-color: #eee; text-align: left; }
+.dokuwiki table { margin-bottom: .7em; }
+.dokuwiki div.table { overflow-x: auto; margin-bottom: 1.4em; min-width: 50%; }
+.dokuwiki div.table table { margin-bottom: 0; }
+.dokuwiki table.inline { min-width: 50%; }
+.dokuwiki table.inline tr:hover td { background-color: rgb(250, 128, 114); }
+.dokuwiki table.inline tr:hover th { background-color: rgb(250, 128, 114); }`;
+
+    const metrics = (page: Page) =>
+      page.evaluate(() => {
+        const q = (s: string) => document.querySelector(s) as HTMLElement;
+        const cs = (s: string) => getComputedStyle(q(s));
+        const tableBox = q("table").getBoundingClientRect();
+        return {
+          width: tableBox.width,
+          height: tableBox.height,
+          collapse: cs("table").borderCollapse,
+          cellBorder: cs("tr:nth-child(4) > td").borderTopWidth,
+          cellPadding: cs("tr:nth-child(4) > td").paddingTop,
+          headBg: cs("tr:nth-child(1) > th:nth-child(2)").backgroundColor,
+          scrollMargin: cs(".met-table__scroll").marginBottom,
+        };
+      });
+
+    test("the template's table rules, including its row-hover wash, do not leak into the table", async ({
+      page,
+    }) => {
+      await mount(page, { caption: "c" }, P4, 800);
+      // Measure only once the math has settled, or the heights differ.
+      await expect(page.locator("th mjx-container").first()).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const clean = await metrics(page);
+
+      await page.evaluate(() => {
+        const host = document.getElementById("host") as HTMLElement;
+        const wrapper = document.createElement("div");
+        wrapper.className = "dokuwiki";
+        host.parentElement?.insertBefore(wrapper, host);
+        wrapper.append(host);
+      });
+      await page.addStyleTag({ content: TEMPLATE_CSS });
+      expect(await metrics(page)).toEqual(clean);
+      expect(clean.collapse).toBe("separate");
+
+      // Hovering a row does not paint the template's salmon wash on any cell.
+      await page.locator("tr:nth-child(4) > td").first().hover();
+      await page.waitForTimeout(350);
+      const hovered = await page
+        .locator("tr:nth-child(4) > *")
+        .evaluateAll((els) =>
+          els.map((e) => getComputedStyle(e).backgroundColor),
+        );
+      expect(hovered).not.toContain("rgb(250, 128, 114)");
+    });
   });
 
   test.describe("rich text in cells and captions (real MathJax engine)", () => {

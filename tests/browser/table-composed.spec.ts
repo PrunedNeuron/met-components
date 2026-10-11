@@ -130,6 +130,55 @@ test.describe("composed <met table> output in a real browser", () => {
     ).toBeVisible();
   });
 
+  test("the composed P4 table gets the same grid markers and fits at 620px as the legacy one", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1000, height: 800 });
+    await load(
+      page,
+      GOLDEN.replace("<met-table ", '<met-table variant="matrix" '),
+    );
+    await page.evaluate(() => {
+      (document.getElementById("host") as HTMLElement).style.width = "620px";
+    });
+    // Measure only after the header math has been typeset.
+    await expect(page.locator("thead mjx-container").first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const result = await page.evaluate(() => {
+      const mask = (sel: string) =>
+        [...document.querySelectorAll(`met-table ${sel} > *`)]
+          .map((c) => (c.hasAttribute("data-met-group-end") ? "|" : "."))
+          .join("");
+      const scroll = document.querySelector(
+        ".met-table__scroll",
+      ) as HTMLElement;
+      return {
+        head: [...document.querySelectorAll("thead > tr")].map((r) =>
+          r.getAttribute("data-met-head"),
+        ),
+        bodyHead: document.querySelectorAll("tbody > tr[data-met-head]").length,
+        groups: [...document.querySelectorAll("[data-met-group]")].map((c) =>
+          c.getAttribute("data-met-group"),
+        ),
+        row1: mask("thead > tr:nth-child(1)"),
+        row2: mask("thead > tr:nth-child(2)"),
+        body: mask("tbody > tr:nth-child(1)"),
+        fits: scroll.scrollWidth <= scroll.clientWidth,
+        labels: document.querySelectorAll("tbody th[data-met-label]").length,
+      };
+    });
+    expect(result).toEqual({
+      head: ["first", "last"],
+      bodyHead: 0,
+      groups: ["a", "b"],
+      row1: "||.",
+      row2: ".....|......",
+      body: "|.....|......",
+      fits: true,
+      labels: 3,
+    });
+  });
+
   test("the semantic table is complete without JavaScript", async ({
     browser,
   }) => {

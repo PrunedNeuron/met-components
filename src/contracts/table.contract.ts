@@ -372,7 +372,7 @@ export const tableContract = defineComponentContract<TableProps>()({
     {
       name: "--met-table-cell-pad-x",
       description: "Horizontal cell padding.",
-      default: "clamp(3px, 0.71cqi, 7px)",
+      default: "clamp(5px, 0.71cqi, 7px)",
     },
     {
       name: "--met-table-cell-pad-y",
