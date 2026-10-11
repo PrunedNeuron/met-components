@@ -403,8 +403,13 @@ test.describe("<met-table>", () => {
       ]) {
         expect(await lineMask(page, row)).toMatch(/^\.+$/);
       }
-      await mount(page, { variant: "modern" }, P4);
+      await mount(page, { variant: "modern", "column-lines": "none" }, P4);
       expect(await lineMask(page, "tr:nth-child(3)")).toMatch(/^\.+$/);
+      // Modern separates the column groups by default, through both header tiers.
+      await mount(page, { variant: "modern" }, P4);
+      expect(await lineMask(page, "tr:nth-child(1)")).toBe("||.");
+      expect(await lineMask(page, "tr:nth-child(2)")).toBe(".....|......");
+      expect(await lineMask(page, "tr:nth-child(3)")).toBe("|.....|......");
     });
 
     test("a column line is a native cell border at the same x in every row (no gaps, no line through merged cells)", async ({
@@ -655,29 +660,96 @@ test.describe("<met-table>", () => {
     });
   });
 
-  test.describe("dark mode", () => {
+  test.describe("theme", () => {
     const ink = (page: Page) => style(page, "td", "color");
     const surface = (page: Page) =>
       style(page, ".met-table__shell", "background-color");
+    const groupBg = (page: Page) =>
+      style(page, "tr:nth-child(1) > th:nth-child(2)", "background-color");
+    const LIGHT_SITE =
+      ":root{--met-color-text:#17171a;--met-color-surface-elevated:#ffffff;--met-color-accent:#2f6feb}";
 
-    test("follows the system preference, and an explicit theme wins both ways", async ({
+    test("a light-only site stays light under an OS dark preference, tints included", async ({
       page,
     }) => {
+      await mount(page);
+      const light = [await ink(page), await surface(page), await groupBg(page)];
+      expect(light.slice(0, 2)).toEqual([
+        "rgb(23, 23, 26)",
+        "rgb(255, 255, 255)",
+      ]);
+
+      await page.emulateMedia({ colorScheme: "dark" });
+      expect([
+        await ink(page),
+        await surface(page),
+        await groupBg(page),
+      ]).toEqual(light);
+
+      // The same with the site's own light tokens defined (the reported case).
+      await page.addStyleTag({ content: LIGHT_SITE });
+      expect([
+        await ink(page),
+        await surface(page),
+        await groupBg(page),
+      ]).toEqual(light);
+    });
+
+    test("group tints are subtle on a light surface and never blue-gray blocks", async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: "dark" });
+      await page.addStyleTag({ content: LIGHT_SITE });
+      await mount(page);
+      const [group, header] = await page.evaluate(() => {
+        // Computed colors may be rgb() (0-255) or color(srgb ...) (0-1).
+        const rgb = (el: Element) => {
+          const c = getComputedStyle(el).backgroundColor;
+          const n = (c.match(/[\d.]+/g) ?? []).map(Number).slice(0, 3);
+          return c.startsWith("color(") ? n.map((v) => v * 255) : n;
+        };
+        return [
+          rgb(
+            document.querySelector(
+              "tr:nth-child(1) > th:nth-child(2)",
+            ) as Element,
+          ),
+          rgb(document.querySelector("tr[data-met-head]") as Element),
+        ];
+      });
+      for (let i = 0; i < 3; i++) {
+        expect(
+          Math.abs((group?.[i] ?? 0) - (header?.[i] ?? 0)),
+        ).toBeLessThanOrEqual(14);
+        expect(group?.[i]).toBeGreaterThan(225);
+      }
+    });
+
+    test("a page that declares a dark color scheme gets the dark colors", async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: "dark" });
+      await page.evaluate(() => {
+        document.documentElement.style.colorScheme = "light dark";
+      });
+      await mount(page);
+      expect(await ink(page)).toBe("rgb(233, 238, 246)");
+      expect(await surface(page)).toBe("rgb(27, 38, 50)");
+      // Tints follow the (light) text color over the dark surface.
+      const bg = (await groupBg(page)).match(/[\d.]+/g)?.map(Number) ?? [];
+      expect(Math.max(...bg.slice(0, 3))).toBeLessThan(80);
+    });
+
+    test("an explicit data-theme wins in both directions", async ({ page }) => {
+      await page.emulateMedia({ colorScheme: "dark" });
+      await page.evaluate(() => {
+        document.documentElement.style.colorScheme = "light dark";
+        document.documentElement.dataset.theme = "light";
+      });
       await mount(page);
       expect(await ink(page)).toBe("rgb(23, 23, 26)");
       expect(await surface(page)).toBe("rgb(255, 255, 255)");
 
-      await page.emulateMedia({ colorScheme: "dark" });
-      expect(await ink(page)).toBe("rgb(233, 238, 246)");
-      expect(await surface(page)).toBe("rgb(27, 38, 50)");
-
-      // Explicitly light, even though the system is dark.
-      await page.evaluate(() => {
-        document.documentElement.dataset.theme = "light";
-      });
-      expect(await ink(page)).toBe("rgb(23, 23, 26)");
-
-      // Explicitly dark, even though the system is light.
       await page.emulateMedia({ colorScheme: "light" });
       await page.evaluate(() => {
         document.documentElement.dataset.theme = "dark";
@@ -686,11 +758,12 @@ test.describe("<met-table>", () => {
       expect(await surface(page)).toBe("rgb(27, 38, 50)");
     });
 
-    test("the site's own --met-color tokens outrank the fallbacks", async ({
+    test("the site's own --met-color tokens outrank every fallback", async ({
       page,
     }) => {
       await page.emulateMedia({ colorScheme: "dark" });
       await page.evaluate(() => {
+        document.documentElement.style.colorScheme = "light dark";
         document.documentElement.style.setProperty(
           "--met-color-text",
           "rgb(1, 2, 3)",
@@ -698,6 +771,97 @@ test.describe("<met-table>", () => {
       });
       await mount(page);
       expect(await ink(page)).toBe("rgb(1, 2, 3)");
+    });
+  });
+
+  test.describe("typography and frame", () => {
+    test("body text is about 14px regular; labels are semibold; the caption is readable", async ({
+      page,
+    }) => {
+      await mount(page, { caption: "Caption." }, P4, 800);
+      expect(await style(page, "tbody td", "font-size")).toBe("14px");
+      expect(await style(page, "tbody td", "font-weight")).toBe("400");
+      expect(await style(page, "tbody th", "font-weight")).toBe("600");
+      expect(await style(page, ".met-table__caption", "font-size")).toBe(
+        "13px",
+      );
+      // Compaction is gentle, not a different size class.
+      await mount(page, { caption: "Caption." }, P4, 620);
+      expect(
+        parseFloat(await style(page, "tbody td", "font-size")),
+      ).toBeGreaterThanOrEqual(13);
+    });
+
+    test("the frame is a fine border with clean rounded corners and nothing else around it", async ({
+      page,
+    }) => {
+      await mount(page, { caption: "c" }, P4, 800);
+      const frame = await page.evaluate(() => {
+        const host = document.querySelector("met-table") as HTMLElement;
+        const shell = host.querySelector(".met-table__shell") as HTMLElement;
+        const s = getComputedStyle(shell);
+        const h = getComputedStyle(host);
+        const hb = host.getBoundingClientRect();
+        const sb = shell.getBoundingClientRect();
+        return {
+          border: s.borderTopWidth,
+          clip: s.backgroundClip,
+          radius: s.borderTopLeftRadius,
+          hostPadding: h.paddingTop,
+          insetX: sb.left - hb.left,
+          insetY: sb.top - hb.top,
+        };
+      });
+      expect(frame).toEqual({
+        border: "1px",
+        clip: "padding-box",
+        radius: "14px",
+        hostPadding: "0px",
+        insetX: 0,
+        insetY: 0,
+      });
+    });
+
+    test("a page's generic div, table-class and framework rules cannot inflate the frame", async ({
+      page,
+    }) => {
+      await mount(page, { caption: "c" }, P4, 800);
+      // Measure only once the math has settled, or the heights differ.
+      await expect(page.locator("th mjx-container").first()).toBeVisible();
+      await expect(page.locator(".met-table__caption")).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const measure = () =>
+        page.evaluate(() => {
+          const q = (s: string) => document.querySelector(s) as HTMLElement;
+          const rect = (e: HTMLElement) => {
+            const b = e.getBoundingClientRect();
+            return [b.x, b.y, b.width, b.height].map((n) => Math.round(n));
+          };
+          const cs = (e: HTMLElement) => getComputedStyle(e);
+          return {
+            shell: rect(q(".met-table__shell")),
+            scroll: rect(q(".met-table__scroll")),
+            table: rect(q("table")),
+            border: cs(q(".met-table__shell")).borderTopWidth,
+            scrollBorder: cs(q(".met-table__scroll")).borderTopWidth,
+            scrollShadow: cs(q(".met-table__scroll")).boxShadow,
+            scrollBg: cs(q(".met-table__scroll")).backgroundColor,
+            cellShadow: cs(q("tbody td")).boxShadow,
+          };
+        });
+      const clean = await measure();
+      await page.addStyleTag({
+        content: `
+.hostile div { padding: 10px; border: 10px solid #ccc; box-shadow: 0 0 0 10px #ccc; margin: 10px; background: #ddd; }
+.hostile .table { border: 10px double #999; padding: 10px; margin: 20px 0; background: #eee; box-shadow: inset 0 0 0 9999px rgba(0,0,0,.2); }
+.hostile .table td, .hostile .table th { box-shadow: inset 0 0 0 9999px rgba(255,0,0,.1); }
+.hostile table { border: 10px solid #ccc; box-shadow: 0 0 0 10px #ccc; }`,
+      });
+      await page.evaluate(() => {
+        const host = document.getElementById("host") as HTMLElement;
+        host.className = "hostile";
+      });
+      expect(await measure()).toEqual(clean);
     });
   });
 
@@ -900,8 +1064,8 @@ th { font-weight: bold; background-color: #eee; text-align: left; }
           }),
       );
       expect(changes).toBe(0);
-      // Modern draws no column lines; typesetting left the markers alone.
-      expect(await lineMask(page, "tr:nth-child(1)")).toBe("...");
+      // Typesetting left the markers alone.
+      expect(await lineMask(page, "tr:nth-child(1)")).toBe("||.");
       expect(await page.locator("[data-met-group]").count()).toBe(2);
     });
   });

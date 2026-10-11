@@ -318,11 +318,10 @@ function Theme({
 }
 
 /**
- * Dark mode follows the system preference, and `[data-theme="dark"]` on the
- * root forces it (an explicit `[data-theme="light"]` forces light). Colours
- * come from the `--met-color-*` tokens when the site defines them (this
- * story plays a site whose dark theme does), and from built-in dark
- * fallbacks when it does not.
+ * Colours come from the `--met-color-*` tokens when the site defines them
+ * (this story plays a site whose dark theme does). Without tokens they
+ * follow the page's declared `color-scheme`; `[data-theme="dark"]` or
+ * `"light"` on the root overrides both.
  */
 export const DarkMode: Story = {
   render: (args) => (

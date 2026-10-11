@@ -58,7 +58,7 @@ export const tableContract = defineComponentContract<TableProps>()({
       inheritable: false,
       security: "none",
       description:
-        '`"modern"` (default): a rounded, elevated panel with the caption inside it and two softly tinted group-header surfaces. `"academic"`: journal-style horizontal rules on open paper, serif by default, no shadow. `"matrix"`: a joined grid across both header tiers with banded group headings and a neutral first column (column lines `all` by default). `"contrast"`: a dark ink header plane with lighter group panels (column lines `groups` by default). `"grid"` is an alias of `matrix`; `"bands"` is an alias of `modern` with `striped` on (`striped="false"` turns it off). Stripes, column lines, font, density, radius, caption and colors are independent of the variant, and explicit props override the preset.',
+        '`"modern"` (default): a rounded, elevated panel with the caption inside it, subtly tinted group headers and fine separators between column groups. `"academic"`: journal-style horizontal rules on open paper, serif by default, no shadow. `"matrix"`: a joined grid across both header tiers with banded group headings and a neutral first column (column lines `all` by default). `"contrast"`: a dark ink header plane with lighter group panels (column lines `groups` by default). `"grid"` is an alias of `matrix`; `"bands"` is an alias of `modern` with `striped` on (`striped="false"` turns it off). Stripes, column lines, font, density, radius, caption and colors are independent of the variant, and explicit props override the preset.',
     },
     width: {
       attribute: "width",
@@ -156,7 +156,7 @@ export const tableContract = defineComponentContract<TableProps>()({
       inheritable: false,
       security: "none",
       description:
-        'Vertical separators on any variant, across both header tiers: `"none"`, `"groups"` (only between column groups and after the first column) or `"all"`. Defaults to the variant\'s own (`matrix`: `all`, `contrast`: `groups`, others `none`); an explicit value always wins.',
+        'Vertical separators on any variant, across both header tiers: `"none"`, `"groups"` (only between column groups and after the first column) or `"all"`. Defaults to the variant\'s own (`modern` and `contrast`: `groups`, `matrix`: `all`, `academic`: `none`); an explicit value always wins.',
     },
     fontFamily: {
       attribute: "font-family",
@@ -367,7 +367,7 @@ export const tableContract = defineComponentContract<TableProps>()({
     {
       name: "--met-table-font-size",
       description: "Table font size.",
-      default: "clamp(12px, 1.65cqi, 13.5px)",
+      default: "clamp(13px, 1.9cqi, 14px)",
     },
     {
       name: "--met-table-cell-pad-x",
@@ -405,7 +405,7 @@ export const tableContract = defineComponentContract<TableProps>()({
     {
       name: "--met-table-caption-size",
       description: "Caption font size.",
-      default: "12.5px",
+      default: "13px",
     },
     {
       name: "--met-table-caption-align",

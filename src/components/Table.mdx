@@ -87,7 +87,8 @@ The same table, live:
 Four real variants, each a distinct design (not a re-skin):
 
 - `modern` (default) - a 14px-radius elevated panel with the caption
-  **inside** it, two softly tinted group-header surfaces and quiet row rules.
+  **inside** it, subtly tinted group headers, fine separators between column
+  groups and quiet row rules.
 - `academic` - journal-style rules on open paper: no card, no shadow, serif by
   default, a heavy rule above and below (caption included) and under the
   header.
@@ -112,8 +113,8 @@ not set it, so it cannot defeat a preset.
   the header height).
 - `column-lines="none|groups|all"` - vertical separators across both header
   tiers and the body; `groups` draws only the label-column and group
-  boundaries, and the last column never has one. Defaults: `matrix` `all`,
-  `contrast` `groups`, others `none`.
+  boundaries, and the last column never has one. Defaults: `modern` and
+  `contrast` `groups`, `matrix` `all`, `academic` `none`.
 - `font-family="sans|serif|mono|inherit"` - `academic` defaults to serif.
   Math keeps its own math font.
 - `radius` (an explicit `0` is valid), `border-width`, `border-color`,
@@ -157,10 +158,13 @@ Group boundaries and footers adapt to any column structure:
 - A scrolling region is keyboard-focusable and named by the caption **only
   while it actually overflows**; edge fades show on the side with more to
   reveal.
-- Dark mode follows `prefers-color-scheme` and `[data-theme="dark"]` on the
-  root (an explicit `[data-theme="light"]` stays light). Colors come from the
-  `--met-color-*` tokens when the site defines them (so a site's own dark
-  theme is used as is) and from built-in dark fallbacks when it does not.
+- Colors come from the `--met-color-*` tokens when the site defines them (so a
+  site's own light or dark theme is used as is). Without tokens they follow
+  the **page's declared color scheme** (`color-scheme: light dark` opts a page
+  into dark; a light-only page stays light even under an OS dark preference),
+  and `[data-theme="dark"]` / `[data-theme="light"]` on the root override
+  both. Group tints are a few percent of the text color over the header
+  surface, so they always match the surface they sit on.
 - Hover and fade transitions use `--met-duration-fast` and
   `--met-easing-standard` (override with `--met-table-hover-duration` and
   `--met-table-easing`) and are off under `prefers-reduced-motion`.

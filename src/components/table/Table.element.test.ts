@@ -387,7 +387,7 @@ describe("<met-table>", () => {
         el.getAttribute("data-met-striped"),
       ];
     };
-    expect(resolved({})).toEqual(["modern", "none", "false"]);
+    expect(resolved({})).toEqual(["modern", "groups", "false"]);
     expect(resolved({ variant: "academic" })).toEqual([
       "academic",
       "none",
@@ -401,7 +401,11 @@ describe("<met-table>", () => {
     ]);
     // Aliases: grid is matrix; bands is modern with striping on.
     expect(resolved({ variant: "grid" })).toEqual(["matrix", "all", "false"]);
-    expect(resolved({ variant: "bands" })).toEqual(["modern", "none", "true"]);
+    expect(resolved({ variant: "bands" })).toEqual([
+      "modern",
+      "groups",
+      "true",
+    ]);
     expect(resolved({ variant: "bands", striped: "false" })[2]).toBe("false");
     // An explicit column-lines wins over the variant's default; junk does not.
     expect(resolved({ variant: "matrix", "column-lines": "none" })[1]).toBe(
@@ -409,6 +413,9 @@ describe("<met-table>", () => {
     );
     expect(resolved({ variant: "modern", "column-lines": "all" })[1]).toBe(
       "all",
+    );
+    expect(resolved({ variant: "modern", "column-lines": "none" })[1]).toBe(
+      "none",
     );
     expect(resolved({ variant: "contrast", "column-lines": "junk" })[1]).toBe(
       "groups",

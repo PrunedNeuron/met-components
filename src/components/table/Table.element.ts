@@ -27,7 +27,7 @@ const COLUMN_LINES = ["none", "groups", "all"] as const;
 type ColumnLines = (typeof COLUMN_LINES)[number];
 /** Column lines a variant draws unless `column-lines` says otherwise. */
 const DEFAULT_LINES: Record<Variant, ColumnLines> = {
-  modern: "none",
+  modern: "groups",
   academic: "none",
   matrix: "all",
   contrast: "groups",
