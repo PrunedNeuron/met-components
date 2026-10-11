@@ -176,6 +176,23 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
                 self::OWN_MODE,
             );
         }
+
+        // A "flow" component's second, composed authoring form (`<met
+        // table>` whose first child is a table part): selected by a
+        // lookahead on what follows the opening tag, mirrored as a
+        // negative lookahead in syntax/flow.php's own pattern so exactly
+        // one of the two ever matches. The composed form is a
+        // components-only container (parts only, no prose or native
+        // DokuWiki constructs), which is how mixing it with the legacy
+        // form is ruled out.
+        foreach (metcomponents_component_manifest::composedComponents() as $name => $_entry) {
+            $this->Lexer->addEntryPattern(
+                '<(?:met|wc)\s+(?=' . preg_quote($name, '/') . '(?:\s|>))' . $token . '*>'
+                    . '(?=\s*<(?:met|wc)\s+(?:' . metcomponents_component_manifest::composedFirstChildAlternation($name) . ')(?:\s|>))',
+                $mode,
+                self::OWN_MODE,
+            );
+        }
     }
 
     public function postConnect(): void
@@ -201,18 +218,43 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
                 // stack - called before this instance's own frame is
                 // pushed, so it still only sees its parent's frame.
                 $valid = metcomponents_component_manifest::isChildAllowed($handler, $name);
-                metcomponents_component_manifest::pushOpenScope($handler, $name, 'components', $valid);
+                $suppressionStartedHere = metcomponents_component_manifest::pushOpenScope($handler, $name, 'components', $valid, metcomponents_component_manifest::suppressesWhenInvalid($name));
                 $stack = $handler->getStatus(self::STACK_STATUS_KEY) ?? [];
-                $stack[] = ['name' => $name, 'valid' => $valid];
+                // Record which children each container has actually seen
+                // (a valid one only), for `requiredChildren` - checked at
+                // this container's own EXIT.
+                if ($valid && $stack !== []) {
+                    $stack[count($stack) - 1]['seen'][$name] = true;
+                }
+                $stack[] = ['name' => $name, 'valid' => $valid, 'suppressionStartedHere' => $suppressionStartedHere, 'seen' => []];
                 $handler->setStatus(self::STACK_STATUS_KEY, $stack);
-                return ['state' => $state, 'name' => $name, 'attrs' => $attrs, 'valid' => $valid];
+                return [
+                    'state' => $state,
+                    'name' => $name,
+                    'attrs' => $attrs,
+                    'valid' => $valid,
+                    'suppressionStartedHere' => $suppressionStartedHere,
+                ];
 
             case DOKU_LEXER_EXIT:
                 metcomponents_component_manifest::popOpenScope($handler);
                 $stack = $handler->getStatus(self::STACK_STATUS_KEY) ?? [];
-                $frame = array_pop($stack) ?? ['name' => '', 'valid' => true];
+                $frame = array_pop($stack) ?? ['name' => '', 'valid' => true, 'suppressionStartedHere' => false, 'seen' => []];
                 $handler->setStatus(self::STACK_STATUS_KEY, $stack);
-                return ['state' => $state, 'name' => $frame['name'], 'valid' => $frame['valid']];
+                $complete = true;
+                foreach (metcomponents_component_manifest::entry($frame['name'])['authoring']['requiredChildren'] ?? [] as $required) {
+                    if (empty($frame['seen'][$required])) {
+                        $complete = false;
+                    }
+                }
+                return [
+                    'state' => $state,
+                    'name' => $frame['name'],
+                    'valid' => $frame['valid'],
+                    'suppressionStartedHere' => $frame['suppressionStartedHere'] ?? false,
+                    'complete' => $complete,
+                    'stray' => $frame['stray'] ?? false,
+                ];
         }
 
         // DOKU_LEXER_UNMATCHED: whitespace between an entry and its
@@ -223,6 +265,24 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
         // (design.md §10), so this returns false (no instruction added
         // at all) rather than emitting an empty/no-op call for every
         // whitespace run between nested Figures.
+        //
+        // The one exception is a strictly structural container (a table
+        // part, or a composed table): stray non-whitespace text there is
+        // still dropped, but reported as a developer comment so a
+        // mistyped tag is not silently swallowed.
+        //
+        // Recorded on the open container's frame and reported once, by its
+        // EXIT instruction - an instruction emitted at the text's own
+        // position would be wrapped in a stray <p> by Block::process()
+        // (the surrounding block-close reopens a paragraph).
+        if (trim($match) !== '') {
+            $stack = $handler->getStatus(self::STACK_STATUS_KEY) ?? [];
+            $top = $stack === [] ? null : $stack[count($stack) - 1];
+            if ($top !== null && metcomponents_component_manifest::isStrictContainer($top['name'])) {
+                $stack[count($stack) - 1]['stray'] = true;
+                $handler->setStatus(self::STACK_STATUS_KEY, $stack);
+            }
+        }
         return false;
     }
 
@@ -230,6 +290,20 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
     {
         if ($format !== 'xhtml') {
             return false;
+        }
+
+        $name = $data['name'] ?? '';
+
+        $suppress = metcomponents_component_manifest::suppressesWhenInvalid($name);
+        $startedHere = $suppress && ($data['suppressionStartedHere'] ?? false);
+
+        // A strictly structural container discards an illegal instance's
+        // WHOLE subtree (its content is only valid inside it, so
+        // "unwrapping" would emit e.g. a stray <td> outside any table) and
+        // says why. Swapped for the entire ENTER..EXIT span, exactly like
+        // syntax/flow.php's own invalid-wrapper suppression.
+        if ($data['state'] === DOKU_LEXER_ENTER) {
+            metcomponents_component_manifest::beginRenderSuppression($renderer, $startedHere);
         }
 
         // Not a legal child of its own genuinely nearest-enclosing
@@ -245,18 +319,61 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
         // 'valid' key (an instruction cached before handle() ever
         // returned it) means "valid", not "invalid".
         if (($data['valid'] ?? true) === false) {
+            if ($suppress && $data['state'] === DOKU_LEXER_EXIT) {
+                metcomponents_component_manifest::endRenderSuppression($renderer, $startedHere);
+                if ($startedHere) {
+                    $renderer->doc .= metcomponents_component_manifest::diagnostic(
+                        metcomponents_component_manifest::invalidReason($name),
+                    );
+                }
+            }
             return true;
         }
 
-        $tag = metcomponents_component_manifest::outputTag($data['name']);
+        $composedHost = !empty(metcomponents_component_manifest::entry($name)['authoring']['composedWhenFirstChild']);
+        $native = metcomponents_component_manifest::nativeElement($name);
+        $tag = metcomponents_component_manifest::outputTag($name);
 
         if ($data['state'] === DOKU_LEXER_ENTER) {
+            if ($native !== null) {
+                // A table part: a bare native element. It takes no
+                // attributes - nothing authored on it is passed through.
+                $renderer->doc .= '<' . $native . '>';
+                return true;
+            }
             $safeAttrs = metcomponents_component_manifest::buildSafeAttrString(
-                $data['name'],
+                $name,
                 metcomponents_component_manifest::parseAttrs($data['attrs']),
             );
+            if ($composedHost) {
+                // The composed table is held back until its closing tag:
+                // a table without its required body is replaced by a
+                // diagnostic rather than emitted half-built.
+                metcomponents_component_manifest::beginBuffer($renderer);
+                $renderer->doc .= '<' . $tag . $safeAttrs . '><div class="table"><table class="inline">';
+                return true;
+            }
             $renderer->doc .= '<' . $tag . $safeAttrs . '>';
         } elseif ($data['state'] === DOKU_LEXER_EXIT) {
+            if (!empty($data['stray'])) {
+                $renderer->doc .= metcomponents_component_manifest::diagnostic(
+                    'text ignored directly inside "met ' . preg_replace('/[^a-z0-9-]/', '', strtolower($name))
+                        . '" (only nested met components are allowed here).',
+                );
+            }
+            if ($native !== null) {
+                $renderer->doc .= '</' . $native . '>';
+                return true;
+            }
+            if ($composedHost) {
+                $renderer->doc .= '</table></div></' . $tag . '>';
+                metcomponents_component_manifest::endBuffer(
+                    $renderer,
+                    ($data['complete'] ?? true) === true,
+                    '"met ' . preg_replace('/[^a-z0-9-]/', '', strtolower($name)) . '" ignored: it needs at least one "met table-body".',
+                );
+                return true;
+            }
             $renderer->doc .= '</' . $tag . '>';
         }
 

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { sanitizeRichText } from "./RichCaption";
+import { sanitizeRichText } from "./RichText";
 
 /**
  * Combines optional source/credit/license metadata into one sanitized

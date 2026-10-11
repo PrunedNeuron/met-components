@@ -1,0 +1,218 @@
+import { Canvas, Controls, Meta, Source } from "@storybook/addon-docs/blocks";
+import * as TableStories from "./table/Table.stories";
+import { tableContract } from "../contracts/table.contract";
+import { tableCellContract } from "../contracts/table-cell.contract";
+import { ComponentReference } from "./docs/ComponentReference";
+import {
+  FOOTER_TABLE,
+  GROUP_COLORS_TABLE,
+  GROUPS_TABLE,
+  P4_TABLE,
+  SIMPLE_TABLE,
+  toComposedSource,
+} from "./table/tableExamples";
+
+<Meta
+  of={TableStories}
+  summary="<met-table> - a responsive, styled table with caption, four variants, grouped headers and per-cell control, authored with nested <met table-...> parts."
+/>
+
+# Table
+
+`<met-table>` is a **real HTML table** in one shell with its caption (title +
+rich text, above or below), a responsive scroll region and four visual
+variants. You author it with nested `<met table-...>` parts - no DokuWiki
+table separators - and the DokuWiki plugin compiles them on the server to
+valid, semantic `<table>` markup that works **without JavaScript**; the
+element then adds the styling, scrolling and math typesetting.
+
+## Composed syntax (recommended)
+
+<Source language="html" dark code={toComposedSource(SIMPLE_TABLE)} />
+
+- `<met table>` becomes `<met-table>` wrapping one `<table>`
+- `<met table-head>` becomes `<thead>`
+- `<met table-body>` becomes `<tbody>`
+- `<met table-foot>` becomes `<tfoot>` (optional)
+- `<met table-row>` becomes `<tr>`
+- `<met table-cell header>` becomes `<th>`, and `<met table-cell>` becomes `<td>`
+
+The nesting is strict: `table` > `table-head` / `table-body` / `table-foot`
+> `table-row` > `table-cell`. A table needs at least one `table-body`;
+`table-head` and `table-foot` are optional, and a table may have several
+header rows or several body rows. Whitespace and newlines between the parts
+are ignored.
+
+A part in the wrong place (a row outside a section, a cell directly in a
+body, a body without a table, stray text between rows) is **dropped**, and
+the plugin leaves an HTML comment in the page source saying why, so a typo
+never breaks the rest of the page.
+
+### Cells
+
+Each cell takes these independent attributes. Quote every value.
+
+<ComponentReference contract={tableCellContract} />
+
+A cell's body is **inline** content, with the same capabilities as a caption:
+text, DokuWiki formatting (`**bold**`, `//italic//`, `<sub>`, `<sup>`,
+`''monospace''`), links and bare URLs, `{{media}}`, `$inline LaTeX$`,
+`<met math tex="...">`, `<met cite ...>` and `<met xref ...>`. Cells, header
+cells and the caption all go through the same rich-text pipeline, so math is
+typeset by the one shared engine and copies back as LaTeX. Block content (paragraphs, lists, figures, nested
+tables) is not supported inside a cell. Cell text is kept literal - DokuWiki's
+typography substitutions are off, so `(c)` stays `(c)` and `$f'(x)$` reaches
+the math engine untouched.
+
+An explicit cell `align`, `width`, `background` or `text-color` always wins
+over the table's `column-align`, `column-widths`, stripes and variant colors.
+
+### A scientific table
+
+The P4 example: grouped `Q_peak` and relative-error headers (six columns
+each), LaTeX in the header and caption, a multi-line caption.
+
+<Source language="html" dark code={toComposedSource(P4_TABLE)} />
+
+The same table, live:
+
+<Canvas of={TableStories.P4ScientificTable} />
+
+### Footer rows
+
+<Source language="html" dark code={toComposedSource(FOOTER_TABLE)} />
+
+## Variants
+
+Four real variants, each a distinct design (not a re-skin):
+
+- `modern` (default) - a 14px-radius elevated panel with the caption
+  **inside** it, subtly tinted group headers, fine separators between column
+  groups and quiet row rules.
+- `academic` - journal-style rules on open paper: no card, no shadow, serif by
+  default, a heavy rule above and below (caption included) and under the
+  header.
+- `matrix` - a joined grid across **both** header tiers with banded group
+  headings and a neutral first column; column lines `all` by default.
+- `contrast` - a dark ink header plane with lighter group panels over a quiet
+  data field; column lines `groups` by default.
+
+`grid` and `bands` are kept as documented aliases for existing content:
+`grid` is `matrix`, and `bands` is `modern` with `striped` on (an explicit
+`striped="false"` wins). Use the four names above in new content.
+
+<Canvas of={TableStories.AllVariants} />
+
+### Modifiers
+
+These are independent of the variant. An explicit value always wins over the
+variant's default, and nothing that has a default is ever written when you do
+not set it, so it cannot defeat a preset.
+
+- `striped` - alternating body rows (counted over body rows only, whatever
+  the header height).
+- `column-lines="none|groups|all"` - vertical separators across both header
+  tiers and the body; `groups` draws only the label-column and group
+  boundaries, and the last column never has one. Defaults: `modern` and
+  `contrast` `groups`, `matrix` `all`, `academic` `none`.
+- `font-family="sans|serif|mono|inherit"` - `academic` defaults to serif.
+  Math keeps its own math font.
+- `radius` (an explicit `0` is valid), `border-width`, `border-color`,
+  `shadow`, `background`, `header-background`, `text-color`, `density`.
+- `caption-position`, `caption-align`; `hover-effect="row|cell"` is a light
+  wash with no movement; `load-animation` is opt-in.
+
+<Canvas of={TableStories.ColumnLines} />
+
+### Group header colors
+
+Group headers alternate between two base surfaces that you can set from CSS:
+`--met-table-group-a-surface` and `--met-table-group-b-surface` (any color;
+`transparent` removes it). For any number of groups, give each group header
+cell its own `background` and `text-color`.
+
+<Source language="html" dark code={toComposedSource(GROUP_COLORS_TABLE)} />
+
+<Canvas of={TableStories.ExplicitGroupColors} />
+
+Precedence, highest first: an explicit cell `background`/`text-color` > a
+public `--met-table-*` custom property > the matching prop > the variant's
+own value > the global `--met-color-*` token. Column widths and alignment
+(`column-widths`, `column-align`) take space-separated per-column values.
+
+Group boundaries and footers adapt to any column structure:
+
+<Source language="html" dark code={toComposedSource(GROUPS_TABLE)} />
+
+<Canvas of={TableStories.AlternateGroupsAndFooter} />
+
+### Layout, dark mode and motion
+
+- The table sizes itself against **its own container**. The 13-column P4 table
+  fits without a scrollbar from a 620px container up (at default type and
+  density); narrower, or with long content, large text or zoom, it scrolls
+  **inside the table** and the page never overflows.
+- The caption is inside the same shell as the table (above it with
+  `caption-position="top"`) and always exactly its width. It uses the normal
+  primary text color.
+- A scrolling region is keyboard-focusable and named by the caption **only
+  while it actually overflows**; edge fades show on the side with more to
+  reveal.
+- **Site tokens first.** Defaults follow the site's design tokens where they
+  exist: a component-library `--met-color-*` token, then a site token
+  (`--color-text`, `--color-surface`, `--color-surface-subtle`,
+  `--color-surface-hover`, `--color-border`, `--color-border-strong`,
+  `--color-primary`, `--color-text-muted`, `--font-sans`, `--font-weight-*`,
+  `--table-line-height`, `--caption-line-height`, `--radius-lg`/`--radius-xl`,
+  `--motion-duration-fast`, `--motion-ease-standard`), then a built-in
+  fallback, so the table also renders standalone. The component's own
+  `--met-table-*` properties and props outrank all of them, and the table keeps
+  its own 14px type size (`--met-table-font-size` overrides it).
+- **Theme.** Without site tokens, colors follow the page's declared color
+  scheme (`color-scheme: light dark` opts a page into dark; a light-only page
+  stays light even under an OS dark preference); `[data-theme]` or
+  `[data-bs-theme]` on the root override it. Group tints are a few percent of
+  the text color over the header surface, so they always match the surface
+  they sit on.
+- **Templates.** The table reuses whatever single wrapper the template left
+  around it (DokuWiki's `div.table`, Bootstrap3's rewritten `div.-responsive`,
+  or none) as its one scroll region, and removes only framework table
+  presentation classes (`table`, `table-striped`, `table-condensed`,
+  `table-responsive`, ...) so a template's table rules - even `!important`
+  ones - cannot decide stripes, padding, borders or header alignment. `inline`
+  and other classes are kept.
+- Hover and fade transitions use `--met-duration-fast` (or
+  `--motion-duration-fast`) and `--met-easing-standard` (or
+  `--motion-ease-standard`); override them with `--met-table-hover-duration`
+  and `--met-table-easing`. They are off under `prefers-reduced-motion`.
+- Printing drops the scroll region and fits the table to the page.
+
+<Canvas of={TableStories.ContainerWidths} />
+
+<Canvas of={TableStories.DarkMode} />
+
+## Legacy DokuWiki syntax
+
+The original syntax keeps working, unchanged:
+
+```text
+<met table variant="academic">
+^ Name ^ Value ^
+| Example | 123 |
+</met>
+```
+
+- `^` makes a header cell, `|` a data cell.
+- An **empty cell after a header cell** (`^^`) continues its `colspan`.
+- `:::` continues the cell above (`rowspan`).
+
+The two forms cannot be mixed in one table: if the first thing inside
+`<met table>` is a `<met table-...>` part the table uses the composed form
+(DokuWiki table lines inside it are ignored), otherwise it is a legacy table
+and any `<met table-...>` part inside it is dropped.
+
+<Controls />
+
+## Reference / API
+
+<ComponentReference contract={tableContract} />

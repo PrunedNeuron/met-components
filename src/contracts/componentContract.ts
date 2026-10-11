@@ -145,7 +145,12 @@ export type ComponentCssPropertyContract = {
   default?: string;
 };
 
-export type DokuWikiContentModel = "leaf" | "components" | "rich" | "flow";
+export type DokuWikiContentModel =
+  | "leaf"
+  | "components"
+  | "rich"
+  | "flow"
+  | "phrasing";
 export type DokuWikiParagraphType = "normal" | "block" | "stack";
 
 export type ComponentDokuWikiContract = {
@@ -176,6 +181,42 @@ export type ComponentDokuWikiContract = {
    * container, without each "flow" component needing to enumerate them.
    */
   allowedChildren?: readonly string[];
+  /**
+   * The component this one is a structural part of (e.g. `table-row` is a
+   * part of `table`). A part has no browser custom element of its own - the
+   * DokuWiki plugin compiles it straight to native HTML - and its
+   * documentation lives on the parent's page.
+   */
+  partOf?: string;
+  /**
+   * Native HTML tag the DokuWiki plugin emits instead of `met-<name>`
+   * (e.g. `thead` for `table-head`). Only meaningful for a component with
+   * no custom element of its own.
+   */
+  element?: string;
+  /**
+   * Component names this one may appear directly inside. Checked against
+   * the nearest valid enclosing container (must be a `components`
+   * container with a listed name) - the mirror image of `allowedChildren`,
+   * for parts whose parent is a `flow` component that cannot enumerate
+   * its children.
+   */
+  allowedParents?: readonly string[];
+  /**
+   * What the plugin does with an instance that is not a legal child of
+   * its enclosing container: `"unwrap"` (default) drops only its own tag
+   * and still renders its content; `"suppress"` discards its entire
+   * subtree - required for parts whose content is only valid inside them.
+   */
+  onInvalid?: "unwrap" | "suppress";
+  /**
+   * A second authoring form chosen when the tag's first child is one of
+   * these components (a `flow` component whose children can alternatively
+   * be written as explicit nested components, e.g. `table`).
+   */
+  composedWhenFirstChild?: readonly string[];
+  /** In the composed form: children that must be present at least once. */
+  requiredChildren?: readonly string[];
 };
 
 export type ComponentContract<Props> = {

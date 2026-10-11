@@ -1,0 +1,973 @@
+/*
+ * <met-table> (see src/components/table/Table.tsx's own header comment).
+ * Like project.css, this stylesheet IS the component's appearance and is
+ * injected unconditionally by action.php; it applies to the DokuWiki
+ * table markup before the custom element ever registers. Selectors on the
+ * table's own parts only match after Table.element.ts has built the shell:
+ *
+ *   met-table > .met-table__shell
+ *     > .met-table__scroll-wrap > .met-table__scroll > table.met-table__data
+ *     > .met-table__caption            (before the wrap when caption-position=top)
+ *
+ * Markers written by Table.element.ts (the only things CSS cannot derive
+ * from a table, because they depend on a cell's column after rowspan/
+ * colspan): on the host `data-met-variant` (aliases resolved), `-striped`,
+ * `-lines`; on rows `data-met-head` (header tier: first/last/single); on
+ * cells `data-met-label` (row-label column), `-group` (a|b group header),
+ * `-group-end` (ends a column group), `-end` (ends the last column).
+ *
+ * Template boundary: Table.element.ts removes the framework presentation
+ * classes (`table`, `table-striped`, `table-condensed`, `table-responsive`,
+ * ...) that templates such as Bootstrap3 add to the native table and its
+ * wrapper, so those rules (including a template's `!important` ones) never
+ * apply; this stylesheet owns padding, borders, stripes and alignment.
+ *
+ * Specificity: every rule on the table's own cells starts from the same
+ * selector, `met-table .met-table__shell .met-table__data` with the table
+ * class repeated twice more. The repetition has one purpose: DokuWiki's
+ * `.dokuwiki table.inline tr:hover td` (0,3,3) would otherwise paint its own
+ * hover wash over every cell. Nothing here uses `!important`: explicit inline
+ * cell colors (`<met table-cell background=...>` emits
+ * `style="background-color"`) outrank stripes, hover and group surfaces by
+ * plain cascade.
+ *
+ * Precedence for every styled value (highest first):
+ *   1. an explicit cell (inline style)
+ *   2. public `--met-table-<name>` custom property (author stylesheet)
+ *   3. private `--met-table-<name>-attr` (written by Table.element.ts or a
+ *      prop selector below, from an explicit prop)
+ *   4. the active variant's `--met-table-v-<name>` default
+ *   5. a component-library token (`--met-color-*`), then a site-owned token
+ *      (`--color-*`, `--font-sans`, `--motion-*`, `--radius-*`), then the
+ *      literal fallback beside them, so the table follows the site's design
+ *      tokens where they exist and renders standalone where they do not
+ * resolved once per instance into `--met-table-r-<name>`. Never
+ * `--x: var(--x)` (a cyclic reference). Literal fallbacks mirror
+ * src/shared/generated-tokens.css, whose tokens only exist inside a shadow
+ * root's :host.
+ */
+met-table {
+  /* ---- palette (the only place a literal color fallback lives) ---- */
+  --met-table-c-text: var(--met-color-text, var(--color-text, #17171a));
+  --met-table-c-surface: var(
+    --met-color-surface-elevated,
+    var(--color-surface, #ffffff)
+  );
+  --met-table-c-accent: var(
+    --met-color-accent,
+    var(--color-primary, #2f6feb)
+  );
+  --met-table-c-plane: #283447;
+  --met-table-c-muted: var(
+    --met-color-text-muted,
+    var(
+      --color-text-muted,
+      color-mix(in srgb, var(--met-table-c-text) 67%, var(--met-table-c-surface))
+    )
+  );
+  --met-table-c-subtle: var(
+    --color-surface-subtle,
+    color-mix(in srgb, var(--met-table-c-text) 2%, var(--met-table-c-surface))
+  );
+  --met-table-c-hover: var(
+    --color-surface-hover,
+    color-mix(in srgb, var(--met-table-c-accent) 6%, var(--met-table-c-surface))
+  );
+  --met-table-c-border: var(
+    --color-border,
+    color-mix(in srgb, var(--met-table-c-text) 12%, transparent)
+  );
+  --met-table-c-border-strong: var(
+    --color-border-strong,
+    color-mix(in srgb, var(--met-table-c-text) 20%, transparent)
+  );
+
+  /* ---- variant defaults: modern ---- */
+  --met-table-v-radius: var(--radius-xl, 14px);
+  --met-table-v-shadow:
+    0 2px 9px rgba(16, 24, 40, 0.045), 0 12px 34px rgba(16, 24, 40, 0.025);
+  --met-table-v-border-width: 1px;
+  --met-table-v-border-color: var(--met-table-c-border);
+  --met-table-v-surface: var(--met-table-c-surface);
+  --met-table-v-header-surface: var(--met-table-c-subtle);
+  --met-table-v-caption-surface: var(--met-table-v-surface);
+  --met-table-v-row-rule: var(--met-table-c-border);
+  --met-table-v-header-rule: var(--met-table-c-border-strong);
+  --met-table-v-header-rule-width: 1px;
+  --met-table-v-column-rule: var(--met-table-c-border);
+  --met-table-v-head-ink: var(--met-table-c-text);
+  --met-table-v-head-muted: var(--met-table-c-muted);
+  --met-table-v-body-ink: var(--met-table-c-text);
+  --met-table-v-caption-ink: var(--met-table-c-text);
+  --met-table-v-subhead: var(--met-table-r-header-surface);
+  --met-table-v-alternate: var(--met-table-c-subtle);
+  --met-table-v-hover: var(--met-table-c-hover);
+  /* Tints are a few percent of the *text* colour (hued), over the header
+     surface: ink on a light surface, light text on a dark one. They never
+     depend on a separate theme switch, so they cannot disagree with the
+     surface they sit on. */
+  --met-table-v-group-a: color-mix(
+    in srgb,
+    color-mix(in srgb, #435d84 45%, var(--met-table-c-text)) 5.5%,
+    var(--met-table-r-header-surface)
+  );
+  --met-table-v-group-b: color-mix(
+    in srgb,
+    color-mix(in srgb, #59637e 45%, var(--met-table-c-text)) 4.5%,
+    var(--met-table-r-header-surface)
+  );
+  --met-table-v-group-radius: 6px;
+  --met-table-v-font: var(
+    --font-sans,
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    system-ui,
+    sans-serif
+  );
+  --met-table-v-letter-spacing: -0.01em;
+  --met-table-v-label-weight: var(--font-weight-semibold, 600);
+  --met-table-v-header-weight: var(--font-weight-semibold, 600);
+  --met-table-v-caption-weight: var(--font-weight-semibold, 600);
+  /* Header tiers: space above/below the first and the lower tiers. */
+  --met-table-v-head1-top: 10px;
+  --met-table-v-head1-bottom: 6px;
+  --met-table-v-head2-top: 6px;
+  --met-table-v-head2-bottom: 10px;
+
+  /* ---- resolved (public var > prop > variant default) ---- */
+  --met-table-r-radius: var(
+    --met-table-radius,
+    var(--met-table-radius-attr, var(--met-table-v-radius))
+  );
+  --met-table-r-shadow: var(
+    --met-table-shadow,
+    var(--met-table-shadow-attr, var(--met-table-v-shadow))
+  );
+  --met-table-r-border-width: var(
+    --met-table-border-width,
+    var(--met-table-border-width-attr, var(--met-table-v-border-width))
+  );
+  --met-table-r-border-color: var(
+    --met-table-border-color,
+    var(--met-table-border-color-attr, var(--met-table-v-border-color))
+  );
+  --met-table-r-surface: var(
+    --met-table-background,
+    var(--met-table-background-attr, var(--met-table-v-surface))
+  );
+  --met-table-r-header-surface: var(
+    --met-table-header-background,
+    var(
+      --met-table-header-background-attr,
+      var(--met-table-v-header-surface)
+    )
+  );
+  --met-table-r-caption-surface: var(
+    --met-table-caption-background,
+    var(--met-table-v-caption-surface)
+  );
+  --met-table-r-body-ink: var(
+    --met-table-text-color,
+    var(--met-table-text-color-attr, var(--met-table-v-body-ink))
+  );
+  --met-table-r-head-ink: var(
+    --met-table-header-text-color,
+    var(--met-table-v-head-ink)
+  );
+  --met-table-r-head-muted: var(
+    --met-table-subheader-text-color,
+    var(--met-table-v-head-muted)
+  );
+  --met-table-r-caption-ink: var(
+    --met-table-caption-text-color,
+    var(--met-table-caption-color, var(--met-table-v-caption-ink))
+  );
+  --met-table-r-row-rule: var(
+    --met-table-row-rule-color,
+    var(--met-table-v-row-rule)
+  );
+  --met-table-r-header-rule: var(
+    --met-table-header-rule-color,
+    var(--met-table-v-header-rule)
+  );
+  --met-table-r-column-rule: var(
+    --met-table-column-rule-color,
+    var(--met-table-v-column-rule)
+  );
+  --met-table-r-group-a: var(
+    --met-table-group-a-surface,
+    var(--met-table-v-group-a)
+  );
+  --met-table-r-group-b: var(
+    --met-table-group-b-surface,
+    var(--met-table-v-group-b)
+  );
+  --met-table-r-stripe: var(
+    --met-table-stripe-background,
+    var(--met-table-stripe, var(--met-table-v-alternate))
+  );
+  --met-table-r-hover: var(
+    --met-table-hover-background,
+    var(--met-table-v-hover)
+  );
+  --met-table-r-font: var(
+    --met-table-font-family,
+    var(--met-table-font-family-attr, var(--met-table-v-font))
+  );
+  --met-table-r-tracking: var(
+    --met-table-letter-spacing-attr,
+    var(--met-table-v-letter-spacing)
+  );
+  --met-table-r-hover-duration: var(
+    --met-table-hover-duration,
+    var(--met-duration-fast, var(--motion-duration-fast, 260ms))
+  );
+  --met-table-r-easing: var(
+    --met-table-easing,
+    var(
+      --met-easing-standard,
+      var(--motion-ease-standard, cubic-bezier(0.4, 0, 0.2, 1))
+    )
+  );
+  /* Container-relative sizing: compacts with the component's own width,
+     so a 13-column table fits from ~620px up without scrolling. */
+  --met-table-r-font-size: var(
+    --met-table-font-size,
+    clamp(13px, 1.9cqi, 14px)
+  );
+  --met-table-r-padx: var(--met-table-cell-pad-x, clamp(5px, 0.71cqi, 7px));
+  --met-table-r-pady: var(--met-table-cell-pad-y, 11px);
+  --met-table-r-label-width: var(
+    --met-table-label-column-width,
+    clamp(140px, 20cqi, 180px)
+  );
+  --met-table-r-inset: clamp(12px, 2.2cqi, 19px);
+  --met-table-r-caption-size: var(--met-table-caption-size, 13px);
+  --met-table-r-caption-pady: 15px;
+  --met-table-r-grid-width: 1px;
+
+  container-type: inline-size;
+  display: block;
+  box-sizing: border-box;
+  min-width: 0;
+  width: var(--met-table-width, var(--met-table-width-attr, 100%));
+  max-width: min(
+    100%,
+    var(--met-table-max-width, var(--met-table-max-width-attr, 100%))
+  );
+  margin-block: 1.5em;
+  margin-inline: 0;
+  color: var(--met-table-r-body-ink);
+}
+
+/* A shrink-to-content table has no container width to size against. */
+met-table[width="fit"] {
+  container-type: normal;
+  --met-table-r-font-size: var(--met-table-font-size, 14px);
+  --met-table-r-padx: var(--met-table-cell-pad-x, 6px);
+  --met-table-r-label-width: var(--met-table-label-column-width, 150px);
+  --met-table-r-inset: 14px;
+}
+
+met-table[density="compact"] {
+  --met-table-r-pady: var(--met-table-cell-pad-y, 7px);
+}
+
+met-table[density="comfortable"] {
+  --met-table-r-pady: var(--met-table-cell-pad-y, 16px);
+}
+
+/* ---- variant: academic - booktabs rules on open paper, serif ---- */
+met-table[data-met-variant="academic"] {
+  --met-table-v-radius: 0px;
+  --met-table-v-shadow: none;
+  --met-table-v-border-width: 1.5px;
+  --met-table-v-border-color: var(--met-table-r-head-ink);
+  --met-table-v-header-surface: transparent;
+  --met-table-v-caption-surface: transparent;
+  --met-table-v-group-a: transparent;
+  --met-table-v-group-b: transparent;
+  --met-table-v-header-rule: var(--met-table-r-head-ink);
+  --met-table-v-header-rule-width: var(--met-table-r-border-width);
+  --met-table-v-hover: color-mix(
+    in srgb,
+    var(--met-table-c-text) 4%,
+    var(--met-table-v-surface)
+  );
+  --met-table-v-font: Georgia, "Times New Roman", serif;
+  --met-table-v-letter-spacing: 0em;
+  --met-table-v-label-weight: 600;
+  --met-table-v-header-weight: 600;
+  --met-table-v-head1-top: 16px;
+  --met-table-v-head1-bottom: 9px;
+  --met-table-v-head2-top: 9px;
+  --met-table-v-head2-bottom: 14px;
+}
+
+/* ---- variant: matrix - a joined grid with banded headings ---- */
+met-table[data-met-variant="matrix"] {
+  --met-table-v-radius: var(--met-radius-lg, var(--radius-lg, 12px));
+  --met-table-v-shadow: none;
+  --met-table-v-border-color: var(--met-table-c-border-strong);
+  --met-table-v-header-surface: color-mix(
+    in srgb,
+    var(--met-table-c-accent) 5%,
+    var(--met-table-c-surface)
+  );
+  --met-table-v-subhead: color-mix(
+    in srgb,
+    var(--met-table-c-text) 3%,
+    var(--met-table-r-header-surface)
+  );
+  --met-table-v-column-rule: var(--met-table-c-border);
+  --met-table-v-row-rule: var(--met-table-c-border);
+  --met-table-v-header-rule: var(--met-table-c-border-strong);
+  --met-table-v-group-a: color-mix(
+    in srgb,
+    #435d84 12%,
+    var(--met-table-r-header-surface)
+  );
+  --met-table-v-group-b: color-mix(
+    in srgb,
+    #59637e 12%,
+    var(--met-table-r-header-surface)
+  );
+  --met-table-v-letter-spacing: 0em;
+  --met-table-v-label-weight: var(--font-weight-semibold, 600);
+  --met-table-v-header-weight: 650;
+  --met-table-v-head1-top: 15px;
+  --met-table-v-head1-bottom: 10px;
+  --met-table-v-head2-top: 9px;
+  --met-table-v-head2-bottom: 12px;
+}
+
+/* ---- variant: contrast - an ink header plane, lighter group panels ---- */
+met-table[data-met-variant="contrast"] {
+  --met-table-v-radius: var(--met-radius-lg, var(--radius-lg, 12px));
+  --met-table-v-shadow: 0 2px 10px rgba(15, 22, 36, 0.045);
+  --met-table-v-header-surface: var(--met-table-c-plane);
+  --met-table-v-head-ink: #f7f9fe;
+  --met-table-v-head-muted: #d6e0ef;
+  --met-table-v-header-rule: color-mix(in srgb, #fff 18%, transparent);
+  --met-table-v-row-rule: var(--met-table-c-border);
+  --met-table-v-hover: var(--met-table-c-hover);
+  --met-table-v-group-a: color-mix(
+    in srgb,
+    #5a8cda 30%,
+    var(--met-table-r-header-surface)
+  );
+  --met-table-v-group-b: color-mix(
+    in srgb,
+    #869cc4 29%,
+    var(--met-table-r-header-surface)
+  );
+  --met-table-v-label-weight: var(--font-weight-semibold, 600);
+  --met-table-v-header-weight: 650;
+  --met-table-v-letter-spacing: -0.006em;
+  --met-table-v-head1-top: 15px;
+  --met-table-v-head1-bottom: 10px;
+  --met-table-v-head2-top: 7px;
+  --met-table-v-head2-bottom: 14px;
+}
+
+/* ---- orthogonal typeface; the font-family prop, independent of variant ---- */
+met-table[font-family="sans"] {
+  --met-table-font-family-attr: var(
+    --font-sans,
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    system-ui,
+    sans-serif
+  );
+}
+
+met-table[font-family="serif"] {
+  --met-table-font-family-attr: Georgia, "Times New Roman", serif;
+}
+
+met-table[font-family="mono"] {
+  --met-table-font-family-attr: ui-monospace, SFMono-Regular, Menlo, Consolas,
+    "Liberation Mono", monospace;
+  --met-table-letter-spacing-attr: -0.026em;
+}
+
+/* ---- theme ----
+   The site's own tokens always win (`--met-color-*`, then `--color-*`).
+   Without them the colors follow the *page's* declared color scheme
+   (`color-scheme`, which a page opts into dark with), not the bare OS
+   preference: a light-only site stays light under an OS dark preference.
+   An explicit [data-theme] / [data-bs-theme] on the root overrides both. */
+@supports (color: light-dark(#000, #fff)) {
+  met-table {
+    --met-table-c-text: var(
+      --met-color-text,
+      var(--color-text, light-dark(#17171a, #e9eef6))
+    );
+    --met-table-c-surface: var(
+      --met-color-surface-elevated,
+      var(--color-surface, light-dark(#ffffff, #1b2632))
+    );
+    --met-table-c-plane: light-dark(#283447, #34465e);
+  }
+}
+
+:is(:root[data-theme="dark"], :root[data-bs-theme="dark"]) met-table {
+  color-scheme: dark;
+  --met-table-c-text: var(--met-color-text, var(--color-text, #e9eef6));
+  --met-table-c-surface: var(
+    --met-color-surface-elevated,
+    var(--color-surface, #1b2632)
+  );
+  --met-table-c-plane: #34465e;
+}
+
+:is(:root[data-theme="light"], :root[data-bs-theme="light"]) met-table {
+  color-scheme: light;
+  --met-table-c-text: var(--met-color-text, var(--color-text, #17171a));
+  --met-table-c-surface: var(
+    --met-color-surface-elevated,
+    var(--color-surface, #ffffff)
+  );
+  --met-table-c-plane: #283447;
+}
+
+/* ---- placement ---- */
+met-table[align="center"] {
+  margin-inline: auto;
+}
+
+met-table[align="right"] {
+  margin-inline-start: auto;
+}
+
+/* ---- shell: border, radius, shadow and surface; caption lives inside ---- */
+met-table .met-table__shell {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--met-table-r-surface);
+  border: var(--met-table-r-border-width) solid var(--met-table-r-border-color);
+  border-radius: var(--met-table-r-radius);
+  box-shadow: var(--met-table-r-shadow);
+}
+
+/* Journal rules above and below (caption included), none at the sides. */
+met-table[data-met-variant="academic"] .met-table__shell {
+  border-inline-width: 0;
+}
+
+met-table .met-table__scroll-wrap {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  background: var(--met-table-r-surface);
+}
+
+/* The one scroll region: DokuWiki's own table wrapper when there is one,
+   otherwise a generated div (see Table.element.ts). */
+met-table .met-table__scroll {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--met-table-c-text) 24%, transparent)
+    transparent;
+}
+
+met-table .met-table__scroll:focus-visible {
+  outline: 2px solid var(--met-table-c-accent);
+  outline-offset: -3px;
+}
+
+/* Edge fades: only on the side that has more to reveal. */
+met-table .met-table__scroll-wrap::before,
+met-table .met-table__scroll-wrap::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  width: 20px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+met-table .met-table__scroll-wrap::before {
+  left: 0;
+  background: linear-gradient(to right, var(--met-table-r-surface), transparent);
+}
+
+met-table .met-table__scroll-wrap::after {
+  right: 0;
+  background: linear-gradient(to left, var(--met-table-r-surface), transparent);
+}
+
+met-table .met-table__scroll-wrap[data-left="true"]::before,
+met-table .met-table__scroll-wrap[data-right="true"]::after {
+  opacity: 1;
+}
+
+/* ---- the table (the table class is repeated so these outrank a template's
+   `.dokuwiki table.inline tr:hover td`) ---- */
+met-table .met-table__shell .met-table__data.met-table__data.met-table__data {
+  box-sizing: border-box;
+  width: 100%;
+  /* Never narrower than its unbreakable content: below that the scroller
+     scrolls, above it the table simply fills the container. */
+  min-width: min-content;
+  max-width: none;
+  margin: 0;
+  border: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: auto;
+  background: transparent;
+  color: var(--met-table-r-body-ink);
+  font-family: var(--met-table-r-font);
+  font-size: var(--met-table-r-font-size);
+  font-weight: var(--font-weight-regular, 400);
+  line-height: var(--table-line-height, 1.42);
+  letter-spacing: var(--met-table-r-tracking);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings:
+    "tnum" 1,
+    "lnum" 1;
+}
+
+met-table[font-family="inherit"] .met-table__shell .met-table__data,
+met-table[font-family="inherit"] .met-table__caption {
+  font-family: var(--met-table-font-family, inherit);
+}
+
+met-table .met-table__shell .met-table__data.met-table__data.met-table__data :is(th, td) {
+  box-sizing: border-box;
+  margin: 0;
+  padding: var(--met-table-r-pady) var(--met-table-r-padx);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-weight: inherit;
+  line-height: var(--table-line-height, 1.4);
+  text-align: center;
+  vertical-align: middle;
+  white-space: var(--met-table-cell-white-space, nowrap);
+}
+
+met-table .met-table__shell .met-table__data.met-table__data.met-table__data td {
+  font-weight: var(--font-weight-regular, 400);
+}
+
+/* ---- header tiers (data-met-head: first / last / single). The surface is
+   on the row, so inset group panels and the cells themselves stay
+   transparent over it and an explicit cell background simply wins. ---- */
+met-table
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  tr[data-met-head] {
+  background: var(--met-table-r-header-surface);
+}
+
+met-table
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  tr[data-met-head]
+  > th {
+  color: var(--met-table-r-head-ink);
+  font-weight: var(--met-table-v-header-weight);
+}
+
+met-table
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  tr[data-met-head~="first"]
+  > th {
+  padding-block: var(--met-table-v-head1-top) var(--met-table-v-head1-bottom);
+}
+
+/* Lower tiers (sub-labels such as (a)-(f)) are lighter and a touch smaller. */
+met-table
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  tr[data-met-head]:not([data-met-head~="first"])
+  > th {
+  padding-block: var(--met-table-v-head2-top) var(--met-table-v-head2-bottom);
+  color: var(--met-table-r-head-muted);
+  font-size: 0.93em;
+  font-weight: var(--font-weight-medium, 500);
+  letter-spacing: 0;
+}
+
+met-table
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  tr[data-met-head~="single"]
+  > th {
+  padding-block: var(--met-table-r-pady);
+}
+
+/* ---- group headers (a spanning <th> above another header tier) ---- */
+met-table
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  tr[data-met-head]
+  > th[data-met-group] {
+  padding-inline: 2px;
+  padding-block: calc(var(--met-table-v-head1-top) + 7px)
+    calc(var(--met-table-v-head1-bottom) + 7px);
+  color: var(--met-table-r-head-ink);
+  font-size: 0.965em;
+  font-weight: var(--met-table-v-header-weight);
+  letter-spacing: -0.01em;
+  line-height: 1.28;
+}
+
+met-table
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  tr[data-met-head]
+  > th[data-met-group="a"] {
+  background: var(--met-table-r-group-a);
+}
+
+met-table
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  tr[data-met-head]
+  > th[data-met-group="b"] {
+  background: var(--met-table-r-group-b);
+}
+
+/* contrast: the surface is an inset rounded panel on the ink plane - the
+   cell's own background, clipped, so an explicit cell color is clipped the
+   same way. (Column lines run through the lower tier and the body; the
+   clipped panels float above them.) */
+met-table[data-met-variant="contrast"]
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  tr[data-met-head]
+  > th[data-met-group] {
+  clip-path: inset(
+    var(--met-table-v-head1-top) 4px var(--met-table-v-head1-bottom) round
+      var(--met-table-v-group-radius)
+  );
+}
+
+/* matrix: the surface is a full-bleed band. */
+met-table[data-met-variant="matrix"]
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  tr[data-met-head]
+  > th[data-met-group] {
+  padding-block: 19px 14px;
+}
+
+met-table[data-met-variant="academic"]
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  tr[data-met-head]
+  > th[data-met-group] {
+  padding-block: var(--met-table-v-head1-top) var(--met-table-v-head1-bottom);
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+met-table[data-met-variant="contrast"]
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  tr[data-met-head]
+  > th[data-met-group] {
+  letter-spacing: 0;
+}
+
+/* matrix: banded heading tiers, joined across both header rows */
+met-table[data-met-variant="matrix"]
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  tr[data-met-head]:not([data-met-head~="first"])
+  > th {
+  background: var(--met-table-v-subhead);
+}
+
+met-table[data-met-variant="matrix"]
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  tr[data-met-head]:not([data-met-head~="last"])
+  > th:not([rowspan]) {
+  border-block-end: var(--met-table-r-grid-width) solid
+    var(--met-table-r-column-rule);
+}
+
+/* ---- row labels (<th> in a body row) and the label column ---- */
+met-table
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  tr:not([data-met-head])
+  > th {
+  font-size: 1.015em;
+  font-weight: var(--met-table-v-label-weight);
+  letter-spacing: -0.018em;
+  text-align: start;
+}
+
+met-table .met-table__shell .met-table__data.met-table__data.met-table__data [data-met-label] {
+  padding-inline-start: var(--met-table-r-inset);
+  text-align: start;
+}
+
+/* A label may wrap when it is long, but never below the label width (a content
+   width, so the column also has its padding on top of it). */
+met-table
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  tr:not([data-met-head])
+  > th[data-met-label] {
+  box-sizing: content-box;
+  width: var(--met-table-r-label-width);
+  min-width: var(--met-table-r-label-width);
+  max-width: max(var(--met-table-r-label-width), 16em);
+  overflow-wrap: break-word;
+  white-space: normal;
+}
+
+met-table[data-met-variant="matrix"]
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  tr:not([data-met-head])
+  > [data-met-label] {
+  background: color-mix(
+    in srgb,
+    var(--met-table-c-text) 2%,
+    var(--met-table-r-surface)
+  );
+}
+
+/* ---- horizontal rules: top borders, so a rowspan cell never draws a line
+   through its merged rows or an extra one at the table's bottom ---- */
+met-table
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  :is(
+    tr:not([data-met-head]) + tr:not([data-met-head]),
+    tbody + tbody > tr:first-child,
+    tfoot > tr + tr
+  )
+  > * {
+  border-block-start: 1px solid var(--met-table-r-row-rule);
+}
+
+met-table
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  :is(
+    tr[data-met-head] + tr:not([data-met-head]),
+    thead + tbody > tr:first-child,
+    tbody + tfoot > tr:first-child,
+    thead + tfoot > tr:first-child
+  )
+  > * {
+  border-block-start: var(--met-table-v-header-rule-width) solid
+    var(--met-table-r-header-rule);
+}
+
+/* ---- column lines: one set of rules for both header tiers and the body.
+   `all` separates every column, `groups` only the column groups and the
+   label column; the table's last column never has one. ---- */
+met-table[data-met-lines="all"]
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  :is(th, td):not([data-met-end], [data-met-group]),
+met-table[data-met-lines="groups"]
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  :is(th, td)[data-met-group-end]:not([data-met-end], [data-met-group]) {
+  border-inline-end: var(--met-table-r-grid-width) solid
+    var(--met-table-r-column-rule);
+}
+
+/* group headers: only where the surface is a full-bleed cell */
+met-table[data-met-lines="all"]:not([data-met-variant="contrast"])
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  th[data-met-group]:not([data-met-end]),
+met-table[data-met-lines="groups"]:not([data-met-variant="contrast"])
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  th[data-met-group][data-met-group-end]:not([data-met-end]) {
+  border-inline-end: var(--met-table-r-grid-width) solid
+    var(--met-table-r-column-rule);
+}
+
+/* ---- footer rows: emphasized, on the header surface ---- */
+met-table .met-table__shell .met-table__data.met-table__data.met-table__data tfoot > tr > * {
+  background: var(--met-table-r-header-surface);
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+/* ---- zebra rows (the parsed `striped`, counted over body rows only) ---- */
+met-table[data-met-striped="true"]
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  tbody
+  > tr:nth-child(even of :not([data-met-head])) {
+  background: var(--met-table-r-stripe);
+}
+
+/* ---- alignment: per-column prop, then DokuWiki's own cell classes ---- */
+met-table
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  :is(th, td)[data-met-align="left"] {
+  text-align: left;
+}
+
+met-table
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  :is(th, td)[data-met-align="center"] {
+  text-align: center;
+}
+
+met-table
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  :is(th, td)[data-met-align="right"] {
+  text-align: right;
+}
+
+met-table .met-table__shell .met-table__data.met-table__data.met-table__data :is(th, td).leftalign {
+  text-align: left;
+}
+
+met-table
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  :is(th, td).centeralign {
+  text-align: center;
+}
+
+met-table
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  :is(th, td).rightalign {
+  text-align: right;
+}
+
+/* ---- hover: a light wash only; no movement, no layout change ---- */
+met-table[hover-effect~="row"]
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  tr:not([data-met-head]):hover
+  > *,
+met-table[hover-effect~="cell"]
+  .met-table__shell
+  .met-table__data.met-table__data.met-table__data
+  td:hover {
+  background: var(--met-table-r-hover);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  met-table[hover-effect] .met-table__shell .met-table__data :is(th, td) {
+    transition: background-color var(--met-table-r-hover-duration)
+      var(--met-table-r-easing);
+  }
+
+  met-table .met-table__scroll-wrap::before,
+  met-table .met-table__scroll-wrap::after {
+    transition: opacity var(--met-table-r-hover-duration)
+      var(--met-table-r-easing);
+  }
+}
+
+/* ---- caption: inside the shell, primary text color, never muted ---- */
+met-table .met-table__caption {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: var(--met-table-r-caption-pady) var(--met-table-r-inset);
+  background: var(--met-table-r-caption-surface);
+  border-top: 1px solid var(--met-table-r-row-rule);
+  color: var(--met-table-r-caption-ink);
+  font-family: var(--met-table-r-font);
+  font-size: var(--met-table-r-caption-size);
+  line-height: var(--caption-line-height, 1.6);
+  letter-spacing: -0.005em;
+  text-align: var(
+    --met-table-caption-align,
+    var(--met-table-caption-align-attr, left)
+  );
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+
+met-table .met-table__caption strong {
+  font-weight: var(--met-table-v-caption-weight);
+  letter-spacing: -0.01em;
+}
+
+met-table[caption-position="top"] .met-table__caption {
+  border-top: 0;
+  border-bottom: 1px solid var(--met-table-r-row-rule);
+}
+
+met-table[data-met-variant="academic"] .met-table__caption {
+  padding-inline: 2px;
+}
+
+met-table[caption-align="center"] {
+  --met-table-caption-align-attr: center;
+}
+
+met-table[caption-align="right"] {
+  --met-table-caption-align-attr: right;
+}
+
+@media print {
+  met-table {
+    container-type: normal;
+    --met-table-r-font-size: 10px;
+    --met-table-r-padx: 3px;
+    --met-table-r-pady: 6px;
+    --met-table-r-label-width: 135px;
+    --met-table-r-caption-size: 10px;
+    --met-table-r-inset: 12px;
+  }
+
+  met-table .met-table__shell {
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  met-table .met-table__shell .met-table__scroll {
+    overflow: visible;
+  }
+
+  met-table .met-table__shell .met-table__data.met-table__data.met-table__data {
+    min-width: 0;
+  }
+
+  met-table .met-table__scroll-wrap::before,
+  met-table .met-table__scroll-wrap::after {
+    display: none;
+  }
+
+  met-table tr {
+    break-inside: avoid;
+  }
+
+  met-table thead {
+    display: table-header-group;
+  }
+
+  met-table .met-table__caption {
+    break-inside: avoid;
+  }
+}

@@ -287,11 +287,17 @@ jobs:
           test -f /tmp/dokuwiki/lib/plugins/metcomponents/syntax/container.php
           test -f /tmp/dokuwiki/lib/plugins/metcomponents/syntax/rich.php
           test -f /tmp/dokuwiki/lib/plugins/metcomponents/syntax/flow.php
+          test -f /tmp/dokuwiki/lib/plugins/metcomponents/syntax/cell.php
           cmp -s \
             dokuwiki-plugin/metcomponents/dist/component-manifest.json \
             /tmp/dokuwiki/lib/plugins/metcomponents/dist/component-manifest.json
 
+      # MET_GOLDEN_DIR makes the suite also verify that the committed P4
+      # golden fixture (loaded by the browser tests) is exactly what this
+      # plugin renders - see test-syntax.php.
       - name: Run full DokuWiki parsing and rendering regression suite
+        env:
+          MET_GOLDEN_DIR: ${{ github.workspace }}/tests/browser/fixtures
         run: php /tmp/dokuwiki/lib/plugins/metcomponents/test-syntax.php /tmp/dokuwiki
 
   changesets:

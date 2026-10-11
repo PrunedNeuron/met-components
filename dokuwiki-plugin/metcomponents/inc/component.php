@@ -178,6 +178,115 @@ final class metcomponents_component_manifest
         return $result;
     }
 
+    /** One component's manifest entry, or null if the manifest does not
+     * know it. */
+    public static function entry(string $name): ?array
+    {
+        return self::load()['components'][$name] ?? null;
+    }
+
+    /** The native HTML tag a component compiles to (`thead` for
+     * `table-head`), or null for an ordinary `met-<name>` custom element. */
+    public static function nativeElement(string $name): ?string
+    {
+        $element = self::entry($name)['authoring']['element'] ?? null;
+        return is_string($element) && preg_match('/^[a-z][a-z0-9]*$/', $element) ? $element : null;
+    }
+
+    /** True if an instance that is not a legal child of its container must
+     * have its whole subtree discarded (rather than just its own tag
+     * dropped) - see the contract's `onInvalid`. */
+    public static function suppressesWhenInvalid(string $name): bool
+    {
+        return (self::entry($name)['authoring']['onInvalid'] ?? 'unwrap') === 'suppress';
+    }
+
+    /** Components that have a second, "composed" authoring form chosen by
+     * their first child (see the contract's `composedWhenFirstChild`),
+     * keyed by name. */
+    public static function composedComponents(): array
+    {
+        $result = [];
+        foreach (self::load()['components'] as $name => $entry) {
+            if (!empty($entry['authoring']['composedWhenFirstChild'])) {
+                $result[$name] = $entry;
+            }
+        }
+        return $result;
+    }
+
+    /** Regex alternation (unanchored, no delimiters) of the component
+     * names that select a component's composed form. */
+    public static function composedFirstChildAlternation(string $name): string
+    {
+        $names = self::entry($name)['authoring']['composedWhenFirstChild'] ?? [];
+        return implode('|', array_map(static fn($n) => preg_quote($n, '/'), $names));
+    }
+
+    /** True for a container whose content is strictly structural: stray
+     * prose inside it is dropped and reported rather than silently
+     * discarded. */
+    public static function isStrictContainer(string $name): bool
+    {
+        $authoring = self::entry($name)['authoring'] ?? [];
+        return ($authoring['onInvalid'] ?? 'unwrap') === 'suppress'
+            || !empty($authoring['composedWhenFirstChild']);
+    }
+
+    /** Developer-facing explanation (placed in an HTML comment) for why an
+     * instance was dropped, built only from manifest data - never from
+     * authored text. */
+    public static function invalidReason(string $name): string
+    {
+        $parents = self::entry($name)['authoring']['allowedParents'] ?? [];
+        $label = preg_replace('/[^a-z0-9-]/', '', strtolower($name));
+        if ($parents !== []) {
+            $list = implode(', ', array_map(static fn($p) => '"met ' . $p . '"', $parents));
+            $hint = '';
+            foreach ($parents as $parent) {
+                if (!empty(self::entry($parent)['authoring']['composedWhenFirstChild'])) {
+                    $hint = ' (a "met ' . $parent . '" only accepts these parts when its first child is one,'
+                        . ' and the parts cannot be mixed with DokuWiki table syntax.)';
+                    break;
+                }
+            }
+            return '"met ' . $label . '" ignored: it is only allowed directly inside ' . $list . '.' . $hint;
+        }
+        return '"met ' . $label . '" ignored: it is not allowed here.';
+    }
+
+    /** Writes a developer diagnostic as an HTML comment. The text is
+     * sanitized so it can never terminate the comment. */
+    public static function diagnostic(string $text): string
+    {
+        $text = str_replace(['--', '>', '<'], ['- -', ')', '('], $text);
+        return '<!-- met-components: ' . $text . ' -->';
+    }
+
+    /** Run-time-only stack of buffers saved by beginBuffer() - see below. */
+    private static array $bufferStack = [];
+
+    /**
+     * Starts capturing everything rendered until endBuffer(): swaps
+     * `$renderer->doc` out for an empty string. Used by a composed table
+     * so the whole table can be replaced by a diagnostic if it turns out
+     * to lack a required child (known only at its closing tag).
+     */
+    public static function beginBuffer(Doku_Renderer $renderer): void
+    {
+        self::$bufferStack[] = $renderer->doc;
+        $renderer->doc = '';
+    }
+
+    /** Restores the buffer saved by beginBuffer(): appends the captured
+     * output if `$keep`, otherwise the diagnostic `$note` instead. */
+    public static function endBuffer(Doku_Renderer $renderer, bool $keep, string $note): void
+    {
+        $captured = $renderer->doc;
+        $renderer->doc = array_pop(self::$bufferStack) ?? '';
+        $renderer->doc .= $keep ? $captured : self::diagnostic($note);
+    }
+
     /**
      * The DokuWiki syntax-mode name that implements a given
      * (content, paragraph) authoring shape - `syntax/leaf.php`
@@ -230,6 +339,9 @@ final class metcomponents_component_manifest
         }
         if ($content === 'flow' && $paragraph === 'stack') {
             return 'plugin_metcomponents_flow';
+        }
+        if ($content === 'phrasing' && $paragraph === 'block') {
+            return 'plugin_metcomponents_cell';
         }
         return null;
     }
@@ -328,11 +440,16 @@ final class metcomponents_component_manifest
      * value directly, so a caller (flow.php's own handle()) can carry it
      * into its own returned render data without needing to know anything
      * about this stack's internal frame shape. */
-    public static function pushOpenScope(Doku_Handler $handler, string $name, string $kind, bool $valid): bool
+    public static function pushOpenScope(Doku_Handler $handler, string $name, string $kind, bool $valid, bool $suppresses = true): bool
     {
         $stack = $handler->getStatus(self::OPEN_SCOPE_STACK_KEY) ?? [];
         $parentSuppressed = $stack !== [] && $stack[count($stack) - 1]['suppressed'];
-        $suppressed = !$valid || $parentSuppressed;
+        // Only an invalid frame whose renderer actually buffers (and
+        // discards) its subtree counts as suppressed. An invalid container
+        // that merely "unwraps" (its content still renders) must not mark
+        // its descendants suppressed - a suppress-policy part nested
+        // inside it has to start its own buffer.
+        $suppressed = (!$valid && $suppresses) || $parentSuppressed;
         $suppressionStartedHere = $suppressed && !$parentSuppressed;
         $stack[] = [
             'name' => $name,
@@ -393,6 +510,26 @@ final class metcomponents_component_manifest
     public static function isChildAllowed(Doku_Handler $handler, string $childName): bool
     {
         $stack = $handler->getStatus(self::OPEN_SCOPE_STACK_KEY) ?? [];
+        // A component that declares `allowedParents` (a table part) is
+        // only ever legal directly inside one of them, and that parent
+        // must be a "components" container - never a `flow` scope (which
+        // is otherwise unrestricted), never document top level. The
+        // parent's own `allowedChildren` is still enforced below.
+        $allowedParents = self::entry($childName)['authoring']['allowedParents'] ?? null;
+        if ($allowedParents !== null) {
+            $parent = null;
+            for ($i = count($stack) - 1; $i >= 0; $i--) {
+                if ($stack[$i]['valid']) {
+                    $parent = $stack[$i];
+                    break;
+                }
+            }
+            if ($parent === null
+                || $parent['kind'] !== 'components'
+                || !in_array($parent['name'], $allowedParents, true)) {
+                return false;
+            }
+        }
         for ($i = count($stack) - 1; $i >= 0; $i--) {
             $frame = $stack[$i];
             if (!$frame['valid']) {
@@ -445,6 +582,87 @@ final class metcomponents_component_manifest
             return true;
         }
         return (bool) $stack[count($stack) - 1]['valid'];
+    }
+
+    /** The syntax classes whose scopes can open a render buffer. */
+    private const SCOPE_PLUGINS = ['metcomponents_flow', 'metcomponents_container', 'metcomponents_cell'];
+
+    /**
+     * Closes, at the end of the document, every scope whose renderer opened a
+     * render buffer but that DokuWiki never closed.
+     *
+     * DokuWiki runs an unclosed container to the end of the input WITHOUT an
+     * EXIT instruction. Most components don't care, but a scope that swaps
+     * `$renderer->doc` for a scratch buffer on ENTER (an invalid
+     * `onInvalid: "suppress"` part, an invalid flow wrapper, a composed table
+     * held back until its closing tag) would never restore it, throwing away
+     * everything rendered before it. Called from action.php on
+     * `PARSER_HANDLER_DONE` - `Handler::finalize()`, before the document
+     * start/end instructions are added, so the repaired list is what gets
+     * cached. Pairs our ENTER/EXIT instructions on a stack and appends a
+     * synthetic EXIT (innermost first, built from the ENTER's own data) for
+     * each ENTER left open that opened a buffer. Scopes that open no buffer
+     * are left exactly as they were.
+     *
+     * @param array $calls the handler's final instruction list
+     */
+    public static function repairUnclosedScopes(array &$calls): void
+    {
+        $open = [];
+        foreach ($calls as $call) {
+            if (($call[0] ?? null) !== 'plugin') {
+                continue;
+            }
+            [$plugin, $data, $state] = $call[1] + [null, [], null];
+            if (!in_array($plugin, self::SCOPE_PLUGINS, true) || !is_array($data)) {
+                continue;
+            }
+            if ($state === DOKU_LEXER_ENTER) {
+                if ($open !== [] && ($data['valid'] ?? true)) {
+                    $open[count($open) - 1]['seen'][$data['name'] ?? ''] = true;
+                }
+                $open[] = ['plugin' => $plugin, 'data' => $data, 'seen' => []];
+            } elseif ($state === DOKU_LEXER_EXIT) {
+                array_pop($open);
+            }
+        }
+        if ($open === []) {
+            return;
+        }
+
+        $last = end($calls);
+        $pos = is_array($last) ? ($last[2] ?? 0) : 0;
+        foreach (array_reverse($open) as $frame) {
+            $data = $frame['data'];
+            $name = (string) ($data['name'] ?? '');
+            $valid = (bool) ($data['valid'] ?? true);
+            $suppressionStarted = (bool) ($data['suppressionStartedHere'] ?? false);
+            $composedHost = $frame['plugin'] === 'metcomponents_container'
+                && $valid
+                && !empty(self::entry($name)['authoring']['composedWhenFirstChild']);
+            if (!$suppressionStarted && !$composedHost) {
+                continue;
+            }
+
+            $exit = [
+                'state' => DOKU_LEXER_EXIT,
+                'name' => $name,
+                'valid' => $valid,
+                'suppressionStartedHere' => $suppressionStarted,
+            ];
+            if ($frame['plugin'] === 'metcomponents_container') {
+                $complete = true;
+                foreach (self::entry($name)['authoring']['requiredChildren'] ?? [] as $required) {
+                    if (empty($frame['seen'][$required])) {
+                        $complete = false;
+                    }
+                }
+                $exit['complete'] = $complete;
+            } elseif ($frame['plugin'] === 'metcomponents_cell') {
+                $exit['tag'] = $data['tag'] ?? 'td';
+            }
+            $calls[] = ['plugin', [$frame['plugin'], $exit, DOKU_LEXER_EXIT, ''], $pos];
+        }
     }
 
     /** Run-time-only (never stored in the Handler's per-parse status bag,
@@ -506,6 +724,141 @@ final class metcomponents_component_manifest
             return;
         }
         $renderer->doc = array_pop(self::$renderSuppressionStack) ?? $renderer->doc;
+    }
+
+    /** Same truthiness as the browser side (`propCoercion.ts`): a bare or
+     * empty attribute is true; otherwise only a leading t/y/1-9 is. */
+    private static function boolAttr(string $value): bool
+    {
+        return $value === '' || preg_match('/^[ty1-9]/i', $value) === 1;
+    }
+
+    /** A conservative CSS color check (hex, named color, or a color
+     * function) - strict enough that the value can be placed in an inline
+     * `style` without any way to inject another declaration or URL. */
+    public static function isSafeColor(string $value): bool
+    {
+        $value = trim($value);
+        if ($value === '' || strlen($value) > 80) {
+            return false;
+        }
+        return preg_match('/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $value) === 1
+            || preg_match('/^[a-z]{3,30}$/i', $value) === 1
+            || preg_match('/^(?:rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch|color)\([0-9a-z\s.,%\/+-]*\)$/i', $value) === 1;
+    }
+
+    /** `8` / `8.5` (px) or a number with a known unit; null if invalid. */
+    public static function normalizeLength(string $value): ?string
+    {
+        $value = trim($value);
+        if (preg_match('/^\d+(?:\.\d+)?$/', $value) === 1) {
+            return $value . 'px';
+        }
+        if (preg_match('/^\d+(?:\.\d+)?(?:px|%|rem|em|ch|ex|vw|vh|cm|mm|in|pt)$/', $value) === 1) {
+            return $value;
+        }
+        return null;
+    }
+
+    /**
+     * Validates a `<met table-cell>`'s authored attributes and compiles
+     * them to the native cell's attributes. Returns the tag (`th`/`td`),
+     * the safe attribute string, and developer diagnostics for every
+     * dropped value (attribute NAMES only - never authored values - so the
+     * diagnostics cannot carry injected text).
+     *
+     * Appearance is emitted as DokuWiki's own alignment classes
+     * (`leftalign`/...) and a validated inline `style`, so an explicit cell
+     * setting beats the table's column defaults (an inline style outranks
+     * any stylesheet; Table.element.ts already skips cells carrying an
+     * alignment class when applying `column-align`) and the cell renders
+     * correctly with no JavaScript at all.
+     *
+     * @return array{tag: string, attrs: string, diagnostics: string[]}
+     */
+    public static function buildCellMarkup(array $parsed): array
+    {
+        $diagnostics = [];
+        $attrs = '';
+        $style = [];
+        $classes = [];
+
+        $header = isset($parsed['header']) && self::boolAttr($parsed['header']);
+
+        foreach ($parsed as $name => $value) {
+            switch ($name) {
+                case 'header':
+                    break;
+                case 'colspan':
+                case 'rowspan':
+                    $max = $name === 'colspan' ? 1000 : 65534;
+                    if (preg_match('/^\d{1,5}$/', $value) === 1 && (int) $value >= 1 && (int) $value <= $max) {
+                        if ((int) $value > 1) {
+                            $attrs .= ' ' . $name . '="' . (int) $value . '"';
+                        }
+                    } else {
+                        $diagnostics[] = 'invalid "' . $name . '" ignored (expected a positive integer)';
+                    }
+                    break;
+                case 'scope':
+                    if (!$header) {
+                        $diagnostics[] = '"scope" ignored (it is only valid together with "header")';
+                    } elseif (in_array($value, ['row', 'col', 'rowgroup', 'colgroup'], true)) {
+                        $attrs .= ' scope="' . $value . '"';
+                    } else {
+                        $diagnostics[] = 'invalid "scope" ignored (expected row, col, rowgroup or colgroup)';
+                    }
+                    break;
+                case 'align':
+                    if (in_array($value, ['left', 'center', 'right'], true)) {
+                        $classes[] = $value . 'align';
+                    } else {
+                        $diagnostics[] = 'invalid "align" ignored (expected left, center or right)';
+                    }
+                    break;
+                case 'valign':
+                    if (in_array($value, ['top', 'middle', 'bottom'], true)) {
+                        $style[] = 'vertical-align:' . $value;
+                    } else {
+                        $diagnostics[] = 'invalid "valign" ignored (expected top, middle or bottom)';
+                    }
+                    break;
+                case 'width':
+                    $length = self::normalizeLength($value);
+                    if ($length !== null) {
+                        $style[] = 'width:' . $length;
+                    } else {
+                        $diagnostics[] = 'invalid "width" ignored (expected a number or a CSS length)';
+                    }
+                    break;
+                case 'nowrap':
+                    if (self::boolAttr($value)) {
+                        $style[] = 'white-space:nowrap';
+                    }
+                    break;
+                case 'background':
+                case 'text-color':
+                    if (self::isSafeColor($value)) {
+                        $style[] = ($name === 'background' ? 'background-color:' : 'color:') . trim($value);
+                    } else {
+                        $diagnostics[] = 'invalid "' . $name . '" ignored (expected a CSS color)';
+                    }
+                    break;
+                default:
+                    if (!str_starts_with($name, 'on')) {
+                        $diagnostics[] = 'unknown attribute "' . preg_replace('/[^a-z0-9-]/', '', $name) . '" ignored';
+                    }
+            }
+        }
+
+        if ($classes !== []) {
+            $attrs .= ' class="' . implode(' ', $classes) . '"';
+        }
+        if ($style !== []) {
+            $attrs .= ' style="' . htmlspecialchars(implode(';', $style), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
+        }
+
+        return ['tag' => $header ? 'th' : 'td', 'attrs' => $attrs, 'diagnostics' => $diagnostics];
     }
 
     /** The tag's real, safe output name: "met-" plus the component name

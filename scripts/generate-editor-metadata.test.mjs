@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  browserContracts,
   contractToCemDeclaration,
   contractToCemModule,
   contractToVscodeCustomDataTags,
@@ -257,5 +258,23 @@ describe("contractToVscodeCustomDataTags", () => {
   it("excludes browser-property-only props from attributes", () => {
     const [tag] = contractToVscodeCustomDataTags(makeContract());
     expect(tag.attributes.map((a) => a.name)).not.toContain("internal");
+  });
+
+  describe("browserContracts", () => {
+    it("drops authoring-only parts (dokuwiki.partOf) but keeps real custom elements", () => {
+      const table = makeContract({ name: "table", tag: "met-table" });
+      const row = makeContract({
+        name: "table-row",
+        tag: "met-table-row",
+        dokuwiki: {
+          content: "components",
+          paragraph: "block",
+          partOf: "table",
+        },
+      });
+      expect(browserContracts([table, row]).map((c) => c.name)).toEqual([
+        "table",
+      ]);
+    });
   });
 });

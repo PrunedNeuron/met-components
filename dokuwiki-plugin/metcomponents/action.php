@@ -22,6 +22,23 @@ class action_plugin_metcomponents extends ActionPlugin
     {
         $controller->register_hook('TPL_METAHEADER_OUTPUT', 'BEFORE', $this, 'injectAssets');
         $controller->register_hook('AJAX_CALL_UNKNOWN', 'BEFORE', $this, 'serveRuntimeConfig');
+        $controller->register_hook('PARSER_HANDLER_DONE', 'AFTER', $this, 'repairUnclosedScopes');
+    }
+
+    /**
+     * An unclosed container reaches the renderer with no EXIT instruction, so
+     * a scope that swapped the render buffer on ENTER would never restore it
+     * and the page output before it would be lost. Appends the missing EXITs
+     * - see metcomponents_component_manifest::repairUnclosedScopes().
+     */
+    public function repairUnclosedScopes(Event $event): void
+    {
+        $handler = $event->data;
+        if (!is_object($handler) || !isset($handler->calls) || !is_array($handler->calls)) {
+            return;
+        }
+        require_once __DIR__ . '/inc/component.php';
+        metcomponents_component_manifest::repairUnclosedScopes($handler->calls);
     }
 
     public function injectAssets(Event $event): void
@@ -29,6 +46,7 @@ class action_plugin_metcomponents extends ActionPlugin
         $this->injectStylesheet($event, 'fallback.css');
         $this->injectStylesheet($event, 'text.css');
         $this->injectStylesheet($event, 'project.css');
+        $this->injectStylesheet($event, 'table.css');
         $this->injectStylesheet($event, 'card-grid.css');
         $this->injectStylesheet($event, 'card-section.css');
 
