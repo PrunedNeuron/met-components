@@ -1,9 +1,10 @@
 import "../builder/builder.css";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 import type { PropContractEntry } from "../../../contracts/componentContract";
 import { ComponentBuilder, Example } from "../builder/ComponentBuilder";
 import { Preview } from "../builder/Preview";
 import { parseOrThrow } from "../builder/useBuilderState";
+import { useKeyboardScrollable } from "../builder/useKeyboardScrollable";
 import {
   DESCRIPTORS,
   descriptor,
@@ -235,16 +236,18 @@ export function Composition({ name }: { name: string }) {
   }
   return (
     <div className="mcb-api" data-block="composition">
-      <table>
-        <tbody>
-          {rows.map(([k, v]) => (
-            <tr key={k}>
-              <th scope="row">{k}</th>
-              <td>{v}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <ScrollTable>
+        <table>
+          <tbody>
+            {rows.map(([k, v]) => (
+              <tr key={k}>
+                <th scope="row">{k}</th>
+                <td>{v}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </ScrollTable>
       {d.contextOf && (
         <p className="mcb-desc" style={{ marginTop: "0.5rem" }}>
           Its playground shows it inside a real{" "}
@@ -339,71 +342,77 @@ export function ApiReference({
         <p className="mcb-desc">No attributes.</p>
       ) : (
         <div className="mcb-api-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Attribute</th>
-                <th scope="col">Type</th>
-                <th scope="col">Default</th>
-                <th scope="col">Description</th>
-              </tr>
-            </thead>
-            <tbody>
-              {PROP_GROUP_ORDER.filter((g) => groups.has(g)).flatMap((g) => [
-                <tr key={`g-${g}`} className="mcb-group-row">
-                  <td colSpan={4}>{g}</td>
-                </tr>,
-                ...(groups.get(g) ?? []).map((p) => (
-                  <PropRow key={p.attribute} p={p} />
-                )),
-              ])}
-            </tbody>
-          </table>
+          <ScrollTable>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Attribute</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Default</th>
+                  <th scope="col">Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                {PROP_GROUP_ORDER.filter((g) => groups.has(g)).flatMap((g) => [
+                  <tr key={`g-${g}`} className="mcb-group-row">
+                    <td colSpan={4}>{g}</td>
+                  </tr>,
+                  ...(groups.get(g) ?? []).map((p) => (
+                    <PropRow key={p.attribute} p={p} />
+                  )),
+                ])}
+              </tbody>
+            </table>
+          </ScrollTable>
         </div>
       )}
       {info.contract.events?.length ? (
         <>
           <h4>Events</h4>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Event</th>
-                <th scope="col">Detail</th>
-                <th scope="col">Description</th>
-              </tr>
-            </thead>
-            <tbody>
-              {info.contract.events.map((ev) => (
-                <tr key={ev.name}>
-                  <td>
-                    <Code>{ev.name}</Code>
-                    {ev.cancelable && (
-                      <div className="mcb-desc">cancelable</div>
-                    )}
-                  </td>
-                  <td>{ev.detail ? <Code>{ev.detail}</Code> : "-"}</td>
-                  <td>{ev.description}</td>
+          <ScrollTable>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Event</th>
+                  <th scope="col">Detail</th>
+                  <th scope="col">Description</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {info.contract.events.map((ev) => (
+                  <tr key={ev.name}>
+                    <td>
+                      <Code>{ev.name}</Code>
+                      {ev.cancelable && (
+                        <div className="mcb-desc">cancelable</div>
+                      )}
+                    </td>
+                    <td>{ev.detail ? <Code>{ev.detail}</Code> : "-"}</td>
+                    <td>{ev.description}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </ScrollTable>
         </>
       ) : null}
       {info.contract.slots?.length ? (
         <>
           <h4>Slots</h4>
-          <table>
-            <tbody>
-              {info.contract.slots.map((s) => (
-                <tr key={s.name || "default"}>
-                  <td>
-                    <Code>{s.name || "(default)"}</Code>
-                  </td>
-                  <td>{s.description}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ScrollTable>
+            <table>
+              <tbody>
+                {info.contract.slots.map((s) => (
+                  <tr key={s.name || "default"}>
+                    <td>
+                      <Code>{s.name || "(default)"}</Code>
+                    </td>
+                    <td>{s.description}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </ScrollTable>
         </>
       ) : null}
       {partNames.map((part) => (
@@ -434,44 +443,48 @@ export function Customization({ name }: { name: string }) {
         <>
           <h4>CSS custom properties</h4>
           <div className="mcb-api-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Property</th>
-                  <th scope="col">Default</th>
-                  <th scope="col">Description</th>
-                </tr>
-              </thead>
-              <tbody>
-                {c.cssProperties.map((p) => (
-                  <tr key={p.name}>
-                    <td>
-                      <Code>{p.name}</Code>
-                    </td>
-                    <td>{p.default ? <Code>{p.default}</Code> : "-"}</td>
-                    <td>{p.description}</td>
+            <ScrollTable>
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Property</th>
+                    <th scope="col">Default</th>
+                    <th scope="col">Description</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {c.cssProperties.map((p) => (
+                    <tr key={p.name}>
+                      <td>
+                        <Code>{p.name}</Code>
+                      </td>
+                      <td>{p.default ? <Code>{p.default}</Code> : "-"}</td>
+                      <td>{p.description}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </ScrollTable>
           </div>
         </>
       ) : null}
       {c.cssParts?.length ? (
         <>
           <h4>CSS parts</h4>
-          <table>
-            <tbody>
-              {c.cssParts.map((p) => (
-                <tr key={p.name}>
-                  <td>
-                    <Code>::part({p.name})</Code>
-                  </td>
-                  <td>{p.description}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ScrollTable>
+            <table>
+              <tbody>
+                {c.cssParts.map((p) => (
+                  <tr key={p.name}>
+                    <td>
+                      <Code>::part({p.name})</Code>
+                    </td>
+                    <td>{p.description}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </ScrollTable>
         </>
       ) : null}
     </div>
@@ -691,6 +704,20 @@ export function ApiIndex() {
           <ApiReference name={d.name} />
         </section>
       ))}
+    </div>
+  );
+}
+
+/**
+ * A wide table that scrolls inside its own box on narrow screens instead
+ * of widening the page, and is keyboard-scrollable while it overflows.
+ */
+export function ScrollTable({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  useKeyboardScrollable(ref, "Scrollable table");
+  return (
+    <div ref={ref} className="mcb-table-scroll">
+      {children}
     </div>
   );
 }

@@ -84,7 +84,7 @@ export const GUIDE_EXAMPLES: Record<string, DocExample[]> = {
       title: "A responsive hero figure for the top of a case-study page",
       markup: `<met figure
   src="samples/satellite-view.svg"
-  srcset="composite_480.jpg 480w, composite_900.jpg 900w, composite_1600.jpg 1600w"
+  srcset="samples/satellite-view-480.svg 480w, samples/satellite-view-900.svg 900w, samples/satellite-view-1600.svg 1600w"
   sizes="(min-width: 900px) 800px, 100vw"
   fetch-priority="high"
   title="Fig. 1"

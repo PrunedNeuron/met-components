@@ -1,6 +1,6 @@
 import { Meta, Unstyled } from "@storybook/addon-docs/blocks";
 import { Aperture, BookOpen, Braces, CloudSun, GalleryHorizontal, GitBranch, Grid3x3, Microscope, NotebookText, Palette, SquareTerminal, Sigma } from "lucide-react";
-import { Example, LivePreview } from "./docs/page/DocBlocks";
+import { Example, LivePreview, ScrollTable } from "./docs/page/DocBlocks";
 import { componentContracts } from "../contracts/registry";
 import pkg from "../../package.json";
 
@@ -327,6 +327,7 @@ The full list below is generated straight from every component's own
 component that dispatches one, appears here automatically:
 
 <Unstyled>
+  <ScrollTable>
   <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.88rem", margin: "1rem 0" }}>
     <thead>
       <tr>
@@ -349,6 +350,7 @@ component that dispatches one, appears here automatically:
       )}
     </tbody>
   </table>
+  </ScrollTable>
 </Unstyled>
 
 TypeScript projects consuming the built plugin get these typed automatically

@@ -58,6 +58,18 @@ describe("React output", () => {
     expect(react).toContain('className="rightalign"');
   });
 
+  it("reports a legacy enum value the types reject, without rewriting it", () => {
+    const out = outputs('<met figure src="a.png" fit="natural">');
+    expect(out.react).toContain('fit="natural"');
+    expect(
+      out.diagnostics.some((d) =>
+        /fit="natural" is not one of the current values.*generated React types reject it/.test(
+          d.message,
+        ),
+      ),
+    ).toBe(true);
+  });
+
   it("keeps an unknown attribute and reports it instead of dropping it", () => {
     const out = outputs('<met figure src="a.png" mystery="1">');
     expect(out.react).toContain('mystery="1"');

@@ -17,5 +17,8 @@
     "noImplicitOverride": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  // Generated, gitignored React docs snippets have their own tsconfig
+  // (src/components/docs/generated/tsconfig.snippets.json).
+  "exclude": ["src/components/docs/generated/snippets"]
 }

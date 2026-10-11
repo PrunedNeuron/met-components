@@ -2,6 +2,7 @@ import { Source } from "@storybook/addon-docs/blocks";
 import { useId, useRef, useState } from "react";
 import { type Diagnostic, lineColumn } from "../model/parse";
 import { REACT_SETUP_NOTE } from "../model/printJsx";
+import { useKeyboardScrollable } from "./useKeyboardScrollable";
 
 export type CodeTabId = "dokuwiki" | "html" | "react";
 
@@ -43,6 +44,13 @@ export function CodePanel({
   const [copied, setCopied] = useState<string>("");
   const baseId = useId();
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  useKeyboardScrollable(
+    panelRef,
+    `${TABS.find((t) => t.id === active)?.label} code`,
+    // Storybook's Source block: its <pre> is what scrolls.
+    ".docblock-source pre",
+  );
 
   const code: Record<CodeTabId, string | null> = { dokuwiki, html, react };
   const current = code[active];
@@ -133,6 +141,7 @@ export function CodePanel({
         </span>
       </div>
       <div
+        ref={panelRef}
         role="tabpanel"
         id={`${baseId}-panel`}
         aria-labelledby={`${baseId}-tab-${active}`}

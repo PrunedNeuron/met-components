@@ -270,9 +270,9 @@ fieldset.mcb-seg {
 
 .mcb-badge {
   font-size: 0.66rem;
-  padding: 0.05rem 0.4rem;
+  padding: 0 0.35rem;
   border-radius: 999px;
-  background: var(--mcb-border);
+  border: 1px solid var(--mcb-border-strong);
   color: var(--mcb-muted);
   white-space: nowrap;
 }
@@ -605,6 +605,10 @@ fieldset.mcb-seg {
   font-size: 0.9rem;
 }
 
+.mcb-callout a {
+  color: var(--mcb-accent);
+}
+
 .mcb-callout--warning {
   border-left-color: var(--mcb-warn);
   background: var(--mcb-warn-soft);
@@ -655,4 +659,9 @@ fieldset.mcb-seg {
   border-top: 1px solid var(--mcb-border, #d9dde3);
   background: var(--mcb-panel, #f7f8fa);
   font-size: 0.78rem;
+}
+
+.mcb-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
 }

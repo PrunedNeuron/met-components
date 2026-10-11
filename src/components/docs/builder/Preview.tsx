@@ -3,6 +3,7 @@ import { ensureElementsRegistered } from "../elementImporters";
 import { hasCustomElement } from "../model/contractIndex";
 import type { HNode } from "../model/hast";
 import { componentNamesIn, type MountHandle, mountHNodes } from "./mountHNodes";
+import { useKeyboardScrollable } from "./useKeyboardScrollable";
 
 export type PreviewWidth = "narrow" | "tablet" | "full";
 const WIDTHS: Record<PreviewWidth, { label: string; px: number | null }> = {
@@ -31,6 +32,8 @@ export function Preview({
   minHeight?: number;
 }) {
   const hostRef = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  useKeyboardScrollable(stageRef, "Preview");
   const handleRef = useRef<MountHandle | null>(null);
   const [width, setWidth] = useState<PreviewWidth>("full");
   const [theme, setTheme] = useState<"light" | "dark">("light");
@@ -93,6 +96,7 @@ export function Preview({
         </div>
       )}
       <div
+        ref={stageRef}
         className="mcb-preview-stage"
         data-theme={theme}
         style={{ minHeight }}

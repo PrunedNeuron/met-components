@@ -448,7 +448,7 @@
   },
   {
     "id": "example:recipes:a-responsive-hero-figure-for-a-case-study",
-    "markup": "<met figure\n  src=\"samples/satellite-view.svg\"\n  srcset=\"composite_480.jpg 480w, composite_900.jpg 900w, composite_1600.jpg 1600w\"\n  sizes=\"(min-width: 900px) 800px, 100vw\"\n  fetch-priority=\"high\"\n  title=\"Fig. 1\"\n  caption=\"GOES-16 ABI composite at case-study onset.\"\n  width=\"800\">"
+    "markup": "<met figure\n  src=\"samples/satellite-view.svg\"\n  srcset=\"samples/satellite-view-480.svg 480w, samples/satellite-view-900.svg 900w, samples/satellite-view-1600.svg 1600w\"\n  sizes=\"(min-width: 900px) 800px, 100vw\"\n  fetch-priority=\"high\"\n  title=\"Fig. 1\"\n  caption=\"GOES-16 ABI composite at case-study onset.\"\n  width=\"800\">"
   },
   {
     "id": "example:recipes:a-vertical-profile-alongside-discussion-text",

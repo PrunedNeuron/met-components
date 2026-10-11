@@ -15,6 +15,11 @@ import {
 export const SAMPLE_ASSETS = [
   { file: "synoptic-chart.svg", dataUri: () => sampleSynopticChart(960, 600) },
   { file: "satellite-view.svg", dataUri: () => sampleSatelliteView(960, 600) },
+  // The same view at three intrinsic widths, for the srcset/sizes example.
+  ...([480, 900, 1600] as const).map((w) => ({
+    file: `satellite-view-${w}.svg` as const,
+    dataUri: () => sampleSatelliteView(w, Math.round((w * 5) / 8)),
+  })),
   {
     file: "sounding-profile.svg",
     dataUri: () => sampleSoundingProfile(500, 900),

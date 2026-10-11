@@ -72,6 +72,18 @@ class JsxPrinter {
             `"${attr}" is not an attribute of <${node.tag}> - the generated React types reject it (it is kept here so nothing is silently dropped).`,
           );
         }
+        if (
+          entry?.kind === "enum" &&
+          entry.values?.length &&
+          value !== null &&
+          !entry.values.map(String).includes(value)
+        ) {
+          // A legacy value the element still accepts at runtime, but not
+          // one of the contract's current values the types list.
+          this.warnings.push(
+            `${attr}="${value}" is not one of the current values (${entry.values.join(", ")}) - the element still accepts it, but the generated React types reject it.`,
+          );
+        }
         const out = jsxAttrFor(attr, value ?? "", entry);
         if (out.warning) this.warnings.push(out.warning);
         return out.code;

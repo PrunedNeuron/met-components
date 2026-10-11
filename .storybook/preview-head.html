@@ -11,6 +11,17 @@
      pairing for the default MathJax math font (New Computer Modern) - see
      build.config.yaml's math.font comment - so previewing components
      against it here shows them the way they actually look on the real site. */
+  /* Inline code inside docs links: Storybook tints code backgrounds, which
+     takes the theme accent just under WCAG AA contrast. */
+  .sbdocs a code {
+    color: #1d4ed8;
+  }
+  /* Long inline code (attribute lists, API calls) wraps instead of
+     widening the page on phones. */
+  .sbdocs-content :not(pre) > code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   .sb-show-main {
     font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   }
