@@ -7,5 +7,10 @@
     "noEmit": true,
     "types": []
   },
-  "include": ["met-components.d.ts", "snippets/*.tsx"]
+  "include": ["met-components.d.ts", "snippets/*.tsx"],
+  // The root tsconfig excludes snippets/ (they are checked here, not
+  // there); an inherited exclude would silently drop them from this
+  // project too, so it is reset. check-docs-examples.mjs also verifies
+  // that every snippet is part of the program.
+  "exclude": []
 }

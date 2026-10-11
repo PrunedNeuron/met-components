@@ -21,6 +21,9 @@ export const FIXTURE_CASES: FixtureCase[] = [
   { id: "attr-basic", markup: '<met figure src="a.png" caption="x">' },
   { id: "attr-wc-prefix", markup: "<wc figure src='a.png' caption='x'>" },
   { id: "attr-bare-boolean", markup: '<met math tex="x" display>' },
+  // An explicitly empty value is not an omission: alt="" marks an image
+  // as having no text alternative, which the builder must be able to write.
+  { id: "attr-empty-alt", markup: '<met figure src="a.png" alt="">' },
   {
     id: "attr-explicit-false",
     markup: '<met figure src="a.png" hide-lightbox-caption="false">',

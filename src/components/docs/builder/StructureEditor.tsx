@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { DESCRIPTORS } from "../descriptors";
 import { componentInfo } from "../model/contractIndex";
 import type { DocBody, DocDocument, DocNode, Inline } from "../model/docNode";
@@ -185,6 +185,7 @@ export function BodyEditor({
               blocks: [{ type: "paragraph", inlines: body.inlines }],
             }).code
           : null;
+  const labelId = useId();
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // A different node (or an external change) resets the draft.
@@ -269,12 +270,12 @@ export function BodyEditor({
 
   return (
     <div className="mcb-field">
-      <span className="mcb-label" id={`body-${node.name}`}>
+      <span className="mcb-label" id={labelId}>
         {label}
       </span>
       <textarea
         className="mcb-textarea"
-        aria-labelledby={`body-${node.name}`}
+        aria-labelledby={labelId}
         aria-invalid={error !== null}
         rows={body.type === "flow" ? 6 : 3}
         value={draft ?? canonical}

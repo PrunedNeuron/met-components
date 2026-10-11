@@ -6,6 +6,7 @@ import {
   nodeAt,
   pathKey,
   removeChild,
+  setAttr,
   updateAt,
 } from "../model/edit";
 import { printDokuWiki } from "../model/printDokuWiki";
@@ -23,10 +24,29 @@ const row = (cells: DocNode[]): DocNode =>
   node("table-row", {}, { type: "components", children: cells });
 
 function childrenOf(n: DocNode | undefined): DocNode[] {
-  return n?.body?.type === "components"
-    ? n.body.children.filter((c): c is DocNode => c.type === "node")
-    : [];
+  return indexedChildren(n).map((c) => c.node);
 }
+
+/**
+ * Component children with their index in the body. Paths must use that
+ * index: source-edited markup can keep raw segments (stray text) between
+ * rows or cells, which the grid does not show but the body still holds.
+ */
+function indexedChildren(
+  n: DocNode | undefined,
+): { node: DocNode; index: number }[] {
+  if (n?.body?.type !== "components") return [];
+  return n.body.children.flatMap((c, index) =>
+    c.type === "node" ? [{ node: c, index }] : [],
+  );
+}
+
+/** Number of body children, raw segments included (an append index). */
+const bodyLength = (n: DocNode | undefined) =>
+  n?.body?.type === "components" ? n.body.children.length : 0;
+
+const spanOf = (c: DocNode) =>
+  Math.max(1, Number.parseInt(c.attrs.colspan ?? "1", 10) || 1);
 
 function cellText(c: DocNode): string {
   return c.body?.type === "phrasing"
@@ -38,10 +58,7 @@ function cellText(c: DocNode): string {
 
 /** Width of a row in grid columns (sum of colspans). */
 const rowWidth = (r: DocNode) =>
-  childrenOf(r).reduce(
-    (w, c) => w + Math.max(1, Number.parseInt(c.attrs.colspan ?? "1", 10) || 1),
-    0,
-  );
+  childrenOf(r).reduce((w, c) => w + spanOf(c), 0);
 
 /**
  * The composed `<met table>` as an editable grid: head, body and foot
@@ -121,14 +138,14 @@ export function TableEditor({
     );
     if (cells[0] && section?.name === "table-body")
       cells[0].attrs.scope = "row";
-    replace(insertChild(doc, sectionPath, rows.length, row(cells)));
+    replace(insertChild(doc, sectionPath, bodyLength(section), row(cells)));
   };
 
   const addColumn = () => {
     let next = doc;
     sections.forEach((s, si) => {
       if (s.type !== "node") return;
-      childrenOf(s).forEach((r, ri) => {
+      indexedChildren(s).forEach(({ node: r, index: ri }) => {
         const rowPath: NodePath = [
           ...tablePath,
           { kind: "child", index: si },
@@ -138,7 +155,7 @@ export function TableEditor({
         next = insertChild(
           next,
           rowPath,
-          childrenOf(r).length,
+          bodyLength(r),
           cell(header, header ? `Column ${columns + 1}` : ""),
         );
       });
@@ -146,19 +163,36 @@ export function TableEditor({
     replace(next);
   };
 
+  // Removes the last grid column: in each full-width row, the cell
+  // covering it loses one column of span, or is removed if it spans one.
   const removeLastColumn = () => {
+    if (columns <= 1) return;
     let next = doc;
     sections.forEach((s, si) => {
       if (s.type !== "node") return;
-      childrenOf(s).forEach((r, ri) => {
-        const n = childrenOf(r).length;
-        if (n <= 1) return;
+      indexedChildren(s).forEach(({ node: r, index: ri }) => {
+        if (rowWidth(r) < columns) return;
+        const last = indexedChildren(r).at(-1);
+        if (!last) return;
         const rowPath: NodePath = [
           ...tablePath,
           { kind: "child", index: si },
           { kind: "child", index: ri },
         ];
-        next = removeChild(next, rowPath, n - 1);
+        const span = spanOf(last.node);
+        const cellPath: NodePath = [
+          ...rowPath,
+          { kind: "child", index: last.index },
+        ];
+        next =
+          span > 1
+            ? setAttr(
+                next,
+                cellPath,
+                "colspan",
+                span === 2 ? undefined : String(span - 1),
+              )
+            : removeChild(next, rowPath, last.index);
       });
     });
     replace(next);
@@ -207,53 +241,55 @@ export function TableEditor({
                   )}
                 </td>
               </tr>
-              {childrenOf(s).map((r, ri) => {
+              {indexedChildren(s).map(({ node: r, index: rowIndex }, ri) => {
                 const rowPath: NodePath = [
                   ...sectionPath,
-                  { kind: "child", index: ri },
+                  { kind: "child", index: rowIndex },
                 ];
                 return (
                   <tr key={pathKey(rowPath)}>
-                    {childrenOf(r).map((c, ci) => {
-                      const cellPath: NodePath = [
-                        ...rowPath,
-                        { kind: "child", index: ci },
-                      ];
-                      const header =
-                        c.attrs.header !== undefined &&
-                        boolAttr(c.attrs.header);
-                      const Cell = header ? "th" : "td";
-                      const colSpan =
-                        Number.parseInt(c.attrs.colspan ?? "1", 10) || 1;
-                      const rowSpan =
-                        Number.parseInt(c.attrs.rowspan ?? "1", 10) || 1;
-                      const text = cellText(c);
-                      return (
-                        <Cell
-                          key={pathKey(cellPath)}
-                          colSpan={colSpan}
-                          rowSpan={rowSpan}
-                        >
-                          <button
-                            type="button"
-                            className="mcb-cell"
-                            aria-current={pathKey(cellPath) === selectedKey}
-                            onClick={() => onSelect(cellPath)}
-                            title={text}
-                            aria-label={`Cell ${ri + 1}.${ci + 1} (${s.name.replace("table-", "")}): ${text || "empty"}`}
+                    {indexedChildren(r).map(
+                      ({ node: c, index: cellIndex }, ci) => {
+                        const cellPath: NodePath = [
+                          ...rowPath,
+                          { kind: "child", index: cellIndex },
+                        ];
+                        const header =
+                          c.attrs.header !== undefined &&
+                          boolAttr(c.attrs.header);
+                        const Cell = header ? "th" : "td";
+                        const colSpan =
+                          Number.parseInt(c.attrs.colspan ?? "1", 10) || 1;
+                        const rowSpan =
+                          Number.parseInt(c.attrs.rowspan ?? "1", 10) || 1;
+                        const text = cellText(c);
+                        return (
+                          <Cell
+                            key={pathKey(cellPath)}
+                            colSpan={colSpan}
+                            rowSpan={rowSpan}
                           >
-                            {text || "·"}
-                          </button>
-                        </Cell>
-                      );
-                    })}
+                            <button
+                              type="button"
+                              className="mcb-cell"
+                              aria-current={pathKey(cellPath) === selectedKey}
+                              onClick={() => onSelect(cellPath)}
+                              title={text}
+                              aria-label={`Cell ${ri + 1}.${ci + 1} (${s.name.replace("table-", "")}): ${text || "empty"}`}
+                            >
+                              {text || "·"}
+                            </button>
+                          </Cell>
+                        );
+                      },
+                    )}
                     <td style={{ minWidth: 0, border: 0 }}>
                       <button
                         type="button"
                         className="mcb-button mcb-button--quiet mcb-button--danger"
                         aria-label={`Remove row ${ri + 1} of the table ${s.name.replace("table-", "")}`}
                         onClick={() =>
-                          replace(removeChild(doc, sectionPath, ri))
+                          replace(removeChild(doc, sectionPath, rowIndex))
                         }
                       >
                         ✕

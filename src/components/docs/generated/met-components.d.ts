@@ -31,7 +31,7 @@ export interface MetFigureAttributes {
   /**
    * Marks the image as purely decorative for assistive tech - forces alt="" regardless of alt/caption/title, and suppresses the missing-accessible-text dev warning.
    */
-  "decorative"?: boolean | "true" | "false";
+  "decorative"?: true | "true" | "false";
   /**
    * Short label, e.g. "Figure 1".
    */
@@ -63,11 +63,11 @@ export interface MetFigureAttributes {
   /**
    * Hides the lightbox caption entirely.
    */
-  "hide-lightbox-caption"?: boolean | "true" | "false";
+  "hide-lightbox-caption"?: true | "true" | "false";
   /**
    * Opts back into showing the lightbox caption.
    */
-  "show-lightbox-caption"?: boolean | "true" | "false";
+  "show-lightbox-caption"?: true | "true" | "false";
   /**
    * Wraps the image in a link. Ignored if `lightbox` is also set.
    */
@@ -191,11 +191,11 @@ export interface MetFigureAttributes {
   /**
    * Click to open a full-size dismissable overlay.
    */
-  "lightbox"?: boolean | "true" | "false";
+  "lightbox"?: true | "true" | "false";
   /**
    * Mousewheel zoom + drag-to-pan inside the lightbox. Only meaningful together with `lightbox`.
    */
-  "zoomable"?: boolean | "true" | "false";
+  "zoomable"?: true | "true" | "false";
   /**
    * Deprecated: use the `lightbox` boolean prop instead. Still fully supported for already-published content.
    * @deprecated Use `lightbox` instead.
@@ -205,7 +205,7 @@ export interface MetFigureAttributes {
    * Deprecated: use the `zoomable` boolean prop instead. Still fully supported for already-published content.
    * @deprecated Use `zoomable` instead.
    */
-  "zoom-pan"?: boolean | "true" | "false";
+  "zoom-pan"?: true | "true" | "false";
   /**
    * Maximum mousewheel zoom multiplier. Only applies when `zoomable` is true.
    */
@@ -356,11 +356,11 @@ export interface MetFigureGridAttributes {
   /**
    * Click to open a full-size dismissable overlay.
    */
-  "lightbox"?: boolean | "true" | "false";
+  "lightbox"?: true | "true" | "false";
   /**
    * Mousewheel zoom + drag-to-pan inside the lightbox. Only meaningful together with `lightbox`.
    */
-  "zoomable"?: boolean | "true" | "false";
+  "zoomable"?: true | "true" | "false";
   /**
    * Deprecated: use the `lightbox` boolean prop instead. Still fully supported for already-published content.
    * @deprecated Use `lightbox` instead.
@@ -370,7 +370,7 @@ export interface MetFigureGridAttributes {
    * Deprecated: use the `zoomable` boolean prop instead. Still fully supported for already-published content.
    * @deprecated Use `zoomable` instead.
    */
-  "zoom-pan"?: boolean | "true" | "false";
+  "zoom-pan"?: true | "true" | "false";
   /**
    * Maximum mousewheel zoom multiplier. Only applies when `zoomable` is true.
    */
@@ -403,7 +403,7 @@ export interface MetMathAttributes {
   /**
    * Renders as a centered, larger display-mode equation instead of inline math.
    */
-  "display"?: boolean | "true" | "false";
+  "display"?: true | "true" | "false";
   /**
    * Fired when the LaTeX engine fails to render `tex`.
    * detail: { message: string }
@@ -422,7 +422,7 @@ export interface MetCarouselAttributes {
   /**
    * Automatically advances slides. Always pauses on hover/focus, and never runs at all under `prefers-reduced-motion: reduce` or while the carousel is off-screen/the page tab is hidden.
    */
-  "autoplay"?: boolean | "true" | "false";
+  "autoplay"?: true | "true" | "false";
   /**
    * Milliseconds each slide stays on screen before autoplay advances to the next one. Only meaningful together with `autoplay`.
    */
@@ -531,7 +531,7 @@ export interface MetTabsAttributes {
   /**
    * Keeps the active tab, and any revealed descendant, reflected in the URL fragment. Direct programmatic activation still works when disabled - only tab-originated fragment writing/listening is affected.
    */
-  "sync-url"?: boolean | "true" | "false";
+  "sync-url"?: true | "true" | "false";
   /**
    * How tab-originated URL changes affect browser history. `"replace"` (the default) avoids an extra history entry for every casual click; `"push"` lets Back/Forward traverse selections. Never applies to a `hashchange`-originated activation.
    */
@@ -539,11 +539,11 @@ export interface MetTabsAttributes {
   /**
    * Whether arrow-key navigation wraps from the last enabled tab back to the first, and vice versa.
    */
-  "loop"?: boolean | "true" | "false";
+  "loop"?: true | "true" | "false";
   /**
    * Keeps the active tab's own button scrolled into view whenever the tab strip is overflowing.
    */
-  "scroll-active"?: boolean | "true" | "false";
+  "scroll-active"?: true | "true" | "false";
   /**
    * Fired whenever the active tab genuinely changes, by any means (pointer, keyboard, the `active` property, `activate()`, a URL/hash change, or a descendant reveal). Never fired for a no-op re-selection of the already-active tab.
    * detail: { active: string; previous?: string; source: "pointer" | "keyboard" | "url" | "api" | "reveal" }
@@ -566,7 +566,7 @@ export interface MetTabAttributes {
   /**
    * Excludes this tab from selection - skipped by keyboard navigation, never chosen as a fallback active tab, and never activatable via the `active` property or `activate()`.
    */
-  "disabled"?: boolean | "true" | "false";
+  "disabled"?: true | "true" | "false";
 }
 
 /**
@@ -576,7 +576,7 @@ export interface MetTextAttributes {
   /**
    * Shorthand for `align="justify"`. If both are set, `align` wins.
    */
-  "justify"?: boolean | "true" | "false";
+  "justify"?: true | "true" | "false";
   /**
    * Sets the CSS `text-align` value on the wrapped content.
    */
@@ -657,15 +657,15 @@ export interface MetCiteAttributes {
   /**
    * Enables the bibliographic hover and focus preview.
    */
-  "preview"?: boolean | "true" | "false";
+  "preview"?: true | "true" | "false";
   /**
    * Smoothly scrolls to the target unless reduced motion is requested.
    */
-  "smooth"?: boolean | "true" | "false";
+  "smooth"?: true | "true" | "false";
   /**
    * Briefly highlights the revealed bibliography target.
    */
-  "highlight"?: boolean | "true" | "false";
+  "highlight"?: true | "true" | "false";
 }
 
 /**
@@ -687,7 +687,7 @@ export interface MetBibliographyAttributes {
   /**
    * Shows quiet ordinal numbers beside entries.
    */
-  "numbered"?: boolean | "true" | "false";
+  "numbered"?: true | "true" | "false";
   /**
    * Shows available DOI and copy/export actions automatically, or none.
    */
@@ -695,7 +695,7 @@ export interface MetBibliographyAttributes {
   /**
    * Shows citation counts linking back to the first citation.
    */
-  "backlinks"?: boolean | "true" | "false";
+  "backlinks"?: true | "true" | "false";
   /**
    * Reference-row spacing density.
    */
@@ -707,7 +707,7 @@ export interface MetBibliographyAttributes {
   /**
    * Enables the read-only scholarly hover/focus preview popover for every met-cite/met-xref in this bibliography's own content scope (ordinary body text and Figure body captions alike). Click navigation, smooth scrolling, and target highlighting are unaffected either way.
    */
-  "previews"?: boolean | "true" | "false";
+  "previews"?: true | "true" | "false";
 }
 
 /**
@@ -791,15 +791,15 @@ export interface MetXrefAttributes {
   /**
    * Enables the target hover and focus preview.
    */
-  "preview"?: boolean | "true" | "false";
+  "preview"?: true | "true" | "false";
   /**
    * Smoothly scrolls to the target unless reduced motion is requested.
    */
-  "smooth"?: boolean | "true" | "false";
+  "smooth"?: true | "true" | "false";
   /**
    * Briefly highlights the revealed document target.
    */
-  "highlight"?: boolean | "true" | "false";
+  "highlight"?: true | "true" | "false";
 }
 
 /**
@@ -849,7 +849,7 @@ export interface MetCardGridAttributes {
   /**
    * true (default): unused column slots collapse and the remaining cards expand to fill the available width. false: unused slots are preserved instead, so a partially filled row keeps the width implied by the configured column capacity rather than stretching its cards wider.
    */
-  "fill-width"?: boolean | "true" | "false";
+  "fill-width"?: true | "true" | "false";
 }
 
 /**
@@ -867,7 +867,7 @@ export interface MetCardAttributes {
   /**
    * Marks `image` as purely decorative (empty alt), independent of whatever `alt` is set to.
    */
-  "decorative"?: boolean | "true" | "false";
+  "decorative"?: true | "true" | "false";
   /**
    * The card's heading text - plain text, not rich/HTML content.
    */
@@ -1051,7 +1051,7 @@ export interface MetTableAttributes {
   /**
    * Alternating row backgrounds on any variant. `variant="bands"` is striped by default (`striped="false"` turns it off).
    */
-  "striped"?: boolean | "true" | "false";
+  "striped"?: true | "true" | "false";
   /**
    * Vertical separators on any variant, across both header tiers: `"none"`, `"groups"` (only between column groups and after the first column) or `"all"`. Defaults to the variant's own (`modern` and `contrast`: `groups`, `matrix`: `all`, `academic`: `none`); an explicit value always wins.
    */

@@ -39,7 +39,7 @@ export function Preview({
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const names = componentNamesIn(nodes)
+  const names = componentNamesIn(unsupported ? [] : nodes)
     .filter(hasCustomElement)
     .sort()
     .join(",");
@@ -56,11 +56,18 @@ export function Preview({
     };
   }, [names]);
 
+  // A document with DokuWiki-only content has no faithful preview: the
+  // compiled AST lacks those parts, so mounting it would show a plausible
+  // but incomplete page. Show the notice alone instead.
   useLayoutEffect(() => {
     const host = hostRef.current;
     if (!host) return;
-    handleRef.current = mountHNodes(host, nodes, handleRef.current);
-  }, [nodes]);
+    handleRef.current = mountHNodes(
+      host,
+      unsupported ? [] : nodes,
+      handleRef.current,
+    );
+  }, [nodes, unsupported]);
 
   const px = WIDTHS[width].px;
   return (

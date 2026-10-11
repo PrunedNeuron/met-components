@@ -49,19 +49,20 @@ export default defineConfig({
       // set it only once you've just run `pnpm run build` yourself and want
       // to iterate on tests without rebuilding every time.
       // The React harness (tests/browser/react-harness/) and the generated
-      // React docs snippets it executes are built alongside the bundle.
-      command: process.env.BROWSER_TEST_SKIP_BUILD
-        ? "node scripts/serve-browser-test-fixtures.mjs"
-        : "pnpm run build && pnpm run docs:snippets && pnpm run build:react-harness && node scripts/serve-browser-test-fixtures.mjs",
+      // React docs snippets it executes are gitignored test artifacts that
+      // `pnpm run build` does not make, so they are generated either way.
+      command: `${process.env.BROWSER_TEST_SKIP_BUILD ? "" : "pnpm run build && "}pnpm run docs:snippets && pnpm run build:react-harness && node scripts/serve-browser-test-fixtures.mjs`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },
     {
       // The built Storybook (`pnpm run storybook:build`) - the docs site
-      // itself, tested as readers use it. CI builds it once in the browser
-      // job before running both projects; locally it is built on demand.
+      // itself, tested as readers use it. Built fresh by default, like the
+      // bundle above, so a leftover storybook-static/ is never tested by
+      // mistake. CI builds it in its own step and sets
+      // STORYBOOK_STATIC_PREBUILT; BROWSER_TEST_SKIP_BUILD skips it too.
       url: `http://localhost:${STORYBOOK_PORT}/index.json`,
-      command: `${process.env.CI ? "" : "test -f storybook-static/index.json || pnpm run storybook:build; "}node scripts/serve-browser-test-fixtures.mjs --root storybook-static --port ${STORYBOOK_PORT}`,
+      command: `${process.env.STORYBOOK_STATIC_PREBUILT || process.env.BROWSER_TEST_SKIP_BUILD ? "" : "pnpm run storybook:build && "}node scripts/serve-browser-test-fixtures.mjs --root storybook-static --port ${STORYBOOK_PORT}`,
       reuseExistingServer: !process.env.CI,
       timeout: 600_000,
     },

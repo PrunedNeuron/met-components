@@ -70,13 +70,30 @@ for (const { id, code, html } of snippets) {
 console.log(`check-docs-examples: wrote ${snippets.length} React snippet(s)`);
 
 if (!process.argv.includes("--no-tsc")) {
-  execFileSync(
-    resolve(ROOT, "node_modules/.bin/tsc"),
-    [
-      "-p",
-      resolve(ROOT, "src/components/docs/generated/tsconfig.snippets.json"),
-    ],
-    { stdio: "inherit" },
+  const tsc = resolve(ROOT, "node_modules/.bin/tsc");
+  const project = resolve(
+    ROOT,
+    "src/components/docs/generated/tsconfig.snippets.json",
   );
-  console.log("check-docs-examples: every React snippet type-checks");
+  // Guard against a type-check that passes because it checked nothing:
+  // every written snippet must be part of the compiled program (an
+  // inherited `exclude` once silently dropped them all).
+  const listed = execFileSync(tsc, ["-p", project, "--listFilesOnly"], {
+    encoding: "utf8",
+  });
+  const inProgram = listed
+    .split("\n")
+    .filter(
+      (f) => f.includes("/generated/snippets/") && f.endsWith(".tsx"),
+    ).length;
+  if (inProgram !== snippets.length) {
+    console.error(
+      `check-docs-examples: the snippet project compiles ${inProgram} of ${snippets.length} snippet(s) - check its include/exclude.`,
+    );
+    process.exit(1);
+  }
+  execFileSync(tsc, ["-p", project], { stdio: "inherit" });
+  console.log(
+    `check-docs-examples: all ${snippets.length} React snippets type-check`,
+  );
 }

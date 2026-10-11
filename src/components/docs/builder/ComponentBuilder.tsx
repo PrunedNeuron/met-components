@@ -4,7 +4,7 @@ import { DESCRIPTORS, descriptor, exampleById } from "../descriptors";
 import type { DocExample } from "../descriptors/types";
 import { componentInfo } from "../model/contractIndex";
 import type { DocNode } from "../model/docNode";
-import { listNodes, type NodePath, nodeAt } from "../model/edit";
+import { listNodes, type NodePath, nodeAt, pathKey } from "../model/edit";
 import { renderSource } from "../model/pipeline";
 import { CodePanel } from "./CodePanel";
 import { Preview } from "./Preview";
@@ -154,7 +154,13 @@ function NodeInspector({
         {title}{" "}
         <code style={{ textTransform: "none" }}>&lt;met {node.name}&gt;</code>
       </p>
-      <BodyEditor node={node} onChange={(body) => ops.setBody(path, body)} />
+      {/* Keyed by path: a draft belongs to one node, even when another
+          node has identical content. */}
+      <BodyEditor
+        key={pathKey(path)}
+        node={node}
+        onChange={(body) => ops.setBody(path, body)}
+      />
       <AddChildActions node={node} path={path} insertChild={ops.insertChild} />
       <PropControls
         name={node.name}

@@ -206,6 +206,9 @@ jobs:
         run: pnpm run storybook:build
 
       - name: Run browser tests (components and Storybook)
+        env:
+          # Built by the step above - not again by playwright.config.ts.
+          STORYBOOK_STATIC_PREBUILT: '1'
         run: pnpm run test:browser
 
       - name: Upload Playwright report on failure

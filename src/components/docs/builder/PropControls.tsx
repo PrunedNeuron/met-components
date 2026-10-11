@@ -205,9 +205,9 @@ function Control({
         rows={control.rows ?? 3}
         value={value ?? ""}
         aria-invalid={invalid}
-        onChange={(e) =>
-          set(e.target.value === "" ? undefined : e.target.value)
-        }
+        // An empty string is a value (e.g. alt=""), not "unset": Reset
+        // removes the attribute.
+        onChange={(e) => set(e.target.value)}
       />
     );
   }
@@ -264,9 +264,9 @@ function Control({
           type="text"
           value={value ?? ""}
           aria-invalid={invalid}
-          onChange={(e) =>
-            set(e.target.value === "" ? undefined : e.target.value)
-          }
+          // Strings keep an explicit empty value (alt="" is not the same
+          // as omitting alt); Reset removes the attribute.
+          onChange={(e) => set(e.target.value)}
         />
       );
   }

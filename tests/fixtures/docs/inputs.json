@@ -24,6 +24,10 @@
     "markup": "<met figure src=\"a.png\" caption=\"first\" caption=\"second\">"
   },
   {
+    "id": "attr-empty-alt",
+    "markup": "<met figure src=\"a.png\" alt=\"\">"
+  },
+  {
     "id": "attr-escaping",
     "markup": "<met figure src=\"a.png\" caption=\"A &amp; B <br> 'quoted' <strong>x</strong>\">"
   },

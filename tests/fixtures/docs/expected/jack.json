@@ -5,6 +5,7 @@
     "attr-data-href": "<met-figure src=\"a.png\"></met-figure>",
     "attr-data-src": "<met-figure src=\"data:image/png;base64,AAAA\" caption=\"x\"></met-figure>",
     "attr-duplicate": "<met-figure src=\"a.png\" caption=\"second\"></met-figure>",
+    "attr-empty-alt": "<met-figure src=\"a.png\" alt=\"\"></met-figure>",
     "attr-escaping": "<met-figure src=\"a.png\" caption=\"A &amp;amp; B &lt;br&gt; &#039;quoted&#039; &lt;strong&gt;x&lt;/strong&gt;\"></met-figure>",
     "attr-explicit-false": "<met-figure src=\"a.png\" hide-lightbox-caption=\"false\"></met-figure>",
     "attr-gt-in-value": "<met-figure src=\"a.png\" caption=\"a &gt; b\"></met-figure>",

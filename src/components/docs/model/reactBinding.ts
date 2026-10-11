@@ -121,8 +121,11 @@ export function jsxAttrFor(
 export function jsxAttributeType(entry: PropContractEntry): string {
   switch (entry.kind) {
     case "boolean":
-      // `true` (bare attribute) or the explicit string "false".
-      return 'boolean | "true" | "false"';
+      // `true` (a bare attribute) or the strings "true" / "false". Not the
+      // boolean `false`: React removes the attribute for it while the
+      // element is not yet upgraded (the default applies) but assigns the
+      // property once it is, so `{false}` would depend on load order.
+      return 'true | "true" | "false"';
     case "number":
       // biome-ignore lint/suspicious/noTemplateCurlyInString: a TypeScript template literal TYPE, emitted as declaration text.
       return "number | `${number}`";

@@ -195,4 +195,74 @@ describe("ComponentBuilder", () => {
     ).toContain("centeralign");
     expect(code("dokuwiki")).toMatch(/table-cell[^>]*align="center"/);
   });
+
+  it("an emptied string field keeps an explicit empty value; Reset removes it", () => {
+    render(<ComponentBuilder name="figure" />);
+    fireEvent.change(within(field("alt")).getByRole("textbox"), {
+      target: { value: "" },
+    });
+    expect(preview().querySelector("met-figure")?.getAttribute("alt")).toBe("");
+    expect(code("dokuwiki")).toContain('alt=""');
+    fireEvent.click(
+      within(field("alt")).getByRole("button", { name: /Reset alt/ }),
+    );
+    expect(preview().querySelector("met-figure")?.hasAttribute("alt")).toBe(
+      false,
+    );
+  });
+
+  it("DokuWiki-only content gets a notice instead of a partial preview", async () => {
+    render(<ComponentBuilder name="figure" />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit source" }));
+    await act(async () => {
+      fireEvent.change(
+        screen.getByRole("textbox", { name: "DokuWiki source" }),
+        {
+          target: {
+            value: '<met figure src="a.png" title="T">\n\nSee [[wiki:page]].',
+          },
+        },
+      );
+    });
+    expect(preview().querySelector("met-figure")).toBeNull();
+    expect(
+      within(preview().parentElement as HTMLElement).getByText(/wiki/i),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Done editing" }));
+    expect(code("dokuwiki")).toContain("[[wiki:page]]");
+  });
+
+  it("removing the last column narrows a spanning cell instead of deleting it", async () => {
+    render(<ComponentBuilder name="table" />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit source" }));
+    await act(async () => {
+      fireEvent.change(
+        screen.getByRole("textbox", { name: "DokuWiki source" }),
+        {
+          target: {
+            value: [
+              "<met table>",
+              "<met table-body>",
+              "<met table-row>",
+              "<met table-cell>a</met>",
+              "<met table-cell>b</met>",
+              "</met>",
+              "<met table-row>",
+              '<met table-cell colspan="2">wide</met>',
+              "</met>",
+              "</met>",
+              "</met>",
+            ].join("\n"),
+          },
+        },
+      );
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Done editing" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove last column" }));
+    const rows = preview().querySelectorAll("tbody tr");
+    expect(rows[0]?.querySelectorAll("td")).toHaveLength(1);
+    const wide = rows[1]?.querySelector("td");
+    expect(wide?.textContent).toBe("wide");
+    expect(wide?.hasAttribute("colspan")).toBe(false);
+  });
 });
