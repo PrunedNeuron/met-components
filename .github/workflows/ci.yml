@@ -110,6 +110,11 @@ jobs:
       - name: Run unit tests with coverage
         run: pnpm run test:coverage
 
+      # Docs examples: fixture inputs in sync with the descriptors, and every
+      # example's React tab type-checked against the generated declaration.
+      - name: Check documentation examples
+        run: pnpm run check:docs-examples
+
       - name: Upload coverage report
         if: always()
         uses: actions/upload-artifact@v7
@@ -123,11 +128,6 @@ jobs:
 
       - name: Check bundle-size budgets
         run: pnpm run check:bundle-size
-
-      # Documentation is part of the release. Build it on next/PRs too so a
-      # broken Storybook cannot first be discovered after a release is tagged.
-      - name: Build Storybook
-        run: pnpm run storybook:build
 
       # For release-tag runs, create exactly the artifact that will later be
       # attached permanently to the GitHub Release.
@@ -159,7 +159,7 @@ jobs:
   browser:
     name: Browser CI
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v7
@@ -198,7 +198,14 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: pnpm exec playwright install-deps chromium
 
-      - name: Run Chromium browser tests
+      # Documentation is part of the release. Built on next/PRs too, so a
+      # broken Storybook cannot first be discovered after a release is
+      # tagged - and built once, here, where the "storybook" Playwright
+      # project tests the built site (playwright.config.ts).
+      - name: Build Storybook
+        run: pnpm run storybook:build
+
+      - name: Run browser tests (components and Storybook)
         run: pnpm run test:browser
 
       - name: Upload Playwright report on failure
@@ -221,9 +228,11 @@ jobs:
           - name: Mort
             ref: release-2026-07-14c
             sha: e674707568da10ecfdba47a1c21acccefd168ff9
+            fixtures: mort
           - name: Jack Jackrum
             ref: release-2023-04-04a
             sha: 871aaf69ac1868037618747e232aa177cf2225d8
+            fixtures: jack
 
     steps:
       - uses: actions/checkout@v7
@@ -299,6 +308,21 @@ jobs:
         env:
           MET_GOLDEN_DIR: ${{ github.workspace }}/tests/browser/fixtures
         run: php /tmp/dokuwiki/lib/plugins/metcomponents/test-syntax.php /tmp/dokuwiki
+
+      # The docs' browser-side DokuWiki compiler is a verified port: every
+      # documentation example and edge case is rendered by this real
+      # DokuWiki and compared with the committed expected output for this
+      # release. Strict - a mismatch, a missing or a stale entry fails, and
+      # nothing is written (MET_UPDATE_GOLDEN is never set in CI).
+      - name: Verify docs fixtures against the real renderer
+        env:
+          FIXTURES_RELEASE: ${{ matrix.dokuwiki.fixtures }}
+        run: |
+          php /tmp/dokuwiki/lib/plugins/metcomponents/test-docs-fixtures.php \
+            /tmp/dokuwiki "$GITHUB_WORKSPACE/tests/fixtures/docs" "$FIXTURES_RELEASE"
+
+      - name: Verify the docs' DokuWiki typography tables
+        run: node scripts/extract-dokuwiki-text-rules.mjs /tmp/dokuwiki --check
 
   changesets:
     name: Changesets status

@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 4322;
+const STORYBOOK_PORT = 4323;
 
 /**
  * The committed home for real-browser verification - promoting the ad hoc
@@ -18,7 +19,6 @@ const PORT = 4322;
  * src="/met-components.js">`), not a bundler-assisted test harness.
  */
 export default defineConfig({
-  testDir: "./tests/browser",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
@@ -38,22 +38,48 @@ export default defineConfig({
       ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE }
       : {},
   },
-  webServer: {
-    url: `http://localhost:${PORT}/met-components.js`,
-    // The dist/ this serves must already reflect the current source - a
-    // stale build silently testing yesterday's code is a real, easy-to-
-    // hit trap (see scripts/prune-unused-math-engine.mjs's own commit
-    // history for exactly this mistake caught during development). CI
-    // always builds fresh (BROWSER_TEST_SKIP_BUILD unset there); locally,
-    // set it only once you've just run `pnpm run build` yourself and want
-    // to iterate on tests without rebuilding every time.
-    // The React harness (tests/browser/react-harness/) and the generated
-    // React docs snippets it executes are built alongside the bundle.
-    command: process.env.BROWSER_TEST_SKIP_BUILD
-      ? "node scripts/serve-browser-test-fixtures.mjs"
-      : "pnpm run build && pnpm run docs:snippets && pnpm run build:react-harness && node scripts/serve-browser-test-fixtures.mjs",
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  webServer: [
+    {
+      url: `http://localhost:${PORT}/met-components.js`,
+      // The dist/ this serves must already reflect the current source - a
+      // stale build silently testing yesterday's code is a real, easy-to-
+      // hit trap (see scripts/prune-unused-math-engine.mjs's own commit
+      // history for exactly this mistake caught during development). CI
+      // always builds fresh (BROWSER_TEST_SKIP_BUILD unset there); locally,
+      // set it only once you've just run `pnpm run build` yourself and want
+      // to iterate on tests without rebuilding every time.
+      // The React harness (tests/browser/react-harness/) and the generated
+      // React docs snippets it executes are built alongside the bundle.
+      command: process.env.BROWSER_TEST_SKIP_BUILD
+        ? "node scripts/serve-browser-test-fixtures.mjs"
+        : "pnpm run build && pnpm run docs:snippets && pnpm run build:react-harness && node scripts/serve-browser-test-fixtures.mjs",
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+    {
+      // The built Storybook (`pnpm run storybook:build`) - the docs site
+      // itself, tested as readers use it. CI builds it once in the browser
+      // job before running both projects; locally it is built on demand.
+      url: `http://localhost:${STORYBOOK_PORT}/index.json`,
+      command: `${process.env.CI ? "" : "test -f storybook-static/index.json || pnpm run storybook:build; "}node scripts/serve-browser-test-fixtures.mjs --root storybook-static --port ${STORYBOOK_PORT}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 600_000,
+    },
+  ],
+  projects: [
+    {
+      name: "chromium",
+      testDir: "./tests/browser",
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "storybook",
+      testDir: "./tests/storybook",
+      use: {
+        ...devices["Desktop Chrome"],
+        baseURL: `http://localhost:${STORYBOOK_PORT}`,
+        permissions: ["clipboard-read", "clipboard-write"],
+      },
+    },
+  ],
 });

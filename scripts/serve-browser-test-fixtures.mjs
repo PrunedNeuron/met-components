@@ -18,7 +18,21 @@ import { extname, join } from "node:path";
 const DIST_DIR = "dokuwiki-plugin/metcomponents/dist";
 const PLUGIN_INC_DIR = "dokuwiki-plugin/metcomponents/inc";
 const FIXTURES_DIR = "tests/browser/fixtures";
-const PORT = Number(process.env.BROWSER_TEST_PORT) || 4322;
+// The docs' sample images (samples/*.svg), for pages that paste docs code.
+const DOCS_PUBLIC_DIR = ".storybook/public";
+
+// `--root <dir>` (repeatable) and `--port <n>` serve other static
+// directories instead - the Storybook browser tests use it for the built
+// `storybook-static/` (see playwright.config.ts).
+const args = process.argv.slice(2);
+const option = (name) =>
+  args.flatMap((a, i) => (a === name && args[i + 1] ? [args[i + 1]] : []));
+const customRoots = option("--root");
+const ROOTS = customRoots.length
+  ? customRoots
+  : [FIXTURES_DIR, DIST_DIR, PLUGIN_INC_DIR, DOCS_PUBLIC_DIR];
+const PORT =
+  Number(option("--port")[0]) || Number(process.env.BROWSER_TEST_PORT) || 4322;
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -31,6 +45,7 @@ const MIME = {
   ".jpeg": "image/jpeg",
   ".png": "image/png",
   ".webp": "image/webp",
+  ".svg": "image/svg+xml",
 };
 
 const server = createServer((req, res) => {
@@ -40,8 +55,11 @@ const server = createServer((req, res) => {
   // paths reachable via a crafted request.
   const safePath = urlPath.replace(/^\/+/, "").replace(/\.\./g, "");
 
-  for (const root of [FIXTURES_DIR, DIST_DIR, PLUGIN_INC_DIR]) {
-    const filePath = join(root, safePath);
+  for (const root of ROOTS) {
+    let filePath = join(root, safePath);
+    if (existsSync(filePath) && statSync(filePath).isDirectory()) {
+      filePath = join(filePath, "index.html");
+    }
     if (existsSync(filePath) && statSync(filePath).isFile()) {
       res.setHeader(
         "Content-Type",
