@@ -2,11 +2,14 @@ import { useEffect, useState } from "react";
 import { Meta, Unstyled } from "@storybook/addon-docs/blocks";
 import { Swatch, SwatchGrid } from "./docs/Swatch";
 import { Replay } from "./docs/Replay";
+import { TokenScope } from "./docs/page/TokenScope";
 
 <Meta
-  title="Foundations"
+  title="Guides/Foundations"
   summary="The design tokens every component draws from (color, radius, motion), generated from build.config.yaml and read live from the actual generated stylesheet - shows how to override them per-page/per-instance from embedding CSS."
 />
+
+<TokenScope>
 
 # Foundations
 
@@ -34,7 +37,7 @@ easing: { standard: cubic-bezier(0.4, 0, 0.2, 1) }
 
 Any of these can also be overridden per-page or per-instance from the
 embedding site's own CSS, without touching `build.config.yaml` at all —
-see <a href="./?path=/docs/introduction--docs#styling-from-outside-design-tokens-and-part" target="_top">Introduction → Styling from outside</a>
+see <a href="./?path=/docs/guides-introduction--docs#styling-from-outside-design-tokens-and-part" target="_top">Introduction → Styling from outside</a>
 for `::part()` and the full custom-property list:
 
 ```css
@@ -140,9 +143,11 @@ tunings. Click **Replay** to watch each one:
     configured for KaTeX (<code>build.config.yaml</code>'s{" "}
     <code>math.font: null</code>). Under the default MathJax engine, sizing
     is automatic (<code>matchFontHeight</code>) and this token has no
-    effect — see the <a href="./?path=/docs/math--docs" target="_top">Math</a> page.
+    effect — see the <a href="./?path=/docs/components-scientific-math--docs" target="_top">Math</a> page.
   </div>
 </Unstyled>
+
+</TokenScope>
 
 export function TokenMotionDemo({ duration }) {
   // Starts at rest (moved=false), then flips to the traveled state one

@@ -54,7 +54,8 @@ class Printer {
     if (parts.length === 0) return `<${prefix} ${node.name}>`;
     const oneLine = `<${prefix} ${node.name} ${parts.join(" ")}>`;
     const multiLineValue = parts.some((p) => p.includes("\n"));
-    if (parts.length <= 2 && oneLine.length <= 100 && !multiLineValue) {
+    // Short tags stay on one line; longer ones get one attribute per line.
+    if (indent.length + oneLine.length <= 90 && !multiLineValue) {
       return oneLine;
     }
     return `<${prefix} ${node.name}\n${parts.map((p) => `${indent}    ${p}`).join("\n")}>`;

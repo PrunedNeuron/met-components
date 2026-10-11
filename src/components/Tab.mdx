@@ -1,36 +1,48 @@
-import { Controls, Meta, Primary } from "@storybook/addon-docs/blocks";
-import * as TabStories from "./tab/Tab.stories";
-import { tabContract } from "../contracts/tab.contract";
-import { ComponentReference } from "./docs/ComponentReference";
+import { Meta } from "@storybook/addon-docs/blocks";
+import * as Stories from "./tab/Tab.stories";
+import {
+  ApiReference,
+  ComponentHeader,
+  Composition,
+  Playground,
+  QuickStart,
+  Related,
+} from "./docs/page/DocBlocks";
 
-<Meta
-  of={TabStories}
-  summary="<met-tab>'s own API reference - a deliberately small panel that owns its own light-DOM content (id/label/disabled only); see the Tabs page for live tab-switching behavior."
-/>
+<Meta of={Stories} />
 
 # Tab
 
-`<met-tab>` is `<met-tabs>`'s only allowed child - one panel of real,
-authored DokuWiki flow content, identified by a stable `id` and a visible
-`label`, with an optional `disabled` flag. It's deliberately small: no
-per-tab colors, icons, badges, or transitions - fine styling belongs to
-`<met-tabs>`'s own `variant`/CSS custom properties.
+<ComponentHeader name="tab" />
 
-Unlike most components in this library, `<met-tab>` has **no React
-component and no Shadow DOM at all** - it registers only through a small
-custom-element helper (`defineMetLightElement`) that adds typed
-`label`/`disabled` accessor properties, nothing else. Its light-DOM
-content - the real authored paragraphs, headings, nested figures, MathJax/
-KaTeX state - is never rendered, cloned, or remounted by anything; it stays
-exactly as authored, with `<met-tabs>` only ever toggling `hidden`/`inert`
-on the whole panel. See the
-<a href="./?path=/docs/tabs--docs" target="_top">Tabs</a> page for every
-live, functional example of tabs actually switching, the full DokuWiki
-grammar, and URL/deep-link behavior.
+## Overview
 
-<Primary />
-<Controls />
+One panel of a [Tabs](?path=/docs/components-layout-content-tabs--docs)
+container. Its `label` becomes the tab button and its body is ordinary
+DokuWiki content. Without JavaScript the panel is shown with its label as a
+heading.
 
-## Reference / API
+## Playground
 
-<ComponentReference contract={tabContract} />
+<Playground name="tab" />
+
+## Quick start
+
+<QuickStart name="tab" />
+
+## Composition
+
+<Composition name="tab" />
+
+## API
+
+<ApiReference name="tab" />
+
+## Accessibility
+
+The panel is labelled by its tab button; `disabled` removes the tab from
+keyboard navigation and announces it as disabled.
+
+## Related
+
+<Related name="tab" />

@@ -40,6 +40,21 @@
           }
         }
       }
+    },
+    {
+      "includes": [
+        "tests/fixtures/docs/expected/**",
+        "src/components/docs/generated/**"
+      ],
+      "formatter": {
+        "enabled": false
+      }
+    },
+    {
+      "includes": [".storybook/public/samples/**"],
+      "linter": {
+        "enabled": false
+      }
     }
   ]
 }

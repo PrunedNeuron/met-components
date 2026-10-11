@@ -79,7 +79,7 @@ describe("DokuWiki round trips", () => {
       paragraph(text("After.")),
     );
     expect(printDokuWiki(doc).code).toBe(
-      `<met figure\n    src="a.png"\n    caption='Say "hi"'\n    lightbox\n    zoomable="false">\n\nAfter.`,
+      `<met figure src="a.png" caption='Say "hi"' lightbox zoomable="false">\n\nAfter.`,
     );
   });
 

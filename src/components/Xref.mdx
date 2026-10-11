@@ -1,39 +1,64 @@
-import { Controls, Meta, Primary } from "@storybook/addon-docs/blocks";
-import * as XrefStories from "./xref/Xref.stories";
-import { xrefContract } from "../contracts/xref.contract";
-import { ComponentReference } from "./docs/ComponentReference";
+import { Meta } from "@storybook/addon-docs/blocks";
+import * as Stories from "./xref/Xref.stories";
+import {
+  ApiReference,
+  ComponentHeader,
+  Composition,
+  Customization,
+  Example,
+  Playground,
+  QuickStart,
+  Related,
+} from "./docs/page/DocBlocks";
 
-<Meta of={XrefStories} />
+<Meta of={Stories} />
 
 # Xref
 
-The target owns its own title; a cross-reference just points to it. The
-normal, recommended syntax is just a `target`:
+<ComponentHeader name="xref" />
 
-```text
-... as shown in <met xref target="fig-turbulence">.
-```
+## Overview
 
-which renders whatever title its target carries - e.g. `Figure 2` for a
-`<met figure id="fig-turbulence" title="Figure 2">`. Use `format="short"`
-to abbreviate a label that clearly begins with "Figure":
+`<met xref target="...">` cross-references a figure on the same page by its
+`id`, labelled from the figure's `title` ("Figure 2", or "Fig. 2" with
+`format="short"`).
 
-```text
-<met xref target="fig-turbulence" format="short">   →  Fig. 2
-```
+## Playground
 
-(`format="full"` is the default.) `text` is an escape hatch, not normal
-syntax - it always wins over the derived label, and also becomes the
-no-JavaScript fallback; without it, the raw `target` is shown instead -
-still readable, still a working native fragment link.
+<Playground name="xref" />
 
-`<met xref>` uses the same preview and reveal/navigation path as citations.
-Figure previews read the existing public Figure descriptor and state-change
-event, so they stay current without inspecting Figure's Shadow DOM. The
-shared `preview`, `smooth`, and `highlight` behaviors are configurable
-site-wide defaults, matching `<met cite>`.
+## Quick start
 
-<Primary />
-<Controls />
+<QuickStart name="xref" />
 
-<ComponentReference contract={xrefContract} />
+## Examples
+
+### Custom link text
+
+<Example of="xref/custom-text" />
+
+## Composition
+
+<Composition name="xref" />
+
+## API
+
+<ApiReference name="xref" />
+
+## Behavior
+
+Navigation, smooth scrolling, highlighting and the preview popover work like
+[Cite](?path=/docs/components-scientific-cite--docs). There is no automatic
+figure numbering - the label is the figure's own `title`.
+
+## Accessibility
+
+Cross-references are ordinary links to the figure's `id`.
+
+## Customization
+
+<Customization name="xref" />
+
+## Related
+
+<Related name="xref" />

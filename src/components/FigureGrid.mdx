@@ -1,490 +1,104 @@
-import { Controls, Meta, Primary } from "@storybook/addon-docs/blocks";
-import * as FigureGridStories from "./figure-grid/FigureGrid.stories";
-import { FigureGrid } from "./figure-grid/FigureGrid";
-import { figureGridContract } from "../contracts/figure-grid.contract";
-import { CodeTabs } from "./docs/CodeTabs";
-import { ComponentReference } from "./docs/ComponentReference";
-import { RealElement } from "./docs/RealElement";
-import { Swatch, SwatchGrid } from "./docs/Swatch";
-import { Playground } from "./docs/Playground";
-import { FIGURE_GRID_PRESETS } from "./docs/playgroundPresets";
-import { sampleRadarTile, sampleSatelliteView } from "./docs/sampleImages";
-
-<Meta
-  of={FigureGridStories}
-  summary="A grid or row of images sharing one gallery lightbox - covers the flat images= JSON authoring form, the nested <met figure>-children alternative with figureDefaults, layout/columns/variant, and the generated API table for <met-figure-grid>."
-/>
-
-# FigureGrid
-
-A grid or row of images sharing one gallery lightbox (prev/next navigation,
-counter). Shares its styling props with `<met-figure>` via
-`shared/frameProps.ts` — see the <a href="./?path=/docs/figure--docs" target="_top">Figure</a> page for
-those. The `images` prop is a JSON array in wiki markup:
-
-```
-images='[{"src":"...","alt":"...","caption":"..."}]'
-```
-
-**Alternative: nested `<met figure>` children.** Instead of an `images`
-array, a `<met figure-grid>` can wrap real, independent `<met figure>`
-children directly — each one keeps its own full prop set (its own alt
-text, caption, lightbox behavior, zoom). This is a real, registered
-`<met-figure-grid>` mounted with real `<met-figure>` light-DOM children —
-not a simplified React stand-in (FigureGrid reads nested children the same
-way Carousel reads its slides — see `useFigureChildren.ts`'s own comment —
-so only a genuine custom-element host has any children to read at all):
-
-```
-<met figure-grid lightbox columns="3">
-    <met figure src="tile_0.png" alt="Frame 0" title="12:00 UTC">
-    <met figure src="tile_1.png" alt="Frame 1" title="13:00 UTC">
-    <met figure src="tile_2.png" alt="Frame 2" title="14:00 UTC">
-</met>
-```
-
-<RealElement
-  spec={{
-    name: "figure-grid",
-    attrs: { lightbox: "true", columns: "3" },
-    children: [
-      { name: "figure", attrs: { src: sampleRadarTile(0, 480, 320), alt: "Frame 0", title: "12:00 UTC" } },
-      { name: "figure", attrs: { src: sampleRadarTile(1, 480, 320), alt: "Frame 1", title: "13:00 UTC" } },
-      { name: "figure", attrs: { src: sampleRadarTile(2, 480, 320), alt: "Frame 2", title: "14:00 UTC" } },
-    ],
-  }}
-/>
-
-A grid built this way still shares one gallery lightbox across its
-children when it itself requests `lightbox` — each child's own click
-still opens *this* grid's shared gallery at the right index, not its own
-separate one — but every other prop on a child Figure stays exactly as
-if that Figure were standalone. The two forms (`images=` vs. nested
-children) are mutually exclusive per `<met figure-grid>` instance: an
-instance uses whichever shape its own markup is written in. Everywhere
-else on this page uses the `images=` form for its examples (`<Controls/>`,
-the `<Playground>` below, and every per-prop section) since that's what a
-plain-React render can demonstrate directly — the nested form's own
-examples above and in "`figureDefaults`" below are the only two places on
-this page that mount the real custom element instead.
-
-**`figureDefaults`** sets collection-level defaults for those nested
-children, for any Figure prop that isn't marked "per-image" — a shared
-`variant`/`radius`/`fit`/etc. every child adopts unless it sets its own
-value explicitly:
-
-```
-<met figure-grid lightbox figure-defaults='{"variant":"card","fit":"cover"}'>
-    <met figure src="tile_0.png" alt="Frame 0">
-    <met figure src="tile_1.png" alt="Frame 1" variant="outline">
-</met>
-```
-
-<RealElement
-  spec={{
-    name: "figure-grid",
-    attrs: { lightbox: "true", "figure-defaults": '{"variant":"card","fit":"cover"}' },
-    children: [
-      { name: "figure", attrs: { src: sampleRadarTile(0, 480, 320), alt: "Frame 0" } },
-      { name: "figure", attrs: { src: sampleRadarTile(1, 480, 320), alt: "Frame 1", variant: "outline" } },
-    ],
-  }}
-/>
-
-Here every child gets `variant="card"` and `fit="cover"` except the
-second, which explicitly overrides `variant` back to `"outline"` — an
-explicit value on the child always wins, and a runtime-configured
-default for that Figure prop (`runtime.components.figure.defaults` — see
-`docs/ARCHITECTURE.md` §12) sits below `figureDefaults` but above the
-component's own built-in. Only props actually marked "collection-
-inheritable" participate (styling/behavior props like `variant`, `fit`,
-`radius`, `lightbox`, `captionAlign`, `captionTextWrap`, ... — not
-per-image data like `src` or `alt`, which wouldn't make sense to share
-across a whole collection).
-
-<Primary />
-
-## All props
-
-<Controls />
-
-## Try it: edit the markup yourself
-
-The real `<met figure-grid ...>` wiki markup, including the JSON `images`
-attribute, live-parsed and rendered as the actual registered
-`<met-figure-grid>` custom element. Try the "Broken JSON" preset to see
-how a malformed `images` value is reported without breaking the page:
-
-<Playground presets={FIGURE_GRID_PRESETS} />
-
-See the dedicated <a href="./?path=/docs/playground--docs" target="_top">Playground</a> page for
-`Figure` and `Math` too, plus how the parsing works.
-
-## In meteorology research pages
-
-`<met-figure-grid>` is the component for anything that's naturally a
-*series*: a radar loop's key frames, a satellite time series, an ensemble
-of model runs, or a set of field-campaign instrument photos. The shared
-gallery lightbox (arrow-key and swipe navigation, a counter, optional
-zoom/pan) means a reader can page through an entire case study's imagery
-without leaving the lightbox.
-
-## Loading & error states
-
-Each thumbnail tracks its own load state independently, exactly like a
-standalone `<met-figure>` — one broken image in a gallery of ten doesn't
-take down the other nine, it just shows its own inline error tile in that
-one grid cell:
-
-<CodeTabs source={`<met figure-grid
-  images='[{"src":"tile_1.png","title":"Frame 1"},{"src":"","title":"Frame 2 (broken)"},{"src":"tile_3.png","title":"Frame 3"}]'
-  columns="3"
-  variant="outline">`} />
-
-<Swatch label="one broken entry among several good ones" value='images: [..., { src: "" }, ...]' description="Every other thumbnail loads and behaves normally; the one with a blank src shows its own contained error state instead of a broken-image icon or a gap in the grid.">
-  <FigureGrid
-    images={[
-      { src: sampleRadarTile(80), title: "Frame 1" },
-      { src: "", title: "Frame 2 (broken)" },
-      { src: sampleRadarTile(82), title: "Frame 3" },
-    ]}
-    columns={3}
-    variant="outline"
-  />
-</Swatch>
-
-An `images` array that's empty, or wasn't actually an array at all (a
-malformed `images` JSON attribute that parsed to something else) — is a
-different failure mode from any individual image failing: there's nothing
-to lay out at all, so the whole component renders one clear, ARIA-`alert`
-error message rather than an empty, easy-to-miss `<ul>`:
-
-<CodeTabs source={`<met figure-grid images='[]'>`} />
-
-<FigureGrid images={[]} />
-
-See <a href="./?path=/docs/recipes--docs#edge-cases-missing-malformed-and-broken-input" target="_top">Recipes
-→ Edge cases: missing, malformed, and broken input</a> for more —
-duplicate `src` values colliding on React's list key, an unsupported
-`variant`/`modifiers` value being warned about and ignored, and
-`columns={0}`/negative falling back to automatic reflow rather than
-erroring.
-
-## `layout` — grid vs. row vs. justified
-
-<CodeTabs source={`<met figure-grid
-  images='[{"src":"tile_0.png","alt":"Frame 0"},{"src":"tile_1.png","alt":"Frame 1"},{"src":"tile_2.png","alt":"Frame 2"},{"src":"tile_3.png","alt":"Frame 3"},{"src":"tile_4.png","alt":"Frame 4"},{"src":"tile_5.png","alt":"Frame 5"}]'
-  columns="3"
-  variant="outline">`} />
-<CodeTabs source={`<met figure-grid
-  images='[{"src":"tile_6.png","alt":"Frame 0"},{"src":"tile_7.png","alt":"Frame 1"},{"src":"tile_8.png","alt":"Frame 2"},{"src":"tile_9.png","alt":"Frame 3"}]'
-  layout="row"
-  variant="outline">`} />
-<CodeTabs source={`<met figure-grid
-  images='[
-    {"src":"a.png","alt":"A","intrinsicWidth":800,"intrinsicHeight":450},
-    {"src":"b.png","alt":"B","intrinsicWidth":450,"intrinsicHeight":800},
-    {"src":"c.png","alt":"C","intrinsicWidth":600,"intrinsicHeight":600},
-    {"src":"d.png","alt":"D","intrinsicWidth":900,"intrinsicHeight":400},
-    {"src":"e.png","alt":"E","intrinsicWidth":500,"intrinsicHeight":650},
-    {"src":"f.png","alt":"F","intrinsicWidth":700,"intrinsicHeight":500}
-  ]'
-  layout="justified"
-  target-row-height="140"
-  variant="outline">`} />
-
-<SwatchGrid minWidth={320}>
-  <Swatch label="grid (default)" value='layout="grid"' description="A fixed column count (the columns prop) that reflows continuously as the grid narrows — not at fixed breakpoints. Best when every image shares roughly the same aspect ratio, like sequential radar frames.">
-    <FigureGrid
-      images={Array.from({ length: 6 }, (_, i) => ({ src: sampleRadarTile(i), alt: `Frame ${i}` }))}
-      columns={3}
-      variant="outline"
-    />
-  </Swatch>
-  <Swatch label="row" value='layout="row"' description="A single balanced row of complete figures — each image keeps its own real aspect ratio (scaled, never cropped), each caption is constrained to exactly its own image's width, and every figure's TOTAL rendered height (image + caption together) is solved to match the others, so the row's figures align at both edges even when aspect ratios and caption lengths differ. Never wraps by accident; a genuinely narrow container falls back to a deliberate one-column stack. Better when images have genuinely different aspect ratios — a wide satellite swath next to a tall vertical profile.">
-    <FigureGrid
-      images={Array.from({ length: 4 }, (_, i) => ({ src: sampleRadarTile(i + 6), alt: `Frame ${i}` }))}
-      layout="row"
-      variant="outline"
-    />
-  </Swatch>
-  <Swatch label="justified" value='layout="justified"' description="A real justified-gallery algorithm (Flickr-style) that packs images into as many full-width rows as needed, each row's own image height solved to land close to targetRowHeight — the way most photo galleries with mixed aspect ratios actually look. Unlike row, justified equalizes only image height per row, not each figure's total rendered height. Needs each image's real aspect ratio up front (intrinsicWidth/intrinsicHeight below, or width/height as a fallback) — without either, an image falls back to a plain square until more information is available.">
-    <FigureGrid
-      images={[
-        { src: sampleRadarTile(20, 800, 450), alt: "Wide", intrinsicWidth: 800, intrinsicHeight: 450 },
-        { src: sampleRadarTile(21, 450, 800), alt: "Tall", intrinsicWidth: 450, intrinsicHeight: 800 },
-        { src: sampleRadarTile(22, 600, 600), alt: "Square", intrinsicWidth: 600, intrinsicHeight: 600 },
-        { src: sampleRadarTile(23, 900, 400), alt: "Panorama", intrinsicWidth: 900, intrinsicHeight: 400 },
-        { src: sampleRadarTile(24, 500, 650), alt: "Portrait", intrinsicWidth: 500, intrinsicHeight: 650 },
-        { src: sampleRadarTile(25, 700, 500), alt: "Landscape", intrinsicWidth: 700, intrinsicHeight: 500 },
-      ]}
-      layout="justified"
-      targetRowHeight={140}
-      variant="outline"
-    />
-  </Swatch>
-</SwatchGrid>
-
-`layout="justified"` also works with nested `<met figure>` children (see the "Alternative: nested `<met figure>` children" note near the top of this page) — each child's own aspect ratio is read from its already-reported state (no `intrinsicWidth`/`intrinsicHeight` authoring needed there, since a real Figure already knows its own ratio, or learns it once its image loads).
-
-## `variant` — chrome preset
-
-Note: `outline`/`card`/`frame` wrap the *whole grid* as one unit, not each
-thumbnail individually. `variant="modern"` is the one exception — it styles
-each actual figure/item with the same restrained academic card instead of
-wrapping the whole collection, since a modern gallery reads as a set of
-individually-carded figures, not one big card. That applies automatically
-to both authoring forms: legacy `images[]` entries directly, and slotted
-`<met figure>` children as a collection default (an explicit `variant` on
-a child, or in `figureDefaults`, still wins — see below).
-
-<CodeTabs source={`<met figure-grid images='[{"src":"tile_0.png","alt":""},{"src":"tile_1.png","alt":""},{"src":"tile_2.png","alt":""},{"src":"tile_3.png","alt":""}]' columns="2" variant="outline">`} />
-<CodeTabs source={`<met figure-grid images='[{"src":"tile_0.png","alt":""},{"src":"tile_1.png","alt":""},{"src":"tile_2.png","alt":""},{"src":"tile_3.png","alt":""}]' columns="2" variant="card">`} />
-<CodeTabs source={`<met figure-grid images='[{"src":"tile_0.png","alt":""},{"src":"tile_1.png","alt":""},{"src":"tile_2.png","alt":""},{"src":"tile_3.png","alt":""}]' columns="2" variant="frame">`} />
-<CodeTabs source={`<met figure-grid images='[{"src":"tile_0.png","alt":""},{"src":"tile_1.png","alt":""},{"src":"tile_2.png","alt":""},{"src":"tile_3.png","alt":""}]' columns="2" variant="modern">`} />
-
-<SwatchGrid>
-  <Swatch label="outline" value='variant="outline"' description="A subtle border around the whole grid.">
-    <FigureGrid images={Array.from({ length: 4 }, (_, i) => ({ src: sampleRadarTile(i), alt: "" }))} columns={2} variant="outline" />
-  </Swatch>
-  <Swatch label="card" value='variant="card"' description="White background, border, soft shadow around the whole grid — a self-contained gallery panel.">
-    <FigureGrid images={Array.from({ length: 4 }, (_, i) => ({ src: sampleRadarTile(i), alt: "" }))} columns={2} variant="card" />
-  </Swatch>
-  <Swatch label="frame" value='variant="frame"' description="Generous mat padding around the whole grid, the traditional picture-frame look.">
-    <FigureGrid images={Array.from({ length: 4 }, (_, i) => ({ src: sampleRadarTile(i), alt: "" }))} columns={2} variant="frame" />
-  </Swatch>
-  <Swatch label="modern" value='variant="modern"' description="Each item gets its own restrained academic card — secondary surface, thin border, clipped media, padded muted caption — rather than the whole grid being wrapped in one.">
-    <FigureGrid images={Array.from({ length: 4 }, (_, i) => ({ src: sampleRadarTile(i), alt: "" }))} columns={2} variant="modern" />
-  </Swatch>
-</SwatchGrid>
-
-Slotted `<met figure>` children get the same treatment automatically,
-with no `figureDefaults` needed for the common case:
-
-<CodeTabs source={`<met figure-grid variant="modern">
-  <met figure src="tile_0.png" title="Figure 1">
-  <met figure src="tile_1.png" title="Figure 2">
-</met>`} />
-
-`figureDefaults` remains available to override that default (or set
-`variant` to anything else) collection-wide, independent of the child's
-own explicit value, which always wins over either:
-
-<CodeTabs source={`<met figure-grid figure-defaults='{"variant":"modern"}'>
-  <met figure src="tile_0.png" title="Figure 1">
-  <met figure src="tile_1.png" title="Figure 2" variant="card">
-</met>`} />
-
-`variant="modern"` is a **preset, not an isolated system** here too, same
-as on a standalone `<met figure>`: `shadow`/`radius`/`borderWidth`/
-`borderColor`/`borderOpacity` set on the grid still override the matching
-part of modern's own defaults, applied per item — for legacy `images[]`
-entries directly, and as a collection default for slotted children (see
-"Collection defaults" below):
-
-<CodeTabs source={`<met figure-grid images='[{"src":"tile_0.png","alt":""},{"src":"tile_1.png","alt":""},{"src":"tile_2.png","alt":""},{"src":"tile_3.png","alt":""}]' columns="2" variant="modern" shadow="medium" radius="10">`} />
-
-<SwatchGrid>
-  <Swatch label="overridden" value='variant="modern" shadow="medium" radius="10"' description="Each item's own shadow/radius override modern's own subtler defaults, without needing figureDefaults or any per-item prop.">
-    <FigureGrid images={Array.from({ length: 4 }, (_, i) => ({ src: sampleRadarTile(i), alt: "" }))} columns={2} variant="modern" shadow="medium" radius={10} />
-  </Swatch>
-</SwatchGrid>
-
-**Collection defaults for slotted children.** The grid-level `variant`,
-the 5 style props above, and `captionDivider` (see FigureGrid.mdx's own
-API table) each fill only a genuine *gap* in a slotted child's own
-resolved props — never overriding an explicit `figureDefaults` value or
-the child's own explicit prop:
-
-<CodeTabs source={`<met figure-grid variant="modern" shadow="soft" caption-divider="line">
-  <met figure src="tile_0.png" title="Figure 1">
-  <met figure src="tile_1.png" title="Figure 2" shadow="none">
-</met>`} />
-
-Here, Figure 1 (no `shadow` of its own) picks up the grid's `shadow="soft"`
-gap-fill; Figure 2's own explicit `shadow="none"` wins outright, regardless
-of what the grid sets. Both get `caption-divider="line"` from the grid,
-since neither sets its own.
-
-## `columns` — reflow, not fixed breakpoints
-
-The column count is a continuous formula against the grid's own rendered
-width (a CSS Container Query internally), not a handful of fixed viewport
-breakpoints — resize this page to see any of the counts below reflow
-smoothly rather than jump:
-
-<CodeTabs source={`<met figure-grid images='[{"src":"tile_0.png","alt":""},{"src":"tile_1.png","alt":""},{"src":"tile_2.png","alt":""},{"src":"tile_3.png","alt":""}]' columns="2" variant="outline">`} />
-<CodeTabs source={`<met figure-grid images='[{"src":"tile_30.png","alt":""},{"src":"tile_31.png","alt":""},{"src":"tile_32.png","alt":""},{"src":"tile_33.png","alt":""},{"src":"tile_34.png","alt":""},{"src":"tile_35.png","alt":""},{"src":"tile_36.png","alt":""},{"src":"tile_37.png","alt":""}]' columns="4" variant="outline">`} />
-
-<SwatchGrid minWidth={280}>
-  <Swatch label="columns={2}" description="Fewer, larger thumbnails — good for a small set where detail matters more than density.">
-    <FigureGrid images={Array.from({ length: 4 }, (_, i) => ({ src: sampleRadarTile(i), alt: "" }))} columns={2} variant="outline" />
-  </Swatch>
-  <Swatch label="columns={4}" description="A denser grid for a larger time series or ensemble, still comfortably legible.">
-    <FigureGrid images={Array.from({ length: 8 }, (_, i) => ({ src: sampleRadarTile(i + 30), alt: "" }))} columns={4} variant="outline" />
-  </Swatch>
-</SwatchGrid>
-
-## `hoverEffect` — thumbnail hover
-
-FigureGrid supports `zoom` only (the others are Figure-specific — a whole
-grid lifting or glowing as one unit reads oddly at gallery scale). **Hover
-a thumbnail:**
-
-<CodeTabs source={`<met figure-grid images='[{"src":"tile_0.png","alt":""},{"src":"tile_1.png","alt":""},{"src":"tile_2.png","alt":""}]' columns="3" variant="outline" hover-effect="zoom">`} />
-
-<SwatchGrid minWidth={280}>
-  <Swatch label="zoom" value='hover-effect="zoom"' description="Each thumbnail individually scales up ~4.5% × hoverIntensity on hover, matching Figure's own zoom effect.">
-    <FigureGrid images={Array.from({ length: 3 }, (_, i) => ({ src: sampleRadarTile(i), alt: "" }))} columns={3} variant="outline" hoverEffect="zoom" />
-  </Swatch>
-</SwatchGrid>
-
-## Shared styling props
-
-`shadow`, `background`, `accentColor`, `borderWidth`/`borderColor`/
-`borderOpacity`, `radius`, `captionAlign` (including `"justify"`),
-`captionStyle`, `captionTextWrap`, and `hoverIntensity`/`hoverDuration` all
-work identically to `<met-figure>` — see the
-<a href="./?path=/docs/figure--docs" target="_top">Figure</a> page for a full demonstration of each.
-One example combining several at once, applied to the whole grid:
-
-<CodeTabs source={`<met figure-grid
-  images='[{"src":"tile_12.png","alt":""},{"src":"tile_13.png","alt":""},{"src":"tile_14.png","alt":""}]'
-  columns="3"
-  variant="outline"
-  accent-color="#b23a48"
-  shadow="medium"
-  radius="10">`} />
-
-<FigureGrid
-  images={Array.from({ length: 3 }, (_, i) => ({ src: sampleRadarTile(i + 12), alt: "" }))}
-  columns={3}
-  variant="outline"
-  accentColor="#b23a48"
-  shadow="medium"
-  radius={10}
-/>
-
-## Per-image caption alignment & style
-
-Each image's `captionAlign`/`captionStyle`/`captionTextWrap` is independent
-of the grid's own shared caption and of every other image — useful when one
-frame in a sequence needs its own emphasis:
-
-<CodeTabs source={`<met figure-grid
-  images='[
-    {"src":"goes16_t0.jpg","title":"T+0","caption":"Baseline.","captionAlign":"left","captionStyle":"minimal"},
-    {"src":"goes16_t30.jpg","title":"T+30","caption":"Onset.","captionAlign":"center","captionStyle":"quote"},
-    {"src":"goes16_t60.jpg","title":"T+60","caption":"Peak intensity, longer note on this frame.","captionAlign":"justify","captionStyle":"badge","captionTextWrap":"pretty"}
-  ]'
-  columns="3"
-  variant="card">`} />
-
-<FigureGrid
-  images={[
-    { src: sampleSatelliteView(), title: "T+0", caption: "Baseline.", captionAlign: "left", captionStyle: "minimal" },
-    { src: sampleSatelliteView(), title: "T+30", caption: "Onset.", captionAlign: "center", captionStyle: "quote" },
-    { src: sampleSatelliteView(), title: "T+60", caption: "Peak intensity, longer note on this frame.", captionAlign: "justify", captionStyle: "badge", captionTextWrap: "pretty" },
-  ]}
-  columns={3}
-  variant="card"
-/>
-
-## Gallery lightbox with per-image captions
-
-Each entry in `images` can carry its own `title`/`caption`, independent of
-the grid's shared caption — useful for a time-stamped sequence where every
-frame needs its own label:
-
-<CodeTabs source={`<met figure-grid
-  images='[
-    {"src":"goes16_1200z.jpg","title":"12:00 UTC","caption":"Initial convective cells forming."},
-    {"src":"goes16_1300z.jpg","title":"13:00 UTC","caption":"Cells merging into a cluster."},
-    {"src":"goes16_1400z.jpg","title":"14:00 UTC","caption":"Mature convective system."}
-  ]'
-  columns="3"
-  variant="card"
-  lightbox
-  zoomable>`} />
-
-<FigureGrid
-  images={[
-    { src: sampleSatelliteView(), title: "12:00 UTC", caption: "Initial convective cells forming." },
-    { src: sampleSatelliteView(), title: "13:00 UTC", caption: "Cells merging into a cluster." },
-    { src: sampleSatelliteView(), title: "14:00 UTC", caption: "Mature convective system." },
-  ]}
-  columns={3}
-  variant="card"
-  lightbox
-  zoomable
-/>
-
-## Per-image attribution
-
-Each entry in `images` can also carry its own `source`/`credit`/`license` —
-see <a href="./?path=/docs/figure--docs#source-credit--license--attribution" target="_top">Figure → source, credit & license</a>
-for the full behavior. Renders as its own small line below that image's
-caption, independent of every other image and of the grid's shared caption:
-
-<CodeTabs source={`<met figure-grid
-  images='[
-    {"src":"goes16_vis.jpg","title":"Visible","caption":"0.64 μm channel.","source":"NOAA/NESDIS","credit":"CIRA/RAMMB"},
-    {"src":"goes16_ir.jpg","title":"Infrared","caption":"10.3 μm channel.","source":"NOAA/NESDIS","license":"Public domain"}
-  ]'
-  columns="2"
-  variant="card">`} />
-
-<FigureGrid
-  images={[
-    { src: sampleSatelliteView(), title: "Visible", caption: "0.64 μm channel.", source: "NOAA/NESDIS", credit: "CIRA/RAMMB" },
-    { src: sampleSatelliteView(), title: "Infrared", caption: "10.3 μm channel.", source: "NOAA/NESDIS", license: "Public domain" },
-  ]}
-  columns={2}
-  variant="card"
-/>
-
-## Events
-
-`<met-figure-grid>` dispatches `met-figure-grid-open`/`-navigate`/`-close`
-custom events as the gallery lightbox opens, pages between images, and
-closes — see <a href="./?path=/docs/introduction--docs#integration-listening-for-events" target="_top">Introduction → Integration</a>
-for the full list and `detail` shapes. The gallery lightbox also supports
-two-finger pinch-to-zoom on touch devices when `zoomable` is set, same as
-Figure's (see the <a href="./?path=/docs/figure--docs" target="_top">Figure</a> page).
-
-## Model / ensemble comparison
-
-A common meteorological pattern: the same field at several resolutions or
-ensemble members, side by side for direct visual comparison.
-
-<CodeTabs source={`<met figure-grid
-  images='[{"src":"run_2p8km.png","title":"2.8 km"},{"src":"run_1km.png","title":"1.0 km"},{"src":"run_0p5km.png","title":"0.5 km"}]'
-  title="Simulated reflectivity by grid spacing"
-  caption="Finer grid spacing resolves individual convective cells the coarser runs smear together."
-  caption-align="center"
-  columns="3"
-  variant="card"
-  load-animation="fade-up">`} />
-
-<FigureGrid
-  images={[
-    { src: sampleRadarTile(2), title: "2.8 km" },
-    { src: sampleRadarTile(9), title: "1.0 km" },
-    { src: sampleRadarTile(16), title: "0.5 km" },
-  ]}
-  title="Simulated reflectivity by grid spacing"
-  caption="Finer grid spacing resolves individual convective cells the coarser runs smear together."
-  captionAlign="center"
-  columns={3}
-  variant="card"
-  loadAnimation="fade-up"
-/>
-
-## Reference / API
-
-The complete public API, generated straight from `figureGridContract`
-(`src/contracts/figure-grid.contract.ts`) — see the standalone
-<a href="./?path=/docs/reference-api--docs" target="_top">Reference / API</a>
-page for every component's contract in one place.
-
-<ComponentReference contract={figureGridContract} />
+import { Meta } from "@storybook/addon-docs/blocks";
+import * as Stories from "./figure-grid/FigureGrid.stories";
+import {
+  ApiReference,
+  Behavior,
+  ComponentHeader,
+  Composition,
+  Customization,
+  Example,
+  Playground,
+  QuickStart,
+  Related,
+  VariantGallery,
+} from "./docs/page/DocBlocks";
+
+<Meta of={Stories} />
+
+# Figure grid
+
+<ComponentHeader name="figure-grid" />
+
+## Overview
+
+`<met figure-grid>` is for anything that is naturally a **series**: a radar
+loop's key frames, a satellite time series, an ensemble of model runs, a set
+of field-campaign photos. Panels share one caption and one gallery lightbox
+(arrow keys, swipe, a counter, optional zoom), so readers page through a
+whole case study without leaving it.
+
+Write it as a container of `<met figure>` children (recommended - each
+panel keeps the full Figure API), or with the original `images` JSON
+attribute, which stays fully supported.
+
+## Playground
+
+Switch to "Legacy images JSON" to edit the data form with the structured
+image-list editor, or use **Add figure** in the composed form.
+
+<Playground name="figure-grid" />
+
+## Quick start
+
+<QuickStart name="figure-grid" />
+
+## Examples
+
+### Model / ensemble comparison
+
+<Example of="figure-grid/ensemble" />
+
+### A grid inside a grid
+
+<Example of="figure-grid/nested-grid" />
+
+### Justified rows
+
+`layout="row"` sizes panels to a shared row height; `justified` also fills
+each row edge to edge - useful for mixed aspect ratios.
+
+<Example of="figure-grid/justified" />
+
+### Layouts
+
+<VariantGallery name="figure-grid" prop="layout" of="composed" />
+
+## Composition
+
+<Composition name="figure-grid" />
+
+`figure-defaults` (JSON, camelCase keys) sets any inheritable Figure prop for
+every nested figure; an attribute on an individual figure always wins.
+
+## API
+
+<ApiReference name="figure-grid" />
+
+## Behavior
+
+<Behavior name="figure-grid" />
+
+- **Loading and errors.** Every panel tracks its own image: one broken image
+  shows its own error tile and the others are unaffected. An empty or
+  malformed `images` value renders one clear `role="alert"` message instead
+  of an empty grid.
+- **Gallery lightbox.** With `lightbox`, any panel opens a lightbox that
+  steps through all panels (arrow keys, swipe) and fires
+  `met-figure-grid-open` / `-navigate` / `-close`.
+- **Columns.** `columns` is a preferred maximum; panels reflow to fewer
+  columns when narrower than `min-item-width`.
+
+## Accessibility
+
+- Give every panel meaningful `alt` text; panel `title`s such as "(a)" are
+  read before each caption.
+- The gallery lightbox is a modal dialog with keyboard navigation and focus
+  return, like Figure's.
+
+## Customization
+
+<Customization name="figure-grid" />
+
+## Related
+
+<Related name="figure-grid" />

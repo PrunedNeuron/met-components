@@ -1,0 +1,48 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import { Callout, Example } from "./docs/page/DocBlocks";
+
+<Meta title="Guides/Getting started" />
+
+# Getting started
+
+met-components are custom elements for a DokuWiki research site, authored
+with short `<met ...>` tags in ordinary wiki pages.
+
+## 1. Install the plugin
+
+Install the `metcomponents` DokuWiki plugin (the release zip). It registers
+the `<met ...>` syntax and loads one small script that upgrades only the
+components a page actually uses.
+
+## 2. Write your first component
+
+Every example in this Storybook has three tabs: the **DokuWiki** markup you
+type into a wiki page, the **HTML** DokuWiki serves for it, and the
+**React** code for using the same elements in a React application.
+
+<Example of="figure/quick-start" />
+
+## 3. Find what you need
+
+- **Components** are grouped by purpose: Media, Layout & content, and
+  Scientific. Every component page has the same structure - overview,
+  playground, quick start, examples, composition, API, behavior,
+  accessibility and customization.
+- The **Playground** on each page edits every attribute with a matching
+  control and shows the real element; copy any of the three code tabs.
+- **Recipes** collects common patterns and edge cases; **Case Studies**
+  shows real published figures.
+
+<Callout>
+  Attribute names are kebab-case in DokuWiki and HTML
+  (<code>caption-align</code>) and camelCase as JavaScript properties
+  (<code>captionAlign</code>). "Default" in a control means the attribute
+  is not written at all.
+</Callout>
+
+## Using the elements without DokuWiki
+
+The HTML tab is plain HTML: with `met-components.js` on the page, the same
+elements work in any site. In React, render the elements in JSX and add the
+generated `met-components.d.ts` for types - see the React tab of any example
+and [Introduction → React](?path=/docs/guides-introduction--docs#react).

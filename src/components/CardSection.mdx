@@ -1,53 +1,60 @@
-import { Controls, Meta, Primary } from "@storybook/addon-docs/blocks";
-import * as CardSectionStories from "./card-section/CardSection.stories";
-import { cardSectionContract } from "../contracts/card-section.contract";
-import { ComponentReference } from "./docs/ComponentReference";
+import { Meta } from "@storybook/addon-docs/blocks";
+import * as Stories from "./card-section/CardSection.stories";
+import {
+  ApiReference,
+  ComponentHeader,
+  Composition,
+  Customization,
+  Example,
+  Playground,
+  QuickStart,
+  Related,
+} from "./docs/page/DocBlocks";
 
-<Meta
-  of={CardSectionStories}
-  summary="<met-card-section> - one vertically-alignable content track inside a <met-card>, holding genuine DokuWiki flow content or a generic metadata label/value pair."
-/>
+<Meta of={Stories} />
 
-# CardSection
+# Card section
 
-`<met-card-section>` is one section of a `<met-card>` - a single vertically
-aligned content track that lines up across every card in the same visual row
-of a `<met-card-grid>` via CSS `subgrid` (see the Card/CardGrid docs for the
-alignment mechanism). It supports three variants:
+<ComponentHeader name="card-section" />
 
-```
-<met card-section>
-Physics-based QPE using polarimetric radars and commercial microwave links.
-</met>
+## Overview
 
-<met card-section variant="metadata" label="Place">
-University of Oklahoma, USA
-</met>
-```
+A section inside a [Card](?path=/docs/components-layout-content-card--docs):
+free DokuWiki content (`default`), a label/value row (`metadata`), or a
+quietly emphasized line (`emphasis`). Sections at the same position align
+across a card grid's row.
 
-- `variant="default"` (the default) admits genuine DokuWiki flow content -
-  prose, emphasis, links, lists, even nested met-components - projected
-  through a real `<slot />`, exactly as authored.
-- `variant="metadata"` renders a generic two-column label/value treatment.
-  `label` is real, accessible Shadow-DOM content (a `part="label"` element),
-  not a CSS pseudo-element trick - the only pseudo-element involved
-  (`::before { content: attr(label) }`, in the plugin's injected global
-  stylesheet) is a pre-upgrade/no-JS visual fallback only, scoped to
-  `met-card-section:not(:defined)` - it disappears the instant the real
-  component upgrades.
-- `variant="emphasis"` is a restrained visual emphasis treatment, still
-  otherwise generic content.
-- `labelWidth`/`labelAlign` tune the metadata label column without baking in
-  any domain-specific sizing.
+## Playground
 
-Implemented via `defineMetElement` (a real Shadow DOM component with a
-genuine `<slot />`), matching `<met-reference>`'s own precedent - not a light
-element, since projecting real authored content through a slot inside a
-Shadow root is exactly what that pattern already does correctly.
+<Playground name="card-section" />
 
-<Primary />
-<Controls />
+## Quick start
 
-## Reference / API
+<QuickStart name="card-section" />
 
-<ComponentReference contract={cardSectionContract} />
+## Examples
+
+### Right-aligned labels
+
+<Example of="card-section/label-right" />
+
+## Composition
+
+<Composition name="card-section" />
+
+## API
+
+<ApiReference name="card-section" />
+
+## Accessibility
+
+Metadata labels are rendered as text next to their values, so the pair is
+read together.
+
+## Customization
+
+<Customization name="card-section" />
+
+## Related
+
+<Related name="card-section" />

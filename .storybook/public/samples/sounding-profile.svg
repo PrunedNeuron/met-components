@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="900" viewBox="0 0 500 900">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#dbe9ff"/>
+      <stop offset="100%" stop-color="#f5ede1"/>
+    </linearGradient>
+  </defs>
+  <rect width="500" height="900" fill="url(#g)"/>
+  <g clip-path="url(#c)"><line x1="-100" y1="900" x2="200" y2="0" stroke="#c0392b" stroke-opacity="0.35" stroke-width="1.5"/><line x1="30" y1="900" x2="330" y2="0" stroke="#c0392b" stroke-opacity="0.35" stroke-width="1.5"/><line x1="160" y1="900" x2="460" y2="0" stroke="#c0392b" stroke-opacity="0.35" stroke-width="1.5"/><line x1="290" y1="900" x2="590" y2="0" stroke="#c0392b" stroke-opacity="0.35" stroke-width="1.5"/><line x1="420" y1="900" x2="720" y2="0" stroke="#c0392b" stroke-opacity="0.35" stroke-width="1.5"/><line x1="550" y1="900" x2="850" y2="0" stroke="#c0392b" stroke-opacity="0.35" stroke-width="1.5"/><line x1="0" y1="0" x2="500" y2="0" stroke="#1a2b4a" stroke-opacity="0.15" stroke-width="1"/><line x1="0" y1="150" x2="500" y2="150" stroke="#1a2b4a" stroke-opacity="0.15" stroke-width="1"/><line x1="0" y1="300" x2="500" y2="300" stroke="#1a2b4a" stroke-opacity="0.15" stroke-width="1"/><line x1="0" y1="450" x2="500" y2="450" stroke="#1a2b4a" stroke-opacity="0.15" stroke-width="1"/><line x1="0" y1="600" x2="500" y2="600" stroke="#1a2b4a" stroke-opacity="0.15" stroke-width="1"/><line x1="0" y1="750" x2="500" y2="750" stroke="#1a2b4a" stroke-opacity="0.15" stroke-width="1"/><line x1="0" y1="900" x2="500" y2="900" stroke="#1a2b4a" stroke-opacity="0.15" stroke-width="1"/></g>
+  <path d="M 375 20 C 275 270, 200 450, 150 720 S 75 855, 50 900" fill="none" stroke="#c0392b" stroke-width="3"/>
+  <path d="M 275 20 C 210 315, 150 495.00000000000006, 110 765 S 50 873, 25 900" fill="none" stroke="#2f6feb" stroke-width="3"/>
+</svg>

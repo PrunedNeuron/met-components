@@ -1,31 +1,47 @@
-import { Controls, Meta } from "@storybook/addon-docs/blocks";
-import * as CarouselSlideStories from "./carousel-slide/CarouselSlide.stories";
-import { carouselSlideContract } from "../contracts/carousel-slide.contract";
-import { ComponentReference } from "./docs/ComponentReference";
+import { Meta } from "@storybook/addon-docs/blocks";
+import * as Stories from "./carousel-slide/CarouselSlide.stories";
+import {
+  ApiReference,
+  ComponentHeader,
+  Composition,
+  Playground,
+  QuickStart,
+  Related,
+} from "./docs/page/DocBlocks";
 
-<Meta
-  of={CarouselSlideStories}
-  summary="<met-carousel-slide>'s own API reference - a headless, data-only component (one image, title, caption, optional CTA link) meaningful only nested inside a real <met-carousel>; see the Carousel page for live rendering."
-/>
+<Meta of={Stories} />
 
-# CarouselSlide
+# Carousel slide
 
-`<met-carousel-slide>` is `<met-carousel>`'s only allowed child — one image,
-with an optional title, caption, and call-to-action link. It's deliberately
-**headless**: its own React component renders nothing, and its real visual
-composition lives entirely in the parent `<met-carousel>`'s Shadow DOM. See
-the <a href="./?path=/docs/carousel--docs" target="_top">Carousel</a> page
-for every live, functional example — both authoring forms for a slide's
-caption (rich body content vs. the compact `caption="..."` attribute), the
-full DokuWiki grammar, and an editable live playground — since a slide only
-ever renders meaningfully nested inside a real carousel.
+<ComponentHeader name="carousel-slide" />
 
-This page exists so `carousel-slide`'s own Controls and generated reference
-are still available on their own, per-component page, matching every other
-entry in the component registry.
+## Overview
 
-<Controls />
+One slide of a [Carousel](?path=/docs/components-media-carousel--docs). It
+has no meaning on its own, so its playground shows it inside a real
+carousel - select the slide in the structure list to edit it.
 
-## Reference / API
+## Playground
 
-<ComponentReference contract={carouselSlideContract} />
+<Playground name="carousel-slide" />
+
+## Quick start
+
+<QuickStart name="carousel-slide" />
+
+## Composition
+
+<Composition name="carousel-slide" />
+
+## API
+
+<ApiReference name="carousel-slide" />
+
+## Accessibility
+
+Give every informative image `alt` text. The call-to-action button is a
+real link and is announced with its `action-label`.
+
+## Related
+
+<Related name="carousel-slide" />

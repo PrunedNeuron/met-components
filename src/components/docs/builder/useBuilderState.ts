@@ -1,0 +1,181 @@
+import { useCallback, useMemo, useReducer } from "react";
+import type { DocDocument, DocNode } from "../model/docNode";
+import {
+  duplicateChild,
+  firstPathOf,
+  insertChild,
+  moveChild,
+  type NodePath,
+  nodeAt,
+  removeChild,
+  setAttr,
+  setBody,
+} from "../model/edit";
+import { type Diagnostic, parseDokuWiki } from "../model/parse";
+import { type DocOutputs, renderDocument } from "../model/pipeline";
+
+/**
+ * The one state behind a builder: a single `DocDocument`. Controls,
+ * structure editing, presets and DokuWiki source editing all change this
+ * document; the preview and all three code tabs are derived from it
+ * (`renderDocument`), so they can never disagree.
+ *
+ * Source editing keeps three things apart:
+ * - `source`: the reader's own text, shown verbatim while they edit it;
+ * - `doc`: the last VALID parse of it (a parse error never replaces it);
+ * - `sourceDiagnostics`: why the current text does not parse.
+ * Changing any control re-prints the source canonically.
+ */
+export type BuilderState = {
+  doc: DocDocument;
+  /** Verbatim DokuWiki text while source-editing; null when canonical. */
+  source: string | null;
+  sourceDiagnostics: Diagnostic[];
+  selected: NodePath | null;
+  presetId: string | null;
+  /** The document a reset returns to. */
+  initial: { doc: DocDocument; presetId: string | null };
+};
+
+type Action =
+  | { type: "load"; doc: DocDocument; presetId: string | null; focus?: string }
+  | { type: "edit"; doc: DocDocument }
+  | { type: "source"; text: string }
+  | { type: "select"; path: NodePath | null }
+  | { type: "reset"; focus?: string };
+
+function reducer(state: BuilderState, action: Action): BuilderState {
+  switch (action.type) {
+    case "load":
+      return {
+        doc: action.doc,
+        source: null,
+        sourceDiagnostics: [],
+        selected: action.focus
+          ? (firstPathOf(action.doc, action.focus) ?? null)
+          : null,
+        presetId: action.presetId,
+        initial: state.initial,
+      };
+    case "edit":
+      return {
+        ...state,
+        doc: action.doc,
+        source: null,
+        sourceDiagnostics: [],
+        presetId: null,
+      };
+    case "source": {
+      const parsed = parseDokuWiki(action.text);
+      if (!parsed.ok) {
+        return {
+          ...state,
+          source: action.text,
+          sourceDiagnostics: parsed.diagnostics,
+        };
+      }
+      const stillValid =
+        state.selected && nodeAt(parsed.doc, state.selected)
+          ? state.selected
+          : null;
+      return {
+        ...state,
+        doc: parsed.doc,
+        source: action.text,
+        sourceDiagnostics: parsed.diagnostics,
+        selected: stillValid,
+        presetId: null,
+      };
+    }
+    case "select":
+      return { ...state, selected: action.path };
+    case "reset":
+      return reducer(state, {
+        type: "load",
+        doc: state.initial.doc,
+        presetId: state.initial.presetId,
+        ...(action.focus ? { focus: action.focus } : {}),
+      });
+  }
+}
+
+export function parseOrThrow(markup: string): DocDocument {
+  const parsed = parseDokuWiki(markup);
+  if (!parsed.ok) {
+    throw new Error(
+      `Documentation example does not parse: ${parsed.diagnostics.map((d) => d.message).join("; ")}`,
+    );
+  }
+  return parsed.doc;
+}
+
+export function useBuilderState(
+  initialMarkup: string,
+  presetId: string | null,
+  focus: string,
+) {
+  const [state, dispatch] = useReducer(reducer, undefined, (): BuilderState => {
+    const doc = parseOrThrow(initialMarkup);
+    return {
+      doc,
+      source: null,
+      sourceDiagnostics: [],
+      selected: firstPathOf(doc, focus) ?? null,
+      presetId,
+      initial: { doc, presetId },
+    };
+  });
+
+  const outputs: DocOutputs = useMemo(
+    () =>
+      renderDocument(state.doc, { checkExpressible: state.source === null }),
+    [state.doc, state.source],
+  );
+
+  const selectedNode: DocNode | undefined = state.selected
+    ? nodeAt(state.doc, state.selected)
+    : undefined;
+
+  const actions = useMemo(
+    () => ({
+      load: (markup: string, id: string | null) =>
+        dispatch({
+          type: "load",
+          doc: parseOrThrow(markup),
+          presetId: id,
+          focus,
+        }),
+      select: (path: NodePath | null) => dispatch({ type: "select", path }),
+      editSource: (text: string) => dispatch({ type: "source", text }),
+      reset: () => dispatch({ type: "reset", focus }),
+    }),
+    [focus],
+  );
+
+  const edit = useCallback(
+    (fn: (doc: DocDocument) => DocDocument) =>
+      dispatch({ type: "edit", doc: fn(state.doc) }),
+    [state.doc],
+  );
+
+  const ops = useMemo(
+    () => ({
+      setAttr: (path: NodePath, attribute: string, value: string | undefined) =>
+        edit((d) => setAttr(d, path, attribute, value)),
+      setBody: (path: NodePath, body: DocNode["body"]) =>
+        edit((d) => setBody(d, path, body)),
+      insertChild: (path: NodePath, index: number, child: DocNode) =>
+        edit((d) => insertChild(d, path, index, child)),
+      removeChild: (path: NodePath, index: number) =>
+        edit((d) => removeChild(d, path, index)),
+      moveChild: (path: NodePath, from: number, to: number) =>
+        edit((d) => moveChild(d, path, from, to)),
+      duplicateChild: (path: NodePath, index: number) =>
+        edit((d) => duplicateChild(d, path, index)),
+      replace: (doc: DocDocument) => edit(() => doc),
+    }),
+    [edit],
+  );
+
+  return { state, outputs, selectedNode, actions, ops };
+}

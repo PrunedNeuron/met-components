@@ -1,20 +1,17 @@
 import { Meta } from "@storybook/addon-docs/blocks";
-import { Figure } from "./figure/Figure";
-import { FigureGrid } from "./figure-grid/FigureGrid";
-import { CodeTabs } from "./docs/CodeTabs";
-import { RealElement } from "./docs/RealElement";
+import { Example } from "./docs/page/DocBlocks";
 
 <Meta
-  title="Case Studies"
+  title="Guides/Case Studies"
   summary="Real, published research content (captions, imagery, LaTeX) pulled from live SPP 2115 project pages - the one page in this Storybook that loads real external imagery instead of generated placeholders, showing every authoring form (flat images= JSON, nested <met figure> children, and a Carousel) applied to the same real content."
 />
 
 # Case Studies
 
-Every other reference page in this Storybook — <a href="./?path=/docs/figure--docs" target="_top">Figure</a>,
-<a href="./?path=/docs/figuregrid--docs" target="_top">FigureGrid</a>, <a href="./?path=/docs/math--docs" target="_top">Math</a>,
-<a href="./?path=/docs/carousel--docs" target="_top">Carousel</a>,
-<a href="./?path=/docs/recipes--docs" target="_top">Recipes</a> — deliberately renders small,
+Every other reference page in this Storybook — <a href="./?path=/docs/components-media-figure--docs" target="_top">Figure</a>,
+<a href="./?path=/docs/components-media-figure-grid--docs" target="_top">FigureGrid</a>, <a href="./?path=/docs/components-scientific-math--docs" target="_top">Math</a>,
+<a href="./?path=/docs/components-media-carousel--docs" target="_top">Carousel</a>,
+<a href="./?path=/docs/guides-recipes--docs" target="_top">Recipes</a> — deliberately renders small,
 dependency-free generated placeholder art (see `docs/sampleImages.ts`), so
 the reference itself loads instantly, works offline, and never depends on a
 third-party host. **This page is the one deliberate exception.**
@@ -53,56 +50,14 @@ season of the SAIL campaign in the Colorado Rocky Mountains.
 A single annotated site photo — `title`/`caption`, `variant="outline"`, and
 a scroll-triggered `loadAnimation` are exactly how the live page authors it:
 
-<CodeTabs source={`<met figure
-    src="https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:corsipp_prom_1_abstract.png"
-    width="700"
-    title="Figure 1"
-    caption="Google Earth view of the main SAIL experiment site in the Rocky Mountains. Location of W-band LIMRAD94 and the ARM-AMF2 site with the KAZR as well as the VISSS are shown."
-    caption-align="left"
-    click-action="lightbox"
-    load-animation="zoom-in"
-    zoom-pan>`} />
-
-<Figure
-  src="https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:corsipp_prom_1_abstract.png"
-  width={700}
-  title="Figure 1"
-  caption="Google Earth view of the main SAIL experiment site in the Rocky Mountains. Location of W-band LIMRAD94 and the ARM-AMF2 site with the KAZR as well as the VISSS are shown."
-  captionAlign="left"
-  lightbox
-  zoomable
-  loadAnimation="zoom-in"
-/>
+<Example of="case-studies/corsipp-riming-and-secondary-ice-production" />
 
 A denser example from the same project's 2025 results — a rich, multi-panel
 caption mixing running prose, inline LaTeX (`$K_{DP}$`, unit `\mathrm{}`
 blocks), and styled `<span>` markup for per-panel labels, exactly as
 DOMPurify-sanitized HTML in `caption` supports:
 
-<CodeTabs source={`<met figure
-    src="https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:corsipp_2025_1.png"
-    width="800"
-    title="Figure 1"
-    caption="<span style='text-decoration:underline; font-style:italic;'>Panel (a)</span>: Median LIMRAD94 $K_{DP}$ between 30 and 400 m AGL (red dashed line) with the 25–75th percentile (red shading). <br><br><span style='text-decoration:underline; font-style:italic;'>Panel (b)</span>: Median LIMRAD94 $Z_e$ between 30 and 400 m AGL (green dashed line) with the 25–75th percentile (green shading). Only particles with diameter $\\geq 2.5\\,\\mathrm{mm}$ were used for the simulated ratio lines."
-    caption-align="left"
-    modifiers="outline"
-    background="white"
-    click-action="lightbox"
-    load-animation="zoom-in"
-    zoom-pan>`} />
-
-<Figure
-  src="https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:corsipp_2025_1.png"
-  width={800}
-  title="Figure 1"
-  caption="<span style='text-decoration:underline; font-style:italic;'>Panel (a)</span>: Median LIMRAD94 $K_{DP}$ between 30 and 400 m AGL (red dashed line) with the 25–75th percentile (red shading). <br><br><span style='text-decoration:underline; font-style:italic;'>Panel (b)</span>: Median LIMRAD94 $Z_e$ between 30 and 400 m AGL (green dashed line) with the 25–75th percentile (green shading). Only particles with diameter $\geq 2.5\,\mathrm{mm}$ were used for the simulated ratio lines."
-  captionAlign="left"
-  variant="outline"
-  background="white"
-  lightbox
-  zoomable
-  loadAnimation="zoom-in"
-/>
+<Example of="case-studies/corsipp-riming-and-secondary-ice-production-2" />
 
 <div style={{ fontSize: "0.85rem", color: "var(--met-color-text-muted)" }}>
   Source: Kötsche, A. et al., 2025: <em>Investigating K<sub>DP</sub> signatures inside and below the dendritic growth layer with W-band Doppler Radar and in situ snowfall camera</em>, Atmos. Meas. Tech.
@@ -119,28 +74,7 @@ caption below packs four polarimetric variables — `$Z_\mathrm{H}$`,
 `$Z_\mathrm{DR}$`, `$K_\mathrm{DP}$`, `$\rho_\mathrm{hv}$` — as inline math, plus a
 model-generation comparison across three rows of the same figure:
 
-<CodeTabs source={`<met figure
-    src="https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:operation_hydrometeors_2024_unibonn_1.png"
-    width="900"
-    title="Figure 1"
-    caption="QVPs (from 12° PPIs) of observed (top) and synthetic (middle: phase 1 model, bottom: phase 2 model) moments: $Z_\\mathrm{H}$ (left), $Z_\\mathrm{DR}$ (left center), $K_\\mathrm{DP}$ (right center), and $\\rho_\\mathrm{hv}$ (right). The data are from July 25, 2017 at the C-band station Prötzel (near Berlin). Contour lines indicate $Z_\\mathrm{H}$ and temperature."
-    caption-align="left"
-    background="white"
-    click-action="lightbox"
-    load-animation="zoom-in"
-    zoom-pan>`} />
-
-<Figure
-  src="https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:operation_hydrometeors_2024_unibonn_1.png"
-  width={900}
-  title="Figure 1"
-  caption="QVPs (from $12^\circ$ PPIs) of observed (top) and synthetic (middle: phase 1 model, bottom: phase 2 model) moments: $Z_\mathrm{H}$ (left), $Z_\mathrm{DR}$ (left center), $K_\mathrm{DP}$ (right center), and $\rho_\mathrm{hv}$ (right). The data are from July 25, 2017 at the C-band station Prötzel (near Berlin). Contour lines indicate $Z_\mathrm{H}$ and temperature."
-  captionAlign="left"
-  background="white"
-  lightbox
-  zoomable
-  loadAnimation="zoom-in"
-/>
+<Example of="case-studies/operation-hydrometeors-polarimetric-forward-operator" />
 
 ## IcePolCKa — convective initiation with C- and Ka-band radar
 
@@ -153,39 +87,7 @@ stratiform region — is exactly what `<met figure-grid>` with `columns="2"`
 and a shared caption is for, with per-image `alt` text distinguishing the
 two panels and a `credit` line attributing the original figure:
 
-<CodeTabs source={`<met figure-grid
-    images='[
-        {"src":"...icepolcka_2025_lmu_2.png", "alt":"Convective cores"},
-        {"src":"...icepolcka_2025_lmu_3.png", "alt":"Stratiform precipitation"}
-        ]'
-    columns="2"
-    caption="Left: Differential reflectivity histogram of precipitation of the convective cores. Right: Differential reflectivity histogram of precipitation of the surrounding stratiform precipitation region."
-    load-animation="zoom-in"
-    click-action="lightbox"
-    zoom-pan>`} />
-
-<FigureGrid
-  images={[
-    {
-      src: "https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:icepolcka_2025_lmu_2.png",
-      alt: "Convective cores",
-      title: "Convective cores",
-    },
-    {
-      src: "https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:icepolcka_2025_lmu_3.png",
-      alt: "Stratiform precipitation",
-      title: "Stratiform precipitation",
-    },
-  ]}
-  columns={2}
-  title="Figure 2"
-  caption="Left: Differential reflectivity histogram of precipitation of the convective cores. Right: Differential reflectivity histogram of precipitation of the surrounding stratiform precipitation region."
-  credit="Köcher and Zinner (2025)"
-  variant="outline"
-  lightbox
-  zoomable
-  loadAnimation="zoom-in"
-/>
+<Example of="case-studies/icepolcka-convective-initiation-c-and-ka-band" />
 
 **The same IcePolCKa comparison, authored as nested `<met figure>` children
 instead.** The flat `images=` JSON array above is one valid way to write
@@ -196,7 +98,7 @@ per-child behavior the JSON array can't express (an independent `lightbox`/
 incrementally to a page than to splice into one JSON blob). This renders
 the real, registered `<met-figure-grid>` with real `<met-figure>` light-DOM
 children — not a simplified stand-in (see the
-<a href="./?path=/docs/figuregrid--docs" target="_top">FigureGrid</a> page's
+<a href="./?path=/docs/components-media-figure-grid--docs" target="_top">FigureGrid</a> page's
 own "Alternative: nested `<met figure>` children" section for why a plain
 React render can't demonstrate this form at all):
 
@@ -207,35 +109,10 @@ React render can't demonstrate this form at all):
 </met>
 ```
 
-<RealElement
-  spec={{
-    name: "figure-grid",
-    attrs: { columns: "2", "load-animation": "zoom-in" },
-    children: [
-      {
-        name: "figure",
-        attrs: {
-          src: "https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:icepolcka_2025_lmu_2.png",
-          alt: "Convective cores",
-          title: "Convective cores",
-        },
-      },
-      {
-        name: "figure",
-        attrs: {
-          src: "https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:icepolcka_2025_lmu_3.png",
-          alt: "Stratiform precipitation",
-          title: "Stratiform precipitation",
-        },
-      },
-    ],
-  }}
-/>
-
 Every other prop on each child Figure — its own `title`, its own
 `loadAnimation`, an independent `lightbox` — stays exactly as if that
 Figure were standalone; only `columns` (and any `figureDefaults`) belong to
-the grid itself. See <a href="./?path=/docs/recipes--docs#a-case-study-highlights-reel" target="_top">Recipes</a>
+the grid itself. See <a href="./?path=/docs/guides-recipes--docs#a-case-study-highlights-reel" target="_top">Recipes</a>
 for the same composition pattern applied to `<met-carousel>`, the one
 component in this library with no other authoring form at all.
 
@@ -248,40 +125,7 @@ the habit responds. The before/after comparison is a natural fit for
 `layout="row"` — both panels finish at the same overall rendered height,
 and each keeps its own temperature label as a per-image `title`:
 
-<CodeTabs source={`<met figure-grid
-    images='[
-        {"src":"https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=excursions:exc_mainz_vonterzi_kneifel_4.png","alt":"Dendritic structures at −15 °C","title":"−15 °C"},
-        {"src":"https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=excursions:exc_mainz_vonterzi_kneifel_5.png","alt":"Dendritic structures after 20 minutes at −7 °C","title":"−7 °C (+20 min)"}
-        ]'
-    layout="row"
-    title="Figure 3"
-    caption="Dendritic structures growing. First panel: dendritic structures at −15 °C. Second panel: dendritic structures after 20 minutes of growth time at −7 °C — columnar growth has begun filling the space between the dendrite's branches."
-    modifiers="card"
-    click-action="lightbox"
-    zoom-pan
-    load-animation="fade-up">`} />
-
-<FigureGrid
-  images={[
-    {
-      src: "https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=excursions:exc_mainz_vonterzi_kneifel_4.png",
-      alt: "Dendritic structures at −15 °C",
-      title: "−15 °C",
-    },
-    {
-      src: "https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=excursions:exc_mainz_vonterzi_kneifel_5.png",
-      alt: "Dendritic structures after 20 minutes at −7 °C",
-      title: "−7 °C (+20 min)",
-    },
-  ]}
-  layout="row"
-  title="Figure 3"
-  caption="Dendritic structures growing. First panel: dendritic structures at −15 °C. Second panel: dendritic structures after 20 minutes of growth time at −7 °C — columnar growth has begun filling the space between the dendrite's branches."
-  variant="card"
-  lightbox
-  zoomable
-  loadAnimation="fade-up"
-/>
+<Example of="case-studies/research-stay-at-mainz-ice-crystal-growth" />
 
 <div style={{ fontSize: "0.85rem", color: "var(--met-color-text-muted)" }}>
   Source: von Terzi, L. and S. Kneifel, 2025 — PROM Network-funded research stay report, Johannes Gutenberg University Mainz.
@@ -297,42 +141,7 @@ not just plain text — which is exactly the kind of rich, sanitized markup
 `FigureSpec.caption` accepts per image (each still combines with the shared
 grid `caption` below it):
 
-<CodeTabs source={`<met figure-grid
-    images='[
-        {"src":"https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=excursions:research_stay__audrey__1a.png","alt":"Spectrogram of SNR","caption":"<strong>Figure 1a</strong>: Spectrogram of SNR"},
-        {"src":"https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=excursions:research_stay__audrey__1b.png","alt":"Spectrogram of SLDR","caption":"<strong>Figure 1b</strong>: Spectrogram of SLDR"}
-        ]'
-    columns="2"
-    title="Figure 1"
-    caption="Spectrogram of (a) SNR and (b) SLDR at zenith pointing from radar measurements recorded on 28 January 2021 at 10:30 UTC during the ICEGENESIS campaign. Below the melting layer (≈300–400 m), low SLDR (≈−25 dB) is consistent with near-spherical liquid droplets."
-    source="ICEGENESIS campaign, La Chaux-de-Fonds"
-    modifiers="outline"
-    click-action="lightbox"
-    zoom-pan
-    load-animation="zoom-in">`} />
-
-<FigureGrid
-  images={[
-    {
-      src: "https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=excursions:research_stay__audrey__1a.png",
-      alt: "Spectrogram of SNR",
-      caption: "<strong>Figure 1a</strong>: Spectrogram of SNR",
-    },
-    {
-      src: "https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=excursions:research_stay__audrey__1b.png",
-      alt: "Spectrogram of SLDR",
-      caption: "<strong>Figure 1b</strong>: Spectrogram of SLDR",
-    },
-  ]}
-  columns={2}
-  title="Figure 1"
-  caption="Spectrogram of (a) SNR and (b) SLDR at zenith pointing from radar measurements recorded on 28 January 2021 at 10:30 UTC during the ICEGENESIS campaign. Below the melting layer (≈300–400 m), low SLDR (≈−25 dB) is consistent with near-spherical liquid droplets."
-  source="ICEGENESIS campaign, La Chaux-de-Fonds"
-  variant="outline"
-  lightbox
-  zoomable
-  loadAnimation="zoom-in"
-/>
+<Example of="case-studies/research-stay-at-epfl-sldr-mode-polarimetry" />
 
 ## SPP 2115 highlights reel — a Carousel built from real campaign imagery
 
@@ -343,43 +152,7 @@ highlights reel can't reuse the exact same published images and captions
 already quoted earlier on this page, one slide per project. This is the
 real, registered `<met-carousel>`/`<met-carousel-slide>` custom elements —
 Carousel has no other authoring form to fall back to (see the
-<a href="./?path=/docs/carousel--docs" target="_top">Carousel</a> page):
-
-<RealElement
-  spec={{
-    name: "carousel",
-    attrs: { label: "SPP 2115 project highlights" },
-    children: [
-      {
-        name: "carousel-slide",
-        attrs: {
-          src: "https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:corsipp_prom_1_abstract.png",
-          title: "CORSIPP — SAIL campaign, Colorado Rockies",
-          href: "https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=projects:corsipp",
-        },
-        body: "Riming and secondary ice production in orographic terrain, studied with a scanning W-band radar and the Video In-Situ Snowfall Sensor.",
-      },
-      {
-        name: "carousel-slide",
-        attrs: {
-          src: "https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:operation_hydrometeors_2024_unibonn_1.png",
-          title: "Operation Hydrometeors — ICON polarimetric forward operator",
-          href: "https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=projects:operation_hydrometeors",
-        },
-        body: "Comparing synthetic and observed Quasi-Vertical Profiles through the melting layer.",
-      },
-      {
-        name: "carousel-slide",
-        attrs: {
-          src: "https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:icepolcka_2025_lmu_2.png",
-          title: "IcePolCKa — C-/Ka-band radar pair",
-          href: "https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=projects:icepolcka",
-        },
-        body: "Convective initiation and ice growth, evaluated against five WRF cloud-microphysics schemes.",
-      },
-    ],
-  }}
-/>
+<a href="./?path=/docs/components-media-carousel--docs" target="_top">Carousel</a> page):
 
 Each slide's caption here is written as body content (the preferred
 authoring form — see the Carousel page's "Two ways to write a slide's
@@ -399,7 +172,7 @@ versus nested `<met figure>` composition for the identical content, a
 scroll-triggered entrance animations every figure on the real wiki
 actually uses. If something here renders differently than you'd expect
 from a prop's description on the
-<a href="./?path=/docs/figure--docs" target="_top">Figure</a>, <a href="./?path=/docs/figuregrid--docs" target="_top">FigureGrid</a>,
-or <a href="./?path=/docs/carousel--docs" target="_top">Carousel</a>
+<a href="./?path=/docs/components-media-figure--docs" target="_top">Figure</a>, <a href="./?path=/docs/components-media-figure-grid--docs" target="_top">FigureGrid</a>,
+or <a href="./?path=/docs/components-media-carousel--docs" target="_top">Carousel</a>
 page, that's worth investigating — real content is the best regression test
 this reference has.

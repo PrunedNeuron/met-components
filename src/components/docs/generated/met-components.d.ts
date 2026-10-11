@@ -9,10 +9,7 @@
 
 import type { DetailedHTMLProps, HTMLAttributes } from "react";
 
-type MetElementBase = DetailedHTMLProps<
-  HTMLAttributes<HTMLElement>,
-  HTMLElement
->;
+type MetElementBase = DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement>;
 type MetElement<A> = Omit<MetElementBase, keyof A> & A;
 
 /**
@@ -22,35 +19,35 @@ export interface MetFigureAttributes {
   /**
    * Stable native HTML id used for fragment navigation and scholarly cross-references.
    */
-  id?: string;
+  "id"?: string;
   /**
    * Image URL - any format the browser supports (PNG, JPEG, SVG, WebP, AVIF, data: URIs, ...).
    */
-  src?: string;
+  "src"?: string;
   /**
    * Accessible alt text. Falls back to a plain-text derivation of `caption`, then `title`, if omitted. An explicit empty value (`alt=""`) is respected as-is, never re-collapsed into the caption/title fallback.
    */
-  alt?: string;
+  "alt"?: string;
   /**
    * Marks the image as purely decorative for assistive tech - forces alt="" regardless of alt/caption/title, and suppresses the missing-accessible-text dev warning.
    */
-  decorative?: boolean | "true" | "false";
+  "decorative"?: boolean | "true" | "false";
   /**
    * Short label, e.g. "Figure 1".
    */
-  title?: string;
+  "title"?: string;
   /**
    * The description. May contain HTML - see the "Rich captions" docs page.
    */
-  caption?: string;
+  "caption"?: string;
   /**
    * Max width in px.
    */
-  width?: number | `${number}`;
+  "width"?: number | `${number}`;
   /**
    * CSS `aspect-ratio`, e.g. "16/9", "4/3".
    */
-  ratio?: string;
+  "ratio"?: string;
   /**
    * Native `<img width>` - the image's real pixel width, letting the browser reserve its on-page footprint before it loads. Distinct from `width` (max render width, a CSS custom property).
    */
@@ -74,7 +71,7 @@ export interface MetFigureAttributes {
   /**
    * Wraps the image in a link. Ignored if `lightbox` is also set.
    */
-  href?: string;
+  "href"?: string;
   /**
    * Separate, higher-resolution image shown only in the lightbox. Falls back to `src` when omitted.
    */
@@ -82,11 +79,11 @@ export interface MetFigureAttributes {
   /**
    * Standard HTML `srcset` for the on-page thumbnail. The lightbox always shows `fullSrc`/`src` at full resolution.
    */
-  srcset?: string;
+  "srcset"?: string;
   /**
    * Standard HTML `sizes`. Only meaningful together with a width-descriptor `srcset`.
    */
-  sizes?: string;
+  "sizes"?: string;
   /**
    * Hints the browser's fetch scheduling priority for this image.
    */
@@ -94,23 +91,23 @@ export interface MetFigureAttributes {
   /**
    * Where the imagery originates from. Rendered as a small "Source: ..." line.
    */
-  source?: string;
+  "source"?: string;
   /**
    * Who to credit. Rendered as a small "Credit: ..." line.
    */
-  credit?: string;
+  "credit"?: string;
   /**
    * The usage license. Rendered as a small "License: ..." line.
    */
-  license?: string;
+  "license"?: string;
   /**
    * How the image is sized within the figure.
    */
-  fit?: "cover" | "responsive" | "original";
+  "fit"?: "cover" | "responsive" | "original";
   /**
    * Standalone page-flow positioning. Not a FigureGrid-item default - see design.md's standalone-placement-vs-collection-layout split.
    */
-  position?: "float-left" | "float-right" | "side" | "full-bleed";
+  "position"?: "float-left" | "float-right" | "side" | "full-bleed";
   /**
    * Whether/how the caption floats over the image instead of sitting below it.
    */
@@ -122,15 +119,7 @@ export interface MetFigureAttributes {
   /**
    * Visual treatment of the title/caption block.
    */
-  "caption-style"?:
-    | "default"
-    | "minimal"
-    | "badge"
-    | "quote"
-    | "eyebrow"
-    | "underline"
-    | "serif"
-    | "boxed";
+  "caption-style"?: "default" | "minimal" | "badge" | "quote" | "eyebrow" | "underline" | "serif" | "boxed";
   /**
    * CSS `text-wrap` for the title/caption block, independent of `captionAlign` - "wrap" (default), "balance", "pretty", "stable", or "nowrap".
    */
@@ -150,19 +139,19 @@ export interface MetFigureAttributes {
   /**
    * Legacy space-separated modifier tokens - still fully supported. Prefer the dedicated props for new content.
    */
-  modifiers?: string;
+  "modifiers"?: string;
   /**
    * Visual chrome preset. "quiet" is Figure-only (warned at runtime on FigureGrid). "modern" (a restrained academic card) applies per-item on FigureGrid rather than wrapping the whole collection - automatically for both legacy images[] entries and slotted <met-figure> children.
    */
-  variant?: "outline" | "card" | "frame" | "quiet" | "modern";
+  "variant"?: "outline" | "card" | "frame" | "quiet" | "modern";
   /**
    * Corner rounding, in px.
    */
-  radius?: number | `${number}`;
+  "radius"?: number | `${number}`;
   /**
    * Drop-shadow strength.
    */
-  shadow?: "none" | "soft" | "medium" | "strong";
+  "shadow"?: "none" | "soft" | "medium" | "strong";
   /**
    * Any CSS color - used for links, glow, badge/eyebrow/underline/quote accents.
    */
@@ -170,7 +159,7 @@ export interface MetFigureAttributes {
   /**
    * Any CSS color - media placeholder background.
    */
-  background?: string;
+  "background"?: string;
   /**
    * Border width, in px.
    */
@@ -202,11 +191,11 @@ export interface MetFigureAttributes {
   /**
    * Click to open a full-size dismissable overlay.
    */
-  lightbox?: boolean | "true" | "false";
+  "lightbox"?: boolean | "true" | "false";
   /**
    * Mousewheel zoom + drag-to-pan inside the lightbox. Only meaningful together with `lightbox`.
    */
-  zoomable?: boolean | "true" | "false";
+  "zoomable"?: boolean | "true" | "false";
   /**
    * Deprecated: use the `lightbox` boolean prop instead. Still fully supported for already-published content.
    * @deprecated Use `lightbox` instead.
@@ -255,7 +244,7 @@ export interface MetFigureGridAttributes {
   /**
    * The images to display, in order (legacy/data API).
    */
-  images?: string;
+  "images"?: string;
   /**
    * Collection-level defaults applied to nested <met-figure> children for any Figure prop they don't already set explicitly - only Figure props marked inheritable participate. Precedence: Figure built-in < runtime Figure default < this < the child's own explicit value.
    */
@@ -263,19 +252,19 @@ export interface MetFigureGridAttributes {
   /**
    * Shared title shown for the whole grid.
    */
-  title?: string;
+  "title"?: string;
   /**
    * Shared caption shown for the whole grid.
    */
-  caption?: string;
+  "caption"?: string;
   /**
    * Max width in px.
    */
-  width?: number | `${number}`;
+  "width"?: number | `${number}`;
   /**
    * Number of columns in the default "grid" layout - a preferred maximum, not a fixed count (see minItemWidth). `"auto"` drops the column-count formula entirely: every column is exactly minItemWidth wide, and however many fit is however many render.
    */
-  columns?: number | `${number}` | "auto";
+  "columns"?: number | `${number}` | "auto";
   /**
    * The floor "grid" layout's column width never shrinks below (px) before wrapping to fewer columns instead - also the fixed column width when columns="auto".
    */
@@ -283,7 +272,7 @@ export interface MetFigureGridAttributes {
   /**
    * "grid": fixed column count. "row": a single balanced row of complete figures - each image keeps its own real aspect ratio, each caption is constrained to its own image's width, and every item's total rendered height (image + caption) is solved to match, so figures align at both edges; never wraps by accident, and falls back to a one-column stack at a genuinely narrow container width. "justified": a real justified-gallery algorithm packs images (equal height per row) into as many full-width rows as needed.
    */
-  layout?: "grid" | "row" | "justified";
+  "layout"?: "grid" | "row" | "justified";
   /**
    * The justified-gallery row-packing algorithm's target row height, in px. Only meaningful when `layout="justified"` - `layout="row"` has no equivalent fixed/target height; it solves each item's own total rendered height to match the others instead.
    */
@@ -295,15 +284,7 @@ export interface MetFigureGridAttributes {
   /**
    * Visual treatment of the title/caption block.
    */
-  "caption-style"?:
-    | "default"
-    | "minimal"
-    | "badge"
-    | "quote"
-    | "eyebrow"
-    | "underline"
-    | "serif"
-    | "boxed";
+  "caption-style"?: "default" | "minimal" | "badge" | "quote" | "eyebrow" | "underline" | "serif" | "boxed";
   /**
    * CSS `text-wrap` for the title/caption block, independent of `captionAlign` - "wrap" (default), "balance", "pretty", "stable", or "nowrap".
    */
@@ -323,19 +304,19 @@ export interface MetFigureGridAttributes {
   /**
    * Legacy space-separated modifier tokens - still fully supported. Prefer the dedicated props for new content.
    */
-  modifiers?: string;
+  "modifiers"?: string;
   /**
    * Visual chrome preset. "quiet" is Figure-only (warned at runtime on FigureGrid). "modern" (a restrained academic card) applies per-item on FigureGrid rather than wrapping the whole collection - automatically for both legacy images[] entries and slotted <met-figure> children.
    */
-  variant?: "outline" | "card" | "frame" | "quiet" | "modern";
+  "variant"?: "outline" | "card" | "frame" | "quiet" | "modern";
   /**
    * Corner rounding, in px.
    */
-  radius?: number | `${number}`;
+  "radius"?: number | `${number}`;
   /**
    * Drop-shadow strength.
    */
-  shadow?: "none" | "soft" | "medium" | "strong";
+  "shadow"?: "none" | "soft" | "medium" | "strong";
   /**
    * Any CSS color - used for links, glow, badge/eyebrow/underline/quote accents.
    */
@@ -343,7 +324,7 @@ export interface MetFigureGridAttributes {
   /**
    * Any CSS color - media placeholder background.
    */
-  background?: string;
+  "background"?: string;
   /**
    * Border width, in px.
    */
@@ -375,11 +356,11 @@ export interface MetFigureGridAttributes {
   /**
    * Click to open a full-size dismissable overlay.
    */
-  lightbox?: boolean | "true" | "false";
+  "lightbox"?: boolean | "true" | "false";
   /**
    * Mousewheel zoom + drag-to-pan inside the lightbox. Only meaningful together with `lightbox`.
    */
-  zoomable?: boolean | "true" | "false";
+  "zoomable"?: boolean | "true" | "false";
   /**
    * Deprecated: use the `lightbox` boolean prop instead. Still fully supported for already-published content.
    * @deprecated Use `lightbox` instead.
@@ -418,11 +399,11 @@ export interface MetMathAttributes {
   /**
    * The LaTeX source to render, e.g. "E = mc^2".
    */
-  tex?: string;
+  "tex"?: string;
   /**
    * Renders as a centered, larger display-mode equation instead of inline math.
    */
-  display?: boolean | "true" | "false";
+  "display"?: boolean | "true" | "false";
   /**
    * Fired when the LaTeX engine fails to render `tex`.
    * detail: { message: string }
@@ -437,11 +418,11 @@ export interface MetCarouselAttributes {
   /**
    * Accessible name for the carousel region, e.g. "PROM highlights". Falls back to a generic label when omitted.
    */
-  label?: string;
+  "label"?: string;
   /**
    * Automatically advances slides. Always pauses on hover/focus, and never runs at all under `prefers-reduced-motion: reduce` or while the carousel is off-screen/the page tab is hidden.
    */
-  autoplay?: boolean | "true" | "false";
+  "autoplay"?: boolean | "true" | "false";
   /**
    * Milliseconds each slide stays on screen before autoplay advances to the next one. Only meaningful together with `autoplay`.
    */
@@ -464,31 +445,31 @@ export interface MetCarouselSlideAttributes {
   /**
    * Image URL - any format the browser supports (PNG, JPEG, SVG, WebP, AVIF, data: URIs, ...).
    */
-  src?: string;
+  "src"?: string;
   /**
    * Accessible alt text.
    */
-  alt?: string;
+  "alt"?: string;
   /**
    * Short heading shown over the image.
    */
-  title?: string;
+  "title"?: string;
   /**
    * Compact/legacy alternative to nested BODY CONTENT (the preferred authoring form for a slide's caption - see this contract's own header comment). May contain HTML. Ignored, with a console warning, when non-whitespace body content is also present.
    */
-  caption?: string;
+  "caption"?: string;
   /**
    * Standard HTML `srcset`, for a higher-resolution image on denser displays.
    */
-  srcset?: string;
+  "srcset"?: string;
   /**
    * Standard HTML `sizes`. Only meaningful together with a width-descriptor `srcset`.
    */
-  sizes?: string;
+  "sizes"?: string;
   /**
    * Wraps the slide's call-to-action button around this URL. No button renders without it.
    */
-  href?: string;
+  "href"?: string;
   /**
    * The call-to-action button's label. Only meaningful together with `href`.
    */
@@ -496,7 +477,7 @@ export interface MetCarouselSlideAttributes {
   /**
    * Where `href` opens. `"_blank"` must be explicit, and always keeps `rel="noopener noreferrer"`.
    */
-  target?: "_blank" | "_self";
+  "target"?: "_blank" | "_self";
 }
 
 /**
@@ -506,31 +487,31 @@ export interface MetTabsAttributes {
   /**
    * Accessible name for the tab list, e.g. "CORSIPP project reports". Falls back to a generic label ("Tabbed content") when omitted - real project pages should author an explicit one.
    */
-  label?: string;
+  "label"?: string;
   /**
    * Stable id of the active tab. The first enabled tab is used when absent or invalid. Reordering tabs never changes what this identifies - identity here is always the tab's own `id`, never a zero-based position.
    */
-  active?: string;
+  "active"?: string;
   /**
    * Whether keyboard focus movement between tabs immediately selects the focused tab ("auto" - the default, since every panel is already present and switching is effectively instantaneous) or requires `Enter`/`Space` to activate it ("manual").
    */
-  activation?: "auto" | "manual";
+  "activation"?: "auto" | "manual";
   /**
    * Visual treatment: a soft accent-tinted active surface (the default), a traditional underline indicator, a restrained, mostly-typographic minimal treatment for embedded use, fully-rounded "pill" tabs, a bordered/boxed treatment where each tab carries its own outline, or "legacy" - compatibility styling matching the previous Bootswrapper/DokuWiki tab appearance while retaining modern met-tabs behavior and accessibility.
    */
-  variant?: "soft" | "underline" | "minimal" | "pill" | "bordered" | "legacy";
+  "variant"?: "soft" | "underline" | "minimal" | "pill" | "bordered" | "legacy";
   /**
    * Tab list axis. `"horizontal"` (the default) is a row above the panel content. `"vertical"` renders a side tab column (using CSS logical properties, so it sits at the correct physical edge in both LTR and RTL) with panel content beside it - Home/End still jump to the first/last enabled tab, but cross-tab arrow navigation uses `ArrowUp`/`ArrowDown` instead of `ArrowLeft`/`ArrowRight`, matching the WAI-ARIA Tabs pattern's own vertical-orientation guidance.
    */
-  orientation?: "horizontal" | "vertical";
+  "orientation"?: "horizontal" | "vertical";
   /**
    * Intrinsic-width labels that do not evenly stretch across the row (the default), or tabs whose available width is divided sensibly among them.
    */
-  fit?: "content" | "fill";
+  "fit"?: "content" | "fill";
   /**
    * Narrow-space behavior for an overflowing tab strip: horizontal scrolling (the default - never a confusing multi-row wrap by default), or an explicit wrapped layout.
    */
-  overflow?: "scroll" | "wrap";
+  "overflow"?: "scroll" | "wrap";
   /**
    * Whether subtle edge scroll buttons appear on an overflowing tab strip. `"auto"` (the default) shows them only when the strip genuinely overflows its available width.
    */
@@ -538,11 +519,11 @@ export interface MetTabsAttributes {
   /**
    * Spacing density. `"auto"` (the default) may adapt using this component's own container queries rather than the viewport.
    */
-  density?: "auto" | "compact" | "comfortable";
+  "density"?: "auto" | "compact" | "comfortable";
   /**
    * Panel entrance animation. Always disabled under `prefers-reduced-motion: reduce`, regardless of this value. Never animates dynamic panel height, and a rapid tab change always supersedes any in-flight entrance cleanly.
    */
-  transition?: "none" | "fade" | "fade-up" | "slide";
+  "transition"?: "none" | "fade" | "fade-up" | "slide";
   /**
    * Explicit panel-transition duration in milliseconds, overriding the built-in default.
    */
@@ -554,11 +535,11 @@ export interface MetTabsAttributes {
   /**
    * How tab-originated URL changes affect browser history. `"replace"` (the default) avoids an extra history entry for every casual click; `"push"` lets Back/Forward traverse selections. Never applies to a `hashchange`-originated activation.
    */
-  history?: "replace" | "push";
+  "history"?: "replace" | "push";
   /**
    * Whether arrow-key navigation wraps from the last enabled tab back to the first, and vice versa.
    */
-  loop?: boolean | "true" | "false";
+  "loop"?: boolean | "true" | "false";
   /**
    * Keeps the active tab's own button scrolled into view whenever the tab strip is overflowing.
    */
@@ -577,15 +558,15 @@ export interface MetTabAttributes {
   /**
    * Stable unique identifier. Required for normal enhanced behavior - deep links, the `active` prop, and `activate()` all address a tab by this id, never by its position, so reordering tabs never changes what they identify.
    */
-  id?: string;
+  "id"?: string;
   /**
    * Required non-empty visible/plain-text navigation label, shown on this tab's own button and, before enhancement, as this panel's server-rendered fallback heading. A missing or whitespace-only label prevents the containing tab set from enhancing.
    */
-  label?: string;
+  "label"?: string;
   /**
    * Excludes this tab from selection - skipped by keyboard navigation, never chosen as a fallback active tab, and never activatable via the `active` property or `activate()`.
    */
-  disabled?: boolean | "true" | "false";
+  "disabled"?: boolean | "true" | "false";
 }
 
 /**
@@ -595,19 +576,19 @@ export interface MetTextAttributes {
   /**
    * Shorthand for `align="justify"`. If both are set, `align` wins.
    */
-  justify?: boolean | "true" | "false";
+  "justify"?: boolean | "true" | "false";
   /**
    * Sets the CSS `text-align` value on the wrapped content.
    */
-  align?: "start" | "end" | "left" | "right" | "center" | "justify";
+  "align"?: "start" | "end" | "left" | "right" | "center" | "justify";
   /**
    * Sets the CSS `text-wrap` value on the wrapped content.
    */
-  wrap?: "wrap" | "nowrap" | "balance" | "pretty" | "stable";
+  "wrap"?: "wrap" | "nowrap" | "balance" | "pretty" | "stable";
   /**
    * Sets the CSS `text-transform` value on the wrapped content (`upper` -> `uppercase`, `lower` -> `lowercase`, `title` -> `capitalize`).
    */
-  case?: "upper" | "lower" | "title";
+  "case"?: "upper" | "lower" | "title";
 }
 
 /**
@@ -617,15 +598,15 @@ export interface MetProjectAttributes {
   /**
    * `"article"` (default) is the polished scholarly-project composition matching the supplied prototype: a project-scoped hero gutter around a project's own non-tabs content, a direct `<met-tabs>` child integrated edge-to-edge and bounded above/below by exactly one divider line each, its panels getting prototype-equivalent pane padding, and their own content centered to a 930px reading column - all driven by this component's own available width via a container query, not the viewport. `"box"` preserves the plain generic-card behavior (no structural gutters/tabs integration at all) for a project that's literally meant to be a box around arbitrary content. Independent of `variant` - `variant="plain"` may use either layout.
    */
-  layout?: "article" | "box";
+  "layout"?: "article" | "box";
   /**
    * `"card"` (default) is the polished CORSIPP-prototype surface (elevated background, quiet border, soft shadow, 16px radius, clipped overflow). `"plain"` disables that card appearance (transparent background, no border, no shadow, no radius requirement, visible overflow) while keeping the same semantic container/width behavior. Individual appearance props (`background`/`shadow`/`border`/`radius`/`overflow`) still override whichever this resolves to.
    */
-  variant?: "card" | "plain";
+  "variant"?: "card" | "plain";
   /**
    * Named project-container width preset - `reading` (930px), `default` (1240px, the prototype width), `wide` (1440px), or `full` (no finite max-width). These are container widths, not prose line lengths; see `maxWidth` for an exact pixel override.
    */
-  width?: "reading" | "default" | "wide" | "full";
+  "width"?: "reading" | "default" | "wide" | "full";
   /**
    * Exact pixel `max-width`, overriding whatever the `width` preset resolves to. A non-positive or unparseable value is ignored (the `width` preset applies instead).
    */
@@ -633,27 +614,27 @@ export interface MetProjectAttributes {
   /**
    * Background surface token - `elevated` (`--met-color-surface-elevated`, the prototype default under `variant="card"`), `surface` (`--met-color-surface`), `transparent`, or `accent-soft` (a restrained `--met-color-accent` tint). For arbitrary/manual backgrounds, set the `--met-project-background` CSS custom property instead.
    */
-  background?: "elevated" | "surface" | "transparent" | "accent-soft";
+  "background"?: "elevated" | "surface" | "transparent" | "accent-soft";
   /**
    * Box-shadow elevation preset. `subtle` (default) closely matches the prototype's own `0 10px 28px rgba(16, 24, 40, 0.06)`; `medium`/`strong` increase elevation progressively.
    */
-  shadow?: "none" | "subtle" | "medium" | "strong";
+  "shadow"?: "none" | "subtle" | "medium" | "strong";
   /**
    * Outer border preset. `subtle` (default) is a quiet, theme-derived 1px neutral border.
    */
-  border?: "none" | "subtle" | "strong";
+  "border"?: "none" | "subtle" | "strong";
   /**
    * Corner radius preset. `xl` (default, 16px) matches the prototype; `sm`/`md`/`lg` map to the shared `--met-radius-*` design tokens.
    */
-  radius?: "none" | "sm" | "md" | "lg" | "xl";
+  "radius"?: "none" | "sm" | "md" | "lg" | "xl";
   /**
    * `clip` (default) lets nested full-width sections (a tab strip, a hero) respect this container's own rounded corners. `visible` exists for unusual compositions.
    */
-  overflow?: "clip" | "visible";
+  "overflow"?: "clip" | "visible";
   /**
    * Optional inner padding convenience for simple card pages. `none` (default) - a structured project page (hero, tabs) should normally leave this at `none` so its own sections own their spacing edge-to-edge.
    */
-  padding?: "none" | "sm" | "md" | "lg";
+  "padding"?: "none" | "sm" | "md" | "lg";
 }
 
 /**
@@ -664,27 +645,27 @@ export interface MetCiteAttributes {
    * Stable id of the target met-reference.
    * Written `Ref` in JSX: React reserves `ref` for itself; HTML attribute names are case-insensitive, so this sets `ref`.
    */
-  Ref?: string;
+  "Ref"?: string;
   /**
    * Generated inline citation form.
    */
-  mode?: "parenthetical" | "narrative" | "bare";
+  "mode"?: "parenthetical" | "narrative" | "bare";
   /**
    * Exact visible citation label and robust pre-upgrade fallback.
    */
-  text?: string;
+  "text"?: string;
   /**
    * Enables the bibliographic hover and focus preview.
    */
-  preview?: boolean | "true" | "false";
+  "preview"?: boolean | "true" | "false";
   /**
    * Smoothly scrolls to the target unless reduced motion is requested.
    */
-  smooth?: boolean | "true" | "false";
+  "smooth"?: boolean | "true" | "false";
   /**
    * Briefly highlights the revealed bibliography target.
    */
-  highlight?: boolean | "true" | "false";
+  "highlight"?: boolean | "true" | "false";
 }
 
 /**
@@ -694,31 +675,31 @@ export interface MetBibliographyAttributes {
   /**
    * Stable native HTML id for the bibliography section.
    */
-  id?: string;
+  "id"?: string;
   /**
    * Visible bibliography heading.
    */
-  label?: string;
+  "label"?: string;
   /**
    * Transparent rows, a subtly tinted section, or the compact legacy DokuWiki bullet-list look.
    */
-  variant?: "plain" | "soft" | "legacy";
+  "variant"?: "plain" | "soft" | "legacy";
   /**
    * Shows quiet ordinal numbers beside entries.
    */
-  numbered?: boolean | "true" | "false";
+  "numbered"?: boolean | "true" | "false";
   /**
    * Shows available DOI and copy/export actions automatically, or none.
    */
-  actions?: "auto" | "none";
+  "actions"?: "auto" | "none";
   /**
    * Shows citation counts linking back to the first citation.
    */
-  backlinks?: boolean | "true" | "false";
+  "backlinks"?: boolean | "true" | "false";
   /**
    * Reference-row spacing density.
    */
-  density?: "compact" | "comfortable";
+  "density"?: "compact" | "comfortable";
   /**
    * Renders label as a visible heading at this level, or not at all (the default) when the surrounding page already provides its own heading.
    */
@@ -726,7 +707,7 @@ export interface MetBibliographyAttributes {
   /**
    * Enables the read-only scholarly hover/focus preview popover for every met-cite/met-xref in this bibliography's own content scope (ordinary body text and Figure body captions alike). Click navigation, smooth scrolling, and target highlighting are unaffected either way.
    */
-  previews?: boolean | "true" | "false";
+  "previews"?: boolean | "true" | "false";
 }
 
 /**
@@ -736,7 +717,7 @@ export interface MetReferenceAttributes {
   /**
    * Stable native HTML id used as the citation navigation target.
    */
-  id?: string;
+  "id"?: string;
   /**
    * Short author label used for generated inline citations.
    */
@@ -744,7 +725,7 @@ export interface MetReferenceAttributes {
   /**
    * Publication year.
    */
-  year?: string;
+  "year"?: string;
   /**
    * Disambiguating publication-year suffix, such as a or b.
    */
@@ -752,7 +733,7 @@ export interface MetReferenceAttributes {
   /**
    * Full semicolon-separated author list for previews and BibTeX.
    */
-  authors?: string;
+  "authors"?: string;
   /**
    * Publication title. Named `publication-title` (not `title`) to avoid colliding with the native HTML `title` attribute's browser tooltip behavior.
    */
@@ -764,27 +745,27 @@ export interface MetReferenceAttributes {
   /**
    * Publication volume.
    */
-  volume?: string;
+  "volume"?: string;
   /**
    * Publication issue or number.
    */
-  issue?: string;
+  "issue"?: string;
   /**
    * Page range or article number.
    */
-  pages?: string;
+  "pages"?: string;
   /**
    * Digital Object Identifier, with or without a doi.org prefix.
    */
-  doi?: string;
+  "doi"?: string;
   /**
    * Canonical publication URL.
    */
-  url?: string;
+  "url"?: string;
   /**
    * Best-effort BibTeX entry type, such as article or inproceedings.
    */
-  type?: string;
+  "type"?: string;
   /**
    * Explicit BibTeX citation key.
    */
@@ -798,27 +779,27 @@ export interface MetXrefAttributes {
   /**
    * Stable id of the referenced document target.
    */
-  target?: string;
+  "target"?: string;
   /**
    * Exact visible cross-reference label.
    */
-  text?: string;
+  "text"?: string;
   /**
    * The derived label's length - the full title, or a shortened form (e.g. "Figure 2" -> "Fig. 2").
    */
-  format?: "full" | "short";
+  "format"?: "full" | "short";
   /**
    * Enables the target hover and focus preview.
    */
-  preview?: boolean | "true" | "false";
+  "preview"?: boolean | "true" | "false";
   /**
    * Smoothly scrolls to the target unless reduced motion is requested.
    */
-  smooth?: boolean | "true" | "false";
+  "smooth"?: boolean | "true" | "false";
   /**
    * Briefly highlights the revealed document target.
    */
-  highlight?: boolean | "true" | "false";
+  "highlight"?: boolean | "true" | "false";
 }
 
 /**
@@ -828,7 +809,7 @@ export interface MetCardGridAttributes {
   /**
    * Preferred maximum column count - a ceiling, not a guarantee cards become unusably narrow (see minCardWidth).
    */
-  columns?: number | `${number}`;
+  "columns"?: number | `${number}`;
   /**
    * The floor a card's width never shrinks below (px) before wrapping to fewer columns instead.
    */
@@ -836,7 +817,7 @@ export interface MetCardGridAttributes {
   /**
    * Shorthand for both columnGap and rowGap when either isn't set individually. Visual spacing between rows/columns of cards - never the underlying CSS Grid row-gap on the shared subgrid track system (see CardGrid.css's own comment on why the structural grid always keeps row-gap: 0).
    */
-  gap?: number | `${number}`;
+  "gap"?: number | `${number}`;
   /**
    * Horizontal spacing between columns of cards, in px.
    */
@@ -848,7 +829,7 @@ export interface MetCardGridAttributes {
   /**
    * Disabled by default ("none" retains authored order). Physically reorders direct <met-card> light-DOM children so rendered/keyboard/accessibility order always agree - never CSS `order`.
    */
-  sort?: "none" | "asc" | "desc";
+  "sort"?: "none" | "asc" | "desc";
   /**
    * Generic key name - reads `data-<sortBy>` on each direct <met-card> child. Not a special Card prop; purely arbitrary author metadata the grid was told to sort by.
    */
@@ -878,27 +859,27 @@ export interface MetCardAttributes {
   /**
    * Optional media image URL.
    */
-  image?: string;
+  "image"?: string;
   /**
    * Accessible alt text for `image`. An explicit empty string keeps the image decorative - see `decorative` for the more explicit form.
    */
-  alt?: string;
+  "alt"?: string;
   /**
    * Marks `image` as purely decorative (empty alt), independent of whatever `alt` is set to.
    */
-  decorative?: boolean | "true" | "false";
+  "decorative"?: boolean | "true" | "false";
   /**
    * The card's heading text - plain text, not rich/HTML content.
    */
-  title?: string;
+  "title"?: string;
   /**
    * Optional secondary text below the title - plain text, not rich/HTML content.
    */
-  subtitle?: string;
+  "subtitle"?: string;
   /**
    * Optional link. When set, the media+header region (not the whole card body) becomes a single link, leaving card sections free to hold their own interactive content.
    */
-  href?: string;
+  "href"?: string;
   /**
    * Semantic heading level for the title, for correct use in different page contexts.
    */
@@ -906,11 +887,11 @@ export interface MetCardAttributes {
   /**
    * Visual preset - a set of overridable defaults, not a locked style. Any explicit appearance prop below always overrides the preset's own default for that property.
    */
-  variant?: "inset" | "flush" | "plain";
+  "variant"?: "inset" | "flush" | "plain";
   /**
    * Any CSS color - the card's own surface background.
    */
-  background?: string;
+  "background"?: string;
   /**
    * Any CSS color - the media/image-area placeholder background, independent of the card's own surface `background`.
    */
@@ -930,11 +911,11 @@ export interface MetCardAttributes {
   /**
    * Corner rounding, in px.
    */
-  radius?: number | `${number}`;
+  "radius"?: number | `${number}`;
   /**
    * Drop-shadow strength. Each variant preset supplies its own CSS-level default (Card.css's override-var pattern) - an explicit value here always overrides it.
    */
-  shadow?: "none" | "soft" | "medium" | "strong";
+  "shadow"?: "none" | "soft" | "medium" | "strong";
   /**
    * Border width, in px.
    */
@@ -950,7 +931,7 @@ export interface MetCardAttributes {
   /**
    * Outer card padding, in px.
    */
-  padding?: number | `${number}`;
+  "padding"?: number | `${number}`;
   /**
    * Padding around the header/sections content area specifically, independent of `padding`.
    */
@@ -982,7 +963,7 @@ export interface MetCardAttributes {
   /**
    * Native image `loading` attribute.
    */
-  loading?: "lazy" | "eager";
+  "loading"?: "lazy" | "eager";
   /**
    * Native image `fetchpriority` attribute.
    */
@@ -1012,11 +993,11 @@ export interface MetCardSectionAttributes {
   /**
    * "default": genuine flow content, rendered as authored. "metadata": a generic two-column label/value treatment (see `label`). "emphasis": a restrained visual emphasis treatment.
    */
-  variant?: "default" | "metadata" | "emphasis";
+  "variant"?: "default" | "metadata" | "emphasis";
   /**
    * The metadata label text. Only meaningful with variant="metadata". Not a special Card prop elsewhere in this system - purely this section's own authored label.
    */
-  label?: string;
+  "label"?: string;
   /**
    * Label column width (any CSS length, e.g. "90px"). Only meaningful with variant="metadata".
    */
@@ -1034,11 +1015,11 @@ export interface MetTableAttributes {
   /**
    * `"modern"` (default): a rounded, elevated panel with the caption inside it, subtly tinted group headers and fine separators between column groups. `"academic"`: journal-style horizontal rules on open paper, serif by default, no shadow. `"matrix"`: a joined grid across both header tiers with banded group headings and a neutral first column (column lines `all` by default). `"contrast"`: a dark ink header plane with lighter group panels (column lines `groups` by default). `"grid"` is an alias of `matrix`; `"bands"` is an alias of `modern` with `striped` on (`striped="false"` turns it off). Stripes, column lines, font, density, radius, caption and colors are independent of the variant, and explicit props override the preset.
    */
-  variant?: "modern" | "academic" | "matrix" | "contrast" | "grid" | "bands";
+  "variant"?: "modern" | "academic" | "matrix" | "contrast" | "grid" | "bands";
   /**
    * `"full"` (default) fills the container; `"fit"` shrinks to the table's content; or a CSS length such as `600px`, `80%` (a bare number is px). Never exceeds the container.
    */
-  width?: string;
+  "width"?: string;
   /**
    * Exact pixel `max-width`.
    */
@@ -1046,15 +1027,15 @@ export interface MetTableAttributes {
   /**
    * Cell padding and font-size preset.
    */
-  density?: "compact" | "normal" | "comfortable";
+  "density"?: "compact" | "normal" | "comfortable";
   /**
    * Caption text. Rich text: links, basic formatting and LaTeX (`$..$`). Always exactly as wide as the table frame.
    */
-  caption?: string;
+  "caption"?: string;
   /**
    * Optional label rendered in bold before the caption, e.g. "Table 1".
    */
-  title?: string;
+  "title"?: string;
   /**
    * Whether the caption renders above or below the table.
    */
@@ -1066,11 +1047,11 @@ export interface MetTableAttributes {
   /**
    * Horizontal placement of a table narrower than its container (`width` other than `full`).
    */
-  align?: "left" | "center" | "right";
+  "align"?: "left" | "center" | "right";
   /**
    * Alternating row backgrounds on any variant. `variant="bands"` is striped by default (`striped="false"` turns it off).
    */
-  striped?: boolean | "true" | "false";
+  "striped"?: boolean | "true" | "false";
   /**
    * Vertical separators on any variant, across both header tiers: `"none"`, `"groups"` (only between column groups and after the first column) or `"all"`. Defaults to the variant's own (`modern` and `contrast`: `groups`, `matrix`: `all`, `academic`: `none`); an explicit value always wins.
    */
@@ -1090,15 +1071,15 @@ export interface MetTableAttributes {
   /**
    * Frame corner radius in px.
    */
-  radius?: number | `${number}`;
+  "radius"?: number | `${number}`;
   /**
    * Frame box-shadow elevation preset.
    */
-  shadow?: "none" | "soft" | "medium" | "strong";
+  "shadow"?: "none" | "soft" | "medium" | "strong";
   /**
    * Body background. Any CSS color; invalid values are ignored.
    */
-  background?: string;
+  "background"?: string;
   /**
    * Header cell background. Any CSS color; invalid values are ignored.
    */

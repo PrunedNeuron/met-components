@@ -1,146 +1,91 @@
-import { Controls, Meta, Primary, Unstyled } from "@storybook/addon-docs/blocks";
-import * as CarouselStories from "./carousel/Carousel.stories";
-import { carouselContract } from "../contracts/carousel.contract";
-import { carouselSlideContract } from "../contracts/carousel-slide.contract";
-import { ComponentReference } from "./docs/ComponentReference";
-import { Playground } from "./docs/Playground";
-import { CAROUSEL_PRESETS } from "./docs/playgroundPresets";
+import { Meta } from "@storybook/addon-docs/blocks";
+import * as Stories from "./carousel/Carousel.stories";
+import {
+  ApiReference,
+  Behavior,
+  ComponentHeader,
+  Composition,
+  Customization,
+  Example,
+  Playground,
+  QuickStart,
+  Related,
+} from "./docs/page/DocBlocks";
 
-<Meta
-  of={CarouselStories}
-  summary="An autoplaying image carousel with per-slide captions and a call-to-action link - the only component with no leaf authoring form (always a container of <met-carousel-slide> children), covering both caption authoring forms, autoplay/accessibility behavior, and a live editable playground."
-/>
+<Meta of={Stories} />
 
 # Carousel
 
-An autoplaying image carousel — one slide visible at a time, with an
-optional glass-panel title/caption/call-to-action overlay, arrow and
-keyboard navigation, and pagination dots. `<met-carousel>` is a **container**:
-unlike Figure/FigureGrid/Math it has no leaf (single self-closing tag) form
-at all — a carousel only ever exists as `<met-carousel>` wrapping one or
-more `<met-carousel-slide>` children:
+<ComponentHeader name="carousel" />
 
-```
-<met carousel label="Case study highlights">
-    <met carousel-slide src="analysis.png" title="00Z surface analysis">
-        A deepening low with a tightening pressure gradient.
-    </met>
-    <met carousel-slide src="ir.png" title="Infrared composite">
-        Convective banding wrapping into the circulation center.
-    </met>
-</met>
-```
+## Overview
 
-Because Carousel reads its slides from real light-DOM children (see
-"How slides are read" below), a plain React render with no Shadow DOM host
-has nothing to show — every live demo on this page renders the actual,
-registered `<met-carousel>`/`<met-carousel-slide>` custom elements, exactly
-as a real wiki page would.
+A slideshow of highlights - each slide an image with a title, a rich caption
+and an optional call-to-action button. Use it to feature a few key results;
+for panels that must be compared side by side, use a
+[Figure grid](?path=/docs/components-media-figure-grid--docs).
 
-<Primary />
-<Controls />
+## Playground
 
-## Try it: live, editable markup
+Use **Add carousel slide**, the arrows in the structure list, and each
+slide's own controls to build the slideshow.
 
-Edit the markup below — every keystroke re-parses it with the same rules
-`syntax/container.php`/`syntax/rich.php` use server-side, then builds real
-`<met-carousel>`/`<met-carousel-slide>` light-DOM elements from it, exactly
-as a real wiki page would:
+<Playground name="carousel" />
 
-<Playground presets={CAROUSEL_PRESETS} height={420} />
+## Quick start
 
-## Two ways to write a slide's caption
+<QuickStart name="carousel" />
 
-`carousel-slide` has `content: "rich"` — the **only** component in this
-library where the DokuWiki grammar always requires an explicit `</met>`,
-even for a slide with no body content at all
-(`<met carousel-slide src="a.png"></met>`). A slide's caption can be
-written either way:
+## Examples
 
-**Body content (preferred).** Rich HTML (links, `<strong>`/`<em>`, math)
-between the slide's own open and close tags:
+### Two ways to write a slide's caption
 
-```
-<met carousel-slide src="analysis.png" title="00Z surface analysis">
-    A deepening low with a tightening pressure gradient — <strong>gale-force
-    gusts</strong> expected along the coast.
-</met>
-```
+Body content between the slide's tags is preferred (formatting and links
+without escaping). `caption="..."` is the compact form; when both are
+present, the body always wins. A slide always needs its `</met>`, even when
+empty.
 
-**`caption="..."` attribute (compact/legacy).** A plain quoted string:
+<Example of="carousel/attribute-captions" />
 
-```
-<met carousel-slide src="analysis.png" title="00Z surface analysis" caption="A deepening low with a tightening pressure gradient."></met>
-```
+### Starting on a later slide
 
-When both are present, non-whitespace body content always wins — matching
-the same priority rule the browser-side custom element itself applies (see
-`useCarouselSlides.ts`'s `readDescriptor`), so authoring either way, or
-switching between them, never silently produces two different captions for
-the same slide. Either form is sanitized through the same
-`sanitizeRichText()`/DOMPurify pipeline used everywhere else rich text
-renders in this library (see the "Rich captions" section on the
-<a href="./?path=/docs/figure--docs" target="_top">Figure</a> page) — a raw
-`<script>` in either form is never live page HTML; the DokuWiki plugin
-compiles a body caption into the same `caption` attribute server-side
-before it ever reaches the browser (see `syntax/rich.php`'s own security
-note), and the browser-side element sanitizes on render either way.
+<Example of="carousel/start-slide" />
 
-## How slides are read
+## Composition
 
-`<met-carousel>` and `<met-carousel-slide>` upgrade **independently** (two
-separate lazily-loaded entry chunks) — a slide can still be a plain,
-not-yet-upgraded element at the exact moment its parent Carousel first
-scans its children. To stay correct regardless of upgrade order, Carousel
-reads each slide's `src`/`alt`/`title`/caption/`href`/... straight off its
-raw HTML attributes (a `MutationObserver` re-syncs on any child/attribute
-change), never through the slide's own typed accessor properties. A slide
-still gets those typed, coerced properties too (for programmatic authoring,
-e.g. `el.src = "..."`) — Carousel just never depends on them existing yet.
+<Composition name="carousel" />
 
-## Autoplay and accessibility
+## API
 
-- Autoplay automatically pauses on hover, on keyboard focus within the
-  carousel, when the carousel scrolls off-screen, when the browser tab is
-  hidden, and whenever the visitor's OS requests reduced motion
-  (`prefers-reduced-motion`) — no configuration needed.
-- A play/pause button is shown only when autoplay is actually enabled
-  (`autoplay` isn't `false`) — there's nothing useful to pause otherwise.
-- Arrow keys, the on-screen arrow buttons, pagination dots, and touch swipe
-  all navigate the same shared active-slide state; every navigation method
-  dispatches the same `met-carousel-navigate` event.
-- `label` sets the carousel's own accessible name (an `aria-label`) — set
-  it to something that identifies what this carousel actually shows (e.g.
-  `"Case study highlights"`), not a generic `"Carousel"`.
+<ApiReference name="carousel" />
 
-## Call-to-action links
+## Behavior
 
-A slide's `href` adds a call-to-action button (labeled by `actionLabel`,
-default `"More Information"`) to its caption overlay — omit `href` for an
-image-only or caption-only slide with no button. `target="_blank"` always
-forces `rel="noopener noreferrer"` on the generated link, regardless of
-what an author writes, so a carousel can never be used to leak a
-`window.opener` reference to an external site.
+<Behavior name="carousel" />
 
-## Reference / API
+- **Upgrade order.** Carousel reads each slide's attributes directly, so it
+  works whichever of the two elements registers first; slides added or
+  edited later are picked up automatically.
+- **Navigation.** Arrow keys, the arrow buttons, the pagination dots and
+  touch swipe all move the same active slide and fire
+  `met-carousel-navigate`.
+- **Links.** A slide's `href` adds a call-to-action button labelled by
+  `action-label`; `target="_blank"` always adds `rel="noopener noreferrer"`.
 
-The complete public API for both `carousel` and `carousel-slide`,
-generated straight from their own contracts
-(`src/contracts/carousel.contract.ts`,
-`src/contracts/carousel-slide.contract.ts`) — see the standalone
-<a href="./?path=/docs/reference-api--docs" target="_top">Reference / API</a>
-page for every component's contract in one place, and the
-<a href="./?path=/docs/carouselslide--docs" target="_top">CarouselSlide</a>
-page for its own Controls.
+## Accessibility
 
-<Unstyled>
-  <h3>carousel</h3>
-</Unstyled>
+- Autoplay pauses on hover, on keyboard focus inside the carousel, when it
+  scrolls off-screen, when the tab is hidden, and whenever the reader
+  prefers reduced motion. A play/pause button is shown only when autoplay is
+  on.
+- Set `label` to what the carousel shows ("Case study highlights"), not a
+  generic "Carousel".
+- Give every slide meaningful `alt` text.
 
-<ComponentReference contract={carouselContract} />
+## Customization
 
-<Unstyled>
-  <h3>carousel-slide</h3>
-</Unstyled>
+<Customization name="carousel" />
 
-<ComponentReference contract={carouselSlideContract} />
+## Related
+
+<Related name="carousel" />
