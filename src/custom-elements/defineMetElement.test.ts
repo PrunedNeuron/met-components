@@ -324,6 +324,44 @@ describe("defineMetElement - adapter contract guarantees", () => {
   });
 });
 
+describe("defineMetElement - string values assigned to typed properties", () => {
+  it("a string assigned to a boolean property means what the same attribute value means", async () => {
+    const contract = freshTestContract();
+    defineMetElement(contract, TestComponent, []);
+    const el = document.createElement(contract.tag);
+    document.body.appendChild(el);
+    await waitFor(() => expect(output(el)).toBeInTheDocument());
+
+    // biome-ignore lint/suspicious/noExplicitAny: dynamically-defined accessor
+    (el as any).active = "false";
+    // biome-ignore lint/suspicious/noExplicitAny: dynamically-defined accessor
+    expect((el as any).active).toBe(false);
+    expect(el.getAttribute("active")).toBe("false");
+    await waitFor(() =>
+      expect(output(el)?.getAttribute("data-active")).toBe("false"),
+    );
+
+    // biome-ignore lint/suspicious/noExplicitAny: dynamically-defined accessor
+    (el as any).count = "7";
+    // biome-ignore lint/suspicious/noExplicitAny: dynamically-defined accessor
+    expect((el as any).count).toBe(7);
+    document.body.removeChild(el);
+  });
+
+  it("a JSON string assigned to a json property is parsed", async () => {
+    const contract = freshTestContract();
+    defineMetElement(contract, TestComponent, []);
+    const el = document.createElement(contract.tag);
+    document.body.appendChild(el);
+    await waitFor(() => expect(output(el)).toBeInTheDocument());
+    // biome-ignore lint/suspicious/noExplicitAny: dynamically-defined accessor
+    (el as any).data = '{"x":3}';
+    // biome-ignore lint/suspicious/noExplicitAny: dynamically-defined accessor
+    expect((el as any).data).toEqual({ x: 3 });
+    document.body.removeChild(el);
+  });
+});
+
 describe("defineMetElement - attribute reflection (PropContractEntry.reflect)", () => {
   it("a json-kind property assignment does NOT reflect to its attribute by default", async () => {
     const contract = freshTestContract();

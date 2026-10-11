@@ -3,7 +3,11 @@ import {
   type PropContractEntry,
   shouldReflectToAttribute,
 } from "../contracts/componentContract";
-import { parseAttributeValue, stringifyPropValue } from "./propCoercion";
+import {
+  coerceAssignedValue,
+  parseAttributeValue,
+  stringifyPropValue,
+} from "./propCoercion";
 import { upgradeProperty } from "./upgradeProperty";
 
 /**
@@ -142,7 +146,8 @@ function createMetLightElementConstructor<Props extends object>(
           enumerable: true,
           configurable: true,
           get: (): unknown => this.#props[propName],
-          set: (value: unknown): void => {
+          set: (assigned: unknown): void => {
+            const value = coerceAssignedValue(entry.kind, assigned);
             this.#props[propName] = value;
             if (attrName && shouldReflectToAttribute(entry)) {
               const stringified = stringifyPropValue(entry.kind, value);

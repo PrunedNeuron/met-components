@@ -1,6 +1,7 @@
 import type { PropContractEntry } from "../../contracts/componentContract";
 import { projectContract } from "../../contracts/project.contract";
 import {
+  coerceAssignedValue,
   parseAttributeValue,
   stringifyPropValue,
 } from "../../custom-elements/propCoercion";
@@ -94,7 +95,8 @@ class MetProjectElement extends HTMLElement {
         enumerable: true,
         configurable: true,
         get: (): unknown => this.#props[propName],
-        set: (value: unknown): void => {
+        set: (assigned: unknown): void => {
+          const value = coerceAssignedValue(entry.kind, assigned);
           this.#props[propName] = value;
           if (attrName) {
             const stringified = stringifyPropValue(entry.kind, value);

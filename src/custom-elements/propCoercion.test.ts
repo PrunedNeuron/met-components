@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { parseAttributeValue, stringifyPropValue } from "./propCoercion";
+import {
+  coerceAssignedValue,
+  parseAttributeValue,
+  stringifyPropValue,
+} from "./propCoercion";
 
 describe("parseAttributeValue", () => {
   describe("boolean", () => {
@@ -165,5 +169,28 @@ describe("stringifyPropValue", () => {
         parseAttributeValue("string", stringifyPropValue("string", "")),
       ).toBe("");
     });
+  });
+});
+
+describe("coerceAssignedValue", () => {
+  it("parses a string assigned to a non-string-kind property like the attribute would be", () => {
+    expect(coerceAssignedValue("boolean", "false")).toBe(false);
+    expect(coerceAssignedValue("boolean", "")).toBe(true);
+    expect(coerceAssignedValue("boolean", "true")).toBe(true);
+    expect(coerceAssignedValue("number", "420")).toBe(420);
+    expect(coerceAssignedValue("numberOrAuto", "auto")).toBe("auto");
+    expect(coerceAssignedValue("json", '[{"src":"a.png"}]')).toEqual([
+      { src: "a.png" },
+    ]);
+  });
+
+  it("passes typed values and string-kind strings through unchanged", () => {
+    const value = [{ src: "a.png" }];
+    expect(coerceAssignedValue("json", value)).toBe(value);
+    expect(coerceAssignedValue("boolean", false)).toBe(false);
+    expect(coerceAssignedValue("number", 3)).toBe(3);
+    expect(coerceAssignedValue("string", "false")).toBe("false");
+    expect(coerceAssignedValue("enum", "card")).toBe("card");
+    expect(coerceAssignedValue("boolean", undefined)).toBeUndefined();
   });
 });
