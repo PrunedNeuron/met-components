@@ -87,7 +87,7 @@ export function StoryCanvas({
     [name, example, args],
   );
   return (
-    <div className="mcb" style={{ margin: 0, border: 0 }}>
+    <div className="mcb sb-unstyled" style={{ margin: 0, border: 0 }}>
       <Preview nodes={outputs.compiled.nodes} controls={false} minHeight={0} />
     </div>
   );

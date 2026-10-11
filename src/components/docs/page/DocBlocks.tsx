@@ -649,7 +649,7 @@ export function LivePreview({ of }: { of: string }) {
     [of],
   );
   return (
-    <div className="mcb" style={{ margin: 0 }}>
+    <div className="mcb sb-unstyled" style={{ margin: 0 }}>
       <Preview nodes={nodes} controls={false} minHeight={0} />
     </div>
   );

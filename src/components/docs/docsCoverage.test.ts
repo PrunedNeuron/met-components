@@ -149,6 +149,23 @@ describe("every contract is documented", () => {
   });
 });
 
+describe("builder preview", () => {
+  it("the dark preview applies the dark tokens to every component element", () => {
+    const css = readFileSync(
+      resolve(COMPONENTS_DIR, "docs/builder/builder.css"),
+      "utf8",
+    );
+    const rule = css.match(
+      /\.mcb-preview-stage\[data-theme="dark"\]\s*:is\(([^)]*)\)/,
+    );
+    const tags = (rule?.[1] ?? "")
+      .split(",")
+      .map((t) => t.trim())
+      .sort();
+    expect(tags).toEqual(publicContracts.map((c) => `met-${c.name}`).sort());
+  });
+});
+
 describe("every example works in all three formats", () => {
   it.each(allExamples().map(({ id, example }) => [id, example] as const))(
     "%s",

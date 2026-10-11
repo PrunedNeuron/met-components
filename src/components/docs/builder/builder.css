@@ -398,10 +398,43 @@ fieldset.mcb-seg {
   color: #1d2330;
 }
 
+/* "Dark" plays a site whose dark theme supplies the --met-color-* tokens
+ * (the components' theming contract; same values as the former Table
+ * DarkMode story) and declares color-scheme: dark. */
 .mcb-preview-stage[data-theme="dark"] {
-  background: #17171a;
-  color: #eceff4;
+  background: #111923;
+  color: #e9eef6;
   color-scheme: dark;
+}
+
+/* Set on the elements themselves, as a site does (Foundations: shadow-DOM
+ * components declare their token defaults on :host, which an ancestor's
+ * value cannot override). Light-DOM components read the same tokens. */
+.mcb-preview-stage[data-theme="dark"],
+.mcb-preview-stage[data-theme="dark"]
+  :is(
+    met-figure,
+    met-figure-grid,
+    met-math,
+    met-carousel,
+    met-carousel-slide,
+    met-tabs,
+    met-tab,
+    met-text,
+    met-project,
+    met-card-grid,
+    met-card,
+    met-card-section,
+    met-table,
+    met-cite,
+    met-bibliography,
+    met-reference,
+    met-xref
+  ) {
+  --met-color-text: #e9eef6;
+  --met-color-text-muted: #b0bccd;
+  --met-color-surface: #222c38;
+  --met-color-surface-elevated: #1b2632;
 }
 
 /* Preview content flows like a wiki page column: a plain block container

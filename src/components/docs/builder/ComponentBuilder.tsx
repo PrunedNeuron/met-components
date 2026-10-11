@@ -55,7 +55,7 @@ export function ComponentBuilder({
 
   return (
     <section
-      className="mcb"
+      className="mcb sb-unstyled"
       aria-label={`${d.title} ${title.toLowerCase()}`}
       data-component={name}
     >
@@ -242,7 +242,7 @@ function StaticExample({
   const unsupported = out.compiled.unsupported.length > 0;
   return (
     <section
-      className="mcb mcb--example"
+      className="mcb mcb--example sb-unstyled"
       aria-label={`Example: ${example.title}`}
     >
       <div className="mcb-header">
