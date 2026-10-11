@@ -28,7 +28,7 @@
 // manifest cares about - this file is for a completely different
 // consumer (a browser-tooling/editor author), not the DokuWiki plugin.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createServer } from "vite";
@@ -38,6 +38,14 @@ const ROOT = resolve(__dirname, "..");
 const DIST_DIR = resolve(ROOT, "dokuwiki-plugin/metcomponents/dist");
 const CEM_OUTPUT_PATH = resolve(DIST_DIR, "custom-elements.json");
 const VSCODE_OUTPUT_PATH = resolve(DIST_DIR, "html-custom-data.json");
+const JSX_DTS_OUTPUT_PATH = resolve(DIST_DIR, "met-components.d.ts");
+// The committed copy every generated React docs snippet is type-checked
+// against (scripts/check-docs-examples.mjs); `--check` (part of
+// `pnpm run check:generated`) fails when it is stale.
+const JSX_DTS_COMMITTED_PATH = resolve(
+  ROOT,
+  "src/components/docs/generated/met-components.d.ts",
+);
 
 const CEM_SCHEMA_VERSION = "1.0.0";
 const VSCODE_CUSTOM_DATA_VERSION = "1.1";
@@ -220,6 +228,8 @@ function contractToVscodeCustomDataTags(contract) {
   }));
 }
 
+let jsxDeclaration = "";
+
 async function loadContracts() {
   const server = await createServer({
     server: { middlewareMode: true },
@@ -235,6 +245,10 @@ async function loadContracts() {
     const { componentContracts } = await server.ssrLoadModule(
       "/src/contracts/registry.ts",
     );
+    const { generateJsxDeclaration } = await server.ssrLoadModule(
+      "/src/components/docs/model/jsxDeclaration.ts",
+    );
+    jsxDeclaration = generateJsxDeclaration(componentContracts);
     return componentContracts;
   } finally {
     await server.close();
@@ -254,6 +268,21 @@ export function browserContracts(contracts) {
 async function main() {
   const contracts = browserContracts(await loadContracts());
 
+  if (process.argv.includes("--check")) {
+    let committed = "";
+    try {
+      committed = readFileSync(JSX_DTS_COMMITTED_PATH, "utf8");
+    } catch {}
+    if (committed !== jsxDeclaration) {
+      console.error(
+        "src/components/docs/generated/met-components.d.ts is out of date - run `pnpm run editor-metadata:generate`.",
+      );
+      process.exit(1);
+    }
+    console.log("generate-editor-metadata: met-components.d.ts is current");
+    return;
+  }
+
   const cem = {
     schemaVersion: CEM_SCHEMA_VERSION,
     readme: "",
@@ -271,8 +300,11 @@ async function main() {
     VSCODE_OUTPUT_PATH,
     `${JSON.stringify(vscodeCustomData, null, 2)}\n`,
   );
+  writeFileSync(JSX_DTS_OUTPUT_PATH, jsxDeclaration);
+  mkdirSync(dirname(JSX_DTS_COMMITTED_PATH), { recursive: true });
+  writeFileSync(JSX_DTS_COMMITTED_PATH, jsxDeclaration);
   console.log(
-    `generate-editor-metadata: wrote ${contracts.length} component(s) to dist/custom-elements.json and dist/html-custom-data.json`,
+    `generate-editor-metadata: wrote ${contracts.length} component(s) to dist/custom-elements.json, dist/html-custom-data.json and met-components.d.ts`,
   );
 }
 

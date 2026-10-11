@@ -47,9 +47,11 @@ export default defineConfig({
     // always builds fresh (BROWSER_TEST_SKIP_BUILD unset there); locally,
     // set it only once you've just run `pnpm run build` yourself and want
     // to iterate on tests without rebuilding every time.
+    // The React harness (tests/browser/react-harness/) and the generated
+    // React docs snippets it executes are built alongside the bundle.
     command: process.env.BROWSER_TEST_SKIP_BUILD
       ? "node scripts/serve-browser-test-fixtures.mjs"
-      : "pnpm run build && node scripts/serve-browser-test-fixtures.mjs",
+      : "pnpm run build && pnpm run docs:snippets && pnpm run build:react-harness && node scripts/serve-browser-test-fixtures.mjs",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

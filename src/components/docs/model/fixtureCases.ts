@@ -1,0 +1,316 @@
+/**
+ * Targeted DokuWiki inputs for the differential fixtures (see
+ * tests/fixtures/docs/README.md) - edge cases of the met-components
+ * grammar and of the DokuWiki text subset the browser compiler ports.
+ * Every builder preset and documentation example is ALSO exported as a
+ * fixture input automatically (scripts/export-docs-fixture-inputs.mjs);
+ * this list covers what examples alone would not.
+ *
+ * `expect: "unsupported"` marks inputs the browser port deliberately does
+ * not reproduce: the test then asserts it is REPORTED as DokuWiki-only
+ * instead of compared.
+ */
+export type FixtureCase = {
+  id: string;
+  markup: string;
+  expect?: "supported" | "unsupported" | "parse-error";
+};
+
+export const FIXTURE_CASES: FixtureCase[] = [
+  // --- attributes & escaping ---
+  { id: "attr-basic", markup: '<met figure src="a.png" caption="x">' },
+  { id: "attr-wc-prefix", markup: "<wc figure src='a.png' caption='x'>" },
+  { id: "attr-bare-boolean", markup: '<met math tex="x" display>' },
+  {
+    id: "attr-explicit-false",
+    markup: '<met figure src="a.png" hide-lightbox-caption="false">',
+  },
+  {
+    id: "attr-escaping",
+    markup: `<met figure src="a.png" caption="A &amp; B <br> 'quoted' <strong>x</strong>">`,
+  },
+  {
+    id: "attr-single-quoted-with-double",
+    markup: `<met figure src='a.png' caption='See <a href="https://example.com">link</a>.'>`,
+  },
+  {
+    id: "attr-multiline",
+    markup:
+      '<met figure src="a.png"\n    caption="line one\nline two"\n    width="420">',
+  },
+  { id: "attr-uppercase-name", markup: '<met figure SRC="a.png" Caption="x">' },
+  {
+    id: "attr-duplicate",
+    markup: '<met figure src="a.png" caption="first" caption="second">',
+  },
+  {
+    id: "attr-onclick-dropped",
+    markup: '<met figure src="a.png" onclick="alert(1)" onmouseover="x">',
+  },
+  {
+    id: "attr-unsafe-src",
+    markup: '<met figure src="javascript:alert(1)" caption="x">',
+  },
+  {
+    id: "attr-data-src",
+    markup: '<met figure src="data:image/png;base64,AAAA" caption="x">',
+  },
+  {
+    id: "attr-unsafe-href",
+    markup: '<met figure src="a.png" href="javascript:alert(1)">',
+  },
+  {
+    id: "attr-data-href",
+    markup: '<met figure src="a.png" href="data:text/html,x">',
+  },
+  {
+    id: "attr-unsafe-srcset",
+    markup: '<met figure src="a.png" srcset="a.png 1x, javascript:x 2x">',
+  },
+  {
+    id: "attr-unknown-kept",
+    markup: '<met figure src="a.png" data-note="kept" mystery="1">',
+  },
+  {
+    id: "attr-gt-in-value",
+    markup: '<met figure src="a.png" caption="a > b">',
+  },
+  {
+    id: "images-json-sanitized",
+    markup: `<met figure-grid columns="2" images='[{"src":"a.png","href":"javascript:x"},{"src":"javascript:y","title":"T"},{"src":"b.png","srcset":"b.png 1x, javascript:z 2x"}]'>`,
+  },
+  {
+    id: "images-json-unicode",
+    markup: `<met figure-grid images='[{"src":"a.png","title":"Größe/Ø"}]'>`,
+  },
+
+  // --- leaf / inline ---
+  {
+    id: "inline-in-paragraph",
+    markup:
+      'See <met math tex="x^2"> and <met cite ref="smith2020"> in <met xref target="fig1">.',
+  },
+  { id: "inline-alone", markup: '<met math tex="\\frac{a}{b}" display>' },
+  {
+    id: "block-splits-paragraph",
+    markup: 'Before <met figure src="a.png"> after text\nnext line',
+  },
+  {
+    id: "two-figures",
+    markup: '<met figure src="a.png">\n\n<met figure src="b.png">',
+  },
+  {
+    id: "unknown-component",
+    markup: '<met unknown-widget foo="1">',
+    expect: "parse-error",
+  },
+
+  // --- figure body caption ---
+  {
+    id: "figure-body-caption",
+    markup:
+      '<met figure src="a.png">A **plain** <strong>bold</strong> caption with <met math tex="x"> and <a href="https://example.org">a link</a>.</met>',
+  },
+  {
+    id: "figure-body-caption-unsafe",
+    markup:
+      '<met figure src="a.png">Text <a href="javascript:x">bad</a> <script>x</script> <em onclick="x">em</em></met>',
+  },
+  { id: "figure-body-caption-empty", markup: '<met figure src="a.png"></met>' },
+
+  // --- containers ---
+  {
+    id: "figure-grid-composed",
+    markup:
+      '<met figure-grid columns="2">\n  <met figure src="a.png" title="A">\n  <met figure src="b.png" title="B">\n</met>',
+  },
+  {
+    id: "figure-grid-nested-grid",
+    markup:
+      '<met figure-grid columns="1">\n  <met figure-grid columns="2">\n    <met figure src="a.png">\n    <met figure src="b.png">\n  </met>\n  <met figure src="c.png">\n</met>',
+  },
+  {
+    id: "figure-grid-legacy-in-composed",
+    markup: `<met figure-grid>\n  <met figure-grid images='[{"src":"a.png"}]'>\n  <met figure src="b.png">\n</met>`,
+  },
+  {
+    id: "container-stray-text",
+    markup:
+      '<met figure-grid>\n  stray words\n  <met figure src="a.png">\n</met>',
+  },
+  {
+    id: "container-invalid-child-unwrap",
+    markup:
+      '<met carousel>\n  <met figure src="a.png">\n  <met carousel-slide src="b.png"></met>\n</met>',
+  },
+  {
+    id: "container-unclosed",
+    markup: '<met figure-grid>\n  <met figure src="a.png">',
+    expect: "parse-error",
+  },
+  {
+    id: "carousel-rich",
+    markup:
+      '<met carousel label="Highlights" autoplay="false">\n  <met carousel-slide src="a.png" title="One">Caption with <strong>bold</strong> & "quotes".</met>\n  <met carousel-slide src="b.png" title="Two" caption="attr caption"></met>\n  <met carousel-slide src="c.png" caption="ignored">Body wins</met>\n</met>',
+  },
+  // A rich child without its own close claims the container's `</met>` (rich.php's `.*?</met>`).
+  {
+    id: "carousel-slide-unclosed",
+    markup: '<met carousel>\n  <met carousel-slide src="a.png">\n</met>',
+    expect: "parse-error",
+  },
+  {
+    id: "card-grid-nested",
+    markup:
+      '<met card-grid columns="2">\n<met card title="Alpha" image="a.png" href="https://example.org">\n<met card-section label="Period">\n2021-2023\n</met>\n<met card-section>\nA **summary** paragraph.\n</met>\n</met>\n<met card title="Beta">\n<met card-section variant="metadata" label="Lead">\nDr. Example\n</met>\n</met>\n</met>',
+  },
+  {
+    id: "bibliography",
+    markup:
+      'As shown by <met cite ref="smith2020"> and <met cite ref="doe2019" mode="narrative">.\n\n<met bibliography label="References">\n<met reference id="smith2020" author-short="Smith" year="2020" authors="Smith, J." publication-title="Riming in clouds" container-title="J. Atmos. Sci." doi="10.1000/xyz">\nSmith, J. (2020). Riming in clouds.\n</met>\n<met reference id="doe2019" author-short="Doe" year="2019">\n</met>\n</met>',
+  },
+
+  // --- flow ---
+  {
+    id: "tabs-flow",
+    markup:
+      '<met tabs label="Results">\n<met tab id="a" label="Alpha">\nSome **bold** and //italic// text with \'\'code\'\' and [[https://example.org|a link]].\n\nSecond paragraph with <met math tex="e_s">.\n\n  * item one\n  * item two\n    * nested\n  - ordered?\n</met>\n<met tab id="b" label="Beta" disabled>\n=== Heading ===\nMore text\n</met>\n</met>',
+  },
+  {
+    id: "tab-figure-steals-close",
+    markup:
+      '<met tabs>\n<met tab id="x" label="X">\n<met figure src="b.png">\n</met>\n<met tab id="y" label="Y">\nPara\n</met>\n</met>',
+    expect: "parse-error",
+  },
+  {
+    id: "tab-figure-blank-line",
+    markup:
+      '<met tabs>\n<met tab id="x" label="X">\n<met figure src="b.png">\n\n</met>\n<met tab id="y" label="Y">\nPara\n</met>\n</met>',
+  },
+  {
+    id: "tab-invalid-outside-tabs",
+    markup:
+      '<met figure-grid>\n<met tab id="x" label="X">\nhidden text <met figure src="a.png">\n\n</met>\n</met>',
+  },
+  {
+    id: "text-flow",
+    markup:
+      '<met text align="center" wrap="balance">\nCentered **text** with a line\\\\ break.\n</met>',
+  },
+  {
+    id: "project-flow",
+    markup:
+      '<met project layout="article" width="reading">\n===== Overview =====\nIntro paragraph.\n\n==== Details ====\nMore.\n</met>',
+  },
+  {
+    id: "headings-sections",
+    markup:
+      "===== First =====\nText one.\n\n==== Sub ====\nText two.\n\n===== First =====\nDuplicate title.\n\n====== Deep ======\nLevel 1? no.",
+  },
+  {
+    id: "headings-in-flow",
+    markup: "<met text>\n===== Inside =====\nBody\n</met>\n\nAfter",
+  },
+
+  // --- typography subset ---
+  {
+    id: "typography",
+    markup:
+      'He said "hello" -- then (c) 640x480 HTML and CSS... => done <- back. A "x" and "y".',
+  },
+  { id: "typography-quotes-format", markup: 'A "**bold**" quote and "plain".' },
+  {
+    id: "formatting-nested",
+    markup:
+      "**bold //bold-italic// bold** __under__ <sub>2</sub> <sup>3</sup> <del>gone</del>",
+  },
+  { id: "linebreaks", markup: "one\\\\ two\\\\\nthree" },
+  {
+    id: "external-links",
+    markup:
+      "[[https://example.org]] and [[https://example.org/a?b=1&c=2|Label & more]] and [[ftp://files.example.org|files]].",
+  },
+  {
+    id: "acronym-boundaries",
+    markup: "HTML5 vs HTML, xHTML and (HTML) and HTML.",
+  },
+  { id: "smiley", markup: "Nice :-) FIXME", expect: "unsupported" },
+  {
+    id: "bare-url",
+    markup: "Visit https://example.org now",
+    expect: "unsupported",
+  },
+  {
+    id: "internal-link",
+    markup: "See [[wiki:syntax|syntax]].",
+    expect: "unsupported",
+  },
+  { id: "media", markup: "{{wiki:dokuwiki-128.png}}", expect: "unsupported" },
+  {
+    id: "unclosed-bold",
+    markup: "Unclosed **bold here",
+    expect: "unsupported",
+  },
+  {
+    id: "preformatted",
+    markup: "  indented code\n  block",
+    expect: "unsupported",
+  },
+
+  // --- lists & legacy tables ---
+  {
+    id: "lists",
+    markup:
+      '  * one\n  * two **bold**\n    * nested <met math tex="y">\n  * three\n\n  - first\n  - second',
+  },
+  {
+    id: "wiki-table",
+    markup:
+      "^ H1 ^ H2 ^ H3 ^\n| a | b | c |\n|  right|left  |  center  |\n| span || x |\n| y | ::: | z |",
+  },
+  {
+    id: "wiki-table-row-header",
+    markup: "^ Label | a | b |\n^ Other | c | d |",
+  },
+  {
+    id: "wiki-table-inline",
+    markup:
+      '^ Quantity ^ Value ^\n| $K_{DP}$ | <met math tex="2^\\circ"> per km |\n| **bold** | [[https://example.org|link]] |',
+  },
+  {
+    id: "met-table-legacy",
+    markup:
+      '<met table variant="academic" caption="Legacy table">\n^ A ^ B ^\n| 1 | 2 |\n</met>',
+  },
+
+  // --- composed table ---
+  {
+    id: "table-composed",
+    markup:
+      '<met table caption="Composed" striped>\n<met table-head>\n<met table-row>\n<met table-cell header scope="col">Name</met>\n<met table-cell header scope="col" align="right">Value</met>\n</met>\n</met>\n<met table-body>\n<met table-row>\n<met table-cell header scope="row">Alpha</met>\n<met table-cell align="right" colspan="1">1.0 "x" -- y</met>\n</met>\n<met table-row>\n<met table-cell header scope="row" rowspan="2">Beta</met>\n<met table-cell nowrap background="#eef" text-color="rgb(0, 0, 0)" width="8rem" valign="top">**2.0** <met math tex="x"></met>\n</met>\n</met>\n</met>\n<met table-foot>\n<met table-row>\n<met table-cell colspan="2">Footer</met>\n</met>\n</met>\n</met>',
+  },
+  {
+    id: "table-cell-invalid-attrs",
+    markup:
+      '<met table>\n<met table-body>\n<met table-row>\n<met table-cell colspan="0" rowspan="x" scope="col" align="middle" valign="center" width="wide" background="url(x)" text-color="red;" foo="1" onclick="x">x</met>\n</met>\n</met>\n</met>',
+  },
+  {
+    id: "table-missing-body",
+    markup:
+      "<met table>\n<met table-head>\n<met table-row>\n<met table-cell header>H</met>\n</met>\n</met>\n</met>",
+  },
+  {
+    id: "table-part-outside",
+    markup: "<met table-row>\n<met table-cell>x</met>\n</met>",
+  },
+  {
+    id: "table-stray-text",
+    markup:
+      "<met table>\nstray\n<met table-body>\n<met table-row>\n<met table-cell>x</met>\n</met>\n</met>\n</met>",
+  },
+  {
+    id: "table-in-figure-grid",
+    markup:
+      "<met figure-grid>\n<met table>\n<met table-body>\n<met table-row>\n<met table-cell>x</met>\n</met>\n</met>\n</met>\n</met>",
+  },
+];

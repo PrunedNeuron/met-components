@@ -1,0 +1,11 @@
+// Type-checks the generated React docs snippets (scripts/check-docs-examples.mjs)
+// against the generated met-components JSX declaration - and nothing else, so
+// a snippet can only compile through the documented integration surface.
+{
+  "extends": "../../../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": []
+  },
+  "include": ["met-components.d.ts", "snippets/*.tsx"]
+}
