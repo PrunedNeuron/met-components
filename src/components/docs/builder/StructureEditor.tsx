@@ -47,11 +47,19 @@ export function StructureEditor({
   const visible = listNodes(doc).filter(
     (n) => !componentInfo(n.node.name)?.partOf,
   );
+  const nodeKeys = new Set(listNodes(doc).map((n) => pathKey(n.path)));
   const selectedKey = selected ? pathKey(selected) : "";
   return (
     <ul className="mcb-tree" aria-label="Components in this example">
       {visible.map(({ path, node }) => {
-        const depth = path.filter((s) => s.kind !== "inline").length - 1;
+        // Nesting depth: how many of this node's ancestors are components.
+        const depth = path.reduce(
+          (d, _, i) =>
+            i < path.length - 1 && nodeKeys.has(pathKey(path.slice(0, i + 1)))
+              ? d + 1
+              : d,
+          0,
+        );
         const parentPath = path.slice(0, -1);
         const last = path.at(-1);
         const parent = listNodes(doc).find(
@@ -231,29 +239,48 @@ export function BodyEditor({
       return;
     }
     if (body.type === "flow") {
-      if (/<\/met>/.test(text)) {
-        setError(
-          "A </met> inside panel content would close this component early.",
-        );
-        return;
-      }
-      const parsed = parseDokuWiki(text.trim() === "" ? "\n" : text);
       if (text.trim() === "") {
         setError(null);
         onChange({ type: "flow", blocks: [] });
         return;
       }
+      // Parsed inside its own component, as on the page: nested containers
+      // bring their own </met>, but a </met> that closes this component
+      // early leaves content after it - which is rejected, not dropped.
+      const parsed = parseDokuWiki(`<met ${node.name}>\n${text}\n</met>`);
       if (!parsed.ok) {
         setError(parsed.diagnostics.map((d) => d.message).join(" "));
         return;
       }
+      const [only, ...rest] = parsed.doc.blocks;
+      if (
+        rest.length > 0 ||
+        only?.type !== "component" ||
+        only.node.name !== node.name ||
+        only.node.body?.type !== "flow"
+      ) {
+        setError(
+          `A </met> here would close this ${node.name} early; the content after it would fall outside.`,
+        );
+        return;
+      }
       setError(null);
-      onChange({ type: "flow", blocks: parsed.doc.blocks });
+      onChange({ type: "flow", blocks: only.node.body.blocks });
+      return;
+    }
+    // A </met> would end the cell early on a real page; the rest would be
+    // lost, so it is rejected rather than silently cut.
+    if (/<\/met>/.test(text)) {
+      setError("A </met> would close this cell early.");
       return;
     }
     const parsed = parseDokuWiki(`<met table-cell>${text}</met>`);
     const first = parsed.ok ? parsed.doc.blocks[0] : undefined;
-    if (first?.type !== "component" || first.node.body?.type !== "phrasing") {
+    if (
+      (parsed.ok && parsed.doc.blocks.length !== 1) ||
+      first?.type !== "component" ||
+      first.node.body?.type !== "phrasing"
+    ) {
       setError(
         parsed.ok
           ? "Cell content must be inline text."

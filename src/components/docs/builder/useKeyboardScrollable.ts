@@ -17,7 +17,15 @@ export function useKeyboardScrollable(
   useEffect(() => {
     const host = root.current;
     if (!host) return;
-    const marked = new WeakSet<HTMLElement>();
+    // Only attributes this effect added are ever removed: an element that
+    // was focusable on its own keeps its tabindex.
+    const marked = new Set<HTMLElement>();
+    const unmark = (el: HTMLElement) => {
+      el.removeAttribute("tabindex");
+      el.removeAttribute("role");
+      el.removeAttribute("aria-label");
+      marked.delete(el);
+    };
     const update = () => {
       const targets = selector
         ? [...host.querySelectorAll<HTMLElement>(selector)]
@@ -32,10 +40,7 @@ export function useKeyboardScrollable(
           el.setAttribute("aria-label", label);
           marked.add(el);
         } else if (!overflows && marked.has(el)) {
-          el.removeAttribute("tabindex");
-          el.removeAttribute("role");
-          el.removeAttribute("aria-label");
-          marked.delete(el);
+          unmark(el);
         }
       }
     };
@@ -48,6 +53,9 @@ export function useKeyboardScrollable(
     return () => {
       resize?.disconnect();
       mutations.disconnect();
+      // A restarted effect (a new label, say) must find the elements as
+      // they were, or it would neither relabel nor ever release them.
+      for (const el of [...marked]) unmark(el);
     };
   }, [root, label, selector]);
 }

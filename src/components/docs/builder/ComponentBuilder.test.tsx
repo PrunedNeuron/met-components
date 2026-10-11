@@ -265,4 +265,127 @@ describe("ComponentBuilder", () => {
     expect(wide?.textContent).toBe("wide");
     expect(wide?.hasAttribute("colspan")).toBe(false);
   });
+
+  it("the image-list editor keeps an explicitly empty alt, and can remove it", () => {
+    render(<ComponentBuilder name="figure-grid" />);
+    fireEvent.click(screen.getByRole("button", { name: "Legacy images JSON" }));
+    const alt = within(field("images")).getAllByLabelText(
+      "alt",
+    )[0] as HTMLInputElement;
+    fireEvent.change(alt, { target: { value: "" } });
+    const json = () =>
+      JSON.parse(
+        preview().querySelector("met-figure-grid")?.getAttribute("images") ??
+          "[]",
+      );
+    expect(json()[0].alt).toBe("");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Remove alt from image 1" }),
+    );
+    expect("alt" in json()[0]).toBe(false);
+  });
+
+  it("removing the last column also narrows rows covered by a rowspan", async () => {
+    render(<ComponentBuilder name="table" />);
+    await editSource(
+      [
+        "<met table>",
+        "<met table-body>",
+        "<met table-row>",
+        '<met table-cell rowspan="2">a</met>',
+        "<met table-cell>b</met>",
+        "<met table-cell>c</met>",
+        "</met>",
+        "<met table-row>",
+        "<met table-cell>d</met>",
+        "<met table-cell>e</met>",
+        "</met>",
+        "</met>",
+        "</met>",
+      ].join("\n"),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Remove last column" }));
+    const rows = [...preview().querySelectorAll("tbody tr")].map((r) =>
+      [...r.querySelectorAll("td")].map((c) => c.textContent),
+    );
+    expect(rows).toEqual([["a", "b"], ["d"]]);
+  });
+
+  it("the selection follows a child that is moved", () => {
+    render(<ComponentBuilder name="carousel" />);
+    const tree = screen.getByRole("list", {
+      name: /Components in this example/,
+    });
+    fireEvent.click(
+      within(tree).getAllByRole("button", {
+        name: /^Carousel slide/,
+      })[0] as HTMLElement,
+    );
+    const slides = () => [...preview().querySelectorAll("met-carousel-slide")];
+    const first = slides()[0]?.getAttribute("title");
+    const second = slides()[1]?.getAttribute("title");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Move Carousel slide 1 down" }),
+    );
+    fireEvent.change(within(field("title")).getByRole("textbox"), {
+      target: { value: "Moved" },
+    });
+    expect(slides()[1]?.getAttribute("title")).toBe("Moved");
+    expect(slides()[0]?.getAttribute("title")).toBe(second);
+    expect(first).not.toBe(second);
+  });
+
+  it("cell content with a </met> is rejected, never cut short", () => {
+    render(<ComponentBuilder name="table" />);
+    fireEvent.click(
+      screen.getAllByRole("button", {
+        name: /^Cell 1\.1 \(body\)/,
+      })[0] as HTMLElement,
+    );
+    const before = preview().querySelector(
+      "tbody tr td, tbody tr th",
+    )?.textContent;
+    fireEvent.change(screen.getByRole("textbox", { name: /Cell content/ }), {
+      target: { value: "before</met>after" },
+    });
+    expect(screen.getByText(/close this cell early/)).toBeTruthy();
+    expect(
+      preview().querySelector("tbody tr td, tbody tr th")?.textContent,
+    ).toBe(before);
+  });
+
+  it("flow content may nest containers, but a </met> that escapes is rejected", () => {
+    render(<ComponentBuilder name="tabs" />);
+    const tree = screen.getByRole("list", {
+      name: /Components in this example/,
+    });
+    fireEvent.click(
+      within(tree).getAllByRole("button", { name: /^Tab / })[0] as HTMLElement,
+    );
+    const editor = screen.getByRole("textbox", {
+      name: /Content \(DokuWiki markup\)/,
+    });
+    fireEvent.change(editor, {
+      target: {
+        value: 'Intro\n\n<met figure-grid>\n<met figure src="a.png">\n</met>',
+      },
+    });
+    expect(
+      preview().querySelector("met-tab met-figure-grid met-figure"),
+    ).not.toBeNull();
+    fireEvent.change(editor, { target: { value: "a\n</met>\nafter" } });
+    expect(screen.getByText(/close this tab early/)).toBeTruthy();
+    // The last valid content stays.
+    expect(preview().querySelector("met-tab met-figure-grid")).not.toBeNull();
+  });
 });
+
+async function editSource(text: string) {
+  fireEvent.click(screen.getByRole("button", { name: "Edit source" }));
+  await act(async () => {
+    fireEvent.change(screen.getByRole("textbox", { name: "DokuWiki source" }), {
+      target: { value: text },
+    });
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Done editing" }));
+}

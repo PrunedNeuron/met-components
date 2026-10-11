@@ -56,9 +56,51 @@ function cellText(c: DocNode): string {
     : "";
 }
 
-/** Width of a row in grid columns (sum of colspans). */
-const rowWidth = (r: DocNode) =>
-  childrenOf(r).reduce((w, c) => w + spanOf(c), 0);
+const rowspanOf = (c: DocNode) =>
+  Math.max(1, Number.parseInt(c.attrs.rowspan ?? "1", 10) || 1);
+
+type PlacedCell = {
+  /** Body index of the row and of the cell (paths). */
+  rowIndex: number;
+  cellIndex: number;
+  /** First logical column, and how many it spans. */
+  col: number;
+  span: number;
+};
+
+/**
+ * Lays a section's cells out on the logical grid the way an HTML table
+ * does: each cell takes the next column not already occupied by a cell
+ * spanning down from an earlier row. Returns the placed cells and each
+ * row's logical width (including columns covered from above).
+ */
+function layoutSection(section: DocNode): {
+  cells: PlacedCell[];
+  widths: number[];
+} {
+  const occupied: boolean[][] = [];
+  const cells: PlacedCell[] = [];
+  const rows = indexedChildren(section);
+  rows.forEach(({ node: row, index: rowIndex }, r) => {
+    occupied[r] ??= [];
+    let col = 0;
+    for (const { node: cell, index: cellIndex } of indexedChildren(row)) {
+      while (occupied[r]?.[col]) col++;
+      const span = spanOf(cell);
+      const down = Math.min(rowspanOf(cell), rows.length - r);
+      for (let dr = 0; dr < down; dr++) {
+        occupied[r + dr] ??= [];
+        for (let dc = 0; dc < span; dc++) {
+          (occupied[r + dr] as boolean[])[col + dc] = true;
+        }
+      }
+      cells.push({ rowIndex, cellIndex, col, span });
+      col += span;
+    }
+  });
+  const widths = rows.map((_, r) => (occupied[r] ?? []).length);
+  return { cells, widths };
+}
 
 /**
  * The composed `<met table>` as an editable grid: head, body and foot
@@ -89,7 +131,7 @@ export function TableEditor({
   const columns = Math.max(
     1,
     ...sections.flatMap((s) =>
-      s.type === "node" ? childrenOf(s).map(rowWidth) : [],
+      s.type === "node" ? layoutSection(s).widths : [],
     ),
   );
 
@@ -163,37 +205,35 @@ export function TableEditor({
     replace(next);
   };
 
-  // Removes the last grid column: in each full-width row, the cell
-  // covering it loses one column of span, or is removed if it spans one.
+  // Removes the last logical column: every cell covering it - including
+  // one spanning down from an earlier row - loses one column of span, or
+  // is removed if it spans one. Removals run from the last cell back, so
+  // earlier indexes stay valid.
   const removeLastColumn = () => {
     if (columns <= 1) return;
+    const last = columns - 1;
     let next = doc;
     sections.forEach((s, si) => {
       if (s.type !== "node") return;
-      indexedChildren(s).forEach(({ node: r, index: ri }) => {
-        if (rowWidth(r) < columns) return;
-        const last = indexedChildren(r).at(-1);
-        if (!last) return;
+      const covering = layoutSection(s)
+        .cells.filter((c) => c.col <= last && last < c.col + c.span)
+        .sort((a, b) => b.rowIndex - a.rowIndex || b.cellIndex - a.cellIndex);
+      for (const c of covering) {
         const rowPath: NodePath = [
           ...tablePath,
           { kind: "child", index: si },
-          { kind: "child", index: ri },
-        ];
-        const span = spanOf(last.node);
-        const cellPath: NodePath = [
-          ...rowPath,
-          { kind: "child", index: last.index },
+          { kind: "child", index: c.rowIndex },
         ];
         next =
-          span > 1
+          c.span > 1
             ? setAttr(
                 next,
-                cellPath,
+                [...rowPath, { kind: "child", index: c.cellIndex }],
                 "colspan",
-                span === 2 ? undefined : String(span - 1),
+                c.span === 2 ? undefined : String(c.span - 1),
               )
-            : removeChild(next, rowPath, last.index);
-      });
+            : removeChild(next, rowPath, c.cellIndex);
+      }
     });
     replace(next);
   };

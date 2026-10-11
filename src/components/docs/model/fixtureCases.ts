@@ -21,6 +21,59 @@ export const FIXTURE_CASES: FixtureCase[] = [
   { id: "attr-basic", markup: '<met figure src="a.png" caption="x">' },
   { id: "attr-wc-prefix", markup: "<wc figure src='a.png' caption='x'>" },
   { id: "attr-bare-boolean", markup: '<met math tex="x" display>' },
+  // A block leaf component where only inline content is allowed: real PHP
+  // decides whether it is a live element or literal text.
+  {
+    id: "leaf-in-composed-cell",
+    markup:
+      '<met table>\n<met table-body>\n<met table-row>\n<met table-cell>a <met figure src="a.png"> b</met>\n</met>\n</met>\n</met>',
+  },
+  {
+    id: "leaf-in-list-item",
+    markup: '  * a <met figure src="a.png"> b',
+    expect: "unsupported",
+  },
+  {
+    id: "leaf-in-wiki-cell",
+    markup: '| a <met figure src="a.png"> b | c |',
+    expect: "unsupported",
+  },
+  {
+    id: "leaf-in-bold",
+    markup: 'x **a <met figure src="a.png"> b** y',
+    expect: "unsupported",
+  },
+  // parse_url's host:port reading of "scheme:digits" decides isSafeUrl:
+  // only 1-5 digits then `/` or the end are a port; `?`/`#` keep the scheme.
+  {
+    id: "url-scheme-port-query",
+    markup:
+      '<met figure src="a.png" href="javascript:1?alert(1):0" caption="x">',
+  },
+  {
+    id: "url-scheme-port-fragment",
+    markup: '<met figure src="a.png" href="javascript:1#x" caption="x">',
+  },
+  {
+    id: "url-scheme-host-port",
+    markup: '<met figure src="a.png" href="javascript:12" caption="x">',
+  },
+  {
+    id: "url-scheme-host-port-path",
+    markup: '<met figure src="a.png" href="javascript:12/x" caption="x">',
+  },
+  {
+    id: "url-scheme-port-overflow",
+    markup: '<met figure src="a.png" href="javascript:65536" caption="x">',
+  },
+  {
+    id: "url-scheme-six-digits",
+    markup: '<met figure src="a.png" href="javascript:123456" caption="x">',
+  },
+  {
+    id: "url-scheme-mailto-port-query",
+    markup: '<met figure src="a.png" href="mailto:12?subject=x" caption="x">',
+  },
   // An explicitly empty value is not an omission: alt="" marks an image
   // as having no text alternative, which the builder must be able to write.
   { id: "attr-empty-alt", markup: '<met figure src="a.png" alt="">' },

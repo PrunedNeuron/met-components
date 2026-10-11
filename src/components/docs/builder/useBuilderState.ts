@@ -7,6 +7,7 @@ import {
   moveChild,
   type NodePath,
   nodeAt,
+  pathKey,
   removeChild,
   setAttr,
   setBody,
@@ -39,7 +40,12 @@ export type BuilderState = {
 
 type Action =
   | { type: "load"; doc: DocDocument; presetId: string | null; focus?: string }
-  | { type: "edit"; doc: DocDocument }
+  | {
+      type: "edit";
+      doc: DocDocument;
+      /** How a structural edit moves the selected node's path. */
+      remap?: (selected: NodePath) => NodePath | null;
+    }
   | { type: "source"; text: string }
   | { type: "select"; path: NodePath | null }
   | { type: "reset"; focus?: string };
@@ -61,6 +67,10 @@ function reducer(state: BuilderState, action: Action): BuilderState {
       return {
         ...state,
         doc: action.doc,
+        selected:
+          state.selected && action.remap
+            ? action.remap(state.selected)
+            : state.selected,
         source: null,
         sourceDiagnostics: [],
         presetId: null,
@@ -153,8 +163,15 @@ export function useBuilderState(
   );
 
   const edit = useCallback(
-    (fn: (doc: DocDocument) => DocDocument) =>
-      dispatch({ type: "edit", doc: fn(state.doc) }),
+    (
+      fn: (doc: DocDocument) => DocDocument,
+      remap?: (selected: NodePath) => NodePath | null,
+    ) =>
+      dispatch({
+        type: "edit",
+        doc: fn(state.doc),
+        ...(remap ? { remap } : {}),
+      }),
     [state.doc],
   );
 
@@ -165,17 +182,62 @@ export function useBuilderState(
       setBody: (path: NodePath, body: DocNode["body"]) =>
         edit((d) => setBody(d, path, body)),
       insertChild: (path: NodePath, index: number, child: DocNode) =>
-        edit((d) => insertChild(d, path, index, child)),
+        edit(
+          (d) => insertChild(d, path, index, child),
+          remapChild(path, (k) => (k >= index ? k + 1 : k)),
+        ),
       removeChild: (path: NodePath, index: number) =>
-        edit((d) => removeChild(d, path, index)),
+        edit(
+          (d) => removeChild(d, path, index),
+          remapChild(path, (k) => (k === index ? null : k > index ? k - 1 : k)),
+        ),
       moveChild: (path: NodePath, from: number, to: number) =>
-        edit((d) => moveChild(d, path, from, to)),
+        edit(
+          (d) => moveChild(d, path, from, to),
+          remapChild(path, (k) => {
+            if (k === from) return to;
+            if (from < to && k > from && k <= to) return k - 1;
+            if (to < from && k >= to && k < from) return k + 1;
+            return k;
+          }),
+        ),
       duplicateChild: (path: NodePath, index: number) =>
-        edit((d) => duplicateChild(d, path, index)),
+        edit(
+          (d) => duplicateChild(d, path, index),
+          remapChild(path, (k) => (k > index ? k + 1 : k)),
+        ),
       replace: (doc: DocDocument) => edit(() => doc),
     }),
     [edit],
   );
 
   return { state, outputs, selectedNode, actions, ops };
+}
+
+/**
+ * The selection follows the node it pointed at through an edit of
+ * `parent`'s children: `map` turns the old child index into the new one,
+ * or null when that child was removed (the parent is selected instead).
+ * Selections elsewhere are unchanged.
+ */
+function remapChild(
+  parent: NodePath,
+  map: (index: number) => number | null,
+): (selected: NodePath) => NodePath | null {
+  return (selected) => {
+    const step = selected[parent.length];
+    if (
+      step?.kind !== "child" ||
+      pathKey(selected.slice(0, parent.length)) !== pathKey(parent)
+    ) {
+      return selected;
+    }
+    const index = map(step.index);
+    if (index === null) return parent.length ? parent : null;
+    return [
+      ...parent,
+      { kind: "child", index },
+      ...selected.slice(parent.length + 1),
+    ];
+  };
 }

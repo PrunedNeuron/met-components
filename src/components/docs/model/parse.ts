@@ -858,8 +858,20 @@ class Parser {
     return { header, inlines: inner.inlines, padLeft, padRight };
   }
 
-  /** Inline-parses `src[start, end)`, resolving inline met tags. */
-  parseInlineSource(start: number, end: number): InlineParse {
+  /**
+   * Inline-parses `src[start, end)`, resolving inline met tags. A block
+   * leaf tag (`<met figure>`) is not inline content: a composed table cell
+   * (syntax/cell.php) only enters the inline mode, so DokuWiki prints the
+   * tag as literal text there (`leaf: "text"`); in list items and legacy
+   * table cells DokuWiki renders a block figure that breaks the
+   * surrounding markup, which this port reports as unsupported. Both are
+   * pinned by the leaf-in-* docs fixtures.
+   */
+  parseInlineSource(
+    start: number,
+    end: number,
+    leaf: "text" | "unsupported" = "unsupported",
+  ): InlineParse {
     const { src } = this;
     let text = "";
     const nodes: DocNode[] = [];
@@ -869,13 +881,16 @@ class Parser {
         const tag = matchTag(src, i);
         if (tag && tag.end <= end) {
           const mode = modeForTag(src, tag);
-          if (mode === "inline" || mode === "leaf") {
+          if (mode === "inline") {
             text += String.fromCharCode(PLACEHOLDER_BASE + nodes.length);
             nodes.push(this.leafNode(tag));
             i = tag.end;
             continue;
           }
-          return { ok: false, reason: "block component in inline content" };
+          if (mode !== "leaf" || leaf === "unsupported") {
+            return { ok: false, reason: "block component in inline content" };
+          }
+          // Literal text: fall through and copy the tag character by character.
         }
       }
       text += src[i];
@@ -954,7 +969,7 @@ class Parser {
       case "cell": {
         const close = this.findCellClose(tag.end);
         const n = this.leafNode(tag);
-        const inline = this.parseInlineSource(tag.end, close);
+        const inline = this.parseInlineSource(tag.end, close, "text");
         let body: DocBody;
         if (inline.ok) {
           body = { type: "phrasing", inlines: trimInlines(inline.inlines) };

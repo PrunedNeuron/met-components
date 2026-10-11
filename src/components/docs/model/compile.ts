@@ -49,22 +49,28 @@ export type CompileResult = {
 /** `isSafeUrl()` - relative or http/https/mailto (+ data for images). */
 export function isSafeUrl(value: string, allowData: boolean): boolean {
   const scheme = phpUrlScheme(value);
+  // parse_url() failed: PHP's strtolower(false) is "", not an allowed scheme.
+  if (scheme === false) return false;
   if (scheme === null || scheme === "") return true;
   const allowed = ["http", "https", "mailto", ...(allowData ? ["data"] : [])];
   return allowed.includes(scheme.toLowerCase());
 }
 
 /**
- * The scheme PHP's `parse_url($v, PHP_URL_SCHEME)` reports: the text
- * before the first `:` when it is a valid scheme (letter followed by
- * letters/digits/`+.-`) and the remainder is not just a port number.
+ * The scheme PHP's `parse_url($v, PHP_URL_SCHEME)` reports
+ * (php_url_parse_ex2): the text before the first `:` when it is a valid
+ * scheme (a letter, then letters/digits/`+.-`) - except that 1-5 digits
+ * followed by `/` or the end of the string are read as "host:port" (no
+ * scheme), and such a port above 65535 makes parse_url fail (`false`).
+ * Digits followed by `?` or `#` (`javascript:1?alert(1)`) keep the scheme.
+ * Pinned against real PHP by the url-scheme-* docs fixtures.
  */
-function phpUrlScheme(value: string): string | null {
-  const m = value.match(/^([a-zA-Z][a-zA-Z0-9+.-]*):(.*)$/s);
+function phpUrlScheme(value: string): string | null | false {
+  const m = value.match(/^([a-zA-Z][a-zA-Z0-9+.-]*):([\s\S]*)$/);
   if (!m) return null;
   const rest = m[2] as string;
-  // parse_url treats "host:123" (all digits after the colon) as host:port.
-  if (/^\d+(?:[/?#]|$)/.test(rest)) return null;
+  const port = rest.match(/^(\d{1,5})(?:\/|$)/);
+  if (port) return Number(port[1]) > 65535 ? false : null;
   return m[1] as string;
 }
 

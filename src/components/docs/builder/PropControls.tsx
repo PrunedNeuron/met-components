@@ -599,27 +599,52 @@ function ImageListEditor({
           }}
         >
           <legend className="mcb-section-title">Image {i + 1}</legend>
-          {IMAGE_FIELDS.map((f) => (
-            <label key={f} className="mcb-row" style={{ marginBottom: 4 }}>
-              <span className="mcb-label" style={{ width: "4.2rem" }}>
-                {f}
-              </span>
-              <input
-                className="mcb-input"
-                value={typeof img[f] === "string" ? (img[f] as string) : ""}
-                onChange={(e) => {
-                  const next = list.map((x, j) => {
-                    if (j !== i) return x;
-                    const copy = { ...x };
-                    if (e.target.value === "") delete copy[f];
-                    else copy[f] = e.target.value;
-                    return copy;
-                  });
-                  write(next);
-                }}
-              />
-            </label>
-          ))}
+          {IMAGE_FIELDS.map((f) => {
+            // Each entry's fields work like the scalar controls: alt keeps
+            // an explicit "" (an intentionally empty text alternative,
+            // unlike an omitted alt, which is derived from title/caption);
+            // other fields are dropped when emptied.
+            const update = (value: string | undefined) =>
+              write(
+                list.map((x, j) => {
+                  if (j !== i) return x;
+                  const copy = { ...x };
+                  if (value === undefined) delete copy[f];
+                  else copy[f] = value;
+                  return copy;
+                }),
+              );
+            return (
+              <div key={f} className="mcb-row" style={{ marginBottom: 4 }}>
+                <label className="mcb-row" style={{ flex: 1, minWidth: 0 }}>
+                  <span className="mcb-label" style={{ width: "4.2rem" }}>
+                    {f}
+                  </span>
+                  <input
+                    className="mcb-input"
+                    value={typeof img[f] === "string" ? (img[f] as string) : ""}
+                    onChange={(e) =>
+                      update(
+                        e.target.value === "" && f !== "alt"
+                          ? undefined
+                          : e.target.value,
+                      )
+                    }
+                  />
+                </label>
+                {f === "alt" && "alt" in img && (
+                  <button
+                    type="button"
+                    className="mcb-button mcb-button--quiet"
+                    aria-label={`Remove alt from image ${i + 1}`}
+                    onClick={() => update(undefined)}
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+            );
+          })}
           <div className="mcb-row">
             <button
               type="button"

@@ -776,6 +776,25 @@
     "expect": "unsupported"
   },
   {
+    "id": "leaf-in-bold",
+    "markup": "x **a <met figure src=\"a.png\"> b** y",
+    "expect": "unsupported"
+  },
+  {
+    "id": "leaf-in-composed-cell",
+    "markup": "<met table>\n<met table-body>\n<met table-row>\n<met table-cell>a <met figure src=\"a.png\"> b</met>\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "leaf-in-list-item",
+    "markup": "  * a <met figure src=\"a.png\"> b",
+    "expect": "unsupported"
+  },
+  {
+    "id": "leaf-in-wiki-cell",
+    "markup": "| a <met figure src=\"a.png\"> b | c |",
+    "expect": "unsupported"
+  },
+  {
     "id": "linebreaks",
     "markup": "one\\\\ two\\\\\nthree"
   },
@@ -872,6 +891,34 @@
     "id": "unknown-component",
     "markup": "<met unknown-widget foo=\"1\">",
     "expect": "parse-error"
+  },
+  {
+    "id": "url-scheme-host-port",
+    "markup": "<met figure src=\"a.png\" href=\"javascript:12\" caption=\"x\">"
+  },
+  {
+    "id": "url-scheme-host-port-path",
+    "markup": "<met figure src=\"a.png\" href=\"javascript:12/x\" caption=\"x\">"
+  },
+  {
+    "id": "url-scheme-mailto-port-query",
+    "markup": "<met figure src=\"a.png\" href=\"mailto:12?subject=x\" caption=\"x\">"
+  },
+  {
+    "id": "url-scheme-port-fragment",
+    "markup": "<met figure src=\"a.png\" href=\"javascript:1#x\" caption=\"x\">"
+  },
+  {
+    "id": "url-scheme-port-overflow",
+    "markup": "<met figure src=\"a.png\" href=\"javascript:65536\" caption=\"x\">"
+  },
+  {
+    "id": "url-scheme-port-query",
+    "markup": "<met figure src=\"a.png\" href=\"javascript:1?alert(1):0\" caption=\"x\">"
+  },
+  {
+    "id": "url-scheme-six-digits",
+    "markup": "<met figure src=\"a.png\" href=\"javascript:123456\" caption=\"x\">"
   },
   {
     "id": "wiki-table",
