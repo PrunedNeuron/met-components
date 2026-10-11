@@ -367,6 +367,16 @@ export const GUIDE_EXAMPLES: Record<string, DocExample[]> = {
     zoom-pan>`,
     },
     {
+      id: "icepolcka-nested-figures",
+      title: "IcePolCKa — the same grid as nested figures",
+      markup: `<met figure-grid columns="2" load-animation="zoom-in">
+<met figure src="samples/radar-1.svg" alt="Convective cores" title="Convective cores">
+
+<met figure src="samples/radar-2.svg" alt="Stratiform precipitation" title="Stratiform precipitation">
+
+</met>`,
+    },
+    {
       id: "research-stay-at-mainz-ice-crystal-growth",
       title: "Research stay at Mainz — ice crystal growth-regime transitions",
       markup: `<met figure-grid

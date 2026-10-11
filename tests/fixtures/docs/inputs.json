@@ -215,6 +215,10 @@
     "markup": "<met figure-grid\n    images='[\n        {\"src\":\"samples/radar-1.svg\", \"alt\":\"Convective cores\"},\n        {\"src\":\"samples/radar-2.svg\", \"alt\":\"Stratiform precipitation\"}\n        ]'\n    columns=\"2\"\n    caption=\"Left: Differential reflectivity histogram of precipitation of the convective cores. Right: Differential reflectivity histogram of precipitation of the surrounding stratiform precipitation region.\"\n    load-animation=\"zoom-in\"\n    click-action=\"lightbox\"\n    zoom-pan>"
   },
   {
+    "id": "example:case-studies:icepolcka-nested-figures",
+    "markup": "<met figure-grid columns=\"2\" load-animation=\"zoom-in\">\n<met figure src=\"samples/radar-1.svg\" alt=\"Convective cores\" title=\"Convective cores\">\n\n<met figure src=\"samples/radar-2.svg\" alt=\"Stratiform precipitation\" title=\"Stratiform precipitation\">\n\n</met>"
+  },
+  {
     "id": "example:case-studies:operation-hydrometeors-polarimetric-forward-operator",
     "markup": "<met figure\n    src=\"https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:operation_hydrometeors_2024_unibonn_1.png\"\n    width=\"900\"\n    title=\"Figure 1\"\n    caption=\"QVPs (from 12° PPIs) of observed (top) and synthetic (middle: phase 1 model, bottom: phase 2 model) moments: $Z_\\mathrm{H}$ (left), $Z_\\mathrm{DR}$ (left center), $K_\\mathrm{DP}$ (right center), and $\\rho_\\mathrm{hv}$ (right). The data are from July 25, 2017 at the C-band station Prötzel (near Berlin). Contour lines indicate $Z_\\mathrm{H}$ and temperature.\"\n    caption-align=\"left\"\n    background=\"white\"\n    click-action=\"lightbox\"\n    load-animation=\"zoom-in\"\n    zoom-pan>"
   },

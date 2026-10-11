@@ -140,8 +140,8 @@ describe("component contracts - structural invariants (design.md §75)", () => {
 });
 
 // These pin the exact r2wc attribute-coercion schema every component
-// registered before contracts existed (Figure.propSchema.ts,
-// FigureGrid.propSchema.ts, Math.propSchema.ts, each hand-written).
+// registered before contracts existed (the former hand-written
+// Figure/FigureGrid/Math prop schemas).
 // Regressing this breaks raw <met-*> attribute parsing silently. Kept up
 // to date (not just "frozen" in the literal sense) as new props are
 // added going forward via the contract-first workflow itself - e.g.

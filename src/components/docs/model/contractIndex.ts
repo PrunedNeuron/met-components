@@ -12,7 +12,7 @@ import { componentContracts } from "../../../contracts/registry";
  * (`src/contracts/registry.ts`) - everything the docs model, parser,
  * compiler and builder need to know about a component, derived from its
  * `ComponentContract` instead of a second, hand-maintained schema (this
- * replaces the old three-component `componentSchemas.ts`).
+ * covers every registered component).
  */
 
 export type AnyContract = ComponentContract<Record<string, unknown>>;
