@@ -42,7 +42,8 @@ describe("<met-table>", () => {
   it("builds one shell and reuses DokuWiki's div.table as the scroller, or wraps a bare table", () => {
     const wrapped = mount();
     const scroller = wrapped.querySelector("table")?.parentElement;
-    expect(scroller?.classList.contains("table")).toBe(true);
+    expect(scroller?.tagName).toBe("DIV");
+    expect(scroller?.hasAttribute("data-met-generated")).toBe(false);
     expect(scroller?.classList.contains("met-table__scroll")).toBe(true);
     // met-table > shell > scroll-wrap > scroller (the DokuWiki div.table)
     expect(scroller?.parentElement?.className).toBe("met-table__scroll-wrap");
@@ -376,6 +377,62 @@ describe("<met-table>", () => {
     expect(el.querySelector(".met-table__shell")).toBeNull();
     expect(wrapper.parentElement).toBe(el);
     expect(wrapper.classList.contains("met-table__scroll")).toBe(false);
+  });
+
+  it("reuses whatever single wrapper the template left, whatever its class", () => {
+    // Bootstrap3 rewrites `div.table` to `div.-responsive` and adds table classes.
+    const html = `<div class="-responsive"><table class="inline table table-striped table-condensed"><tr><th>A</th></tr><tr><td>1</td></tr></table></div>`;
+    const el = mount({}, html);
+    const wrappers = el.querySelectorAll(".met-table__scroll");
+    expect(wrappers).toHaveLength(1);
+    const scroller = wrappers[0] as HTMLElement;
+    expect(scroller.classList.contains("-responsive")).toBe(true);
+    expect(scroller.hasAttribute("data-met-generated")).toBe(false);
+    expect(el.querySelectorAll("div")).toHaveLength(3); // shell, wrap, template wrapper
+    // A wrapper with other content is not a scroll region: the table gets its own.
+    const shared = mount(
+      {},
+      `<div class="x"><p>note</p><table><tr><td>1</td></tr></table></div>`,
+    );
+    const own = shared.querySelector("table")?.parentElement;
+    expect(own?.hasAttribute("data-met-generated")).toBe(true);
+    expect(shared.querySelector("p")?.parentElement?.className).toBe("x");
+  });
+
+  it("drops only framework table presentation classes, from the table and a reused wrapper", () => {
+    const html = `<div class="table table-responsive keep-me"><table class="inline table table-striped table-condensed sortable"><tr><td>1</td></tr></table></div>`;
+    const el = mount({}, html);
+    const table = el.querySelector("table") as HTMLElement;
+    expect([...table.classList].sort()).toEqual(
+      ["inline", "met-table__data", "sortable"].sort(),
+    );
+    const scroller = table.parentElement as HTMLElement;
+    expect([...scroller.classList].sort()).toEqual(
+      ["keep-me", "met-table__scroll"].sort(),
+    );
+    // A generated wrapper is ours and never touched.
+    const bare = mount({}, '<table class="table"><tr><td>1</td></tr></table>');
+    expect(bare.querySelector("table")?.classList.contains("table")).toBe(
+      false,
+    );
+  });
+
+  it("normalizes a table that is replaced later inside the same wrapper", async () => {
+    const el = mount(
+      {},
+      '<div class="-responsive"><table class="inline"><tr><td>1</td></tr></table></div>',
+    );
+    const scroller = el.querySelector(".met-table__scroll") as HTMLElement;
+    const next = document.createElement("table");
+    next.className = "inline table table-striped";
+    next.innerHTML = "<tr><td>a</td><td>b</td></tr>";
+    scroller.replaceChildren(next);
+    await vi.waitFor(() =>
+      expect(next.classList.contains("met-table__data")).toBe(true),
+    );
+    expect(next.classList.contains("table-striped")).toBe(false);
+    expect(el.querySelectorAll(".met-table__scroll")).toHaveLength(1);
+    expect(el.querySelectorAll(".met-table__shell")).toHaveLength(1);
   });
 
   it("resolves variants, aliases and column lines to a closed set of attributes", () => {

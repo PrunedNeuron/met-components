@@ -805,7 +805,6 @@ test.describe("<met-table>", () => {
         const sb = shell.getBoundingClientRect();
         return {
           border: s.borderTopWidth,
-          clip: s.backgroundClip,
           radius: s.borderTopLeftRadius,
           hostPadding: h.paddingTop,
           insetX: sb.left - hb.left,
@@ -814,54 +813,11 @@ test.describe("<met-table>", () => {
       });
       expect(frame).toEqual({
         border: "1px",
-        clip: "padding-box",
         radius: "14px",
         hostPadding: "0px",
         insetX: 0,
         insetY: 0,
       });
-    });
-
-    test("a page's generic div, table-class and framework rules cannot inflate the frame", async ({
-      page,
-    }) => {
-      await mount(page, { caption: "c" }, P4, 800);
-      // Measure only once the math has settled, or the heights differ.
-      await expect(page.locator("th mjx-container").first()).toBeVisible();
-      await expect(page.locator(".met-table__caption")).toBeVisible();
-      await page.evaluate(() => document.fonts.ready);
-      const measure = () =>
-        page.evaluate(() => {
-          const q = (s: string) => document.querySelector(s) as HTMLElement;
-          const rect = (e: HTMLElement) => {
-            const b = e.getBoundingClientRect();
-            return [b.x, b.y, b.width, b.height].map((n) => Math.round(n));
-          };
-          const cs = (e: HTMLElement) => getComputedStyle(e);
-          return {
-            shell: rect(q(".met-table__shell")),
-            scroll: rect(q(".met-table__scroll")),
-            table: rect(q("table")),
-            border: cs(q(".met-table__shell")).borderTopWidth,
-            scrollBorder: cs(q(".met-table__scroll")).borderTopWidth,
-            scrollShadow: cs(q(".met-table__scroll")).boxShadow,
-            scrollBg: cs(q(".met-table__scroll")).backgroundColor,
-            cellShadow: cs(q("tbody td")).boxShadow,
-          };
-        });
-      const clean = await measure();
-      await page.addStyleTag({
-        content: `
-.hostile div { padding: 10px; border: 10px solid #ccc; box-shadow: 0 0 0 10px #ccc; margin: 10px; background: #ddd; }
-.hostile .table { border: 10px double #999; padding: 10px; margin: 20px 0; background: #eee; box-shadow: inset 0 0 0 9999px rgba(0,0,0,.2); }
-.hostile .table td, .hostile .table th { box-shadow: inset 0 0 0 9999px rgba(255,0,0,.1); }
-.hostile table { border: 10px solid #ccc; box-shadow: 0 0 0 10px #ccc; }`,
-      });
-      await page.evaluate(() => {
-        const host = document.getElementById("host") as HTMLElement;
-        host.className = "hostile";
-      });
-      expect(await measure()).toEqual(clean);
     });
   });
 

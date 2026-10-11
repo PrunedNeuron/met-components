@@ -82,6 +82,41 @@ function resolveVariant(value: string | undefined): Variant {
     : "modern";
 }
 
+/**
+ * The wrapper a template already put around the table: an element that
+ * holds only the table and sits directly in the host (or in our own
+ * wrap, after a swap). Decided by position, not by class name - DokuWiki
+ * emits `div.table`, Bootstrap3 rewrites its class to `-responsive`, other
+ * templates differ - so the table is never framed twice.
+ */
+function existingWrapper(
+  table: HTMLTableElement,
+  host: HTMLElement,
+  wrap: HTMLElement | null,
+): HTMLElement | null {
+  const parent = table.parentElement;
+  if (!(parent instanceof HTMLDivElement) || parent.children.length !== 1) {
+    return null;
+  }
+  return parent.parentElement === host || parent.parentElement === wrap
+    ? parent
+    : null;
+}
+
+/** Framework presentation classes: `table`, `table-striped`, `table-responsive`, ... */
+const TEMPLATE_TABLE_CLASS = /^table(?:-[a-z]+)?$/;
+
+/**
+ * Removes only those presentation classes (never `inline`, `sortable` or
+ * anything else), because a framework's `.table` rules - including ones
+ * marked `!important` - would otherwise decide striping, padding, borders
+ * and header alignment instead of the component's own props.
+ */
+function dropTemplateTableClasses(el: Element): void {
+  const stale = [...el.classList].filter((c) => TEMPLATE_TABLE_CLASS.test(c));
+  if (stale.length) el.classList.remove(...stale);
+}
+
 /** Writes an attribute only when it changes (or removes it for `null`). */
 function setAttr(el: Element, name: string, value: string | null): void {
   if (value === null) {
@@ -376,13 +411,10 @@ class TableBehavior implements LightElementBehavior {
     }
 
     if (!this.#scroller?.contains(table)) {
-      const parent = table.parentElement as HTMLElement;
+      const existing = existingWrapper(table, host, this.#wrap);
       let scroller: HTMLElement;
-      if (
-        parent.matches(".table") &&
-        (parent.parentElement === host || parent.parentElement === this.#wrap)
-      ) {
-        scroller = parent;
+      if (existing) {
+        scroller = existing;
       } else {
         scroller = document.createElement("div");
         scroller.setAttribute("data-met-generated", "");
@@ -392,6 +424,15 @@ class TableBehavior implements LightElementBehavior {
       this.#bindScroller(scroller);
     }
     const scroller = this.#scroller as HTMLElement;
+    // Templates add their own table presentation classes to the native
+    // table and its wrapper (Bootstrap3: `table table-striped
+    // table-condensed`, `table-responsive`). Their rules would fight the
+    // component's own, so those classes are dropped here; see
+    // `dropTemplateTableClasses`.
+    dropTemplateTableClasses(table);
+    if (!scroller.hasAttribute("data-met-generated")) {
+      dropTemplateTableClasses(scroller);
+    }
     table.classList.add("met-table__data");
 
     if (!this.#shell) {

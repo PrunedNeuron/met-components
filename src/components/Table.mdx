@@ -158,16 +158,33 @@ Group boundaries and footers adapt to any column structure:
 - A scrolling region is keyboard-focusable and named by the caption **only
   while it actually overflows**; edge fades show on the side with more to
   reveal.
-- Colors come from the `--met-color-*` tokens when the site defines them (so a
-  site's own light or dark theme is used as is). Without tokens they follow
-  the **page's declared color scheme** (`color-scheme: light dark` opts a page
-  into dark; a light-only page stays light even under an OS dark preference),
-  and `[data-theme="dark"]` / `[data-theme="light"]` on the root override
-  both. Group tints are a few percent of the text color over the header
-  surface, so they always match the surface they sit on.
-- Hover and fade transitions use `--met-duration-fast` and
-  `--met-easing-standard` (override with `--met-table-hover-duration` and
-  `--met-table-easing`) and are off under `prefers-reduced-motion`.
+- **Site tokens first.** Defaults follow the site's design tokens where they
+  exist: a component-library `--met-color-*` token, then a site token
+  (`--color-text`, `--color-surface`, `--color-surface-subtle`,
+  `--color-surface-hover`, `--color-border`, `--color-border-strong`,
+  `--color-primary`, `--color-text-muted`, `--font-sans`, `--font-weight-*`,
+  `--table-line-height`, `--caption-line-height`, `--radius-lg`/`--radius-xl`,
+  `--motion-duration-fast`, `--motion-ease-standard`), then a built-in
+  fallback, so the table also renders standalone. The component's own
+  `--met-table-*` properties and props outrank all of them, and the table keeps
+  its own 14px type size (`--met-table-font-size` overrides it).
+- **Theme.** Without site tokens, colors follow the page's declared color
+  scheme (`color-scheme: light dark` opts a page into dark; a light-only page
+  stays light even under an OS dark preference); `[data-theme]` or
+  `[data-bs-theme]` on the root override it. Group tints are a few percent of
+  the text color over the header surface, so they always match the surface
+  they sit on.
+- **Templates.** The table reuses whatever single wrapper the template left
+  around it (DokuWiki's `div.table`, Bootstrap3's rewritten `div.-responsive`,
+  or none) as its one scroll region, and removes only framework table
+  presentation classes (`table`, `table-striped`, `table-condensed`,
+  `table-responsive`, ...) so a template's table rules - even `!important`
+  ones - cannot decide stripes, padding, borders or header alignment. `inline`
+  and other classes are kept.
+- Hover and fade transitions use `--met-duration-fast` (or
+  `--motion-duration-fast`) and `--met-easing-standard` (or
+  `--motion-ease-standard`); override them with `--met-table-hover-duration`
+  and `--met-table-easing`. They are off under `prefers-reduced-motion`.
 - Printing drops the scroll region and fits the table to the page.
 
 <Canvas of={TableStories.ContainerWidths} />
