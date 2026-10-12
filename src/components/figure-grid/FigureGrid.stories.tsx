@@ -1,57 +1,31 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { figureGridContract } from "../../contracts/figure-grid.contract";
-import { contractToArgTypes } from "../docs/contractToArgTypes";
-import { sampleRadarTile } from "../docs/sampleImages";
-import { FigureGrid } from "./FigureGrid";
+import { atWidth, componentMeta, exampleStory } from "../docs/builder/stories";
 
+/**
+ * FigureGrid stories - nested figures, the legacy images form and the gallery lightbox.
+ * Every story renders the real custom elements from a documentation
+ * example (src/components/docs/descriptors/); the Controls panel edits the
+ * <met figure-grid> attributes and the Code panel shows the generated React.
+ */
 const meta = {
-  title: "FigureGrid",
-  component: FigureGrid,
-  parameters: {
-    layout: "padded",
-  },
-  args: {
-    images: Array.from({ length: 6 }, (_, i) => ({
-      src: sampleRadarTile(i),
-      alt: `Radar composite, +${i}0 min`,
-    })),
-    title: "Figure 7",
-    caption: "Reflectivity evolution over a one-hour window.",
-    captionAlign: "center",
-    columns: 3,
-  },
-  argTypes: {
-    ...contractToArgTypes(figureGridContract),
-    // See Figure.stories.tsx's identical override.
-    container: { table: { disable: true } },
-  },
-} satisfies Meta<typeof FigureGrid>;
+  ...componentMeta("figure-grid"),
+  title: "Components/Media/Figure grid",
+} satisfies Meta;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
-
-export const WithLightbox: Story = {
-  args: {
-    variant: "outline",
-    lightbox: true,
-    loadAnimation: "fade-up",
-  },
-};
-
-export const ModernVariant: Story = {
-  name: 'variant="modern"',
-  args: {
-    variant: "modern",
-    columns: 3,
-  },
-};
-
-export const RowLayout: Story = {
-  name: 'layout="row"',
-  args: {
-    layout: "row",
-    columns: undefined,
-  },
-};
+export const Default: Story = exampleStory("figure-grid", "composed");
+export const Gallery: Story = exampleStory("figure-grid", "gallery");
+export const RowLayout: Story = exampleStory("figure-grid", "row");
+export const LegacyImages: Story = exampleStory("figure-grid", "legacy-images");
+export const EnsembleComparison: Story = exampleStory(
+  "figure-grid",
+  "ensemble",
+);
+export const NestedGrid: Story = exampleStory("figure-grid", "nested-grid");
+export const Justified: Story = exampleStory("figure-grid", "justified");
+/** Panels reflow to fewer columns in a narrow column. */
+export const Narrow: Story = exampleStory("figure-grid", "gallery", {
+  decorators: [atWidth(360)],
+});

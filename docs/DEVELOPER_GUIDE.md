@@ -84,6 +84,25 @@ pinned real DokuWiki installations.
 
 ### Adding a new component
 
+Documentation checklist (everything else - controls, API tables, the three
+code tabs, editor types, coverage - is derived from the contract, and
+`docsCoverage.test.ts` fails until these exist):
+
+1. The contract (`src/contracts/<name>.contract.ts`) and its registry entry.
+2. One line in `src/components/docs/elementImporters.ts`.
+3. A small descriptor in `src/components/docs/descriptors/` (category,
+   summary, presets and examples as DokuWiki source, optional child
+   templates) and its entry in `descriptors/index.ts`.
+4. `src/components/<Name>.mdx` from the page template (copy any component
+   page: `ComponentHeader`, `Playground`, `QuickStart`, `Composition`,
+   `ApiReference`, `Related`, plus your own Overview and Accessibility
+   prose) and `src/components/<name>/<Name>.stories.tsx` using
+   `componentMeta` / `exampleStory`.
+5. `pnpm run docs:fixtures:inputs`, then regenerate the PHP fixtures with
+   a local DokuWiki checkout (see §4) - never by hand.
+
+Component implementation:
+
 Adding `src/components/<name>/` needs: `<Name>.tsx` (the React component),
 `<Name>.element.ts` (registers it via `defineMetElement`), `<Name>.css`, one
 new one-line file in `src/entries/` (named after the custom-element tag,
@@ -146,58 +165,61 @@ specifically of the thing that changed.
 
 ## 4. Updating documentation
 
-**The component API reference is generated, not hand-written** — see
-`ARCHITECTURE.md` §7 for why. In practice:
+**The component reference is generated from the contracts** - see
+`ARCHITECTURE.md` §7 for the pipeline. In practice:
 
 - **Changed/added a prop?** Update its entry in the matching
   `src/contracts/*.contract.ts` file (description, default, enum values,
-  `configurableDefault`, ...) — this is what the Controls table's
-  description/default/type, `<ComponentReference>`'s full reference table,
-  and the DokuWiki/editor-tooling outputs (§13) all actually read (see
-  `contractToArgTypes.ts`'s own comment on why it overrides
-  `react-docgen-typescript`'s inference for exactly these fields). Also
-  update the prop's own TSDoc comment (`/** ... */`) in
-  `Figure.tsx`/`FigureGrid.tsx`/`Math.tsx`/`Carousel.tsx`/
-  `CarouselSlide.tsx`/`shared/frameProps.ts` if the change affects it too —
-  TSDoc still drives the TypeScript type itself and is what
-  `react-docgen-typescript` falls back to for anything the contract
-  doesn't override (e.g. a JSON-kind prop's inferred structural type).
-  Editing only one of the two leaves the other stale. Run
-  `pnpm run storybook` and check the Controls table and that component's
-  own Reference/API section picked the change up correctly.
-- **Want a new live example?** Add a story to the relevant
-  `*.stories.tsx`, or a new `<Swatch>`/`<SwatchGrid>` demo (see
-  `src/components/docs/Swatch.tsx`) in that component's `.mdx` page.
-- **Adding a whole new documentation page?** Create `src/components/<Name>.mdx`
-  (see any existing one, e.g. `Recipes.mdx`, for the `<Meta title="...">` +
-  content pattern), then add its name to `.storybook/preview.tsx`'s
-  `storySort.order` array and, if it belongs on the landing page, to
-  `Introduction.mdx`'s card grid.
-- **Illustrative imagery for a new demo?** Use
-  `src/components/docs/sampleImages.ts`'s generators (dependency-free SVG
-  data URIs) — never a real external image host — *unless* you're
-  specifically extending the "Case Studies" page, which intentionally uses
-  real published imagery from the live research wiki (see that page's own
-  intro for the reasoning).
+  security, ...). The builder's controls, the API tables, the API index,
+  the three code tabs and the editor tooling (§13 of the architecture doc,
+  including the React declaration) all read it. Run
+  `pnpm run editor-metadata:generate` to refresh the committed
+  declaration, then `pnpm run check:docs-examples`.
+- **New or changed example?** Add it to the component's descriptor
+  (`src/components/docs/descriptors/*.docs.ts`) as DokuWiki source and
+  reference it from the page with `<Example of="<name>/<id>" />` (guide
+  pages use `recipes/<id>` or `case-studies/<id>`). Never paste `<met>`
+  markup into a code fence - the coverage test rejects it. Then refresh
+  the authoritative fixtures:
+
+  ```bash
+  pnpm run docs:fixtures:inputs
+  # with DokuWiki checkouts at the CI-pinned releases (see .github/workflows/ci.yml):
+  MET_UPDATE_GOLDEN=1 php dokuwiki-plugin/metcomponents/test-docs-fixtures.php /path/to/mort "$PWD/tests/fixtures/docs" mort
+  MET_UPDATE_GOLDEN=1 php dokuwiki-plugin/metcomponents/test-docs-fixtures.php /path/to/jack "$PWD/tests/fixtures/docs" jack
+  ```
+
+  Review the diff of `tests/fixtures/docs/expected/*.json` like code: it is
+  what the real renderer produces, and Vitest fails if the browser-side
+  compiler disagrees with it.
+- **Content the docs compiler does not model** (media syntax, internal
+  links, footnotes, ...) is kept verbatim and marked "render on a wiki";
+  extend the compiler only together with fixtures that prove the new rule
+  against real PHP.
+- **Adding a whole new documentation page?** Create
+  `src/components/<Name>.mdx` with `<Meta title="...">`, then add it to
+  `.storybook/preview.tsx`'s `storySort.order` and the same order in
+  `src/components/docs/page/navigation.ts` (a test keeps the two equal).
+- **Illustrative imagery?** Use the generated samples
+  (`src/components/docs/sampleAssets.ts`, written to
+  `.storybook/public/samples/` by `node scripts/generate-docs-samples.mjs`)
+  - never an external image host, except on Case Studies, which uses real
+  published imagery on purpose.
 
 ```bash
 pnpm run storybook          # live preview while editing
 pnpm run storybook:build    # static build -> storybook-static/ (hosted at https://met-components.pages.dev/, mirrored to GitHub Pages on push to main)
+pnpm exec playwright test --project=storybook   # the built site's browser tests
 ```
 
-**Machine-readable component/docs manifests.** `.storybook/main.ts` enables
-Storybook 10.6+'s built-in `features.componentsManifest` — every
-`pnpm run storybook`/`storybook:build` also generates
-`manifests/components.json` (every component's props, types, defaults,
-and TSDoc descriptions, straight from the same `react-docgen-typescript`
-extraction the Controls tables use) and `manifests/docs.json` (every MDX
-page's raw content), with a human-browsable index at
-`manifests/components.html`. No extra dependency - this is a config flag
-on the `storybook` package already installed. Intended for tooling/AI
-agents that want structured access to this library's API without
-crawling rendered HTML; nothing in this project reads these back, so
-they're purely an additional export, not something to keep in sync by
-hand.
+**Machine-readable manifests.** `.storybook/main.ts` enables Storybook's
+`features.componentsManifest`. Its `manifests/docs.json` and the `docs`
+entries of `manifests/components.json` carry every page's MDX source and
+are useful to tooling. Its per-component prop data is produced only by
+React docgen, which cannot describe custom elements, so those entries
+report "No component found": the machine-readable component API is
+`dist/custom-elements.json`, `dist/html-custom-data.json` and
+`dist/met-components.d.ts` (architecture doc §13).
 
 **Project-level docs** (this file, `ARCHITECTURE.md`, `RELEASING.md`,
 `DEPRECATIONS.md`) live in `docs/`; only `README.md`, `CHANGELOG.md`, and
@@ -335,4 +357,7 @@ pnpm run release:preflight       # non-mutating release readiness check
 pnpm run release                 # validate candidate, then atomically publish
 pnpm run storybook               # http://localhost:6006 — component reference
 pnpm run storybook:build         # static build -> storybook-static/
+pnpm run check:docs-examples     # docs fixture inputs current + React snippets type-check
+pnpm run docs:fixtures:inputs    # rewrite tests/fixtures/docs/inputs.json from the descriptors
+pnpm run editor-metadata:generate # refresh the committed React JSX declaration (and dist/ metadata)
 ```

@@ -1,24 +1,13 @@
 /**
  * The one canonical map of "component name" -> "lazy import of its real
- * `*.element.ts` production entry point" - shared by everything in this
- * docs layer that needs to register/mount a REAL, registered custom
- * element rather than a plain React component: `registerPlaygroundElement.ts`
- * (the Playground's on-demand registration) and `RealElement.tsx` (live,
- * non-editable demos elsewhere - FigureGrid's nested-children form,
- * Carousel, and CaseStudies.mdx - that still need a genuine Shadow-DOM
- * host, not a simplified React stand-in). Each `*.element.ts` module both
- * defines the tag AND is the real production entry point `bootstrap.ts`
- * lazily imports, so reusing it here (rather than re-registering by hand,
- * or maintaining a second list of component names) means neither consumer
- * can silently drift from what a real page actually loads.
+ * `*.element.ts` production entry point". The docs builder's preview
+ * (builder/Preview.tsx) registers exactly the tags a document uses through
+ * it, so the docs load the same modules a real page does, on demand, the
+ * way `bootstrap.ts` does - never a second registration path.
  *
- * This is itself still a hand-maintained list (unlike `src/contracts/registry.ts`,
- * it can't be derived automatically - a dynamic `import()` specifier can't
- * be computed from a contract's `name` field without breaking every
- * bundler's static import analysis, which is what makes each of these its
- * own real, independently-lazy chunk in the first place). Adding a new
- * public component therefore still needs one line here - but only here;
- * every consumer below reads this one map instead of hardcoding its own.
+ * Hand-maintained because a dynamic `import()` specifier must be a static
+ * string for bundlers to split each component into its own lazy chunk.
+ * docsCoverage.test.ts fails if it drifts from the registry.
  */
 export const ELEMENT_IMPORTERS: Record<string, () => Promise<unknown>> = {
   figure: () => import("../figure/Figure.element"),

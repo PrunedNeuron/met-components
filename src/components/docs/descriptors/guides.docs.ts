@@ -1,0 +1,413 @@
+import type { DocExample } from "./types";
+
+/**
+ * Examples shown on the guide pages (Recipes, Case Studies) - authored as
+ * DokuWiki markup like every component example, so their live result,
+ * HTML and React code all come from the one shared pipeline and every one
+ * is verified against the real PHP renderer by the differential fixtures.
+ * (Converted from the pages' former hand-paired markup + React demos,
+ * which had drifted apart.)
+ */
+export const GUIDE_EXAMPLES: Record<string, DocExample[]> = {
+  recipes: [
+    {
+      id: "a-case-study-figure-with-an-equation-in-its-caption",
+      title: "A case-study figure with an equation in its caption",
+      markup: `<met figure
+  src="samples/synoptic-chart.svg"
+  title="Fig. 2"
+  caption="Surface potential temperature $\\theta = T(p_0/p)^{R_d/c_p}$, contoured at 2 K intervals."
+  width="700"
+  modifiers="card"
+  caption-align="center">`,
+    },
+    {
+      id: "a-field-campaign-photo-gallery",
+      title: "A field-campaign photo gallery",
+      markup: `<met figure-grid
+  images='[
+    {"src":"samples/radar-1.svg","alt":"Radiosonde launch","caption":"Pre-launch balloon inflation."},
+    {"src":"samples/radar-2.svg","alt":"Radiosonde launch","caption":"Release."},
+    {"src":"samples/radar-3.svg","alt":"Field station","caption":"Automatic weather station, north site."}
+  ]'
+  columns="3"
+  modifiers="outline"
+  lightbox
+  zoomable>`,
+    },
+    {
+      id: "comparing-model-runs-or-ensemble-members",
+      title: "Comparing model runs or ensemble members",
+      markup: `<met figure-grid
+  images='[{"src":"samples/radar-4.svg","title":"2.8 km"},{"src":"samples/radar-5.svg","title":"1.0 km"},{"src":"samples/radar-6.svg","title":"0.5 km"}]'
+  layout="row"
+  modifiers="card">`,
+    },
+    {
+      id: "a-vertical-profile-alongside-discussion-text",
+      title: "A vertical profile alongside discussion text",
+      markup: `<met figure
+  src="samples/sounding-profile.svg"
+  title="12 UTC sounding"
+  caption="A well-mixed boundary layer up to 850 hPa, capped by a temperature inversion."
+  modifiers="side card">`,
+    },
+    {
+      id: "a-dense-multi-panel-appendix-figure",
+      title: "A dense multi-panel appendix figure",
+      markup: `<met figure src="samples/radar-1.svg" title="A1" modifiers="quiet" caption-overlay="always" radius="8">`,
+    },
+    {
+      id: "a-dense-multi-panel-appendix-figure-2",
+      title: "A dense multi-panel appendix figure (2)",
+      markup: `<met figure src="samples/radar-2.svg" title="A2" modifiers="quiet" caption-overlay="always" radius="8">`,
+    },
+    {
+      id: "a-dense-multi-panel-appendix-figure-3",
+      title: "A dense multi-panel appendix figure (3)",
+      markup: `<met figure src="samples/radar-3.svg" title="A3" modifiers="quiet" caption-overlay="always" radius="8">`,
+    },
+    {
+      id: "a-dense-multi-panel-appendix-figure-4",
+      title: "A dense multi-panel appendix figure (4)",
+      markup: `<met figure src="samples/radar-4.svg" title="A4" modifiers="quiet" caption-overlay="always" radius="8">`,
+    },
+    {
+      id: "linking-and-inline-math-in-running-prose",
+      title: "Linking and inline math in running prose",
+      markup: `<met figure
+  src="samples/synoptic-chart.svg"
+  caption='Precipitation rate exceeds the $P > 10\\,\\mathrm{mm\\,h^{-1}}$ threshold along the frontal band; see <a href="https://example.org/methods">methodology</a>. Data: https://example.org/data.csv'>`,
+    },
+    {
+      id: "a-responsive-hero-figure-for-a-case-study",
+      title: "A responsive hero figure for the top of a case-study page",
+      markup: `<met figure
+  src="samples/satellite-view.svg"
+  srcset="samples/satellite-view-480.svg 480w, samples/satellite-view-900.svg 900w, samples/satellite-view-1600.svg 1600w"
+  sizes="(min-width: 900px) 800px, 100vw"
+  fetch-priority="high"
+  title="Fig. 1"
+  caption="GOES-16 ABI composite at case-study onset."
+  width="800">`,
+    },
+    {
+      id: "a-light-thumbnail-with-a-full-resolution-lightbox",
+      title: "A light thumbnail with a full-resolution lightbox image",
+      markup: `<met figure
+  src="samples/radar-5.svg"
+  full-src="samples/radar-6.svg"
+  title="LIMRAD94 antenna"
+  caption="Click to inspect the full-resolution frame."
+  lightbox
+  zoomable>`,
+    },
+    {
+      id: "full-attribution-source-credit-and-license",
+      title: "Full attribution: source, credit, and license together",
+      markup: `<met figure
+  src="samples/satellite-view.svg"
+  title="GOES-16 ABI"
+  caption="Convective initiation over the Great Plains."
+  source="NOAA/NESDIS"
+  credit="CIRA/RAMMB"
+  license='<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>'
+  modifiers="card"
+  width="320">`,
+    },
+    {
+      id: "the-modifiers-string-and-discrete-props-are-two",
+      title:
+        'The modifiers="..." string and discrete props are two spellings of one thing',
+      markup: `<met figure src="samples/radar-1.svg" title="Fig. 1" caption="Same result either way." variant="card" position="side">`,
+    },
+    {
+      id: "the-modifiers-string-and-discrete-props-are-two-2",
+      title:
+        'The modifiers="..." string and discrete props are two spellings of one thing (2)',
+      markup: `<met figure src="samples/radar-1.svg" title="Fig. 1" caption="Same result either way." modifiers="card side">`,
+    },
+    {
+      id: "legacy-props-click-action-and-zoom-pan",
+      title: "Still-supported legacy props: clickAction and zoomPan",
+      markup: `<met figure src="samples/sounding-profile.svg" click-action="lightbox" zoom-pan>`,
+    },
+    {
+      id: "fit-s-legacy-attribute-values",
+      title: "fit's legacy attribute values",
+      markup: `<met figure src="samples/synoptic-chart.svg" fit="natural" ratio="1/1" modifiers="card">`,
+    },
+    {
+      id: "fit-s-legacy-attribute-values-2",
+      title: "fit's legacy attribute values (2)",
+      markup: `<met figure src="samples/synoptic-chart.svg" fit="fit" ratio="1/1" modifiers="card">`,
+    },
+    {
+      id: "controlling-the-lightbox-caption",
+      title: "Controlling the lightbox caption",
+      markup: `<met figure src="samples/satellite-view.svg" title="Fig. 1" caption="On-page caption, not shown in the lightbox by default." lightbox modifiers="card">`,
+    },
+    {
+      id: "controlling-the-lightbox-caption-2",
+      title: "Controlling the lightbox caption (2)",
+      markup: `<met figure src="samples/satellite-view.svg" title="Fig. 1" caption="Now visible in the lightbox too." lightbox show-lightbox-caption modifiers="card">`,
+    },
+    {
+      id: "controlling-the-lightbox-caption-3",
+      title: "Controlling the lightbox caption (3)",
+      markup: `<met figure src="samples/satellite-view.svg" title="Fig. 1" caption="Short on-page caption." lightbox-caption="A longer, more technical caption shown only at full resolution in the lightbox." lightbox show-lightbox-caption modifiers="card">`,
+    },
+    {
+      id: "controlling-the-lightbox-caption-4",
+      title: "Controlling the lightbox caption (4)",
+      markup: `<met figure src="samples/satellite-view.svg" title="Fig. 1" caption="Never shown in the lightbox, no matter what." lightbox-caption="false" show-lightbox-caption lightbox modifiers="card">`,
+    },
+    {
+      id: "controlling-the-lightbox-caption-5",
+      title: "Controlling the lightbox caption (5)",
+      markup: `<met figure-grid images='[{"src":"samples/satellite-view.svg","title":"Fig. 1","caption":"Not shown in the gallery lightbox by default — same as standalone Figure."}]' columns="1" modifiers="card" lightbox>`,
+    },
+    {
+      id: "controlling-the-lightbox-caption-6",
+      title: "Controlling the lightbox caption (6)",
+      markup: `<met figure-grid images='[{"src":"samples/satellite-view.svg","title":"Fig. 1","caption":"Now shown, explicitly opted in.","showLightboxCaption":true}]' columns="1" modifiers="card" lightbox>`,
+    },
+    {
+      id: "a-figure-with-no-src-at-all",
+      title: "A figure with no src at all",
+      markup: `<met figure src="" title="Fig. 1" caption="This figure's src was left blank." modifiers="card">`,
+    },
+    {
+      id: "a-gallery-with-zero-images",
+      title: "A gallery with zero images",
+      markup: `<met figure-grid images='[]'>`,
+    },
+    {
+      id: "two-entries-with-the-exact-same-src",
+      title: "Two entries with the exact same src",
+      markup: `<met figure-grid
+  images='[{"src":"samples/radar-2.svg#a","title":"Before"},{"src":"samples/radar-2.svg#b","title":"After"}]'
+  columns="2"
+  modifiers="outline">`,
+    },
+    {
+      id: "columns-0-or-a-negative-column-count",
+      title: "columns={0} or a negative column count",
+      markup: `<met figure-grid images='[{"src":"samples/radar-3.svg"},{"src":"samples/radar-4.svg"},{"src":"samples/radar-5.svg"},{"src":"samples/radar-6.svg"}]' columns="0" modifiers="outline">`,
+    },
+    {
+      id: "columns-0-or-a-negative-column-count-2",
+      title: "columns={0} or a negative column count (2)",
+      markup: `<met figure-grid images='[{"src":"samples/radar-3.svg"},{"src":"samples/radar-4.svg"},{"src":"samples/radar-5.svg"},{"src":"samples/radar-6.svg"}]' columns="-2" modifiers="outline">`,
+    },
+    {
+      id: "an-unsupported-modifiers-token-or-variant-value",
+      title: "An unsupported modifiers token or variant value",
+      markup: `<met figure-grid images='[{"src":"samples/radar-1.svg","alt":""},{"src":"samples/radar-2.svg","alt":""},{"src":"samples/radar-3.svg","alt":""}]' columns="3" variant="quiet">`,
+    },
+    {
+      id: "a-viewbox-only-svg-with-fit-original",
+      title: 'A viewBox-only SVG with fit="original"',
+      markup: `<met figure src="samples/viewbox-only.svg" title="No intrinsic size" caption="This SVG has viewBox but no width/height attributes." fit="original" width="320" modifiers="card">`,
+    },
+    {
+      id: "extreme-aspect-ratios",
+      title: "Extreme aspect ratios",
+      markup: `<met figure src="samples/satellite-view.svg" title="Wide swath" width="320" modifiers="card">`,
+    },
+    {
+      id: "extreme-aspect-ratios-2",
+      title: "Extreme aspect ratios (2)",
+      markup: `<met figure src="samples/sounding-profile.svg" title="Deep profile" width="120" modifiers="card">`,
+    },
+    {
+      id: "a-gallery-with-a-single-image",
+      title: "A gallery with a single image",
+      markup: `<met figure-grid
+  images='[{"src":"samples/radar-4.svg","title":"Only frame","caption":"No prev/next or counter — nothing to navigate to."}]'
+  columns="1"
+  modifiers="card"
+  lightbox>`,
+    },
+    {
+      id: "more-columns-than-images",
+      title: "More columns than images",
+      markup: `<met figure-grid images='[{"src":"samples/radar-5.svg","alt":""},{"src":"samples/radar-6.svg","alt":""}]' columns="5" modifiers="outline">`,
+    },
+    {
+      id: "layout-row-with-a-per-image-height-override",
+      title: 'layout="row" with a per-image height override',
+      markup: `<met figure-grid
+  images='[{"src":"samples/radar-4.svg","title":"2.8 km"},{"src":"samples/radar-5.svg","title":"1.0 km (highlighted)","height":220},{"src":"samples/radar-6.svg","title":"0.5 km"}]'
+  layout="row"
+  modifiers="card">`,
+    },
+    {
+      id: "a-literal-dollar-sign-next-to-math",
+      title: "A literal dollar sign next to math",
+      markup: `<met figure src="samples/radar-1.svg" caption="The replacement sensor cost $500 total." modifiers="outline">`,
+    },
+    {
+      id: "a-literal-dollar-sign-next-to-math-2",
+      title: "A literal dollar sign next to math (2)",
+      markup: `<met figure src="samples/radar-1.svg" caption="The replacement sensor cost $500 and saved $5,000 over the old one." modifiers="outline">`,
+    },
+    {
+      id: "attempted-html-injection-is-sanitized",
+      title: "Attempted HTML injection is sanitized, not blocked with an error",
+      markup: `<met figure src="samples/radar-2.svg" caption="Observed rainfall totals<script>alert(1)</script> for the event." modifiers="card">`,
+    },
+    {
+      id: "auto-linkified-urls-and-hand-written-links",
+      title: "Auto-linkified URLs coexist with hand-written links",
+      markup: `<met figure
+  src="samples/synoptic-chart.svg"
+  caption='See the <a href="https://example.org/methodology">methodology write-up</a> for the retrieval algorithm; raw data at https://example.org/data/2024-06-14.nc.'
+  width="420"
+  modifiers="card">`,
+    },
+    {
+      id: "portable-degree-symbols-circ-over-degree",
+      title: "Portable degree symbols: ^\\circ over \\degree",
+      markup: `<met figure src="samples/synoptic-chart.svg" caption="Surface temperature reached $12^\\circ\\mathrm{C}$ by 1500 UTC." modifiers="outline">`,
+    },
+    {
+      id: "portable-degree-symbols-circ-over-degree-2",
+      title: "Portable degree symbols: ^\\circ over \\degree (2)",
+      markup: `<met figure src="samples/synoptic-chart.svg" caption="Surface temperature reached $12\\degree\\mathrm{C}$ by 1500 UTC." modifiers="outline">`,
+    },
+    {
+      id: "mixing-inline-and-display-math-in-one-caption",
+      title: "Mixing inline and display math in one caption",
+      markup: `<met figure
+  src="samples/synoptic-chart.svg"
+  caption="Assuming geostrophic balance $\\left(f\\mathbf{V_g} = \\frac{1}{\\rho}\\hat{\\mathbf{k}} \\times \\nabla p\\right)$, the full momentum balance including ageostrophic effects is $$\\frac{D\\mathbf{V}}{Dt} = -\\frac{1}{\\rho}\\nabla p - f\\hat{\\mathbf{k}} \\times \\mathbf{V}$$ which reduces to the geostrophic case when acceleration is negligible."
+  caption-align="left"
+  width="480"
+  modifiers="card">`,
+    },
+    {
+      id: "the-alt-text-fallback-chain",
+      title: "The alt text fallback chain",
+      markup: `<met figure src="samples/radar-3.svg" alt="Radiosonde launch, 12 UTC" title="Fig. 1" caption="A different, shorter caption." modifiers="outline">`,
+    },
+    {
+      id: "the-alt-text-fallback-chain-2",
+      title: "The alt text fallback chain (2)",
+      markup: `<met figure src="samples/radar-3.svg" title="Fig. 1" caption="This caption text is what a screen reader announces." modifiers="outline">`,
+    },
+    {
+      id: "a-citation-ready-quiet-figure",
+      title: "A citation-ready quiet figure",
+      markup: `<met figure
+  src="samples/synoptic-chart.svg"
+  title="Fig. 1"
+  caption="Surface analysis, 1200 UTC 14 June 2024."
+  modifiers="quiet"
+  width="420">`,
+    },
+  ],
+  "case-studies": [
+    {
+      id: "corsipp-riming-and-secondary-ice-production",
+      title: "CORSIPP — riming and secondary ice production in complex terrain",
+      markup: `<met figure
+    src="https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:corsipp_prom_1_abstract.png"
+    width="700"
+    title="Figure 1"
+    caption="Google Earth view of the main SAIL experiment site in the Rocky Mountains. Location of W-band LIMRAD94 and the ARM-AMF2 site with the KAZR as well as the VISSS are shown."
+    caption-align="left"
+    click-action="lightbox"
+    load-animation="zoom-in"
+    zoom-pan>`,
+    },
+    {
+      id: "corsipp-riming-and-secondary-ice-production-2",
+      title:
+        "CORSIPP — riming and secondary ice production in complex terrain (2)",
+      markup: `<met figure
+    src="https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:corsipp_2025_1.png"
+    width="800"
+    title="Figure 1"
+    caption="<span style='text-decoration:underline; font-style:italic;'>Panel (a)</span>: Median LIMRAD94 $K_{DP}$ between 30 and 400 m AGL (red dashed line) with the 25–75th percentile (red shading). <br><br><span style='text-decoration:underline; font-style:italic;'>Panel (b)</span>: Median LIMRAD94 $Z_e$ between 30 and 400 m AGL (green dashed line) with the 25–75th percentile (green shading). Only particles with diameter $\\geq 2.5\\,\\mathrm{mm}$ were used for the simulated ratio lines."
+    caption-align="left"
+    modifiers="outline"
+    background="white"
+    click-action="lightbox"
+    load-animation="zoom-in"
+    zoom-pan>`,
+    },
+    {
+      id: "operation-hydrometeors-polarimetric-forward-operator",
+      title:
+        "Operation Hydrometeors — polarimetric radar forward operators for ICON",
+      markup: `<met figure
+    src="https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:operation_hydrometeors_2024_unibonn_1.png"
+    width="900"
+    title="Figure 1"
+    caption="QVPs (from 12° PPIs) of observed (top) and synthetic (middle: phase 1 model, bottom: phase 2 model) moments: $Z_\\mathrm{H}$ (left), $Z_\\mathrm{DR}$ (left center), $K_\\mathrm{DP}$ (right center), and $\\rho_\\mathrm{hv}$ (right). The data are from July 25, 2017 at the C-band station Prötzel (near Berlin). Contour lines indicate $Z_\\mathrm{H}$ and temperature."
+    caption-align="left"
+    background="white"
+    click-action="lightbox"
+    load-animation="zoom-in"
+    zoom-pan>`,
+    },
+    {
+      id: "icepolcka-convective-initiation-c-and-ka-band",
+      title: "IcePolCKa — convective initiation with C- and Ka-band radar",
+      markup: `<met figure-grid
+    images='[
+        {"src":"samples/radar-1.svg", "alt":"Convective cores"},
+        {"src":"samples/radar-2.svg", "alt":"Stratiform precipitation"}
+        ]'
+    columns="2"
+    caption="Left: Differential reflectivity histogram of precipitation of the convective cores. Right: Differential reflectivity histogram of precipitation of the surrounding stratiform precipitation region."
+    load-animation="zoom-in"
+    click-action="lightbox"
+    zoom-pan>`,
+    },
+    {
+      id: "icepolcka-nested-figures",
+      title: "IcePolCKa — the same grid as nested figures",
+      markup: `<met figure-grid columns="2" load-animation="zoom-in">
+<met figure src="samples/radar-1.svg" alt="Convective cores" title="Convective cores">
+
+<met figure src="samples/radar-2.svg" alt="Stratiform precipitation" title="Stratiform precipitation">
+
+</met>`,
+    },
+    {
+      id: "research-stay-at-mainz-ice-crystal-growth",
+      title: "Research stay at Mainz — ice crystal growth-regime transitions",
+      markup: `<met figure-grid
+    images='[
+        {"src":"https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=excursions:exc_mainz_vonterzi_kneifel_4.png","alt":"Dendritic structures at −15 °C","title":"−15 °C"},
+        {"src":"https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=excursions:exc_mainz_vonterzi_kneifel_5.png","alt":"Dendritic structures after 20 minutes at −7 °C","title":"−7 °C (+20 min)"}
+        ]'
+    layout="row"
+    title="Figure 3"
+    caption="Dendritic structures growing. First panel: dendritic structures at −15 °C. Second panel: dendritic structures after 20 minutes of growth time at −7 °C — columnar growth has begun filling the space between the dendrite's branches."
+    modifiers="card"
+    click-action="lightbox"
+    zoom-pan
+    load-animation="fade-up">`,
+    },
+    {
+      id: "research-stay-at-epfl-sldr-mode-polarimetry",
+      title: "Research stay at EPFL — SLDR-mode radar polarimetry",
+      markup: `<met figure-grid
+    images='[
+        {"src":"https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=excursions:research_stay__audrey__1a.png","alt":"Spectrogram of SNR","caption":"<strong>Figure 1a</strong>: Spectrogram of SNR"},
+        {"src":"https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=excursions:research_stay__audrey__1b.png","alt":"Spectrogram of SLDR","caption":"<strong>Figure 1b</strong>: Spectrogram of SLDR"}
+        ]'
+    columns="2"
+    title="Figure 1"
+    caption="Spectrogram of (a) SNR and (b) SLDR at zenith pointing from radar measurements recorded on 28 January 2021 at 10:30 UTC during the ICEGENESIS campaign. Below the melting layer (≈300–400 m), low SLDR (≈−25 dB) is consistent with near-spherical liquid droplets."
+    source="ICEGENESIS campaign, La Chaux-de-Fonds"
+    modifiers="outline"
+    click-action="lightbox"
+    zoom-pan
+    load-animation="zoom-in">`,
+    },
+  ],
+};

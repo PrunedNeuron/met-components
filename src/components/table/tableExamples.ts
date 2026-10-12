@@ -1,24 +1,18 @@
 /**
- * One typed description of an example table, from which the Storybook docs
- * derive BOTH the composed `<met table-...>` source shown to authors and
- * the native HTML the DokuWiki plugin compiles it to (what the real
- * `<met-table>` element is mounted with). Deriving both from one spec
- * means the displayed syntax can never drift from the rendered demo, and
- * `tableExamples.test.ts` pins the serializer to the plugin's own
- * output (the golden fixture `test-syntax.php` verifies in CI).
+ * Data for the Table documentation examples (the P4 scientific table and
+ * friends). Docs/test tooling only - not part of the component's runtime.
  *
- * Docs/test tooling only - not part of the component's runtime.
+ * This is plain data: the Storybook docs turn each spec into the shared
+ * documentation model (src/components/docs/descriptors/table.docs.ts),
+ * whose one DokuWiki printer and PHP-verified compiler produce the
+ * composed source, the native HTML and the React code. (This file used to
+ * carry its own source and HTML serializers; they are replaced by that
+ * pipeline.)
  */
 
 export type CellSpec = {
   /** The cell body exactly as an author writes it (DokuWiki inline syntax, `$LaTeX$`, `<met math ...>`). */
   text: string;
-  /**
-   * The HTML DokuWiki renders for `text`, when `text` uses wiki markup
-   * (links, bold, ...). Defaults to `text` HTML-escaped, which is what the
-   * plugin emits for plain text and LaTeX.
-   */
-  html?: string;
   header?: boolean;
   scope?: "row" | "col" | "rowgroup" | "colgroup";
   rowspan?: number;
@@ -40,134 +34,6 @@ export type TableSpec = {
   body: RowSpec[];
   foot?: RowSpec[];
 };
-
-const asCell = (cell: CellSpec | string): CellSpec =>
-  typeof cell === "string" ? { text: cell } : cell;
-
-/** PHP `htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE)`. */
-export function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;");
-}
-
-/** The authored attributes of one cell, in the order both serializers use. */
-function cellAttrs(cell: CellSpec): [string, string | true][] {
-  const attrs: [string, string | true][] = [];
-  if (cell.header) attrs.push(["header", true]);
-  if (cell.scope) attrs.push(["scope", cell.scope]);
-  if (cell.rowspan) attrs.push(["rowspan", String(cell.rowspan)]);
-  if (cell.colspan) attrs.push(["colspan", String(cell.colspan)]);
-  if (cell.align) attrs.push(["align", cell.align]);
-  if (cell.valign) attrs.push(["valign", cell.valign]);
-  if (cell.width) attrs.push(["width", cell.width]);
-  if (cell.nowrap) attrs.push(["nowrap", true]);
-  if (cell.background) attrs.push(["background", cell.background]);
-  if (cell.textColor) attrs.push(["text-color", cell.textColor]);
-  return attrs;
-}
-
-const attrSource = (attrs: [string, string | true][]): string =>
-  attrs.map(([k, v]) => (v === true ? ` ${k}` : ` ${k}="${v}"`)).join("");
-
-const SECTIONS = [
-  ["head", "table-head", "thead"],
-  ["body", "table-body", "tbody"],
-  ["foot", "table-foot", "tfoot"],
-] as const;
-
-/** The composed `<met table ...>` source an author writes. */
-export function toComposedSource(spec: TableSpec): string {
-  const lines: string[] = [];
-  const tableAttrs = Object.entries(spec.attrs);
-  lines.push(
-    tableAttrs.length === 0
-      ? "<met table>"
-      : `<met table\n${tableAttrs.map(([k, v]) => `    ${k}="${v}"`).join("\n")}>`,
-  );
-  for (const [key, tag] of SECTIONS) {
-    const rows = spec[key];
-    if (!rows?.length) continue;
-    lines.push("", `    <met ${tag}>`);
-    for (const row of rows) {
-      lines.push("        <met table-row>");
-      for (const raw of row) {
-        const cell = asCell(raw);
-        lines.push(
-          `            <met table-cell${attrSource(cellAttrs(cell))}>${cell.text}</met>`,
-        );
-      }
-      lines.push("        </met>");
-    }
-    lines.push("    </met>");
-  }
-  lines.push("</met>");
-  return lines.join("\n");
-}
-
-function nativeCell(cell: CellSpec): string {
-  const tag = cell.header ? "th" : "td";
-  let attrs = "";
-  if (cell.header && cell.scope) attrs += ` scope="${cell.scope}"`;
-  if (cell.rowspan && cell.rowspan > 1) attrs += ` rowspan="${cell.rowspan}"`;
-  if (cell.colspan && cell.colspan > 1) attrs += ` colspan="${cell.colspan}"`;
-  if (cell.align) attrs += ` class="${cell.align}align"`;
-  const style: string[] = [];
-  if (cell.valign) style.push(`vertical-align:${cell.valign}`);
-  if (cell.width) {
-    style.push(
-      `width:${/^\d+(\.\d+)?$/.test(cell.width) ? `${cell.width}px` : cell.width}`,
-    );
-  }
-  if (cell.nowrap) style.push("white-space:nowrap");
-  if (cell.background) style.push(`background-color:${cell.background}`);
-  if (cell.textColor) style.push(`color:${cell.textColor}`);
-  if (style.length) attrs += ` style="${escapeHtml(style.join(";"))}"`;
-  return `<${tag}${attrs}>${cell.html ?? escapeHtml(cell.text)}</${tag}>`;
-}
-
-/**
- * The native HTML the DokuWiki plugin compiles the composed source to:
- * a `<met-table>` host around `div.table > table.inline`, with real
- * `thead`/`tbody`/`tfoot`/`tr`/`th`/`td`.
- */
-export function toNativeHtml(spec: TableSpec): string {
-  const attrs = Object.entries(spec.attrs)
-    .map(([k, v]) => ` ${k}="${escapeHtml(v)}"`)
-    .join("");
-  let html = `<met-table${attrs}><div class="table"><table class="inline">`;
-  for (const [key, , element] of SECTIONS) {
-    const rows = spec[key];
-    if (!rows?.length) continue;
-    html += `<${element}>`;
-    for (const row of rows) {
-      html += `<tr>${row.map((cell) => nativeCell(asCell(cell))).join("")}</tr>`;
-    }
-    html += `</${element}>`;
-  }
-  return `${html}</table></div></met-table>`;
-}
-
-/** Splits `<met-table ...>` host attributes and inner markup, for mounting via RealElement. */
-export function toRealElementSpec(spec: TableSpec): {
-  name: "table";
-  attrs: Record<string, string>;
-  html: string;
-} {
-  const html = toNativeHtml(spec);
-  const inner = html.slice(
-    html.indexOf(">") + 1,
-    html.lastIndexOf("</met-table>"),
-  );
-  return { name: "table", attrs: spec.attrs, html: inner };
-}
-
-// ---------------------------------------------------------------------------
-// Examples
-// ---------------------------------------------------------------------------
 
 const LETTERS = ["(a)", "(b)", "(c)", "(d)", "(e)", "(f)"];
 
@@ -247,7 +113,6 @@ export const SIMPLE_TABLE: TableSpec = {
     [
       {
         text: "[[https://example.org|ESA CCI]] soil moisture",
-        html: '<a href="https://example.org" class="urlextern" title="https://example.org" rel="ugc nofollow">ESA CCI</a> soil moisture',
       },
       "0.25°",
       "~1 d",
@@ -333,18 +198,15 @@ export const RICH_TEXT_TABLE: TableSpec = {
     [
       {
         text: "**Peak** discharge //(Q)//",
-        html: "<strong>Peak</strong> discharge <em>(Q)</em>",
       },
       "$Q_{\\mathrm{peak}} = 969\\,\\mathrm{m}^{3}\\,\\mathrm{s}^{-1}$",
     ],
     [
       {
         text: "CO<sub>2</sub> and m<sup>2</sup>",
-        html: "CO<sub>2</sub> and m<sup>2</sup>",
       },
       {
         text: '[[https://example.org|source]] and <met math tex="x^2">',
-        html: '<a href="https://example.org" class="urlextern" title="https://example.org" rel="ugc nofollow">source</a> and <met-math tex="x^2"></met-math>',
       },
     ],
   ],

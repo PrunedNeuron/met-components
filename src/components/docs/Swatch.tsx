@@ -46,7 +46,7 @@ export function Swatch({
               style={{
                 fontSize: "0.78rem",
                 background: "rgba(47,111,235,0.08)",
-                color: "var(--met-color-accent)",
+                color: "#1d4ed8",
                 padding: "0.1rem 0.4rem",
                 borderRadius: 5,
               }}

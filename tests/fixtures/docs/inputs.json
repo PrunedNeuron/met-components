@@ -1,0 +1,935 @@
+[
+  {
+    "id": "acronym-boundaries",
+    "markup": "HTML5 vs HTML, xHTML and (HTML) and HTML."
+  },
+  {
+    "id": "attr-bare-boolean",
+    "markup": "<met math tex=\"x\" display>"
+  },
+  {
+    "id": "attr-basic",
+    "markup": "<met figure src=\"a.png\" caption=\"x\">"
+  },
+  {
+    "id": "attr-data-href",
+    "markup": "<met figure src=\"a.png\" href=\"data:text/html,x\">"
+  },
+  {
+    "id": "attr-data-src",
+    "markup": "<met figure src=\"data:image/png;base64,AAAA\" caption=\"x\">"
+  },
+  {
+    "id": "attr-duplicate",
+    "markup": "<met figure src=\"a.png\" caption=\"first\" caption=\"second\">"
+  },
+  {
+    "id": "attr-empty-alt",
+    "markup": "<met figure src=\"a.png\" alt=\"\">"
+  },
+  {
+    "id": "attr-escaping",
+    "markup": "<met figure src=\"a.png\" caption=\"A &amp; B <br> 'quoted' <strong>x</strong>\">"
+  },
+  {
+    "id": "attr-explicit-false",
+    "markup": "<met figure src=\"a.png\" hide-lightbox-caption=\"false\">"
+  },
+  {
+    "id": "attr-gt-in-value",
+    "markup": "<met figure src=\"a.png\" caption=\"a > b\">"
+  },
+  {
+    "id": "attr-multiline",
+    "markup": "<met figure src=\"a.png\"\n    caption=\"line one\nline two\"\n    width=\"420\">"
+  },
+  {
+    "id": "attr-onclick-dropped",
+    "markup": "<met figure src=\"a.png\" onclick=\"alert(1)\" onmouseover=\"x\">"
+  },
+  {
+    "id": "attr-single-quoted-with-double",
+    "markup": "<met figure src='a.png' caption='See <a href=\"https://example.com\">link</a>.'>"
+  },
+  {
+    "id": "attr-unknown-kept",
+    "markup": "<met figure src=\"a.png\" data-note=\"kept\" mystery=\"1\">"
+  },
+  {
+    "id": "attr-unsafe-href",
+    "markup": "<met figure src=\"a.png\" href=\"javascript:alert(1)\">"
+  },
+  {
+    "id": "attr-unsafe-src",
+    "markup": "<met figure src=\"javascript:alert(1)\" caption=\"x\">"
+  },
+  {
+    "id": "attr-unsafe-srcset",
+    "markup": "<met figure src=\"a.png\" srcset=\"a.png 1x, javascript:x 2x\">"
+  },
+  {
+    "id": "attr-uppercase-name",
+    "markup": "<met figure SRC=\"a.png\" Caption=\"x\">"
+  },
+  {
+    "id": "attr-wc-prefix",
+    "markup": "<wc figure src='a.png' caption='x'>"
+  },
+  {
+    "id": "bare-url",
+    "markup": "Visit https://example.org now",
+    "expect": "unsupported"
+  },
+  {
+    "id": "bibliography",
+    "markup": "As shown by <met cite ref=\"smith2020\"> and <met cite ref=\"doe2019\" mode=\"narrative\">.\n\n<met bibliography label=\"References\">\n<met reference id=\"smith2020\" author-short=\"Smith\" year=\"2020\" authors=\"Smith, J.\" publication-title=\"Riming in clouds\" container-title=\"J. Atmos. Sci.\" doi=\"10.1000/xyz\">\nSmith, J. (2020). Riming in clouds.\n</met>\n<met reference id=\"doe2019\" author-short=\"Doe\" year=\"2019\">\n</met>\n</met>"
+  },
+  {
+    "id": "block-splits-paragraph",
+    "markup": "Before <met figure src=\"a.png\"> after text\nnext line"
+  },
+  {
+    "id": "card-grid-nested",
+    "markup": "<met card-grid columns=\"2\">\n<met card title=\"Alpha\" image=\"a.png\" href=\"https://example.org\">\n<met card-section label=\"Period\">\n2021-2023\n</met>\n<met card-section>\nA **summary** paragraph.\n</met>\n</met>\n<met card title=\"Beta\">\n<met card-section variant=\"metadata\" label=\"Lead\">\nDr. Example\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "carousel-rich",
+    "markup": "<met carousel label=\"Highlights\" autoplay=\"false\">\n  <met carousel-slide src=\"a.png\" title=\"One\">Caption with <strong>bold</strong> & \"quotes\".</met>\n  <met carousel-slide src=\"b.png\" title=\"Two\" caption=\"attr caption\"></met>\n  <met carousel-slide src=\"c.png\" caption=\"ignored\">Body wins</met>\n</met>"
+  },
+  {
+    "id": "carousel-slide-unclosed",
+    "markup": "<met carousel>\n  <met carousel-slide src=\"a.png\">\n</met>",
+    "expect": "parse-error"
+  },
+  {
+    "id": "container-invalid-child-unwrap",
+    "markup": "<met carousel>\n  <met figure src=\"a.png\">\n  <met carousel-slide src=\"b.png\"></met>\n</met>"
+  },
+  {
+    "id": "container-stray-text",
+    "markup": "<met figure-grid>\n  stray words\n  <met figure src=\"a.png\">\n</met>"
+  },
+  {
+    "id": "container-unclosed",
+    "markup": "<met figure-grid>\n  <met figure src=\"a.png\">",
+    "expect": "parse-error"
+  },
+  {
+    "id": "example:bibliography:legacy",
+    "markup": "<met bibliography label=\"References\" variant=\"legacy\" actions=\"none\" backlinks=\"false\">\n<met reference\n    id=\"kotsche-2026\"\n    author-short=\"Kötsche et al.\"\n    year=\"2026\"\n    authors=\"Kötsche, A.; Maahn, M.; Ettrichrätz, V.; Kalesse-Los, H.\"\n    publication-title=\"Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations\"\n    container-title=\"Atmospheric Chemistry and Physics\"\n    volume=\"26\"\n    issue=\"4\"\n    pages=\"3277–3297\"\n    doi=\"10.5194/acp-26-3277-2026\"\n    type=\"article\">\nKötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, //Atmospheric Chemistry and Physics//, 26(4), 3277–3297.\n</met>\n</met>"
+  },
+  {
+    "id": "example:bibliography:no-previews",
+    "markup": "Hover <met cite ref=\"kotsche-2026\"> - no popover appears.\n\n<met bibliography label=\"References\" previews=\"false\" numbered=\"false\">\n<met reference\n    id=\"kotsche-2026\"\n    author-short=\"Kötsche et al.\"\n    year=\"2026\"\n    authors=\"Kötsche, A.; Maahn, M.; Ettrichrätz, V.; Kalesse-Los, H.\"\n    publication-title=\"Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations\"\n    container-title=\"Atmospheric Chemistry and Physics\"\n    volume=\"26\"\n    issue=\"4\"\n    pages=\"3277–3297\"\n    doi=\"10.5194/acp-26-3277-2026\"\n    type=\"article\">\nKötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, //Atmospheric Chemistry and Physics//, 26(4), 3277–3297.\n</met>\n</met>"
+  },
+  {
+    "id": "example:bibliography:quick-start",
+    "markup": "<met bibliography label=\"References\">\n<met reference\n    id=\"kotsche-2026\"\n    author-short=\"Kötsche et al.\"\n    year=\"2026\"\n    authors=\"Kötsche, A.; Maahn, M.; Ettrichrätz, V.; Kalesse-Los, H.\"\n    publication-title=\"Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations\"\n    container-title=\"Atmospheric Chemistry and Physics\"\n    volume=\"26\"\n    issue=\"4\"\n    pages=\"3277–3297\"\n    doi=\"10.5194/acp-26-3277-2026\"\n    type=\"article\">\nKötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, //Atmospheric Chemistry and Physics//, 26(4), 3277–3297.\n</met>\n</met>"
+  },
+  {
+    "id": "example:bibliography:soft",
+    "markup": "See <met cite ref=\"kotsche-2026\"> and <met cite ref=\"vonterzi-2022\">.\n\n<met bibliography label=\"References\" variant=\"soft\" density=\"comfortable\" heading-level=\"2\">\n<met reference\n    id=\"kotsche-2026\"\n    author-short=\"Kötsche et al.\"\n    year=\"2026\"\n    authors=\"Kötsche, A.; Maahn, M.; Ettrichrätz, V.; Kalesse-Los, H.\"\n    publication-title=\"Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations\"\n    container-title=\"Atmospheric Chemistry and Physics\"\n    volume=\"26\"\n    issue=\"4\"\n    pages=\"3277–3297\"\n    doi=\"10.5194/acp-26-3277-2026\"\n    type=\"article\">\nKötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, //Atmospheric Chemistry and Physics//, 26(4), 3277–3297.\n</met>\n<met reference\n    id=\"vonterzi-2022\"\n    author-short=\"von Terzi et al.\"\n    year=\"2022\"\n    authors=\"von Terzi, L.; Dias Neto, J.; Ori, D.; Myagkov, A.; Kneifel, S.\"\n    publication-title=\"Ice microphysical processes in the dendritic growth layer\"\n    container-title=\"Atmospheric Chemistry and Physics\"\n    volume=\"22\"\n    pages=\"11795–11821\"\n    doi=\"10.5194/acp-22-11795-2022\"\n    type=\"article\">\n</met>\n</met>"
+  },
+  {
+    "id": "example:card-grid:columns-cap",
+    "markup": "<met card-grid columns=\"3\" min-card-width=\"200\" gap=\"16\">\n<met card title=\"Alpha\">\n<met card-section>\nFirst card.\n</met>\n</met>\n<met card title=\"Beta\">\n<met card-section>\nSecond card.\n</met>\n</met>\n<met card title=\"Gamma\">\n<met card-section>\nThird card.\n</met>\n</met>\n<met card title=\"Delta\">\n<met card-section>\nFourth card wraps to a new row.\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "example:card-grid:quick-start",
+    "markup": "<met card-grid min-card-width=\"240\">\n<met card image=\"samples/radar-1.svg\" alt=\"Radar site\" title=\"Radar campaign\" href=\"https://example.org/radar\">\n<met card-section variant=\"metadata\" label=\"Period\">\n2024 – 2025\n</met>\n</met>\n<met card image=\"samples/radar-4.svg\" alt=\"Field site\" title=\"Field campaign\">\n<met card-section variant=\"metadata\" label=\"Period\">\n2025\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "example:card-grid:realpep",
+    "markup": "<met card-grid min-card-width=\"300\" gap=\"30\" card-defaults='{\"titleSize\":\"1.25rem\",\"hoverEffect\":\"lift\"}'>\n<met card\n    image=\"samples/radar-1.svg\"\n    alt=\"Quantitative Precipitation Estimation (QPE) illustration\"\n    title=\"P1: Quantitative Precipitation Estimation (QPE)\"\n    href=\"https://www2.meteo.uni-bonn.de/realpep/doku.php?id=projects:QPE\"\n    variant=\"inset\"\n    background=\"#eeeeee\"\n    radius=\"10\">\n<met card-section>\nPhysics-based QPE using polarimetric radars and commercial microwave links.\n</met>\n<met card-section variant=\"emphasis\">\nCore objectives:\n</met>\n<met card-section>\n  * Full exploitation of radar polarimetry\n  * Improved processing of CML data\n</met>\n</met>\n<met card\n    image=\"samples/radar-2.svg\"\n    alt=\"Quantitative Precipitation Nowcasting (QPN) illustration\"\n    title=\"P2: Quantitative Precipitation Nowcasting (QPN)\"\n    href=\"https://www2.meteo.uni-bonn.de/realpep/doku.php?id=projects:QPN\"\n    variant=\"inset\"\n    background=\"#eeeeee\"\n    radius=\"10\">\n<met card-section>\nObject-based weather analysis and nowcasting.\n</met>\n<met card-section variant=\"emphasis\">\nCore objectives:\n</met>\n<met card-section>\n  * Extrapolate trends of the cells' velocity, shape, intensity, and size in time\n</met>\n</met>\n<met card\n    image=\"samples/radar-3.svg\"\n    alt=\"Quantitative Precipitation Forecasting (QPF) illustration\"\n    title=\"P3: Quantitative Precipitation Forecasting (QPF)\"\n    href=\"https://www2.meteo.uni-bonn.de/realpep/doku.php?id=projects:QPF\"\n    variant=\"inset\"\n    background=\"#eeeeee\"\n    radius=\"10\">\n<met card-section>\nAssimilation of polarimetric information and observation-based nowcasted fields in numerical weather prediction.\n</met>\n<met card-section variant=\"emphasis\">\nCore objectives:\n</met>\n<met card-section>\n  * Polarimetric moments and radar-derived mixing ratios\n  * Gridded information from 3D composite\n</met>\n</met>\n<met card\n    image=\"samples/radar-4.svg\"\n    alt=\"Flash Flood Prediction (FFP) illustration\"\n    title=\"P4: Flash Flood Prediction (FFP)\"\n    href=\"https://www2.meteo.uni-bonn.de/realpep/doku.php?id=projects:Hydro\"\n    variant=\"inset\"\n    background=\"#eeeeee\"\n    radius=\"10\">\n<met card-section>\nEvaluation of QPE and QPN improvements in a flash flood nowcasting framework with data assimilation.\n</met>\n<met card-section variant=\"emphasis\">\nCore objectives:\n</met>\n<met card-section>\n  * Apply a physically based hydrological model\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "example:card-grid:research-stays",
+    "markup": "<met card-grid min-card-width=\"220\" gap=\"24\" sort=\"asc\" sort-by=\"start-date\" sort-type=\"date\" card-defaults='{\"variant\":\"flush\",\"imageFit\":\"fill\",\"radius\":14,\"hoverEffect\":\"lift zoom\"}'>\n<met card\n    image=\"samples/radar-1.svg\"\n    alt=\"Paul Ockenfuß's host institution\"\n    title=\"Paul Ockenfuß\"\n    subtitle=\"(Ludwig-Maximilians-University of Munich (LMU))\"\n    href=\"https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=excursions:university_of_helsinki_research_stay\"\n    data-start-date=\"2025-09-21\">\n<met card-section variant=\"metadata\" label=\"Place\">\nUniversity of Helsinki, Finland\n</met>\n<met card-section variant=\"metadata\" label=\"Time Period\">\n21.09.2025 – 19.10.2025\n</met>\n<met card-section variant=\"metadata\" label=\"Funded by\">\nPROM Network Funds\n</met>\n</met>\n<met card\n    image=\"samples/radar-2.svg\"\n    alt=\"Dr. Martin Radenz's host institution\"\n    title=\"Dr. Martin Radenz\"\n    subtitle=\"(Leibniz Institute for Tropospheric Research (TROPOS))\"\n    href=\"https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=excursions:lmu_martin_radenz\"\n    data-start-date=\"2026-07-13\">\n<met card-section variant=\"metadata\" label=\"Place\">\nLudwig-Maximilians-University of Munich (LMU), Germany\n</met>\n<met card-section variant=\"metadata\" label=\"Time Period\">\n13.07.2026 – 24.07.2026\n</met>\n<met card-section variant=\"metadata\" label=\"Funded by\">\nPROM Network Funds\n</met>\n</met>\n<met card\n    image=\"samples/radar-3.svg\"\n    alt=\"Junghwa Lee's host institution\"\n    title=\"Junghwa Lee\"\n    subtitle=\"(Leibniz Institute for Tropospheric Research (TROPOS))\"\n    href=\"https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=excursions:kochi_university_research_stay\"\n    data-start-date=\"2019-06-16\">\n<met card-section variant=\"metadata\" label=\"Place\">\nKochi University of Technology, Japan\n</met>\n<met card-section variant=\"metadata\" label=\"Time Period\">\n16.06.2019 – 28.06.2019\n</met>\n<met card-section variant=\"metadata\" label=\"Funded by\">\nPROM Network Funds\n</met>\n</met>\n<met card\n    image=\"samples/radar-4.svg\"\n    alt=\"Dr. Soumi Dutta's host institution\"\n    title=\"Dr. Soumi Dutta\"\n    subtitle=\"(University of Cologne)\"\n    href=\"https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=excursions:dwd_soumi_dutta\"\n    data-start-date=\"2024-10-21\">\n<met card-section variant=\"metadata\" label=\"Place\">\nDeutscher Wetterdienst (DWD), Offenbach, Germany\n</met>\n<met card-section variant=\"metadata\" label=\"Time Period\">\n21.10.2024 – 25.10.2024\n</met>\n<met card-section variant=\"metadata\" label=\"Funded by\">\nPROM Network Funds\n</met>\n</met>\n<met card\n    image=\"samples/radar-5.svg\"\n    alt=\"Anton Kötsche's host institution\"\n    title=\"Anton Kötsche\"\n    subtitle=\"(University of Leipzig)\"\n    href=\"https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=excursions:oklahoma_university_research_stay\"\n    data-start-date=\"2023-10-24\">\n<met card-section variant=\"metadata\" label=\"Place\">\nUniversity of Oklahoma, USA\n</met>\n<met card-section variant=\"metadata\" label=\"Time Period\">\n24.10.2023 – 08.11.2023\n</met>\n<met card-section variant=\"metadata\" label=\"Funded by\">\nPROM Network Funds\n</met>\n</met>\n<met card\n    image=\"samples/radar-6.svg\"\n    alt=\"Audrey Teisseire's host institution\"\n    title=\"Audrey Teisseire\"\n    subtitle=\"(Leibniz Institute for Tropospheric Research (TROPOS))\"\n    href=\"https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=excursions:epfl_research_stay_audrey\"\n    data-start-date=\"2023-02-27\">\n<met card-section variant=\"metadata\" label=\"Place\">\nÉcole Polytechnique Fédérale de Lausanne (EPFL), Switzerland\n</met>\n<met card-section variant=\"metadata\" label=\"Time Period\">\n27.02.2023 – 27.03.2023\n</met>\n<met card-section variant=\"metadata\" label=\"Funded by\">\nPROM Network Funds\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "example:card-section:label-right",
+    "markup": "<met card-grid>\n<met card title=\"Instrument\">\n<met card-section variant=\"metadata\" label=\"Type\" label-align=\"right\">\nW-band radar\n</met>\n<met card-section variant=\"metadata\" label=\"Range\" label-align=\"right\">\n15 km\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "example:card-section:quick-start",
+    "markup": "<met card-grid>\n<met card title=\"Field site\">\n<met card-section variant=\"metadata\" label=\"Place\">\nRocky Mountain Biological Lab\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "example:card-section:variants",
+    "markup": "<met card-grid>\n<met card title=\"Section variants\">\n<met card-section>\nDefault sections take //any// DokuWiki content:\n  * lists\n  * links like [[https://example.org|this one]]\n</met>\n<met card-section variant=\"metadata\" label=\"Place\" label-width=\"7rem\">\nLeipzig, Germany\n</met>\n<met card-section variant=\"emphasis\">\nAn emphasised line.\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "example:card:flush-no-image",
+    "markup": "<met card-grid min-card-width=\"240\">\n<met card title=\"Text-only card\" subtitle=\"No image\" variant=\"plain\">\n<met card-section>\nCards work without media; the sections still align across the row.\n</met>\n</met>\n<met card title=\"Neighbour\" variant=\"plain\">\n<met card-section>\nSecond card.\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "example:card:image-error",
+    "markup": "<met card-grid min-card-width=\"240\">\n<met card image=\"samples/does-not-exist.svg\" alt=\"Missing image\" title=\"Broken image\">\n<met card-section>\nThe image request fails; the card reports it instead of showing a broken icon.\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "example:card:in-grid",
+    "markup": "<met card-grid min-card-width=\"260\">\n<met card image=\"samples/synoptic-chart.svg\" alt=\"Synoptic chart\" title=\"Winter case study\" subtitle=\"North Sea, January\" href=\"https://example.org/case\" variant=\"inset\" hover-effect=\"lift zoom\">\n<met card-section variant=\"metadata\" label=\"Period\">\n12–14 January\n</met>\n<met card-section>\nA deepening low with **gale-force gusts** along the coast.\n</met>\n</met>\n<met card image=\"samples/satellite-view.svg\" alt=\"Satellite view\" title=\"Context card\" variant=\"inset\">\n<met card-section>\nA second card for comparison.\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "example:card:quick-start",
+    "markup": "<met card-grid>\n<met card image=\"samples/radar-2.svg\" alt=\"Radar image\" title=\"Radar campaign\" href=\"https://example.org/radar\">\n<met card-section>\nTwo winters of polarimetric radar observations.\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "example:carousel-slide:in-carousel",
+    "markup": "<met carousel label=\"Slide demo\" autoplay=\"false\">\n  <met carousel-slide src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis\" title=\"00Z surface analysis\" href=\"https://example.org/case-study\" action-label=\"Open the case study\">A deepening low with a <strong>tightening</strong> pressure gradient.</met>\n  <met carousel-slide src=\"samples/satellite-view.svg\" alt=\"Satellite\" title=\"Second slide\">Context slide.</met>\n</met>"
+  },
+  {
+    "id": "example:carousel-slide:quick-start",
+    "markup": "<met carousel label=\"Example\" autoplay=\"false\">\n  <met carousel-slide src=\"samples/satellite-view.svg\" alt=\"Satellite image\" title=\"Infrared composite\">Cloud bands wrapping into the centre.</met>\n</met>"
+  },
+  {
+    "id": "example:carousel:attribute-captions",
+    "markup": "<met carousel label=\"Quick loop\" autoplay=\"false\">\n  <met carousel-slide src=\"samples/radar-2.svg\" alt=\"Frame 1\" title=\"Frame 1\" caption=\"Caption written as an attribute.\"></met>\n  <met carousel-slide src=\"samples/radar-4.svg\" alt=\"Frame 2\" title=\"Frame 2\" caption=\"Ignored\">Body content takes priority.</met>\n</met>"
+  },
+  {
+    "id": "example:carousel:autoplay",
+    "markup": "<met carousel label=\"Radar loop\" autoplay-delay=\"4000\">\n  <met carousel-slide src=\"samples/radar-1.svg\" alt=\"Frame 1\" title=\"Frame 1\" caption=\"12:00 UTC\"></met>\n  <met carousel-slide src=\"samples/radar-2.svg\" alt=\"Frame 2\" title=\"Frame 2\" caption=\"12:10 UTC\"></met>\n  <met carousel-slide src=\"samples/radar-3.svg\" alt=\"Frame 3\" title=\"Frame 3\" caption=\"12:20 UTC\"></met>\n</met>"
+  },
+  {
+    "id": "example:carousel:highlights",
+    "markup": "<met carousel label=\"Case study highlights\" autoplay=\"false\">\n  <met carousel-slide src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis\" title=\"00Z surface analysis\" href=\"https://example.org/case-study\">A deepening low with a tightening pressure gradient - <strong>gale-force gusts</strong> expected along the coast.</met>\n  <met carousel-slide src=\"samples/satellite-view.svg\" alt=\"Infrared composite\" title=\"Infrared composite\">Convective banding wrapping into the circulation centre.</met>\n  <met carousel-slide src=\"samples/radar-5.svg\" alt=\"Base reflectivity\" title=\"Base reflectivity\">A bow echo tracking east-northeast at 45 kt.</met>\n</met>"
+  },
+  {
+    "id": "example:carousel:quick-start",
+    "markup": "<met carousel label=\"Highlights\" autoplay=\"false\">\n  <met carousel-slide src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis\" title=\"Analysis\">A deepening low over the North Sea.</met>\n  <met carousel-slide src=\"samples/satellite-view.svg\" alt=\"Satellite image\" title=\"Satellite\">Cloud bands wrapping into the centre.</met>\n</met>"
+  },
+  {
+    "id": "example:carousel:single",
+    "markup": "<met carousel label=\"Featured report\" autoplay=\"false\">\n  <met carousel-slide src=\"samples/synoptic-chart.svg\" alt=\"Report cover\" title=\"Final report\" href=\"https://example.org/report\" action-label=\"Read the full report\" target=\"_blank\">With one slide, arrows and dots are hidden automatically.</met>\n</met>"
+  },
+  {
+    "id": "example:carousel:start-slide",
+    "markup": "<met carousel label=\"Timeline\" autoplay=\"false\" initial-slide=\"1\">\n  <met carousel-slide src=\"samples/radar-1.svg\" alt=\"Before\" title=\"Before\"></met>\n  <met carousel-slide src=\"samples/radar-3.svg\" alt=\"Peak\" title=\"Peak\">Shown first.</met>\n  <met carousel-slide src=\"samples/radar-6.svg\" alt=\"After\" title=\"After\"></met>\n</met>"
+  },
+  {
+    "id": "example:case-studies:corsipp-riming-and-secondary-ice-production",
+    "markup": "<met figure\n    src=\"https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:corsipp_prom_1_abstract.png\"\n    width=\"700\"\n    title=\"Figure 1\"\n    caption=\"Google Earth view of the main SAIL experiment site in the Rocky Mountains. Location of W-band LIMRAD94 and the ARM-AMF2 site with the KAZR as well as the VISSS are shown.\"\n    caption-align=\"left\"\n    click-action=\"lightbox\"\n    load-animation=\"zoom-in\"\n    zoom-pan>"
+  },
+  {
+    "id": "example:case-studies:corsipp-riming-and-secondary-ice-production-2",
+    "markup": "<met figure\n    src=\"https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:corsipp_2025_1.png\"\n    width=\"800\"\n    title=\"Figure 1\"\n    caption=\"<span style='text-decoration:underline; font-style:italic;'>Panel (a)</span>: Median LIMRAD94 $K_{DP}$ between 30 and 400 m AGL (red dashed line) with the 25–75th percentile (red shading). <br><br><span style='text-decoration:underline; font-style:italic;'>Panel (b)</span>: Median LIMRAD94 $Z_e$ between 30 and 400 m AGL (green dashed line) with the 25–75th percentile (green shading). Only particles with diameter $\\geq 2.5\\,\\mathrm{mm}$ were used for the simulated ratio lines.\"\n    caption-align=\"left\"\n    modifiers=\"outline\"\n    background=\"white\"\n    click-action=\"lightbox\"\n    load-animation=\"zoom-in\"\n    zoom-pan>"
+  },
+  {
+    "id": "example:case-studies:icepolcka-convective-initiation-c-and-ka-band",
+    "markup": "<met figure-grid\n    images='[\n        {\"src\":\"samples/radar-1.svg\", \"alt\":\"Convective cores\"},\n        {\"src\":\"samples/radar-2.svg\", \"alt\":\"Stratiform precipitation\"}\n        ]'\n    columns=\"2\"\n    caption=\"Left: Differential reflectivity histogram of precipitation of the convective cores. Right: Differential reflectivity histogram of precipitation of the surrounding stratiform precipitation region.\"\n    load-animation=\"zoom-in\"\n    click-action=\"lightbox\"\n    zoom-pan>"
+  },
+  {
+    "id": "example:case-studies:icepolcka-nested-figures",
+    "markup": "<met figure-grid columns=\"2\" load-animation=\"zoom-in\">\n<met figure src=\"samples/radar-1.svg\" alt=\"Convective cores\" title=\"Convective cores\">\n\n<met figure src=\"samples/radar-2.svg\" alt=\"Stratiform precipitation\" title=\"Stratiform precipitation\">\n\n</met>"
+  },
+  {
+    "id": "example:case-studies:operation-hydrometeors-polarimetric-forward-operator",
+    "markup": "<met figure\n    src=\"https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=projects:operation_hydrometeors_2024_unibonn_1.png\"\n    width=\"900\"\n    title=\"Figure 1\"\n    caption=\"QVPs (from 12° PPIs) of observed (top) and synthetic (middle: phase 1 model, bottom: phase 2 model) moments: $Z_\\mathrm{H}$ (left), $Z_\\mathrm{DR}$ (left center), $K_\\mathrm{DP}$ (right center), and $\\rho_\\mathrm{hv}$ (right). The data are from July 25, 2017 at the C-band station Prötzel (near Berlin). Contour lines indicate $Z_\\mathrm{H}$ and temperature.\"\n    caption-align=\"left\"\n    background=\"white\"\n    click-action=\"lightbox\"\n    load-animation=\"zoom-in\"\n    zoom-pan>"
+  },
+  {
+    "id": "example:case-studies:research-stay-at-epfl-sldr-mode-polarimetry",
+    "markup": "<met figure-grid\n    images='[\n        {\"src\":\"https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=excursions:research_stay__audrey__1a.png\",\"alt\":\"Spectrogram of SNR\",\"caption\":\"<strong>Figure 1a</strong>: Spectrogram of SNR\"},\n        {\"src\":\"https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=excursions:research_stay__audrey__1b.png\",\"alt\":\"Spectrogram of SLDR\",\"caption\":\"<strong>Figure 1b</strong>: Spectrogram of SLDR\"}\n        ]'\n    columns=\"2\"\n    title=\"Figure 1\"\n    caption=\"Spectrogram of (a) SNR and (b) SLDR at zenith pointing from radar measurements recorded on 28 January 2021 at 10:30 UTC during the ICEGENESIS campaign. Below the melting layer (≈300–400 m), low SLDR (≈−25 dB) is consistent with near-spherical liquid droplets.\"\n    source=\"ICEGENESIS campaign, La Chaux-de-Fonds\"\n    modifiers=\"outline\"\n    click-action=\"lightbox\"\n    zoom-pan\n    load-animation=\"zoom-in\">"
+  },
+  {
+    "id": "example:case-studies:research-stay-at-mainz-ice-crystal-growth",
+    "markup": "<met figure-grid\n    images='[\n        {\"src\":\"https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=excursions:exc_mainz_vonterzi_kneifel_4.png\",\"alt\":\"Dendritic structures at −15 °C\",\"title\":\"−15 °C\"},\n        {\"src\":\"https://www2.meteo.uni-bonn.de/spp2115/lib/exe/fetch.php?media=excursions:exc_mainz_vonterzi_kneifel_5.png\",\"alt\":\"Dendritic structures after 20 minutes at −7 °C\",\"title\":\"−7 °C (+20 min)\"}\n        ]'\n    layout=\"row\"\n    title=\"Figure 3\"\n    caption=\"Dendritic structures growing. First panel: dendritic structures at −15 °C. Second panel: dendritic structures after 20 minutes of growth time at −7 °C — columnar growth has begun filling the space between the dendrite's branches.\"\n    modifiers=\"card\"\n    click-action=\"lightbox\"\n    zoom-pan\n    load-animation=\"fade-up\">"
+  },
+  {
+    "id": "example:cite:modes",
+    "markup": "Parenthetical <met cite ref=\"kotsche-2026\">, narrative <met cite ref=\"kotsche-2026\" mode=\"narrative\">, bare <met cite ref=\"kotsche-2026\" mode=\"bare\">, custom text <met cite ref=\"kotsche-2026\" text=\"Kötsche and colleagues (2026)\">.\n\n<met bibliography label=\"References\">\n<met reference\n    id=\"kotsche-2026\"\n    author-short=\"Kötsche et al.\"\n    year=\"2026\"\n    authors=\"Kötsche, A.; Maahn, M.; Ettrichrätz, V.; Kalesse-Los, H.\"\n    publication-title=\"Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations\"\n    container-title=\"Atmospheric Chemistry and Physics\"\n    volume=\"26\"\n    issue=\"4\"\n    pages=\"3277–3297\"\n    doi=\"10.5194/acp-26-3277-2026\"\n    type=\"article\">\nKötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, //Atmospheric Chemistry and Physics//, 26(4), 3277–3297.\n</met>\n</met>"
+  },
+  {
+    "id": "example:cite:page",
+    "markup": "Snow microphysics in orographic turbulence was characterised by <met cite ref=\"kotsche-2026\" mode=\"narrative\">, building on observations of dendritic growth <met cite ref=\"vonterzi-2022\">. The site overview is shown in <met xref target=\"fig-site\">.\n\n<met figure id=\"fig-site\" src=\"samples/satellite-view.svg\" alt=\"Experiment site\" title=\"Figure 1\" caption=\"The main experiment site.\" width=\"360\">\n\n<met bibliography label=\"References\">\n<met reference\n    id=\"kotsche-2026\"\n    author-short=\"Kötsche et al.\"\n    year=\"2026\"\n    authors=\"Kötsche, A.; Maahn, M.; Ettrichrätz, V.; Kalesse-Los, H.\"\n    publication-title=\"Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations\"\n    container-title=\"Atmospheric Chemistry and Physics\"\n    volume=\"26\"\n    issue=\"4\"\n    pages=\"3277–3297\"\n    doi=\"10.5194/acp-26-3277-2026\"\n    type=\"article\">\nKötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, //Atmospheric Chemistry and Physics//, 26(4), 3277–3297.\n</met>\n<met reference\n    id=\"vonterzi-2022\"\n    author-short=\"von Terzi et al.\"\n    year=\"2022\"\n    authors=\"von Terzi, L.; Dias Neto, J.; Ori, D.; Myagkov, A.; Kneifel, S.\"\n    publication-title=\"Ice microphysical processes in the dendritic growth layer\"\n    container-title=\"Atmospheric Chemistry and Physics\"\n    volume=\"22\"\n    pages=\"11795–11821\"\n    doi=\"10.5194/acp-22-11795-2022\"\n    type=\"article\">\n</met>\n</met>"
+  },
+  {
+    "id": "example:cite:quick-start",
+    "markup": "As published in ACP <met cite ref=\"kotsche-2026\">.\n\n<met bibliography label=\"References\">\n<met reference\n    id=\"kotsche-2026\"\n    author-short=\"Kötsche et al.\"\n    year=\"2026\"\n    authors=\"Kötsche, A.; Maahn, M.; Ettrichrätz, V.; Kalesse-Los, H.\"\n    publication-title=\"Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations\"\n    container-title=\"Atmospheric Chemistry and Physics\"\n    volume=\"26\"\n    issue=\"4\"\n    pages=\"3277–3297\"\n    doi=\"10.5194/acp-26-3277-2026\"\n    type=\"article\">\nKötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, //Atmospheric Chemistry and Physics//, 26(4), 3277–3297.\n</met>\n</met>"
+  },
+  {
+    "id": "example:figure-grid:composed",
+    "markup": "<met figure-grid columns=\"2\" caption=\"Left: convective cores. Right: the surrounding stratiform region.\" variant=\"outline\">\n  <met figure src=\"samples/radar-1.svg\" alt=\"Convective cores\" title=\"(a)\">\n  <met figure src=\"samples/radar-4.svg\" alt=\"Stratiform precipitation\" title=\"(b)\">\n</met>"
+  },
+  {
+    "id": "example:figure-grid:ensemble",
+    "markup": "<met figure-grid columns=\"3\" title=\"Figure 6\" caption=\"Accumulated precipitation in three ensemble members.\" figure-defaults='{\"variant\":\"card\",\"captionAlign\":\"center\"}'>\n  <met figure src=\"samples/radar-1.svg\" alt=\"Member 1\" title=\"Member 1\">\n  <met figure src=\"samples/radar-3.svg\" alt=\"Member 2\" title=\"Member 2\">\n  <met figure src=\"samples/radar-6.svg\" alt=\"Member 3\" title=\"Member 3\" caption-align=\"left\" caption=\"Outlier member.\">\n</met>"
+  },
+  {
+    "id": "example:figure-grid:gallery",
+    "markup": "<met figure-grid columns=\"3\" lightbox zoomable caption=\"Radar loop - open any frame and use the arrow keys to step through.\">\n  <met figure src=\"samples/radar-1.svg\" alt=\"Frame 1\" title=\"12:00 UTC\">\n  <met figure src=\"samples/radar-2.svg\" alt=\"Frame 2\" title=\"12:10 UTC\">\n  <met figure src=\"samples/radar-3.svg\" alt=\"Frame 3\" title=\"12:20 UTC\">\n  <met figure src=\"samples/radar-4.svg\" alt=\"Frame 4\" title=\"12:30 UTC\">\n  <met figure src=\"samples/radar-5.svg\" alt=\"Frame 5\" title=\"12:40 UTC\">\n  <met figure src=\"samples/radar-6.svg\" alt=\"Frame 6\" title=\"12:50 UTC\">\n</met>"
+  },
+  {
+    "id": "example:figure-grid:justified",
+    "markup": "<met figure-grid layout=\"justified\" target-row-height=\"180\">\n  <met figure src=\"samples/satellite-view.svg\" alt=\"Satellite\">\n  <met figure src=\"samples/sounding-profile.svg\" alt=\"Sounding\">\n  <met figure src=\"samples/synoptic-chart.svg\" alt=\"Chart\">\n  <met figure src=\"samples/radar-4.svg\" alt=\"Radar\">\n</met>"
+  },
+  {
+    "id": "example:figure-grid:legacy-images",
+    "markup": "<met figure-grid\n    columns=\"2\"\n    caption=\"The original data form: one images attribute with a JSON list.\"\n    images='[{\"src\":\"samples/radar-2.svg\",\"alt\":\"Panel A\",\"title\":\"Panel A\"},{\"src\":\"samples/radar-5.svg\",\"alt\":\"Panel B\",\"title\":\"Panel B\"}]'>"
+  },
+  {
+    "id": "example:figure-grid:nested-grid",
+    "markup": "<met figure-grid columns=\"2\">\n  <met figure src=\"samples/synoptic-chart.svg\" alt=\"Overview chart\" title=\"Overview\">\n  <met figure-grid columns=\"2\">\n    <met figure src=\"samples/radar-2.svg\" alt=\"Detail 1\" title=\"Detail 1\">\n    <met figure src=\"samples/radar-5.svg\" alt=\"Detail 2\" title=\"Detail 2\">\n  </met>\n</met>"
+  },
+  {
+    "id": "example:figure-grid:quick-start",
+    "markup": "<met figure-grid columns=\"2\">\n  <met figure src=\"samples/radar-1.svg\" alt=\"Reflectivity\" title=\"(a) Reflectivity\">\n  <met figure src=\"samples/radar-4.svg\" alt=\"Differential reflectivity\" title=\"(b) Differential reflectivity\">\n</met>"
+  },
+  {
+    "id": "example:figure-grid:row",
+    "markup": "<met figure-grid layout=\"row\" variant=\"card\" target-row-height=\"200\">\n  <met figure src=\"samples/synoptic-chart.svg\" alt=\"Synoptic chart\" title=\"Analysis\">\n  <met figure src=\"samples/sounding-profile.svg\" alt=\"Sounding\" title=\"Sounding\">\n  <met figure src=\"samples/satellite-view.svg\" alt=\"Satellite\" title=\"Satellite\">\n</met>"
+  },
+  {
+    "id": "example:figure:attribution",
+    "markup": "<met figure\n    src=\"samples/satellite-view.svg\"\n    alt=\"Satellite view of a cyclone\"\n    caption=\"Mid-latitude cyclone seen in the infrared channel.\"\n    source=\"EUMETSAT\"\n    credit=\"Example Archive\"\n    license=\"CC BY 4.0\">"
+  },
+  {
+    "id": "example:figure:body-caption",
+    "markup": "<met figure src=\"samples/sounding-profile.svg\" alt=\"Skew-T sounding\" title=\"Figure 5\">Sounding at 12 UTC: <strong>steep low-level lapse rates</strong> and a dry layer above <met math tex=\"700\\,\\mathrm{hPa}\">, see <a href=\"https://www.wmo.int\">WMO</a>.</met>"
+  },
+  {
+    "id": "example:figure:card-hover",
+    "markup": "<met figure\n    src=\"samples/satellite-view.svg\"\n    alt=\"Infrared satellite composite\"\n    title=\"Figure 2\"\n    caption=\"Convective banding wrapping into the circulation centre.\"\n    width=\"480\"\n    variant=\"card\"\n    caption-align=\"center\"\n    hover-effect=\"lift zoom\">"
+  },
+  {
+    "id": "example:figure:decorative",
+    "markup": "<met figure src=\"samples/radar-2.svg\" decorative width=\"200\">"
+  },
+  {
+    "id": "example:figure:default",
+    "markup": "<met figure\n    src=\"samples/synoptic-chart.svg\"\n    alt=\"Surface analysis with a deepening low over the North Sea\"\n    title=\"Figure 1\"\n    caption=\"00 UTC surface analysis: a deepening low with a tightening pressure gradient.\">"
+  },
+  {
+    "id": "example:figure:deprecated-click-action",
+    "markup": "<met figure src=\"samples/synoptic-chart.svg\" alt=\"Chart\" caption=\"Legacy attribute names.\" click-action=\"lightbox\" zoom-pan>"
+  },
+  {
+    "id": "example:figure:float",
+    "markup": "<met figure src=\"samples/sounding-profile.svg\" alt=\"Sounding profile\" caption=\"Profile at the field site.\" width=\"220\" position=\"float-right\">\n\nThe sounding shows a well-mixed boundary layer capped by an inversion near 850 hPa. Above, the profile is close to moist adiabatic, which is typical for the post-frontal sector of a mid-latitude cyclone, while the dry slot aloft marks the intrusion of stratospheric air."
+  },
+  {
+    "id": "example:figure:lightbox-zoom",
+    "markup": "<met figure\n    src=\"samples/synoptic-chart.svg\"\n    alt=\"Surface analysis chart\"\n    title=\"Figure 3\"\n    caption=\"Click to open the lightbox, then scroll to zoom or drag to pan.\"\n    width=\"480\"\n    variant=\"modern\"\n    lightbox\n    zoomable\n    max-zoom=\"6\">"
+  },
+  {
+    "id": "example:figure:math-caption",
+    "markup": "<met figure\n    src=\"samples/radar-3.svg\"\n    alt=\"Specific differential phase field\"\n    title=\"Figure 4\"\n    caption=\"$K_{DP} \\gt 2 ^\\circ \\mathrm{km}^{-1}$ can result from a broad range of particle number concentrations.\"\n    width=\"420\"\n    variant=\"outline\"\n    caption-align=\"left\">"
+  },
+  {
+    "id": "example:figure:overlay",
+    "markup": "<met figure src=\"samples/radar-5.svg\" alt=\"Radar reflectivity\" title=\"Reflectivity\" caption=\"Bow echo tracking east-northeast.\" width=\"420\" caption-overlay=\"hover\" variant=\"modern\">"
+  },
+  {
+    "id": "example:figure:quick-start",
+    "markup": "<met figure src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis chart\" caption=\"00 UTC surface analysis.\">"
+  },
+  {
+    "id": "example:math:cases",
+    "markup": "<met math tex=\"P(T) = \\begin{cases} \\text{snow} & T \\le 0^\\circ\\mathrm{C} \\\\ \\text{sleet} & 0 < T \\le 2^\\circ\\mathrm{C} \\\\ \\text{rain} & T > 2^\\circ\\mathrm{C} \\end{cases}\" display>"
+  },
+  {
+    "id": "example:math:clausius",
+    "markup": "<met math tex=\"\\frac{d e_s}{dT} = \\frac{L_v e_s}{R_v T^2}\" display>"
+  },
+  {
+    "id": "example:math:display",
+    "markup": "<met math tex=\"\\theta = T\\left(\\frac{p_0}{p}\\right)^{R_d/c_p}\" display>"
+  },
+  {
+    "id": "example:math:gas-law",
+    "markup": "<met math tex=\"p = \\rho R_d T_v\" display>"
+  },
+  {
+    "id": "example:math:geostrophic",
+    "markup": "<met math tex=\"\\mathbf{V_g} = \\frac{1}{f \\rho} \\, \\hat{\\mathbf{k}} \\times \\nabla p\" display>"
+  },
+  {
+    "id": "example:math:hydrostatic",
+    "markup": "<met math tex=\"\\frac{\\partial p}{\\partial z} = -\\rho g\" display>"
+  },
+  {
+    "id": "example:math:in-sentence",
+    "markup": "Assuming hydrostatic balance <met math tex=\"\\left(\\frac{\\partial p}{\\partial z} = -\\rho g\\right)\">, integrating from the surface to level <met math tex=\"z\"> gives the hypsometric relationship between thickness and mean layer temperature."
+  },
+  {
+    "id": "example:math:inline",
+    "markup": "The saturation vapor pressure follows <met math tex=\"e_s(T)\">, which grows roughly exponentially with temperature."
+  },
+  {
+    "id": "example:math:invalid",
+    "markup": "<met math tex=\"\\frac{1}{\" display>"
+  },
+  {
+    "id": "example:math:kalman",
+    "markup": "<met math tex=\"\\hat{x}_{i,j}^{(n)} = x_{i,j}^{(n-1)} + K\\left(y_{i,j} - Hx_{i,j}^{(n-1)}\\right)\" display>"
+  },
+  {
+    "id": "example:math:matrix",
+    "markup": "<met math tex=\"\\mathbf{\\tau} = \\begin{pmatrix} \\tau_{xx} & \\tau_{xy} \\\\ \\tau_{yx} & \\tau_{yy} \\end{pmatrix}\" display>"
+  },
+  {
+    "id": "example:math:quick-start",
+    "markup": "Potential temperature <met math tex=\"\\theta\"> is conserved in dry adiabatic motion."
+  },
+  {
+    "id": "example:math:stefan",
+    "markup": "<met math tex=\"F = \\sigma T^4\" display>"
+  },
+  {
+    "id": "example:math:units",
+    "markup": "Rain rate <met math tex=\"R = 12.4\\ \\mathrm{mm\\,h^{-1}}\"> at <met math tex=\"T = 12^\\circ\\mathrm{C}\">."
+  },
+  {
+    "id": "example:project:article",
+    "markup": "<met project>\n====== Orography-influenced riming and secondary ice production (CORSIPP) ======\n**Project based at:** University of Leipzig · **Project team:** Anton Kötsche (PhD Student), Isabelle Steinke (PostDoc), Veronika Ettrichrätz (PostDoc), Heike Kalesse-Los (PI), Maximilian Maahn (PI)\n\n<met tabs label=\"CORSIPP report years\">\n<met tab id=\"abstract\" label=\"Abstract\">\n<met text justify wrap=\"pretty\">\nSnowfall plays an important role in the Earth's water cycle, especially in orographically complex regions. CORSIPP asks which processes influence snowfall formation and snowfall rates in complex terrain, and which microphysical processes dominate precipitation formation.\n</met>\n\n<met figure src=\"samples/satellite-view.svg\" alt=\"Experiment site\" caption=\"The main experiment site in the Rocky Mountains.\" width=\"640\">\n\n</met>\n<met tab id=\"y2025\" label=\"2025\">\nPolarimetric radars provide variables like the specific differential phase to detect fingerprints of dendritic growth and secondary ice production.\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "example:project:box",
+    "markup": "<met project layout=\"box\" width=\"reading\" shadow=\"medium\" padding=\"md\">\n===== Project summary =====\nA compact project card with medium shadow and comfortable padding.\n</met>"
+  },
+  {
+    "id": "example:project:custom-width",
+    "markup": "<met project max-width=\"720\" background=\"accent-soft\" radius=\"md\">\nA shell capped at 720 px on an accent-tinted background.\n</met>"
+  },
+  {
+    "id": "example:project:plain",
+    "markup": "<met project variant=\"plain\" width=\"full\" border=\"none\" shadow=\"none\">\nA borderless, full-width shell for wide content.\n</met>"
+  },
+  {
+    "id": "example:project:quick-start",
+    "markup": "<met project width=\"reading\">\n===== Project title =====\nIntro paragraph for the project.\n</met>"
+  },
+  {
+    "id": "example:recipes:a-case-study-figure-with-an-equation-in-its-caption",
+    "markup": "<met figure\n  src=\"samples/synoptic-chart.svg\"\n  title=\"Fig. 2\"\n  caption=\"Surface potential temperature $\\theta = T(p_0/p)^{R_d/c_p}$, contoured at 2 K intervals.\"\n  width=\"700\"\n  modifiers=\"card\"\n  caption-align=\"center\">"
+  },
+  {
+    "id": "example:recipes:a-citation-ready-quiet-figure",
+    "markup": "<met figure\n  src=\"samples/synoptic-chart.svg\"\n  title=\"Fig. 1\"\n  caption=\"Surface analysis, 1200 UTC 14 June 2024.\"\n  modifiers=\"quiet\"\n  width=\"420\">"
+  },
+  {
+    "id": "example:recipes:a-dense-multi-panel-appendix-figure",
+    "markup": "<met figure src=\"samples/radar-1.svg\" title=\"A1\" modifiers=\"quiet\" caption-overlay=\"always\" radius=\"8\">"
+  },
+  {
+    "id": "example:recipes:a-dense-multi-panel-appendix-figure-2",
+    "markup": "<met figure src=\"samples/radar-2.svg\" title=\"A2\" modifiers=\"quiet\" caption-overlay=\"always\" radius=\"8\">"
+  },
+  {
+    "id": "example:recipes:a-dense-multi-panel-appendix-figure-3",
+    "markup": "<met figure src=\"samples/radar-3.svg\" title=\"A3\" modifiers=\"quiet\" caption-overlay=\"always\" radius=\"8\">"
+  },
+  {
+    "id": "example:recipes:a-dense-multi-panel-appendix-figure-4",
+    "markup": "<met figure src=\"samples/radar-4.svg\" title=\"A4\" modifiers=\"quiet\" caption-overlay=\"always\" radius=\"8\">"
+  },
+  {
+    "id": "example:recipes:a-field-campaign-photo-gallery",
+    "markup": "<met figure-grid\n  images='[\n    {\"src\":\"samples/radar-1.svg\",\"alt\":\"Radiosonde launch\",\"caption\":\"Pre-launch balloon inflation.\"},\n    {\"src\":\"samples/radar-2.svg\",\"alt\":\"Radiosonde launch\",\"caption\":\"Release.\"},\n    {\"src\":\"samples/radar-3.svg\",\"alt\":\"Field station\",\"caption\":\"Automatic weather station, north site.\"}\n  ]'\n  columns=\"3\"\n  modifiers=\"outline\"\n  lightbox\n  zoomable>"
+  },
+  {
+    "id": "example:recipes:a-figure-with-no-src-at-all",
+    "markup": "<met figure src=\"\" title=\"Fig. 1\" caption=\"This figure's src was left blank.\" modifiers=\"card\">"
+  },
+  {
+    "id": "example:recipes:a-gallery-with-a-single-image",
+    "markup": "<met figure-grid\n  images='[{\"src\":\"samples/radar-4.svg\",\"title\":\"Only frame\",\"caption\":\"No prev/next or counter — nothing to navigate to.\"}]'\n  columns=\"1\"\n  modifiers=\"card\"\n  lightbox>"
+  },
+  {
+    "id": "example:recipes:a-gallery-with-zero-images",
+    "markup": "<met figure-grid images='[]'>"
+  },
+  {
+    "id": "example:recipes:a-light-thumbnail-with-a-full-resolution-lightbox",
+    "markup": "<met figure\n  src=\"samples/radar-5.svg\"\n  full-src=\"samples/radar-6.svg\"\n  title=\"LIMRAD94 antenna\"\n  caption=\"Click to inspect the full-resolution frame.\"\n  lightbox\n  zoomable>"
+  },
+  {
+    "id": "example:recipes:a-literal-dollar-sign-next-to-math",
+    "markup": "<met figure src=\"samples/radar-1.svg\" caption=\"The replacement sensor cost $500 total.\" modifiers=\"outline\">"
+  },
+  {
+    "id": "example:recipes:a-literal-dollar-sign-next-to-math-2",
+    "markup": "<met figure src=\"samples/radar-1.svg\" caption=\"The replacement sensor cost $500 and saved $5,000 over the old one.\" modifiers=\"outline\">"
+  },
+  {
+    "id": "example:recipes:a-responsive-hero-figure-for-a-case-study",
+    "markup": "<met figure\n  src=\"samples/satellite-view.svg\"\n  srcset=\"samples/satellite-view-480.svg 480w, samples/satellite-view-900.svg 900w, samples/satellite-view-1600.svg 1600w\"\n  sizes=\"(min-width: 900px) 800px, 100vw\"\n  fetch-priority=\"high\"\n  title=\"Fig. 1\"\n  caption=\"GOES-16 ABI composite at case-study onset.\"\n  width=\"800\">"
+  },
+  {
+    "id": "example:recipes:a-vertical-profile-alongside-discussion-text",
+    "markup": "<met figure\n  src=\"samples/sounding-profile.svg\"\n  title=\"12 UTC sounding\"\n  caption=\"A well-mixed boundary layer up to 850 hPa, capped by a temperature inversion.\"\n  modifiers=\"side card\">"
+  },
+  {
+    "id": "example:recipes:a-viewbox-only-svg-with-fit-original",
+    "markup": "<met figure src=\"samples/viewbox-only.svg\" title=\"No intrinsic size\" caption=\"This SVG has viewBox but no width/height attributes.\" fit=\"original\" width=\"320\" modifiers=\"card\">"
+  },
+  {
+    "id": "example:recipes:an-unsupported-modifiers-token-or-variant-value",
+    "markup": "<met figure-grid images='[{\"src\":\"samples/radar-1.svg\",\"alt\":\"\"},{\"src\":\"samples/radar-2.svg\",\"alt\":\"\"},{\"src\":\"samples/radar-3.svg\",\"alt\":\"\"}]' columns=\"3\" variant=\"quiet\">"
+  },
+  {
+    "id": "example:recipes:attempted-html-injection-is-sanitized",
+    "markup": "<met figure src=\"samples/radar-2.svg\" caption=\"Observed rainfall totals<script>alert(1)</script> for the event.\" modifiers=\"card\">"
+  },
+  {
+    "id": "example:recipes:auto-linkified-urls-and-hand-written-links",
+    "markup": "<met figure\n  src=\"samples/synoptic-chart.svg\"\n  caption='See the <a href=\"https://example.org/methodology\">methodology write-up</a> for the retrieval algorithm; raw data at https://example.org/data/2024-06-14.nc.'\n  width=\"420\"\n  modifiers=\"card\">"
+  },
+  {
+    "id": "example:recipes:columns-0-or-a-negative-column-count",
+    "markup": "<met figure-grid images='[{\"src\":\"samples/radar-3.svg\"},{\"src\":\"samples/radar-4.svg\"},{\"src\":\"samples/radar-5.svg\"},{\"src\":\"samples/radar-6.svg\"}]' columns=\"0\" modifiers=\"outline\">"
+  },
+  {
+    "id": "example:recipes:columns-0-or-a-negative-column-count-2",
+    "markup": "<met figure-grid images='[{\"src\":\"samples/radar-3.svg\"},{\"src\":\"samples/radar-4.svg\"},{\"src\":\"samples/radar-5.svg\"},{\"src\":\"samples/radar-6.svg\"}]' columns=\"-2\" modifiers=\"outline\">"
+  },
+  {
+    "id": "example:recipes:comparing-model-runs-or-ensemble-members",
+    "markup": "<met figure-grid\n  images='[{\"src\":\"samples/radar-4.svg\",\"title\":\"2.8 km\"},{\"src\":\"samples/radar-5.svg\",\"title\":\"1.0 km\"},{\"src\":\"samples/radar-6.svg\",\"title\":\"0.5 km\"}]'\n  layout=\"row\"\n  modifiers=\"card\">"
+  },
+  {
+    "id": "example:recipes:controlling-the-lightbox-caption",
+    "markup": "<met figure src=\"samples/satellite-view.svg\" title=\"Fig. 1\" caption=\"On-page caption, not shown in the lightbox by default.\" lightbox modifiers=\"card\">"
+  },
+  {
+    "id": "example:recipes:controlling-the-lightbox-caption-2",
+    "markup": "<met figure src=\"samples/satellite-view.svg\" title=\"Fig. 1\" caption=\"Now visible in the lightbox too.\" lightbox show-lightbox-caption modifiers=\"card\">"
+  },
+  {
+    "id": "example:recipes:controlling-the-lightbox-caption-3",
+    "markup": "<met figure src=\"samples/satellite-view.svg\" title=\"Fig. 1\" caption=\"Short on-page caption.\" lightbox-caption=\"A longer, more technical caption shown only at full resolution in the lightbox.\" lightbox show-lightbox-caption modifiers=\"card\">"
+  },
+  {
+    "id": "example:recipes:controlling-the-lightbox-caption-4",
+    "markup": "<met figure src=\"samples/satellite-view.svg\" title=\"Fig. 1\" caption=\"Never shown in the lightbox, no matter what.\" lightbox-caption=\"false\" show-lightbox-caption lightbox modifiers=\"card\">"
+  },
+  {
+    "id": "example:recipes:controlling-the-lightbox-caption-5",
+    "markup": "<met figure-grid images='[{\"src\":\"samples/satellite-view.svg\",\"title\":\"Fig. 1\",\"caption\":\"Not shown in the gallery lightbox by default — same as standalone Figure.\"}]' columns=\"1\" modifiers=\"card\" lightbox>"
+  },
+  {
+    "id": "example:recipes:controlling-the-lightbox-caption-6",
+    "markup": "<met figure-grid images='[{\"src\":\"samples/satellite-view.svg\",\"title\":\"Fig. 1\",\"caption\":\"Now shown, explicitly opted in.\",\"showLightboxCaption\":true}]' columns=\"1\" modifiers=\"card\" lightbox>"
+  },
+  {
+    "id": "example:recipes:extreme-aspect-ratios",
+    "markup": "<met figure src=\"samples/satellite-view.svg\" title=\"Wide swath\" width=\"320\" modifiers=\"card\">"
+  },
+  {
+    "id": "example:recipes:extreme-aspect-ratios-2",
+    "markup": "<met figure src=\"samples/sounding-profile.svg\" title=\"Deep profile\" width=\"120\" modifiers=\"card\">"
+  },
+  {
+    "id": "example:recipes:fit-s-legacy-attribute-values",
+    "markup": "<met figure src=\"samples/synoptic-chart.svg\" fit=\"natural\" ratio=\"1/1\" modifiers=\"card\">"
+  },
+  {
+    "id": "example:recipes:fit-s-legacy-attribute-values-2",
+    "markup": "<met figure src=\"samples/synoptic-chart.svg\" fit=\"fit\" ratio=\"1/1\" modifiers=\"card\">"
+  },
+  {
+    "id": "example:recipes:full-attribution-source-credit-and-license",
+    "markup": "<met figure\n  src=\"samples/satellite-view.svg\"\n  title=\"GOES-16 ABI\"\n  caption=\"Convective initiation over the Great Plains.\"\n  source=\"NOAA/NESDIS\"\n  credit=\"CIRA/RAMMB\"\n  license='<a href=\"https://creativecommons.org/publicdomain/zero/1.0/\">CC0 1.0</a>'\n  modifiers=\"card\"\n  width=\"320\">"
+  },
+  {
+    "id": "example:recipes:layout-row-with-a-per-image-height-override",
+    "markup": "<met figure-grid\n  images='[{\"src\":\"samples/radar-4.svg\",\"title\":\"2.8 km\"},{\"src\":\"samples/radar-5.svg\",\"title\":\"1.0 km (highlighted)\",\"height\":220},{\"src\":\"samples/radar-6.svg\",\"title\":\"0.5 km\"}]'\n  layout=\"row\"\n  modifiers=\"card\">"
+  },
+  {
+    "id": "example:recipes:legacy-props-click-action-and-zoom-pan",
+    "markup": "<met figure src=\"samples/sounding-profile.svg\" click-action=\"lightbox\" zoom-pan>"
+  },
+  {
+    "id": "example:recipes:linking-and-inline-math-in-running-prose",
+    "markup": "<met figure\n  src=\"samples/synoptic-chart.svg\"\n  caption='Precipitation rate exceeds the $P > 10\\,\\mathrm{mm\\,h^{-1}}$ threshold along the frontal band; see <a href=\"https://example.org/methods\">methodology</a>. Data: https://example.org/data.csv'>"
+  },
+  {
+    "id": "example:recipes:mixing-inline-and-display-math-in-one-caption",
+    "markup": "<met figure\n  src=\"samples/synoptic-chart.svg\"\n  caption=\"Assuming geostrophic balance $\\left(f\\mathbf{V_g} = \\frac{1}{\\rho}\\hat{\\mathbf{k}} \\times \\nabla p\\right)$, the full momentum balance including ageostrophic effects is $$\\frac{D\\mathbf{V}}{Dt} = -\\frac{1}{\\rho}\\nabla p - f\\hat{\\mathbf{k}} \\times \\mathbf{V}$$ which reduces to the geostrophic case when acceleration is negligible.\"\n  caption-align=\"left\"\n  width=\"480\"\n  modifiers=\"card\">"
+  },
+  {
+    "id": "example:recipes:more-columns-than-images",
+    "markup": "<met figure-grid images='[{\"src\":\"samples/radar-5.svg\",\"alt\":\"\"},{\"src\":\"samples/radar-6.svg\",\"alt\":\"\"}]' columns=\"5\" modifiers=\"outline\">"
+  },
+  {
+    "id": "example:recipes:portable-degree-symbols-circ-over-degree",
+    "markup": "<met figure src=\"samples/synoptic-chart.svg\" caption=\"Surface temperature reached $12^\\circ\\mathrm{C}$ by 1500 UTC.\" modifiers=\"outline\">"
+  },
+  {
+    "id": "example:recipes:portable-degree-symbols-circ-over-degree-2",
+    "markup": "<met figure src=\"samples/synoptic-chart.svg\" caption=\"Surface temperature reached $12\\degree\\mathrm{C}$ by 1500 UTC.\" modifiers=\"outline\">"
+  },
+  {
+    "id": "example:recipes:the-alt-text-fallback-chain",
+    "markup": "<met figure src=\"samples/radar-3.svg\" alt=\"Radiosonde launch, 12 UTC\" title=\"Fig. 1\" caption=\"A different, shorter caption.\" modifiers=\"outline\">"
+  },
+  {
+    "id": "example:recipes:the-alt-text-fallback-chain-2",
+    "markup": "<met figure src=\"samples/radar-3.svg\" title=\"Fig. 1\" caption=\"This caption text is what a screen reader announces.\" modifiers=\"outline\">"
+  },
+  {
+    "id": "example:recipes:the-modifiers-string-and-discrete-props-are-two",
+    "markup": "<met figure src=\"samples/radar-1.svg\" title=\"Fig. 1\" caption=\"Same result either way.\" variant=\"card\" position=\"side\">"
+  },
+  {
+    "id": "example:recipes:the-modifiers-string-and-discrete-props-are-two-2",
+    "markup": "<met figure src=\"samples/radar-1.svg\" title=\"Fig. 1\" caption=\"Same result either way.\" modifiers=\"card side\">"
+  },
+  {
+    "id": "example:recipes:two-entries-with-the-exact-same-src",
+    "markup": "<met figure-grid\n  images='[{\"src\":\"samples/radar-2.svg#a\",\"title\":\"Before\"},{\"src\":\"samples/radar-2.svg#b\",\"title\":\"After\"}]'\n  columns=\"2\"\n  modifiers=\"outline\">"
+  },
+  {
+    "id": "example:reference:in-bibliography",
+    "markup": "Cited as <met cite ref=\"kotsche-2026\">.\n\n<met bibliography label=\"References\">\n<met reference\n    id=\"kotsche-2026\"\n    author-short=\"Kötsche et al.\"\n    year=\"2026\"\n    authors=\"Kötsche, A.; Maahn, M.; Ettrichrätz, V.; Kalesse-Los, H.\"\n    publication-title=\"Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations\"\n    container-title=\"Atmospheric Chemistry and Physics\"\n    volume=\"26\"\n    issue=\"4\"\n    pages=\"3277–3297\"\n    doi=\"10.5194/acp-26-3277-2026\"\n    type=\"article\">\nKötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, //Atmospheric Chemistry and Physics//, 26(4), 3277–3297.\n</met>\n</met>"
+  },
+  {
+    "id": "example:reference:metadata-only",
+    "markup": "Cited as <met cite ref=\"vonterzi-2022\">.\n\n<met bibliography label=\"References\">\n<met reference\n    id=\"vonterzi-2022\"\n    author-short=\"von Terzi et al.\"\n    year=\"2022\"\n    authors=\"von Terzi, L.; Dias Neto, J.; Ori, D.; Myagkov, A.; Kneifel, S.\"\n    publication-title=\"Ice microphysical processes in the dendritic growth layer\"\n    container-title=\"Atmospheric Chemistry and Physics\"\n    volume=\"22\"\n    pages=\"11795–11821\"\n    doi=\"10.5194/acp-22-11795-2022\"\n    type=\"article\">\n</met>\n</met>"
+  },
+  {
+    "id": "example:reference:quick-start",
+    "markup": "<met bibliography label=\"References\">\n<met reference\n    id=\"vonterzi-2022\"\n    author-short=\"von Terzi et al.\"\n    year=\"2022\"\n    authors=\"von Terzi, L.; Dias Neto, J.; Ori, D.; Myagkov, A.; Kneifel, S.\"\n    publication-title=\"Ice microphysical processes in the dendritic growth layer\"\n    container-title=\"Atmospheric Chemistry and Physics\"\n    volume=\"22\"\n    pages=\"11795–11821\"\n    doi=\"10.5194/acp-22-11795-2022\"\n    type=\"article\">\n</met>\n</met>"
+  },
+  {
+    "id": "example:tab:in-tabs",
+    "markup": "<met tabs label=\"Tab demo\">\n<met tab id=\"first\" label=\"First tab\">\nEach tab needs a unique **id** (used for deep links like #first) and a **label**.\n</met>\n<met tab id=\"second\" label=\"Second tab\">\nA second panel.\n</met>\n</met>"
+  },
+  {
+    "id": "example:tab:quick-start",
+    "markup": "<met tabs label=\"Example\">\n<met tab id=\"summary\" label=\"Summary\">\nPanel content.\n</met>\n</met>"
+  },
+  {
+    "id": "example:table:footer",
+    "markup": "<met table caption=\"A table with a footer row.\">\n  <met table-head>\n    <met table-row>\n      <met table-cell header scope=\"col\">Event</met>\n      <met table-cell header scope=\"col\">Volume (Mm³)</met>\n    </met>\n  </met>\n  <met table-body>\n    <met table-row>\n      <met table-cell>a</met>\n      <met table-cell>1.2</met>\n    </met>\n    <met table-row>\n      <met table-cell>b</met>\n      <met table-cell>0.8</met>\n    </met>\n  </met>\n  <met table-foot>\n    <met table-row>\n      <met table-cell header scope=\"row\">Total</met>\n      <met table-cell>2.0</met>\n    </met>\n  </met>\n</met>"
+  },
+  {
+    "id": "example:table:group-colors",
+    "markup": "<met table\n    title=\"Table 6.\"\n    caption=\"Four column groups, each with its own explicit colours.\">\n  <met table-head>\n    <met table-row>\n      <met table-cell header scope=\"col\" rowspan=\"2\">Scenario</met>\n      <met table-cell\n          header\n          scope=\"colgroup\"\n          colspan=\"2\"\n          background=\"#e6f4ea\"\n          text-color=\"#137333\">Spring</met>\n      <met table-cell\n          header\n          scope=\"colgroup\"\n          colspan=\"2\"\n          background=\"#fef7e0\"\n          text-color=\"#b06000\">Summer</met>\n      <met table-cell\n          header\n          scope=\"colgroup\"\n          colspan=\"2\"\n          background=\"#fce8e6\"\n          text-color=\"#c5221f\">Autumn</met>\n      <met table-cell\n          header\n          scope=\"colgroup\"\n          colspan=\"2\"\n          background=\"#e8f0fe\"\n          text-color=\"#1a56c7\">Winter</met>\n    </met>\n    <met table-row>\n      <met table-cell header scope=\"col\">Q</met>\n      <met table-cell header scope=\"col\">err</met>\n      <met table-cell header scope=\"col\">Q</met>\n      <met table-cell header scope=\"col\">err</met>\n      <met table-cell header scope=\"col\">Q</met>\n      <met table-cell header scope=\"col\">err</met>\n      <met table-cell header scope=\"col\">Q</met>\n      <met table-cell header scope=\"col\">err</met>\n    </met>\n  </met>\n  <met table-body>\n    <met table-row>\n      <met table-cell header scope=\"row\">A</met>\n      <met table-cell>12</met>\n      <met table-cell>3.1</met>\n      <met table-cell>9</met>\n      <met table-cell>2.0</met>\n      <met table-cell>14</met>\n      <met table-cell>4.4</met>\n      <met table-cell>20</met>\n      <met table-cell>1.2</met>\n    </met>\n    <met table-row>\n      <met table-cell header scope=\"row\">B</met>\n      <met table-cell>15</met>\n      <met table-cell>2.8</met>\n      <met table-cell>11</met>\n      <met table-cell>1.7</met>\n      <met table-cell>13</met>\n      <met table-cell>3.9</met>\n      <met table-cell>24</met>\n      <met table-cell>1.0</met>\n    </met>\n  </met>\n</met>"
+  },
+  {
+    "id": "example:table:groups",
+    "markup": "<met table\n    title=\"Table 4.\"\n    caption=\"Column groups of different widths, with a footer row.\">\n  <met table-head>\n    <met table-row>\n      <met table-cell header scope=\"col\" rowspan=\"2\">Site</met>\n      <met table-cell header scope=\"colgroup\" colspan=\"2\">Soil</met>\n      <met table-cell header scope=\"colgroup\" colspan=\"3\">Climate</met>\n      <met table-cell header scope=\"colgroup\" colspan=\"2\">Land use</met>\n    </met>\n    <met table-row>\n      <met table-cell header scope=\"col\">sand</met>\n      <met table-cell header scope=\"col\">clay</met>\n      <met table-cell header scope=\"col\">temp.</met>\n      <met table-cell header scope=\"col\">rain</met>\n      <met table-cell header scope=\"col\">wind</met>\n      <met table-cell header scope=\"col\">forest</met>\n      <met table-cell header scope=\"col\">crop</met>\n    </met>\n  </met>\n  <met table-body>\n    <met table-row>\n      <met table-cell header scope=\"row\">Eifel</met>\n      <met table-cell>38</met>\n      <met table-cell>22</met>\n      <met table-cell>8.1</met>\n      <met table-cell>812</met>\n      <met table-cell>4.2</met>\n      <met table-cell>44</met>\n      <met table-cell>12</met>\n    </met>\n    <met table-row>\n      <met table-cell header scope=\"row\">Harz</met>\n      <met table-cell>41</met>\n      <met table-cell>19</met>\n      <met table-cell>6.9</met>\n      <met table-cell>1034</met>\n      <met table-cell>5.0</met>\n      <met table-cell>61</met>\n      <met table-cell>4</met>\n    </met>\n  </met>\n  <met table-foot>\n    <met table-row>\n      <met table-cell header scope=\"row\">Mean</met>\n      <met table-cell>40</met>\n      <met table-cell>21</met>\n      <met table-cell>7.5</met>\n      <met table-cell>923</met>\n      <met table-cell>4.6</met>\n      <met table-cell>53</met>\n      <met table-cell>8</met>\n    </met>\n  </met>\n</met>"
+  },
+  {
+    "id": "example:table:legacy-syntax",
+    "markup": "<met table variant=\"academic\" caption=\"Legacy syntax inside met table.\">\n^ Site ^ Mean ^ Max ^\n| Bonn | 642 | 780 |\n| Leipzig | 512 | 690 |\n</met>"
+  },
+  {
+    "id": "example:table:long-labels",
+    "markup": "<met table title=\"Table 5.\" caption=\"Long row labels wrap inside the label column.\">\n  <met table-head>\n    <met table-row>\n      <met table-cell header scope=\"col\">Product</met>\n      <met table-cell header scope=\"col\">Peak</met>\n      <met table-cell header scope=\"col\">Error (%)</met>\n    </met>\n  </met>\n  <met table-body>\n    <met table-row>\n      <met table-cell header scope=\"row\">Sentinel-1 data assimilation (radar soil moisture)</met>\n      <met table-cell>969</met>\n      <met table-cell>3.1</met>\n    </met>\n    <met table-row>\n      <met table-cell header scope=\"row\">ESA Climate Change Initiative assimilation</met>\n      <met table-cell>1015</met>\n      <met table-cell>1.5</met>\n    </met>\n    <met table-row>\n      <met table-cell header scope=\"row\">ParFlow Community Land Model, open-loop simulation</met>\n      <met table-cell>949</met>\n      <met table-cell>5.1</met>\n    </met>\n  </met>\n</met>"
+  },
+  {
+    "id": "example:table:quick-start",
+    "markup": "<met table caption=\"Mean values per site.\">\n<met table-head>\n<met table-row>\n<met table-cell header scope=\"col\">Site</met>\n<met table-cell header scope=\"col\" align=\"right\">Precipitation (mm)</met>\n</met>\n</met>\n<met table-body>\n<met table-row>\n<met table-cell header scope=\"row\">Bonn</met>\n<met table-cell align=\"right\">642</met>\n</met>\n<met table-row>\n<met table-cell header scope=\"row\">Leipzig</met>\n<met table-cell align=\"right\">512</met>\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "example:table:rich-text",
+    "markup": "<met table caption=\"Formatting, links, sub/superscripts and LaTeX in cells.\">\n  <met table-head>\n    <met table-row>\n      <met table-cell header scope=\"col\">Quantity</met>\n      <met table-cell header scope=\"col\">Value</met>\n    </met>\n  </met>\n  <met table-body>\n    <met table-row>\n      <met table-cell>**Peak** discharge //(Q)//</met>\n      <met table-cell>$Q_{\\mathrm{peak}} = 969\\,\\mathrm{m}^{3}\\,\\mathrm{s}^{-1}$</met>\n    </met>\n    <met table-row>\n      <met table-cell>CO<sub>2</sub> and m<sup>2</sup></met>\n      <met table-cell>[[https://example.org|source]] and <met math tex=\"x^2\"></met>\n    </met>\n  </met>\n</met>"
+  },
+  {
+    "id": "example:table:scientific",
+    "markup": "<met table\n    title=\"Table 1.\"\n    caption=\"Peak discharge $Q_\\mathrm{peak}$ and its relative error for the six evaluated events (a)–(f).<br>Relative error is $|Q_\\mathrm{sim}-Q_\\mathrm{obs}|/Q_\\mathrm{obs}\\times 100$, where the observed peak comes from the gauge record.<br>DA: data assimilation; OL: open loop.\"\n    column-align=\"left right right right right right right right right right right right right\">\n  <met table-head>\n    <met table-row>\n      <met table-cell header scope=\"col\" rowspan=\"2\">Scenario</met>\n      <met table-cell header scope=\"colgroup\" colspan=\"6\">$Q_{\\mathrm{peak}}\\;(\\mathrm{m}^{3}\\,\\mathrm{s}^{-1})$</met>\n      <met table-cell header scope=\"colgroup\" colspan=\"6\">Relative error (%)</met>\n    </met>\n    <met table-row>\n      <met table-cell header scope=\"col\">(a)</met>\n      <met table-cell header scope=\"col\">(b)</met>\n      <met table-cell header scope=\"col\">(c)</met>\n      <met table-cell header scope=\"col\">(d)</met>\n      <met table-cell header scope=\"col\">(e)</met>\n      <met table-cell header scope=\"col\">(f)</met>\n      <met table-cell header scope=\"col\">(a)</met>\n      <met table-cell header scope=\"col\">(b)</met>\n      <met table-cell header scope=\"col\">(c)</met>\n      <met table-cell header scope=\"col\">(d)</met>\n      <met table-cell header scope=\"col\">(e)</met>\n      <met table-cell header scope=\"col\">(f)</met>\n    </met>\n  </met>\n  <met table-body>\n    <met table-row>\n      <met table-cell header scope=\"row\">Sentinel-1 DA</met>\n      <met table-cell>969</met>\n      <met table-cell>122</met>\n      <met table-cell>425</met>\n      <met table-cell>125</met>\n      <met table-cell>420</met>\n      <met table-cell>300</met>\n      <met table-cell>3.1</met>\n      <met table-cell>39</met>\n      <met table-cell>29</met>\n      <met table-cell>8.3</met>\n      <met table-cell>30</met>\n      <met table-cell>43</met>\n    </met>\n    <met table-row>\n      <met table-cell header scope=\"row\">ESA CCI DA</met>\n      <met table-cell>1015</met>\n      <met table-cell>142</met>\n      <met table-cell>460</met>\n      <met table-cell>130</met>\n      <met table-cell>450</met>\n      <met table-cell>320</met>\n      <met table-cell>1.5</met>\n      <met table-cell>29</met>\n      <met table-cell>23</met>\n      <met table-cell>4.1</met>\n      <met table-cell>25</met>\n      <met table-cell>39</met>\n    </met>\n    <met table-row>\n      <met table-cell header scope=\"row\">ParFlow/CLM-OL</met>\n      <met table-cell>949</met>\n      <met table-cell>77</met>\n      <met table-cell>392</met>\n      <met table-cell>76</met>\n      <met table-cell>380</met>\n      <met table-cell>225</met>\n      <met table-cell>5.1</met>\n      <met table-cell>61</met>\n      <met table-cell>34</met>\n      <met table-cell>36</met>\n      <met table-cell>36</met>\n      <met table-cell>51</met>\n    </met>\n  </met>\n</met>"
+  },
+  {
+    "id": "example:table:simple",
+    "markup": "<met table\n    title=\"Table 1.\"\n    caption=\"Satellite and model products compared in this study.\">\n  <met table-head>\n    <met table-row>\n      <met table-cell header scope=\"col\">Product</met>\n      <met table-cell header scope=\"col\">Resolution</met>\n      <met table-cell header scope=\"col\">Latency</met>\n    </met>\n  </met>\n  <met table-body>\n    <met table-row>\n      <met table-cell>Sentinel-1 GRD</met>\n      <met table-cell>10 m</met>\n      <met table-cell>~3 h</met>\n    </met>\n    <met table-row>\n      <met table-cell>[[https://example.org|ESA CCI]] soil moisture</met>\n      <met table-cell>0.25°</met>\n      <met table-cell>~1 d</met>\n    </met>\n    <met table-row>\n      <met table-cell>ParFlow/CLM</met>\n      <met table-cell>$1\\,\\mathrm{km}$</met>\n      <met table-cell>model</met>\n    </met>\n  </met>\n</met>"
+  },
+  {
+    "id": "example:table:spans",
+    "markup": "<met table\n    title=\"Table 2.\"\n    caption=\"Header groups with colspan, and a row header spanning two rows.\">\n  <met table-head>\n    <met table-row>\n      <met table-cell header scope=\"col\" rowspan=\"2\">Region</met>\n      <met table-cell header scope=\"colgroup\" colspan=\"2\">Precipitation</met>\n      <met table-cell header scope=\"colgroup\" colspan=\"2\">Temperature</met>\n    </met>\n    <met table-row>\n      <met table-cell header scope=\"col\">mean</met>\n      <met table-cell header scope=\"col\">max</met>\n      <met table-cell header scope=\"col\">mean</met>\n      <met table-cell header scope=\"col\">max</met>\n    </met>\n  </met>\n  <met table-body>\n    <met table-row>\n      <met table-cell header scope=\"rowgroup\" rowspan=\"2\">North</met>\n      <met table-cell>812</met>\n      <met table-cell>1210</met>\n      <met table-cell>8.1</met>\n      <met table-cell>31</met>\n    </met>\n    <met table-row>\n      <met table-cell>798</met>\n      <met table-cell>1175</met>\n      <met table-cell>8.4</met>\n      <met table-cell>33</met>\n    </met>\n    <met table-row>\n      <met table-cell header scope=\"row\">South</met>\n      <met table-cell>640</met>\n      <met table-cell>980</met>\n      <met table-cell>10.2</met>\n      <met table-cell>36</met>\n    </met>\n  </met>\n</met>"
+  },
+  {
+    "id": "example:table:styled-cells",
+    "markup": "<met table\n    title=\"Table 3.\"\n    caption=\"Cell-level alignment, width, wrapping and colours, each set per cell.\">\n  <met table-head>\n    <met table-row>\n      <met table-cell header scope=\"col\" width=\"9rem\">Station</met>\n      <met table-cell header scope=\"col\" align=\"center\">Status</met>\n      <met table-cell header scope=\"col\" align=\"right\">Note</met>\n    </met>\n  </met>\n  <met table-body>\n    <met table-row>\n      <met table-cell header scope=\"row\">Leipzig</met>\n      <met table-cell align=\"center\" background=\"#e6f4ea\" text-color=\"#137333\">ok</met>\n      <met table-cell align=\"right\" nowrap>reference site</met>\n    </met>\n    <met table-row>\n      <met table-cell header scope=\"row\">Hannover</met>\n      <met table-cell align=\"center\" background=\"#fce8e6\" text-color=\"#c5221f\">gap</met>\n      <met table-cell align=\"right\" valign=\"top\">sensor offline since March</met>\n    </met>\n  </met>\n</met>"
+  },
+  {
+    "id": "example:table:variant-academic",
+    "markup": "<met table\n    title=\"Table 1.\"\n    caption=\"Satellite and model products compared in this study.\"\n    variant=\"academic\">\n  <met table-head>\n    <met table-row>\n      <met table-cell header scope=\"col\">Product</met>\n      <met table-cell header scope=\"col\">Resolution</met>\n      <met table-cell header scope=\"col\">Latency</met>\n    </met>\n  </met>\n  <met table-body>\n    <met table-row>\n      <met table-cell>Sentinel-1 GRD</met>\n      <met table-cell>10 m</met>\n      <met table-cell>~3 h</met>\n    </met>\n    <met table-row>\n      <met table-cell>[[https://example.org|ESA CCI]] soil moisture</met>\n      <met table-cell>0.25°</met>\n      <met table-cell>~1 d</met>\n    </met>\n    <met table-row>\n      <met table-cell>ParFlow/CLM</met>\n      <met table-cell>$1\\,\\mathrm{km}$</met>\n      <met table-cell>model</met>\n    </met>\n  </met>\n</met>"
+  },
+  {
+    "id": "example:table:variant-contrast",
+    "markup": "<met table\n    title=\"Table 1.\"\n    caption=\"Satellite and model products compared in this study.\"\n    variant=\"contrast\">\n  <met table-head>\n    <met table-row>\n      <met table-cell header scope=\"col\">Product</met>\n      <met table-cell header scope=\"col\">Resolution</met>\n      <met table-cell header scope=\"col\">Latency</met>\n    </met>\n  </met>\n  <met table-body>\n    <met table-row>\n      <met table-cell>Sentinel-1 GRD</met>\n      <met table-cell>10 m</met>\n      <met table-cell>~3 h</met>\n    </met>\n    <met table-row>\n      <met table-cell>[[https://example.org|ESA CCI]] soil moisture</met>\n      <met table-cell>0.25°</met>\n      <met table-cell>~1 d</met>\n    </met>\n    <met table-row>\n      <met table-cell>ParFlow/CLM</met>\n      <met table-cell>$1\\,\\mathrm{km}$</met>\n      <met table-cell>model</met>\n    </met>\n  </met>\n</met>"
+  },
+  {
+    "id": "example:table:variant-matrix",
+    "markup": "<met table\n    title=\"Table 1.\"\n    caption=\"Satellite and model products compared in this study.\"\n    variant=\"matrix\">\n  <met table-head>\n    <met table-row>\n      <met table-cell header scope=\"col\">Product</met>\n      <met table-cell header scope=\"col\">Resolution</met>\n      <met table-cell header scope=\"col\">Latency</met>\n    </met>\n  </met>\n  <met table-body>\n    <met table-row>\n      <met table-cell>Sentinel-1 GRD</met>\n      <met table-cell>10 m</met>\n      <met table-cell>~3 h</met>\n    </met>\n    <met table-row>\n      <met table-cell>[[https://example.org|ESA CCI]] soil moisture</met>\n      <met table-cell>0.25°</met>\n      <met table-cell>~1 d</met>\n    </met>\n    <met table-row>\n      <met table-cell>ParFlow/CLM</met>\n      <met table-cell>$1\\,\\mathrm{km}$</met>\n      <met table-cell>model</met>\n    </met>\n  </met>\n</met>"
+  },
+  {
+    "id": "example:tabs:corsipp",
+    "markup": "<met tabs label=\"CORSIPP project reports\">\n<met tab id=\"abstract\" label=\"Abstract\">\nSnowfall plays an important role in the Earth's water cycle, yet the microphysical processes governing riming and aggregation remain poorly constrained by observations.\n\nThis project combines in-situ particle imaging with dual-polarization radar to close that gap over two full winter seasons.\n</met>\n<met tab id=\"final-report-2026\" label=\"Final Report 2026\">\nThe project is dedicated to understanding riming processes in wintertime precipitation, combining field campaigns with statistical retrievals.\n\n=== Key findings ===\n  * Riming efficiency correlates strongly with sub-cloud relative humidity.\n  * Aggregate density estimates improved by 30% over the prior parameterization.\n</met>\n<met tab id=\"2025\" label=\"2025\">\nIn the second project year, the collected dataset was analyzed statistically, with a focus on riming rate distributions across synoptic regimes.\n</met>\n<met tab id=\"2024\" label=\"2024\">\nIn the first project year, in-situ measurements were performed at the primary field site, alongside instrument calibration and validation.\n</met>\n</met>"
+  },
+  {
+    "id": "example:tabs:disabled",
+    "markup": "<met tabs label=\"Report years\">\n<met tab id=\"y2024\" label=\"2024\">\nFirst project year.\n</met>\n<met tab id=\"y2025\" label=\"2025\">\nSecond project year.\n</met>\n<met tab id=\"y2026\" label=\"2026 (pending)\" disabled>\nNot yet published.\n</met>\n</met>"
+  },
+  {
+    "id": "example:tabs:overflow-wrap",
+    "markup": "<met tabs label=\"Months\" overflow=\"wrap\" density=\"compact\">\n<met tab id=\"jan\" label=\"January\">\nCold-air outbreak.\n</met>\n<met tab id=\"feb\" label=\"February\">\nLake-effect snow.\n</met>\n<met tab id=\"mar\" label=\"March\">\nThaw and melting layer.\n</met>\n<met tab id=\"apr\" label=\"April\">\nConvective showers.\n</met>\n<met tab id=\"may\" label=\"May\">\nFirst thunderstorms.\n</met>\n<met tab id=\"jun\" label=\"June\">\nSupercell season.\n</met>\n</met>"
+  },
+  {
+    "id": "example:tabs:quick-start",
+    "markup": "<met tabs label=\"Results\">\n<met tab id=\"summary\" label=\"Summary\">\nThe main findings in one paragraph.\n</met>\n<met tab id=\"details\" label=\"Details\">\nMethods, data and caveats.\n</met>\n</met>"
+  },
+  {
+    "id": "example:tabs:rich-panels",
+    "markup": "<met tabs label=\"Case study\">\n<met tab id=\"overview\" label=\"Overview\">\nA deepening low crossed the North Sea on 12 January.\n\n<met figure src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis\" caption=\"00 UTC analysis.\" width=\"420\">\n\n</met>\n<met tab id=\"panels\" label=\"Panels\">\n<met figure-grid columns=\"2\">\n  <met figure src=\"samples/radar-1.svg\" alt=\"Reflectivity\" title=\"(a)\">\n  <met figure src=\"samples/radar-4.svg\" alt=\"Differential reflectivity\" title=\"(b)\">\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "example:tabs:underline",
+    "markup": "<met tabs label=\"Methods\" variant=\"underline\" fit=\"fill\">\n<met tab id=\"data\" label=\"Data\">\nRadar and disdrometer observations from two winter seasons.\n</met>\n<met tab id=\"retrieval\" label=\"Retrieval\">\nA Bayesian retrieval of riming fraction from Doppler spectra.\n</met>\n<met tab id=\"validation\" label=\"Validation\">\nComparison against in-situ particle images.\n</met>\n</met>"
+  },
+  {
+    "id": "example:tabs:vertical",
+    "markup": "<met tabs label=\"Instruments\" orientation=\"vertical\" activation=\"manual\" variant=\"pill\">\n<met tab id=\"radar\" label=\"Radar\">\nW-band cloud radar (LIMRAD94).\n</met>\n<met tab id=\"lidar\" label=\"Lidar\">\nPolarization lidar for liquid layer detection.\n</met>\n<met tab id=\"imager\" label=\"Particle imager\">\nVISSS video in-situ snowfall sensor.\n</met>\n</met>"
+  },
+  {
+    "id": "example:text:centered",
+    "markup": "<met text align=\"center\" wrap=\"balance\">\nA short centered statement whose lines are balanced to similar lengths.\n</met>"
+  },
+  {
+    "id": "example:text:justified",
+    "markup": "<met text justify wrap=\"pretty\">\nSnowfall plays an important role in the Earth's water cycle, especially in orographically complex regions. However, snowfall in these regions is still poorly understood and subject to many uncertainties, from the microphysics of riming to the dynamics of the boundary layer.\n</met>"
+  },
+  {
+    "id": "example:text:quick-start",
+    "markup": "<met text justify>\nA paragraph set in justified type.\n</met>"
+  },
+  {
+    "id": "example:text:title-case",
+    "markup": "<met text case=\"title\">\nsecondary ice production in mixed-phase clouds\n</met>"
+  },
+  {
+    "id": "example:text:uppercase",
+    "markup": "<met text case=\"upper\">\nField campaign 2025\n</met>"
+  },
+  {
+    "id": "example:xref:custom-text",
+    "markup": "Details in <met xref target=\"fig-detail\" text=\"the detail panel\">.\n\n<met figure id=\"fig-detail\" src=\"samples/radar-5.svg\" alt=\"Detail\" title=\"Figure 3\" caption=\"Detail panel.\" width=\"300\">"
+  },
+  {
+    "id": "example:xref:figure-ref",
+    "markup": "Turbulence enhances riming, as shown in <met xref target=\"fig-turbulence\"> and, in short form, <met xref target=\"fig-turbulence\" format=\"short\">.\n\n<met figure id=\"fig-turbulence\" src=\"samples/radar-3.svg\" alt=\"Doppler spectra\" title=\"Figure 2\" caption=\"Doppler spectra during a turbulent episode.\" width=\"360\">"
+  },
+  {
+    "id": "example:xref:quick-start",
+    "markup": "See <met xref target=\"fig-chart\">.\n\n<met figure id=\"fig-chart\" src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis\" title=\"Figure 1\" caption=\"Surface analysis.\" width=\"320\">"
+  },
+  {
+    "id": "external-links",
+    "markup": "[[https://example.org]] and [[https://example.org/a?b=1&c=2|Label & more]] and [[ftp://files.example.org|files]]."
+  },
+  {
+    "id": "figure-body-caption",
+    "markup": "<met figure src=\"a.png\">A **plain** <strong>bold</strong> caption with <met math tex=\"x\"> and <a href=\"https://example.org\">a link</a>.</met>"
+  },
+  {
+    "id": "figure-body-caption-empty",
+    "markup": "<met figure src=\"a.png\"></met>"
+  },
+  {
+    "id": "figure-body-caption-unsafe",
+    "markup": "<met figure src=\"a.png\">Text <a href=\"javascript:x\">bad</a> <script>x</script> <em onclick=\"x\">em</em></met>"
+  },
+  {
+    "id": "figure-grid-composed",
+    "markup": "<met figure-grid columns=\"2\">\n  <met figure src=\"a.png\" title=\"A\">\n  <met figure src=\"b.png\" title=\"B\">\n</met>"
+  },
+  {
+    "id": "figure-grid-legacy-in-composed",
+    "markup": "<met figure-grid>\n  <met figure-grid images='[{\"src\":\"a.png\"}]'>\n  <met figure src=\"b.png\">\n</met>"
+  },
+  {
+    "id": "figure-grid-nested-grid",
+    "markup": "<met figure-grid columns=\"1\">\n  <met figure-grid columns=\"2\">\n    <met figure src=\"a.png\">\n    <met figure src=\"b.png\">\n  </met>\n  <met figure src=\"c.png\">\n</met>"
+  },
+  {
+    "id": "formatting-nested",
+    "markup": "**bold //bold-italic// bold** __under__ <sub>2</sub> <sup>3</sup> <del>gone</del>"
+  },
+  {
+    "id": "headings-in-flow",
+    "markup": "<met text>\n===== Inside =====\nBody\n</met>\n\nAfter"
+  },
+  {
+    "id": "headings-sections",
+    "markup": "===== First =====\nText one.\n\n==== Sub ====\nText two.\n\n===== First =====\nDuplicate title.\n\n====== Deep ======\nLevel 1? no."
+  },
+  {
+    "id": "images-json-sanitized",
+    "markup": "<met figure-grid columns=\"2\" images='[{\"src\":\"a.png\",\"href\":\"javascript:x\"},{\"src\":\"javascript:y\",\"title\":\"T\"},{\"src\":\"b.png\",\"srcset\":\"b.png 1x, javascript:z 2x\"}]'>"
+  },
+  {
+    "id": "images-json-unicode",
+    "markup": "<met figure-grid images='[{\"src\":\"a.png\",\"title\":\"Größe/Ø\"}]'>"
+  },
+  {
+    "id": "inline-alone",
+    "markup": "<met math tex=\"\\frac{a}{b}\" display>"
+  },
+  {
+    "id": "inline-in-paragraph",
+    "markup": "See <met math tex=\"x^2\"> and <met cite ref=\"smith2020\"> in <met xref target=\"fig1\">."
+  },
+  {
+    "id": "internal-link",
+    "markup": "See [[wiki:syntax|syntax]].",
+    "expect": "unsupported"
+  },
+  {
+    "id": "leaf-in-bold",
+    "markup": "x **a <met figure src=\"a.png\"> b** y",
+    "expect": "unsupported"
+  },
+  {
+    "id": "leaf-in-composed-cell",
+    "markup": "<met table>\n<met table-body>\n<met table-row>\n<met table-cell>a <met figure src=\"a.png\"> b</met>\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "leaf-in-list-item",
+    "markup": "  * a <met figure src=\"a.png\"> b",
+    "expect": "unsupported"
+  },
+  {
+    "id": "leaf-in-wiki-cell",
+    "markup": "| a <met figure src=\"a.png\"> b | c |",
+    "expect": "unsupported"
+  },
+  {
+    "id": "linebreaks",
+    "markup": "one\\\\ two\\\\\nthree"
+  },
+  {
+    "id": "lists",
+    "markup": "  * one\n  * two **bold**\n    * nested <met math tex=\"y\">\n  * three\n\n  - first\n  - second"
+  },
+  {
+    "id": "media",
+    "markup": "{{wiki:dokuwiki-128.png}}",
+    "expect": "unsupported"
+  },
+  {
+    "id": "met-table-legacy",
+    "markup": "<met table variant=\"academic\" caption=\"Legacy table\">\n^ A ^ B ^\n| 1 | 2 |\n</met>"
+  },
+  {
+    "id": "preformatted",
+    "markup": "  indented code\n  block",
+    "expect": "unsupported"
+  },
+  {
+    "id": "project-flow",
+    "markup": "<met project layout=\"article\" width=\"reading\">\n===== Overview =====\nIntro paragraph.\n\n==== Details ====\nMore.\n</met>"
+  },
+  {
+    "id": "smiley",
+    "markup": "Nice :-) FIXME",
+    "expect": "unsupported"
+  },
+  {
+    "id": "tab-figure-blank-line",
+    "markup": "<met tabs>\n<met tab id=\"x\" label=\"X\">\n<met figure src=\"b.png\">\n\n</met>\n<met tab id=\"y\" label=\"Y\">\nPara\n</met>\n</met>"
+  },
+  {
+    "id": "tab-figure-steals-close",
+    "markup": "<met tabs>\n<met tab id=\"x\" label=\"X\">\n<met figure src=\"b.png\">\n</met>\n<met tab id=\"y\" label=\"Y\">\nPara\n</met>\n</met>",
+    "expect": "parse-error"
+  },
+  {
+    "id": "tab-invalid-outside-tabs",
+    "markup": "<met figure-grid>\n<met tab id=\"x\" label=\"X\">\nhidden text <met figure src=\"a.png\">\n\n</met>\n</met>"
+  },
+  {
+    "id": "table-cell-invalid-attrs",
+    "markup": "<met table>\n<met table-body>\n<met table-row>\n<met table-cell colspan=\"0\" rowspan=\"x\" scope=\"col\" align=\"middle\" valign=\"center\" width=\"wide\" background=\"url(x)\" text-color=\"red;\" foo=\"1\" onclick=\"x\">x</met>\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "table-composed",
+    "markup": "<met table caption=\"Composed\" striped>\n<met table-head>\n<met table-row>\n<met table-cell header scope=\"col\">Name</met>\n<met table-cell header scope=\"col\" align=\"right\">Value</met>\n</met>\n</met>\n<met table-body>\n<met table-row>\n<met table-cell header scope=\"row\">Alpha</met>\n<met table-cell align=\"right\" colspan=\"1\">1.0 \"x\" -- y</met>\n</met>\n<met table-row>\n<met table-cell header scope=\"row\" rowspan=\"2\">Beta</met>\n<met table-cell nowrap background=\"#eef\" text-color=\"rgb(0, 0, 0)\" width=\"8rem\" valign=\"top\">**2.0** <met math tex=\"x\"></met>\n</met>\n</met>\n</met>\n<met table-foot>\n<met table-row>\n<met table-cell colspan=\"2\">Footer</met>\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "table-in-figure-grid",
+    "markup": "<met figure-grid>\n<met table>\n<met table-body>\n<met table-row>\n<met table-cell>x</met>\n</met>\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "table-missing-body",
+    "markup": "<met table>\n<met table-head>\n<met table-row>\n<met table-cell header>H</met>\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "table-part-outside",
+    "markup": "<met table-row>\n<met table-cell>x</met>\n</met>"
+  },
+  {
+    "id": "table-stray-text",
+    "markup": "<met table>\nstray\n<met table-body>\n<met table-row>\n<met table-cell>x</met>\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "tabs-flow",
+    "markup": "<met tabs label=\"Results\">\n<met tab id=\"a\" label=\"Alpha\">\nSome **bold** and //italic// text with ''code'' and [[https://example.org|a link]].\n\nSecond paragraph with <met math tex=\"e_s\">.\n\n  * item one\n  * item two\n    * nested\n  - ordered?\n</met>\n<met tab id=\"b\" label=\"Beta\" disabled>\n=== Heading ===\nMore text\n</met>\n</met>"
+  },
+  {
+    "id": "text-flow",
+    "markup": "<met text align=\"center\" wrap=\"balance\">\nCentered **text** with a line\\\\ break.\n</met>"
+  },
+  {
+    "id": "two-figures",
+    "markup": "<met figure src=\"a.png\">\n\n<met figure src=\"b.png\">"
+  },
+  {
+    "id": "typography",
+    "markup": "He said \"hello\" -- then (c) 640x480 HTML and CSS... => done <- back. A \"x\" and \"y\"."
+  },
+  {
+    "id": "typography-quotes-format",
+    "markup": "A \"**bold**\" quote and \"plain\"."
+  },
+  {
+    "id": "unclosed-bold",
+    "markup": "Unclosed **bold here",
+    "expect": "unsupported"
+  },
+  {
+    "id": "unknown-component",
+    "markup": "<met unknown-widget foo=\"1\">",
+    "expect": "parse-error"
+  },
+  {
+    "id": "url-scheme-host-port",
+    "markup": "<met figure src=\"a.png\" href=\"javascript:12\" caption=\"x\">"
+  },
+  {
+    "id": "url-scheme-host-port-path",
+    "markup": "<met figure src=\"a.png\" href=\"javascript:12/x\" caption=\"x\">"
+  },
+  {
+    "id": "url-scheme-mailto-port-query",
+    "markup": "<met figure src=\"a.png\" href=\"mailto:12?subject=x\" caption=\"x\">"
+  },
+  {
+    "id": "url-scheme-port-fragment",
+    "markup": "<met figure src=\"a.png\" href=\"javascript:1#x\" caption=\"x\">"
+  },
+  {
+    "id": "url-scheme-port-overflow",
+    "markup": "<met figure src=\"a.png\" href=\"javascript:65536\" caption=\"x\">"
+  },
+  {
+    "id": "url-scheme-port-query",
+    "markup": "<met figure src=\"a.png\" href=\"javascript:1?alert(1):0\" caption=\"x\">"
+  },
+  {
+    "id": "url-scheme-six-digits",
+    "markup": "<met figure src=\"a.png\" href=\"javascript:123456\" caption=\"x\">"
+  },
+  {
+    "id": "wiki-table",
+    "markup": "^ H1 ^ H2 ^ H3 ^\n| a | b | c |\n|  right|left  |  center  |\n| span || x |\n| y | ::: | z |"
+  },
+  {
+    "id": "wiki-table-inline",
+    "markup": "^ Quantity ^ Value ^\n| $K_{DP}$ | <met math tex=\"2^\\circ\"> per km |\n| **bold** | [[https://example.org|link]] |"
+  },
+  {
+    "id": "wiki-table-row-header",
+    "markup": "^ Label | a | b |\n^ Other | c | d |"
+  }
+]

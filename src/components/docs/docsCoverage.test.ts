@@ -1,77 +1,241 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { componentContracts } from "../../contracts/registry";
+import {
+  allExamples,
+  DESCRIPTORS,
+  exampleById,
+  resolvedProps,
+} from "./descriptors";
 import { ELEMENT_TAGS } from "./elementImporters";
-
-// `__dirname` doesn't exist in a real ESM module (this package is
-// `"type": "module"`) - derived from `import.meta.url` instead, matching
-// every other script in this repo that needs its own directory (e.g.
-// `scripts/generate-editor-metadata.mjs`).
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
-
-function kebabToPascal(name: string): string {
-  return name
-    .split("-")
-    .map((part) => part[0]?.toUpperCase() + part.slice(1))
-    .join("");
-}
+import { customElementTags } from "./model/contractIndex";
+import { renderSource } from "./model/pipeline";
+import { storySortOrder } from "./page/navigation";
 
 /**
- * "Every public contract in the canonical registry is supported by the
- * documentation infrastructure" as an executable invariant, not just a
- * one-time manual pass - see design.md/ARCHITECTURE.md's own "contracts
- * are the source of truth" theme, applied here to Storybook coverage
- * specifically. Registering a new component in `src/contracts/registry.ts`
- * without also adding its `*.stories.tsx` (Controls/argTypes, and the
- * thing `<Meta of={...}>` needs) and its own top-level `*.mdx` docs page
- * (prose, examples, the embedded `<ComponentReference>`) is exactly the
- * kind of silent omission this test exists to catch immediately, rather
- * than leaving it to be noticed the next time someone happens to browse
- * this Storybook by hand.
- *
- * Deliberately filesystem-existence-only (not content-aware) - a stronger
- * check (e.g. "the MDX page actually imports/renders this contract")
- * would need parsing MDX/JSX, which is exactly the "large standalone docs
- * generator" this project's own docs work was told to avoid building.
- * This still catches the actual failure mode that matters: a component
- * with NO docs page or NO stories file at all.
+ * Documentation coverage as executable invariants. Adding a contract to
+ * src/contracts/registry.ts without its descriptor, page, stories,
+ * importer or working examples fails here - not when someone next browses
+ * Storybook. Everything checked is derived from the registry, so there is
+ * no second list of components to keep in sync.
  */
-describe("Storybook docs coverage", () => {
-  it("every registered component has its own *.stories.tsx and *.mdx page", () => {
-    const missing: string[] = [];
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+const COMPONENTS_DIR = resolve(ROOT, "src/components");
+
+const pascal = (name: string) =>
+  name
+    .split("-")
+    .map((p) => (p[0]?.toUpperCase() ?? "") + p.slice(1))
+    .join("");
+
+const publicContracts = componentContracts.filter((c) => !c.dokuwiki?.partOf);
+const mdxFiles = readdirSync(COMPONENTS_DIR).filter((f) => f.endsWith(".mdx"));
+const mdx = new Map(
+  mdxFiles.map((f) => [f, readFileSync(resolve(COMPONENTS_DIR, f), "utf8")]),
+);
+
+/** Storybook's id sanitizer (lowercase, non-alphanumerics to "-"). */
+const sanitize = (title: string) =>
+  title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+describe("every contract is documented", () => {
+  it("has a descriptor naming the contract", () => {
     for (const contract of componentContracts) {
-      // Structural parts of another component (e.g. `table-row`) are
-      // documented on their parent's page.
-      if (contract.dokuwiki?.partOf) continue;
-      const pascal = kebabToPascal(contract.name);
-      const storiesPath = resolve(
-        ROOT,
-        `src/components/${contract.name}/${pascal}.stories.tsx`,
+      expect(DESCRIPTORS[contract.name]?.name, contract.name).toBe(
+        contract.name,
       );
-      const mdxPath = resolve(ROOT, `src/components/${pascal}.mdx`);
-      if (!existsSync(storiesPath)) missing.push(storiesPath);
-      if (!existsSync(mdxPath)) missing.push(mdxPath);
     }
-    expect(missing).toEqual([]);
+    expect(Object.keys(DESCRIPTORS).sort()).toEqual(
+      componentContracts.map((c) => c.name).sort(),
+    );
   });
 
-  it("elementImporters.ts (Playground/RealElement's real-custom-element map) has an entry for every registered component", () => {
-    const registryNames = componentContracts
-      .filter((c) => !c.dokuwiki?.partOf)
-      .map((c) => c.name)
+  it("table parts are documented in their parent's context", () => {
+    for (const contract of componentContracts.filter(
+      (c) => c.dokuwiki?.partOf,
+    )) {
+      expect(DESCRIPTORS[contract.name]?.contextOf, contract.name).toBe(
+        contract.dokuwiki?.partOf,
+      );
+    }
+  });
+
+  it("each public component has stories and a page built from the template", () => {
+    const required = [
+      "<ComponentHeader",
+      "<Playground",
+      "<QuickStart",
+      "<Composition",
+      "<ApiReference",
+      "<Related",
+    ];
+    for (const { name } of publicContracts) {
+      const stories = `src/components/${name}/${pascal(name)}.stories.tsx`;
+      expect(existsSync(resolve(ROOT, stories)), stories).toBe(true);
+      const page = mdx.get(`${pascal(name)}.mdx`);
+      expect(page, `${pascal(name)}.mdx`).toBeDefined();
+      for (const block of required) {
+        expect(
+          page?.includes(`${block} name="${name}"`),
+          `${pascal(name)}.mdx uses ${block} for "${name}"`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it("every prop has an editor or a stated limitation", () => {
+    const handledKinds = new Set([
+      "string",
+      "enum",
+      "boolean",
+      "number",
+      "numberOrAuto",
+      "json",
+    ]);
+    for (const contract of componentContracts) {
+      const props = resolvedProps(contract.name);
+      expect(props.map((p) => p.prop).sort()).toEqual(
+        Object.keys(contract.props).sort(),
+      );
+      for (const p of props) {
+        const label = `${contract.name}.${p.prop}`;
+        if (p.limitation) continue;
+        expect(handledKinds.has(p.entry.kind), label).toBe(true);
+        if (p.control.type === "tokens") {
+          expect(p.control.options.length, label).toBeGreaterThan(0);
+        }
+      }
+    }
+  });
+
+  it("descriptor overrides only name real props", () => {
+    for (const [name, d] of Object.entries(DESCRIPTORS)) {
+      const contract = componentContracts.find((c) => c.name === name);
+      const props = new Set(Object.keys(contract?.props ?? {}));
+      for (const key of [
+        ...Object.keys(d.groups ?? {}),
+        ...Object.keys(d.controls ?? {}),
+        ...Object.keys(d.limitations ?? {}),
+      ]) {
+        expect(props.has(key), `${name}: unknown prop "${key}"`).toBe(true);
+      }
+      for (const child of Object.keys(d.childTemplates ?? {})) {
+        expect(
+          DESCRIPTORS[child],
+          `${name}: child template ${child}`,
+        ).toBeDefined();
+      }
+      for (const related of d.related) {
+        expect(
+          DESCRIPTORS[related],
+          `${name}: related ${related}`,
+        ).toBeDefined();
+      }
+    }
+  });
+
+  it("the lazy importer map covers exactly the components with a custom element", () => {
+    expect([...ELEMENT_TAGS].sort()).toEqual(
+      publicContracts.map((c) => c.name).sort(),
+    );
+    expect(customElementTags().length).toBeGreaterThanOrEqual(
+      ELEMENT_TAGS.length,
+    );
+  });
+});
+
+describe("builder preview", () => {
+  it("the dark preview applies the dark tokens to every component element", () => {
+    const css = readFileSync(
+      resolve(COMPONENTS_DIR, "docs/builder/builder.css"),
+      "utf8",
+    );
+    const rule = css.match(
+      /\.mcb-preview-stage\[data-theme="dark"\]\s*:is\(([^)]*)\)/,
+    );
+    const tags = (rule?.[1] ?? "")
+      .split(",")
+      .map((t) => t.trim())
       .sort();
-    const importerNames = [...ELEMENT_TAGS].sort();
-    expect(importerNames).toEqual(registryNames);
+    expect(tags).toEqual(publicContracts.map((c) => `met-${c.name}`).sort());
+  });
+});
+
+describe("every example works in all three formats", () => {
+  it.each(allExamples().map(({ id, example }) => [id, example] as const))(
+    "%s",
+    (_id, example) => {
+      const out = renderSource(example.markup);
+      const errors = out.diagnostics.filter((d) => d.severity === "error");
+      expect(errors.map((d) => d.message)).toEqual([]);
+      if (!out.doc) throw new Error("example does not parse");
+      expect(out.dokuwiki.length).toBeGreaterThan(0);
+      if (example.expect === "unsupported") {
+        expect(out.html).toBeNull();
+      } else {
+        expect(out.html, "HTML tab").not.toBeNull();
+        expect(out.react, "React tab").not.toBeNull();
+      }
+    },
+  );
+});
+
+describe("pages", () => {
+  it("never hand-write <met> markup in fences - examples go through <Example>", () => {
+    const offenders: string[] = [];
+    for (const [file, text] of mdx) {
+      const fences = text.match(/```[a-z]*\n[\s\S]*?```/g) ?? [];
+      if (fences.some((f) => /<met[\s>-]/.test(f))) offenders.push(file);
+    }
+    expect(offenders).toEqual([]);
   });
 
-  it("the Reference/API page and Introduction exist and are wired to the registry", () => {
-    for (const path of [
-      "src/components/Reference.mdx",
-      "src/components/Introduction.mdx",
-    ]) {
-      expect(existsSync(resolve(ROOT, path))).toBe(true);
+  it("every <Example of> and builder name resolves", () => {
+    for (const [file, text] of mdx) {
+      for (const [, id] of text.matchAll(/<Example\s+of="([^"]+)"/g)) {
+        expect(() => exampleById(id as string), `${file}: ${id}`).not.toThrow();
+      }
+      for (const [, name] of text.matchAll(/\bname="([a-z-]+)"/g)) {
+        expect(DESCRIPTORS[name as string], `${file}: ${name}`).toBeDefined();
+      }
+    }
+  });
+
+  it("every internal docs link points at a page that exists", () => {
+    const known = new Set<string>();
+    for (const d of Object.values(DESCRIPTORS)) {
+      if (
+        !d.contextOf ||
+        existsSync(resolve(COMPONENTS_DIR, `${pascal(d.name)}.mdx`))
+      ) {
+        known.add(`${sanitize(`Components/${d.category}/${d.title}`)}--docs`);
+      }
+    }
+    for (const text of mdx.values()) {
+      for (const [, title] of text.matchAll(/<Meta[\s\S]*?title="([^"]+)"/g)) {
+        known.add(`${sanitize(title as string)}--docs`);
+      }
+    }
+    const broken: string[] = [];
+    for (const [file, text] of mdx) {
+      for (const [, id] of text.matchAll(
+        /\?path=\/docs\/([a-z0-9-]+--docs)/g,
+      )) {
+        if (!known.has(id as string)) broken.push(`${file}: ${id}`);
+      }
+    }
+    expect(broken).toEqual([]);
+  });
+
+  it("the sidebar order names every category in use", () => {
+    const flat = JSON.stringify(storySortOrder);
+    for (const d of Object.values(DESCRIPTORS)) {
+      expect(flat.includes(JSON.stringify(d.category)), d.category).toBe(true);
     }
   });
 });

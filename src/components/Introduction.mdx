@@ -1,12 +1,11 @@
 import { Meta, Unstyled } from "@storybook/addon-docs/blocks";
 import { Aperture, BookOpen, Braces, CloudSun, GalleryHorizontal, GitBranch, Grid3x3, Microscope, NotebookText, Palette, SquareTerminal, Sigma } from "lucide-react";
-import { Figure } from "./figure/Figure";
-import { sampleSatelliteView } from "./docs/sampleImages";
+import { Example, LivePreview, ScrollTable } from "./docs/page/DocBlocks";
 import { componentContracts } from "../contracts/registry";
 import pkg from "../../package.json";
 
 <Meta
-  title="Introduction"
+  title="Guides/Introduction"
   summary="Landing page for met-components: React + TypeScript components compiled to native browser Custom Elements for authoring rich figures, image grids, LaTeX math, and image carousels directly in DokuWiki pages. Links to every other page, plus events, styling/::part(), and troubleshooting reference."
 />
 
@@ -52,11 +51,11 @@ import pkg from "../../package.json";
       >
         met-components
       </h1>
-      <p style={{ fontSize: "1.15rem", color: "var(--met-color-text-muted)", maxWidth: 520, margin: 0 }}>
+      <div style={{ fontSize: "1.15rem", color: "var(--met-color-text-muted)", maxWidth: 520, margin: 0 }}>
         React + TypeScript components, compiled to native browser Custom
         Elements, for authoring rich figures, image grids, and LaTeX math
         directly in DokuWiki pages.
-      </p>
+      </div>
       <div style={{ display: "flex", gap: "0.75rem", marginTop: "1.5rem", flexWrap: "wrap", alignItems: "center" }}>
         {/*
           Static shields.io badges only (the /badge/<label>-<message>-<color>
@@ -77,24 +76,18 @@ import pkg from "../../package.json";
       </div>
     </div>
     <div style={{ flex: "0 1 380px", minWidth: 280 }}>
-      <Figure
-        src={sampleSatelliteView()}
-        title="Live, not a screenshot"
-        caption="This is the real <met-figure> React component, rendered inline — hover to try it."
-        variant="card"
-        hoverEffect="lift zoom"
-        captionStyle="eyebrow"
-        radius={12}
-      />
+      <LivePreview of="figure/card-hover" />
     </div>
   </div>
 </Unstyled>
 
-**This is the reference.** Every prop table on the following pages is
-generated directly from the TypeScript source (`react-docgen-typescript`)
-— it can't silently drift out of sync with the code the way a hand-written
-markdown reference could. Run `pnpm run storybook:build` after any prop
-change to regenerate it; CI does the same via `pnpm run check`.
+**This is the reference.** Every prop table, control, allowed value and
+default on the following pages is generated from the components' own
+contracts (`src/contracts/*.contract.ts`) - the same metadata the DokuWiki
+plugin and the custom elements use - so it cannot drift out of sync with
+the code. Every example is live: the preview is the real custom element,
+and its DokuWiki, HTML and React code are generated from one shared state
+and checked against the real DokuWiki renderer in CI.
 
 <Unstyled>
   <div
@@ -106,15 +99,18 @@ change to regenerate it; CI does the same via `pnpm run check`.
     }}
   >
     {[
-      { icon: Palette, name: "Foundations", tag: "foundations--docs", desc: "Design tokens — color, radius, motion — visualized live from the generated CSS." },
-      { icon: SquareTerminal, name: "Playground", tag: "playground--docs", desc: "Type real DokuWiki markup, see the actual registered custom element render live." },
-      { icon: Aperture, name: "Figure", tag: "figure--docs", desc: "A single image with a caption, optional lightbox, and extensive styling." },
-      { icon: Grid3x3, name: "FigureGrid", tag: "figuregrid--docs", desc: "A grid or row of images sharing one gallery lightbox." },
-      { icon: Sigma, name: "Math", tag: "math--docs", desc: "Standalone LaTeX rendering via MathJax v4 (KaTeX fallback)." },
-      { icon: GalleryHorizontal, name: "Carousel", tag: "carousel--docs", desc: "An autoplaying image carousel with per-slide captions and CTAs." },
-      { icon: NotebookText, name: "Recipes", tag: "recipes--docs", desc: "Common authoring patterns, wiki markup side-by-side with the live result." },
-      { icon: Microscope, name: "Case Studies", tag: "case-studies--docs", desc: "Real published figures from the live research wiki — real captions, real imagery, real LaTeX." },
-      { icon: Braces, name: "Reference / API", tag: "reference-api--docs", desc: "The complete, generated public API for every component — one canonical table per component." },
+      { icon: BookOpen, name: "Getting started", tag: "guides-getting-started--docs", desc: "Install, write your first figure, and read a component page." },
+      { icon: Palette, name: "Foundations", tag: "guides-foundations--docs", desc: "Design tokens - color, radius, motion - visualized live from the generated CSS." },
+      { icon: SquareTerminal, name: "Playground", tag: "tools-playground--docs", desc: "Pick any component, edit it with controls or paste DokuWiki source, copy the code." },
+      { icon: Aperture, name: "Figure", tag: "components-media-figure--docs", desc: "A single image with a caption, lightbox and extensive styling." },
+      { icon: Grid3x3, name: "Figure grid", tag: "components-media-figure-grid--docs", desc: "Panels sharing one caption and one gallery lightbox." },
+      { icon: GalleryHorizontal, name: "Carousel", tag: "components-media-carousel--docs", desc: "A slideshow of highlights with captions and call-to-action links." },
+      { icon: CloudSun, name: "Tabs & Project", tag: "components-layout-content-tabs--docs", desc: "Page structure: tab panels, project shells, text and card grids." },
+      { icon: Grid3x3, name: "Table", tag: "components-layout-content-table--docs", desc: "Responsive scientific tables with grouped headers and LaTeX." },
+      { icon: Sigma, name: "Math & citations", tag: "components-scientific-math--docs", desc: "LaTeX, citations, bibliographies and figure cross-references." },
+      { icon: NotebookText, name: "Recipes", tag: "guides-recipes--docs", desc: "Common authoring patterns and edge cases, each a live example." },
+      { icon: Microscope, name: "Case Studies", tag: "guides-case-studies--docs", desc: "Real published figures from the live research wiki." },
+      { icon: Braces, name: "API index", tag: "reference-api-index--docs", desc: "The complete generated API of every component on one page." },
     ].map(({ icon: Icon, name, tag, desc }) => (
       <a
         key={name}
@@ -198,9 +194,9 @@ in the repository:
   </div>
 </Unstyled>
 
-The <a href="./?path=/docs/figure--docs" target="_top">Figure</a>, <a href="./?path=/docs/figuregrid--docs" target="_top">FigureGrid</a>,
-and <a href="./?path=/docs/math--docs" target="_top">Math</a> pages each close with a section on how
-they're actually used in this context, and <a href="./?path=/docs/recipes--docs" target="_top">Recipes</a>
+The <a href="./?path=/docs/components-media-figure--docs" target="_top">Figure</a>, <a href="./?path=/docs/components-media-figure-grid--docs" target="_top">FigureGrid</a>,
+and <a href="./?path=/docs/components-scientific-math--docs" target="_top">Math</a> pages each close with a section on how
+they're actually used in this context, and <a href="./?path=/docs/guides-recipes--docs" target="_top">Recipes</a>
 walks through complete authoring patterns — a case-study figure, a
 field-campaign gallery, a model-resolution comparison, a sounding placed
 alongside discussion text. The sample imagery throughout this reference is
@@ -208,7 +204,7 @@ generated placeholder art (no external image host, so the reference loads
 instantly and works offline) — illustrative of the kind of content these
 components render, not real observational or model data.
 
-<a href="./?path=/docs/case-studies--docs" target="_top">Case Studies</a> is the one deliberate
+<a href="./?path=/docs/guides-case-studies--docs" target="_top">Case Studies</a> is the one deliberate
 exception: real published figures — real captions, real imagery, real
 LaTeX — pulled directly from live SPP2115 project pages, showing exactly
 what these components render in actual production use.
@@ -217,11 +213,9 @@ what these components render in actual production use.
 
 Every kebab-case wiki attribute maps 1:1 to a camelCase React prop shown in
 these docs: `captionAlign` (prop) ↔ `caption-align` (attribute). Single-word
-props (`radius`, `shadow`, `columns`) don't change. In DokuWiki markup:
+props (`radius`, `shadow`, `columns`) don't change. Every example shows all three spellings - switch tabs below:
 
-```
-<met figure src="..." title="Figure 1" caption="..." modifiers="card" hover-effect="lift">
-```
+<Example of="figure/card-hover" />
 
 (`<met ...>` is the canonical DokuWiki shorthand; the original `<wc ...>`
 form still works identically, forever, for already-published content.)
@@ -236,6 +230,20 @@ any form, including a bare attribute) means `true`; removing the
 attribute means `false`/absent. An explicit `zoomable="false"` is also
 respected as a real, distinct `false` (never collapsed into "absent") —
 see `docs/ARCHITECTURE.md`.
+
+### React
+
+There is no separate React package: React applications render the custom
+elements themselves (`<met-figure caption-align="center" lightbox />`),
+with the plugin's `met-components.js` on the page and the generated
+`met-components.d.ts` JSX types in the project. The React tab of every
+example is exactly that code, type-checked against those types and
+executed against the real bundle in CI. Two React-specific spellings
+follow from how React 19 sets custom-element props (attributes before an
+element upgrades, properties after): write an explicit false as
+`zoomable="false"` (not `{false}`, which would remove the attribute), and
+pass structured values as JSON strings (`images={JSON.stringify([...])}`).
+`<met-cite>`'s `ref` attribute is written `Ref`, because React reserves `ref`.
 
 ## Rich captions
 
@@ -319,6 +327,7 @@ The full list below is generated straight from every component's own
 component that dispatches one, appears here automatically:
 
 <Unstyled>
+  <ScrollTable>
   <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.88rem", margin: "1rem 0" }}>
     <thead>
       <tr>
@@ -341,6 +350,7 @@ component that dispatches one, appears here automatically:
       )}
     </tbody>
   </table>
+  </ScrollTable>
 </Unstyled>
 
 TypeScript projects consuming the built plugin get these typed automatically
@@ -380,7 +390,7 @@ met-carousel::part(viewport) { border-radius: 0; }      /* Carousel: viewport */
 ```
 
 See each component's own **Reference / API** section (linked from its page,
-or the standalone <a href="./?path=/docs/reference-api--docs" target="_top">Reference / API</a>
+or the standalone <a href="./?path=/docs/reference-api-index--docs" target="_top">Reference / API</a>
 page) for the generated, per-component `::part()` list, straight from its
 own contract — the block above only lists a representative sample, not
 every part. **CSS custom properties are not yet enumerated per-component
@@ -399,14 +409,14 @@ up most often once real content is involved, rather than a tidy example:
 <Unstyled>
   <div style={{ display: "grid", gap: "0.5rem", margin: "1rem 0 2rem", fontSize: "0.9rem", lineHeight: 1.6 }}>
     {[
-      { q: "A figure shows nothing / a blank box where the image should be.", a: <>Check for an empty or unset <code>src</code> — see <a href="./?path=/docs/recipes--docs#a-figure-with-no-src-at-all" target="_top">Recipes → A figure with no src at all</a>.</> },
-      { q: "The lightbox opens but shows no caption, even though title/caption are set.", a: <>That's the default, not a bug — see <a href="./?path=/docs/recipes--docs#controlling-the-lightbox-caption" target="_top">Recipes → Controlling the lightbox caption</a>.</> },
-      { q: "A degree symbol, or some other LaTeX macro, shows an error/unknown-command box.", a: <>Likely a package this build doesn't load (e.g. <code>\degree</code> from <code>gensymb</code>) — see <a href="./?path=/docs/recipes--docs#portable-degree-symbols-circ-over-degree" target="_top">Recipes → Portable degree symbols</a>.</> },
-      { q: "A caption with a price or other lone dollar amount renders strangely.", a: <>Two <code>$</code> signs in one caption can be read as a math delimiter pair — see <a href="./?path=/docs/recipes--docs#a-literal-dollar-sign-next-to-math" target="_top">Recipes → A literal dollar sign next to math</a>.</> },
-      { q: "A FigureGrid renders an error message instead of any images.", a: <>Its <code>images</code> array is empty, or the JSON failed to parse — see <a href="./?path=/docs/figuregrid--docs#loading--error-states" target="_top">FigureGrid → Loading & error states</a>.</> },
-      { q: "A modifier/variant value I typed seems to do nothing.", a: <>Unrecognized values are warned about in the browser console and ignored, not applied silently or thrown as an error — check devtools, then see <a href="./?path=/docs/recipes--docs#an-unsupported-modifiers-token-or-variant-value" target="_top">Recipes → An unsupported modifiers token or variant value</a>.</> },
-      { q: "Markup I wrote against an older version of this library — is it still supported?", a: <>Almost certainly yes — see <a href="./?path=/docs/recipes--docs#compatibility--legacy-authoring" target="_top">Recipes → Compatibility & legacy authoring</a> and <a href="https://github.com/PrunedNeuron/met-components/blob/main/docs/DEPRECATIONS.md" target="_blank" rel="noreferrer">docs/DEPRECATIONS.md</a> for the one narrow category actually scheduled for removal.</> },
-      { q: "I'm not sure what a piece of markup will actually produce.", a: <>Paste it into the <a href="./?path=/docs/playground--docs" target="_top">Playground</a> — it parses and renders it exactly like a real wiki page would, including malformed input.</> },
+      { q: "A figure shows nothing / a blank box where the image should be.", a: <>Check for an empty or unset <code>src</code> — see <a href="./?path=/docs/guides-recipes--docs#a-figure-with-no-src-at-all" target="_top">Recipes → A figure with no src at all</a>.</> },
+      { q: "The lightbox opens but shows no caption, even though title/caption are set.", a: <>That's the default, not a bug — see <a href="./?path=/docs/guides-recipes--docs#controlling-the-lightbox-caption" target="_top">Recipes → Controlling the lightbox caption</a>.</> },
+      { q: "A degree symbol, or some other LaTeX macro, shows an error/unknown-command box.", a: <>Likely a package this build doesn't load (e.g. <code>\degree</code> from <code>gensymb</code>) — see <a href="./?path=/docs/guides-recipes--docs#portable-degree-symbols-circ-over-degree" target="_top">Recipes → Portable degree symbols</a>.</> },
+      { q: "A caption with a price or other lone dollar amount renders strangely.", a: <>Two <code>$</code> signs in one caption can be read as a math delimiter pair — see <a href="./?path=/docs/guides-recipes--docs#a-literal-dollar-sign-next-to-math" target="_top">Recipes → A literal dollar sign next to math</a>.</> },
+      { q: "A FigureGrid renders an error message instead of any images.", a: <>Its <code>images</code> array is empty, or the JSON failed to parse — see <a href="./?path=/docs/components-media-figure-grid--docs#loading--error-states" target="_top">FigureGrid → Loading & error states</a>.</> },
+      { q: "A modifier/variant value I typed seems to do nothing.", a: <>Unrecognized values are warned about in the browser console and ignored, not applied silently or thrown as an error — check devtools, then see <a href="./?path=/docs/guides-recipes--docs#an-unsupported-modifiers-token-or-variant-value" target="_top">Recipes → An unsupported modifiers token or variant value</a>.</> },
+      { q: "Markup I wrote against an older version of this library — is it still supported?", a: <>Almost certainly yes — see <a href="./?path=/docs/guides-recipes--docs#compatibility--legacy-authoring" target="_top">Recipes → Compatibility & legacy authoring</a> and <a href="https://github.com/PrunedNeuron/met-components/blob/main/docs/DEPRECATIONS.md" target="_blank" rel="noreferrer">docs/DEPRECATIONS.md</a> for the one narrow category actually scheduled for removal.</> },
+      { q: "I'm not sure what a piece of markup will actually produce.", a: <>Paste it into the <a href="./?path=/docs/tools-playground--docs" target="_top">Playground</a> — it parses and renders it exactly like a real wiki page would, including malformed input.</> },
     ].map(({ q, a }) => (
       <div key={q} style={{ padding: "0.75rem 1rem", borderRadius: "var(--met-radius-md, 8px)", border: "1px solid rgba(0,0,0,0.07)" }}>
         <strong>{q}</strong>

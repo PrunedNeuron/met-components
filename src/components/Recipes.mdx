@@ -1,19 +1,8 @@
 import { Meta } from "@storybook/addon-docs/blocks";
-import { Figure } from "./figure/Figure";
-import { FigureGrid } from "./figure-grid/FigureGrid";
-import { CodeTabs } from "./docs/CodeTabs";
-import { Playground } from "./docs/Playground";
-import { CAROUSEL_PRESETS } from "./docs/playgroundPresets";
-import { Swatch, SwatchGrid } from "./docs/Swatch";
-import {
-  sampleRadarTile,
-  sampleSatelliteView,
-  sampleSoundingProfile,
-  sampleSynopticChart,
-} from "./docs/sampleImages";
+import { Example } from "./docs/page/DocBlocks";
 
 <Meta
-  title="Recipes"
+  title="Guides/Recipes"
   summary="Common authoring patterns for a meteorology research wiki page, wiki markup shown alongside the live result, plus a large edge-cases/failure-modes section (malformed input, legacy markup, accessibility, print/static export) demonstrated against the real components rather than just described."
 />
 
@@ -43,22 +32,7 @@ The everyday pattern: one annotated figure, captioned with the physical
 relationship it illustrates. `caption` accepts LaTeX directly — no separate
 `<met-math>` needed for a caption that's mostly one formula.
 
-<CodeTabs source={`<met figure
-  src="analysis_2024-06-14_00z.png"
-  title="Fig. 2"
-  caption="Surface potential temperature $\\theta = T(p_0/p)^{R_d/c_p}$, contoured at 2 K intervals."
-  width="700"
-  modifiers="card"
-  caption-align="center">`} />
-
-<Figure
-  src={sampleSynopticChart()}
-  title="Fig. 2"
-  caption="Surface potential temperature $\theta = T(p_0/p)^{R_d/c_p}$, contoured at 2 K intervals."
-  width={500}
-  variant="card"
-  captionAlign="center"
-/>
+<Example of="recipes/a-case-study-figure-with-an-equation-in-its-caption" />
 
 ### A field-campaign photo gallery
 
@@ -66,28 +40,7 @@ A set of instrument or field photos, browsable as a lightbox gallery rather
 than a long vertical scroll. `lightbox` + `zoomable` together give arrow-key
 navigation, a counter, and mousewheel zoom on each photo.
 
-<CodeTabs source={`<met figure-grid
-  images='[
-    {"src":"launch_01.jpg","alt":"Radiosonde launch","caption":"Pre-launch balloon inflation."},
-    {"src":"launch_02.jpg","alt":"Radiosonde launch","caption":"Release."},
-    {"src":"station_01.jpg","alt":"Field station","caption":"Automatic weather station, north site."}
-  ]'
-  columns="3"
-  modifiers="outline"
-  lightbox
-  zoomable>`} />
-
-<FigureGrid
-  images={[
-    { src: sampleRadarTile(70), title: "Launch", caption: "Pre-launch balloon inflation." },
-    { src: sampleRadarTile(71), title: "Launch", caption: "Release." },
-    { src: sampleRadarTile(72), title: "Station", caption: "Automatic weather station, north site." },
-  ]}
-  columns={3}
-  variant="outline"
-  lightbox
-  zoomable
-/>
+<Example of="recipes/a-field-campaign-photo-gallery" />
 
 ### Comparing model runs or ensemble members
 
@@ -96,20 +49,7 @@ and caption together) so a reader compares them at a glance, rather than a
 `columns`-based grid that would force differently-shaped panels into
 equal-width boxes.
 
-<CodeTabs source={`<met figure-grid
-  images='[{"src":"run_2p8km.png","title":"2.8 km"},{"src":"run_1km.png","title":"1.0 km"},{"src":"run_0p5km.png","title":"0.5 km"}]'
-  layout="row"
-  modifiers="card">`} />
-
-<FigureGrid
-  images={[
-    { src: sampleRadarTile(3), title: "2.8 km" },
-    { src: sampleRadarTile(11), title: "1.0 km" },
-    { src: sampleRadarTile(19), title: "0.5 km" },
-  ]}
-  layout="row"
-  variant="card"
-/>
+<Example of="recipes/comparing-model-runs-or-ensemble-members" />
 
 ### A vertical profile alongside discussion text
 
@@ -118,19 +58,7 @@ cross-section) from forcing an awkward full-width gap in a text-heavy
 write-up — image and caption sit as two columns once there's genuinely
 enough width, and stack normally on a narrow embed instead.
 
-<CodeTabs source={`<met figure
-  src="sounding_12z.png"
-  title="12 UTC sounding"
-  caption="A well-mixed boundary layer up to 850 hPa, capped by a temperature inversion."
-  modifiers="side card">`} />
-
-<Figure
-  src={sampleSoundingProfile(420, 620)}
-  title="12 UTC sounding"
-  caption="A well-mixed boundary layer up to 850 hPa, capped by a temperature inversion."
-  position="side"
-  variant="card"
-/>
+<Example of="recipes/a-vertical-profile-alongside-discussion-text" />
 
 ### A dense multi-panel appendix figure
 
@@ -139,23 +67,10 @@ need to stay visually quiet and compact, pair `variant="quiet"` (no chrome)
 with `captionOverlay="always"` (caption doesn't add its own vertical
 space) inside a tight grid.
 
-<CodeTabs source={`<met figure src="panel_a1.png" title="A1" modifiers="quiet" caption-overlay="always" radius="8">`} />
-<CodeTabs source={`<met figure src="panel_a2.png" title="A2" modifiers="quiet" caption-overlay="always" radius="8">`} />
-<CodeTabs source={`<met figure src="panel_a3.png" title="A3" modifiers="quiet" caption-overlay="always" radius="8">`} />
-<CodeTabs source={`<met figure src="panel_a4.png" title="A4" modifiers="quiet" caption-overlay="always" radius="8">`} />
-
-<SwatchGrid minWidth={160}>
-  {Array.from({ length: 4 }, (_, i) => (
-    <Figure
-      key={i}
-      src={sampleRadarTile(i + 20)}
-      title={`A${i + 1}`}
-      variant="quiet"
-      captionOverlay="always"
-      radius={8}
-    />
-  ))}
-</SwatchGrid>
+<Example of="recipes/a-dense-multi-panel-appendix-figure" />
+<Example of="recipes/a-dense-multi-panel-appendix-figure-2" />
+<Example of="recipes/a-dense-multi-panel-appendix-figure-3" />
+<Example of="recipes/a-dense-multi-panel-appendix-figure-4" />
 
 ### Linking and inline math in running prose
 
@@ -163,16 +78,7 @@ space) inside a tight grid.
 source or link to methodology alongside its math, and a bare URL
 auto-linkifies with no HTML at all:
 
-<CodeTabs source={`<met figure
-  src="hovmoller.png"
-  caption='Precipitation rate exceeds the $P > 10\\,\\mathrm{mm\\,h^{-1}}$ threshold along the frontal band; see <a href="https://example.org/methods">methodology</a>. Data: https://example.org/data.csv'>`} />
-
-<Figure
-  src={sampleSynopticChart()}
-  caption='Precipitation rate exceeds the $P > 10\,\mathrm{mm\,h^{-1}}$ threshold along the frontal band; see <a href="https://example.org/methods">methodology</a>. Data: https://example.org/data.csv'
-  width={480}
-  variant="card"
-/>
+<Example of="recipes/linking-and-inline-math-in-running-prose" />
 
 ### A responsive hero figure for the top of a case-study page
 
@@ -184,25 +90,7 @@ browser this is worth fetching before anything else on the page. All three
 apply to the on-page thumbnail only — the lightbox always shows
 `fullSrc`/`src` at full resolution regardless (see the next recipe).
 
-<CodeTabs source={`<met figure
-  src="composite_480.jpg"
-  srcset="composite_480.jpg 480w, composite_900.jpg 900w, composite_1600.jpg 1600w"
-  sizes="(min-width: 900px) 800px, 100vw"
-  fetch-priority="high"
-  title="Fig. 1"
-  caption="GOES-16 ABI composite at case-study onset."
-  width="800">`} />
-
-<Figure
-  src={sampleSatelliteView(480, 300)}
-  srcset={`${sampleSatelliteView(480, 300)} 480w, ${sampleSatelliteView(900, 560)} 900w`}
-  sizes="(min-width: 900px) 800px, 100vw"
-  fetchPriority="high"
-  title="Fig. 1"
-  caption="GOES-16 ABI composite at case-study onset."
-  width={480}
-  variant="card"
-/>
+<Example of="recipes/a-responsive-hero-figure-for-a-case-study" />
 
 ### A light thumbnail with a full-resolution lightbox image
 
@@ -212,24 +100,7 @@ to every reader who never opens the lightbox would be wasteful. The
 on-page thumbnail stays `src` (or whatever `srcset` resolves to); only
 opening the lightbox fetches `fullSrc`:
 
-<CodeTabs source={`<met figure
-  src="instrument_thumb.jpg"
-  full-src="instrument_full_4000px.jpg"
-  title="LIMRAD94 antenna"
-  caption="Click to inspect the full-resolution frame."
-  lightbox
-  zoomable>`} />
-
-<Figure
-  src={sampleSatelliteView(320, 200)}
-  fullSrc={sampleSatelliteView(1400, 900)}
-  title="LIMRAD94 antenna"
-  caption="Click to inspect the full-resolution frame."
-  variant="card"
-  lightbox
-  zoomable
-  width={320}
-/>
+<Example of="recipes/a-light-thumbnail-with-a-full-resolution-lightbox" />
 
 ### Full attribution: source, credit, and license together
 
@@ -239,37 +110,16 @@ they render together as one small line ("Source: ... · Credit: ... ·
 License: ..."), sanitized the same way as `caption`/`title` so a value can
 carry a real link to the license text:
 
-<CodeTabs source={`<met figure
-  src="goes16_abi.jpg"
-  title="GOES-16 ABI"
-  caption="Convective initiation over the Great Plains."
-  source="NOAA/NESDIS"
-  credit="CIRA/RAMMB"
-  license='<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>'
-  modifiers="card"
-  width="320">`} />
-
-<Figure
-  src={sampleSatelliteView()}
-  title="GOES-16 ABI"
-  caption="Convective initiation over the Great Plains."
-  source="NOAA/NESDIS"
-  credit="CIRA/RAMMB"
-  license='<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>'
-  variant="card"
-  width={320}
-/>
+<Example of="recipes/full-attribution-source-credit-and-license" />
 
 ### A case-study highlights reel
 
 A `<met-carousel>` wrapping a few `<met-carousel-slide>` children — the
 container form Figure/FigureGrid also support, except Carousel has no
-other form at all (see the <a href="./?path=/docs/carousel--docs" target="_top">Carousel</a>
-page for the full write-up). Because a plain React render has no light-DOM
-children to read, this renders the real, registered custom elements, same
-as the Carousel page's own playground:
+other form at all (see the <a href="./?path=/docs/components-media-carousel--docs" target="_top">Carousel</a>
+page for the full write-up):
 
-<Playground presets={[CAROUSEL_PRESETS[0]]} height={420} />
+<Example of="carousel/highlights" />
 
 ## Compatibility & legacy authoring
 
@@ -287,17 +137,11 @@ New content should prefer the discrete, autocomplete-friendly props
 space-separated `modifiers` string they're sugar for keeps working
 unchanged, forever. These two produce byte-for-byte the same output:
 
-<CodeTabs source={`<met figure src="fig1.png" title="Fig. 1" caption="Same result either way." variant="card" position="side">`} />
-<CodeTabs source={`<met figure src="fig1.png" title="Fig. 1" caption="Same result either way." modifiers="card side">`} />
+<Example of="recipes/the-modifiers-string-and-discrete-props-are-two" />
+<Example of="recipes/the-modifiers-string-and-discrete-props-are-two-2" />
 
-<SwatchGrid minWidth={220}>
-  <Swatch label="discrete props" value='variant="card" position="side"' description="The new, discoverable form.">
-    <Figure src={sampleSatelliteView()} title="Fig. 1" caption="Same result either way." variant="card" position="side" width={260} />
-  </Swatch>
-  <Swatch label="modifiers string" value='modifiers="card side"' description="The original, permanently-supported form — exactly what variant/position translate into internally.">
-    <Figure src={sampleSatelliteView()} title="Fig. 1" caption="Same result either way." modifiers="card side" width={260} />
-  </Swatch>
-</SwatchGrid>
+- **discrete props** (`variant="card" position="side"`): The new, discoverable form.
+- **modifiers string** (`modifiers="card side"`): The original, permanently-supported form — exactly what variant/position translate into internally.
 
 ### Still-supported legacy props: `clickAction` and `zoomPan`
 
@@ -315,16 +159,7 @@ have:
 
 Old wiki markup, unchanged since before `lightbox`/`zoomable` existed:
 
-<CodeTabs source={`<met figure src="sounding.png" click-action="lightbox" zoom-pan>`} />
-
-<Figure
-  src={sampleSoundingProfile(420, 620)}
-  title="Still renders identically"
-  caption="Authored with the legacy click-action/zoom-pan attributes."
-  clickAction="lightbox"
-  zoomPan
-  variant="card"
-/>
+<Example of="recipes/legacy-props-click-action-and-zoom-pan" />
 
 ### `fit`'s legacy attribute values
 
@@ -337,17 +172,11 @@ deliberately re-pointed to the same no-crop behavior rather than
 `"original"`, since cropping scientific imagery is never the intent
 either way:
 
-<CodeTabs source={`<met figure src="analysis.png" fit="natural" ratio="1/1" modifiers="card">`} />
-<CodeTabs source={`<met figure src="analysis.png" fit="fit" ratio="1/1" modifiers="card">`} />
+<Example of="recipes/fit-s-legacy-attribute-values" />
+<Example of="recipes/fit-s-legacy-attribute-values-2" />
 
-<SwatchGrid minWidth={180}>
-  <Swatch label='fit="natural" (legacy)' value='fit="natural"' description="Identical to today's default, fit=&quot;responsive&quot;.">
-    <Figure src={sampleSynopticChart()} fit="natural" ratio="1/1" width={200} variant="card" />
-  </Swatch>
-  <Swatch label='fit="fit" (legacy)' value='fit="fit"' description="Also resolves to no-crop behavior — not fit=&quot;original&quot;.">
-    <Figure src={sampleSynopticChart()} fit="fit" ratio="1/1" width={200} variant="card" />
-  </Swatch>
-</SwatchGrid>
+- **fit="natural" (legacy)** (`fit="natural"`): Identical to today's default, fit=&quot;responsive&quot;.
+- **fit="fit" (legacy)** (`fit="fit"`): Also resolves to no-crop behavior — not fit=&quot;original&quot;.
 
 ## Controlling the lightbox caption
 
@@ -367,25 +196,15 @@ resolution order surprises people the first time:
 3. When shown, its text comes from `lightboxCaption` if set, otherwise it
    falls back to the regular `title`/`caption`.
 
-<CodeTabs source={`<met figure src="goes16.jpg" title="Fig. 1" caption="On-page caption, not shown in the lightbox by default." lightbox modifiers="card">`} />
-<CodeTabs source={`<met figure src="goes16.jpg" title="Fig. 1" caption="Now visible in the lightbox too." lightbox show-lightbox-caption modifiers="card">`} />
-<CodeTabs source={`<met figure src="goes16.jpg" title="Fig. 1" caption="Short on-page caption." lightbox-caption="A longer, more technical caption shown only at full resolution in the lightbox." lightbox show-lightbox-caption modifiers="card">`} />
-<CodeTabs source={`<met figure src="goes16.jpg" title="Fig. 1" caption="Never shown in the lightbox, no matter what." lightbox-caption="false" show-lightbox-caption lightbox modifiers="card">`} />
+<Example of="recipes/controlling-the-lightbox-caption" />
+<Example of="recipes/controlling-the-lightbox-caption-2" />
+<Example of="recipes/controlling-the-lightbox-caption-3" />
+<Example of="recipes/controlling-the-lightbox-caption-4" />
 
-<SwatchGrid minWidth={220}>
-  <Swatch label="default: hidden" value="lightbox (no other props)" description="Open the lightbox — no caption appears, even though title/caption are set. This is the default, not a bug.">
-    <Figure src={sampleSatelliteView()} title="Fig. 1" caption="On-page caption, not shown in the lightbox by default." lightbox variant="card" width={200} />
-  </Swatch>
-  <Swatch label="opted in: showLightboxCaption" value="lightbox showLightboxCaption" description="Open the lightbox — now it shows, falling back to the same title/caption text.">
-    <Figure src={sampleSatelliteView()} title="Fig. 1" caption="Now visible in the lightbox too." lightbox showLightboxCaption variant="card" width={200} />
-  </Swatch>
-  <Swatch label="overridden text" value='lightboxCaption="..."' description="A separate, usually longer or more technical, caption text used only once zoomed in.">
-    <Figure src={sampleSatelliteView()} title="Fig. 1" caption="Short on-page caption." lightboxCaption="A longer, more technical caption shown only at full resolution in the lightbox." lightbox showLightboxCaption variant="card" width={200} />
-  </Swatch>
-  <Swatch label="explicitly forced off" value='lightboxCaption="false"' description="Wins over everything, including showLightboxCaption — useful when a caption's on-page HTML (e.g. embedded controls) shouldn't repeat in the overlay at all.">
-    <Figure src={sampleSatelliteView()} title="Fig. 1" caption="Never shown in the lightbox, no matter what." lightboxCaption="false" showLightboxCaption lightbox variant="card" width={200} />
-  </Swatch>
-</SwatchGrid>
+- **default: hidden** (`lightbox (no other props)`): Open the lightbox — no caption appears, even though title/caption are set. This is the default, not a bug.
+- **opted in: showLightboxCaption** (`lightbox showLightboxCaption`): Open the lightbox — now it shows, falling back to the same title/caption text.
+- **overridden text** (`lightboxCaption="..."`): A separate, usually longer or more technical, caption text used only once zoomed in.
+- **explicitly forced off** (`lightboxCaption="false"`): Wins over everything, including showLightboxCaption — useful when a caption's on-page HTML (e.g. embedded controls) shouldn't repeat in the overlay at all.
 
 **`FigureGrid` shares this exact same tri-state resolution**, per image —
 each `FigureSpec` also has its own `showLightboxCaption`, byte-for-byte the
@@ -397,19 +216,13 @@ opposite. `figureDefaults` (or a runtime-configured
 collection-wide so every image opts in at once, still overridable per
 image:
 
-<CodeTabs source={`<met figure-grid images='[{"src":"goes16.jpg","title":"Fig. 1","caption":"Not shown in the gallery lightbox by default — same as standalone Figure."}]' columns="1" modifiers="card" lightbox>`} />
-<CodeTabs source={`<met figure-grid images='[{"src":"goes16.jpg","title":"Fig. 1","caption":"Now shown, explicitly opted in.","showLightboxCaption":true}]' columns="1" modifiers="card" lightbox>`} />
+<Example of="recipes/controlling-the-lightbox-caption-5" />
+<Example of="recipes/controlling-the-lightbox-caption-6" />
 
-<SwatchGrid minWidth={220}>
-  <Swatch label="FigureGrid: hidden by default" value="no lightboxCaption/showLightboxCaption set" description="Open the lightbox — no caption appears, exactly like standalone Figure's own default above.">
-    <FigureGrid images={[{ src: sampleSatelliteView(), title: "Fig. 1", caption: "Not shown in the gallery lightbox by default — same as standalone Figure." }]} columns={1} variant="card" lightbox width={220} />
-  </Swatch>
-  <Swatch label="FigureGrid: opted in per image" value="showLightboxCaption: true" description="Open the lightbox — now it shows, falling back to this image's own title/caption, same fallback chain as Figure.">
-    <FigureGrid images={[{ src: sampleSatelliteView(), title: "Fig. 1", caption: "Now shown, explicitly opted in.", showLightboxCaption: true }]} columns={1} variant="card" lightbox width={220} />
-  </Swatch>
-</SwatchGrid>
+- **FigureGrid: hidden by default** (`no lightboxCaption/showLightboxCaption set`): Open the lightbox — no caption appears, exactly like standalone Figure's own default above.
+- **FigureGrid: opted in per image** (`showLightboxCaption: true`): Open the lightbox — now it shows, falling back to this image's own title/caption, same fallback chain as Figure.
 
-See <a href="./?path=/docs/figuregrid--docs" target="_top">FigureGrid</a> for the rest of its props.
+See <a href="./?path=/docs/components-media-figure-grid--docs" target="_top">FigureGrid</a> for the rest of its props.
 
 ## Edge cases: missing, malformed, and broken input
 
@@ -425,14 +238,12 @@ DokuWiki media-path typo that resolves to nothing — is detected
 immediately rather than only after the browser gives up waiting on a
 request that was never going anywhere:
 
-<CodeTabs source={`<met figure src="" title="Fig. 1" caption="This figure's src was left blank." modifiers="card">`} />
+<Example of="recipes/a-figure-with-no-src-at-all" />
 
-<Swatch label="empty src" value='src=""' description="Shows the same error state a real broken image URL would eventually show, but instantly — no waiting on a network timeout.">
-  <Figure src="" title="Fig. 1" caption="This figure's src was left blank." width={280} variant="card" />
-</Swatch>
+- **empty src**: Shows the same error state a real broken image URL would eventually show, but instantly — no waiting on a network timeout.
 
 A `src` pointing at a real but unreachable URL degrades identically once
-the browser's own image request fails — <a href="./?path=/docs/case-studies--docs" target="_top">Case Studies</a>
+the browser's own image request fails — <a href="./?path=/docs/guides-case-studies--docs" target="_top">Case Studies</a>
 loads real imagery from an external host specifically so you can see this
 happen for real on a slow or offline connection, rather than only reading
 about it here.
@@ -444,9 +255,7 @@ renders a clear, ARIA-`alert`-marked error in place of the grid, rather
 than an empty, silently-collapsed `<ul>` a reader might mistake for a
 missing screenshot:
 
-<CodeTabs source={`<met figure-grid images='[]'>`} />
-
-<FigureGrid images={[]} />
+<Example of="recipes/a-gallery-with-zero-images" />
 
 ### Two entries with the exact same `src`
 
@@ -461,21 +270,9 @@ duplicate-keyed items later behaves unpredictably. The fix costs nothing —
 a harmless disambiguating fragment or query string on whichever `src`
 values are deliberately identical:
 
-<CodeTabs source={`<met figure-grid
-  images='[{"src":"base.png#a","title":"Before"},{"src":"base.png#b","title":"After"}]'
-  columns="2"
-  modifiers="outline">`} />
+<Example of="recipes/two-entries-with-the-exact-same-src" />
 
-<Swatch label="disambiguated on purpose" value='"base.png#a" / "base.png#b"' description="Same underlying image loaded twice, given distinct src strings so each grid item gets its own stable key — no console warning, same visual result.">
-  <FigureGrid
-    images={[
-      { src: `${sampleRadarTile(5)}#a`, title: "Before" },
-      { src: `${sampleRadarTile(5)}#b`, title: "After" },
-    ]}
-    columns={2}
-    variant="outline"
-  />
-</Swatch>
+- **disambiguated on purpose**: Same underlying image loaded twice, given distinct src strings so each grid item gets its own stable key — no console warning, same visual result.
 
 ### `columns={0}` or a negative column count
 
@@ -485,17 +282,11 @@ or `NaN` are treated as **not set at all**, falling back to the grid's own
 automatic reflow formula rather than erroring or visually collapsing to
 zero columns:
 
-<CodeTabs source={`<met figure-grid images='[{"src":"tile_0.png"},{"src":"tile_1.png"},{"src":"tile_2.png"},{"src":"tile_3.png"}]' columns="0" modifiers="outline">`} />
-<CodeTabs source={`<met figure-grid images='[{"src":"tile_0.png"},{"src":"tile_1.png"},{"src":"tile_2.png"},{"src":"tile_3.png"}]' columns="-2" modifiers="outline">`} />
+<Example of="recipes/columns-0-or-a-negative-column-count" />
+<Example of="recipes/columns-0-or-a-negative-column-count-2" />
 
-<SwatchGrid minWidth={240}>
-  <Swatch label="columns={0}" value="columns={0}" description="Treated as unset — falls back to the same continuous auto-reflow every FigureGrid uses when columns is omitted entirely.">
-    <FigureGrid images={Array.from({ length: 4 }, (_, i) => ({ src: sampleRadarTile(i), alt: "" }))} columns={0} variant="outline" />
-  </Swatch>
-  <Swatch label="columns={-2}" value="columns={-2}" description="Same fallback — a negative value is never meaningful for a column count.">
-    <FigureGrid images={Array.from({ length: 4 }, (_, i) => ({ src: sampleRadarTile(i), alt: "" }))} columns={-2} variant="outline" />
-  </Swatch>
-</SwatchGrid>
+- **columns={0}** (`columns={0}`): Treated as unset — falls back to the same continuous auto-reflow every FigureGrid uses when columns is omitted entirely.
+- **columns={-2}** (`columns={-2}`): Same fallback — a negative value is never meaningful for a column count.
 
 ### An unsupported `modifiers` token or `variant` value
 
@@ -507,20 +298,18 @@ the browser console and then ignored**, not silently accepted or thrown as
 a page-breaking error — the figure still renders, just without that one
 modifier applied:
 
-<CodeTabs source={`<met figure-grid images='[{"src":"tile_40.png","alt":""},{"src":"tile_41.png","alt":""},{"src":"tile_42.png","alt":""}]' columns="3" variant="quiet">`} />
+<Example of="recipes/an-unsupported-modifiers-token-or-variant-value" />
 
 Console: `<met-figure-grid>: variant="quiet" is not supported here - ignored. Supported values: outline, card, frame, caption-top`
 
-<Swatch label='variant="quiet" on FigureGrid' value="ignored, warns in console" description="Renders with no variant chrome applied at all (as if variant were omitted) — open devtools to see the actual warning.">
-  <FigureGrid images={Array.from({ length: 3 }, (_, i) => ({ src: sampleRadarTile(i + 40), alt: "" }))} columns={3} variant="quiet" />
-</Swatch>
+- **variant="quiet" on FigureGrid**: Renders with no variant chrome applied at all (as if variant were omitted) — open devtools to see the actual warning.
 
 ### Malformed `images` JSON in wiki markup
 
 `images` is authored as a JSON string attribute
 (`images='[{"src":"..."}]'`) — a missing closing bracket, an unescaped
 quote inside a caption, or a trailing comma is a genuine, common authoring
-mistake. The <a href="./?path=/docs/playground--docs" target="_top">Playground</a>'s
+mistake. The <a href="./?path=/docs/tools-playground--docs" target="_top">Playground</a>'s
 own "Broken JSON" preset for `FigureGrid` shows exactly how this is
 reported (a clear inline message naming the parse error, not a blank grid
 or an uncaught exception) — see that page rather than duplicating the demo
@@ -541,11 +330,9 @@ prop. This is detected once the image loads (there's no way to tell "has a
 real size" from "the browser guessed one" before then) and falls back to
 ordinary `fit="responsive"` sizing automatically:
 
-<CodeTabs source={`<met figure src="no_intrinsic_size.svg" title="No intrinsic size" caption="This SVG has viewBox but no width/height attributes." fit="original" width="320" modifiers="card">`} />
+<Example of="recipes/a-viewbox-only-svg-with-fit-original" />
 
-<Swatch label='fit="original" on a viewBox-only SVG' value="auto-falls-back to responsive sizing" description="Without this fallback the image would render at a fixed, tiny 300×150-ish box no matter how wide the figure is. Watch it correctly fill the 320px figure width instead.">
-  <Figure src={noIntrinsicSizeSvg} title="No intrinsic size" caption="This SVG has viewBox but no width/height attributes." fit="original" width={320} variant="card" />
-</Swatch>
+- **fit="original" on a viewBox-only SVG**: Without this fallback the image would render at a fixed, tiny 300×150-ish box no matter how wide the figure is. Watch it correctly fill the 320px figure width instead.
 
 A raster image, or an SVG that does declare `width`/`height` on its root
 (every generated sample image elsewhere on this page does), never hits
@@ -558,17 +345,11 @@ Nothing here is a purely square/4:3 assumption — a full-width synoptic
 chart and a tall skew-T sounding are both first-class shapes, including at
 ratios well beyond either sample image's normal proportions:
 
-<CodeTabs source={`<met figure src="wide_swath.png" title="Wide swath" width="320" modifiers="card">`} />
-<CodeTabs source={`<met figure src="deep_profile.png" title="Deep profile" width="120" modifiers="card">`} />
+<Example of="recipes/extreme-aspect-ratios" />
+<Example of="recipes/extreme-aspect-ratios-2" />
 
-<SwatchGrid minWidth={200}>
-  <Swatch label="very wide" value="a 7:1 panorama-style panel" description="fit=&quot;responsive&quot; (the default) never crops even at an extreme ratio — the figure's box follows the image, not the other way around.">
-    <Figure src={sampleSynopticChart(1400, 200)} title="Wide swath" width={320} variant="card" />
-  </Swatch>
-  <Swatch label="very tall" value="a narrow, near-full-page sounding" description="The same guarantee at the opposite extreme — a cross-section or sounding that's mostly vertical stays uncropped too.">
-    <Figure src={sampleSoundingProfile(120, 900)} title="Deep profile" width={120} variant="card" />
-  </Swatch>
-</SwatchGrid>
+- **very wide** (`a 7:1 panorama-style panel`): fit=&quot;responsive&quot; (the default) never crops even at an extreme ratio — the figure's box follows the image, not the other way around.
+- **very tall** (`a narrow, near-full-page sounding`): The same guarantee at the opposite extreme — a cross-section or sounding that's mostly vertical stays uncropped too.
 
 ### A gallery with a single image
 
@@ -581,18 +362,7 @@ rendering controls that would wrap pointlessly back to the same image.
 own lightbox: click to open, Escape or the close button to dismiss, zoom
 if `zoomable` is set:
 
-<CodeTabs source={`<met figure-grid
-  images='[{"src":"only_frame.jpg","title":"Only frame","caption":"No prev/next or counter — nothing to navigate to."}]'
-  columns="1"
-  modifiers="card"
-  lightbox>`} />
-
-<FigureGrid
-  images={[{ src: sampleSatelliteView(), title: "Only frame", caption: "No prev/next or counter — there's nothing to navigate to." }]}
-  columns={1}
-  variant="card"
-  lightbox
-/>
+<Example of="recipes/a-gallery-with-a-single-image" />
 
 ### More columns than images
 
@@ -602,13 +372,7 @@ one side — `.met-figure-grid__items` centers its row (`justify-content:
 center`), so a short row reads as deliberately centered rather than
 oddly left-heavy:
 
-<CodeTabs source={`<met figure-grid images='[{"src":"tile_50.png","alt":""},{"src":"tile_51.png","alt":""}]' columns="5" modifiers="outline">`} />
-
-<FigureGrid
-  images={Array.from({ length: 2 }, (_, i) => ({ src: sampleRadarTile(i + 50), alt: "" }))}
-  columns={5}
-  variant="outline"
-/>
+<Example of="recipes/more-columns-than-images" />
 
 ### `layout="row"` with a per-image height override
 
@@ -621,22 +385,9 @@ override deliberately breaks that one panel out of the row's own balanced
 alignment, on purpose, or by an accidental leftover per-image height a
 wiki author forgot to remove:
 
-<CodeTabs source={`<met figure-grid
-  images='[{"src":"run_2p8km.png","title":"2.8 km"},{"src":"run_1km.png","title":"1.0 km (highlighted)","height":220},{"src":"run_0p5km.png","title":"0.5 km"}]'
-  layout="row"
-  modifiers="card">`} />
+<Example of="recipes/layout-row-with-a-per-image-height-override" />
 
-<Swatch label="one image's own height={220} override" value="images: [{...}, {height: 220}, {...}]" description="The other two panels stay balanced with each other; the middle one overrides its own height to 220px and visibly breaks out of that alignment.">
-  <FigureGrid
-    images={[
-      { src: sampleRadarTile(60), title: "2.8 km" },
-      { src: sampleRadarTile(61), title: "1.0 km (highlighted)", height: 220 },
-      { src: sampleRadarTile(62), title: "0.5 km" },
-    ]}
-    layout="row"
-    variant="card"
-  />
-</Swatch>
+- **one image's own height={220} override**: The other two panels stay balanced with each other; the middle one overrides its own height to 220px and visibly breaks out of that alignment.
 
 ## Rich captions and math: edge cases
 
@@ -654,17 +405,11 @@ second one. Prefer spelling out currency in a caption that's anywhere near
 real LaTeX (`"500 USD"`, `"5,000 EUR"`), or keep the two well apart in
 running prose:
 
-<CodeTabs source={`<met figure src="sensor.jpg" caption="The replacement sensor cost $500 total." modifiers="outline">`} />
-<CodeTabs source={`<met figure src="sensor.jpg" caption="The replacement sensor cost $500 and saved $5,000 over the old one." modifiers="outline">`} />
+<Example of="recipes/a-literal-dollar-sign-next-to-math" />
+<Example of="recipes/a-literal-dollar-sign-next-to-math-2" />
 
-<SwatchGrid minWidth={280}>
-  <Swatch label="safe: no math elsewhere in this caption" value='"...cost $500 total."' description="A single, unpaired dollar sign is left as plain text — nothing to match it with.">
-    <Figure src={sampleSatelliteView()} caption="The replacement sensor cost $500 total." width={260} variant="outline" />
-  </Swatch>
-  <Swatch label="risk: two dollar amounts, same caption" value='"...$500 and saved $5,000..."' description="Everything between the two $ signs is handed to the math engine as LaTeX source, not left as prose — watch it render as a garbled or error expression rather than the two amounts.">
-    <Figure src={sampleSatelliteView()} caption="The replacement sensor cost $500 and saved $5,000 over the old one." width={260} variant="outline" />
-  </Swatch>
-</SwatchGrid>
+- **safe: no math elsewhere in this caption** (`"...cost $500 total."`): A single, unpaired dollar sign is left as plain text — nothing to match it with.
+- **risk: two dollar amounts, same caption** (`"...$500 and saved $5,000..."`): Everything between the two $ signs is handed to the math engine as LaTeX source, not left as prose — watch it render as a garbled or error expression rather than the two amounts.
 
 ### Attempted HTML injection is sanitized, not blocked with an error
 
@@ -676,11 +421,9 @@ rather than rejected outright, so a caption with an accidental (or
 malicious) tag still renders its legitimate text content instead of
 failing to render at all:
 
-<CodeTabs source={`<met figure src="rainfall.png" caption="Observed rainfall totals<script>alert(1)</script> for the event." modifiers="card">`} />
+<Example of="recipes/attempted-html-injection-is-sanitized" />
 
-<Swatch label="a caption containing a &lt;script&gt; tag" value='caption="Observed rainfall totals<script>alert(1)</script> for the event."' description="The script tag and its contents are removed entirely by DOMPurify's allowlist before this ever reaches the DOM — the surrounding text renders normally, with nothing executed.">
-  <Figure src={sampleSynopticChart()} caption="Observed rainfall totals<script>alert(1)</script> for the event." width={280} variant="card" />
-</Swatch>
+- **a caption containing a &lt;script&gt; tag**: The script tag and its contents are removed entirely by DOMPurify's allowlist before this ever reaches the DOM — the surrounding text renders normally, with nothing executed.
 
 ### Auto-linkified URLs coexist with hand-written links
 
@@ -690,18 +433,7 @@ skips any text already inside a link) — so mixing both in one caption is
 safe, not a case of the automatic behavior double-wrapping or corrupting a
 deliberate link:
 
-<CodeTabs source={`<met figure
-  src="hovmoller.png"
-  caption='See the <a href="https://example.org/methodology">methodology write-up</a> for the retrieval algorithm; raw data at https://example.org/data/2024-06-14.nc.'
-  width="420"
-  modifiers="card">`} />
-
-<Figure
-  src={sampleSynopticChart()}
-  caption='See the <a href="https://example.org/methodology">methodology write-up</a> for the retrieval algorithm; raw data at https://example.org/data/2024-06-14.nc.'
-  width={420}
-  variant="card"
-/>
+<Example of="recipes/auto-linkified-urls-and-hand-written-links" />
 
 ### Portable degree symbols: `^\circ` over `\degree`
 
@@ -712,17 +444,11 @@ it renders as a visible error or a boxed unknown-command indicator instead
 of a degree sign. The portable, package-free spelling is `^\circ`, which
 both engines already support natively:
 
-<CodeTabs source={`<met figure src="analysis.png" caption="Surface temperature reached $12^\\circ\\mathrm{C}$ by 1500 UTC." modifiers="outline">`} />
-<CodeTabs source={`<met figure src="analysis.png" caption="Surface temperature reached $12\\degree\\mathrm{C}$ by 1500 UTC." modifiers="outline">`} />
+<Example of="recipes/portable-degree-symbols-circ-over-degree" />
+<Example of="recipes/portable-degree-symbols-circ-over-degree-2" />
 
-<SwatchGrid minWidth={220}>
-  <Swatch label="portable" value="12^\circ\mathrm{C}" description="Renders correctly under both KaTeX and this project's MathJax configuration — no extra package needed.">
-    <Figure src={sampleSynopticChart()} caption="Surface temperature reached $12^\circ\mathrm{C}$ by 1500 UTC." width={280} variant="outline" />
-  </Swatch>
-  <Swatch label="not portable" value="12\degree\mathrm{C}" description="Requires the gensymb package, which this project doesn't load — shows an unknown-command indicator instead of a degree sign. (This project's own real-content case studies rewrite \degree to ^\circ for exactly this reason — see Case Studies.)">
-    <Figure src={sampleSynopticChart()} caption="Surface temperature reached $12\degree\mathrm{C}$ by 1500 UTC." width={280} variant="outline" />
-  </Swatch>
-</SwatchGrid>
+- **portable** (`12^\circ\mathrm{C}`): Renders correctly under both KaTeX and this project's MathJax configuration — no extra package needed.
+- **not portable** (`12\degree\mathrm{C}`): Requires the gensymb package, which this project doesn't load — shows an unknown-command indicator instead of a degree sign. (This project's own real-content case studies rewrite \degree to ^\circ for exactly this reason — see Case Studies.)
 
 ### Mixing inline and display math in one caption
 
@@ -731,20 +457,7 @@ in the same caption — each delimiter pair is typeset independently,
 inline math flowing with the surrounding text and display math breaking
 onto its own centered line, mid-caption:
 
-<CodeTabs source={`<met figure
-  src="analysis.png"
-  caption="Assuming geostrophic balance $\\left(f\\mathbf{V_g} = \\frac{1}{\\rho}\\hat{\\mathbf{k}} \\times \\nabla p\\right)$, the full momentum balance including ageostrophic effects is $$\\frac{D\\mathbf{V}}{Dt} = -\\frac{1}{\\rho}\\nabla p - f\\hat{\\mathbf{k}} \\times \\mathbf{V}$$ which reduces to the geostrophic case when acceleration is negligible."
-  caption-align="left"
-  width="480"
-  modifiers="card">`} />
-
-<Figure
-  src={sampleSynopticChart()}
-  caption="Assuming geostrophic balance $\left(f\mathbf{V_g} = \frac{1}{\rho}\hat{\mathbf{k}} \times \nabla p\right)$, the full momentum balance including ageostrophic effects is $$\frac{D\mathbf{V}}{Dt} = -\frac{1}{\rho}\nabla p - f\hat{\mathbf{k}} \times \mathbf{V}$$ which reduces to the geostrophic case when acceleration is negligible."
-  captionAlign="left"
-  width={480}
-  variant="card"
-/>
+<Example of="recipes/mixing-inline-and-display-math-in-one-caption" />
 
 ## Accessibility & motion
 
@@ -757,17 +470,11 @@ has no such fallback chain (each image is independent and usually needs
 its own distinct label), so set it explicitly per image whenever a grid's
 images aren't purely decorative:
 
-<CodeTabs source={`<met figure src="launch.jpg" alt="Radiosonde launch, 12 UTC" title="Fig. 1" caption="A different, shorter caption." modifiers="outline">`} />
-<CodeTabs source={`<met figure src="launch.jpg" title="Fig. 1" caption="This caption text is what a screen reader announces." modifiers="outline">`} />
+<Example of="recipes/the-alt-text-fallback-chain" />
+<Example of="recipes/the-alt-text-fallback-chain-2" />
 
-<SwatchGrid minWidth={220}>
-  <Swatch label="explicit alt" value='alt="Radiosonde launch, 12 UTC"' description="Always wins when present.">
-    <Figure src={sampleSatelliteView()} alt="Radiosonde launch, 12 UTC" title="Fig. 1" caption="A different, shorter caption." width={220} variant="outline" />
-  </Swatch>
-  <Swatch label="falls back to caption" value="alt unset, caption set" description="No alt given — the caption text becomes the accessible name instead of an empty alt.">
-    <Figure src={sampleSatelliteView()} title="Fig. 1" caption="This caption text is what a screen reader announces." width={220} variant="outline" />
-  </Swatch>
-</SwatchGrid>
+- **explicit alt** (`alt="Radiosonde launch, 12 UTC"`): Always wins when present.
+- **falls back to caption** (`alt unset, caption set`): No alt given — the caption text becomes the accessible name instead of an empty alt.
 
 ### Reduced motion is respected everywhere, automatically
 
@@ -777,7 +484,7 @@ straight to the final state — nothing partially animates, nothing shows a
 half-transitioned intermediate frame, and no prop needs to be set per
 figure to opt out. This isn't a per-component toggle to remember, it's a
 media query every component's CSS already checks — see the
-<a href="./?path=/docs/foundations--docs#motion-duration-and-easing" target="_top">Foundations →
+<a href="./?path=/docs/guides-foundations--docs#motion-duration-and-easing" target="_top">Foundations →
 Motion</a> page for how the same duration/easing tokens back every
 animation this applies to.
 
@@ -787,7 +494,7 @@ Every lightbox trigger is a real `<button>` (not a `<div role="button">`),
 so it's reachable by Tab and activates with Enter/Space with no extra
 work; inside the lightbox, Escape closes it and focus is restored to
 whichever thumbnail opened it — not left stranded on a now-removed
-overlay element. See <a href="./?path=/docs/introduction--docs#the-lightbox-stage" target="_top">Introduction
+overlay element. See <a href="./?path=/docs/guides-introduction--docs#the-lightbox-stage" target="_top">Introduction
 → The lightbox stage</a> for the full zoom/pan keyboard and pointer model.
 
 ## Print & static export
@@ -801,21 +508,4 @@ no border, no shadow, no background — reading as if it were typeset
 directly into the surrounding document rather than embedded as a UI
 widget:
 
-<CodeTabs source={`<met figure
-  src="analysis_1200z.png"
-  title="Fig. 1"
-  caption="Surface analysis, 1200 UTC 14 June 2024."
-  modifiers="quiet"
-  width="420">`} />
-
-<Figure
-  src={sampleSynopticChart()}
-  title="Fig. 1"
-  caption="Surface analysis, 1200 UTC 14 June 2024."
-  variant="quiet"
-  width={420}
-/>
-
-export const noIntrinsicSizeSvg = `data:image/svg+xml,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#2f6feb"/><circle cx="200" cy="150" r="90" fill="#dbe9ff"/><text x="200" y="158" text-anchor="middle" font-family="system-ui" font-size="20" fill="#123a63">viewBox only</text></svg>',
-)}`;
+<Example of="recipes/a-citation-ready-quiet-figure" />

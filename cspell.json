@@ -218,7 +218,13 @@
     "catchable",
     "browsable",
     "alignable",
-    "reparent"
+    "reparent",
+    "backlink",
+    "backlinks",
+    "kalman",
+    "letterboxed",
+    "viewbox",
+    "clickaction"
   ],
   "flagWords": [],
   "overrides": [

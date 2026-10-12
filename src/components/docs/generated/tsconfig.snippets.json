@@ -1,0 +1,16 @@
+// Type-checks the generated React docs snippets (scripts/check-docs-examples.mjs)
+// against the generated met-components JSX declaration - and nothing else, so
+// a snippet can only compile through the documented integration surface.
+{
+  "extends": "../../../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": []
+  },
+  "include": ["met-components.d.ts", "snippets/*.tsx"],
+  // The root tsconfig excludes snippets/ (they are checked here, not
+  // there); an inherited exclude would silently drop them from this
+  // project too, so it is reset. check-docs-examples.mjs also verifies
+  // that every snippet is part of the program.
+  "exclude": []
+}

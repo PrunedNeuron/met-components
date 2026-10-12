@@ -12,3 +12,5 @@ blob-report/
 coverage/
 
 .codex/
+tests/browser/fixtures/react-harness/
+src/components/docs/generated/snippets/

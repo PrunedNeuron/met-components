@@ -89,12 +89,9 @@ function typeSummary(entry: PropContractEntry): string | undefined {
  * generated Controls/ArgTypes/API reference -> human-written
  * examples/recipes" maintenance flow calls for.
  *
- * Deliberately narrow: only what Storybook's Controls panel and the
- * `<ComponentReference>` table (see that file) can't already get for free
- * from `react-docgen-typescript`'s own inference (control widget choice,
- * enum `options`, numeric bounds, a `description`/`defaultValue` sourced
- * from the ONE canonical contract rather than a possibly-stale TSDoc
- * comment). Props marked `attribute: false` (browser-property-only, no
+ * Everything comes from the ONE canonical contract (control widget
+ * choice, enum `options`, numeric bounds, `description`/`defaultValue`) -
+ * Storybook's docgen is off, so nothing is inferred from TSDoc. Props marked `attribute: false` (browser-property-only, no
  * HTML attribute) still get a full entry here - they're real public
  * JS-settable props, just not reflected to an attribute; that distinction
  * only matters to the DokuWiki/custom-element layer, not to Storybook.

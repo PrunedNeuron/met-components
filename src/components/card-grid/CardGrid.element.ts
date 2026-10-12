@@ -6,6 +6,7 @@ import {
   inheritablePropKeys,
 } from "../../contracts/componentContract";
 import {
+  coerceAssignedValue,
   parseAttributeValue,
   stringifyPropValue,
 } from "../../custom-elements/propCoercion";
@@ -141,7 +142,8 @@ class MetCardGridElement extends HTMLElement {
         enumerable: true,
         configurable: true,
         get: (): unknown => this.#props[propName],
-        set: (value: unknown): void => {
+        set: (assigned: unknown): void => {
+          const value = coerceAssignedValue(entry.kind, assigned);
           this.#props[propName] = value;
           if (attrName && entry.kind !== "json") {
             const stringified = stringifyPropValue(entry.kind, value);

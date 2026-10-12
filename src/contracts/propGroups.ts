@@ -5,8 +5,7 @@ import type { PropContractEntry } from "./componentContract";
  * Contract metadata for `FrameProps` - the styling/behavior props Figure
  * and FigureGrid declare identically (see shared/frameProps.ts). Single
  * source of truth spread into both `figureContract.props` and
- * `figureGridContract.props`, mirroring how `FRAME_PROP_SCHEMA` is
- * already spread into both components' legacy `*.propSchema.ts` files.
+ * `figureGridContract.props`.
  *
  * Values reflect `FigureGrid.tsx`'s current runtime behavior specifically
  * (`captionAlign`/`variant`/`hoverEffect` unset, `loadAnimation: "none"`,

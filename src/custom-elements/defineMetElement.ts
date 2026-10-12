@@ -16,7 +16,11 @@ import {
 import { buildRuntimeThemeCss } from "../shared/runtimeTheme";
 import { RUNTIME_THEME_SHEET_KEY } from "../shared/runtimeThemeSheet";
 import { getSheet } from "../shared/stylesheets";
-import { parseAttributeValue, stringifyPropValue } from "./propCoercion";
+import {
+  coerceAssignedValue,
+  parseAttributeValue,
+  stringifyPropValue,
+} from "./propCoercion";
 import { resolveAutoInjectableDefaults } from "./runtimeDefaultInjection";
 import { upgradeProperty } from "./upgradeProperty";
 
@@ -236,7 +240,8 @@ function createMetElementConstructor<Props extends object>(
           enumerable: true,
           configurable: true,
           get: (): unknown => this.#props[propName],
-          set: (value: unknown): void => {
+          set: (assigned: unknown): void => {
+            const value = coerceAssignedValue(entry.kind, assigned);
             this.#props[propName] = value;
             // `shouldReflectToAttribute` gates the PROPERTY -> ATTRIBUTE
             // direction only - a structured (`kind: "json"`) prop like

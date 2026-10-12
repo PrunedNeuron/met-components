@@ -226,4 +226,17 @@ describe("defineMetLightElement", () => {
 
     document.body.removeChild(el);
   });
+
+  it("a string assigned to a boolean property means what the same attribute value means", () => {
+    const contract = freshTestContract();
+    defineMetLightElement(contract);
+    const el = document.createElement(contract.tag);
+    document.body.appendChild(el);
+    // biome-ignore lint/suspicious/noExplicitAny: dynamically-defined accessor
+    (el as any).active = "false";
+    // biome-ignore lint/suspicious/noExplicitAny: dynamically-defined accessor
+    expect((el as any).active).toBe(false);
+    expect(el.getAttribute("active")).toBe("false");
+    document.body.removeChild(el);
+  });
 });

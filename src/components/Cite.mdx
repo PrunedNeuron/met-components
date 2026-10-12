@@ -1,47 +1,63 @@
-import { Controls, Meta, Primary } from "@storybook/addon-docs/blocks";
-import * as CiteStories from "./cite/Cite.stories";
-import { citeContract } from "../contracts/cite.contract";
-import { ComponentReference } from "./docs/ComponentReference";
+import { Meta } from "@storybook/addon-docs/blocks";
+import * as Stories from "./cite/Cite.stories";
+import {
+  ApiReference,
+  ComponentHeader,
+  Composition,
+  Customization,
+  Playground,
+  QuickStart,
+  Related,
+} from "./docs/page/DocBlocks";
 
-<Meta of={CiteStories} />
+<Meta of={Stories} />
 
 # Cite
 
-The target owns its metadata; a citation just points to it. The normal,
-recommended syntax is just a `ref`:
+<ComponentHeader name="cite" />
 
-```text
-published in ACP <met cite ref="kotsche-2026">.
-```
+## Overview
 
-which renders `(Kötsche et al., 2026)` - author/year generated from the
-`<met reference id="kotsche-2026">` it points to. Choose the inline
-grammar with `mode`:
+`<met cite ref="...">` links to the `<met reference>` with that `id` on the
+same page and formats its label from the reference's metadata: parenthetical
+"(Kötsche et al., 2026)", narrative "Kötsche et al. (2026)" or bare.
 
-```text
-<met cite ref="kotsche-2026" mode="narrative">   →  Kötsche et al. (2026)
-<met cite ref="kotsche-2026" mode="bare">        →  Kötsche et al., 2026
-```
+## Playground
 
-(`mode="parenthetical"`, `(Kötsche et al., 2026)`, is the default.) `text`
-is an escape hatch, not normal syntax - use it only when an exact display
-string is needed:
+<Playground name="cite" />
 
-```text
-<met cite ref="kotsche-2026" text="Kötsche and colleagues (2026)">
-```
+## Quick start
 
-It also becomes the no-JavaScript fallback (shown verbatim before the
-component upgrades); without it, the raw `ref` is shown instead - still
-readable, still a working native fragment link.
+<QuickStart name="cite" />
 
-Hover or keyboard-focus opens a selectable, read-only preview; touch taps
-keep ordinary one-tap navigation. `preview`, `smooth`, and `highlight` are
-configurable site-wide defaults. Reduced-motion preferences always replace
-smooth scrolling with instant navigation, even when `smooth` remains
-enabled.
+## Composition
 
-<Primary />
-<Controls />
+<Composition name="cite" />
 
-<ComponentReference contract={citeContract} />
+## API
+
+<ApiReference name="cite" />
+
+## Behavior
+
+Clicking a citation scrolls smoothly to the reference and highlights it
+(`smooth`, `highlight`); hovering or focusing it shows a preview of the
+entry unless `preview="false"` or the owning bibliography has
+`previews="false"`. A citation whose reference is missing falls back to its
+`ref` id. The reference counts its citations and offers a backlink.
+
+In React, write the `ref` attribute as `Ref` - React reserves `ref` for
+itself (the generated React code and types already do this).
+
+## Accessibility
+
+Citations are ordinary links, so they work with the keyboard and screen
+readers; the preview is supplementary and also opens on focus.
+
+## Customization
+
+<Customization name="cite" />
+
+## Related
+
+<Related name="cite" />

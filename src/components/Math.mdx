@@ -1,190 +1,81 @@
-import { Controls, Meta, Primary } from "@storybook/addon-docs/blocks";
-import * as MathStories from "./math/Math.stories";
-// biome-ignore lint/suspicious/noShadowRestrictedNames: matches the public <met-math> tag, see Math.tsx's own comment.
-import { Math } from "./math/Math";
-import { mathContract } from "../contracts/math.contract";
-import { CodeTabs } from "./docs/CodeTabs";
-import { ComponentReference } from "./docs/ComponentReference";
-import { Swatch, SwatchGrid } from "./docs/Swatch";
-import { Playground } from "./docs/Playground";
-import { MATH_PRESETS } from "./docs/playgroundPresets";
+import { Meta } from "@storybook/addon-docs/blocks";
+import * as Stories from "./math/Math.stories";
+import {
+  ApiReference,
+  Behavior,
+  Callout,
+  ComponentHeader,
+  Composition,
+  Example,
+  Playground,
+  QuickStart,
+  Related,
+} from "./docs/page/DocBlocks";
 
-<Meta
-  of={MathStories}
-  summary="Standalone LaTeX rendering via MathJax v4 (KaTeX build-time fallback) - inline vs. display mode, invalid-LaTeX error handling, and the same math pipeline Figure/FigureGrid captions use internally."
-/>
+<Meta of={Stories} />
 
 # Math
 
-Standalone LaTeX rendering, via MathJax v4 by default (KaTeX as a build-time
-fallback, see `build.config.yaml`'s `math.font`).
+<ComponentHeader name="math" />
 
-<Primary />
+## Overview
 
-## All props
+`<met math>` typesets LaTeX inline (inside a sentence) or as a display
+equation with `display`. The engine (KaTeX or MathJax) is chosen in the
+site's `build.config.yaml`. LaTeX is also accepted as `$...$` inside every
+caption, table cell and title - this component is for math in running text.
 
-<Controls />
+## Playground
 
-## Try it: edit the markup yourself
+<Playground name="math" />
 
-The real `<met math ...>` wiki markup, live-parsed and rendered as the
-actual registered `<met-math>` custom element (whichever engine this build
-is configured for — see `build.config.yaml`'s `math.font`). Try the
-"Invalid LaTeX" preset to see the configured engine's real error handling:
+## Quick start
 
-<Playground presets={MATH_PRESETS} height={220} />
+<QuickStart name="math" />
 
-See the dedicated <a href="./?path=/docs/playground--docs" target="_top">Playground</a> page for
-`Figure` and `FigureGrid` too, plus how the parsing works.
+## Examples
 
-## `display` — inline vs. block
+### Invalid LaTeX never crashes the page
 
-<CodeTabs source={`<met math tex="e_s(T)">`} />
-<CodeTabs source={`<met math tex="\\theta = T\\left(\\frac{p_0}{p}\\right)^{R_d/c_p}" display>`} />
+<Callout>
+  An expression that does not parse is shown as readable source with an
+  error style, and a <code>met-math-error</code> event reports the message -
+  try the "Invalid LaTeX" preset in the playground.
+</Callout>
 
-<SwatchGrid minWidth={320}>
-  <Swatch label="inline (default)" value="display={false}" description="Renders inline with surrounding text, sized to match — the same math pipeline used for LaTeX embedded in a Figure caption.">
-    <p style={{ margin: 0 }}>
-      The saturation vapor pressure follows <Math tex="e_s(T)" />, which
-      increases roughly exponentially with temperature.
-    </p>
-  </Swatch>
-  <Swatch label="display" value="display" description="A centered, larger block equation — for a standalone formula that deserves its own line, not embedded in prose.">
-    <Math tex="\theta = T\left(\frac{p_0}{p}\right)^{R_d/c_p}" display />
-  </Swatch>
-</SwatchGrid>
+### Reference formulas in atmospheric science
 
-## Invalid LaTeX never crashes the page
+<Example of="math/hydrostatic" />
+<Example of="math/gas-law" />
+<Example of="math/clausius" />
+<Example of="math/geostrophic" />
+<Example of="math/stefan" />
 
-What renders instead depends on the configured engine — live below, from
-genuinely malformed LaTeX (an unclosed `\frac{1}{`):
+### Common patterns
 
-<CodeTabs source={`<met math tex="\\frac{1}{">`} />
+<Example of="math/cases" />
+<Example of="math/matrix" />
+<Example of="math/kalman" />
+<Example of="math/units" />
+<Example of="math/in-sentence" />
 
-<SwatchGrid minWidth={280}>
-  <Swatch label="rendered live, right now" value="an unclosed \frac{1}{" description="Whichever engine this build is configured for (MathJax by default) renders its own error indicator in place — never a crash, a blank space, or a page-breaking exception.">
-    <Math tex="\frac{1}{" />
-  </Swatch>
-</SwatchGrid>
+## Composition
 
-You can also try this yourself: edit the **Controls** tab's `tex` field
-above to any invalid LaTeX and watch it re-render live. KaTeX mode (`build.config.yaml`'s
-`math.font: null`) shows a custom red "LaTeX error: ..." message; MathJax
-mode (the default) shows its own inline highlighted indicator naming the
-specific problem, like "Missing close brace" — both are deliberate, not a
-crash or a blank space.
+<Composition name="math" />
 
-## Common LaTeX patterns for atmospheric science
+## API
 
-A quick-reference cheat-sheet of constructs that come up constantly in
-figure captions and standalone equations on the wiki, beyond the single
-symbols shown above — all built only from the packages this project's
-MathJax build actually registers (`base`, `ams`, `newcommand`,
-`noundefined`; KaTeX supports all of these natively too), so every one of
-these renders exactly like this in real content, not just in this
-reference.
+<ApiReference name="math" />
 
-<CodeTabs source={`<met math tex="P(T) = \\begin{cases} \\text{snow} & T \\le 0^\\circ\\mathrm{C} \\\\ \\text{sleet} & 0 < T \\le 2^\\circ\\mathrm{C} \\\\ \\text{rain} & T > 2^\\circ\\mathrm{C} \\end{cases}" display>`} />
-<CodeTabs source={`<met math tex="\\mathbf{\\tau} = \\begin{pmatrix} \\tau_{xx} & \\tau_{xy} \\\\ \\tau_{yx} & \\tau_{yy} \\end{pmatrix}" display>`} />
-<CodeTabs source={`<met math tex="R = 12.4\\ \\mathrm{mm\\,h^{-1}}">`} />
-<CodeTabs source={`<met math tex="\\mathbf{V_g} = \\frac{1}{f\\rho}\\,\\hat{\\mathbf{k}} \\times \\nabla p" display>`} />
-<CodeTabs source={`<met math tex="\\hat{x}_{i,j}^{(n)} = x_{i,j}^{(n-1)} + K\\left(y_{i,j} - Hx_{i,j}^{(n-1)}\\right)" display>`} />
-<CodeTabs source={`<met math tex="T = 12^\\circ\\mathrm{C}">`} />
+## Behavior
 
-<SwatchGrid minWidth={280}>
-  <Swatch label="Piecewise / cases" value="\begin{cases}...\end{cases}" description="A precipitation-type decision rule, a threshold-based regime split — anywhere a quantity is defined differently across branches.">
-    <Math tex="P(T) = \begin{cases} \text{snow} & T \le 0^\circ\mathrm{C} \\ \text{sleet} & 0 < T \le 2^\circ\mathrm{C} \\ \text{rain} & T > 2^\circ\mathrm{C} \end{cases}" display />
-  </Swatch>
-  <Swatch label="Matrix / tensor" value="\begin{pmatrix}...\end{pmatrix}" description="A stress or deformation tensor, a covariance matrix from an ensemble/data-assimilation write-up. \mathbf, not \boldsymbol — this project's MathJax build doesn't register the separate boldsymbol extension (only base, ams, newcommand, noundefined), so \boldsymbol would render as an unknown command.">
-    <Math tex="\mathbf{\tau} = \begin{pmatrix} \tau_{xx} & \tau_{xy} \\ \tau_{yx} & \tau_{yy} \end{pmatrix}" display />
-  </Swatch>
-  <Swatch label="Units via \mathrm" value="\mathrm{mm\,h^{-1}}" description="Upright (non-italic) unit text, matching the SI/journal convention — italic letters in math mode default to variable-like slanted type, which reads wrong for a unit.">
-    <Math tex="R = 12.4\ \mathrm{mm\,h^{-1}}" />
-  </Swatch>
-  <Swatch label="Vectors and gradients" value="\mathbf{}, \nabla, \hat{\mathbf{k}}" description="Bold for vector quantities, \nabla for gradient/divergence operators, \hat{} for unit vectors — the geostrophic-wind relationship shown on the Math page's own reference-formula section uses exactly this combination.">
-    <Math tex="\mathbf{V_g} = \frac{1}{f\rho}\,\hat{\mathbf{k}} \times \nabla p" display />
-  </Swatch>
-  <Swatch label="Stacked sub/superscripts" value="X_{i,j}^{(n)}" description="Iteration/ensemble-member indices stacked with a spatial or model-level index — common in data-assimilation and ensemble-verification notation.">
-    <Math tex="\hat{x}_{i,j}^{(n)} = x_{i,j}^{(n-1)} + K\left(y_{i,j} - Hx_{i,j}^{(n-1)}\right)" display />
-  </Swatch>
-  <Swatch label="Degree symbol: portable form" value="^\circ\mathrm{C}" description="^\circ is a plain built-in symbol under both engines — see Recipes → Portable degree symbols for why \degree (the gensymb package spelling) is NOT portable here.">
-    <Math tex="T = 12^\circ\mathrm{C}" />
-  </Swatch>
-</SwatchGrid>
+<Behavior name="math" />
 
-For the caveats around these same constructs — a literal `$` colliding
-with math delimiters, why `\degree` specifically fails under this
-project's MathJax configuration, mixing inline and display math in one
-caption — see <a href="./?path=/docs/recipes--docs#rich-captions-and-math-edge-cases" target="_top">Recipes
-→ Rich captions and math: edge cases</a>, which demonstrates each live
-against a real `<met-figure>` caption rather than a standalone `tex` prop.
+## Accessibility
 
-## Events
+Rendered math carries an accessible text alternative generated from the
+LaTeX source, and copying rendered math copies the LaTeX back.
 
-`<met-math>` dispatches a `met-math-error` custom event when `tex` fails to
-render, carrying the engine's own error message in `detail.message` — see
-<a href="./?path=/docs/introduction--docs#integration-listening-for-events" target="_top">Introduction → Integration</a>
-for the full list of events across all three components.
+## Related
 
-## In meteorology: reference formulas
-
-A research wiki's figure captions and running text constantly reference
-standard atmospheric-science relationships. These are the ones this
-library's own math pipeline was built to render inline and in display mode
-— genuine textbook formulas (Holton, *An Introduction to Dynamic
-Meteorology*; Wallace & Hobbs, *Atmospheric Science*), not illustrative
-placeholders like the sample imagery on the Figure/FigureGrid pages.
-
-<CodeTabs source={`<met math tex="\\frac{\\partial p}{\\partial z} = -\\rho g" display>`} />
-<CodeTabs source={`<met math tex="p = \\rho R_d T_v" display>`} />
-<CodeTabs source={`<met math tex="\\theta = T\\left(\\frac{p_0}{p}\\right)^{R_d/c_p}" display>`} />
-<CodeTabs source={`<met math tex="\\frac{d e_s}{dT} = \\frac{L_v e_s}{R_v T^2}" display>`} />
-<CodeTabs source={`<met math tex="\\mathbf{V_g} = \\frac{1}{f \\rho} \\, \\hat{\\mathbf{k}} \\times \\nabla p" display>`} />
-<CodeTabs source={`<met math tex="F = \\sigma T^4" display>`} />
-
-<SwatchGrid minWidth={340}>
-  <Swatch label="Hydrostatic balance" description="Vertical pressure gradient balances gravity — the starting point for deriving pressure-height relationships and the hypsometric equation.">
-    <Math tex="\frac{\partial p}{\partial z} = -\rho g" display />
-  </Swatch>
-  <Swatch label="Ideal gas law (moist air)" description="Relates pressure, density, and virtual temperature Tᵥ — the form used once water vapor's effect on air density matters.">
-    <Math tex="p = \rho R_d T_v" display />
-  </Swatch>
-  <Swatch label="Potential temperature" description="The temperature a parcel would have if brought adiabatically to a reference pressure p₀ — conserved for dry adiabatic motion, so it's the standard vertical coordinate for stability analysis.">
-    <Math tex="\theta = T\left(\frac{p_0}{p}\right)^{R_d/c_p}" display />
-  </Swatch>
-  <Swatch label="Clausius–Clapeyron" description="Governs how saturation vapor pressure rises with temperature — the physical basis for why a warmer atmosphere can hold more moisture, central to convection and precipitation research.">
-    <Math tex="\frac{d e_s}{dT} = \frac{L_v e_s}{R_v T^2}" display />
-  </Swatch>
-  <Swatch label="Geostrophic wind" description="The wind that exactly balances the pressure-gradient and Coriolis forces — the leading-order approximation for large-scale flow away from the equator and the surface.">
-    <Math tex="\mathbf{V_g} = \frac{1}{f \rho} \, \hat{\mathbf{k}} \times \nabla p" display />
-  </Swatch>
-  <Swatch label="Stefan–Boltzmann law" description="Radiative flux emitted by a blackbody scales with the fourth power of temperature — the basis for longwave radiation budgets in radiative-transfer figures.">
-    <Math tex="F = \sigma T^4" display />
-  </Swatch>
-</SwatchGrid>
-
-## Written inline, in a real caption
-
-This is exactly how these render when written directly into a `<met-figure>`
-caption (see the <a href="./?path=/docs/figure--docs" target="_top">Figure</a> page's "Math in
-captions" section) — the same `useCaptionHtml` pipeline scans the caption
-text for `$...$`/`$$...$$`/`\(...\)`/`\[...\]` and renders any math it
-finds in place, inline with the surrounding prose:
-
-<CodeTabs source={`<met math tex="\\left(\\frac{\\partial p}{\\partial z} = -\\rho g\\right)">`} />
-
-<p style={{ fontSize: "0.95rem", lineHeight: 1.7 }}>
-  Assuming hydrostatic balance <Math tex="\left(\frac{\partial p}{\partial z} = -\rho g\right)" />, integrating
-  from the surface to level <Math tex="z" /> gives the hypsometric relationship between the thickness of a
-  layer and its mean virtual temperature — the same relationship used to convert observed radiosonde
-  temperature and humidity profiles into geopotential height.
-</p>
-
-## Reference / API
-
-The complete public API, generated straight from `mathContract`
-(`src/contracts/math.contract.ts`) — see the standalone
-<a href="./?path=/docs/reference-api--docs" target="_top">Reference / API</a>
-page for every component's contract in one place.
-
-<ComponentReference contract={mathContract} />
+<Related name="math" />

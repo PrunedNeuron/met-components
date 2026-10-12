@@ -1,110 +1,64 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { figureContract } from "../../contracts/figure.contract";
-import { contractToArgTypes } from "../docs/contractToArgTypes";
-import {
-  sampleSatelliteView,
-  sampleSoundingProfile,
-  sampleSynopticChart,
-} from "../docs/sampleImages";
-import { Figure } from "./Figure";
+import { expect, userEvent, waitFor } from "storybook/test";
+import { componentMeta, exampleStory } from "../docs/builder/stories";
 
+/**
+ * Figure stories: each is a documentation example (descriptors/media.docs.ts)
+ * rendered through the real `<met-figure>` element; the Controls panel
+ * edits the figure's attributes and the Code panel shows the generated
+ * React for the current values.
+ */
 const meta = {
-  title: "Figure",
-  component: Figure,
-  parameters: {
-    layout: "padded",
-  },
-  args: {
-    src: sampleSynopticChart(),
-    title: "Figure 1",
-    caption: "Surface pressure analysis, 00 UTC.",
-    width: 600,
-  },
-  argTypes: {
-    // Contract-derived descriptions/controls/defaults for every real
-    // public prop (see contractToArgTypes.ts) - `container` below still
-    // needs its own explicit override since it's a real function
-    // parameter react-docgen-typescript infers directly from Figure.tsx's
-    // own signature, not a contract prop (it's deliberately excluded from
-    // FigureProps - see that file's own comment) - contractToArgTypes has
-    // no entry for it to override, so it would otherwise still show up as
-    // an undocumented, uncontrollable "container" prop.
-    ...contractToArgTypes(figureContract),
-    container: { table: { disable: true } },
-  },
-} satisfies Meta<typeof Figure>;
+  ...componentMeta("figure"),
+  title: "Components/Media/Figure",
+} satisfies Meta;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+export const Default: Story = exampleStory("figure", "default");
+export const CardHover: Story = exampleStory("figure", "card-hover");
+export const MathCaption: Story = exampleStory("figure", "math-caption");
+export const BodyCaption: Story = exampleStory("figure", "body-caption");
+export const Attribution: Story = exampleStory("figure", "attribution");
+export const Floated: Story = exampleStory("figure", "float");
+export const Decorative: Story = exampleStory("figure", "decorative");
+export const LegacyClickAction: Story = exampleStory(
+  "figure",
+  "deprecated-click-action",
+);
 
-export const CardVariant: Story = {
-  name: 'variant="card"',
-  args: {
-    src: sampleSatelliteView(),
-    title: "Figure 2",
-    caption: "Card style with a subtle border and shadow.",
-    variant: "card",
-    hoverEffect: "zoom",
+/**
+ * Opens the lightbox from the keyboard, then closes it with its close
+ * button (a real Escape key press is covered by the browser tests -
+ * synthetic key events cannot trigger a native dialog's cancel).
+ */
+export const LightboxKeyboard: Story = exampleStory("figure", "lightbox-zoom", {
+  play: async ({ canvasElement }) => {
+    const figure = await waitFor(() => {
+      const el = canvasElement.querySelector("met-figure");
+      if (!el?.shadowRoot?.querySelector("img"))
+        throw new Error("figure not upgraded yet");
+      return el;
+    });
+    const trigger =
+      figure.shadowRoot?.querySelector<HTMLElement>(
+        "button, [role='button'], a",
+      ) ?? null;
+    await expect(trigger).not.toBeNull();
+    trigger?.focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() =>
+      expect(figure.shadowRoot?.querySelector("dialog[open]")).not.toBeNull(),
+    );
+    const close = figure.shadowRoot?.querySelector<HTMLElement>(
+      "[part~='lightbox-close']",
+    );
+    await expect(close).toBeTruthy();
+    close?.click();
+    await waitFor(
+      () => expect(figure.shadowRoot?.querySelector("dialog[open]")).toBeNull(),
+      { timeout: 3000 },
+    );
   },
-};
-
-export const ModernVariant: Story = {
-  name: 'variant="modern"',
-  args: {
-    src: sampleSatelliteView(),
-    title: "Figure 2",
-    caption:
-      "A restrained academic card: secondary surface, thin border, clipped media, and a padded muted caption.",
-    variant: "modern",
-    width: 700,
-  },
-};
-
-export const OverlayOnHover: Story = {
-  name: 'captionOverlay="hover"',
-  args: {
-    src: sampleSatelliteView(),
-    title: "Figure 3",
-    caption: "Caption revealed on hover, overlaid on the image.",
-    captionOverlay: "hover",
-  },
-};
-
-export const Lightbox: Story = {
-  args: {
-    src: sampleSoundingProfile(900, 700),
-    title: "Figure 4",
-    caption: "Click to view full-size, in a dismissable overlay.",
-    fit: "original",
-    lightbox: true,
-    zoomable: true,
-    hoverEffect: "lift",
-  },
-};
-
-export const SideBySide: Story = {
-  name: 'position="side"',
-  args: {
-    src: sampleSatelliteView(),
-    title: "Figure 5",
-    caption:
-      "Side-by-side layout: image and caption as two columns on wider screens.",
-    position: "side",
-    variant: "card",
-    width: undefined,
-  },
-};
-
-export const WithMathCaption: Story = {
-  args: {
-    src: sampleSynopticChart(),
-    title: "Figure 6",
-    caption:
-      "Radiative flux follows $F = \\sigma T^4$, the Stefan-Boltzmann law.",
-    width: 700,
-    variant: "card",
-    captionAlign: "center",
-  },
-};
+});

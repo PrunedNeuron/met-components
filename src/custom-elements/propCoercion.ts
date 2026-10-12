@@ -127,3 +127,29 @@ export function stringifyPropValue(
   if (kind === "json") return JSON.stringify(value);
   return String(value);
 }
+
+/**
+ * Normalizes a value assigned through a JS PROPERTY (`el.lightbox = x`) so
+ * it means exactly what the same value written as an HTML attribute
+ * means. A string assigned to a non-string-kind prop is parsed with the
+ * attribute parser (`"false"` -> `false`, `'[{"src":"a.png"}]'` -> the
+ * array, `"420"` -> `420`); every other value is passed through
+ * unchanged.
+ *
+ * Needed because frameworks don't agree on attribute-vs-property: React
+ * 19, for one, writes a custom element's prop as an attribute while the
+ * element is not yet upgraded, but as a property once it is - and with
+ * met-components' lazy loader both happen in practice. Without this, a
+ * string `"false"` assigned after upgrade was stored as a truthy string
+ * and then reflected as the attribute `""` (= `true`), and a JSON string
+ * reached the component unparsed: the same JSX meant different things
+ * depending on load order (see tests/browser/react-binding.spec.ts).
+ */
+export function coerceAssignedValue(
+  kind: PropCoercion,
+  value: unknown,
+): unknown {
+  if (typeof value !== "string") return value;
+  if (kind === "string" || kind === "enum") return value;
+  return parseAttributeValue(kind, value);
+}
