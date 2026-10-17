@@ -176,7 +176,8 @@ describe("useImageDownload - successful blob download", () => {
       status: 200,
       blob: async () => new Blob(["png-bytes"], { type: "image/png" }),
     } as Response);
-    // jsdom implements neither, so they're installed rather than spied on.
+    // Replaced outright (and restored below) so no real Blob URL is ever
+    // registered and the revocation is observable.
     createObjectURL = vi.fn<typeof URL.createObjectURL>(() => BLOB_URL);
     revokeObjectURL = vi.fn<typeof URL.revokeObjectURL>();
     URL.createObjectURL = createObjectURL;
