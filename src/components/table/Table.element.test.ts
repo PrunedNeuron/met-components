@@ -7,7 +7,7 @@ vi.mock("../../shared/RichText", async (importOriginal) => ({
   postProcess: vi.fn(),
 }));
 
-import "./Table.element";
+import { mapGrid } from "./Table.element";
 
 const GROUPED = `<div class="table"><table class="inline">
 <tr><th rowspan="2">Scenario</th><th colspan="2">Group</th></tr>
@@ -558,5 +558,75 @@ describe("<met-table>", () => {
       ),
     ).toBe(false);
     expect(before).toBe("<tbody><tr><td>a</td><td>b</td></tr></tbody>");
+  });
+});
+
+describe("mapGrid", () => {
+  const grid = (html: string) => {
+    const table = document.createElement("table");
+    table.innerHTML = html;
+    const { slots, columns } = mapGrid([...table.rows]);
+    return {
+      columns,
+      at: slots.map((s) => `${s.cell.textContent}@${s.row},${s.col}`),
+    };
+  };
+
+  it("places ordinary rowspan/colspan cells like the browser", () => {
+    expect(
+      grid(`<tr><th rowspan="2">S</th><th colspan="2">G</th></tr>
+<tr><th>a</th><th>b</th></tr><tr><td>r</td><td>1</td><td>2</td></tr>`),
+    ).toEqual({
+      columns: 3,
+      at: ["S@0,0", "G@0,1", "a@1,1", "b@1,2", "r@2,0", "1@2,1", "2@2,2"],
+    });
+  });
+
+  it("skips columns held by several row spans, in any order", () => {
+    expect(
+      grid(`<tr><td>a</td><td rowspan="3">B</td><td>c</td><td rowspan="2">D</td></tr>
+<tr><td>e</td><td>f</td></tr><tr><td>g</td><td>h</td><td>i</td></tr>`).at,
+    ).toEqual([
+      "a@0,0",
+      "B@0,1",
+      "c@0,2",
+      "D@0,3",
+      "e@1,0",
+      "f@1,2",
+      "g@2,0",
+      "h@2,2",
+      "i@2,3",
+    ]);
+  });
+
+  it("places a cell after overlapping (malformed) spans the way the cursor rule does", () => {
+    // Row 1's colspan=3 overlaps B's rowspan; the next cell lands after both.
+    expect(
+      grid(`<tr><td>a</td><td rowspan="2">B</td></tr>
+<tr><td colspan="3">W</td><td>x</td></tr>`).at,
+    ).toEqual(["a@0,0", "B@0,1", "W@1,0", "x@1,3"]);
+  });
+
+  it("never lets a row span cross into the next row group; rowspan=0 spans to its end", () => {
+    expect(
+      grid(`<thead><tr><th rowspan="5">H</th><th>h</th></tr></thead>
+<tbody><tr><td rowspan="0">Z</td><td>a</td></tr><tr><td>b</td></tr></tbody>
+<tbody><tr><td>c</td><td>d</td></tr></tbody>`).at,
+    ).toEqual(["H@0,0", "h@0,1", "Z@1,0", "a@1,1", "b@2,1", "c@3,0", "d@3,1"]);
+  });
+
+  it("stays fast for extreme spans on a tiny table", () => {
+    const rows = Array.from(
+      { length: 200 },
+      (_, i) =>
+        `<tr><td rowspan="65534" colspan="1000">${i}</td><td>x</td></tr>`,
+    ).join("");
+    const start = performance.now();
+    const { columns, at } = grid(rows);
+    // Each row's spanning cell is confined to its own row group's 200 rows,
+    // so every later row starts after the earlier spans: work stays linear.
+    expect(at).toHaveLength(400);
+    expect(columns).toBeGreaterThan(1000);
+    expect(performance.now() - start).toBeLessThan(500);
   });
 });
