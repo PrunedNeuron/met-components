@@ -13,6 +13,14 @@ declare global {
      */
     __MET_COMPONENTS_CONFIG_URL__?: string;
     /**
+     * The site's runtime-config override itself, inlined as data by the
+     * DokuWiki plugin (`action.php`'s `injectAssets`) in the same way -
+     * preferred over `__MET_COMPONENTS_CONFIG_URL__` because applying it
+     * needs no network request, so components never wait on one before
+     * their first render. Absent when the site has no config file.
+     */
+    __MET_COMPONENTS_CONFIG__?: unknown;
+    /**
      * Set synchronously (see `loadRuntimeConfigOnce` below) the moment
      * this page's one shared config fetch is kicked off - read by
      * `custom-elements/defineMetElement.ts`'s `connectedCallback`, which
@@ -96,15 +104,26 @@ const failedAttempts = new Map<string, number>();
 // (nothing else executes between two synchronous statements in the same
 // JS tick), the global is already set to a real, eventually-settling
 // promise, whichever import "wins" the race to actually finish first.
-function loadRuntimeConfigOnce(url: string): Promise<void> {
+//
+// Inline config data (`__MET_COMPONENTS_CONFIG__`) only waits on the store
+// module itself, which every component chunk statically imports anyway,
+// so it adds no latency to a first render; only the URL form fetches.
+function loadRuntimeConfigOnce(source: {
+  data?: unknown;
+  url?: string;
+}): Promise<void> {
   if (runtimeConfigRequested) {
     return window.__MET_COMPONENTS_CONFIG_READY__ ?? Promise.resolve();
   }
   runtimeConfigRequested = true;
+  const from = source.url ? `"${source.url}"` : "the page";
   const ready = (async () => {
     try {
-      const { loadRuntimeConfig } = await import("./shared/runtimeConfigStore");
-      await loadRuntimeConfig(url);
+      const { applyRuntimeConfig, loadRuntimeConfig } = await import(
+        "./shared/runtimeConfigStore"
+      );
+      if (source.data !== undefined) applyRuntimeConfig(source.data);
+      else if (source.url) await loadRuntimeConfig(source.url);
     } catch (err) {
       // `loadRuntimeConfig` itself already fails open on every fetch/
       // validation error (see its own header comment) - this catch is
@@ -119,7 +138,7 @@ function loadRuntimeConfigOnce(url: string): Promise<void> {
       // warning for a promise nothing at this call site was ever going
       // to await directly.
       console.error(
-        `met-components: could not load the runtime-config module to fetch "${url}" - continuing with built-in defaults. ${err instanceof Error ? err.message : String(err)}`,
+        `met-components: could not load the runtime-config module to apply the config from ${from} - continuing with built-in defaults. ${err instanceof Error ? err.message : String(err)}`,
       );
     }
   })();
@@ -138,8 +157,10 @@ function upgrade(tagName: string): void {
   // actually waits on this, per instance, not this function. Absent
   // global -> no-op (see its own comment above) - covers Storybook/
   // tests/a future non-DokuWiki embedding, none of which set it.
-  if (window.__MET_COMPONENTS_CONFIG_URL__) {
-    loadRuntimeConfigOnce(window.__MET_COMPONENTS_CONFIG_URL__);
+  if (window.__MET_COMPONENTS_CONFIG__ !== undefined) {
+    loadRuntimeConfigOnce({ data: window.__MET_COMPONENTS_CONFIG__ });
+  } else if (window.__MET_COMPONENTS_CONFIG_URL__) {
+    loadRuntimeConfigOnce({ url: window.__MET_COMPONENTS_CONFIG_URL__ });
   }
   load().catch((err: unknown) => onLoadFailed(tagName, err));
 }

@@ -2062,6 +2062,51 @@ assertHtml(
     ['<p>', 'ignored'],
 );
 
+// The runtime config is inlined into the page head as data (no extra
+// request before components can render), and must stay inert inside the
+// inline <script> whatever the admin's JSON contains.
+echo "\naction.php runtime config inlining\n";
+$injectHead = static function (): string {
+    $data = ['script' => [], 'style' => []];
+    $event = new \dokuwiki\Extension\Event('TPL_METAHEADER_OUTPUT', $data);
+    plugin_load('action', 'metcomponents')->injectAssets($event);
+    return implode("\n", array_map(static fn($s) => $s['_data'] ?? '', $event->data['script']));
+};
+$configFile = DOKU_INC . 'conf/metcomponents.json';
+$configBackup = is_file($configFile) ? file_get_contents($configFile) : null;
+try {
+    @unlink($configFile);
+    $head = $injectHead();
+    if (strpos($head, '__MET_COMPONENTS_CONFIG') === false) {
+        echo "  PASS  no config file: no config global, so components never wait on one\n";
+    } else {
+        $failures++;
+        echo "  FAIL  no config file: no config global, so components never wait on one\n";
+    }
+    file_put_contents($configFile, '{"theme":{"colors":{"accent":"</script><script>alert(1)</script>"}},"components":{}}');
+    $head = $injectHead();
+    $expected = 'window.__MET_COMPONENTS_CONFIG__ = {"theme":{"colors":{"accent":"\u003C/script\u003E\u003Cscript\u003Ealert(1)\u003C/script\u003E"}},"components":{}};';
+    if (strpos($head, $expected) !== false && stripos($head, '</script') === false && strpos($head, 'ajax.php') === false) {
+        echo "  PASS  a config file is inlined as inert JSON data, with no config request\n";
+    } else {
+        $failures++;
+        echo "  FAIL  a config file is inlined as inert JSON data, with no config request\n$head\n";
+    }
+    file_put_contents($configFile, '{not json');
+    if (strpos($injectHead(), '__MET_COMPONENTS_CONFIG') === false) {
+        echo "  PASS  a malformed config file is not emitted\n";
+    } else {
+        $failures++;
+        echo "  FAIL  a malformed config file is not emitted\n";
+    }
+} finally {
+    if ($configBackup === null) {
+        @unlink($configFile);
+    } else {
+        file_put_contents($configFile, $configBackup);
+    }
+}
+
 // Shared URL-safety vectors: the runtime's src/shared/urlSafety.ts is
 // tested against the same file, so the PHP and browser policies cannot
 // drift apart. They live next to the golden fixtures (MET_GOLDEN_DIR).

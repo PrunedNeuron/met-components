@@ -81,49 +81,44 @@ class action_plugin_metcomponents extends ActionPlugin
         $path = DOKU_PLUGIN . 'metcomponents/dist/met-components.js';
         $version = file_exists($path) ? filemtime($path) : time();
 
-        // A plain global (not a query param the module script itself reads,
-        // and not a data-* attribute - document.currentScript is null for
-        // module scripts per spec) - set by a classic, non-deferred inline
-        // script, which runs synchronously as parsed and so is guaranteed
-        // to already be set by the time the module script below (deferred
-        // by default, like every module script) actually executes. Read by
-        // src/bootstrap.ts. json_encode both because DOKU_BASE can contain
-        // characters JS string literal syntax needs escaped (a subdirectory
-        // install path) and as a matter of course for any PHP value
-        // embedded into inline JS.
+        // The site's runtime-config override (conf/metcomponents.json),
+        // inlined as data in a classic, non-deferred script - which runs
+        // synchronously as parsed, so the global is set before the module
+        // script below (deferred, like every module script) executes; read
+        // by src/bootstrap.ts. Components defer their first render until
+        // the config is applied (so they never flash built-in defaults),
+        // and inlining keeps that off the network: the previous design
+        // made every page fetch lib/exe/ajax.php?call=metcomponents_config
+        // (a whole second DokuWiki request, up to an 8 s timeout) before
+        // any component could paint - even when no config file existed.
+        // This method already read the file on every page view to
+        // version that URL, so inlining costs nothing extra.
         //
-        // The `v` query param is the SAME cache-busting technique as the
-        // bundle URL above, applied to conf/metcomponents.json instead -
-        // deterministic, not a fixed timeout: editing the config file
-        // changes this URL, which a browser/proxy has never cached
-        // before, so an admin's edit is visible immediately rather than
-        // after serveRuntimeConfig()'s own Cache-Control window. A
-        // content hash (not filemtime(), used here previously) -
-        // filemtime()'s own resolution is whole seconds, so two edits
-        // landing within the same second (a script rewriting the file
-        // twice in a row, a deployment step that touches it more than
-        // once) could otherwise produce the identical `v` value despite
-        // genuinely different content, and since the response below is
-        // marked `immutable` for a year, a client/proxy that already
-        // cached the first version would then never revalidate and could
-        // keep serving stale config for up to that entire year. A content
-        // hash can't collide for different content the way a coarse
-        // timestamp can. `0` (not a hash of nothing) when the file
-        // doesn't exist at all - "no config file" is a stable, common
-        // state (the file is optional), not a per-request condition, and
-        // hashing per-request here would defeat caching entirely for that
-        // entire common case by changing the URL on every single request.
+        // Not shape-validated here (the client validates and fails open,
+        // see serveRuntimeConfig()); only well-formed JSON is emitted, and
+        // nothing at all when there is no usable file - components then
+        // render immediately with their built-in defaults. JSON_HEX_* keep
+        // `</script>`, `<!--` and quotes inert inside the inline script.
         $configPath = DOKU_INC . 'conf/metcomponents.json';
-        $configVersion = 0;
+        $config = null;
         if (is_readable($configPath)) {
             $configRaw = file_get_contents($configPath);
-            $configVersion = $configRaw === false ? 0 : substr(md5($configRaw), 0, 12);
+            if ($configRaw !== false) {
+                $config = json_decode($configRaw);
+            }
         }
-        $configUrl = DOKU_BASE . 'lib/exe/ajax.php?call=metcomponents_config&v=' . $configVersion;
-        $event->data['script'][] = [
-            'type'  => 'text/javascript',
-            '_data' => 'window.__MET_COMPONENTS_CONFIG_URL__ = ' . json_encode($configUrl) . ';',
-        ];
+        if ($config !== null) {
+            $configJson = json_encode(
+                $config,
+                JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
+            );
+            if ($configJson !== false) {
+                $event->data['script'][] = [
+                    'type'  => 'text/javascript',
+                    '_data' => 'window.__MET_COMPONENTS_CONFIG__ = ' . $configJson . ';',
+                ];
+            }
+        }
 
         $event->data['script'][] = [
             // type="module" (not the previous "text/javascript") - the
@@ -178,8 +173,10 @@ class action_plugin_metcomponents extends ActionPlugin
 
     /**
      * Serves the site's runtime-config override as JSON at
-     * lib/exe/ajax.php?call=metcomponents_config - src/bootstrap.ts fetches
-     * this once per page load and validates it client-side
+     * lib/exe/ajax.php?call=metcomponents_config. Pages no longer request it
+     * (injectAssets() inlines the same data); it stays for embeddings that
+     * set `window.__MET_COMPONENTS_CONFIG_URL__` themselves, which
+     * src/bootstrap.ts still fetches and validates client-side
      * (`shared/runtimeConfigStore.ts` via `runtimeConfig.schema.ts`'s
      * Valibot schema); this endpoint itself does no shape validation at
      * all, deliberately - the client already fails open (keeps whatever
@@ -212,18 +209,10 @@ class action_plugin_metcomponents extends ActionPlugin
         }
 
         header('Content-Type: application/json; charset=utf-8');
-        // Long-lived and "immutable" is correct (not just a longer fixed
-        // timeout) BECAUSE the URL itself is already mtime-versioned
-        // (injectAssets()'s own `v` query param, built from this exact
-        // file's mtime) - the same "hashed/versioned URL -> cache
-        // forever" pattern this plugin's own JS chunks already use for
-        // the identical reason. A config edit changes the file's mtime,
-        // which changes the URL a freshly-rendered page requests, which a
-        // browser/proxy has never cached before - immediate visibility,
-        // not a stale-until-timeout window, while a genuinely unchanged
-        // config still caches as aggressively as content-addressed
-        // assets normally do.
-        header('Cache-Control: public, max-age=31536000, immutable');
+        // Revalidated on every use: this URL is no longer versioned by the
+        // page (injectAssets() inlines the config instead), so a long-lived
+        // cache entry could keep serving a superseded config.
+        header('Cache-Control: no-cache');
         echo $json;
     }
 }
