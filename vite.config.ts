@@ -1,6 +1,20 @@
-import { createReadStream, existsSync, readFileSync, rmSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  createReadStream,
+  existsSync,
+  readFileSync,
+  rmSync,
+  statSync,
+} from "node:fs";
 import { cp as cpAsync } from "node:fs/promises";
-import { dirname, relative, resolve } from "node:path";
+import {
+  dirname,
+  extname,
+  isAbsolute,
+  relative,
+  resolve,
+  sep,
+} from "node:path";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
@@ -48,19 +62,13 @@ function mathjaxFontAssets(): Plugin {
       const font = resolveSelectedFont();
       if (!font) return;
       const chtmlDir = resolve(font.pkgDir, "chtml");
-      const prefix = "/src/shared/mathjax-fonts/";
       server.middlewares.use((req, res, next) => {
-        if (!req.url?.startsWith(prefix)) return next();
-        // Strips the "<font-name>/" segment fonts.ts's URL includes
-        // before joining onto this resolved font's own chtml/ directory.
-        const afterPrefix = req.url.slice(prefix.length).split("?")[0];
-        const rel = afterPrefix.slice(afterPrefix.indexOf("/") + 1);
-        const filePath = resolve(chtmlDir, rel);
-        if (!filePath.startsWith(chtmlDir) || !existsSync(filePath)) {
-          return next();
-        }
-        res.setHeader("Content-Type", "font/woff2");
-        createReadStream(filePath).pipe(res);
+        const asset = req.url ? resolveFontAsset(chtmlDir, req.url) : null;
+        if (!asset) return next();
+        res.setHeader("Content-Type", asset.contentType);
+        createReadStream(asset.filePath)
+          .on("error", (err) => next(err))
+          .pipe(res);
       });
     },
     async closeBundle() {
@@ -84,10 +92,96 @@ function mathjaxFontAssets(): Plugin {
   };
 }
 
+const FONT_ASSET_PREFIX = "/src/shared/mathjax-fonts/";
+const FONT_ASSET_TYPES: Record<string, string> = {
+  ".woff2": "font/woff2",
+  // chtml/dynamic/*.js - glyph data MathJax imports on demand.
+  ".js": "text/javascript",
+};
+
+/**
+ * Maps a dev-server request for a self-hosted MathJax font asset
+ * (`/src/shared/mathjax-fonts/<font>/<woff2|dynamic>/<file>`, see
+ * shared/mathjax/fonts.ts) to a file inside the selected font's `chtml/`
+ * directory, or null when it is not one. Containment is checked on the
+ * resolved path relative to that directory (a bare prefix check also
+ * admitted siblings such as `chtml.js`), only regular files of a known
+ * type are served, and each type gets its real MIME type (dynamic glyph
+ * modules were sent as `font/woff2`, which browsers refuse to execute).
+ */
+export function resolveFontAsset(
+  chtmlDir: string,
+  url: string,
+): { filePath: string; contentType: string } | null {
+  if (!url.startsWith(FONT_ASSET_PREFIX)) return null;
+  let path: string;
+  try {
+    path = decodeURIComponent(
+      url.slice(FONT_ASSET_PREFIX.length).split(/[?#]/)[0] ?? "",
+    );
+  } catch {
+    return null;
+  }
+  // Drops the "<font-name>/" segment fonts.ts's URL includes.
+  const slash = path.indexOf("/");
+  if (slash === -1 || path.includes("\0")) return null;
+  const filePath = resolve(chtmlDir, path.slice(slash + 1));
+  const inside = relative(chtmlDir, filePath);
+  if (
+    inside === "" ||
+    inside.startsWith(`..${sep}`) ||
+    inside === ".." ||
+    isAbsolute(inside)
+  ) {
+    return null;
+  }
+  const contentType = FONT_ASSET_TYPES[extname(filePath)];
+  if (!contentType) return null;
+  try {
+    if (!statSync(filePath).isFile()) return null;
+  } catch {
+    return null;
+  }
+  return { filePath, contentType };
+}
+
+/**
+ * `pnpm run build` chains these after `vite build`; `vite build --watch`
+ * (`pnpm run build:watch`) has no such chain, and its first build empties
+ * dist/ - deleting the component manifest the PHP plugin reads and the
+ * editor metadata - so they are regenerated after every watch rebuild.
+ * Keep in step with package.json's "build" script.
+ */
+const POST_BUILD_SCRIPTS = [
+  "scripts/generate-component-manifest.mjs",
+  "scripts/generate-editor-metadata.mjs",
+  "scripts/prune-unused-math-engine.mjs",
+];
+
+function watchModeArtifacts(): Plugin {
+  return {
+    name: "met-components:watch-artifacts",
+    apply: "build",
+    closeBundle() {
+      if (!this.meta.watchMode) return;
+      for (const script of POST_BUILD_SCRIPTS) {
+        const { status } = spawnSync(process.execPath, [script], {
+          cwd: __dirname,
+          stdio: "inherit",
+        });
+        if (status !== 0) {
+          this.warn(`${script} failed - generated artifacts may be stale.`);
+          return;
+        }
+      }
+    },
+  };
+}
+
 // Vite 8 ships Rolldown as its bundler by default - no extra config needed,
 // `vite build` is already the fast Rust-based build.
-export default defineConfig({
-  plugins: [react(), mathjaxFontAssets()],
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), mathjaxFontAssets(), watchModeArtifacts()],
 
   // The bundle deploys under <wiki>/lib/plugins/metcomponents/dist/, not
   // the domain root. With the default base ("/"), Vite's preload helper
@@ -107,9 +201,13 @@ export default defineConfig({
   // React reads process.env.NODE_ENV internally. Set explicitly since
   // this build ships straight to the browser with no downstream bundler
   // to do the usual replacement, or the browser hits `process is not
-  // defined` at runtime.
+  // defined` at runtime. Follows Vite's mode: `vite build` is production;
+  // the dev server (and `--mode development`) keeps React's development
+  // build, with its warnings.
   define: {
-    "process.env.NODE_ENV": JSON.stringify("production"),
+    "process.env.NODE_ENV": JSON.stringify(
+      mode === "production" ? "production" : "development",
+    ),
   },
 
   // `vite` (dev server) serves index.html at the project root as a local
@@ -180,4 +278,4 @@ export default defineConfig({
     // regardless of where that string is parsed or adopted.
     assetsInlineLimit: 100_000,
   },
-});
+}));
