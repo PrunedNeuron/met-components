@@ -935,16 +935,27 @@ final class metcomponents_component_manifest
      * but deliberately NOT for navigation-url ones - a data: URL used as
      * a clickable link's destination (rather than an image source) is a
      * meaningfully different, higher-risk case (e.g. `data:text/html`)
-     * this project has no real need to support. Moved verbatim from the
-     * original syntax.php.
+     * this project has no real need to support.
+     *
+     * The scheme is read the way a browser reads it (the WHATWG URL
+     * parser), not with parse_url(): leading/trailing C0 controls and
+     * spaces are stripped and every tab/LF/CR is removed first, then a
+     * scheme is a letter followed by letters/digits/`+.-` up to the first
+     * `:`. parse_url() disagrees with browsers on exactly the inputs that
+     * matter - " javascript:x", "java\tscript:x" and "\x01javascript:x"
+     * have no scheme for parse_url() but are `javascript:` URLs to a
+     * browser, and "javascript:12/x" is read as host "javascript", port
+     * 12. Mirrored exactly by src/shared/urlSafety.ts (shared test
+     * vectors: tests/browser/fixtures/url-safety-cases.json).
      */
     public static function isSafeUrl(string $value, bool $allowData): bool
     {
-        $scheme = parse_url($value, PHP_URL_SCHEME);
-        if ($scheme === null || $scheme === '') {
+        $value = str_replace(["\t", "\n", "\r"], '', $value);
+        $value = preg_replace('/^[\x00-\x20]+|[\x00-\x20]+$/', '', $value);
+        if (preg_match('/^([a-zA-Z][a-zA-Z0-9+.-]*):/', $value, $m) !== 1) {
             return true;
         }
-        $scheme = strtolower($scheme);
+        $scheme = strtolower($m[1]);
         $allowed = ['http', 'https', 'mailto'];
         if ($allowData) {
             $allowed[] = 'data';
@@ -981,12 +992,14 @@ final class metcomponents_component_manifest
     public static function isSafeSrcset(string $value): bool
     {
         foreach (explode(',', $value) as $candidate) {
-            $candidate = trim($candidate);
-            if ($candidate === '') {
+            // Split on ASCII whitespace exactly as the browser's srcset
+            // parser does (trim()/`\s` disagree with it on form feed), so
+            // the first token is the URL the browser would load.
+            $tokens = preg_split('/[\t\n\f\r ]+/', $candidate, -1, PREG_SPLIT_NO_EMPTY);
+            if ($tokens === []) {
                 continue;
             }
-            $url = preg_split('/\s+/', $candidate, 2)[0];
-            if (!self::isSafeUrl($url, false)) {
+            if (!self::isSafeUrl($tokens[0], false)) {
                 return false;
             }
         }

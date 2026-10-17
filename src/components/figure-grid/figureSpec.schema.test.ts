@@ -132,3 +132,39 @@ describe("parseFigureSpecs", () => {
     errorSpy.mockRestore();
   });
 });
+
+describe("parseFigureSpecs URL policy (mirrors PHP sanitizeStructuredJsonUrls)", () => {
+  it("drops unsafe URL fields but keeps the entry and its safe fields", () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const input = {
+      src: "a.png",
+      fullSrc: " javascript:alert(1)",
+      href: "java\tscript:alert(1)",
+      srcset: "a.png 1x, \u0001javascript:alert(1) 2x",
+      alt: "A",
+    };
+    expect(parseFigureSpecs([input])).toEqual([{ src: "a.png", alt: "A" }]);
+    // The caller's object is never mutated.
+    expect(input.href).toBe("java\tscript:alert(1)");
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining("fullSrc, href, srcset dropped"),
+    );
+    errorSpy.mockRestore();
+  });
+
+  it("skips an entry whose src is unsafe; keeps data: image sources", () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(
+      parseFigureSpecs([
+        { src: "javascript:alert(1)" },
+        { src: "data:image/png;base64,AAAA" },
+      ]),
+    ).toEqual([{ src: "data:image/png;base64,AAAA" }]);
+    errorSpy.mockRestore();
+  });
+
+  it("returns the same entry object when nothing is unsafe", () => {
+    const entry = { src: "/_media/wiki:a.png", href: "https://example.com" };
+    expect(parseFigureSpecs([entry])[0]).toEqual(entry);
+  });
+});

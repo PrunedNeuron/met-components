@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import cases from "../../tests/browser/fixtures/url-safety-cases.json";
 import { isSafeSrcset, isSafeUrl } from "./urlSafety";
 
 describe("isSafeUrl", () => {
@@ -50,5 +51,18 @@ describe("isSafeSrcset", () => {
 
   it("rejects a data: candidate (srcset policy - data: never allowed, unlike plain image-url src)", () => {
     expect(isSafeSrcset("data:image/png;base64,AAAA 1x")).toBe(false);
+  });
+});
+
+// The same vectors drive the PHP plugin's isSafeUrl()/isSafeSrcset() in
+// dokuwiki-plugin/metcomponents/test-syntax.php, so the two
+// implementations cannot drift apart.
+describe("shared PHP/browser URL-safety vectors", () => {
+  it.each(cases.isSafeUrl)("isSafeUrl: $note", (c) => {
+    expect(isSafeUrl(c.value, c.allowData)).toBe(c.safe);
+  });
+
+  it.each(cases.isSafeSrcset)("isSafeSrcset: $note", (c) => {
+    expect(isSafeSrcset(c.value)).toBe(c.safe);
   });
 });

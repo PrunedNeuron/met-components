@@ -43,8 +43,10 @@ export const FIXTURE_CASES: FixtureCase[] = [
     markup: 'x **a <met figure src="a.png"> b** y',
     expect: "unsupported",
   },
-  // parse_url's host:port reading of "scheme:digits" decides isSafeUrl:
-  // only 1-5 digits then `/` or the end are a port; `?`/`#` keep the scheme.
+  // isSafeUrl reads the scheme as a browser does, not as parse_url does:
+  // "javascript:12" is a script URL to the browser even though parse_url
+  // reads it as host:port, and leading spaces/controls or an embedded tab
+  // are stripped by the browser before it reads the scheme.
   {
     id: "url-scheme-port-query",
     markup:
@@ -73,6 +75,34 @@ export const FIXTURE_CASES: FixtureCase[] = [
   {
     id: "url-scheme-mailto-port-query",
     markup: '<met figure src="a.png" href="mailto:12?subject=x" caption="x">',
+  },
+  {
+    id: "url-scheme-host-port-script",
+    markup:
+      '<met figure src="a.png" href="javascript:12/alert(1)" caption="x">',
+  },
+  {
+    id: "url-scheme-leading-space",
+    markup: '<met figure src="a.png" href=" javascript:alert(1)" caption="x">',
+  },
+  {
+    id: "url-scheme-embedded-tab",
+    markup: '<met figure src="a.png" href="java\tscript:alert(1)" caption="x">',
+  },
+  {
+    id: "url-scheme-relative-colon",
+    markup:
+      '<met figure src="/_media/wiki:a.png" href="?id=wiki:page" caption="x">',
+  },
+  {
+    id: "url-srcset-form-feed",
+    markup:
+      '<met figure src="a.png" srcset="a.png 1x,\fjavascript:alert(1) 2x" caption="x">',
+  },
+  {
+    id: "url-caption-link-leading-space",
+    markup:
+      '<met figure src="a.png">\nA <a href=" javascript:alert(1)">bad</a> link.\n</met>',
   },
   // An explicitly empty value is not an omission: alt="" marks an image
   // as having no text alternative, which the builder must be able to write.

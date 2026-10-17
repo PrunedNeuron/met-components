@@ -2062,6 +2062,40 @@ assertHtml(
     ['<p>', 'ignored'],
 );
 
+// Shared URL-safety vectors: the runtime's src/shared/urlSafety.ts is
+// tested against the same file, so the PHP and browser policies cannot
+// drift apart. They live next to the golden fixtures (MET_GOLDEN_DIR).
+echo "\nshared URL-safety vectors\n";
+$urlCasesDir = getenv('MET_GOLDEN_DIR');
+$urlCasesPath = ($urlCasesDir === false || $urlCasesDir === '') ? null : rtrim($urlCasesDir, '/') . '/url-safety-cases.json';
+if ($urlCasesPath === null) {
+    echo "  SKIP  shared URL-safety vectors (MET_GOLDEN_DIR not set)\n";
+} else {
+    $urlCases = json_decode((string) @file_get_contents($urlCasesPath), true);
+    if (!is_array($urlCases)) {
+        $failures++;
+        echo "  FAIL  cannot read $urlCasesPath\n";
+    } else {
+        $urlCaseFailures = 0;
+        foreach ($urlCases['isSafeUrl'] as $case) {
+            if (metcomponents_component_manifest::isSafeUrl($case['value'], $case['allowData']) !== $case['safe']) {
+                $urlCaseFailures++;
+                echo '  FAIL  isSafeUrl: ' . $case['note'] . ' (' . json_encode($case['value']) . ")\n";
+            }
+        }
+        foreach ($urlCases['isSafeSrcset'] as $case) {
+            if (metcomponents_component_manifest::isSafeSrcset($case['value']) !== $case['safe']) {
+                $urlCaseFailures++;
+                echo '  FAIL  isSafeSrcset: ' . $case['note'] . ' (' . json_encode($case['value']) . ")\n";
+            }
+        }
+        $failures += $urlCaseFailures;
+        if ($urlCaseFailures === 0) {
+            echo '  PASS  all ' . (count($urlCases['isSafeUrl']) + count($urlCases['isSafeSrcset'])) . " shared URL-safety vectors\n";
+        }
+    }
+}
+
 // Golden file: the exact P4 markup the browser tests load, kept in sync
 // with the plugin by this very comparison (set MET_UPDATE_GOLDEN=1 to
 // rewrite it after an intentional change).

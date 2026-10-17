@@ -13,6 +13,7 @@
  * show "DokuWiki-only" instead of approximated HTML.
  */
 
+import { isSafeSrcset, isSafeUrl } from "../../../shared/urlSafety";
 import { boolAttr } from "./attrs";
 import {
   type ComponentInfo,
@@ -46,44 +47,13 @@ export type CompileResult = {
 
 // --- inc/component.php ports -----------------------------------------------
 
-/** `isSafeUrl()` - relative or http/https/mailto (+ data for images). */
-export function isSafeUrl(value: string, allowData: boolean): boolean {
-  const scheme = phpUrlScheme(value);
-  // parse_url() failed: PHP's strtolower(false) is "", not an allowed scheme.
-  if (scheme === false) return false;
-  if (scheme === null || scheme === "") return true;
-  const allowed = ["http", "https", "mailto", ...(allowData ? ["data"] : [])];
-  return allowed.includes(scheme.toLowerCase());
-}
-
 /**
- * The scheme PHP's `parse_url($v, PHP_URL_SCHEME)` reports
- * (php_url_parse_ex2): the text before the first `:` when it is a valid
- * scheme (a letter, then letters/digits/`+.-`) - except that 1-5 digits
- * followed by `/` or the end of the string are read as "host:port" (no
- * scheme), and such a port above 65535 makes parse_url fail (`false`).
- * Digits followed by `?` or `#` (`javascript:1?alert(1)`) keep the scheme.
- * Pinned against real PHP by the url-scheme-* docs fixtures.
+ * `isSafeUrl()` / `isSafeSrcset()` - the PHP functions and the runtime's
+ * shared/urlSafety.ts implement one identical, browser-equivalent rule
+ * (pinned by tests/browser/fixtures/url-safety-cases.json), so the port
+ * reuses the runtime implementation rather than keeping a third copy.
  */
-function phpUrlScheme(value: string): string | null | false {
-  const m = value.match(/^([a-zA-Z][a-zA-Z0-9+.-]*):([\s\S]*)$/);
-  if (!m) return null;
-  const rest = m[2] as string;
-  const port = rest.match(/^(\d{1,5})(?:\/|$)/);
-  if (port) return Number(port[1]) > 65535 ? false : null;
-  return m[1] as string;
-}
-
-/** `isSafeSrcset()` - every candidate URL must pass `isSafeUrl(…, false)`. */
-export function isSafeSrcset(value: string): boolean {
-  for (const raw of value.split(",")) {
-    const candidate = raw.trim();
-    if (candidate === "") continue;
-    const url = candidate.split(/\s+/, 1)[0] as string;
-    if (!isSafeUrl(url, false)) return false;
-  }
-  return true;
-}
+export { isSafeSrcset, isSafeUrl };
 
 /** `sanitizeStructuredJsonUrls()` - only FigureGrid's `images`. */
 function sanitizeStructuredJson(attr: string, json: string): string {

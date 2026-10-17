@@ -25,7 +25,7 @@ import {
   warnIfMissingFigureAltText,
 } from "../../shared/resolveFigureAlt";
 import { resolveLightboxIntent } from "../../shared/resolveFigureLightbox";
-import { isSafeUrl } from "../../shared/urlSafety";
+import { isSafeSrcset, isSafeUrl } from "../../shared/urlSafety";
 import { useAttributionHtml } from "../../shared/useAttributionHtml";
 import { mightContainMath, useCaptionHtml } from "../../shared/useCaptionHtml";
 import { useEntranceAnimation } from "../../shared/useEntranceAnimation";
@@ -229,7 +229,7 @@ export type FigureProps = FrameProps & {
  * machine-readable version of this same public API.
  */
 export function Figure({
-  src,
+  src: rawSrc,
   alt,
   decorative,
   title,
@@ -248,8 +248,8 @@ export function Figure({
   showLightboxCaption,
   captionMinWidth,
   href,
-  fullSrc,
-  srcset,
+  fullSrc: rawFullSrc,
+  srcset: rawSrcset,
   sizes,
   fetchPriority,
   source,
@@ -334,6 +334,20 @@ export function Figure({
   if (href && !safeHref) {
     console.error(
       `<met-figure>: href="${href}" was dropped - unsafe URL scheme.`,
+    );
+  }
+
+  // The image sources get the same scheme policy as the PHP plugin's
+  // image-url/srcset attributes, for values that never passed through it
+  // (raw HTML, a JS property assignment). An unsafe `src` becomes empty,
+  // so the ordinary missing-image error state shows.
+  const src = rawSrc && !isSafeUrl(rawSrc, true) ? "" : rawSrc;
+  const fullSrc =
+    rawFullSrc && !isSafeUrl(rawFullSrc, true) ? undefined : rawFullSrc;
+  const srcset = rawSrcset && !isSafeSrcset(rawSrcset) ? undefined : rawSrcset;
+  if (src !== rawSrc || fullSrc !== rawFullSrc || srcset !== rawSrcset) {
+    console.error(
+      "<met-figure>: an image URL (src, full-src or srcset) was dropped - unsafe URL scheme.",
     );
   }
 
