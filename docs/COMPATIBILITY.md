@@ -21,7 +21,9 @@ ordinary, long-standing DokuWiki extension mechanisms — `ActionPlugin`/
 `EventHandler` (`action.php`), `SyntaxPlugin`'s `getType()`/`getPType()`/
 `getSort()`/`connectTo()`/`handle()`/`render()` contract (`syntax/leaf.php`,
 `syntax/inline.php`, `syntax/container.php`), the `AJAX_CALL_UNKNOWN`
-hook (the runtime-config endpoint — see `ARCHITECTURE.md` §12) — and the
+hook (the runtime-config endpoint — see `ARCHITECTURE.md` §12), the
+`MEDIA_SENDFILE` hook (a CORS header on public media, for the lightbox's
+download button) — and the
 `Doku_Handler` per-parse status bag (`setStatus()`/`getStatus()`) for
 nested-container tracking (`ARCHITECTURE.md` §10). None of these are new
 or unusual for a DokuWiki plugin.

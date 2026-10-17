@@ -89,6 +89,15 @@ function mathjaxFontAssets(): Plugin {
 export default defineConfig({
   plugins: [react(), mathjaxFontAssets()],
 
+  // The bundle deploys under <wiki>/lib/plugins/metcomponents/dist/, not
+  // the domain root. With the default base ("/"), Vite's preload helper
+  // builds every `<link rel="modulepreload">` URL as "/chunks/...", which
+  // 404s on a real wiki (DokuWiki then answers with an HTML page, so the
+  // browser logs a blocked "text/html" module for each one). A relative
+  // base resolves those URLs against the importing module instead - the
+  // same way the dynamic import()s themselves already resolve.
+  base: "./",
+
   // Lightning CSS replaces the default esbuild CSS transform: real
   // minification and vendor-prefixing at build time, zero runtime cost.
   css: {

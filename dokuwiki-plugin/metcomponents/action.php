@@ -23,6 +23,25 @@ class action_plugin_metcomponents extends ActionPlugin
         $controller->register_hook('TPL_METAHEADER_OUTPUT', 'BEFORE', $this, 'injectAssets');
         $controller->register_hook('AJAX_CALL_UNKNOWN', 'BEFORE', $this, 'serveRuntimeConfig');
         $controller->register_hook('PARSER_HANDLER_DONE', 'AFTER', $this, 'repairUnclosedScopes');
+        $controller->register_hook('MEDIA_SENDFILE', 'BEFORE', $this, 'allowCrossOriginMediaRead');
+    }
+
+    /**
+     * The lightbox's download button fetch()es the image so it can save it
+     * under its real filename - which a browser only allows across origins
+     * (a page on another host or port showing this wiki's media) when the
+     * response carries Access-Control-Allow-Origin. Without it, fetch() is
+     * blocked and the button can only open the image in a new tab.
+     *
+     * Only for media anonymous users may read (`ispublic`): a cross-origin
+     * fetch() sends no cookies, so this exposes nothing anyone couldn't
+     * already open directly, and ACL-protected media stays same-origin only.
+     */
+    public function allowCrossOriginMediaRead(Event $event): void
+    {
+        if (!empty($event->data['ispublic']) && !headers_sent()) {
+            header('Access-Control-Allow-Origin: *');
+        }
     }
 
     /**

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getFigureDescriptor } from "../../shared/figureDescriptor";
 import type { FigureProps } from "./Figure";
@@ -878,6 +878,45 @@ describe("Figure", () => {
     fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
     const lightboxImg = document.querySelector(".met-figure__lightbox-img");
     expect(lightboxImg).toHaveAttribute("src", "full-res.jpg");
+  });
+
+  it("downloads fullSrc (not the thumbnail src) from the lightbox, named after its DokuWiki media id", async () => {
+    const fullSrc = "/lib/exe/fetch.php?media=ns:full-res.png&cache=1";
+    const fetchSpy = vi.spyOn(global, "fetch").mockResolvedValue({
+      ok: true,
+      blob: async () => new Blob(["x"], { type: "image/png" }),
+    } as Response);
+    const originalCreate = URL.createObjectURL;
+    URL.createObjectURL = vi.fn(() => "blob:mock");
+    const downloads: string[] = [];
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(function (this: HTMLAnchorElement) {
+        downloads.push(this.download);
+      });
+    const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
+    try {
+      render(
+        <Figure
+          src="thumb.jpg"
+          fullSrc={fullSrc}
+          caption="x"
+          clickAction="lightbox"
+        />,
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: "View larger image" }),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Download image" }));
+      await waitFor(() => expect(downloads).toEqual(["full-res.png"]));
+      expect(fetchSpy).toHaveBeenCalledWith(fullSrc);
+      expect(openSpy).not.toHaveBeenCalled();
+    } finally {
+      fetchSpy.mockRestore();
+      clickSpy.mockRestore();
+      openSpy.mockRestore();
+      URL.createObjectURL = originalCreate;
+    }
   });
 
   it("falls back to src in the lightbox when fullSrc isn't given", () => {
