@@ -1341,7 +1341,7 @@ broken page.
   image to save it under its real filename) also works on a page served
   from another origin. A cross-origin `fetch()` sends no cookies, so this
   exposes nothing beyond what is already publicly readable.
-- **`dokuwiki-plugin/metcomponents/action.php`** - inlines
+- **`dokuwiki-plugin/metcomponents/action.php`** - writes
   `DOKU_INC/conf/metcomponents.json` (optional) into the page head as a
   small classic (non-module) inline script setting
   `window.__MET_COMPONENTS_CONFIG__` to its JSON, right before the
