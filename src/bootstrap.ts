@@ -60,6 +60,19 @@ const loadersByTag = new Map(
 const requested = new Set<string>();
 let runtimeConfigRequested = false;
 
+/**
+ * Delays before re-trying a component chunk whose import failed (a dropped
+ * connection, a deploy replacing chunk files mid-visit). Bounded: after
+ * the last one the tag is given up on for this page view, so a broken
+ * deployment cannot cause a request storm. A retry is not guaranteed to
+ * refetch - some browsers remember a failed module URL for the rest of the
+ * page's life and fail it again instantly (cheaply, with no request) - so
+ * the final error says that only a reload can recover. A cache-busting URL
+ * would not help: the chunk's own shared dependencies keep their URLs.
+ */
+const RETRY_DELAYS_MS = [1000, 5000];
+const failedAttempts = new Map<string, number>();
+
 // A dynamic import, not a static one at module top - shared/runtimeConfigStore.ts
 // pulls in every component's own contract (for runtimeConfig.schema.ts's
 // validation) plus Valibot, real weight this loader script otherwise has
@@ -128,7 +141,33 @@ function upgrade(tagName: string): void {
   if (window.__MET_COMPONENTS_CONFIG_URL__) {
     loadRuntimeConfigOnce(window.__MET_COMPONENTS_CONFIG_URL__);
   }
-  load();
+  load().catch((err: unknown) => onLoadFailed(tagName, err));
+}
+
+function onLoadFailed(tagName: string, err: unknown): void {
+  // Two entry files share one module (`met-x`/`wiki-x`): the other may
+  // have registered this tag in the meantime.
+  if (customElements.get(tagName)) return;
+  const attempt = (failedAttempts.get(tagName) ?? 0) + 1;
+  failedAttempts.set(tagName, attempt);
+  const reason = err instanceof Error ? err.message : String(err);
+  const delay = RETRY_DELAYS_MS[attempt - 1];
+  if (delay === undefined) {
+    // Left in `requested`: no further attempts on this page view. The
+    // element keeps its un-upgraded fallback rendering (fallback.css).
+    console.error(
+      `met-components: could not load <${tagName}> after ${attempt} attempts - it stays in its unenhanced form until the page is reloaded. ${reason}`,
+    );
+    return;
+  }
+  console.warn(
+    `met-components: could not load <${tagName}> (attempt ${attempt}), retrying in ${delay / 1000}s. ${reason}`,
+  );
+  setTimeout(() => {
+    requested.delete(tagName);
+    // If none is left, the next inserted one triggers the retry instead.
+    if (document.querySelector(tagName)) upgrade(tagName);
+  }, delay);
 }
 
 function scan(root: ParentNode): void {
