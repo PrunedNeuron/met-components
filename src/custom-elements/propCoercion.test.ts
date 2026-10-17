@@ -63,6 +63,42 @@ describe("parseAttributeValue", () => {
     it("a non-numeric value -> undefined rather than NaN", () => {
       expect(parseAttributeValue("number", "not-a-number")).toBeUndefined();
     });
+
+    it("accepts every ordinary decimal spelling", () => {
+      expect(parseAttributeValue("number", " 42 ")).toBe(42);
+      expect(parseAttributeValue("number", "-1.5")).toBe(-1.5);
+      expect(parseAttributeValue("number", "+3")).toBe(3);
+      expect(parseAttributeValue("number", ".5")).toBe(0.5);
+      expect(parseAttributeValue("number", "5.")).toBe(5);
+      expect(parseAttributeValue("number", "1e3")).toBe(1000);
+      expect(parseAttributeValue("number", "0")).toBe(0);
+    });
+
+    it("rejects a value that is only partly a number, or not finite", () => {
+      for (const raw of [
+        "20garbage",
+        "2em",
+        "16px",
+        "1.2.3",
+        "0x1f",
+        "Infinity",
+        "-Infinity",
+        "NaN",
+        "1e999",
+        "1 2",
+        "   ",
+      ]) {
+        expect(parseAttributeValue("number", raw), raw).toBeUndefined();
+      }
+    });
+
+    it("round-trips through stringifyPropValue", () => {
+      for (const n of [0, 600, -1.5, 0.08, 1e21, 1e-7]) {
+        expect(
+          parseAttributeValue("number", stringifyPropValue("number", n)),
+        ).toBe(n);
+      }
+    });
   });
 
   describe("numberOrAuto (FigureGrid's columns)", () => {
@@ -82,6 +118,13 @@ describe("parseAttributeValue", () => {
       expect(
         parseAttributeValue("numberOrAuto", "not-a-number"),
       ).toBeUndefined();
+    });
+
+    it("applies the same strict number rule", () => {
+      expect(parseAttributeValue("numberOrAuto", " auto ")).toBe("auto");
+      expect(parseAttributeValue("numberOrAuto", "3cols")).toBeUndefined();
+      expect(parseAttributeValue("numberOrAuto", "Infinity")).toBeUndefined();
+      expect(coerceAssignedValue("numberOrAuto", "4")).toBe(4);
     });
 
     it("absent -> undefined", () => {

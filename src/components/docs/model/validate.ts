@@ -7,6 +7,7 @@
  */
 
 import type { PropContractEntry } from "../../../contracts/componentContract";
+import { parseFiniteNumber } from "../../../custom-elements/propCoercion";
 import { isSafeSrcset, isSafeUrl } from "./compile";
 
 export type ValueIssue = { severity: "error" | "warning"; message: string };
@@ -37,8 +38,8 @@ export function validateAttr(
     case "numberOrAuto": {
       if (entry.kind === "numberOrAuto" && raw.trim().toLowerCase() === "auto")
         break;
-      const n = Number.parseFloat(raw);
-      if (raw.trim() === "" || Number.isNaN(n)) {
+      const n = parseFiniteNumber(raw);
+      if (n === undefined) {
         return {
           severity: "error",
           message:
