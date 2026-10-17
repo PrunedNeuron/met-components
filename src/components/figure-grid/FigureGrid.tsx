@@ -641,7 +641,11 @@ export function FigureGrid({
   // gallery-wide failure. Always an array (never undefined), which is
   // what lets every use below drop the `images?`/`images ?? []` guards
   // the raw prop itself would otherwise need everywhere it's read.
-  const validImages = parseFigureSpecs(images);
+  // Memoized on the array's identity: lightbox, layout and hover state
+  // re-render the grid constantly, and the gallery is unchanged then. The
+  // custom-element adapter hands over a new array for every attribute or
+  // property assignment (including re-assigning the same, mutated array).
+  const validImages = useMemo(() => parseFigureSpecs(images), [images]);
   // Validated/narrowed to only recognized, inheritable Figure keys -
   // see figureDefaults.schema.ts. Meaningful only for the slotted-
   // composition path below (useFigureChildren applies it to real child

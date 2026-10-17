@@ -241,7 +241,19 @@ function createMetElementConstructor<Props extends object>(
           configurable: true,
           get: (): unknown => this.#props[propName],
           set: (assigned: unknown): void => {
-            const value = coerceAssignedValue(entry.kind, assigned);
+            let value = coerceAssignedValue(entry.kind, assigned);
+            // Re-assigning the same array/object (after mutating it in
+            // place) is how plain JS says "this changed" - pass a shallow
+            // copy, so components memoizing on the value's identity
+            // (FigureGrid's validated `images`) see a new value.
+            if (
+              entry.kind === "json" &&
+              value === this.#props[propName] &&
+              typeof value === "object" &&
+              value !== null
+            ) {
+              value = Array.isArray(value) ? [...value] : { ...value };
+            }
             this.#props[propName] = value;
             // `shouldReflectToAttribute` gates the PROPERTY -> ATTRIBUTE
             // direction only - a structured (`kind: "json"`) prop like

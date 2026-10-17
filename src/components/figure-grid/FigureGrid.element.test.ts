@@ -397,3 +397,35 @@ describe("<met-figure-grid> custom element (real attribute path)", () => {
     document.body.removeChild(el);
   });
 });
+
+describe("<met-figure-grid> images validation is memoized, never stale", () => {
+  const srcs = (el: Element) =>
+    [...(el.shadowRoot?.querySelectorAll("img") ?? [])].map((img) =>
+      img.getAttribute("src"),
+    );
+
+  it("re-validates for every property assignment, including the same array mutated in place", async () => {
+    const el = document.createElement("met-figure-grid") as HTMLElement & {
+      images: { src: string; alt: string }[];
+    };
+    el.images = [{ src: "a.png", alt: "A" }];
+    document.body.appendChild(el);
+    await waitFor(() => expect(srcs(el)).toEqual(["a.png"]));
+
+    el.images = [{ src: "b.png", alt: "B" }];
+    await waitFor(() => expect(srcs(el)).toEqual(["b.png"]));
+
+    // The array currently rendered, mutated in place and re-assigned.
+    const live = [{ src: "c.png", alt: "C" }];
+    el.images = live;
+    await waitFor(() => expect(srcs(el)).toEqual(["c.png"]));
+    live.push({ src: "e.png", alt: "E" });
+    el.images = live;
+    await waitFor(() => expect(srcs(el)).toEqual(["c.png", "e.png"]));
+
+    el.setAttribute("images", JSON.stringify([{ src: "d.png", alt: "D" }]));
+    await waitFor(() => expect(srcs(el)).toEqual(["d.png"]));
+
+    document.body.removeChild(el);
+  });
+});
