@@ -142,9 +142,16 @@ export function useImageDownload() {
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(blobUrl), REVOKE_DELAY_MS);
-    } catch {
+    } catch (error) {
       // Fallback: at least get the user to the image so they can save it
-      // manually - better than a button that silently does nothing.
+      // manually - better than a button that silently does nothing. The
+      // reason is logged because the fallback otherwise looks identical
+      // whatever caused it (most often a cross-origin image whose server
+      // sends no CORS headers, which blocks fetch()).
+      console.warn(
+        `met-components: could not download ${url} directly, opening it in a new tab instead. A cross-origin image needs CORS headers (Access-Control-Allow-Origin) on its server to be downloaded.`,
+        error,
+      );
       window.open(url, "_blank", "noopener,noreferrer");
     }
     setState("done");

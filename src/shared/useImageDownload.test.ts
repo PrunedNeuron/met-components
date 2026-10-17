@@ -6,10 +6,12 @@ describe("useImageDownload", () => {
   let openSpy: ReturnType<typeof vi.spyOn>;
   let fetchSpy: ReturnType<typeof vi.spyOn>;
   let errorSpy: ReturnType<typeof vi.spyOn>;
+  let warnSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
     openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
     errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     // Every test here exercises the failure path deliberately (real fetch
     // isn't available in jsdom) - what matters is whether window.open ever
     // gets called with the raw, unvalidated URL.
@@ -21,6 +23,7 @@ describe("useImageDownload", () => {
   afterEach(() => {
     openSpy.mockRestore();
     errorSpy.mockRestore();
+    warnSpy.mockRestore();
     fetchSpy.mockRestore();
   });
 
@@ -53,6 +56,17 @@ describe("useImageDownload", () => {
       "https://example.com/a.png",
       "_blank",
       "noopener,noreferrer",
+    );
+  });
+
+  it("logs why it fell back to a new tab", async () => {
+    const { result } = renderHook(() => useImageDownload());
+    await act(async () => {
+      await result.current.download("https://example.com/a.png");
+    });
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining("https://example.com/a.png"),
+      expect.objectContaining({ message: "network unavailable in jsdom" }),
     );
   });
 
@@ -258,6 +272,9 @@ describe("useImageDownload - successful blob download", () => {
 
   it("falls back to window.open for a non-ok response, without clicking a download anchor", async () => {
     fetchSpy.mockResolvedValue({ ok: false, status: 404 } as Response);
+    const warnSpy = vi
+      .spyOn(console, "warn")
+      .mockImplementation(() => undefined);
     await runDownload("https://example.com/missing.png");
     expect(clicked).toHaveLength(0);
     expect(createObjectURL).not.toHaveBeenCalled();
@@ -266,5 +283,10 @@ describe("useImageDownload - successful blob download", () => {
       "_blank",
       "noopener,noreferrer",
     );
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining("https://example.com/missing.png"),
+      expect.objectContaining({ message: "fetch failed: 404" }),
+    );
+    warnSpy.mockRestore();
   });
 });
