@@ -13,6 +13,7 @@
 // normal, expected growth as components gain features over time.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { hasMathEnginePayload, looksMathRelated } from "./math-chunks.mjs";
 
 const DIST_DIR = "dokuwiki-plugin/metcomponents/dist";
 const KB = 1024;
@@ -63,26 +64,8 @@ const CAROUSEL_CHUNK_BUDGET_KB = 220;
 // semantic guarantee).
 const SWIPER_MARKER = "Swiper Loop Warning";
 
-// Content markers proving a chunk actually contains ONE of the two math
-// rendering engines' own code/data (see build.config.yaml's math.font and
-// shared/mathRenderer.ts) - confirmed by inspecting real built chunks for
-// each engine directly. Content-based, not just filename-based: several
-// MathJax-related source files coincidentally share a basename (chtml.js
-// appears both in @mathjax/src's own CHTML output jax and inside every
-// font package's own module), so multiple DISTINCT chunks all end up
-// literally named "chtml-<hash>.js" - a filename-prefix check alone would
-// silently miss some of them.
-const KATEX_MARKER = "KaTeX_Main-Regular";
-
-// `mjx-container` is deliberately referenced by our own rendering code when
-// locating MathJax's rendered DOM output. It can therefore legitimately appear
-// in ordinary shared chunks and is NOT proof that MathJax's engine payload was
-// bundled there.
-//
-// Actual MathJax payload chunks contain many other `mjx-*` selectors/identifiers,
-// so treat `mjx-*` as an engine-payload signature only when it is not the one
-// public element name our application code intentionally references.
-const MATHJAX_PAYLOAD_MARKER = /mjx-(?!container\b)/;
+// Math-engine chunk detection is shared with prune-unused-math-engine.mjs
+// (scripts/math-chunks.mjs), so the two can never classify differently.
 
 function kb(bytes) {
   return (bytes / KB).toFixed(1);
@@ -121,17 +104,11 @@ for (const file of chunkFiles) {
 
   console.log(`  ${file}: ${kb(size)} KB`);
 
-  const isMathEngineChunk =
-    content.includes(KATEX_MARKER) || MATHJAX_PAYLOAD_MARKER.test(content);
-
+  const isMathEngineChunk = hasMathEnginePayload(content);
   // Filename-based fallback for the budget exemption specifically: the
-  // bare KaTeX JS library chunk (katex.min-*.js, from `import katex from
-  // "katex"`) doesn't contain either content marker above (no CSS/font
-  // data in it at all, just the renderToString implementation) but is
-  // just as legitimately large-on-purpose as the chunks that do.
-  const looksMathRelated = /^(katex|auto-render|engine|chtml|FontData)/.test(
-    file,
-  );
+  // bare KaTeX JS library chunk (katex.min-*.js) carries no payload
+  // marker but is just as legitimately large-on-purpose.
+  const isMathNamed = looksMathRelated(file);
 
   const isComponentChunk = /^(met|wiki)-/.test(file);
   const isCarouselChunk = isComponentChunk && content.includes(SWIPER_MARKER);
@@ -142,7 +119,7 @@ for (const file of chunkFiles) {
       ? COMPONENT_CHUNK_BUDGET_KB
       : SHARED_CHUNK_BUDGET_KB;
 
-  if (!isMathEngineChunk && !looksMathRelated && size > budget * KB) {
+  if (!isMathEngineChunk && !isMathNamed && size > budget * KB) {
     const kind = isCarouselChunk
       ? "carousel"
       : isComponentChunk
@@ -190,7 +167,7 @@ for (const file of chunkFiles) {
   // is intentionally referenced by application code when locating rendered
   // MathJax output and is therefore explicitly excluded from the MathJax
   // payload marker above.
-  if (isMathEngineChunk && !looksMathRelated) {
+  if (isMathEngineChunk && !isMathNamed) {
     sawEngineLeak = true;
 
     fail(
