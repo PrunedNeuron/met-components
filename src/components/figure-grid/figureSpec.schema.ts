@@ -117,7 +117,7 @@ const URL_FIELD_CHECKS: Record<string, (value: string) => boolean> = {
   src: (value) => isSafeUrl(value, true),
   fullSrc: (value) => isSafeUrl(value, true),
   href: (value) => isSafeUrl(value, false),
-  srcset: isSafeSrcset,
+  srcset: (value) => isSafeSrcset(value, true),
 };
 
 function withoutUnsafeUrls(item: unknown): {

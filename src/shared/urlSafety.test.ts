@@ -66,3 +66,16 @@ describe("shared PHP/browser URL-safety vectors", () => {
     expect(isSafeSrcset(c.value)).toBe(c.safe);
   });
 });
+
+describe("isSafeSrcset for runtime image sinks (allowData)", () => {
+  it("accepts a data: image candidate, still rejecting script schemes", () => {
+    const svg =
+      "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3C/svg%3E 400w";
+    expect(isSafeSrcset(svg, true)).toBe(true);
+    expect(isSafeSrcset(svg)).toBe(false);
+    expect(isSafeSrcset("data:x,javascript:alert(1) 1x", true)).toBe(false);
+    expect(isSafeSrcset("a.png 1x, \u0001javascript:alert(1) 2x", true)).toBe(
+      false,
+    );
+  });
+});

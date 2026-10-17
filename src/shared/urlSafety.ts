@@ -79,10 +79,17 @@ export function isSafeUrl(url: string, allowData: boolean): boolean {
  * required internal comma). Candidates are tokenized on the same ASCII
  * whitespace the browser's srcset parser uses, so the first token is the
  * URL the browser would actually load.
+ *
+ * `allowData` is for the runtime's own image sinks only (values that never
+ * passed through PHP): a `data:` image is as harmless in a srcset as in a
+ * `src`. Comma-splitting can only over-reject - every URL the browser
+ * reads starts at a split point - so a script scheme still cannot hide
+ * behind a `data:` URL's internal comma. The PHP layer and the docs
+ * compiler keep `data:` out of srcset, as before.
  */
-export function isSafeSrcset(srcset: string): boolean {
+export function isSafeSrcset(srcset: string, allowData = false): boolean {
   return srcset.split(",").every((candidate) => {
     const url = candidate.split(SRCSET_WHITESPACE).find((t) => t !== "");
-    return url === undefined || isSafeUrl(url, false);
+    return url === undefined || isSafeUrl(url, allowData);
   });
 }

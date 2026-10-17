@@ -344,7 +344,8 @@ export function Figure({
   const src = rawSrc && !isSafeUrl(rawSrc, true) ? "" : rawSrc;
   const fullSrc =
     rawFullSrc && !isSafeUrl(rawFullSrc, true) ? undefined : rawFullSrc;
-  const srcset = rawSrcset && !isSafeSrcset(rawSrcset) ? undefined : rawSrcset;
+  const srcset =
+    rawSrcset && !isSafeSrcset(rawSrcset, true) ? undefined : rawSrcset;
   if (src !== rawSrc || fullSrc !== rawFullSrc || srcset !== rawSrcset) {
     console.error(
       "<met-figure>: an image URL (src, full-src or srcset) was dropped - unsafe URL scheme.",
