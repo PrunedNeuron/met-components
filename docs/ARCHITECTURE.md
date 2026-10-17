@@ -1335,6 +1335,13 @@ all. Every piece fails open - a missing/malformed/unreachable config
 leaves every component exactly as if the pipeline didn't exist, never a
 broken page.
 
+- **`dokuwiki-plugin/metcomponents/action.php`** - also adds
+  `Access-Control-Allow-Origin: *` to `lib/exe/fetch.php` responses for
+  media anonymous users may read (`MEDIA_SENDFILE` hook), so the lightbox's
+  download button (`shared/useImageDownload.ts`, which `fetch()`es the
+  image to save it under its real filename) also works on a page served
+  from another origin. A cross-origin `fetch()` sends no cookies, so this
+  exposes nothing beyond what is already publicly readable.
 - **`dokuwiki-plugin/metcomponents/action.php`** - serves
   `DOKU_INC/conf/metcomponents.json` (optional; absent -> `{}`, "no
   override") as JSON at `lib/exe/ajax.php?call=metcomponents_config` (a
