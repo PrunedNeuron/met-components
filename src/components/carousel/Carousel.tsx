@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type SwiperCore from "swiper";
 import { dispatchHostEvent } from "../../shared/hostEvents";
 import { ArrowLeft, ArrowRight, Pause, Play } from "../../shared/icons";
+import { prefersReducedMotion } from "../../shared/prefersReducedMotion";
 import { RichCaption } from "../../shared/RichCaption";
 import { sanitizeRichText } from "../../shared/RichText";
 import {
@@ -285,9 +286,7 @@ export function Carousel({
   // clones, at indices this component has no reason to reason about).
   const builtSlideElsRef = useRef<HTMLElement[]>([]);
 
-  const reducedMotion =
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reducedMotion = prefersReducedMotion();
   // `prefers-reduced-motion: reduce` disables autoplay entirely (CAROUSEL.md
   // design), not merely a faster Swiper transition - see the `speed`
   // passed to `new Swiper()` below for the transition half of that.

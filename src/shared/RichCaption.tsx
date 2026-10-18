@@ -1,4 +1,4 @@
-import { RichText, type RichTextProps } from "./RichText";
+import { RichText } from "./RichText";
 
 export type CaptionStyle =
   | "default"
@@ -39,4 +39,3 @@ export function buildCaptionHtml(
  * stylesheet; everything that is rich text lives in `RichText.tsx`.
  */
 export const RichCaption = RichText;
-export type RichCaptionProps = RichTextProps;

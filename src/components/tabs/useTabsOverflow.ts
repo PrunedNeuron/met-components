@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useState } from "react";
+import { prefersReducedMotion } from "../../shared/prefersReducedMotion";
 
 export type UseTabsOverflowResult = {
   /** Attach to the scrollable tablist wrapper - a callback ref, not a plain `useRef`, since the scroller may not exist on this component's very first commit (see `useJustifiedLayout.ts`'s own identical reasoning). */
@@ -145,10 +146,7 @@ export function useTabsOverflow(
   const scrollByDirection = useCallback(
     (direction: "start" | "end") => {
       if (!scrollerEl) return;
-      const behavior = window.matchMedia("(prefers-reduced-motion: reduce)")
-        .matches
-        ? "auto"
-        : "smooth";
+      const behavior = prefersReducedMotion() ? "auto" : "smooth";
       if (orientation === "vertical") {
         const amount =
           scrollerEl.clientHeight * 0.8 * (direction === "start" ? -1 : 1);

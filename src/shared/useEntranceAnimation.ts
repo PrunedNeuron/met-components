@@ -1,6 +1,7 @@
 import { animate } from "motion/mini";
 import { useEffect, useRef } from "react";
 import { observeOnce } from "./intersectionObserverPool";
+import { prefersReducedMotion } from "./prefersReducedMotion";
 
 export type AnimationStyle =
   | "none"
@@ -60,9 +61,7 @@ export function runEntranceAnimation(
   getDelay: () => number,
   onReveal: () => void,
 ): (() => void) | undefined {
-  const reduceMotion =
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduceMotion = prefersReducedMotion();
   const preset = PRESETS[style];
 
   if (reduceMotion) {

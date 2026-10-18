@@ -122,7 +122,6 @@ export function Lightbox({
     isZoomed,
     imgRef: zoomImgRef,
     viewportRef: zoomViewportRef,
-    imgStyle: zoomImgStyle,
     reset: resetZoom,
     zoomIn,
     zoomOut,
@@ -382,7 +381,6 @@ export function Lightbox({
             ref={zoomImgRef}
             className={`${classPrefix}__lightbox-img`}
             part="lightbox-image"
-            style={zoomImgStyle}
             src={current.fullSrc || current.src}
             alt={current.alt}
             draggable={false}

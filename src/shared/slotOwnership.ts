@@ -1,19 +1,13 @@
 /**
- * The narrow, genuinely-shared primitive behind `useFigureChildren`'s own
- * `slotNameFor`/`restoreSlot` bookkeeping (see that hook's own comment),
- * extracted for two new consumers (`met-card`'s section tracker,
- * `met-card-grid`'s card tracker) that need the identical mechanics:
+ * The shared primitive behind every slotted-composition owner's slot
+ * bookkeeping (`useFigureChildren`, `met-card`'s section tracker):
  * assigning a light-DOM child a stable, private, owner-specific `slot`
  * attribute, and restoring its original authored value (or absence)
  * once the owner stops tracking it.
  *
  * Deliberately does NOT know about descriptors, defaults, sorting, or
- * MutationObserver policy - those stay consumer-specific
- * (`useFigureChildren`, `useCardSections`, `CardGrid.element.ts`'s own
- * card tracker), each of which owns its own discovery/reactivity logic
- * on top of this. `useFigureChildren` itself is intentionally left
- * untouched rather than refactored onto this - see the approved plan's
- * "narrow extraction only" decision.
+ * MutationObserver policy - those stay consumer-specific, each owning its
+ * own discovery/reactivity logic on top of this.
  */
 export type SlotOwnership = {
   /** Assigns (or returns the already-assigned) private slot name for `el`, recording its original authored `slot` value the first time. */

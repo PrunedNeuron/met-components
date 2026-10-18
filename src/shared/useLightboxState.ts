@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { prefersReducedMotion } from "./prefersReducedMotion";
 
 // Matches --met-figure-transition-smooth's duration (420ms) - see
 // Figure.css/FigureGrid.css. Kept as a plain constant rather than read
@@ -60,10 +61,7 @@ export function useLightboxState(
   }, []);
 
   const close = useCallback(() => {
-    const reduceMotion =
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduceMotion) {
+    if (prefersReducedMotion()) {
       setIndex(null);
       callbacksRef.current.onClose?.(lastIndexRef.current);
       return;

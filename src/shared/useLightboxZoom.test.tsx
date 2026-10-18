@@ -38,7 +38,7 @@ function Harness({
   onState(state);
   return (
     <div ref={state.viewportRef} data-testid="viewport">
-      <img ref={state.imgRef} style={state.imgStyle} alt="" />
+      <img ref={state.imgRef} alt="" data-testid="zoom-img" />
     </div>
   );
 }
@@ -46,10 +46,12 @@ function Harness({
 describe("useLightboxZoom", () => {
   it("starts at zoom=1, not zoomed, with no size override", () => {
     let latest: ReturnType<typeof useLightboxZoom> | undefined;
-    render(<Harness enabled={true} onState={(s) => (latest = s)} />);
+    const { getByTestId } = render(
+      <Harness enabled={true} onState={(s) => (latest = s)} />,
+    );
     expect(latest?.zoom).toBe(1);
     expect(latest?.isZoomed).toBe(false);
-    expect(latest?.imgStyle).toEqual({});
+    expect(getByTestId("zoom-img").getAttribute("style") ?? "").toBe("");
   });
 
   it("isZoomed is always false when enabled=false, regardless of internal zoom state", () => {

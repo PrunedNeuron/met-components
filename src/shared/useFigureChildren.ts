@@ -3,6 +3,7 @@ import type { PropContractEntry } from "../contracts/componentContract";
 import { figureContract } from "../contracts/figure.contract";
 import { type FigureDescriptor, getFigureDescriptor } from "./figureDescriptor";
 import { FIGURE_STATE_CHANGE_EVENT } from "./figureEvents";
+import { createSlotOwnership } from "./slotOwnership";
 
 // Derived from the Figure contract's own tag/aliases (the single source
 // of truth for "what tag names does a Figure custom element register
@@ -155,35 +156,10 @@ export function useFigureChildren(
     // that genuinely cannot change within this effect's lifetime.
     const hostEl = host;
 
-    const slotNames = new WeakMap<HTMLElement, string>();
-    // The element's own authored `slot` attribute value at the moment
-    // this hook first touches it - `null` means "had no slot attribute
-    // at all", a real, distinct state from an authored empty string.
-    const originalSlotValues = new WeakMap<HTMLElement, string | null>();
-    let nextSlotId = 0;
+    const { slotNameFor, restoreSlot } = createSlotOwnership(
+      "met-figure-grid-item",
+    );
     let trackedElements: HTMLElement[] = [];
-
-    function slotNameFor(el: HTMLElement): string {
-      let name = slotNames.get(el);
-      if (!name) {
-        name = `met-figure-grid-item-${nextSlotId++}`;
-        slotNames.set(el, name);
-        originalSlotValues.set(el, el.getAttribute("slot"));
-      }
-      if (el.getAttribute("slot") !== name) el.setAttribute("slot", name);
-      return name;
-    }
-
-    function restoreSlot(el: HTMLElement): void {
-      const original = originalSlotValues.get(el);
-      if (original === null || original === undefined) {
-        el.removeAttribute("slot");
-      } else {
-        el.setAttribute("slot", original);
-      }
-      originalSlotValues.delete(el);
-      slotNames.delete(el);
-    }
 
     // What this hook itself last injected into each child, per prop key -
     // see this hook's own header comment on `figureDefaults`. A `Map`
