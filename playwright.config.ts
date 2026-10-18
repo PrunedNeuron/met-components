@@ -51,7 +51,9 @@ export default defineConfig({
       // The React harness (tests/browser/react-harness/) and the generated
       // React docs snippets it executes are gitignored test artifacts that
       // `pnpm run build` does not make, so they are generated either way.
-      command: `${process.env.BROWSER_TEST_SKIP_BUILD ? "" : "pnpm run build && "}pnpm run docs:snippets && pnpm run build:react-harness && node scripts/serve-browser-test-fixtures.mjs`,
+      // `build:bundle` is `build` without its two type-check passes, which
+      // the lint/build jobs (and the test:browser script's own tsc) cover.
+      command: `${process.env.BROWSER_TEST_SKIP_BUILD ? "" : "pnpm run build:bundle && "}pnpm run docs:snippets && pnpm run build:react-harness && node scripts/serve-browser-test-fixtures.mjs`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },

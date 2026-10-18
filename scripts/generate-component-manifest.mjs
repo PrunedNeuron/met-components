@@ -34,7 +34,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { createServer } from "vite";
+import { withSsrModules } from "./ssr.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -135,30 +135,21 @@ export function contractToManifestEntry(contract) {
 }
 
 async function main() {
-  const server = await createServer({
-    server: { middlewareMode: true },
-    appType: "custom",
-    logLevel: "silent",
-  });
-
-  let components;
-  try {
-    // The one canonical contract list (src/contracts/registry.ts) - not
-    // a hardcoded per-component import list here, which is exactly what
-    // let a past version of this file and
-    // generate-editor-metadata.mjs's own loader drift independently (see
-    // registry.ts's own header comment).
-    const { componentContracts } = await server.ssrLoadModule(
-      "/src/contracts/registry.ts",
-    );
-
-    components = {};
-    for (const contract of componentContracts) {
-      components[contract.name] = contractToManifestEntry(contract);
-    }
-  } finally {
-    await server.close();
-  }
+  // The one canonical contract list (src/contracts/registry.ts) - not
+  // a hardcoded per-component import list here, which is exactly what
+  // let a past version of this file and
+  // generate-editor-metadata.mjs's own loader drift independently (see
+  // registry.ts's own header comment).
+  const components = await withSsrModules(
+    ["/src/contracts/registry.ts"],
+    ({ componentContracts }) => {
+      const entries = {};
+      for (const contract of componentContracts) {
+        entries[contract.name] = contractToManifestEntry(contract);
+      }
+      return entries;
+    },
+  );
 
   const manifest = { schemaVersion: SCHEMA_VERSION, components };
 

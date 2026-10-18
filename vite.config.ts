@@ -52,11 +52,13 @@ function mathjaxFontAssets(): Plugin {
   // wrote fonts to dokuwiki-plugin/metcomponents/dist/ regardless, never
   // where Storybook serves static assets from - every Math story 404'd.
   let outDir = resolve(__dirname, DIST_DIR);
+  let isBuild = false;
 
   return {
     name: "met-components:mathjax-font-assets",
     configResolved(config) {
       outDir = config.build.outDir;
+      isBuild = config.command === "build";
     },
     configureServer(server) {
       const font = resolveSelectedFont();
@@ -72,6 +74,10 @@ function mathjaxFontAssets(): Plugin {
       });
     },
     async closeBundle() {
+      // A dev server (vite dev, or a script's SSR loader) also runs
+      // closeBundle when it closes - copying 2.4 MB of fonts into dist/
+      // there is pointless and races anything serving dist/.
+      if (!isBuild) return;
       const font = resolveSelectedFont();
       if (!font) return;
       const destBase = resolve(outDir, "mathjax-fonts", font.mathFont);
@@ -146,11 +152,11 @@ export function resolveFontAsset(
 }
 
 /**
- * `pnpm run build` chains these after `vite build`; `vite build --watch`
+ * `pnpm run build:bundle` chains these after `vite build`; `vite build --watch`
  * (`pnpm run build:watch`) has no such chain, and its first build empties
  * dist/ - deleting the component manifest the PHP plugin reads and the
  * editor metadata - so they are regenerated after every watch rebuild.
- * Keep in step with package.json's "build" script.
+ * Keep in step with package.json's "build:bundle" script.
  */
 const POST_BUILD_SCRIPTS = [
   "scripts/generate-component-manifest.mjs",

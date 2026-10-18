@@ -31,7 +31,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { createServer } from "vite";
+import { withSsrModules } from "./ssr.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -231,28 +231,21 @@ function contractToVscodeCustomDataTags(contract) {
 let jsxDeclaration = "";
 
 async function loadContracts() {
-  const server = await createServer({
-    server: { middlewareMode: true },
-    appType: "custom",
-    logLevel: "silent",
-  });
-  try {
-    // The one canonical contract list (src/contracts/registry.ts) - see
-    // that file's own header comment for why this replaced a hardcoded
-    // per-component import list that used to live here, independently of
-    // (and at real risk of drifting from) generate-component-manifest.mjs's
-    // own identical list.
-    const { componentContracts } = await server.ssrLoadModule(
+  // The one canonical contract list (src/contracts/registry.ts) - see
+  // that file's own header comment for why this replaced a hardcoded
+  // per-component import list that used to live here, independently of
+  // (and at real risk of drifting from) generate-component-manifest.mjs's
+  // own identical list.
+  return withSsrModules(
+    [
       "/src/contracts/registry.ts",
-    );
-    const { generateJsxDeclaration } = await server.ssrLoadModule(
       "/src/components/docs/model/jsxDeclaration.ts",
-    );
-    jsxDeclaration = generateJsxDeclaration(componentContracts);
-    return componentContracts;
-  } finally {
-    await server.close();
-  }
+    ],
+    ({ componentContracts }, { generateJsxDeclaration }) => {
+      jsxDeclaration = generateJsxDeclaration(componentContracts);
+      return componentContracts;
+    },
+  );
 }
 
 /**

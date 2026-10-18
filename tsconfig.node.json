@@ -22,5 +22,8 @@
     "noImplicitOverride": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["vite.config.ts", "scripts/**/*.mjs"]
+  // scripts/*.mjs are plain JavaScript (no allowJs/checkJs), so listing
+  // them here type-checked nothing while implying it did; they are
+  // covered by their own Vitest suites instead.
+  "include": ["vite.config.ts"]
 }
