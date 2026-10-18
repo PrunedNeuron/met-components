@@ -261,8 +261,11 @@ export function postProcess(el: HTMLElement, html: string): void {
  * configured for.
  */
 export function typesetMath(el: HTMLElement, html: string): void {
-  latestTypeset.set(el, html);
+  // Only a call that will typeset claims the element: a re-scan finding no
+  // raw math left (the usual pass right after typesetting) must not make
+  // the in-flight call skip tagging what it just rendered.
   if (!mightContainMath(html)) return;
+  latestTypeset.set(el, html);
   if (MATH_FONT) {
     postProcessWithMathJax(el, html);
   } else {
