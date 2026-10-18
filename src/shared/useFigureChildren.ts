@@ -276,22 +276,56 @@ export function useFigureChildren(
       }
       trackedElements = figureEls;
       for (const el of figureEls) applyFigureDefaultsTo(el);
-      setChildren(
-        figureEls.map((element) => ({
-          element,
-          slotName: slotNameFor(element),
-          descriptor: getFigureDescriptor(element),
-        })),
+      const next = figureEls.map((element) => ({
+        element,
+        slotName: slotNameFor(element),
+        descriptor: getFigureDescriptor(element),
+      }));
+      // Keeps the previous array when nothing changed (descriptors are
+      // cached per element, so identity means unchanged), so the grid does
+      // not re-render - and re-run its layout - for a no-op sync.
+      setChildren((prev) =>
+        prev.length === next.length &&
+        prev.every(
+          (child, i) =>
+            child.element === next[i]?.element &&
+            child.slotName === next[i]?.slotName &&
+            child.descriptor === next[i]?.descriptor,
+        )
+          ? prev
+          : next,
       );
     }
 
     resyncRef.current = sync;
 
+    // Every child fires a state change on mount and again when its image
+    // loads. Only that child's entry can have changed, so an already
+    // tracked child is refreshed on its own - not a full O(children) sync
+    // (re-applying defaults to every child) per event. React batches the
+    // resulting renders within the task.
     function onStateChange(e: Event) {
       const target = e.target;
-      if (target instanceof HTMLElement && isFigureElement(target)) {
+      if (!(target instanceof HTMLElement) || !isFigureElement(target)) return;
+      if (!trackedElements.includes(target)) {
         sync();
+        return;
       }
+      applyFigureDefaultsTo(target);
+      const descriptor = getFigureDescriptor(target);
+      const slotName = slotNameFor(target);
+      setChildren((prev) => {
+        const i = prev.findIndex((child) => child.element === target);
+        const current = prev[i];
+        if (
+          !current ||
+          (current.descriptor === descriptor && current.slotName === slotName)
+        )
+          return prev;
+        const next = [...prev];
+        next[i] = { element: target, slotName, descriptor };
+        return next;
+      });
     }
 
     hostEl.addEventListener(FIGURE_STATE_CHANGE_EVENT, onStateChange);

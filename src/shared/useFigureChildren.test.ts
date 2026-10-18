@@ -374,3 +374,35 @@ describe("useFigureChildren", () => {
     expect(result.current).toEqual([]);
   });
 });
+
+describe("useFigureChildren work avoidance", () => {
+  const report = (el: Element, descriptor?: object) =>
+    act(() => {
+      if (descriptor)
+        setFigureDescriptor(el as HTMLElement, descriptor as never);
+      el.dispatchEvent(
+        new CustomEvent(FIGURE_STATE_CHANGE_EVENT, {
+          bubbles: true,
+          composed: true,
+        }),
+      );
+    });
+
+  it("keeps the same children array for a state change that altered nothing", () => {
+    const { host, shadow } = makeShadowHost(["met-figure", "met-figure"]);
+    const { result } = renderHook(() => useFigureChildren(shadow));
+    report(host.children[0] as Element, { src: "a.png", alt: "" });
+    const before = result.current;
+    report(host.children[0] as Element);
+    expect(result.current).toBe(before);
+  });
+
+  it("refreshes only the child that changed", () => {
+    const { host, shadow } = makeShadowHost(["met-figure", "met-figure"]);
+    const { result } = renderHook(() => useFigureChildren(shadow));
+    const [first] = result.current;
+    report(host.children[1] as Element, { src: "b.png", alt: "" });
+    expect(result.current[0]).toBe(first);
+    expect(result.current[1]?.descriptor).toEqual({ src: "b.png", alt: "" });
+  });
+});

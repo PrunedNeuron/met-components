@@ -203,3 +203,41 @@ describe("useJustifiedLayout", () => {
     expect(latestRows.flat()).toHaveLength(3);
   });
 });
+
+describe("useJustifiedLayout memoization", () => {
+  it("reuses the layout for a re-render with equal ratios, recomputing on real changes", () => {
+    const seen: ReturnType<typeof useJustifiedLayout>["rows"][] = [];
+    const onLayout = (rows: (typeof seen)[number]) => seen.push(rows);
+    const { rerender } = render(
+      <Harness
+        ratios={[1, 2]}
+        targetRowHeight={200}
+        gap={10}
+        onLayout={onLayout}
+      />,
+    );
+    fireResize(800);
+    const computed = seen.at(-1);
+    expect(computed?.length).toBeGreaterThan(0);
+
+    rerender(
+      <Harness
+        ratios={[1, 2]}
+        targetRowHeight={200}
+        gap={10}
+        onLayout={onLayout}
+      />,
+    );
+    expect(seen.at(-1)).toBe(computed);
+
+    rerender(
+      <Harness
+        ratios={[1, 3]}
+        targetRowHeight={200}
+        gap={10}
+        onLayout={onLayout}
+      />,
+    );
+    expect(seen.at(-1)).not.toBe(computed);
+  });
+});

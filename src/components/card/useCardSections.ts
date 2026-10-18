@@ -56,11 +56,21 @@ export function useCardSections(container: unknown): CardSection[] {
         if (!stillTracked.has(el)) ownership.restoreSlot(el);
       }
       trackedElements = sectionEls;
-      setSections(
-        sectionEls.map((element) => ({
-          element,
-          slotName: ownership.slotNameFor(element),
-        })),
+      const next = sectionEls.map((element) => ({
+        element,
+        slotName: ownership.slotNameFor(element),
+      }));
+      // An `image` attribute change also lands here; keep the previous
+      // array (no card re-render) when the sections themselves are equal.
+      setSections((prev) =>
+        prev.length === next.length &&
+        prev.every(
+          (section, i) =>
+            section.element === next[i]?.element &&
+            section.slotName === next[i]?.slotName,
+        )
+          ? prev
+          : next,
       );
       const hasMedia = hostEl.hasAttribute("image");
       if (
