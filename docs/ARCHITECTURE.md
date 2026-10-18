@@ -1368,7 +1368,7 @@ broken page.
   them into `dist/met-components.css` (`scripts/build-plugin-css.mjs`),
   which `action.php` links as one render-blocking, mtime-versioned
   stylesheet - cacheable, instead of ~80 KB inlined into every page. A
-  checkout without a build inlines the source files instead.
+  checkout without a build falls back to inline source files.
 - **`src/bootstrap.ts`** - once the page's first recognized `<met-*>`/
   `<wiki-*>` tag is found (not unconditionally at module top - this
   loader script is injected on *every* page, so a page using none of
