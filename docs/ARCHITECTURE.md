@@ -1361,6 +1361,14 @@ broken page.
   `lib/exe/ajax.php?call=metcomponents_config` (`AJAX_CALL_UNKNOWN`, with
   `Cache-Control: no-cache`) for embeddings that set
   `window.__MET_COMPONENTS_CONFIG_URL__` themselves.
+- **Page-level CSS** - `inc/fallback.css` (pre-upgrade/no-JS structure)
+  and the light-DOM component stylesheets (`text.css`, `project.css`,
+  `table.css`, `card-grid.css`, `card-section.css`), listed in cascade
+  order in `inc/stylesheets.json`. `pnpm run build` bundles and minifies
+  them into `dist/met-components.css` (`scripts/build-plugin-css.mjs`),
+  which `action.php` links as one render-blocking, mtime-versioned
+  stylesheet - cacheable, instead of ~80 KB inlined into every page. A
+  checkout without a build inlines the source files instead.
 - **`src/bootstrap.ts`** - once the page's first recognized `<met-*>`/
   `<wiki-*>` tag is found (not unconditionally at module top - this
   loader script is injected on *every* page, so a page using none of

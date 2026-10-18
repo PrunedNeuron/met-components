@@ -2107,6 +2107,46 @@ try {
     }
 }
 
+// Page-level CSS: one cacheable, cache-busted <link> to the built bundle,
+// or - without a build - the source files inlined in cascade order.
+echo "\naction.php stylesheet delivery\n";
+$injectAll = static function (): array {
+    $data = ['script' => [], 'style' => [], 'link' => []];
+    $event = new \dokuwiki\Extension\Event('TPL_METAHEADER_OUTPUT', $data);
+    plugin_load('action', 'metcomponents')->injectAssets($event);
+    return $event->data;
+};
+$cssBundle = DOKU_PLUGIN . 'metcomponents/dist/met-components.css';
+$cssBundleBackup = is_file($cssBundle) ? file_get_contents($cssBundle) : null;
+try {
+    @unlink($cssBundle);
+    $head = $injectAll();
+    $inline = implode("\n", array_column($head['style'], '_data'));
+    if (count($head['style']) === 6 && strpos($inline, 'met-tabs') < strpos($inline, 'met-card-section') && $head['link'] === []) {
+        echo "  PASS  without a built bundle, the six source stylesheets are inlined in cascade order\n";
+    } else {
+        $failures++;
+        echo "  FAIL  without a built bundle, the six source stylesheets are inlined in cascade order\n";
+    }
+    @mkdir(dirname($cssBundle), 0777, true);
+    file_put_contents($cssBundle, 'met-tabs{display:block}');
+    $head = $injectAll();
+    $href = $head['link'][0]['href'] ?? '';
+    if ($head['style'] === [] && ($head['link'][0]['rel'] ?? '') === 'stylesheet'
+        && preg_match('#/lib/plugins/metcomponents/dist/met-components\.css\?v=\d+$#', $href) === 1) {
+        echo "  PASS  with a built bundle, one versioned stylesheet link replaces all inline CSS\n";
+    } else {
+        $failures++;
+        echo "  FAIL  with a built bundle, one versioned stylesheet link replaces all inline CSS\n";
+    }
+} finally {
+    if ($cssBundleBackup === null) {
+        @unlink($cssBundle);
+    } else {
+        file_put_contents($cssBundle, $cssBundleBackup);
+    }
+}
+
 // Shared URL-safety vectors: the runtime's src/shared/urlSafety.ts is
 // tested against the same file, so the PHP and browser policies cannot
 // drift apart. They live next to the golden fixtures (MET_GOLDEN_DIR).

@@ -156,6 +156,7 @@ const POST_BUILD_SCRIPTS = [
   "scripts/generate-component-manifest.mjs",
   "scripts/generate-editor-metadata.mjs",
   "scripts/prune-unused-math-engine.mjs",
+  "scripts/build-plugin-css.mjs",
 ];
 
 function watchModeArtifacts(): Plugin {

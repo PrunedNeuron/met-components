@@ -62,12 +62,7 @@ class action_plugin_metcomponents extends ActionPlugin
 
     public function injectAssets(Event $event): void
     {
-        $this->injectStylesheet($event, 'fallback.css');
-        $this->injectStylesheet($event, 'text.css');
-        $this->injectStylesheet($event, 'project.css');
-        $this->injectStylesheet($event, 'table.css');
-        $this->injectStylesheet($event, 'card-grid.css');
-        $this->injectStylesheet($event, 'card-section.css');
+        $this->injectStylesheets($event);
 
         $bundle = DOKU_BASE . 'lib/plugins/metcomponents/dist/met-components.js';
 
@@ -138,37 +133,38 @@ class action_plugin_metcomponents extends ActionPlugin
     }
 
     /**
-     * Inlines a plain, hand-authored stylesheet from `inc/` (e.g.
-     * `fallback.css`, `text.css` - see each file's own header comment) as
-     * a `<style>` tag - the only CSS this plugin injects, since
-     * `adoptedStyleSheets` only ever reaches an ALREADY-upgraded custom
-     * element's shadow root, structurally too late for the pre-upgrade/
-     * no-JS state `fallback.css` exists to cover, and `<met-text>`
-     * (`text.css`) has no shadow root to adopt one into at all (see
-     * `defineMetLightElement.ts`'s own comment). Inlined rather than
-     * linked as a separate stylesheet request - each file is a handful of
-     * bytes, not worth a second render-blocking request on every page.
-     * Missing/unreadable file degrades to injecting nothing at all
-     * (fail-open, matching this plugin's own established policy elsewhere
-     * - see metcomponents_component_manifest::load()'s own comment)
-     * rather than a fatal error - a page with the JS bundle intact still
-     * enhances normally either way; only that one file's own presentation
-     * would be affected.
+     * The plugin's page-level stylesheets (`inc/stylesheets.json`, in
+     * cascade order): `fallback.css` (the pre-upgrade/no-JS structure) and
+     * the light-DOM component styles (`text.css`, `project.css`, ...),
+     * which an `adoptedStyleSheets` shadow root can never reach.
+     *
+     * Linked as ONE stylesheet - `dist/met-components.css`, the bundle the
+     * build minifies from those files (scripts/build-plugin-css.mjs) - with
+     * the same mtime cache-busting as the JS bundle: render-blocking in
+     * `<head>` like the inline CSS it replaces (so the no-JS fallback still
+     * applies before first paint), but cached by browsers and proxies
+     * instead of ~80 KB inlined into every page view. The bundle keeps the
+     * files' order, so the cascade is unchanged. Without a build (a plain
+     * checkout), the source files are inlined instead, as before.
      */
-    private function injectStylesheet(Event $event, string $filename): void
+    private function injectStylesheets(Event $event): void
     {
-        $path = DOKU_PLUGIN . 'metcomponents/inc/' . $filename;
-        if (!is_readable($path)) {
+        $bundle = DOKU_PLUGIN . 'metcomponents/dist/met-components.css';
+        if (is_readable($bundle)) {
+            $event->data['link'][] = [
+                'rel'  => 'stylesheet',
+                'href' => DOKU_BASE . 'lib/plugins/metcomponents/dist/met-components.css?v=' . filemtime($bundle),
+            ];
             return;
         }
-        $css = file_get_contents($path);
-        if ($css === false) {
-            return;
+        $list = json_decode((string) @file_get_contents(DOKU_PLUGIN . 'metcomponents/inc/stylesheets.json'), true);
+        foreach (is_array($list) ? $list : [] as $filename) {
+            $path = DOKU_PLUGIN . 'metcomponents/inc/' . basename((string) $filename);
+            $css = is_readable($path) ? file_get_contents($path) : false;
+            if ($css !== false) {
+                $event->data['style'][] = ['type' => 'text/css', '_data' => $css];
+            }
         }
-        $event->data['style'][] = [
-            'type'  => 'text/css',
-            '_data' => $css,
-        ];
     }
 
     /**
