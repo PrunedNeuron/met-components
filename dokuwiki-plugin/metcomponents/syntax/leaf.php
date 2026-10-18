@@ -97,7 +97,7 @@ class syntax_plugin_metcomponents_leaf extends SyntaxPlugin
         // Quote-aware token grammar - see parseAttrs()'s own docblock in
         // inc/component.php for why plain `[^>]*` truncates on any `>`
         // embedded in a quoted attribute value.
-        $token = '(?:[^\'">]|"[^"]*"|\'[^\']*\')';
+        $token = metcomponents_component_manifest::TAG_TOKEN;
 
         $leafNames = [];
         foreach (metcomponents_component_manifest::componentsByAuthoring('leaf', 'block') as $name => $_entry) {
@@ -151,8 +151,7 @@ class syntax_plugin_metcomponents_leaf extends SyntaxPlugin
         // prefix actually matched (a regex substitution, not a fixed
         // substr offset, since the two prefixes have different lengths)
         // and the trailing ">".
-        $inner = trim(preg_replace('/^<(?:met|wc)\s+/', '', substr($match, 0, -1)));
-        [$name, $attrs] = array_pad(preg_split('/\s+/', $inner, 2), 2, '');
+        [$name, $attrs] = metcomponents_component_manifest::splitTag($match);
         // Per-specific-open-container check - see
         // syntax/container.php's own handle()/isChildAllowed() comment
         // for the full reasoning. A leaf has no body/EXIT of its own

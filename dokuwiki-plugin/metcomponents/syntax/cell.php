@@ -116,7 +116,7 @@ class syntax_plugin_metcomponents_cell extends SyntaxPlugin
 
     public function connectTo($mode): void
     {
-        $token = '(?:[^\'">]|"[^"]*"|\'[^\']*\')';
+        $token = metcomponents_component_manifest::TAG_TOKEN;
 
         foreach (metcomponents_component_manifest::componentsByAuthoring('phrasing', 'block') as $name => $_entry) {
             $this->Lexer->addEntryPattern(
@@ -136,8 +136,7 @@ class syntax_plugin_metcomponents_cell extends SyntaxPlugin
     {
         switch ($state) {
             case DOKU_LEXER_ENTER:
-                $inner = trim(preg_replace('/^<(?:met|wc)\s+/', '', substr($match, 0, -1)));
-                [$name, $attrs] = array_pad(preg_split('/\s+/', $inner, 2), 2, '');
+                [$name, $attrs] = metcomponents_component_manifest::splitTag($match);
                 $valid = metcomponents_component_manifest::isChildAllowed($handler, $name);
                 $suppressionStartedHere = metcomponents_component_manifest::pushOpenScope($handler, $name, 'phrasing', $valid);
 

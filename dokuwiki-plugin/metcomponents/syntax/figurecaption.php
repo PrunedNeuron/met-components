@@ -112,7 +112,7 @@ class syntax_plugin_metcomponents_figurecaption extends SyntaxPlugin
 
     public function connectTo($mode): void
     {
-        $token = '(?:[^\'">]|"[^"]*"|\'[^\']*\')';
+        $token = metcomponents_component_manifest::TAG_TOKEN;
 
         // The body between this figure's own opening tag and its closing
         // `</met>` is only ever allowed to contain: plain text, real HTML
@@ -160,8 +160,7 @@ class syntax_plugin_metcomponents_figurecaption extends SyntaxPlugin
         $openTag = $openTagMatch[0];
         $body = substr($match, strlen($openTag), -strlen('</met>'));
 
-        $inner = trim(preg_replace('/^<(?:met|wc)\s+/', '', substr($openTag, 0, -1)));
-        [$name, $attrs] = array_pad(preg_split('/\s+/', $inner, 2), 2, '');
+        [$name, $attrs] = metcomponents_component_manifest::splitTag($openTag);
         return ['name' => $name, 'attrs' => $attrs, 'body' => $body];
     }
 

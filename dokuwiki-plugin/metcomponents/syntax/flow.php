@@ -222,7 +222,7 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
 
     public function connectTo($mode): void
     {
-        $token = '(?:[^\'">]|"[^"]*"|\'[^\']*\')';
+        $token = metcomponents_component_manifest::TAG_TOKEN;
 
         foreach (metcomponents_component_manifest::componentsByAuthoring('flow', 'stack') as $name => $entry) {
             $quotedName = preg_quote($name, '/');
@@ -253,8 +253,7 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
     {
         switch ($state) {
             case DOKU_LEXER_ENTER:
-                $inner = trim(preg_replace('/^<(?:met|wc)\s+/', '', substr($match, 0, -1)));
-                [$name, $attrs] = array_pad(preg_split('/\s+/', $inner, 2), 2, '');
+                [$name, $attrs] = metcomponents_component_manifest::splitTag($match);
 
                 // Real DokuWiki headings are admitted inside flow content
                 // (acceptedModes() includes the `baseonly` category) -

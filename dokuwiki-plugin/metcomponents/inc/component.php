@@ -49,6 +49,17 @@ final class metcomponents_component_manifest
      * matched tag). */
     private static ?array $manifest = null;
     private static bool $loadAttempted = false;
+    /** componentsByAuthoring() results, keyed "content|paragraph". */
+    private static array $byAuthoring = [];
+    /** securityCategoriesByAttribute() results, keyed by component name. */
+    private static array $securityByComponent = [];
+    /** compileInlineCaptionBody()'s shorthand pattern ('' when there are no inline components). */
+    private static ?string $captionShorthandPattern = null;
+
+    /** One attribute-list token of a `<met NAME ...>` opening tag: any
+     * character but a quote or `>`, or a whole quoted value (which may
+     * contain `>`). Shared by every syntax mode's entry pattern. */
+    public const TAG_TOKEN = '(?:[^\'">]|"[^"]*"|\'[^\']*\')';
 
     /** Schema version this PHP consumer understands - see
      * scripts/generate-component-manifest.mjs's own SCHEMA_VERSION.
@@ -78,31 +89,24 @@ final class metcomponents_component_manifest
     public static function load(): array
     {
         if (self::$loadAttempted) {
-            return self::$manifest ?? self::builtInFallback();
+            return self::$manifest;
         }
         self::$loadAttempted = true;
 
+        // The fallback is stored too, so a missing/corrupt manifest does not
+        // rebuild it on every one of the many later lookups.
         $path = __DIR__ . '/../dist/component-manifest.json';
-        if (!is_readable($path)) {
-            return self::builtInFallback();
-        }
-
-        $raw = file_get_contents($path);
-        if ($raw === false) {
-            return self::builtInFallback();
-        }
-
-        $data = json_decode($raw, true);
+        $raw = is_readable($path) ? file_get_contents($path) : false;
+        $data = $raw === false ? null : json_decode($raw, true);
         if (
             !is_array($data)
             || ($data['schemaVersion'] ?? null) !== self::SUPPORTED_SCHEMA_VERSION
             || !is_array($data['components'] ?? null)
         ) {
-            return self::builtInFallback();
+            $data = self::builtInFallback();
         }
 
-        self::$manifest = $data;
-        return $data;
+        return self::$manifest = $data;
     }
 
     /**
@@ -166,6 +170,13 @@ final class metcomponents_component_manifest
      * match the given pair, keyed by component name (e.g. "figure"). */
     public static function componentsByAuthoring(string $content, string $paragraph): array
     {
+        // Called by every syntax mode's connectTo() for every accepting
+        // parser mode, and per rendered figure caption - the manifest never
+        // changes within a request.
+        $key = $content . '|' . $paragraph;
+        if (isset(self::$byAuthoring[$key])) {
+            return self::$byAuthoring[$key];
+        }
         $result = [];
         foreach (self::load()['components'] as $name => $entry) {
             if (
@@ -175,7 +186,7 @@ final class metcomponents_component_manifest
                 $result[$name] = $entry;
             }
         }
-        return $result;
+        return self::$byAuthoring[$key] = $result;
     }
 
     /** One component's manifest entry, or null if the manifest does not
@@ -651,13 +662,7 @@ final class metcomponents_component_manifest
                 'suppressionStartedHere' => $suppressionStarted,
             ];
             if ($frame['plugin'] === 'metcomponents_container') {
-                $complete = true;
-                foreach (self::entry($name)['authoring']['requiredChildren'] ?? [] as $required) {
-                    if (empty($frame['seen'][$required])) {
-                        $complete = false;
-                    }
-                }
-                $exit['complete'] = $complete;
+                $exit['complete'] = self::hasRequiredChildren($name, $frame['seen'] ?? []);
             } elseif ($frame['plugin'] === 'metcomponents_cell') {
                 $exit['tag'] = $data['tag'] ?? 'td';
             }
@@ -871,6 +876,30 @@ final class metcomponents_component_manifest
     public static function outputTag(string $name): string
     {
         return 'met-' . preg_replace('/[^a-z0-9-]/', '', strtolower($name));
+    }
+
+    /** True when every child the component's contract requires
+     * (`requiredChildren`) is among `$seen` (child name => true). */
+    public static function hasRequiredChildren(string $name, array $seen): bool
+    {
+        foreach (self::entry($name)['authoring']['requiredChildren'] ?? [] as $required) {
+            if (empty($seen[$required])) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Splits a matched opening tag (`<met NAME attrs...>` or the legacy
+     * `<wc ...>` prefix) into its component name and raw attribute string.
+     *
+     * @return array{0: string, 1: string}
+     */
+    public static function splitTag(string $openTag): array
+    {
+        $inner = trim(preg_replace('/^<(?:met|wc)\s+/', '', substr($openTag, 0, -1)));
+        return array_pad(preg_split('/\s+/', $inner, 2), 2, '');
     }
 
     /**
@@ -1150,15 +1179,15 @@ final class metcomponents_component_manifest
      * manifest itself is keyed by. */
     private static function securityCategoriesByAttribute(string $componentName): array
     {
-        $entry = self::load()['components'][$componentName] ?? null;
-        if ($entry === null) {
-            return [];
+        // Built once per component, not once per rendered tag.
+        if (isset(self::$securityByComponent[$componentName])) {
+            return self::$securityByComponent[$componentName];
         }
         $byAttr = [];
-        foreach ($entry['attributes'] ?? [] as $meta) {
+        foreach (self::entry($componentName)['attributes'] ?? [] as $meta) {
             $byAttr[$meta['attribute']] = $meta['security'];
         }
-        return $byAttr;
+        return self::$securityByComponent[$componentName] = $byAttr;
     }
 
     /** Formatting tags a figure body-caption may use directly, verbatim -
@@ -1213,13 +1242,16 @@ final class metcomponents_component_manifest
      */
     public static function compileInlineCaptionBody(string $body): string
     {
-        $inlineNames = array_keys(self::componentsByAuthoring('leaf', 'normal'));
-        $token = '(?:[^\'">]|"[^"]*"|\'[^\']*\')';
-        $quotedNames = array_map(static fn($n) => preg_quote($n, '/'), $inlineNames);
-
-        $shorthandPattern = $quotedNames === []
-            ? null
-            : '/^<(?:met|wc)\s+(?=(?:' . implode('|', $quotedNames) . ')(?:\s|>))' . $token . '*>$/';
+        if (self::$captionShorthandPattern === null) {
+            $quotedNames = array_map(
+                static fn($n) => preg_quote($n, '/'),
+                array_keys(self::componentsByAuthoring('leaf', 'normal')),
+            );
+            self::$captionShorthandPattern = $quotedNames === []
+                ? ''
+                : '/^<(?:met|wc)\s+(?=(?:' . implode('|', $quotedNames) . ')(?:\s|>))' . self::TAG_TOKEN . '*>$/';
+        }
+        $shorthandPattern = self::$captionShorthandPattern === '' ? null : self::$captionShorthandPattern;
 
         // Splits the body on every real HTML tag (opening, closing, or
         // self-closing) so each piece can be judged independently: a
@@ -1247,8 +1279,7 @@ final class metcomponents_component_manifest
             }
 
             if ($shorthandPattern !== null && preg_match($shorthandPattern, $piece)) {
-                $inner = trim(preg_replace('/^<(?:met|wc)\s+/', '', substr($piece, 0, -1)));
-                [$name, $attrs] = array_pad(preg_split('/\s+/', $inner, 2), 2, '');
+                [$name, $attrs] = self::splitTag($piece);
                 $tag = self::outputTag($name);
                 $safeAttrs = self::buildSafeAttrString($name, self::parseAttrs($attrs));
                 $out .= '<' . $tag . $safeAttrs . '></' . $tag . '>';
