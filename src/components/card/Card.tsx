@@ -1,5 +1,6 @@
 import { type CSSProperties, useLayoutEffect } from "react";
 import { isSafeUrl } from "../../shared/urlSafety";
+import { useDiagnostic } from "../../shared/useDiagnostic";
 import {
   ANIMATION_STYLES,
   useEntranceAnimation,
@@ -207,11 +208,12 @@ export function Card({
   // treated as though it were never given at all, not rendered as a
   // dead/broken link.
   const safeHref = href && isSafeUrl(href, false) ? href : undefined;
-  if (href && !safeHref) {
-    console.error(
+  useDiagnostic(
+    "error",
+    href &&
+      !safeHref &&
       `<met-card>: href="${href}" was dropped - unsafe URL scheme.`,
-    );
-  }
+  );
 
   const ownHasMedia = Boolean(image);
   // This card's own media (an authored `image`) always renders,
@@ -314,11 +316,13 @@ export function Card({
   const HeadingTag = HEADING_TAGS[headingLevel] ?? HEADING_TAGS["3"];
 
   const resolvedAlt = decorative ? "" : (alt ?? "");
-  if (image && !decorative && !alt) {
-    console.warn(
+  useDiagnostic(
+    "warn",
+    !!image &&
+      !decorative &&
+      !alt &&
       "<met-card>: image has no alt text and is not marked decorative.",
-    );
-  }
+  );
 
   // `imageRatio` describes the MEDIA BOX's own ratio, not the <img>'s -
   // an <img> already stretched to `width:100%; height:100%` inside a

@@ -23,6 +23,7 @@ import { resolveLightboxIntent } from "../../shared/resolveFigureLightbox";
 import { isSafeUrl } from "../../shared/urlSafety";
 import { useAttributionHtml } from "../../shared/useAttributionHtml";
 import { mightContainMath, useCaptionHtml } from "../../shared/useCaptionHtml";
+import { useDiagnostic } from "../../shared/useDiagnostic";
 import type { AnimationStyle } from "../../shared/useEntranceAnimation";
 import { useEntranceAnimation } from "../../shared/useEntranceAnimation";
 import { useFigureChildren } from "../../shared/useFigureChildren";
@@ -409,19 +410,21 @@ function GridItem({
   // to be backward-compatible with.
   const itemHref =
     img.href && isSafeUrl(img.href, false) ? img.href : undefined;
-  if (img.href && !itemHref) {
-    console.error(
+  useDiagnostic(
+    "error",
+    img.href &&
+      !itemHref &&
       `<met-figure-grid>: an images[] entry's href="${img.href}" was dropped - unsafe URL scheme.`,
-    );
-  }
+  );
   // Same mutual-exclusivity as Figure.tsx's own useLink/href handling -
   // a lightbox-interactive item's <button> already owns the click.
   const useLink = !!itemHref && !isLightbox;
-  if (itemHref && isLightbox) {
-    console.warn(
+  useDiagnostic(
+    "warn",
+    !!itemHref &&
+      isLightbox &&
       '<met-figure-grid>: an images[] entry\'s "href" is ignored when that item is lightbox-interactive - the two are mutually exclusive interactions.',
-    );
-  }
+  );
 
   const thumbContent =
     imgStatus === "error" ? (

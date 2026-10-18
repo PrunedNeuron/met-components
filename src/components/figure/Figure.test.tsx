@@ -270,6 +270,27 @@ describe("Figure", () => {
     });
   });
 
+  describe("authoring diagnostics", () => {
+    it("logs a diagnostic once, not again on unrelated re-renders", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const props = {
+        src: "a.png",
+        alt: "A",
+        href: "https://example.com",
+        lightbox: true,
+      };
+      const { rerender } = render(<Figure {...props} caption="one" />);
+      rerender(<Figure {...props} caption="two" />);
+      rerender(<Figure {...props} caption="three" />);
+      expect(
+        warn.mock.calls.filter(([m]) =>
+          String(m).includes('"href" is ignored'),
+        ),
+      ).toHaveLength(1);
+      warn.mockRestore();
+    });
+  });
+
   describe("image URL policy (mirrors the PHP image-url/srcset checks)", () => {
     it("drops an unsafe srcset/full-src but keeps a safe src", () => {
       const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
