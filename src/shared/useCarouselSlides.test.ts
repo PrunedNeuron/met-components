@@ -250,3 +250,25 @@ describe("useCarouselSlides", () => {
     });
   });
 });
+
+describe("useCarouselSlides work avoidance", () => {
+  it("keeps the same slides and logs a diagnostic once across unrelated mutations", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { host, shadow } = makeShadowHost();
+    const slide = addSlide(host, { src: "a.png", href: "javascript:alert(1)" });
+    const { result } = renderHook(() => useCarouselSlides(shadow));
+    const before = result.current;
+    expect(before).toHaveLength(1);
+
+    slide.setAttribute("data-unrelated", "1");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(result.current).toBe(before);
+    expect(
+      errorSpy.mock.calls.filter(([m]) => String(m).includes("href=")),
+    ).toHaveLength(1);
+
+    slide.setAttribute("src", "b.png");
+    await vi.waitFor(() => expect(result.current[0]?.src).toBe("b.png"));
+    errorSpy.mockRestore();
+  });
+});

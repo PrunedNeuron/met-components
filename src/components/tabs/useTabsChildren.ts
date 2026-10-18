@@ -116,7 +116,22 @@ export function useTabsChildren(container: unknown): TabDescriptor[] {
         }
       }
       trackedElementsRef.current = nextTracked;
-      setChildren(tabEls.map(readDescriptor));
+      const next = tabEls.map(readDescriptor);
+      // Keeps the previous array when no descriptor changed, so consumers
+      // keyed on it (URL sync, validation) do not re-run for a no-op
+      // mutation such as whitespace text added to the host.
+      setChildren((prev) =>
+        prev.length === next.length &&
+        prev.every(
+          (tab, i) =>
+            tab.element === next[i]?.element &&
+            tab.id === next[i]?.id &&
+            tab.label === next[i]?.label &&
+            tab.disabled === next[i]?.disabled,
+        )
+          ? prev
+          : next,
+      );
 
       // Re-establish observation on every sync, covering children that
       // were just added/reordered - simpler and, for the small number of

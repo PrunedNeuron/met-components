@@ -429,7 +429,7 @@ export function Tabs({
   // one pending write at a time - see that effect's own comment.
   const activeReflectPendingRef = useRef(false);
 
-  const validation = validateTabs(tabs);
+  const validation = useMemo(() => validateTabs(tabs), [tabs]);
   const enabledTabIds = validation.valid
     ? validation.candidates
         .filter((candidate) => !candidate.disabled)
@@ -441,7 +441,12 @@ export function Tabs({
       : state.activeId !== undefined && enabledTabIds.includes(state.activeId)
         ? state.activeId
         : enabledTabIds[0];
-  const tabIds = useMemo(() => tabs.map((tab) => tab.id), [tabs]);
+  // Keyed on the ids themselves: a label or disabled change yields a new
+  // `tabs` array but the same ids, and must not re-run URL-hash handling
+  // (which can scroll the page back to the fragment target).
+  const tabIdsKey = tabs.map((tab) => tab.id).join("\u0000");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: tabIdsKey is the exact content of the ids.
+  const tabIds = useMemo(() => tabs.map((tab) => tab.id), [tabIdsKey]);
 
   // The one place "which tab is active" is ever computed from a fresh
   // request - pointer clicks, keyboard activation, and the `activate()`/

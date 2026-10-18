@@ -47,14 +47,17 @@ export function useLightboxState(
 
   const isOpen = index !== null;
 
-  const open = useCallback(
-    (i: number) => {
-      lastIndexRef.current = i;
-      setIndex(i);
-      onOpen?.(i);
-    },
-    [onOpen],
-  );
+  // Callers pass fresh closures every render. Read through a ref so open/
+  // close/goTo keep one identity and - more importantly - a parent render
+  // during the close animation does not clear and restart its timer.
+  const callbacksRef = useRef({ onOpen, onClose, onNavigate });
+  callbacksRef.current = { onOpen, onClose, onNavigate };
+
+  const open = useCallback((i: number) => {
+    lastIndexRef.current = i;
+    setIndex(i);
+    callbacksRef.current.onOpen?.(i);
+  }, []);
 
   const close = useCallback(() => {
     const reduceMotion =
@@ -62,34 +65,31 @@ export function useLightboxState(
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduceMotion) {
       setIndex(null);
-      onClose?.(lastIndexRef.current);
+      callbacksRef.current.onClose?.(lastIndexRef.current);
       return;
     }
     setIsClosing(true);
-  }, [onClose]);
+  }, []);
 
   useEffect(() => {
     if (!isClosing) return;
     const timer = setTimeout(() => {
       setIsClosing(false);
       setIndex(null);
-      onClose?.(lastIndexRef.current);
+      callbacksRef.current.onClose?.(lastIndexRef.current);
     }, CLOSE_ANIMATION_MS);
     return () => clearTimeout(timer);
-  }, [isClosing, onClose]);
+  }, [isClosing]);
 
   // Wraps in both directions (index -1 on a 5-image gallery goes to 4) -
   // reaching either end cycles back around rather than dead-ending.
-  const goTo = useCallback(
-    (i: number, count: number) => {
-      if (count === 0) return;
-      const next = ((i % count) + count) % count;
-      lastIndexRef.current = next;
-      setIndex(next);
-      onNavigate?.(next);
-    },
-    [onNavigate],
-  );
+  const goTo = useCallback((i: number, count: number) => {
+    if (count === 0) return;
+    const next = ((i % count) + count) % count;
+    lastIndexRef.current = next;
+    setIndex(next);
+    callbacksRef.current.onNavigate?.(next);
+  }, []);
 
   return { index, isOpen, isClosing, open, close, goTo };
 }

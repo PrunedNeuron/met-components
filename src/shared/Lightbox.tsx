@@ -217,6 +217,12 @@ export function Lightbox({
     };
   }, [isOpen, restoreFocusRef]);
 
+  // Callers pass `onNavigate` as an inline closure; reading it through a
+  // ref keeps the document keydown listener bound once per open/index
+  // instead of once per parent render.
+  const onNavigateRef = useRef(onNavigate);
+  onNavigateRef.current = onNavigate;
+
   useEffect(() => {
     if (!isOpen) return;
     // Escape is handled by the dialog's native `cancel` event below, which
@@ -247,15 +253,16 @@ export function Lightbox({
         }
       }
       if (count > 1) {
-        if (e.key === "ArrowLeft") onNavigate((index - 1 + count) % count);
-        if (e.key === "ArrowRight") onNavigate((index + 1) % count);
+        if (e.key === "ArrowLeft")
+          onNavigateRef.current((index - 1 + count) % count);
+        if (e.key === "ArrowRight") onNavigateRef.current((index + 1) % count);
       }
     };
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [isOpen, index, count, onNavigate, isZoomed, panByKeyboard]);
+  }, [isOpen, index, count, isZoomed, panByKeyboard]);
 
   if (!isOpen || !current) return null;
 
