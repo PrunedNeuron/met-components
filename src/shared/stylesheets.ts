@@ -8,6 +8,11 @@
  */
 const cache = new Map<string, CSSStyleSheet>();
 
+/** The cached sheet for `key`, if one was already created. */
+export function peekSheet(key: string): CSSStyleSheet | undefined {
+  return cache.get(key);
+}
+
 export function getSheet(key: string, css: string): CSSStyleSheet {
   let sheet = cache.get(key);
   if (!sheet) {

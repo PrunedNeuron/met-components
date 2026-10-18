@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { defineComponentContract } from "../contracts/componentContract";
 import { defineMetLightElement } from "./defineMetLightElement";
 
@@ -237,6 +237,35 @@ describe("defineMetLightElement", () => {
     // biome-ignore lint/suspicious/noExplicitAny: dynamically-defined accessor
     expect((el as any).active).toBe(false);
     expect(el.getAttribute("active")).toBe("false");
+    document.body.removeChild(el);
+  });
+});
+
+describe("defineMetLightElement - behavior updates", () => {
+  it("updates once per real change: never for an unchanged attribute, always for a property assignment", () => {
+    const contract = freshTestContract();
+    const update = vi.fn();
+    defineMetLightElement(contract, () => ({ update }));
+    const el = document.createElement(contract.tag) as HTMLElement & {
+      label?: string;
+    };
+    el.setAttribute("label", "a");
+    document.body.appendChild(el);
+    update.mockClear();
+
+    el.setAttribute("label", "a");
+    expect(update).not.toHaveBeenCalled();
+
+    el.label = "b";
+    expect(el.getAttribute("label")).toBe("b");
+    expect(update).toHaveBeenCalledTimes(1);
+
+    // Assigning the value the attribute already holds still tells the
+    // behavior (no attributeChangedCallback fires for it).
+    el.setAttribute("label", "c");
+    update.mockClear();
+    el.label = "c";
+    expect(update).toHaveBeenCalledTimes(1);
     document.body.removeChild(el);
   });
 });

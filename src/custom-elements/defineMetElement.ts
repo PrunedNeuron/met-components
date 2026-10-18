@@ -15,7 +15,7 @@ import {
 } from "../shared/runtimeConfigStore";
 import { buildRuntimeThemeCss } from "../shared/runtimeTheme";
 import { RUNTIME_THEME_SHEET_KEY } from "../shared/runtimeThemeSheet";
-import { getSheet } from "../shared/stylesheets";
+import { getSheet, peekSheet } from "../shared/stylesheets";
 import {
   coerceAssignedValue,
   parseAttributeValue,
@@ -42,6 +42,21 @@ declare global {
      */
     __MET_COMPONENTS_CONFIG_READY__?: Promise<void>;
   }
+}
+
+/**
+ * The one shared runtime-theme sheet. Its CSS is only built on the first
+ * call: getSheet() ignores the text once the key is cached, so building it
+ * for every later tag (and alias) was wasted work.
+ */
+function runtimeThemeSheet(): CSSStyleSheet {
+  return (
+    peekSheet(RUNTIME_THEME_SHEET_KEY) ??
+    getSheet(
+      RUNTIME_THEME_SHEET_KEY,
+      buildRuntimeThemeCss(getRuntimeConfig().theme),
+    )
+  );
 }
 
 /**
@@ -171,13 +186,11 @@ function createMetElementConstructor<Props extends object>(
   // RUNTIME_THEME_SHEET_KEY) every component adopts, so
   // runtimeConfigStore.ts's later `updateSheet` call reaches every one of
   // them at once, live, with no re-adoption needed.
-  const allSheets: CSSStyleSheet[] = [
-    ...sheets,
-    getSheet(
-      RUNTIME_THEME_SHEET_KEY,
-      buildRuntimeThemeCss(getRuntimeConfig().theme),
-    ),
-  ];
+  const allSheets: CSSStyleSheet[] = [...sheets, runtimeThemeSheet()];
+  const currentOverride = () =>
+    getRuntimeConfigOverride()?.components?.[
+      contract.name as keyof ComponentDefaultsConfig
+    ] as Record<string, unknown> | undefined;
 
   class MetElement extends HTMLElement {
     static get observedAttributes(): string[] {
@@ -190,6 +203,15 @@ function createMetElementConstructor<Props extends object>(
     #connected = false;
     #unsubscribeRuntimeConfig: (() => void) | null = null;
     #hasRenderedOnce = false;
+    // The raw attribute strings #props was last parsed from, so a
+    // re-delivery of the same value (the platform's upgrade-time
+    // attributeChangedCallback for attributes the constructor already
+    // read, or `setAttribute(name, sameValue)`) neither re-parses - a JSON
+    // prop would get a new identity - nor re-renders.
+    #parsedAttributes = new Map<string, string | null>();
+    // The runtime-config override slice the last render used - see the
+    // subscription in connectedCallback.
+    #renderedOverride: unknown;
     // Set by disconnectedCallback, cleared by connectedCallback or once
     // actually run - see both methods' own comments on the move-safety
     // mechanism this implements (approved plan: "Physical DOM sorting
@@ -215,6 +237,7 @@ function createMetElementConstructor<Props extends object>(
       // spec-guaranteed but not worth depending on across jsdom/Playwright/
       // real browsers when reading directly here is just as simple.
       for (const [attrName, propName] of attrToProp) {
+        this.#parsedAttributes.set(attrName, this.getAttribute(attrName));
         if (this.hasAttribute(attrName)) {
           const entry = contract.props[propName as keyof Props] as unknown as
             | PropContractEntry
@@ -242,6 +265,14 @@ function createMetElementConstructor<Props extends object>(
           get: (): unknown => this.#props[propName],
           set: (assigned: unknown): void => {
             let value = coerceAssignedValue(entry.kind, assigned);
+            // Nothing changed for a scalar - no reflection, no render.
+            // (JSON values follow the "same object means changed" rule
+            // below instead.)
+            if (
+              entry.kind !== "json" &&
+              Object.is(value, this.#props[propName])
+            )
+              return;
             // Re-assigning the same array/object (after mutating it in
             // place) is how plain JS says "this changed" - pass a shallow
             // copy, so components memoizing on the value's identity
@@ -277,6 +308,11 @@ function createMetElementConstructor<Props extends object>(
                 else this.setAttribute(attrName, stringified);
                 return;
               }
+            } else if (attrName) {
+              // The property now differs from what the attribute says, so
+              // a later setAttribute() must apply even if its string is
+              // the one last parsed.
+              this.#parsedAttributes.delete(attrName);
             }
             this.#render();
           },
@@ -341,9 +377,19 @@ function createMetElementConstructor<Props extends object>(
       // after this element already connected and rendered against the
       // built-in default (the common case: the fetch is async, this
       // custom element upgrades synchronously as soon as it's parsed).
-      this.#unsubscribeRuntimeConfig = subscribeRuntimeConfig(() =>
-        this.#render(),
-      );
+      //
+      // Skipped when this component's own override slice is unchanged:
+      // deepMergeConfig keeps unpatched branches by identity, and theme
+      // changes reach every instance through the shared adopted sheet, so
+      // only a change to this component's own defaults needs a render.
+      this.#unsubscribeRuntimeConfig = subscribeRuntimeConfig(() => {
+        if (
+          this.#hasRenderedOnce &&
+          currentOverride() === this.#renderedOverride
+        )
+          return;
+        this.#render();
+      });
 
       // Defers only the very first render of this instance, and only
       // when a page-wide runtime-config fetch is genuinely already
@@ -368,8 +414,10 @@ function createMetElementConstructor<Props extends object>(
         // on a rejection nothing here awaits, which becomes an unhandled
         // rejection. Passing the same callback for both outcomes gets the
         // "settled, either way" behavior without that risk.
+        // Only if nothing rendered meanwhile: applying the config already
+        // re-rendered through the subscription above.
         const onSettled = () => {
-          if (this.#connected) this.#render();
+          if (this.#connected && !this.#hasRenderedOnce) this.#render();
         };
         pendingConfig.then(onSettled, onSettled);
         return;
@@ -423,6 +471,12 @@ function createMetElementConstructor<Props extends object>(
     ): void {
       const propName = attrToProp.get(name);
       if (!propName) return;
+      if (
+        this.#parsedAttributes.has(name) &&
+        this.#parsedAttributes.get(name) === newValue
+      )
+        return;
+      this.#parsedAttributes.set(name, newValue);
       const entry = contract.props[propName as keyof Props] as unknown as
         | PropContractEntry
         | undefined;
@@ -460,9 +514,8 @@ function createMetElementConstructor<Props extends object>(
       // fallback (which may itself be a live theme-variable reference)
       // keeps resolving through the cascade normally, and only a real
       // site override ever becomes a concrete injected value.
-      const runtimeOverride = getRuntimeConfigOverride()?.components?.[
-        contract.name as keyof ComponentDefaultsConfig
-      ] as Record<string, unknown> | undefined;
+      const runtimeOverride = currentOverride();
+      this.#renderedOverride = runtimeOverride;
       // The actual auto-fill loop below is `runtimeDefaultInjection.ts`'s
       // own `resolveAutoInjectableDefaults` - CardGrid.element.ts's
       // bespoke equivalent (extracted specifically so IT could reuse this
