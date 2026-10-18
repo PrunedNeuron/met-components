@@ -38,6 +38,15 @@ export type BibliographyProps = {
   previews?: boolean;
 };
 
+const BIBLIOGRAPHY_DATASET_KEYS = [
+  "metBibliographyVariant",
+  "metBibliographyNumbered",
+  "metBibliographyActions",
+  "metBibliographyBacklinks",
+  "metBibliographyDensity",
+  "metBibliographyPreviews",
+] as const;
+
 export function Bibliography({
   label,
   variant = "plain",
@@ -63,23 +72,30 @@ export function Bibliography({
     : undefined;
   const labelledById = showHeading ? headingId : undefined;
 
+  // Each child reference observes these attributes, so only values that
+  // actually changed are written (writing an identical value still queues
+  // a mutation record for every reference), and they are removed only when
+  // this component goes away - not between two renders.
   useLayoutEffect(() => {
     if (!(host instanceof HTMLElement)) return;
-    host.dataset.metBibliographyVariant = variant;
-    host.dataset.metBibliographyNumbered = String(numbered);
-    host.dataset.metBibliographyActions = actions;
-    host.dataset.metBibliographyBacklinks = String(backlinks);
-    host.dataset.metBibliographyDensity = density;
-    host.dataset.metBibliographyPreviews = String(previews);
-    return () => {
-      delete host.dataset.metBibliographyVariant;
-      delete host.dataset.metBibliographyNumbered;
-      delete host.dataset.metBibliographyActions;
-      delete host.dataset.metBibliographyBacklinks;
-      delete host.dataset.metBibliographyDensity;
-      delete host.dataset.metBibliographyPreviews;
+    const next = {
+      metBibliographyVariant: variant,
+      metBibliographyNumbered: String(numbered),
+      metBibliographyActions: actions,
+      metBibliographyBacklinks: String(backlinks),
+      metBibliographyDensity: density,
+      metBibliographyPreviews: String(previews),
     };
+    for (const [key, value] of Object.entries(next)) {
+      if (host.dataset[key] !== value) host.dataset[key] = value;
+    }
   }, [host, variant, numbered, actions, backlinks, density, previews]);
+  useLayoutEffect(() => {
+    if (!(host instanceof HTMLElement)) return;
+    return () => {
+      for (const key of BIBLIOGRAPHY_DATASET_KEYS) delete host.dataset[key];
+    };
+  }, [host]);
 
   return (
     <section
