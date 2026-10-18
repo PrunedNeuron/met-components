@@ -7,6 +7,7 @@ vi.mock("../../shared/RichText", async (importOriginal) => ({
   postProcess: vi.fn(),
 }));
 
+import DOMPurify from "dompurify";
 import { mapGrid } from "./Table.element";
 
 const GROUPED = `<div class="table"><table class="inline">
@@ -628,5 +629,26 @@ describe("mapGrid", () => {
     expect(at).toHaveLength(400);
     expect(columns).toBeGreaterThan(1000);
     expect(performance.now() - start).toBeLessThan(500);
+  });
+});
+
+describe("<met-table> caption sanitizing", () => {
+  afterEach(() => document.body.replaceChildren());
+
+  it("sanitizes the caption only when its text changes", async () => {
+    const el = mount({ caption: "A <b>caption</b>" });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const sanitize = vi.spyOn(DOMPurify, "sanitize");
+    el.setAttribute("striped", "");
+    el.setAttribute("column-align", "left right");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(sanitize).not.toHaveBeenCalled();
+    el.setAttribute("caption", "Changed");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(sanitize).toHaveBeenCalled();
+    expect(el.querySelector(".met-table__caption")?.textContent).toBe(
+      "Changed",
+    );
+    sanitize.mockRestore();
   });
 });

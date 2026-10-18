@@ -232,6 +232,8 @@ class TableBehavior implements LightElementBehavior {
   #scroller: HTMLElement | null = null;
   #caption: HTMLElement | null = null;
   #captionHtml = "";
+  #captionRaw = "";
+  #captionSanitized = "";
   #typeset = new WeakSet<HTMLTableElement>();
   #animation: { style: AnimationStyle; stop?: () => void } | null = null;
   #revealed = false;
@@ -537,10 +539,14 @@ class TableBehavior implements LightElementBehavior {
     const h = this.#host;
     const shell = this.#shell;
     const wrap = this.#wrap;
-    const html =
-      shell && wrap
-        ? sanitizeRichText(tableCaptionHtml(h.title, h.caption))
-        : "";
+    // DOMPurify runs only when the authored title/caption text changed,
+    // not on every update (any table prop change lands here).
+    const raw = shell && wrap ? tableCaptionHtml(h.title, h.caption) : "";
+    if (raw !== this.#captionRaw) {
+      this.#captionRaw = raw;
+      this.#captionSanitized = raw ? sanitizeRichText(raw) : "";
+    }
+    const html = this.#captionSanitized;
 
     if (!html || !shell || !wrap) {
       this.#caption?.remove();

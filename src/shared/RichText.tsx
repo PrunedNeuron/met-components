@@ -122,13 +122,23 @@ const SKIPPED_ANCESTORS =
   "a, code, pre, script, style, mjx-container, .katex, met-math";
 
 function eligibleTextNodes(root: Node): Text[] {
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-    acceptNode(node) {
-      const parent = node.parentElement;
-      if (parent?.closest(SKIPPED_ANCESTORS)) return NodeFilter.FILTER_REJECT;
-      return NodeFilter.FILTER_ACCEPT;
+  const rootElement = root instanceof Element ? root : root.parentElement;
+  if (rootElement?.closest(SKIPPED_ANCESTORS)) return [];
+  // Elements are visited too so a skipped one (rendered math, code, a
+  // link) is rejected with its whole subtree in one step, instead of
+  // testing `closest()` for every text node inside it.
+  const walker = document.createTreeWalker(
+    root,
+    NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+    {
+      acceptNode(node) {
+        if (node.nodeType === Node.TEXT_NODE) return NodeFilter.FILTER_ACCEPT;
+        return (node as Element).matches(SKIPPED_ANCESTORS)
+          ? NodeFilter.FILTER_REJECT
+          : NodeFilter.FILTER_SKIP;
+      },
     },
-  });
+  );
   const nodes: Text[] = [];
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     nodes.push(n as Text);
@@ -171,11 +181,23 @@ function autoLinkifyUrls(textNodes: readonly Text[]): void {
   }
 }
 
+/**
+ * The source each element was last asked to typeset. The engines load
+ * asynchronously; if the element's content was replaced (or it left the
+ * page) meanwhile, the stale callback must not typeset or tag it with the
+ * old source - the newer call handles the current content.
+ */
+const latestTypeset = new WeakMap<HTMLElement, string>();
+function isLatestTypeset(el: HTMLElement, html: string): boolean {
+  return el.isConnected && latestTypeset.get(el) === html;
+}
+
 function postProcessWithKatex(el: HTMLElement, html: string): void {
   // Loaded dynamically, together - a static import would ship KaTeX's
   // ~1.4MB CSS (embedded font data) even when a caption never needs it.
-  Promise.all([import("katex/contrib/auto-render"), loadKatexCss()]).then(
-    ([{ default: renderMathInElement }, css]) => {
+  Promise.all([import("katex/contrib/auto-render"), loadKatexCss()])
+    .then(([{ default: renderMathInElement }, css]) => {
+      if (!isLatestTypeset(el, html)) return;
       // Adopted before rendering: unstyled KaTeX markup renders as
       // overlapping, garbled sub/superscripts with no usable fallback, so
       // the stylesheet must be in place before the math HTML paints.
@@ -192,16 +214,23 @@ function postProcessWithKatex(el: HTMLElement, html: string): void {
       });
       // Lets a copied caption paste back as real LaTeX - see copyableMath.ts.
       tagRenderedMathWithSources(el, html, ".katex");
-    },
-  );
+    })
+    .catch((err) => {
+      console.warn(
+        `KaTeX: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    });
 }
 
 function postProcessWithMathJax(el: HTMLElement, html: string): void {
   // Dynamic import so MathJax's core and the configured font (see
   // mathjax/fonts.ts) never ship in a build configured for KaTeX.
   import("./mathjax/engine")
-    .then(({ renderMathInScope }) => renderMathInScope(el))
+    .then(({ renderMathInScope }) =>
+      isLatestTypeset(el, html) ? renderMathInScope(el) : null,
+    )
     .then((css) => {
+      if (css === null || !isLatestTypeset(el, html)) return;
       tagRenderedMathWithSources(el, html, "mjx-container");
       // MathJax's CSS is adaptive (grows as more math is typeset) -
       // updateSheet keeps every shadow root that adopted it in sync on
@@ -216,11 +245,10 @@ function postProcessWithMathJax(el: HTMLElement, html: string): void {
 }
 
 /**
- * Post-processes a rendered string-HTML surface (a sanitized caption, a
- * Carousel slide built imperatively): auto-links bare URLs, then typesets
- * math. Exported for Carousel's own DOM builder
- * (`components/carousel/CarouselSlideView.ts`), which sets sanitized HTML
- * directly rather than through the `RichText` component.
+ * Post-processes a rendered string-HTML surface (a sanitized caption):
+ * auto-links bare URLs, then typesets math. Exported for surfaces that set
+ * sanitized HTML directly rather than through the `RichText` component
+ * (`<met-table>`'s caption, see Table.element.ts).
  */
 export function postProcess(el: HTMLElement, html: string): void {
   autoLinkifyUrls(eligibleTextNodes(el));
@@ -233,6 +261,7 @@ export function postProcess(el: HTMLElement, html: string): void {
  * configured for.
  */
 export function typesetMath(el: HTMLElement, html: string): void {
+  latestTypeset.set(el, html);
   if (!mightContainMath(html)) return;
   if (MATH_FONT) {
     postProcessWithMathJax(el, html);

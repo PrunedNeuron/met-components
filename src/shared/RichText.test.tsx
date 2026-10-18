@@ -123,3 +123,26 @@ describe("RichText component", () => {
     expect(container.querySelectorAll("a")).toHaveLength(1);
   });
 });
+
+describe("enhanceRichDom efficiency and stale typesetting", () => {
+  it("prunes skipped subtrees instead of testing every text node inside them", () => {
+    const math = Array.from(
+      { length: 200 },
+      (_, i) => `<span>${i}</span>`,
+    ).join("");
+    const el = cell(`plain <mjx-container>${math}</mjx-container> text`);
+    const closest = vi.spyOn(Element.prototype, "closest");
+    enhanceRichDom(el);
+    expect(closest.mock.calls.length).toBeLessThan(10);
+    closest.mockRestore();
+  });
+
+  it("does not typeset an element that left the page before the engine loaded", async () => {
+    typeset.mockClear();
+    const el = cell("$x$");
+    enhanceRichDom(el);
+    el.remove();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(typeset).not.toHaveBeenCalled();
+  });
+});
