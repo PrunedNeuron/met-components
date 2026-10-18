@@ -461,11 +461,19 @@ class Compiler {
   lastSecId = 0;
   quotes = { depth: 0 };
 
+  /** The innermost open scope that is valid (no array copy per check). */
+  nearestValidScope(): Frame | undefined {
+    for (let i = this.scopes.length - 1; i >= 0; i--) {
+      if (this.scopes[i]?.valid) return this.scopes[i];
+    }
+    return undefined;
+  }
+
   // `isChildAllowed()`.
   isChildAllowed(childName: string): boolean {
     const allowedParents = componentInfo(childName)?.allowedParents;
     if (allowedParents) {
-      const parent = [...this.scopes].reverse().find((f) => f.valid);
+      const parent = this.nearestValidScope();
       if (
         parent?.kind !== "components" ||
         !allowedParents.includes(parent.name)
@@ -875,13 +883,10 @@ class Compiler {
       return this.container(n, info, tag, valid, body.children);
     }
     if (mode === "flow" && body?.type === "flow") {
-      const startedHere = this.pushScope(n.name, "flow", valid);
-      const savedHeaders = this.headers;
+      this.pushScope(n.name, "flow", valid);
       const inner = this.blocks(body.blocks);
-      void savedHeaders;
       this.scopes.pop();
       if (!valid || this.suppressed) return [];
-      void startedHere;
       const children: HNode[] = [];
       if (n.name === "tab") {
         const label = (n.attrs.label ?? "").trim();

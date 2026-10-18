@@ -11,7 +11,7 @@ import type { DocExample } from "../descriptors/types";
 import { requireInfo } from "../model/contractIndex";
 import type { DocDocument } from "../model/docNode";
 import { firstPathOf, nodeAt, setAttr } from "../model/edit";
-import { renderDocument } from "../model/pipeline";
+import { type DocOutputs, renderDocument } from "../model/pipeline";
 import { Preview } from "./Preview";
 import { parseOrThrow } from "./useBuilderState";
 
@@ -70,6 +70,29 @@ export function applyArgs(
   return doc;
 }
 
+// The canvas and the docs source panel both need the same compiled story
+// for the same args; one small cache means one compile per args change.
+const storyCache = new Map<string, DocOutputs>();
+function renderStory(
+  name: string,
+  example: DocExample,
+  args: Args,
+): DocOutputs {
+  const key = `${name}\u0000${example.id}\u0000${JSON.stringify(args)}`;
+  let outputs = storyCache.get(key);
+  if (!outputs) {
+    outputs = renderDocument(applyArgs(name, example, args), {
+      checkExpressible: false,
+    });
+    if (storyCache.size >= 50) {
+      const oldest = storyCache.keys().next().value;
+      if (oldest !== undefined) storyCache.delete(oldest);
+    }
+    storyCache.set(key, outputs);
+  }
+  return outputs;
+}
+
 export function StoryCanvas({
   name,
   example,
@@ -80,10 +103,7 @@ export function StoryCanvas({
   args: Args;
 }) {
   const outputs = useMemo(
-    () =>
-      renderDocument(applyArgs(name, example, args), {
-        checkExpressible: false,
-      }),
+    () => renderStory(name, example, args),
     [name, example, args],
   );
   return (
@@ -132,11 +152,7 @@ export function componentMeta(name: string): Meta {
             ctx: { args: Args; parameters: { metExample?: DocExample } },
           ) => {
             const ex = ctx.parameters.metExample ?? base;
-            return (
-              renderDocument(applyArgs(name, ex, ctx.args), {
-                checkExpressible: false,
-              }).react ?? ""
-            );
+            return renderStory(name, ex, ctx.args).react ?? "";
           },
         },
       },

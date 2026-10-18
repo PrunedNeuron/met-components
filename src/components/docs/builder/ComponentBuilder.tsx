@@ -5,6 +5,7 @@ import type { DocExample } from "../descriptors/types";
 import { componentInfo } from "../model/contractIndex";
 import type { DocNode } from "../model/docNode";
 import { listNodes, type NodePath, nodeAt, pathKey } from "../model/edit";
+import { parseDokuWiki } from "../model/parse";
 import { renderSource } from "../model/pipeline";
 import { CodePanel } from "./CodePanel";
 import { Preview } from "./Preview";
@@ -196,6 +197,10 @@ export function Example({
     }
   }, [example, of]);
   const [editing, setEditing] = useState(false);
+  const firstComponent = useMemo(
+    () => (resolved ? firstComponentOf(resolved.markup) : undefined),
+    [resolved],
+  );
   if (!resolved) {
     return (
       <p className="mcb-msg mcb-msg--error">
@@ -209,7 +214,7 @@ export function Example({
     name ??
     (DESCRIPTORS[(of ?? "").split("/")[0] ?? ""]
       ? (of ?? "").split("/")[0]
-      : firstComponentOf(resolved.markup)) ??
+      : firstComponent) ??
     "";
   if (editing && owner) {
     return (
@@ -280,9 +285,11 @@ function StaticExample({
   );
 }
 
+/** Parsing alone names the first component - no need for the whole
+ * render pipeline (compile, print, JSX) that renderSource() runs. */
 function firstComponentOf(markup: string): string | undefined {
-  const out = renderSource(markup);
-  return out.doc ? listNodes(out.doc)[0]?.node.name : undefined;
+  const parsed = parseDokuWiki(markup);
+  return parsed.ok ? listNodes(parsed.doc)[0]?.node.name : undefined;
 }
 
 export { nodeAt };

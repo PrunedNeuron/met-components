@@ -113,15 +113,18 @@ export function customElementTags(): string[] {
   return tags;
 }
 
-/** contract name for a `met-*` or alias tag, if any. */
+const NAME_BY_TAG = new Map<string, string>(
+  componentContracts.flatMap((contract) =>
+    [contract.tag, ...(contract.aliases ?? [])].map(
+      (tag) => [tag, contract.name] as [string, string],
+    ),
+  ),
+);
+
+/** contract name for a `met-*` or alias tag, if any. Called for every
+ * element node the printers and the preview mount walk. */
 export function nameForTag(tag: string): string | undefined {
-  const lower = tag.toLowerCase();
-  for (const contract of componentContracts) {
-    if (contract.tag === lower || contract.aliases?.includes(lower)) {
-      return contract.name;
-    }
-  }
-  return undefined;
+  return NAME_BY_TAG.get(tag.toLowerCase());
 }
 
 export function securityOf(
