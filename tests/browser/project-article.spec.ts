@@ -10,6 +10,12 @@ import { expect, type Page, test } from "@playwright/test";
  * for the fixture this exercises.
  */
 
+/** Waits until `<met-tabs>` has enhanced (rendered its tablist), so a
+ * measurement never races the component's lazy upgrade. */
+async function waitForTabs(page: Page, selector: string): Promise<void> {
+  await expect(page.locator(selector)).toHaveAttribute("data-enhanced", "");
+}
+
 async function noHorizontalOverflow(page: Page): Promise<number> {
   return page.evaluate(
     () =>
@@ -140,6 +146,7 @@ test.describe('<met-project layout="article">', () => {
     // Both divider lines <met-tabs> owns - its own top border, and Tabs'
     // own internal tablist bottom border - genuinely span the card's
     // full width, not just exist as a 1px line somewhere inside it.
+    await waitForTabs(page, "#tabs");
     const dividerGeometry = await page.evaluate(() => {
       const projectRect = (
         document.querySelector("met-project#article") as Element
@@ -302,6 +309,7 @@ test.describe('<met-project layout="article"> - real DokuWiki-generated structur
     await page.setViewportSize({ width: 1440, height: 1200 });
     await page.goto("/project-article.html");
     await page.locator("met-project#article-dokuwiki").scrollIntoViewIfNeeded();
+    await waitForTabs(page, "#dokuwiki-tabs");
     expect(await noHorizontalOverflow(page)).toBe(0);
 
     const geometry = await page.evaluate(() => {
@@ -383,6 +391,7 @@ test.describe('<met-project layout="article"> - real DokuWiki-generated structur
     page,
   }) => {
     await page.goto("/project-article.html");
+    await waitForTabs(page, "#dokuwiki-tabs");
     const paddingInline = await page
       .locator("#dokuwiki-tabs")
       .evaluate(
@@ -407,6 +416,7 @@ test.describe('<met-project layout="article"> - real DokuWiki-generated structur
   }) => {
     await page.setViewportSize({ width: 1440, height: 1200 });
     await page.goto("/project-article.html");
+    await waitForTabs(page, "#dokuwiki-tabs");
     const innerText = page.locator("#dokuwiki-inner-text");
     const box = await innerText.boundingBox();
     expect(box).not.toBeNull();
@@ -444,6 +454,7 @@ test.describe('<met-project layout="box">', () => {
     await page.goto("/project.html");
     const heading = page.locator("#box-heading");
     const tabs = page.locator("#box-tabs");
+    await waitForTabs(page, "#box-tabs");
     await expect(heading).not.toHaveCSS("border-bottom-width", "1px");
     await expect(heading).toHaveCSS("padding-left", "0px");
     // Tabs keeps its own default (variant="soft"'s own zeroed) inline
