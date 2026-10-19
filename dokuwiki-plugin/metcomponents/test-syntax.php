@@ -2274,6 +2274,28 @@ try {
     }
 }
 
+// Only URLs that name their exact bytes may be cached as immutable. The
+// loader and the stylesheet keep fixed file names (the server ignores
+// their ?v= query), so an old ?v= URL returns new bytes after a deploy.
+echo "\n.htaccess cache rules\n";
+$htaccess = (string) file_get_contents(DOKU_PLUGIN . 'metcomponents/.htaccess');
+preg_match_all('#<(If|ElseIf) "([^"]+)">\s*Header set Cache-Control "([^"]+)"#', $htaccess, $cacheRules, PREG_SET_ORDER);
+$immutableFixedName = false;
+$fixedNameRevalidated = false;
+foreach ($cacheRules as [, , $condition, $value]) {
+    if (str_contains($condition, 'met-components')) {
+        $immutableFixedName = $immutableFixedName || str_contains($value, 'immutable') || str_contains($value, 'max-age=3');
+        $fixedNameRevalidated = $fixedNameRevalidated || $value === 'no-cache';
+    }
+}
+$chunksImmutable = (bool) array_filter($cacheRules, static fn(array $rule): bool => str_contains($rule[2], '(chunks|mathjax-fonts)') && str_contains($rule[3], 'immutable'));
+if ($chunksImmutable && $fixedNameRevalidated && !$immutableFixedName) {
+    echo "  PASS  content-hashed chunks are immutable; the fixed-name loader and stylesheet are revalidated\n";
+} else {
+    $failures++;
+    echo "  FAIL  content-hashed chunks are immutable; the fixed-name loader and stylesheet are revalidated\n";
+}
+
 echo "\ncomponent metadata, module preloads and content-hashed versions\n";
 $metadataOf = static function (string $wikitext): array {
     $renderer = new Doku_Renderer_metadata();

@@ -323,7 +323,7 @@ What each response may be cached as, and why that is safe:
 | --- | --- | --- |
 | Wiki pages (HTML) | not at all - DokuWiki sends `no-store` | edits and new releases show on the next page view |
 | `dist/chunks/*`, `dist/mathjax-fonts/*` | one year, `immutable` (the plugin's `.htaccess`) | their file names carry a hash of their content |
-| `dist/met-components.js`, `.css` | one year, `immutable`, when requested as `?v=<hash>` | every page refers to them by `?v=` with their content hash (`dist/asset-map.json`), so a change is a new URL |
+| `dist/met-components.js`, `.css` | revalidated on every use (`no-cache`; a `304` while unchanged) | their file names are fixed and their bytes change with each release; the server ignores the `?v=<hash>` pages add (`dist/asset-map.json`), so an old `?v=` URL returns the new bytes after a deploy and must never be stored as immutable |
 | runtime config (`ajax.php?call=metcomponents_config`) | revalidated every time (`no-cache`) | pages inline the config instead; this endpoint is only for other embeddings |
 
 The deployment must provide:

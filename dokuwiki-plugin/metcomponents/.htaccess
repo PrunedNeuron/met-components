@@ -1,16 +1,21 @@
-# Long-lived browser caching for the built bundle (dist/), which is safe
-# because no URL here ever names different content:
+# Browser caching for the built bundle (dist/):
 #  - component chunks and MathJax fonts carry their content hash in their
-#    file name (vite.config.ts);
-#  - the loader and the stylesheet keep fixed names but every page refers
-#    to them as ?v=<content hash> (action.php, dist/asset-map.json).
-# Pages themselves are not cached (DokuWiki sends them no-store), so a new
-# release is picked up on the next page view, and a deploy keeps the
-# previous release's chunks for pages opened before it
+#    file name (vite.config.ts), so a URL never names different bytes:
+#    cached for a year, never revalidated;
+#  - the loader and the stylesheet keep fixed file names whose bytes change
+#    with every release. Pages request them as ?v=<content hash>
+#    (action.php, dist/asset-map.json), but the server ignores the query,
+#    so an old ?v= URL returns the new bytes after a deploy: they are
+#    revalidated on every use instead (a 304 while unchanged).
+# Pages themselves are not cached (DokuWiki sends them no-store), and a
+# deploy keeps the previous release's chunks for pages opened before it
 # (scripts/deploy-university.sh). Needs mod_headers and AllowOverride
 # FileInfo; without them the server's defaults simply apply.
 <IfModule mod_headers.c>
-  <If "%{REQUEST_URI} =~ m#/dist/(chunks|mathjax-fonts)/# || (%{REQUEST_URI} =~ m#/dist/met-components\.(js|css)$# && %{QUERY_STRING} =~ /^v=[0-9a-f]/)">
+  <If "%{REQUEST_URI} =~ m#/dist/(chunks|mathjax-fonts)/#">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </If>
+  <ElseIf "%{REQUEST_URI} =~ m#/dist/met-components\.(js|css)$#">
+    Header set Cache-Control "no-cache"
+  </ElseIf>
 </IfModule>
