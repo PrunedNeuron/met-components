@@ -1,0 +1,16 @@
+# Long-lived browser caching for the built bundle (dist/), which is safe
+# because no URL here ever names different content:
+#  - component chunks and MathJax fonts carry their content hash in their
+#    file name (vite.config.ts);
+#  - the loader and the stylesheet keep fixed names but every page refers
+#    to them as ?v=<content hash> (action.php, dist/asset-map.json).
+# Pages themselves are not cached (DokuWiki sends them no-store), so a new
+# release is picked up on the next page view, and a deploy keeps the
+# previous release's chunks for pages opened before it
+# (scripts/deploy-university.sh). Needs mod_headers and AllowOverride
+# FileInfo; without them the server's defaults simply apply.
+<IfModule mod_headers.c>
+  <If "%{REQUEST_URI} =~ m#/dist/(chunks|mathjax-fonts)/# || (%{REQUEST_URI} =~ m#/dist/met-components\.(js|css)$# && %{QUERY_STRING} =~ /^v=[0-9a-f]/)">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </If>
+</IfModule>
