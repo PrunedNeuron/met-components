@@ -343,3 +343,14 @@ met-card > img[slot="met-fallback"] {
   block-size: var(--met-card-image-height, 200px);
   object-fit: cover;
 }
+
+/* Display math is a centered block with its own margins once typeset
+   (Math.css .met-math--display). Reserving that box before the upgrade -
+   with about the height of a one-line formula holding a fraction; real
+   formulas range from a plain line to a matrix - keeps most of the text
+   after it in place. */
+met-math[display]:not([display="false"], [display="0"], [display="no"]):not(:defined) {
+  display: block;
+  margin: 1.25rem 0;
+  min-block-size: 2.5em;
+}
