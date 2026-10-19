@@ -59,12 +59,17 @@ export function updateSheet(key: string, css: string): CSSStyleSheet {
  * RichCaption.tsx and Math.tsx.
  */
 export function adoptIntoShadowRoot(node: Node, sheet: CSSStyleSheet): void {
-  const root = node.getRootNode();
+  let root = node.getRootNode();
   // Light-DOM components (no shadow root, e.g. `<met-table>`) live in the
-  // document itself, so their math CSS must be adopted there.
-  if (!(root instanceof ShadowRoot) && !(root instanceof Document)) return;
-  if (!Array.isArray(root.adoptedStyleSheets)) return;
-  if (!root.adoptedStyleSheets.includes(sheet)) {
-    root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+  // document itself, so their math CSS must be adopted there - also while
+  // detached, so content typeset off-page is styled once it is reinserted.
+  if (!(root instanceof ShadowRoot) && !(root instanceof Document)) {
+    if (!node.ownerDocument) return;
+    root = node.ownerDocument;
+  }
+  const target = root as ShadowRoot | Document;
+  if (!Array.isArray(target.adoptedStyleSheets)) return;
+  if (!target.adoptedStyleSheets.includes(sheet)) {
+    target.adoptedStyleSheets = [...target.adoptedStyleSheets, sheet];
   }
 }

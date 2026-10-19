@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   enhanceRichDom,
   mightContainMath,
+  postProcess,
   RichText,
   sanitizeRichText,
 } from "./RichText";
@@ -137,12 +138,105 @@ describe("enhanceRichDom efficiency and stale typesetting", () => {
     closest.mockRestore();
   });
 
-  it("does not typeset an element that left the page before the engine loaded", async () => {
+  it("typesets content that is detached while the engine loads, so a reinserted element shows math", async () => {
     typeset.mockClear();
     const el = cell("$x$");
     enhanceRichDom(el);
     el.remove();
+    await vi.waitFor(() => expect(typeset).toHaveBeenCalledTimes(1));
+    document.body.append(el);
     await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(typeset).toHaveBeenCalledTimes(1);
+  });
+
+  it("a re-scan with no raw math left does not cancel the pending typeset", async () => {
+    typeset.mockClear();
+    const el = cell("$x$");
+    enhanceRichDom(el);
+    enhanceRichDom(cell("plain"));
+    typesetAgainWithoutMath(el);
+    await vi.waitFor(() => expect(typeset).toHaveBeenCalledTimes(1));
+  });
+});
+
+/** Mimics the post-typesetting pass: same element, no raw delimiters. */
+function typesetAgainWithoutMath(el: HTMLElement): void {
+  el.innerHTML = "<mjx-container>x</mjx-container>";
+  enhanceRichDom(el);
+}
+
+describe("postProcess invalidates pending typesetting on content replacement", () => {
+  /**
+   * Resolves once the engine has processed everything queued so far: a
+   * control element typeset last is only reached after every earlier call
+   * has been checked against its generation.
+   */
+  async function settle(): Promise<void> {
+    const control = cell("$c$");
+    postProcess(control, "$c$");
+    await vi.waitFor(() =>
+      expect(typeset.mock.calls.some(([el]) => el === control)).toBe(true),
+    );
+    typeset.mock.calls.splice(
+      typeset.mock.calls.findIndex(([el]) => el === control),
+      1,
+    );
+  }
+
+  it("math replaced by plain text is never typeset", async () => {
+    typeset.mockClear();
+    const el = cell("$x$");
+    postProcess(el, "$x$");
+    el.innerHTML = "plain";
+    postProcess(el, "plain");
+    await settle();
     expect(typeset).not.toHaveBeenCalled();
+  });
+
+  it("math replaced by other math typesets only the newest content", async () => {
+    typeset.mockClear();
+    const el = cell("$a$");
+    postProcess(el, "$a$");
+    el.innerHTML = "$b$";
+    postProcess(el, "$b$");
+    await settle();
+    expect(typeset).toHaveBeenCalledTimes(1);
+    expect(typeset.mock.calls[0]?.[0]).toBe(el);
+  });
+
+  it("repeated replacements settle on the last content only", async () => {
+    typeset.mockClear();
+    const el = cell("");
+    for (const html of ["$a$", "plain", "$c$", "text", "$e$"]) {
+      el.innerHTML = html;
+      postProcess(el, html);
+    }
+    await settle();
+    expect(typeset).toHaveBeenCalledTimes(1);
+  });
+
+  it("a replacement while detached cancels the earlier content", async () => {
+    typeset.mockClear();
+    const el = cell("$x$");
+    postProcess(el, "$x$");
+    el.remove();
+    el.innerHTML = "plain";
+    postProcess(el, "plain");
+    document.body.append(el);
+    await settle();
+    expect(typeset).not.toHaveBeenCalled();
+  });
+
+  it("generations are per element", async () => {
+    typeset.mockClear();
+    const a = cell("$a$");
+    const b = cell("$b$");
+    postProcess(a, "$a$");
+    postProcess(b, "$b$");
+    b.innerHTML = "plain";
+    postProcess(b, "plain");
+    await settle();
+    expect(typeset).toHaveBeenCalledTimes(1);
+    expect(typeset.mock.calls[0]?.[0]).toBe(a);
   });
 });
