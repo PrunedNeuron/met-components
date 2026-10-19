@@ -959,6 +959,12 @@
 .met-tabs__wrapper[data-transition="slide"] ::slotted(met-tab) {
   animation-name: met-tabs-slide-in;
 }
+/* The panel already on screen when the component first paints (the
+   pre-upgrade strip showed it) is not "appearing" - no entrance. See
+   `INITIAL_PANEL_ATTR` in Tabs.tsx. */
+.met-tabs__wrapper ::slotted(met-tab[data-met-initial]) {
+  animation-name: none;
+}
 
 @keyframes met-tabs-fade-in {
   from {

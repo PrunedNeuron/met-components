@@ -839,7 +839,59 @@ echo "\nsyntax/flow.php genuine nested DokuWiki flow content (<met-tabs>/<met-ta
 assertRenders(
     'a Tabs container opens a scope and nested tabs render inside it, in order',
     "<met tabs label=\"CORSIPP project reports\">\n<met tab id=\"abstract\" label=\"Abstract\">\ntext one\n</met>\n<met tab id=\"2025\" label=\"2025\">\ntext two\n</met>\n</met>",
-    '<met-tabs label="CORSIPP project reports"><met-tab id="abstract" label="Abstract">',
+    '<met-tabs label="CORSIPP project reports" data-met-preview><div data-met-tabs-preview aria-hidden="true"><span data-active>Abstract</span><span>2025</span></div><met-tab id="abstract" label="Abstract" data-met-initial>',
+);
+
+echo "\n<met-tabs> pre-upgrade tab strip (annotateTabsPreviews)\n";
+
+$tabsWiki = static function (string $tabsAttrs, array $tabs): string {
+    $wiki = "<met tabs$tabsAttrs>\n";
+    foreach ($tabs as $attrs) {
+        $wiki .= "<met tab$attrs>\nbody\n</met>\n";
+    }
+    return renderWiki($wiki . '</met>');
+};
+assertHtml(
+    'the authored active tab is the initial one and is marked in the strip',
+    $tabsWiki(' active="b"', [' id="a" label="A"', ' id="b" label="B &amp; C"']),
+    ['<span>A</span><span data-active>B &amp;amp; C</span></div>', '<met-tab id="b" label="B &amp;amp; C" data-met-initial>'],
+    ['<met-tab id="a" label="A" data-met-initial>'],
+    false,
+);
+assertHtml(
+    'a disabled or unknown active falls back to the first enabled tab; disabled tabs are marked',
+    $tabsWiki(' active="a"', [' id="a" label="A" disabled', ' id="b" label="B"', ' id="c" label="C" disabled="false"']),
+    ['<span data-disabled>A</span><span data-active>B</span><span>C</span>', '<met-tab id="b" label="B" data-met-initial>'],
+    [],
+    false,
+);
+foreach ([
+    'a single tab' => ['', [' id="a" label="A"']],
+    'a duplicate id' => ['', [' id="a" label="A"', ' id="a" label="B"']],
+    'a missing id' => ['', [' id="a" label="A"', ' label="B"']],
+    'a blank label' => ['', [' id="a" label="A"', ' id="b" label="  "']],
+    'every tab disabled' => ['', [' id="a" label="A" disabled', ' id="b" label="B" disabled']],
+    'a vertical strip' => [' orientation="vertical"', [' id="a" label="A"', ' id="b" label="B"']],
+] as $case => [$tabsAttrs, $tabs]) {
+    assertHtml(
+        "no pre-upgrade strip (stacked fallback) for $case, which the component would also reject or lay out differently",
+        $tabsWiki($tabsAttrs, $tabs),
+        ['<h3 data-met-tab-fallback-heading>A</h3>'],
+        ['data-met-tabs-preview', 'data-met-preview', 'data-met-initial'],
+        false,
+    );
+}
+assertHtml(
+    'nested tab sets each get their own strip from their own direct tabs',
+    renderWiki("<met tabs>\n<met tab id=\"o1\" label=\"Outer 1\">\n<met tabs>\n<met tab id=\"i1\" label=\"Inner 1\">\nx\n</met>\n<met tab id=\"i2\" label=\"Inner 2\">\ny\n</met>\n</met>\n</met>\n<met tab id=\"o2\" label=\"Outer 2\">\nz\n</met>\n</met>"),
+    [
+        '<span data-active>Outer 1</span><span>Outer 2</span></div>',
+        '<span data-active>Inner 1</span><span>Inner 2</span></div>',
+        '<met-tab id="o1" label="Outer 1" data-met-initial>',
+        '<met-tab id="i1" label="Inner 1" data-met-initial>',
+    ],
+    ['<met-tab id="o2" label="Outer 2" data-met-initial>'],
+    false,
 );
 
 assertRenders(

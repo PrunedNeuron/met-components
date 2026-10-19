@@ -983,8 +983,76 @@ class Compiler {
         ]),
       ];
     }
+    if (n.name === "tabs") {
+      const preview = tabsPreview(n.attrs, inner);
+      if (preview) {
+        return [
+          el(
+            tag,
+            [...safeAttrs(n.name, n.attrs), ["data-met-preview", null]],
+            [preview, ...inner],
+          ),
+        ];
+      }
+    }
     return [el(tag, safeAttrs(n.name, n.attrs), inner)];
   }
+}
+
+/**
+ * `<met-tabs>`'s pre-upgrade tab strip, and the `data-met-initial` mark on
+ * the tab it opens first - inc/component.php annotateTabsPreviews(), which
+ * has the full rationale. `null` (plain stacked fallback) when the
+ * component would reject the tab set or the strip is vertical.
+ */
+function tabsPreview(
+  tabsAttrs: Record<string, string>,
+  children: HNode[],
+): HElement | null {
+  const attr = (node: HElement, name: string) =>
+    node.attrs.find(([key]) => key === name)?.[1] ?? undefined;
+  const tabs = children.filter(
+    (c): c is HElement => c.type === "element" && c.tag === "met-tab",
+  );
+  if (
+    tabs.length < 2 ||
+    (tabsAttrs.orientation ?? "").trim().toLowerCase() === "vertical"
+  ) {
+    return null;
+  }
+  const ids = new Set<string>();
+  const enabled: HElement[] = [];
+  for (const tab of tabs) {
+    const id = attr(tab, "id") ?? "";
+    if (id === "" || ids.has(id) || (attr(tab, "label") ?? "").trim() === "")
+      return null;
+    ids.add(id);
+    const disabled = attr(tab, "disabled");
+    if (disabled === undefined || !boolAttr(disabled ?? "")) enabled.push(tab);
+  }
+  const initial =
+    enabled.find((tab) => attr(tab, "id") === tabsAttrs.active) ?? enabled[0];
+  if (!initial) return null;
+  initial.attrs.push(["data-met-initial", null]);
+  return el(
+    "div",
+    [
+      ["data-met-tabs-preview", null],
+      ["aria-hidden", "true"],
+    ],
+    tabs.map((tab) =>
+      el(
+        "span",
+        [
+          ...(tab === initial ? [["data-active", null] as [string, null]] : []),
+          ...(enabled.includes(tab)
+            ? []
+            : [["data-disabled", null] as [string, null]]),
+        ],
+        [txt(attr(tab, "label") ?? "")],
+      ),
+    ),
+  );
 }
 
 function formatDelims(format: string): [string, string] {

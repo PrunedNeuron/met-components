@@ -430,7 +430,10 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
             $tag = metcomponents_component_manifest::outputTag($data['name']);
             $parsedAttrs = metcomponents_component_manifest::parseAttrs($data['attrs']);
             $safeAttrs = metcomponents_component_manifest::buildSafeAttrString($data['name'], $parsedAttrs);
-            $renderer->doc .= '<' . $tag . $safeAttrs . '>';
+            // The tab its `<met-tabs>` opens first, shown alone before the
+            // upgrade - see annotateTabsPreviews().
+            $initial = !empty($data['initial']) ? ' data-met-initial' : '';
+            $renderer->doc .= '<' . $tag . $safeAttrs . $initial . '>';
 
             // The server-rendered no-JS/progressive-enhancement fallback
             // heading (TABS.md §4): emitted here, not by client JS, so it

@@ -179,6 +179,13 @@ function onLoadFailed(tagName: string, err: unknown): void {
     console.error(
       `met-components: could not load <${tagName}> after ${attempt} attempts - it stays in its unenhanced form until the page is reloaded. ${reason}`,
     );
+    // Ends <met-tabs>' pre-upgrade look (fallback.css) now rather than
+    // when its CSS timeout runs out: the stacked fallback is final.
+    for (const el of document.querySelectorAll(
+      `${tagName}[data-met-preview]`,
+    )) {
+      el.removeAttribute("data-met-preview");
+    }
     return;
   }
   console.warn(

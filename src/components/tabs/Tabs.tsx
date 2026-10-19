@@ -1,4 +1,11 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { ChevronLeft, ChevronRight } from "../../shared/icons";
 import {
   resolveNextActive,
@@ -12,6 +19,9 @@ import {
 } from "./useTabsChildren";
 import { measureTabsOverflow, useTabsOverflow } from "./useTabsOverflow";
 import { useTabsUrlSync } from "./useTabsUrlSync";
+
+/** Marks the panel shown at the enhanced component's first paint - see the light-DOM mutation effect. */
+const INITIAL_PANEL_ATTR = "data-met-initial";
 
 export type TabsProps = {
   /** Accessible name for the tab list. Falls back to a generic label when omitted - real project pages should author an explicit one. */
@@ -583,17 +593,37 @@ export function Tabs({
     });
   }, [tabs, authoredActive, validation.valid, syncUrl]);
 
+  const paintedEnhancedRef = useRef(false);
   // Light-DOM mutation - toggles hidden/inert/ARIA on the actual <met-tab>
   // hosts, imperatively, never touching their own children (TABS.md §5).
+  //
+  // Also `data-met-initial`: the panel showing when the enhanced component
+  // first paints is already on screen (the server-rendered pre-upgrade
+  // strip showed it - fallback.css), so it must not play the panel
+  // `transition` as if it had just appeared (Tabs.css skips it for this
+  // attribute). Whatever is active until that first paint - including a
+  // deep link resolved by useTabsUrlSync before it - gets the mark, a
+  // panel loses it once hidden, so switching back to it animates.
   useLayoutEffect(() => {
     if (!state.enhanced) {
       for (const tab of tabs) resetTabToFallback(tab.element);
       return;
     }
     for (const tab of tabs) {
-      applyEnhancedTabState(tab.element, tab.id === state.activeId);
+      const isActive = tab.id === state.activeId;
+      applyEnhancedTabState(tab.element, isActive);
+      if (!isActive) tab.element.removeAttribute(INITIAL_PANEL_ATTR);
+      else if (!paintedEnhancedRef.current)
+        tab.element.setAttribute(INITIAL_PANEL_ATTR, "");
     }
   }, [tabs, state.enhanced, state.activeId]);
+  useEffect(() => {
+    if (!state.enhanced || paintedEnhancedRef.current) return;
+    const frame = requestAnimationFrame(() => {
+      paintedEnhancedRef.current = true;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [state.enhanced]);
 
   // Dispatches `met-tabs-change` for whichever activation most recently
   // changed `state.activeId` - declared AFTER the light-DOM mutation effect
@@ -764,9 +794,17 @@ export function Tabs({
   // `data-enhanced` - a cheap, useful hook for tests/CSS transition-in
   // effects (see Tabs.stateTransition.ts's own file and this component's
   // own header comment).
+  //
+  // `data-met-preview` (the server-rendered pre-upgrade strip, see
+  // fallback.css) is dropped as soon as this instance has decided: once
+  // enhanced, or straight away when the tab set is rejected - the stacked
+  // fallback then shows at once rather than when the CSS timeout expires.
   useLayoutEffect(() => {
     hostEl?.toggleAttribute("data-enhanced", state.enhanced);
-  }, [hostEl, state.enhanced]);
+    if (state.enhanced || !validation.valid) {
+      hostEl?.removeAttribute("data-met-preview");
+    }
+  }, [hostEl, state.enhanced, validation.valid]);
 
   // Keeps the active tab's own button visible in an overflowing strip
   // (TABS.md §7's `scroll-active`). `{ block: "nearest" }` alongside

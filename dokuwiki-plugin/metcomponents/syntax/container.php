@@ -347,6 +347,13 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
                 $renderer->doc .= '<' . $tag . $safeAttrs . '><div class="table"><table class="inline">';
                 return true;
             }
+            if (!empty($data['preview']) && is_array($data['preview'])) {
+                // `<met-tabs>`'s pre-upgrade strip - see
+                // annotateTabsPreviews() and fallback.css.
+                $renderer->doc .= '<' . $tag . $safeAttrs . ' data-met-preview>'
+                    . metcomponents_component_manifest::tabsPreviewHtml($data['preview']);
+                return true;
+            }
             $renderer->doc .= '<' . $tag . $safeAttrs . '>';
         } elseif ($data['state'] === DOKU_LEXER_EXIT) {
             if (!empty($data['stray'])) {

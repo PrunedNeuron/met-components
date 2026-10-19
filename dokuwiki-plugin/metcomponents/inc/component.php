@@ -670,6 +670,116 @@ final class metcomponents_component_manifest
         }
     }
 
+    /**
+     * Annotates each valid `<met-tabs>` with what its pre-upgrade tab strip
+     * shows (`preview`: one entry per tab, in order) and marks the tab
+     * `<met-tabs>` will open first (`initial`) - so the page's first paint
+     * can already look like the enhanced component instead of a stack of
+     * sections (see fallback.css). Runs on the finished instruction list
+     * (PARSER_HANDLER_DONE), the one point where a `<met-tabs>` opening
+     * instruction can see all of its tabs; the result is cached with the
+     * instructions.
+     *
+     * Mirrors what the browser does once `<met-tabs>` upgrades
+     * (src/components/tabs/Tabs.tsx validateTabs() and
+     * Tabs.stateTransition.ts resolveNextActive()): the direct `<met-tab>`
+     * children as emitted - id, label, disabled - must form a valid set
+     * (two or more, every id present and unique, every label non-blank, at
+     * least one enabled), and the first tab is the authored `active` one
+     * when it names an enabled tab, else the first enabled tab. Nothing is
+     * annotated when the set would be rejected or the strip is vertical, so
+     * those keep the plain stacked fallback. The docs compiler
+     * (src/components/docs/model/compile.ts) emits the same markup.
+     */
+    public static function annotateTabsPreviews(array &$calls): void
+    {
+        $open = [];
+        foreach ($calls as $i => $call) {
+            if (($call[0] ?? null) !== 'plugin') {
+                continue;
+            }
+            [$plugin, $data, $state] = $call[1] + [null, [], null];
+            if (!in_array($plugin, self::SCOPE_PLUGINS, true) || !is_array($data)) {
+                continue;
+            }
+            if ($state === DOKU_LEXER_ENTER) {
+                $valid = (bool) ($data['valid'] ?? true);
+                if ($valid && $plugin === 'metcomponents_flow' && ($data['name'] ?? '') === 'tab') {
+                    // The nearest EMITTED ancestor: an invalid wrapper
+                    // renders no tag, so its tabs are the outer
+                    // container's direct children in the page.
+                    for ($f = count($open) - 1; $f >= 0 && !$open[$f]['valid']; $f--);
+                    if ($f >= 0 && $open[$f]['tabs'] !== null) {
+                        $open[$f]['tabs'][] = ['index' => $i, 'attrs' => self::parseAttrs((string) ($data['attrs'] ?? ''))];
+                    }
+                }
+                $isTabs = $valid && $plugin === 'metcomponents_container' && ($data['name'] ?? '') === 'tabs';
+                $open[] = ['index' => $i, 'valid' => $valid, 'tabs' => $isTabs ? [] : null];
+            } elseif ($state === DOKU_LEXER_EXIT) {
+                $frame = array_pop($open);
+                if ($frame === null || $frame['tabs'] === null) {
+                    continue;
+                }
+                $tabsAttrs = self::parseAttrs((string) ($calls[$frame['index']][1][1]['attrs'] ?? ''));
+                $preview = self::tabsPreview($tabsAttrs, $frame['tabs']);
+                if ($preview === null) {
+                    continue;
+                }
+                $calls[$frame['index']][1][1]['preview'] = $preview['labels'];
+                $calls[$preview['initial']][1][1]['initial'] = true;
+            }
+        }
+    }
+
+    /**
+     * @param array<string, string> $tabsAttrs
+     * @param list<array{index: int, attrs: array<string, string>}> $tabs
+     * @return array{labels: list<array{label: string, active: bool, disabled: bool}>, initial: int}|null
+     */
+    private static function tabsPreview(array $tabsAttrs, array $tabs): ?array
+    {
+        if (count($tabs) < 2 || strtolower(trim($tabsAttrs['orientation'] ?? '')) === 'vertical') {
+            return null;
+        }
+        $seen = [];
+        $enabled = [];
+        foreach ($tabs as $n => $tab) {
+            $id = $tab['attrs']['id'] ?? '';
+            if ($id === '' || isset($seen[$id]) || trim($tab['attrs']['label'] ?? '') === '') {
+                return null;
+            }
+            $seen[$id] = $n;
+            if (!isset($tab['attrs']['disabled']) || !self::boolAttr($tab['attrs']['disabled'])) {
+                $enabled[$id] = $n;
+            }
+        }
+        if ($enabled === []) {
+            return null;
+        }
+        $initial = $enabled[$tabsAttrs['active'] ?? ''] ?? reset($enabled);
+        $labels = [];
+        foreach ($tabs as $n => $tab) {
+            $labels[] = [
+                'label' => $tab['attrs']['label'],
+                'active' => $n === $initial,
+                'disabled' => !in_array($n, $enabled, true),
+            ];
+        }
+        return ['labels' => $labels, 'initial' => $tabs[$initial]['index']];
+    }
+
+    /** The pre-upgrade tab strip for annotateTabsPreviews()' `preview`. */
+    public static function tabsPreviewHtml(array $labels): string
+    {
+        $html = '<div data-met-tabs-preview aria-hidden="true">';
+        foreach ($labels as $tab) {
+            $html .= '<span' . ($tab['active'] ? ' data-active' : '') . ($tab['disabled'] ? ' data-disabled' : '') . '>'
+                . htmlspecialchars((string) $tab['label'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                . '</span>';
+        }
+        return $html . '</div>';
+    }
+
     /** Run-time-only (never stored in the Handler's per-parse status bag,
      * unlike OPEN_SCOPE_STACK_KEY above - this is a render()-phase concern,
      * not a handle()-phase one) scratch stack of saved `$renderer->doc`

@@ -58,6 +58,7 @@ class action_plugin_metcomponents extends ActionPlugin
         }
         require_once __DIR__ . '/inc/component.php';
         metcomponents_component_manifest::repairUnclosedScopes($handler->calls);
+        metcomponents_component_manifest::annotateTabsPreviews($handler->calls);
     }
 
     public function injectAssets(Event $event): void
@@ -130,6 +131,15 @@ class action_plugin_metcomponents extends ActionPlugin
             'defer' => 'defer',
             '_data' => '',
         ];
+
+        // Without JavaScript nothing will ever upgrade `<met-tabs>`, so its
+        // pre-upgrade look (fallback.css: a tab strip over one panel, held
+        // by CSS animations) must not even start - readers get every
+        // panel stacked under its own heading, as before.
+        $noscript = @file_get_contents(DOKU_PLUGIN . 'metcomponents/inc/noscript.css');
+        if ($noscript !== false) {
+            $event->data['noscript'][] = ['_data' => '<style>' . trim($noscript) . '</style>'];
+        }
     }
 
     /**
