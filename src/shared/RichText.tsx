@@ -122,13 +122,23 @@ const SKIPPED_ANCESTORS =
   "a, code, pre, script, style, mjx-container, .katex, met-math";
 
 function eligibleTextNodes(root: Node): Text[] {
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-    acceptNode(node) {
-      const parent = node.parentElement;
-      if (parent?.closest(SKIPPED_ANCESTORS)) return NodeFilter.FILTER_REJECT;
-      return NodeFilter.FILTER_ACCEPT;
+  const rootElement = root instanceof Element ? root : root.parentElement;
+  if (rootElement?.closest(SKIPPED_ANCESTORS)) return [];
+  // Elements are visited too so a skipped one (rendered math, code, a
+  // link) is rejected with its whole subtree in one step, instead of
+  // testing `closest()` for every text node inside it.
+  const walker = document.createTreeWalker(
+    root,
+    NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+    {
+      acceptNode(node) {
+        if (node.nodeType === Node.TEXT_NODE) return NodeFilter.FILTER_ACCEPT;
+        return (node as Element).matches(SKIPPED_ANCESTORS)
+          ? NodeFilter.FILTER_REJECT
+          : NodeFilter.FILTER_SKIP;
+      },
     },
-  });
+  );
   const nodes: Text[] = [];
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     nodes.push(n as Text);
@@ -171,11 +181,57 @@ function autoLinkifyUrls(textNodes: readonly Text[]): void {
   }
 }
 
-function postProcessWithKatex(el: HTMLElement, html: string): void {
+/**
+ * A per-element generation counter. Every content replacement bumps it,
+ * and an engine that finishes loading only typesets if its generation is
+ * still current - so a slow engine never typesets (or tags with an old
+ * source) content that has since been replaced, including by text with no
+ * math at all. Detached elements are still typeset while current: their
+ * content is what the page will show if they are reinserted, and no caller
+ * re-runs typesetting on reconnect.
+ */
+const typesetGeneration = new WeakMap<HTMLElement, number>();
+function nextGeneration(el: HTMLElement): number {
+  const generation = (typesetGeneration.get(el) ?? 0) + 1;
+  typesetGeneration.set(el, generation);
+  return generation;
+}
+function isCurrent(el: HTMLElement, generation: number): boolean {
+  return typesetGeneration.get(el) === generation;
+}
+
+/**
+ * One shared import per engine. A rejected load is forgotten so the next
+ * caption retries it instead of reusing the failure.
+ */
+let katexRenderer: Promise<typeof import("katex/contrib/auto-render")> | null =
+  null;
+let mathJaxEngine: Promise<typeof import("./mathjax/engine")> | null = null;
+function loadKatexRenderer() {
+  katexRenderer ??= import("katex/contrib/auto-render").catch((err) => {
+    katexRenderer = null;
+    throw err;
+  });
+  return katexRenderer;
+}
+function loadMathJaxEngine() {
+  mathJaxEngine ??= import("./mathjax/engine").catch((err) => {
+    mathJaxEngine = null;
+    throw err;
+  });
+  return mathJaxEngine;
+}
+
+function postProcessWithKatex(
+  el: HTMLElement,
+  html: string,
+  generation: number,
+): void {
   // Loaded dynamically, together - a static import would ship KaTeX's
   // ~1.4MB CSS (embedded font data) even when a caption never needs it.
-  Promise.all([import("katex/contrib/auto-render"), loadKatexCss()]).then(
-    ([{ default: renderMathInElement }, css]) => {
+  Promise.all([loadKatexRenderer(), loadKatexCss()])
+    .then(([{ default: renderMathInElement }, css]) => {
+      if (!isCurrent(el, generation)) return;
       // Adopted before rendering: unstyled KaTeX markup renders as
       // overlapping, garbled sub/superscripts with no usable fallback, so
       // the stylesheet must be in place before the math HTML paints.
@@ -192,16 +248,29 @@ function postProcessWithKatex(el: HTMLElement, html: string): void {
       });
       // Lets a copied caption paste back as real LaTeX - see copyableMath.ts.
       tagRenderedMathWithSources(el, html, ".katex");
-    },
-  );
+    })
+    .catch((err) => {
+      console.warn(
+        `KaTeX: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    });
 }
 
-function postProcessWithMathJax(el: HTMLElement, html: string): void {
+function postProcessWithMathJax(
+  el: HTMLElement,
+  html: string,
+  generation: number,
+): void {
   // Dynamic import so MathJax's core and the configured font (see
   // mathjax/fonts.ts) never ship in a build configured for KaTeX.
-  import("./mathjax/engine")
-    .then(({ renderMathInScope }) => renderMathInScope(el))
+  loadMathJaxEngine()
+    .then(({ renderMathInScope }) =>
+      isCurrent(el, generation)
+        ? renderMathInScope(el, () => isCurrent(el, generation))
+        : null,
+    )
     .then((css) => {
+      if (css === null || !isCurrent(el, generation)) return;
       tagRenderedMathWithSources(el, html, "mjx-container");
       // MathJax's CSS is adaptive (grows as more math is typeset) -
       // updateSheet keeps every shadow root that adopted it in sync on
@@ -216,28 +285,37 @@ function postProcessWithMathJax(el: HTMLElement, html: string): void {
 }
 
 /**
- * Post-processes a rendered string-HTML surface (a sanitized caption, a
- * Carousel slide built imperatively): auto-links bare URLs, then typesets
- * math. Exported for Carousel's own DOM builder
- * (`components/carousel/CarouselSlideView.ts`), which sets sanitized HTML
- * directly rather than through the `RichText` component.
+ * Post-processes a rendered string-HTML surface (a sanitized caption) whose
+ * content was just replaced with `html`: auto-links bare URLs, then
+ * typesets math. Any typesetting still pending for the previous content is
+ * cancelled, even when `html` has no math. Exported for surfaces that set
+ * sanitized HTML directly rather than through the `RichText` component
+ * (`<met-table>`'s caption, see Table.element.ts).
  */
 export function postProcess(el: HTMLElement, html: string): void {
   autoLinkifyUrls(eligibleTextNodes(el));
-  typesetMath(el, html);
+  const generation = nextGeneration(el);
+  if (mightContainMath(html)) startTypeset(el, html, generation);
 }
 
 /**
- * Math-only half of `postProcess`: typesets `$..$`/`$$..$$`/`\(..\)`/
- * `\[..\]` inside `el` in place with whichever engine this build is
- * configured for.
+ * Math-only half of `postProcess` for content that was NOT replaced:
+ * typesets `$..$`/`$$..$$`/`\(..\)`/`\[..\]` inside `el` in place with
+ * whichever engine this build is configured for. Only a call that will
+ * typeset starts a new generation: a re-scan finding no raw math left (the
+ * usual pass right after typesetting) must not make the in-flight call skip
+ * tagging what it just rendered.
  */
 export function typesetMath(el: HTMLElement, html: string): void {
   if (!mightContainMath(html)) return;
+  startTypeset(el, html, nextGeneration(el));
+}
+
+function startTypeset(el: HTMLElement, html: string, generation: number): void {
   if (MATH_FONT) {
-    postProcessWithMathJax(el, html);
+    postProcessWithMathJax(el, html, generation);
   } else {
-    postProcessWithKatex(el, html);
+    postProcessWithKatex(el, html, generation);
   }
 }
 

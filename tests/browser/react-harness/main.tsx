@@ -100,8 +100,35 @@ async function whenUpgraded(root: HTMLElement): Promise<void> {
       ),
   );
   await Promise.all([...tags].map((tag) => customElements.whenDefined(tag)));
-  // Let microtask-batched renders settle.
-  await new Promise((r) => setTimeout(r, 50));
+  await whenSettled(root);
+}
+
+/**
+ * Resolves once nothing under `root` has changed for 100ms (at most 5s):
+ * components finish upgrading in several asynchronous steps (React's first
+ * commit, effects, Tabs' enhancement), so a fixed short delay compared
+ * them mid-way whenever the machine was busy.
+ */
+function whenSettled(root: HTMLElement): Promise<void> {
+  return new Promise((resolve) => {
+    let quiet: ReturnType<typeof setTimeout>;
+    const done = () => {
+      observer.disconnect();
+      clearTimeout(limit);
+      resolve();
+    };
+    const observer = new MutationObserver(() => {
+      clearTimeout(quiet);
+      quiet = setTimeout(done, 100);
+    });
+    observer.observe(root, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+    });
+    quiet = setTimeout(done, 100);
+    const limit = setTimeout(done, 5000);
+  });
 }
 
 function mount(element: ReactElement): HTMLElement {

@@ -133,7 +133,243 @@ wiki-figure[data-met-target-highlight] {
    `allowedChildren`, so this descendant selector stops matching the
    instant the host gets `data-enhanced`). */
 met-tabs:not([data-enhanced]) met-tab + met-tab {
-  margin-top: 1.5em;
-  padding-top: 1.5em;
-  border-top: 1px solid #d0d0d0;
+  margin-top: var(--met-tab-fallback-gap, 1.5em);
+  padding-top: var(--met-tab-fallback-gap, 1.5em);
+  border-top: var(--met-tab-fallback-rule, 1px solid #d0d0d0);
+}
+
+/* ---- <met-tabs>' pre-upgrade appearance ----
+   A `<met-tabs data-met-preview>` (see annotateTabsPreviews() in
+   component.php) arrives with a server-rendered copy of its tab labels
+   and its initially active `<met-tab data-met-initial>` marked, so the
+   first paint can already look like the enhanced component - the tab
+   strip above the one open panel - instead of a stack of sections that
+   snaps into tabs once the JavaScript arrives.
+
+   Every rule that makes it look that way runs inside a CSS animation
+   with no fill mode, never as a plain declaration: the pending look
+   lasts at most `met-tabs-pending`'s duration and then the plain stacked
+   fallback above returns by itself, so content is never concealed for
+   good when the bootstrap or the Tabs chunk fails to load - no script is
+   needed for that. Enhancement ends it early: `data-enhanced` stops
+   these selectors matching, and Tabs removes `data-met-preview` when it
+   first runs (also when it rejects the tab set). Without JavaScript, a
+   `<noscript>` style from action.php cancels the animations, so no-JS
+   readers always get the stacked sections.
+
+   The strip copies the enhanced component's default geometry (soft
+   variant, auto density - Tabs.css): label padding, the 4px gap, weight
+   500, the 1px divider and the panel gap below it, so the real strip
+   replaces it in place. `container-type` matches the `:host` rule, so
+   `cqi` resolves the same way before and after the upgrade. */
+met-tabs[data-met-preview] {
+  container-type: inline-size;
+}
+met-tabs:not([data-met-preview]) > [data-met-tabs-preview],
+met-tabs[data-enhanced] > [data-met-tabs-preview] {
+  display: none;
+}
+[data-met-tabs-preview] {
+  display: flex;
+  gap: 4px;
+  block-size: 0;
+  overflow: clip;
+  visibility: hidden;
+}
+[data-met-tabs-preview] > * {
+  flex: 0 0 auto;
+  padding-block: clamp(6px, 1.6cqi, 9px);
+  padding-inline: clamp(10px, 2.4cqi, 13px);
+  border-radius: 6px;
+  color: var(--met-color-text-muted, #45454b);
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+}
+[data-met-tabs-preview] > [data-active] {
+  color: var(--met-color-accent, #2f6feb);
+  background: color-mix(in srgb, var(--met-color-accent, #2f6feb) 12%, transparent);
+}
+[data-met-tabs-preview] > [data-disabled] {
+  opacity: 0.5;
+}
+/* Each enabled label is a link to its panel (`#id`), so a reader can switch
+   panels before the component loads - the panel then shows as the
+   `:target` below. Scoped under `met-tabs` so the template's own link
+   colours and underlines (`.dokuwiki a:link`, `a:hover`) do not win. */
+met-tabs[data-met-preview] > [data-met-tabs-preview] > a {
+  color: var(--met-color-text-muted, #45454b);
+  text-decoration: none;
+}
+met-tabs[data-met-preview] > [data-met-tabs-preview] > a[data-active] {
+  color: var(--met-color-accent, #2f6feb);
+}
+met-tabs[data-met-preview] > [data-met-tabs-preview] > a:hover:not([data-active]) {
+  color: color-mix(in srgb, var(--met-color-accent, #2f6feb) 95%, black);
+  background: var(--met-color-surface, #eeeeef);
+}
+met-tabs[data-met-preview] > [data-met-tabs-preview] > a:focus-visible {
+  outline: 2px solid var(--met-color-accent, #2f6feb);
+  outline-offset: 2px;
+}
+
+/* Gated on `:has()` (needed to follow a deep link): a browser without it
+   keeps the plain stacked fallback. */
+@supports selector(:has(*)) {
+  met-tabs[data-met-preview]:not([data-enhanced]) > [data-met-tabs-preview] {
+    animation: met-tabs-pending-strip var(--met-tabs-pending-timeout, 8s);
+  }
+  /* Fallback headings, and every panel but the one that opens first - or
+     the one a URL fragment points at or into (a deep link). */
+  met-tabs[data-met-preview]:not([data-enhanced]) > met-tab > [data-met-tab-fallback-heading],
+  met-tabs[data-met-preview]:not([data-enhanced]) > met-tab:not([data-met-initial], :target, :has(:target)),
+  met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab:not([data-met-initial]):target, > met-tab:not([data-met-initial]) :target)
+    > met-tab[data-met-initial]:not(:target, :has(:target)) {
+    animation: met-tabs-pending-hidden var(--met-tabs-pending-timeout, 8s);
+  }
+  /* The open panel sits right below the strip, as it will once enhanced:
+     no stacked-section separator above it. */
+  met-tabs[data-met-preview]:not([data-enhanced]) > met-tab[data-met-initial]:not(:target, :has(:target)),
+  met-tabs[data-met-preview]:not([data-enhanced]) > met-tab:is(:target, :has(:target)) {
+    animation: met-tabs-pending-open var(--met-tabs-pending-timeout, 8s);
+  }
+  met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab :target, > met-tab:target) > [data-met-tabs-preview] > [data-active] {
+    color: var(--met-color-text-muted, #45454b);
+    background: none;
+  }
+  met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab:nth-of-type(1):target, > met-tab:nth-of-type(1) :target)
+    > [data-met-tabs-preview]
+    > :nth-child(1),
+  met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab:nth-of-type(2):target, > met-tab:nth-of-type(2) :target)
+    > [data-met-tabs-preview]
+    > :nth-child(2),
+  met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab:nth-of-type(3):target, > met-tab:nth-of-type(3) :target)
+    > [data-met-tabs-preview]
+    > :nth-child(3),
+  met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab:nth-of-type(4):target, > met-tab:nth-of-type(4) :target)
+    > [data-met-tabs-preview]
+    > :nth-child(4),
+  met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab:nth-of-type(5):target, > met-tab:nth-of-type(5) :target)
+    > [data-met-tabs-preview]
+    > :nth-child(5),
+  met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab:nth-of-type(6):target, > met-tab:nth-of-type(6) :target)
+    > [data-met-tabs-preview]
+    > :nth-child(6),
+  met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab:nth-of-type(7):target, > met-tab:nth-of-type(7) :target)
+    > [data-met-tabs-preview]
+    > :nth-child(7),
+  met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab:nth-of-type(8):target, > met-tab:nth-of-type(8) :target)
+    > [data-met-tabs-preview]
+    > :nth-child(8) {
+    color: var(--met-color-accent, #2f6feb);
+    background: color-mix(in srgb, var(--met-color-accent, #2f6feb) 12%, transparent);
+  }
+}
+@keyframes met-tabs-pending-strip {
+  from,
+  to {
+    block-size: auto;
+    visibility: visible;
+    overflow: clip;
+    padding-block: clamp(7px, 1.6cqi, 9px);
+    padding-inline: var(--met-tabs-preview-inline, 0px);
+    margin-block-end: var(--met-tabs-panel-gap, 16px);
+    border-block-end: 1px solid
+      color-mix(in srgb, var(--met-color-text, #17171a) 12%, transparent);
+  }
+}
+@keyframes met-tabs-pending-hidden {
+  from,
+  to {
+    block-size: 0;
+    min-block-size: 0;
+    overflow: clip;
+    visibility: hidden;
+    margin-block: 0;
+    padding-block: 0;
+    border-block-width: 0;
+  }
+}
+@keyframes met-tabs-pending-open {
+  from,
+  to {
+    --met-tab-fallback-gap: 0px;
+    --met-tab-fallback-rule: 0 none;
+  }
+}
+
+/* ---- Image components before they upgrade ----
+   The plugin renders each image component's image as a plain child
+   `<img slot="met-fallback">` (component.php fallbackImage()), so it is
+   fetched with the HTML and visible from the first paint - and without
+   JavaScript - instead of an empty, zero-height tag. These rules give it
+   roughly the place the enhanced component's own image takes. Once the
+   component has rendered, the fallback is unassigned (never displayed)
+   and its own image takes over; until that first render the element
+   keeps projecting it (defineMetElement.ts's placeholder slots), so the
+   image rules below do not depend on `:defined`. */
+met-figure:not(:defined),
+met-figure-grid:not(:defined),
+met-carousel:not(:defined),
+met-card:not(:defined) {
+  display: block;
+}
+met-figure:not(:defined) {
+  margin: 2rem auto;
+}
+img[slot="met-fallback"] {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  margin-inline: auto;
+  border-radius: 8px;
+}
+met-figure-grid:not(:defined) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 2rem 0;
+}
+met-figure-grid:not(:defined) > met-figure,
+met-figure-grid > img[slot="met-fallback"] {
+  flex: 1 1 200px;
+  min-inline-size: 0;
+  margin: 0;
+}
+/* A carousel shows its first slide, in the enhanced viewport's own box
+   (Carousel.css --met-carousel-viewport-*), and no others. */
+met-carousel:not(:defined) {
+  aspect-ratio: 16 / 9;
+  min-block-size: 220px;
+  max-block-size: 650px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #f1f1f3;
+}
+met-carousel:not(:defined) > met-carousel-slide {
+  display: none;
+}
+met-carousel:not(:defined) > met-carousel-slide:first-of-type {
+  display: block;
+  block-size: 100%;
+}
+met-carousel-slide > img[slot="met-fallback"] {
+  block-size: 100%;
+  object-fit: cover;
+  border-radius: 0;
+}
+met-card > img[slot="met-fallback"] {
+  block-size: var(--met-card-image-height, 200px);
+  object-fit: cover;
+}
+
+/* Display math is a centered block with its own margins once typeset
+   (Math.css .met-math--display). Reserving that box before the upgrade -
+   with about the height of a one-line formula holding a fraction; real
+   formulas range from a plain line to a matrix - keeps most of the text
+   after it in place. */
+met-math[display]:not([display="false"], [display="0"], [display="no"]):not(:defined) {
+  display: block;
+  margin: 1.25rem 0;
+  min-block-size: 2.5em;
 }

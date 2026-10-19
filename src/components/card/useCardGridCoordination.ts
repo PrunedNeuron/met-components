@@ -32,6 +32,17 @@ export type CardGridCoordination = {
  * `index * STAGGER_STEP_SECONDS` pattern but adapted to
  * physically-reordered light DOM rather than a React-rendered list.
  */
+function sameCoordination(
+  a: CardGridCoordination,
+  b: CardGridCoordination,
+): boolean {
+  return (
+    a.rowSpan === b.rowSpan &&
+    a.hasMedia === b.hasMedia &&
+    a.staggerDelay === b.staggerDelay
+  );
+}
+
 export function useCardGridCoordination(
   host: HTMLElement | undefined,
 ): CardGridCoordination {
@@ -56,8 +67,12 @@ export function useCardGridCoordination(
       : null;
 
   useLayoutEffect(() => {
+    // Keeps the previous state when nothing changed: every card hears
+    // every broadcast, and a new object would re-render each of them.
+    const update = (next: CardGridCoordination) =>
+      setState((prev) => (sameCoordination(prev, next) ? prev : next));
     if (!host || !gridEl) {
-      setState({ rowSpan: undefined, hasMedia: undefined, staggerDelay: 0 });
+      update({ rowSpan: undefined, hasMedia: undefined, staggerDelay: 0 });
       return;
     }
     const grid = gridEl;
@@ -71,7 +86,7 @@ export function useCardGridCoordination(
 
     function onOrderChange(e: Event) {
       const detail = (e as CustomEvent<CardGridOrderChangeDetail>).detail;
-      setState({
+      update({
         rowSpan: detail?.rowSpan,
         hasMedia: detail?.hasMedia,
         staggerDelay: computeStaggerDelay(Math.max(0, computeIndex())),
@@ -97,11 +112,14 @@ export function useCardGridCoordination(
       };
     };
     const snapshot = gridWithSnapshot.getStructuralAggregate?.();
-    setState((prev) => ({
-      rowSpan: snapshot?.rowSpan ?? prev.rowSpan,
-      hasMedia: snapshot?.hasMedia ?? prev.hasMedia,
-      staggerDelay: computeStaggerDelay(Math.max(0, computeIndex())),
-    }));
+    setState((prev) => {
+      const next = {
+        rowSpan: snapshot?.rowSpan ?? prev.rowSpan,
+        hasMedia: snapshot?.hasMedia ?? prev.hasMedia,
+        staggerDelay: computeStaggerDelay(Math.max(0, computeIndex())),
+      };
+      return sameCoordination(prev, next) ? prev : next;
+    });
 
     return () => {
       grid.removeEventListener(CARD_GRID_ORDER_CHANGE_EVENT, onOrderChange);

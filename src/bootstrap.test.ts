@@ -2,8 +2,10 @@ import { waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const loadRuntimeConfigMock = vi.fn();
+const applyRuntimeConfigMock = vi.fn();
 vi.mock("./shared/runtimeConfigStore", () => ({
   loadRuntimeConfig: loadRuntimeConfigMock,
+  applyRuntimeConfig: applyRuntimeConfigMock,
 }));
 // bootstrap.ts's own upgrade() calls the real entry loader - mocked here
 // too, so these tests exercise only the runtime-config trigger, not a
@@ -24,6 +26,8 @@ class NoopMutationObserver {
 }
 
 beforeEach(() => {
+  applyRuntimeConfigMock.mockClear();
+  window.__MET_COMPONENTS_CONFIG__ = undefined;
   loadRuntimeConfigMock.mockClear();
   loadRuntimeConfigMock.mockResolvedValue(undefined);
   window.__MET_COMPONENTS_CONFIG_URL__ = undefined;
@@ -34,6 +38,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  window.__MET_COMPONENTS_CONFIG__ = undefined;
   window.__MET_COMPONENTS_CONFIG_URL__ = undefined;
   window.__MET_COMPONENTS_CONFIG_READY__ = undefined;
   document.body.innerHTML = "";
@@ -165,5 +170,21 @@ describe("bootstrap.ts - runtime config loading trigger", () => {
     document.body.appendChild(document.createElement("met-figure"));
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(loadRuntimeConfigMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("applies inline config data without any fetch, and settles the ready promise", async () => {
+    const data = { components: { figure: { defaults: { radius: 4 } } } };
+    window.__MET_COMPONENTS_CONFIG__ = data;
+    window.__MET_COMPONENTS_CONFIG_URL__ =
+      "/lib/exe/ajax.php?call=metcomponents_config";
+    document.body.appendChild(document.createElement("met-figure"));
+
+    await import("./bootstrap");
+
+    await expect(
+      window.__MET_COMPONENTS_CONFIG_READY__,
+    ).resolves.toBeUndefined();
+    expect(applyRuntimeConfigMock).toHaveBeenCalledExactlyOnceWith(data);
+    expect(loadRuntimeConfigMock).not.toHaveBeenCalled();
   });
 });

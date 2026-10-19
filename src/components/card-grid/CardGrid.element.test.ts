@@ -23,15 +23,13 @@ function sleep(ms = 20): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function broadcastHasMedia(grid: Element): boolean | undefined {
+/** Records every order-change broadcast; returns the latest `hasMedia` seen. */
+function recordHasMedia(grid: Element): () => boolean | undefined {
   let seen: boolean | undefined;
-  const handler = (e: Event) => {
+  grid.addEventListener("met-card-grid-order-change", (e) => {
     seen = (e as CustomEvent<{ hasMedia: boolean }>).detail?.hasMedia;
-  };
-  grid.addEventListener("met-card-grid-order-change", handler);
-  grid.dispatchEvent(new Event("met-card-structure-change", { bubbles: true }));
-  grid.removeEventListener("met-card-grid-order-change", handler);
-  return seen;
+  });
+  return () => seen;
 }
 
 describe("<met-card-grid> mediaTrack reactivity", () => {
@@ -42,17 +40,18 @@ describe("<met-card-grid> mediaTrack reactivity", () => {
 
   it("recomputes structure (broadcasting a real hasMedia value) when the media-track attribute changes explicitly", async () => {
     const grid = document.createElement("met-card-grid");
+    const hasMedia = recordHasMedia(grid);
     const card = document.createElement("met-card");
     grid.appendChild(card);
     document.body.appendChild(grid);
     await sleep();
 
-    expect(broadcastHasMedia(grid)).toBe(false);
+    expect(hasMedia()).toBe(false);
 
     grid.setAttribute("media-track", "always");
     await sleep();
 
-    expect(broadcastHasMedia(grid)).toBe(true);
+    expect(hasMedia()).toBe(true);
 
     document.body.removeChild(grid);
   });
@@ -61,6 +60,7 @@ describe("<met-card-grid> mediaTrack reactivity", () => {
     await mockConfig("card-grid", { mediaTrack: "always" });
 
     const grid = document.createElement("met-card-grid");
+    const hasMedia = recordHasMedia(grid);
     const card = document.createElement("met-card");
     grid.appendChild(card);
     document.body.appendChild(grid);
@@ -69,23 +69,24 @@ describe("<met-card-grid> mediaTrack reactivity", () => {
     // No `media-track` attribute authored at all, no card with an image -
     // only the runtime default says "always" - #recomputeStructure must
     // still read that via #resolvedProps(), not the raw, unresolved prop.
-    expect(broadcastHasMedia(grid)).toBe(true);
+    expect(hasMedia()).toBe(true);
 
     document.body.removeChild(grid);
   });
 
   it("recomputes structure when runtime config loads/changes after the grid already connected", async () => {
     const grid = document.createElement("met-card-grid");
+    const hasMedia = recordHasMedia(grid);
     const card = document.createElement("met-card");
     grid.appendChild(card);
     document.body.appendChild(grid);
     await sleep();
-    expect(broadcastHasMedia(grid)).toBe(false);
+    expect(hasMedia()).toBe(false);
 
     await mockConfig("card-grid", { mediaTrack: "always" });
     await sleep();
 
-    expect(broadcastHasMedia(grid)).toBe(true);
+    expect(hasMedia()).toBe(true);
 
     document.body.removeChild(grid);
   });
@@ -260,5 +261,110 @@ describe("<met-card-grid> sort=none preserves live authored order", () => {
     expect(Array.from(grid.children).map((c) => c.id)).toEqual(["c", "a", "b"]);
 
     document.body.removeChild(grid);
+  });
+});
+
+describe("<met-card-grid> synchronization cost", () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+    vi.restoreAllMocks();
+  });
+
+  function sortedGrid(priorities: number[]) {
+    const grid = document.createElement("met-card-grid");
+    grid.setAttribute("sort", "desc");
+    grid.setAttribute("sort-by", "priority");
+    grid.setAttribute("sort-type", "number");
+    const cards = priorities.map((p, i) => {
+      const card = document.createElement("met-card");
+      card.id = `c${i}`;
+      card.setAttribute("data-priority", String(p));
+      return card;
+    });
+    grid.append(...cards);
+    return { grid, cards };
+  }
+  const order = (grid: Element) =>
+    Array.from(grid.querySelectorAll(":scope > met-card")).map((c) => c.id);
+
+  it("moves only the cards whose position changed when one sort key changes", async () => {
+    const { grid, cards } = sortedGrid([5, 4, 3, 2, 1, 0]);
+    document.body.appendChild(grid);
+    await sleep();
+    expect(order(grid)).toEqual(["c0", "c1", "c2", "c3", "c4", "c5"]);
+
+    const insert = vi.spyOn(grid, "insertBefore");
+    cards[5]?.setAttribute("data-priority", "9");
+    await sleep();
+    expect(order(grid)).toEqual(["c5", "c0", "c1", "c2", "c3", "c4"]);
+    expect(insert).toHaveBeenCalledTimes(1);
+  });
+
+  it("observes each card's sort key once, not again on every sync", async () => {
+    const observe = vi.spyOn(MutationObserver.prototype, "observe");
+    const sortKeyObserves = () =>
+      observe.mock.calls.filter(([, options]) =>
+        options?.attributeFilter?.includes("data-priority"),
+      ).length;
+    const { grid, cards } = sortedGrid([3, 2, 1]);
+    document.body.appendChild(grid);
+    await sleep();
+    expect(sortKeyObserves()).toBe(3);
+
+    // A sort-key change, an unrelated child change and a layout change.
+    cards[0]?.setAttribute("data-priority", "0");
+    await sleep();
+    grid.appendChild(document.createElement("span"));
+    grid.setAttribute("gap", "8");
+    await sleep();
+    expect(sortKeyObserves()).toBe(3);
+
+    // Only a new card is observed.
+    const extra = document.createElement("met-card");
+    extra.setAttribute("data-priority", "7");
+    grid.appendChild(extra);
+    await sleep();
+    expect(sortKeyObserves()).toBe(4);
+    expect(order(grid)[0]).toBe("");
+  });
+
+  it("broadcasts once per change and never repeats an unchanged state", async () => {
+    const { grid, cards } = sortedGrid([3, 2, 1]);
+    const events: string[][] = [];
+    grid.addEventListener("met-card-grid-order-change", () =>
+      events.push(order(grid)),
+    );
+    document.body.appendChild(grid);
+    await sleep();
+    expect(events).toEqual([["c0", "c1", "c2"]]);
+
+    // Unrelated child-list and structure-change notifications.
+    grid.appendChild(document.createElement("span"));
+    grid.dispatchEvent(new Event("met-card-structure-change"));
+    await sleep();
+    expect(events).toHaveLength(1);
+
+    // A real reorder broadcasts exactly once, with the final order.
+    cards[2]?.setAttribute("data-priority", "9");
+    await sleep();
+    expect(events).toEqual([
+      ["c0", "c1", "c2"],
+      ["c2", "c0", "c1"],
+    ]);
+  });
+
+  it("writes no inline style when nothing changed", async () => {
+    const { grid } = sortedGrid([2, 1]);
+    grid.setAttribute("gap", "12");
+    document.body.appendChild(grid);
+    await sleep();
+    const setProperty = vi.spyOn(CSSStyleDeclaration.prototype, "setProperty");
+    grid.setAttribute("gap", "12.0");
+    grid.appendChild(document.createElement("span"));
+    await sleep();
+    expect(setProperty).not.toHaveBeenCalled();
+    expect(grid.style.getPropertyValue("--met-card-grid-row-gap-attr")).toBe(
+      "12px",
+    );
   });
 });

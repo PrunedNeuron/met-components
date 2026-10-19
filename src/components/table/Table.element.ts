@@ -136,28 +136,56 @@ type Slot = { cell: HTMLTableCellElement; row: number; col: number };
  * Places every cell on the row/column grid, so `rowspan`/`colspan` cells
  * land on the right columns. This is the one thing CSS cannot derive: a
  * cell's column index (and so which cells end a column group or the table).
+ *
+ * Follows the HTML table model: a row span never extends past the end of
+ * its row group (`<thead>`/`<tbody>`/`<tfoot>`), and `rowspan="0"` spans to
+ * that end. Rows still covered by a row-spanning cell are tracked as
+ * column intervals rather than a dense cell-by-cell grid, so the cost is
+ * proportional to the cells actually authored - never to `rowspan x
+ * colspan`, which wiki markup can make enormous for a tiny table.
  */
-function mapGrid(rows: readonly HTMLTableRowElement[]): {
+export function mapGrid(rows: readonly HTMLTableRowElement[]): {
   slots: Slot[];
   columns: number;
 } {
-  const taken: boolean[][] = [];
+  // Columns [start, end) are covered for every row index below `until`.
+  type Span = { start: number; end: number; until: number };
   const slots: Slot[] = [];
   let columns = 0;
+  let active: Span[] = [];
+  let groupEnd = 0;
   rows.forEach((row, r) => {
+    if (r >= groupEnd) {
+      // A new row group: nothing spans into it. Its rows are contiguous.
+      active = [];
+      groupEnd = r + 1;
+      while (rows[groupEnd]?.parentNode === row.parentNode) groupEnd++;
+    }
+    active = active
+      .filter((s) => s.until > r)
+      .sort((a, b) => a.start - b.start);
+    const added: Span[] = [];
     let col = 0;
+    let next = 0;
     for (const cell of row.cells) {
-      while (taken[r]?.[col]) col++;
-      for (let dr = 0; dr < cell.rowSpan; dr++) {
-        taken[r + dr] ??= [];
-        for (let dc = 0; dc < cell.colSpan; dc++) {
-          (taken[r + dr] as boolean[])[col + dc] = true;
-        }
+      // Skip past every interval covering the cursor. Sorted by start, so
+      // once one starts beyond the cursor, all later ones do too.
+      while (next < active.length && (active[next] as Span).start <= col) {
+        col = Math.max(col, (active[next] as Span).end);
+        next++;
       }
       slots.push({ cell, row: r, col });
+      const rowSpan =
+        cell.rowSpan === 0
+          ? groupEnd - r
+          : Math.min(cell.rowSpan, groupEnd - r);
+      if (rowSpan > 1) {
+        added.push({ start: col, end: col + cell.colSpan, until: r + rowSpan });
+      }
       col += cell.colSpan;
       columns = Math.max(columns, col);
     }
+    active.push(...added);
   });
   return { slots, columns };
 }
@@ -204,6 +232,8 @@ class TableBehavior implements LightElementBehavior {
   #scroller: HTMLElement | null = null;
   #caption: HTMLElement | null = null;
   #captionHtml = "";
+  #captionRaw = "";
+  #captionSanitized = "";
   #typeset = new WeakSet<HTMLTableElement>();
   #animation: { style: AnimationStyle; stop?: () => void } | null = null;
   #revealed = false;
@@ -509,10 +539,14 @@ class TableBehavior implements LightElementBehavior {
     const h = this.#host;
     const shell = this.#shell;
     const wrap = this.#wrap;
-    const html =
-      shell && wrap
-        ? sanitizeRichText(tableCaptionHtml(h.title, h.caption))
-        : "";
+    // DOMPurify runs only when the authored title/caption text changed,
+    // not on every update (any table prop change lands here).
+    const raw = shell && wrap ? tableCaptionHtml(h.title, h.caption) : "";
+    if (raw !== this.#captionRaw) {
+      this.#captionRaw = raw;
+      this.#captionSanitized = raw ? sanitizeRichText(raw) : "";
+    }
+    const html = this.#captionSanitized;
 
     if (!html || !shell || !wrap) {
       this.#caption?.remove();

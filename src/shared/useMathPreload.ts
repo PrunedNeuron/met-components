@@ -14,10 +14,16 @@ import { MATH_FONT } from "./mathConfig";
 export function useMathPreload(mightNeedMath: boolean): void {
   useEffect(() => {
     if (!mightNeedMath) return;
+    // Only a warm-up: a failure here resurfaces (and is reported) when a
+    // caption actually renders math, so it is just kept from becoming an
+    // unhandled rejection.
+    const ignore = () => {};
     if (MATH_FONT) {
-      import("./mathjax/engine").then(({ warmUpEngine }) => warmUpEngine());
+      import("./mathjax/engine")
+        .then(({ warmUpEngine }) => warmUpEngine())
+        .catch(ignore);
     } else {
-      loadKatexCss();
+      loadKatexCss().catch(ignore);
     }
   }, [mightNeedMath]);
 }

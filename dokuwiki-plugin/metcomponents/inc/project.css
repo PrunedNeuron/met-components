@@ -473,6 +473,11 @@ met-project:not([layout="box"]) > met-tabs::part(tablist),
 met-project:not([layout="box"]) > [class^="level"] > met-tabs::part(tablist) {
   padding-inline: var(--met-project-tabs-inline);
 }
+/* The same inset for the pre-upgrade strip (fallback.css). */
+met-project:not([layout="box"]) > met-tabs > [data-met-tabs-preview],
+met-project:not([layout="box"]) > [class^="level"] > met-tabs > [data-met-tabs-preview] {
+  --met-tabs-preview-inline: var(--met-project-tabs-inline);
+}
 
 /* ---- panel/pane: project-scoped padding on a <met-tab> child of the
    project's own top-level <met-tabs> (direct, or one section-wrapper

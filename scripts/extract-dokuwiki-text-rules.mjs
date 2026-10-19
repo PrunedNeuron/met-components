@@ -36,6 +36,7 @@ if (!dokuwikiPath) {
 // Mirrors DokuWiki's own confToHash()/getSchemes() line format: `#` starts
 // a comment (unless escaped), blank lines are skipped, and a key/value line
 // splits on the first run of whitespace.
+/** @param {string} file */
 function confLines(file) {
   return readFileSync(resolve(dokuwikiPath, "conf", file), "utf8")
     .split("\n")
@@ -44,7 +45,12 @@ function confLines(file) {
     .filter((line) => line !== "");
 }
 
+/**
+ * @param {string} file
+ * @returns {Record<string, string>}
+ */
 function confHash(file) {
+  /** @type {Record<string, string>} */
   const out = {};
   for (const line of confLines(file)) {
     const [key, ...rest] = line.split(/\s+/);
@@ -57,6 +63,7 @@ const lang = readFileSync(
   resolve(dokuwikiPath, "inc/lang/en/lang.php"),
   "utf8",
 );
+/** @param {string} key */
 function langString(key) {
   const m = lang.match(new RegExp(`\\$lang\\['${key}'\\]\\s*=\\s*'([^']*)'`));
   if (!m) throw new Error(`lang key ${key} not found`);

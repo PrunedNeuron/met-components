@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { getFigureDescriptor } from "../../shared/figureDescriptor";
 import { toPlainText } from "../../shared/plainText";
 import { ScholarLink } from "../../shared/ScholarLink";
@@ -9,7 +9,9 @@ import {
   navigateToScholarTarget,
 } from "../../shared/scholarNavigation";
 import {
+  getScholarFigureVersion,
   getScholarRegistryVersion,
+  subscribeScholarFigures,
   subscribeScholarRegistry,
 } from "../../shared/scholarRegistry";
 import { isSafeUrl } from "../../shared/urlSafety";
@@ -52,6 +54,12 @@ export function Xref({
     getScholarRegistryVersion,
     getScholarRegistryVersion,
   );
+  // A figure target's title/caption/image come from its live descriptor.
+  useSyncExternalStore(
+    subscribeScholarFigures,
+    getScholarFigureVersion,
+    getScholarFigureVersion,
+  );
   const targetId = rawTarget?.trim();
   const target = targetId ? document.getElementById(targetId) : null;
   const figure =
@@ -88,6 +96,22 @@ export function Xref({
   // comment on that generic, Tabs-independent resolution). Both this and
   // the per-xref `preview` prop must allow it for the popover to show.
   const previewEnabled = preview && resolveXrefPreviewEnabled(hostEl);
+  // Stable while its fields are unchanged, so an open preview neither
+  // replays its entrance nor rebuilds its positioning on re-render.
+  const isFigure = Boolean(figure);
+  const previewModel = useMemo(
+    () =>
+      isFigure
+        ? {
+            kind: "figure" as const,
+            label: title || "Figure",
+            title,
+            caption,
+            image,
+          }
+        : undefined,
+    [isFigure, title, caption, image],
+  );
 
   useScholarHostLabel(hostEl, targetId ? label : undefined);
 
@@ -117,17 +141,7 @@ export function Xref({
       href={`#${encodeURIComponent(targetId)}`}
       label={label}
       previewEnabled={previewEnabled}
-      previewModel={
-        figure
-          ? {
-              kind: "figure",
-              label: title || "Figure",
-              title,
-              caption,
-              image,
-            }
-          : undefined
-      }
+      previewModel={previewModel}
       onNavigate={(event) => {
         if (!(target instanceof HTMLElement)) return;
         event.preventDefault();

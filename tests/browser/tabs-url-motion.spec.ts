@@ -174,11 +174,15 @@ test.describe("met-tabs (motion)", () => {
     await page.goto("/tabs.html");
     const tabs = page.locator("met-tabs#tabs");
     await tabs.locator('[role="tablist"]').waitFor();
+    const animationName = (id: string) =>
+      page
+        .locator(`met-tab#${id}`)
+        .evaluate((el) => getComputedStyle(el).animationName);
 
-    const animationName = await page
-      .locator("met-tab#abstract")
-      .evaluate((el) => getComputedStyle(el).animationName);
-    expect(animationName).not.toBe("none");
+    // The panel on screen at load is not "appearing" - only one switched to.
+    expect(await animationName("abstract")).toBe("none");
+    await tabs.getByRole("tab", { name: "Final Report 2026" }).click();
+    expect(await animationName("final-report-2026")).not.toBe("none");
   });
 
   test('transition="none" applies no entrance animation', async ({ page }) => {

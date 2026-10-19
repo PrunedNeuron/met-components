@@ -3,22 +3,9 @@
 <head>
 <meta charset="UTF-8" />
 <title>Tabs no-JS fixture</title>
-<!-- Inlined verbatim from dokuwiki-plugin/metcomponents/inc/fallback.css -
-     action.php's own injectStylesheet() emits exactly this as a plain
-     <style> tag on every real DokuWiki page, independent of whether the
-     JS bundle below ever runs. -->
-<style>
-met-tabs,
-met-tab {
-  display: block;
-}
-
-met-tab + met-tab {
-  margin-top: 1.5em;
-  padding-top: 1.5em;
-  border-top: 1px solid #d0d0d0;
-}
-</style>
+<!-- The plugin's real pre-upgrade/no-JS stylesheet (served from
+     dokuwiki-plugin/metcomponents/inc/), not a copy that can drift. -->
+<link rel="stylesheet" href="./fallback.css" />
 </head>
 <body>
 <main>

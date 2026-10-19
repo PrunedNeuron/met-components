@@ -222,7 +222,7 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
 
     public function connectTo($mode): void
     {
-        $token = '(?:[^\'">]|"[^"]*"|\'[^\']*\')';
+        $token = metcomponents_component_manifest::TAG_TOKEN;
 
         foreach (metcomponents_component_manifest::componentsByAuthoring('flow', 'stack') as $name => $entry) {
             $quotedName = preg_quote($name, '/');
@@ -253,8 +253,7 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
     {
         switch ($state) {
             case DOKU_LEXER_ENTER:
-                $inner = trim(preg_replace('/^<(?:met|wc)\s+/', '', substr($match, 0, -1)));
-                [$name, $attrs] = array_pad(preg_split('/\s+/', $inner, 2), 2, '');
+                [$name, $attrs] = metcomponents_component_manifest::splitTag($match);
 
                 // Real DokuWiki headings are admitted inside flow content
                 // (acceptedModes() includes the `baseonly` category) -
@@ -375,6 +374,10 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
 
     public function render($format, Doku_Renderer $renderer, $data): bool
     {
+        if ($format === 'metadata') {
+            metcomponents_component_manifest::recordComponent($renderer, $data);
+            return true;
+        }
         if ($format !== 'xhtml') {
             return false;
         }
@@ -431,7 +434,10 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
             $tag = metcomponents_component_manifest::outputTag($data['name']);
             $parsedAttrs = metcomponents_component_manifest::parseAttrs($data['attrs']);
             $safeAttrs = metcomponents_component_manifest::buildSafeAttrString($data['name'], $parsedAttrs);
-            $renderer->doc .= '<' . $tag . $safeAttrs . '>';
+            // The tab its `<met-tabs>` opens first, shown alone before the
+            // upgrade - see annotateTabsPreviews().
+            $initial = !empty($data['initial']) ? ' data-met-initial' : '';
+            $renderer->doc .= '<' . $tag . $safeAttrs . $initial . '>';
 
             // The server-rendered no-JS/progressive-enhancement fallback
             // heading (TABS.md §4): emitted here, not by client JS, so it

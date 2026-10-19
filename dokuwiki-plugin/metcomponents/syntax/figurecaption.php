@@ -112,7 +112,7 @@ class syntax_plugin_metcomponents_figurecaption extends SyntaxPlugin
 
     public function connectTo($mode): void
     {
-        $token = '(?:[^\'">]|"[^"]*"|\'[^\']*\')';
+        $token = metcomponents_component_manifest::TAG_TOKEN;
 
         // The body between this figure's own opening tag and its closing
         // `</met>` is only ever allowed to contain: plain text, real HTML
@@ -160,25 +160,32 @@ class syntax_plugin_metcomponents_figurecaption extends SyntaxPlugin
         $openTag = $openTagMatch[0];
         $body = substr($match, strlen($openTag), -strlen('</met>'));
 
-        $inner = trim(preg_replace('/^<(?:met|wc)\s+/', '', substr($openTag, 0, -1)));
-        [$name, $attrs] = array_pad(preg_split('/\s+/', $inner, 2), 2, '');
+        [$name, $attrs] = metcomponents_component_manifest::splitTag($openTag);
         return ['name' => $name, 'attrs' => $attrs, 'body' => $body];
     }
 
     public function render($format, Doku_Renderer $renderer, $data): bool
     {
+        if ($format === 'metadata') {
+            metcomponents_component_manifest::recordComponent($renderer, $data);
+            return true;
+        }
         if ($format !== 'xhtml') {
             return false;
         }
 
         $tag = metcomponents_component_manifest::outputTag($data['name']);
-        $safeAttrs = metcomponents_component_manifest::buildSafeAttrString(
-            $data['name'],
-            metcomponents_component_manifest::parseAttrs($data['attrs']),
-        );
+        $parsedAttrs = metcomponents_component_manifest::parseAttrs($data['attrs']);
+        if ($data['name'] === 'figure') {
+            $parsedAttrs = metcomponents_component_manifest::withLocalImageSize($parsedAttrs);
+        }
+        $safeAttrs = metcomponents_component_manifest::buildSafeAttrString($data['name'], $parsedAttrs);
 
         $body = trim($data['body']);
         $renderer->doc .= '<' . $tag . $safeAttrs . '>';
+        if ($data['name'] === 'figure') {
+            $renderer->doc .= metcomponents_component_manifest::fallbackImage($parsedAttrs);
+        }
         if ($body !== '') {
             $renderer->doc .= '<span slot="caption">'
                 . metcomponents_component_manifest::compileInlineCaptionBody($body)

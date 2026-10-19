@@ -10,8 +10,12 @@ import {
 } from "./generate-editor-metadata.mjs";
 
 /** A minimal synthetic contract - see generate-component-manifest.test.mjs's identical rationale for why this doesn't spin up Vite/import the real contracts. */
+/**
+ * @param {Record<string, unknown>} [overrides]
+ * @returns {import("./generate-editor-metadata.mjs").Contract}
+ */
 function makeContract(overrides = {}) {
-  return {
+  return /** @type {import("./generate-editor-metadata.mjs").Contract} */ ({
     name: "widget",
     tag: "met-widget",
     aliases: ["wiki-widget"],
@@ -55,7 +59,7 @@ function makeContract(overrides = {}) {
       },
     ],
     ...overrides,
-  };
+  });
 }
 
 describe("propTypeString", () => {
@@ -108,7 +112,7 @@ describe("contractToCemDeclaration", () => {
   it("includes the default value string only for props that have one", () => {
     const decl = contractToCemDeclaration(makeContract());
     const variantAttr = decl.attributes.find((a) => a.name === "variant");
-    expect(variantAttr.default).toBe('"outline"');
+    expect(variantAttr?.default).toBe('"outline"');
     const srcAttr = decl.attributes.find((a) => a.name === "src");
     expect(srcAttr).not.toHaveProperty("default");
   });
@@ -252,7 +256,10 @@ describe("contractToVscodeCustomDataTags", () => {
   it("includes enum values as attribute value suggestions", () => {
     const [tag] = contractToVscodeCustomDataTags(makeContract());
     const variantAttr = tag.attributes.find((a) => a.name === "variant");
-    expect(variantAttr.values).toEqual([{ name: "outline" }, { name: "card" }]);
+    expect(variantAttr?.values).toEqual([
+      { name: "outline" },
+      { name: "card" },
+    ]);
   });
 
   it("excludes browser-property-only props from attributes", () => {

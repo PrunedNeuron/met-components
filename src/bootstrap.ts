@@ -13,6 +13,14 @@ declare global {
      */
     __MET_COMPONENTS_CONFIG_URL__?: string;
     /**
+     * The site's runtime-config override itself, inlined as data by the
+     * DokuWiki plugin (`action.php`'s `injectAssets`) in the same way -
+     * preferred over `__MET_COMPONENTS_CONFIG_URL__` because applying it
+     * needs no network request, so components never wait on one before
+     * their first render. Absent when the site has no config file.
+     */
+    __MET_COMPONENTS_CONFIG__?: unknown;
+    /**
      * Set synchronously (see `loadRuntimeConfigOnce` below) the moment
      * this page's one shared config fetch is kicked off - read by
      * `custom-elements/defineMetElement.ts`'s `connectedCallback`, which
@@ -60,6 +68,19 @@ const loadersByTag = new Map(
 const requested = new Set<string>();
 let runtimeConfigRequested = false;
 
+/**
+ * Delays before re-trying a component chunk whose import failed (a dropped
+ * connection, a deploy replacing chunk files mid-visit). Bounded: after
+ * the last one the tag is given up on for this page view, so a broken
+ * deployment cannot cause a request storm. A retry is not guaranteed to
+ * refetch - some browsers remember a failed module URL for the rest of the
+ * page's life and fail it again instantly (cheaply, with no request) - so
+ * the final error says that only a reload can recover. A cache-busting URL
+ * would not help: the chunk's own shared dependencies keep their URLs.
+ */
+const RETRY_DELAYS_MS = [1000, 5000];
+const failedAttempts = new Map<string, number>();
+
 // A dynamic import, not a static one at module top - shared/runtimeConfigStore.ts
 // pulls in every component's own contract (for runtimeConfig.schema.ts's
 // validation) plus Valibot, real weight this loader script otherwise has
@@ -83,15 +104,26 @@ let runtimeConfigRequested = false;
 // (nothing else executes between two synchronous statements in the same
 // JS tick), the global is already set to a real, eventually-settling
 // promise, whichever import "wins" the race to actually finish first.
-function loadRuntimeConfigOnce(url: string): Promise<void> {
+//
+// Inline config data (`__MET_COMPONENTS_CONFIG__`) only waits on the store
+// module itself, which every component chunk statically imports anyway,
+// so it adds no latency to a first render; only the URL form fetches.
+function loadRuntimeConfigOnce(source: {
+  data?: unknown;
+  url?: string;
+}): Promise<void> {
   if (runtimeConfigRequested) {
     return window.__MET_COMPONENTS_CONFIG_READY__ ?? Promise.resolve();
   }
   runtimeConfigRequested = true;
+  const from = source.url ? `"${source.url}"` : "the page";
   const ready = (async () => {
     try {
-      const { loadRuntimeConfig } = await import("./shared/runtimeConfigStore");
-      await loadRuntimeConfig(url);
+      const { applyRuntimeConfig, loadRuntimeConfig } = await import(
+        "./shared/runtimeConfigStore"
+      );
+      if (source.data !== undefined) applyRuntimeConfig(source.data);
+      else if (source.url) await loadRuntimeConfig(source.url);
     } catch (err) {
       // `loadRuntimeConfig` itself already fails open on every fetch/
       // validation error (see its own header comment) - this catch is
@@ -106,7 +138,7 @@ function loadRuntimeConfigOnce(url: string): Promise<void> {
       // warning for a promise nothing at this call site was ever going
       // to await directly.
       console.error(
-        `met-components: could not load the runtime-config module to fetch "${url}" - continuing with built-in defaults. ${err instanceof Error ? err.message : String(err)}`,
+        `met-components: could not load the runtime-config module to apply the config from ${from} - continuing with built-in defaults. ${err instanceof Error ? err.message : String(err)}`,
       );
     }
   })();
@@ -125,10 +157,45 @@ function upgrade(tagName: string): void {
   // actually waits on this, per instance, not this function. Absent
   // global -> no-op (see its own comment above) - covers Storybook/
   // tests/a future non-DokuWiki embedding, none of which set it.
-  if (window.__MET_COMPONENTS_CONFIG_URL__) {
-    loadRuntimeConfigOnce(window.__MET_COMPONENTS_CONFIG_URL__);
+  if (window.__MET_COMPONENTS_CONFIG__ !== undefined) {
+    loadRuntimeConfigOnce({ data: window.__MET_COMPONENTS_CONFIG__ });
+  } else if (window.__MET_COMPONENTS_CONFIG_URL__) {
+    loadRuntimeConfigOnce({ url: window.__MET_COMPONENTS_CONFIG_URL__ });
   }
-  load();
+  load().catch((err: unknown) => onLoadFailed(tagName, err));
+}
+
+function onLoadFailed(tagName: string, err: unknown): void {
+  // Two entry files share one module (`met-x`/`wiki-x`): the other may
+  // have registered this tag in the meantime.
+  if (customElements.get(tagName)) return;
+  const attempt = (failedAttempts.get(tagName) ?? 0) + 1;
+  failedAttempts.set(tagName, attempt);
+  const reason = err instanceof Error ? err.message : String(err);
+  const delay = RETRY_DELAYS_MS[attempt - 1];
+  if (delay === undefined) {
+    // Left in `requested`: no further attempts on this page view. The
+    // element keeps its un-upgraded fallback rendering (fallback.css).
+    console.error(
+      `met-components: could not load <${tagName}> after ${attempt} attempts - it stays in its unenhanced form until the page is reloaded. ${reason}`,
+    );
+    // Ends <met-tabs>' pre-upgrade look (fallback.css) now rather than
+    // when its CSS timeout runs out: the stacked fallback is final.
+    for (const el of document.querySelectorAll(
+      `${tagName}[data-met-preview]`,
+    )) {
+      el.removeAttribute("data-met-preview");
+    }
+    return;
+  }
+  console.warn(
+    `met-components: could not load <${tagName}> (attempt ${attempt}), retrying in ${delay / 1000}s. ${reason}`,
+  );
+  setTimeout(() => {
+    requested.delete(tagName);
+    // If none is left, the next inserted one triggers the retry instead.
+    if (document.querySelector(tagName)) upgrade(tagName);
+  }, delay);
 }
 
 function scan(root: ParentNode): void {

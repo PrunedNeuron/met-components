@@ -13,6 +13,7 @@
  * show "DokuWiki-only" instead of approximated HTML.
  */
 
+import { isSafeSrcset, isSafeUrl } from "../../../shared/urlSafety";
 import { boolAttr } from "./attrs";
 import {
   type ComponentInfo,
@@ -46,44 +47,13 @@ export type CompileResult = {
 
 // --- inc/component.php ports -----------------------------------------------
 
-/** `isSafeUrl()` - relative or http/https/mailto (+ data for images). */
-export function isSafeUrl(value: string, allowData: boolean): boolean {
-  const scheme = phpUrlScheme(value);
-  // parse_url() failed: PHP's strtolower(false) is "", not an allowed scheme.
-  if (scheme === false) return false;
-  if (scheme === null || scheme === "") return true;
-  const allowed = ["http", "https", "mailto", ...(allowData ? ["data"] : [])];
-  return allowed.includes(scheme.toLowerCase());
-}
-
 /**
- * The scheme PHP's `parse_url($v, PHP_URL_SCHEME)` reports
- * (php_url_parse_ex2): the text before the first `:` when it is a valid
- * scheme (a letter, then letters/digits/`+.-`) - except that 1-5 digits
- * followed by `/` or the end of the string are read as "host:port" (no
- * scheme), and such a port above 65535 makes parse_url fail (`false`).
- * Digits followed by `?` or `#` (`javascript:1?alert(1)`) keep the scheme.
- * Pinned against real PHP by the url-scheme-* docs fixtures.
+ * `isSafeUrl()` / `isSafeSrcset()` - the PHP functions and the runtime's
+ * shared/urlSafety.ts implement one identical, browser-equivalent rule
+ * (pinned by tests/browser/fixtures/url-safety-cases.json), so the port
+ * reuses the runtime implementation rather than keeping a third copy.
  */
-function phpUrlScheme(value: string): string | null | false {
-  const m = value.match(/^([a-zA-Z][a-zA-Z0-9+.-]*):([\s\S]*)$/);
-  if (!m) return null;
-  const rest = m[2] as string;
-  const port = rest.match(/^(\d{1,5})(?:\/|$)/);
-  if (port) return Number(port[1]) > 65535 ? false : null;
-  return m[1] as string;
-}
-
-/** `isSafeSrcset()` - every candidate URL must pass `isSafeUrl(…, false)`. */
-export function isSafeSrcset(value: string): boolean {
-  for (const raw of value.split(",")) {
-    const candidate = raw.trim();
-    if (candidate === "") continue;
-    const url = candidate.split(/\s+/, 1)[0] as string;
-    if (!isSafeUrl(url, false)) return false;
-  }
-  return true;
-}
+export { isSafeSrcset, isSafeUrl };
 
 /** `sanitizeStructuredJsonUrls()` - only FigureGrid's `images`. */
 function sanitizeStructuredJson(attr: string, json: string): string {
@@ -491,11 +461,19 @@ class Compiler {
   lastSecId = 0;
   quotes = { depth: 0 };
 
+  /** The innermost open scope that is valid (no array copy per check). */
+  nearestValidScope(): Frame | undefined {
+    for (let i = this.scopes.length - 1; i >= 0; i--) {
+      if (this.scopes[i]?.valid) return this.scopes[i];
+    }
+    return undefined;
+  }
+
   // `isChildAllowed()`.
   isChildAllowed(childName: string): boolean {
     const allowedParents = componentInfo(childName)?.allowedParents;
     if (allowedParents) {
-      const parent = [...this.scopes].reverse().find((f) => f.valid);
+      const parent = this.nearestValidScope();
       if (
         parent?.kind !== "components" ||
         !allowedParents.includes(parent.name)
@@ -870,6 +848,7 @@ class Compiler {
     if (body?.type === "caption") {
       if (this.suppressed) return [];
       const children: HNode[] = [];
+      if (n.name === "figure") children.push(...fallbackImage(n.attrs));
       const text = body.text.trim();
       if (text !== "")
         children.push(
@@ -898,20 +877,17 @@ class Compiler {
       const attrs = { ...n.attrs };
       if (body?.type === "rich" && body.text.trim() !== "")
         attrs.caption = body.text.trim();
-      return [el(tag, safeAttrs(n.name, attrs))];
+      return [el(tag, safeAttrs(n.name, attrs), leafFallback(n.name, attrs))];
     }
 
     if (mode === "container" && body?.type === "components") {
       return this.container(n, info, tag, valid, body.children);
     }
     if (mode === "flow" && body?.type === "flow") {
-      const startedHere = this.pushScope(n.name, "flow", valid);
-      const savedHeaders = this.headers;
+      this.pushScope(n.name, "flow", valid);
       const inner = this.blocks(body.blocks);
-      void savedHeaders;
       this.scopes.pop();
       if (!valid || this.suppressed) return [];
-      void startedHere;
       const children: HNode[] = [];
       if (n.name === "tab") {
         const label = (n.attrs.label ?? "").trim();
@@ -1008,8 +984,209 @@ class Compiler {
         ]),
       ];
     }
+    if (n.name === "tabs") {
+      const preview = tabsPreview(n.attrs, inner);
+      if (preview) {
+        return [
+          el(
+            tag,
+            [...safeAttrs(n.name, n.attrs), ["data-met-preview", null]],
+            [preview, ...inner],
+          ),
+        ];
+      }
+    }
+    if (n.name === "card") {
+      return [
+        el(tag, safeAttrs(n.name, n.attrs), [
+          ...fallbackImage(n.attrs, "image", false),
+          ...inner,
+        ]),
+      ];
+    }
     return [el(tag, safeAttrs(n.name, n.attrs), inner)];
   }
+}
+
+/** syntax/leaf.php and rich.php fallbackContent() - what an image leaf shows before it upgrades. */
+function leafFallback(name: string, attrs: Record<string, string>): HNode[] {
+  if (name === "figure" || name === "carousel-slide")
+    return fallbackImage(attrs);
+  if (name === "figure-grid" && attrs.images !== undefined) {
+    let entries: unknown;
+    try {
+      entries = JSON.parse(sanitizeStructuredJson("images", attrs.images));
+    } catch {
+      return [];
+    }
+    if (typeof entries !== "object" || entries === null) return [];
+    return Object.values(entries).flatMap((entry) => {
+      if (typeof entry !== "object" || entry === null || Array.isArray(entry))
+        return [];
+      const picked: Record<string, string> = {};
+      for (const key of ["src", "alt", "caption", "title", "srcset", "sizes"]) {
+        const value = (entry as Record<string, unknown>)[key];
+        if (typeof value === "string") picked[key] = value;
+      }
+      return fallbackImage(picked);
+    });
+  }
+  return [];
+}
+
+const HTML_SPACE_EDGES = /^[\t\n\f\r ]+|[\t\n\f\r ]+$/g;
+const trimHtmlSpace = (value: string) => value.replace(HTML_SPACE_EDGES, "");
+const POSITIVE_INT = /^[1-9][0-9]{0,4}$/;
+
+/**
+ * inc/component.php fallbackImage(): the plain `<img slot="met-fallback">`
+ * an image component shows before it upgrades. Same attributes, same
+ * order.
+ */
+function fallbackImage(
+  attrs: Record<string, string>,
+  srcAttr = "src",
+  withSrcset = true,
+): HElement[] {
+  const src = attrs[srcAttr] ?? "";
+  if (trimHtmlSpace(src) === "" || !isSafeUrl(src, true)) return [];
+  const img: [string, string][] = [
+    ["slot", "met-fallback"],
+    ["src", src],
+  ];
+  if (withSrcset && attrs.srcset !== undefined && isSafeSrcset(attrs.srcset)) {
+    img.push(["srcset", attrs.srcset]);
+    if (attrs.sizes !== undefined) img.push(["sizes", attrs.sizes]);
+  }
+  img.push([
+    "alt",
+    attrs.decorative !== undefined && boolAttr(attrs.decorative)
+      ? ""
+      : (attrs.alt ?? plainText(attrs.caption ?? attrs.title ?? "")),
+  ]);
+  for (const [from, to] of [
+    ["intrinsic-width", "width"],
+    ["intrinsic-height", "height"],
+  ] as const) {
+    const value = trimHtmlSpace(attrs[from] ?? "");
+    if (POSITIVE_INT.test(value)) img.push([to, value]);
+  }
+  const priority = trimHtmlSpace(attrs["fetch-priority"] ?? "").toLowerCase();
+  if (["high", "low", "auto"].includes(priority))
+    img.push(["fetchpriority", priority]);
+  img.push(["loading", priority === "high" ? "eager" : "lazy"]);
+  img.push(["decoding", "async"]);
+  const width = trimHtmlSpace(attrs.width ?? "");
+  if (POSITIVE_INT.test(width))
+    img.push(["style", `max-inline-size:${width}px`]);
+  return [el("img", img)];
+}
+
+const BASIC_ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+};
+
+/** inc/component.php plainText(): a rich caption's visible text, for alt text. */
+function plainText(html: string): string {
+  const text = html
+    .replace(/<br[\t\n\f\r ]*\/?>/gi, " ")
+    .replace(/<[^>]*>/g, "")
+    .replace(
+      /&(?:#([0-9]{1,7})|#[xX]([0-9a-fA-F]{1,6})|(amp|lt|gt|quot|apos));/g,
+      (match, dec?: string, hex?: string, name?: string) => {
+        if (name) return BASIC_ENTITIES[name] ?? match;
+        const code = dec
+          ? Number.parseInt(dec, 10)
+          : Number.parseInt(hex ?? "", 16);
+        const valid =
+          code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff);
+        return valid ? String.fromCodePoint(code) : match;
+      },
+    );
+  return trimHtmlSpace(text.replace(/[\t\n\f\r ]+/g, " "));
+}
+
+/**
+ * `<met-tabs>`'s pre-upgrade tab strip, and the `data-met-initial` mark on
+ * the tab it opens first - inc/component.php annotateTabsPreviews(), which
+ * has the full rationale. `null` (plain stacked fallback) when the
+ * component would reject the tab set or the strip is vertical.
+ */
+function tabsPreview(
+  tabsAttrs: Record<string, string>,
+  children: HNode[],
+): HElement | null {
+  const attr = (node: HElement, name: string) =>
+    node.attrs.find(([key]) => key === name)?.[1] ?? undefined;
+  const tabs = children.filter(
+    (c): c is HElement => c.type === "element" && c.tag === "met-tab",
+  );
+  if (tabs.length < 2 || !tabsPreviewMatches(tabsAttrs)) return null;
+  const ids = new Set<string>();
+  const enabled: HElement[] = [];
+  for (const tab of tabs) {
+    const id = attr(tab, "id") ?? "";
+    if (id === "" || ids.has(id) || (attr(tab, "label") ?? "").trim() === "")
+      return null;
+    ids.add(id);
+    const disabled = attr(tab, "disabled");
+    if (disabled === undefined || !boolAttr(disabled ?? "")) enabled.push(tab);
+  }
+  const initial =
+    enabled.find((tab) => attr(tab, "id") === tabsAttrs.active) ?? enabled[0];
+  if (!initial) return null;
+  initial.attrs.push(["data-met-initial", null]);
+  const label = tabsAttrs.label ?? "";
+  return el(
+    "nav",
+    [
+      ["data-met-tabs-preview", null],
+      ...(label.trim() === ""
+        ? []
+        : [["aria-label", label] as [string, string]]),
+    ],
+    tabs.map((tab) => {
+      const active =
+        tab === initial ? [["data-active", null] as [string, null]] : [];
+      return enabled.includes(tab)
+        ? el(
+            "a",
+            [["href", `#${attr(tab, "id") ?? ""}`], ...active],
+            [txt(attr(tab, "label") ?? "")],
+          )
+        : el(
+            "span",
+            [...active, ["data-disabled", null]],
+            [txt(attr(tab, "label") ?? "")],
+          );
+    }),
+  );
+}
+
+/** component.php TABS_PREVIEW_DEFAULTS: the layout the pre-upgrade strip reproduces. */
+const TABS_PREVIEW_DEFAULTS: Record<string, [string, string[]]> = {
+  orientation: ["horizontal", ["horizontal", "vertical"]],
+  variant: [
+    "soft",
+    ["soft", "underline", "minimal", "pill", "bordered", "legacy"],
+  ],
+  density: ["auto", ["auto", "compact", "comfortable"]],
+  fit: ["content", ["content", "fill"]],
+  overflow: ["scroll", ["scroll", "wrap"]],
+};
+
+/** component.php tabsPreviewMatches(). */
+function tabsPreviewMatches(tabsAttrs: Record<string, string>): boolean {
+  return Object.entries(TABS_PREVIEW_DEFAULTS).every(
+    ([name, [allowed, values]]) => {
+      const value = (tabsAttrs[name] ?? "").trim().toLowerCase();
+      return value === "" || value === allowed || !values.includes(value);
+    },
+  );
 }
 
 function formatDelims(format: string): [string, string] {

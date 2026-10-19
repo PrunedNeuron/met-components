@@ -10,28 +10,15 @@
  *   node scripts/export-docs-fixture-inputs.mjs --check   # verify committed file is current
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { createServer } from "vite";
+import { resolve } from "node:path";
+import { ROOT, withSsrModules } from "./ssr.mjs";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = resolve(ROOT, "tests/fixtures/docs/inputs.json");
 
-const server = await createServer({
-  root: ROOT,
-  server: { middlewareMode: true },
-  appType: "custom",
-  logLevel: "silent",
-});
-let inputs;
-try {
-  const { collectAllFixtureInputs } = await server.ssrLoadModule(
-    "/src/components/docs/fixtureRegistry.ts",
-  );
-  inputs = collectAllFixtureInputs();
-} finally {
-  await server.close();
-}
+const inputs = await withSsrModules(
+  ["/src/components/docs/fixtureRegistry.ts"],
+  ({ collectAllFixtureInputs }) => collectAllFixtureInputs(),
+);
 
 const json = `${JSON.stringify(inputs, null, 2)}\n`;
 if (process.argv.includes("--check")) {

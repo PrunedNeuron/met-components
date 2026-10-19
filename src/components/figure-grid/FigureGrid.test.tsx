@@ -1342,3 +1342,28 @@ describe('layout="justified" (shared/justifiedLayout.ts)', () => {
     host.remove();
   });
 });
+
+describe("FigureGrid images validation memoization", () => {
+  it("validates an unchanged gallery once across unrelated re-renders", () => {
+    // A malformed entry logs once per validation pass - a direct count.
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const validations = () =>
+      errorSpy.mock.calls.filter((args) =>
+        String(args[0]).includes("images[1] is malformed"),
+      ).length;
+    const images = [{ src: "a.png", alt: "A" }, {}] as FigureSpec[];
+    const { rerender, container } = render(
+      <FigureGrid images={images} caption="one" />,
+    );
+    const afterMount = validations();
+    expect(afterMount).toBeGreaterThan(0);
+    rerender(<FigureGrid images={images} caption="two" />);
+    rerender(<FigureGrid images={images} caption="three" />);
+    expect(validations()).toBe(afterMount);
+
+    rerender(<FigureGrid images={[...images]} caption="three" />);
+    expect(validations()).toBeGreaterThan(afterMount);
+    expect(container.querySelectorAll("img")).toHaveLength(1);
+    errorSpy.mockRestore();
+  });
+});

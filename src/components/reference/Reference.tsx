@@ -82,6 +82,16 @@ function readSettings(host: HTMLElement): BibliographySettings {
   };
 }
 
+function sameSettings(
+  a: BibliographySettings,
+  b: BibliographySettings,
+): boolean {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]) as Set<
+    keyof BibliographySettings
+  >;
+  return [...keys].every((key) => a[key] === b[key]);
+}
+
 function useReferenceHostState(host: HTMLElement | undefined) {
   const [state, setState] = useState(() => ({
     hasBody: Boolean(host?.textContent?.trim()),
@@ -99,11 +109,18 @@ function useReferenceHostState(host: HTMLElement | undefined) {
   const parentEl = host?.parentElement ?? null;
   useLayoutEffect(() => {
     if (!host) return;
-    const sync = () =>
-      setState({
-        hasBody: Boolean(host.textContent?.trim()),
-        settings: readSettings(host),
-      });
+    // Keeps the previous state when nothing it holds changed, so an
+    // unrelated mutation (every sibling reference observes the same
+    // bibliography) does not re-render this reference.
+    const sync = () => {
+      const hasBody = Boolean(host.textContent?.trim());
+      const settings = readSettings(host);
+      setState((prev) =>
+        prev.hasBody === hasBody && sameSettings(prev.settings, settings)
+          ? prev
+          : { hasBody, settings },
+      );
+    };
     const observer = new MutationObserver(sync);
     observer.observe(host, {
       childList: true,

@@ -91,6 +91,9 @@ export function ScholarLink({
     if (!previewEnabled) closeNow();
   }, [previewEnabled]);
 
+  // Bound once per open, not on every render while open: the handlers only
+  // read refs and the stable setOpen dispatcher.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: see above - the closures from the render that opened the preview stay correct for as long as it is open.
   useEffect(() => {
     if (!open) return;
     const onPointerUp = () => {
@@ -113,7 +116,7 @@ export function ScholarLink({
       document.removeEventListener("selectionchange", onSelectionChange);
       document.removeEventListener("keydown", onKeyDown);
     };
-  });
+  }, [open]);
 
   useEffect(
     () => () => {

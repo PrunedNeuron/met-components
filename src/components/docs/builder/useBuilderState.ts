@@ -84,13 +84,18 @@ function reducer(state: BuilderState, action: Action): BuilderState {
           sourceDiagnostics: parsed.diagnostics,
         };
       }
+      // Text that parses to the document already shown (whitespace the
+      // model ignores, or fixing a typo back) keeps its identity, so
+      // nothing downstream recompiles or re-mounts.
+      const doc =
+        JSON.stringify(parsed.doc) === JSON.stringify(state.doc)
+          ? state.doc
+          : parsed.doc;
       const stillValid =
-        state.selected && nodeAt(parsed.doc, state.selected)
-          ? state.selected
-          : null;
+        state.selected && nodeAt(doc, state.selected) ? state.selected : null;
       return {
         ...state,
-        doc: parsed.doc,
+        doc,
         source: action.text,
         sourceDiagnostics: parsed.diagnostics,
         selected: stillValid,
@@ -136,10 +141,13 @@ export function useBuilderState(
     };
   });
 
+  // Keyed on whether the source is canonical, not on the source text: a
+  // keystroke that leaves the last valid document unchanged (including
+  // every keystroke while the text does not parse) must not recompile it.
+  const canonical = state.source === null;
   const outputs: DocOutputs = useMemo(
-    () =>
-      renderDocument(state.doc, { checkExpressible: state.source === null }),
-    [state.doc, state.source],
+    () => renderDocument(state.doc, { checkExpressible: canonical }),
+    [state.doc, canonical],
   );
 
   const selectedNode: DocNode | undefined = state.selected

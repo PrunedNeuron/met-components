@@ -25,9 +25,10 @@ import {
   warnIfMissingFigureAltText,
 } from "../../shared/resolveFigureAlt";
 import { resolveLightboxIntent } from "../../shared/resolveFigureLightbox";
-import { isSafeUrl } from "../../shared/urlSafety";
+import { isSafeSrcset, isSafeUrl } from "../../shared/urlSafety";
 import { useAttributionHtml } from "../../shared/useAttributionHtml";
 import { mightContainMath, useCaptionHtml } from "../../shared/useCaptionHtml";
+import { useDiagnostic } from "../../shared/useDiagnostic";
 import { useEntranceAnimation } from "../../shared/useEntranceAnimation";
 import { useFigureCaptionBody } from "../../shared/useFigureCaptionBody";
 import { useImageLoadStatus } from "../../shared/useImageLoadStatus";
@@ -229,7 +230,7 @@ export type FigureProps = FrameProps & {
  * machine-readable version of this same public API.
  */
 export function Figure({
-  src,
+  src: rawSrc,
   alt,
   decorative,
   title,
@@ -248,8 +249,8 @@ export function Figure({
   showLightboxCaption,
   captionMinWidth,
   href,
-  fullSrc,
-  srcset,
+  fullSrc: rawFullSrc,
+  srcset: rawSrcset,
   sizes,
   fetchPriority,
   source,
@@ -331,11 +332,27 @@ export function Figure({
   // at all (both here and for the lightbox default below), not rendered
   // as a dead/broken link.
   const safeHref = href && isSafeUrl(href, false) ? href : undefined;
-  if (href && !safeHref) {
-    console.error(
+  useDiagnostic(
+    "error",
+    href &&
+      !safeHref &&
       `<met-figure>: href="${href}" was dropped - unsafe URL scheme.`,
-    );
-  }
+  );
+
+  // The image sources get the same scheme policy as the PHP plugin's
+  // image-url/srcset attributes, for values that never passed through it
+  // (raw HTML, a JS property assignment). An unsafe `src` becomes empty,
+  // so the ordinary missing-image error state shows.
+  const src = rawSrc && !isSafeUrl(rawSrc, true) ? "" : rawSrc;
+  const fullSrc =
+    rawFullSrc && !isSafeUrl(rawFullSrc, true) ? undefined : rawFullSrc;
+  const srcset =
+    rawSrcset && !isSafeSrcset(rawSrcset, true) ? undefined : rawSrcset;
+  useDiagnostic(
+    "error",
+    (src !== rawSrc || fullSrc !== rawFullSrc || srcset !== rawSrcset) &&
+      "<met-figure>: an image URL (src, full-src or srcset) was dropped - unsafe URL scheme.",
+  );
 
   // Explicit lightbox intent, folding in the deprecated `clickAction`
   // alias - `clickAction` is only ever consulted when `lightbox` itself
@@ -468,11 +485,12 @@ export function Figure({
   // <a> and the lightbox's own click handler can't nest two interactive
   // elements; lightbox wins and href is dropped (with a warning).
   const useLink = !!safeHref && !isLightbox;
-  if (safeHref && isLightbox) {
-    console.warn(
+  useDiagnostic(
+    "warn",
+    !!safeHref &&
+      isLightbox &&
       '<met-figure>: "href" is ignored when the lightbox is enabled (lightbox prop, or the legacy clickAction="lightbox") - the two are mutually exclusive interactions.',
-    );
-  }
+  );
 
   // A missing/empty src is a routine authoring mistake (a blank attribute,
   // a namespace typo in a DokuWiki media path) - detecting it immediately

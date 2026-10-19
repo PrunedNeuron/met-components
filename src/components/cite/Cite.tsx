@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import {
   type CitationMode,
   formatCitation,
@@ -64,6 +64,16 @@ export function Cite({
   const previewEnabled =
     preview && (referenceId ? isCitationPreviewEnabled(referenceId) : true);
 
+  // `metadata` is shared per registry version (see scholarRegistry.ts),
+  // so this stays stable across unrelated re-renders.
+  const previewModel = useMemo(
+    () =>
+      metadata
+        ? { kind: "citation" as const, metadata, triggerLabel: label }
+        : undefined,
+    [metadata, label],
+  );
+
   useScholarHostLabel(
     host instanceof HTMLElement ? host : undefined,
     referenceId ? label : undefined,
@@ -100,11 +110,7 @@ export function Cite({
       href={`#${encodeURIComponent(referenceId)}`}
       label={label}
       previewEnabled={previewEnabled}
-      previewModel={
-        metadata
-          ? { kind: "citation", metadata, triggerLabel: label }
-          : undefined
-      }
+      previewModel={previewModel}
       onNavigate={(event) => {
         const target = getReferenceElement(referenceId);
         if (!target) return;

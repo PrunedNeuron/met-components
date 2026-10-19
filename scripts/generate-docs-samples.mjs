@@ -12,40 +12,32 @@
  *   node scripts/generate-docs-samples.mjs --check  # verify committed files
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { createServer } from "vite";
+import { resolve } from "node:path";
+import { ROOT, withSsrModules } from "./ssr.mjs";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = resolve(ROOT, ".storybook/public/samples");
 
-const server = await createServer({
-  root: ROOT,
-  server: { middlewareMode: true },
-  appType: "custom",
-  logLevel: "silent",
-});
-let files;
-try {
-  const { SAMPLE_ASSETS } = await server.ssrLoadModule(
-    "/src/components/docs/sampleAssets.ts",
-  );
-  files = SAMPLE_ASSETS.map((asset) => ({
-    name: asset.file,
-    svg: decodeURIComponent(
-      asset.dataUri().replace(/^data:image\/svg\+xml,/, ""),
+const files = await withSsrModules(
+  ["/src/components/docs/sampleAssets.ts"],
+  ({ SAMPLE_ASSETS }) =>
+    SAMPLE_ASSETS.map(
+      (/** @type {{ file: string, dataUri: () => string }} */ asset) => ({
+        name: asset.file,
+        svg: decodeURIComponent(
+          asset.dataUri().replace(/^data:image\/svg\+xml,/, ""),
+        ),
+      }),
     ),
-  }));
-} finally {
-  await server.close();
-}
+);
 
 let stale = 0;
-mkdirSync(OUT, { recursive: true });
+const check = process.argv.includes("--check");
+// A check never writes, not even the output directory.
+if (!check) mkdirSync(OUT, { recursive: true });
 for (const { name, svg } of files) {
   const path = resolve(OUT, name);
   const content = `${svg.trim()}\n`;
-  if (process.argv.includes("--check")) {
+  if (check) {
     let current = "";
     try {
       current = readFileSync(path, "utf8");
@@ -60,5 +52,5 @@ for (const { name, svg } of files) {
 }
 if (stale) process.exit(1);
 console.log(
-  `generate-docs-samples: ${files.length} sample image(s) ${process.argv.includes("--check") ? "current" : "written"}`,
+  `generate-docs-samples: ${files.length} sample image(s) ${check ? "current" : "written"}`,
 );

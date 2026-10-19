@@ -49,6 +49,17 @@ final class metcomponents_component_manifest
      * matched tag). */
     private static ?array $manifest = null;
     private static bool $loadAttempted = false;
+    /** componentsByAuthoring() results, keyed "content|paragraph". */
+    private static array $byAuthoring = [];
+    /** securityCategoriesByAttribute() results, keyed by component name. */
+    private static array $securityByComponent = [];
+    /** compileInlineCaptionBody()'s shorthand pattern ('' when there are no inline components). */
+    private static ?string $captionShorthandPattern = null;
+
+    /** One attribute-list token of a `<met NAME ...>` opening tag: any
+     * character but a quote or `>`, or a whole quoted value (which may
+     * contain `>`). Shared by every syntax mode's entry pattern. */
+    public const TAG_TOKEN = '(?:[^\'">]|"[^"]*"|\'[^\']*\')';
 
     /** Schema version this PHP consumer understands - see
      * scripts/generate-component-manifest.mjs's own SCHEMA_VERSION.
@@ -78,31 +89,24 @@ final class metcomponents_component_manifest
     public static function load(): array
     {
         if (self::$loadAttempted) {
-            return self::$manifest ?? self::builtInFallback();
+            return self::$manifest;
         }
         self::$loadAttempted = true;
 
+        // The fallback is stored too, so a missing/corrupt manifest does not
+        // rebuild it on every one of the many later lookups.
         $path = __DIR__ . '/../dist/component-manifest.json';
-        if (!is_readable($path)) {
-            return self::builtInFallback();
-        }
-
-        $raw = file_get_contents($path);
-        if ($raw === false) {
-            return self::builtInFallback();
-        }
-
-        $data = json_decode($raw, true);
+        $raw = is_readable($path) ? file_get_contents($path) : false;
+        $data = $raw === false ? null : json_decode($raw, true);
         if (
             !is_array($data)
             || ($data['schemaVersion'] ?? null) !== self::SUPPORTED_SCHEMA_VERSION
             || !is_array($data['components'] ?? null)
         ) {
-            return self::builtInFallback();
+            $data = self::builtInFallback();
         }
 
-        self::$manifest = $data;
-        return $data;
+        return self::$manifest = $data;
     }
 
     /**
@@ -166,6 +170,13 @@ final class metcomponents_component_manifest
      * match the given pair, keyed by component name (e.g. "figure"). */
     public static function componentsByAuthoring(string $content, string $paragraph): array
     {
+        // Called by every syntax mode's connectTo() for every accepting
+        // parser mode, and per rendered figure caption - the manifest never
+        // changes within a request.
+        $key = $content . '|' . $paragraph;
+        if (isset(self::$byAuthoring[$key])) {
+            return self::$byAuthoring[$key];
+        }
         $result = [];
         foreach (self::load()['components'] as $name => $entry) {
             if (
@@ -175,7 +186,7 @@ final class metcomponents_component_manifest
                 $result[$name] = $entry;
             }
         }
-        return $result;
+        return self::$byAuthoring[$key] = $result;
     }
 
     /** One component's manifest entry, or null if the manifest does not
@@ -651,18 +662,372 @@ final class metcomponents_component_manifest
                 'suppressionStartedHere' => $suppressionStarted,
             ];
             if ($frame['plugin'] === 'metcomponents_container') {
-                $complete = true;
-                foreach (self::entry($name)['authoring']['requiredChildren'] ?? [] as $required) {
-                    if (empty($frame['seen'][$required])) {
-                        $complete = false;
-                    }
-                }
-                $exit['complete'] = $complete;
+                $exit['complete'] = self::hasRequiredChildren($name, $frame['seen'] ?? []);
             } elseif ($frame['plugin'] === 'metcomponents_cell') {
                 $exit['tag'] = $data['tag'] ?? 'td';
             }
             $calls[] = ['plugin', [$frame['plugin'], $exit, DOKU_LEXER_EXIT, ''], $pos];
         }
+    }
+
+    /**
+     * Annotates each valid `<met-tabs>` with what its pre-upgrade tab strip
+     * shows (`preview`: one entry per tab, in order) and marks the tab
+     * `<met-tabs>` will open first (`initial`) - so the page's first paint
+     * can already look like the enhanced component instead of a stack of
+     * sections (see fallback.css). Runs on the finished instruction list
+     * (PARSER_HANDLER_DONE), the one point where a `<met-tabs>` opening
+     * instruction can see all of its tabs; the result is cached with the
+     * instructions.
+     *
+     * Mirrors what the browser does once `<met-tabs>` upgrades
+     * (src/components/tabs/Tabs.tsx validateTabs() and
+     * Tabs.stateTransition.ts resolveNextActive()): the direct `<met-tab>`
+     * children as emitted - id, label, disabled - must form a valid set
+     * (two or more, every id present and unique, every label non-blank, at
+     * least one enabled), and the first tab is the authored `active` one
+     * when it names an enabled tab, else the first enabled tab. Nothing is
+     * annotated when the set would be rejected or the strip is vertical, so
+     * those keep the plain stacked fallback. The docs compiler
+     * (src/components/docs/model/compile.ts) emits the same markup.
+     */
+    public static function annotateTabsPreviews(array &$calls): void
+    {
+        $open = [];
+        foreach ($calls as $i => $call) {
+            if (($call[0] ?? null) !== 'plugin') {
+                continue;
+            }
+            [$plugin, $data, $state] = $call[1] + [null, [], null];
+            if (!in_array($plugin, self::SCOPE_PLUGINS, true) || !is_array($data)) {
+                continue;
+            }
+            if ($state === DOKU_LEXER_ENTER) {
+                $valid = (bool) ($data['valid'] ?? true);
+                if ($valid && $plugin === 'metcomponents_flow' && ($data['name'] ?? '') === 'tab') {
+                    // The nearest EMITTED ancestor: an invalid wrapper
+                    // renders no tag, so its tabs are the outer
+                    // container's direct children in the page.
+                    for ($f = count($open) - 1; $f >= 0 && !$open[$f]['valid']; $f--);
+                    if ($f >= 0 && $open[$f]['tabs'] !== null) {
+                        $open[$f]['tabs'][] = ['index' => $i, 'attrs' => self::parseAttrs((string) ($data['attrs'] ?? ''))];
+                    }
+                }
+                $isTabs = $valid && $plugin === 'metcomponents_container' && ($data['name'] ?? '') === 'tabs';
+                $open[] = ['index' => $i, 'valid' => $valid, 'tabs' => $isTabs ? [] : null];
+            } elseif ($state === DOKU_LEXER_EXIT) {
+                $frame = array_pop($open);
+                if ($frame === null || $frame['tabs'] === null) {
+                    continue;
+                }
+                $tabsAttrs = self::parseAttrs((string) ($calls[$frame['index']][1][1]['attrs'] ?? ''));
+                $preview = self::tabsPreview($tabsAttrs, $frame['tabs']);
+                if ($preview === null) {
+                    continue;
+                }
+                $calls[$frame['index']][1][1]['preview'] = $preview['labels'];
+                $calls[$preview['initial']][1][1]['initial'] = true;
+            }
+        }
+    }
+
+    /**
+     * @param array<string, string> $tabsAttrs
+     * @param list<array{index: int, attrs: array<string, string>}> $tabs
+     * @return array{labels: list<array{label: string, active: bool, disabled: bool}>, initial: int}|null
+     */
+    private static function tabsPreview(array $tabsAttrs, array $tabs): ?array
+    {
+        if (count($tabs) < 2 || !self::tabsPreviewMatches($tabsAttrs)) {
+            return null;
+        }
+        $seen = [];
+        $enabled = [];
+        foreach ($tabs as $n => $tab) {
+            $id = $tab['attrs']['id'] ?? '';
+            if ($id === '' || isset($seen[$id]) || trim($tab['attrs']['label'] ?? '') === '') {
+                return null;
+            }
+            $seen[$id] = $n;
+            if (!isset($tab['attrs']['disabled']) || !self::boolAttr($tab['attrs']['disabled'])) {
+                $enabled[$id] = $n;
+            }
+        }
+        if ($enabled === []) {
+            return null;
+        }
+        $initial = $enabled[$tabsAttrs['active'] ?? ''] ?? reset($enabled);
+        $labels = [];
+        foreach ($tabs as $n => $tab) {
+            $labels[] = [
+                'id' => $tab['attrs']['id'],
+                'label' => $tab['attrs']['label'],
+                'active' => $n === $initial,
+                'disabled' => !in_array($n, $enabled, true),
+            ];
+        }
+        return ['labels' => $labels, 'initial' => $tabs[$initial]['index']];
+    }
+
+    /**
+     * Whether the strip fallback.css draws - the enhanced strip's default
+     * look (horizontal, `variant="soft"`, `density="auto"`, content-sized,
+     * scrolling) - is what these tabs will look like. Any other layout keeps
+     * the stacked fallback instead of a strip that changes on upgrade.
+     * action.php applies the same rule to site-wide defaults
+     * (TABS_PREVIEW_DEFAULTS).
+     *
+     * @param array<string, string> $tabsAttrs
+     */
+    public static function tabsPreviewMatches(array $tabsAttrs): bool
+    {
+        foreach (self::TABS_PREVIEW_DEFAULTS as $name => $allowed) {
+            $value = strtolower(trim($tabsAttrs[$name] ?? ''));
+            if ($value !== '' && $value !== $allowed && in_array($value, self::TABS_LAYOUT_VALUES[$name], true)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The `<met-tabs>` layout attributes the pre-upgrade strip reproduces, and the one value of each it reproduces. */
+    public const TABS_PREVIEW_DEFAULTS = [
+        'orientation' => 'horizontal',
+        'variant' => 'soft',
+        'density' => 'auto',
+        'fit' => 'content',
+        'overflow' => 'scroll',
+    ];
+
+    /** Their valid values (tabs.contract.ts) - anything else falls back to the default. */
+    private const TABS_LAYOUT_VALUES = [
+        'orientation' => ['horizontal', 'vertical'],
+        'variant' => ['soft', 'underline', 'minimal', 'pill', 'bordered', 'legacy'],
+        'density' => ['auto', 'compact', 'comfortable'],
+        'fit' => ['content', 'fill'],
+        'overflow' => ['scroll', 'wrap'],
+    ];
+
+    /**
+     * The pre-upgrade tab strip for annotateTabsPreviews()' `preview`: a
+     * link to each enabled panel, so a reader can switch panels before the
+     * component has loaded (fallback.css shows the `:target` panel), and a
+     * plain label for a disabled one.
+     */
+    public static function tabsPreviewHtml(array $labels, string $ariaLabel = ''): string
+    {
+        $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $html = '<nav data-met-tabs-preview' . (trim($ariaLabel) !== '' ? ' aria-label="' . $escape($ariaLabel) . '"' : '') . '>';
+        foreach ($labels as $tab) {
+            $label = $escape((string) $tab['label']);
+            $html .= $tab['disabled'] || !isset($tab['id'])
+                ? '<span' . ($tab['active'] ? ' data-active' : '') . ($tab['disabled'] ? ' data-disabled' : '') . '>' . $label . '</span>'
+                : '<a href="#' . $escape((string) $tab['id']) . '"' . ($tab['active'] ? ' data-active' : '') . '>' . $label . '</a>';
+        }
+        return $html . '</nav>';
+    }
+
+    /**
+     * A plain `<img>` showing what an image component will show, emitted
+     * inside the custom element so the image is in the page before any
+     * script runs: the browser's preload scanner discovers and starts it
+     * with the HTML, it is visible (and has its alt text) without
+     * JavaScript, and its box exists from the first paint instead of an
+     * empty, zero-height tag. `slot="met-fallback"` is a slot no component
+     * renders, so once the element upgrades the fallback is simply
+     * unassigned - not displayed and not in the accessibility tree - while
+     * the component's own `<img>`, with the same `src`/`srcset`/`sizes`,
+     * reuses the response instead of downloading it again.
+     *
+     * `$attrs` are the parsed authored attributes; URLs pass the same
+     * checks as buildSafeAttrString(). `loading="lazy"` unless the author
+     * marked the image `fetch-priority="high"`. The docs compiler
+     * (src/components/docs/model/compile.ts fallbackImage()) emits the
+     * same markup. Returns '' when there is nothing safe to show.
+     *
+     * @param array<string, string> $attrs
+     */
+    public static function fallbackImage(array $attrs, string $srcAttr = 'src', bool $withSrcset = true): string
+    {
+        $src = $attrs[$srcAttr] ?? '';
+        if (self::trimHtmlSpace($src) === '' || !self::isSafeUrl($src, true)) {
+            return '';
+        }
+        $img = ['slot' => 'met-fallback', 'src' => $src];
+        if ($withSrcset && isset($attrs['srcset']) && self::isSafeSrcset($attrs['srcset'])) {
+            $img['srcset'] = $attrs['srcset'];
+            if (isset($attrs['sizes'])) {
+                $img['sizes'] = $attrs['sizes'];
+            }
+        }
+        $img['alt'] = isset($attrs['decorative']) && self::boolAttr($attrs['decorative'])
+            ? ''
+            : ($attrs['alt'] ?? self::plainText($attrs['caption'] ?? $attrs['title'] ?? ''));
+        foreach (['intrinsic-width' => 'width', 'intrinsic-height' => 'height'] as $from => $to) {
+            $value = self::trimHtmlSpace($attrs[$from] ?? '');
+            if (preg_match('/^[1-9][0-9]{0,4}$/', $value) === 1) {
+                $img[$to] = $value;
+            }
+        }
+        $priority = strtolower(self::trimHtmlSpace($attrs['fetch-priority'] ?? ''));
+        if (in_array($priority, ['high', 'low', 'auto'], true)) {
+            $img['fetchpriority'] = $priority;
+        }
+        $img['loading'] = $priority === 'high' ? 'eager' : 'lazy';
+        $img['decoding'] = 'async';
+        // A figure's `width` caps it (Figure.css --met-figure-max-width).
+        $width = self::trimHtmlSpace($attrs['width'] ?? '');
+        if (preg_match('/^[1-9][0-9]{0,4}$/', $width) === 1) {
+            $img['style'] = 'max-inline-size:' . $width . 'px';
+        }
+        $html = '<img';
+        foreach ($img as $name => $value) {
+            $html .= ' ' . $name . '="' . htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
+        }
+        return $html . '>';
+    }
+
+    /**
+     * Fallback `<img>`s for a legacy `<met-figure-grid images="[...]">`,
+     * one per entry (keys as in src/shared/figureSpec.schema.ts), from the
+     * already URL-sanitized JSON.
+     */
+    public static function fallbackGridImages(string $json): string
+    {
+        $entries = json_decode($json, true);
+        if (!is_array($entries)) {
+            return '';
+        }
+        $html = '';
+        foreach ($entries as $entry) {
+            if (!is_array($entry)) {
+                continue;
+            }
+            $attrs = [];
+            foreach (['src', 'alt', 'caption', 'title', 'srcset', 'sizes'] as $key) {
+                if (isset($entry[$key]) && is_string($entry[$key])) {
+                    $attrs[$key] = $entry[$key];
+                }
+            }
+            $html .= self::fallbackImage($attrs);
+        }
+        return $html;
+    }
+
+    /**
+     * Fills in `intrinsic-width`/`intrinsic-height` for a figure whose
+     * `src` is an image in this wiki's own media library and which does
+     * not author them, so both the fallback image and the upgraded
+     * component reserve the image's aspect ratio before it loads instead
+     * of growing from zero height when it arrives. Read once per render
+     * (the result is in DokuWiki's XHTML cache); external URLs, SVGs and
+     * anything unreadable are left alone.
+     *
+     * @param array<string, string> $attrs
+     * @return array<string, string>
+     */
+    public static function withLocalImageSize(array $attrs): array
+    {
+        if (isset($attrs['intrinsic-width']) || isset($attrs['intrinsic-height']) || !isset($attrs['src'])) {
+            return $attrs;
+        }
+        $size = self::localImageSize($attrs['src']);
+        if ($size !== null) {
+            $attrs['intrinsic-width'] = (string) $size[0];
+            $attrs['intrinsic-height'] = (string) $size[1];
+        }
+        return $attrs;
+    }
+
+    /** @var array<string, array{int, int}|null> */
+    private static array $imageSizes = [];
+
+    /** @return array{int, int}|null */
+    private static function localImageSize(string $src): ?array
+    {
+        if (!function_exists('mediaFN') || !function_exists('cleanID')) {
+            return null;
+        }
+        if (array_key_exists($src, self::$imageSizes)) {
+            return self::$imageSizes[$src];
+        }
+        self::$imageSizes[$src] = null;
+        $url = parse_url($src);
+        if (!is_array($url)) {
+            return null;
+        }
+        // Only this wiki: a relative URL, or one naming this host.
+        $host = $url['host'] ?? null;
+        $ownHost = parse_url(DOKU_URL, PHP_URL_HOST);
+        if ($host !== null && strcasecmp($host, (string) $ownHost) !== 0) {
+            return null;
+        }
+        $path = $url['path'] ?? '';
+        $id = null;
+        if (str_ends_with($path, '/lib/exe/fetch.php') || $path === 'lib/exe/fetch.php') {
+            parse_str($url['query'] ?? '', $query);
+            $id = is_string($query['media'] ?? null) ? $query['media'] : null;
+        } elseif (preg_match('#/_media/(.+)$#', $path, $m) === 1) {
+            $id = str_replace('/', ':', rawurldecode($m[1]));
+        }
+        if ($id === null || preg_match('#^https?://#i', $id) === 1) {
+            return null;
+        }
+        $file = mediaFN(cleanID($id));
+        $info = is_file($file) ? @getimagesize($file) : false;
+        if (!is_array($info) || $info[0] < 1 || $info[1] < 1) {
+            return null;
+        }
+        return self::$imageSizes[$src] = [(int) $info[0], (int) $info[1]];
+    }
+
+    /**
+     * Records the custom element an instruction renders in the page's
+     * metadata (`plugin_metcomponents` > `tags`), DokuWiki's own per-page
+     * store, refreshed whenever the page is re-rendered - so action.php can
+     * preload exactly the components a page uses without parsing it.
+     */
+    public static function recordComponent(Doku_Renderer $renderer, $data): void
+    {
+        if (!$renderer instanceof Doku_Renderer_metadata || !is_array($data)) {
+            return;
+        }
+        $name = (string) ($data['name'] ?? '');
+        if ($name === '' || ($data['valid'] ?? true) === false || self::nativeElement($name) !== null) {
+            return;
+        }
+        $renderer->meta['plugin_metcomponents']['tags'][self::outputTag($name)] = true;
+    }
+
+    /** Strips HTML (ASCII) whitespace from both ends. */
+    private static function trimHtmlSpace(string $value): string
+    {
+        return preg_replace('/^[\t\n\f\r ]+|[\t\n\f\r ]+$/', '', $value) ?? '';
+    }
+
+    /**
+     * Visible text of a rich caption for alt text: tags dropped (`<br>` as
+     * a space), whitespace collapsed, the basic and numeric character
+     * references decoded. Deliberately small and mirrored exactly by the
+     * docs compiler, rather than a full HTML parse.
+     */
+    private static function plainText(string $html): string
+    {
+        $text = preg_replace('/<br[\t\n\f\r ]*\/?>/i', ' ', $html) ?? '';
+        $text = preg_replace('/<[^>]*>/', '', $text) ?? '';
+        $text = preg_replace_callback(
+            '/&(?:#([0-9]{1,7})|#[xX]([0-9a-fA-F]{1,6})|(amp|lt|gt|quot|apos));/',
+            static function (array $m): string {
+                if (($m[3] ?? '') !== '') {
+                    return ['amp' => '&', 'lt' => '<', 'gt' => '>', 'quot' => '"', 'apos' => "'"][$m[3]];
+                }
+                $code = ($m[1] ?? '') !== '' ? (int) $m[1] : (int) hexdec($m[2]);
+                $valid = $code > 0 && $code <= 0x10FFFF && ($code < 0xD800 || $code > 0xDFFF);
+                return $valid ? (string) mb_chr($code, 'UTF-8') : $m[0];
+            },
+            $text,
+        ) ?? '';
+        return self::trimHtmlSpace(preg_replace('/[\t\n\f\r ]+/', ' ', $text) ?? '');
     }
 
     /** Run-time-only (never stored in the Handler's per-parse status bag,
@@ -873,6 +1238,30 @@ final class metcomponents_component_manifest
         return 'met-' . preg_replace('/[^a-z0-9-]/', '', strtolower($name));
     }
 
+    /** True when every child the component's contract requires
+     * (`requiredChildren`) is among `$seen` (child name => true). */
+    public static function hasRequiredChildren(string $name, array $seen): bool
+    {
+        foreach (self::entry($name)['authoring']['requiredChildren'] ?? [] as $required) {
+            if (empty($seen[$required])) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Splits a matched opening tag (`<met NAME attrs...>` or the legacy
+     * `<wc ...>` prefix) into its component name and raw attribute string.
+     *
+     * @return array{0: string, 1: string}
+     */
+    public static function splitTag(string $openTag): array
+    {
+        $inner = trim(preg_replace('/^<(?:met|wc)\s+/', '', substr($openTag, 0, -1)));
+        return array_pad(preg_split('/\s+/', $inner, 2), 2, '');
+    }
+
     /**
      * Parses a raw "name1=\"value1\" name2='value2'" attribute string into
      * a name => value map. Moved verbatim from the original syntax.php -
@@ -935,16 +1324,27 @@ final class metcomponents_component_manifest
      * but deliberately NOT for navigation-url ones - a data: URL used as
      * a clickable link's destination (rather than an image source) is a
      * meaningfully different, higher-risk case (e.g. `data:text/html`)
-     * this project has no real need to support. Moved verbatim from the
-     * original syntax.php.
+     * this project has no real need to support.
+     *
+     * The scheme is read the way a browser reads it (the WHATWG URL
+     * parser), not with parse_url(): leading/trailing C0 controls and
+     * spaces are stripped and every tab/LF/CR is removed first, then a
+     * scheme is a letter followed by letters/digits/`+.-` up to the first
+     * `:`. parse_url() disagrees with browsers on exactly the inputs that
+     * matter - " javascript:x", "java\tscript:x" and "\x01javascript:x"
+     * have no scheme for parse_url() but are `javascript:` URLs to a
+     * browser, and "javascript:12/x" is read as host "javascript", port
+     * 12. Mirrored exactly by src/shared/urlSafety.ts (shared test
+     * vectors: tests/browser/fixtures/url-safety-cases.json).
      */
     public static function isSafeUrl(string $value, bool $allowData): bool
     {
-        $scheme = parse_url($value, PHP_URL_SCHEME);
-        if ($scheme === null || $scheme === '') {
+        $value = str_replace(["\t", "\n", "\r"], '', $value);
+        $value = preg_replace('/^[\x00-\x20]+|[\x00-\x20]+$/', '', $value);
+        if (preg_match('/^([a-zA-Z][a-zA-Z0-9+.-]*):/', $value, $m) !== 1) {
             return true;
         }
-        $scheme = strtolower($scheme);
+        $scheme = strtolower($m[1]);
         $allowed = ['http', 'https', 'mailto'];
         if ($allowData) {
             $allowed[] = 'data';
@@ -981,12 +1381,14 @@ final class metcomponents_component_manifest
     public static function isSafeSrcset(string $value): bool
     {
         foreach (explode(',', $value) as $candidate) {
-            $candidate = trim($candidate);
-            if ($candidate === '') {
+            // Split on ASCII whitespace exactly as the browser's srcset
+            // parser does (trim()/`\s` disagree with it on form feed), so
+            // the first token is the URL the browser would load.
+            $tokens = preg_split('/[\t\n\f\r ]+/', $candidate, -1, PREG_SPLIT_NO_EMPTY);
+            if ($tokens === []) {
                 continue;
             }
-            $url = preg_split('/\s+/', $candidate, 2)[0];
-            if (!self::isSafeUrl($url, false)) {
+            if (!self::isSafeUrl($tokens[0], false)) {
                 return false;
             }
         }
@@ -1088,7 +1490,7 @@ final class metcomponents_component_manifest
      * function's job to validate JSON syntax (propCoercion.ts's own
      * JSON.parse already handles that independently on the JS side).
      */
-    private static function sanitizeStructuredJsonUrls(string $attrName, string $json): string
+    public static function sanitizeStructuredJsonUrls(string $attrName, string $json): string
     {
         if ($attrName !== 'images') {
             return $json;
@@ -1137,15 +1539,15 @@ final class metcomponents_component_manifest
      * manifest itself is keyed by. */
     private static function securityCategoriesByAttribute(string $componentName): array
     {
-        $entry = self::load()['components'][$componentName] ?? null;
-        if ($entry === null) {
-            return [];
+        // Built once per component, not once per rendered tag.
+        if (isset(self::$securityByComponent[$componentName])) {
+            return self::$securityByComponent[$componentName];
         }
         $byAttr = [];
-        foreach ($entry['attributes'] ?? [] as $meta) {
+        foreach (self::entry($componentName)['attributes'] ?? [] as $meta) {
             $byAttr[$meta['attribute']] = $meta['security'];
         }
-        return $byAttr;
+        return self::$securityByComponent[$componentName] = $byAttr;
     }
 
     /** Formatting tags a figure body-caption may use directly, verbatim -
@@ -1200,13 +1602,16 @@ final class metcomponents_component_manifest
      */
     public static function compileInlineCaptionBody(string $body): string
     {
-        $inlineNames = array_keys(self::componentsByAuthoring('leaf', 'normal'));
-        $token = '(?:[^\'">]|"[^"]*"|\'[^\']*\')';
-        $quotedNames = array_map(static fn($n) => preg_quote($n, '/'), $inlineNames);
-
-        $shorthandPattern = $quotedNames === []
-            ? null
-            : '/^<(?:met|wc)\s+(?=(?:' . implode('|', $quotedNames) . ')(?:\s|>))' . $token . '*>$/';
+        if (self::$captionShorthandPattern === null) {
+            $quotedNames = array_map(
+                static fn($n) => preg_quote($n, '/'),
+                array_keys(self::componentsByAuthoring('leaf', 'normal')),
+            );
+            self::$captionShorthandPattern = $quotedNames === []
+                ? ''
+                : '/^<(?:met|wc)\s+(?=(?:' . implode('|', $quotedNames) . ')(?:\s|>))' . self::TAG_TOKEN . '*>$/';
+        }
+        $shorthandPattern = self::$captionShorthandPattern === '' ? null : self::$captionShorthandPattern;
 
         // Splits the body on every real HTML tag (opening, closing, or
         // self-closing) so each piece can be judged independently: a
@@ -1234,8 +1639,7 @@ final class metcomponents_component_manifest
             }
 
             if ($shorthandPattern !== null && preg_match($shorthandPattern, $piece)) {
-                $inner = trim(preg_replace('/^<(?:met|wc)\s+/', '', substr($piece, 0, -1)));
-                [$name, $attrs] = array_pad(preg_split('/\s+/', $inner, 2), 2, '');
+                [$name, $attrs] = self::splitTag($piece);
                 $tag = self::outputTag($name);
                 $safeAttrs = self::buildSafeAttrString($name, self::parseAttrs($attrs));
                 $out .= '<' . $tag . $safeAttrs . '></' . $tag . '>';

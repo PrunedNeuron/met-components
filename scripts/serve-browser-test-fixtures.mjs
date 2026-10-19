@@ -20,20 +20,30 @@ const PLUGIN_INC_DIR = "dokuwiki-plugin/metcomponents/inc";
 const FIXTURES_DIR = "tests/browser/fixtures";
 // The docs' sample images (samples/*.svg), for pages that paste docs code.
 const DOCS_PUBLIC_DIR = ".storybook/public";
+// The plugin's real output per docs example (docs/expected/<release>.json),
+// for fixtures/golden.html.
+const SHARED_FIXTURES_DIR = "tests/fixtures";
 
 // `--root <dir>` (repeatable) and `--port <n>` serve other static
 // directories instead - the Storybook browser tests use it for the built
 // `storybook-static/` (see playwright.config.ts).
 const args = process.argv.slice(2);
-const option = (name) =>
+const option = (/** @type {string} */ name) =>
   args.flatMap((a, i) => (a === name && args[i + 1] ? [args[i + 1]] : []));
 const customRoots = option("--root");
 const ROOTS = customRoots.length
   ? customRoots
-  : [FIXTURES_DIR, DIST_DIR, PLUGIN_INC_DIR, DOCS_PUBLIC_DIR];
+  : [
+      FIXTURES_DIR,
+      DIST_DIR,
+      PLUGIN_INC_DIR,
+      DOCS_PUBLIC_DIR,
+      SHARED_FIXTURES_DIR,
+    ];
 const PORT =
   Number(option("--port")[0]) || Number(process.env.BROWSER_TEST_PORT) || 4322;
 
+/** @type {Record<string, string>} */
 const MIME = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -65,6 +75,12 @@ const server = createServer((req, res) => {
         "Content-Type",
         MIME[extname(filePath)] ?? "application/octet-stream",
       );
+      // As a real web server (Apache, nginx) sends for static files: with a
+      // validator, the browser may reuse a response within the page, e.g. a
+      // component's <img> picking up the plugin's server-rendered fallback
+      // image instead of requesting it again. Each test runs in a fresh
+      // browser context, so nothing is reused across tests.
+      res.setHeader("Last-Modified", statSync(filePath).mtime.toUTCString());
       createReadStream(filePath).pipe(res);
       return;
     }

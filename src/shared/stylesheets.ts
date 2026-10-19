@@ -8,6 +8,11 @@
  */
 const cache = new Map<string, CSSStyleSheet>();
 
+/** The cached sheet for `key`, if one was already created. */
+export function peekSheet(key: string): CSSStyleSheet | undefined {
+  return cache.get(key);
+}
+
 export function getSheet(key: string, css: string): CSSStyleSheet {
   let sheet = cache.get(key);
   if (!sheet) {
@@ -18,6 +23,9 @@ export function getSheet(key: string, css: string): CSSStyleSheet {
   return sheet;
 }
 
+/** The CSS text each updateSheet() sheet was last parsed from. */
+const parsedCss = new Map<string, string>();
+
 /**
  * Like getSheet, but for content that legitimately changes after first
  * creation - MathJax's CHTML stylesheet is adaptive, growing as more math
@@ -26,6 +34,11 @@ export function getSheet(key: string, css: string): CSSStyleSheet {
  * a new one, so every shadow root that already adopted it sees the
  * update automatically (adoption is by reference) with no re-adoption
  * needed.
+ *
+ * Re-parses only when the text actually changed: every typeset reports
+ * the whole cumulative CSS, which is usually identical to the previous
+ * report, and a redundant replaceSync() still re-parses the sheet and
+ * invalidates style in every root that adopted it.
  */
 export function updateSheet(key: string, css: string): CSSStyleSheet {
   let sheet = cache.get(key);
@@ -33,7 +46,10 @@ export function updateSheet(key: string, css: string): CSSStyleSheet {
     sheet = new CSSStyleSheet();
     cache.set(key, sheet);
   }
-  sheet.replaceSync(css);
+  if (parsedCss.get(key) !== css) {
+    sheet.replaceSync(css);
+    parsedCss.set(key, css);
+  }
   return sheet;
 }
 
@@ -43,12 +59,17 @@ export function updateSheet(key: string, css: string): CSSStyleSheet {
  * RichCaption.tsx and Math.tsx.
  */
 export function adoptIntoShadowRoot(node: Node, sheet: CSSStyleSheet): void {
-  const root = node.getRootNode();
+  let root = node.getRootNode();
   // Light-DOM components (no shadow root, e.g. `<met-table>`) live in the
-  // document itself, so their math CSS must be adopted there.
-  if (!(root instanceof ShadowRoot) && !(root instanceof Document)) return;
-  if (!Array.isArray(root.adoptedStyleSheets)) return;
-  if (!root.adoptedStyleSheets.includes(sheet)) {
-    root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+  // document itself, so their math CSS must be adopted there - also while
+  // detached, so content typeset off-page is styled once it is reinserted.
+  if (!(root instanceof ShadowRoot) && !(root instanceof Document)) {
+    if (!node.ownerDocument) return;
+    root = node.ownerDocument;
+  }
+  const target = root as ShadowRoot | Document;
+  if (!Array.isArray(target.adoptedStyleSheets)) return;
+  if (!target.adoptedStyleSheets.includes(sheet)) {
+    target.adoptedStyleSheets = [...target.adoptedStyleSheets, sheet];
   }
 }

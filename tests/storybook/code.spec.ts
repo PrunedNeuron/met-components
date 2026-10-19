@@ -21,14 +21,26 @@ type Snapshot = { tag: string; attrs: Record<string, string> }[];
  */
 const sorted = (s: Snapshot) => s.map((n) => JSON.stringify(n)).sort();
 
+/**
+ * Server-rendered attributes that exist only until the element upgrades and
+ * that the component itself removes then - `<met-tabs>` drops
+ * `data-met-preview` once enhanced (fallback.css's pre-upgrade strip).
+ */
+const PRE_UPGRADE_ONLY = ["data-met-preview"];
+
 /** Every met-* element under `root`, in document order, with the attributes the HTML authored. */
 function snapshot(page: Page, rootSelector: string, html: string) {
   return page.evaluate(
-    ({ rootSelector, html }) => {
+    ({ rootSelector, html, preUpgradeOnly }) => {
       const authored = new DOMParser().parseFromString(
         `<body>${html}</body>`,
         "text/html",
       );
+      for (const name of preUpgradeOnly) {
+        for (const el of authored.querySelectorAll(`[${name}]`)) {
+          el.removeAttribute(name);
+        }
+      }
       const expected = [...authored.body.querySelectorAll("*")].filter((el) =>
         el.localName.startsWith("met-"),
       );
@@ -72,7 +84,7 @@ function snapshot(page: Page, rootSelector: string, html: string) {
         })),
       };
     },
-    { rootSelector, html },
+    { rootSelector, html, preUpgradeOnly: PRE_UPGRADE_ONLY },
   ) as Promise<{ defined: boolean; nodes: Snapshot; expected: Snapshot }>;
 }
 

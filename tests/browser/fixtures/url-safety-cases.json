@@ -1,0 +1,296 @@
+{
+  "isSafeUrl": [
+    {
+      "value": "/media/a.png",
+      "allowData": false,
+      "safe": true,
+      "note": "root-relative"
+    },
+    {
+      "value": "a.png",
+      "allowData": false,
+      "safe": true,
+      "note": "path-relative"
+    },
+    {
+      "value": "//example.com/a.png",
+      "allowData": false,
+      "safe": true,
+      "note": "protocol-relative"
+    },
+    {
+      "value": "/lib/exe/fetch.php?media=wiki:a.png",
+      "allowData": false,
+      "safe": true,
+      "note": "DokuWiki media URL"
+    },
+    {
+      "value": "/_media/wiki:a.png",
+      "allowData": false,
+      "safe": true,
+      "note": "DokuWiki rewritten media URL with a colon in the path"
+    },
+    {
+      "value": "?id=wiki:page",
+      "allowData": false,
+      "safe": true,
+      "note": "query-only relative URL"
+    },
+    {
+      "value": "#fig-1",
+      "allowData": false,
+      "safe": true,
+      "note": "fragment-only"
+    },
+    {
+      "value": "",
+      "allowData": false,
+      "safe": true,
+      "note": "empty"
+    },
+    {
+      "value": "https://example.com/a.png",
+      "allowData": false,
+      "safe": true,
+      "note": "https"
+    },
+    {
+      "value": "HTTP://example.com/",
+      "allowData": false,
+      "safe": true,
+      "note": "uppercase http"
+    },
+    {
+      "value": "mailto:x@example.com",
+      "allowData": false,
+      "safe": true,
+      "note": "mailto"
+    },
+    {
+      "value": "data:image/png;base64,AAAA",
+      "allowData": true,
+      "safe": true,
+      "note": "data allowed for image URLs"
+    },
+    {
+      "value": "data:image/png;base64,AAAA",
+      "allowData": false,
+      "safe": false,
+      "note": "data refused for navigation URLs"
+    },
+    {
+      "value": " data:text/html,x",
+      "allowData": false,
+      "safe": false,
+      "note": "data with a leading space"
+    },
+    {
+      "value": "javascript:alert(1)",
+      "allowData": false,
+      "safe": false,
+      "note": "javascript"
+    },
+    {
+      "value": "JaVaScRiPt:alert(1)",
+      "allowData": true,
+      "safe": false,
+      "note": "mixed-case scheme"
+    },
+    {
+      "value": "vbscript:x",
+      "allowData": true,
+      "safe": false,
+      "note": "other scheme"
+    },
+    {
+      "value": " javascript:alert(1)",
+      "allowData": false,
+      "safe": false,
+      "note": "leading space"
+    },
+    {
+      "value": "\u00a0javascript:alert(1)",
+      "allowData": false,
+      "safe": true,
+      "note": "leading NBSP is not stripped by browsers: a relative URL"
+    },
+    {
+      "value": "\u0001javascript:alert(1)",
+      "allowData": false,
+      "safe": false,
+      "note": "leading C0 control"
+    },
+    {
+      "value": "\u0000javascript:alert(1)",
+      "allowData": false,
+      "safe": false,
+      "note": "leading NUL"
+    },
+    {
+      "value": "\u000bjavascript:alert(1)",
+      "allowData": false,
+      "safe": false,
+      "note": "leading vertical tab"
+    },
+    {
+      "value": "\u001fjavascript:alert(1)",
+      "allowData": false,
+      "safe": false,
+      "note": "leading unit separator"
+    },
+    {
+      "value": "javascript:alert(1)\u0001 ",
+      "allowData": false,
+      "safe": false,
+      "note": "trailing control and space"
+    },
+    {
+      "value": "java\tscript:alert(1)",
+      "allowData": false,
+      "safe": false,
+      "note": "embedded tab"
+    },
+    {
+      "value": "java\nscript:alert(1)",
+      "allowData": false,
+      "safe": false,
+      "note": "embedded newline"
+    },
+    {
+      "value": "java\r\nscript:alert(1)",
+      "allowData": false,
+      "safe": false,
+      "note": "embedded CRLF"
+    },
+    {
+      "value": "\njavascript:alert(1)",
+      "allowData": false,
+      "safe": false,
+      "note": "leading newline"
+    },
+    {
+      "value": "javascript\t:alert(1)",
+      "allowData": false,
+      "safe": false,
+      "note": "tab before the colon"
+    },
+    {
+      "value": "java script:alert(1)",
+      "allowData": false,
+      "safe": true,
+      "note": "embedded space: no scheme, a relative URL"
+    },
+    {
+      "value": "javas\u0000cript:alert(1)",
+      "allowData": false,
+      "safe": true,
+      "note": "embedded NUL: no scheme, a relative URL"
+    },
+    {
+      "value": "javascript:12",
+      "allowData": false,
+      "safe": false,
+      "note": "parse_url reads host:port, browsers read a scheme"
+    },
+    {
+      "value": "javascript:12/alert(1)",
+      "allowData": false,
+      "safe": false,
+      "note": "parse_url reads host:port/path, browsers run the script"
+    },
+    {
+      "value": "javascript:65536",
+      "allowData": false,
+      "safe": false,
+      "note": "port overflow"
+    },
+    {
+      "value": "javascript:1?alert(1):0",
+      "allowData": false,
+      "safe": false,
+      "note": "digits then a query"
+    },
+    {
+      "value": "mailto:12?subject=x",
+      "allowData": false,
+      "safe": true,
+      "note": "mailto with digits"
+    },
+    {
+      "value": "1http://example.com",
+      "allowData": false,
+      "safe": true,
+      "note": "a scheme must start with a letter: browsers treat this as a relative path"
+    },
+    {
+      "value": "a.png?next=javascript:alert(1)",
+      "allowData": false,
+      "safe": true,
+      "note": "colon after a path character"
+    },
+    {
+      "value": "x+y.z-w:foo",
+      "allowData": false,
+      "safe": false,
+      "note": "unknown scheme using every allowed scheme character"
+    },
+    {
+      "value": "/media/a\nb.png",
+      "allowData": false,
+      "safe": true,
+      "note": "newline inside a relative URL"
+    }
+  ],
+  "isSafeSrcset": [
+    {
+      "value": "a.jpg 480w, b.jpg 900w",
+      "safe": true,
+      "note": "ordinary"
+    },
+    {
+      "value": "a.png 1x,b.png 2x",
+      "safe": true,
+      "note": "no space after the comma"
+    },
+    {
+      "value": "",
+      "safe": true,
+      "note": "empty"
+    },
+    {
+      "value": "javascript:alert(1) 1x",
+      "safe": false,
+      "note": "javascript candidate"
+    },
+    {
+      "value": "a.png 1x, javascript:alert(1) 2x",
+      "safe": false,
+      "note": "second candidate unsafe"
+    },
+    {
+      "value": "data:image/png;base64,AAAA 1x",
+      "safe": false,
+      "note": "data never allowed in srcset"
+    },
+    {
+      "value": "a.png 1x,\fjavascript:alert(1) 2x",
+      "safe": false,
+      "note": "form feed before the URL"
+    },
+    {
+      "value": "a.png 1x, \u0001javascript:alert(1) 2x",
+      "safe": false,
+      "note": "control character before the URL"
+    },
+    {
+      "value": "a.png 1x, java\nscript:alert(1) 2x",
+      "safe": true,
+      "note": "a newline inside the scheme is a candidate separator in srcset, so java is the URL"
+    },
+    {
+      "value": "a.png 1x, JAVASCRIPT:alert(1)",
+      "safe": false,
+      "note": "uppercase scheme"
+    }
+  ]
+}

@@ -12,14 +12,15 @@
 // a value baked into generated-config.json at build time, so the losing
 // branch's dynamic import() is never reached at runtime for this build.
 //
-// Reuses the exact content-based chunk classification
-// check-bundle-size.mjs already relies on and CI already proves correct
-// (KaTeX/MathJax payload markers, not just filename prefixes - several
-// MathJax-related source files share a basename with unrelated files,
-// see that script's own comment) - kept in sync with it deliberately;
-// if either marker/pattern changes there, mirror the change here too.
+// Uses the same chunk classification check-bundle-size.mjs relies on
+// (scripts/math-chunks.mjs - KaTeX/MathJax payload markers, not just
+// filename prefixes). A chunk is only deleted when nothing that survives
+// imports it statically: a surviving module that statically imports a
+// chunk loads it unconditionally, so deleting it would break that module
+// - which means the classification is wrong, and the script fails instead.
 import { readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { classifyMathChunk, staticChunkImports } from "./math-chunks.mjs";
 
 const DIST_DIR = "dokuwiki-plugin/metcomponents/dist";
 const CONFIG_PATH = "src/shared/generated-config.json";
@@ -28,38 +29,47 @@ const KB = 1024;
 const { mathFont } = JSON.parse(readFileSync(CONFIG_PATH, "utf8"));
 const usingMathJax = Boolean(mathFont);
 
-const KATEX_MARKER = "KaTeX_Main-Regular";
-const MATHJAX_PAYLOAD_MARKER = /mjx-(?!container\b)/;
-const looksKatexRelated = (file) => /^(katex|auto-render)/.test(file);
-const looksMathJaxRelated = (file) => /^(engine|chtml|FontData)/.test(file);
-
-function classify(file, content) {
-  const isKatex = content.includes(KATEX_MARKER) || looksKatexRelated(file);
-  const isMathJax =
-    MATHJAX_PAYLOAD_MARKER.test(content) || looksMathJaxRelated(file);
-  // A chunk matching both signatures is treated as neither dead nor
-  // confirmed-alive - erring toward keeping it rather than risking
-  // deleting something the active engine actually needs. Not expected in
-  // practice (check-bundle-size.mjs's own "sawEngineLeak" invariant,
-  // which this build already passed to get here, means these two
-  // classifications shouldn't overlap for a real chunk).
-  if (isKatex && isMathJax) return "ambiguous";
-  if (isKatex) return "katex";
-  if (isMathJax) return "mathjax";
-  return "unrelated";
-}
-
 const chunksDir = join(DIST_DIR, "chunks");
 const chunkFiles = readdirSync(chunksDir).filter((f) => f.endsWith(".js"));
+const contents = new Map(
+  chunkFiles.map((f) => [f, readFileSync(join(chunksDir, f), "utf8")]),
+);
+
+const deadKind = usingMathJax ? "katex" : "mathjax";
+const dead = new Set(
+  chunkFiles.filter(
+    (f) => classifyMathChunk(f, contents.get(f) ?? "") === deadKind,
+  ),
+);
+
+// Every static import of a dead chunk from a surviving module (the
+// loader included) is a module that would fail to load after pruning.
+const survivors = [
+  [
+    "met-components.js",
+    readFileSync(join(DIST_DIR, "met-components.js"), "utf8"),
+  ],
+  ...[...contents].filter(([f]) => !dead.has(f)),
+];
+const brokenBy = [];
+for (const [importer, content] of survivors) {
+  for (const imported of staticChunkImports(content)) {
+    if (dead.has(imported)) brokenBy.push(`${importer} -> ${imported}`);
+  }
+}
+if (brokenBy.length > 0) {
+  console.error(
+    `prune-unused-math-engine: FATAL - refusing to prune: these surviving modules statically import a chunk classified as dead ${deadKind} code:\n` +
+      brokenBy.map((edge) => `  - ${edge}`).join("\n") +
+      "\nThe chunk classification (scripts/math-chunks.mjs) is wrong for this build.",
+  );
+  process.exit(1);
+}
 
 let removedBytes = 0;
 const removed = [];
-const deadKind = usingMathJax ? "katex" : "mathjax";
-
-for (const file of chunkFiles) {
+for (const file of dead) {
   const path = join(chunksDir, file);
-  const content = readFileSync(path, "utf8");
-  if (classify(file, content) !== deadKind) continue;
   removedBytes += statSync(path).size;
   removed.push(file);
   rmSync(path);
@@ -78,13 +88,12 @@ if (!usingMathJax) {
 // loudly rather than silently ship a plugin folder whose active math
 // engine is missing its own code.
 const aliveKind = usingMathJax ? "mathjax" : "katex";
-const survivors = readdirSync(chunksDir)
-  .filter((f) => f.endsWith(".js"))
-  .filter(
-    (f) => classify(f, readFileSync(join(chunksDir, f), "utf8")) === aliveKind,
-  );
+const aliveChunks = chunkFiles.filter(
+  (f) =>
+    !dead.has(f) && classifyMathChunk(f, contents.get(f) ?? "") === aliveKind,
+);
 
-if (survivors.length === 0) {
+if (aliveChunks.length === 0) {
   console.error(
     `prune-unused-math-engine: FATAL - no surviving ${aliveKind} chunks after pruning. ` +
       "The active math engine (build.config.yaml's math.font) would be broken in this build. " +

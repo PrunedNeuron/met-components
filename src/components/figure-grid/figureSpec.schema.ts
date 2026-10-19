@@ -1,5 +1,6 @@
 import * as v from "valibot";
 import type { CaptionStyle } from "../../shared/RichCaption";
+import { isSafeSrcset, isSafeUrl } from "../../shared/urlSafety";
 import type { FigureSpec } from "./FigureGrid";
 
 const CAPTION_ALIGN_VALUES = ["left", "center", "right", "justify"] as const;
@@ -85,7 +86,13 @@ export function parseFigureSpecs(
   if (!Array.isArray(raw)) return [];
   const specs: FigureSpec[] = [];
   for (const [i, item] of raw.entries()) {
-    const result = v.safeParse(figureSpecSchema, item);
+    const { entry, dropped } = withoutUnsafeUrls(item);
+    if (dropped.length > 0) {
+      console.error(
+        `<${tagName}>: images[${i}] ${dropped.join(", ")} dropped - unsafe URL scheme.`,
+      );
+    }
+    const result = v.safeParse(figureSpecSchema, entry);
     if (result.success) {
       specs.push(result.output);
     } else {
@@ -97,4 +104,36 @@ export function parseFigureSpecs(
     }
   }
   return specs;
+}
+
+/**
+ * Drops each URL-bearing field whose scheme fails the shared URL policy -
+ * the client-side twin of the PHP plugin's sanitizeStructuredJsonUrls()
+ * (same fields, same per-field policy), for `images` values that never
+ * passed through it. A dropped `src` leaves the entry invalid, so it is
+ * skipped with the usual diagnostic. The input is never mutated.
+ */
+const URL_FIELD_CHECKS: Record<string, (value: string) => boolean> = {
+  src: (value) => isSafeUrl(value, true),
+  fullSrc: (value) => isSafeUrl(value, true),
+  href: (value) => isSafeUrl(value, false),
+  srcset: (value) => isSafeSrcset(value, true),
+};
+
+function withoutUnsafeUrls(item: unknown): {
+  entry: unknown;
+  dropped: string[];
+} {
+  const dropped: string[] = [];
+  if (typeof item !== "object" || item === null || Array.isArray(item))
+    return { entry: item, dropped };
+  const copy: Record<string, unknown> = { ...item };
+  for (const [field, isSafe] of Object.entries(URL_FIELD_CHECKS)) {
+    const value = copy[field];
+    if (typeof value === "string" && !isSafe(value)) {
+      delete copy[field];
+      dropped.push(field);
+    }
+  }
+  return { entry: dropped.length > 0 ? copy : item, dropped };
 }

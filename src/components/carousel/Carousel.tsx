@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type SwiperCore from "swiper";
 import { dispatchHostEvent } from "../../shared/hostEvents";
 import { ArrowLeft, ArrowRight, Pause, Play } from "../../shared/icons";
+import { prefersReducedMotion } from "../../shared/prefersReducedMotion";
 import { RichCaption } from "../../shared/RichCaption";
 import { sanitizeRichText } from "../../shared/RichText";
 import {
@@ -71,6 +72,16 @@ export function CarouselCaption({
    */
   animate?: boolean;
 }) {
+  // Sanitized once per slide text, not on every render (play/pause and
+  // navigation re-render this caption).
+  const titleHtml = useMemo(
+    () => (slide?.title ? sanitizeRichText(slide.title) : ""),
+    [slide?.title],
+  );
+  const captionHtml = useMemo(
+    () => (slide?.caption ? sanitizeRichText(slide.caption) : ""),
+    [slide?.caption],
+  );
   // No title, no caption, no CTA - an image-only slide. Omitting the
   // whole overlay (rather than rendering an empty, padded glass panel)
   // and each individual field (rather than an empty <h3>/<p> leaving
@@ -89,14 +100,14 @@ export function CarouselCaption({
       >
         {slide.title && (
           <RichCaption
-            html={sanitizeRichText(slide.title)}
+            html={titleHtml}
             as="h3"
             className="met-carousel__title"
           />
         )}
         {slide.caption && (
           <RichCaption
-            html={sanitizeRichText(slide.caption)}
+            html={captionHtml}
             as="p"
             className="met-carousel__description"
           />
@@ -275,9 +286,7 @@ export function Carousel({
   // clones, at indices this component has no reason to reason about).
   const builtSlideElsRef = useRef<HTMLElement[]>([]);
 
-  const reducedMotion =
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reducedMotion = prefersReducedMotion();
   // `prefers-reduced-motion: reduce` disables autoplay entirely (CAROUSEL.md
   // design), not merely a faster Swiper transition - see the `speed`
   // passed to `new Swiper()` below for the transition half of that.

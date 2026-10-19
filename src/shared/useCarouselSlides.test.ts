@@ -57,6 +57,24 @@ describe("useCarouselSlides", () => {
     });
   });
 
+  it("never mistakes the plugin's server-rendered fallback image for a body caption", () => {
+    const { host, shadow } = makeShadowHost();
+    const fallback =
+      '<img slot="met-fallback" src="a.png" alt="A" loading="lazy" decoding="async">';
+    addSlide(host, { src: "a.png", caption: "Attribute caption" }).innerHTML =
+      fallback;
+    addSlide(host, {
+      src: "b.png",
+    }).innerHTML = `${fallback} Body <strong>caption</strong>`;
+
+    const { result } = renderHook(() => useCarouselSlides(shadow));
+
+    expect(result.current[0]?.caption).toBe("Attribute caption");
+    expect(result.current[1]?.caption).toBe("Body <strong>caption</strong>");
+    // The page itself is untouched.
+    expect(host.querySelectorAll('img[slot="met-fallback"]')).toHaveLength(2);
+  });
+
   it("ignores non-carousel-slide light-DOM children", () => {
     const { host, shadow } = makeShadowHost();
     addSlide(host, { src: "a.png" });
@@ -248,5 +266,27 @@ describe("useCarouselSlides", () => {
       rerender();
       expect(result.current[0]?.caption).toBe("New body caption");
     });
+  });
+});
+
+describe("useCarouselSlides work avoidance", () => {
+  it("keeps the same slides and logs a diagnostic once across unrelated mutations", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { host, shadow } = makeShadowHost();
+    const slide = addSlide(host, { src: "a.png", href: "javascript:alert(1)" });
+    const { result } = renderHook(() => useCarouselSlides(shadow));
+    const before = result.current;
+    expect(before).toHaveLength(1);
+
+    slide.setAttribute("data-unrelated", "1");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(result.current).toBe(before);
+    expect(
+      errorSpy.mock.calls.filter(([m]) => String(m).includes("href=")),
+    ).toHaveLength(1);
+
+    slide.setAttribute("src", "b.png");
+    await vi.waitFor(() => expect(result.current[0]?.src).toBe("b.png"));
+    errorSpy.mockRestore();
   });
 });

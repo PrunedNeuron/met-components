@@ -10,10 +10,18 @@ let pending: Promise<string> | null = null;
 export async function loadKatexCss(): Promise<string> {
   if (cached !== null) return cached;
   if (!pending) {
-    pending = import("katex/dist/katex.min.css?inline").then((mod) => {
-      cached = mod.default;
-      return cached;
-    });
+    pending = import("katex/dist/katex.min.css?inline").then(
+      (mod) => {
+        cached = mod.default;
+        return cached;
+      },
+      (err: unknown) => {
+        // Not cached: a dropped connection must not leave every later
+        // caption on the page unable to load the stylesheet.
+        pending = null;
+        throw err;
+      },
+    );
   }
   return pending;
 }

@@ -50,7 +50,7 @@ class syntax_plugin_metcomponents_inline extends SyntaxPlugin
 
     public function connectTo($mode): void
     {
-        $token = '(?:[^\'">]|"[^"]*"|\'[^\']*\')';
+        $token = metcomponents_component_manifest::TAG_TOKEN;
 
         $names = [];
         foreach (metcomponents_component_manifest::componentsByAuthoring('leaf', 'normal') as $name => $_entry) {
@@ -81,8 +81,7 @@ class syntax_plugin_metcomponents_inline extends SyntaxPlugin
         // hierarchy between the syntax components themselves - keeping
         // each one's DokuWiki-facing behavior fully self-contained and
         // readable from its own file alone.
-        $inner = trim(preg_replace('/^<(?:met|wc)\s+/', '', substr($match, 0, -1)));
-        [$name, $attrs] = array_pad(preg_split('/\s+/', $inner, 2), 2, '');
+        [$name, $attrs] = metcomponents_component_manifest::splitTag($match);
         // Per-specific-open-container check - see
         // syntax/container.php's own handle()/isChildAllowed() comment
         // for the full reasoning (leaf.php's identical check applies it
@@ -97,6 +96,10 @@ class syntax_plugin_metcomponents_inline extends SyntaxPlugin
 
     public function render($format, Doku_Renderer $renderer, $data): bool
     {
+        if ($format === 'metadata') {
+            metcomponents_component_manifest::recordComponent($renderer, $data);
+            return true;
+        }
         if ($format !== 'xhtml') {
             return false;
         }

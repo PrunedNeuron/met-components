@@ -13,51 +13,41 @@
  */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { createServer } from "vite";
+import { resolve } from "node:path";
+import { ROOT, withSsrModules } from "./ssr.mjs";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SNIPPETS = resolve(ROOT, "src/components/docs/generated/snippets");
 
-const server = await createServer({
-  root: ROOT,
-  server: { middlewareMode: true },
-  appType: "custom",
-  logLevel: "silent",
-});
-let snippets;
-try {
-  const { collectAllFixtureInputs } = await server.ssrLoadModule(
+const snippets = await withSsrModules(
+  [
     "/src/components/docs/fixtureRegistry.ts",
-  );
-  const { renderSource } = await server.ssrLoadModule(
     "/src/components/docs/model/pipeline.ts",
-  );
-  snippets = [];
-  for (const input of collectAllFixtureInputs()) {
-    if (input.expect && input.expect !== "supported") continue;
-    const out = renderSource(input.markup);
-    if (!out.doc || out.react === null) {
-      throw new Error(
-        `${input.id}: no React output (${out.diagnostics.map((d) => d.message).join("; ")})`,
-      );
+  ],
+  ({ collectAllFixtureInputs }, { renderSource }) => {
+    const collected = [];
+    for (const input of collectAllFixtureInputs()) {
+      if (input.expect && input.expect !== "supported") continue;
+      const out = renderSource(input.markup);
+      if (!out.doc || out.react === null) {
+        throw new Error(
+          `${input.id}: no React output (${out.diagnostics.map((/** @type {{ message: string }} */ d) => d.message).join("; ")})`,
+        );
+      }
+      // An attribute the contract does not know is reported by the React
+      // tab and is (correctly) a type error - such inputs exist to test that
+      // the report happens, not to produce compiling code.
+      if (
+        out.diagnostics.some((/** @type {{ message: string }} */ d) =>
+          /generated React types reject it/.test(d.message),
+        )
+      ) {
+        continue;
+      }
+      collected.push({ id: input.id, code: out.react, html: out.html });
     }
-    // An attribute the contract does not know is reported by the React
-    // tab and is (correctly) a type error - such inputs exist to test that
-    // the report happens, not to produce compiling code.
-    if (
-      out.diagnostics.some((d) =>
-        /generated React types reject it/.test(d.message),
-      )
-    ) {
-      continue;
-    }
-    snippets.push({ id: input.id, code: out.react, html: out.html });
-  }
-} finally {
-  await server.close();
-}
+    return collected;
+  },
+);
 
 rmSync(SNIPPETS, { recursive: true, force: true });
 mkdirSync(SNIPPETS, { recursive: true });

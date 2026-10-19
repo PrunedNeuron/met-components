@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Plugin golden output</title>
+<!-- Writes the DokuWiki plugin's real output for one docs example
+     (golden.html?key=<id>, from tests/fixtures/docs/expected/mort.json -
+     kept in sync with real Mort/Jack output by test-docs-fixtures.php)
+     into the page while it is being parsed, without request interception:
+     Playwright's page.route() disables the HTTP cache, which would hide
+     whether the browser reuses a response. -->
+<link rel="stylesheet" href="/met-components.css" />
+<script type="module" src="/met-components.js"></script>
+<style>body{margin:0;font:14px/1.5 sans-serif}main{max-width:900px;margin:0 auto;padding:16px}</style>
+</head>
+<body>
+<main>
+<script>
+  var request = new XMLHttpRequest();
+  request.open("GET", "/docs/expected/mort.json", false);
+  request.send();
+  document.write(JSON.parse(request.responseText)[new URLSearchParams(location.search).get("key")] || "");
+</script>
+</main>
+</body>
+</html>

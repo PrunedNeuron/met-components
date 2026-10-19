@@ -7,16 +7,24 @@ import {
 type Listener = () => void;
 
 const listeners = new Set<Listener>();
+const figureListeners = new Set<Listener>();
 const references = new Map<string, HTMLElement>();
 const citations = new Map<string, HTMLElement[]>();
+// Parsed once per registry version, so every Cite of one reference shares
+// one metadata object (stable across re-renders) instead of re-reading
+// ~14 attributes and the text content on each render.
+const metadataCache = new Map<HTMLElement, ReferenceMetadata>();
 let observer: MutationObserver | undefined;
 let version = 0;
+let figureVersion = 0;
 let syncQueued = false;
+let figureNotifyQueued = false;
 
 function sync(): void {
   syncQueued = false;
   references.clear();
   citations.clear();
+  metadataCache.clear();
   for (const element of document.querySelectorAll<HTMLElement>(
     "met-reference[id]",
   )) {
@@ -42,6 +50,22 @@ function queueSync(): void {
   queueMicrotask(sync);
 }
 
+/**
+ * A figure's descriptor (title, caption, image) changed - it fires on
+ * mount and again once its image loads. Only figure cross-references show
+ * that data, so this notifies only them: a full rescan here used to
+ * re-render every citation and reference on the page per figure event.
+ */
+function queueFigureNotify(): void {
+  if (figureNotifyQueued) return;
+  figureNotifyQueued = true;
+  queueMicrotask(() => {
+    figureNotifyQueued = false;
+    figureVersion += 1;
+    for (const listener of figureListeners) listener();
+  });
+}
+
 // met-figure/wiki-figure included alongside the citation/reference tags
 // themselves: a figure xref target's title/caption/src feeds its preview
 // (see Xref.tsx), so an attribute change directly on one still matters -
@@ -54,35 +78,44 @@ function queueSync(): void {
 const SCHOLAR_SELECTOR =
   "met-reference, met-cite, met-figure, wiki-figure, met-bibliography";
 
-/** Whether a mutation record's target/added/removed node is a scholarly
- * element itself, inside one, or (for a removed/added subtree) contains
- * one - so an unrelated document mutation elsewhere on the page (a live
- * counter, streaming content, an unrelated app region, or an attribute
- * matching the filter below on some other element entirely) never
- * triggers a full registry rescan. */
-function isRelevantNode(node: Node): boolean {
+/** Whether a node is a scholarly element itself or inside one - so an
+ * unrelated document mutation elsewhere on the page (a live counter,
+ * streaming content, an unrelated app region, or an attribute matching
+ * the filter below on some other element entirely) never triggers a full
+ * registry rescan. */
+function isInScholarlyElement(node: Node): boolean {
   const element = node instanceof Element ? node : node.parentElement;
-  if (!element) return false;
+  return Boolean(element?.closest(SCHOLAR_SELECTOR));
+}
+
+/** An added or removed subtree matters if it is, sits in, or contains a
+ * scholarly element. */
+function isRelevantSubtree(node: Node): boolean {
+  if (isInScholarlyElement(node)) return true;
   return (
-    element.matches(SCHOLAR_SELECTOR) ||
-    Boolean(element.closest(SCHOLAR_SELECTOR)) ||
-    Boolean(element.querySelector(SCHOLAR_SELECTOR))
+    node instanceof Element && Boolean(node.querySelector(SCHOLAR_SELECTOR))
+  );
+}
+
+function isRelevantRecord(record: MutationRecord): boolean {
+  // A childList record's target is the parent whose children changed -
+  // for content added to <body> that is an ancestor of every scholarly
+  // element, so only the added/removed nodes themselves are judged.
+  if (record.type !== "childList") return isInScholarlyElement(record.target);
+  for (const node of record.addedNodes) {
+    if (isRelevantSubtree(node)) return true;
+  }
+  // A removed node is detached already, so it cannot be inside one any
+  // more - but its former parent (the target) may be.
+  return (
+    record.removedNodes.length > 0 &&
+    (isInScholarlyElement(record.target) ||
+      [...record.removedNodes].some(isRelevantSubtree))
   );
 }
 
 function queueSyncIfRelevant(records: MutationRecord[]): void {
-  for (const record of records) {
-    if (isRelevantNode(record.target)) {
-      queueSync();
-      return;
-    }
-    for (const node of [...record.addedNodes, ...record.removedNodes]) {
-      if (isRelevantNode(node)) {
-        queueSync();
-        return;
-      }
-    }
-  }
+  if (records.some(isRelevantRecord)) queueSync();
 }
 
 function ensureStarted(): void {
@@ -116,7 +149,7 @@ function ensureStarted(): void {
       "data-met-bibliography-previews",
     ],
   });
-  document.addEventListener(FIGURE_STATE_CHANGE_EVENT, queueSync);
+  document.addEventListener(FIGURE_STATE_CHANGE_EVENT, queueFigureNotify);
 }
 
 export function subscribeScholarRegistry(listener: Listener): () => void {
@@ -130,6 +163,18 @@ export function getScholarRegistryVersion(): number {
   return version;
 }
 
+/** Subscribes to figure descriptor changes only (see queueFigureNotify). */
+export function subscribeScholarFigures(listener: Listener): () => void {
+  ensureStarted();
+  figureListeners.add(listener);
+  return () => figureListeners.delete(listener);
+}
+
+export function getScholarFigureVersion(): number {
+  ensureStarted();
+  return figureVersion;
+}
+
 export function getReferenceElement(id: string): HTMLElement | undefined {
   ensureStarted();
   return references.get(id);
@@ -139,7 +184,13 @@ export function getReferenceMetadata(
   id: string,
 ): ReferenceMetadata | undefined {
   const element = getReferenceElement(id);
-  return element ? readReferenceMetadata(element) : undefined;
+  if (!element) return undefined;
+  let metadata = metadataCache.get(element);
+  if (!metadata) {
+    metadata = readReferenceMetadata(element);
+    metadataCache.set(element, metadata);
+  }
+  return metadata;
 }
 
 export function getCitationElements(

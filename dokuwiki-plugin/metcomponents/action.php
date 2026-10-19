@@ -58,72 +58,62 @@ class action_plugin_metcomponents extends ActionPlugin
         }
         require_once __DIR__ . '/inc/component.php';
         metcomponents_component_manifest::repairUnclosedScopes($handler->calls);
+        metcomponents_component_manifest::annotateTabsPreviews($handler->calls);
     }
 
     public function injectAssets(Event $event): void
     {
-        $this->injectStylesheet($event, 'fallback.css');
-        $this->injectStylesheet($event, 'text.css');
-        $this->injectStylesheet($event, 'project.css');
-        $this->injectStylesheet($event, 'table.css');
-        $this->injectStylesheet($event, 'card-grid.css');
-        $this->injectStylesheet($event, 'card-section.css');
+        $this->injectStylesheets($event);
 
         $bundle = DOKU_BASE . 'lib/plugins/metcomponents/dist/met-components.js';
 
-        // A cache-busting query param based on file mtime, so editors never
-        // have to think about browser caching after a deploy. This ONLY
-        // covers the loader script itself (a fixed, un-hashed filename by
-        // design - see vite.config.ts) - every component chunk it
-        // dynamically imports has its own content hash instead, so a
-        // changed chunk gets a brand new URL automatically; nothing here
-        // needs to know their names, let alone cache-bust them manually.
-        $path = DOKU_PLUGIN . 'metcomponents/dist/met-components.js';
-        $version = file_exists($path) ? filemtime($path) : time();
+        // A cache-busting query param, so editors never have to think about
+        // browser caching after a deploy. This ONLY covers the loader script
+        // itself (a fixed, un-hashed filename by design - see
+        // vite.config.ts) - every component chunk it dynamically imports
+        // has its own content hash instead, so a changed chunk gets a brand
+        // new URL automatically.
+        $version = $this->assetVersion('met-components.js');
+        $this->injectModulePreloads($event);
 
-        // A plain global (not a query param the module script itself reads,
-        // and not a data-* attribute - document.currentScript is null for
-        // module scripts per spec) - set by a classic, non-deferred inline
-        // script, which runs synchronously as parsed and so is guaranteed
-        // to already be set by the time the module script below (deferred
-        // by default, like every module script) actually executes. Read by
-        // src/bootstrap.ts. json_encode both because DOKU_BASE can contain
-        // characters JS string literal syntax needs escaped (a subdirectory
-        // install path) and as a matter of course for any PHP value
-        // embedded into inline JS.
+        // The site's runtime-config override (conf/metcomponents.json),
+        // inlined as data in a classic, non-deferred script - which runs
+        // synchronously as parsed, so the global is set before the module
+        // script below (deferred, like every module script) executes; read
+        // by src/bootstrap.ts. Components defer their first render until
+        // the config is applied (so they never flash built-in defaults),
+        // and inlining keeps that off the network: the previous design
+        // made every page fetch lib/exe/ajax.php?call=metcomponents_config
+        // (a whole second DokuWiki request, up to an 8 s timeout) before
+        // any component could paint - even when no config file existed.
+        // This method already read the file on every page view to
+        // version that URL, so inlining costs nothing extra.
         //
-        // The `v` query param is the SAME cache-busting technique as the
-        // bundle URL above, applied to conf/metcomponents.json instead -
-        // deterministic, not a fixed timeout: editing the config file
-        // changes this URL, which a browser/proxy has never cached
-        // before, so an admin's edit is visible immediately rather than
-        // after serveRuntimeConfig()'s own Cache-Control window. A
-        // content hash (not filemtime(), used here previously) -
-        // filemtime()'s own resolution is whole seconds, so two edits
-        // landing within the same second (a script rewriting the file
-        // twice in a row, a deployment step that touches it more than
-        // once) could otherwise produce the identical `v` value despite
-        // genuinely different content, and since the response below is
-        // marked `immutable` for a year, a client/proxy that already
-        // cached the first version would then never revalidate and could
-        // keep serving stale config for up to that entire year. A content
-        // hash can't collide for different content the way a coarse
-        // timestamp can. `0` (not a hash of nothing) when the file
-        // doesn't exist at all - "no config file" is a stable, common
-        // state (the file is optional), not a per-request condition, and
-        // hashing per-request here would defeat caching entirely for that
-        // entire common case by changing the URL on every single request.
+        // Not shape-validated here (the client validates and fails open,
+        // see serveRuntimeConfig()); only well-formed JSON is emitted, and
+        // nothing at all when there is no usable file - components then
+        // render immediately with their built-in defaults. JSON_HEX_* keep
+        // `</script>`, `<!--` and quotes inert inside the inline script.
         $configPath = DOKU_INC . 'conf/metcomponents.json';
-        $configVersion = 0;
+        $config = null;
         if (is_readable($configPath)) {
             $configRaw = file_get_contents($configPath);
-            $configVersion = $configRaw === false ? 0 : substr(md5($configRaw), 0, 12);
+            if ($configRaw !== false) {
+                $config = json_decode($configRaw);
+            }
         }
-        $configUrl = DOKU_BASE . 'lib/exe/ajax.php?call=metcomponents_config&v=' . $configVersion;
-        $event->data['script'][] = [
-            'type'  => 'text/javascript',
-            '_data' => 'window.__MET_COMPONENTS_CONFIG_URL__ = ' . json_encode($configUrl) . ';',
-        ];
+        if ($config !== null) {
+            $configJson = json_encode(
+                $config,
+                JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
+            );
+            if ($configJson !== false) {
+                $event->data['script'][] = [
+                    'type'  => 'text/javascript',
+                    '_data' => 'window.__MET_COMPONENTS_CONFIG__ = ' . $configJson . ';',
+                ];
+            }
+        }
 
         $event->data['script'][] = [
             // type="module" (not the previous "text/javascript") - the
@@ -140,46 +130,160 @@ class action_plugin_metcomponents extends ActionPlugin
             'defer' => 'defer',
             '_data' => '',
         ];
+
+        // Without JavaScript nothing will ever upgrade `<met-tabs>`, so its
+        // pre-upgrade look (fallback.css: a tab strip over one panel, held
+        // by CSS animations) must not even start - readers get every
+        // panel stacked under its own heading, as before.
+        $noscript = @file_get_contents(DOKU_PLUGIN . 'metcomponents/inc/noscript.css');
+        if ($noscript !== false) {
+            $event->data['noscript'][] = ['_data' => '<style>' . trim($noscript) . '</style>'];
+            // The same when the site's own defaults give tabs a layout the
+            // strip does not reproduce (tabsPreviewMatches()): checked here,
+            // per request, because pages are rendered and cached without
+            // the site config, which can change at any time.
+            $tabsDefaults = $config->components->tabs ?? null;
+            if (is_object($tabsDefaults)
+                && !metcomponents_component_manifest::tabsPreviewMatches(array_map('strval', array_filter(
+                    (array) $tabsDefaults,
+                    'is_string',
+                )))) {
+                $event->data['style'][] = ['type' => 'text/css', '_data' => trim($noscript)];
+            }
+        }
     }
 
     /**
-     * Inlines a plain, hand-authored stylesheet from `inc/` (e.g.
-     * `fallback.css`, `text.css` - see each file's own header comment) as
-     * a `<style>` tag - the only CSS this plugin injects, since
-     * `adoptedStyleSheets` only ever reaches an ALREADY-upgraded custom
-     * element's shadow root, structurally too late for the pre-upgrade/
-     * no-JS state `fallback.css` exists to cover, and `<met-text>`
-     * (`text.css`) has no shadow root to adopt one into at all (see
-     * `defineMetLightElement.ts`'s own comment). Inlined rather than
-     * linked as a separate stylesheet request - each file is a handful of
-     * bytes, not worth a second render-blocking request on every page.
-     * Missing/unreadable file degrades to injecting nothing at all
-     * (fail-open, matching this plugin's own established policy elsewhere
-     * - see metcomponents_component_manifest::load()'s own comment)
-     * rather than a fatal error - a page with the JS bundle intact still
-     * enhances normally either way; only that one file's own presentation
-     * would be affected.
+     * Components whose chunks are preloaded when a page uses them: only
+     * `<met-tabs>`, whose upgrade is what makes the page interactive. Every
+     * other component already shows its final layout from server-rendered
+     * fallbacks (fallback.css), and preloading them too was measured to
+     * cost first paint and image loading more than it gained (Chromium,
+     * throttled cold load: first paint 796 ms with Tabs only vs 940 ms with
+     * every layout component, tabs interactive 3.4 s vs 3.8 s).
      */
-    private function injectStylesheet(Event $event, string $filename): void
+    private const PRELOADED_TAGS = ['met-tabs'];
+
+    /** dist/asset-map.json (scripts/generate-asset-map.mjs), or [] without a build. */
+    private function assetMap(): array
     {
-        $path = DOKU_PLUGIN . 'metcomponents/inc/' . $filename;
-        if (!is_readable($path)) {
+        static $map = [];
+        static $loadedFor = null;
+        $path = DOKU_PLUGIN . 'metcomponents/dist/asset-map.json';
+        clearstatcache(true, $path);
+        $stat = is_file($path) ? filemtime($path) . '-' . filesize($path) : '';
+        if ($stat !== $loadedFor) {
+            $decoded = $stat === '' ? null : json_decode((string) @file_get_contents($path), true);
+            $map = is_array($decoded) ? $decoded : [];
+            $loadedFor = $stat;
+        }
+        return $map;
+    }
+
+    /**
+     * The `?v=` of a fixed-name dist/ file: its content hash from the asset
+     * map, so the URL changes exactly when the content does - an mtime can
+     * stay the same across a rebuild (same second, or a deploy that
+     * preserves timestamps) or change without one. Without a map (an older
+     * build), the file's mtime and size.
+     */
+    private function assetVersion(string $file): string
+    {
+        $version = $this->assetMap()['versions'][$file] ?? null;
+        if (is_string($version) && preg_match('/^[0-9a-f]{8,64}$/', $version) === 1) {
+            return $version;
+        }
+        $path = DOKU_PLUGIN . 'metcomponents/dist/' . $file;
+        return is_file($path) ? filemtime($path) . '-' . filesize($path) : (string) time();
+    }
+
+    /**
+     * `<link rel="modulepreload">` for the loader's own static imports and
+     * for the chunks of the PRELOADED_TAGS components this page uses
+     * (recorded in its metadata by the syntax plugins - see
+     * recordComponent()). Without them, a component's chunks are found one
+     * round trip at a time, and only after the whole HTML is parsed and
+     * the loader has run; with them, the browser starts fetching them
+     * while it is still reading the `<head>`. The loader keeps loading
+     * everything itself either way (a preload only warms the module map),
+     * so a page with no metadata yet simply gets no component preloads.
+     */
+    private function injectModulePreloads(Event $event): void
+    {
+        global $ID, $ACT;
+        $map = $this->assetMap();
+        $files = is_array($map['entryImports'] ?? null) ? $map['entryImports'] : [];
+        $used = ($ACT ?? '') === 'show' && is_string($ID ?? null) && function_exists('p_get_metadata')
+            ? p_get_metadata($ID, 'plugin_metcomponents tags')
+            : null;
+        if (is_array($used)) {
+            foreach (self::PRELOADED_TAGS as $tag) {
+                if (!empty($used[$tag]) && is_array($map['tags'][$tag] ?? null)) {
+                    array_push($files, ...$map['tags'][$tag]);
+                }
+            }
+        }
+        foreach (array_unique($files) as $file) {
+            if (is_string($file) && preg_match('#^chunks/[A-Za-z0-9_.-]+\.js$#', $file) === 1) {
+                $event->data['link'][] = [
+                    'rel' => 'modulepreload',
+                    'href' => DOKU_BASE . 'lib/plugins/metcomponents/dist/' . $file,
+                ];
+            }
+        }
+    }
+
+    /**
+     * The plugin's page-level stylesheets (`inc/stylesheets.json`, in
+     * cascade order): `fallback.css` (the pre-upgrade/no-JS structure) and
+     * the light-DOM component styles (`text.css`, `project.css`, ...),
+     * which an `adoptedStyleSheets` shadow root can never reach.
+     *
+     * Delivered as ONE stylesheet - `dist/met-components.css`, the bundle
+     * the build minifies from those files (scripts/build-plugin-css.mjs) -
+     * cached by browsers and proxies instead of ~80 KB inlined into every
+     * page view, and render-blocking in `<head>` like the inline CSS it
+     * replaces (so the no-JS fallback still applies before first paint).
+     *
+     * It is `@import`ed from a `style` entry rather than added as a `link`:
+     * DokuWiki prints every `link` before every `script` and `style`, so a
+     * link would move these rules ahead of other plugins' inline styles,
+     * which it previously followed in plugin order - an equal-specificity
+     * conflict would then resolve the other way. The import keeps the exact
+     * cascade position of the inline CSS (after core, template, plugin
+     * `style.css` and `userstyle.css` in `lib/exe/css.php`), and the
+     * matching `preload` link starts the download as early as a plain
+     * stylesheet link would. The bundle keeps the files' order. Without a
+     * build (a plain checkout), the source files are inlined, as before.
+     */
+    private function injectStylesheets(Event $event): void
+    {
+        $bundle = DOKU_PLUGIN . 'metcomponents/dist/met-components.css';
+        if (is_readable($bundle)) {
+            $href = DOKU_BASE . 'lib/plugins/metcomponents/dist/met-components.css?v=' . $this->assetVersion('met-components.css');
+            $event->data['link'][] = ['rel' => 'preload', 'as' => 'style', 'href' => $href];
+            $event->data['style'][] = [
+                'type'  => 'text/css',
+                '_data' => '@import url("' . $href . '");',
+            ];
             return;
         }
-        $css = file_get_contents($path);
-        if ($css === false) {
-            return;
+        $list = json_decode((string) @file_get_contents(DOKU_PLUGIN . 'metcomponents/inc/stylesheets.json'), true);
+        foreach (is_array($list) ? $list : [] as $filename) {
+            $path = DOKU_PLUGIN . 'metcomponents/inc/' . basename((string) $filename);
+            $css = is_readable($path) ? file_get_contents($path) : false;
+            if ($css !== false) {
+                $event->data['style'][] = ['type' => 'text/css', '_data' => $css];
+            }
         }
-        $event->data['style'][] = [
-            'type'  => 'text/css',
-            '_data' => $css,
-        ];
     }
 
     /**
      * Serves the site's runtime-config override as JSON at
-     * lib/exe/ajax.php?call=metcomponents_config - src/bootstrap.ts fetches
-     * this once per page load and validates it client-side
+     * lib/exe/ajax.php?call=metcomponents_config. Pages no longer request it
+     * (injectAssets() inlines the same data); it stays for embeddings that
+     * set `window.__MET_COMPONENTS_CONFIG_URL__` themselves, which
+     * src/bootstrap.ts still fetches and validates client-side
      * (`shared/runtimeConfigStore.ts` via `runtimeConfig.schema.ts`'s
      * Valibot schema); this endpoint itself does no shape validation at
      * all, deliberately - the client already fails open (keeps whatever
@@ -212,18 +316,10 @@ class action_plugin_metcomponents extends ActionPlugin
         }
 
         header('Content-Type: application/json; charset=utf-8');
-        // Long-lived and "immutable" is correct (not just a longer fixed
-        // timeout) BECAUSE the URL itself is already mtime-versioned
-        // (injectAssets()'s own `v` query param, built from this exact
-        // file's mtime) - the same "hashed/versioned URL -> cache
-        // forever" pattern this plugin's own JS chunks already use for
-        // the identical reason. A config edit changes the file's mtime,
-        // which changes the URL a freshly-rendered page requests, which a
-        // browser/proxy has never cached before - immediate visibility,
-        // not a stale-until-timeout window, while a genuinely unchanged
-        // config still caches as aggressively as content-addressed
-        // assets normally do.
-        header('Cache-Control: public, max-age=31536000, immutable');
+        // Revalidated on every use: this URL is no longer versioned by the
+        // page (injectAssets() inlines the config instead), so a long-lived
+        // cache entry could keep serving a superseded config.
+        header('Cache-Control: no-cache');
         echo $json;
     }
 }

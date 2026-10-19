@@ -15,12 +15,23 @@ if [ -z "$staged" ]; then
   exit 0
 fi
 
+# Files that ALSO have unstaged changes, captured before formatting:
+# re-adding one of those after `--write` would commit its unstaged hunks
+# too (the `git add -p` case), so its formatting fixes are left unstaged
+# with a notice instead.
+partial=$(git diff --name-only)
+
 pnpm exec biome check --write --staged --no-errors-on-unmatched
 
 # `biome check --write` fixes files in the WORKING TREE, not the index -
-# re-stage exactly the files that were already staged. Never `git add -u`/
-# `-A` here: that would also stage unrelated working-tree changes the
-# commit was never meant to include, silently widening the commit.
-# -r/--no-run-if-empty is GNU-only (not POSIX, missing on macOS's default
-# xargs) - not needed anyway, $staged is already guaranteed non-empty here.
-echo "$staged" | xargs git add --
+# re-stage exactly the fully-staged files that were already staged. Never
+# `git add -u`/`-A` here: that would also stage unrelated working-tree
+# changes the commit was never meant to include. Read line by line, so
+# paths containing spaces stay intact.
+printf '%s\n' "$staged" | while IFS= read -r file; do
+  if printf '%s\n' "$partial" | grep -qxF -- "$file"; then
+    echo "pre-commit: $file is partially staged - its formatting fixes were left unstaged; review and stage them." >&2
+  else
+    git add -- "$file"
+  fi
+done

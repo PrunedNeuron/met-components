@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useState } from "react";
 import { computeJustifiedLayout, type JustifiedBox } from "./justifiedLayout";
 
 export type UseJustifiedLayoutResult = {
@@ -66,10 +66,18 @@ export function useJustifiedLayout(
     return () => observer.disconnect();
   }, [containerEl]);
 
-  const rows =
-    containerWidth > 0
-      ? computeJustifiedLayout(ratios, containerWidth, targetRowHeight, gap)
-      : [];
+  // Callers build `ratios` fresh every render; keyed on its contents so an
+  // unrelated re-render (lightbox navigation, a child sync) reuses the
+  // previous layout and its row/box identities.
+  const ratioSignature = ratios.join(",");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `ratios` is represented by ratioSignature (its exact contents).
+  const rows = useMemo(
+    () =>
+      containerWidth > 0
+        ? computeJustifiedLayout(ratios, containerWidth, targetRowHeight, gap)
+        : [],
+    [ratioSignature, containerWidth, targetRowHeight, gap],
+  );
 
   return { containerRef, rows };
 }

@@ -51,7 +51,17 @@ export function useFigureCaptionBody(
       setState(EMPTY);
       return;
     }
-    const sync = () => setState(readCaptionBody(host));
+    // Most caption-body mutations (an attribute or text edit that leaves
+    // the plain text unchanged) must not re-render the whole figure.
+    const sync = () => {
+      const next = readCaptionBody(host);
+      setState((prev) =>
+        prev.hasBodyCaption === next.hasBodyCaption &&
+        prev.plainText === next.plainText
+          ? prev
+          : next,
+      );
+    };
     sync();
     const observer = new MutationObserver(sync);
     observer.observe(host, {

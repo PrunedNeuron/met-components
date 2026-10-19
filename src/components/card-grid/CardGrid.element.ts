@@ -58,14 +58,52 @@ const CARD_INHERITABLE_ATTRS = inheritablePropKeys(cardContract)
   )
   .filter((attr): attr is string => typeof attr === "string");
 
-const MAX_STAGGERED_ITEMS = 8;
-
 function isCardElement(node: Element): node is HTMLElement {
   return node.tagName.toLowerCase() === cardContract.tag;
 }
 
 function isCardSectionElement(node: Element): boolean {
   return node.tagName.toLowerCase() === "met-card-section";
+}
+
+/** Sets (or, for `null`, removes) an inline custom property only when it changes. */
+function setStyleProperty(
+  el: HTMLElement,
+  name: string,
+  value: string | null,
+): void {
+  if (value === null) {
+    if (el.style.getPropertyValue(name) !== "") el.style.removeProperty(name);
+  } else if (el.style.getPropertyValue(name) !== value) {
+    el.style.setProperty(name, value);
+  }
+}
+
+/**
+ * Indices into `seq` of one longest strictly increasing subsequence
+ * (patience sorting, O(n log n)) - the cards that can stay where they are
+ * while every other card moves around them.
+ */
+function longestIncreasingRun(seq: readonly number[]): Set<number> {
+  const tails: number[] = []; // index into seq of the smallest tail per length
+  const prev = new Array<number>(seq.length).fill(-1);
+  for (let i = 0; i < seq.length; i++) {
+    const value = seq[i] as number;
+    let lo = 0;
+    let hi = tails.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if ((seq[tails[mid] as number] as number) < value) lo = mid + 1;
+      else hi = mid;
+    }
+    if (lo > 0) prev[i] = tails[lo - 1] as number;
+    tails[lo] = i;
+  }
+  const run = new Set<number>();
+  for (let i = tails[tails.length - 1] ?? -1; i !== -1; i = prev[i] as number) {
+    run.add(i);
+  }
+  return run;
 }
 
 /**
@@ -96,8 +134,15 @@ class MetCardGridElement extends HTMLElement {
   // comment); a later reconnect never re-defers.
   #hasSyncedOnce = false;
   #childObserver: MutationObserver | null = null;
-  #attributeObservers = new Map<HTMLElement, MutationObserver>();
-  #structureObserversByCard = new Map<HTMLElement, MutationObserver>();
+  // One observer each for every card's sort key and structure, so a batch
+  // of changes across many cards costs one callback, not one per card.
+  // Cards are only (re)observed when the set of cards or the observed
+  // attribute actually changes.
+  #sortKeyObserver: MutationObserver | null = null;
+  #sortKeyAttr: string | null = null;
+  #sortKeyCards = new Set<HTMLElement>();
+  #structureObserver: MutationObserver | null = null;
+  #structureCards = new Set<HTMLElement>();
   #unsubscribeRuntimeConfig: (() => void) | null = null;
 
   // Sorting/authored-order bookkeeping.
@@ -120,6 +165,14 @@ class MetCardGridElement extends HTMLElement {
   // Structural aggregation state.
   #maxSectionCount = 0;
   #hasMediaAggregate = false;
+  // What the last order-change broadcast carried - an identical one is
+  // skipped (each broadcast re-renders every card). Cards that bind later
+  // read getStructuralAggregate() themselves, so none depends on a resend.
+  #lastBroadcast: {
+    rowSpan: number;
+    hasMedia: boolean;
+    order: HTMLElement[];
+  } | null = null;
 
   constructor() {
     super();
@@ -224,14 +277,14 @@ class MetCardGridElement extends HTMLElement {
     }
     this.#childObserver?.disconnect();
     this.#childObserver = null;
-    for (const observer of this.#attributeObservers.values()) {
-      observer.disconnect();
-    }
-    this.#attributeObservers.clear();
-    for (const observer of this.#structureObserversByCard.values()) {
-      observer.disconnect();
-    }
-    this.#structureObserversByCard.clear();
+    this.#sortKeyObserver?.disconnect();
+    this.#sortKeyObserver = null;
+    this.#sortKeyAttr = null;
+    this.#sortKeyCards.clear();
+    this.#structureObserver?.disconnect();
+    this.#structureObserver = null;
+    this.#structureCards.clear();
+    this.#lastBroadcast = null;
     this.removeEventListener(
       CARD_STRUCTURE_CHANGE_EVENT,
       this.#onCardStructureChange,
@@ -291,11 +344,13 @@ class MetCardGridElement extends HTMLElement {
   #applyLayoutStyle(): void {
     const resolved = this.#resolvedProps();
     const setNumber = (name: string, value: unknown, unit: "" | "px") => {
-      if (typeof value === "number" && Number.isFinite(value)) {
-        this.style.setProperty(name, `${value}${unit}`);
-      } else {
-        this.style.removeProperty(name);
-      }
+      setStyleProperty(
+        this,
+        name,
+        typeof value === "number" && Number.isFinite(value)
+          ? `${value}${unit}`
+          : null,
+      );
     };
     setNumber("--met-card-grid-columns-attr", resolved.columns, "");
     setNumber("--met-card-grid-min-width-attr", resolved.minCardWidth, "px");
@@ -312,7 +367,8 @@ class MetCardGridElement extends HTMLElement {
     // from the default (`auto-fit`, this contract's own declared
     // default) - anything else (`true`, or unresolved/undefined) keeps
     // today's existing behavior unchanged.
-    this.style.setProperty(
+    setStyleProperty(
+      this,
       "--met-card-grid-fill-mode-attr",
       resolved.fillWidth === false ? "auto-fill" : "auto-fit",
     );
@@ -351,62 +407,75 @@ class MetCardGridElement extends HTMLElement {
         }
       }
     }
-    this.#refreshAttributeObservers(cards);
-    this.#refreshStructureObservers(cards);
+    this.#refreshSortKeyObserver(cards);
+    this.#refreshStructureObserver(cards);
     this.#applyCardDefaults();
-    this.#recomputeStructure();
+    // One broadcast per sync, after any reorder, carrying both the new
+    // aggregate and the new order.
+    this.#updateAggregate();
     this.#applySortOrRestore(cards);
   }
 
-  #refreshAttributeObservers(cards: HTMLElement[]): void {
+  /**
+   * Watches each card's `data-<sortBy>` key while a sort is active. A key
+   * change can only change the order, so it re-sorts without a full sync.
+   */
+  #refreshSortKeyObserver(cards: HTMLElement[]): void {
+    const sort = (this.#props.sort as string | undefined) ?? "none";
     const sortBy = this.#props.sortBy as string | undefined;
-    const stillTracked = new Set(cards);
-    for (const [card, observer] of this.#attributeObservers) {
-      if (!stillTracked.has(card)) {
-        observer.disconnect();
-        this.#attributeObservers.delete(card);
-      }
+    const attrName = sort !== "none" && sortBy ? `data-${sortBy}` : null;
+    const current = new Set(cards);
+    const lostCard = [...this.#sortKeyCards].some((c) => !current.has(c));
+    if (attrName !== this.#sortKeyAttr || lostCard) {
+      // A MutationObserver cannot unobserve one target. Pending records are
+      // safe to drop: the caller re-sorts right after this.
+      this.#sortKeyObserver?.disconnect();
+      this.#sortKeyCards.clear();
+      this.#sortKeyAttr = attrName;
     }
-    if (!sortBy) return;
-    const attrName = `data-${sortBy}`;
+    if (!attrName) return;
+    this.#sortKeyObserver ??= new MutationObserver(() =>
+      this.#applySortOrRestore(this.#directCards()),
+    );
     for (const card of cards) {
-      const existing = this.#attributeObservers.get(card);
-      if (existing) existing.disconnect();
-      const observer = new MutationObserver(() => this.#sync());
-      observer.observe(card, { attributes: true, attributeFilter: [attrName] });
-      this.#attributeObservers.set(card, observer);
+      if (this.#sortKeyCards.has(card)) continue;
+      this.#sortKeyObserver.observe(card, {
+        attributes: true,
+        attributeFilter: [attrName],
+      });
+      this.#sortKeyCards.add(card);
     }
   }
 
-  #refreshStructureObservers(cards: HTMLElement[]): void {
-    const stillTracked = new Set(cards);
-    for (const [card, observer] of this.#structureObserversByCard) {
-      if (!stillTracked.has(card)) {
-        observer.disconnect();
-        this.#structureObserversByCard.delete(card);
-      }
+  #refreshStructureObserver(cards: HTMLElement[]): void {
+    const current = new Set(cards);
+    if ([...this.#structureCards].some((c) => !current.has(c))) {
+      // Dropped records are covered: the caller re-applies defaults and
+      // recomputes the aggregate right after this.
+      this.#structureObserver?.disconnect();
+      this.#structureCards.clear();
     }
-    for (const card of cards) {
-      if (this.#structureObserversByCard.has(card)) continue;
-      const observer = new MutationObserver((records) => {
-        let structural = false;
-        let defaultsAffected = false;
-        for (const record of records) {
-          if (record.type === "childList" || record.attributeName === "image") {
-            structural = true;
-          } else {
-            defaultsAffected = true;
-          }
+    this.#structureObserver ??= new MutationObserver((records) => {
+      let structural = false;
+      let defaultsAffected = false;
+      for (const record of records) {
+        if (record.type === "childList" || record.attributeName === "image") {
+          structural = true;
+        } else {
+          defaultsAffected = true;
         }
-        if (structural) this.#recomputeStructure();
-        if (defaultsAffected) this.#applyCardDefaults();
-      });
-      observer.observe(card, {
+      }
+      if (structural) this.#recomputeStructure();
+      if (defaultsAffected) this.#applyCardDefaults();
+    });
+    for (const card of cards) {
+      if (this.#structureCards.has(card)) continue;
+      this.#structureObserver.observe(card, {
         childList: true,
         attributes: true,
         attributeFilter: ["image", ...CARD_INHERITABLE_ATTRS],
       });
-      this.#structureObserversByCard.set(card, observer);
+      this.#structureCards.add(card);
     }
   }
 
@@ -549,6 +618,15 @@ class MetCardGridElement extends HTMLElement {
     const alreadyInOrder = current.every((el, i) => el === targetOrder[i]);
     if (alreadyInOrder) return;
 
+    // Only cards outside the longest run already in target order move, so
+    // a single changed sort key costs one move rather than one per card.
+    const targetIndex = new Map(targetOrder.map((card, i) => [card, i]));
+    const stay = new Set<HTMLElement>();
+    const positions = current.map((card) => targetIndex.get(card) ?? -1);
+    for (const i of longestIncreasingRun(positions)) {
+      stay.add(current[i] as HTMLElement);
+    }
+
     const moveBefore = (
       this as unknown as {
         moveBefore?: (node: Node, ref: Node | null) => void;
@@ -556,7 +634,7 @@ class MetCardGridElement extends HTMLElement {
     ).moveBefore?.bind(this);
 
     // `moveBefore()` is a real, state-preserving reparent (per spec) and
-    // never disturbs native DOM focus - only the `appendChild()` fallback
+    // never disturbs native DOM focus - only the `insertBefore()` fallback
     // does (a remove+reinsert, which clears focus even though
     // defineMetElement.ts's deferred-disconnect mechanism keeps the
     // React tree itself intact). Captured before the move - walking down
@@ -575,35 +653,49 @@ class MetCardGridElement extends HTMLElement {
 
     this.#childObserver?.disconnect();
     try {
-      for (const card of targetOrder) {
-        if (moveBefore) {
-          moveBefore(card, null);
-        } else {
-          this.appendChild(card);
+      // Walking backwards, each moved card goes right before its target
+      // successor, which is already in its final place.
+      let next: HTMLElement | null = null;
+      for (let i = targetOrder.length - 1; i >= 0; i--) {
+        const card = targetOrder[i] as HTMLElement;
+        if (!stay.has(card)) {
+          if (moveBefore) moveBefore(card, next);
+          else this.insertBefore(card, next);
         }
+        next = card;
       }
     } finally {
       this.#childObserver?.observe(this, { childList: true });
     }
 
-    if (focusedElement instanceof HTMLElement) {
+    if (focusedElement instanceof HTMLElement && focusedElement.isConnected) {
       focusedElement.focus({ preventScroll: true });
     }
   }
 
   #broadcastOrderChange(order: HTMLElement[]): void {
     order.forEach((card, index) => {
-      const delay = Math.min(index, MAX_STAGGERED_ITEMS) * 0.06;
-      card.style.setProperty("--met-card-stagger-index", String(index));
-      void delay; // stagger delay itself is computed by each Card via the event below, not read from this style property - kept for CSS-only debugging/inspection only.
+      // Inspection aid only - each Card derives its stagger delay from its
+      // live index when the event below arrives.
+      setStyleProperty(card, "--met-card-stagger-index", String(index));
     });
+    const rowSpan =
+      1 + this.#maxSectionCount + (this.#hasMediaAggregate ? 1 : 0);
+    const hasMedia = this.#hasMediaAggregate;
+    const last = this.#lastBroadcast;
+    if (
+      last &&
+      last.rowSpan === rowSpan &&
+      last.hasMedia === hasMedia &&
+      last.order.length === order.length &&
+      last.order.every((card, i) => card === order[i])
+    ) {
+      return;
+    }
+    this.#lastBroadcast = { rowSpan, hasMedia, order: [...order] };
     this.dispatchEvent(
       new CustomEvent<CardGridOrderChangeDetail>(CARD_GRID_ORDER_CHANGE_EVENT, {
-        detail: {
-          rowSpan:
-            1 + this.#maxSectionCount + (this.#hasMediaAggregate ? 1 : 0),
-          hasMedia: this.#hasMediaAggregate,
-        },
+        detail: { rowSpan, hasMedia },
       }),
     );
   }
@@ -652,24 +744,18 @@ class MetCardGridElement extends HTMLElement {
   /**
    * Grid-wide, reactive structural aggregation - see the approved plan's
    * "Uniform subgrid span across a grid" and "Media-track reservation"
-   * sections. Recomputes and broadcasts each time a card reports a
-   * structure change or cards are added/removed.
+   * sections. Recomputes each time a card reports a structure change or
+   * cards are added/removed, and broadcasts when the result changed.
    */
   #recomputeStructure(): void {
-    const { maxSectionCount, hasMedia } = this.#computeAggregate();
+    this.#updateAggregate();
+    this.#broadcastOrderChange(this.#directCards());
+  }
 
-    // Always update and broadcast, even when the computed values happen
-    // to match the previous ones - NOT an "only on change" optimization.
-    // A newly-mounted card attaches its order-change listener only after
-    // this method may have already run once (e.g. during this grid's own
-    // connectedCallback, before any child has upgraded) - suppressing an
-    // "unchanged" broadcast would silently starve that card of the
-    // current aggregate state forever, since nothing else would ever
-    // prompt a resend of an already-correct value. The cost of a spurious
-    // broadcast is cheap (each card just recomputes its own live index).
+  #updateAggregate(): void {
+    const { maxSectionCount, hasMedia } = this.#computeAggregate();
     this.#maxSectionCount = maxSectionCount;
     this.#hasMediaAggregate = hasMedia;
-    this.#broadcastOrderChange(this.#directCards());
   }
 }
 

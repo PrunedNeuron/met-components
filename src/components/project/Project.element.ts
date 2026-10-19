@@ -118,11 +118,11 @@ class MetProjectElement extends HTMLElement {
 
   attributeChangedCallback(
     name: string,
-    _oldValue: string | null,
+    oldValue: string | null,
     newValue: string | null,
   ): void {
     const propName = attrToProp.get(name);
-    if (!propName) return;
+    if (!propName || oldValue === newValue) return;
     const entry =
       projectContract.props[propName as keyof typeof projectContract.props];
     this.#props[propName] = parseAttributeValue(entry.kind, newValue);

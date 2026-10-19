@@ -23,6 +23,7 @@ import { resolveLightboxIntent } from "../../shared/resolveFigureLightbox";
 import { isSafeUrl } from "../../shared/urlSafety";
 import { useAttributionHtml } from "../../shared/useAttributionHtml";
 import { mightContainMath, useCaptionHtml } from "../../shared/useCaptionHtml";
+import { useDiagnostic } from "../../shared/useDiagnostic";
 import type { AnimationStyle } from "../../shared/useEntranceAnimation";
 import { useEntranceAnimation } from "../../shared/useEntranceAnimation";
 import { useFigureChildren } from "../../shared/useFigureChildren";
@@ -284,6 +285,7 @@ export type FigureGridProps = FrameProps & {
 };
 
 function GridItem({
+  animationKey,
   img,
   index,
   displayIndex,
@@ -298,6 +300,8 @@ function GridItem({
   onOpen,
   onNaturalRatio,
 }: {
+  /** This item's own identity for its entrance animation - the same `src::occurrence` it is keyed by, so each item plays once, new items included. */
+  animationKey: string;
   img: FigureSpec;
   index: number;
   /**
@@ -341,7 +345,12 @@ function GridItem({
   onNaturalRatio?: (index: number, ratio: number) => void;
 }) {
   const delay = Math.min(index, MAX_STAGGERED_ITEMS) * STAGGER_STEP_SECONDS;
-  const entranceRef = useEntranceAnimation<HTMLLIElement>(loadAnimation, delay);
+  const entranceRef = useEntranceAnimation<HTMLLIElement>(
+    loadAnimation,
+    delay,
+    undefined,
+    animationKey,
+  );
   // A stable merged ref (not a fresh inline function every render) -
   // `rowItemRef` is itself already a stable, cached-per-index callback
   // (see useRowBalanceLayout.ts's own `itemRef`), so keying this on it
@@ -409,19 +418,21 @@ function GridItem({
   // to be backward-compatible with.
   const itemHref =
     img.href && isSafeUrl(img.href, false) ? img.href : undefined;
-  if (img.href && !itemHref) {
-    console.error(
+  useDiagnostic(
+    "error",
+    img.href &&
+      !itemHref &&
       `<met-figure-grid>: an images[] entry's href="${img.href}" was dropped - unsafe URL scheme.`,
-    );
-  }
+  );
   // Same mutual-exclusivity as Figure.tsx's own useLink/href handling -
   // a lightbox-interactive item's <button> already owns the click.
   const useLink = !!itemHref && !isLightbox;
-  if (itemHref && isLightbox) {
-    console.warn(
+  useDiagnostic(
+    "warn",
+    !!itemHref &&
+      isLightbox &&
       '<met-figure-grid>: an images[] entry\'s "href" is ignored when that item is lightbox-interactive - the two are mutually exclusive interactions.',
-    );
-  }
+  );
 
   const thumbContent =
     imgStatus === "error" ? (
@@ -641,7 +652,11 @@ export function FigureGrid({
   // gallery-wide failure. Always an array (never undefined), which is
   // what lets every use below drop the `images?`/`images ?? []` guards
   // the raw prop itself would otherwise need everywhere it's read.
-  const validImages = parseFigureSpecs(images);
+  // Memoized on the array's identity: lightbox, layout and hover state
+  // re-render the grid constantly, and the gallery is unchanged then. The
+  // custom-element adapter hands over a new array for every attribute or
+  // property assignment (including re-assigning the same, mutated array).
+  const validImages = useMemo(() => parseFigureSpecs(images), [images]);
   // Validated/narrowed to only recognized, inheritable Figure keys -
   // see figureDefaults.schema.ts. Meaningful only for the slotted-
   // composition path below (useFigureChildren applies it to real child
@@ -1239,6 +1254,7 @@ export function FigureGrid({
                 return (
                   <GridItem
                     key={`${img.src}::${occurrence}`}
+                    animationKey={`${img.src}::${occurrence}`}
                     img={img}
                     index={i}
                     displayIndex={galleryIndexForFullIndex[i]}

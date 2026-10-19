@@ -177,11 +177,10 @@ collapsed into absence. `runtimeConfig.schema.ts` is a Valibot schema for
 an untrusted runtime `config.yaml`/JSON payload, generated per-prop from
 each contract's own `kind`/`values`/`min`/`max` metadata rather than
 hand-written a second time. **Fully wired into actual rendering**:
-`bootstrap.ts`'s `loadRuntimeConfigOnce()` fetches and validates a real
-runtime config file (served by `action.php`'s `metcomponents_config` AJAX
-endpoint from `conf/metcomponents.json`, cache-busted on the file's own
-mtime — a missing/invalid file fails open to "no override", never an
-error) before publishing `window.__MET_COMPONENTS_CONFIG_READY__`, which
+`bootstrap.ts`'s `loadRuntimeConfigOnce()` validates a real runtime
+config file (`conf/metcomponents.json`, inlined into the page head as data
+by `action.php` — a missing/invalid file fails open to "no override",
+never an error) before publishing `window.__MET_COMPONENTS_CONFIG_READY__`, which
 `defineMetElement.ts`'s `connectedCallback` awaits once per instance
 (fixing the first-paint-flash-against-builtin-defaults problem an earlier
 version of this wiring had). Every `configurableDefault: true` prop is
@@ -1024,6 +1023,39 @@ see §5's invariants):
   sequence succeeds - never on its own initiative, and never at all if
   enhancement fails, per §4/§5's "a partially-upgraded broken tab system is
   worse than an ordinary long document."
+
+  **The pre-upgrade tab strip.** So the first paint already looks like the
+  enhanced component instead of a stack of sections that snaps into tabs,
+  `annotateTabsPreviews()` (`inc/component.php`, run on the finished
+  instruction list in `PARSER_HANDLER_DONE`) gives each `<met-tabs>` whose
+  tabs the component would accept a `data-met-preview` attribute and a
+  `<nav>` of links to its panels (`#id`; a disabled tab is a plain label),
+  and marks the tab it opens first `data-met-initial` - the same rules as
+  `validateTabs()`/`resolveNextActive()`. Only tab sets with the default
+  layout get one (`tabsPreviewMatches()`: horizontal, `soft`, `auto`
+  density, content-sized, scrolling); site-wide defaults in
+  `conf/metcomponents.json` that change it switch the strip off per request
+  (`action.php`). `fallback.css` lays it out with the enhanced strip's
+  geometry over the one open panel - or the panel a URL fragment points
+  into, so following a strip link switches panels before the component
+  loads - entirely inside CSS animations: when the chunk
+  never loads, the animation ends (`--met-tabs-pending-timeout`, 8s) and
+  the stacked fallback returns by itself; a `<noscript>` style
+  (`inc/noscript.css`) cancels it for readers without JavaScript; Tabs
+  removes `data-met-preview` as soon as it has decided, moving focus from a
+  strip link to the selected tab. The docs compiler emits the same markup.
+  **Server-rendered fallback images.** `fallbackImage()` (`inc/component.php`)
+  renders a figure's image - and a legacy `images` grid's, the carousel
+  slides' and a card's - as a plain `<img slot="met-fallback">` inside the
+  component, with the same `src`/`srcset`/`sizes`, alt text from `alt`, the
+  caption or the title, and `loading="lazy"` unless the author asked for
+  `fetch-priority="high"`. No component renders that slot, so once upgraded
+  the fallback is unassigned (not displayed, not in the accessibility tree)
+  and the component's own `<img>` reuses the response; until the first
+  React commit the adapter's placeholder slots keep projecting it
+  (`defineMetElement.ts`). `withLocalImageSize()` fills in
+  `intrinsic-width`/`intrinsic-height` for figures showing this wiki's own
+  media. `fallback.css` gives the fallbacks roughly the enhanced layout.
 - **`inc/component.php`** (`metcomponents_component_manifest`) - the
   shared helper every syntax class above calls into: loads and caches
   `dist/component-manifest.json` (falling back to a small built-in known
@@ -1342,33 +1374,40 @@ broken page.
   image to save it under its real filename) also works on a page served
   from another origin. A cross-origin `fetch()` sends no cookies, so this
   exposes nothing beyond what is already publicly readable.
-- **`dokuwiki-plugin/metcomponents/action.php`** - serves
-  `DOKU_INC/conf/metcomponents.json` (optional; absent -> `{}`, "no
-  override") as JSON at `lib/exe/ajax.php?call=metcomponents_config` (a
-  standard DokuWiki `AJAX_CALL_UNKNOWN` hook), and injects a small
-  classic (non-module) inline script setting
-  `window.__MET_COMPONENTS_CONFIG_URL__` to that URL, right before the
+- **`dokuwiki-plugin/metcomponents/action.php`** - writes
+  `DOKU_INC/conf/metcomponents.json` (optional) into the page head as a
+  small classic (non-module) inline script setting
+  `window.__MET_COMPONENTS_CONFIG__` to its JSON, right before the
   loader's own `<script type="module">` tag - a plain global rather than
   a `data-*` attribute, since `document.currentScript` is `null` for
-  module scripts per spec. `conf/metcomponents.json` lives in DokuWiki's
-  own site-wide `conf/` directory (not this plugin's own folder) so it
-  survives a plugin update untouched, the same way `conf/local.php`
-  does for DokuWiki core settings. The URL itself carries a `v=<mtime>`
-  query param (`injectAssets()`, the same mtime-based cache-busting
-  technique the JS bundle URL already uses), so `serveRuntimeConfig()`
-  can set a long-lived, `immutable` `Cache-Control` header instead of a
-  fixed timeout: an admin's edit changes the file's mtime, which changes
-  the URL a freshly-rendered page requests, which nothing has cached
-  before - immediate visibility, not a stale-until-timeout window, while
-  an unchanged config still caches as aggressively as any other
-  content-addressed asset. A missing file falls back to a stable `v=0`
-  (not a per-request value like `time()`) - "no config file" doesn't
-  change per-request, so that fallback still caches normally too.
+  module scripts per spec. Only well-formed JSON is emitted (escaped with
+  `JSON_HEX_*` so it stays inert inside the script), and nothing at all
+  without a usable file, so components then render immediately with
+  their built-in defaults. Inline data rather than a URL to fetch:
+  components defer their first render until the config is applied, and
+  a separate request (a whole second DokuWiki bootstrap, bounded only by
+  an 8 s timeout) used to sit on that critical path on every page.
+  `conf/metcomponents.json` lives in DokuWiki's own site-wide `conf/`
+  directory (not this plugin's own folder) so it survives a plugin update
+  untouched, the same way `conf/local.php` does for DokuWiki core
+  settings. The same data is still served at
+  `lib/exe/ajax.php?call=metcomponents_config` (`AJAX_CALL_UNKNOWN`, with
+  `Cache-Control: no-cache`) for embeddings that set
+  `window.__MET_COMPONENTS_CONFIG_URL__` themselves.
+- **Page-level CSS** - `inc/fallback.css` (pre-upgrade/no-JS structure)
+  and the light-DOM component stylesheets (`text.css`, `project.css`,
+  `table.css`, `card-grid.css`, `card-section.css`), listed in cascade
+  order in `inc/stylesheets.json`. `pnpm run build` bundles and minifies
+  them into `dist/met-components.css` (`scripts/build-plugin-css.mjs`),
+  which `action.php` links as one render-blocking, mtime-versioned
+  stylesheet - cacheable, instead of ~80 KB inlined into every page. A
+  checkout without a build falls back to inline source files.
 - **`src/bootstrap.ts`** - once the page's first recognized `<met-*>`/
   `<wiki-*>` tag is found (not unconditionally at module top - this
   loader script is injected on *every* page, so a page using none of
-  these components would otherwise pay for nothing), kicks off
-  `loadRuntimeConfig(url)` (via a dynamic import of
+  these components would otherwise pay for nothing), applies the inline
+  config data (`applyRuntimeConfig`) - or, without it, kicks off
+  `loadRuntimeConfig(url)` - (via a dynamic import of
   `shared/runtimeConfigStore.ts`, which is what actually keeps a tag-less
   page from paying for this module's real weight - Valibot plus every
   component's own contract, for schema validation) and publishes the

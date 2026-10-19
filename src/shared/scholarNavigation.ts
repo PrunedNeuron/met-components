@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from "./prefersReducedMotion";
+
 type TabsElement = HTMLElement & {
   activate?: (
     id: string,
@@ -6,13 +8,6 @@ type TabsElement = HTMLElement & {
 };
 
 const highlightTimers = new WeakMap<HTMLElement, number>();
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
 
 function nextLayout(): Promise<void> {
   if (typeof requestAnimationFrame !== "function") {

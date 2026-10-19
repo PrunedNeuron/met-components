@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { builtInConfig } from "../config/builtInConfig";
 import {
   __resetRuntimeConfigForTests,
+  applyRuntimeConfig,
   getRuntimeConfig,
   getRuntimeConfigOverride,
   loadRuntimeConfig,
@@ -284,5 +285,25 @@ describe("subscribeRuntimeConfig", () => {
     await loadRuntimeConfig("/config.json");
 
     expect(listener).not.toHaveBeenCalled();
+  });
+});
+
+describe("applyRuntimeConfig (inline data)", () => {
+  it("validates and merges synchronously, notifying subscribers", () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeRuntimeConfig(listener);
+    applyRuntimeConfig({ theme: { colors: { accent: "#123456" } } });
+    expect(getRuntimeConfig().theme.colors.accent).toBe("#123456");
+    expect(listener).toHaveBeenCalledTimes(1);
+    unsubscribe();
+  });
+
+  it("fails open on an invalid payload", () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    applyRuntimeConfig({ theme: { colors: { accent: 42 } } });
+    expect(getRuntimeConfig()).toEqual(builtInConfig.runtime);
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining("inlined in the page failed validation"),
+    );
   });
 });

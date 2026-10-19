@@ -18,36 +18,67 @@ const SEMVER_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const POLL_INTERVAL_MS = 2_000;
 const CI_DISCOVERY_TIMEOUT_MS = 6 * 60 * 1_000;
 
+/**
+ * @param {string} commandName
+ * @param {readonly string[]} args
+ */
 function printableCommand(commandName, args) {
   return [commandName, ...args]
     .map((part) => (/\s/.test(part) ? JSON.stringify(part) : part))
     .join(" ");
 }
 
+/**
+ * Runs a command, echoing it unless `quiet`. With `capture`, returns its
+ * trimmed stdout; otherwise output goes to the terminal.
+ * @param {string} commandName
+ * @param {readonly string[]} [args]
+ * @param {{ quiet?: boolean, capture?: boolean }} [options]
+ * @returns {string | undefined}
+ */
 function command(commandName, args = [], options = {}) {
   if (!options.quiet) {
     console.log(`\n> ${printableCommand(commandName, args)}`);
   }
 
-  return execFileSync(commandName, args, {
-    cwd: process.cwd(),
-    encoding: options.capture ? "utf8" : undefined,
-    stdio: options.capture ? ["ignore", "pipe", "inherit"] : "inherit",
-  })?.trim();
+  // A string when captured (utf8); nothing to read otherwise.
+  const output = /** @type {string | null} */ (
+    execFileSync(commandName, args, {
+      cwd: process.cwd(),
+      encoding: options.capture ? "utf8" : undefined,
+      stdio: options.capture ? ["ignore", "pipe", "inherit"] : "inherit",
+    })
+  );
+  return output?.trim();
 }
 
+/**
+ * @param {string} commandName
+ * @param {readonly string[]} [args]
+ * @param {{ quiet?: boolean }} [options]
+ * @returns {string}
+ */
 function capture(commandName, args = [], options = {}) {
-  return command(commandName, args, { ...options, capture: true });
+  return command(commandName, args, { ...options, capture: true }) ?? "";
 }
 
+/**
+ * @param {readonly string[]} args
+ * @param {{ quiet?: boolean, capture?: boolean }} [options]
+ */
 function git(args, options = {}) {
   return command("git", args, options);
 }
 
+/** @param {readonly string[]} args */
 function gitCapture(args) {
   return capture("git", args);
 }
 
+/**
+ * @param {string} message
+ * @returns {never}
+ */
 function fail(message) {
   throw new Error(message);
 }
@@ -56,6 +87,10 @@ function readPackage() {
   return JSON.parse(readFileSync("package.json", "utf8"));
 }
 
+/**
+ * @param {string} version
+ * @returns {number[]}
+ */
 export function parseStableSemver(version) {
   const match = SEMVER_RE.exec(version);
   if (!match) {
@@ -66,6 +101,10 @@ export function parseStableSemver(version) {
   return match.slice(1).map(Number);
 }
 
+/**
+ * @param {string} left
+ * @param {string} right
+ */
 export function compareStableSemver(left, right) {
   const leftParts = parseStableSemver(left);
   const rightParts = parseStableSemver(right);
@@ -79,11 +118,13 @@ export function compareStableSemver(left, right) {
   return 0;
 }
 
+/** @param {string} version */
 export function candidateBranchForVersion(version) {
   parseStableSemver(version);
   return `${RELEASE_CANDIDATE_PREFIX}v${version}`;
 }
 
+/** @param {string} content */
 export function normalizeGeneratedChangelog(content) {
   return content.replace(/^[\t ]+(?=\r?$)/gm, "");
 }
@@ -98,6 +139,7 @@ function normalizeGeneratedChangelogFile() {
   }
 }
 
+/** @param {string} ref */
 function refExists(ref) {
   try {
     execFileSync("git", ["show-ref", "--verify", "--quiet", ref], {
@@ -110,11 +152,16 @@ function refExists(ref) {
   }
 }
 
+/** @param {string} tag */
 function commitForTag(tag) {
   if (!refExists(`refs/tags/${tag}`)) return null;
   return gitCapture(["rev-list", "-n", "1", tag]);
 }
 
+/**
+ * @param {string} ancestor
+ * @param {string} descendant
+ */
 function isAncestor(ancestor, descendant) {
   try {
     execFileSync("git", ["merge-base", "--is-ancestor", ancestor, descendant], {
@@ -141,12 +188,14 @@ function verifyCleanWorkingTree() {
   }
 }
 
+/** @param {string} ref */
 function verifyRemoteBranch(ref) {
   if (!refExists(ref)) {
     fail(`${ref} does not exist after fetching ${REMOTE}`);
   }
 }
 
+/** @param {string} branch */
 function remoteBranchExists(branch) {
   return (
     capture("git", ["ls-remote", "--heads", REMOTE, `refs/heads/${branch}`]) !==
@@ -154,6 +203,7 @@ function remoteBranchExists(branch) {
   );
 }
 
+/** @param {{ packageManager?: string }} pkg */
 function verifyPackageManager(pkg) {
   const expected = pkg.packageManager;
 
@@ -169,11 +219,17 @@ function verifyPackageManager(pkg) {
   }
 }
 
+/** @param {string} ref */
 function readRemotePackageVersion(ref) {
   const packageText = gitCapture(["show", `${ref}:package.json`]);
   return JSON.parse(packageText).version;
 }
 
+/**
+ * @param {any} status parsed `changeset status --output` JSON - validated here
+ * @param {string} packageName
+ * @param {string} oldVersion
+ */
 export function parseChangesetsPlan(status, packageName, oldVersion) {
   if (!status || typeof status !== "object" || Array.isArray(status)) {
     fail("Changesets status must be a JSON object");
@@ -236,12 +292,13 @@ export function parseChangesetsPlan(status, packageName, oldVersion) {
     changesetsById.set(id, changeset);
   }
 
+  /** @type {Record<string, number>} */
   const releaseTypeRank = { patch: 0, minor: 1, major: 2 };
   let highestChangesetType = "patch";
   for (const id of release.changesets) {
     const changeset = changesetsById.get(id);
     const packageRelease = changeset?.releases?.find(
-      (entry) => entry?.name === packageName,
+      (/** @type {any} */ entry) => entry?.name === packageName,
     );
     if (
       !packageRelease ||
@@ -271,6 +328,10 @@ export function parseChangesetsPlan(status, packageName, oldVersion) {
   };
 }
 
+/**
+ * @param {string} packageName
+ * @param {string} oldVersion
+ */
 function getChangesetsPlan(packageName, oldVersion) {
   const tempDir = mkdtempSync(join(tmpdir(), "met-components-release-"));
   const statusPath = join(tempDir, "changesets-status.json");
@@ -285,6 +346,7 @@ function getChangesetsPlan(packageName, oldVersion) {
   }
 }
 
+/** @param {string} startHead */
 function verifySigning(startHead) {
   const testTag = `release-signing-test-${Date.now()}-${process.pid}`;
 
@@ -308,6 +370,16 @@ function verifySigning(startHead) {
   }
 }
 
+/**
+ * A GitHub Actions run as `gh run list/view --json` reports it.
+ * @typedef {{ databaseId: number, status?: string, conclusion?: string, event?: string, headBranch?: string, headSha?: string, url?: string, createdAt?: string, workflowName?: string, jobs?: { name: string, status?: string, conclusion?: string }[] }} CiRun
+ */
+
+/**
+ * @param {unknown} runs
+ * @param {{ branch: string, sha: string }} target
+ * @returns {CiRun | null}
+ */
 export function selectCiRun(runs, { branch, sha }) {
   if (!Array.isArray(runs)) {
     fail("GitHub Actions returned an invalid run list");
@@ -316,13 +388,13 @@ export function selectCiRun(runs, { branch, sha }) {
   return (
     runs
       .filter(
-        (run) =>
+        (/** @type {CiRun} */ run) =>
           run?.event === "push" &&
           run.headBranch === branch &&
           run.headSha === sha &&
           run.workflowName === CI_WORKFLOW_NAME,
       )
-      .sort((left, right) => {
+      .sort((/** @type {CiRun} */ left, /** @type {CiRun} */ right) => {
         const timeDifference =
           Date.parse(right.createdAt ?? "") - Date.parse(left.createdAt ?? "");
         return timeDifference || right.databaseId - left.databaseId;
@@ -330,6 +402,7 @@ export function selectCiRun(runs, { branch, sha }) {
   );
 }
 
+/** @param {{ branch: string, sha: string }} target */
 function findCiRun({ branch, sha }) {
   const raw = capture("gh", [
     "run",
@@ -352,6 +425,10 @@ function findCiRun({ branch, sha }) {
   return selectCiRun(runs, { branch, sha });
 }
 
+/**
+ * @param {number} runId
+ * @returns {CiRun}
+ */
 function inspectCiRun(runId) {
   const raw = capture("gh", [
     "run",
@@ -363,6 +440,10 @@ function inspectCiRun(runId) {
   return JSON.parse(raw);
 }
 
+/**
+ * @param {CiRun} run
+ * @param {{ branch: string, sha: string, requireGate?: boolean }} target
+ */
 export function verifySuccessfulCiRun(
   run,
   { branch, sha, requireGate = false },
@@ -394,6 +475,10 @@ export function verifySuccessfulCiRun(
   return run;
 }
 
+/**
+ * @param {CiRun} discoveredRun
+ * @param {{ branch: string, sha: string, requireGate?: boolean }} target
+ */
 function waitForSuccessfulCiRun(
   discoveredRun,
   { branch, sha, requireGate = false },
@@ -407,6 +492,11 @@ function waitForSuccessfulCiRun(
   return verifySuccessfulCiRun(completedRun, { branch, sha, requireGate });
 }
 
+/**
+ * @param {string} branch
+ * @param {string} sha
+ * @param {{ requireGate?: boolean }} [options]
+ */
 function requireSuccessfulCi(branch, sha, { requireGate = false } = {}) {
   const discoveredRun = findCiRun({ branch, sha });
 
@@ -417,10 +507,15 @@ function requireSuccessfulCi(branch, sha, { requireGate = false } = {}) {
   return waitForSuccessfulCiRun(discoveredRun, { branch, sha, requireGate });
 }
 
+/** @param {number} ms */
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/**
+ * @param {string} branch
+ * @param {string} sha
+ */
 async function discoverCandidateCiRun(branch, sha) {
   const deadline = Date.now() + CI_DISCOVERY_TIMEOUT_MS;
 
@@ -435,6 +530,7 @@ async function discoverCandidateCiRun(branch, sha) {
   );
 }
 
+/** @param {string} branch */
 function remoteBranchSha(branch) {
   const ref = `refs/heads/${branch}`;
   const output = capture("git", ["ls-remote", "--heads", REMOTE, ref]);
@@ -451,6 +547,10 @@ function remoteBranchSha(branch) {
   return sha;
 }
 
+/**
+ * @param {string} branch
+ * @param {string} expectedSha
+ */
 function deleteRemoteCandidate(branch, expectedSha) {
   const ref = `refs/heads/${branch}`;
 
@@ -478,6 +578,11 @@ function deleteRemoteCandidate(branch, expectedSha) {
   }
 }
 
+/**
+ * @param {string | undefined} tag
+ * @param {boolean} tagCreationAttempted
+ * @param {string | null} releaseCommit
+ */
 function deleteLocalTagIfCreated(tag, tagCreationAttempted, releaseCommit) {
   if (
     !tagCreationAttempted ||
@@ -503,6 +608,10 @@ function deleteLocalTagIfCreated(tag, tagCreationAttempted, releaseCommit) {
   }
 }
 
+/**
+ * @param {string} output
+ * @returns {Map<string, string>}
+ */
 export function parseLsRemote(output) {
   const refs = new Map();
   if (output.trim() === "") return refs;
@@ -522,6 +631,10 @@ export function parseLsRemote(output) {
   return refs;
 }
 
+/**
+ * @param {Map<string, string>} refs
+ * @param {{ tag: string, releaseCommit: string | null }} target
+ */
 export function classifyRemotePublication(refs, { tag, releaseCommit }) {
   const main = refs.get(`refs/heads/${PRODUCTION_BRANCH}`);
   const next = refs.get(`refs/heads/${RELEASE_BRANCH}`);
@@ -549,6 +662,10 @@ export function classifyRemotePublication(refs, { tag, releaseCommit }) {
   return "ambiguous";
 }
 
+/**
+ * @param {{ newTag: string }} context
+ * @param {string | null} releaseCommit
+ */
 function inspectRemotePublication(context, releaseCommit) {
   const tagRef = `refs/tags/${context.newTag}`;
   const output = capture("git", [
@@ -566,6 +683,14 @@ function inspectRemotePublication(context, releaseCommit) {
   });
 }
 
+/**
+ * @param {string} startHead
+ * @param {string | undefined} tag
+ * @param {boolean} tagCreationAttempted
+ * @param {string | undefined} candidateBranch
+ * @param {boolean} candidatePushAttempted
+ * @param {string | null} releaseCommit
+ */
 function restoreStartState(
   startHead,
   tag,
@@ -594,6 +719,7 @@ function restoreStartState(
   }
 }
 
+/** @param {{ changesetIds: string[] }} context */
 function verifyReleaseChanges(context) {
   const changesetPaths = context.changesetIds.map(
     (id) => `.changeset/${id}.md`,
@@ -961,6 +1087,10 @@ async function release() {
   }
 }
 
+/**
+ * @param {string[]} args
+ * @returns {{ preflightOnly: boolean }}
+ */
 export function parseArgs(args) {
   if (args.length === 0) return { preflightOnly: false };
   if (args.length === 1 && args[0] === "--preflight") {

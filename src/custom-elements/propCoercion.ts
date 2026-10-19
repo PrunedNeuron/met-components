@@ -58,10 +58,9 @@ export function parseAttributeValue(
       // An explicitly empty numeric attribute ("width=\"\"") has no
       // sensible numeric value - treated as absent (undefined), not
       // NaN, matching how an empty <input type="number"> has no value
-      // rather than an invalid one.
-      if (raw === "") return undefined;
-      const parsed = Number.parseFloat(raw);
-      return Number.isNaN(parsed) ? undefined : parsed;
+      // rather than an invalid one. So is any other value that is not
+      // one whole finite number (see parseFiniteNumber()).
+      return parseFiniteNumber(raw);
     }
     case "numberOrAuto": {
       // FigureGrid's columns specifically - see PropCoercion's own
@@ -69,10 +68,8 @@ export function parseAttributeValue(
       // other enum-like attribute value in this project) passes through
       // unparsed; anything else is parsed exactly like plain "number"
       // above, including the same "unparseable -> absent, not NaN" rule.
-      if (raw === "") return undefined;
       if (raw.trim().toLowerCase() === "auto") return "auto";
-      const parsedNum = Number.parseFloat(raw);
-      return Number.isNaN(parsedNum) ? undefined : parsedNum;
+      return parseFiniteNumber(raw);
     }
     case "json": {
       if (raw === "") return undefined;
@@ -98,6 +95,22 @@ export function parseAttributeValue(
       // tokens where relevant - see shared/modifiers.ts).
       return raw;
   }
+}
+
+const DECIMAL_NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+
+/**
+ * A numeric attribute value as a finite number, or `undefined` when the
+ * value is not exactly one decimal number (surrounding whitespace
+ * allowed). `Number.parseFloat()` read only a numeric prefix -
+ * `"20garbage"` and `"2em"` became `20`/`2` - and accepted `"Infinity"`;
+ * `Number()` alone would accept `""`, `"0x1f"` and `"1e999"` (Infinity).
+ */
+export function parseFiniteNumber(raw: string): number | undefined {
+  const trimmed = raw.trim();
+  if (!DECIMAL_NUMBER.test(trimmed)) return undefined;
+  const value = Number(trimmed);
+  return Number.isFinite(value) ? value : undefined;
 }
 
 /**

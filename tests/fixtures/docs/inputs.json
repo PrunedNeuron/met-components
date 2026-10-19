@@ -893,12 +893,28 @@
     "expect": "parse-error"
   },
   {
+    "id": "url-caption-link-leading-space",
+    "markup": "<met figure src=\"a.png\">\nA <a href=\" javascript:alert(1)\">bad</a> link.\n</met>"
+  },
+  {
+    "id": "url-scheme-embedded-tab",
+    "markup": "<met figure src=\"a.png\" href=\"java\tscript:alert(1)\" caption=\"x\">"
+  },
+  {
     "id": "url-scheme-host-port",
     "markup": "<met figure src=\"a.png\" href=\"javascript:12\" caption=\"x\">"
   },
   {
     "id": "url-scheme-host-port-path",
     "markup": "<met figure src=\"a.png\" href=\"javascript:12/x\" caption=\"x\">"
+  },
+  {
+    "id": "url-scheme-host-port-script",
+    "markup": "<met figure src=\"a.png\" href=\"javascript:12/alert(1)\" caption=\"x\">"
+  },
+  {
+    "id": "url-scheme-leading-space",
+    "markup": "<met figure src=\"a.png\" href=\" javascript:alert(1)\" caption=\"x\">"
   },
   {
     "id": "url-scheme-mailto-port-query",
@@ -917,8 +933,16 @@
     "markup": "<met figure src=\"a.png\" href=\"javascript:1?alert(1):0\" caption=\"x\">"
   },
   {
+    "id": "url-scheme-relative-colon",
+    "markup": "<met figure src=\"/_media/wiki:a.png\" href=\"?id=wiki:page\" caption=\"x\">"
+  },
+  {
     "id": "url-scheme-six-digits",
     "markup": "<met figure src=\"a.png\" href=\"javascript:123456\" caption=\"x\">"
+  },
+  {
+    "id": "url-srcset-form-feed",
+    "markup": "<met figure src=\"a.png\" srcset=\"a.png 1x,\fjavascript:alert(1) 2x\" caption=\"x\">"
   },
   {
     "id": "wiki-table",

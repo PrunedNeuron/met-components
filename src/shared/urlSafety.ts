@@ -18,8 +18,33 @@
  * (`javascript:`, and `data:` where it isn't explicitly allowed).
  */
 
-const SAFE_SCHEMES = new Set(["http:", "https:", "mailto:"]);
+const SAFE_SCHEMES = new Set(["http", "https", "mailto"]);
 const SCHEME_PATTERN = /^([a-zA-Z][a-zA-Z0-9+.-]*):/;
+/** ASCII whitespace as the HTML `srcset` parser defines it (no `\v`, no NBSP). */
+const SRCSET_WHITESPACE = /[\t\n\f\r ]+/;
+
+/** True for a C0 control or space (U+0000-U+0020). */
+function isC0OrSpace(code: number): boolean {
+  return code <= 0x20;
+}
+
+/**
+ * The URL string as a browser's URL parser sees it before reading the
+ * scheme (WHATWG URL): leading/trailing C0 controls and spaces stripped,
+ * every ASCII tab/LF/CR removed wherever it occurs. `.trim()` is not
+ * equivalent - it keeps `\x01`-style controls (which browsers strip) and
+ * strips NBSP (which browsers keep).
+ */
+function browserNormalizedUrl(url: string): string {
+  const withoutTabsAndNewlines = url.replace(/[\t\n\r]/g, "");
+  let start = 0;
+  let end = withoutTabsAndNewlines.length;
+  while (start < end && isC0OrSpace(withoutTabsAndNewlines.charCodeAt(start)))
+    start++;
+  while (end > start && isC0OrSpace(withoutTabsAndNewlines.charCodeAt(end - 1)))
+    end--;
+  return withoutTabsAndNewlines.slice(start, end);
+}
 
 /**
  * A relative URL (no scheme at all - `"/media/x.png"`, `"x.png"`) is
@@ -29,24 +54,21 @@ const SCHEME_PATTERN = /^([a-zA-Z][a-zA-Z0-9+.-]*):/;
  * `mailto:`, or (when `allowData` is set - image sources only, matching
  * the PHP layer's own `isSafeUrl($url, true)` for `security: "image-url"`
  * fields) `data:`.
+ *
+ * The scheme is read exactly as the browser reads it (see
+ * browserNormalizedUrl(); a scheme is then a letter followed by
+ * letters/digits/`+.-` up to the first `:`), so no spelling a browser
+ * normalizes to `javascript:` - `" javascript:"`, `"java\nscript:"`,
+ * `"\x01javascript:"` - is mistaken for a relative URL. The PHP plugin's
+ * `isSafeUrl()` implements the identical rule; both are pinned by the
+ * shared vectors in tests/browser/fixtures/url-safety-cases.json.
  */
 export function isSafeUrl(url: string, allowData: boolean): boolean {
-  // Browsers strip every ASCII tab/newline character (\t \n \r) from a
-  // URL wherever it occurs - not just at the ends - before parsing it
-  // (the WHATWG URL spec's own normalization step). `.trim()` alone only
-  // handles a LEADING/TRAILING one; an EMBEDDED one (e.g.
-  // "java\nscript:alert(1)") would otherwise split the scheme token so
-  // SCHEME_PATTERN finds no match at all here (falling through to the
-  // "no scheme -> safe, relative URL" branch below), while the browser
-  // still normalizes and parses it as a genuine `javascript:` URL - a
-  // real, reported bypass, not a hypothetical.
-  const withoutUrlControls = url.replace(/[\t\n\r]/g, "");
-  const trimmed = withoutUrlControls.trim();
-  if (trimmed === "") return true;
-  const scheme = SCHEME_PATTERN.exec(trimmed)?.[1]?.toLowerCase();
+  const scheme = SCHEME_PATTERN.exec(browserNormalizedUrl(url))?.[1];
   if (!scheme) return true;
-  if (scheme === "data") return allowData;
-  return SAFE_SCHEMES.has(`${scheme}:`);
+  const lower = scheme.toLowerCase();
+  if (lower === "data") return allowData;
+  return SAFE_SCHEMES.has(lower);
 }
 
 /**
@@ -54,12 +76,20 @@ export function isSafeUrl(url: string, allowData: boolean): boolean {
  * every candidate's URL must itself be safe, `data:` never allowed
  * (matching the PHP layer's own `isSafeSrcset`, and its own comment on
  * why: a naive comma-split would otherwise misparse a `data:` URI's
- * required internal comma).
+ * required internal comma). Candidates are tokenized on the same ASCII
+ * whitespace the browser's srcset parser uses, so the first token is the
+ * URL the browser would actually load.
+ *
+ * `allowData` is for the runtime's own image sinks only (values that never
+ * passed through PHP): a `data:` image is as harmless in a srcset as in a
+ * `src`. Comma-splitting can only over-reject - every URL the browser
+ * reads starts at a split point - so a script scheme still cannot hide
+ * behind a `data:` URL's internal comma. The PHP layer and the docs
+ * compiler keep `data:` out of srcset, as before.
  */
-export function isSafeSrcset(srcset: string): boolean {
-  return srcset
-    .split(",")
-    .every((candidate) =>
-      isSafeUrl(candidate.trim().split(/\s+/)[0] ?? "", false),
-    );
+export function isSafeSrcset(srcset: string, allowData = false): boolean {
+  return srcset.split(",").every((candidate) => {
+    const url = candidate.split(SRCSET_WHITESPACE).find((t) => t !== "");
+    return url === undefined || isSafeUrl(url, allowData);
+  });
 }

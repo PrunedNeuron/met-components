@@ -97,7 +97,7 @@ class syntax_plugin_metcomponents_leaf extends SyntaxPlugin
         // Quote-aware token grammar - see parseAttrs()'s own docblock in
         // inc/component.php for why plain `[^>]*` truncates on any `>`
         // embedded in a quoted attribute value.
-        $token = '(?:[^\'">]|"[^"]*"|\'[^\']*\')';
+        $token = metcomponents_component_manifest::TAG_TOKEN;
 
         $leafNames = [];
         foreach (metcomponents_component_manifest::componentsByAuthoring('leaf', 'block') as $name => $_entry) {
@@ -151,8 +151,7 @@ class syntax_plugin_metcomponents_leaf extends SyntaxPlugin
         // prefix actually matched (a regex substitution, not a fixed
         // substr offset, since the two prefixes have different lengths)
         // and the trailing ">".
-        $inner = trim(preg_replace('/^<(?:met|wc)\s+/', '', substr($match, 0, -1)));
-        [$name, $attrs] = array_pad(preg_split('/\s+/', $inner, 2), 2, '');
+        [$name, $attrs] = metcomponents_component_manifest::splitTag($match);
         // Per-specific-open-container check - see
         // syntax/container.php's own handle()/isChildAllowed() comment
         // for the full reasoning. A leaf has no body/EXIT of its own
@@ -164,6 +163,10 @@ class syntax_plugin_metcomponents_leaf extends SyntaxPlugin
 
     public function render($format, Doku_Renderer $renderer, $data): bool
     {
+        if ($format === 'metadata') {
+            metcomponents_component_manifest::recordComponent($renderer, $data);
+            return true;
+        }
         if ($format !== 'xhtml') {
             return false;
         }
@@ -188,12 +191,34 @@ class syntax_plugin_metcomponents_leaf extends SyntaxPlugin
         }
 
         $tag = metcomponents_component_manifest::outputTag($data['name']);
-        $safeAttrs = metcomponents_component_manifest::buildSafeAttrString(
-            $data['name'],
-            metcomponents_component_manifest::parseAttrs($data['attrs']),
-        );
+        $parsedAttrs = metcomponents_component_manifest::parseAttrs($data['attrs']);
+        if ($data['name'] === 'figure') {
+            $parsedAttrs = metcomponents_component_manifest::withLocalImageSize($parsedAttrs);
+        }
+        $safeAttrs = metcomponents_component_manifest::buildSafeAttrString($data['name'], $parsedAttrs);
 
-        $renderer->doc .= '<' . $tag . $safeAttrs . '></' . $tag . '>';
+        $renderer->doc .= '<' . $tag . $safeAttrs . '>'
+            . self::fallbackContent($data['name'], $parsedAttrs)
+            . '</' . $tag . '>';
         return true;
+    }
+
+    /**
+     * The image(s) an image leaf shows before it upgrades - see
+     * metcomponents_component_manifest::fallbackImage().
+     *
+     * @param array<string, string> $attrs
+     */
+    private static function fallbackContent(string $name, array $attrs): string
+    {
+        if ($name === 'figure') {
+            return metcomponents_component_manifest::fallbackImage($attrs);
+        }
+        if ($name === 'figure-grid' && isset($attrs['images'])) {
+            return metcomponents_component_manifest::fallbackGridImages(
+                metcomponents_component_manifest::sanitizeStructuredJsonUrls('images', $attrs['images']),
+            );
+        }
+        return '';
     }
 }

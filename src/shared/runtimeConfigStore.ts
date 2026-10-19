@@ -167,10 +167,24 @@ export async function loadRuntimeConfig(url: string): Promise<void> {
     return;
   }
 
+  applyRuntimeConfig(payload, `fetched from "${url}"`);
+}
+
+/**
+ * Validates (`runtimeConfig.schema.ts`) and deep-merges an already-parsed
+ * runtime config override - the inline `window.__MET_COMPONENTS_CONFIG__`
+ * data the DokuWiki plugin emits (see bootstrap.ts), or a fetched payload.
+ * Fails open exactly like loadRuntimeConfig(): an invalid payload is
+ * logged and ignored. `source` only labels the diagnostic.
+ */
+export function applyRuntimeConfig(
+  payload: unknown,
+  source = "inlined in the page",
+): void {
   const result = safeParse(runtimeConfigSchema, payload);
   if (!result.success) {
     console.error(
-      `met-components: the runtime config fetched from "${url}" failed validation - keeping the current config. ${result.issues.map((issue) => issue.message).join("; ")}`,
+      `met-components: the runtime config ${source} failed validation - keeping the current config. ${result.issues.map((issue) => issue.message).join("; ")}`,
     );
     return;
   }

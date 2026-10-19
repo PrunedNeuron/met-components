@@ -151,7 +151,7 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
 
     public function connectTo($mode): void
     {
-        $token = '(?:[^\'">]|"[^"]*"|\'[^\']*\')';
+        $token = metcomponents_component_manifest::TAG_TOKEN;
 
         foreach (metcomponents_component_manifest::componentsByAuthoring('components', 'block') as $name => $entry) {
             $quotedName = preg_quote($name, '/');
@@ -204,8 +204,7 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
     {
         switch ($state) {
             case DOKU_LEXER_ENTER:
-                $inner = trim(preg_replace('/^<(?:met|wc)\s+/', '', substr($match, 0, -1)));
-                [$name, $attrs] = array_pad(preg_split('/\s+/', $inner, 2), 2, '');
+                [$name, $attrs] = metcomponents_component_manifest::splitTag($match);
                 // Per-specific-open-container check (design.md/the P2
                 // finding this fixes): nestableModes()/accepts() above
                 // only gate whether $name's MODE is nestable inside
@@ -241,12 +240,7 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
                 $stack = $handler->getStatus(self::STACK_STATUS_KEY) ?? [];
                 $frame = array_pop($stack) ?? ['name' => '', 'valid' => true, 'suppressionStartedHere' => false, 'seen' => []];
                 $handler->setStatus(self::STACK_STATUS_KEY, $stack);
-                $complete = true;
-                foreach (metcomponents_component_manifest::entry($frame['name'])['authoring']['requiredChildren'] ?? [] as $required) {
-                    if (empty($frame['seen'][$required])) {
-                        $complete = false;
-                    }
-                }
+                $complete = metcomponents_component_manifest::hasRequiredChildren($frame['name'], $frame['seen']);
                 return [
                     'state' => $state,
                     'name' => $frame['name'],
@@ -288,6 +282,10 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
 
     public function render($format, Doku_Renderer $renderer, $data): bool
     {
+        if ($format === 'metadata') {
+            metcomponents_component_manifest::recordComponent($renderer, $data);
+            return true;
+        }
         if ($format !== 'xhtml') {
             return false;
         }
@@ -353,7 +351,26 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
                 $renderer->doc .= '<' . $tag . $safeAttrs . '><div class="table"><table class="inline">';
                 return true;
             }
+            if (!empty($data['preview']) && is_array($data['preview'])) {
+                // `<met-tabs>`'s pre-upgrade strip - see
+                // annotateTabsPreviews() and fallback.css.
+                $renderer->doc .= '<' . $tag . $safeAttrs . ' data-met-preview>'
+                    . metcomponents_component_manifest::tabsPreviewHtml(
+                        $data['preview'],
+                        metcomponents_component_manifest::parseAttrs($data['attrs'])['label'] ?? '',
+                    );
+                return true;
+            }
             $renderer->doc .= '<' . $tag . $safeAttrs . '>';
+            if ($name === 'card') {
+                // The card's image, shown before the card upgrades - see
+                // metcomponents_component_manifest::fallbackImage().
+                $renderer->doc .= metcomponents_component_manifest::fallbackImage(
+                    metcomponents_component_manifest::parseAttrs($data['attrs']),
+                    'image',
+                    false,
+                );
+            }
         } elseif ($data['state'] === DOKU_LEXER_EXIT) {
             if (!empty($data['stray'])) {
                 $renderer->doc .= metcomponents_component_manifest::diagnostic(

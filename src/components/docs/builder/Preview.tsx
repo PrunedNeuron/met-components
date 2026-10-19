@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ensureElementsRegistered } from "../elementImporters";
 import { hasCustomElement } from "../model/contractIndex";
 import type { HNode } from "../model/hast";
@@ -39,10 +39,16 @@ export function Preview({
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const names = componentNamesIn(unsupported ? [] : nodes)
-    .filter(hasCustomElement)
-    .sort()
-    .join(",");
+  // A full AST walk - only when the document changes, not on width/theme
+  // toggles.
+  const names = useMemo(
+    () =>
+      componentNamesIn(unsupported ? [] : nodes)
+        .filter(hasCustomElement)
+        .sort()
+        .join(","),
+    [nodes, unsupported],
+  );
 
   useEffect(() => {
     if (!names) return;

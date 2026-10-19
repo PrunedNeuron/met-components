@@ -315,6 +315,39 @@ gh release download vX.Y.Z
 sha256sum -c metcomponents-vX.Y.Z.zip.sha256
 ```
 
+### Caching and deployment requirements
+
+What each response may be cached as, and why that is safe:
+
+| Resource | Cached | Why it is safe |
+| --- | --- | --- |
+| Wiki pages (HTML) | not at all - DokuWiki sends `no-store` | edits and new releases show on the next page view |
+| `dist/chunks/*`, `dist/mathjax-fonts/*` | one year, `immutable` (the plugin's `.htaccess`) | their file names carry a hash of their content |
+| `dist/met-components.js`, `.css` | revalidated on every use (`no-cache`; a `304` while unchanged) | their file names are fixed and their bytes change with each release; the server ignores the `?v=<hash>` pages add (`dist/asset-map.json`), so an old `?v=` URL returns the new bytes after a deploy and must never be stored as immutable |
+| runtime config (`ajax.php?call=metcomponents_config`) | revalidated every time (`no-cache`) | pages inline the config instead; this endpoint is only for other embeddings |
+
+The deployment must provide:
+
+- **Apache `mod_headers` and `AllowOverride FileInfo`** (or `All`) for
+  `lib/plugins/metcomponents/`, so the plugin's `.htaccess` applies. Without
+  them nothing breaks - the server's default caching (`Last-Modified`/`ETag`
+  revalidation) applies to the bundle instead. Equivalent rules in the
+  virtual host work too.
+- **The previous release's `dist/chunks/` kept for a while.** A page opened
+  before an update keeps loading components by the chunk names of the release
+  it was rendered with. `scripts/deploy-university.sh` carries the live
+  release's chunks into the new payload and drops carried chunks older than
+  30 days; a manual deployment should do the same (copy the old
+  `dist/chunks/` into the new one without overwriting, before switching).
+  If an old chunk is missing anyway, that page shows the components'
+  server-rendered fallback until it is reloaded - never broken markup.
+- **Compression of text responses** (`mod_deflate`, on by default in Debian's
+  Apache): the bundle is served as plain static files.
+
+A browser's back/forward cache can restore a page exactly as it was, and an
+already open page keeps its loaded code until reloaded; no HTTP header changes
+that, and none is needed.
+
 ## 10. Rollback
 
 Never move, delete, or recreate an old release tag. To recover an earlier

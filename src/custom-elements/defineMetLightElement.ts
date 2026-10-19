@@ -116,6 +116,8 @@ function createMetLightElementConstructor<Props extends object>(
 
     #props: Record<string, unknown> = {};
     #behavior: LightElementBehavior | undefined;
+    // See defineMetElement.ts's identical field.
+    #parsedAttributes = new Map<string, string | null>();
 
     constructor() {
       super();
@@ -125,6 +127,7 @@ function createMetLightElementConstructor<Props extends object>(
       // attributeChangedCallback firing during upgrade for already-
       // present attributes.
       for (const [attrName, propName] of attrToProp) {
+        this.#parsedAttributes.set(attrName, this.getAttribute(attrName));
         if (this.hasAttribute(attrName)) {
           const entry = contract.props[propName as keyof Props] as unknown as
             | PropContractEntry
@@ -152,10 +155,19 @@ function createMetLightElementConstructor<Props extends object>(
             if (attrName && shouldReflectToAttribute(entry)) {
               const stringified = stringifyPropValue(entry.kind, value);
               if (this.getAttribute(attrName) !== stringified) {
+                // attributeChangedCallback re-parses and updates.
                 if (stringified === null) this.removeAttribute(attrName);
                 else this.setAttribute(attrName, stringified);
+                return;
               }
+            } else if (attrName) {
+              this.#parsedAttributes.delete(attrName);
             }
+            // A prop that does not reflect (or whose attribute already
+            // matches) never reaches attributeChangedCallback, so the
+            // behavior is told here - otherwise the assignment would be
+            // silently ignored.
+            if (this.isConnected) this.#behavior?.update?.();
           },
         });
 
@@ -184,6 +196,12 @@ function createMetLightElementConstructor<Props extends object>(
     ): void {
       const propName = attrToProp.get(name);
       if (!propName) return;
+      if (
+        this.#parsedAttributes.has(name) &&
+        this.#parsedAttributes.get(name) === newValue
+      )
+        return;
+      this.#parsedAttributes.set(name, newValue);
       const entry = contract.props[propName as keyof Props] as unknown as
         | PropContractEntry
         | undefined;

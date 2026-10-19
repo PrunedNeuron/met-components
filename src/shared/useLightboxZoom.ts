@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const ZOOM_SENSITIVITY = 0.0022;
@@ -355,14 +354,11 @@ export function useLightboxZoom(
     };
   }, [enabled, maxZoom, viewportEl, clampPan, applyTransform, reset]);
 
-  const imgStyle: CSSProperties = {};
-
   return {
     zoom,
     isZoomed,
     imgRef,
     viewportRef,
-    imgStyle,
     reset,
     zoomIn: () => zoomBy(1),
     zoomOut: () => zoomBy(-1),

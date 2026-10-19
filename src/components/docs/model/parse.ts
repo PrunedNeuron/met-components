@@ -132,15 +132,24 @@ function matchTag(src: string, pos: number): Tag | null {
   };
 }
 
+// Built once per attribute / component instead of once per parsed tag.
+const discriminatorPatterns = new Map<string, RegExp>();
+const composedFirstChildPatterns = new Map<string, RegExp>();
+
 function hasLegacyDiscriminator(
   info: ComponentInfo,
   attrsRaw: string,
 ): boolean {
   // `(?=TOKEN*\bATTR\s*=)` - the discriminator is detected inside the raw
   // tag text, exactly like the PHP lookahead (not via parsed attributes).
-  return info.legacyLeafDiscriminators.some((attr) =>
-    new RegExp(`^${TAG_TOKEN}*\\b${attr}\\s*=`).test(` ${attrsRaw}`),
-  );
+  return info.legacyLeafDiscriminators.some((attr) => {
+    let pattern = discriminatorPatterns.get(attr);
+    if (!pattern) {
+      pattern = new RegExp(`^${TAG_TOKEN}*\\b${attr}\\s*=`);
+      discriminatorPatterns.set(attr, pattern);
+    }
+    return pattern.test(` ${attrsRaw}`);
+  });
 }
 
 /** The mode a recognized tag compiles through, or null when DokuWiki would not match it at all. */
@@ -152,9 +161,16 @@ function modeForTag(src: string, tag: Tag): SyntaxMode | null {
     return "leaf";
   }
   if (base === "flow" && (info.composedWhenFirstChild?.length ?? 0) > 0) {
-    const names = info.composedWhenFirstChild?.join("|") ?? "";
-    const composed = new RegExp(`^\\s*<(?:met|wc)\\s+(?:${names})(?:\\s|>)`);
-    if (composed.test(src.slice(tag.end))) return "container";
+    let composed = composedFirstChildPatterns.get(tag.name);
+    if (!composed) {
+      const names = info.composedWhenFirstChild?.join("|") ?? "";
+      // Sticky: tested right at the tag's end, without slicing the rest of
+      // the document.
+      composed = new RegExp(`\\s*<(?:met|wc)\\s+(?:${names})(?:\\s|>)`, "y");
+      composedFirstChildPatterns.set(tag.name, composed);
+    }
+    composed.lastIndex = tag.end;
+    if (composed.test(src)) return "container";
   }
   return base;
 }

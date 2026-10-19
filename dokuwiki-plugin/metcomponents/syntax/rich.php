@@ -137,7 +137,7 @@ class syntax_plugin_metcomponents_rich extends SyntaxPlugin
         // `s` modifier - confirmed directly against inc/Parsing/Lexer/
         // ParallelRegex.php's own getPerlMatchingFlags()), so a genuinely
         // multi-line/multi-paragraph caption body is captured whole.
-        $token = '(?:[^\'">]|"[^"]*"|\'[^\']*\')';
+        $token = metcomponents_component_manifest::TAG_TOKEN;
 
         foreach (metcomponents_component_manifest::componentsByAuthoring('rich', 'block') as $name => $entry) {
             $quotedName = preg_quote($name, '/');
@@ -172,8 +172,7 @@ class syntax_plugin_metcomponents_rich extends SyntaxPlugin
         $openTag = $openTagMatch[0];
         $body = substr($match, strlen($openTag), -strlen('</met>'));
 
-        $inner = trim(preg_replace('/^<(?:met|wc)\s+/', '', substr($openTag, 0, -1)));
-        [$name, $attrs] = array_pad(preg_split('/\s+/', $inner, 2), 2, '');
+        [$name, $attrs] = metcomponents_component_manifest::splitTag($openTag);
         // Per-specific-open-container check - see syntax/leaf.php's own
         // handle()/isChildAllowed() comment for the full reasoning. A rich
         // component is atomic (no body/EXIT of its own to push onto the
@@ -184,6 +183,10 @@ class syntax_plugin_metcomponents_rich extends SyntaxPlugin
 
     public function render($format, Doku_Renderer $renderer, $data): bool
     {
+        if ($format === 'metadata') {
+            metcomponents_component_manifest::recordComponent($renderer, $data);
+            return true;
+        }
         if ($format !== 'xhtml') {
             return false;
         }
@@ -221,7 +224,12 @@ class syntax_plugin_metcomponents_rich extends SyntaxPlugin
         $tag = metcomponents_component_manifest::outputTag($data['name']);
         $safeAttrs = metcomponents_component_manifest::buildSafeAttrString($data['name'], $attrs);
 
-        $renderer->doc .= '<' . $tag . $safeAttrs . '></' . $tag . '>';
+        // A carousel slide's image, shown before the carousel upgrades
+        // (fallback.css shows the first slide's only).
+        $fallback = $data['name'] === 'carousel-slide'
+            ? metcomponents_component_manifest::fallbackImage($attrs)
+            : '';
+        $renderer->doc .= '<' . $tag . $safeAttrs . '>' . $fallback . '</' . $tag . '>';
         return true;
     }
 }

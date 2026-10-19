@@ -6,6 +6,7 @@ import {
   shift,
 } from "@floating-ui/dom";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { prefersReducedMotion } from "./prefersReducedMotion";
 import type { ReferenceMetadata } from "./referenceMetadata";
 
 /** Must stay in sync with --met-scholar-preview-exit-duration in
@@ -13,13 +14,6 @@ import type { ReferenceMetadata } from "./referenceMetadata";
  * a small buffer on top so a slow paint never cuts the CSS transition
  * short. */
 const EXIT_DURATION_MS = 135;
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
 
 type OpenRaf = { first: number; second: number };
 

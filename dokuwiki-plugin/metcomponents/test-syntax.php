@@ -130,14 +130,14 @@ echo "syntax.php <met ...> / <wc ...> tag matching\n";
 assertRenders(
     'the new <met ...> shorthand renders to <met-figure>',
     '<met figure src="a.png" caption="x">',
-    '<met-figure src="a.png" caption="x"></met-figure>',
+    '<met-figure src="a.png" caption="x"><img slot="met-fallback" src="a.png" alt="x" loading="lazy" decoding="async"></met-figure>',
     ['<pre'],
 );
 
 assertRenders(
     'the legacy <wc ...> shorthand still works, unmodified, and ALSO renders to the new <met-figure> tag - not the old <wiki-figure> one',
     '<wc figure src="a.png" caption="x">',
-    '<met-figure src="a.png" caption="x"></met-figure>',
+    '<met-figure src="a.png" caption="x"><img slot="met-fallback" src="a.png" alt="x" loading="lazy" decoding="async"></met-figure>',
     ['<pre', 'wiki-figure'],
 );
 
@@ -160,7 +160,7 @@ assertRenders(
 assertRenders(
     'a <br> inside a caption does not truncate the tag',
     '<met figure src="a.png" caption="Line one.<br>Line two.">',
-    '<met-figure src="a.png" caption="Line one.&lt;br&gt;Line two."></met-figure>',
+    '<met-figure src="a.png" caption="Line one.&lt;br&gt;Line two."><img slot="met-fallback" src="a.png" alt="Line one. Line two." loading="lazy" decoding="async"></met-figure>',
     ['<pre'],
 );
 
@@ -230,21 +230,21 @@ assertRenders(
 assertRenders(
     'a bare (valueless) boolean attribute is treated as ="true" - real HTML boolean-attribute semantics for wiki authors',
     '<met figure src="a.png" zoom-pan>',
-    '<met-figure src="a.png" zoom-pan="true"></met-figure>',
+    '<met-figure src="a.png" zoom-pan="true"><img slot="met-fallback" src="a.png" alt="" loading="lazy" decoding="async"></met-figure>',
     ['<pre'],
 );
 
 assertRenders(
     'a bare attribute coexists correctly with normal name="value" pairs in any position',
     '<met figure zoom-pan src="a.png" lightbox caption="x">',
-    '<met-figure zoom-pan="true" src="a.png" lightbox="true" caption="x"></met-figure>',
+    '<met-figure zoom-pan="true" src="a.png" lightbox="true" caption="x"><img slot="met-fallback" src="a.png" alt="x" loading="lazy" decoding="async"></met-figure>',
     ['<pre'],
 );
 
 assertRenders(
     'explicit ="true"/"false" still works exactly as before - the bare form is additive, not a replacement',
     '<met figure src="a.png" zoom-pan="false">',
-    '<met-figure src="a.png" zoom-pan="false"></met-figure>',
+    '<met-figure src="a.png" zoom-pan="false"><img slot="met-fallback" src="a.png" alt="" loading="lazy" decoding="async"></met-figure>',
     ['<pre'],
 );
 
@@ -253,14 +253,14 @@ echo "\nsyntax.php attribute security (raw passthrough fixed)\n";
 assertRenders(
     'an onclick attribute is dropped entirely, not passed through',
     '<wc figure src="a.png" onclick="alert(1)">',
-    '<met-figure src="a.png"></met-figure>',
+    '<met-figure src="a.png"><img slot="met-fallback" src="a.png" alt="" loading="lazy" decoding="async"></met-figure>',
     ['onclick', 'alert'],
 );
 
 assertRenders(
     'on* attributes are dropped case-insensitively (ONCLICK, onError, etc.)',
     '<wc figure src="a.png" ONCLICK="evil()" onError="evil()" onmouseover="evil()">',
-    '<met-figure src="a.png"></met-figure>',
+    '<met-figure src="a.png"><img slot="met-fallback" src="a.png" alt="" loading="lazy" decoding="async"></met-figure>',
     ['evil', 'onclick', 'onerror', 'onmouseover'],
 );
 
@@ -303,7 +303,7 @@ assertRenders(
 assertRenders(
     'a javascript: scheme in href is dropped entirely',
     '<wc figure src="a.png" href="javascript:alert(1)">',
-    '<met-figure src="a.png"></met-figure>',
+    '<met-figure src="a.png"><img slot="met-fallback" src="a.png" alt="" loading="lazy" decoding="async"></met-figure>',
     ['javascript', 'href='],
 );
 
@@ -405,7 +405,7 @@ assertRenders(
 assertRenders(
     'a javascript: scheme in ANY srcset candidate drops the WHOLE srcset attribute',
     '<met figure src="a.png" srcset="a.png 1x, javascript:alert(1) 2x" caption="x">',
-    '<met-figure src="a.png" caption="x"></met-figure>',
+    '<met-figure src="a.png" caption="x"><img slot="met-fallback" src="a.png" alt="x" loading="lazy" decoding="async"></met-figure>',
     ['javascript', 'srcset='],
 );
 
@@ -431,7 +431,7 @@ assertRenders(
     // whatever a misparse might have otherwise done with the fragments.
     'a data: URL mixed with an ordinary URL as srcset candidates still drops the WHOLE attribute safely',
     '<met figure src="a.png" srcset="a.png 1x, data:image/png;base64,AAAA 2x" caption="x">',
-    '<met-figure src="a.png" caption="x"></met-figure>',
+    '<met-figure src="a.png" caption="x"><img slot="met-fallback" src="a.png" alt="x" loading="lazy" decoding="async"></met-figure>',
     ['srcset=', 'base64'],
 );
 
@@ -440,7 +440,7 @@ echo "\nsyntax/container.php nested FigureGrid composition\n";
 assertRenders(
     'a FigureGrid container opens a scope and nested Figures render inside it, in order',
     "<met figure-grid columns=\"3\">\n<met figure src=\"a.png\" title=\"A\">\n<met figure src=\"b.png\" title=\"B\">\n</met>",
-    '<met-figure-grid columns="3"><met-figure src="a.png" title="A"></met-figure><met-figure src="b.png" title="B"></met-figure></met-figure-grid>',
+    '<met-figure-grid columns="3"><met-figure src="a.png" title="A"><img slot="met-fallback" src="a.png" alt="A" loading="lazy" decoding="async"></met-figure><met-figure src="b.png" title="B"><img slot="met-fallback" src="b.png" alt="B" loading="lazy" decoding="async"></met-figure></met-figure-grid>',
 );
 
 assertRenders(
@@ -452,13 +452,13 @@ assertRenders(
     // caption text alone, malformed) leaf.
     'the word "images" inside a quoted caption does not falsely trigger the legacy-leaf discriminator',
     "<met figure-grid caption=\"the word images appears here\" columns=\"2\">\n<met figure src=\"a.png\">\n</met>",
-    '<met-figure-grid caption="the word images appears here" columns="2"><met-figure src="a.png"></met-figure></met-figure-grid>',
+    '<met-figure-grid caption="the word images appears here" columns="2"><met-figure src="a.png"><img slot="met-fallback" src="a.png" alt="" loading="lazy" decoding="async"></met-figure></met-figure-grid>',
 );
 
 assertRenders(
     'a FigureGrid WITH a top-level images attribute is the legacy leaf/data form - complete at its own ">", never opens a container scope',
     '<met figure-grid images=\'[{"src":"a.png"}]\' columns="2">',
-    '<met-figure-grid images="[{&quot;src&quot;:&quot;a.png&quot;}]" columns="2"></met-figure-grid>',
+    '<met-figure-grid images="[{&quot;src&quot;:&quot;a.png&quot;}]" columns="2"><img slot="met-fallback" src="a.png" alt="" loading="lazy" decoding="async"></met-figure-grid>',
     // If this had been mistaken for a container opener, the next
     // paragraph below would have been swallowed into it instead of
     // rendering as its own separate <p> - see the next assertion.
@@ -479,7 +479,7 @@ assertRenders(
     // FigureGrid's own closing </met> is reached.
     'a FigureGrid may nest inside another FigureGrid (self-nesting) - now legalized honestly through figure-grid.contract.ts\'s own allowedChildren (["figure", "figure-grid"]), not a universal PHP-side same-name bypass',
     "<met figure-grid columns=\"2\">\n<met figure-grid columns=\"1\">\n<met figure src=\"inner.png\">\n</met>\n<met figure src=\"outer.png\">\n</met>",
-    '<met-figure-grid columns="2"><met-figure-grid columns="1"><met-figure src="inner.png"></met-figure></met-figure-grid><met-figure src="outer.png"></met-figure></met-figure-grid>',
+    '<met-figure-grid columns="2"><met-figure-grid columns="1"><met-figure src="inner.png"><img slot="met-fallback" src="inner.png" alt="" loading="lazy" decoding="async"></met-figure></met-figure-grid><met-figure src="outer.png"><img slot="met-fallback" src="outer.png" alt="" loading="lazy" decoding="async"></met-figure></met-figure-grid>',
 );
 
 echo "\nisChildAllowed() no longer universally legalizes same-name self-nesting for every components-kind component - only a component that genuinely declares itself in its own allowedChildren (FigureGrid, above) may self-nest\n";
@@ -513,7 +513,7 @@ assertRenders(
 assertRenders(
     'an unclosed FigureGrid container does not crash the parser - it simply runs to the end of its content',
     "<met figure-grid columns=\"2\">\n<met figure src=\"a.png\">",
-    '<met-figure-grid columns="2"><met-figure src="a.png"></met-figure>',
+    '<met-figure-grid columns="2"><met-figure src="a.png"><img slot="met-fallback" src="a.png" alt="" loading="lazy" decoding="async"></met-figure>',
 );
 
 assertRenders(
@@ -543,7 +543,7 @@ assertRenders(
     // covered by "an unrelated stray closing </met> ..." below.
     'a `<met figure ...>` immediately followed by `</met>` compiles to a plain self-closed figure, not literal stray text',
     "<met figure src=\"a.png\">\n</met>",
-    '<met-figure src="a.png"></met-figure>',
+    '<met-figure src="a.png"><img slot="met-fallback" src="a.png" alt="" loading="lazy" decoding="async"></met-figure>',
     ['&lt;/met&gt;'],
 );
 
@@ -565,7 +565,7 @@ echo "\nsyntax/figure-caption.php real DokuWiki/component content in figure capt
 assertRenders(
     'a figure with a real body-caption compiles the body into a real light-DOM child targeting the caption slot',
     "<met figure src=\"a.png\" title=\"Figure 1\">\nA caption with a citation.\n</met>",
-    '<met-figure src="a.png" title="Figure 1"><span slot="caption">A caption with a citation.</span></met-figure>',
+    '<met-figure src="a.png" title="Figure 1"><img slot="met-fallback" src="a.png" alt="Figure 1" loading="lazy" decoding="async"><span slot="caption">A caption with a citation.</span></met-figure>',
 );
 
 assertRenders(
@@ -618,7 +618,7 @@ assertRenders(
     // unaffected, matched by syntax/leaf.php exactly as before.
     'a plain self-closing figure with no </met> anywhere renders exactly as before - zero behavior change',
     '<met figure src="a.png" caption="A plain caption">',
-    '<met-figure src="a.png" caption="A plain caption"></met-figure>',
+    '<met-figure src="a.png" caption="A plain caption"><img slot="met-fallback" src="a.png" alt="A plain caption" loading="lazy" decoding="async"></met-figure>',
     ['slot="caption"'],
 );
 
@@ -633,18 +633,18 @@ assertRenders(
     // closing </met>.
     'a figure-grid with two plain nested figures is unaffected by the new body-caption mechanism (no regression)',
     "<met figure-grid columns=\"2\">\n<met figure src=\"a.png\" title=\"A\">\n<met figure src=\"b.png\" title=\"B\">\n</met>",
-    '<met-figure-grid columns="2"><met-figure src="a.png" title="A"></met-figure><met-figure src="b.png" title="B"></met-figure></met-figure-grid>',
+    '<met-figure-grid columns="2"><met-figure src="a.png" title="A"><img slot="met-fallback" src="a.png" alt="A" loading="lazy" decoding="async"></met-figure><met-figure src="b.png" title="B"><img slot="met-fallback" src="b.png" alt="B" loading="lazy" decoding="async"></met-figure></met-figure-grid>',
 );
 
 assertRenders(
     'a figure-grid nested before a standalone body-caption figure is unaffected either - the body-caption mechanism never spans a </met> that belongs to something else, and the standalone figure after it still gets its own real body-caption',
     "<met figure-grid columns=\"1\">\n<met figure src=\"a.png\">\n</met>\n\nA figure with a body:\n\n<met figure src=\"b.png\">\nA real body-caption here.\n</met>",
-    '<met-figure-grid columns="1"><met-figure src="a.png"></met-figure></met-figure-grid>',
+    '<met-figure-grid columns="1"><met-figure src="a.png"><img slot="met-fallback" src="a.png" alt="" loading="lazy" decoding="async"></met-figure></met-figure-grid>',
 );
 assertRenders(
     'the standalone figure after that figure-grid still gets its own real body-caption, independently',
     "<met figure-grid columns=\"1\">\n<met figure src=\"a.png\">\n</met>\n\nA figure with a body:\n\n<met figure src=\"b.png\">\nA real body-caption here.\n</met>",
-    '<met-figure src="b.png"><span slot="caption">A real body-caption here.</span></met-figure>',
+    '<met-figure src="b.png"><img slot="met-fallback" src="b.png" alt="" loading="lazy" decoding="async"><span slot="caption">A real body-caption here.</span></met-figure>',
 );
 
 echo "\nsyntax/container.php nested Carousel composition\n";
@@ -762,7 +762,7 @@ assertRenders(
     // sanitizeRichText()/DOMPurify ever runs).
     'a carousel-slide body compiles into the escaped caption attribute - no wiki-escaping lost, no stray paragraph wrap, and no live <strong> tag reaching the page (proves the atomic addSpecialPattern() match avoids DokuWiki auto-paragraph-wrapping AND that the captured body is compiled into an attribute, never emitted as live HTML)',
     "<met carousel-slide src=\"a.png\" title=\"T\">\nrich <strong>text</strong> body\n</met>",
-    '<met-carousel-slide src="a.png" title="T" caption="rich &lt;strong&gt;text&lt;/strong&gt; body"></met-carousel-slide>',
+    '<met-carousel-slide src="a.png" title="T" caption="rich &lt;strong&gt;text&lt;/strong&gt; body"><img slot="met-fallback" src="a.png" alt="rich text body" loading="lazy" decoding="async"></met-carousel-slide>',
     ['<p>', '<strong>'],
 );
 
@@ -775,13 +775,14 @@ assertRenders(
     "a carousel-slide body containing a real <img onerror=...> tag compiles into the escaped caption attribute - never live markup the browser's own HTML parser could execute before this element upgrades or sanitizeRichText()/DOMPurify ever runs",
     "<met carousel-slide src=\"a.png\">\n<img src=\"x\" onerror=\"alert(1)\">\n</met>",
     'caption="&lt;img src=&quot;x&quot; onerror=&quot;alert(1)&quot;&gt;"',
-    ['<img', '<script'],
+    // The only real <img> is the slide's own fallback image (src="a.png").
+    ['<img src="x"', 'onerror="alert', '<script'],
 );
 
 assertRenders(
     'a carousel-slide with no body content at all (attribute-only) still needs its own explicit </met> under the "rich" content grammar - the </met> is required even when it has nothing to capture',
     '<met carousel-slide src="a.png" title="T"></met>',
-    '<met-carousel-slide src="a.png" title="T"></met-carousel-slide>',
+    '<met-carousel-slide src="a.png" title="T"><img slot="met-fallback" src="a.png" alt="T" loading="lazy" decoding="async"></met-carousel-slide>',
 );
 
 assertRenders(
@@ -839,7 +840,121 @@ echo "\nsyntax/flow.php genuine nested DokuWiki flow content (<met-tabs>/<met-ta
 assertRenders(
     'a Tabs container opens a scope and nested tabs render inside it, in order',
     "<met tabs label=\"CORSIPP project reports\">\n<met tab id=\"abstract\" label=\"Abstract\">\ntext one\n</met>\n<met tab id=\"2025\" label=\"2025\">\ntext two\n</met>\n</met>",
-    '<met-tabs label="CORSIPP project reports"><met-tab id="abstract" label="Abstract">',
+    '<met-tabs label="CORSIPP project reports" data-met-preview><nav data-met-tabs-preview aria-label="CORSIPP project reports"><a href="#abstract" data-active>Abstract</a><a href="#2025">2025</a></nav><met-tab id="abstract" label="Abstract" data-met-initial>',
+);
+
+echo "\nserver-rendered fallback images (fallbackImage)\n";
+
+assertHtml(
+    'a figure carries its image as an unassigned fallback with the same src, srcset and sizes, its width cap and its intrinsic size',
+    renderWiki('<met figure src="a.png" srcset="a-480.png 480w, a-960.png 960w" sizes="(max-width: 600px) 100vw, 600px" alt="Radar" intrinsic-width="960" intrinsic-height="540" width="640">'),
+    ['<img slot="met-fallback" src="a.png" srcset="a-480.png 480w, a-960.png 960w" sizes="(max-width: 600px) 100vw, 600px" alt="Radar" width="960" height="540" loading="lazy" decoding="async" style="max-inline-size:640px">'],
+    [],
+    false,
+);
+assertHtml(
+    'fetch-priority="high" loads the fallback eagerly; a caption becomes plain-text alt; decorative wins over both',
+    renderWiki('<met figure src="a.png" fetch-priority="high" caption="A <b>bold</b> &amp; brave<br>caption &#x2014; &#8212;"> <met figure src="b.png" decorative caption="Ignored">'),
+    [
+        '<img slot="met-fallback" src="a.png" alt="A bold &amp; brave caption — —" fetchpriority="high" loading="eager" decoding="async">',
+        '<img slot="met-fallback" src="b.png" alt="" loading="lazy" decoding="async">',
+    ],
+    [],
+    false,
+);
+assertHtml(
+    'unsafe URLs never reach a fallback: a javascript: src gives no image, an unsafe srcset is dropped from it',
+    renderWiki('<met figure src="javascript:alert(1)"> <met figure src="c.png" srcset="javascript:x 1x">'),
+    ['<img slot="met-fallback" src="c.png" alt="" loading="lazy" decoding="async">'],
+    ['javascript:', 'srcset'],
+    false,
+);
+assertHtml(
+    'a legacy images grid gets one fallback per safe entry, a carousel slide and a card get their image',
+    renderWiki("<met figure-grid images='[{\"src\":\"a.png\",\"alt\":\"A\"},{\"src\":\"javascript:x\"},{\"src\":\"b.png\",\"caption\":\"B\"}]'>\n\n<met carousel>\n<met carousel-slide src=\"s.png\" alt=\"S\"></met>\n</met>\n\n<met card-grid>\n<met card title=\"T\" image=\"i.png\" srcset=\"x.png 1x\">\n<met card-section label=\"L\">\nbody\n</met>\n</met>\n</met>"),
+    [
+        '<img slot="met-fallback" src="a.png" alt="A" loading="lazy" decoding="async"><img slot="met-fallback" src="b.png" alt="B" loading="lazy" decoding="async"></met-figure-grid>',
+        '<met-carousel-slide src="s.png" alt="S"><img slot="met-fallback" src="s.png" alt="S" loading="lazy" decoding="async"></met-carousel-slide>',
+        '<img slot="met-fallback" src="i.png" alt="T" loading="lazy" decoding="async">',
+    ],
+    ['src="javascript:'],
+    false,
+);
+
+assertHtml(
+    "a figure showing this wiki's own media gets its intrinsic size (fetch.php and relative forms), an external or authored one does not",
+    renderWiki('<met figure src="/lib/exe/fetch.php?media=wiki:dokuwiki-128.png"> <met figure src="https://example.org/lib/exe/fetch.php?media=wiki:dokuwiki-128.png"> <met figure src="/lib/exe/fetch.php?media=wiki:dokuwiki-128.png" intrinsic-width="10">'),
+    [
+        '<met-figure src="/lib/exe/fetch.php?media=wiki:dokuwiki-128.png" intrinsic-width="128" intrinsic-height="128"><img slot="met-fallback" src="/lib/exe/fetch.php?media=wiki:dokuwiki-128.png" alt="" width="128" height="128" loading="lazy" decoding="async"></met-figure>',
+        '<met-figure src="https://example.org/lib/exe/fetch.php?media=wiki:dokuwiki-128.png"><img',
+        '<met-figure src="/lib/exe/fetch.php?media=wiki:dokuwiki-128.png" intrinsic-width="10"><img',
+    ],
+    [],
+    false,
+);
+
+echo "\n<met-tabs> pre-upgrade tab strip (annotateTabsPreviews)\n";
+
+$tabsWiki = static function (string $tabsAttrs, array $tabs): string {
+    $wiki = "<met tabs$tabsAttrs>\n";
+    foreach ($tabs as $attrs) {
+        $wiki .= "<met tab$attrs>\nbody\n</met>\n";
+    }
+    return renderWiki($wiki . '</met>');
+};
+assertHtml(
+    'the authored active tab is the initial one and is marked in the strip',
+    $tabsWiki(' active="b"', [' id="a" label="A"', ' id="b" label="B &amp; C"']),
+    ['<nav data-met-tabs-preview><a href="#a">A</a><a href="#b" data-active>B &amp;amp; C</a></nav>', '<met-tab id="b" label="B &amp;amp; C" data-met-initial>'],
+    ['<met-tab id="a" label="A" data-met-initial>'],
+    false,
+);
+assertHtml(
+    'a disabled or unknown active falls back to the first enabled tab; disabled tabs are marked',
+    $tabsWiki(' active="a"', [' id="a" label="A" disabled', ' id="b" label="B"', ' id="c" label="C" disabled="false"']),
+    ['<span data-disabled>A</span><a href="#b" data-active>B</a><a href="#c">C</a>', '<met-tab id="b" label="B" data-met-initial>'],
+    [],
+    false,
+);
+foreach ([
+    'a single tab' => ['', [' id="a" label="A"']],
+    'a duplicate id' => ['', [' id="a" label="A"', ' id="a" label="B"']],
+    'a missing id' => ['', [' id="a" label="A"', ' label="B"']],
+    'a blank label' => ['', [' id="a" label="A"', ' id="b" label="  "']],
+    'every tab disabled' => ['', [' id="a" label="A" disabled', ' id="b" label="B" disabled']],
+    'a vertical strip' => [' orientation="vertical"', [' id="a" label="A"', ' id="b" label="B"']],
+    'the underline variant' => [' variant="underline"', [' id="a" label="A"', ' id="b" label="B"']],
+    'the legacy variant' => [' variant="Legacy"', [' id="a" label="A"', ' id="b" label="B"']],
+    'compact density' => [' density="compact"', [' id="a" label="A"', ' id="b" label="B"']],
+    'tabs that fill the row' => [' fit="fill"', [' id="a" label="A"', ' id="b" label="B"']],
+    'a wrapping strip' => [' overflow="wrap"', [' id="a" label="A"', ' id="b" label="B"']],
+] as $case => [$tabsAttrs, $tabs]) {
+    assertHtml(
+        "no pre-upgrade strip (stacked fallback) for $case, which the component would also reject or lay out differently",
+        $tabsWiki($tabsAttrs, $tabs),
+        ['<h3 data-met-tab-fallback-heading>A</h3>'],
+        ['data-met-tabs-preview', 'data-met-preview', 'data-met-initial'],
+        false,
+    );
+}
+assertHtml(
+    'the default look spelled out, or a value the component would ignore, keeps the strip',
+    $tabsWiki(' variant="soft" density="auto" fit="content" overflow="scroll" orientation="horizontal"', [' id="a" label="A"', ' id="b" label="B"']) . $tabsWiki(' variant="sparkly"', [' id="c" label="C"', ' id="d" label="D"']),
+    ['<a href="#a" data-active>A</a><a href="#b">B</a></nav>', '<a href="#c" data-active>C</a><a href="#d">D</a></nav>'],
+    [],
+    false,
+);
+assertHtml(
+    'nested tab sets each get their own strip from their own direct tabs',
+    renderWiki("<met tabs>\n<met tab id=\"o1\" label=\"Outer 1\">\n<met tabs>\n<met tab id=\"i1\" label=\"Inner 1\">\nx\n</met>\n<met tab id=\"i2\" label=\"Inner 2\">\ny\n</met>\n</met>\n</met>\n<met tab id=\"o2\" label=\"Outer 2\">\nz\n</met>\n</met>"),
+    [
+        '<a href="#o1" data-active>Outer 1</a><a href="#o2">Outer 2</a></nav>',
+        '<a href="#i1" data-active>Inner 1</a><a href="#i2">Inner 2</a></nav>',
+        '<met-tab id="o1" label="Outer 1" data-met-initial>',
+        '<met-tab id="i1" label="Inner 1" data-met-initial>',
+    ],
+    ['<met-tab id="o2" label="Outer 2" data-met-initial>'],
+    false,
 );
 
 assertRenders(
@@ -968,7 +1083,7 @@ assertRenders(
     '<p>
 Before the figure.
 </p>
-<met-figure src="a.png" title="Figure 1"></met-figure>
+<met-figure src="a.png" title="Figure 1"><img slot="met-fallback" src="a.png" alt="Figure 1" loading="lazy" decoding="async"></met-figure>
 <p>
 After the figure.
 </p>',
@@ -977,7 +1092,7 @@ After the figure.
 assertRenders(
     'a nested FigureGrid (a "components" container) composes correctly inside a flow panel (a "flow" container)',
     "<met tab id=\"a\" label=\"A\">\ntext before\n\n<met figure-grid columns=\"2\">\n<met figure src=\"a.png\">\n<met figure src=\"b.png\">\n</met>\n\ntext after\n</met>",
-    '<met-figure-grid columns="2"><met-figure src="a.png"></met-figure><met-figure src="b.png"></met-figure></met-figure-grid>',
+    '<met-figure-grid columns="2"><met-figure src="a.png"><img slot="met-fallback" src="a.png" alt="" loading="lazy" decoding="async"></met-figure><met-figure src="b.png"><img slot="met-fallback" src="b.png" alt="" loading="lazy" decoding="async"></met-figure></met-figure-grid>',
 );
 
 assertRenders(
@@ -1007,7 +1122,7 @@ assertRenders(
 assertRenders(
     'a Figure stable id is preserved as a real native host id for cross-reference fragments',
     '<met figure id="fig-turbulence" src="a.png" title="Figure 2">',
-    '<met-figure id="fig-turbulence" src="a.png" title="Figure 2"></met-figure>',
+    '<met-figure id="fig-turbulence" src="a.png" title="Figure 2"><img slot="met-fallback" src="a.png" alt="Figure 2" loading="lazy" decoding="async"></met-figure>',
 );
 
 assertRenders(
@@ -1489,7 +1604,7 @@ assertRenderDirect(
     [
         ['name' => 'figure', 'attrs' => 'src="a.png"'],
     ],
-    '<met-figure src="a.png"></met-figure>',
+    '<met-figure src="a.png"><img slot="met-fallback" src="a.png" alt="" loading="lazy" decoding="async"></met-figure>',
 );
 
 assertRenderDirect(
@@ -1527,7 +1642,7 @@ assertRenderDirect(
     [
         ['name' => 'carousel-slide', 'attrs' => 'src="a.png"', 'body' => 'Caption text', 'valid' => true],
     ],
-    '<met-carousel-slide src="a.png" caption="Caption text"></met-carousel-slide>',
+    '<met-carousel-slide src="a.png" caption="Caption text"><img slot="met-fallback" src="a.png" alt="Caption text" loading="lazy" decoding="async"></met-carousel-slide>',
 );
 // The same legacy instruction, but with 'valid' actually absent - proves
 // the default applies, not that this particular fixture happened to
@@ -1538,7 +1653,7 @@ assertRenderDirect(
     [
         ['name' => 'carousel-slide', 'attrs' => 'src="a.png"', 'body' => 'Caption text'],
     ],
-    '<met-carousel-slide src="a.png" caption="Caption text"></met-carousel-slide>',
+    '<met-carousel-slide src="a.png" caption="Caption text"><img slot="met-fallback" src="a.png" alt="Caption text" loading="lazy" decoding="async"></met-carousel-slide>',
 );
 
 assertRenderDirect(
@@ -2061,6 +2176,281 @@ assertHtml(
     ['</tr><tr><th scope="row">ESA CCI DA</th><td>1015</td>', '<td>39</td></tr><tr><th scope="row">ParFlow/CLM-OL</th>'],
     ['<p>', 'ignored'],
 );
+
+// The runtime config is inlined into the page head as data (no extra
+// request before components can render), and must stay inert inside the
+// inline <script> whatever the admin's JSON contains.
+echo "\naction.php runtime config inlining\n";
+$injectHead = static function (): string {
+    $data = ['script' => [], 'style' => []];
+    $event = new \dokuwiki\Extension\Event('TPL_METAHEADER_OUTPUT', $data);
+    plugin_load('action', 'metcomponents')->injectAssets($event);
+    return implode("\n", array_map(static fn($s) => $s['_data'] ?? '', $event->data['script']));
+};
+$configFile = DOKU_INC . 'conf/metcomponents.json';
+$configBackup = is_file($configFile) ? file_get_contents($configFile) : null;
+try {
+    @unlink($configFile);
+    $head = $injectHead();
+    if (strpos($head, '__MET_COMPONENTS_CONFIG') === false) {
+        echo "  PASS  no config file: no config global, so components never wait on one\n";
+    } else {
+        $failures++;
+        echo "  FAIL  no config file: no config global, so components never wait on one\n";
+    }
+    file_put_contents($configFile, '{"theme":{"colors":{"accent":"</script><script>alert(1)</script>"}},"components":{}}');
+    $head = $injectHead();
+    $expected = 'window.__MET_COMPONENTS_CONFIG__ = {"theme":{"colors":{"accent":"\u003C/script\u003E\u003Cscript\u003Ealert(1)\u003C/script\u003E"}},"components":{}};';
+    if (strpos($head, $expected) !== false && stripos($head, '</script') === false && strpos($head, 'ajax.php') === false) {
+        echo "  PASS  a config file is inlined as inert JSON data, with no config request\n";
+    } else {
+        $failures++;
+        echo "  FAIL  a config file is inlined as inert JSON data, with no config request\n$head\n";
+    }
+    $tabsStrip = static function (): bool {
+        $data = ['script' => [], 'style' => [], 'link' => [], 'noscript' => []];
+        $event = new \dokuwiki\Extension\Event('TPL_METAHEADER_OUTPUT', $data);
+        plugin_load('action', 'metcomponents')->injectAssets($event);
+        // The strip is switched off by the noscript rules as a plain style.
+        return !in_array(true, array_map(static fn(array $style): bool => str_contains($style['_data'] ?? '', 'met-tabs[data-met-preview] > *'), $event->data['style']), true);
+    };
+    file_put_contents($configFile, '{"components":{"tabs":{"variant":"soft","density":"auto","activation":"manual"}}}');
+    $softStrip = $tabsStrip();
+    file_put_contents($configFile, '{"components":{"tabs":{"variant":"legacy"}}}');
+    $legacyStrip = $tabsStrip();
+    if ($softStrip && !$legacyStrip) {
+        echo "  PASS  a site default tab layout the strip does not reproduce switches the pre-upgrade strip off\n";
+    } else {
+        $failures++;
+        echo "  FAIL  a site default tab layout the strip does not reproduce switches the pre-upgrade strip off\n";
+    }
+    file_put_contents($configFile, '{not json');
+    if (strpos($injectHead(), '__MET_COMPONENTS_CONFIG') === false) {
+        echo "  PASS  a malformed config file is not emitted\n";
+    } else {
+        $failures++;
+        echo "  FAIL  a malformed config file is not emitted\n";
+    }
+} finally {
+    if ($configBackup === null) {
+        @unlink($configFile);
+    } else {
+        file_put_contents($configFile, $configBackup);
+    }
+}
+
+// Page-level CSS: one cacheable, cache-busted <link> to the built bundle,
+// or - without a build - the source files inlined in cascade order.
+echo "\naction.php stylesheet delivery\n";
+$injectAll = static function (): array {
+    $data = ['script' => [], 'style' => [], 'link' => []];
+    $event = new \dokuwiki\Extension\Event('TPL_METAHEADER_OUTPUT', $data);
+    plugin_load('action', 'metcomponents')->injectAssets($event);
+    return $event->data;
+};
+$cssBundle = DOKU_PLUGIN . 'metcomponents/dist/met-components.css';
+$cssBundleBackup = is_file($cssBundle) ? file_get_contents($cssBundle) : null;
+try {
+    @unlink($cssBundle);
+    $head = $injectAll();
+    $inline = implode("\n", array_column($head['style'], '_data'));
+    $styleLinks = array_filter($head['link'], static fn(array $link): bool => ($link['rel'] ?? '') !== 'modulepreload');
+    if (count($head['style']) === 6 && strpos($inline, 'met-tabs') < strpos($inline, 'met-card-section') && $styleLinks === []) {
+        echo "  PASS  without a built bundle, the six source stylesheets are inlined in cascade order\n";
+    } else {
+        $failures++;
+        echo "  FAIL  without a built bundle, the six source stylesheets are inlined in cascade order\n";
+    }
+    @mkdir(dirname($cssBundle), 0777, true);
+    file_put_contents($cssBundle, 'met-tabs{display:block}');
+    $head = $injectAll();
+    $href = $head['link'][0]['href'] ?? '';
+    if (count($head['style']) === 1 && ($head['link'][0]['rel'] ?? '') === 'preload'
+        && ($head['link'][0]['as'] ?? '') === 'style'
+        && preg_match('#/lib/plugins/metcomponents/dist/met-components\.css\?v=[0-9a-f]+(-\d+)?$#', $href) === 1
+        && $head['style'][0]['_data'] === '@import url("' . $href . '");') {
+        echo "  PASS  with a built bundle, one preloaded, versioned stylesheet import replaces all inline CSS\n";
+    } else {
+        $failures++;
+        echo "  FAIL  with a built bundle, one preloaded, versioned stylesheet import replaces all inline CSS\n";
+    }
+    // Rendered by the real tpl_metaheaders(): the bundle must stay after
+    // lib/exe/css.php and in the style group (after other plugins' links
+    // and scripts), where the inline stylesheets it replaces were.
+    global $ID, $INFO, $ACT, $JSINFO;
+    $ID = 'wiki:syntax';
+    $ACT = 'show';
+    $INFO = pageinfo();
+    ob_start();
+    tpl_metaheaders(true);
+    $html = (string) ob_get_clean();
+    $cssPhp = strpos($html, 'lib/exe/css.php');
+    $preload = strpos($html, 'rel="preload"');
+    $lastScript = strrpos($html, '</script>');
+    $import = strpos($html, '@import url(');
+    if ($cssPhp !== false && $preload !== false && $import !== false && $lastScript !== false
+        && $cssPhp < $preload && $lastScript < $import) {
+        echo "  PASS  the real <head> keeps the bundle after css.php and in the style group\n";
+    } else {
+        $failures++;
+        echo "  FAIL  the real <head> keeps the bundle after css.php and in the style group\n";
+    }
+} finally {
+    if ($cssBundleBackup === null) {
+        @unlink($cssBundle);
+    } else {
+        file_put_contents($cssBundle, $cssBundleBackup);
+    }
+}
+
+// Only URLs that name their exact bytes may be cached as immutable. The
+// loader and the stylesheet keep fixed file names (the server ignores
+// their ?v= query), so an old ?v= URL returns new bytes after a deploy.
+echo "\n.htaccess cache rules\n";
+$htaccess = (string) file_get_contents(DOKU_PLUGIN . 'metcomponents/.htaccess');
+preg_match_all('#<(If|ElseIf) "([^"]+)">\s*Header set Cache-Control "([^"]+)"#', $htaccess, $cacheRules, PREG_SET_ORDER);
+$immutableFixedName = false;
+$fixedNameRevalidated = false;
+foreach ($cacheRules as [, , $condition, $value]) {
+    if (str_contains($condition, 'met-components')) {
+        $immutableFixedName = $immutableFixedName || str_contains($value, 'immutable') || str_contains($value, 'max-age=3');
+        $fixedNameRevalidated = $fixedNameRevalidated || $value === 'no-cache';
+    }
+}
+$chunksImmutable = (bool) array_filter($cacheRules, static fn(array $rule): bool => str_contains($rule[2], '(chunks|mathjax-fonts)') && str_contains($rule[3], 'immutable'));
+if ($chunksImmutable && $fixedNameRevalidated && !$immutableFixedName) {
+    echo "  PASS  content-hashed chunks are immutable; the fixed-name loader and stylesheet are revalidated\n";
+} else {
+    $failures++;
+    echo "  FAIL  content-hashed chunks are immutable; the fixed-name loader and stylesheet are revalidated\n";
+}
+
+echo "\ncomponent metadata, module preloads and content-hashed versions\n";
+$metadataOf = static function (string $wikitext): array {
+    $renderer = new Doku_Renderer_metadata();
+    $renderer->meta = [];
+    $renderer->persistent = [];
+    foreach (p_get_instructions($wikitext) as $instruction) {
+        call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
+    }
+    return $renderer->meta['plugin_metcomponents']['tags'] ?? [];
+};
+$tags = $metadataOf("<met tabs>\n<met tab id=\"a\" label=\"A\">\n<met figure src=\"a.png\">\n\n</met>\n<met tab id=\"b\" label=\"B\">\nx <met math tex=\"x\"> y\n</met>\n</met>\n\n<met table><met table-body><met table-row><met table-cell>c</met></met></met></met>");
+ksort($tags);
+if (array_keys($tags) === ['met-figure', 'met-math', 'met-tab', 'met-table', 'met-tabs']) {
+    echo "  PASS  the page metadata records every custom element the page renders, and no native table parts\n";
+} else {
+    $failures++;
+    echo '  FAIL  the page metadata records every custom element the page renders, and no native table parts: ' . json_encode($tags) . "\n";
+}
+
+$assetMapPath = DOKU_PLUGIN . 'metcomponents/dist/asset-map.json';
+$assetMapBackup = is_file($assetMapPath) ? file_get_contents($assetMapPath) : null;
+// The PHP CI job runs without a frontend build: give the loader a file to version.
+$loaderPath = DOKU_PLUGIN . 'metcomponents/dist/met-components.js';
+$loaderBackup = is_file($loaderPath) ? file_get_contents($loaderPath) : null;
+$preloadPage = 'metcomponents_test:preloads';
+try {
+    @mkdir(dirname($assetMapPath), 0777, true);
+    file_put_contents($loaderPath, $loaderBackup ?? '/* stub */');
+    file_put_contents($assetMapPath, json_encode([
+        'versions' => ['met-components.js' => 'abc123abc123', 'met-components.css' => 'def456def456'],
+        'entryImports' => ['chunks/preload-helper-A.js'],
+        'tags' => [
+            'met-tabs' => ['chunks/met-tabs-T.js', 'chunks/react-R.js'],
+            'met-figure' => ['chunks/met-figure-F.js', 'chunks/react-R.js'],
+            'met-math' => ['chunks/met-math-M.js', 'chunks/react-R.js'],
+            'met-card' => ['chunks/met-card-C.js'],
+        ],
+    ]));
+    saveWikiText($preloadPage, "<met tabs>\n<met tab id=\"a\" label=\"A\">\n<met figure src=\"a.png\">\n\n</met>\n<met tab id=\"b\" label=\"B\">\n<met math tex=\"x\">\n</met>\n</met>", 'metcomponents test');
+    global $ID, $ACT;
+    $ID = $preloadPage;
+    $ACT = 'show';
+    $head = $injectAll();
+    $preloads = array_values(array_map(
+        static fn(array $link): string => $link['href'],
+        array_filter($head['link'], static fn(array $link): bool => ($link['rel'] ?? '') === 'modulepreload'),
+    ));
+    $base = DOKU_BASE . 'lib/plugins/metcomponents/dist/';
+    if ($preloads === [$base . 'chunks/preload-helper-A.js', $base . 'chunks/met-tabs-T.js', $base . 'chunks/react-R.js']) {
+        echo "  PASS  the loader's imports and the Tabs chunks a page with tabs needs are preloaded, each once; other components' are not\n";
+    } else {
+        $failures++;
+        echo '  FAIL  module preloads: ' . json_encode($preloads) . "\n";
+    }
+    $script = array_values(array_filter($head['script'], static fn(array $s): bool => ($s['type'] ?? '') === 'module'))[0]['src'] ?? '';
+    if (str_ends_with($script, 'met-components.js?v=abc123abc123')) {
+        echo "  PASS  the loader URL is versioned by its content hash from the asset map\n";
+    } else {
+        $failures++;
+        echo "  FAIL  the loader URL is versioned by its content hash from the asset map: $script\n";
+    }
+    $ACT = 'edit';
+    $head = $injectAll();
+    $preloads = array_filter($head['link'], static fn(array $link): bool => ($link['rel'] ?? '') === 'modulepreload');
+    if (count($preloads) === 1) {
+        echo "  PASS  outside the plain page view only the loader's own imports are preloaded\n";
+    } else {
+        $failures++;
+        echo "  FAIL  outside the plain page view only the loader's own imports are preloaded\n";
+    }
+    @unlink($assetMapPath);
+    $ACT = 'show';
+    $head = $injectAll();
+    $script = array_values(array_filter($head['script'], static fn(array $s): bool => ($s['type'] ?? '') === 'module'))[0]['src'] ?? '';
+    $preloads = array_filter($head['link'], static fn(array $link): bool => ($link['rel'] ?? '') === 'modulepreload');
+    if ($preloads === [] && preg_match('#met-components\.js\?v=\d+-\d+$#', $script) === 1) {
+        echo "  PASS  without an asset map (an older build): no preloads, and an mtime-and-size version\n";
+    } else {
+        $failures++;
+        echo "  FAIL  without an asset map (an older build): no preloads, and an mtime-and-size version: $script\n";
+    }
+} finally {
+    saveWikiText($preloadPage, '', 'metcomponents test cleanup');
+    if ($loaderBackup === null) {
+        @unlink($loaderPath);
+    }
+    if ($assetMapBackup === null) {
+        @unlink($assetMapPath);
+    } else {
+        file_put_contents($assetMapPath, $assetMapBackup);
+    }
+}
+
+// Shared URL-safety vectors: the runtime's src/shared/urlSafety.ts is
+// tested against the same file, so the PHP and browser policies cannot
+// drift apart. They live next to the golden fixtures (MET_GOLDEN_DIR).
+echo "\nshared URL-safety vectors\n";
+$urlCasesDir = getenv('MET_GOLDEN_DIR');
+$urlCasesPath = ($urlCasesDir === false || $urlCasesDir === '') ? null : rtrim($urlCasesDir, '/') . '/url-safety-cases.json';
+if ($urlCasesPath === null) {
+    echo "  SKIP  shared URL-safety vectors (MET_GOLDEN_DIR not set)\n";
+} else {
+    $urlCases = json_decode((string) @file_get_contents($urlCasesPath), true);
+    if (!is_array($urlCases)) {
+        $failures++;
+        echo "  FAIL  cannot read $urlCasesPath\n";
+    } else {
+        $urlCaseFailures = 0;
+        foreach ($urlCases['isSafeUrl'] as $case) {
+            if (metcomponents_component_manifest::isSafeUrl($case['value'], $case['allowData']) !== $case['safe']) {
+                $urlCaseFailures++;
+                echo '  FAIL  isSafeUrl: ' . $case['note'] . ' (' . json_encode($case['value']) . ")\n";
+            }
+        }
+        foreach ($urlCases['isSafeSrcset'] as $case) {
+            if (metcomponents_component_manifest::isSafeSrcset($case['value']) !== $case['safe']) {
+                $urlCaseFailures++;
+                echo '  FAIL  isSafeSrcset: ' . $case['note'] . ' (' . json_encode($case['value']) . ")\n";
+            }
+        }
+        $failures += $urlCaseFailures;
+        if ($urlCaseFailures === 0) {
+            echo '  PASS  all ' . (count($urlCases['isSafeUrl']) + count($urlCases['isSafeSrcset'])) . " shared URL-safety vectors\n";
+        }
+    }
+}
 
 // Golden file: the exact P4 markup the browser tests load, kept in sync
 // with the plugin by this very comparison (set MET_UPDATE_GOLDEN=1 to

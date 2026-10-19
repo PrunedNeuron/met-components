@@ -90,7 +90,45 @@ function readAttrString(
  * whoever writes that markup already has full page-authoring capability.
  */
 function readBodyCaptionHtml(element: HTMLElement): string {
-  return element.innerHTML.trim();
+  // The DokuWiki plugin renders the slide's image as a plain
+  // `<img slot="met-fallback">` child for the page's first paint (see
+  // fallbackImage() in component.php) - not caption content. Removed from
+  // an inert copy (a <template>), never from the page.
+  if (!element.querySelector(':scope > [slot="met-fallback"]')) {
+    return element.innerHTML.trim();
+  }
+  const body = document.createElement("template");
+  body.innerHTML = element.innerHTML;
+  for (const child of [...body.content.children]) {
+    if (child.getAttribute("slot") === "met-fallback") child.remove();
+  }
+  return body.innerHTML.trim();
+}
+
+// Each slide's diagnostics are logged once, not on every re-read (every
+// mutation anywhere under the carousel re-reads every slide).
+const reportedBySlide = new WeakMap<HTMLElement, Set<string>>();
+function reportOnce(
+  element: HTMLElement,
+  level: "warn" | "error",
+  message: string,
+): void {
+  const reported = reportedBySlide.get(element) ?? new Set<string>();
+  if (reported.has(message)) return;
+  reported.add(message);
+  reportedBySlide.set(element, reported);
+  console[level](message);
+}
+
+function sameDescriptor(
+  a: CarouselSlideDescriptor,
+  b: CarouselSlideDescriptor,
+): boolean {
+  const keys = Object.keys(a) as (keyof CarouselSlideDescriptor)[];
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => a[key] === b[key])
+  );
 }
 
 function readDescriptor(element: HTMLElement): CarouselSlideDescriptor {
@@ -109,7 +147,9 @@ function readDescriptor(element: HTMLElement): CarouselSlideDescriptor {
   const bodyCaption = readBodyCaptionHtml(element);
   const caption = bodyCaption || attrCaption;
   if (bodyCaption && attrCaption) {
-    console.warn(
+    reportOnce(
+      element,
+      "warn",
       '<met-carousel-slide>: "caption" is ignored when body content is provided - the two are mutually exclusive interactions.',
     );
   }
@@ -132,13 +172,17 @@ function readDescriptor(element: HTMLElement): CarouselSlideDescriptor {
 
   const srcset = srcsetRaw && isSafeSrcset(srcsetRaw) ? srcsetRaw : undefined;
   if (srcsetRaw && !srcset) {
-    console.error(
+    reportOnce(
+      element,
+      "error",
       `<met-carousel-slide>: srcset="${srcsetRaw}" was dropped - an unsafe candidate URL scheme.`,
     );
   }
   const href = hrefRaw && isSafeUrl(hrefRaw, false) ? hrefRaw : undefined;
   if (hrefRaw && !href) {
-    console.error(
+    reportOnce(
+      element,
+      "error",
       `<met-carousel-slide>: href="${hrefRaw}" was dropped - unsafe URL scheme.`,
     );
   }
@@ -211,7 +255,16 @@ export function useCarouselSlides(
       const slideEls = Array.from(hostEl.children).filter(
         isCarouselSlideElement,
       );
-      setSlides(slideEls.map(readDescriptor));
+      const next = slideEls.map(readDescriptor);
+      // The observer fires for any mutation under the carousel; keep the
+      // previous array when no slide's data changed, so Carousel does not
+      // re-render (and re-sanitize every caption) for nothing.
+      setSlides((prev) =>
+        prev.length === next.length &&
+        prev.every((slide, i) => sameDescriptor(slide, next[i] as typeof slide))
+          ? prev
+          : next,
+      );
     }
 
     const observer = new MutationObserver(sync);

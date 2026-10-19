@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { tabContract } from "../../contracts/tab.contract";
+import { prefersReducedMotion } from "../../shared/prefersReducedMotion";
 import type { TabsActivationSource } from "./Tabs.stateTransition";
 
 function readHashId(): string {
@@ -164,11 +165,7 @@ export function useTabsUrlSync({
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           target.scrollIntoView({
-            behavior:
-              typeof window.matchMedia === "function" &&
-              window.matchMedia("(prefers-reduced-motion: reduce)").matches
-                ? "auto"
-                : "smooth",
+            behavior: prefersReducedMotion() ? "auto" : "smooth",
           });
         });
       });

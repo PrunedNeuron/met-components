@@ -346,3 +346,30 @@ describe("<met-tabs> custom element (real attribute path)", () => {
     expect((el.querySelector("#a") as HTMLElement).hidden).toBe(false);
   });
 });
+
+describe("<met-tabs> stability", () => {
+  it("does not re-scroll to the URL fragment target when a tab label changes", async () => {
+    window.history.replaceState(null, "", "#deep");
+    const scroll = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scroll;
+    try {
+      const el = mountTabs(
+        '<met-tab id="a" label="A"><p>a</p></met-tab>' +
+          '<met-tab id="b" label="B"><p id="deep">deep</p></met-tab>',
+      );
+      await waitFor(() => expect(scroll).toHaveBeenCalled());
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      scroll.mockClear();
+
+      el.querySelector("#a")?.setAttribute("label", "Renamed");
+      await waitFor(() =>
+        expect(el.shadowRoot?.textContent).toContain("Renamed"),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(scroll).not.toHaveBeenCalled();
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+});

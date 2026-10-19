@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import cases from "../../tests/browser/fixtures/url-safety-cases.json";
 import { isSafeSrcset, isSafeUrl } from "./urlSafety";
 
 describe("isSafeUrl", () => {
@@ -50,5 +51,31 @@ describe("isSafeSrcset", () => {
 
   it("rejects a data: candidate (srcset policy - data: never allowed, unlike plain image-url src)", () => {
     expect(isSafeSrcset("data:image/png;base64,AAAA 1x")).toBe(false);
+  });
+});
+
+// The same vectors drive the PHP plugin's isSafeUrl()/isSafeSrcset() in
+// dokuwiki-plugin/metcomponents/test-syntax.php, so the two
+// implementations cannot drift apart.
+describe("shared PHP/browser URL-safety vectors", () => {
+  it.each(cases.isSafeUrl)("isSafeUrl: $note", (c) => {
+    expect(isSafeUrl(c.value, c.allowData)).toBe(c.safe);
+  });
+
+  it.each(cases.isSafeSrcset)("isSafeSrcset: $note", (c) => {
+    expect(isSafeSrcset(c.value)).toBe(c.safe);
+  });
+});
+
+describe("isSafeSrcset for runtime image sinks (allowData)", () => {
+  it("accepts a data: image candidate, still rejecting script schemes", () => {
+    const svg =
+      "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3C/svg%3E 400w";
+    expect(isSafeSrcset(svg, true)).toBe(true);
+    expect(isSafeSrcset(svg)).toBe(false);
+    expect(isSafeSrcset("data:x,javascript:alert(1) 1x", true)).toBe(false);
+    expect(isSafeSrcset("a.png 1x, \u0001javascript:alert(1) 2x", true)).toBe(
+      false,
+    );
   });
 });

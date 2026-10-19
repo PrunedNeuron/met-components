@@ -270,6 +270,57 @@ describe("Figure", () => {
     });
   });
 
+  describe("authoring diagnostics", () => {
+    it("logs a diagnostic once, not again on unrelated re-renders", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const props = {
+        src: "a.png",
+        alt: "A",
+        href: "https://example.com",
+        lightbox: true,
+      };
+      const { rerender } = render(<Figure {...props} caption="one" />);
+      rerender(<Figure {...props} caption="two" />);
+      rerender(<Figure {...props} caption="three" />);
+      expect(
+        warn.mock.calls.filter(([m]) =>
+          String(m).includes('"href" is ignored'),
+        ),
+      ).toHaveLength(1);
+      warn.mockRestore();
+    });
+  });
+
+  describe("image URL policy (mirrors the PHP image-url/srcset checks)", () => {
+    it("drops an unsafe srcset/full-src but keeps a safe src", () => {
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const { container } = render(
+        <Figure
+          src="/_media/wiki:a.png"
+          srcset={"a.png 1x, \u0001javascript:alert(1) 2x"}
+          fullSrc=" javascript:alert(1)"
+          alt="A"
+        />,
+      );
+      const img = container.querySelector("img");
+      expect(img).toHaveAttribute("src", "/_media/wiki:a.png");
+      expect(img).not.toHaveAttribute("srcset");
+      expect(errorSpy).toHaveBeenCalledWith(
+        expect.stringContaining("unsafe URL scheme"),
+      );
+      errorSpy.mockRestore();
+    });
+
+    it("never renders an unsafe src", () => {
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const { container } = render(
+        <Figure src={"java\nscript:alert(1)"} alt="A" />,
+      );
+      expect(container.innerHTML).not.toContain("script:alert");
+      errorSpy.mockRestore();
+    });
+  });
+
   describe("captionDivider", () => {
     it('defaults to "auto": no divider class for the default variant', () => {
       const { container } = render(<Figure src="img.png" caption="x" />);

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { defineComponentContract } from "../contracts/componentContract";
 import {
   __resetRuntimeConfigForTests,
+  applyRuntimeConfig,
   loadRuntimeConfig,
 } from "../shared/runtimeConfigStore";
 import { defineMetElement } from "./defineMetElement";
@@ -925,5 +926,190 @@ describe("defineMetElement - move-safe reparenting (does not tear down state on 
     expect(el.shadowRoot).toBe(shadowRootBefore);
 
     document.body.removeChild(el);
+  });
+});
+
+describe("defineMetElement - no redundant parses or renders", () => {
+  function counted() {
+    const renders = vi.fn();
+    function Counted(props: TestProps & { container?: ShadowRoot }) {
+      renders(props);
+      return TestComponent(props);
+    }
+    return { renders, Counted };
+  }
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  afterEach(() => {
+    document.body.replaceChildren();
+    __resetRuntimeConfigForTests();
+    window.__MET_COMPONENTS_CONFIG_READY__ = undefined;
+    vi.restoreAllMocks();
+  });
+
+  it("re-setting an attribute to its current value neither re-parses nor re-renders", async () => {
+    const contract = freshTestContract();
+    const { renders, Counted } = counted();
+    defineMetElement(contract, Counted, []);
+    const el = document.createElement(contract.tag);
+    el.setAttribute("label", "a");
+    document.body.appendChild(el);
+    await waitFor(() => expect(output(el)).toHaveAttribute("data-label", "a"));
+    const after = renders.mock.calls.length;
+
+    el.setAttribute("label", "a");
+    (el as unknown as { count?: number }).count = undefined;
+    await flush();
+    expect(renders.mock.calls.length).toBe(after);
+
+    el.setAttribute("label", "b");
+    await waitFor(() => expect(output(el)).toHaveAttribute("data-label", "b"));
+  });
+
+  it("parses a JSON attribute once at upgrade, keeping its identity", async () => {
+    const contract = freshTestContract();
+    const { renders, Counted } = counted();
+    const host = document.createElement("div");
+    host.innerHTML = `<${contract.tag} data='{"x":1}'></${contract.tag}>`;
+    document.body.appendChild(host);
+    const parse = vi.spyOn(JSON, "parse");
+    defineMetElement(contract, Counted, []);
+    await waitFor(() => expect(renders).toHaveBeenCalled());
+    expect(parse.mock.calls.filter(([raw]) => raw === '{"x":1}')).toHaveLength(
+      1,
+    );
+    const data = renders.mock.calls.map(([props]) => props.data);
+    expect(new Set(data).size).toBe(1);
+  });
+
+  it("a property set from JS still yields to a later identical attribute write", async () => {
+    const contract = freshTestContract();
+    defineMetElement(contract, TestComponent, []);
+    const el = document.createElement(contract.tag) as HTMLElement & {
+      data?: { x: number };
+    };
+    el.setAttribute("data", '{"x":1}');
+    document.body.appendChild(el);
+    el.data = { x: 2 };
+    el.setAttribute("data", '{"x":1}');
+    expect(el.data).toEqual({ x: 1 });
+  });
+
+  it("renders once when deferred on runtime config that then applies, and not again for theme-only changes", async () => {
+    let resolveReady!: () => void;
+    window.__MET_COMPONENTS_CONFIG_READY__ = new Promise<void>((resolve) => {
+      resolveReady = resolve;
+    });
+    const contract = freshTestContract();
+    const { renders, Counted } = counted();
+    defineMetElement(contract, Counted, []);
+    const el = document.createElement(contract.tag);
+    document.body.appendChild(el);
+    applyRuntimeConfig({ components: {} });
+    resolveReady();
+    await flush();
+    await waitFor(() => expect(output(el)).not.toBeNull());
+    expect(renders).toHaveBeenCalledTimes(1);
+
+    applyRuntimeConfig({ theme: { colors: { accent: "#123456" } } });
+    await flush();
+    expect(renders).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("defineMetElement - light DOM stays visible until the first commit", () => {
+  afterEach(() => {
+    __resetRuntimeConfigForTests();
+    window.__MET_COMPONENTS_CONFIG_READY__ = undefined;
+  });
+
+  const placeholders = (el: Element | ShadowRoot) =>
+    (el instanceof ShadowRoot ? el : el.shadowRoot)?.querySelectorAll(
+      "slot[data-met-placeholder]",
+    ).length ?? 0;
+
+  it("projects the host's children through a placeholder slot until React commits", async () => {
+    let resolveConfig!: () => void;
+    window.__MET_COMPONENTS_CONFIG_READY__ = new Promise<void>((resolve) => {
+      resolveConfig = resolve;
+    });
+    const contract = freshTestContract();
+    defineMetElement<TestProps>(contract, TestComponent, []);
+    const el = document.createElement(contract.tag);
+    el.innerHTML = "<p>server-rendered</p>";
+    document.body.appendChild(el);
+
+    // Upgraded, shadow root attached, first render still deferred.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const slot = el.shadowRoot?.querySelector<HTMLSlotElement>("slot");
+    expect(slot?.hasAttribute("data-met-placeholder")).toBe(true);
+    expect(slot?.assignedNodes()).toContain(el.querySelector("p"));
+    // The plugin's fallback image keeps showing too.
+    const fallback = document.createElement("img");
+    fallback.slot = "met-fallback";
+    el.append(fallback);
+    expect(
+      el.shadowRoot
+        ?.querySelector<HTMLSlotElement>('slot[name="met-fallback"]')
+        ?.assignedElements(),
+    ).toEqual([fallback]);
+
+    resolveConfig();
+    await waitFor(() => expect(output(el)).toBeInTheDocument());
+    expect(placeholders(el)).toBe(0);
+    document.body.removeChild(el);
+  });
+
+  it("removes the placeholder in the same commit that renders the component", async () => {
+    let seenAtCommit = -1;
+    function Probe() {
+      return createElement("span", {
+        className: "test-output",
+        ref: (node: HTMLElement | null) => {
+          if (node)
+            seenAtCommit = placeholders(node.getRootNode() as ShadowRoot);
+        },
+      });
+    }
+    const contract = freshTestContract();
+    defineMetElement<TestProps>(contract, Probe, []);
+    const el = document.createElement(contract.tag);
+    document.body.appendChild(el);
+    await waitFor(() => expect(output(el)).toBeInTheDocument());
+    // The component's own nodes were attached while it was still there...
+    expect(seenAtCommit).toBe(2);
+    // ...and it was gone before anything else ran.
+    expect(placeholders(el)).toBe(0);
+    document.body.removeChild(el);
+  });
+
+  it("re-seeds exactly one placeholder for a fresh root after a real removal", async () => {
+    const contract = freshTestContract();
+    defineMetElement<TestProps>(contract, TestComponent, []);
+    const el = document.createElement(contract.tag);
+    document.body.appendChild(el);
+    await waitFor(() => expect(output(el)).toBeInTheDocument());
+    document.body.removeChild(el);
+    await waitFor(() => expect(output(el)).toBeFalsy());
+
+    document.body.appendChild(el);
+    expect(placeholders(el)).toBeLessThanOrEqual(2);
+    await waitFor(() => expect(output(el)).toBeInTheDocument());
+    expect(placeholders(el)).toBe(0);
+    document.body.removeChild(el);
+  });
+
+  it("a move never re-seeds the placeholder", async () => {
+    const contract = freshTestContract();
+    defineMetElement<TestProps>(contract, TestComponent, []);
+    const el = document.createElement(contract.tag);
+    const other = document.createElement("div");
+    document.body.append(el, other);
+    await waitFor(() => expect(output(el)).toBeInTheDocument());
+    other.append(el);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(placeholders(el)).toBe(0);
+    expect(output(el)).toBeInTheDocument();
+    document.body.replaceChildren();
   });
 });

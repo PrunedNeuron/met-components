@@ -24,6 +24,9 @@ readonly SITE='/httpd/htdocs/spp2115'
 readonly PLUGIN='metcomponents'
 readonly DEST="${SITE}/lib/plugins/${PLUGIN}"
 readonly REMOTE_STATE_NAME='metcomponents-deploy-spp2115'
+# How long component chunks of earlier releases stay deployed for pages that
+# were opened before an update (see "Carrying the live release chunks").
+readonly CHUNK_RETENTION_DAYS=30
 
 readonly KEEP_REMOTE_BACKUPS=3
 readonly KEEP_LOCAL_RUNS=30
@@ -379,8 +382,11 @@ git -C "$worktree" diff --cached --exit-code
 
 source_dir="$worktree/dokuwiki-plugin/$PLUGIN"
 [[ -d "$source_dir" && ! -L "$source_dir" ]] || die 'plugin source missing/symlinked'
-for f in plugin.info.txt action.php syntax.php; do
+for f in plugin.info.txt action.php; do
   [[ -f "$source_dir/$f" && ! -L "$source_dir/$f" ]] || die "missing plugin file: $f"
+done
+for d in syntax inc; do
+  [[ -d "$source_dir/$d" && ! -L "$source_dir/$d" ]] || die "missing plugin directory: $d"
 done
 [[ -d "$source_dir/dist" && -n $(find "$source_dir/dist" -type f -print -quit) ]] || die 'dist/ missing or empty'
 grep -Eq '^base[[:space:]]+metcomponents[[:space:]]*$' "$source_dir/plugin.info.txt" || die 'plugin.info.txt base mismatch'
@@ -389,7 +395,7 @@ grep -Eq '^base[[:space:]]+metcomponents[[:space:]]*$' "$source_dir/plugin.info.
 # Fail closed if future releases add an unreviewed top-level plugin entry.
 unexpected=$(
   find "$source_dir" -mindepth 1 -maxdepth 1 -printf '%f\n' |
-    grep -Ev '^(action\.php|plugin\.info\.txt|syntax\.php|test-syntax\.php|dist)$' || true
+    grep -Ev '^(action\.php|plugin\.info\.txt|syntax|inc|test-syntax\.php|test-docs-fixtures\.php|dist|\.htaccess)$' || true
 )
 [[ -z "$unexpected" ]] || { printf '%s\n' "$unexpected" >&2; die 'unexpected top-level plugin entry; review deployment policy'; }
 
@@ -400,8 +406,8 @@ chmod 700 -- "$runtime_dir"
 payload="$runtime_dir/payload"
 mkdir -- "$payload"
 
-rsync -rltp --exclude='/test-syntax.php' -- "$source_dir/" "$payload/"
-[[ ! -e "$payload/test-syntax.php" ]] || die 'test-syntax.php entered payload'
+rsync -rltp --exclude='/test-syntax.php' --exclude='/test-docs-fixtures.php' -- "$source_dir/" "$payload/"
+[[ ! -e "$payload/test-syntax.php" && ! -e "$payload/test-docs-fixtures.php" ]] || die 'a test script entered payload'
 find "$payload" -type d -exec chmod 755 {} +
 find "$payload" -type f -exec chmod 644 {} +
 [[ -z $(find "$payload" ! -type d ! -type f -print -quit) ]] || die 'payload contains unsupported filesystem entry'
@@ -479,7 +485,7 @@ test -d "$site"; test ! -L "$site"
 test -f "$site/doku.php"; test -f "$site/inc/init.php"; test -f "$site/conf/dokuwiki.php"
 test -d "$site/lib/plugins"; test ! -L "$site/lib/plugins"; test -w "$site"; test -w "$site/lib/plugins"
 test -d "$dest"; test ! -L "$dest"
-test -f "$dest/plugin.info.txt"; test -f "$dest/action.php"; test -f "$dest/syntax.php"
+test -f "$dest/plugin.info.txt"; test -f "$dest/action.php"; test -f "$dest/syntax.php" || test -d "$dest/syntax"
 grep -Eq '^base[[:space:]]+metcomponents[[:space:]]*$' "$dest/plugin.info.txt"
 test -z "$(find "$dest" ! -type d ! -type f -print -quit)"
 stale=$(find "$site" -mindepth 1 -maxdepth 1 -type d -name '.metcomponents-deploy-*' -print -quit)
@@ -499,6 +505,28 @@ lock_path="$remote_state/lock"
 log "Remote HOME=$remote_home (device=$(ssh_remote stat -c %d "$remote_home"))"
 log "Production filesystem device=$(ssh_remote stat -c %d "$SITE/lib/plugins")"
 log "Persistent backups/lock will live outside docroot at $remote_state"
+
+# Pages opened before the switch keep lazy-loading component chunks by
+# their old content-hashed names (the loader they run lists them), so the
+# live release's chunks are carried into this payload rather than deleted
+# with it: hashed names never name different content, so --ignore-existing
+# only ever adds files, and the checksum plan/verification below covers
+# them like every other payload file. Carried chunks are dropped once their
+# build is older than CHUNK_RETENTION_DAYS (rsync -t keeps that time; this
+# release's own chunks are newly built).
+if ssh_remote test -d "$DEST/dist/chunks"; then
+  log 'Carrying the live release chunks into the payload'
+  rsync -rt --ignore-existing --timeout=120 "--rsh=$transport" -- \
+    "$ENDPOINT:$DEST/dist/chunks/" "$payload/dist/chunks/" 2>&1 | timestamp_output
+  find "$payload/dist/chunks" -type f -mtime +"$CHUNK_RETENTION_DAYS" -delete
+  find "$payload/dist/chunks" -type f -exec chmod 644 {} +
+  [[ -z $(find "$payload" ! -type d ! -type f -print -quit) ]] || die 'carried chunks contain unsupported filesystem entry'
+  (
+    cd "$payload"
+    find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum
+  ) > "$RUN_DIR/payload.sha256"
+  log "Payload with carried chunks: files=$(find "$payload" -type f | awk 'END{print NR+0}')"
+fi
 
 PLAN_OPTS=(
   -rcpn --delete --timeout=120 --itemize-changes '--out-format=%i %n%L'
@@ -632,8 +660,8 @@ ssh_remote sh -s -- "$stage" <<'REMOTE' 2>&1 | timestamp_output
 set -eu
 stage=$1
 test -d "$stage"; test ! -L "$stage"
-test -f "$stage/plugin.info.txt"; test -f "$stage/action.php"; test -f "$stage/syntax.php"
-test ! -e "$stage/test-syntax.php"; test -d "$stage/dist"; test -n "$(find "$stage/dist" -type f -print -quit)"
+test -f "$stage/plugin.info.txt"; test -f "$stage/action.php"; test -d "$stage/syntax"; test -d "$stage/inc"
+test ! -e "$stage/test-syntax.php"; test ! -e "$stage/test-docs-fixtures.php"; test -d "$stage/dist"; test -n "$(find "$stage/dist" -type f -print -quit)"
 grep -Eq '^base[[:space:]]+metcomponents[[:space:]]*$' "$stage/plugin.info.txt"
 test -z "$(find "$stage" ! -type d ! -type f -print -quit)"
 # The staging root itself stays private (0700) until now. Everything below it

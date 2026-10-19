@@ -20,7 +20,11 @@
     "types": ["node"],
     "noEmit": true,
     "noImplicitOverride": true,
-    "verbatimModuleSyntax": true
+    "verbatimModuleSyntax": true,
+    "allowJs": true,
+    "checkJs": true
   },
+  // scripts/*.mjs are plain JavaScript type-checked through JSDoc
+  // (allowJs + checkJs above).
   "include": ["vite.config.ts", "scripts/**/*.mjs"]
 }
