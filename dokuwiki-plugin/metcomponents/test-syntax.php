@@ -2295,9 +2295,13 @@ if (array_keys($tags) === ['met-figure', 'met-math', 'met-tab', 'met-table', 'me
 
 $assetMapPath = DOKU_PLUGIN . 'metcomponents/dist/asset-map.json';
 $assetMapBackup = is_file($assetMapPath) ? file_get_contents($assetMapPath) : null;
+// The PHP CI job runs without a frontend build: give the loader a file to version.
+$loaderPath = DOKU_PLUGIN . 'metcomponents/dist/met-components.js';
+$loaderBackup = is_file($loaderPath) ? file_get_contents($loaderPath) : null;
 $preloadPage = 'metcomponents_test:preloads';
 try {
     @mkdir(dirname($assetMapPath), 0777, true);
+    file_put_contents($loaderPath, $loaderBackup ?? '/* stub */');
     file_put_contents($assetMapPath, json_encode([
         'versions' => ['met-components.js' => 'abc123abc123', 'met-components.css' => 'def456def456'],
         'entryImports' => ['chunks/preload-helper-A.js'],
@@ -2353,6 +2357,9 @@ try {
     }
 } finally {
     saveWikiText($preloadPage, '', 'metcomponents test cleanup');
+    if ($loaderBackup === null) {
+        @unlink($loaderPath);
+    }
     if ($assetMapBackup === null) {
         @unlink($assetMapPath);
     } else {
