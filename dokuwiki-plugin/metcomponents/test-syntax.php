@@ -2225,7 +2225,8 @@ try {
     @unlink($cssBundle);
     $head = $injectAll();
     $inline = implode("\n", array_column($head['style'], '_data'));
-    if (count($head['style']) === 6 && strpos($inline, 'met-tabs') < strpos($inline, 'met-card-section') && $head['link'] === []) {
+    $styleLinks = array_filter($head['link'], static fn(array $link): bool => ($link['rel'] ?? '') !== 'modulepreload');
+    if (count($head['style']) === 6 && strpos($inline, 'met-tabs') < strpos($inline, 'met-card-section') && $styleLinks === []) {
         echo "  PASS  without a built bundle, the six source stylesheets are inlined in cascade order\n";
     } else {
         $failures++;
@@ -2237,7 +2238,7 @@ try {
     $href = $head['link'][0]['href'] ?? '';
     if (count($head['style']) === 1 && ($head['link'][0]['rel'] ?? '') === 'preload'
         && ($head['link'][0]['as'] ?? '') === 'style'
-        && preg_match('#/lib/plugins/metcomponents/dist/met-components\.css\?v=\d+$#', $href) === 1
+        && preg_match('#/lib/plugins/metcomponents/dist/met-components\.css\?v=[0-9a-f]+(-\d+)?$#', $href) === 1
         && $head['style'][0]['_data'] === '@import url("' . $href . '");') {
         echo "  PASS  with a built bundle, one preloaded, versioned stylesheet import replaces all inline CSS\n";
     } else {
@@ -2270,6 +2271,92 @@ try {
         @unlink($cssBundle);
     } else {
         file_put_contents($cssBundle, $cssBundleBackup);
+    }
+}
+
+echo "\ncomponent metadata, module preloads and content-hashed versions\n";
+$metadataOf = static function (string $wikitext): array {
+    $renderer = new Doku_Renderer_metadata();
+    $renderer->meta = [];
+    $renderer->persistent = [];
+    foreach (p_get_instructions($wikitext) as $instruction) {
+        call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
+    }
+    return $renderer->meta['plugin_metcomponents']['tags'] ?? [];
+};
+$tags = $metadataOf("<met tabs>\n<met tab id=\"a\" label=\"A\">\n<met figure src=\"a.png\">\n\n</met>\n<met tab id=\"b\" label=\"B\">\nx <met math tex=\"x\"> y\n</met>\n</met>\n\n<met table><met table-body><met table-row><met table-cell>c</met></met></met></met>");
+ksort($tags);
+if (array_keys($tags) === ['met-figure', 'met-math', 'met-tab', 'met-table', 'met-tabs']) {
+    echo "  PASS  the page metadata records every custom element the page renders, and no native table parts\n";
+} else {
+    $failures++;
+    echo '  FAIL  the page metadata records every custom element the page renders, and no native table parts: ' . json_encode($tags) . "\n";
+}
+
+$assetMapPath = DOKU_PLUGIN . 'metcomponents/dist/asset-map.json';
+$assetMapBackup = is_file($assetMapPath) ? file_get_contents($assetMapPath) : null;
+$preloadPage = 'metcomponents_test:preloads';
+try {
+    @mkdir(dirname($assetMapPath), 0777, true);
+    file_put_contents($assetMapPath, json_encode([
+        'versions' => ['met-components.js' => 'abc123abc123', 'met-components.css' => 'def456def456'],
+        'entryImports' => ['chunks/preload-helper-A.js'],
+        'tags' => [
+            'met-tabs' => ['chunks/met-tabs-T.js', 'chunks/react-R.js'],
+            'met-figure' => ['chunks/met-figure-F.js', 'chunks/react-R.js'],
+            'met-math' => ['chunks/met-math-M.js', 'chunks/react-R.js'],
+            'met-card' => ['chunks/met-card-C.js'],
+        ],
+    ]));
+    saveWikiText($preloadPage, "<met tabs>\n<met tab id=\"a\" label=\"A\">\n<met figure src=\"a.png\">\n\n</met>\n<met tab id=\"b\" label=\"B\">\n<met math tex=\"x\">\n</met>\n</met>", 'metcomponents test');
+    global $ID, $ACT;
+    $ID = $preloadPage;
+    $ACT = 'show';
+    $head = $injectAll();
+    $preloads = array_values(array_map(
+        static fn(array $link): string => $link['href'],
+        array_filter($head['link'], static fn(array $link): bool => ($link['rel'] ?? '') === 'modulepreload'),
+    ));
+    $base = DOKU_BASE . 'lib/plugins/metcomponents/dist/';
+    if ($preloads === [$base . 'chunks/preload-helper-A.js', $base . 'chunks/met-tabs-T.js', $base . 'chunks/react-R.js']) {
+        echo "  PASS  the loader's imports and the Tabs chunks a page with tabs needs are preloaded, each once; other components' are not\n";
+    } else {
+        $failures++;
+        echo '  FAIL  module preloads: ' . json_encode($preloads) . "\n";
+    }
+    $script = array_values(array_filter($head['script'], static fn(array $s): bool => ($s['type'] ?? '') === 'module'))[0]['src'] ?? '';
+    if (str_ends_with($script, 'met-components.js?v=abc123abc123')) {
+        echo "  PASS  the loader URL is versioned by its content hash from the asset map\n";
+    } else {
+        $failures++;
+        echo "  FAIL  the loader URL is versioned by its content hash from the asset map: $script\n";
+    }
+    $ACT = 'edit';
+    $head = $injectAll();
+    $preloads = array_filter($head['link'], static fn(array $link): bool => ($link['rel'] ?? '') === 'modulepreload');
+    if (count($preloads) === 1) {
+        echo "  PASS  outside the plain page view only the loader's own imports are preloaded\n";
+    } else {
+        $failures++;
+        echo "  FAIL  outside the plain page view only the loader's own imports are preloaded\n";
+    }
+    @unlink($assetMapPath);
+    $ACT = 'show';
+    $head = $injectAll();
+    $script = array_values(array_filter($head['script'], static fn(array $s): bool => ($s['type'] ?? '') === 'module'))[0]['src'] ?? '';
+    $preloads = array_filter($head['link'], static fn(array $link): bool => ($link['rel'] ?? '') === 'modulepreload');
+    if ($preloads === [] && preg_match('#met-components\.js\?v=\d+-\d+$#', $script) === 1) {
+        echo "  PASS  without an asset map (an older build): no preloads, and an mtime-and-size version\n";
+    } else {
+        $failures++;
+        echo "  FAIL  without an asset map (an older build): no preloads, and an mtime-and-size version: $script\n";
+    }
+} finally {
+    saveWikiText($preloadPage, '', 'metcomponents test cleanup');
+    if ($assetMapBackup === null) {
+        @unlink($assetMapPath);
+    } else {
+        file_put_contents($assetMapPath, $assetMapBackup);
     }
 }
 

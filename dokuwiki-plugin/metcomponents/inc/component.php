@@ -934,6 +934,24 @@ final class metcomponents_component_manifest
         return self::$imageSizes[$src] = [(int) $info[0], (int) $info[1]];
     }
 
+    /**
+     * Records the custom element an instruction renders in the page's
+     * metadata (`plugin_metcomponents` > `tags`), DokuWiki's own per-page
+     * store, refreshed whenever the page is re-rendered - so action.php can
+     * preload exactly the components a page uses without parsing it.
+     */
+    public static function recordComponent(Doku_Renderer $renderer, $data): void
+    {
+        if (!$renderer instanceof Doku_Renderer_metadata || !is_array($data)) {
+            return;
+        }
+        $name = (string) ($data['name'] ?? '');
+        if ($name === '' || ($data['valid'] ?? true) === false || self::nativeElement($name) !== null) {
+            return;
+        }
+        $renderer->meta['plugin_metcomponents']['tags'][self::outputTag($name)] = true;
+    }
+
     /** Strips HTML (ASCII) whitespace from both ends. */
     private static function trimHtmlSpace(string $value): string
     {

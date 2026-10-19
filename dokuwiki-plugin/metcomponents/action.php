@@ -67,15 +67,14 @@ class action_plugin_metcomponents extends ActionPlugin
 
         $bundle = DOKU_BASE . 'lib/plugins/metcomponents/dist/met-components.js';
 
-        // A cache-busting query param based on file mtime, so editors never
-        // have to think about browser caching after a deploy. This ONLY
-        // covers the loader script itself (a fixed, un-hashed filename by
-        // design - see vite.config.ts) - every component chunk it
-        // dynamically imports has its own content hash instead, so a
-        // changed chunk gets a brand new URL automatically; nothing here
-        // needs to know their names, let alone cache-bust them manually.
-        $path = DOKU_PLUGIN . 'metcomponents/dist/met-components.js';
-        $version = file_exists($path) ? filemtime($path) : time();
+        // A cache-busting query param, so editors never have to think about
+        // browser caching after a deploy. This ONLY covers the loader script
+        // itself (a fixed, un-hashed filename by design - see
+        // vite.config.ts) - every component chunk it dynamically imports
+        // has its own content hash instead, so a changed chunk gets a brand
+        // new URL automatically.
+        $version = $this->assetVersion('met-components.js');
+        $this->injectModulePreloads($event);
 
         // The site's runtime-config override (conf/metcomponents.json),
         // inlined as data in a classic, non-deferred script - which runs
@@ -143,6 +142,86 @@ class action_plugin_metcomponents extends ActionPlugin
     }
 
     /**
+     * Components whose chunks are preloaded when a page uses them: only
+     * `<met-tabs>`, whose upgrade is what makes the page interactive. Every
+     * other component already shows its final layout from server-rendered
+     * fallbacks (fallback.css), and preloading them too was measured to
+     * cost first paint and image loading more than it gained (Chromium,
+     * throttled cold load: first paint 796 ms with Tabs only vs 940 ms with
+     * every layout component, tabs interactive 3.4 s vs 3.8 s).
+     */
+    private const PRELOADED_TAGS = ['met-tabs'];
+
+    /** dist/asset-map.json (scripts/generate-asset-map.mjs), or [] without a build. */
+    private function assetMap(): array
+    {
+        static $map = [];
+        static $loadedFor = null;
+        $path = DOKU_PLUGIN . 'metcomponents/dist/asset-map.json';
+        clearstatcache(true, $path);
+        $stat = is_file($path) ? filemtime($path) . '-' . filesize($path) : '';
+        if ($stat !== $loadedFor) {
+            $decoded = $stat === '' ? null : json_decode((string) @file_get_contents($path), true);
+            $map = is_array($decoded) ? $decoded : [];
+            $loadedFor = $stat;
+        }
+        return $map;
+    }
+
+    /**
+     * The `?v=` of a fixed-name dist/ file: its content hash from the asset
+     * map, so the URL changes exactly when the content does - an mtime can
+     * stay the same across a rebuild (same second, or a deploy that
+     * preserves timestamps) or change without one. Without a map (an older
+     * build), the file's mtime and size.
+     */
+    private function assetVersion(string $file): string
+    {
+        $version = $this->assetMap()['versions'][$file] ?? null;
+        if (is_string($version) && preg_match('/^[0-9a-f]{8,64}$/', $version) === 1) {
+            return $version;
+        }
+        $path = DOKU_PLUGIN . 'metcomponents/dist/' . $file;
+        return is_file($path) ? filemtime($path) . '-' . filesize($path) : (string) time();
+    }
+
+    /**
+     * `<link rel="modulepreload">` for the loader's own static imports and
+     * for the chunks of the PRELOADED_TAGS components this page uses
+     * (recorded in its metadata by the syntax plugins - see
+     * recordComponent()). Without them, a component's chunks are found one
+     * round trip at a time, and only after the whole HTML is parsed and
+     * the loader has run; with them, the browser starts fetching them
+     * while it is still reading the `<head>`. The loader keeps loading
+     * everything itself either way (a preload only warms the module map),
+     * so a page with no metadata yet simply gets no component preloads.
+     */
+    private function injectModulePreloads(Event $event): void
+    {
+        global $ID, $ACT;
+        $map = $this->assetMap();
+        $files = is_array($map['entryImports'] ?? null) ? $map['entryImports'] : [];
+        $used = ($ACT ?? '') === 'show' && is_string($ID ?? null) && function_exists('p_get_metadata')
+            ? p_get_metadata($ID, 'plugin_metcomponents tags')
+            : null;
+        if (is_array($used)) {
+            foreach (self::PRELOADED_TAGS as $tag) {
+                if (!empty($used[$tag]) && is_array($map['tags'][$tag] ?? null)) {
+                    array_push($files, ...$map['tags'][$tag]);
+                }
+            }
+        }
+        foreach (array_unique($files) as $file) {
+            if (is_string($file) && preg_match('#^chunks/[A-Za-z0-9_.-]+\.js$#', $file) === 1) {
+                $event->data['link'][] = [
+                    'rel' => 'modulepreload',
+                    'href' => DOKU_BASE . 'lib/plugins/metcomponents/dist/' . $file,
+                ];
+            }
+        }
+    }
+
+    /**
      * The plugin's page-level stylesheets (`inc/stylesheets.json`, in
      * cascade order): `fallback.css` (the pre-upgrade/no-JS structure) and
      * the light-DOM component styles (`text.css`, `project.css`, ...),
@@ -169,7 +248,7 @@ class action_plugin_metcomponents extends ActionPlugin
     {
         $bundle = DOKU_PLUGIN . 'metcomponents/dist/met-components.css';
         if (is_readable($bundle)) {
-            $href = DOKU_BASE . 'lib/plugins/metcomponents/dist/met-components.css?v=' . filemtime($bundle);
+            $href = DOKU_BASE . 'lib/plugins/metcomponents/dist/met-components.css?v=' . $this->assetVersion('met-components.css');
             $event->data['link'][] = ['rel' => 'preload', 'as' => 'style', 'href' => $href];
             $event->data['style'][] = [
                 'type'  => 'text/css',

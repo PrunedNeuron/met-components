@@ -163,6 +163,7 @@ const POST_BUILD_SCRIPTS = [
   "scripts/generate-editor-metadata.mjs",
   "scripts/prune-unused-math-engine.mjs",
   "scripts/build-plugin-css.mjs",
+  "scripts/generate-asset-map.mjs",
 ];
 
 function watchModeArtifacts(): Plugin {
