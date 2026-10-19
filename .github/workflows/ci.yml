@@ -156,10 +156,24 @@ jobs:
             metcomponents-${{ github.ref_name }}.zip.sha256
           if-no-files-found: error
 
+  # The browser suite, split across runners: each Playwright project is
+  # sharded on its own, since Playwright shards a run in contiguous slices
+  # and one combined run would put all of the (fewer, heavier) Storybook
+  # tests on its last shard. Every project/shard pair below must cover the
+  # whole suite exactly once - the first job checks the config's projects
+  # against this list. Two workers per (two-vCPU) runner measured faster
+  # than one.
   browser:
-    name: Browser CI
+    name: Browser CI (${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.shards }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, storybook]
+        shard: [1, 2, 3]
+        shards: [3]
 
     steps:
       - uses: actions/checkout@v7
@@ -200,22 +214,39 @@ jobs:
 
       # Documentation is part of the release. Built on next/PRs too, so a
       # broken Storybook cannot first be discovered after a release is
-      # tagged - and built once, here, where the "storybook" Playwright
-      # project tests the built site (playwright.config.ts).
+      # tagged - and built here, in each browser job (the config serves it
+      # to every shard), where the "storybook" Playwright project tests the
+      # built site (playwright.config.ts).
       - name: Build Storybook
         run: pnpm run storybook:build
 
-      - name: Run browser tests (components and Storybook)
+      - name: Check that the matrix covers every Playwright project
+        if: matrix.project == 'chromium' && matrix.shard == 1
+        run: |
+          node --input-type=module -e '
+            const { default: config } = await import("./playwright.config.ts");
+            const names = config.projects.map((p) => p.name).sort().join(" ");
+            if (names !== "chromium storybook") {
+              console.error(`Playwright projects are "${names}"; update the browser matrix.`);
+              process.exit(1);
+            }
+          '
+
+      - name: Run browser tests (${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.shards }})
         env:
           # Built by the step above - not again by playwright.config.ts.
           STORYBOOK_STATIC_PREBUILT: '1'
-        run: pnpm run test:browser
+        run: >-
+          pnpm run test:browser
+          --project=${{ matrix.project }}
+          --shard=${{ matrix.shard }}/${{ matrix.shards }}
+          --workers=2
 
       - name: Upload Playwright report on failure
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.project }}-${{ matrix.shard }}-of-${{ matrix.shards }}
           path: playwright-report/
           retention-days: 14
 

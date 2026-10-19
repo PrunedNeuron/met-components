@@ -303,7 +303,23 @@ test.describe("met-tabs (responsive/overflow)", () => {
       )
       .toBeGreaterThan(0);
     // Having scrolled away from the very start, the start control now
-    // appears too - both controls present in the middle of the strip.
+    // appears too.
+    await expect(tabs.locator('[part~="scroll-start"]')).toBeVisible();
+    // One click scrolls 80% of the strip's width, which here is more than
+    // its whole overflow, so the strip ends up at its end and the end
+    // control goes away once the smooth scroll lands. The middle of the
+    // strip is therefore set directly (the controls follow scroll events),
+    // rather than caught mid-animation: both controls present there.
+    await expect(tabs.locator('[part~="scroll-end"]')).toHaveCount(0);
+    await tabs.evaluate((el) => {
+      const scroller = el.shadowRoot?.querySelector(
+        ".met-tabs__scroller",
+      ) as HTMLElement;
+      scroller.scrollTo({
+        left: (scroller.scrollWidth - scroller.clientWidth) / 2,
+        behavior: "instant",
+      });
+    });
     await expect(tabs.locator('[part~="scroll-start"]')).toBeVisible();
     await expect(tabs.locator('[part~="scroll-end"]')).toBeVisible();
 
