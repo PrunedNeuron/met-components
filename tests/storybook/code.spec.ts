@@ -1,5 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
-import { openDocs, preview, storybookIndex, trackErrors } from "./helpers";
+import {
+  batches,
+  openDocs,
+  preview,
+  slice,
+  storybookIndex,
+  trackErrors,
+} from "./helpers";
 
 /**
  * The code tabs as readers use them: what Copy puts on the clipboard is
@@ -117,50 +124,56 @@ test("Copy puts exactly the active tab's code on the clipboard, for all three ta
   expect(errors).toEqual([]);
 });
 
-test("the HTML tab of every component page renders the same elements on a plain page with the real bundle", async ({
-  page,
-  browser,
-}) => {
-  test.setTimeout(180_000);
-  const pages = (await storybookIndex(page)).filter(
-    (e) => e.type === "docs" && e.id.startsWith("components-"),
-  );
-  expect(pages.length).toBeGreaterThanOrEqual(17);
-  const plain = await browser.newPage();
-  const plainErrors = trackErrors(plain);
-  for (const entry of pages) {
-    await openDocs(page, entry.id);
-    const b = page.getByRole("region", { name: / playground$/ }).first();
-    await b.getByRole("tab", { name: "HTML", exact: true }).click();
-    const html = (await b.getByTestId("mcb-code-html").textContent()) ?? "";
-    expect(html, entry.id).toMatch(/<met-/);
-    const inDocs = await snapshot(
-      page,
-      `[aria-label="${await b.getAttribute("aria-label")}"] [data-testid="mcb-preview"]`,
-      html,
-    );
+// Split like site.spec.ts's audits: each test takes every n-th component
+// page (see `slice`), so the pages are checked in parallel, not in one walk.
+const CODE_BATCHES = 4;
 
-    await plain.goto(FIXTURE_PAGE);
-    await plain.evaluate((code) => {
-      // Test-only: the code under test is our own compiler's output.
-      (document.getElementById("host") as HTMLElement).innerHTML = code;
-    }, html);
-    await plain.waitForFunction(() =>
-      [...document.querySelectorAll("#host *")]
-        .filter((el) => el.localName.startsWith("met-"))
-        .every((el) => el.matches(":defined")),
+for (const k of batches(CODE_BATCHES)) {
+  test(`the HTML tab of every component page renders the same elements on a plain page with the real bundle (${k + 1}/${CODE_BATCHES})`, async ({
+    page,
+    browser,
+  }) => {
+    const components = (await storybookIndex(page)).filter(
+      (e) => e.type === "docs" && e.id.startsWith("components-"),
     );
-    const onPage = await snapshot(plain, "#host", html);
+    expect(components.length).toBeGreaterThanOrEqual(17);
+    const pages = slice(components, k, CODE_BATCHES);
+    const plain = await browser.newPage();
+    const plainErrors = trackErrors(plain);
+    for (const entry of pages) {
+      await openDocs(page, entry.id);
+      const b = page.getByRole("region", { name: / playground$/ }).first();
+      await b.getByRole("tab", { name: "HTML", exact: true }).click();
+      const html = (await b.getByTestId("mcb-code-html").textContent()) ?? "";
+      expect(html, entry.id).toMatch(/<met-/);
+      const inDocs = await snapshot(
+        page,
+        `[aria-label="${await b.getAttribute("aria-label")}"] [data-testid="mcb-preview"]`,
+        html,
+      );
 
-    expect(onPage.defined, entry.id).toBe(true);
-    expect(inDocs.defined, entry.id).toBe(true);
-    expect(sorted(onPage.nodes), `${entry.id}: plain page`).toEqual(
-      sorted(onPage.expected),
-    );
-    expect(sorted(inDocs.nodes), `${entry.id}: docs preview`).toEqual(
-      sorted(inDocs.expected),
-    );
-  }
-  expect(plainErrors).toEqual([]);
-  await expect(preview(page.locator("body"))).not.toHaveCount(0);
-});
+      await plain.goto(FIXTURE_PAGE);
+      await plain.evaluate((code) => {
+        // Test-only: the code under test is our own compiler's output.
+        (document.getElementById("host") as HTMLElement).innerHTML = code;
+      }, html);
+      await plain.waitForFunction(() =>
+        [...document.querySelectorAll("#host *")]
+          .filter((el) => el.localName.startsWith("met-"))
+          .every((el) => el.matches(":defined")),
+      );
+      const onPage = await snapshot(plain, "#host", html);
+
+      expect(onPage.defined, entry.id).toBe(true);
+      expect(inDocs.defined, entry.id).toBe(true);
+      expect(sorted(onPage.nodes), `${entry.id}: plain page`).toEqual(
+        sorted(onPage.expected),
+      );
+      expect(sorted(inDocs.nodes), `${entry.id}: docs preview`).toEqual(
+        sorted(inDocs.expected),
+      );
+    }
+    expect(plainErrors).toEqual([]);
+    await expect(preview(page.locator("body"))).not.toHaveCount(0);
+  });
+}
