@@ -190,3 +190,14 @@ test.describe("without JavaScript", () => {
     ).toHaveCount(1);
   });
 });
+
+test("an upgraded carousel shows each slide's authored caption, never its fallback image", async ({
+  page,
+}) => {
+  await page.goto("/golden.html?key=example:carousel:highlights");
+  const caption = page.locator("met-carousel .met-carousel__caption").first();
+  await expect(caption).toContainText("00Z surface analysis");
+  await expect(
+    page.locator("met-carousel .met-carousel__caption img"),
+  ).toHaveCount(0);
+});

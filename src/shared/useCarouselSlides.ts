@@ -90,7 +90,19 @@ function readAttrString(
  * whoever writes that markup already has full page-authoring capability.
  */
 function readBodyCaptionHtml(element: HTMLElement): string {
-  return element.innerHTML.trim();
+  // The DokuWiki plugin renders the slide's image as a plain
+  // `<img slot="met-fallback">` child for the page's first paint (see
+  // fallbackImage() in component.php) - not caption content. Removed from
+  // an inert copy (a <template>), never from the page.
+  if (!element.querySelector(':scope > [slot="met-fallback"]')) {
+    return element.innerHTML.trim();
+  }
+  const body = document.createElement("template");
+  body.innerHTML = element.innerHTML;
+  for (const child of [...body.content.children]) {
+    if (child.getAttribute("slot") === "met-fallback") child.remove();
+  }
+  return body.innerHTML.trim();
 }
 
 // Each slide's diagnostics are logged once, not on every re-read (every
