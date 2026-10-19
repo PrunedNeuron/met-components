@@ -131,7 +131,8 @@ export async function renderTexToHtml(
  * Scans `el` for math delimiters and typesets them in place - the MathJax
  * counterpart to katex/contrib/auto-render's `renderMathInElement`, used
  * by RichCaption.tsx for caption HTML mixing prose and math. Returns the
- * updated cumulative CSS.
+ * updated cumulative CSS, or `null` without touching `el` when
+ * `isCurrent()` is false by the time the queued render runs.
  *
  * The clearMathItemsWithin/options.elements/reset/renderPromise sequence
  * mirrors what MathJax's own combined bundles do internally for
@@ -142,13 +143,24 @@ export async function renderTexToHtml(
  * promise queue, serializing overlapping calls that share this document
  * so they can't race and clobber each other's target element.
  */
-export async function renderMathInScope(el: HTMLElement): Promise<string> {
+export async function renderMathInScope(
+  el: HTMLElement,
+  isCurrent: () => boolean = () => true,
+): Promise<string | null> {
   const engine = await ensureEngine();
+  let obsolete = false;
   await engine.document.whenReady(async () => {
+    // Checked when this queued call actually runs, not when it was made:
+    // the content may have been replaced while the engine loaded or an
+    // earlier render held the queue.
+    if (!isCurrent()) {
+      obsolete = true;
+      return;
+    }
     engine.document.clearMathItemsWithin([el]);
     engine.document.options.elements = [el];
     engine.document.reset();
     await engine.document.renderPromise();
   });
-  return currentCss(engine);
+  return obsolete ? null : currentCss(engine);
 }

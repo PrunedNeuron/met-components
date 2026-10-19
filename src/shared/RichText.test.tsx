@@ -10,8 +10,18 @@ import {
 } from "./RichText";
 
 const typeset = vi.hoisted(() => vi.fn());
+/** Holds the engine's render queue while set, like an earlier render or a slow load. */
+const queue = vi.hoisted(() => ({
+  hold: null as Promise<void> | null,
+  entered: vi.fn(),
+}));
 vi.mock("./mathjax/engine", () => ({
-  renderMathInScope: async (el: HTMLElement) => {
+  // Mirrors engine.ts: the generation is checked when the queued render
+  // runs, and an obsolete one leaves the element alone.
+  renderMathInScope: async (el: HTMLElement, isCurrent = () => true) => {
+    queue.entered(el);
+    if (queue.hold) await queue.hold;
+    if (!isCurrent()) return null;
     typeset(el);
     return "";
   },
@@ -223,6 +233,25 @@ describe("postProcess invalidates pending typesetting on content replacement", (
     el.innerHTML = "plain";
     postProcess(el, "plain");
     document.body.append(el);
+    await settle();
+    expect(typeset).not.toHaveBeenCalled();
+  });
+
+  it("content replaced after the render was queued is never typeset by the obsolete render", async () => {
+    typeset.mockClear();
+    queue.entered.mockClear();
+    let release!: () => void;
+    queue.hold = new Promise((resolve) => {
+      release = resolve;
+    });
+    const el = cell("$x$");
+    postProcess(el, "$x$");
+    // The render is now inside the engine, waiting for its turn.
+    await vi.waitFor(() => expect(queue.entered).toHaveBeenCalledWith(el));
+    el.innerHTML = "plain";
+    postProcess(el, "plain");
+    queue.hold = null;
+    release();
     await settle();
     expect(typeset).not.toHaveBeenCalled();
   });

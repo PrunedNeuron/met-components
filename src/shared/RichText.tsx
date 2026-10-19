@@ -265,7 +265,9 @@ function postProcessWithMathJax(
   // mathjax/fonts.ts) never ship in a build configured for KaTeX.
   loadMathJaxEngine()
     .then(({ renderMathInScope }) =>
-      isCurrent(el, generation) ? renderMathInScope(el) : null,
+      isCurrent(el, generation)
+        ? renderMathInScope(el, () => isCurrent(el, generation))
+        : null,
     )
     .then((css) => {
       if (css === null || !isCurrent(el, generation)) return;
