@@ -138,22 +138,32 @@ class action_plugin_metcomponents extends ActionPlugin
      * the light-DOM component styles (`text.css`, `project.css`, ...),
      * which an `adoptedStyleSheets` shadow root can never reach.
      *
-     * Linked as ONE stylesheet - `dist/met-components.css`, the bundle the
-     * build minifies from those files (scripts/build-plugin-css.mjs) - with
-     * the same mtime cache-busting as the JS bundle: render-blocking in
-     * `<head>` like the inline CSS it replaces (so the no-JS fallback still
-     * applies before first paint), but cached by browsers and proxies
-     * instead of ~80 KB inlined into every page view. The bundle keeps the
-     * files' order, so the cascade is unchanged. Without a build (a plain
-     * checkout), the source files are inlined instead, as before.
+     * Delivered as ONE stylesheet - `dist/met-components.css`, the bundle
+     * the build minifies from those files (scripts/build-plugin-css.mjs) -
+     * cached by browsers and proxies instead of ~80 KB inlined into every
+     * page view, and render-blocking in `<head>` like the inline CSS it
+     * replaces (so the no-JS fallback still applies before first paint).
+     *
+     * It is `@import`ed from a `style` entry rather than added as a `link`:
+     * DokuWiki prints every `link` before every `script` and `style`, so a
+     * link would move these rules ahead of other plugins' inline styles,
+     * which it previously followed in plugin order - an equal-specificity
+     * conflict would then resolve the other way. The import keeps the exact
+     * cascade position of the inline CSS (after core, template, plugin
+     * `style.css` and `userstyle.css` in `lib/exe/css.php`), and the
+     * matching `preload` link starts the download as early as a plain
+     * stylesheet link would. The bundle keeps the files' order. Without a
+     * build (a plain checkout), the source files are inlined, as before.
      */
     private function injectStylesheets(Event $event): void
     {
         $bundle = DOKU_PLUGIN . 'metcomponents/dist/met-components.css';
         if (is_readable($bundle)) {
-            $event->data['link'][] = [
-                'rel'  => 'stylesheet',
-                'href' => DOKU_BASE . 'lib/plugins/metcomponents/dist/met-components.css?v=' . filemtime($bundle),
+            $href = DOKU_BASE . 'lib/plugins/metcomponents/dist/met-components.css?v=' . filemtime($bundle);
+            $event->data['link'][] = ['rel' => 'preload', 'as' => 'style', 'href' => $href];
+            $event->data['style'][] = [
+                'type'  => 'text/css',
+                '_data' => '@import url("' . $href . '");',
             ];
             return;
         }

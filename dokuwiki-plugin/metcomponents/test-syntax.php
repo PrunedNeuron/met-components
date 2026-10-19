@@ -2132,12 +2132,35 @@ try {
     file_put_contents($cssBundle, 'met-tabs{display:block}');
     $head = $injectAll();
     $href = $head['link'][0]['href'] ?? '';
-    if ($head['style'] === [] && ($head['link'][0]['rel'] ?? '') === 'stylesheet'
-        && preg_match('#/lib/plugins/metcomponents/dist/met-components\.css\?v=\d+$#', $href) === 1) {
-        echo "  PASS  with a built bundle, one versioned stylesheet link replaces all inline CSS\n";
+    if (count($head['style']) === 1 && ($head['link'][0]['rel'] ?? '') === 'preload'
+        && ($head['link'][0]['as'] ?? '') === 'style'
+        && preg_match('#/lib/plugins/metcomponents/dist/met-components\.css\?v=\d+$#', $href) === 1
+        && $head['style'][0]['_data'] === '@import url("' . $href . '");') {
+        echo "  PASS  with a built bundle, one preloaded, versioned stylesheet import replaces all inline CSS\n";
     } else {
         $failures++;
-        echo "  FAIL  with a built bundle, one versioned stylesheet link replaces all inline CSS\n";
+        echo "  FAIL  with a built bundle, one preloaded, versioned stylesheet import replaces all inline CSS\n";
+    }
+    // Rendered by the real tpl_metaheaders(): the bundle must stay after
+    // lib/exe/css.php and in the style group (after other plugins' links
+    // and scripts), where the inline stylesheets it replaces were.
+    global $ID, $INFO, $ACT, $JSINFO;
+    $ID = 'wiki:syntax';
+    $ACT = 'show';
+    $INFO = pageinfo();
+    ob_start();
+    tpl_metaheaders(true);
+    $html = (string) ob_get_clean();
+    $cssPhp = strpos($html, 'lib/exe/css.php');
+    $preload = strpos($html, 'rel="preload"');
+    $lastScript = strrpos($html, '</script>');
+    $import = strpos($html, '@import url(');
+    if ($cssPhp !== false && $preload !== false && $import !== false && $lastScript !== false
+        && $cssPhp < $preload && $lastScript < $import) {
+        echo "  PASS  the real <head> keeps the bundle after css.php and in the style group\n";
+    } else {
+        $failures++;
+        echo "  FAIL  the real <head> keeps the bundle after css.php and in the style group\n";
     }
 } finally {
     if ($cssBundleBackup === null) {
