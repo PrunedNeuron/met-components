@@ -1,5 +1,5 @@
-import type { ComponentType } from "react";
-import { createElement } from "react";
+import type { ComponentType, ReactNode } from "react";
+import { createElement, useLayoutEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import type { ComponentDefaultsConfig } from "../config/config.types";
 import {
@@ -57,6 +57,28 @@ function runtimeThemeSheet(): CSSStyleSheet {
       buildRuntimeThemeCss(getRuntimeConfig().theme),
     )
   );
+}
+
+/**
+ * Marks the placeholder `<slot>` a shadow root shows its light DOM through
+ * until React's first commit - see `#seedPlaceholder`.
+ */
+const PLACEHOLDER_ATTR = "data-met-placeholder";
+
+/**
+ * Runs `onCommit` once, in the layout phase of the first commit - after the
+ * component's own layout effects, before the browser paints.
+ */
+function FirstCommit({
+  onCommit,
+  children,
+}: {
+  onCommit: () => void;
+  children?: ReactNode;
+}) {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: deliberately once per mount
+  useLayoutEffect(() => onCommit(), []);
+  return children;
 }
 
 /**
@@ -226,6 +248,7 @@ function createMetElementConstructor<Props extends object>(
       if (this.#container instanceof ShadowRoot) {
         this.#container.adoptedStyleSheets = allSheets;
       }
+      this.#seedPlaceholder();
       // Injected unconditionally, matching @r2wc/core's own prior
       // behavior - see shared/hostEvents.ts, which reads it back out to
       // dispatch host-level CustomEvents.
@@ -489,6 +512,7 @@ function createMetElementConstructor<Props extends object>(
       if (!this.#connected) return;
       this.#hasRenderedOnce = true;
       if (!this.#root) {
+        this.#seedPlaceholder();
         this.#root = createRoot(this.#container);
       }
       // A fresh object per render, built from #props - never mutates
@@ -533,8 +557,39 @@ function createMetElementConstructor<Props extends object>(
         ),
         runtimeDefaults: runtimeOverride,
       };
-      this.#root.render(createElement(ReactComponent, renderProps as Props));
+      this.#root.render(
+        createElement(
+          FirstCommit,
+          { onCommit: this.#removePlaceholder },
+          createElement(ReactComponent, renderProps as Props),
+        ),
+      );
     }
+
+    /**
+     * A shadow root hides the host's light DOM until something slots it,
+     * and React's first commit is asynchronous (and may also wait for the
+     * page's runtime config) - so without this, server-rendered content
+     * such as stacked tab panels or a figure's fallback image would vanish
+     * for at least one frame between the upgrade and that commit. A plain
+     * default `<slot>` keeps showing it; the first commit removes it in its
+     * layout phase, before the component's own rendering is painted. React
+     * never clears a ShadowRoot container itself.
+     */
+    #seedPlaceholder(): void {
+      const container = this.#container;
+      if (!(container instanceof ShadowRoot) || container.firstChild) return;
+      const slot = document.createElement("slot");
+      slot.setAttribute(PLACEHOLDER_ATTR, "");
+      container.append(slot);
+    }
+
+    #removePlaceholder = (): void => {
+      if (!(this.#container instanceof ShadowRoot)) return;
+      for (const child of [...this.#container.children]) {
+        if (child.hasAttribute(PLACEHOLDER_ATTR)) child.remove();
+      }
+    };
   }
 
   return MetElement;

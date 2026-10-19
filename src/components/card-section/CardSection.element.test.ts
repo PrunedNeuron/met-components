@@ -20,7 +20,9 @@ describe("<met-card-section>", () => {
   it("projects authored flow content through the default slot, unmodified", async () => {
     const section = mount({}, "<p>Prose.</p><ul><li>One</li><li>Two</li></ul>");
     await waitFor(() =>
-      expect(section.shadowRoot?.querySelector("slot")).not.toBeNull(),
+      expect(
+        section.shadowRoot?.querySelector("slot:not([data-met-placeholder])"),
+      ).not.toBeNull(),
     );
     expect(section.querySelector("p")?.textContent).toBe("Prose.");
     expect(section.querySelectorAll("li")).toHaveLength(2);
@@ -44,7 +46,9 @@ describe("<met-card-section>", () => {
   it("does not render a label element at all for the default variant", async () => {
     const section = mount({}, "Just prose.");
     await waitFor(() =>
-      expect(section.shadowRoot?.querySelector("slot")).not.toBeNull(),
+      expect(
+        section.shadowRoot?.querySelector("slot:not([data-met-placeholder])"),
+      ).not.toBeNull(),
     );
     expect(section.shadowRoot?.querySelector('[part="label"]')).toBeNull();
   });

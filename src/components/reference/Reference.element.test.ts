@@ -30,7 +30,9 @@ describe("<met-bibliography>/<met-reference>", () => {
   it("preserves and slots the authoritative light-DOM body", async () => {
     const { bibliography, reference } = mount();
     await waitFor(() =>
-      expect(reference.shadowRoot?.querySelector("slot")).not.toBeNull(),
+      expect(
+        reference.shadowRoot?.querySelector("slot:not([data-met-placeholder])"),
+      ).not.toBeNull(),
     );
     expect(reference.querySelector("p")?.textContent).toBe(
       "Manually authored reference text.",

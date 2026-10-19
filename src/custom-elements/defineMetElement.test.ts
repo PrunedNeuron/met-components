@@ -1016,3 +1016,91 @@ describe("defineMetElement - no redundant parses or renders", () => {
     expect(renders).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("defineMetElement - light DOM stays visible until the first commit", () => {
+  afterEach(() => {
+    __resetRuntimeConfigForTests();
+    window.__MET_COMPONENTS_CONFIG_READY__ = undefined;
+  });
+
+  const placeholders = (el: Element | ShadowRoot) =>
+    (el instanceof ShadowRoot ? el : el.shadowRoot)?.querySelectorAll(
+      "slot[data-met-placeholder]",
+    ).length ?? 0;
+
+  it("projects the host's children through a placeholder slot until React commits", async () => {
+    let resolveConfig!: () => void;
+    window.__MET_COMPONENTS_CONFIG_READY__ = new Promise<void>((resolve) => {
+      resolveConfig = resolve;
+    });
+    const contract = freshTestContract();
+    defineMetElement<TestProps>(contract, TestComponent, []);
+    const el = document.createElement(contract.tag);
+    el.innerHTML = "<p>server-rendered</p>";
+    document.body.appendChild(el);
+
+    // Upgraded, shadow root attached, first render still deferred.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const slot = el.shadowRoot?.querySelector<HTMLSlotElement>("slot");
+    expect(slot?.hasAttribute("data-met-placeholder")).toBe(true);
+    expect(slot?.assignedNodes()).toContain(el.querySelector("p"));
+
+    resolveConfig();
+    await waitFor(() => expect(output(el)).toBeInTheDocument());
+    expect(placeholders(el)).toBe(0);
+    document.body.removeChild(el);
+  });
+
+  it("removes the placeholder in the same commit that renders the component", async () => {
+    let seenAtCommit = -1;
+    function Probe() {
+      return createElement("span", {
+        className: "test-output",
+        ref: (node: HTMLElement | null) => {
+          if (node)
+            seenAtCommit = placeholders(node.getRootNode() as ShadowRoot);
+        },
+      });
+    }
+    const contract = freshTestContract();
+    defineMetElement<TestProps>(contract, Probe, []);
+    const el = document.createElement(contract.tag);
+    document.body.appendChild(el);
+    await waitFor(() => expect(output(el)).toBeInTheDocument());
+    // The component's own nodes were attached while it was still there...
+    expect(seenAtCommit).toBe(1);
+    // ...and it was gone before anything else ran.
+    expect(placeholders(el)).toBe(0);
+    document.body.removeChild(el);
+  });
+
+  it("re-seeds exactly one placeholder for a fresh root after a real removal", async () => {
+    const contract = freshTestContract();
+    defineMetElement<TestProps>(contract, TestComponent, []);
+    const el = document.createElement(contract.tag);
+    document.body.appendChild(el);
+    await waitFor(() => expect(output(el)).toBeInTheDocument());
+    document.body.removeChild(el);
+    await waitFor(() => expect(output(el)).toBeFalsy());
+
+    document.body.appendChild(el);
+    expect(placeholders(el)).toBeLessThanOrEqual(1);
+    await waitFor(() => expect(output(el)).toBeInTheDocument());
+    expect(placeholders(el)).toBe(0);
+    document.body.removeChild(el);
+  });
+
+  it("a move never re-seeds the placeholder", async () => {
+    const contract = freshTestContract();
+    defineMetElement<TestProps>(contract, TestComponent, []);
+    const el = document.createElement(contract.tag);
+    const other = document.createElement("div");
+    document.body.append(el, other);
+    await waitFor(() => expect(output(el)).toBeInTheDocument());
+    other.append(el);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(placeholders(el)).toBe(0);
+    expect(output(el)).toBeInTheDocument();
+    document.body.replaceChildren();
+  });
+});

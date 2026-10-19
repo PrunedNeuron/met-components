@@ -1,12 +1,14 @@
+import { waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import "./CarouselSlide.element";
 
 describe("<met-carousel-slide> custom element (real attribute path)", () => {
-  it("is registered, headless, and renders no shadow content", () => {
+  it("is registered, headless, and renders no shadow content", async () => {
     expect(customElements.get("met-carousel-slide")).toBeDefined();
     const el = document.createElement("met-carousel-slide");
     document.body.appendChild(el);
-    expect(el.shadowRoot?.childNodes.length).toBe(0);
+    // Only the pre-commit placeholder slot, gone once React has committed.
+    await waitFor(() => expect(el.shadowRoot?.childNodes.length).toBe(0));
     document.body.removeChild(el);
   });
 
