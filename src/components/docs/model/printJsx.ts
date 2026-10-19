@@ -28,6 +28,8 @@ const NATIVE_RENAMES: Record<string, string> = {
   rowspan: "rowSpan",
   for: "htmlFor",
   tabindex: "tabIndex",
+  srcset: "srcSet",
+  fetchpriority: "fetchPriority",
 };
 
 export type JsxResult = { code: string; warnings: string[] };
