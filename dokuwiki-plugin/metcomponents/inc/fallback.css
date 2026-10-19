@@ -176,7 +176,7 @@ met-tabs[data-enhanced] > [data-met-tabs-preview] {
   overflow: clip;
   visibility: hidden;
 }
-[data-met-tabs-preview] > span {
+[data-met-tabs-preview] > * {
   flex: 0 0 auto;
   padding-block: clamp(6px, 1.6cqi, 9px);
   padding-inline: clamp(10px, 2.4cqi, 13px);
@@ -192,6 +192,25 @@ met-tabs[data-enhanced] > [data-met-tabs-preview] {
 }
 [data-met-tabs-preview] > [data-disabled] {
   opacity: 0.5;
+}
+/* Each enabled label is a link to its panel (`#id`), so a reader can switch
+   panels before the component loads - the panel then shows as the
+   `:target` below. Scoped under `met-tabs` so the template's own link
+   colours and underlines (`.dokuwiki a:link`, `a:hover`) do not win. */
+met-tabs[data-met-preview] > [data-met-tabs-preview] > a {
+  color: var(--met-color-text-muted, #45454b);
+  text-decoration: none;
+}
+met-tabs[data-met-preview] > [data-met-tabs-preview] > a[data-active] {
+  color: var(--met-color-accent, #2f6feb);
+}
+met-tabs[data-met-preview] > [data-met-tabs-preview] > a:hover:not([data-active]) {
+  color: color-mix(in srgb, var(--met-color-accent, #2f6feb) 95%, black);
+  background: var(--met-color-surface, #eeeeef);
+}
+met-tabs[data-met-preview] > [data-met-tabs-preview] > a:focus-visible {
+  outline: 2px solid var(--met-color-accent, #2f6feb);
+  outline-offset: 2px;
 }
 
 /* Gated on `:has()` (needed to follow a deep link): a browser without it

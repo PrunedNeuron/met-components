@@ -101,7 +101,7 @@ for (const width of [1280, 393]) {
     ).toBeHidden();
     const strip = await box(page, "[data-met-tabs-preview]");
     const labels = await page.evaluate(() =>
-      [...document.querySelectorAll("[data-met-tabs-preview] > span")].map(
+      [...document.querySelectorAll("[data-met-tabs-preview] > *")].map(
         (s) => s.getBoundingClientRect().toJSON() as Box,
       ),
     );
@@ -161,7 +161,7 @@ test("a deep link shows its own panel before the upgrade and keeps it after", as
   });
   await expect(page.locator("met-tab#y2025")).toBeVisible();
   expect(await visiblePanels(page)).toEqual(["y2025"]);
-  const active = page.locator("[data-met-tabs-preview] > span:nth-child(2)");
+  const active = page.locator("[data-met-tabs-preview] > :nth-child(2)");
   const activeBg = await active.evaluate(
     (el) => getComputedStyle(el).backgroundColor,
   );
@@ -177,6 +177,45 @@ test("a deep link shows its own panel before the upgrade and keeps it after", as
     "true",
   );
   expect(await visiblePanels(page)).toEqual(["y2025"]);
+});
+
+test("the strip's labels switch panels before the upgrade, by mouse and keyboard, and the upgrade keeps the choice and the focus", async ({
+  page,
+}) => {
+  const release = await open(page, GOLDEN["example:project:article"] ?? "");
+  const strip = page.getByRole("navigation", { name: "CORSIPP report years" });
+  await strip.getByRole("link", { name: "2025" }).click();
+  expect(await visiblePanels(page)).toEqual(["y2025"]);
+  const background = (n: number) =>
+    page
+      .locator(`[data-met-tabs-preview] > :nth-child(${n})`)
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(await background(2)).not.toBe(await background(1));
+
+  // Keyboard: the labels are ordinary links in the tab order; following
+  // one moves the reader's place to its panel, like any fragment link.
+  const abstract = strip.getByRole("link", { name: "Abstract" });
+  await abstract.focus();
+  await page.keyboard.press("Enter");
+  expect(await visiblePanels(page)).toEqual(["abstract"]);
+
+  // Focus still in the strip when the component takes over moves to the
+  // real selected tab rather than falling back to the page.
+  await abstract.focus();
+  release();
+  await expect(page.locator("met-tabs[data-enhanced]")).toHaveCount(1);
+  const tab = page.getByRole("tab", { name: "Abstract" });
+  await expect(tab).toHaveAttribute("aria-selected", "true");
+  await expect(tab).toBeFocused();
+  expect(await visiblePanels(page)).toEqual(["abstract"]);
+});
+
+test("a tab set with another look keeps the stacked fallback instead of a strip that would change", async ({
+  page,
+}) => {
+  await open(page, GOLDEN["example:tabs:underline"] ?? "");
+  await expect(page.locator("[data-met-tabs-preview]")).toHaveCount(0);
+  expect((await visiblePanels(page)).length).toBeGreaterThan(1);
 });
 
 test("a Tabs chunk that never loads gives the stacked fallback back by itself", async ({

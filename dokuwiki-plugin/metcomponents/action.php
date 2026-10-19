@@ -138,6 +138,18 @@ class action_plugin_metcomponents extends ActionPlugin
         $noscript = @file_get_contents(DOKU_PLUGIN . 'metcomponents/inc/noscript.css');
         if ($noscript !== false) {
             $event->data['noscript'][] = ['_data' => '<style>' . trim($noscript) . '</style>'];
+            // The same when the site's own defaults give tabs a layout the
+            // strip does not reproduce (tabsPreviewMatches()): checked here,
+            // per request, because pages are rendered and cached without
+            // the site config, which can change at any time.
+            $tabsDefaults = $config->components->tabs ?? null;
+            if (is_object($tabsDefaults)
+                && !metcomponents_component_manifest::tabsPreviewMatches(array_map('strval', array_filter(
+                    (array) $tabsDefaults,
+                    'is_string',
+                )))) {
+                $event->data['style'][] = ['type' => 'text/css', '_data' => trim($noscript)];
+            }
         }
     }
 

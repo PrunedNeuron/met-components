@@ -1125,12 +1125,7 @@ function tabsPreview(
   const tabs = children.filter(
     (c): c is HElement => c.type === "element" && c.tag === "met-tab",
   );
-  if (
-    tabs.length < 2 ||
-    (tabsAttrs.orientation ?? "").trim().toLowerCase() === "vertical"
-  ) {
-    return null;
-  }
+  if (tabs.length < 2 || !tabsPreviewMatches(tabsAttrs)) return null;
   const ids = new Set<string>();
   const enabled: HElement[] = [];
   for (const tab of tabs) {
@@ -1145,24 +1140,52 @@ function tabsPreview(
     enabled.find((tab) => attr(tab, "id") === tabsAttrs.active) ?? enabled[0];
   if (!initial) return null;
   initial.attrs.push(["data-met-initial", null]);
+  const label = tabsAttrs.label ?? "";
   return el(
-    "div",
+    "nav",
     [
       ["data-met-tabs-preview", null],
-      ["aria-hidden", "true"],
+      ...(label.trim() === ""
+        ? []
+        : [["aria-label", label] as [string, string]]),
     ],
-    tabs.map((tab) =>
-      el(
-        "span",
-        [
-          ...(tab === initial ? [["data-active", null] as [string, null]] : []),
-          ...(enabled.includes(tab)
-            ? []
-            : [["data-disabled", null] as [string, null]]),
-        ],
-        [txt(attr(tab, "label") ?? "")],
-      ),
-    ),
+    tabs.map((tab) => {
+      const active =
+        tab === initial ? [["data-active", null] as [string, null]] : [];
+      return enabled.includes(tab)
+        ? el(
+            "a",
+            [["href", `#${attr(tab, "id") ?? ""}`], ...active],
+            [txt(attr(tab, "label") ?? "")],
+          )
+        : el(
+            "span",
+            [...active, ["data-disabled", null]],
+            [txt(attr(tab, "label") ?? "")],
+          );
+    }),
+  );
+}
+
+/** component.php TABS_PREVIEW_DEFAULTS: the layout the pre-upgrade strip reproduces. */
+const TABS_PREVIEW_DEFAULTS: Record<string, [string, string[]]> = {
+  orientation: ["horizontal", ["horizontal", "vertical"]],
+  variant: [
+    "soft",
+    ["soft", "underline", "minimal", "pill", "bordered", "legacy"],
+  ],
+  density: ["auto", ["auto", "compact", "comfortable"]],
+  fit: ["content", ["content", "fill"]],
+  overflow: ["scroll", ["scroll", "wrap"]],
+};
+
+/** component.php tabsPreviewMatches(). */
+function tabsPreviewMatches(tabsAttrs: Record<string, string>): boolean {
+  return Object.entries(TABS_PREVIEW_DEFAULTS).every(
+    ([name, [allowed, values]]) => {
+      const value = (tabsAttrs[name] ?? "").trim().toLowerCase();
+      return value === "" || value === allowed || !values.includes(value);
+    },
   );
 }
 

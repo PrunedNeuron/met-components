@@ -355,7 +355,10 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
                 // `<met-tabs>`'s pre-upgrade strip - see
                 // annotateTabsPreviews() and fallback.css.
                 $renderer->doc .= '<' . $tag . $safeAttrs . ' data-met-preview>'
-                    . metcomponents_component_manifest::tabsPreviewHtml($data['preview']);
+                    . metcomponents_component_manifest::tabsPreviewHtml(
+                        $data['preview'],
+                        metcomponents_component_manifest::parseAttrs($data['attrs'])['label'] ?? '',
+                    );
                 return true;
             }
             $renderer->doc .= '<' . $tag . $safeAttrs . '>';

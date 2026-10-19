@@ -1028,17 +1028,22 @@ see §5's invariants):
   enhanced component instead of a stack of sections that snaps into tabs,
   `annotateTabsPreviews()` (`inc/component.php`, run on the finished
   instruction list in `PARSER_HANDLER_DONE`) gives each `<met-tabs>` whose
-  tabs the component would accept a `data-met-preview` attribute and an
-  `aria-hidden` copy of its labels, and marks the tab it opens first
-  `data-met-initial` - the same rules as `validateTabs()`/
-  `resolveNextActive()`. `fallback.css` lays that out with the enhanced
-  strip's default geometry over the one open panel (or the panel a URL
-  fragment points into), entirely inside CSS animations: when the chunk
+  tabs the component would accept a `data-met-preview` attribute and a
+  `<nav>` of links to its panels (`#id`; a disabled tab is a plain label),
+  and marks the tab it opens first `data-met-initial` - the same rules as
+  `validateTabs()`/`resolveNextActive()`. Only tab sets with the default
+  layout get one (`tabsPreviewMatches()`: horizontal, `soft`, `auto`
+  density, content-sized, scrolling); site-wide defaults in
+  `conf/metcomponents.json` that change it switch the strip off per request
+  (`action.php`). `fallback.css` lays it out with the enhanced strip's
+  geometry over the one open panel - or the panel a URL fragment points
+  into, so following a strip link switches panels before the component
+  loads - entirely inside CSS animations: when the chunk
   never loads, the animation ends (`--met-tabs-pending-timeout`, 8s) and
   the stacked fallback returns by itself; a `<noscript>` style
   (`inc/noscript.css`) cancels it for readers without JavaScript; Tabs
-  removes `data-met-preview` as soon as it has decided. The docs compiler
-  emits the same markup.
+  removes `data-met-preview` as soon as it has decided, moving focus from a
+  strip link to the selected tab. The docs compiler emits the same markup.
   **Server-rendered fallback images.** `fallbackImage()` (`inc/component.php`)
   renders a figure's image - and a legacy `images` grid's, the carousel
   slides' and a card's - as a plain `<img slot="met-fallback">` inside the

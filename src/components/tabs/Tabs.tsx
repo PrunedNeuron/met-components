@@ -799,10 +799,21 @@ export function Tabs({
   // fallback.css) is dropped as soon as this instance has decided: once
   // enhanced, or straight away when the tab set is rejected - the stacked
   // fallback then shows at once rather than when the CSS timeout expires.
+  // A reader tabbing through the strip's panel links when it is replaced
+  // keeps their place: focus moves to the real selected tab instead of
+  // falling back to the page.
   useLayoutEffect(() => {
     hostEl?.toggleAttribute("data-enhanced", state.enhanced);
     if (state.enhanced || !validation.valid) {
+      const previewFocused = hostEl
+        ?.querySelector(":scope > [data-met-tabs-preview]")
+        ?.contains(document.activeElement);
       hostEl?.removeAttribute("data-met-preview");
+      if (previewFocused && state.enhanced) {
+        hostEl?.shadowRoot
+          ?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+          ?.focus();
+      }
     }
   }, [hostEl, state.enhanced, validation.valid]);
 

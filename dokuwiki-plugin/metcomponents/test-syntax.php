@@ -840,7 +840,7 @@ echo "\nsyntax/flow.php genuine nested DokuWiki flow content (<met-tabs>/<met-ta
 assertRenders(
     'a Tabs container opens a scope and nested tabs render inside it, in order',
     "<met tabs label=\"CORSIPP project reports\">\n<met tab id=\"abstract\" label=\"Abstract\">\ntext one\n</met>\n<met tab id=\"2025\" label=\"2025\">\ntext two\n</met>\n</met>",
-    '<met-tabs label="CORSIPP project reports" data-met-preview><div data-met-tabs-preview aria-hidden="true"><span data-active>Abstract</span><span>2025</span></div><met-tab id="abstract" label="Abstract" data-met-initial>',
+    '<met-tabs label="CORSIPP project reports" data-met-preview><nav data-met-tabs-preview aria-label="CORSIPP project reports"><a href="#abstract" data-active>Abstract</a><a href="#2025">2025</a></nav><met-tab id="abstract" label="Abstract" data-met-initial>',
 );
 
 echo "\nserver-rendered fallback images (fallbackImage)\n";
@@ -905,14 +905,14 @@ $tabsWiki = static function (string $tabsAttrs, array $tabs): string {
 assertHtml(
     'the authored active tab is the initial one and is marked in the strip',
     $tabsWiki(' active="b"', [' id="a" label="A"', ' id="b" label="B &amp; C"']),
-    ['<span>A</span><span data-active>B &amp;amp; C</span></div>', '<met-tab id="b" label="B &amp;amp; C" data-met-initial>'],
+    ['<nav data-met-tabs-preview><a href="#a">A</a><a href="#b" data-active>B &amp;amp; C</a></nav>', '<met-tab id="b" label="B &amp;amp; C" data-met-initial>'],
     ['<met-tab id="a" label="A" data-met-initial>'],
     false,
 );
 assertHtml(
     'a disabled or unknown active falls back to the first enabled tab; disabled tabs are marked',
     $tabsWiki(' active="a"', [' id="a" label="A" disabled', ' id="b" label="B"', ' id="c" label="C" disabled="false"']),
-    ['<span data-disabled>A</span><span data-active>B</span><span>C</span>', '<met-tab id="b" label="B" data-met-initial>'],
+    ['<span data-disabled>A</span><a href="#b" data-active>B</a><a href="#c">C</a>', '<met-tab id="b" label="B" data-met-initial>'],
     [],
     false,
 );
@@ -923,6 +923,11 @@ foreach ([
     'a blank label' => ['', [' id="a" label="A"', ' id="b" label="  "']],
     'every tab disabled' => ['', [' id="a" label="A" disabled', ' id="b" label="B" disabled']],
     'a vertical strip' => [' orientation="vertical"', [' id="a" label="A"', ' id="b" label="B"']],
+    'the underline variant' => [' variant="underline"', [' id="a" label="A"', ' id="b" label="B"']],
+    'the legacy variant' => [' variant="Legacy"', [' id="a" label="A"', ' id="b" label="B"']],
+    'compact density' => [' density="compact"', [' id="a" label="A"', ' id="b" label="B"']],
+    'tabs that fill the row' => [' fit="fill"', [' id="a" label="A"', ' id="b" label="B"']],
+    'a wrapping strip' => [' overflow="wrap"', [' id="a" label="A"', ' id="b" label="B"']],
 ] as $case => [$tabsAttrs, $tabs]) {
     assertHtml(
         "no pre-upgrade strip (stacked fallback) for $case, which the component would also reject or lay out differently",
@@ -933,11 +938,18 @@ foreach ([
     );
 }
 assertHtml(
+    'the default look spelled out, or a value the component would ignore, keeps the strip',
+    $tabsWiki(' variant="soft" density="auto" fit="content" overflow="scroll" orientation="horizontal"', [' id="a" label="A"', ' id="b" label="B"']) . $tabsWiki(' variant="sparkly"', [' id="c" label="C"', ' id="d" label="D"']),
+    ['<a href="#a" data-active>A</a><a href="#b">B</a></nav>', '<a href="#c" data-active>C</a><a href="#d">D</a></nav>'],
+    [],
+    false,
+);
+assertHtml(
     'nested tab sets each get their own strip from their own direct tabs',
     renderWiki("<met tabs>\n<met tab id=\"o1\" label=\"Outer 1\">\n<met tabs>\n<met tab id=\"i1\" label=\"Inner 1\">\nx\n</met>\n<met tab id=\"i2\" label=\"Inner 2\">\ny\n</met>\n</met>\n</met>\n<met tab id=\"o2\" label=\"Outer 2\">\nz\n</met>\n</met>"),
     [
-        '<span data-active>Outer 1</span><span>Outer 2</span></div>',
-        '<span data-active>Inner 1</span><span>Inner 2</span></div>',
+        '<a href="#o1" data-active>Outer 1</a><a href="#o2">Outer 2</a></nav>',
+        '<a href="#i1" data-active>Inner 1</a><a href="#i2">Inner 2</a></nav>',
         '<met-tab id="o1" label="Outer 1" data-met-initial>',
         '<met-tab id="i1" label="Inner 1" data-met-initial>',
     ],
@@ -2194,6 +2206,23 @@ try {
     } else {
         $failures++;
         echo "  FAIL  a config file is inlined as inert JSON data, with no config request\n$head\n";
+    }
+    $tabsStrip = static function (): bool {
+        $data = ['script' => [], 'style' => [], 'link' => [], 'noscript' => []];
+        $event = new \dokuwiki\Extension\Event('TPL_METAHEADER_OUTPUT', $data);
+        plugin_load('action', 'metcomponents')->injectAssets($event);
+        // The strip is switched off by the noscript rules as a plain style.
+        return !in_array(true, array_map(static fn(array $style): bool => str_contains($style['_data'] ?? '', 'met-tabs[data-met-preview] > *'), $event->data['style']), true);
+    };
+    file_put_contents($configFile, '{"components":{"tabs":{"variant":"soft","density":"auto","activation":"manual"}}}');
+    $softStrip = $tabsStrip();
+    file_put_contents($configFile, '{"components":{"tabs":{"variant":"legacy"}}}');
+    $legacyStrip = $tabsStrip();
+    if ($softStrip && !$legacyStrip) {
+        echo "  PASS  a site default tab layout the strip does not reproduce switches the pre-upgrade strip off\n";
+    } else {
+        $failures++;
+        echo "  FAIL  a site default tab layout the strip does not reproduce switches the pre-upgrade strip off\n";
     }
     file_put_contents($configFile, '{not json');
     if (strpos($injectHead(), '__MET_COMPONENTS_CONFIG') === false) {

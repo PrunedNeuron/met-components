@@ -738,7 +738,7 @@ final class metcomponents_component_manifest
      */
     private static function tabsPreview(array $tabsAttrs, array $tabs): ?array
     {
-        if (count($tabs) < 2 || strtolower(trim($tabsAttrs['orientation'] ?? '')) === 'vertical') {
+        if (count($tabs) < 2 || !self::tabsPreviewMatches($tabsAttrs)) {
             return null;
         }
         $seen = [];
@@ -760,6 +760,7 @@ final class metcomponents_component_manifest
         $labels = [];
         foreach ($tabs as $n => $tab) {
             $labels[] = [
+                'id' => $tab['attrs']['id'],
                 'label' => $tab['attrs']['label'],
                 'active' => $n === $initial,
                 'disabled' => !in_array($n, $enabled, true),
@@ -768,16 +769,62 @@ final class metcomponents_component_manifest
         return ['labels' => $labels, 'initial' => $tabs[$initial]['index']];
     }
 
-    /** The pre-upgrade tab strip for annotateTabsPreviews()' `preview`. */
-    public static function tabsPreviewHtml(array $labels): string
+    /**
+     * Whether the strip fallback.css draws - the enhanced strip's default
+     * look (horizontal, `variant="soft"`, `density="auto"`, content-sized,
+     * scrolling) - is what these tabs will look like. Any other layout keeps
+     * the stacked fallback instead of a strip that changes on upgrade.
+     * action.php applies the same rule to site-wide defaults
+     * (TABS_PREVIEW_DEFAULTS).
+     *
+     * @param array<string, string> $tabsAttrs
+     */
+    public static function tabsPreviewMatches(array $tabsAttrs): bool
     {
-        $html = '<div data-met-tabs-preview aria-hidden="true">';
-        foreach ($labels as $tab) {
-            $html .= '<span' . ($tab['active'] ? ' data-active' : '') . ($tab['disabled'] ? ' data-disabled' : '') . '>'
-                . htmlspecialchars((string) $tab['label'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
-                . '</span>';
+        foreach (self::TABS_PREVIEW_DEFAULTS as $name => $allowed) {
+            $value = strtolower(trim($tabsAttrs[$name] ?? ''));
+            if ($value !== '' && $value !== $allowed && in_array($value, self::TABS_LAYOUT_VALUES[$name], true)) {
+                return false;
+            }
         }
-        return $html . '</div>';
+        return true;
+    }
+
+    /** The `<met-tabs>` layout attributes the pre-upgrade strip reproduces, and the one value of each it reproduces. */
+    public const TABS_PREVIEW_DEFAULTS = [
+        'orientation' => 'horizontal',
+        'variant' => 'soft',
+        'density' => 'auto',
+        'fit' => 'content',
+        'overflow' => 'scroll',
+    ];
+
+    /** Their valid values (tabs.contract.ts) - anything else falls back to the default. */
+    private const TABS_LAYOUT_VALUES = [
+        'orientation' => ['horizontal', 'vertical'],
+        'variant' => ['soft', 'underline', 'minimal', 'pill', 'bordered', 'legacy'],
+        'density' => ['auto', 'compact', 'comfortable'],
+        'fit' => ['content', 'fill'],
+        'overflow' => ['scroll', 'wrap'],
+    ];
+
+    /**
+     * The pre-upgrade tab strip for annotateTabsPreviews()' `preview`: a
+     * link to each enabled panel, so a reader can switch panels before the
+     * component has loaded (fallback.css shows the `:target` panel), and a
+     * plain label for a disabled one.
+     */
+    public static function tabsPreviewHtml(array $labels, string $ariaLabel = ''): string
+    {
+        $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $html = '<nav data-met-tabs-preview' . (trim($ariaLabel) !== '' ? ' aria-label="' . $escape($ariaLabel) . '"' : '') . '>';
+        foreach ($labels as $tab) {
+            $label = $escape((string) $tab['label']);
+            $html .= $tab['disabled'] || !isset($tab['id'])
+                ? '<span' . ($tab['active'] ? ' data-active' : '') . ($tab['disabled'] ? ' data-disabled' : '') . '>' . $label . '</span>'
+                : '<a href="#' . $escape((string) $tab['id']) . '"' . ($tab['active'] ? ' data-active' : '') . '>' . $label . '</a>';
+        }
+        return $html . '</nav>';
     }
 
     /**
