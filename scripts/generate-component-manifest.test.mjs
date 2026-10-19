@@ -10,8 +10,12 @@ import {
  * the generator - see its own header comment - and by
  * componentContract.test.ts, which is what guards the real contracts'
  * own structural validity). */
+/**
+ * @param {Record<string, unknown>} [overrides]
+ * @returns {import("./generate-component-manifest.mjs").Contract}
+ */
 function makeContract(overrides = {}) {
-  return {
+  return /** @type {import("./generate-component-manifest.mjs").Contract} */ ({
     name: "widget",
     tag: "met-widget",
     aliases: ["wiki-widget"],
@@ -35,7 +39,7 @@ function makeContract(overrides = {}) {
       },
     },
     ...overrides,
-  };
+  });
 }
 
 describe("contractToManifestEntry", () => {

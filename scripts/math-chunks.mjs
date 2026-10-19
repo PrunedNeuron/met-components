@@ -32,12 +32,18 @@ export const MATHJAX_PAYLOAD_MARKER = /mjx-(?!container\b)/;
 const KATEX_FILE = /^(katex|auto-render)/;
 const MATHJAX_FILE = /^(engine|chtml|FontData)/;
 
-/** True when a chunk's name marks it as part of either math engine. */
+/**
+ * True when a chunk's name marks it as part of either math engine.
+ * @param {string} file
+ */
 export function looksMathRelated(file) {
   return KATEX_FILE.test(file) || MATHJAX_FILE.test(file);
 }
 
-/** True when a chunk's content carries either engine's payload. */
+/**
+ * True when a chunk's content carries either engine's payload.
+ * @param {string} content
+ */
 export function hasMathEnginePayload(content) {
   return content.includes(KATEX_MARKER) || MATHJAX_PAYLOAD_MARKER.test(content);
 }
@@ -45,6 +51,9 @@ export function hasMathEnginePayload(content) {
 /**
  * "katex" | "mathjax" | "ambiguous" (matches both - never pruned) |
  * "unrelated", from a chunk's file name and content.
+ * @param {string} file
+ * @param {string} content
+ * @returns {"katex" | "mathjax" | "ambiguous" | "unrelated"}
  */
 export function classifyMathChunk(file, content) {
   const isKatex = content.includes(KATEX_MARKER) || KATEX_FILE.test(file);
@@ -61,6 +70,8 @@ export function classifyMathChunk(file, content) {
  * moment it is. Dynamic `import("./x.js")` calls are excluded: those are
  * only fetched when that code path runs (and the unselected engine's
  * branch never does).
+ * @param {string} content
+ * @returns {Set<string>}
  */
 export function staticChunkImports(content) {
   const imports = new Set();

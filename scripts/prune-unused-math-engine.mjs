@@ -37,7 +37,9 @@ const contents = new Map(
 
 const deadKind = usingMathJax ? "katex" : "mathjax";
 const dead = new Set(
-  chunkFiles.filter((f) => classifyMathChunk(f, contents.get(f)) === deadKind),
+  chunkFiles.filter(
+    (f) => classifyMathChunk(f, contents.get(f) ?? "") === deadKind,
+  ),
 );
 
 // Every static import of a dead chunk from a surviving module (the
@@ -87,7 +89,8 @@ if (!usingMathJax) {
 // engine is missing its own code.
 const aliveKind = usingMathJax ? "mathjax" : "katex";
 const aliveChunks = chunkFiles.filter(
-  (f) => !dead.has(f) && classifyMathChunk(f, contents.get(f)) === aliveKind,
+  (f) =>
+    !dead.has(f) && classifyMathChunk(f, contents.get(f) ?? "") === aliveKind,
 );
 
 if (aliveChunks.length === 0) {

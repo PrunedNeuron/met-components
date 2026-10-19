@@ -30,14 +30,14 @@ const snippets = await withSsrModules(
       const out = renderSource(input.markup);
       if (!out.doc || out.react === null) {
         throw new Error(
-          `${input.id}: no React output (${out.diagnostics.map((d) => d.message).join("; ")})`,
+          `${input.id}: no React output (${out.diagnostics.map((/** @type {{ message: string }} */ d) => d.message).join("; ")})`,
         );
       }
       // An attribute the contract does not know is reported by the React
       // tab and is (correctly) a type error - such inputs exist to test that
       // the report happens, not to produce compiling code.
       if (
-        out.diagnostics.some((d) =>
+        out.diagnostics.some((/** @type {{ message: string }} */ d) =>
           /generated React types reject it/.test(d.message),
         )
       ) {

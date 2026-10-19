@@ -20,10 +20,11 @@
     "types": ["node"],
     "noEmit": true,
     "noImplicitOverride": true,
-    "verbatimModuleSyntax": true
+    "verbatimModuleSyntax": true,
+    "allowJs": true,
+    "checkJs": true
   },
-  // scripts/*.mjs are plain JavaScript (no allowJs/checkJs), so listing
-  // them here type-checked nothing while implying it did; they are
-  // covered by their own Vitest suites instead.
-  "include": ["vite.config.ts"]
+  // scripts/*.mjs are plain JavaScript type-checked through JSDoc
+  // (allowJs + checkJs above).
+  "include": ["vite.config.ts", "scripts/**/*.mjs"]
 }

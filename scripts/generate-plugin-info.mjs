@@ -3,6 +3,11 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+/**
+ * @param {unknown} value
+ * @param {string} field
+ * @returns {string}
+ */
 function text(value, field) {
   if (
     typeof value !== "string" ||
@@ -18,6 +23,10 @@ function text(value, field) {
   return value;
 }
 
+/**
+ * @param {unknown} date
+ * @returns {string}
+ */
 export function validateDate(date) {
   if (
     typeof date !== "string" ||
@@ -36,6 +45,11 @@ export function validateDate(date) {
   return date;
 }
 
+/**
+ * @param {Record<string, any>} pkg package.json contents - validated here
+ * @param {unknown} date
+ * @returns {string}
+ */
 export function generatePluginInfo(pkg, date) {
   if (!pkg || typeof pkg !== "object" || Array.isArray(pkg)) {
     throw new Error("package metadata must be an object");
@@ -80,6 +94,11 @@ export function generatePluginInfo(pkg, date) {
     .join("");
 }
 
+/**
+ * @param {Record<string, any>} pkg
+ * @param {string} committed
+ * @returns {string}
+ */
 export function checkPluginInfo(pkg, committed) {
   const dates = committed.split("\n").filter((line) => /^date\s/.test(line));
   if (dates.length !== 1) {
@@ -95,6 +114,10 @@ export function checkPluginInfo(pkg, committed) {
   return date;
 }
 
+/**
+ * @param {string[]} args
+ * @returns {{ check: true } | { check: false, date: string }}
+ */
 export function parseArgs(args) {
   if (args.length === 1 && args[0] === "--check") return { check: true };
   if (args.length === 3 && args[0] === "--write" && args[1] === "--date") {

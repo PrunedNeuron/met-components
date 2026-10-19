@@ -47,6 +47,21 @@ const JSX_DTS_COMMITTED_PATH = resolve(
   "src/components/docs/generated/met-components.d.ts",
 );
 
+/**
+ * The parts of a component contract (src/contracts/componentContract.ts)
+ * this script reads, and the Custom Elements Manifest / VS Code custom
+ * data shapes it writes.
+ * @typedef {{ attribute: string | false, kind: string, description: string, values?: readonly (string | number | boolean)[], default?: unknown }} ContractProp
+ * @typedef {{ name: string, description: string, detail?: string, cancelable?: boolean }} ContractEvent
+ * @typedef {{ name: string, description: string, default?: string }} NamedDoc
+ * @typedef {{ name: string, tag: string, aliases?: string[], props: Record<string, ContractProp>, events?: ContractEvent[], slots?: NamedDoc[], cssParts?: NamedDoc[], cssProperties?: NamedDoc[], dokuwiki?: { partOf?: string } }} Contract
+ * @typedef {{ name: string, description: string, type: { text: string } }} CemEvent
+ * @typedef {{ kind: string, name: string, description: string, type: { text: string }, default?: string }} CemField
+ * @typedef {{ name: string, fieldName: string, description: string, type: { text: string }, default?: string }} CemAttribute
+ * @typedef {{ kind: string, description: string, name: string, customElement: boolean, tagName: string, attributes: CemAttribute[], members: CemField[], events?: CemEvent[], slots?: NamedDoc[], cssParts?: NamedDoc[], cssProperties?: NamedDoc[] }} CemDeclaration
+ * @typedef {{ name: string, description: string, values?: { name: string }[] }} VscodeAttribute
+ */
+
 const CEM_SCHEMA_VERSION = "1.0.0";
 const VSCODE_CUSTOM_DATA_VERSION = "1.1";
 
@@ -57,6 +72,8 @@ const VSCODE_CUSTOM_DATA_VERSION = "1.1";
  * maps to its obvious TS counterpart. `"json"` maps to `unknown` (its
  * real shape is component-specific and not otherwise described in the
  * contract - see e.g. FigureGrid's own `images`/`figureSpec.schema.ts`).
+ * @param {Pick<ContractProp, "kind" | "values">} entry
+ * @returns {string}
  */
 function propTypeString(entry) {
   switch (entry.kind) {
@@ -78,7 +95,11 @@ function propTypeString(entry) {
   }
 }
 
-/** The exact literal default value formatted as a type string, e.g. `4` or `"left"` or `false` - `undefined` when the contract has none. */
+/**
+ * The exact literal default value formatted as a type string, e.g. `4` or `"left"` or `false` - `undefined` when the contract has none.
+ * @param {Pick<ContractProp, "default">} entry
+ * @returns {string | undefined}
+ */
 function propDefaultString(entry) {
   if (entry.default === undefined) return undefined;
   return JSON.stringify(entry.default);
@@ -97,6 +118,8 @@ function propDefaultString(entry) {
  * field in the CEM v1.0.0 `Event` schema at all, so it's folded into the
  * human-readable `description` instead, rather than inventing a
  * non-standard field a strict CEM consumer might reject.
+ * @param {ContractEvent} event
+ * @returns {CemEvent}
  */
 function eventToCemEvent(event) {
   const looksLikeTypeShape =
@@ -112,12 +135,19 @@ function eventToCemEvent(event) {
   return { name: event.name, description, type: { text: typeText } };
 }
 
-/** One contract -> a CEM `CustomElementDeclaration`. */
+/**
+ * One contract -> a CEM `CustomElementDeclaration`.
+ * @param {Contract} contract
+ * @returns {CemDeclaration}
+ */
 function contractToCemDeclaration(contract) {
+  /** @type {CemAttribute[]} */
   const attributes = [];
+  /** @type {CemField[]} */
   const members = [];
   for (const [propName, entry] of Object.entries(contract.props)) {
     const type = { text: propTypeString(entry) };
+    /** @type {CemField} */
     const fieldDoc = {
       kind: "field",
       name: propName,
@@ -129,6 +159,7 @@ function contractToCemDeclaration(contract) {
     members.push(fieldDoc);
 
     if (entry.attribute === false) continue;
+    /** @type {CemAttribute} */
     const attrDoc = {
       name: entry.attribute,
       fieldName: propName,
@@ -139,6 +170,7 @@ function contractToCemDeclaration(contract) {
     attributes.push(attrDoc);
   }
 
+  /** @type {CemDeclaration} */
   const declaration = {
     kind: "class",
     description: `The <${contract.tag}> custom element.`,
@@ -165,6 +197,7 @@ function contractToCemDeclaration(contract) {
   }
   if (contract.cssProperties?.length) {
     declaration.cssProperties = contract.cssProperties.map((p) => {
+      /** @type {NamedDoc} */
       const prop = { name: p.name, description: p.description };
       if (p.default !== undefined) prop.default = p.default;
       return prop;
@@ -173,6 +206,7 @@ function contractToCemDeclaration(contract) {
   return declaration;
 }
 
+/** @param {string} kebab */
 function pascalCase(kebab) {
   return kebab
     .split("-")
@@ -188,6 +222,7 @@ function pascalCase(kebab) {
  * factory per tag but identical behavior), so each alias is its own
  * `custom-element-definition` export pointing at the same declaration
  * rather than a duplicated declaration.
+ * @param {Contract} contract
  */
 function contractToCemModule(contract) {
   const modulePath = `src/components/${contract.name}/${pascalCase(contract.name)}.element.ts`;
@@ -205,13 +240,17 @@ function contractToCemModule(contract) {
   };
 }
 
-/** One contract -> a VS Code custom-data `Tag` entry - one per registered tag name (canonical + every alias), each with the identical attribute set. */
+/**
+ * One contract -> a VS Code custom-data `Tag` entry - one per registered tag name (canonical + every alias), each with the identical attribute set.
+ * @param {Contract} contract
+ */
 function contractToVscodeCustomDataTags(contract) {
   const attributes = Object.entries(contract.props)
     .filter(([, entry]) => entry.attribute !== false)
     .map(([, entry]) => {
+      /** @type {VscodeAttribute} */
       const attr = {
-        name: entry.attribute,
+        name: /** @type {string} */ (entry.attribute),
         description: entry.description,
       };
       if (entry.kind === "enum" && entry.values?.length) {
@@ -253,6 +292,10 @@ async function loadContracts() {
  * (`<met table-row>` and friends): the plugin compiles them to native HTML,
  * so there is no `<met-table-row>` custom element or module to describe.
  * They stay in the PHP manifest, which reads the registry directly.
+ */
+/**
+ * @param {Contract[]} contracts
+ * @returns {Contract[]}
  */
 export function browserContracts(contracts) {
   return contracts.filter((contract) => !contract.dokuwiki?.partOf);

@@ -37,6 +37,7 @@ const CSS_OUTPUT = resolve(ROOT, "src/shared/generated-tokens.css");
 const JSON_OUTPUT = resolve(ROOT, "src/shared/generated-config.json");
 
 /** yaml dotted-path -> [CSS custom property name, required] */
+/** @type {[path: string, cssVar: string, required: boolean][]} */
 const CSS_TOKEN_MAP = [
   ["colors.accent", "--met-color-accent", true],
   ["colors.text", "--met-color-text", true],
@@ -59,6 +60,7 @@ const CSS_TOKEN_MAP = [
  * so src/config/builtInConfig.ts's `builtInBuildConfig.math.size` can read
  * it from generated-config.json instead of a second hand-maintained
  * string literal, the same fix already applied to the theme tokens. */
+/** @type {[path: string, jsonKey: string, required: boolean][]} */
 const JSON_CONFIG_MAP = [
   ["math.font", "mathFont", false], // false = optional, not required
   ["math.size", "mathSize", true],
@@ -99,8 +101,15 @@ const NUMERIC_JSON_CONFIG_KEYS = [
  * stated policy for every other key. */
 const VALID_MATH_FONTS = ["mathjax-newcm", "mathjax-stix2", "mathjax-fira"];
 
+/**
+ * @param {unknown} obj parsed YAML
+ * @param {string} path dotted key path
+ * @returns {any}
+ */
 function getPath(obj, path) {
-  return path.split(".").reduce((o, k) => (o == null ? undefined : o[k]), obj);
+  return path
+    .split(".")
+    .reduce((/** @type {any} */ o, k) => (o == null ? undefined : o[k]), obj);
 }
 
 function main() {
@@ -145,6 +154,7 @@ ${cssLines.join("\n")}
   );
 
   // Generate JSON config for non-CSS settings
+  /** @type {Record<string, any>} */
   const jsonConfig = {};
   for (const [path, jsonKey] of JSON_CONFIG_MAP) {
     const value = getPath(config, path);

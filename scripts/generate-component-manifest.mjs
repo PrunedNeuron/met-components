@@ -65,11 +65,24 @@ export const KNOWN_COERCION_KINDS = new Set([
 ]);
 
 /**
+ * The parts of a component contract (src/contracts/componentContract.ts)
+ * this script reads, and the manifest shapes it writes.
+ * @typedef {{ attribute: string | false, kind: string, security: string, values?: readonly string[] }} ContractProp
+ * @typedef {{ content: string, paragraph: string, legacyLeafDiscriminators?: string[], allowedChildren?: string[], element?: string, allowedParents?: string[], onInvalid?: string, composedWhenFirstChild?: string[], requiredChildren?: string[] }} ContractDokuwiki
+ * @typedef {{ name: string, tag: string, aliases?: string[], props: Record<string, ContractProp>, dokuwiki?: ContractDokuwiki }} Contract
+ * @typedef {{ attribute: string, kind: string, security: string, values?: readonly string[] }} ManifestAttribute
+ * @typedef {{ content: string, paragraph: string, legacyLeafWhenAttributes?: string[], allowedChildren?: string[], element?: string, allowedParents?: string[], onInvalid?: string, composedWhenFirstChild?: string[], requiredChildren?: string[] }} ManifestAuthoring
+ * @typedef {{ tag: string, aliases: string[], authoring: ManifestAuthoring, attributes: Record<string, ManifestAttribute> }} ManifestEntry
+ */
+
+/**
  * Converts one loaded `ComponentContract<Props>` value into its manifest
  * JSON shape. Deliberately narrow: only the fields the PHP layer
  * actually needs (design.md §51) - not events/slots/CSS
  * parts/properties, which are browser/docs-facing concerns with no PHP
  * consumer.
+ * @param {Contract} contract
+ * @returns {ManifestEntry}
  */
 export function contractToManifestEntry(contract) {
   if (!contract.dokuwiki) {
@@ -78,6 +91,7 @@ export function contractToManifestEntry(contract) {
     );
   }
 
+  /** @type {Record<string, ManifestAttribute>} */
   const attributes = {};
   for (const [propName, entry] of Object.entries(contract.props)) {
     if (!KNOWN_COERCION_KINDS.has(entry.kind)) {
@@ -89,16 +103,19 @@ export function contractToManifestEntry(contract) {
     // PHP to ever see in wiki markup - nothing for the manifest to say
     // about them.
     if (entry.attribute === false) continue;
-    attributes[propName] = {
+    /** @type {ManifestAttribute} */
+    const attribute = {
       attribute: entry.attribute,
       kind: entry.kind,
       security: entry.security,
     };
     if (entry.kind === "enum" && entry.values?.length) {
-      attributes[propName].values = entry.values;
+      attribute.values = entry.values;
     }
+    attributes[propName] = attribute;
   }
 
+  /** @type {ManifestAuthoring} */
   const authoring = {
     content: contract.dokuwiki.content,
     paragraph: contract.dokuwiki.paragraph,
@@ -143,6 +160,7 @@ async function main() {
   const components = await withSsrModules(
     ["/src/contracts/registry.ts"],
     ({ componentContracts }) => {
+      /** @type {Record<string, ManifestEntry>} */
       const entries = {};
       for (const contract of componentContracts) {
         entries[contract.name] = contractToManifestEntry(contract);

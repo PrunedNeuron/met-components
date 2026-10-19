@@ -67,10 +67,12 @@ const SWIPER_MARKER = "Swiper Loop Warning";
 // Math-engine chunk detection is shared with prune-unused-math-engine.mjs
 // (scripts/math-chunks.mjs), so the two can never classify differently.
 
+/** @param {number} bytes */
 function kb(bytes) {
   return (bytes / KB).toFixed(1);
 }
 
+/** @param {string} message */
 function fail(message) {
   console.error(`FAIL: ${message}`);
   process.exitCode = 1;

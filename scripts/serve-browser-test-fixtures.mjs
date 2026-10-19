@@ -25,7 +25,7 @@ const DOCS_PUBLIC_DIR = ".storybook/public";
 // directories instead - the Storybook browser tests use it for the built
 // `storybook-static/` (see playwright.config.ts).
 const args = process.argv.slice(2);
-const option = (name) =>
+const option = (/** @type {string} */ name) =>
   args.flatMap((a, i) => (a === name && args[i + 1] ? [args[i + 1]] : []));
 const customRoots = option("--root");
 const ROOTS = customRoots.length
@@ -34,6 +34,7 @@ const ROOTS = customRoots.length
 const PORT =
   Number(option("--port")[0]) || Number(process.env.BROWSER_TEST_PORT) || 4322;
 
+/** @type {Record<string, string>} */
 const MIME = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",

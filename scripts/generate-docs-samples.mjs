@@ -20,12 +20,14 @@ const OUT = resolve(ROOT, ".storybook/public/samples");
 const files = await withSsrModules(
   ["/src/components/docs/sampleAssets.ts"],
   ({ SAMPLE_ASSETS }) =>
-    SAMPLE_ASSETS.map((asset) => ({
-      name: asset.file,
-      svg: decodeURIComponent(
-        asset.dataUri().replace(/^data:image\/svg\+xml,/, ""),
-      ),
-    })),
+    SAMPLE_ASSETS.map(
+      (/** @type {{ file: string, dataUri: () => string }} */ asset) => ({
+        name: asset.file,
+        svg: decodeURIComponent(
+          asset.dataUri().replace(/^data:image\/svg\+xml,/, ""),
+        ),
+      }),
+    ),
 );
 
 let stale = 0;
