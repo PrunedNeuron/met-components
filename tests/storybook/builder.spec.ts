@@ -29,7 +29,10 @@ test("Figure: a control edits the real element; its lightbox opens, zooms and cl
   await openDocs(page, "components-media-figure--docs");
   const b = builder(page, "Figure");
   const figure = preview(b).locator("met-figure");
-  await expect(figure.locator("img").first()).toBeVisible();
+  // The component's own image - not the plugin's server-rendered fallback
+  // <img slot="met-fallback">, which is (correctly) hidden once upgraded.
+  const image = figure.locator("img.met-figure__img");
+  await expect(image).toBeVisible();
 
   await field(b, "title").getByRole("textbox").fill("Figure 7");
   await expect(figure).toHaveAttribute("title", "Figure 7");
@@ -39,7 +42,7 @@ test("Figure: a control edits the real element; its lightbox opens, zooms and cl
 
   await b.getByRole("button", { name: "Lightbox + zoom" }).click();
   await expect(figure).toHaveAttribute("lightbox", "true");
-  await figure.locator("img").first().click();
+  await image.click();
   const dialog = figure.locator("dialog[open]");
   await expect(dialog).toBeVisible();
   const img = figure.locator(".met-figure__lightbox-img");
@@ -71,7 +74,7 @@ test("FigureGrid: nested figures - add one, then navigate the gallery lightbox",
     before + 1,
   );
 
-  await grid.locator("met-figure img").first().click();
+  await grid.locator("met-figure img.met-figure__img").first().click();
   const counter = grid.locator(".met-figure-grid__lightbox-counter");
   await expect(counter).toHaveText(new RegExp(`^1\\D+${before + 1}$`));
   await page.keyboard.press("ArrowRight");
