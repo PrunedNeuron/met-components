@@ -47,12 +47,20 @@ export const ANIMATION_STYLES: readonly AnimationStyle[] = [
 ];
 
 /**
- * Elements whose entrance has played (or was skipped because they were
- * already on screen), keyed by the custom element they belong to - so a
- * component that is removed and later reinserted (a fresh React root)
- * never replays it.
+ * Entrances that have played (or were skipped because they were already on
+ * screen): per custom element, the identities of its animated parts - one
+ * (`""`) for a Figure, Card or table, one per item for a gallery whose
+ * items share its shadow host. Keyed by the custom element rather than the
+ * animated node, so a component that is removed and later reinserted (a
+ * fresh React root, new nodes) never replays them, while a gallery item
+ * added later still plays its own.
  */
-const revealed = new WeakSet<Element>();
+const revealed = new WeakMap<Element, Set<string>>();
+function markRevealed(key: Element, identity: string): void {
+  const done = revealed.get(key);
+  if (done) done.add(identity);
+  else revealed.set(key, new Set([identity]));
+}
 
 /** The custom element an entrance belongs to: `el` itself when it is one (a Card or table host), else the shadow host `el` renders in. */
 function owner(el: HTMLElement): Element {
@@ -91,27 +99,29 @@ function alreadyShowing(el: HTMLElement): boolean {
  * comment, point 2).
  *
  * Never hides content the reader can already see (see `alreadyShowing`),
- * plays at most once per element, and leaves the element visible whenever
- * the observer or the animation is unavailable or fails.
+ * plays at most once per component and `identity` (see `revealed`), and
+ * leaves the element visible whenever the observer or the animation is
+ * unavailable or fails.
  */
 export function runEntranceAnimation(
   el: HTMLElement,
   style: Exclude<AnimationStyle, "none">,
   getDelay: () => number,
   onReveal: () => void,
+  identity = "",
 ): (() => void) | undefined {
   const preset = PRESETS[style];
   const key = owner(el);
 
   if (
-    revealed.has(key) ||
+    revealed.get(key)?.has(identity) ||
     prefersReducedMotion() ||
     typeof IntersectionObserver === "undefined" ||
     alreadyShowing(el)
   ) {
     // Show the final state immediately - no animation, no delay, no
     // partial/hidden state ever visible.
-    revealed.add(key);
+    markRevealed(key, identity);
     Object.assign(el.style, preset.final as Record<string, string>);
     onReveal();
     return undefined;
@@ -127,7 +137,7 @@ export function runEntranceAnimation(
   // own comment for why. Behavior is identical to a dedicated observer
   // for this one-shot use case: reveal once, then stop watching.
   return observeOnce(el, 0.15, () => {
-    revealed.add(key);
+    markRevealed(key, identity);
     onReveal();
     // Both the WAAPI animation itself AND the inline style it leaves
     // behind assert authority over opacity/transform that outranks
@@ -207,6 +217,8 @@ export function useEntranceAnimation<T extends HTMLElement>(
   delaySeconds = 0,
   /** Animates this element instead of the returned ref's (Card animates its own shadow host, outside its render tree). */
   target?: T | null,
+  /** Distinguishes several animated parts of one component (a gallery's items), each played once - see `revealed`. */
+  identity?: string,
 ) {
   const ref = useRef<T>(null);
   const hasRevealedRef = useRef(false);
@@ -234,8 +246,9 @@ export function useEntranceAnimation<T extends HTMLElement>(
       () => {
         hasRevealedRef.current = true;
       },
+      identity,
     );
-  }, [style, target]);
+  }, [style, target, identity]);
 
   return ref;
 }

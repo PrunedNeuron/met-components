@@ -285,6 +285,7 @@ export type FigureGridProps = FrameProps & {
 };
 
 function GridItem({
+  animationKey,
   img,
   index,
   displayIndex,
@@ -299,6 +300,8 @@ function GridItem({
   onOpen,
   onNaturalRatio,
 }: {
+  /** This item's own identity for its entrance animation - the same `src::occurrence` it is keyed by, so each item plays once, new items included. */
+  animationKey: string;
   img: FigureSpec;
   index: number;
   /**
@@ -342,7 +345,12 @@ function GridItem({
   onNaturalRatio?: (index: number, ratio: number) => void;
 }) {
   const delay = Math.min(index, MAX_STAGGERED_ITEMS) * STAGGER_STEP_SECONDS;
-  const entranceRef = useEntranceAnimation<HTMLLIElement>(loadAnimation, delay);
+  const entranceRef = useEntranceAnimation<HTMLLIElement>(
+    loadAnimation,
+    delay,
+    undefined,
+    animationKey,
+  );
   // A stable merged ref (not a fresh inline function every render) -
   // `rowItemRef` is itself already a stable, cached-per-index callback
   // (see useRowBalanceLayout.ts's own `itemRef`), so keying this on it
@@ -1246,6 +1254,7 @@ export function FigureGrid({
                 return (
                   <GridItem
                     key={`${img.src}::${occurrence}`}
+                    animationKey={`${img.src}::${occurrence}`}
                     img={img}
                     index={i}
                     displayIndex={galleryIndexForFullIndex[i]}

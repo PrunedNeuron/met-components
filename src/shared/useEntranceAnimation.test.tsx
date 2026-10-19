@@ -194,6 +194,48 @@ describe("useEntranceAnimation inside a custom element", () => {
     expect(io.observe).toHaveBeenCalledTimes(1);
   });
 
+  it("tracks each item of a multi-item component separately: an item added after another revealed still plays", () => {
+    function Item({ id }: { id: string }) {
+      const ref = useEntranceAnimation<HTMLDivElement>(
+        "fade-up",
+        0,
+        undefined,
+        id,
+      );
+      return <div ref={ref} data-item={id} />;
+    }
+    const host = document.createElement("x-entrance-grid");
+    document.body.append(host);
+    const shadow = host.attachShadow({ mode: "open" });
+    const item = (id: string) =>
+      shadow.querySelector<HTMLElement>(`[data-item="${id}"]`) as HTMLElement;
+    const root = createRoot(shadow);
+    flushSync(() => root.render(<Item key="a" id="a" />));
+    expect(io.observe).toHaveBeenCalledTimes(1);
+    io.fire();
+
+    // A new item in the same gallery (same shadow host) starts hidden and
+    // waits for its own reveal.
+    flushSync(() =>
+      root.render(
+        <>
+          <Item key="a" id="a" />
+          <Item key="b" id="b" />
+        </>,
+      ),
+    );
+    expect(item("b").style.opacity).toBe("0");
+    expect(io.observe).toHaveBeenCalledTimes(2);
+
+    // The gallery reconnected (a fresh root, new nodes): the item that
+    // already played does not replay.
+    root.unmount();
+    const again = createRoot(shadow);
+    flushSync(() => again.render(<Item key="a" id="a" />));
+    expect(item("a").style.opacity).toBe("1");
+    expect(io.observe).toHaveBeenCalledTimes(2);
+  });
+
   it("shows the element when there is no IntersectionObserver", () => {
     // @ts-expect-error - simulating an environment without it
     delete window.IntersectionObserver;
