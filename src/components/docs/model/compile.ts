@@ -848,6 +848,7 @@ class Compiler {
     if (body?.type === "caption") {
       if (this.suppressed) return [];
       const children: HNode[] = [];
+      if (n.name === "figure") children.push(...fallbackImage(n.attrs));
       const text = body.text.trim();
       if (text !== "")
         children.push(
@@ -876,7 +877,7 @@ class Compiler {
       const attrs = { ...n.attrs };
       if (body?.type === "rich" && body.text.trim() !== "")
         attrs.caption = body.text.trim();
-      return [el(tag, safeAttrs(n.name, attrs))];
+      return [el(tag, safeAttrs(n.name, attrs), leafFallback(n.name, attrs))];
     }
 
     if (mode === "container" && body?.type === "components") {
@@ -995,8 +996,118 @@ class Compiler {
         ];
       }
     }
+    if (n.name === "card") {
+      return [
+        el(tag, safeAttrs(n.name, n.attrs), [
+          ...fallbackImage(n.attrs, "image", false),
+          ...inner,
+        ]),
+      ];
+    }
     return [el(tag, safeAttrs(n.name, n.attrs), inner)];
   }
+}
+
+/** syntax/leaf.php and rich.php fallbackContent() - what an image leaf shows before it upgrades. */
+function leafFallback(name: string, attrs: Record<string, string>): HNode[] {
+  if (name === "figure" || name === "carousel-slide")
+    return fallbackImage(attrs);
+  if (name === "figure-grid" && attrs.images !== undefined) {
+    let entries: unknown;
+    try {
+      entries = JSON.parse(sanitizeStructuredJson("images", attrs.images));
+    } catch {
+      return [];
+    }
+    if (typeof entries !== "object" || entries === null) return [];
+    return Object.values(entries).flatMap((entry) => {
+      if (typeof entry !== "object" || entry === null || Array.isArray(entry))
+        return [];
+      const picked: Record<string, string> = {};
+      for (const key of ["src", "alt", "caption", "title", "srcset", "sizes"]) {
+        const value = (entry as Record<string, unknown>)[key];
+        if (typeof value === "string") picked[key] = value;
+      }
+      return fallbackImage(picked);
+    });
+  }
+  return [];
+}
+
+const HTML_SPACE_EDGES = /^[\t\n\f\r ]+|[\t\n\f\r ]+$/g;
+const trimHtmlSpace = (value: string) => value.replace(HTML_SPACE_EDGES, "");
+const POSITIVE_INT = /^[1-9][0-9]{0,4}$/;
+
+/**
+ * inc/component.php fallbackImage(): the plain `<img slot="met-fallback">`
+ * an image component shows before it upgrades. Same attributes, same
+ * order.
+ */
+function fallbackImage(
+  attrs: Record<string, string>,
+  srcAttr = "src",
+  withSrcset = true,
+): HElement[] {
+  const src = attrs[srcAttr] ?? "";
+  if (trimHtmlSpace(src) === "" || !isSafeUrl(src, true)) return [];
+  const img: [string, string][] = [
+    ["slot", "met-fallback"],
+    ["src", src],
+  ];
+  if (withSrcset && attrs.srcset !== undefined && isSafeSrcset(attrs.srcset)) {
+    img.push(["srcset", attrs.srcset]);
+    if (attrs.sizes !== undefined) img.push(["sizes", attrs.sizes]);
+  }
+  img.push([
+    "alt",
+    attrs.decorative !== undefined && boolAttr(attrs.decorative)
+      ? ""
+      : (attrs.alt ?? plainText(attrs.caption ?? attrs.title ?? "")),
+  ]);
+  for (const [from, to] of [
+    ["intrinsic-width", "width"],
+    ["intrinsic-height", "height"],
+  ] as const) {
+    const value = trimHtmlSpace(attrs[from] ?? "");
+    if (POSITIVE_INT.test(value)) img.push([to, value]);
+  }
+  const priority = trimHtmlSpace(attrs["fetch-priority"] ?? "").toLowerCase();
+  if (["high", "low", "auto"].includes(priority))
+    img.push(["fetchpriority", priority]);
+  img.push(["loading", priority === "high" ? "eager" : "lazy"]);
+  img.push(["decoding", "async"]);
+  const width = trimHtmlSpace(attrs.width ?? "");
+  if (POSITIVE_INT.test(width))
+    img.push(["style", `max-inline-size:${width}px`]);
+  return [el("img", img)];
+}
+
+const BASIC_ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+};
+
+/** inc/component.php plainText(): a rich caption's visible text, for alt text. */
+function plainText(html: string): string {
+  const text = html
+    .replace(/<br[\t\n\f\r ]*\/?>/gi, " ")
+    .replace(/<[^>]*>/g, "")
+    .replace(
+      /&(?:#([0-9]{1,7})|#[xX]([0-9a-fA-F]{1,6})|(amp|lt|gt|quot|apos));/g,
+      (match, dec?: string, hex?: string, name?: string) => {
+        if (name) return BASIC_ENTITIES[name] ?? match;
+        const code = dec
+          ? Number.parseInt(dec, 10)
+          : Number.parseInt(hex ?? "", 16);
+        const valid =
+          code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff);
+        return valid ? String.fromCodePoint(code) : match;
+      },
+    );
+  return trimHtmlSpace(text.replace(/[\t\n\f\r ]+/g, " "));
 }
 
 /**

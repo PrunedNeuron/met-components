@@ -22,7 +22,12 @@ describe("mountHNodes (live preview)", () => {
     );
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
-    expect(host.querySelector("img")).toBeNull();
+    // The figure's own fallback image is the only <img>; the caption's
+    // markup stayed text.
+    expect(
+      [...host.querySelectorAll("img")].map((img) => img.getAttribute("slot")),
+    ).toEqual(["met-fallback"]);
+    expect(host.querySelector("img[onerror]")).toBeNull();
     expect(host.querySelector('span[slot="caption"]')?.textContent).toContain(
       '<img src=x onerror="alert(1)">',
     );

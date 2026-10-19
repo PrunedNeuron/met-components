@@ -1039,6 +1039,18 @@ see §5's invariants):
   (`inc/noscript.css`) cancels it for readers without JavaScript; Tabs
   removes `data-met-preview` as soon as it has decided. The docs compiler
   emits the same markup.
+  **Server-rendered fallback images.** `fallbackImage()` (`inc/component.php`)
+  renders a figure's image - and a legacy `images` grid's, the carousel
+  slides' and a card's - as a plain `<img slot="met-fallback">` inside the
+  component, with the same `src`/`srcset`/`sizes`, alt text from `alt`, the
+  caption or the title, and `loading="lazy"` unless the author asked for
+  `fetch-priority="high"`. No component renders that slot, so once upgraded
+  the fallback is unassigned (not displayed, not in the accessibility tree)
+  and the component's own `<img>` reuses the response; until the first
+  React commit the adapter's placeholder slots keep projecting it
+  (`defineMetElement.ts`). `withLocalImageSize()` fills in
+  `intrinsic-width`/`intrinsic-height` for figures showing this wiki's own
+  media. `fallback.css` gives the fallbacks roughly the enhanced layout.
 - **`inc/component.php`** (`metcomponents_component_manifest`) - the
   shared helper every syntax class above calls into: loads and caches
   `dist/component-manifest.json` (falling back to a small built-in known

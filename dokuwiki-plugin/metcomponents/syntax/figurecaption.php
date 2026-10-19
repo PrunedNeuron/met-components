@@ -171,13 +171,17 @@ class syntax_plugin_metcomponents_figurecaption extends SyntaxPlugin
         }
 
         $tag = metcomponents_component_manifest::outputTag($data['name']);
-        $safeAttrs = metcomponents_component_manifest::buildSafeAttrString(
-            $data['name'],
-            metcomponents_component_manifest::parseAttrs($data['attrs']),
-        );
+        $parsedAttrs = metcomponents_component_manifest::parseAttrs($data['attrs']);
+        if ($data['name'] === 'figure') {
+            $parsedAttrs = metcomponents_component_manifest::withLocalImageSize($parsedAttrs);
+        }
+        $safeAttrs = metcomponents_component_manifest::buildSafeAttrString($data['name'], $parsedAttrs);
 
         $body = trim($data['body']);
         $renderer->doc .= '<' . $tag . $safeAttrs . '>';
+        if ($data['name'] === 'figure') {
+            $renderer->doc .= metcomponents_component_manifest::fallbackImage($parsedAttrs);
+        }
         if ($body !== '') {
             $renderer->doc .= '<span slot="caption">'
                 . metcomponents_component_manifest::compileInlineCaptionBody($body)

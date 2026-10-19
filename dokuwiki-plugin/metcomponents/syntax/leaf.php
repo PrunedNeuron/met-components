@@ -187,12 +187,34 @@ class syntax_plugin_metcomponents_leaf extends SyntaxPlugin
         }
 
         $tag = metcomponents_component_manifest::outputTag($data['name']);
-        $safeAttrs = metcomponents_component_manifest::buildSafeAttrString(
-            $data['name'],
-            metcomponents_component_manifest::parseAttrs($data['attrs']),
-        );
+        $parsedAttrs = metcomponents_component_manifest::parseAttrs($data['attrs']);
+        if ($data['name'] === 'figure') {
+            $parsedAttrs = metcomponents_component_manifest::withLocalImageSize($parsedAttrs);
+        }
+        $safeAttrs = metcomponents_component_manifest::buildSafeAttrString($data['name'], $parsedAttrs);
 
-        $renderer->doc .= '<' . $tag . $safeAttrs . '></' . $tag . '>';
+        $renderer->doc .= '<' . $tag . $safeAttrs . '>'
+            . self::fallbackContent($data['name'], $parsedAttrs)
+            . '</' . $tag . '>';
         return true;
+    }
+
+    /**
+     * The image(s) an image leaf shows before it upgrades - see
+     * metcomponents_component_manifest::fallbackImage().
+     *
+     * @param array<string, string> $attrs
+     */
+    private static function fallbackContent(string $name, array $attrs): string
+    {
+        if ($name === 'figure') {
+            return metcomponents_component_manifest::fallbackImage($attrs);
+        }
+        if ($name === 'figure-grid' && isset($attrs['images'])) {
+            return metcomponents_component_manifest::fallbackGridImages(
+                metcomponents_component_manifest::sanitizeStructuredJsonUrls('images', $attrs['images']),
+            );
+        }
+        return '';
     }
 }

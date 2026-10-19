@@ -278,3 +278,68 @@ met-tabs[data-enhanced] > [data-met-tabs-preview] {
     --met-tab-fallback-rule: 0 none;
   }
 }
+
+/* ---- Image components before they upgrade ----
+   The plugin renders each image component's image as a plain child
+   `<img slot="met-fallback">` (component.php fallbackImage()), so it is
+   fetched with the HTML and visible from the first paint - and without
+   JavaScript - instead of an empty, zero-height tag. These rules give it
+   roughly the place the enhanced component's own image takes. Once the
+   component has rendered, the fallback is unassigned (never displayed)
+   and its own image takes over; until that first render the element
+   keeps projecting it (defineMetElement.ts's placeholder slots), so the
+   image rules below do not depend on `:defined`. */
+met-figure:not(:defined),
+met-figure-grid:not(:defined),
+met-carousel:not(:defined),
+met-card:not(:defined) {
+  display: block;
+}
+met-figure:not(:defined) {
+  margin: 2rem auto;
+}
+img[slot="met-fallback"] {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  margin-inline: auto;
+  border-radius: 8px;
+}
+met-figure-grid:not(:defined) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 2rem 0;
+}
+met-figure-grid:not(:defined) > met-figure,
+met-figure-grid > img[slot="met-fallback"] {
+  flex: 1 1 200px;
+  min-inline-size: 0;
+  margin: 0;
+}
+/* A carousel shows its first slide, in the enhanced viewport's own box
+   (Carousel.css --met-carousel-viewport-*), and no others. */
+met-carousel:not(:defined) {
+  aspect-ratio: 16 / 9;
+  min-block-size: 220px;
+  max-block-size: 650px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #f1f1f3;
+}
+met-carousel:not(:defined) > met-carousel-slide {
+  display: none;
+}
+met-carousel:not(:defined) > met-carousel-slide:first-of-type {
+  display: block;
+  block-size: 100%;
+}
+met-carousel-slide > img[slot="met-fallback"] {
+  block-size: 100%;
+  object-fit: cover;
+  border-radius: 0;
+}
+met-card > img[slot="met-fallback"] {
+  block-size: var(--met-card-image-height, 200px);
+  object-fit: cover;
+}

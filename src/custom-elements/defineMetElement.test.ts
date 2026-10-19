@@ -1044,6 +1044,15 @@ describe("defineMetElement - light DOM stays visible until the first commit", ()
     const slot = el.shadowRoot?.querySelector<HTMLSlotElement>("slot");
     expect(slot?.hasAttribute("data-met-placeholder")).toBe(true);
     expect(slot?.assignedNodes()).toContain(el.querySelector("p"));
+    // The plugin's fallback image keeps showing too.
+    const fallback = document.createElement("img");
+    fallback.slot = "met-fallback";
+    el.append(fallback);
+    expect(
+      el.shadowRoot
+        ?.querySelector<HTMLSlotElement>('slot[name="met-fallback"]')
+        ?.assignedElements(),
+    ).toEqual([fallback]);
 
     resolveConfig();
     await waitFor(() => expect(output(el)).toBeInTheDocument());
@@ -1068,7 +1077,7 @@ describe("defineMetElement - light DOM stays visible until the first commit", ()
     document.body.appendChild(el);
     await waitFor(() => expect(output(el)).toBeInTheDocument());
     // The component's own nodes were attached while it was still there...
-    expect(seenAtCommit).toBe(1);
+    expect(seenAtCommit).toBe(2);
     // ...and it was gone before anything else ran.
     expect(placeholders(el)).toBe(0);
     document.body.removeChild(el);
@@ -1084,7 +1093,7 @@ describe("defineMetElement - light DOM stays visible until the first commit", ()
     await waitFor(() => expect(output(el)).toBeFalsy());
 
     document.body.appendChild(el);
-    expect(placeholders(el)).toBeLessThanOrEqual(1);
+    expect(placeholders(el)).toBeLessThanOrEqual(2);
     await waitFor(() => expect(output(el)).toBeInTheDocument());
     expect(placeholders(el)).toBe(0);
     document.body.removeChild(el);

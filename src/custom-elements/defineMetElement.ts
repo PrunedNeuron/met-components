@@ -60,7 +60,7 @@ function runtimeThemeSheet(): CSSStyleSheet {
 }
 
 /**
- * Marks the placeholder `<slot>` a shadow root shows its light DOM through
+ * Marks the placeholder `<slot>`s a shadow root shows its light DOM through
  * until React's first commit - see `#seedPlaceholder`.
  */
 const PLACEHOLDER_ATTR = "data-met-placeholder";
@@ -579,9 +579,14 @@ function createMetElementConstructor<Props extends object>(
     #seedPlaceholder(): void {
       const container = this.#container;
       if (!(container instanceof ShadowRoot) || container.firstChild) return;
-      const slot = document.createElement("slot");
-      slot.setAttribute(PLACEHOLDER_ATTR, "");
-      container.append(slot);
+      // The default slot, plus the one the plugin's server-rendered
+      // fallback image uses (see fallbackImage() in component.php).
+      for (const name of ["", "met-fallback"]) {
+        const slot = document.createElement("slot");
+        if (name) slot.name = name;
+        slot.setAttribute(PLACEHOLDER_ATTR, "");
+        container.append(slot);
+      }
     }
 
     #removePlaceholder = (): void => {

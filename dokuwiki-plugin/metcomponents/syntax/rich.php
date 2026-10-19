@@ -220,7 +220,12 @@ class syntax_plugin_metcomponents_rich extends SyntaxPlugin
         $tag = metcomponents_component_manifest::outputTag($data['name']);
         $safeAttrs = metcomponents_component_manifest::buildSafeAttrString($data['name'], $attrs);
 
-        $renderer->doc .= '<' . $tag . $safeAttrs . '></' . $tag . '>';
+        // A carousel slide's image, shown before the carousel upgrades
+        // (fallback.css shows the first slide's only).
+        $fallback = $data['name'] === 'carousel-slide'
+            ? metcomponents_component_manifest::fallbackImage($attrs)
+            : '';
+        $renderer->doc .= '<' . $tag . $safeAttrs . '>' . $fallback . '</' . $tag . '>';
         return true;
     }
 }

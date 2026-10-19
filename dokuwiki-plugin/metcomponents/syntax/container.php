@@ -355,6 +355,15 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
                 return true;
             }
             $renderer->doc .= '<' . $tag . $safeAttrs . '>';
+            if ($name === 'card') {
+                // The card's image, shown before the card upgrades - see
+                // metcomponents_component_manifest::fallbackImage().
+                $renderer->doc .= metcomponents_component_manifest::fallbackImage(
+                    metcomponents_component_manifest::parseAttrs($data['attrs']),
+                    'image',
+                    false,
+                );
+            }
         } elseif ($data['state'] === DOKU_LEXER_EXIT) {
             if (!empty($data['stray'])) {
                 $renderer->doc .= metcomponents_component_manifest::diagnostic(

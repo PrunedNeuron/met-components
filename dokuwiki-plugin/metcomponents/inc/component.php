@@ -780,6 +780,191 @@ final class metcomponents_component_manifest
         return $html . '</div>';
     }
 
+    /**
+     * A plain `<img>` showing what an image component will show, emitted
+     * inside the custom element so the image is in the page before any
+     * script runs: the browser's preload scanner discovers and starts it
+     * with the HTML, it is visible (and has its alt text) without
+     * JavaScript, and its box exists from the first paint instead of an
+     * empty, zero-height tag. `slot="met-fallback"` is a slot no component
+     * renders, so once the element upgrades the fallback is simply
+     * unassigned - not displayed and not in the accessibility tree - while
+     * the component's own `<img>`, with the same `src`/`srcset`/`sizes`,
+     * reuses the response instead of downloading it again.
+     *
+     * `$attrs` are the parsed authored attributes; URLs pass the same
+     * checks as buildSafeAttrString(). `loading="lazy"` unless the author
+     * marked the image `fetch-priority="high"`. The docs compiler
+     * (src/components/docs/model/compile.ts fallbackImage()) emits the
+     * same markup. Returns '' when there is nothing safe to show.
+     *
+     * @param array<string, string> $attrs
+     */
+    public static function fallbackImage(array $attrs, string $srcAttr = 'src', bool $withSrcset = true): string
+    {
+        $src = $attrs[$srcAttr] ?? '';
+        if (self::trimHtmlSpace($src) === '' || !self::isSafeUrl($src, true)) {
+            return '';
+        }
+        $img = ['slot' => 'met-fallback', 'src' => $src];
+        if ($withSrcset && isset($attrs['srcset']) && self::isSafeSrcset($attrs['srcset'])) {
+            $img['srcset'] = $attrs['srcset'];
+            if (isset($attrs['sizes'])) {
+                $img['sizes'] = $attrs['sizes'];
+            }
+        }
+        $img['alt'] = isset($attrs['decorative']) && self::boolAttr($attrs['decorative'])
+            ? ''
+            : ($attrs['alt'] ?? self::plainText($attrs['caption'] ?? $attrs['title'] ?? ''));
+        foreach (['intrinsic-width' => 'width', 'intrinsic-height' => 'height'] as $from => $to) {
+            $value = self::trimHtmlSpace($attrs[$from] ?? '');
+            if (preg_match('/^[1-9][0-9]{0,4}$/', $value) === 1) {
+                $img[$to] = $value;
+            }
+        }
+        $priority = strtolower(self::trimHtmlSpace($attrs['fetch-priority'] ?? ''));
+        if (in_array($priority, ['high', 'low', 'auto'], true)) {
+            $img['fetchpriority'] = $priority;
+        }
+        $img['loading'] = $priority === 'high' ? 'eager' : 'lazy';
+        $img['decoding'] = 'async';
+        // A figure's `width` caps it (Figure.css --met-figure-max-width).
+        $width = self::trimHtmlSpace($attrs['width'] ?? '');
+        if (preg_match('/^[1-9][0-9]{0,4}$/', $width) === 1) {
+            $img['style'] = 'max-inline-size:' . $width . 'px';
+        }
+        $html = '<img';
+        foreach ($img as $name => $value) {
+            $html .= ' ' . $name . '="' . htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
+        }
+        return $html . '>';
+    }
+
+    /**
+     * Fallback `<img>`s for a legacy `<met-figure-grid images="[...]">`,
+     * one per entry (keys as in src/shared/figureSpec.schema.ts), from the
+     * already URL-sanitized JSON.
+     */
+    public static function fallbackGridImages(string $json): string
+    {
+        $entries = json_decode($json, true);
+        if (!is_array($entries)) {
+            return '';
+        }
+        $html = '';
+        foreach ($entries as $entry) {
+            if (!is_array($entry)) {
+                continue;
+            }
+            $attrs = [];
+            foreach (['src', 'alt', 'caption', 'title', 'srcset', 'sizes'] as $key) {
+                if (isset($entry[$key]) && is_string($entry[$key])) {
+                    $attrs[$key] = $entry[$key];
+                }
+            }
+            $html .= self::fallbackImage($attrs);
+        }
+        return $html;
+    }
+
+    /**
+     * Fills in `intrinsic-width`/`intrinsic-height` for a figure whose
+     * `src` is an image in this wiki's own media library and which does
+     * not author them, so both the fallback image and the upgraded
+     * component reserve the image's aspect ratio before it loads instead
+     * of growing from zero height when it arrives. Read once per render
+     * (the result is in DokuWiki's XHTML cache); external URLs, SVGs and
+     * anything unreadable are left alone.
+     *
+     * @param array<string, string> $attrs
+     * @return array<string, string>
+     */
+    public static function withLocalImageSize(array $attrs): array
+    {
+        if (isset($attrs['intrinsic-width']) || isset($attrs['intrinsic-height']) || !isset($attrs['src'])) {
+            return $attrs;
+        }
+        $size = self::localImageSize($attrs['src']);
+        if ($size !== null) {
+            $attrs['intrinsic-width'] = (string) $size[0];
+            $attrs['intrinsic-height'] = (string) $size[1];
+        }
+        return $attrs;
+    }
+
+    /** @var array<string, array{int, int}|null> */
+    private static array $imageSizes = [];
+
+    /** @return array{int, int}|null */
+    private static function localImageSize(string $src): ?array
+    {
+        if (!function_exists('mediaFN') || !function_exists('cleanID')) {
+            return null;
+        }
+        if (array_key_exists($src, self::$imageSizes)) {
+            return self::$imageSizes[$src];
+        }
+        self::$imageSizes[$src] = null;
+        $url = parse_url($src);
+        if (!is_array($url)) {
+            return null;
+        }
+        // Only this wiki: a relative URL, or one naming this host.
+        $host = $url['host'] ?? null;
+        $ownHost = parse_url(DOKU_URL, PHP_URL_HOST);
+        if ($host !== null && strcasecmp($host, (string) $ownHost) !== 0) {
+            return null;
+        }
+        $path = $url['path'] ?? '';
+        $id = null;
+        if (str_ends_with($path, '/lib/exe/fetch.php') || $path === 'lib/exe/fetch.php') {
+            parse_str($url['query'] ?? '', $query);
+            $id = is_string($query['media'] ?? null) ? $query['media'] : null;
+        } elseif (preg_match('#/_media/(.+)$#', $path, $m) === 1) {
+            $id = str_replace('/', ':', rawurldecode($m[1]));
+        }
+        if ($id === null || preg_match('#^https?://#i', $id) === 1) {
+            return null;
+        }
+        $file = mediaFN(cleanID($id));
+        $info = is_file($file) ? @getimagesize($file) : false;
+        if (!is_array($info) || $info[0] < 1 || $info[1] < 1) {
+            return null;
+        }
+        return self::$imageSizes[$src] = [(int) $info[0], (int) $info[1]];
+    }
+
+    /** Strips HTML (ASCII) whitespace from both ends. */
+    private static function trimHtmlSpace(string $value): string
+    {
+        return preg_replace('/^[\t\n\f\r ]+|[\t\n\f\r ]+$/', '', $value) ?? '';
+    }
+
+    /**
+     * Visible text of a rich caption for alt text: tags dropped (`<br>` as
+     * a space), whitespace collapsed, the basic and numeric character
+     * references decoded. Deliberately small and mirrored exactly by the
+     * docs compiler, rather than a full HTML parse.
+     */
+    private static function plainText(string $html): string
+    {
+        $text = preg_replace('/<br[\t\n\f\r ]*\/?>/i', ' ', $html) ?? '';
+        $text = preg_replace('/<[^>]*>/', '', $text) ?? '';
+        $text = preg_replace_callback(
+            '/&(?:#([0-9]{1,7})|#[xX]([0-9a-fA-F]{1,6})|(amp|lt|gt|quot|apos));/',
+            static function (array $m): string {
+                if (($m[3] ?? '') !== '') {
+                    return ['amp' => '&', 'lt' => '<', 'gt' => '>', 'quot' => '"', 'apos' => "'"][$m[3]];
+                }
+                $code = ($m[1] ?? '') !== '' ? (int) $m[1] : (int) hexdec($m[2]);
+                $valid = $code > 0 && $code <= 0x10FFFF && ($code < 0xD800 || $code > 0xDFFF);
+                return $valid ? (string) mb_chr($code, 'UTF-8') : $m[0];
+            },
+            $text,
+        ) ?? '';
+        return self::trimHtmlSpace(preg_replace('/[\t\n\f\r ]+/', ' ', $text) ?? '');
+    }
+
     /** Run-time-only (never stored in the Handler's per-parse status bag,
      * unlike OPEN_SCOPE_STACK_KEY above - this is a render()-phase concern,
      * not a handle()-phase one) scratch stack of saved `$renderer->doc`
@@ -1240,7 +1425,7 @@ final class metcomponents_component_manifest
      * function's job to validate JSON syntax (propCoercion.ts's own
      * JSON.parse already handles that independently on the JS side).
      */
-    private static function sanitizeStructuredJsonUrls(string $attrName, string $json): string
+    public static function sanitizeStructuredJsonUrls(string $attrName, string $json): string
     {
         if ($attrName !== 'images') {
             return $json;
