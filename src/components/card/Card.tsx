@@ -191,18 +191,12 @@ export function Card({
   // :host itself (Card.css's `:host` rule owns the surface/shadow/
   // radius), which isn't part of this component's own render tree at
   // all (it's the shadow host, one level outside the shadow root) - so
-  // the ref is assigned imperatively here instead of via JSX. This runs
-  // in a layout effect, which - regardless of hook call order - always
-  // commits before any passive effect in the same React commit,
-  // including useEntranceAnimation's own internal `useEffect`; by the
-  // time that effect reads `entranceRef.current`, it's already `host`.
-  const entranceRef = useEntranceAnimation<HTMLElement>(
+  // it is passed as the hook's explicit target.
+  useEntranceAnimation<HTMLElement>(
     resolvedLoadAnimation,
     staggerDelay,
+    host ?? null,
   );
-  useLayoutEffect(() => {
-    entranceRef.current = host ?? null;
-  }, [host, entranceRef]);
 
   // See Figure.tsx's own identical pattern/comment - an unsafe href is
   // treated as though it were never given at all, not rendered as a
