@@ -121,7 +121,8 @@ export function FigureCore({
   // keyboard-operable, correctly announced by assistive tech, rather than
   // a hand-rolled `<div role="button">`. A plain <div> otherwise, since a
   // button implies an action that isn't there.
-  const media = isLightbox ? (
+  const canOpenLightbox = isLightbox && src.trim() !== "";
+  const media = canOpenLightbox ? (
     <button
       type="button"
       className="met-figure__media"

@@ -232,7 +232,6 @@ fieldset.mcb-seg {
 
 .mcb-tree-item .mcb-hint {
   color: var(--mcb-muted);
-  margin-left: 0.3rem;
 }
 
 .mcb-children-actions {

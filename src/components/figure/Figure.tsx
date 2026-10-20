@@ -343,14 +343,19 @@ export function Figure({
   // image-url/srcset attributes, for values that never passed through it
   // (raw HTML, a JS property assignment). An unsafe `src` becomes empty,
   // so the ordinary missing-image error state shows.
-  const src = rawSrc && !isSafeUrl(rawSrc, true) ? "" : rawSrc;
+  // The custom-element adapter can omit a required React prop when an HTML
+  // attribute is absent. Normalize that case once for the image, descriptor,
+  // loading state and lightbox instead of passing undefined downstream.
+  const src = rawSrc && isSafeUrl(rawSrc, true) ? rawSrc : "";
   const fullSrc =
     rawFullSrc && !isSafeUrl(rawFullSrc, true) ? undefined : rawFullSrc;
   const srcset =
     rawSrcset && !isSafeSrcset(rawSrcset, true) ? undefined : rawSrcset;
   useDiagnostic(
     "error",
-    (src !== rawSrc || fullSrc !== rawFullSrc || srcset !== rawSrcset) &&
+    ((rawSrc != null && src !== rawSrc) ||
+      fullSrc !== rawFullSrc ||
+      srcset !== rawSrcset) &&
       "<met-figure>: an image URL (src, full-src or srcset) was dropped - unsafe URL scheme.",
   );
 

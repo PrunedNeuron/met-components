@@ -127,6 +127,23 @@ describe("ComponentBuilder", () => {
     expect(preview().querySelectorAll("met-carousel-slide")).toHaveLength(3);
   });
 
+  it.each(["carousel", "tabs", "card-grid"])(
+    "%s structure items have accessible names matching their visible labels",
+    (name) => {
+      render(<ComponentBuilder name={name} />);
+      const tree = screen.getByRole("list", {
+        name: /Components in this example/,
+      });
+      const items = tree.querySelectorAll<HTMLButtonElement>(".mcb-tree-item");
+      expect(items.length).toBeGreaterThan(0);
+      for (const item of items) {
+        expect(item.textContent?.replace(/\s+/g, " ").trim()).toBe(
+          item.getAttribute("aria-label"),
+        );
+      }
+    },
+  );
+
   it("selecting a nested node edits that node", () => {
     render(<ComponentBuilder name="tabs" />);
     const tree = screen.getByRole("list", {
