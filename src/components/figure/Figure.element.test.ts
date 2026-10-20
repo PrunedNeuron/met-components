@@ -25,6 +25,43 @@ describe("<met-figure> custom element (real attribute path)", () => {
     );
   });
 
+  it("handles absent, populated and removed src without exposing a nonfunctional lightbox", async () => {
+    const el = document.createElement("met-figure");
+    el.setAttribute("title", "Figure without a source");
+    document.body.appendChild(el);
+
+    try {
+      // Real HTML can omit src even though FigureProps requires a string.
+      await waitFor(() => {
+        expect(
+          el.shadowRoot?.querySelector(".met-figure__error"),
+        ).toHaveTextContent("(no src given)");
+        expect(
+          el.shadowRoot?.querySelector("button.met-figure__media"),
+        ).toBeNull();
+      });
+
+      el.setAttribute("src", "sample.png");
+      await waitFor(() => {
+        expect(
+          el.shadowRoot?.querySelector("button.met-figure__media"),
+        ).toBeInTheDocument();
+      });
+
+      el.removeAttribute("src");
+      await waitFor(() => {
+        expect(
+          el.shadowRoot?.querySelector(".met-figure__error"),
+        ).toHaveTextContent("(no src given)");
+        expect(
+          el.shadowRoot?.querySelector("button.met-figure__media"),
+        ).toBeNull();
+      });
+    } finally {
+      el.remove();
+    }
+  });
+
   it("applies caption-align (kebab-case) when set as a real HTML attribute", async () => {
     const el = document.createElement("met-figure");
     el.setAttribute("src", "img.png");

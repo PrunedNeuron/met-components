@@ -1,3 +1,4 @@
+import { waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../card/Card.element";
 import {
@@ -354,12 +355,26 @@ describe("<met-card-grid> synchronization cost", () => {
   });
 
   it("writes no inline style when nothing changed", async () => {
-    const { grid } = sortedGrid([2, 1]);
+    const { grid, cards } = sortedGrid([2, 1]);
     grid.setAttribute("gap", "12");
     document.body.appendChild(grid);
+
+    // Wait for both children to finish their legitimate first render before
+    // measuring *all* style writes. A fixed 20ms sleep alone can race with
+    // React's layout effects when the CI worker is busy.
+    await waitFor(() => {
+      expect(grid.style.getPropertyValue("--met-card-grid-row-gap-attr")).toBe(
+        "12px",
+      );
+      for (const card of cards) {
+        expect(card.style.getPropertyValue("--met-card-row-span")).toBe("1");
+        expect(card.style.getPropertyValue("--met-card-header-link-span")).toBe(
+          "1",
+        );
+      }
+    });
     await sleep();
-    // Observe this grid's layout writes, not independent card mount effects.
-    const setProperty = vi.spyOn(grid.style, "setProperty");
+    const setProperty = vi.spyOn(CSSStyleDeclaration.prototype, "setProperty");
     grid.setAttribute("gap", "12.0");
     grid.appendChild(document.createElement("span"));
     await sleep();
