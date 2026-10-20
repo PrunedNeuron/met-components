@@ -358,7 +358,8 @@ describe("<met-card-grid> synchronization cost", () => {
     grid.setAttribute("gap", "12");
     document.body.appendChild(grid);
     await sleep();
-    const setProperty = vi.spyOn(CSSStyleDeclaration.prototype, "setProperty");
+    // Observe this grid's layout writes, not independent card mount effects.
+    const setProperty = vi.spyOn(grid.style, "setProperty");
     grid.setAttribute("gap", "12.0");
     grid.appendChild(document.createElement("span"));
     await sleep();
