@@ -83,7 +83,7 @@ export function StructureEditor({
               title={`${title} ${nodeLabel(node)}`.trim()}
               onClick={() => onSelect(path)}
             >
-              <code>{title}</code>
+              <code>{title}</code>{" "}
               <span className="mcb-hint">{nodeLabel(node)}</span>
             </button>
             {isChild && (
