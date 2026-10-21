@@ -1,3 +1,6 @@
+# The workflow name "CI", this file's name and the "CI gate" job name are
+# load-bearing: scripts/release.mjs finds the candidate run by them, and
+# the main ruleset requires the "CI gate" status (docs/RELEASING.md §8).
 name: CI
 
 on:
@@ -20,77 +23,36 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref_type == 'tag' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
+# Every run step uses bash with -eo pipefail, so a failure anywhere in a
+# pipeline fails the step.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   frontend:
-    name: Frontend CI
+    name: Frontend
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
     steps:
-      - uses: actions/checkout@v7
+      - name: Check out repository
+        uses: actions/checkout@v7
         with:
+          # The release invariants compare against main, next and tags.
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
+      - name: Set up Node.js and pnpm
+        uses: ./.github/actions/setup-node-pnpm
 
       - name: Verify release invariants
-        shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
           BASE_REF: ${{ github.base_ref }}
-        run: |
-          set -euo pipefail
-
-          version=$(node -p "require('./package.json').version")
-          [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
-
-          git rev-parse --verify origin/main
-          git rev-parse --verify origin/next
-          git merge-base --is-ancestor origin/main origin/next
-
-          main_version=$(
-            git show origin/main:package.json |
-              node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version"
-          )
-
-          test "$(git cat-file -t "refs/tags/v${main_version}")" = tag
-          test "$(git rev-parse "v${main_version}^{commit}")" = "$(git rev-parse origin/main)"
-
-          if [[ "$REF_TYPE" = tag ]]; then
-            test "$REF_NAME" = "v${version}"
-            test "$(git cat-file -t "refs/tags/${REF_NAME}")" = tag
-            test "$(git rev-parse "${REF_NAME}^{commit}")" = "$(git rev-parse HEAD)"
-
-            # Historical release reruns remain valid after main advances.
-            git merge-base --is-ancestor HEAD origin/main
-
-          elif [[ "$EVENT_NAME" = push && "$REF_NAME" = release/v* ]]; then
-            expected_version="${REF_NAME#release/v}"
-
-            test "$version" = "$expected_version"
-            test "$(git rev-parse HEAD^)" = "$(git rev-parse origin/next)"
-            git merge-base --is-ancestor origin/main HEAD
-
-          elif [[ "$EVENT_NAME" != pull_request && "$REF_NAME" = main ]]; then
-            test "$(git cat-file -t "refs/tags/v${version}")" = tag
-            test "$(git rev-parse "v${version}^{commit}")" = "$(git rev-parse HEAD)"
-
-          elif [[ "$REF_NAME" = next || "$BASE_REF" = next ]]; then
-            git merge-base --is-ancestor origin/main HEAD
-            test "$version" = "$main_version"
-          fi
-
-      - name: Install frozen dependencies
-        run: pnpm install --frozen-lockfile
+        run: scripts/ci/verify-release-invariants.sh
 
       - name: Check generated plugin metadata
         run: pnpm run check:plugin-info
@@ -116,7 +78,7 @@ jobs:
         run: pnpm run check:docs-examples
 
       - name: Upload coverage report
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: coverage-report
@@ -133,7 +95,6 @@ jobs:
       # attached permanently to the GitHub Release.
       - name: Package release artifact
         if: github.event_name == 'push' && github.ref_type == 'tag'
-        shell: bash
         run: |
           set -euo pipefail
 
@@ -164,7 +125,7 @@ jobs:
   # against this list. Two workers per (two-vCPU) runner measured faster
   # than one.
   browser:
-    name: Browser CI (${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.shards }})
+    name: Browser (${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.shards }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -176,20 +137,13 @@ jobs:
         shards: [3]
 
     steps:
-      - uses: actions/checkout@v7
+      - name: Check out repository
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-
-      - name: Install frozen dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Set up Node.js and pnpm
+        uses: ./.github/actions/setup-node-pnpm
 
       - name: Get installed Playwright version
         id: playwright-version
@@ -223,6 +177,7 @@ jobs:
       - name: Check that the matrix covers every Playwright project
         if: matrix.project == 'chromium' && matrix.shard == 1
         run: |
+          # shellcheck disable=SC2016 # JavaScript, not shell, expands ${names}.
           node --input-type=module -e '
             const { default: config } = await import("./playwright.config.ts");
             const names = config.projects.map((p) => p.name).sort().join(" ");
@@ -250,26 +205,32 @@ jobs:
           path: playwright-report/
           retention-days: 14
 
+  # The DokuWiki plugin on exactly what production runs: PHP 7.4 and
+  # DokuWiki "Jack Jackrum" (docs/COMPATIBILITY.md).
   php:
-    name: PHP + DokuWiki (${{ matrix.dokuwiki.name }})
+    name: PHP 7.4 + DokuWiki Jack Jackrum
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
-    strategy:
-      fail-fast: false
-      matrix:
-        dokuwiki:
-          - name: Jack Jackrum
-            ref: release-2023-04-04a
-            sha: 871aaf69ac1868037618747e232aa177cf2225d8
-            fixtures: jack
+    env:
+      # The readable upstream release tag is kept here, but its immutable
+      # commit SHA is also verified. If upstream ever moves the tag, CI
+      # fails instead of silently testing a different DokuWiki version.
+      DOKUWIKI_REF: release-2023-04-04a
+      DOKUWIKI_SHA: 871aaf69ac1868037618747e232aa177cf2225d8
+      DOKUWIKI_DIR: /tmp/dokuwiki
+      # The release name of the committed docs fixtures this DokuWiki
+      # renders (tests/fixtures/docs/expected/<name>.json).
+      DOCS_FIXTURES_RELEASE: jack
 
     steps:
-      - uses: actions/checkout@v7
+      - name: Check out repository
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - uses: shivammathur/setup-php@v2
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
         with:
           php-version: '7.4'
           coverage: none
@@ -284,52 +245,34 @@ jobs:
       # file's own header comment) is a build artifact, not checked into
       # git, so it needs generating here same as any other CI job that
       # needs dist/ content - see scripts/generate-component-manifest.mjs.
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-
-      - name: Install frozen dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Set up Node.js and pnpm
+        uses: ./.github/actions/setup-node-pnpm
 
       - name: Generate component manifest
         run: pnpm run manifest:generate
 
-      # The readable upstream release tag is kept here, but its immutable
-      # commit SHA is also verified. If upstream ever moves the tag, CI fails
-      # instead of silently testing a different DokuWiki version.
-      - name: Check out pinned DokuWiki ${{ matrix.dokuwiki.ref }}
-        env:
-          DOKUWIKI_REF: ${{ matrix.dokuwiki.ref }}
-          DOKUWIKI_SHA: ${{ matrix.dokuwiki.sha }}
+      - name: Check out pinned DokuWiki ${{ env.DOKUWIKI_REF }}
         run: |
           set -euo pipefail
 
           git clone --depth 1 --branch "$DOKUWIKI_REF" \
-            https://github.com/dokuwiki/dokuwiki.git /tmp/dokuwiki
+            https://github.com/dokuwiki/dokuwiki.git "$DOKUWIKI_DIR"
 
-          test "$(git -C /tmp/dokuwiki rev-parse HEAD)" = "$DOKUWIKI_SHA"
+          test "$(git -C "$DOKUWIKI_DIR" rev-parse HEAD)" = "$DOKUWIKI_SHA"
 
           # Install the complete plugin tree, preserving the same structure
           # packaged for releases. In particular, the generated manifest must
           # remain under dist/ rather than being flattened into the plugin root.
-          cp -a \
-            dokuwiki-plugin/metcomponents \
-            /tmp/dokuwiki/lib/plugins/metcomponents
+          plugin="$DOKUWIKI_DIR/lib/plugins/metcomponents"
+          cp -a dokuwiki-plugin/metcomponents "$plugin"
 
-          test ! -e /tmp/dokuwiki/lib/plugins/metcomponents/syntax.php
-          test -f /tmp/dokuwiki/lib/plugins/metcomponents/syntax/leaf.php
-          test -f /tmp/dokuwiki/lib/plugins/metcomponents/syntax/inline.php
-          test -f /tmp/dokuwiki/lib/plugins/metcomponents/syntax/container.php
-          test -f /tmp/dokuwiki/lib/plugins/metcomponents/syntax/rich.php
-          test -f /tmp/dokuwiki/lib/plugins/metcomponents/syntax/flow.php
-          test -f /tmp/dokuwiki/lib/plugins/metcomponents/syntax/cell.php
+          test ! -e "$plugin/syntax.php"
+          for component in leaf inline container rich flow cell; do
+            test -f "$plugin/syntax/$component.php"
+          done
           cmp -s \
             dokuwiki-plugin/metcomponents/dist/component-manifest.json \
-            /tmp/dokuwiki/lib/plugins/metcomponents/dist/component-manifest.json
+            "$plugin/dist/component-manifest.json"
 
       # MET_GOLDEN_DIR makes the suite also verify that the committed P4
       # golden fixture (loaded by the browser tests) is exactly what this
@@ -337,7 +280,7 @@ jobs:
       - name: Run full DokuWiki parsing and rendering regression suite
         env:
           MET_GOLDEN_DIR: ${{ github.workspace }}/tests/browser/fixtures
-        run: php /tmp/dokuwiki/lib/plugins/metcomponents/test-syntax.php /tmp/dokuwiki
+        run: php "$DOKUWIKI_DIR/lib/plugins/metcomponents/test-syntax.php" "$DOKUWIKI_DIR"
 
       # The docs' browser-side DokuWiki compiler is a verified port: every
       # documentation example and edge case is rendered by this real
@@ -345,14 +288,12 @@ jobs:
       # release. Strict - a mismatch, a missing or a stale entry fails, and
       # nothing is written (MET_UPDATE_GOLDEN is never set in CI).
       - name: Verify docs fixtures against the real renderer
-        env:
-          FIXTURES_RELEASE: ${{ matrix.dokuwiki.fixtures }}
         run: |
-          php /tmp/dokuwiki/lib/plugins/metcomponents/test-docs-fixtures.php \
-            /tmp/dokuwiki "$GITHUB_WORKSPACE/tests/fixtures/docs" "$FIXTURES_RELEASE"
+          php "$DOKUWIKI_DIR/lib/plugins/metcomponents/test-docs-fixtures.php" \
+            "$DOKUWIKI_DIR" "$GITHUB_WORKSPACE/tests/fixtures/docs" "$DOCS_FIXTURES_RELEASE"
 
       - name: Verify the docs' DokuWiki typography tables
-        run: node scripts/extract-dokuwiki-text-rules.mjs /tmp/dokuwiki --check
+        run: node scripts/extract-dokuwiki-text-rules.mjs "$DOKUWIKI_DIR" --check
 
   changesets:
     name: Changesets status
@@ -360,11 +301,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
-    permissions:
-      contents: read
-
     steps:
-      - uses: actions/checkout@v7
+      - name: Check out repository
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -376,7 +315,6 @@ jobs:
 
       - name: Write Changesets status to the job summary
         if: always()
-        shell: bash
         env:
           CHANGESETS_STATUS: ${{ steps.changesets_status.outputs.comment-body }}
           STATUS_OUTCOME: ${{ steps.changesets_status.outcome }}
@@ -392,6 +330,9 @@ jobs:
               >> "$GITHUB_STEP_SUMMARY"
           fi
 
+  # The one status the main ruleset and scripts/release.mjs rely on: it
+  # succeeds only when every job listed in `needs` succeeded (a skipped or
+  # cancelled job fails it too). Keep its name stable.
   gate:
     name: CI gate
     if: always()
@@ -403,18 +344,19 @@ jobs:
     timeout-minutes: 2
 
     steps:
-      - name: Require every validation family to succeed
-        shell: bash
+      - name: Require every validation job to succeed
         env:
-          FRONTEND_RESULT: ${{ needs.frontend.result }}
-          BROWSER_RESULT: ${{ needs.browser.result }}
-          PHP_RESULT: ${{ needs.php.result }}
+          NEEDS: ${{ toJSON(needs) }}
         run: |
           set -euo pipefail
 
-          test "$FRONTEND_RESULT" = success
-          test "$BROWSER_RESULT" = success
-          test "$PHP_RESULT" = success
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+
+          if ! jq -e 'all(.[]; .result == "success")' <<< "$NEEDS" > /dev/null; then
+            jq -r 'to_entries[] | select(.value.result != "success")
+              | "::error title=CI gate::The \(.key) job result is \(.value.result)."' <<< "$NEEDS"
+            exit 1
+          fi
 
   # Runs only for release tags, and only after every real validation job has
   # succeeded. The temporary Actions artifact is converted into a permanent
@@ -432,17 +374,18 @@ jobs:
       actions: read
 
     steps:
-      - uses: actions/checkout@v7
+      - name: Check out repository
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - uses: actions/download-artifact@v8
+      - name: Download release package
+        uses: actions/download-artifact@v8
         with:
           name: release-package-${{ github.ref_name }}
           path: release-package
 
       - name: Build release notes from CHANGELOG.md
-        shell: bash
         run: |
           set -euo pipefail
 
@@ -484,7 +427,6 @@ jobs:
           EOF
 
       - name: Publish GitHub Release
-        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
