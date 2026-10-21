@@ -21,11 +21,12 @@ export type CarouselSlideProps = {
 
 /**
  * `<met-carousel-slide>`'s React component - deliberately headless: it
- * renders nothing of its own. It exists only so its light-DOM element
- * gets the same typed, coerced accessor properties every other
- * `met-components` custom element gets (via `defineMetElement`/
- * `propCoercion.ts`), for JS/programmatic authoring (`el.src = "..."`)
- * and upgrade-order consistency with every other component. `Carousel`
+ * renders nothing of its own, and the custom element doesn't render it at
+ * all (CarouselSlide.element.ts registers a light element via
+ * `defineMetLightElement`, so the slide's fallback image keeps rendering
+ * until its parent carousel upgrades). The element still gets the same
+ * typed, coerced accessor properties (`propCoercion.ts`) for
+ * JS/programmatic authoring (`el.src = "..."`). `Carousel`
  * (its only real reader) does NOT read those properties, though -
  * `shared/useCarouselSlides.ts`'s own `readDescriptor` reads a slide's
  * resolved `src`/`alt`/`title`/... straight off its raw HTML attributes

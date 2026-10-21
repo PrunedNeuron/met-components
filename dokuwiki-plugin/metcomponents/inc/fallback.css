@@ -337,21 +337,25 @@ met-figure-grid > img[slot="met-fallback"] {
   margin: 0;
 }
 /* A carousel shows its first slide, in the enhanced viewport's own box
-   (Carousel.css --met-carousel-viewport-*), and no others. */
-met-carousel:not(:defined) {
-  aspect-ratio: 16 / 9;
-  min-block-size: 220px;
-  max-block-size: 650px;
-  overflow: hidden;
-  border-radius: 8px;
-  background: #f1f1f3;
-}
-met-carousel:not(:defined) > met-carousel-slide {
+   (Carousel.css .met-carousel__frame/__viewport: centered, capped width,
+   same --met-carousel-* properties, which the upgraded host also passes
+   down to these children), and no others. Not gated on :defined: the
+   upgraded carousel keeps showing these light-DOM slides until its first
+   render, and never renders them after it. */
+met-carousel > met-carousel-slide {
   display: none;
 }
-met-carousel:not(:defined) > met-carousel-slide:first-of-type {
+met-carousel > met-carousel-slide:first-of-type {
   display: block;
-  block-size: 100%;
+  inline-size: 100%;
+  max-inline-size: var(--met-carousel-max-width, 1200px);
+  margin-inline: auto;
+  aspect-ratio: var(--met-carousel-viewport-ratio, 16 / 9);
+  min-block-size: var(--met-carousel-viewport-min-height, 220px);
+  max-block-size: var(--met-carousel-viewport-max-height, 650px);
+  overflow: hidden;
+  border-radius: var(--met-carousel-radius, 8px);
+  background: #e8e8e8;
 }
 met-carousel-slide > img[slot="met-fallback"] {
   block-size: 100%;

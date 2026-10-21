@@ -1,8 +1,0 @@
-/* CarouselSlide is a headless, data-only child (see CarouselSlide.tsx's
-   own header comment) - its custom element never renders anything of its
-   own, so it's hidden entirely rather than left to default to
-   display:inline (an empty inline element still participates in layout,
-   e.g. contributing to line-height in some contexts). */
-:host {
-  display: none;
-}

@@ -22,8 +22,12 @@ function pageHtml(body: string): string {
 </head><body><main>${body}</main></body></html>`;
 }
 
-/** Serves `body`, holding every component chunk until released. */
-async function open(page: Page, body: string) {
+/** Serves `body`, holding the `held` component chunks (all by default) until released. */
+async function open(
+  page: Page,
+  body: string,
+  held = /chunks\/(met|wiki)-[^/]*\.js$/,
+) {
   let release!: () => void;
   const gate = new Promise<void>((resolve) => {
     release = resolve;
@@ -31,7 +35,7 @@ async function open(page: Page, body: string) {
   await page.route("**/first-paint.html", (route: Route) =>
     route.fulfill({ contentType: "text/html", body: pageHtml(body) }),
   );
-  await page.route(/chunks\/(met|wiki)-[^/]*\.js$/, async (route: Route) => {
+  await page.route(held, async (route: Route) => {
     await gate;
     return route.continue();
   });
@@ -200,4 +204,92 @@ test("an upgraded carousel shows each slide's authored caption, never its fallba
   await expect(
     page.locator("met-carousel .met-carousel__caption img"),
   ).toHaveCount(0);
+});
+
+test("a wide carousel hands its fallback image over in place, whichever element upgrades first", async ({
+  page,
+}) => {
+  // Wider than --met-carousel-max-width, so the enhanced frame is centered.
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  // Only the parent chunk is held: <met-carousel-slide> upgrades first.
+  const { release } = await open(
+    page,
+    GOLDEN["example:carousel:highlights"] ?? "",
+    /chunks\/met-carousel-(?!slide-)[^/]*\.js$/,
+  );
+  await page.addStyleTag({ content: "main{max-width:none}" });
+  await page.evaluate(async () => {
+    await customElements.whenDefined("met-carousel-slide");
+    await new Promise((r) =>
+      requestAnimationFrame(() => requestAnimationFrame(r)),
+    );
+  });
+  expect(
+    await page.evaluate(() => customElements.get("met-carousel") === undefined),
+  ).toBe(true);
+  const fallback = page.locator(
+    'met-carousel-slide > img[slot="met-fallback"]',
+  );
+  await expect(fallback.first()).toBeVisible();
+  await expect
+    .poll(() =>
+      fallback.first().evaluate((img: HTMLImageElement) => img.complete),
+    )
+    .toBe(true);
+  expect((await fallbackBoxes(page)).filter((b) => b.height > 0)).toHaveLength(
+    1,
+  );
+  const before = await fallback.first().boundingBox();
+
+  // Every frame until the enhanced image is fully shown, one of the two
+  // must be a rendered, loaded image - no blank or fading-in frame.
+  await page.evaluate(() => {
+    const state = { blank: 0, done: false };
+    (window as unknown as { __handoff: typeof state }).__handoff = state;
+    const loaded = (img: HTMLImageElement | null | undefined) =>
+      !!img &&
+      img.getClientRects().length > 0 &&
+      img.complete &&
+      img.naturalWidth > 0;
+    const started = performance.now();
+    const sample = () => {
+      const host = document.querySelector("met-carousel");
+      const enhanced = host?.shadowRoot?.querySelector<HTMLImageElement>(
+        ".swiper-slide-active .met-carousel__image",
+      );
+      const enhancedShown =
+        loaded(enhanced) &&
+        Number(getComputedStyle(enhanced as Element).opacity) >= 0.99;
+      const fallbackShown = loaded(
+        host?.querySelector<HTMLImageElement>('img[slot="met-fallback"]'),
+      );
+      if (!enhancedShown && !fallbackShown) state.blank++;
+      if (
+        (enhancedShown && !fallbackShown) ||
+        performance.now() - started > 5000
+      )
+        state.done = true;
+      else requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  });
+  release();
+  await page.waitForFunction(
+    () =>
+      (window as unknown as { __handoff: { done: boolean } }).__handoff.done,
+  );
+  const handoff = await page.evaluate(
+    () => (window as unknown as { __handoff: { blank: number } }).__handoff,
+  );
+  expect(handoff.blank).toBe(0);
+
+  const viewport = page.locator("met-carousel .met-carousel__viewport");
+  await expect(viewport).toBeVisible();
+  const after = await viewport.boundingBox();
+  // Sub-pixel rounding only.
+  for (const key of ["x", "y", "width", "height"] as const) {
+    expect(
+      Math.abs((after?.[key] ?? 0) - (before?.[key] ?? -100)),
+    ).toBeLessThanOrEqual(1);
+  }
 });

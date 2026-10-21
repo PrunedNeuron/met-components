@@ -15,18 +15,18 @@ import { upgradeProperty } from "./upgradeProperty";
  * contract-described custom element that needs correct, typed/coerced
  * attribute<->property behavior but renders NOTHING of its own - no
  * React, no Shadow DOM, no render step at all. Used by `<met-tab>`,
- * `<met-text>` and `<met-table>`; only `<met-table>` passes the optional
- * `createBehavior` hook (it enhances its own authored light DOM in place -
- * still no shadow root, no React).
+ * `<met-text>`, `<met-table>` and `<met-carousel-slide>`; only
+ * `<met-table>` passes the optional `createBehavior` hook (it enhances its
+ * own authored light DOM in place - still no shadow root, no React).
  *
  * WHY THIS EXISTS INSTEAD OF JUST CALLING `defineMetElement` WITH A
- * HEADLESS REACT COMPONENT (the pattern every other "data-only child"
- * component in this project uses, e.g. `<met-carousel-slide>`):
+ * HEADLESS REACT COMPONENT:
  * `defineMetElement.ts`'s constructor UNCONDITIONALLY attaches a shadow
- * root (`options?.shadow ?? "open"` - there is no way to opt out). A
- * component like `CarouselSlide` gets away with this because it renders
- * `null` behind `:host { display: none }` and has no visible light-DOM
- * children of its own to project. `<met-tab>` is the opposite: its
+ * root (`options?.shadow ?? "open"` - there is no way to opt out), and
+ * once its first React commit drops the placeholder slots, the host's
+ * light-DOM children stop rendering. `<met-carousel-slide>` renders
+ * nothing itself, but its server-rendered fallback image must stay
+ * visible until the parent carousel takes over. `<met-tab>` is similar: its
  * light-DOM children - the server-rendered no-JS fallback heading, the
  * actual authored panel content (paragraphs, nested figures, MathJax/
  * KaTeX state) - ARE the entire point (TABS.md §5's "never React-render
