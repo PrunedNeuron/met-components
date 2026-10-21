@@ -1,20 +1,29 @@
 <?php
 
-// Polyfill for str_starts_with() (added to PHP core only in 8.0) - this
-// file's own typed properties below (private static ?array $manifest,
-// private static bool $loadAttempted) already require PHP 7.4 to parse
-// at all, so 7.4 - not a looser "PHP 7.x" - is the real floor this
-// polyfill extends runtime support down to. See docs/COMPATIBILITY.md
-// for the full PHP/DokuWiki version matrix. Moved here verbatim from the
-// original syntax.php (see that file's own former comment, preserved
-// below) since every syntax subcomponent (syntax/leaf.php, syntax/inline.php,
-// syntax/container.php) now needs it, not just one.
+// Polyfills for str_starts_with() and str_ends_with() (added to PHP core
+// only in 8.0) - this file's own typed properties below (private static
+// ?array $manifest, private static bool $loadAttempted) already require
+// PHP 7.4 to parse at all, so 7.4 - not a looser "PHP 7.x" - is the real
+// floor these polyfills extend runtime support down to. See
+// docs/COMPATIBILITY.md for the full PHP/DokuWiki version matrix. Every
+// syntax subcomponent (syntax/leaf.php, syntax/inline.php,
+// syntax/container.php) loads this file, so it is the one place they
+// need defining. DokuWiki itself does not provide them on releases that
+// still run on PHP 7.4 ("Jack Jackrum" and earlier). Both follow the
+// native functions exactly, including an empty needle matching any
+// haystack.
 if (!function_exists('str_starts_with')) {
     function str_starts_with($haystack, $needle) {
         // We use strncmp to safely and quickly compare the first N characters
         // (where N is the length of the needle) of the haystack.
         // A return value of 0 means the beginning of the haystack exactly matches the needle.
-        return (string)$needle !== '' && strncmp($haystack, $needle, strlen($needle)) === 0;
+        return strncmp((string)$haystack, (string)$needle, strlen((string)$needle)) === 0;
+    }
+}
+if (!function_exists('str_ends_with')) {
+    function str_ends_with($haystack, $needle) {
+        $needle = (string)$needle;
+        return $needle === '' || substr((string)$haystack, -strlen($needle)) === $needle;
     }
 }
 
