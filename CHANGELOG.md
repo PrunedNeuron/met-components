@@ -1,5 +1,12 @@
 # met-components
 
+## 2.2.1
+
+### Patch Changes
+
+- 0a3dde7: Fix the carousel's first-paint layout shift: before it upgrades, a carousel's fallback image now sits in the same centered, width-capped box as the enhanced carousel, stays visible whichever of `<met-carousel>`/`<met-carousel-slide>` upgrades first, and hands over to the enhanced image without a blank or fade-in frame.
+- dd8e850: Fix PHP 7.4 support: pages with figures (such as project pages) no longer fail with `Call to undefined function str_ends_with()`. The plugin now polyfills `str_ends_with()` alongside `str_starts_with()`, and the polyfills follow PHP 8's own results exactly.
+
 ## 2.2.0
 
 ### Minor Changes
