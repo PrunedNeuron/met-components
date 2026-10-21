@@ -5,13 +5,13 @@ import { expect, test } from "@playwright/test";
 /**
  * Image components before and across their upgrade, on the exact markup
  * the DokuWiki plugin emits (the docs golden, kept in sync with real
- * Mort/Jack output by test-docs-fixtures.php) and the real built CSS: the
+ * Jack Jackrum output by test-docs-fixtures.php) and the real built CSS: the
  * server-rendered `<img slot="met-fallback">` shows the image from the
  * first paint, and the upgraded component takes over without downloading
  * it again or exposing it twice.
  */
 const GOLDEN: Record<string, string> = JSON.parse(
-  readFileSync("tests/fixtures/docs/expected/mort.json", "utf8"),
+  readFileSync("tests/fixtures/docs/expected/jack.json", "utf8"),
 );
 
 function pageHtml(body: string): string {

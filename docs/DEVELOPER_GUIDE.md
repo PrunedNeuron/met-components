@@ -184,9 +184,8 @@ specifically of the thing that changed.
 
   ```bash
   pnpm run docs:fixtures:inputs
-  # with DokuWiki checkouts at Mort release-2026-07-14c (PHP 8.2+, no longer
-  # in CI) and the CI-pinned Jack Jackrum (see .github/workflows/ci.yml):
-  MET_UPDATE_GOLDEN=1 php dokuwiki-plugin/metcomponents/test-docs-fixtures.php /path/to/mort "$PWD/tests/fixtures/docs" mort
+  # with a DokuWiki checkout at the CI-pinned Jack Jackrum release, on PHP 7.4
+  # (see .github/workflows/ci.yml):
   MET_UPDATE_GOLDEN=1 php dokuwiki-plugin/metcomponents/test-docs-fixtures.php /path/to/jack "$PWD/tests/fixtures/docs" jack
   ```
 

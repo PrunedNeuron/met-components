@@ -9,16 +9,17 @@ import { parseDokuWiki } from "./parse";
 
 /**
  * Differential test: the browser-side compiler against REAL DokuWiki
- * output. The expected HTML is rendered by the actual plugin inside both
- * pinned DokuWiki releases (dokuwiki-plugin/metcomponents/test-docs-
- * fixtures.php, verified in CI's `php` job) and committed under
+ * output. The expected HTML is rendered by the actual plugin inside the
+ * pinned DokuWiki release production runs, "Jack Jackrum" (dokuwiki-
+ * plugin/metcomponents/test-docs-fixtures.php, verified in CI's `php`
+ * job) and committed under
  * tests/fixtures/docs/. Comparison is structural: both sides are parsed
  * into a DOM and canonicalized (see `canonicalize`), so only whitespace
  * that HTML rendering itself ignores is normalized.
  */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
 const FIXTURES = resolve(ROOT, "tests/fixtures/docs");
-const RELEASES = ["mort", "jack"] as const;
+const RELEASES = ["jack"] as const;
 
 const committedInputs = JSON.parse(
   readFileSync(resolve(FIXTURES, "inputs.json"), "utf8"),
@@ -74,14 +75,11 @@ describe("browser compiler matches real DokuWiki output", () => {
         return;
       }
       expect(result.unsupported).toEqual([]);
-      // Both DokuWiki releases must agree for anything the port supports.
-      const mort = canonicalOf(expected.mort[input.id] as string);
       const jack = canonicalOf(expected.jack[input.id] as string);
-      expect(jack).toEqual(mort);
       // Our side goes through the same HTML parser as the PHP side (so the
       // browser's implicit <tbody> etc. apply to both) - which also checks
       // that printHtml's escaping round-trips.
-      expect(canonicalOf(printHtml(result.nodes))).toEqual(mort);
+      expect(canonicalOf(printHtml(result.nodes))).toEqual(jack);
     });
   }
 });

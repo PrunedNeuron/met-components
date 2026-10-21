@@ -5,12 +5,12 @@ import { expect, test } from "@playwright/test";
 /**
  * `<met-tabs>`' first paint, before and across its upgrade, on the exact
  * markup the DokuWiki plugin emits (the docs golden, kept in sync with
- * real Mort/Jack output by test-docs-fixtures.php) and the real built CSS
+ * real Jack Jackrum output by test-docs-fixtures.php) and the real built CSS
  * bundle. The Tabs chunk is held back by the network route so the
  * pre-upgrade state can be inspected and compared with the enhanced one.
  */
 const GOLDEN: Record<string, string> = JSON.parse(
-  readFileSync("tests/fixtures/docs/expected/mort.json", "utf8"),
+  readFileSync("tests/fixtures/docs/expected/jack.json", "utf8"),
 );
 /** action.php's `<noscript>` head entry. */
 const NOSCRIPT = `<style>${readFileSync(
