@@ -253,12 +253,12 @@ release tags before any production ref moves:
 - Storybook build;
 - Chromium Playwright and accessibility tests;
 - PHP syntax checks;
-- the complete syntax/rendering regression suite against pinned real DokuWiki
-  Mort and Jack Jackrum installations.
+- the complete syntax/rendering regression suite against a pinned real
+  DokuWiki Jack Jackrum installation on PHP 7.4, matching production.
 
 A single aggregate `CI gate` status succeeds only when `frontend`, `browser`,
 and the complete `php` matrix succeed. The matrix job result is aggregate: a
-failure in either pinned DokuWiki variant makes `needs.php.result` fail. That
+failure in the pinned DokuWiki variant makes `needs.php.result` fail. That
 stable status context can then be required for `main` in the repository
 ruleset.
 

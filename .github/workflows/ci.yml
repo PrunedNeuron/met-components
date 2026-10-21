@@ -259,10 +259,6 @@ jobs:
       fail-fast: false
       matrix:
         dokuwiki:
-          - name: Mort
-            ref: release-2026-07-14c
-            sha: e674707568da10ecfdba47a1c21acccefd168ff9
-            fixtures: mort
           - name: Jack Jackrum
             ref: release-2023-04-04a
             sha: 871aaf69ac1868037618747e232aa177cf2225d8
@@ -275,7 +271,7 @@ jobs:
 
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.2'
+          php-version: '7.4'
           coverage: none
 
       - name: Check DokuWiki plugin PHP syntax

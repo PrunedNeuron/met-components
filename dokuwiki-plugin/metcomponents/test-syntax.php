@@ -89,6 +89,17 @@ chdir(DOKU_INC);
 require_once(DOKU_INC . 'inc/init.php');
 require_once(DOKU_PLUGIN . 'metcomponents/inc/component.php');
 
+// str_contains() is PHP 8.0+; only this test file uses it (the plugin
+// itself does not), so it is polyfilled here rather than in
+// inc/component.php, which polyfills the str_starts_with()/str_ends_with()
+// the plugin needs.
+if (!function_exists('str_contains')) {
+    function str_contains($haystack, $needle)
+    {
+        return $needle === '' || strpos((string) $haystack, (string) $needle) !== false;
+    }
+}
+
 $failures = 0;
 
 echo "generated component manifest\n";
@@ -892,6 +903,79 @@ assertHtml(
     [],
     false,
 );
+
+// Regression: v2.2.0 called str_ends_with() (PHP 8.0+) unguarded while
+// detecting a local image's size, so on PHP 7.4 every page with a figure
+// (e.g. project pages) died with "Call to undefined function
+// str_ends_with()". inc/component.php now polyfills it; this covers each
+// media URL form the detection accepts, inside a project page.
+$ownFetch = DOKU_URL . 'lib/exe/fetch.php?media=wiki:dokuwiki-128.png';
+assertHtml(
+    "a project page's figures get their intrinsic size from every local media URL form: /_media/, relative and subdirectory fetch.php, and this wiki's own absolute URL",
+    renderWiki("<met project>\n<met figure src=\"/_media/wiki:dokuwiki-128.png\"> <met figure src=\"lib/exe/fetch.php?media=wiki:dokuwiki-128.png\"> <met figure src=\"/wiki/lib/exe/fetch.php?media=wiki:dokuwiki-128.png\"> <met figure src=\"$ownFetch\">\n</met>"),
+    [
+        '<met-project>',
+        '<met-figure src="/_media/wiki:dokuwiki-128.png" intrinsic-width="128" intrinsic-height="128"><img slot="met-fallback" src="/_media/wiki:dokuwiki-128.png" alt="" width="128" height="128"',
+        '<met-figure src="lib/exe/fetch.php?media=wiki:dokuwiki-128.png" intrinsic-width="128" intrinsic-height="128">',
+        '<met-figure src="/wiki/lib/exe/fetch.php?media=wiki:dokuwiki-128.png" intrinsic-width="128" intrinsic-height="128">',
+        '<met-figure src="' . hsc($ownFetch) . '" intrinsic-width="128" intrinsic-height="128">',
+    ],
+    [],
+    false,
+);
+assertHtml(
+    'a path merely resembling fetch.php, a missing media file, or an SVG gets no intrinsic size',
+    renderWiki('<met figure src="/lib/exe/fetch.phpx?media=wiki:dokuwiki-128.png"> <met figure src="/lib/exe/notfetch.php?media=wiki:dokuwiki-128.png"> <met figure src="/lib/exe/fetch.php?media=wiki:metcomponents-missing.png"> <met figure src="/_media/wiki:dokuwiki.svg">'),
+    [
+        '<met-figure src="/lib/exe/fetch.phpx?media=wiki:dokuwiki-128.png"><img',
+        '<met-figure src="/lib/exe/notfetch.php?media=wiki:dokuwiki-128.png"><img',
+        '<met-figure src="/lib/exe/fetch.php?media=wiki:metcomponents-missing.png"><img',
+        '<met-figure src="/_media/wiki:dokuwiki.svg"><img',
+    ],
+    ['intrinsic-width'],
+    false,
+);
+
+echo "\nPHP 7.4 compatibility (polyfilled PHP 8.0 string functions)\n";
+
+// On PHP 8 these are the native functions; on PHP 7.4 they are the
+// polyfills from inc/component.php (and str_contains() from above) - both
+// must give exactly the native results.
+$stringFunctionCases = [
+    ['str_starts_with', 'onclick', 'on', true],
+    ['str_starts_with', 'Onclick', 'on', false],
+    ['str_starts_with', 'o', 'on', false],
+    ['str_starts_with', 'on', 'on', true],
+    ['str_starts_with', 'anything', '', true],
+    ['str_starts_with', '', '', true],
+    ['str_starts_with', '', 'a', false],
+    ['str_starts_with', "\u{00e9}t\u{00e9}", "\u{00e9}", true],
+    ['str_ends_with', '/wiki/lib/exe/fetch.php', '/lib/exe/fetch.php', true],
+    ['str_ends_with', '/lib/exe/fetch.php', '/lib/exe/fetch.php', true],
+    ['str_ends_with', 'lib/exe/fetch.php', '/lib/exe/fetch.php', false],
+    ['str_ends_with', '/lib/exe/fetch.phpx', '/lib/exe/fetch.php', false],
+    ['str_ends_with', 'anything', '', true],
+    ['str_ends_with', '', '', true],
+    ['str_ends_with', '', 'a', false],
+    ['str_ends_with', "caf\u{00e9}", "\u{00e9}", true],
+    ['str_contains', 'max-age=31536000, immutable', 'immutable', true],
+    ['str_contains', 'no-cache', 'immutable', false],
+    ['str_contains', 'anything', '', true],
+    ['str_contains', '', '', true],
+    ['str_contains', '', 'a', false],
+];
+$stringFunctionProblems = [];
+foreach ($stringFunctionCases as [$function, $haystack, $needle, $expected]) {
+    if ($function($haystack, $needle) !== $expected) {
+        $stringFunctionProblems[] = "$function(" . json_encode($haystack) . ', ' . json_encode($needle) . ') !== ' . json_encode($expected);
+    }
+}
+if ($stringFunctionProblems === []) {
+    echo '  PASS  str_starts_with()/str_ends_with()/str_contains() match PHP 8.0 semantics on PHP ' . PHP_VERSION . "\n";
+} else {
+    $failures++;
+    echo '  FAIL  str_starts_with()/str_ends_with()/str_contains() match PHP 8.0 semantics on PHP ' . PHP_VERSION . ': ' . implode('; ', $stringFunctionProblems) . "\n";
+}
 
 echo "\n<met-tabs> pre-upgrade tab strip (annotateTabsPreviews)\n";
 
