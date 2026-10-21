@@ -11,11 +11,10 @@ export type TabProps = {
 // React component here - there is no `Tab` function to export.
 //
 // `defineMetElement.ts`'s constructor UNCONDITIONALLY attaches a shadow
-// root (`options?.shadow ?? "open"` - there is no way to opt out). Every
-// other "headless" component this project ships (e.g. `CarouselSlide`,
-// see that file's own header comment) gets away with this because it
-// renders nothing and has no visible light-DOM children of its own to
-// project - its shadow root simply has no `<slot>`, and nothing is lost.
+// root (`options?.shadow ?? "open"` - there is no way to opt out). A
+// "headless" component with no visible light-DOM children of its own
+// could get away with this - its shadow root simply has no `<slot>`, and
+// nothing is lost.
 //
 // `<met-tab>` is the opposite: its light-DOM children (the server-
 // rendered fallback heading, the actual authored panel content -

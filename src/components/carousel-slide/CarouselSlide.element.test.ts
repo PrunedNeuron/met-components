@@ -1,14 +1,16 @@
-import { waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import "./CarouselSlide.element";
 
 describe("<met-carousel-slide> custom element (real attribute path)", () => {
-  it("is registered, headless, and renders no shadow content", async () => {
+  it("is registered as a light element that leaves its fallback image rendered", () => {
     expect(customElements.get("met-carousel-slide")).toBeDefined();
     const el = document.createElement("met-carousel-slide");
+    el.innerHTML = '<img slot="met-fallback" src="a.png" alt="A">';
     document.body.appendChild(el);
-    // Only the pre-commit placeholder slot, gone once React has committed.
-    await waitFor(() => expect(el.shadowRoot?.childNodes.length).toBe(0));
+    // No shadow root to take the fallback image out of the rendered tree
+    // before the parent <met-carousel> upgrades.
+    expect(el.shadowRoot).toBeNull();
+    expect(el.querySelector('img[slot="met-fallback"]')).not.toBeNull();
     document.body.removeChild(el);
   });
 

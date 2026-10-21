@@ -92,6 +92,16 @@ function buildImage(
   if (options.eagerLoad) {
     img.fetchPriority = options.isInitiallyActive ? "high" : "auto";
     setImageSource(img, slide);
+    // Already fully available - typically the server-rendered fallback
+    // image this replaces, still on screen. Fading in from transparent
+    // would blank the handoff for nothing, so show it at once instead,
+    // decoded synchronously so its first painted frame is a complete one.
+    // Anything else (still loading, a srcset still selecting) takes the
+    // gated reveal below.
+    if (img.complete && img.naturalWidth > 0) {
+      img.decoding = "sync";
+      img.classList.remove(IMAGE_LOADING_CLASS);
+    }
   } else {
     // Deliberately NOT setting img.src at all yet - see
     // activateCarouselSlideImage's own comment. dataset (not a plain JS
