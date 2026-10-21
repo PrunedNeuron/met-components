@@ -239,7 +239,7 @@ The CI workflow runs for pull requests, development pushes,
 The release-candidate path must execute the same real validation used for
 release tags before any production ref moves:
 
-- release/branch invariant checks;
+- release/branch invariant checks (`scripts/ci/verify-release-invariants.sh`);
 - frozen dependency installation;
 - generated plugin metadata validation;
 - generated-source drift checks;
@@ -256,11 +256,11 @@ release tags before any production ref moves:
 - the complete syntax/rendering regression suite against a pinned real
   DokuWiki Jack Jackrum installation on PHP 7.4, matching production.
 
-A single aggregate `CI gate` status succeeds only when `frontend`, `browser`,
-and the complete `php` matrix succeed. The matrix job result is aggregate: a
-failure in the pinned DokuWiki variant makes `needs.php.result` fail. That
-stable status context can then be required for `main` in the repository
-ruleset.
+A single aggregate `CI gate` status succeeds only when every job it needs —
+`frontend`, every `browser` shard (a matrix result is aggregate: one failed
+shard fails `needs.browser.result`), and `php` — succeeded; a skipped or
+cancelled job fails it too. That stable status context can then be required
+for `main` in the repository ruleset.
 
 For tag runs, CI packages exactly:
 
