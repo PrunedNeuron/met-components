@@ -8,6 +8,7 @@
     "dist",
     "dokuwiki-plugin/metcomponents/dist",
     "storybook-static",
+    "test-results/**",
     "pnpm-lock.yaml",
     "CHANGELOG.md",
     ".changeset/*.md",
