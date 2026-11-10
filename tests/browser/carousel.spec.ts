@@ -77,7 +77,7 @@ test.describe("met-carousel", () => {
 
     for (const sample of samples) {
       expect(sample.outsideSlide).toBe(true);
-      expect(sample.backdropFilter).toContain("blur(");
+      expect(sample.backdropFilter).toContain("blur(2px)");
       for (const opacity of sample.ancestorOpacities) {
         expect(Number.parseFloat(opacity)).toBeCloseTo(1, 5);
       }
@@ -164,7 +164,41 @@ test.describe("met-carousel", () => {
     const backdropFilter = await caption.evaluate(
       (el) => getComputedStyle(el).backdropFilter,
     );
-    expect(backdropFilter).toContain("blur(");
+    // The default is a deliberately light 2px frost (see Carousel.css's
+    // own comment on --met-carousel-glass-blur), not the legacy 20px.
+    expect(backdropFilter).toContain("blur(2px)");
+    expect(backdropFilter).toContain("saturate(1.6)");
+  });
+
+  test("--met-carousel-glass-blur still overrides the caption's blur per instance, and the Tray tier keeps no backdrop-filter at all", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/carousel.html");
+    const carousel = page.locator("met-carousel#carousel");
+    const caption = carousel.locator(".met-carousel__caption");
+    const backdropFilter = () =>
+      caption.evaluate((el) => getComputedStyle(el).backdropFilter);
+
+    // Set on the host element, the way a page author would - the
+    // inline declaration outranks :host's own default.
+    await carousel.evaluate((el) =>
+      (el as HTMLElement).style.setProperty("--met-carousel-glass-blur", "9px"),
+    );
+    await expect.poll(backdropFilter).toContain("blur(9px)");
+    // Only the targeted instance changes.
+    const otherBackdropFilter = await page
+      .locator("met-carousel#carousel-autoplay .met-carousel__caption")
+      .evaluate((el) => getComputedStyle(el).backdropFilter);
+    expect(otherBackdropFilter).toContain("blur(2px)");
+
+    // Tray tier (<640px container width): the caption leaves the image
+    // entirely, so it carries no backdrop-filter - override or not.
+    await carousel.evaluate((el) => {
+      (el as HTMLElement).style.width = "360px";
+    });
+    await expect(caption).toHaveCSS("position", "static");
+    await expect.poll(backdropFilter).toBe("none");
   });
 
   test("navigating past either end wraps around instead of stopping - true infinite loop, both directions", async ({

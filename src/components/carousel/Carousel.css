@@ -5,10 +5,12 @@
  * incorrect pass on this branch mistakenly ported instead - see git
  * history for that correction). Every pixel-relevant value below (8px
  * frame radius, #e8e8e8 background, the fluid `clamp()` slide height,
- * the bottom-only scrim, the white glass caption's blur/saturation, the
+ * the bottom-only scrim, the white glass caption's saturation, the
  * balanced-width caption sizing, the CTA pill, the glass nav circles,
  * and the blue/gray dynamic-bullet pagination) comes directly from that
- * source, merely namespaced under `--met-carousel-*` (Swiper's OWN
+ * source - except the caption's backdrop blur, deliberately reduced from
+ * the legacy 20px (see `--met-carousel-glass-blur` on :host) - merely
+ * namespaced under `--met-carousel-*` (Swiper's OWN
  * `--swiper-pagination-*` custom properties are kept under their real
  * names - that's Swiper's own contract, not this component's to rename)
  * and scoped to this Shadow DOM. Loaded via the project's existing
@@ -90,11 +92,14 @@
   --met-carousel-cap-dur: 0.55s;
   --met-carousel-cap-enter-y: 16px;
 
-  /* Caption glass - unchanged from the ported legacy design. */
+  /* Caption glass - from the ported legacy design, except the blur. */
   --met-carousel-glass-tint: 255 255 255;
   --met-carousel-glass-a1: 0.12;
   --met-carousel-glass-a2: 0.05;
-  --met-carousel-glass-blur: 20px;
+  /* Intentionally 2px, not the legacy 20px: a light frost keeps the
+     image detail behind the caption (scientific figures especially)
+     legible. Override per instance to restore a stronger blur. */
+  --met-carousel-glass-blur: 2px;
   --met-carousel-glass-sat: 160%;
   --met-carousel-glass-border-alpha: 0;
   --met-carousel-glass-rim-alpha: 0;
