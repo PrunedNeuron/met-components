@@ -1,5 +1,11 @@
 # met-components
 
+## 2.2.2
+
+### Patch Changes
+
+- 09ffd0f: Reduce the carousel caption's default backdrop blur from 20px to 2px, so image detail behind the caption (scientific figures especially) stays legible. The caption's tint, saturation, shadow and layout are unchanged, and `--met-carousel-glass-blur` still overrides it per carousel.
+
 ## 2.2.1
 
 ### Patch Changes
