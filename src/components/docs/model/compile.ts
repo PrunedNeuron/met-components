@@ -1087,8 +1087,7 @@ function fallbackImage(
 
 /**
  * inc/component.php fallbackImageAndText(): fallbackImage() then
- * fallbackText(), with the image's alt left to an explicit `alt` (else
- * `""`) when the text block already says the caption/title.
+ * fallbackText(); the image keeps its caption/title-derived alt.
  */
 function fallbackImageAndText(
   name: string,
@@ -1097,13 +1096,10 @@ function fallbackImageAndText(
   withSrcset = true,
   hasBodyCaption = false,
 ): HElement[] {
-  const text = fallbackText(name, attrs, hasBodyCaption);
-  let imgAttrs = attrs;
-  if (text.length > 0) {
-    const { title: _title, caption: _caption, ...rest } = attrs;
-    imgAttrs = rest;
-  }
-  return [...fallbackImage(imgAttrs, srcAttr, withSrcset), ...text];
+  return [
+    ...fallbackImage(attrs, srcAttr, withSrcset),
+    ...fallbackText(name, attrs, hasBodyCaption),
+  ];
 }
 
 /**

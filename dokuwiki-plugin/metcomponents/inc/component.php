@@ -924,10 +924,10 @@ final class metcomponents_component_manifest
     }
 
     /**
-     * fallbackImage() followed by fallbackText(). When there is a text
-     * block, the image's alt falls back to `""` rather than to the
-     * caption/title the block already says - only an explicit `alt` is
-     * kept - so the same words are never announced twice.
+     * fallbackImage() followed by fallbackText(). The image keeps its own
+     * caption/title-derived alt: the text block is hidden while scripts
+     * run, so if the loader itself never executes (blocked, failed) the
+     * alt is the image's only description.
      *
      * @param array<string, string> $attrs
      */
@@ -938,11 +938,8 @@ final class metcomponents_component_manifest
         bool $withSrcset = true,
         bool $hasBodyCaption = false
     ): string {
-        $text = self::fallbackText($name, $attrs, $hasBodyCaption);
-        if ($text !== '') {
-            unset($attrs['title'], $attrs['caption']);
-        }
-        return self::fallbackImage($attrs, $srcAttr, $withSrcset) . $text;
+        return self::fallbackImage($attrs, $srcAttr, $withSrcset)
+            . self::fallbackText($name, $attrs, $hasBodyCaption);
     }
 
     /**

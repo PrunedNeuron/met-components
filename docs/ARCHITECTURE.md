@@ -1070,8 +1070,10 @@ see §5's invariants):
   styling, with a carousel as a scroll-snapping strip of every slide. When a
   chunk finally fails to load, `bootstrap.ts` marks the elements
   `data-met-unenhanced` and the block becomes screen-reader text that is
-  shown while it holds focus. Where it repeats a caption/title, the fallback
-  `<img>` keeps only an explicit `alt`. Known limits: after the upgrade, only the
+  shown while it holds focus. The fallback `<img>` keeps its caption/title
+  alt: if the loader never executes at all (blocked, failed before
+  `bootstrap.ts` runs), nothing marks the element and the text stays hidden,
+  so the alt is then the image's only description. Known limits: after the upgrade, only the
   active carousel slide's caption is in the rendered (flattened) DOM; the
   other slides' text and links are in the HTML only. Rich caption formatting
   and math become plain text in the fallback. A lightbox made the default by
