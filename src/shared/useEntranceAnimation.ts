@@ -73,11 +73,16 @@ function owner(el: HTMLElement): Element {
  * Whether `el` is on screen while its component already showed content
  * there before upgrading (server-rendered children such as a figure's
  * fallback image, card sections or a table) - hiding it now would make
- * visible content flash out and back in.
+ * visible content flash out and back in. The server-rendered text block
+ * (`[data-met-fallback-text]`, see fallbackText() in component.php) is
+ * never shown while JavaScript runs, so it does not count.
  */
 function alreadyShowing(el: HTMLElement): boolean {
   const host = owner(el);
-  if (host.children.length === 0) return false;
+  const showsContent = Array.from(host.children).some(
+    (child) => !child.hasAttribute("data-met-fallback-text"),
+  );
+  if (!showsContent) return false;
   const r = el.getBoundingClientRect();
   return (
     r.width > 0 &&

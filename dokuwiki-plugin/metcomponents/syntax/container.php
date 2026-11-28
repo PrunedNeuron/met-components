@@ -363,9 +363,12 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
             }
             $renderer->doc .= '<' . $tag . $safeAttrs . '>';
             if ($name === 'card') {
-                // The card's image, shown before the card upgrades - see
-                // metcomponents_component_manifest::fallbackImage().
-                $renderer->doc .= metcomponents_component_manifest::fallbackImage(
+                // The card's image, shown before the card upgrades, and
+                // its heading/link as page HTML - see
+                // metcomponents_component_manifest::fallbackImage() and
+                // fallbackText().
+                $renderer->doc .= metcomponents_component_manifest::fallbackImageAndText(
+                    'card',
                     metcomponents_component_manifest::parseAttrs($data['attrs']),
                     'image',
                     false,

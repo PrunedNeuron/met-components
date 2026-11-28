@@ -225,9 +225,10 @@ class syntax_plugin_metcomponents_rich extends SyntaxPlugin
         $safeAttrs = metcomponents_component_manifest::buildSafeAttrString($data['name'], $attrs);
 
         // A carousel slide's image, shown before the carousel upgrades
-        // (fallback.css shows the first slide's only).
+        // (fallback.css shows the first slide's only), and its title,
+        // caption and link as page HTML (fallbackText()).
         $fallback = $data['name'] === 'carousel-slide'
-            ? metcomponents_component_manifest::fallbackImage($attrs)
+            ? metcomponents_component_manifest::fallbackImageAndText('carousel-slide', $attrs)
             : '';
         $renderer->doc .= '<' . $tag . $safeAttrs . '>' . $fallback . '</' . $tag . '>';
         return true;

@@ -367,6 +367,59 @@ met-card > img[slot="met-fallback"] {
   object-fit: cover;
 }
 
+/* ---- Text and links before the upgrade ----
+   The plugin also writes what a card, carousel slide or figure says and
+   links to - heading, caption, `<a href>` - as plain light-DOM HTML
+   (`[data-met-fallback-text]`, component.php fallbackText()), so it is in
+   the page's HTML for crawlers and for readers without JavaScript. The
+   upgraded component renders the same text itself and leaves this block
+   unassigned, so while JavaScript runs it is never shown: hidden from the
+   first paint, it changes nothing on screen, shifts no layout and leaves
+   no invisible focusable link behind. noscript-content.css shows it when
+   JavaScript is off. */
+[data-met-fallback-text] {
+  display: none;
+}
+
+/* A component whose code could not be loaded at all (bootstrap.ts marks
+   it `data-met-unenhanced`) keeps its visual fallback as it is, but its
+   text and links become available again to screen readers, and to
+   keyboard users, who see the block while it holds focus - showing it
+   permanently this late would shift the page. */
+[data-met-unenhanced] :has(> [data-met-fallback-text]),
+[data-met-unenhanced]:has(> [data-met-fallback-text]) {
+  position: relative;
+}
+[data-met-unenhanced] [data-met-fallback-text] {
+  display: block;
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+[data-met-unenhanced] [data-met-fallback-text]:focus-within {
+  inset: auto 0 0;
+  z-index: 1;
+  inline-size: auto;
+  block-size: auto;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+  color: #17171a;
+  background: #fff;
+  box-shadow: 0 -1px 0 rgb(0 0 0 / 0.08);
+}
+[data-met-unenhanced] [data-met-fallback-text] > * {
+  margin: 0;
+  font-size: inherit;
+}
+
 /* Display math is a centered block with its own margins once typeset
    (Math.css .met-math--display). Reserving that box before the upgrade -
    with about the height of a one-line formula holding a fraction; real

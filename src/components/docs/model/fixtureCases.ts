@@ -395,6 +395,21 @@ export const FIXTURE_CASES: FixtureCase[] = [
       "<met table>\nstray\n<met table-body>\n<met table-row>\n<met table-cell>x</met>\n</met>\n</met>\n</met>",
   },
   {
+    id: "fallback-text-card",
+    markup:
+      '<met card-grid>\n<met card title="Project <A> & B" subtitle="2021 - 2024" href="https://example.org/p?a=1&b=2" heading-level="2" image="i.png" alt="Radar">\n<met card-section variant="metadata" label="Host <institute>">\nBonn\n</met>\n</met>\n<met card subtitle="Sub" href="/p">\n</met>\n<met card image="i.png" alt="Alt" href="/q">\n</met>\n<met card image="i.png" decorative href="/r">\n</met>\n<met card title="X" href="javascript:alert(1)" heading-level="9">\n</met>\n</met>',
+  },
+  {
+    id: "fallback-text-carousel",
+    markup:
+      '<met carousel>\n<met carousel-slide src="a.png" title="<em>One</em>" href="/one" action-label="Read" target="_blank">\nA <strong>rich</strong> caption\n</met>\n<met carousel-slide src="b.png" alt="B" title="Two" caption="C" href="/two"></met>\n<met carousel-slide src="c.png" title="Three" href="javascript:alert(1)"></met>\n</met>',
+  },
+  {
+    id: "fallback-text-figure",
+    markup:
+      '<met figure src="a.png" title="Figure 1" caption="Radar <b>loop</b>" href="/radar"> <met figure src="b.png" alt="Only alt" href="/b"> <met figure src="c.png" title="T" caption-style="badge" caption="C"> <met figure src="d.png" title="Fig" href="/d">Body caption.</met> <met figure src="e.png" title="E" href="/e" lightbox> <met figure src="f.png" title="F" href="/f" click-action="lightbox"> <met figure src="g.png" title="G" href="/g" lightbox="false">',
+  },
+  {
     id: "table-in-figure-grid",
     markup:
       "<met figure-grid>\n<met table>\n<met table-body>\n<met table-row>\n<met table-cell>x</met>\n</met>\n</met>\n</met>\n</met>",

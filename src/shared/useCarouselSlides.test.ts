@@ -75,6 +75,25 @@ describe("useCarouselSlides", () => {
     expect(host.querySelectorAll('img[slot="met-fallback"]')).toHaveLength(2);
   });
 
+  it("never mistakes the plugin's server-rendered fallback text for a body caption", () => {
+    const { host, shadow } = makeShadowHost();
+    const fallback =
+      '<img slot="met-fallback" src="a.png" alt="" loading="lazy" decoding="async">' +
+      '<div slot="met-fallback" data-met-fallback-text><h3>T</h3><p>Attribute caption</p><a href="/x">More Information</a></div>';
+    addSlide(host, {
+      src: "a.png",
+      title: "T",
+      caption: "Attribute caption",
+      href: "/x",
+    }).innerHTML = fallback;
+
+    const { result } = renderHook(() => useCarouselSlides(shadow));
+
+    expect(result.current[0]?.caption).toBe("Attribute caption");
+    expect(result.current[0]?.title).toBe("T");
+    expect(host.querySelector("[data-met-fallback-text]")).not.toBeNull();
+  });
+
   it("ignores non-carousel-slide light-DOM children", () => {
     const { host, shadow } = makeShadowHost();
     addSlide(host, { src: "a.png" });
