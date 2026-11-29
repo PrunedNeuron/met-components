@@ -32,3 +32,23 @@ export const AtMobile430: Story = exampleStory("project", "article", {
 export const AtMobile393: Story = exampleStory("project", "article", {
   decorators: [atWidth(393)],
 });
+
+// ---- Layouts, variants and unit-aware max-width ----
+export const HeroLayout: Story = exampleStory("project", "hero");
+export const SplitLayout: Story = exampleStory("project", "split");
+/** Below ~44rem of card width the split title stacks above the content. */
+export const SplitLayoutAtMobile393: Story = exampleStory("project", "split", {
+  name: "Split layout at 393px",
+  decorators: [atWidth(393)],
+});
+export const HeroLayoutAtMobile393: Story = exampleStory("project", "hero", {
+  name: "Hero layout at 393px",
+  decorators: [atWidth(393)],
+});
+export const CenteredLayout: Story = exampleStory("project", "centered");
+export const StackLayout: Story = exampleStory("project", "stack");
+export const GlassVariant: Story = exampleStory("project", "glass");
+export const MaxWidthWithUnits: Story = exampleStory(
+  "project",
+  "percent-width",
+);

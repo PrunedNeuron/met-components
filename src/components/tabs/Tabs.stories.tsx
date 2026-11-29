@@ -52,3 +52,63 @@ export const KeyboardSwitching: Story = exampleStory("tabs", "corsipp", {
     await expect(panel?.hidden).toBe(false);
   },
 });
+
+// ---- Modern variants and strip options ----
+export const Segmented: Story = exampleStory("tabs", "segmented");
+/** The segmented track at phone width: it scrolls rather than wrapping. */
+export const SegmentedAtMobile360: Story = exampleStory("tabs", "segmented", {
+  name: "Segmented control at 360px",
+  decorators: [atWidth(360)],
+});
+export const Enclosed: Story = exampleStory("tabs", "enclosed");
+export const SolidWithAccent: Story = exampleStory("tabs", "solid-accent");
+export const OverlineNoDivider: Story = exampleStory("tabs", "overline");
+export const Glass: Story = exampleStory("tabs", "glass");
+export const BadgesAndHints: Story = exampleStory("tabs", "badges");
+export const StickyNavigation: Story = exampleStory("tabs", "sticky");
+export const TransitionBlur: Story = exampleStory("tabs", "transition-blur");
+
+/** A badge is part of the tab's accessible name; a hint is its description. */
+export const BadgeAccessibleName: Story = exampleStory("tabs", "badges", {
+  name: "Badge in the accessible name",
+  play: async ({ canvasElement }) => {
+    const tabs = await waitFor(() => {
+      const el = canvasElement.querySelector("met-tabs");
+      if (!el?.shadowRoot?.querySelector("[role='tab']"))
+        throw new Error("not upgraded");
+      return el;
+    });
+    const first = tabs.shadowRoot?.querySelector<HTMLElement>("[role='tab']");
+    await expect(first?.textContent).toBe("Papers12");
+    await expect(first?.getAttribute("aria-description")).toBe(
+      "Peer-reviewed journal articles",
+    );
+  },
+});
+
+/** The default slide follows the direction of travel: forward, then back. */
+export const DirectionalSlide: Story = exampleStory("tabs", "segmented", {
+  name: "Directional slide",
+  play: async ({ canvasElement }) => {
+    const tabs = await waitFor(() => {
+      const el = canvasElement.querySelector("met-tabs");
+      if (!el?.shadowRoot?.querySelector("[role='tab']"))
+        throw new Error("not upgraded");
+      return el;
+    });
+    const wrapper = () =>
+      tabs.shadowRoot?.querySelector(".met-tabs__wrapper") ?? null;
+    const buttons = () =>
+      Array.from(
+        tabs.shadowRoot?.querySelectorAll<HTMLElement>("[role='tab']") ?? [],
+      );
+    await userEvent.click(buttons()[2] as HTMLElement);
+    await waitFor(() =>
+      expect(wrapper()?.getAttribute("data-direction")).toBe("forward"),
+    );
+    await userEvent.click(buttons()[0] as HTMLElement);
+    await waitFor(() =>
+      expect(wrapper()?.getAttribute("data-direction")).toBe("backward"),
+    );
+  },
+});

@@ -4,6 +4,7 @@ import {
   ApiReference,
   ComponentHeader,
   Composition,
+  Example,
   Playground,
   QuickStart,
   Related,
@@ -30,6 +31,33 @@ heading.
 
 <QuickStart name="tab" />
 
+## Examples
+
+### Ignored vs. disabled
+
+Two ways to take a tab out of use:
+
+- `disabled` keeps the tab **visible but greyed out** - readers see it
+  exists (e.g. "2026 (pending)") but cannot open it.
+- `ignored` leaves the tab **out completely**, as if it were not written -
+  no button, no panel, and on DokuWiki nothing in the page HTML at all, so
+  search engines never see it. Use it to park a draft or retired tab
+  without deleting its content; remove `ignored` to bring it back. (The
+  native `hidden` attribute is not used for this - `<met tabs>` already
+  sets it on every inactive panel.)
+
+<Example of="tab/ignored-vs-disabled" />
+
+### Badge and hint
+
+A `badge` adds a short count or status after the tab's label - `badge="7"`,
+`badge="New"` - styled as a small chip that follows the active/inactive
+colors of every variant. A `hint` becomes the tab button's tooltip and
+accessible description. Both affect only the tab button: the panel and its
+no-JavaScript heading are unchanged.
+
+<Example of="tab/badge-hint" />
+
 ## Composition
 
 <Composition name="tab" />
@@ -41,7 +69,10 @@ heading.
 ## Accessibility
 
 The panel is labelled by its tab button; `disabled` removes the tab from
-keyboard navigation and announces it as disabled.
+keyboard navigation and announces it as disabled. An `ignored` tab is not
+in the page at all, so assistive technology never encounters it. A `badge` is read as part
+of the button's name ("Open 7"); a `hint` is announced as its description
+and is never the only place essential information appears.
 
 ## Related
 

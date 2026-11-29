@@ -56,7 +56,7 @@ async function projectCardGeometry(page: Page): Promise<{
 
 // Every geometry assertion in this file measures exact pixel positions
 // immediately after navigation, with no wait for Tabs' own default
-// `transition="fade-up"` panel-entrance animation (translateY(4px) -> 0
+// `transition="slide"` panel-entrance animation (translateX(±4px) -> 0
 // over ~220ms) to settle - a real, confirmed flake on CI's slower/
 // differently-timed browser (caught a panel still ~3.6px into that
 // transform, not a product bug). `prefers-reduced-motion: reduce`

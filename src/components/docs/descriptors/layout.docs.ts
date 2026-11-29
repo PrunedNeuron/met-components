@@ -35,8 +35,24 @@ export const tabsDocs: ComponentDocDescriptor = {
   summary:
     "Organizes long page content - report years, methods and results - into accessible tab panels that stay a readable document without JavaScript.",
   related: ["tab", "project", "text"],
+  controls: { accent: { type: "color" } },
   presets: [
     { id: "corsipp", title: "Project reports", markup: CORSIPP_TABS },
+    {
+      id: "segmented",
+      title: "Segmented control",
+      markup: `<met tabs label="Data products" variant="segmented" align="center">
+<met tab id="seg-level1" label="Level 1">
+Calibrated radar moments at native resolution.
+</met>
+<met tab id="seg-level2" label="Level 2">
+Hydrometeor classification and riming fraction.
+</met>
+<met tab id="seg-level3" label="Level 3">
+Gridded, quality-controlled seasonal composites.
+</met>
+</met>`,
+    },
     {
       id: "underline",
       title: "Underline, filled",
@@ -117,6 +133,132 @@ A deepening low crossed the North Sea on 12 January.
 </met>`,
     },
     {
+      id: "enclosed",
+      title: "Enclosed (folder) tabs",
+      description:
+        "The open tab joins the panel below it, like a folder or browser tab - a familiar look for dense reference pages.",
+      markup: `<met tabs label="Instrument specifications" variant="enclosed">
+<met tab id="enc-radar" label="Cloud radar">
+94 GHz FMCW Doppler radar, 30 m range resolution, 2 s temporal resolution.
+</met>
+<met tab id="enc-lidar" label="Lidar">
+Polarization lidar at 532 nm with a depolarization channel.
+</met>
+<met tab id="enc-mrr" label="Micro rain radar">
+24 GHz vertically pointing profiler for precipitation.
+</met>
+</met>`,
+    },
+    {
+      id: "solid-accent",
+      title: "Solid tabs with a custom accent",
+      description:
+        '`variant="solid"` fills the active tab; `accent` recolors only this tab strip (here teal), deriving accessible shades for text, fill and focus ring.',
+      markup: `<met tabs label="Campaign sites" variant="solid" accent="#0f766e">
+<met tab id="sol-alps" label="Alps">
+Schneefernerhaus, 2650 m above sea level.
+</met>
+<met tab id="sol-rockies" label="Rocky Mountains">
+Gothic, Colorado, in the East River watershed.
+</met>
+<met tab id="sol-arctic" label="Arctic">
+Ny-Ålesund, Svalbard.
+</met>
+</met>`,
+    },
+    {
+      id: "overline",
+      title: "Overline indicator, no divider",
+      description:
+        'An accent bar on the active tab\'s top edge, with `divider="false"` for a lighter strip.',
+      markup: `<met tabs label="Analysis steps" variant="overline" divider="false">
+<met tab id="ovl-collect" label="Collect">
+Gather radar, lidar and in-situ observations.
+</met>
+<met tab id="ovl-match" label="Match">
+Co-locate the measurements in time and height.
+</met>
+<met tab id="ovl-retrieve" label="Retrieve">
+Estimate riming fraction and particle size distribution.
+</met>
+</met>`,
+    },
+    {
+      id: "glass",
+      title: "Glass tabs on a tinted surface",
+      description:
+        "A frosted, translucent track - most effective over a tinted, gradient or image background, such as a tinted project card.",
+      markup: `<met project variant="tinted" layout="box" padding="md">
+<met tabs label="Seasons" variant="glass" align="center">
+<met tab id="gls-winter" label="Winter">
+Riming and secondary ice production dominate.
+</met>
+<met tab id="gls-spring" label="Spring">
+Melting layers and mixed-phase showers.
+</met>
+</met>
+</met>`,
+    },
+    {
+      id: "badges",
+      title: "Badges and hints",
+      description:
+        "A `badge` adds a small chip after a tab's label (it is read as part of the tab's name); a `hint` becomes the tab's tooltip and accessible description.",
+      markup: `<met tabs label="Publications" size="lg">
+<met tab id="bdg-papers" label="Papers" badge="12" hint="Peer-reviewed journal articles">
+Twelve peer-reviewed articles since 2021.
+</met>
+<met tab id="bdg-data" label="Datasets" badge="4">
+Four datasets published with DOIs.
+</met>
+<met tab id="bdg-talks" label="Talks" badge="New" hint="Added this month">
+Conference presentations and invited talks.
+</met>
+</met>`,
+    },
+    {
+      id: "sticky",
+      title: "Sticky navigation for long panels",
+      description:
+        "`sticky` pins the tab strip to the top of the viewport while a long panel scrolls; offset it below a fixed header with `--met-tabs-sticky-top`.",
+      height: 360,
+      markup: `<met tabs label="Final report" sticky>
+<met tab id="stk-report" label="Report">
+==== 1. Introduction ====
+Snowfall plays an important role in the Earth's water cycle, especially in orographically complex regions.
+
+==== 2. Methods ====
+Polarimetric radar variables like the specific differential phase reveal fingerprints of dendritic growth.
+
+==== 3. Results ====
+Riming rates differ systematically between synoptic regimes and are linked to orographic lifting.
+
+==== 4. Conclusions ====
+Combining in-situ imaging with radar retrievals closes the observational gap in complex terrain.
+</met>
+<met tab id="stk-appendix" label="Appendix">
+Instrument calibration details.
+</met>
+</met>`,
+    },
+    {
+      id: "transition-blur",
+      title: "Transition: blur",
+      description:
+        "Panels enter with the default directional `slide`, or with `fade`, `fade-up`, `scale`, `blur` or `none`. Switch tabs to see `blur`; reduced-motion settings always disable the animation.",
+      markup: `<met tabs label="Transition demo" transition="blur" variant="pill">
+<met tab id="trn-one" label="One">
+The first panel.
+</met>
+<met tab id="trn-two" label="Two">
+The second panel resolves from a soft blur.
+</met>
+<met tab id="trn-three" label="Three">
+And the third.
+</met>
+</met>`,
+    },
+    {
       id: "overflow-wrap",
       title: "Many tabs: wrap instead of scroll",
       markup: `<met tabs label="Months" overflow="wrap" density="compact">
@@ -178,7 +320,42 @@ Panel content.
 </met>
 </met>`,
   },
-  examples: [],
+  examples: [
+    {
+      id: "ignored-vs-disabled",
+      title: "Ignored vs. disabled",
+      description:
+        "`disabled` keeps a tab visible but greyed out; `ignored` leaves it out entirely - no button, no panel, nothing in the page - while its content stays in the source for later.",
+      markup: `<met tabs label="Report years">
+<met tab id="r2024" label="2024">
+First project year.
+</met>
+<met tab id="r2025" label="2025">
+Second project year.
+</met>
+<met tab id="r2026" label="2026 (pending)" disabled>
+Shown in the strip, but not selectable yet.
+</met>
+<met tab id="r2027" label="2027 draft" ignored>
+Draft notes for next year - not shown anywhere until \`ignored\` is removed.
+</met>
+</met>`,
+    },
+    {
+      id: "badge-hint",
+      title: "Badge and hint",
+      description:
+        "`badge` shows a short count or status after the label; `hint` adds a tooltip and an accessible description. Neither changes the panel or its no-JavaScript heading.",
+      markup: `<met tabs label="Review queue">
+<met tab id="open" label="Open" badge="7" hint="Waiting for a first review">
+Seven submissions waiting for review.
+</met>
+<met tab id="done" label="Done">
+Completed reviews.
+</met>
+</met>`,
+    },
+  ],
 };
 
 // --- Text -------------------------------------------------------------------
@@ -194,7 +371,7 @@ export const textDocs: ComponentDocDescriptor = {
     {
       id: "justified",
       title: "Justified prose",
-      markup: `<met text justify wrap="pretty">
+      markup: `<met text justify>
 Snowfall plays an important role in the Earth's water cycle, especially in orographically complex regions. However, snowfall in these regions is still poorly understood and subject to many uncertainties, from the microphysics of riming to the dynamics of the boundary layer.
 </met>`,
     },
@@ -212,6 +389,26 @@ A short centered statement whose lines are balanced to similar lengths.
 Field campaign 2025
 </met>`,
     },
+    {
+      id: "eyebrow-display",
+      title: "Eyebrow and display",
+      markup: `<met text variant="eyebrow">
+Field campaign 2025
+</met>
+<met text variant="display">
+Riming in complex terrain
+</met>
+<met text variant="lead">
+Two winters of radar, lidar and in-situ observations in the Rocky Mountains.
+</met>`,
+    },
+    {
+      id: "typography",
+      title: "Typography controls",
+      markup: `<met text size="lg" weight="semibold" tracking="tight" leading="snug" tone="accent">
+Secondary ice production in mixed-phase clouds
+</met>`,
+    },
   ],
   quickStart: {
     id: "quick-start",
@@ -226,6 +423,77 @@ A paragraph set in justified type.
       title: "Title case",
       markup: `<met text case="title">
 secondary ice production in mixed-phase clouds
+</met>`,
+    },
+    {
+      id: "justify-pretty",
+      title: "Justified text wraps prettily by default",
+      description:
+        "`justify` alone also sets `text-wrap: pretty` - no stranded last word, more even lines. Add `wrap` to choose another value; non-justified text is left alone.",
+      markup: `<met text justify hyphens="auto">
+Polarimetric radar variables such as the specific differential phase provide fingerprints of dendritic growth and secondary ice production, and dual-frequency ratios constrain particle size and riming degree.
+</met>`,
+    },
+    {
+      id: "lead",
+      title: "Lead paragraph",
+      markup: `<met text variant="lead">
+CORSIPP asks which processes control snowfall formation in complex terrain, combining field campaigns with statistical retrievals.
+</met>`,
+    },
+    {
+      id: "subtitle-caption",
+      title: "Subtitle and caption",
+      markup: `<met text variant="subtitle">
+A DFG priority programme project, 2023-2026
+</met>
+<met text variant="caption">
+Funded by the German Research Foundation (DFG) - project number 123456789.
+</met>`,
+    },
+    {
+      id: "quote",
+      title: "Pull quote",
+      markup: `<met text variant="quote">
+Snowfall in mountainous regions remains one of the least constrained parts of the water cycle.
+</met>`,
+    },
+    {
+      id: "dropcap",
+      title: "Drop cap",
+      markup: `<met text dropcap font="serif" leading="relaxed">
+Winter storms crossing the Rocky Mountains are lifted over steep terrain, where supercooled droplets freeze onto falling snow crystals. This riming process changes particle mass and fall speed and, ultimately, how much snow reaches the ground on either side of the ridge.
+</met>`,
+    },
+    {
+      id: "columns",
+      title: "Two-column prose",
+      description:
+        "Each column is at least 18rem wide, so narrow screens fall back to a single column automatically.",
+      markup: `<met text columns="2" justify>
+The field campaign combined a W-band cloud radar, a polarization lidar and a video disdrometer at a single site, sampling every snowfall event over two winters. Instruments were cross-calibrated before and after each season.
+
+The resulting dataset links radar fingerprints to in-situ particle images, enabling statistical retrievals of riming fraction across synoptic regimes and orographic forcing.
+</met>`,
+    },
+    {
+      id: "lines",
+      title: "Clamp to two lines",
+      description:
+        "A visual clamp for teasers: the full text stays in the page for search engines and screen readers.",
+      markup: `<met text lines="2">
+The project combines in-situ particle imaging with dual-polarization radar to close the observational gap over two full winter seasons, delivering the first statistically robust riming climatology for complex terrain and a validated retrieval chain for operational radars.
+</met>`,
+    },
+    {
+      id: "numeric",
+      title: "Tabular figures and small caps",
+      markup: `<met text numeric="tabular" font="mono" size="sm">
+Season 2024: 1,284 profiles · 311.7 h of snowfall
+Season 2025: 1,096 profiles · 287.4 h of snowfall
+</met>
+<met text caps="small" tracking="wide">
+Leipzig Institute for Meteorology
 </met>`,
     },
   ],
@@ -293,6 +561,67 @@ Intro paragraph for the project.
       title: "Exact maximum width",
       markup: `<met project max-width="720" background="accent-soft" radius="md">
 A shell capped at 720 px on an accent-tinted background.
+</met>`,
+    },
+    {
+      id: "percent-width",
+      title: "Maximum width with units",
+      description:
+        "`max-width` takes any CSS length - a percentage of the content area, `rem`, viewport or container units - or a `min()`/`clamp()` expression. A bare number is still pixels.",
+      markup: `<met project layout="box" max-width="80%" padding="md">
+A card at most 80% of the surrounding content width.
+</met>
+<met project layout="box" max-width="min(100%, 40rem)" padding="md" variant="outlined">
+A card capped at 40rem, never wider than its container.
+</met>`,
+    },
+    {
+      id: "hero",
+      title: "Hero layout",
+      description:
+        "The title and metadata sit on a flat, softly tinted band; the tab strip and panels below stay on the plain card surface.",
+      markup: `<met project layout="hero">\n${PROJECT_BODY}\n</met>`,
+    },
+    {
+      id: "split",
+      title: "Split layout",
+      description:
+        "The title moves into a sticky column beside the content on wide cards and stacks above it on narrow ones - no breakpoint to configure.",
+      markup: `<met project layout="split">\n${PROJECT_BODY}\n</met>`,
+    },
+    {
+      id: "centered",
+      title: "Centered layout",
+      markup: `<met project layout="centered" variant="accent">\n${PROJECT_BODY}\n</met>`,
+    },
+    {
+      id: "stack",
+      title: "Stack layout",
+      description:
+        "A plain container that spaces its children with one consistent, width-aware gap - ideal for a summary card.",
+      markup: `<met project layout="stack" width="reading" variant="elevated">
+<met text variant="eyebrow">
+Project summary
+</met>
+<met text variant="display">
+CORSIPP
+</met>
+<met text variant="lead">
+Orography-influenced riming and secondary ice production.
+</met>
+<met text variant="caption">
+University of Leipzig · 2023-2026
+</met>
+</met>`,
+    },
+    {
+      id: "glass",
+      title: "Glass variant",
+      description:
+        "A translucent, frosted card for pages with an image or gradient behind the content.",
+      markup: `<met project variant="glass" layout="box" padding="lg" width="reading">
+===== Field site =====
+The frosted card lets a page background show through while keeping text legible.
 </met>`,
     },
   ],

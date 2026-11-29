@@ -152,7 +152,15 @@ met-project {
     --met-project-max-width,
     var(--met-project-max-width-attr, var(--met-project-width-resolved))
   );
-  background: var(--met-project-background, var(--met-project-bg-resolved));
+  /* Two layers: an optional decoration on top (variant="accent"'s bar,
+     ...) over the resolved surface. With no decoration the top layer is
+     `none`, which paints nothing - identical to a single-layer
+     background. */
+  background: var(
+    --met-project-background,
+    var(--met-project-decoration-resolved, none),
+    var(--met-project-bg-resolved)
+  );
   border: var(--met-project-border, var(--met-project-border-resolved));
   border-radius: var(--met-project-radius, var(--met-project-radius-resolved));
   box-shadow: var(--met-project-shadow, var(--met-project-shadow-resolved));
@@ -244,7 +252,7 @@ met-project {
    equation is never over-constrained in the first place - correct
    whether or not a cap actually binds, with no separate reliance on
    auto-margin behavior at all. ---- */
-:is(.page, #dokuwiki__content) met-project:not([layout="box"]) {
+:is(.page, #dokuwiki__content) met-project:not([layout="box"], [layout="stack"]) {
   /* This rule NEVER assigns `--met-project-dokuwiki-outer-gutter` itself
      - it only ever READS it, via `var()`'s own fallback, directly at
      the one place it's used below. Assigning it here (even as
@@ -308,11 +316,21 @@ met-project {
      itself - printed output should use the page's own natural content
      width, not a negative-margin breakout meant for an on-screen
      Bootstrap3 grid. */
-  :is(.page, #dokuwiki__content) met-project:not([layout="box"]) {
+  :is(.page, #dokuwiki__content) met-project:not([layout="box"], [layout="stack"]) {
     margin-inline: 0;
     width: auto;
   }
 }
+
+/* ============================================================
+   Layout families. Every "article-style" rule below matches
+   `met-project:not([layout="box"], [layout="stack"])` - the default
+   `article` (authored or not, see the next section's own comment) plus
+   the `centered`/`hero`/`split` layouts, which are the same composition
+   with one twist each (their own rules follow the article section).
+   `box` and `stack` are the generic-container layouts and never get the
+   article integration.
+   ============================================================ */
 
 /* ============================================================
    layout="article" (the DEFAULT - see below) - the polished scholarly-
@@ -320,7 +338,7 @@ met-project {
    pane / centered 930px reading column) matching the supplied CORSIPP
    prototype.
 
-   Every selector below reads `met-project:not([layout="box"])`, NOT
+   Every selector below reads `met-project:not([layout="box"], [layout="stack"])`, NOT
    `met-project[layout="article"]` - `<met-project>` has no React render
    step to ever apply a prop's own contract default (project.contract.ts's
    `layout` default: "article") as a real HTML attribute the way a
@@ -379,25 +397,25 @@ met-project {
    element to pad the way the prototype's own `.hero { padding: ... }`
    does; giving each of these top-level pieces the same inline gutter
    produces the identical visual inset a wrapping hero region would. ---- */
-met-project:not([layout="box"]) > :not(met-tabs):not([class^="level"]) {
+met-project:not([layout="box"], [layout="stack"]) > :not(met-tabs):not([class^="level"]) {
   padding-inline: var(--met-project-article-inline);
 }
 /* The section wrapper itself, when a heading precedes the content -
    padding it directly insets every child inside it (a metadata
    paragraph, ...) without needing a second selector per nesting depth. */
-met-project:not([layout="box"]) > [class^="level"] {
+met-project:not([layout="box"], [layout="stack"]) > [class^="level"] {
   padding-inline: var(--met-project-article-inline);
 }
 /* <met-tabs> breaks back OUT of that inherited inset with an exactly
    canceling negative margin, so it stays edge-to-edge with the card
    regardless of the section wrapper's own padding - never applied to
-   the plain-direct-child branch (met-project:not([layout="box"]) >
+   the plain-direct-child branch (met-project:not([layout="box"], [layout="stack"]) >
    met-tabs on its own), which was never padded to begin with and would
    otherwise be pulled past the project's own edge. */
-met-project:not([layout="box"]) > [class^="level"] > met-tabs {
+met-project:not([layout="box"], [layout="stack"]) > [class^="level"] > met-tabs {
   margin-inline: calc(-1 * var(--met-project-article-inline));
 }
-met-project:not([layout="box"]) > :not(met-tabs):not([class^="level"]):first-child {
+met-project:not([layout="box"], [layout="stack"]) > :not(met-tabs):not([class^="level"]):first-child {
   padding-block-start: clamp(24px, 4cqi, 48px);
 }
 /* Spacing before the divider line - the line ITSELF now lives on
@@ -414,8 +432,8 @@ met-project:not([layout="box"]) > :not(met-tabs):not([class^="level"]):first-chi
    `margin-block-end: 0` joins the content flush against that line -
    DokuWiki's own heading/paragraph bottom margins would otherwise leave
    a stray gap before it. */
-met-project:not([layout="box"]) > :not(met-tabs):has(+ met-tabs),
-met-project:not([layout="box"]) > [class^="level"] > :not(met-tabs):has(+ met-tabs) {
+met-project:not([layout="box"], [layout="stack"]) > :not(met-tabs):has(+ met-tabs),
+met-project:not([layout="box"], [layout="stack"]) > [class^="level"] > :not(met-tabs):has(+ met-tabs) {
   padding-block-end: clamp(22px, 2.2cqi, 28px);
   margin-block-end: 0;
 }
@@ -423,8 +441,8 @@ met-project:not([layout="box"]) > [class^="level"] > :not(met-tabs):has(+ met-ta
    leading hero content) gets the pane-equivalent bottom gutter instead
    - there is no third divider line to add here, since it's not
    adjacent to the tab strip at all. */
-met-project:not([layout="box"]) > :not(met-tabs):not([class^="level"]):last-child,
-met-project:not([layout="box"]) > [class^="level"] > :not(met-tabs):last-child {
+met-project:not([layout="box"], [layout="stack"]) > :not(met-tabs):not([class^="level"]):last-child,
+met-project:not([layout="box"], [layout="stack"]) > [class^="level"] > :not(met-tabs):last-child {
   padding-block-end: var(--met-project-article-pane-inline);
 }
 /* ---- tab strip: stays edge-to-edge (no inline inset of its own - the
@@ -445,12 +463,12 @@ met-project:not([layout="box"]) > [class^="level"] > :not(met-tabs):last-child {
    `--met-tabs-panel-gap: 0` removes Tabs' own default 16px gap before
    the active panel, so the pane begins immediately below the tab
    strip's own bottom divider - no gap on either side of the strip. ---- */
-met-project:not([layout="box"]) > met-tabs:not(:first-child),
-met-project:not([layout="box"]) > [class^="level"] > met-tabs {
+met-project:not([layout="box"], [layout="stack"]) > met-tabs:not(:first-child),
+met-project:not([layout="box"], [layout="stack"]) > [class^="level"] > met-tabs {
   border-top: 1px solid var(--met-project-divider-color);
 }
-met-project:not([layout="box"]) > met-tabs,
-met-project:not([layout="box"]) > [class^="level"] > met-tabs {
+met-project:not([layout="box"], [layout="stack"]) > met-tabs,
+met-project:not([layout="box"], [layout="stack"]) > [class^="level"] > met-tabs {
   --met-tabs-panel-gap: 0px;
 }
 /* The tab-strip's own NAVIGATION gutter - deliberately its own smaller,
@@ -469,13 +487,34 @@ met-project:not([layout="box"]) > [class^="level"] > met-tabs {
    DOES win over that literal value regardless of variant (also
    confirmed empirically), so it's the only mechanism that actually
    works here. */
-met-project:not([layout="box"]) > met-tabs::part(tablist),
-met-project:not([layout="box"]) > [class^="level"] > met-tabs::part(tablist) {
+met-project:not([layout="box"], [layout="stack"]) > met-tabs::part(tablist),
+met-project:not([layout="box"], [layout="stack"]) > [class^="level"] > met-tabs::part(tablist) {
   padding-inline: var(--met-project-tabs-inline);
 }
+/* Track-style tab variants (`segmented`/`glass`) draw a rounded track
+   around their tabs, so the navigation gutter above would pad the INSIDE
+   of the track instead. They keep their own small track padding, are
+   inset from the card edge by the same gutter as a margin, get a little
+   breathing room above/below the track, and the project's bottom
+   divider (which these variants never draw themselves) moves onto the
+   scroller - unless `divider="false"`. `align="center"`/`"end"` keep
+   Tabs' own auto-margin positioning. */
+met-project:not([layout="box"], [layout="stack"]) > met-tabs:is([variant="segmented"], [variant="glass"])::part(tablist),
+met-project:not([layout="box"], [layout="stack"]) > [class^="level"] > met-tabs:is([variant="segmented"], [variant="glass"])::part(tablist) {
+  padding-inline: var(--met-tabs-track-padding, 4px);
+  margin-block: clamp(8px, 1.4cqi, 12px);
+}
+met-project:not([layout="box"], [layout="stack"]) > met-tabs:is([variant="segmented"], [variant="glass"]):not([align="center"], [align="end"])::part(tablist),
+met-project:not([layout="box"], [layout="stack"]) > [class^="level"] > met-tabs:is([variant="segmented"], [variant="glass"]):not([align="center"], [align="end"])::part(tablist) {
+  margin-inline-start: var(--met-project-tabs-inline);
+}
+met-project:not([layout="box"], [layout="stack"]) > met-tabs:is([variant="segmented"], [variant="glass"]):not([divider="false"])::part(scroller),
+met-project:not([layout="box"], [layout="stack"]) > [class^="level"] > met-tabs:is([variant="segmented"], [variant="glass"]):not([divider="false"])::part(scroller) {
+  border-block-end: 1px solid var(--met-project-divider-color);
+}
 /* The same inset for the pre-upgrade strip (fallback.css). */
-met-project:not([layout="box"]) > met-tabs > [data-met-tabs-preview],
-met-project:not([layout="box"]) > [class^="level"] > met-tabs > [data-met-tabs-preview] {
+met-project:not([layout="box"], [layout="stack"]) > met-tabs > [data-met-tabs-preview],
+met-project:not([layout="box"], [layout="stack"]) > [class^="level"] > met-tabs > [data-met-tabs-preview] {
   --met-tabs-preview-inline: var(--met-project-tabs-inline);
 }
 
@@ -494,8 +533,8 @@ met-project:not([layout="box"]) > [class^="level"] > met-tabs > [data-met-tabs-p
    ceiling converges on the same 54px this pane already used uniformly
    at a wide desktop width, and every width between interpolates
    smoothly instead of snapping between two hardcoded states. */
-met-project:not([layout="box"]) > met-tabs > met-tab,
-met-project:not([layout="box"]) > [class^="level"] > met-tabs > met-tab {
+met-project:not([layout="box"], [layout="stack"]) > met-tabs > met-tab,
+met-project:not([layout="box"], [layout="stack"]) > [class^="level"] > met-tabs > met-tab {
   padding-block: var(--met-project-article-pane-top)
     var(--met-project-article-pane-bottom);
   padding-inline: var(--met-project-article-pane-inline);
@@ -536,8 +575,8 @@ met-project:not([layout="box"]) > [class^="level"] > met-tabs > met-tab {
    what makes this shrink naturally on a narrow container instead of
    ever overflowing it - unchanged from the flat-930px version's own
    identical guarantee. */
-met-project:not([layout="box"]) > met-tabs > met-tab > *,
-met-project:not([layout="box"]) > [class^="level"] > met-tabs > met-tab > * {
+met-project:not([layout="box"], [layout="stack"]) > met-tabs > met-tab > *,
+met-project:not([layout="box"], [layout="stack"]) > [class^="level"] > met-tabs > met-tab > * {
   max-inline-size: var(--met-project-reading-width);
   margin-inline: auto;
 }
@@ -550,7 +589,7 @@ met-project:not([layout="box"]) > [class^="level"] > met-tabs > met-tab > * {
    this component's own container query, not the viewport, matching
    every other responsive rule in this file. */
 @container met-project (max-width: 480px) {
-  met-project:not([layout="box"]) met-text[justify] {
+  met-project:not([layout="box"], [layout="stack"]) met-text[justify] {
     text-align: start;
   }
 }
@@ -566,6 +605,160 @@ met-project[variant="plain"] {
   --met-project-radius-resolved: var(--met-project-radius-none);
   --met-project-shadow-resolved: var(--met-project-shadow-none);
   --met-project-overflow-resolved: visible;
+}
+
+/* ---- modern variants - like variant="plain" above, they only set
+   "-resolved" values, so an explicit appearance prop still wins. ---- */
+met-project[variant="outlined"] {
+  --met-project-border-resolved: var(--met-project-border-strong);
+  --met-project-shadow-resolved: var(--met-project-shadow-none);
+}
+met-project[variant="elevated"] {
+  --met-project-border-resolved: var(--met-project-border-none);
+  --met-project-shadow-resolved: var(--met-project-shadow-medium);
+}
+met-project[variant="tinted"] {
+  --met-project-bg-resolved: var(--met-project-bg-accent-soft);
+  --met-project-border-resolved: 1px solid
+    color-mix(in srgb, var(--met-color-accent, #2f6feb) 16%, transparent);
+  --met-project-shadow-resolved: var(--met-project-shadow-none);
+}
+/* The bar is a background layer, not a border, so the box model (and
+   every gutter measured from it) is unchanged; the card's own rounded,
+   clipped corners shape its ends. */
+met-project[variant="accent"] {
+  --met-project-decoration-resolved: linear-gradient(
+      var(--met-project-accent-bar, var(--met-color-accent, #2f6feb)),
+      var(--met-project-accent-bar, var(--met-color-accent, #2f6feb))
+    )
+    top / 100% 4px no-repeat;
+}
+/* `backdrop-filter` is declared ONLY here - it makes the element a
+   containing block for fixed-position descendants, which no other
+   variant should ever pick up. Without support, the surface becomes a
+   near-opaque light card instead of a see-through one. */
+met-project[variant="glass"] {
+  --met-project-bg-resolved: color-mix(
+    in srgb,
+    var(--met-color-surface-elevated, #ffffff) 72%,
+    transparent
+  );
+  --met-project-border-resolved: 1px solid
+    color-mix(in srgb, var(--met-color-text, #17171a) 10%, transparent);
+  --met-project-shadow-resolved: 0 8px 32px rgba(16, 24, 40, 0.08);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  backdrop-filter: blur(16px) saturate(1.5);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  met-project[variant="glass"] {
+    --met-project-bg-resolved: color-mix(
+      in srgb,
+      var(--met-color-surface-elevated, #ffffff) 94%,
+      transparent
+    );
+  }
+}
+
+/* ---- layout="centered" - the article composition with its hero (the
+   title, metadata and anything else before the tab strip) centered and
+   line-balanced: an overview/landing-page look. Tab strip, panels and
+   the reading column are untouched. ---- */
+met-project[layout="centered"] > :not(met-tabs):not([class^="level"]),
+met-project[layout="centered"] > [class^="level"] > :not(met-tabs) {
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* ---- layout="hero" - the hero sits on a flat, softly accent-tinted
+   band (one solid color, no gradient); the tab strip and panels sit on
+   the plain card surface below it, so the band ends exactly where
+   navigation begins - in both the direct-child and DokuWiki
+   section-wrapper shapes, since the boundary is <met-tabs> itself. Set
+   in the variant tier (before the individual-prop rules), so an explicit
+   `background` still wins. ---- */
+met-project[layout="hero"] {
+  --met-project-bg-resolved: var(
+    --met-project-hero-bg,
+    color-mix(
+      in srgb,
+      var(--met-color-accent, #2f6feb) 6%,
+      var(--met-color-surface-elevated, #ffffff)
+    )
+  );
+}
+met-project[layout="hero"] > met-tabs,
+met-project[layout="hero"] > [class^="level"] > met-tabs {
+  background: var(--met-color-surface-elevated, #ffffff);
+}
+
+/* ---- layout="split" - a leading block (normally the project's title
+   heading) becomes a sticky title column beside the block that follows
+   it (DokuWiki's section wrapper: metadata, tabs, ...). Intrinsically
+   responsive with no query (a container query can never target
+   <met-project> itself, see the gutter comment at the top of this
+   file): the two blocks are flex items with bases of
+   `--met-project-split-aside` and 30rem, so below roughly 44rem of card
+   width the content wraps under the title and both span the full width
+   - an ordinary stacked article. Any further direct children span the
+   full width below both. ---- */
+met-project[layout="split"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+met-project[layout="split"] > * {
+  flex: 1 1 100%;
+  min-inline-size: 0;
+}
+met-project[layout="split"] > :first-child:not(met-tabs):has(+ *) {
+  flex: 1 1 var(--met-project-split-aside, 14rem);
+  position: sticky;
+  inset-block-start: var(--met-project-split-sticky-top, 0px);
+  padding-block-end: clamp(16px, 3cqi, 36px);
+  margin-block-end: 0;
+}
+met-project[layout="split"] > :first-child:not(met-tabs) + * {
+  flex: 999 1 30rem;
+}
+/* Aligns the content column's first line with the title column's (which
+   gets the article hero's top padding as the project's first child). */
+met-project[layout="split"] > :first-child:not(met-tabs) + [class^="level"],
+met-project[layout="split"] > :first-child:not(met-tabs) + :not(met-tabs):not([class^="level"]) {
+  padding-block-start: clamp(24px, 4cqi, 48px);
+}
+/* Once the content has wrapped under the title (the two flex bases,
+   14rem + 30rem, no longer fit side by side), that alignment padding
+   would only double the gap below the title. Queried from the children -
+   <met-project> itself is the container. */
+@container met-project (max-width: 44rem) {
+  met-project[layout="split"] > :first-child:not(met-tabs) + [class^="level"],
+  met-project[layout="split"] > :first-child:not(met-tabs) + :not(met-tabs):not([class^="level"]) {
+    padding-block-start: 0;
+  }
+}
+
+/* ---- layout="stack" - a generic container (no article integration,
+   like `box`) whose children are spaced by one consistent, width-fluid
+   gap, their own outer margins removed so the gap is the only spacing.
+   Comfortable inner padding by default - still overridable by `padding`
+   (that rule comes later). ---- */
+met-project[layout="stack"] {
+  --met-project-padding-resolved: var(--met-project-padding-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--met-project-stack-gap, clamp(12px, 2.5cqi, 24px));
+}
+met-project[layout="stack"] > * {
+  margin-block: 0;
+}
+/* ...including the outer margins of a child's own first/last block (a
+   `<met text>` or section wrapper holding DokuWiki paragraphs), which
+   would otherwise add to the gap. */
+met-project[layout="stack"] > * > :first-child {
+  margin-block-start: 0;
+}
+met-project[layout="stack"] > * > :last-child {
+  margin-block-end: 0;
 }
 
 /* ---- width ---- */
@@ -679,6 +872,15 @@ met-project[padding="lg"] {
     max-width: none;
     width: auto;
     overflow: visible;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  /* layout="split": print as an ordinary stacked article. */
+  met-project[layout="split"] {
+    display: block;
+  }
+  met-project[layout="split"] > :first-child {
+    position: static;
   }
 
   /* layout="article"'s own structural gutters/dividers are screen-only
@@ -687,10 +889,10 @@ met-project[padding="lg"] {
      divider line standing in for the tab strip they don't render
      interactively anyway. Covers both the direct-child and the
      section-wrapper-div shape (see this file's own comment on the two). */
-  met-project:not([layout="box"]) > :not(met-tabs),
-  met-project:not([layout="box"]) > [class^="level"] > :not(met-tabs),
-  met-project:not([layout="box"]) > met-tabs > met-tab,
-  met-project:not([layout="box"]) > [class^="level"] > met-tabs > met-tab {
+  met-project:not([layout="box"], [layout="stack"]) > :not(met-tabs),
+  met-project:not([layout="box"], [layout="stack"]) > [class^="level"] > :not(met-tabs),
+  met-project:not([layout="box"], [layout="stack"]) > met-tabs > met-tab,
+  met-project:not([layout="box"], [layout="stack"]) > [class^="level"] > met-tabs > met-tab {
     padding: 0;
     border-bottom: 0;
     margin-block-end: revert;
@@ -701,8 +903,8 @@ met-project[padding="lg"] {
      reset, not `border-bottom`, and its own `margin-inline` is the
      section-wrapper breakout, not the hero/panel spacing the shared
      reset above targets). */
-  met-project:not([layout="box"]) > met-tabs,
-  met-project:not([layout="box"]) > [class^="level"] > met-tabs {
+  met-project:not([layout="box"], [layout="stack"]) > met-tabs,
+  met-project:not([layout="box"], [layout="stack"]) > [class^="level"] > met-tabs {
     border-top: 0;
     margin-inline: revert;
   }

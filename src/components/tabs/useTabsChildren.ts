@@ -11,6 +11,45 @@ function isTabElement(node: Element): node is HTMLElement {
   return TAB_TAG_NAMES.has(node.tagName.toLowerCase());
 }
 
+/** `<met-tab ignored>` - left out of the tab set entirely (tab.contract.ts). */
+export function isIgnoredTab(element: Element): boolean {
+  return (
+    parseAttributeValue(
+      tabContract.props.ignored.kind,
+      element.getAttribute(tabContract.props.ignored.attribute as string),
+    ) === true
+  );
+}
+
+/** The direct `<met-tab>` children that take part in the tab set. */
+function participatingTabs(host: Element): HTMLElement[] {
+  return Array.from(host.children).filter(
+    (child): child is HTMLElement =>
+      isTabElement(child) && !isIgnoredTab(child),
+  );
+}
+
+const IGNORED_HIDDEN_ATTR = "data-met-ignored-hidden";
+
+/**
+ * Keeps every ignored direct `<met-tab>` out of view (it has no button to
+ * reveal it), marking the ones hidden here - and un-hides a marked tab
+ * that is no longer ignored, so un-ignoring restores it even when the
+ * tab set does not enhance (Tabs.tsx manages `hidden` itself otherwise).
+ */
+function syncIgnoredVisibility(host: Element): void {
+  for (const child of Array.from(host.children)) {
+    if (!isTabElement(child)) continue;
+    if (isIgnoredTab(child)) {
+      child.hidden = true;
+      child.setAttribute(IGNORED_HIDDEN_ATTR, "");
+    } else if (child.hasAttribute(IGNORED_HIDDEN_ATTR)) {
+      child.removeAttribute(IGNORED_HIDDEN_ATTR);
+      child.hidden = false;
+    }
+  }
+}
+
 export type TabDescriptor = {
   /** The real `<met-tab>` light-DOM element this descriptor was read from - never rendered, moved, or cloned (TABS.md §5). */
   element: HTMLElement;
@@ -18,6 +57,10 @@ export type TabDescriptor = {
   id: string;
   label: string;
   disabled: boolean;
+  /** Optional short badge text (`badge` attribute), trimmed - empty string when absent. */
+  badge: string;
+  /** Optional tooltip/description (`hint` attribute), trimmed - empty string when absent. */
+  hint: string;
 };
 
 /** Undoes any enhancement-time mutation, restoring exactly the server-rendered stacked fallback (TABS.md §4/§15's "a partially-upgraded broken tab system is worse than an ordinary long document"). Lives here (not `Tabs.tsx`) since this hook's own `sync()` below also needs it, for a panel removed/reparented out of `<met-tabs>` while the instance stays enhanced. */
@@ -42,11 +85,19 @@ function readDescriptor(element: HTMLElement): TabDescriptor {
     tabContract.props.disabled.kind,
     element.getAttribute(tabContract.props.disabled.attribute as string),
   );
+  const badgeRaw = element.getAttribute(
+    tabContract.props.badge.attribute as string,
+  );
+  const hintRaw = element.getAttribute(
+    tabContract.props.hint.attribute as string,
+  );
   return {
     element,
     id: element.id,
     label: typeof labelRaw === "string" ? labelRaw : "",
     disabled: disabledRaw === true,
+    badge: badgeRaw?.trim() ?? "",
+    hint: hintRaw?.trim() ?? "",
   };
 }
 
@@ -72,7 +123,8 @@ function readDescriptor(element: HTMLElement): TabDescriptor {
  *
  *   - `childList` on the host itself (add/remove/reorder of direct
  *     `<met-tab>` children);
- *   - `attributes` with `attributeFilter: ["id", "label", "disabled"]`,
+ *   - `attributes` with `attributeFilter: ["id", "label", "disabled", ...]`
+ *     (also `badge`, `hint` and `ignored`),
  *     scoped to each direct `<met-tab>` child individually (one
  *     `observe()` call per child, no `subtree`) - so a live-preview edit
  *     to a tab's own identity/label/enabled state is caught, but nothing
@@ -92,7 +144,7 @@ export function useTabsChildren(container: unknown): TabDescriptor[] {
   // when nothing differs.
   const [children, setChildren] = useState<TabDescriptor[]>(() =>
     host instanceof HTMLElement
-      ? Array.from(host.children).filter(isTabElement).map(readDescriptor)
+      ? participatingTabs(host).map(readDescriptor)
       : [],
   );
   // Tracks every `<met-tab>` this hook currently believes is a direct
@@ -117,7 +169,9 @@ export function useTabsChildren(container: unknown): TabDescriptor[] {
     const observer = new MutationObserver(sync);
 
     function sync() {
-      const tabEls = Array.from(hostEl.children).filter(isTabElement);
+      // An `ignored` tab is treated exactly like a removed one: dropped
+      // from the set (and reset below if it was tracked), then kept hidden.
+      const tabEls = participatingTabs(hostEl);
       const nextTracked = new Set(tabEls);
       for (const previouslyTracked of trackedElementsRef.current) {
         if (!nextTracked.has(previouslyTracked)) {
@@ -125,6 +179,7 @@ export function useTabsChildren(container: unknown): TabDescriptor[] {
         }
       }
       trackedElementsRef.current = nextTracked;
+      syncIgnoredVisibility(hostEl);
       const next = tabEls.map(readDescriptor);
       // Keeps the previous array when no descriptor changed, so consumers
       // keyed on it (URL sync, validation) do not re-run for a no-op
@@ -136,7 +191,9 @@ export function useTabsChildren(container: unknown): TabDescriptor[] {
             tab.element === next[i]?.element &&
             tab.id === next[i]?.id &&
             tab.label === next[i]?.label &&
-            tab.disabled === next[i]?.disabled,
+            tab.disabled === next[i]?.disabled &&
+            tab.badge === next[i]?.badge &&
+            tab.hint === next[i]?.hint,
         )
           ? prev
           : next,
@@ -151,8 +208,24 @@ export function useTabsChildren(container: unknown): TabDescriptor[] {
       for (const tabEl of tabEls) {
         observer.observe(tabEl, {
           attributes: true,
-          attributeFilter: ["id", "label", "disabled"],
+          attributeFilter: [
+            "id",
+            "label",
+            "disabled",
+            "badge",
+            "hint",
+            "ignored",
+          ],
         });
+      }
+      // Ignored tabs are not tracked, but un-ignoring one must re-sync.
+      for (const child of Array.from(hostEl.children)) {
+        if (isTabElement(child) && isIgnoredTab(child)) {
+          observer.observe(child, {
+            attributes: true,
+            attributeFilter: ["ignored"],
+          });
+        }
       }
     }
 

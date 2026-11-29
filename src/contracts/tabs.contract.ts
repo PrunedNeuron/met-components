@@ -24,7 +24,9 @@ import { defineComponentContract } from "./componentContract";
  * specific accessible name), never something a site-wide `config.yaml`
  * override would sensibly set - matching Carousel's own `initialSlide`.
  * Every other prop here is a visual/behavioral default a site MAY want to
- * override globally, so all twelve get `configurableDefault: true`.
+ * override globally, so all of them get `configurableDefault: true`
+ * (`accent` included - a site may well want one brand color for every tab
+ * strip).
  */
 export const tabsContract = defineComponentContract<TabsProps>()({
   name: "tabs",
@@ -67,13 +69,25 @@ export const tabsContract = defineComponentContract<TabsProps>()({
     variant: {
       attribute: "variant",
       kind: "enum",
-      values: ["soft", "underline", "minimal", "pill", "bordered", "legacy"],
+      values: [
+        "soft",
+        "underline",
+        "minimal",
+        "pill",
+        "bordered",
+        "legacy",
+        "segmented",
+        "enclosed",
+        "solid",
+        "overline",
+        "glass",
+      ],
       default: "soft",
       configurableDefault: true,
       inheritable: false,
       security: "none",
       description:
-        'Visual treatment: a soft accent-tinted active surface (the default), a traditional underline indicator, a restrained, mostly-typographic minimal treatment for embedded use, fully-rounded "pill" tabs, a bordered/boxed treatment where each tab carries its own outline, or "legacy" - compatibility styling matching the previous Bootswrapper/DokuWiki tab appearance while retaining modern met-tabs behavior and accessibility.',
+        'Visual treatment: a soft accent-tinted active surface (the default), a traditional underline indicator, a restrained, mostly-typographic minimal treatment for embedded use, fully-rounded "pill" tabs, a bordered/boxed treatment where each tab carries its own outline, or "legacy" - compatibility styling matching the previous Bootswrapper/DokuWiki tab appearance while retaining modern met-tabs behavior and accessibility. Modern additions: "segmented" - an iOS-style segmented control (tabs sit on a rounded track, the active one is a raised chip); "enclosed" - folder/browser tabs whose active tab opens into the panel below; "solid" - the active tab filled with the accent color and white text; "overline" - an accent bar on the active tab\'s top edge (inline-start edge when vertical); "glass" - a frosted, translucent track for tabs placed over imagery or tinted surfaces. Every variant keeps the same label font-weight active/inactive, so selection never shifts layout.',
     },
     orientation: {
       attribute: "orientation",
@@ -133,13 +147,13 @@ export const tabsContract = defineComponentContract<TabsProps>()({
     transition: {
       attribute: "transition",
       kind: "enum",
-      values: ["none", "fade", "fade-up", "slide"],
-      default: "fade-up",
+      values: ["none", "fade", "fade-up", "slide", "scale", "blur"],
+      default: "slide",
       configurableDefault: true,
       inheritable: false,
       security: "none",
       description:
-        "Panel entrance animation. Always disabled under `prefers-reduced-motion: reduce`, regardless of this value. Never animates dynamic panel height, and a rapid tab change always supersedes any in-flight entrance cleanly.",
+        'Panel entrance animation. `"slide"` (the default) is directional: the new panel slides in from the side of the tab that was selected (from the inline-end when moving forward, from the inline-start when moving back - mirrored automatically in right-to-left text). `"fade"` cross-fades, `"fade-up"` rises slightly while fading in, `"scale"` grows subtly from 98.5% while fading in, `"blur"` resolves from a soft blur, and `"none"` switches instantly. The panel already visible at first paint never animates. Always disabled under `prefers-reduced-motion: reduce`, regardless of this value. Never animates dynamic panel height, and a rapid tab change always supersedes any in-flight entrance cleanly.',
     },
     transitionDuration: {
       attribute: "transition-duration",
@@ -183,6 +197,57 @@ export const tabsContract = defineComponentContract<TabsProps>()({
       description:
         "Whether arrow-key navigation wraps from the last enabled tab back to the first, and vice versa.",
     },
+    align: {
+      attribute: "align",
+      kind: "enum",
+      values: ["start", "center", "end"],
+      default: "start",
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        'Where content-sized tabs sit along a horizontal tab strip: `"start"` (the default), `"center"`, or `"end"` (logical - mirrored in right-to-left text). Has no visible effect with `fit="fill"` (the tabs already span the row) or `orientation="vertical"`. An overflowing strip always scrolls from its start, so no tab ever becomes unreachable.',
+    },
+    size: {
+      attribute: "size",
+      kind: "enum",
+      values: ["sm", "md", "lg"],
+      default: "md",
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        'Tab label size. `"md"` (the default) inherits the surrounding text size exactly as before; `"sm"` is a compact 0.875em with slightly tighter padding (secondary or nested tab sets); `"lg"` is 1.0625em with roomier padding (prominent page-level navigation). Combines with `density`, and `--met-tabs-tab-font-size` overrides the size itself.',
+    },
+    sticky: {
+      attribute: "sticky",
+      kind: "boolean",
+      default: false,
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        "Keeps the tab strip pinned to the top of the viewport (`position: sticky`) while its panels scroll past - useful for long panels. Offset it below a fixed site header with `--met-tabs-sticky-top`, and set its backdrop with `--met-tabs-sticky-bg` (defaults to the elevated surface color, so content never shows through). Only sticks within the `<met-tabs>` element itself, never past it.",
+    },
+    divider: {
+      attribute: "divider",
+      kind: "boolean",
+      default: true,
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        'Whether the single divider line between the tab strip and the panels is drawn (the default). `divider="false"` removes it for a lighter, borderless look - e.g. when the surrounding layout already separates the two. Variants that never draw that line (`minimal`, `segmented`, `glass`) are unaffected.',
+    },
+    accent: {
+      attribute: "accent",
+      kind: "string",
+      configurableDefault: true,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        "Optional accent color for this tab strip only - any valid CSS color (`#0f766e`, `rebeccapurple`, `oklch(55% 0.15 160)`). Recolors the active/hover label, active background, indicator bar, solid fill and focus ring, deriving the same accessible shades the default palette uses; panel content is never recolored. Invalid values are ignored (the site accent applies). Pick a color dark enough for text - it is used for the active label.",
+    },
     scrollActive: {
       attribute: "scroll-active",
       kind: "boolean",
@@ -220,6 +285,11 @@ export const tabsContract = defineComponentContract<TabsProps>()({
       name: "scroll-start",
       description:
         "The edge scroll-back control, present only while the tab strip is scrolled away from its start.",
+    },
+    {
+      name: "tab-badge",
+      description:
+        "A tab's own badge chip (present only for a `<met-tab>` with a `badge`).",
     },
     {
       name: "scroll-end",
@@ -324,6 +394,79 @@ export const tabsContract = defineComponentContract<TabsProps>()({
       name: "--met-tabs-transition-distance",
       description:
         "The small translate distance used by the `fade-up`/`slide` transitions.",
+    },
+    {
+      name: "--met-tabs-transition-easing",
+      description:
+        "Panel entrance easing curve. Defaults to the shared `--met-easing-standard` token.",
+    },
+    {
+      name: "--met-tabs-tab-font-size",
+      description:
+        'Tab label font size - overrides whatever `size` resolves to (`"md"` inherits the surrounding text size).',
+    },
+    {
+      name: "--met-tabs-tab-letter-spacing",
+      description: "Tab label letter spacing (default `0.005em`).",
+    },
+    {
+      name: "--met-tabs-tab-text-transform",
+      description:
+        "Tab label `text-transform` (default `none`) - e.g. `uppercase` for a small-caps navigation style; combine with a wider letter spacing.",
+    },
+    {
+      name: "--met-tabs-tablist-bg",
+      description:
+        'Background of the whole tab strip (default `transparent`). The `"segmented"`/`"glass"` variants use `--met-tabs-track-bg` for their track instead.',
+    },
+    {
+      name: "--met-tabs-track-bg",
+      description:
+        'The rounded track behind the tabs in the `"segmented"` and `"glass"` variants.',
+    },
+    {
+      name: "--met-tabs-track-padding",
+      description:
+        'Inset between the track edge and the tabs in the `"segmented"`/`"glass"` variants (default `4px`).',
+    },
+    {
+      name: "--met-tabs-tab-active-shadow",
+      description:
+        'Shadow under the raised active chip in the `"segmented"`/`"glass"` variants.',
+    },
+    {
+      name: "--met-tabs-solid-bg",
+      description:
+        'Active tab fill in the `"solid"` variant (default: the accent color darkened for AA text contrast).',
+    },
+    {
+      name: "--met-tabs-solid-color",
+      description:
+        'Active tab label color in the `"solid"` variant (default white).',
+    },
+    {
+      name: "--met-tabs-enclosed-bg",
+      description:
+        'In the `"enclosed"` variant, the open tab\'s background - set it to whatever the panels sit on (default: the elevated surface color) so the tab reads as one piece with its panel.',
+    },
+    {
+      name: "--met-tabs-badge-bg",
+      description:
+        "Background of a tab's `badge` chip (default: a light tint of the label color).",
+    },
+    {
+      name: "--met-tabs-badge-color",
+      description: "Text color of a tab's `badge` chip.",
+    },
+    {
+      name: "--met-tabs-sticky-top",
+      description:
+        "With `sticky`: distance from the viewport top where the tab strip pins (default `0px`) - set it to your fixed header's height.",
+    },
+    {
+      name: "--met-tabs-sticky-bg",
+      description:
+        "With `sticky`: background behind the pinned tab strip (default: the elevated surface color) so scrolled content never shows through it.",
     },
   ],
 });

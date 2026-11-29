@@ -31,7 +31,18 @@ export type TabsProps = {
   /** Whether keyboard focus movement between tabs immediately selects the focused tab, or requires `Enter`/`Space`. */
   activation?: "auto" | "manual";
   /** Visual treatment. */
-  variant?: "soft" | "underline" | "minimal" | "pill" | "bordered" | "legacy";
+  variant?:
+    | "soft"
+    | "underline"
+    | "minimal"
+    | "pill"
+    | "bordered"
+    | "legacy"
+    | "segmented"
+    | "enclosed"
+    | "solid"
+    | "overline"
+    | "glass";
   /** Tab list axis - a horizontal row above the panel content (the default), or a vertical side column beside it. */
   orientation?: "horizontal" | "vertical";
   /** Intrinsic-width labels, or tabs stretched to fill the available width. */
@@ -43,7 +54,7 @@ export type TabsProps = {
   /** Spacing density. `"auto"` may adapt to the component's own available width via container queries. */
   density?: "auto" | "compact" | "comfortable";
   /** Panel entrance animation. Always disabled under `prefers-reduced-motion: reduce`, regardless of this prop. */
-  transition?: "none" | "fade" | "fade-up" | "slide";
+  transition?: "none" | "fade" | "fade-up" | "slide" | "scale" | "blur";
   /** Explicit panel-transition duration in milliseconds. */
   transitionDuration?: number;
   /** Keeps the active tab/descendant state reflected in the URL fragment. */
@@ -54,7 +65,32 @@ export type TabsProps = {
   loop?: boolean;
   /** Keeps the active tab's button scrolled into view in an overflowing tab strip. */
   scrollActive?: boolean;
+  /** Where content-sized tabs sit along a horizontal strip. */
+  align?: "start" | "center" | "end";
+  /** Tab label size - `"md"` inherits the surrounding text size. */
+  size?: "sm" | "md" | "lg";
+  /** Pins the tab strip to the top of the viewport while its panels scroll. */
+  sticky?: boolean;
+  /** Whether the divider line between the tab strip and the panels is drawn. */
+  divider?: boolean;
+  /** Accent color for this tab strip only - any valid CSS color; invalid values are ignored. */
+  accent?: string;
 };
+
+/**
+ * A usable CSS color, or `undefined`. Validated before it is written into
+ * an inline custom property so a malformed or hostile value (`url(...)`, a
+ * stray `;`) never reaches the stylesheet - the same approach as
+ * Table.element.ts's own `toColor()`.
+ */
+export function toAccentColor(value: string | undefined): string | undefined {
+  const v = value?.trim();
+  if (!v || v.length > 80) return undefined;
+  if (typeof CSS !== "undefined" && typeof CSS.supports === "function") {
+    return CSS.supports("color", v) ? v : undefined;
+  }
+  return /^[#\w(),.%\s/-]+$/.test(v) ? v : undefined;
+}
 
 /** Feature-detects `hidden="until-found"`/`beforematch` (Chromium 102+) - TABS.md §10's explicitly optional/feature-detected progressive enhancement over plain `hidden`. */
 function supportsBeforeMatch(): boolean {
@@ -349,7 +385,7 @@ export function Tabs({
   overflow = "scroll",
   scrollControls = "auto",
   density = "auto",
-  transition = "fade-up",
+  transition = "slide",
   // No default here (unlike every other prop) - see the `wrapperStyle`
   // computation below for why `undefined` needs to survive all the way
   // there, distinguishing "genuinely not authored/configured" (CSS's own
@@ -360,6 +396,11 @@ export function Tabs({
   history = "replace",
   loop = true,
   scrollActive = true,
+  align = "start",
+  size = "md",
+  sticky = false,
+  divider = true,
+  accent,
   container,
 }: TabsProps & { container?: ShadowRoot }) {
   const tabs = useTabsChildren(container);
@@ -457,6 +498,30 @@ export function Tabs({
   const tabIdsKey = tabs.map((tab) => tab.id).join("\u0000");
   // biome-ignore lint/correctness/useExhaustiveDependencies: tabIdsKey is the exact content of the ids.
   const tabIds = useMemo(() => tabs.map((tab) => tab.id), [tabIdsKey]);
+
+  // Direction of the most recent selection change, for the directional
+  // `transition="slide"` entrance (Tabs.css reads `data-direction` on the
+  // wrapper). Derived during render from the previous/next tab POSITION -
+  // idempotent for identical inputs, so a repeated render (StrictMode)
+  // keeps the same answer. Defaults to "forward" for the first selection
+  // and for any change involving an id no longer present.
+  const directionRef = useRef<{
+    id: string | undefined;
+    direction: "forward" | "backward";
+  }>({ id: undefined, direction: "forward" });
+  if (directionRef.current.id !== state.activeId) {
+    const previousIndex = tabIds.indexOf(directionRef.current.id ?? "");
+    const nextIndex = tabIds.indexOf(state.activeId ?? "");
+    directionRef.current = {
+      id: state.activeId,
+      direction:
+        previousIndex >= 0 && nextIndex >= 0 && nextIndex < previousIndex
+          ? "backward"
+          : "forward",
+    };
+  }
+  const direction = directionRef.current.direction;
+  const accentColor = toAccentColor(accent);
 
   // The one place "which tab is active" is ever computed from a fresh
   // request - pointer clicks, keyboard activation, and the `activate()`/
@@ -1103,13 +1168,9 @@ export function Tabs({
         } as React.CSSProperties)
       : undefined;
 
-  return (
-    <div
-      className="met-tabs__wrapper"
-      data-transition={transition}
-      data-orientation={orientation}
-      style={wrapperStyle}
-    >
+  // The tab strip: edge scroll controls around the scrollable tablist.
+  const strip = (
+    <>
       {showStartControl && (
         <button
           type="button"
@@ -1180,6 +1241,15 @@ export function Tabs({
           data-variant={variant}
           data-fit={fit}
           data-density={density}
+          data-align={align}
+          data-size={size}
+          data-divider={divider ? undefined : "false"}
+          data-accent={accentColor ? "" : undefined}
+          style={
+            accentColor
+              ? ({ "--met-tabs-accent": accentColor } as React.CSSProperties)
+              : undefined
+          }
           onKeyDown={handleKeyDown}
         >
           {tabs.map((tab) => {
@@ -1201,9 +1271,18 @@ export function Tabs({
                 aria-controls={tab.id}
                 disabled={tab.disabled}
                 tabIndex={isFocusTarget ? 0 : -1}
+                title={tab.hint || undefined}
+                aria-description={tab.hint || undefined}
                 onClick={() => requestActivate(tab.id, "pointer", false)}
               >
                 <span className="met-tabs__tab-label">{tab.label.trim()}</span>
+                {tab.badge && (
+                  // Part of the button's accessible name ("Results 3") - the
+                  // label's inline-block boundary already separates the two.
+                  <span className="met-tabs__tab-badge" part="tab-badge">
+                    {tab.badge}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -1224,6 +1303,29 @@ export function Tabs({
           <ChevronRight aria-hidden="true" />
         </button>
       )}
+    </>
+  );
+
+  return (
+    <div
+      className="met-tabs__wrapper"
+      data-transition={transition}
+      data-direction={direction}
+      data-orientation={orientation}
+      data-sticky={sticky ? "" : undefined}
+      style={wrapperStyle}
+    >
+      {/*
+        The edge controls and the scroller always sit in one `.met-tabs__bar`
+        element, so toggling `sticky` never remounts the tab buttons (which
+        would drop focus and the cross-shadow ARIA element references set
+        up above). Without `sticky` the bar is `display: contents` - no box
+        of its own, so layout is exactly as if it were absent and the
+        controls position against the wrapper. With `sticky` it is the one
+        sticky box the controls follow, painted above its backdrop
+        (Tabs.css `.met-tabs__bar`).
+      */}
+      <div className="met-tabs__bar">{strip}</div>
       {/*
         A plain, unnamed default slot - required for this host's light-DOM
         `<met-tab>` children to be part of the rendered/flattened tree AT

@@ -84,6 +84,27 @@ test.describe("met-tabs accessibility", () => {
     expect(results.violations).toEqual([]);
   });
 
+  test("has no axe violations, color contrast included, on the modern variants and strip options", async ({
+    page,
+  }) => {
+    await page.goto("/tabs.html");
+    const ids = [
+      "segmented-tabs",
+      "enclosed-tabs",
+      "solid-tabs",
+      "overline-tabs",
+      "glass-tabs",
+      "options-tabs",
+    ];
+    for (const id of ids) {
+      await page.locator(`met-tabs#${id} [role="tablist"]`).waitFor();
+    }
+    let builder = new AxeBuilder({ page });
+    for (const id of ids) builder = builder.include(`met-tabs#${id}`);
+    const results = await builder.analyze();
+    expect(results.violations).toEqual([]);
+  });
+
   test('variant="legacy" is otherwise fully accessible - only its fixed historical color-contrast is exempt', async ({
     page,
   }) => {

@@ -77,6 +77,14 @@ export type PropContractEntry<TValue = unknown> = {
    * able to set a prop's initial value, `json`-kind included.
    */
   reflect?: boolean;
+  /**
+   * Overrides the TypeScript type of this attribute in the generated JSX
+   * declarations (`met-components.d.ts`) when the kind alone would be
+   * narrower than what the attribute really accepts - e.g. `<met-project
+   * max-width>`, a `string` (any CSS length) that historically also took
+   * a plain number, which typed callers must keep being able to pass.
+   */
+  jsxType?: string;
   /** Allowed values - only meaningful for `kind: "enum"`. */
   values?: readonly TValue[];
   /**

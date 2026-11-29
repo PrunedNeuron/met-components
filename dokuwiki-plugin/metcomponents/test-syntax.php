@@ -1087,6 +1087,11 @@ foreach ([
     'compact density' => [' density="compact"', [' id="a" label="A"', ' id="b" label="B"']],
     'tabs that fill the row' => [' fit="fill"', [' id="a" label="A"', ' id="b" label="B"']],
     'a wrapping strip' => [' overflow="wrap"', [' id="a" label="A"', ' id="b" label="B"']],
+    'the segmented variant' => [' variant="segmented"', [' id="a" label="A"', ' id="b" label="B"']],
+    'the glass variant' => [' variant="glass"', [' id="a" label="A"', ' id="b" label="B"']],
+    'a centered strip' => [' align="center"', [' id="a" label="A"', ' id="b" label="B"']],
+    'large tabs' => [' size="lg"', [' id="a" label="A"', ' id="b" label="B"']],
+    'no divider line' => [' divider="false"', [' id="a" label="A"', ' id="b" label="B"']],
 ] as $case => [$tabsAttrs, $tabs]) {
     assertHtml(
         "no pre-upgrade strip (stacked fallback) for $case, which the component would also reject or lay out differently",
@@ -1098,9 +1103,43 @@ foreach ([
 }
 assertHtml(
     'the default look spelled out, or a value the component would ignore, keeps the strip',
-    $tabsWiki(' variant="soft" density="auto" fit="content" overflow="scroll" orientation="horizontal"', [' id="a" label="A"', ' id="b" label="B"']) . $tabsWiki(' variant="sparkly"', [' id="c" label="C"', ' id="d" label="D"']),
+    $tabsWiki(' variant="soft" density="auto" fit="content" overflow="scroll" orientation="horizontal" align="start" size="md" divider', [' id="a" label="A"', ' id="b" label="B"']) . $tabsWiki(' variant="sparkly"', [' id="c" label="C"', ' id="d" label="D"']),
     ['<a href="#a" data-active>A</a><a href="#b">B</a></nav>', '<a href="#c" data-active>C</a><a href="#d">D</a></nav>'],
     [],
+    false,
+);
+assertHtml(
+    "a tab's badge follows its label in the strip (escaped), and blank badges add nothing",
+    $tabsWiki('', [' id="a" label="A" badge="3"', ' id="b" label="B" badge="&lt;New&gt;"', ' id="c" label="C" badge="  "']),
+    // (the badge's leading space is real output; this suite's own HTML
+    // normalizer drops whitespace after a tag before comparing)
+    ['<a href="#a" data-active>A<span data-met-tabs-badge>3</span></a><a href="#b">B<span data-met-tabs-badge>&amp;lt;New&amp;gt;</span></a><a href="#c">C</a></nav>'],
+    [],
+    false,
+);
+assertHtml(
+    'an ignored tab renders nothing at all (no tag, heading, content or nested component) and is not in the strip; a disabled one still is',
+    renderWiki("<met tabs>\n<met tab id=\"a\" label=\"A\">\nalpha\n</met>\n<met tab id=\"draft\" label=\"Draft\" ignored>\n===== Draft heading =====\nSECRET-DRAFT-TEXT\n\n<met text justify>\nnested\n</met>\n</met>\n<met tab id=\"old\" label=\"Old\" disabled>\nretired\n</met>\n</met>"),
+    ['<a href="#a" data-active>A</a><span data-disabled>Old</span></nav>', '<met-tab id="old" label="Old" disabled="true">'],
+    // A heading inside the ignored tab still leaves DokuWiki's invisible
+    // `<!-- EDIT{...} -->` section-edit comment - the same documented
+    // residual gap as the invalid-wrapper suppression further below -
+    // so only visible output is asserted absent here.
+    ['SECRET-DRAFT-TEXT', '>Draft<', 'id="draft"', 'nested', '<h2', 'class="level'],
+    false,
+);
+assertHtml(
+    'an ignored tab left unclosed at the end of the page still renders everything before it, and nothing of its own',
+    renderWiki("Intro paragraph KEEP-BEFORE.\n\n<met tabs>\n<met tab id=\"a\" label=\"A\">\nalpha KEEP-ALPHA\n</met>\n<met tab id=\"b\" label=\"B\" ignored>\nUNCLOSED-DRAFT"),
+    ['KEEP-BEFORE', 'KEEP-ALPHA'],
+    ['UNCLOSED-DRAFT', 'id="b"'],
+    false,
+);
+assertHtml(
+    'ignored="false" is not ignored, and ignoring all but one tab leaves the plain stacked fallback',
+    renderWiki("<met tabs>\n<met tab id=\"a\" label=\"A\" ignored=\"false\">\nalpha\n</met>\n<met tab id=\"b\" label=\"B\" ignored>\nbeta\n</met>\n</met>"),
+    ['<met-tab id="a" label="A" ignored="false"><h3 data-met-tab-fallback-heading>A</h3>'],
+    ['data-met-tabs-preview', 'beta', 'id="b"'],
     false,
 );
 assertHtml(

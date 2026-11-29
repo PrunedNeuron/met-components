@@ -307,11 +307,18 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                 $stack = $handler->getStatus(self::STACK_STATUS_KEY) ?? [];
                 $sectionWasOpen = (bool) $handler->getStatus('section');
                 $handler->setStatus('section', false);
+                // `<met tab ... ignored>`: decided once here and carried on
+                // the frame, since EXIT has no attributes of its own.
+                $ignored = $name === 'tab'
+                    && metcomponents_component_manifest::isIgnoredTab(
+                        metcomponents_component_manifest::parseAttrs((string) $attrs),
+                    );
                 $stack[] = [
                     'name' => $name,
                     'sectionWasOpen' => $sectionWasOpen,
                     'valid' => $valid,
                     'suppressionStartedHere' => $suppressionStartedHere,
+                    'ignored' => $ignored,
                 ];
                 $handler->setStatus(self::STACK_STATUS_KEY, $stack);
                 return [
@@ -320,6 +327,7 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                     'attrs' => $attrs,
                     'valid' => $valid,
                     'suppressionStartedHere' => $suppressionStartedHere,
+                    'ignored' => $ignored,
                 ];
 
             case DOKU_LEXER_EXIT:
@@ -330,6 +338,7 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                     'sectionWasOpen' => false,
                     'valid' => true,
                     'suppressionStartedHere' => false,
+                    'ignored' => false,
                 ];
                 $handler->setStatus(self::STACK_STATUS_KEY, $stack);
 
@@ -347,6 +356,7 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                     'name' => $frame['name'],
                     'valid' => $frame['valid'],
                     'suppressionStartedHere' => $frame['suppressionStartedHere'],
+                    'ignored' => (bool) ($frame['ignored'] ?? false),
                 ];
         }
 
@@ -426,6 +436,22 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
         if ($valid === false) {
             if ($data['state'] === DOKU_LEXER_EXIT) {
                 metcomponents_component_manifest::endRenderSuppression($renderer, $suppressionStartedHere);
+            }
+            return true;
+        }
+
+        // `<met tab ... ignored>` renders nothing at all - no tag, no
+        // fallback heading, no content - as if it had not been written.
+        // Its whole subtree is discarded with the same nestable
+        // buffer-swap an invalid wrapper uses above (independent stack
+        // entries, so the two never interfere).
+        // Cached instructions from an older build carry no 'ignored' key:
+        // treated as not ignored, exactly how they rendered then.
+        if (!empty($data['ignored'])) {
+            if ($data['state'] === DOKU_LEXER_ENTER) {
+                metcomponents_component_manifest::beginRenderSuppression($renderer, true);
+            } elseif ($data['state'] === DOKU_LEXER_EXIT) {
+                metcomponents_component_manifest::endRenderSuppression($renderer, true);
             }
             return true;
         }

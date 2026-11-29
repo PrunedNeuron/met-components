@@ -11,10 +11,91 @@
  * reaches descendant content regardless of <met-text>'s own box type (the
  * UA default `inline`, for an undefined custom element) - correct whether
  * it wraps a whole paragraph or a short inline phrase, with no special-
- * casing needed for either shape.
+ * casing needed for either shape. The few features that genuinely need
+ * a block box (`variant="quote"`, `lines`, `columns`, `dropcap`) set
+ * `display: block` in their own rules only, so every other use stays an
+ * inline-level, zero-footprint wrapper.
+ *
+ * Order matters: the `variant` rules come first, and every individual
+ * prop rule after them has the same specificity, so an explicit prop
+ * (`variant="eyebrow" tone="muted"`) always wins over the variant.
+ *
+ * Colors read the shared tokens with inline fallbacks (this is a plain
+ * global stylesheet, outside any Shadow DOM `:host`), matching
+ * project.css/fallback.css.
  */
+
+/* ============================================================
+   variant - ready-made patterns (listed FIRST, see above)
+   ============================================================ */
+met-text[variant="eyebrow"] {
+  font-size: 0.8125em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--met-color-accent, #2f6feb) 85%, black);
+}
+/* An eyebrow sits right above the heading it introduces. */
+met-text[variant="eyebrow"] > :last-child {
+  margin-block-end: 0.35em;
+}
+met-text[variant="lead"] {
+  font-size: 1.2em;
+  line-height: 1.6;
+  color: var(--met-color-text-muted, #45454b);
+}
+met-text[variant="display"] {
+  font-size: clamp(1.75em, 1.15em + 2.4vw, 2.75em);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: var(--met-color-text, #17171a);
+}
+met-text[variant="subtitle"] {
+  font-size: 1.125em;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--met-color-text-muted, #45454b);
+}
+met-text[variant="caption"] {
+  font-size: 0.875em;
+  line-height: 1.45;
+  color: var(--met-color-text-muted, #45454b);
+}
+met-text[variant="muted"] {
+  color: var(--met-color-text-muted, #45454b);
+}
+met-text[variant="quote"] {
+  display: block;
+  margin-block: 1em;
+  padding-inline-start: 1em;
+  border-inline-start: 3px solid var(--met-color-accent, #2f6feb);
+  font-size: 1.125em;
+  font-style: italic;
+  line-height: 1.55;
+  color: var(--met-color-text-muted, #45454b);
+}
+met-text[variant="quote"] > :last-child {
+  margin-block-end: 0;
+}
+
+/* ============================================================
+   alignment / wrapping / case (the original props)
+   ============================================================ */
 met-text[justify] {
   text-align: justify;
+}
+
+/* Justified text defaults to `text-wrap: pretty` - avoiding a lone last
+   word and evening out lines is exactly what justification needs. Only
+   when `wrap` is not authored, and only when the text really is justified:
+   `align` beats `justify` (`justify align="center"` is centered, so no
+   implied wrap); non-justified text gets nothing, as in plain CSS. */
+met-text[justify]:not([wrap], [align]),
+met-text[align="justify"]:not([wrap]) {
+  text-wrap: pretty;
 }
 
 met-text[align="start"] {
@@ -60,4 +141,236 @@ met-text[case="lower"] {
 }
 met-text[case="title"] {
   text-transform: capitalize;
+}
+met-text[case="none"] {
+  text-transform: none;
+}
+
+/* ============================================================
+   typography
+   ============================================================ */
+met-text[size="xs"] {
+  font-size: 0.75em;
+}
+met-text[size="sm"] {
+  font-size: 0.875em;
+}
+met-text[size="md"] {
+  font-size: 1em;
+}
+met-text[size="lg"] {
+  font-size: 1.125em;
+}
+met-text[size="xl"] {
+  font-size: 1.25em;
+}
+met-text[size="2xl"] {
+  font-size: 1.5em;
+}
+
+met-text[weight="light"] {
+  font-weight: 300;
+}
+met-text[weight="normal"] {
+  font-weight: 400;
+}
+met-text[weight="medium"] {
+  font-weight: 500;
+}
+met-text[weight="semibold"] {
+  font-weight: 600;
+}
+met-text[weight="bold"] {
+  font-weight: 700;
+}
+
+met-text[italic]:not([italic="false"]) {
+  font-style: italic;
+}
+
+met-text[font="sans"] {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+met-text[font="serif"] {
+  font-family: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+}
+met-text[font="mono"] {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+met-text[tone="muted"] {
+  color: var(--met-color-text-muted, #45454b);
+}
+/* Darkened a little from the raw accent (a borderline ~4.6:1 on white)
+   so accent body text clears WCAG AA comfortably. */
+met-text[tone="accent"] {
+  color: color-mix(in srgb, var(--met-color-accent, #2f6feb) 85%, black);
+}
+met-text[tone="strong"] {
+  color: var(--met-color-text, #17171a);
+}
+
+met-text[leading="none"] {
+  line-height: 1;
+}
+met-text[leading="tight"] {
+  line-height: 1.2;
+}
+met-text[leading="snug"] {
+  line-height: 1.375;
+}
+met-text[leading="normal"] {
+  line-height: 1.5;
+}
+met-text[leading="relaxed"] {
+  line-height: 1.65;
+}
+met-text[leading="loose"] {
+  line-height: 1.9;
+}
+
+met-text[tracking="tighter"] {
+  letter-spacing: -0.04em;
+}
+met-text[tracking="tight"] {
+  letter-spacing: -0.02em;
+}
+met-text[tracking="normal"] {
+  letter-spacing: 0;
+}
+met-text[tracking="wide"] {
+  letter-spacing: 0.025em;
+}
+met-text[tracking="wider"] {
+  letter-spacing: 0.05em;
+}
+met-text[tracking="widest"] {
+  letter-spacing: 0.1em;
+}
+
+met-text[decoration="underline"] {
+  text-decoration-line: underline;
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.18em;
+}
+met-text[decoration="overline"] {
+  text-decoration-line: overline;
+  text-decoration-thickness: 0.06em;
+}
+met-text[decoration="line-through"] {
+  text-decoration-line: line-through;
+}
+met-text[decoration="none"] {
+  text-decoration-line: none;
+}
+
+met-text[caps="small"] {
+  font-variant-caps: small-caps;
+}
+met-text[caps="all-small"] {
+  font-variant-caps: all-small-caps;
+}
+
+met-text[numeric="tabular"] {
+  font-variant-numeric: tabular-nums;
+}
+met-text[numeric="proportional"] {
+  font-variant-numeric: proportional-nums;
+}
+met-text[numeric="lining"] {
+  font-variant-numeric: lining-nums;
+}
+met-text[numeric="oldstyle"] {
+  font-variant-numeric: oldstyle-nums;
+}
+
+met-text[hyphens="auto"] {
+  -webkit-hyphens: auto;
+  hyphens: auto;
+}
+met-text[hyphens="manual"] {
+  -webkit-hyphens: manual;
+  hyphens: manual;
+}
+met-text[hyphens="none"] {
+  -webkit-hyphens: none;
+  hyphens: none;
+}
+
+/* ============================================================
+   block-level layouts - the only rules that change `display`
+   ============================================================ */
+
+/* lines - a visual clamp only: the remainder stays in the DOM (search
+   engines and screen readers still get the full text). */
+met-text:is([lines="1"], [lines="2"], [lines="3"], [lines="4"], [lines="5"], [lines="6"]) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* Paragraph margins inside the clamp box would add blank space below
+   the last visible line; a clamped teaser is exactly N lines tall. */
+met-text:is([lines="1"], [lines="2"], [lines="3"], [lines="4"], [lines="5"], [lines="6"]) > * {
+  margin-block: 0;
+}
+met-text[lines="1"] {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+met-text[lines="2"] {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+met-text[lines="3"] {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+met-text[lines="4"] {
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+met-text[lines="5"] {
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+}
+met-text[lines="6"] {
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
+}
+
+/* columns - each column at least 18rem, so the browser drops to fewer
+   columns (one on a phone) on its own; no breakpoint needed. */
+met-text:is([columns="2"], [columns="3"]) {
+  display: block;
+  column-gap: 2em;
+}
+met-text[columns="2"] {
+  columns: 2 18rem;
+}
+met-text[columns="3"] {
+  columns: 3 18rem;
+}
+met-text:is([columns="2"], [columns="3"]) > :first-child {
+  margin-block-start: 0;
+}
+
+/* dropcap - `::first-letter` of a block reaches into its first paragraph,
+   so no paragraph selector is needed. Browsers without logical float
+   values get `float: left` (the @supports block below). */
+met-text[dropcap]:not([dropcap="false"]) {
+  display: block;
+}
+met-text[dropcap]:not([dropcap="false"])::first-letter {
+  float: inline-start;
+  margin-block-start: 0.06em;
+  margin-inline-end: 0.08em;
+  font-size: 3.2em;
+  font-weight: 600;
+  line-height: 0.85;
+  color: var(--met-color-text, #17171a);
+}
+@supports not (float: inline-start) {
+  met-text[dropcap]:not([dropcap="false"])::first-letter {
+    float: left;
+  }
 }

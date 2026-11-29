@@ -891,6 +891,8 @@ class Compiler {
       const inner = this.blocks(body.blocks);
       this.scopes.pop();
       if (!valid || this.suppressed) return [];
+      // syntax/flow.php: `<met tab ... ignored>` renders nothing at all.
+      if (n.name === "tab" && isIgnoredTab(n.attrs)) return [];
       const children: HNode[] = [];
       if (n.name === "tab") {
         const label = (n.attrs.label ?? "").trim();
@@ -1269,15 +1271,21 @@ function tabsPreview(
         ? el(
             "a",
             [["href", `#${attr(tab, "id") ?? ""}`], ...active],
-            [txt(attr(tab, "label") ?? "")],
+            previewLabel(tab, attr(tab, "label") ?? ""),
           )
         : el(
             "span",
             [...active, ["data-disabled", null]],
-            [txt(attr(tab, "label") ?? "")],
+            previewLabel(tab, attr(tab, "label") ?? ""),
           );
     }),
   );
+}
+
+/** component.php isIgnoredTab(). */
+function isIgnoredTab(attrs: Record<string, string>): boolean {
+  const value = attrs.ignored;
+  return value !== undefined && boolAttr(value.trim().toLowerCase());
 }
 
 /** component.php TABS_PREVIEW_DEFAULTS: the layout the pre-upgrade strip reproduces. */
@@ -1285,21 +1293,49 @@ const TABS_PREVIEW_DEFAULTS: Record<string, [string, string[]]> = {
   orientation: ["horizontal", ["horizontal", "vertical"]],
   variant: [
     "soft",
-    ["soft", "underline", "minimal", "pill", "bordered", "legacy"],
+    [
+      "soft",
+      "underline",
+      "minimal",
+      "pill",
+      "bordered",
+      "legacy",
+      "segmented",
+      "enclosed",
+      "solid",
+      "overline",
+      "glass",
+    ],
   ],
   density: ["auto", ["auto", "compact", "comfortable"]],
   fit: ["content", ["content", "fill"]],
   overflow: ["scroll", ["scroll", "wrap"]],
+  align: ["start", ["start", "center", "end"]],
+  size: ["md", ["sm", "md", "lg"]],
 };
 
 /** component.php tabsPreviewMatches(). */
 function tabsPreviewMatches(tabsAttrs: Record<string, string>): boolean {
+  const divider = tabsAttrs.divider;
+  if (divider !== undefined && !boolAttr(divider.trim().toLowerCase()))
+    return false;
   return Object.entries(TABS_PREVIEW_DEFAULTS).every(
     ([name, [allowed, values]]) => {
       const value = (tabsAttrs[name] ?? "").trim().toLowerCase();
       return value === "" || value === allowed || !values.includes(value);
     },
   );
+}
+
+/** component.php tabsPreviewHtml(): a tab's label, then its badge (if any). */
+function previewLabel(tab: HElement, label: string): HNode[] {
+  const badge = (tab.attrs.find(([key]) => key === "badge")?.[1] ?? "").trim();
+  return badge === ""
+    ? [txt(label)]
+    : [
+        txt(label),
+        el("span", [["data-met-tabs-badge", null]], [txt(` ${badge}`)]),
+      ];
 }
 
 function formatDelims(format: string): [string, string] {
