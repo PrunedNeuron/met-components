@@ -1056,6 +1056,32 @@ see §5's invariants):
   (`defineMetElement.ts`). `withLocalImageSize()` fills in
   `intrinsic-width`/`intrinsic-height` for figures showing this wiki's own
   media. `fallback.css` gives the fallbacks roughly the enhanced layout.
+  **Server-rendered text and links.** `fallbackText()` (`inc/component.php`,
+  mirrored by the docs compiler) writes what a card, carousel slide or figure
+  says and links to - heading/subtitle/link, title/caption/call-to-action,
+  "**Title**: caption" with the title linked - as plain, escaped light-DOM
+  HTML in `<div|p slot="met-fallback" data-met-fallback-text>`. Rich text
+  is reduced to plain text and URLs pass `isSafeUrl()`, so no authored
+  markup becomes live (the `syntax/rich.php` rule). It exists for crawlers
+  and no-JS readers: `fallback.css` hides it with `display: none` from the
+  first paint (no layout shift, no invisible focusable link), the upgraded
+  component leaves it unassigned, and `inc/noscript-content.css` - only ever
+  inside action.php's `<noscript>` style - shows it in the components' own
+  styling, with a carousel as a scroll-snapping strip of every slide. When a
+  chunk finally fails to load, `bootstrap.ts` marks the elements
+  `data-met-unenhanced` and the block becomes screen-reader text that is
+  shown while it holds focus. The fallback `<img>` keeps its caption/title
+  alt: if the loader never executes at all (blocked, failed before
+  `bootstrap.ts` runs), nothing marks the element and the text stays hidden,
+  so the alt is then the image's only description. Known limits: after the upgrade, only the
+  active carousel slide's caption is in the rendered (flattened) DOM; the
+  other slides' text and links are in the HTML only. Rich caption formatting
+  and math become plain text in the fallback. A lightbox made the default by
+  site runtime config (unknown at render time) still gets a fallback link.
+  Legacy `images`-attribute figure grids get no fallback text. A metadata
+  card-section's label stays an attribute (shown by `card-section.css`'s
+  `::before` before the upgrade): an extra light-DOM child would shift the
+  section's `::slotted(:first-child)` margins once upgraded.
 - **`inc/component.php`** (`metcomponents_component_manifest`) - the
   shared helper every syntax class above calls into: loads and caches
   `dist/component-manifest.json` (falling back to a small built-in known

@@ -848,8 +848,11 @@ class Compiler {
     if (body?.type === "caption") {
       if (this.suppressed) return [];
       const children: HNode[] = [];
-      if (n.name === "figure") children.push(...fallbackImage(n.attrs));
       const text = body.text.trim();
+      if (n.name === "figure")
+        children.push(
+          ...fallbackImageAndText("figure", n.attrs, "src", true, text !== ""),
+        );
       if (text !== "")
         children.push(
           el("span", [["slot", "caption"]], compileInlineCaptionBody(text)),
@@ -999,7 +1002,7 @@ class Compiler {
     if (n.name === "card") {
       return [
         el(tag, safeAttrs(n.name, n.attrs), [
-          ...fallbackImage(n.attrs, "image", false),
+          ...fallbackImageAndText("card", n.attrs, "image", false),
           ...inner,
         ]),
       ];
@@ -1011,7 +1014,7 @@ class Compiler {
 /** syntax/leaf.php and rich.php fallbackContent() - what an image leaf shows before it upgrades. */
 function leafFallback(name: string, attrs: Record<string, string>): HNode[] {
   if (name === "figure" || name === "carousel-slide")
-    return fallbackImage(attrs);
+    return fallbackImageAndText(name, attrs);
   if (name === "figure-grid" && attrs.images !== undefined) {
     let entries: unknown;
     try {
@@ -1080,6 +1083,116 @@ function fallbackImage(
   if (POSITIVE_INT.test(width))
     img.push(["style", `max-inline-size:${width}px`]);
   return [el("img", img)];
+}
+
+/**
+ * inc/component.php fallbackImageAndText(): fallbackImage() then
+ * fallbackText(); the image keeps its caption/title-derived alt.
+ */
+function fallbackImageAndText(
+  name: string,
+  attrs: Record<string, string>,
+  srcAttr = "src",
+  withSrcset = true,
+  hasBodyCaption = false,
+): HElement[] {
+  return [
+    ...fallbackImage(attrs, srcAttr, withSrcset),
+    ...fallbackText(name, attrs, hasBodyCaption),
+  ];
+}
+
+/**
+ * inc/component.php fallbackText(): a card's, carousel slide's or figure's
+ * text and link as plain light-DOM HTML in `slot="met-fallback"`. Same
+ * elements, same attributes, same order.
+ */
+function fallbackText(
+  name: string,
+  attrs: Record<string, string>,
+  hasBodyCaption = false,
+): HElement[] {
+  const rich = (key: string) => plainText(attrs[key] ?? "");
+  const plain = (key: string) => trimHtmlSpace(attrs[key] ?? "");
+  const rawHref = plain("href");
+  // A figure's explicit lightbox replaces its link (resolveLightboxIntent()).
+  const lightbox =
+    name === "figure" &&
+    (attrs.lightbox !== undefined
+      ? boolAttr(attrs.lightbox)
+      : plain("click-action") === "lightbox");
+  const href =
+    rawHref !== "" && !lightbox && isSafeUrl(rawHref, false) ? rawHref : "";
+  const link = (label: string): HNode =>
+    href !== "" ? el("a", [["href", href]], [txt(label)]) : txt(label);
+  const alt =
+    attrs.decorative !== undefined && boolAttr(attrs.decorative)
+      ? ""
+      : plain("alt");
+  const block = (tag: string, children: HNode[]): HElement[] =>
+    children.length === 0
+      ? []
+      : [
+          el(
+            tag,
+            [
+              ["slot", "met-fallback"],
+              ["data-met-fallback-text", null],
+            ],
+            children,
+          ),
+        ];
+
+  if (name === "card") {
+    const level = plain("heading-level");
+    const heading = `h${/^[1-6]$/.test(level) ? level : "3"}`;
+    const title = plain("title");
+    const subtitle = plain("subtitle");
+    const html: HNode[] = [];
+    if (title !== "") html.push(el(heading, [], [link(title)]));
+    if (subtitle !== "")
+      html.push(el("p", [], [title !== "" ? txt(subtitle) : link(subtitle)]));
+    if (html.length === 0 && href !== "" && alt !== "")
+      html.push(el("p", [], [link(alt)]));
+    return block("div", html);
+  }
+
+  if (name === "carousel-slide") {
+    const title = rich("title");
+    const caption = rich("caption");
+    const html: HNode[] = [];
+    if (title !== "") html.push(el("h3", [], [txt(title)]));
+    if (caption !== "") html.push(el("p", [], [txt(caption)]));
+    if (href !== "") {
+      const label = plain("action-label");
+      const linkAttrs: [string, string][] = [["href", href]];
+      if (plain("target") === "_blank")
+        linkAttrs.push(["target", "_blank"], ["rel", "noopener noreferrer"]);
+      html.push(
+        el("a", linkAttrs, [txt(label !== "" ? label : "More Information")]),
+      );
+    }
+    return block("div", html);
+  }
+
+  if (name === "figure") {
+    const title = rich("title");
+    const caption = hasBodyCaption ? "" : rich("caption");
+    const style = plain("caption-style").toLowerCase();
+    const separator = style === "badge" || style === "eyebrow" ? " " : ": ";
+    const html: HNode[] = [];
+    if (title !== "") {
+      html.push(el("strong", [], [link(title)]));
+      if (caption !== "") html.push(txt(separator + caption));
+    } else if (caption !== "") {
+      html.push(link(caption));
+    } else if (href !== "" && alt !== "") {
+      html.push(link(alt));
+    }
+    return block("p", html);
+  }
+
+  return [];
 }
 
 const BASIC_ENTITIES: Record<string, string> = {

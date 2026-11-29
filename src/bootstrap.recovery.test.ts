@@ -83,6 +83,22 @@ describe("bootstrap.ts - failed component chunk loads", () => {
     expect(chunk.attempts).toBe(3);
   });
 
+  it("marks the elements it gave up on, so their server-rendered text and links become reachable (fallback.css)", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    chunk.failures = Number.POSITIVE_INFINITY;
+    const figure = document.createElement("met-figure");
+    document.body.appendChild(figure);
+    await import("./bootstrap");
+    await settle();
+    await vi.advanceTimersByTimeAsync(5_000);
+    await settle();
+    expect(figure.hasAttribute("data-met-unenhanced")).toBe(false);
+    await vi.advanceTimersByTimeAsync(60_000);
+    await settle();
+    expect(figure.hasAttribute("data-met-unenhanced")).toBe(true);
+  });
+
   it("waits for a new element when the failed one is gone by retry time", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     chunk.failures = 1;

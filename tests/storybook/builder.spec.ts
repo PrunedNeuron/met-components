@@ -36,8 +36,11 @@ test("Figure: a control edits the real element; its lightbox opens, zooms and cl
 
   await field(b, "title").getByRole("textbox").fill("Figure 7");
   await expect(figure).toHaveAttribute("title", "Figure 7");
-  // The upgraded element renders the new title in its shadow DOM.
-  await expect(figure.getByText("Figure 7")).toBeVisible();
+  // The upgraded element renders the new title in its shadow DOM (its
+  // caption - not the plugin's hidden server-rendered fallback text).
+  await expect(
+    figure.locator("figcaption").getByText("Figure 7"),
+  ).toBeVisible();
   expect(await codeOf(b, "React")).toContain('title="Figure 7"');
 
   await b.getByRole("button", { name: "Lightbox + zoom" }).click();
@@ -173,7 +176,10 @@ test("CardGrid: add a card, add a section to it, edit a nested prop", async ({
     .click();
   await field(b, "title").getByRole("textbox").fill("Added card");
   await expect(cards.last()).toHaveAttribute("title", "Added card");
-  await expect(cards.last().getByText("Added card")).toBeVisible();
+  // The card's own heading - not the plugin's hidden fallback copy.
+  await expect(
+    cards.last().getByRole("heading", { name: "Added card" }),
+  ).toBeVisible();
 
   const sections = cards.last().locator("met-card-section");
   const sectionCount = await sections.count();

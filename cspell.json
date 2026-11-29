@@ -225,7 +225,8 @@
     "kalman",
     "letterboxed",
     "viewbox",
-    "clickaction"
+    "clickaction",
+    "unenhanced"
   ],
   "flagWords": [],
   "overrides": [

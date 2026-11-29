@@ -184,7 +184,13 @@ class syntax_plugin_metcomponents_figurecaption extends SyntaxPlugin
         $body = trim($data['body']);
         $renderer->doc .= '<' . $tag . $safeAttrs . '>';
         if ($data['name'] === 'figure') {
-            $renderer->doc .= metcomponents_component_manifest::fallbackImage($parsedAttrs);
+            $renderer->doc .= metcomponents_component_manifest::fallbackImageAndText(
+                'figure',
+                $parsedAttrs,
+                'src',
+                true,
+                $body !== '',
+            );
         }
         if ($body !== '') {
             $renderer->doc .= '<span slot="caption">'

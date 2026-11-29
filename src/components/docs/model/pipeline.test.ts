@@ -88,7 +88,7 @@ describe("HTML output", () => {
       `<met figure src="javascript:x" href="data:x" caption="a <b> & 'q'" onclick="evil()">`,
     );
     expect(html).toBe(
-      '<met-figure caption="a &lt;b&gt; &amp; &#039;q&#039;"></met-figure>',
+      '<met-figure caption="a &lt;b&gt; &amp; &#039;q&#039;">\n  <p slot="met-fallback" data-met-fallback-text>a &amp; &#039;q&#039;</p>\n</met-figure>',
     );
   });
 });

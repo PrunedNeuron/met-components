@@ -204,15 +204,16 @@ class syntax_plugin_metcomponents_leaf extends SyntaxPlugin
     }
 
     /**
-     * The image(s) an image leaf shows before it upgrades - see
-     * metcomponents_component_manifest::fallbackImage().
+     * The image(s) an image leaf shows before it upgrades, and a figure's
+     * caption/link text - see metcomponents_component_manifest::
+     * fallbackImage() and fallbackText().
      *
      * @param array<string, string> $attrs
      */
     private static function fallbackContent(string $name, array $attrs): string
     {
         if ($name === 'figure') {
-            return metcomponents_component_manifest::fallbackImage($attrs);
+            return metcomponents_component_manifest::fallbackImageAndText('figure', $attrs);
         }
         if ($name === 'figure-grid' && isset($attrs['images'])) {
             return metcomponents_component_manifest::fallbackGridImages(

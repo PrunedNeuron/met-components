@@ -136,8 +136,20 @@ class action_plugin_metcomponents extends ActionPlugin
         // by CSS animations) must not even start - readers get every
         // panel stacked under its own heading, as before.
         $noscript = @file_get_contents(DOKU_PLUGIN . 'metcomponents/inc/noscript.css');
+        // ...and the text and links cards, carousel slides and figures
+        // carry for them (component.php fallbackText()) are shown, the
+        // carousel as a strip of every slide. No-JS only: never part of
+        // the `style` copy of noscript.css below.
+        $noscriptContent = @file_get_contents(DOKU_PLUGIN . 'metcomponents/inc/noscript-content.css');
+        if ($noscriptContent !== false) {
+            // Inlined into every page: comments and indentation dropped.
+            $noscriptContent = preg_replace(['#/\*.*?\*/#s', '/\s*\n\s*/'], ['', ' '], $noscriptContent) ?? '';
+        }
+        if ($noscript !== false || $noscriptContent !== false) {
+            $event->data['noscript'][] = ['_data' => '<style>'
+                . trim((string) $noscript) . "\n" . trim((string) $noscriptContent) . '</style>'];
+        }
         if ($noscript !== false) {
-            $event->data['noscript'][] = ['_data' => '<style>' . trim($noscript) . '</style>'];
             // The same when the site's own defaults give tabs a layout the
             // strip does not reproduce (tabsPreviewMatches()): checked here,
             // per request, because pages are rendered and cached without

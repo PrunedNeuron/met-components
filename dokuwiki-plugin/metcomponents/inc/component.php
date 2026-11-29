@@ -924,6 +924,125 @@ final class metcomponents_component_manifest
     }
 
     /**
+     * fallbackImage() followed by fallbackText(). The image keeps its own
+     * caption/title-derived alt: the text block is hidden while scripts
+     * run, so if the loader itself never executes (blocked, failed) the
+     * alt is the image's only description.
+     *
+     * @param array<string, string> $attrs
+     */
+    public static function fallbackImageAndText(
+        string $name,
+        array $attrs,
+        string $srcAttr = 'src',
+        bool $withSrcset = true,
+        bool $hasBodyCaption = false
+    ): string {
+        return self::fallbackImage($attrs, $srcAttr, $withSrcset)
+            . self::fallbackText($name, $attrs, $hasBodyCaption);
+    }
+
+    /**
+     * The text and link a component shows in its Shadow DOM - a card's
+     * heading, subtitle and link, a carousel slide's title, caption and
+     * call-to-action, a figure's title/caption and link - as plain
+     * light-DOM HTML, so they are in the page's HTML for crawlers and
+     * for readers without JavaScript instead of only in attributes.
+     *
+     * In `slot="met-fallback"`, like fallbackImage(): once the element
+     * upgrades the block is unassigned (not displayed, not in the
+     * accessibility tree), so nothing is duplicated. Before that,
+     * fallback.css hides it (`display: none`, so the page looks exactly
+     * as it did and holds no invisible focusable link); noscript-content.css
+     * shows it when JavaScript is off. Rich text is reduced to plain text
+     * (plainText()) and escaped, and links pass isSafeUrl() - authored
+     * HTML is never emitted as live markup (see syntax/rich.php). The
+     * docs compiler (src/components/docs/model/compile.ts fallbackText())
+     * emits the same markup. Returns '' when there is nothing to show.
+     *
+     * @param array<string, string> $attrs
+     */
+    public static function fallbackText(string $name, array $attrs, bool $hasBodyCaption = false): string
+    {
+        $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        // Rich-text attributes (a slide's or figure's title/caption) are
+        // reduced to their visible text; plain-text ones are kept as is.
+        $text = static fn(string $key): string => self::plainText($attrs[$key] ?? '');
+        $plain = static fn(string $key): string => self::trimHtmlSpace($attrs[$key] ?? '');
+        $href = self::trimHtmlSpace($attrs['href'] ?? '');
+        $href = $href !== '' && self::isSafeUrl($href, false) ? $href : '';
+        // A figure's explicit lightbox replaces its link (Figure.tsx,
+        // resolveLightboxIntent()).
+        if ($name === 'figure' && (isset($attrs['lightbox'])
+            ? self::boolAttr($attrs['lightbox'])
+            : self::trimHtmlSpace($attrs['click-action'] ?? '') === 'lightbox')) {
+            $href = '';
+        }
+        $link = static fn(string $label): string => $href !== ''
+            ? '<a href="' . $escape($href) . '">' . $escape($label) . '</a>'
+            : $escape($label);
+        $alt = isset($attrs['decorative']) && self::boolAttr($attrs['decorative']) ? '' : $plain('alt');
+
+        if ($name === 'card') {
+            // Card.tsx: the heading level, and a link around the header
+            // whenever it has accessible content.
+            $level = self::trimHtmlSpace($attrs['heading-level'] ?? '');
+            $heading = 'h' . (preg_match('/^[1-6]$/', $level) === 1 ? $level : '3');
+            $title = $plain('title');
+            $subtitle = $plain('subtitle');
+            $html = '';
+            if ($title !== '') {
+                $html .= '<' . $heading . '>' . $link($title) . '</' . $heading . '>';
+            }
+            if ($subtitle !== '') {
+                $html .= '<p>' . ($title !== '' ? $escape($subtitle) : $link($subtitle)) . '</p>';
+            }
+            if ($html === '' && $href !== '' && $alt !== '') {
+                $html = '<p>' . $link($alt) . '</p>';
+            }
+            return $html === '' ? '' : '<div slot="met-fallback" data-met-fallback-text>' . $html . '</div>';
+        }
+
+        if ($name === 'carousel-slide') {
+            // Carousel.tsx CarouselCaption: <h3> title, <p> caption, <a> CTA.
+            $title = $text('title');
+            $caption = $text('caption');
+            $html = $title !== '' ? '<h3>' . $escape($title) . '</h3>' : '';
+            $html .= $caption !== '' ? '<p>' . $escape($caption) . '</p>' : '';
+            if ($href !== '') {
+                $label = $plain('action-label');
+                $blank = self::trimHtmlSpace($attrs['target'] ?? '') === '_blank';
+                $html .= '<a href="' . $escape($href) . '"'
+                    . ($blank ? ' target="_blank" rel="noopener noreferrer"' : '') . '>'
+                    . $escape($label !== '' ? $label : 'More Information') . '</a>';
+            }
+            return $html === '' ? '' : '<div slot="met-fallback" data-met-fallback-text>' . $html . '</div>';
+        }
+
+        if ($name === 'figure') {
+            // Figure.tsx's caption (buildCaptionHtml(): a bold title, then
+            // the caption); its link wraps the image, so here it wraps the
+            // title, or the caption when there is none. A body caption is
+            // already light-DOM text (<span slot="caption">).
+            $title = $text('title');
+            $caption = $hasBodyCaption ? '' : $text('caption');
+            $style = strtolower(self::trimHtmlSpace($attrs['caption-style'] ?? ''));
+            $separator = in_array($style, ['badge', 'eyebrow'], true) ? ' ' : ': ';
+            if ($title !== '') {
+                $html = '<strong>' . $link($title) . '</strong>'
+                    . ($caption !== '' ? $escape($separator . $caption) : '');
+            } elseif ($caption !== '') {
+                $html = $link($caption);
+            } else {
+                $html = $href !== '' && $alt !== '' ? $link($alt) : '';
+            }
+            return $html === '' ? '' : '<p slot="met-fallback" data-met-fallback-text>' . $html . '</p>';
+        }
+
+        return '';
+    }
+
+    /**
      * Fills in `intrinsic-width`/`intrinsic-height` for a figure whose
      * `src` is an image in this wiki's own media library and which does
      * not author them, so both the fallback image and the upgraded

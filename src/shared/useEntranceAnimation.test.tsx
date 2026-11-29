@@ -146,9 +146,13 @@ describe("useEntranceAnimation inside a custom element", () => {
   });
 
   /** A shadow host rendering `<Harness>` - like a real component. */
-  function mountInHost(lightChild = false) {
+  function mountInHost(lightChild: boolean | string = false) {
     const host = document.createElement("x-entrance-host");
-    if (lightChild) host.innerHTML = "<img alt='' slot='met-fallback'>";
+    if (lightChild)
+      host.innerHTML =
+        typeof lightChild === "string"
+          ? lightChild
+          : "<img alt='' slot='met-fallback'>";
     document.body.append(host);
     const shadow = host.attachShadow({ mode: "open" });
     const root = createRoot(shadow);
@@ -171,6 +175,25 @@ describe("useEntranceAnimation inside a custom element", () => {
     const { target } = mountInHost(true);
     expect(target.style.opacity).toBe("1");
     expect(io.observe).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  it("still animates when the only server-rendered child is the hidden fallback text (never shown while JavaScript runs)", () => {
+    const spy = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue({
+        top: 10,
+        left: 10,
+        right: 210,
+        bottom: 110,
+        width: 200,
+        height: 100,
+      } as DOMRect);
+    const { target } = mountInHost(
+      "<div slot='met-fallback' data-met-fallback-text><h3>Title</h3></div>",
+    );
+    expect(target.style.opacity).toBe("0");
+    expect(io.observe).toHaveBeenCalledTimes(1);
     spy.mockRestore();
   });
 

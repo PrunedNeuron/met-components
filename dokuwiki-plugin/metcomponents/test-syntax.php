@@ -141,14 +141,14 @@ echo "syntax.php <met ...> / <wc ...> tag matching\n";
 assertRenders(
     'the new <met ...> shorthand renders to <met-figure>',
     '<met figure src="a.png" caption="x">',
-    '<met-figure src="a.png" caption="x"><img slot="met-fallback" src="a.png" alt="x" loading="lazy" decoding="async"></met-figure>',
+    '<met-figure src="a.png" caption="x"><img slot="met-fallback" src="a.png" alt="x" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text>x</p></met-figure>',
     ['<pre'],
 );
 
 assertRenders(
     'the legacy <wc ...> shorthand still works, unmodified, and ALSO renders to the new <met-figure> tag - not the old <wiki-figure> one',
     '<wc figure src="a.png" caption="x">',
-    '<met-figure src="a.png" caption="x"><img slot="met-fallback" src="a.png" alt="x" loading="lazy" decoding="async"></met-figure>',
+    '<met-figure src="a.png" caption="x"><img slot="met-fallback" src="a.png" alt="x" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text>x</p></met-figure>',
     ['<pre', 'wiki-figure'],
 );
 
@@ -171,7 +171,7 @@ assertRenders(
 assertRenders(
     'a <br> inside a caption does not truncate the tag',
     '<met figure src="a.png" caption="Line one.<br>Line two.">',
-    '<met-figure src="a.png" caption="Line one.&lt;br&gt;Line two."><img slot="met-fallback" src="a.png" alt="Line one. Line two." loading="lazy" decoding="async"></met-figure>',
+    '<met-figure src="a.png" caption="Line one.&lt;br&gt;Line two."><img slot="met-fallback" src="a.png" alt="Line one. Line two." loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text>Line one. Line two.</p></met-figure>',
     ['<pre'],
 );
 
@@ -248,7 +248,7 @@ assertRenders(
 assertRenders(
     'a bare attribute coexists correctly with normal name="value" pairs in any position',
     '<met figure zoom-pan src="a.png" lightbox caption="x">',
-    '<met-figure zoom-pan="true" src="a.png" lightbox="true" caption="x"><img slot="met-fallback" src="a.png" alt="x" loading="lazy" decoding="async"></met-figure>',
+    '<met-figure zoom-pan="true" src="a.png" lightbox="true" caption="x"><img slot="met-fallback" src="a.png" alt="x" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text>x</p></met-figure>',
     ['<pre'],
 );
 
@@ -307,7 +307,7 @@ echo "\nsyntax.php URL protocol allowlist (src/full-src/href)\n";
 assertRenders(
     'a javascript: scheme in src is dropped entirely, not merely escaped',
     '<wc figure src="javascript:alert(1)" caption="x">',
-    '<met-figure caption="x"></met-figure>',
+    '<met-figure caption="x"><p slot="met-fallback" data-met-fallback-text>x</p></met-figure>',
     ['javascript', 'src='],
 );
 
@@ -416,7 +416,7 @@ assertRenders(
 assertRenders(
     'a javascript: scheme in ANY srcset candidate drops the WHOLE srcset attribute',
     '<met figure src="a.png" srcset="a.png 1x, javascript:alert(1) 2x" caption="x">',
-    '<met-figure src="a.png" caption="x"><img slot="met-fallback" src="a.png" alt="x" loading="lazy" decoding="async"></met-figure>',
+    '<met-figure src="a.png" caption="x"><img slot="met-fallback" src="a.png" alt="x" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text>x</p></met-figure>',
     ['javascript', 'srcset='],
 );
 
@@ -442,7 +442,7 @@ assertRenders(
     // whatever a misparse might have otherwise done with the fragments.
     'a data: URL mixed with an ordinary URL as srcset candidates still drops the WHOLE attribute safely',
     '<met figure src="a.png" srcset="a.png 1x, data:image/png;base64,AAAA 2x" caption="x">',
-    '<met-figure src="a.png" caption="x"><img slot="met-fallback" src="a.png" alt="x" loading="lazy" decoding="async"></met-figure>',
+    '<met-figure src="a.png" caption="x"><img slot="met-fallback" src="a.png" alt="x" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text>x</p></met-figure>',
     ['srcset=', 'base64'],
 );
 
@@ -451,7 +451,7 @@ echo "\nsyntax/container.php nested FigureGrid composition\n";
 assertRenders(
     'a FigureGrid container opens a scope and nested Figures render inside it, in order',
     "<met figure-grid columns=\"3\">\n<met figure src=\"a.png\" title=\"A\">\n<met figure src=\"b.png\" title=\"B\">\n</met>",
-    '<met-figure-grid columns="3"><met-figure src="a.png" title="A"><img slot="met-fallback" src="a.png" alt="A" loading="lazy" decoding="async"></met-figure><met-figure src="b.png" title="B"><img slot="met-fallback" src="b.png" alt="B" loading="lazy" decoding="async"></met-figure></met-figure-grid>',
+    '<met-figure-grid columns="3"><met-figure src="a.png" title="A"><img slot="met-fallback" src="a.png" alt="A" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text><strong>A</strong></p></met-figure><met-figure src="b.png" title="B"><img slot="met-fallback" src="b.png" alt="B" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text><strong>B</strong></p></met-figure></met-figure-grid>',
 );
 
 assertRenders(
@@ -518,7 +518,7 @@ assertRenders(
 assertRenders(
     'ordinary Card -> CardSection nesting (single level, unaffected by the bypass removal) still renders correctly',
     "<met card title=\"x\">\n<met card-section>\nProse.\n</met>\n</met>",
-    '<met-card title="x"><met-card-section>',
+    '<met-card title="x"><div slot="met-fallback" data-met-fallback-text><h3>x</h3></div><met-card-section>',
 );
 
 assertRenders(
@@ -576,7 +576,7 @@ echo "\nsyntax/figure-caption.php real DokuWiki/component content in figure capt
 assertRenders(
     'a figure with a real body-caption compiles the body into a real light-DOM child targeting the caption slot',
     "<met figure src=\"a.png\" title=\"Figure 1\">\nA caption with a citation.\n</met>",
-    '<met-figure src="a.png" title="Figure 1"><img slot="met-fallback" src="a.png" alt="Figure 1" loading="lazy" decoding="async"><span slot="caption">A caption with a citation.</span></met-figure>',
+    '<met-figure src="a.png" title="Figure 1"><img slot="met-fallback" src="a.png" alt="Figure 1" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text><strong>Figure 1</strong></p><span slot="caption">A caption with a citation.</span></met-figure>',
 );
 
 assertRenders(
@@ -629,7 +629,7 @@ assertRenders(
     // unaffected, matched by syntax/leaf.php exactly as before.
     'a plain self-closing figure with no </met> anywhere renders exactly as before - zero behavior change',
     '<met figure src="a.png" caption="A plain caption">',
-    '<met-figure src="a.png" caption="A plain caption"><img slot="met-fallback" src="a.png" alt="A plain caption" loading="lazy" decoding="async"></met-figure>',
+    '<met-figure src="a.png" caption="A plain caption"><img slot="met-fallback" src="a.png" alt="A plain caption" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text>A plain caption</p></met-figure>',
     ['slot="caption"'],
 );
 
@@ -644,7 +644,7 @@ assertRenders(
     // closing </met>.
     'a figure-grid with two plain nested figures is unaffected by the new body-caption mechanism (no regression)',
     "<met figure-grid columns=\"2\">\n<met figure src=\"a.png\" title=\"A\">\n<met figure src=\"b.png\" title=\"B\">\n</met>",
-    '<met-figure-grid columns="2"><met-figure src="a.png" title="A"><img slot="met-fallback" src="a.png" alt="A" loading="lazy" decoding="async"></met-figure><met-figure src="b.png" title="B"><img slot="met-fallback" src="b.png" alt="B" loading="lazy" decoding="async"></met-figure></met-figure-grid>',
+    '<met-figure-grid columns="2"><met-figure src="a.png" title="A"><img slot="met-fallback" src="a.png" alt="A" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text><strong>A</strong></p></met-figure><met-figure src="b.png" title="B"><img slot="met-fallback" src="b.png" alt="B" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text><strong>B</strong></p></met-figure></met-figure-grid>',
 );
 
 assertRenders(
@@ -773,8 +773,10 @@ assertRenders(
     // sanitizeRichText()/DOMPurify ever runs).
     'a carousel-slide body compiles into the escaped caption attribute - no wiki-escaping lost, no stray paragraph wrap, and no live <strong> tag reaching the page (proves the atomic addSpecialPattern() match avoids DokuWiki auto-paragraph-wrapping AND that the captured body is compiled into an attribute, never emitted as live HTML)',
     "<met carousel-slide src=\"a.png\" title=\"T\">\nrich <strong>text</strong> body\n</met>",
-    '<met-carousel-slide src="a.png" title="T" caption="rich &lt;strong&gt;text&lt;/strong&gt; body"><img slot="met-fallback" src="a.png" alt="rich text body" loading="lazy" decoding="async"></met-carousel-slide>',
-    ['<p>', '<strong>'],
+    '<met-carousel-slide src="a.png" title="T" caption="rich &lt;strong&gt;text&lt;/strong&gt; body"><img slot="met-fallback" src="a.png" alt="rich text body" loading="lazy" decoding="async"><div slot="met-fallback" data-met-fallback-text><h3>T</h3><p>rich text body</p></div></met-carousel-slide>',
+    // DokuWiki's own paragraph wrap is always "<p>" + newline; the
+    // fallback text's plain-text <p> is expected.
+    ["<p>\n", '<strong>'],
 );
 
 assertRenders(
@@ -793,7 +795,7 @@ assertRenders(
 assertRenders(
     'a carousel-slide with no body content at all (attribute-only) still needs its own explicit </met> under the "rich" content grammar - the </met> is required even when it has nothing to capture',
     '<met carousel-slide src="a.png" title="T"></met>',
-    '<met-carousel-slide src="a.png" title="T"><img slot="met-fallback" src="a.png" alt="T" loading="lazy" decoding="async"></met-carousel-slide>',
+    '<met-carousel-slide src="a.png" title="T"><img slot="met-fallback" src="a.png" alt="T" loading="lazy" decoding="async"><div slot="met-fallback" data-met-fallback-text><h3>T</h3></div></met-carousel-slide>',
 );
 
 assertRenders(
@@ -864,10 +866,10 @@ assertHtml(
     false,
 );
 assertHtml(
-    'fetch-priority="high" loads the fallback eagerly; a caption becomes plain-text alt; decorative wins over both',
+    'fetch-priority="high" loads the fallback eagerly; a caption becomes plain-text alt and fallback text - the alt is kept because the text is hidden while scripts run (a loader that never executes leaves the alt as the only description); decorative wins over both',
     renderWiki('<met figure src="a.png" fetch-priority="high" caption="A <b>bold</b> &amp; brave<br>caption &#x2014; &#8212;"> <met figure src="b.png" decorative caption="Ignored">'),
     [
-        '<img slot="met-fallback" src="a.png" alt="A bold &amp; brave caption — —" fetchpriority="high" loading="eager" decoding="async">',
+        '<img slot="met-fallback" src="a.png" alt="A bold &amp; brave caption — —" fetchpriority="high" loading="eager" decoding="async"><p slot="met-fallback" data-met-fallback-text>A bold &amp; brave caption — —</p>',
         '<img slot="met-fallback" src="b.png" alt="" loading="lazy" decoding="async">',
     ],
     [],
@@ -886,11 +888,84 @@ assertHtml(
     [
         '<img slot="met-fallback" src="a.png" alt="A" loading="lazy" decoding="async"><img slot="met-fallback" src="b.png" alt="B" loading="lazy" decoding="async"></met-figure-grid>',
         '<met-carousel-slide src="s.png" alt="S"><img slot="met-fallback" src="s.png" alt="S" loading="lazy" decoding="async"></met-carousel-slide>',
-        '<img slot="met-fallback" src="i.png" alt="T" loading="lazy" decoding="async">',
+        '<img slot="met-fallback" src="i.png" alt="T" loading="lazy" decoding="async"><div slot="met-fallback" data-met-fallback-text><h3>T</h3></div>',
     ],
     ['src="javascript:'],
     false,
 );
+
+// Server-rendered text and links (inc/component.php fallbackText()): what
+// a card, carousel slide or figure says and links to is genuine page HTML
+// - real headings, text and <a href> - before and without any JavaScript,
+// not only attributes and Shadow DOM.
+assertHtml(
+    'a card links its heading to its href, at its heading level, with its subtitle as text',
+    renderWiki("<met card-grid>\n<met card title=\"Project <A> & B\" subtitle=\"2021 – 2024\" href=\"https://example.org/p?a=1&b=2\" heading-level=\"2\" image=\"i.png\" alt=\"Radar\">\n</met>\n</met>"),
+    [
+        '<img slot="met-fallback" src="i.png" alt="Radar" loading="lazy" decoding="async"><div slot="met-fallback" data-met-fallback-text><h2><a href="https://example.org/p?a=1&amp;b=2">Project &lt;A&gt; &amp; B</a></h2><p>2021 – 2024</p></div>',
+    ],
+    ['<A>'],
+    false,
+);
+assertHtml(
+    'a card without a title links its subtitle, one with neither links its image alt, a decorative one gets no empty link, and an unsafe href never becomes a link',
+    renderWiki("<met card-grid>\n<met card subtitle=\"Sub\" href=\"/p\">\n</met>\n<met card image=\"i.png\" alt=\"Alt\" href=\"/q\">\n</met>\n<met card image=\"i.png\" decorative href=\"/r\">\n</met>\n<met card title=\"X\" href=\"javascript:alert(1)\" heading-level=\"9\">\n</met>\n</met>"),
+    [
+        '<div slot="met-fallback" data-met-fallback-text><p><a href="/p">Sub</a></p></div>',
+        '<div slot="met-fallback" data-met-fallback-text><p><a href="/q">Alt</a></p></div>',
+        '<met-card image="i.png" decorative="true" href="/r"><img slot="met-fallback" src="i.png" alt="" loading="lazy" decoding="async"></met-card>',
+        '<div slot="met-fallback" data-met-fallback-text><h3>X</h3></div>',
+    ],
+    ['javascript:', '<a href="/r"'],
+    false,
+);
+assertHtml(
+    'every carousel slide carries its title, plain-text caption and call-to-action link; target="_blank" keeps rel="noopener noreferrer"; an unsafe href gives no link',
+    renderWiki("<met carousel>\n<met carousel-slide src=\"a.png\" title=\"<em>One</em>\" href=\"/one\" action-label=\"Read\" target=\"_blank\">\nA <strong>rich</strong> caption <img src=x onerror=alert(1)>\n</met>\n<met carousel-slide src=\"b.png\" title=\"Two\" href=\"/two\"></met>\n<met carousel-slide src=\"c.png\" title=\"Three\" href=\"javascript:alert(1)\"></met>\n</met>"),
+    [
+        '<div slot="met-fallback" data-met-fallback-text><h3>One</h3><p>A rich caption</p><a href="/one" target="_blank" rel="noopener noreferrer">Read</a></div>',
+        '<div slot="met-fallback" data-met-fallback-text><h3>Two</h3><a href="/two">More Information</a></div>',
+        '<div slot="met-fallback" data-met-fallback-text><h3>Three</h3></div>',
+    ],
+    // `onerror=` legitimately appears escaped inside the caption ATTRIBUTE
+    // (syntax/rich.php); never as a live tag.
+    ['<em>', '<strong>', '<img src=x', 'javascript:'],
+    false,
+);
+assertHtml(
+    'a figure shows its title and caption as text (Figure.tsx\'s "Title: caption"), linked when it has an href; a body caption is not repeated; a badge caption uses a space',
+    renderWiki("<met figure src=\"a.png\" title=\"Figure 1\" caption=\"Radar <b>loop</b>\" href=\"/radar\"> <met figure src=\"b.png\" alt=\"Only alt\" href=\"/b\"> <met figure src=\"c.png\" title=\"T\" caption-style=\"badge\" caption=\"C\"> <met figure src=\"d.png\" title=\"Fig\" href=\"/d\">Body caption.</met> <met figure src=\"e.png\" title=\"E\" href=\"/e\" lightbox> <met figure src=\"f.png\" title=\"F\" href=\"/f\" click-action=\"lightbox\"> <met figure src=\"g.png\" title=\"G\" href=\"/g\" lightbox=\"false\">"),
+    [
+        '<img slot="met-fallback" src="a.png" alt="Radar loop" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text><strong><a href="/radar">Figure 1</a></strong>: Radar loop</p>',
+        '<img slot="met-fallback" src="b.png" alt="Only alt" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text><a href="/b">Only alt</a></p>',
+        // normHtml() drops the whitespace after a tag: "<strong>T</strong> C" (not ": C").
+        '<p slot="met-fallback" data-met-fallback-text><strong>T</strong>C</p>',
+        '<p slot="met-fallback" data-met-fallback-text><strong><a href="/d">Fig</a></strong></p><span slot="caption">Body caption.</span>',
+        // An explicit lightbox replaces the link, as in Figure.tsx.
+        '<p slot="met-fallback" data-met-fallback-text><strong>E</strong></p>',
+        '<p slot="met-fallback" data-met-fallback-text><strong>F</strong></p>',
+        '<p slot="met-fallback" data-met-fallback-text><strong><a href="/g">G</a></strong></p>',
+    ],
+    ['<b>', '<a href="/e"', '<a href="/f"'],
+    false,
+);
+$nestedAnchorHtml = renderWiki("<met card-grid>\n<met card title=\"T\" subtitle=\"S\" href=\"/t\">\n<met card-section>\n[[https://example.com|A section link]]\n</met>\n</met>\n</met>\n<met carousel>\n<met carousel-slide src=\"a.png\" title=\"T\" caption=\"C\" href=\"/s\"></met>\n</met>\n<met figure src=\"a.png\" title=\"T\" caption=\"C\" href=\"/f\">");
+$nestedAnchorErrors = [];
+$anchorDepth = 0;
+foreach (preg_split('#(</?a\b[^>]*>)#i', $nestedAnchorHtml, -1, PREG_SPLIT_DELIM_CAPTURE) as $piece) {
+    if (preg_match('#^<a\b#i', $piece)) {
+        if (++$anchorDepth > 1) $nestedAnchorErrors[] = $piece;
+    } elseif (preg_match('#^</a#i', $piece)) {
+        $anchorDepth--;
+    }
+}
+$nestedAnchorLabel = 'no fallback link is ever nested inside another link (card heading link vs. a section\'s own link, slide CTA, figure link)';
+if ($nestedAnchorErrors === [] && $anchorDepth === 0 && substr_count($nestedAnchorHtml, '<a href="/t">') === 1) {
+    echo "  PASS  $nestedAnchorLabel\n";
+} else {
+    $failures++;
+    echo "  FAIL  $nestedAnchorLabel\n        nested: " . implode(', ', $nestedAnchorErrors) . "\n        got: " . normHtml($nestedAnchorHtml) . "\n";
+}
 
 assertHtml(
     "a figure showing this wiki's own media gets its intrinsic size (fetch.php and relative forms), an external or authored one does not",
@@ -1167,7 +1242,7 @@ assertRenders(
     '<p>
 Before the figure.
 </p>
-<met-figure src="a.png" title="Figure 1"><img slot="met-fallback" src="a.png" alt="Figure 1" loading="lazy" decoding="async"></met-figure>
+<met-figure src="a.png" title="Figure 1"><img slot="met-fallback" src="a.png" alt="Figure 1" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text><strong>Figure 1</strong></p></met-figure>
 <p>
 After the figure.
 </p>',
@@ -1206,7 +1281,7 @@ assertRenders(
 assertRenders(
     'a Figure stable id is preserved as a real native host id for cross-reference fragments',
     '<met figure id="fig-turbulence" src="a.png" title="Figure 2">',
-    '<met-figure id="fig-turbulence" src="a.png" title="Figure 2"><img slot="met-fallback" src="a.png" alt="Figure 2" loading="lazy" decoding="async"></met-figure>',
+    '<met-figure id="fig-turbulence" src="a.png" title="Figure 2"><img slot="met-fallback" src="a.png" alt="Figure 2" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text><strong>Figure 2</strong></p></met-figure>',
 );
 
 assertRenders(
@@ -1404,7 +1479,7 @@ echo "\nsyntax/container.php <met card-grid>/<met card> - a curated (components)
 assertRenders(
     'a card-grid container opens a scope and a nested card renders inside it',
     "<met card-grid columns=\"3\">\n<met card title=\"A\">\n</met>",
-    '<met-card-grid columns="3"><met-card title="A"></met-card>',
+    '<met-card-grid columns="3"><met-card title="A"><div slot="met-fallback" data-met-fallback-text><h3>A</h3></div></met-card>',
     ['<pre'],
 );
 
@@ -1420,7 +1495,7 @@ echo "\nsyntax/container.php <met card>/<met card-section> - a curated (componen
 assertRenders(
     'a card composes a nested card-section, and the card-section itself renders as a real flow child',
     "<met card title=\"Dr. Leonie von Terzi\">\n<met card-section>\nProse.\n</met>\n</met>",
-    '<met-card title="Dr. Leonie von Terzi"><met-card-section>',
+    '<met-card title="Dr. Leonie von Terzi"><div slot="met-fallback" data-met-fallback-text><h3>Dr. Leonie von Terzi</h3></div><met-card-section>',
     ['<pre'],
 );
 
@@ -1496,7 +1571,9 @@ assertRenders(
     'a heading inside that same invalid <met tab> body does not leak its VISIBLE rendering into the Card (its own <h#> tag and section-wrapper div are both suppressed)',
     "<met card title=\"x\">\n<met tab id=\"bad\" label=\"Bad\">\n==== A heading ====\n</met>\n</met>",
     '<met-card title="x">',
-    ['<met-tab', '<h1', '<h2', '<h3', '<h4', 'class="level'],
+    // DokuWiki's own headings always carry attributes (`<h2 class=...`);
+    // the card's own fallback heading (`<h3>x</h3>`) is expected.
+    ['<met-tab', '<h1 ', '<h2 ', '<h3 ', '<h4 ', 'class="level'],
 );
 
 echo "\nsyntax/flow.php <met card-section> - reuses the same (flow, stack) mode as <met-tab>/<met-text>/<met-project>, no new PHP dispatch code, and genuinely admits prose, lists, and nested met-components\n";
@@ -1550,7 +1627,7 @@ assertRenders(
         "<met card-section>\n**Core Objectives:**\n</met>\n" .
         "<met card-section>\n  * One\n  * Two\n</met>\n" .
         "</met>\n</met>",
-    '<met-card-grid sort="asc" sort-by="start-date" sort-type="date"><met-card title="P1" data-start-date="2025-07-28"><met-card-section>
+    '<met-card-grid sort="asc" sort-by="start-date" sort-type="date"><met-card title="P1" data-start-date="2025-07-28"><div slot="met-fallback" data-met-fallback-text><h3>P1</h3></div><met-card-section>
 <p>
 Prose.',
     ['<pre'],
@@ -1726,7 +1803,7 @@ assertRenderDirect(
     [
         ['name' => 'carousel-slide', 'attrs' => 'src="a.png"', 'body' => 'Caption text', 'valid' => true],
     ],
-    '<met-carousel-slide src="a.png" caption="Caption text"><img slot="met-fallback" src="a.png" alt="Caption text" loading="lazy" decoding="async"></met-carousel-slide>',
+    '<met-carousel-slide src="a.png" caption="Caption text"><img slot="met-fallback" src="a.png" alt="Caption text" loading="lazy" decoding="async"><div slot="met-fallback" data-met-fallback-text><p>Caption text</p></div></met-carousel-slide>',
 );
 // The same legacy instruction, but with 'valid' actually absent - proves
 // the default applies, not that this particular fixture happened to
@@ -1737,7 +1814,7 @@ assertRenderDirect(
     [
         ['name' => 'carousel-slide', 'attrs' => 'src="a.png"', 'body' => 'Caption text'],
     ],
-    '<met-carousel-slide src="a.png" caption="Caption text"><img slot="met-fallback" src="a.png" alt="Caption text" loading="lazy" decoding="async"></met-carousel-slide>',
+    '<met-carousel-slide src="a.png" caption="Caption text"><img slot="met-fallback" src="a.png" alt="Caption text" loading="lazy" decoding="async"><div slot="met-fallback" data-met-fallback-text><p>Caption text</p></div></met-carousel-slide>',
 );
 
 assertRenderDirect(
@@ -2307,6 +2384,21 @@ try {
     } else {
         $failures++;
         echo "  FAIL  a site default tab layout the strip does not reproduce switches the pre-upgrade strip off\n";
+    }
+    // Still the "legacy" config: the tabs rules are now also a plain style.
+    $data = ['script' => [], 'style' => [], 'link' => [], 'noscript' => []];
+    $event = new \dokuwiki\Extension\Event('TPL_METAHEADER_OUTPUT', $data);
+    plugin_load('action', 'metcomponents')->injectAssets($event);
+    $noscriptCss = implode("\n", array_map(static fn(array $n): string => $n['_data'] ?? '', $event->data['noscript']));
+    $styleCss = implode("\n", array_map(static fn(array $n): string => $n['_data'] ?? '', $event->data['style']));
+    if (str_contains($noscriptCss, ':root met-card > [data-met-fallback-text]')
+        && str_contains($noscriptCss, 'met-tabs[data-met-preview] > *')
+        && !str_contains($noscriptCss, '/*')
+        && !str_contains($styleCss, ':root met-card > [data-met-fallback-text]')) {
+        echo "  PASS  the fallback text's no-JS styles are only ever inside <noscript> (comments stripped), never in the plain-style copy of the tabs rules\n";
+    } else {
+        $failures++;
+        echo "  FAIL  the fallback text's no-JS styles are only ever inside <noscript> (comments stripped), never in the plain-style copy of the tabs rules\n";
     }
     file_put_contents($configFile, '{not json');
     if (strpos($injectHead(), '__MET_COMPONENTS_CONFIG') === false) {

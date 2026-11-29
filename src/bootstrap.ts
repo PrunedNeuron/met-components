@@ -186,6 +186,13 @@ function onLoadFailed(tagName: string, err: unknown): void {
     )) {
       el.removeAttribute("data-met-preview");
     }
+    // The server-rendered text and links (fallbackText() in
+    // component.php) will never be rendered by the component now:
+    // fallback.css makes them available again to assistive technology
+    // and keyboard users, without changing the page's layout.
+    for (const el of document.querySelectorAll(tagName)) {
+      el.setAttribute("data-met-unenhanced", "");
+    }
     return;
   }
   console.warn(
