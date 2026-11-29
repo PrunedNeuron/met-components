@@ -1121,9 +1121,9 @@ including one containing a real `<img onerror=...>` tag, lands only in
 the escaped `caption` attribute, never as live page HTML; no stray
 paragraph wrap; and a "components" container correctly nesting multiple
 "rich" matches in sequence) - verified for real against a commit-pinned
-DokuWiki "Jack Jackrum" (`release-2023-04-04a`) checkout, the release
-production runs, in CI's `php` job on PHP 7.4 (and, until it was dropped
-from CI for requiring PHP 8.2+, "Mort" `release-2026-07-14c`), not by
+DokuWiki "Mort" (`release-2026-07-14c`) checkout, the release
+production runs, in CI's `php` job on PHP 8.4.28 (and, until production
+moved to Mort, "Jack Jackrum" `release-2023-04-04a` on PHP 7.4), not by
 code inspection alone, per
 design.md §31's explicit "add a real nested-container PHP integration
 test" requirement. The job also runs `pnpm run manifest:generate`

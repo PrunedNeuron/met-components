@@ -254,7 +254,7 @@ release tags before any production ref moves:
 - Chromium Playwright and accessibility tests;
 - PHP syntax checks;
 - the complete syntax/rendering regression suite against a pinned real
-  DokuWiki Jack Jackrum installation on PHP 7.4, matching production.
+  DokuWiki Mort installation on PHP 8.4.28, matching production.
 
 A single aggregate `CI gate` status succeeds only when every job it needs —
 `frontend`, every `browser` shard (a matrix result is aggregate: one failed
