@@ -322,6 +322,26 @@ Panel content.
   },
   examples: [
     {
+      id: "ignored-vs-disabled",
+      title: "Ignored vs. disabled",
+      description:
+        "`disabled` keeps a tab visible but greyed out; `ignored` leaves it out entirely - no button, no panel, nothing in the page - while its content stays in the source for later.",
+      markup: `<met tabs label="Report years">
+<met tab id="r2024" label="2024">
+First project year.
+</met>
+<met tab id="r2025" label="2025">
+Second project year.
+</met>
+<met tab id="r2026" label="2026 (pending)" disabled>
+Shown in the strip, but not selectable yet.
+</met>
+<met tab id="r2027" label="2027 draft" ignored>
+Draft notes for next year - not shown anywhere until \`ignored\` is removed.
+</met>
+</met>`,
+    },
+    {
       id: "badge-hint",
       title: "Badge and hint",
       description:
@@ -559,7 +579,7 @@ A card capped at 40rem, never wider than its container.
       id: "hero",
       title: "Hero layout",
       description:
-        "The title and metadata sit on a soft accent-tinted band; the tab strip and panels below stay on the plain card surface.",
+        "The title and metadata sit on a flat, softly tinted band; the tab strip and panels below stay on the plain card surface.",
       markup: `<met project layout="hero">\n${PROJECT_BODY}\n</met>`,
     },
     {

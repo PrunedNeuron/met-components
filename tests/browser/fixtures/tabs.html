@@ -192,6 +192,13 @@
   </met-tabs>
 </div>
 
+<h2>Ignored vs. disabled tabs</h2>
+<met-tabs id="ignored-tabs" label="Ignored test">
+  <met-tab id="ig-a" label="Kept"><h3 data-met-tab-fallback-heading>Kept</h3><p>Kept.</p></met-tab>
+  <met-tab id="ig-b" label="Draft" ignored><h3 data-met-tab-fallback-heading>Draft</h3><p>Draft content.</p></met-tab>
+  <met-tab id="ig-c" label="Greyed" disabled><h3 data-met-tab-fallback-heading>Greyed</h3><p>Greyed.</p></met-tab>
+</met-tabs>
+
 <h2>Orientation: vertical</h2>
 <met-tabs id="vertical-tabs" label="Vertical orientation test" orientation="vertical">
   <met-tab id="v-a" label="Abstract"><h3 data-met-tab-fallback-heading>Abstract</h3><p>Abstract content.</p></met-tab>

@@ -33,6 +33,21 @@ heading.
 
 ## Examples
 
+### Ignored vs. disabled
+
+Two ways to take a tab out of use:
+
+- `disabled` keeps the tab **visible but greyed out** - readers see it
+  exists (e.g. "2026 (pending)") but cannot open it.
+- `ignored` leaves the tab **out completely**, as if it were not written -
+  no button, no panel, and on DokuWiki nothing in the page HTML at all, so
+  search engines never see it. Use it to park a draft or retired tab
+  without deleting its content; remove `ignored` to bring it back. (The
+  native `hidden` attribute is not used for this - `<met tabs>` already
+  sets it on every inactive panel.)
+
+<Example of="tab/ignored-vs-disabled" />
+
 ### Badge and hint
 
 A `badge` adds a short count or status after the tab's label - `badge="7"`,
@@ -54,7 +69,8 @@ no-JavaScript heading are unchanged.
 ## Accessibility
 
 The panel is labelled by its tab button; `disabled` removes the tab from
-keyboard navigation and announces it as disabled. A `badge` is read as part
+keyboard navigation and announces it as disabled. An `ignored` tab is not
+in the page at all, so assistive technology never encounters it. A `badge` is read as part
 of the button's name ("Open 7"); a `hint` is announced as its description
 and is never the only place essential information appears.
 

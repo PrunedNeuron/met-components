@@ -5,7 +5,8 @@ import { defineComponentContract } from "./componentContract";
  * The canonical machine-readable contract for `<met-tab>` - the only
  * child `<met-tabs>` accepts (see `tabs.contract.ts`'s own
  * `allowedChildren`). Still deliberately small (TABS.md §2): identity
- * (`id`), naming (`label`), availability (`disabled`), plus two purely
+ * (`id`), naming (`label`), availability (`disabled` - visible but
+ * greyed out; `ignored` - left out entirely), plus two purely
  * presentational, plain-text additions to the tab BUTTON only - `badge`
  * (a short count/marker) and `hint` (a tooltip/description). No per-tab
  * colors, transitions, icons, or closable state; panel content and the
@@ -63,6 +64,16 @@ export const tabContract = defineComponentContract<TabProps>()({
       security: "none",
       description:
         "Excludes this tab from selection - skipped by keyboard navigation, never chosen as a fallback active tab, and never activatable via the `active` property or `activate()`.",
+    },
+    ignored: {
+      attribute: "ignored",
+      kind: "boolean",
+      default: false,
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Leaves this tab out completely, as if it were not written: no button in the tab strip, no panel, and (in DokuWiki) nothing in the page HTML at all - not its label, not its content, not its no-JavaScript heading - so search engines never see it either. Use it to park a draft or retired tab without deleting its content. Different from `disabled`, which keeps the tab visible but greyed out and unselectable. Removing `ignored` brings the tab back exactly as written. If ignoring tabs leaves fewer than two, the remaining content shows as an ordinary section without a tab strip.",
     },
     badge: {
       attribute: "badge",

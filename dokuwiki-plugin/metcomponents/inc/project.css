@@ -669,24 +669,20 @@ met-project[layout="centered"] > [class^="level"] > :not(met-tabs) {
   text-wrap: balance;
 }
 
-/* ---- layout="hero" - the hero sits on a soft accent-tinted band (a
-   subtle glow from the top-start corner over a light tint); the tab
-   strip and panels sit on the plain card surface below it, so the band
-   ends exactly where navigation begins - in both the direct-child and
-   DokuWiki section-wrapper shapes, since the boundary is <met-tabs>
-   itself. Set in the variant tier (before the individual-prop rules), so
-   an explicit `background` still wins. ---- */
+/* ---- layout="hero" - the hero sits on a flat, softly accent-tinted
+   band (one solid color, no gradient); the tab strip and panels sit on
+   the plain card surface below it, so the band ends exactly where
+   navigation begins - in both the direct-child and DokuWiki
+   section-wrapper shapes, since the boundary is <met-tabs> itself. Set
+   in the variant tier (before the individual-prop rules), so an explicit
+   `background` still wins. ---- */
 met-project[layout="hero"] {
   --met-project-bg-resolved: var(
     --met-project-hero-bg,
-    radial-gradient(
-        120% 70% at 0% 0%,
-        color-mix(in srgb, var(--met-color-accent, #2f6feb) 14%, transparent),
-        transparent 70%
-      ),
-    linear-gradient(
-      color-mix(in srgb, var(--met-color-accent, #2f6feb) 5%, var(--met-color-surface-elevated, #ffffff)),
-      color-mix(in srgb, var(--met-color-accent, #2f6feb) 5%, var(--met-color-surface-elevated, #ffffff))
+    color-mix(
+      in srgb,
+      var(--met-color-accent, #2f6feb) 6%,
+      var(--met-color-surface-elevated, #ffffff)
     )
   );
 }

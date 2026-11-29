@@ -28,8 +28,8 @@ content, so a page stays a readable document even without JavaScript.
 ## Playground
 
 Add, reorder, duplicate or remove tabs in the structure list; select a tab
-to edit its `id`, `label`, `badge`, `hint`, `disabled` state and panel
-content. The strip itself - `variant`, `align`, `size`, `accent`, `sticky`,
+to edit its `id`, `label`, `badge`, `hint`, `disabled` / `ignored` state
+and panel content. The strip itself - `variant`, `align`, `size`, `accent`, `sticky`,
 `divider`, `transition` and the rest - is edited on the tabs container.
 
 <Playground name="tabs" />
@@ -133,6 +133,13 @@ tab, and a fragment that targets an element *inside* an inactive panel
 reveals that panel without rewriting the URL. Inactive panels use
 `hidden="until-found"` where supported, so the browser's in-page Find still
 reaches them. `history="push"` makes Back/Forward step through selections.
+
+**Disabled vs. ignored tabs.** A `disabled` tab stays in the strip, greyed
+out and skipped by the keyboard. An `ignored` tab is left out entirely - no
+button, no panel, and on DokuWiki not even in the page HTML - so a draft or
+retired tab can stay in the source until it is ready (see
+[Tab](?path=/docs/components-layout-content-tab--docs)). An `active` value
+or deep link naming an ignored tab falls back to the first enabled tab.
 
 **Programmatic control.** Set `active`, or call
 `tabs.activate("2025", { focus: false, updateUrl: true })`; listen for

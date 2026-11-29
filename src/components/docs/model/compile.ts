@@ -891,6 +891,8 @@ class Compiler {
       const inner = this.blocks(body.blocks);
       this.scopes.pop();
       if (!valid || this.suppressed) return [];
+      // syntax/flow.php: `<met tab ... ignored>` renders nothing at all.
+      if (n.name === "tab" && isIgnoredTab(n.attrs)) return [];
       const children: HNode[] = [];
       if (n.name === "tab") {
         const label = (n.attrs.label ?? "").trim();
@@ -1278,6 +1280,12 @@ function tabsPreview(
           );
     }),
   );
+}
+
+/** component.php isIgnoredTab(). */
+function isIgnoredTab(attrs: Record<string, string>): boolean {
+  const value = attrs.ignored;
+  return value !== undefined && boolAttr(value.trim().toLowerCase());
 }
 
 /** component.php TABS_PREVIEW_DEFAULTS: the layout the pre-upgrade strip reproduces. */

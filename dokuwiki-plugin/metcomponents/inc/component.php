@@ -718,7 +718,7 @@ final class metcomponents_component_manifest
                     // renders no tag, so its tabs are the outer
                     // container's direct children in the page.
                     for ($f = count($open) - 1; $f >= 0 && !$open[$f]['valid']; $f--);
-                    if ($f >= 0 && $open[$f]['tabs'] !== null) {
+                    if ($f >= 0 && $open[$f]['tabs'] !== null && !self::isIgnoredTab(self::parseAttrs((string) ($data['attrs'] ?? '')))) {
                         $open[$f]['tabs'][] = ['index' => $i, 'attrs' => self::parseAttrs((string) ($data['attrs'] ?? ''))];
                     }
                 }
@@ -1233,6 +1233,19 @@ final class metcomponents_component_manifest
             return;
         }
         $renderer->doc = array_pop(self::$renderSuppressionStack) ?? $renderer->doc;
+    }
+
+    /**
+     * `<met tab ... ignored>` (tab.contract.ts): the tab is left out
+     * entirely - syntax/flow.php renders nothing for it and
+     * annotateTabsPreviews() does not count it. The same truthiness as
+     * every other boolean attribute (boolAttr()).
+     *
+     * @param array<string, string> $attrs parsed attributes
+     */
+    public static function isIgnoredTab(array $attrs): bool
+    {
+        return isset($attrs['ignored']) && self::boolAttr(strtolower(trim($attrs['ignored'])));
     }
 
     /** Same truthiness as the browser side (`propCoercion.ts`): a bare or

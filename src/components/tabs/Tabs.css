@@ -1335,6 +1335,13 @@
    both plain `hidden=""` and `hidden="until-found"` (a bare `[hidden]`
    attribute selector doesn't care about the value), which is harmless for
    plain `hidden` too - it's already fully out of layout via `display: none`. */
+/* An `ignored` tab (useTabsChildren.ts marks it while it is ignored) is
+   never shown: the `::slotted(met-tab) { display: block }` rule above
+   outranks the UA's own `[hidden] { display: none }`, so plain `hidden`
+   alone does not remove its box. */
+::slotted(met-tab[data-met-ignored-hidden]) {
+  display: none !important;
+}
 ::slotted(met-tab[hidden]) {
   margin: 0 !important;
   flex: 0 0 0 !important;

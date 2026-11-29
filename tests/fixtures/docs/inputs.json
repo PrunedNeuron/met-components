@@ -619,6 +619,10 @@
     "markup": "<met tabs label=\"Review queue\">\n<met tab id=\"open\" label=\"Open\" badge=\"7\" hint=\"Waiting for a first review\">\nSeven submissions waiting for review.\n</met>\n<met tab id=\"done\" label=\"Done\">\nCompleted reviews.\n</met>\n</met>"
   },
   {
+    "id": "example:tab:ignored-vs-disabled",
+    "markup": "<met tabs label=\"Report years\">\n<met tab id=\"r2024\" label=\"2024\">\nFirst project year.\n</met>\n<met tab id=\"r2025\" label=\"2025\">\nSecond project year.\n</met>\n<met tab id=\"r2026\" label=\"2026 (pending)\" disabled>\nShown in the strip, but not selectable yet.\n</met>\n<met tab id=\"r2027\" label=\"2027 draft\" ignored>\nDraft notes for next year - not shown anywhere until `ignored` is removed.\n</met>\n</met>"
+  },
+  {
     "id": "example:tab:in-tabs",
     "markup": "<met tabs label=\"Tab demo\">\n<met tab id=\"first\" label=\"First tab\">\nEach tab needs a unique **id** (used for deep links like #first) and a **label**.\n</met>\n<met tab id=\"second\" label=\"Second tab\">\nA second panel.\n</met>\n</met>"
   },

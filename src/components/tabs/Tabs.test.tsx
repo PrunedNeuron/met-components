@@ -421,3 +421,59 @@ describe("Tabs - per-tab badge and hint", () => {
     );
   });
 });
+
+describe("Tabs - ignored tabs", () => {
+  it("leaves an ignored tab out of the strip and keeps it hidden, unlike a disabled one", async () => {
+    const host = makeHost([
+      { id: "a", label: "A" },
+      { id: "draft", label: "Draft" },
+      { id: "old", label: "Old", disabled: true },
+    ]);
+    host.children[1]?.setAttribute("ignored", "");
+    const { container } = render(<Tabs container={fakeContainer(host)} />);
+    await waitFor(() => {
+      const names = Array.from(container.querySelectorAll('[role="tab"]')).map(
+        (t) => t.textContent,
+      );
+      expect(names).toEqual(["A", "Old"]);
+      expect((host.children[1] as HTMLElement).hidden).toBe(true);
+    });
+  });
+
+  it("does not enhance when ignoring leaves fewer than two tabs, and the ignored one stays hidden", async () => {
+    const host = makeHost([
+      { id: "a", label: "A" },
+      { id: "b", label: "B" },
+    ]);
+    host.children[1]?.setAttribute("ignored", "true");
+    const { container } = render(<Tabs container={fakeContainer(host)} />);
+    await waitFor(() => {
+      expect(container.querySelector('[role="tablist"]')).toBeNull();
+      expect((host.children[0] as HTMLElement).hidden).toBe(false);
+      expect((host.children[1] as HTMLElement).hidden).toBe(true);
+    });
+  });
+
+  it('ignored="false" is not ignored, and toggling ignored adds/removes the tab live', async () => {
+    const host = makeHost([
+      { id: "a", label: "A" },
+      { id: "b", label: "B" },
+      { id: "c", label: "C" },
+    ]);
+    host.children[2]?.setAttribute("ignored", "false");
+    const { container } = render(<Tabs container={fakeContainer(host)} />);
+    const names = () =>
+      Array.from(container.querySelectorAll('[role="tab"]')).map(
+        (t) => t.textContent,
+      );
+    await waitFor(() => expect(names()).toEqual(["A", "B", "C"]));
+    host.children[1]?.setAttribute("ignored", "");
+    await waitFor(() => expect(names()).toEqual(["A", "C"]));
+    expect((host.children[1] as HTMLElement).hidden).toBe(true);
+    host.children[1]?.removeAttribute("ignored");
+    await waitFor(() => expect(names()).toEqual(["A", "B", "C"]));
+    expect(host.children[1]?.hasAttribute("data-met-ignored-hidden")).toBe(
+      false,
+    );
+  });
+});

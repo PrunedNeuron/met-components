@@ -5,6 +5,8 @@ export type TabProps = {
   label: string;
   /** Excludes this tab from selection (keyboard/pointer/API alike). */
   disabled?: boolean;
+  /** Leaves this tab out entirely - no button, no panel (see the contract). */
+  ignored?: boolean;
   /** Short badge shown after the label on the tab button (a count, "New", ...). */
   badge?: string;
   /** Tooltip/description for the tab button (`title` + `aria-description`). */

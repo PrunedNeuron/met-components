@@ -1118,6 +1118,24 @@ assertHtml(
     false,
 );
 assertHtml(
+    'an ignored tab renders nothing at all (no tag, heading, content or nested component) and is not in the strip; a disabled one still is',
+    renderWiki("<met tabs>\n<met tab id=\"a\" label=\"A\">\nalpha\n</met>\n<met tab id=\"draft\" label=\"Draft\" ignored>\n===== Draft heading =====\nSECRET-DRAFT-TEXT\n\n<met text justify>\nnested\n</met>\n</met>\n<met tab id=\"old\" label=\"Old\" disabled>\nretired\n</met>\n</met>"),
+    ['<a href="#a" data-active>A</a><span data-disabled>Old</span></nav>', '<met-tab id="old" label="Old" disabled="true">'],
+    // A heading inside the ignored tab still leaves DokuWiki's invisible
+    // `<!-- EDIT{...} -->` section-edit comment - the same documented
+    // residual gap as the invalid-wrapper suppression further below -
+    // so only visible output is asserted absent here.
+    ['SECRET-DRAFT-TEXT', '>Draft<', 'id="draft"', 'nested', '<h2', 'class="level'],
+    false,
+);
+assertHtml(
+    'ignored="false" is not ignored, and ignoring all but one tab leaves the plain stacked fallback',
+    renderWiki("<met tabs>\n<met tab id=\"a\" label=\"A\" ignored=\"false\">\nalpha\n</met>\n<met tab id=\"b\" label=\"B\" ignored>\nbeta\n</met>\n</met>"),
+    ['<met-tab id="a" label="A" ignored="false"><h3 data-met-tab-fallback-heading>A</h3>'],
+    ['data-met-tabs-preview', 'beta', 'id="b"'],
+    false,
+);
+assertHtml(
     'nested tab sets each get their own strip from their own direct tabs',
     renderWiki("<met tabs>\n<met tab id=\"o1\" label=\"Outer 1\">\n<met tabs>\n<met tab id=\"i1\" label=\"Inner 1\">\nx\n</met>\n<met tab id=\"i2\" label=\"Inner 2\">\ny\n</met>\n</met>\n</met>\n<met tab id=\"o2\" label=\"Outer 2\">\nz\n</met>\n</met>"),
     [

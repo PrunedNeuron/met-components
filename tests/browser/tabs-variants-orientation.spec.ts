@@ -440,3 +440,24 @@ test.describe("met-tabs (sticky strip with scroll controls)", () => {
       .toBeGreaterThan(before);
   });
 });
+
+test.describe("met-tabs (ignored tabs)", () => {
+  test("an ignored tab has no button and its panel is never shown; a disabled one stays visible but unusable", async ({
+    page,
+  }) => {
+    await page.goto("/tabs.html");
+    const tabs = page.locator("met-tabs#ignored-tabs");
+    await tabs.locator('[role="tablist"]').waitFor();
+    await expect(tabs.getByRole("tab")).toHaveCount(2);
+    await expect(tabs.getByRole("tab", { name: "Draft" })).toHaveCount(0);
+    await expect(tabs.getByRole("tab", { name: "Greyed" })).toBeDisabled();
+    await expect(page.locator("met-tab#ig-b")).toBeHidden();
+    // Un-ignoring brings it back live.
+    await page
+      .locator("met-tab#ig-b")
+      .evaluate((el) => el.removeAttribute("ignored"));
+    await expect(tabs.getByRole("tab", { name: "Draft" })).toBeVisible();
+    await tabs.getByRole("tab", { name: "Draft" }).click();
+    await expect(page.locator("met-tab#ig-b")).toBeVisible();
+  });
+});

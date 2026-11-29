@@ -17,3 +17,7 @@ type Story = StoryObj<typeof meta>;
 
 export const InTabs: Story = exampleStory("tab", "in-tabs");
 export const BadgeAndHint: Story = exampleStory("tab", "badge-hint");
+export const IgnoredVsDisabled: Story = exampleStory(
+  "tab",
+  "ignored-vs-disabled",
+);
