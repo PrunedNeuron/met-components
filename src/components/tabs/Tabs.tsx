@@ -1168,15 +1168,9 @@ export function Tabs({
         } as React.CSSProperties)
       : undefined;
 
-  return (
-    <div
-      className="met-tabs__wrapper"
-      data-transition={transition}
-      data-direction={direction}
-      data-orientation={orientation}
-      data-sticky={sticky ? "" : undefined}
-      style={wrapperStyle}
-    >
+  // The tab strip: edge scroll controls around the scrollable tablist.
+  const strip = (
+    <>
       {showStartControl && (
         <button
           type="button"
@@ -1309,6 +1303,26 @@ export function Tabs({
           <ChevronRight aria-hidden="true" />
         </button>
       )}
+    </>
+  );
+
+  return (
+    <div
+      className="met-tabs__wrapper"
+      data-transition={transition}
+      data-direction={direction}
+      data-orientation={orientation}
+      data-sticky={sticky ? "" : undefined}
+      style={wrapperStyle}
+    >
+      {/*
+        With `sticky`, the edge controls and the scroller are wrapped in one
+        sticky bar, so the controls follow the pinned strip and stay above
+        its opaque backdrop (Tabs.css `.met-tabs__bar`). Without it the
+        markup is exactly as before - the controls position against the
+        wrapper.
+      */}
+      {sticky ? <div className="met-tabs__bar">{strip}</div> : strip}
       {/*
         A plain, unnamed default slot - required for this host's light-DOM
         `<met-tab>` children to be part of the rendered/flattened tree AT

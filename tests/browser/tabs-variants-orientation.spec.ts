@@ -391,3 +391,52 @@ test.describe("met-tabs (modern variants and strip options)", () => {
     expect(await direction()).toBe("backward");
   });
 });
+
+test.describe("met-tabs (sticky strip with scroll controls)", () => {
+  test("the scroll control sticks with the strip and stays clickable above its backdrop", async ({
+    page,
+  }) => {
+    await page.goto("/tabs.html");
+    const tabs = page.locator("met-tabs#sticky-overflow-tabs");
+    await tabs.locator('[role="tablist"]').waitFor();
+    const end = tabs.locator('[part="scroll-end"]');
+    await expect(end).toBeVisible();
+    await tabs.evaluate((el) =>
+      window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY + 900),
+    );
+    const geometry = await tabs.evaluate((el) => {
+      const root = el.shadowRoot as ShadowRoot;
+      const scroller = root
+        .querySelector('[part="scroller"]')
+        ?.getBoundingClientRect();
+      const control = root.querySelector('[part="scroll-end"]') as HTMLElement;
+      const box = control.getBoundingClientRect();
+      const hit = root.elementFromPoint(
+        box.left + box.width / 2,
+        box.top + box.height / 2,
+      );
+      return {
+        scrollerTop: scroller?.top ?? -1,
+        scrollerBottom: scroller?.bottom ?? -1,
+        controlCenter: box.top + box.height / 2,
+        onTop: hit === control || control.contains(hit),
+      };
+    });
+    // The strip is pinned at the viewport top...
+    expect(Math.abs(geometry.scrollerTop)).toBeLessThan(2);
+    // ...the control moved with it (centered on the strip)...
+    expect(geometry.controlCenter).toBeGreaterThan(geometry.scrollerTop);
+    expect(geometry.controlCenter).toBeLessThan(geometry.scrollerBottom);
+    // ...and nothing (the sticky backdrop) covers it.
+    expect(geometry.onTop).toBe(true);
+    const before = await tabs
+      .locator('[part="scroller"]')
+      .evaluate((el) => el.scrollLeft);
+    await end.click();
+    await expect
+      .poll(() =>
+        tabs.locator('[part="scroller"]').evaluate((el) => el.scrollLeft),
+      )
+      .toBeGreaterThan(before);
+  });
+});
