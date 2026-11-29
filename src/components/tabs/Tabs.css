@@ -33,6 +33,12 @@
 :host {
   display: block;
   container: met-tabs / inline-size;
+  /* `align` is also a legacy HTML presentational attribute: Chromium maps
+     `<met-tabs align="center">` to `text-align: center` on the host,
+     which would center every panel's content too. `inherit` cancels that
+     hint (this rule outranks it) and is otherwise exactly the default
+     inheritance, so nothing changes without the attribute. */
+  text-align: inherit;
 
   /* 4px, not 2px - the soft/pill variants paint a real background box per
      tab (not just text), so a very tight gap reads as the backgrounds
@@ -224,6 +230,10 @@
     --met-tabs-padding-block,
     var(--met-tabs-padding-block-base)
   );
+  /* Transparent unless an author opts in - see `--met-tabs-tablist-bg`
+     in tabs.contract.ts. The segmented/glass variants paint their own
+     track below. */
+  background: var(--met-tabs-tablist-bg, transparent);
 }
 .met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__tablist {
   flex-direction: row;
@@ -277,6 +287,10 @@
   background: transparent;
   color: var(--met-tabs-tab-color);
   font: inherit;
+  /* `size` (see the `[data-size]` rules below): "md" (the default)
+     resolves to `1em` - exactly the inherited size `font: inherit`
+     already gives, so the default rendering is unchanged. */
+  font-size: var(--met-tabs-tab-font-size, var(--met-tabs-size-font, 1em));
   /* Same weight active/inactive, everywhere - no text-width-changing
      shift on selection (TABS.md §8's explicit requirement, checked
      across every variant below). */
@@ -284,14 +298,17 @@
   /* A hair of extra tracking - subtle, but reads noticeably more
      composed/elegant at a lighter font-weight than the default tight
      tracking a heavier weight could get away with. */
-  letter-spacing: 0.005em;
+  letter-spacing: var(--met-tabs-tab-letter-spacing, 0.005em);
+  text-transform: var(--met-tabs-tab-text-transform, none);
+  /* `--met-tabs-size-scale` is 1 unless `size` is "sm"/"lg" - multiplying
+     by 1 leaves the density-driven padding exactly as before. */
   padding-inline: var(
     --met-tabs-tab-padding-inline,
-    var(--met-tabs-tab-padding-inline-base)
+    calc(var(--met-tabs-tab-padding-inline-base) * var(--met-tabs-size-scale, 1))
   );
   padding-block: var(
     --met-tabs-tab-padding-block,
-    var(--met-tabs-tab-padding-block-base)
+    calc(var(--met-tabs-tab-padding-block-base) * var(--met-tabs-size-scale, 1))
   );
   border-radius: var(--met-tabs-tab-radius);
   cursor: pointer;
@@ -340,7 +357,10 @@
 .met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__tablist[data-variant="soft"],
 .met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__tablist[data-variant="underline"],
 .met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__tablist[data-variant="pill"],
-.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__tablist[data-variant="bordered"] {
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__tablist[data-variant="bordered"],
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__tablist[data-variant="enclosed"],
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__tablist[data-variant="solid"],
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__tablist[data-variant="overline"] {
   padding-inline: 0;
 }
 
@@ -614,6 +634,326 @@
   box-shadow: none;
 }
 
+/* ============================================================
+   Modern variants (segmented / enclosed / solid / overline / glass).
+   Same ground rules as every variant above: label font-weight never
+   changes on selection, the focus ring is the shared one, colors derive
+   from the same `--met-tabs-tab-*` custom properties (so `accent` and
+   author overrides keep working), and both orientations are handled
+   with logical properties only.
+   ============================================================ */
+
+/* ---- variant: segmented - an iOS-style segmented control: the tabs sit
+   on a rounded, recessed track and the active one is a raised chip. The
+   track hugs its tabs (`fit="content"`) or spans the row (`fit="fill"`).
+   "-base" padding names (not the public ones), for the same reason as
+   the density/legacy rules: an author's own `--met-tabs-padding-*`
+   override must still win. ---- */
+.met-tabs__tablist[data-variant="segmented"],
+.met-tabs__tablist[data-variant="glass"] {
+  --met-tabs-padding-inline-base: var(--met-tabs-track-padding, 4px);
+  --met-tabs-padding-block-base: var(--met-tabs-track-padding, 4px);
+  gap: 2px;
+  border-radius: calc(var(--met-tabs-tab-radius) + var(--met-tabs-track-padding, 4px));
+}
+.met-tabs__tablist[data-variant="segmented"] {
+  background: var(--met-tabs-track-bg, var(--met-color-surface));
+}
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__tablist[data-variant="segmented"] {
+  border-block-end: 0;
+}
+.met-tabs__wrapper[data-orientation="vertical"] .met-tabs__tablist[data-variant="segmented"] {
+  border-inline-end: 0;
+}
+/* The track hugs content-sized tabs instead of stretching across the
+   whole row. `align` then positions the track itself (auto margins - an
+   overflowing track resolves them to 0, so nothing becomes unreachable). */
+.met-tabs__wrapper[data-orientation="horizontal"]
+  .met-tabs__tablist:is([data-variant="segmented"], [data-variant="glass"])[data-fit="content"] {
+  inline-size: fit-content;
+}
+.met-tabs__wrapper[data-orientation="horizontal"]
+  .met-tabs__tablist:is([data-variant="segmented"], [data-variant="glass"])[data-align="center"] {
+  margin-inline: auto;
+}
+.met-tabs__wrapper[data-orientation="horizontal"]
+  .met-tabs__tablist:is([data-variant="segmented"], [data-variant="glass"])[data-align="end"] {
+  margin-inline-start: auto;
+}
+.met-tabs__tablist[data-variant="segmented"] .met-tabs__tab:hover:not(:disabled) {
+  color: var(--met-tabs-tab-hover-color);
+  background: color-mix(in srgb, var(--met-color-surface-elevated) 55%, transparent);
+}
+.met-tabs__tablist[data-variant="segmented"] .met-tabs__tab[aria-selected="true"],
+.met-tabs__tablist[data-variant="segmented"] .met-tabs__tab[aria-selected="true"]:hover:not(:disabled) {
+  color: var(--met-tabs-tab-active-color);
+  background: var(--met-color-surface-elevated);
+  box-shadow: var(
+    --met-tabs-tab-active-shadow,
+    0 1px 2px rgba(16, 24, 40, 0.08),
+    0 1px 3px rgba(16, 24, 40, 0.06)
+  );
+}
+
+/* ---- variant: glass - a frosted, translucent track for tab strips
+   placed over imagery, gradients or tinted surfaces. Same geometry as
+   `segmented` (shared rule above); the translucency degrades to a plain
+   tinted track where `backdrop-filter` is unsupported. The outline uses
+   the shared divider color, so it agrees with the orientation rules'
+   own divider declaration instead of fighting it. ---- */
+.met-tabs__tablist[data-variant="glass"] {
+  background: var(
+    --met-tabs-track-bg,
+    color-mix(in srgb, var(--met-color-surface-elevated) 60%, transparent)
+  );
+  border: 1px solid var(--met-tabs-border-color);
+  box-shadow: 0 4px 18px rgba(16, 24, 40, 0.06);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
+}
+.met-tabs__tablist[data-variant="glass"] .met-tabs__tab:hover:not(:disabled) {
+  color: var(--met-tabs-tab-hover-color);
+  background: color-mix(in srgb, var(--met-color-surface-elevated) 50%, transparent);
+}
+.met-tabs__tablist[data-variant="glass"] .met-tabs__tab[aria-selected="true"],
+.met-tabs__tablist[data-variant="glass"] .met-tabs__tab[aria-selected="true"]:hover:not(:disabled) {
+  color: var(--met-tabs-tab-active-color);
+  background: color-mix(in srgb, var(--met-color-surface-elevated) 92%, transparent);
+  box-shadow: var(
+    --met-tabs-tab-active-shadow,
+    0 1px 2px rgba(16, 24, 40, 0.08),
+    0 2px 8px rgba(16, 24, 40, 0.06)
+  );
+}
+
+/* ---- variant: enclosed - modern folder/browser tabs: the active tab is
+   outlined on three sides and opens into the panel below, its own
+   (panel-colored) bottom edge covering the divider line - the same -1px
+   join `legacy` uses, with a quiet accent hairline on the open tab's
+   outer edge instead of a solid fill. `--met-tabs-enclosed-bg` should
+   match whatever the panels sit on (the elevated surface by default,
+   which is also `<met-project>`'s card color). ---- */
+.met-tabs__tablist[data-variant="enclosed"] {
+  gap: 2px;
+}
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__tablist[data-variant="enclosed"] {
+  align-items: flex-end;
+  padding-block-end: 0;
+}
+.met-tabs__wrapper[data-orientation="vertical"] .met-tabs__tablist[data-variant="enclosed"] {
+  padding-inline-end: 0;
+}
+.met-tabs__tablist[data-variant="enclosed"] .met-tabs__tab {
+  border: 1px solid transparent;
+}
+.met-tabs__wrapper[data-orientation="horizontal"]
+  .met-tabs__tablist[data-variant="enclosed"]
+  .met-tabs__tab {
+  margin-block-end: -1px;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+.met-tabs__wrapper[data-orientation="vertical"]
+  .met-tabs__tablist[data-variant="enclosed"]
+  .met-tabs__tab {
+  margin-inline-end: -1px;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+.met-tabs__tablist[data-variant="enclosed"] .met-tabs__tab:hover:not(:disabled) {
+  color: var(--met-tabs-tab-hover-color);
+  background: var(--met-tabs-tab-hover-bg);
+}
+.met-tabs__tablist[data-variant="enclosed"] .met-tabs__tab[aria-selected="true"],
+.met-tabs__tablist[data-variant="enclosed"] .met-tabs__tab[aria-selected="true"]:hover:not(:disabled) {
+  position: relative;
+  z-index: 1;
+  color: var(--met-tabs-tab-active-color);
+  background: var(--met-tabs-enclosed-bg, var(--met-color-surface-elevated));
+  border-color: var(--met-tabs-border-color);
+}
+.met-tabs__wrapper[data-orientation="horizontal"]
+  .met-tabs__tablist[data-variant="enclosed"]
+  .met-tabs__tab[aria-selected="true"] {
+  border-block-end-color: var(--met-tabs-enclosed-bg, var(--met-color-surface-elevated));
+  box-shadow: inset 0 2px 0 var(--met-tabs-tab-active-color);
+}
+.met-tabs__wrapper[data-orientation="vertical"]
+  .met-tabs__tablist[data-variant="enclosed"]
+  .met-tabs__tab[aria-selected="true"] {
+  border-inline-end-color: var(--met-tabs-enclosed-bg, var(--met-color-surface-elevated));
+  box-shadow: inset 2px 0 0 var(--met-tabs-tab-active-color);
+}
+.met-tabs__wrapper[data-orientation="vertical"]:dir(rtl)
+  .met-tabs__tablist[data-variant="enclosed"]
+  .met-tabs__tab[aria-selected="true"] {
+  box-shadow: inset -2px 0 0 var(--met-tabs-tab-active-color);
+}
+
+/* ---- variant: solid - the active tab is filled with the accent color
+   and carries white text. The default fill is the accent mixed 18%
+   toward black: white label text measures ~6.3:1 on the default accent
+   (the plain accent is a borderline ~4.6:1), leaving headroom for
+   typical mid-tone colors passed via `accent`. ---- */
+.met-tabs__tablist[data-variant="solid"] .met-tabs__tab:hover:not(:disabled) {
+  color: var(--met-tabs-tab-hover-color);
+  background: var(--met-tabs-tab-hover-bg);
+}
+.met-tabs__tablist[data-variant="solid"] .met-tabs__tab[aria-selected="true"],
+.met-tabs__tablist[data-variant="solid"] .met-tabs__tab[aria-selected="true"]:hover:not(:disabled) {
+  color: var(--met-tabs-solid-color, #fff);
+  background: var(
+    --met-tabs-solid-bg,
+    color-mix(in srgb, var(--met-color-accent) 82%, black)
+  );
+}
+
+/* ---- variant: overline - an accent bar on the active tab's TOP edge
+   (the inline-start edge when vertical) with a faint accent wash - the
+   indicator idiom of editor/IDE tab bars. The label is darkened a touch
+   from the usual active color so it keeps 4.5:1 on top of that wash. Same always-present, animated
+   pseudo-element mechanics as `underline` (see that rule's own comment
+   for why the element always exists). ---- */
+.met-tabs__tablist[data-variant="overline"] {
+  gap: 2px;
+}
+.met-tabs__tablist[data-variant="overline"] .met-tabs__tab {
+  position: relative;
+  border-radius: var(--met-radius-sm);
+}
+.met-tabs__wrapper[data-orientation="horizontal"]
+  .met-tabs__tablist[data-variant="overline"]
+  .met-tabs__tab {
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
+.met-tabs__tablist[data-variant="overline"] .met-tabs__tab:hover:not(:disabled) {
+  color: var(--met-tabs-tab-hover-color);
+  background: var(--met-tabs-tab-hover-bg);
+}
+.met-tabs__tablist[data-variant="overline"] .met-tabs__tab[aria-selected="true"],
+.met-tabs__tablist[data-variant="overline"] .met-tabs__tab[aria-selected="true"]:hover:not(:disabled) {
+  color: color-mix(in srgb, var(--met-tabs-tab-active-color) 88%, black);
+  background: color-mix(in srgb, var(--met-tabs-tab-active-color) 6%, transparent);
+}
+.met-tabs__tablist[data-variant="overline"] .met-tabs__tab::after {
+  content: "";
+  position: absolute;
+  background: currentcolor;
+  opacity: 0;
+  transition:
+    opacity var(--met-duration-fast) var(--met-easing-standard),
+    transform var(--met-duration-fast) var(--met-easing-standard);
+}
+.met-tabs__wrapper[data-orientation="horizontal"]
+  .met-tabs__tablist[data-variant="overline"]
+  .met-tabs__tab::after {
+  inset-inline: 0;
+  inset-block-start: 0;
+  block-size: var(--met-tabs-underline-thickness);
+  transform: scaleX(0);
+}
+.met-tabs__wrapper[data-orientation="vertical"]
+  .met-tabs__tablist[data-variant="overline"]
+  .met-tabs__tab::after {
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: var(--met-tabs-underline-thickness);
+  transform: scaleY(0);
+}
+/* Same specificity as the orientation-scoped rules above (which set the
+   resting `scale*(0)`), so this later rule wins in both orientations. */
+.met-tabs__wrapper[data-orientation]
+  .met-tabs__tablist[data-variant="overline"]
+  .met-tabs__tab[aria-selected="true"]::after {
+  opacity: 1;
+  transform: none;
+}
+
+/* ============================================================
+   Strip-level options: size / align / divider / accent / sticky.
+   ============================================================ */
+
+/* size - "md" (the default) sets nothing, so `--met-tabs-size-font`/
+   `--met-tabs-size-scale` fall back to 1em/1 on `.met-tabs__tab`. */
+.met-tabs__tablist[data-size="sm"] {
+  --met-tabs-size-font: 0.875em;
+  --met-tabs-size-scale: 0.85;
+}
+.met-tabs__tablist[data-size="lg"] {
+  --met-tabs-size-font: 1.0625em;
+  --met-tabs-size-scale: 1.15;
+}
+
+/* align - `safe` keeps an overflowing strip scrollable from its first
+   tab (a browser without `safe` drops the declaration and stays at
+   start, the default). */
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__tablist[data-align="center"] {
+  justify-content: safe center;
+}
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__tablist[data-align="end"] {
+  justify-content: safe flex-end;
+}
+
+/* divider="false" - drops the tablist/panel divider in either orientation
+   (including the narrow-container vertical collapse). `glass` keeps its
+   outline - it is the track's own edge, not the divider. */
+.met-tabs__wrapper[data-orientation] .met-tabs__tablist[data-divider="false"]:not([data-variant="glass"]) {
+  border-block-end-width: 0;
+  border-inline-end-width: 0;
+}
+
+/* accent - Tabs.tsx writes a validated color to `--met-tabs-accent`
+   inline on the tablist; re-deriving the accent-based properties here
+   (the same formulas as `:host`) scopes the new color to the tab strip
+   alone. `--met-color-accent` is redeclared too, for the variants that
+   read it directly (solid, legacy). */
+.met-tabs__tablist[data-accent] {
+  --met-color-accent: var(--met-tabs-accent);
+  --met-tabs-tab-hover-color: color-mix(in srgb, var(--met-tabs-accent) 95%, black);
+  --met-tabs-tab-active-color: color-mix(in srgb, var(--met-tabs-accent) 100%, black);
+  --met-tabs-tab-active-bg: color-mix(in srgb, var(--met-tabs-accent) 12%, transparent);
+  --met-tabs-focus-ring-color: var(--met-tabs-accent);
+}
+
+/* sticky - the strip pins to the viewport top while its own panels
+   scroll past (it can never stick beyond `<met-tabs>` itself, its
+   sticky containing block). An opaque backdrop keeps scrolled content
+   from showing through. A vertical column pins the same way;
+   `align-self` stops the flex row from stretching it, which would leave
+   it nothing to stick within. */
+.met-tabs__wrapper[data-sticky] .met-tabs__scroller {
+  position: sticky;
+  inset-block-start: var(--met-tabs-sticky-top, 0px);
+  z-index: 2;
+  background: var(--met-tabs-sticky-bg, var(--met-color-surface-elevated));
+}
+.met-tabs__wrapper[data-sticky][data-orientation="vertical"] .met-tabs__scroller {
+  align-self: flex-start;
+}
+
+/* ---- badge (a `<met-tab badge="...">`) - a small rounded chip after the
+   label. Tinted from the label's own current color, so it follows every
+   variant/state (white-on-accent included) without per-variant rules. ---- */
+.met-tabs__tab-badge {
+  display: inline-block;
+  min-inline-size: 1.6em;
+  margin-inline-start: 0.45em;
+  padding-inline: 0.45em;
+  border-radius: 999px;
+  background: var(--met-tabs-badge-bg, color-mix(in srgb, currentcolor 14%, transparent));
+  color: var(--met-tabs-badge-color, inherit);
+  font-size: 0.75em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+  letter-spacing: 0;
+  text-align: center;
+  text-transform: none;
+  vertical-align: 0.1em;
+  white-space: nowrap;
+}
+
 /* ---- overflow edge scroll controls (scroll-controls="auto"|"always") -
    small, standalone, contextual chevrons - NEVER a full-block-size bar
    spanning the whole strip (the previous `inset-block: 0` treatment this
@@ -879,6 +1219,49 @@
   }
 }
 
+/* The overline indicator follows the collapse to a horizontal strip,
+   exactly like `underline`'s own rule in the block above. Enclosed tabs
+   switch their open edge from inline-end to block-end the same way. */
+@container met-tabs (max-width: 480px) {
+  .met-tabs__wrapper[data-orientation="vertical"]
+    .met-tabs__tablist[data-variant="overline"]
+    .met-tabs__tab::after {
+    inset-inline: 0;
+    inset-block: unset;
+    inset-block-start: 0;
+    inline-size: unset;
+    block-size: var(--met-tabs-underline-thickness);
+    transform: scaleX(0);
+  }
+  .met-tabs__wrapper[data-orientation="vertical"]
+    .met-tabs__tablist[data-variant="overline"]
+    .met-tabs__tab[aria-selected="true"]::after {
+    transform: none;
+  }
+  .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__tablist[data-variant="enclosed"] {
+    align-items: flex-end;
+    padding-block-end: 0;
+  }
+  .met-tabs__wrapper[data-orientation="vertical"]
+    .met-tabs__tablist[data-variant="enclosed"]
+    .met-tabs__tab {
+    margin-inline-end: 0;
+    margin-block-end: -1px;
+    border-radius: var(--met-tabs-tab-radius) var(--met-tabs-tab-radius) 0 0;
+  }
+  .met-tabs__wrapper[data-orientation="vertical"]
+    .met-tabs__tablist[data-variant="enclosed"]
+    .met-tabs__tab[aria-selected="true"] {
+    border-inline-end-color: var(--met-tabs-border-color);
+    border-block-end-color: var(--met-tabs-enclosed-bg, var(--met-color-surface-elevated));
+    box-shadow: inset 0 2px 0 var(--met-tabs-tab-active-color);
+  }
+  .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__tablist[data-variant="segmented"],
+  .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__tablist[data-variant="glass"] {
+    align-items: stretch;
+  }
+}
+
 /* ---- panel entrance transition (TABS.md §9) - targets the light-DOM
    `<met-tab>` panels themselves via `::slotted()`, since panel content
    lives outside this shadow root entirely (TABS.md §5). Only ever
@@ -945,9 +1328,11 @@
 }
 .met-tabs__wrapper[data-transition="fade"] ::slotted(met-tab),
 .met-tabs__wrapper[data-transition="fade-up"] ::slotted(met-tab),
-.met-tabs__wrapper[data-transition="slide"] ::slotted(met-tab) {
+.met-tabs__wrapper[data-transition="slide"] ::slotted(met-tab),
+.met-tabs__wrapper[data-transition="scale"] ::slotted(met-tab),
+.met-tabs__wrapper[data-transition="blur"] ::slotted(met-tab) {
   animation-duration: var(--met-tabs-transition-duration);
-  animation-timing-function: var(--met-easing-standard);
+  animation-timing-function: var(--met-tabs-transition-easing, var(--met-easing-standard));
   animation-fill-mode: both;
 }
 .met-tabs__wrapper[data-transition="fade"] ::slotted(met-tab) {
@@ -958,6 +1343,25 @@
 }
 .met-tabs__wrapper[data-transition="slide"] ::slotted(met-tab) {
   animation-name: met-tabs-slide-in;
+}
+.met-tabs__wrapper[data-transition="scale"] ::slotted(met-tab) {
+  animation-name: met-tabs-scale-in;
+  transform-origin: 50% 0;
+}
+.met-tabs__wrapper[data-transition="blur"] ::slotted(met-tab) {
+  animation-name: met-tabs-blur-in;
+}
+/* Directional slide: the new panel enters from the side of the tab that
+   was chosen - from the inline-end when moving forward, from the
+   inline-start when moving back (Tabs.tsx's `data-direction`), mirrored
+   in right-to-left text. The sign multiplies the shared distance in the
+   keyframe below. */
+.met-tabs__wrapper[data-direction="backward"],
+.met-tabs__wrapper[data-direction="forward"]:dir(rtl) {
+  --met-tabs-slide-sign: -1;
+}
+.met-tabs__wrapper[data-direction="backward"]:dir(rtl) {
+  --met-tabs-slide-sign: 1;
 }
 /* The panel already on screen when the component first paints (the
    pre-upgrade strip showed it) is not "appearing" - no entrance. See
@@ -980,7 +1384,21 @@
 @keyframes met-tabs-slide-in {
   from {
     opacity: 0;
-    transform: translateX(var(--met-tabs-transition-distance));
+    transform: translateX(
+      calc(var(--met-tabs-transition-distance) * var(--met-tabs-slide-sign, 1))
+    );
+  }
+}
+@keyframes met-tabs-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+@keyframes met-tabs-blur-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
   }
 }
 

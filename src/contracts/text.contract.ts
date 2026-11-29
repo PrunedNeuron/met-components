@@ -8,6 +8,18 @@ import { defineComponentContract } from "./componentContract";
  * content it surrounds, without needing a dedicated component for each
  * one. Every prop is a no-op when absent - an unadorned `<met text>`
  * produces zero visual difference from its own content rendered bare.
+ * The one implied value: justified text (`justify`, or
+ * `align="justify"`) gets `text-wrap: pretty` unless `wrap` is authored,
+ * since justification is exactly where avoiding short last lines and
+ * loose rivers matters most.
+ *
+ * `variant` bundles common typographic patterns (an eyebrow label, a lead
+ * paragraph, ...); the individual props (`size`, `weight`, `tone`, ...)
+ * always override whatever a variant sets - text.css lists the variant
+ * rules first, at the same specificity. Everything here is visual only:
+ * no prop changes the document structure (an eyebrow or display text is
+ * not a heading), so headings and reading order stay exactly as
+ * authored for search engines and assistive technology.
  *
  * `content: "flow"` / `paragraph: "stack"` - identical shape to
  * `tab.contract.ts` (see that file's own comment for the full mechanism):
@@ -34,7 +46,7 @@ export const textContract = defineComponentContract<TextProps>()({
       inheritable: false,
       security: "none",
       description:
-        'Shorthand for `align="justify"`. If both are set, `align` wins.',
+        'Shorthand for `align="justify"`. If both are set, `align` wins. Justified text also gets `text-wrap: pretty` (no orphaned last words, fewer loose lines) unless `wrap` says otherwise.',
     },
     align: {
       attribute: "align",
@@ -52,17 +64,176 @@ export const textContract = defineComponentContract<TextProps>()({
       configurableDefault: false,
       inheritable: false,
       security: "none",
-      description: "Sets the CSS `text-wrap` value on the wrapped content.",
+      description:
+        'Sets the CSS `text-wrap` value on the wrapped content. Defaults to `"pretty"` when the text is justified (`justify` or `align="justify"`); otherwise nothing is set, exactly as in plain CSS.',
     },
     case: {
       attribute: "case",
       kind: "enum",
-      values: ["upper", "lower", "title"],
+      values: ["upper", "lower", "title", "none"],
       configurableDefault: false,
       inheritable: false,
       security: "none",
       description:
-        "Sets the CSS `text-transform` value on the wrapped content (`upper` -> `uppercase`, `lower` -> `lowercase`, `title` -> `capitalize`).",
+        'Sets the CSS `text-transform` value on the wrapped content (`upper` -> `uppercase`, `lower` -> `lowercase`, `title` -> `capitalize`, `none` -> `none`, e.g. to undo the uppercase of `variant="eyebrow"`). Visual only - screen readers and search engines read the authored text.',
+    },
+    variant: {
+      attribute: "variant",
+      kind: "enum",
+      values: [
+        "eyebrow",
+        "lead",
+        "display",
+        "subtitle",
+        "caption",
+        "muted",
+        "quote",
+      ],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        'A ready-made typographic pattern: `"eyebrow"` - a small, uppercase, letter-spaced accent label above a heading; `"lead"` - a larger, relaxed introductory paragraph; `"display"` - large, bold, tightly set statement text that scales with the viewport; `"subtitle"` - a slightly larger, medium-weight muted line under a title; `"caption"` - small muted supporting text; `"muted"` - de-emphasized text color only; `"quote"` - an italic pull quote with an accent rule at its inline-start edge. Purely visual (an eyebrow is not a heading); every individual prop below overrides what the variant sets.',
+    },
+    size: {
+      attribute: "size",
+      kind: "enum",
+      values: ["xs", "sm", "md", "lg", "xl", "2xl"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Font size relative to the surrounding text (`em`-based, so it also works on an inline phrase): `xs` 0.75, `sm` 0.875, `md` 1, `lg` 1.125, `xl` 1.25, `2xl` 1.5.",
+    },
+    weight: {
+      attribute: "weight",
+      kind: "enum",
+      values: ["light", "normal", "medium", "semibold", "bold"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Font weight: `light` 300, `normal` 400, `medium` 500, `semibold` 600, `bold` 700 (the nearest weight the page's font provides is used).",
+    },
+    italic: {
+      attribute: "italic",
+      kind: "boolean",
+      default: false,
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Sets `font-style: italic` (visual emphasis only - use DokuWiki's `//emphasis//` for semantic emphasis).",
+    },
+    font: {
+      attribute: "font",
+      kind: "enum",
+      values: ["sans", "serif", "mono"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Font family class: the system sans-serif, serif, or monospace stack - generic families only, so no web font is ever downloaded.",
+    },
+    tone: {
+      attribute: "tone",
+      kind: "enum",
+      values: ["muted", "accent", "strong"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Text color from the site palette: `muted` (secondary text), `accent` (the accent color, darkened slightly for legible body text), or `strong` (full-strength text color). All three meet WCAG AA contrast on the default light surfaces.",
+    },
+    leading: {
+      attribute: "leading",
+      kind: "enum",
+      values: ["none", "tight", "snug", "normal", "relaxed", "loose"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Line height: `none` 1, `tight` 1.2, `snug` 1.375, `normal` 1.5, `relaxed` 1.65, `loose` 1.9.",
+    },
+    tracking: {
+      attribute: "tracking",
+      kind: "enum",
+      values: ["tighter", "tight", "normal", "wide", "wider", "widest"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Letter spacing: `tighter` -0.04em, `tight` -0.02em, `normal` 0, `wide` 0.025em, `wider` 0.05em, `widest` 0.1em (wide tracking suits uppercase labels).",
+    },
+    decoration: {
+      attribute: "decoration",
+      kind: "enum",
+      values: ["underline", "overline", "line-through", "none"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Sets `text-decoration-line`, with a slightly offset, thinner line for underline/overline. Avoid underlining non-link text where readers might expect a link.",
+    },
+    caps: {
+      attribute: "caps",
+      kind: "enum",
+      values: ["small", "all-small"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Small capitals via `font-variant-caps`: `small` (lowercase letters as small caps) or `all-small` (every letter). Fonts without real small caps get synthesized ones.",
+    },
+    numeric: {
+      attribute: "numeric",
+      kind: "enum",
+      values: ["tabular", "proportional", "lining", "oldstyle"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Digit style via `font-variant-numeric`: `tabular` (equal-width digits that line up in columns - good for figures and measurements), `proportional`, `lining`, or `oldstyle` (text figures that blend into prose). Depends on the font's own OpenType support.",
+    },
+    hyphens: {
+      attribute: "hyphens",
+      kind: "enum",
+      values: ["auto", "manual", "none"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Sets `hyphens`. `auto` lets the browser hyphenate long words using the page language (a good companion to `justify` in narrow columns); `manual` only breaks at soft hyphens; `none` never hyphenates.",
+    },
+    lines: {
+      attribute: "lines",
+      kind: "enum",
+      values: ["1", "2", "3", "4", "5", "6"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Clamps the text to this many lines, ending with an ellipsis (renders as a block). The hidden remainder is only visually truncated - it stays in the page for search engines and screen readers - so use it for previews/teasers, not for content readers must see.",
+    },
+    columns: {
+      attribute: "columns",
+      kind: "enum",
+      values: ["2", "3"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Flows the content into this many newspaper-style columns (renders as a block). Each column is at least 18rem wide, so it automatically drops to fewer columns - down to one on phones - when space is short.",
+    },
+    dropcap: {
+      attribute: "dropcap",
+      kind: "boolean",
+      default: false,
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Enlarges the first letter of the first paragraph into a drop cap spanning about three lines (renders as a block). Decorative only; the letter is still read as part of its word.",
     },
   },
 });

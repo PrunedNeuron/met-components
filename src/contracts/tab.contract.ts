@@ -4,9 +4,12 @@ import { defineComponentContract } from "./componentContract";
 /**
  * The canonical machine-readable contract for `<met-tab>` - the only
  * child `<met-tabs>` accepts (see `tabs.contract.ts`'s own
- * `allowedChildren`). Deliberately small: `id`/`label`/`disabled` only -
- * no per-tab colors, transitions, icons, badges, or closable state
- * (TABS.md §2's own "`<met-tab>` is deliberately small").
+ * `allowedChildren`). Still deliberately small (TABS.md §2): identity
+ * (`id`), naming (`label`), availability (`disabled`), plus two purely
+ * presentational, plain-text additions to the tab BUTTON only - `badge`
+ * (a short count/marker) and `hint` (a tooltip/description). No per-tab
+ * colors, transitions, icons, or closable state; panel content and the
+ * no-JS fallback heading are never affected by either addition.
  *
  * `content: "flow"` / `paragraph: "stack"` - unlike a leaf, a components
  * container, or `<met-carousel-slide>`'s own atomic `"rich"` capture, a
@@ -60,6 +63,24 @@ export const tabContract = defineComponentContract<TabProps>()({
       security: "none",
       description:
         "Excludes this tab from selection - skipped by keyboard navigation, never chosen as a fallback active tab, and never activatable via the `active` property or `activate()`.",
+    },
+    badge: {
+      attribute: "badge",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        'Optional short badge shown after the label on this tab\'s button - a count (`badge="3"`), a status ("New", "Draft"), ... Plain text, styled as a small rounded chip (CSS part `tab-badge`, colors via `--met-tabs-badge-bg`/`--met-tabs-badge-color`). It is part of the button\'s accessible name (read as "Label 3"), so keep it short and meaningful. Shown in the pre-upgrade tab strip too; never added to the panel\'s no-JS fallback heading. Empty/whitespace-only values are ignored.',
+    },
+    hint: {
+      attribute: "hint",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        "Optional supplementary description of this tab - shown as the button's native tooltip (`title`) and exposed to assistive technology as `aria-description`. Never required to understand the tab (tooltips are unavailable on touch); use it for extra context such as a date range or status. Empty/whitespace-only values are ignored.",
     },
   },
 });

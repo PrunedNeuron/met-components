@@ -20,8 +20,10 @@ import {
 ## Overview
 
 `<met text>` applies typographic settings to a run of ordinary DokuWiki
-content - justification, alignment, `text-wrap` balancing, letter case -
-without custom CSS. It has no Shadow DOM; it works with the plugin's
+content - justification, alignment, `text-wrap` balancing, letter case,
+size, weight, color, spacing, columns and more - without custom CSS.
+Ready-made `variant`s cover common patterns such as an eyebrow label above
+a heading or a lead paragraph. It has no Shadow DOM; it works with the plugin's
 stylesheet alone, even before JavaScript runs.
 
 ## Playground
@@ -38,6 +40,79 @@ stylesheet alone, even before JavaScript runs.
 
 <Example of="text/title-case" />
 
+### Justified text
+
+Justified text (`justify` or `align="justify"`) also gets
+`text-wrap: pretty` - no stranded last word, more even lines - unless you
+set `wrap` yourself. Text that isn't justified gets no implied `wrap`, just
+as in plain CSS. Add `hyphens="auto"` for narrow columns.
+
+<Example of="text/justify-pretty" />
+
+### Text variants
+
+`variant` bundles a common pattern; any individual attribute overrides it
+(`variant="eyebrow" tone="muted"`). Variants are visual only - an eyebrow or
+display line is not a heading, so the page outline stays as authored.
+
+<VariantGallery name="text" prop="variant" of="lead" minWidth={260} />
+
+#### Eyebrow, display and lead
+
+<Example of="text/eyebrow-display" />
+
+#### Lead paragraph
+
+<Example of="text/lead" />
+
+#### Subtitle and caption
+
+<Example of="text/subtitle-caption" />
+
+#### Pull quote
+
+<Example of="text/quote" />
+
+### Typography
+
+`size` (`xs`-`2xl`, relative to the surrounding text), `weight`
+(`light`-`bold`), `italic`, `font` (`sans`, `serif`, `mono` - system fonts
+only), `tone` (`muted`, `accent`, `strong`), `leading` (line height),
+`tracking` (letter spacing), `decoration`, `caps` (small capitals),
+`numeric` (digit style) and `hyphens` each map to one CSS property.
+
+<Example of="text/typography" />
+
+<VariantGallery name="text" prop="size" of="lead" minWidth={220} />
+
+<VariantGallery name="text" prop="weight" of="lead" minWidth={220} />
+
+<VariantGallery name="text" prop="tracking" of="uppercase" minWidth={220} />
+
+<VariantGallery name="text" prop="font" of="lead" minWidth={220} />
+
+#### Tabular figures and small caps
+
+<Example of="text/numeric" />
+
+### Layout
+
+`columns`, `lines` and `dropcap` turn the text into a block. Columns are at
+least 18rem wide each, so they collapse to one column on phones without a
+breakpoint.
+
+#### Two columns
+
+<Example of="text/columns" />
+
+#### Line clamp
+
+<Example of="text/lines" />
+
+#### Drop cap
+
+<Example of="text/dropcap" />
+
 ### Text wrapping
 
 <VariantGallery name="text" prop="wrap" of="centered" />
@@ -53,8 +128,16 @@ stylesheet alone, even before JavaScript runs.
 ## Accessibility
 
 Justified text can create uneven word spacing on narrow screens; inside a
-Project article it falls back to start alignment at phone widths. `case`
-changes only the visual case - screen readers read the authored text.
+Project article it falls back to start alignment at phone widths, and the
+implied `text-wrap: pretty` further reduces loose lines. `case`, `caps` and
+`variant="eyebrow"` change only the visual case - screen readers and search
+engines read the authored text. `tone` and every variant keep WCAG AA
+contrast on light surfaces (the accent tone and eyebrow use a slightly
+darkened accent). `lines` hides overflow only visually: the full text stays
+in the page for search engines and assistive technology, so don't use it
+for content readers must see. Use real DokuWiki headings for structure -
+`variant="display"` or `size="2xl"` makes text look larger, not more
+important to the outline.
 
 ## Related
 

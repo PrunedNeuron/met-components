@@ -165,6 +165,12 @@ met-tabs:not([data-enhanced]) met-tab + met-tab {
 met-tabs[data-met-preview] {
   container-type: inline-size;
 }
+/* `align` (the tab strip's alignment) is also a legacy HTML presentational
+   attribute that browsers map to `text-align` - never let it center the
+   panels, before or after the upgrade (Tabs.css `:host` does the same). */
+met-tabs[align] {
+  text-align: inherit;
+}
 met-tabs:not([data-met-preview]) > [data-met-tabs-preview],
 met-tabs[data-enhanced] > [data-met-tabs-preview] {
   display: none;
@@ -192,6 +198,23 @@ met-tabs[data-enhanced] > [data-met-tabs-preview] {
 }
 [data-met-tabs-preview] > [data-disabled] {
   opacity: 0.5;
+}
+/* A tab's `badge` - the same chip the enhanced button draws (Tabs.css
+   `.met-tabs__tab-badge`), so the strip keeps its width on upgrade. */
+[data-met-tabs-preview] [data-met-tabs-badge] {
+  display: inline-block;
+  min-inline-size: 1.6em;
+  margin-inline-start: 0.45em;
+  padding-inline: 0.45em;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentcolor 14%, transparent);
+  font-size: 0.75em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+  letter-spacing: 0;
+  text-align: center;
+  vertical-align: 0.1em;
 }
 /* Each enabled label is a link to its panel (`#id`), so a reader can switch
    panels before the component loads - the panel then shows as the

@@ -387,8 +387,24 @@
     "markup": "<met project layout=\"box\" width=\"reading\" shadow=\"medium\" padding=\"md\">\n===== Project summary =====\nA compact project card with medium shadow and comfortable padding.\n</met>"
   },
   {
+    "id": "example:project:centered",
+    "markup": "<met project layout=\"centered\" variant=\"accent\">\n====== Orography-influenced riming and secondary ice production (CORSIPP) ======\n**Project based at:** University of Leipzig · **Project team:** Anton Kötsche (PhD Student), Isabelle Steinke (PostDoc), Veronika Ettrichrätz (PostDoc), Heike Kalesse-Los (PI), Maximilian Maahn (PI)\n\n<met tabs label=\"CORSIPP report years\">\n<met tab id=\"abstract\" label=\"Abstract\">\n<met text justify wrap=\"pretty\">\nSnowfall plays an important role in the Earth's water cycle, especially in orographically complex regions. CORSIPP asks which processes influence snowfall formation and snowfall rates in complex terrain, and which microphysical processes dominate precipitation formation.\n</met>\n\n<met figure src=\"samples/satellite-view.svg\" alt=\"Experiment site\" caption=\"The main experiment site in the Rocky Mountains.\" width=\"640\">\n\n</met>\n<met tab id=\"y2025\" label=\"2025\">\nPolarimetric radars provide variables like the specific differential phase to detect fingerprints of dendritic growth and secondary ice production.\n</met>\n</met>\n</met>"
+  },
+  {
     "id": "example:project:custom-width",
     "markup": "<met project max-width=\"720\" background=\"accent-soft\" radius=\"md\">\nA shell capped at 720 px on an accent-tinted background.\n</met>"
+  },
+  {
+    "id": "example:project:glass",
+    "markup": "<met project variant=\"glass\" layout=\"box\" padding=\"lg\" width=\"reading\">\n===== Field site =====\nThe frosted card lets a page background show through while keeping text legible.\n</met>"
+  },
+  {
+    "id": "example:project:hero",
+    "markup": "<met project layout=\"hero\">\n====== Orography-influenced riming and secondary ice production (CORSIPP) ======\n**Project based at:** University of Leipzig · **Project team:** Anton Kötsche (PhD Student), Isabelle Steinke (PostDoc), Veronika Ettrichrätz (PostDoc), Heike Kalesse-Los (PI), Maximilian Maahn (PI)\n\n<met tabs label=\"CORSIPP report years\">\n<met tab id=\"abstract\" label=\"Abstract\">\n<met text justify wrap=\"pretty\">\nSnowfall plays an important role in the Earth's water cycle, especially in orographically complex regions. CORSIPP asks which processes influence snowfall formation and snowfall rates in complex terrain, and which microphysical processes dominate precipitation formation.\n</met>\n\n<met figure src=\"samples/satellite-view.svg\" alt=\"Experiment site\" caption=\"The main experiment site in the Rocky Mountains.\" width=\"640\">\n\n</met>\n<met tab id=\"y2025\" label=\"2025\">\nPolarimetric radars provide variables like the specific differential phase to detect fingerprints of dendritic growth and secondary ice production.\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "example:project:percent-width",
+    "markup": "<met project layout=\"box\" max-width=\"80%\" padding=\"md\">\nA card at most 80% of the surrounding content width.\n</met>\n<met project layout=\"box\" max-width=\"min(100%, 40rem)\" padding=\"md\" variant=\"outlined\">\nA card capped at 40rem, never wider than its container.\n</met>"
   },
   {
     "id": "example:project:plain",
@@ -397,6 +413,14 @@
   {
     "id": "example:project:quick-start",
     "markup": "<met project width=\"reading\">\n===== Project title =====\nIntro paragraph for the project.\n</met>"
+  },
+  {
+    "id": "example:project:split",
+    "markup": "<met project layout=\"split\">\n====== Orography-influenced riming and secondary ice production (CORSIPP) ======\n**Project based at:** University of Leipzig · **Project team:** Anton Kötsche (PhD Student), Isabelle Steinke (PostDoc), Veronika Ettrichrätz (PostDoc), Heike Kalesse-Los (PI), Maximilian Maahn (PI)\n\n<met tabs label=\"CORSIPP report years\">\n<met tab id=\"abstract\" label=\"Abstract\">\n<met text justify wrap=\"pretty\">\nSnowfall plays an important role in the Earth's water cycle, especially in orographically complex regions. CORSIPP asks which processes influence snowfall formation and snowfall rates in complex terrain, and which microphysical processes dominate precipitation formation.\n</met>\n\n<met figure src=\"samples/satellite-view.svg\" alt=\"Experiment site\" caption=\"The main experiment site in the Rocky Mountains.\" width=\"640\">\n\n</met>\n<met tab id=\"y2025\" label=\"2025\">\nPolarimetric radars provide variables like the specific differential phase to detect fingerprints of dendritic growth and secondary ice production.\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "example:project:stack",
+    "markup": "<met project layout=\"stack\" width=\"reading\" variant=\"elevated\">\n<met text variant=\"eyebrow\">\nProject summary\n</met>\n<met text variant=\"display\">\nCORSIPP\n</met>\n<met text variant=\"lead\">\nOrography-influenced riming and secondary ice production.\n</met>\n<met text variant=\"caption\">\nUniversity of Leipzig · 2023-2026\n</met>\n</met>"
   },
   {
     "id": "example:recipes:a-case-study-figure-with-an-equation-in-its-caption",
@@ -591,6 +615,10 @@
     "markup": "<met bibliography label=\"References\">\n<met reference\n    id=\"vonterzi-2022\"\n    author-short=\"von Terzi et al.\"\n    year=\"2022\"\n    authors=\"von Terzi, L.; Dias Neto, J.; Ori, D.; Myagkov, A.; Kneifel, S.\"\n    publication-title=\"Ice microphysical processes in the dendritic growth layer\"\n    container-title=\"Atmospheric Chemistry and Physics\"\n    volume=\"22\"\n    pages=\"11795–11821\"\n    doi=\"10.5194/acp-22-11795-2022\"\n    type=\"article\">\n</met>\n</met>"
   },
   {
+    "id": "example:tab:badge-hint",
+    "markup": "<met tabs label=\"Review queue\">\n<met tab id=\"open\" label=\"Open\" badge=\"7\" hint=\"Waiting for a first review\">\nSeven submissions waiting for review.\n</met>\n<met tab id=\"done\" label=\"Done\">\nCompleted reviews.\n</met>\n</met>"
+  },
+  {
     "id": "example:tab:in-tabs",
     "markup": "<met tabs label=\"Tab demo\">\n<met tab id=\"first\" label=\"First tab\">\nEach tab needs a unique **id** (used for deep links like #first) and a **label**.\n</met>\n<met tab id=\"second\" label=\"Second tab\">\nA second panel.\n</met>\n</met>"
   },
@@ -655,6 +683,10 @@
     "markup": "<met table\n    title=\"Table 1.\"\n    caption=\"Satellite and model products compared in this study.\"\n    variant=\"matrix\">\n  <met table-head>\n    <met table-row>\n      <met table-cell header scope=\"col\">Product</met>\n      <met table-cell header scope=\"col\">Resolution</met>\n      <met table-cell header scope=\"col\">Latency</met>\n    </met>\n  </met>\n  <met table-body>\n    <met table-row>\n      <met table-cell>Sentinel-1 GRD</met>\n      <met table-cell>10 m</met>\n      <met table-cell>~3 h</met>\n    </met>\n    <met table-row>\n      <met table-cell>[[https://example.org|ESA CCI]] soil moisture</met>\n      <met table-cell>0.25°</met>\n      <met table-cell>~1 d</met>\n    </met>\n    <met table-row>\n      <met table-cell>ParFlow/CLM</met>\n      <met table-cell>$1\\,\\mathrm{km}$</met>\n      <met table-cell>model</met>\n    </met>\n  </met>\n</met>"
   },
   {
+    "id": "example:tabs:badges",
+    "markup": "<met tabs label=\"Publications\" size=\"lg\">\n<met tab id=\"bdg-papers\" label=\"Papers\" badge=\"12\" hint=\"Peer-reviewed journal articles\">\nTwelve peer-reviewed articles since 2021.\n</met>\n<met tab id=\"bdg-data\" label=\"Datasets\" badge=\"4\">\nFour datasets published with DOIs.\n</met>\n<met tab id=\"bdg-talks\" label=\"Talks\" badge=\"New\" hint=\"Added this month\">\nConference presentations and invited talks.\n</met>\n</met>"
+  },
+  {
     "id": "example:tabs:corsipp",
     "markup": "<met tabs label=\"CORSIPP project reports\">\n<met tab id=\"abstract\" label=\"Abstract\">\nSnowfall plays an important role in the Earth's water cycle, yet the microphysical processes governing riming and aggregation remain poorly constrained by observations.\n\nThis project combines in-situ particle imaging with dual-polarization radar to close that gap over two full winter seasons.\n</met>\n<met tab id=\"final-report-2026\" label=\"Final Report 2026\">\nThe project is dedicated to understanding riming processes in wintertime precipitation, combining field campaigns with statistical retrievals.\n\n=== Key findings ===\n  * Riming efficiency correlates strongly with sub-cloud relative humidity.\n  * Aggregate density estimates improved by 30% over the prior parameterization.\n</met>\n<met tab id=\"2025\" label=\"2025\">\nIn the second project year, the collected dataset was analyzed statistically, with a focus on riming rate distributions across synoptic regimes.\n</met>\n<met tab id=\"2024\" label=\"2024\">\nIn the first project year, in-situ measurements were performed at the primary field site, alongside instrument calibration and validation.\n</met>\n</met>"
   },
@@ -663,8 +695,20 @@
     "markup": "<met tabs label=\"Report years\">\n<met tab id=\"y2024\" label=\"2024\">\nFirst project year.\n</met>\n<met tab id=\"y2025\" label=\"2025\">\nSecond project year.\n</met>\n<met tab id=\"y2026\" label=\"2026 (pending)\" disabled>\nNot yet published.\n</met>\n</met>"
   },
   {
+    "id": "example:tabs:enclosed",
+    "markup": "<met tabs label=\"Instrument specifications\" variant=\"enclosed\">\n<met tab id=\"enc-radar\" label=\"Cloud radar\">\n94 GHz FMCW Doppler radar, 30 m range resolution, 2 s temporal resolution.\n</met>\n<met tab id=\"enc-lidar\" label=\"Lidar\">\nPolarization lidar at 532 nm with a depolarization channel.\n</met>\n<met tab id=\"enc-mrr\" label=\"Micro rain radar\">\n24 GHz vertically pointing profiler for precipitation.\n</met>\n</met>"
+  },
+  {
+    "id": "example:tabs:glass",
+    "markup": "<met project variant=\"tinted\" layout=\"box\" padding=\"md\">\n<met tabs label=\"Seasons\" variant=\"glass\" align=\"center\">\n<met tab id=\"gls-winter\" label=\"Winter\">\nRiming and secondary ice production dominate.\n</met>\n<met tab id=\"gls-spring\" label=\"Spring\">\nMelting layers and mixed-phase showers.\n</met>\n</met>\n</met>"
+  },
+  {
     "id": "example:tabs:overflow-wrap",
     "markup": "<met tabs label=\"Months\" overflow=\"wrap\" density=\"compact\">\n<met tab id=\"jan\" label=\"January\">\nCold-air outbreak.\n</met>\n<met tab id=\"feb\" label=\"February\">\nLake-effect snow.\n</met>\n<met tab id=\"mar\" label=\"March\">\nThaw and melting layer.\n</met>\n<met tab id=\"apr\" label=\"April\">\nConvective showers.\n</met>\n<met tab id=\"may\" label=\"May\">\nFirst thunderstorms.\n</met>\n<met tab id=\"jun\" label=\"June\">\nSupercell season.\n</met>\n</met>"
+  },
+  {
+    "id": "example:tabs:overline",
+    "markup": "<met tabs label=\"Analysis steps\" variant=\"overline\" divider=\"false\">\n<met tab id=\"ovl-collect\" label=\"Collect\">\nGather radar, lidar and in-situ observations.\n</met>\n<met tab id=\"ovl-match\" label=\"Match\">\nCo-locate the measurements in time and height.\n</met>\n<met tab id=\"ovl-retrieve\" label=\"Retrieve\">\nEstimate riming fraction and particle size distribution.\n</met>\n</met>"
   },
   {
     "id": "example:tabs:quick-start",
@@ -673,6 +717,22 @@
   {
     "id": "example:tabs:rich-panels",
     "markup": "<met tabs label=\"Case study\">\n<met tab id=\"overview\" label=\"Overview\">\nA deepening low crossed the North Sea on 12 January.\n\n<met figure src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis\" caption=\"00 UTC analysis.\" width=\"420\">\n\n</met>\n<met tab id=\"panels\" label=\"Panels\">\n<met figure-grid columns=\"2\">\n  <met figure src=\"samples/radar-1.svg\" alt=\"Reflectivity\" title=\"(a)\">\n  <met figure src=\"samples/radar-4.svg\" alt=\"Differential reflectivity\" title=\"(b)\">\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "example:tabs:segmented",
+    "markup": "<met tabs label=\"Data products\" variant=\"segmented\" align=\"center\">\n<met tab id=\"seg-level1\" label=\"Level 1\">\nCalibrated radar moments at native resolution.\n</met>\n<met tab id=\"seg-level2\" label=\"Level 2\">\nHydrometeor classification and riming fraction.\n</met>\n<met tab id=\"seg-level3\" label=\"Level 3\">\nGridded, quality-controlled seasonal composites.\n</met>\n</met>"
+  },
+  {
+    "id": "example:tabs:solid-accent",
+    "markup": "<met tabs label=\"Campaign sites\" variant=\"solid\" accent=\"#0f766e\">\n<met tab id=\"sol-alps\" label=\"Alps\">\nSchneefernerhaus, 2650 m above sea level.\n</met>\n<met tab id=\"sol-rockies\" label=\"Rocky Mountains\">\nGothic, Colorado, in the East River watershed.\n</met>\n<met tab id=\"sol-arctic\" label=\"Arctic\">\nNy-Ålesund, Svalbard.\n</met>\n</met>"
+  },
+  {
+    "id": "example:tabs:sticky",
+    "markup": "<met tabs label=\"Final report\" sticky>\n<met tab id=\"stk-report\" label=\"Report\">\n==== 1. Introduction ====\nSnowfall plays an important role in the Earth's water cycle, especially in orographically complex regions.\n\n==== 2. Methods ====\nPolarimetric radar variables like the specific differential phase reveal fingerprints of dendritic growth.\n\n==== 3. Results ====\nRiming rates differ systematically between synoptic regimes and are linked to orographic lifting.\n\n==== 4. Conclusions ====\nCombining in-situ imaging with radar retrievals closes the observational gap in complex terrain.\n</met>\n<met tab id=\"stk-appendix\" label=\"Appendix\">\nInstrument calibration details.\n</met>\n</met>"
+  },
+  {
+    "id": "example:tabs:transition-blur",
+    "markup": "<met tabs label=\"Transition demo\" transition=\"blur\" variant=\"pill\">\n<met tab id=\"trn-one\" label=\"One\">\nThe first panel.\n</met>\n<met tab id=\"trn-two\" label=\"Two\">\nThe second panel resolves from a soft blur.\n</met>\n<met tab id=\"trn-three\" label=\"Three\">\nAnd the third.\n</met>\n</met>"
   },
   {
     "id": "example:tabs:underline",
@@ -687,16 +747,56 @@
     "markup": "<met text align=\"center\" wrap=\"balance\">\nA short centered statement whose lines are balanced to similar lengths.\n</met>"
   },
   {
+    "id": "example:text:columns",
+    "markup": "<met text columns=\"2\" justify>\nThe field campaign combined a W-band cloud radar, a polarization lidar and a video disdrometer at a single site, sampling every snowfall event over two winters. Instruments were cross-calibrated before and after each season.\n\nThe resulting dataset links radar fingerprints to in-situ particle images, enabling statistical retrievals of riming fraction across synoptic regimes and orographic forcing.\n</met>"
+  },
+  {
+    "id": "example:text:dropcap",
+    "markup": "<met text dropcap font=\"serif\" leading=\"relaxed\">\nWinter storms crossing the Rocky Mountains are lifted over steep terrain, where supercooled droplets freeze onto falling snow crystals. This riming process changes particle mass and fall speed and, ultimately, how much snow reaches the ground on either side of the ridge.\n</met>"
+  },
+  {
+    "id": "example:text:eyebrow-display",
+    "markup": "<met text variant=\"eyebrow\">\nField campaign 2025\n</met>\n<met text variant=\"display\">\nRiming in complex terrain\n</met>\n<met text variant=\"lead\">\nTwo winters of radar, lidar and in-situ observations in the Rocky Mountains.\n</met>"
+  },
+  {
     "id": "example:text:justified",
-    "markup": "<met text justify wrap=\"pretty\">\nSnowfall plays an important role in the Earth's water cycle, especially in orographically complex regions. However, snowfall in these regions is still poorly understood and subject to many uncertainties, from the microphysics of riming to the dynamics of the boundary layer.\n</met>"
+    "markup": "<met text justify>\nSnowfall plays an important role in the Earth's water cycle, especially in orographically complex regions. However, snowfall in these regions is still poorly understood and subject to many uncertainties, from the microphysics of riming to the dynamics of the boundary layer.\n</met>"
+  },
+  {
+    "id": "example:text:justify-pretty",
+    "markup": "<met text justify hyphens=\"auto\">\nPolarimetric radar variables such as the specific differential phase provide fingerprints of dendritic growth and secondary ice production, and dual-frequency ratios constrain particle size and riming degree.\n</met>"
+  },
+  {
+    "id": "example:text:lead",
+    "markup": "<met text variant=\"lead\">\nCORSIPP asks which processes control snowfall formation in complex terrain, combining field campaigns with statistical retrievals.\n</met>"
+  },
+  {
+    "id": "example:text:lines",
+    "markup": "<met text lines=\"2\">\nThe project combines in-situ particle imaging with dual-polarization radar to close the observational gap over two full winter seasons, delivering the first statistically robust riming climatology for complex terrain and a validated retrieval chain for operational radars.\n</met>"
+  },
+  {
+    "id": "example:text:numeric",
+    "markup": "<met text numeric=\"tabular\" font=\"mono\" size=\"sm\">\nSeason 2024: 1,284 profiles · 311.7 h of snowfall\nSeason 2025: 1,096 profiles · 287.4 h of snowfall\n</met>\n<met text caps=\"small\" tracking=\"wide\">\nLeipzig Institute for Meteorology\n</met>"
   },
   {
     "id": "example:text:quick-start",
     "markup": "<met text justify>\nA paragraph set in justified type.\n</met>"
   },
   {
+    "id": "example:text:quote",
+    "markup": "<met text variant=\"quote\">\nSnowfall in mountainous regions remains one of the least constrained parts of the water cycle.\n</met>"
+  },
+  {
+    "id": "example:text:subtitle-caption",
+    "markup": "<met text variant=\"subtitle\">\nA DFG priority programme project, 2023-2026\n</met>\n<met text variant=\"caption\">\nFunded by the German Research Foundation (DFG) - project number 123456789.\n</met>"
+  },
+  {
     "id": "example:text:title-case",
     "markup": "<met text case=\"title\">\nsecondary ice production in mixed-phase clouds\n</met>"
+  },
+  {
+    "id": "example:text:typography",
+    "markup": "<met text size=\"lg\" weight=\"semibold\" tracking=\"tight\" leading=\"snug\" tone=\"accent\">\nSecondary ice production in mixed-phase clouds\n</met>"
   },
   {
     "id": "example:text:uppercase",

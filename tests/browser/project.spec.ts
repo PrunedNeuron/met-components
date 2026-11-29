@@ -104,3 +104,77 @@ test.describe("<met-project> without JavaScript", () => {
     await expect(el).toHaveCSS("border-radius", "16px");
   });
 });
+
+test.describe("<met-project> - units, variants and layouts", () => {
+  test("max-width accepts CSS units and ignores an unknown one", async ({
+    page,
+  }) => {
+    await page.goto("/project.html");
+    await expect(page.locator("met-project#percent-max-width")).toHaveCSS(
+      "max-width",
+      "50%",
+    );
+    await expect(page.locator("met-project#rem-max-width")).toHaveCSS(
+      "max-width",
+      "320px",
+    );
+    // An unknown unit falls back to the default width preset (1240px).
+    await expect(page.locator("met-project#invalid-max-width")).toHaveCSS(
+      "max-width",
+      "1240px",
+    );
+  });
+
+  test("variants resolve their surface, and an explicit prop still wins", async ({
+    page,
+  }) => {
+    await page.goto("/project.html");
+    const outlined = page.locator("met-project#variant-outlined");
+    await expect(outlined).toHaveCSS("box-shadow", "none");
+    const accent = await page
+      .locator("met-project#variant-accent")
+      .evaluate((el) => getComputedStyle(el).backgroundImage);
+    expect(accent).toContain("linear-gradient");
+    await expect(page.locator("met-project#variant-accent-shadow")).toHaveCSS(
+      "box-shadow",
+      "none",
+    );
+    // The default card keeps a single painted surface (no decoration layer).
+    const plainImage = await page
+      .locator("met-project#default")
+      .evaluate((el) => getComputedStyle(el).backgroundImage);
+    expect(plainImage.replaceAll(" ", "")).toMatch(/^none(,none)?$/);
+  });
+
+  test('layout="stack" spaces its children with a gap and pads itself', async ({
+    page,
+  }) => {
+    await page.goto("/project.html");
+    const stack = page.locator("met-project#layout-stack");
+    await expect(stack).toHaveCSS("display", "flex");
+    await expect(stack).toHaveCSS("flex-direction", "column");
+    await expect(stack).toHaveCSS("padding-top", "24px");
+  });
+
+  test('layout="split" sits the title beside the content when wide and above it when narrow', async ({
+    page,
+  }) => {
+    await page.goto("/project.html");
+    const geometry = (id: string) =>
+      page.locator(`met-project#${id}`).evaluate((el) => {
+        const [title, content] = Array.from(el.children).map((c) =>
+          c.getBoundingClientRect(),
+        );
+        return {
+          titleRight: title?.right ?? 0,
+          contentLeft: content?.left ?? 0,
+          titleBottom: title?.bottom ?? 0,
+          contentTop: content?.top ?? 0,
+        };
+      });
+    const wide = await geometry("layout-split");
+    expect(wide.contentLeft).toBeGreaterThanOrEqual(wide.titleRight - 1);
+    const narrow = await geometry("layout-split-narrow");
+    expect(narrow.contentTop).toBeGreaterThanOrEqual(narrow.titleBottom - 1);
+  });
+});

@@ -5,6 +5,10 @@ export type TabProps = {
   label: string;
   /** Excludes this tab from selection (keyboard/pointer/API alike). */
   disabled?: boolean;
+  /** Short badge shown after the label on the tab button (a count, "New", ...). */
+  badge?: string;
+  /** Tooltip/description for the tab button (`title` + `aria-description`). */
+  hint?: string;
 };
 
 // `<met-tab>` is deliberately NOT registered through `defineMetElement`/a

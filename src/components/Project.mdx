@@ -23,7 +23,10 @@ import {
 `<met project>` is the page shell for a research project. The default
 `layout="article"` composes a hero (heading and metadata), an edge-to-edge
 tab strip and padded tab panels whose content is centred to a readable
-column; `layout="box"` is a plain card around arbitrary content.
+column; `layout="box"` is a plain card around arbitrary content. Four more
+layouts cover common page shapes - `centered`, `hero` and `split` keep the
+article composition, `stack` is a box with consistent spacing - and seven
+`variant`s set the card's surface.
 
 ## Playground
 
@@ -35,9 +38,64 @@ column; `layout="box"` is a plain card around arbitrary content.
 
 ## Examples
 
+### Layouts
+
+- `article` (default) - a project report: hero, edge-to-edge tabs, padded
+  panels, a reading column.
+- `centered` - overview or landing pages: the article with a centered,
+  line-balanced hero.
+- `hero` - a stronger opening: the hero on a soft accent-tinted band,
+  navigation and panels on the plain card below.
+- `split` - editorial pages: the title in a sticky column beside the content
+  on wide cards, stacked on narrow ones.
+- `box` - a plain card around arbitrary content.
+- `stack` - summary cards: children spaced by one width-aware gap, with
+  comfortable padding.
+
+<VariantGallery name="project" prop="layout" of="box" values={["box", "stack"]} minWidth={320} />
+
+#### Hero
+
+<Example of="project/hero" />
+
+#### Split
+
+<Example of="project/split" />
+
+#### Centered
+
+<Example of="project/centered" />
+
+#### Stack
+
+<Example of="project/stack" />
+
+### Variants
+
+`card` (default) is the soft-shadowed prototype surface and `plain` removes
+it. The modern variants: `outlined` (crisp border, no shadow), `elevated`
+(borderless, floating), `tinted` (a soft accent surface), `accent` (a 4px
+accent bar on top) and `glass` (translucent and frosted, for pages with a
+background image or gradient). The individual `background`, `border`,
+`shadow`, `radius` and `overflow` attributes still override any variant.
+
+<VariantGallery name="project" prop="variant" of="box" minWidth={280} />
+
+#### Glass
+
+<Example of="project/glass" />
+
 ### Exact maximum width
 
 <Example of="project/custom-width" />
+
+### Maximum width with units
+
+`max-width` accepts a bare number (pixels, as before), any CSS length -
+`80%`, `60rem`, `90vw`, `70cqi` - or a `min()`/`max()`/`clamp()`/`calc()`
+expression. The card never grows wider than its container either way.
+
+<Example of="project/percent-width" />
 
 ### Widths
 
@@ -59,17 +117,36 @@ The recommended page: a level-1 heading, a metadata line, then a
 Every measurement of the article composition (hero gutter, tab gutter, panel
 padding, reading width) responds to the project's **own** width through
 container queries, not the viewport, so it is correct wherever the shell is
-embedded. The outer card has no padding of its own under `article`; use
-`padding` only with `layout="box"`.
+embedded. The outer card has no padding of its own under the article-style
+layouts; use `padding` with `layout="box"` (`stack` pads itself by default).
+
+`split` needs no breakpoint: the title column and the content are sized so
+the content wraps under the title once the card is narrower than about
+44rem. `hero`'s band ends exactly where the tab strip begins, whatever the
+DokuWiki markup around it. A tab strip using the `segmented` or `glass`
+variant keeps its own track inside an article, with the article's divider
+line moved below it.
 
 ## Accessibility
 
 The shell is presentational; headings inside it define the page outline, so
-start with one level-1 heading.
+start with one level-1 heading. No layout reorders content: `split` and
+`centered` only change where things are drawn, so reading order, search
+engines and screen readers follow the authored order. Text on the `tinted`,
+`hero` and `glass` surfaces keeps WCAG AA contrast with the default palette;
+`glass` falls back to a near-opaque card where `backdrop-filter` is
+unavailable.
 
 ## Customization
 
 <Customization name="project" />
+
+Each preset resolves through a `--met-project-*` custom property, so a site
+can retune one without new attributes - `--met-project-accent-bar` for the
+accent bar, `--met-project-hero-bg` for the hero band (any CSS background,
+image included), `--met-project-split-aside` and
+`--met-project-split-sticky-top` for the split column, and
+`--met-project-stack-gap` for stack spacing.
 
 ## Related
 

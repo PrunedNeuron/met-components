@@ -28,7 +28,9 @@ content, so a page stays a readable document even without JavaScript.
 ## Playground
 
 Add, reorder, duplicate or remove tabs in the structure list; select a tab
-to edit its `id`, `label`, `disabled` state and panel content.
+to edit its `id`, `label`, `badge`, `hint`, `disabled` state and panel
+content. The strip itself - `variant`, `align`, `size`, `accent`, `sticky`,
+`divider`, `transition` and the rest - is edited on the tabs container.
 
 <Playground name="tabs" />
 
@@ -48,7 +50,62 @@ to edit its `id`, `label`, `disabled` state and panel content.
 
 ### Variants
 
+Eleven visual treatments share one behavior: `soft` (default), `underline`,
+`minimal`, `pill`, `bordered`, `legacy`, and the modern `segmented`,
+`enclosed`, `solid`, `overline` and `glass`. None of them changes a label's
+font weight on selection, so switching tabs never shifts the layout.
+
 <VariantGallery name="tabs" prop="variant" of="quick-start" />
+
+#### Segmented control
+
+<Example of="tabs/segmented" />
+
+#### Enclosed (folder) tabs
+
+<Example of="tabs/enclosed" />
+
+#### Solid tabs with a custom accent
+
+<Example of="tabs/solid-accent" />
+
+#### Overline indicator, no divider
+
+<Example of="tabs/overline" />
+
+#### Glass
+
+<Example of="tabs/glass" />
+
+### Alignment and size
+
+`align` places content-sized tabs at the `start` (default), `center` or
+`end` of a horizontal strip - an overflowing strip still scrolls from its
+first tab. `size` scales the labels: `sm`, `md` (default - the surrounding
+text size) or `lg`.
+
+<VariantGallery name="tabs" prop="align" of="quick-start" />
+
+<VariantGallery name="tabs" prop="size" of="quick-start" />
+
+### Badges and hints
+
+<Example of="tabs/badges" />
+
+### Sticky navigation
+
+<Example of="tabs/sticky" />
+
+### Transitions
+
+The default `transition="slide"` is directional: the new panel slides in
+from the side of the tab you chose - from the end when moving forward, from
+the start when moving back, mirrored in right-to-left text. `fade`,
+`fade-up`, `scale`, `blur` and `none` are also available, and
+`transition-duration` / `--met-tabs-transition-easing` tune the timing.
+The panel visible when the page loads never animates.
+
+<Example of="tabs/transition-blur" />
 
 ## Composition
 
@@ -84,7 +141,21 @@ reaches them. `history="push"` makes Back/Forward step through selections.
 **Narrow widths.** The default `overflow="scroll"` keeps one row and adds
 edge scroll controls when the strip overflows; `overflow="wrap"` wraps it.
 `orientation="vertical"` uses logical properties, so it mirrors correctly in
-right-to-left layouts.
+right-to-left layouts, and collapses to a top strip when its container is
+narrower than 480px. Every variant, `size` and `align` adapts the same way -
+responsiveness follows the component's own width (container queries), not
+the viewport.
+
+**Sticky strip.** `sticky` pins the tab strip to the top of the viewport
+while its panels scroll, within the `<met-tabs>` element only. Set
+`--met-tabs-sticky-top` to your fixed header's height and
+`--met-tabs-sticky-bg` to the color behind it.
+
+**Before JavaScript loads.** DokuWiki pages draw a lightweight copy of the
+tab strip (with badges) for the default horizontal look, so nothing jumps
+when the component upgrades. Any other look - a non-default `variant`,
+`align`, `size`, `orientation`, `fit`, `overflow` or `divider="false"` -
+keeps the readable stacked fallback until the component is ready.
 
 ## Accessibility
 
@@ -95,6 +166,18 @@ right-to-left layouts.
 - `activation="auto"` (default) activates on focus; `activation="manual"`
   requires Enter or Space.
 - `label` names the tab list for screen readers.
+- A tab's `badge` is part of its accessible name ("Papers 12"), so keep it
+  short and meaningful; a `hint` is exposed as the tab's description and
+  tooltip - never put essential information only in a hint, since
+  tooltips are unavailable on touch screens.
+- Every variant meets WCAG AA contrast with the default palette (`solid`
+  uses a darkened accent behind white text). With `accent`, choose a color
+  dark enough to be read as text - it colors the active label.
+- Panel transitions are disabled whenever the reader prefers reduced
+  motion.
+- Search engines see every panel: inactive panels stay in the page (hidden
+  with `hidden="until-found"` where supported), and badges/hints are plain
+  text on the tab buttons only.
 
 ## Customization
 
@@ -103,6 +186,13 @@ right-to-left layouts.
 `variant="legacy"` reproduces the previous Bootstrap/DokuWiki tab look while
 keeping the modern behavior; pair it with `overflow="wrap"` for the old
 wrapped row.
+
+Beyond attributes, the custom properties above restyle any part of the
+strip - for example an uppercase navigation look
+(`--met-tabs-tab-text-transform: uppercase; --met-tabs-tab-letter-spacing: 0.06em`),
+a tinted strip (`--met-tabs-tablist-bg`), or the segmented/glass track
+(`--met-tabs-track-bg`, `--met-tabs-track-padding`). The `tab-badge` part
+styles every badge chip.
 
 ## Related
 

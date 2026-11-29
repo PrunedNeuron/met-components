@@ -3,6 +3,7 @@ import {
   defineMetLightElement,
   type LightElementBehavior,
 } from "../../custom-elements/defineMetLightElement";
+import { toLength } from "../../shared/cssLength";
 import { buildCaptionHtml } from "../../shared/RichCaption";
 import {
   enhanceRichDom,
@@ -32,8 +33,6 @@ const DEFAULT_LINES: Record<Variant, ColumnLines> = {
   matrix: "all",
   contrast: "groups",
 };
-const LENGTH = /^\d+(?:\.\d+)?(?:px|%|rem|em|ch|ex|vw|vh|cm|mm|in|pt)$/;
-const NUMBER = /^\d+(?:\.\d+)?$/;
 
 let captionCounter = 0;
 
@@ -46,13 +45,6 @@ function tableCaptionHtml(title?: string, caption?: string): string {
   if (!title || !caption) return buildCaptionHtml(title, caption);
   const separator = /[.:!?]\s*$/.test(title) ? " " : ": ";
   return `<strong>${title}</strong>${separator}${caption}`;
-}
-
-/** A bare number is px; a number with a known unit is kept; anything else is rejected. */
-function toLength(token: string | undefined): string | null {
-  if (!token) return null;
-  if (NUMBER.test(token)) return `${token}px`;
-  return LENGTH.test(token) ? token : null;
 }
 
 /**

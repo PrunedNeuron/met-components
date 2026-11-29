@@ -743,7 +743,7 @@ final class metcomponents_component_manifest
     /**
      * @param array<string, string> $tabsAttrs
      * @param list<array{index: int, attrs: array<string, string>}> $tabs
-     * @return array{labels: list<array{label: string, active: bool, disabled: bool}>, initial: int}|null
+     * @return array{labels: list<array{label: string, active: bool, disabled: bool, badge: string}>, initial: int}|null
      */
     private static function tabsPreview(array $tabsAttrs, array $tabs): ?array
     {
@@ -773,6 +773,7 @@ final class metcomponents_component_manifest
                 'label' => $tab['attrs']['label'],
                 'active' => $n === $initial,
                 'disabled' => !in_array($n, $enabled, true),
+                'badge' => trim($tab['attrs']['badge'] ?? ''),
             ];
         }
         return ['labels' => $labels, 'initial' => $tabs[$initial]['index']];
@@ -781,7 +782,8 @@ final class metcomponents_component_manifest
     /**
      * Whether the strip fallback.css draws - the enhanced strip's default
      * look (horizontal, `variant="soft"`, `density="auto"`, content-sized,
-     * scrolling) - is what these tabs will look like. Any other layout keeps
+     * scrolling, start-aligned, `size="md"`, with its divider line) - is
+     * what these tabs will look like. Any other layout keeps
      * the stacked fallback instead of a strip that changes on upgrade.
      * action.php applies the same rule to site-wide defaults
      * (TABS_PREVIEW_DEFAULTS).
@@ -796,6 +798,11 @@ final class metcomponents_component_manifest
                 return false;
             }
         }
+        // `divider` is a boolean attribute: present and false-y
+        // (`divider="false"`) removes the line the strip draws.
+        if (isset($tabsAttrs['divider']) && !self::boolAttr(strtolower(trim($tabsAttrs['divider'])))) {
+            return false;
+        }
         return true;
     }
 
@@ -806,15 +813,19 @@ final class metcomponents_component_manifest
         'density' => 'auto',
         'fit' => 'content',
         'overflow' => 'scroll',
+        'align' => 'start',
+        'size' => 'md',
     ];
 
     /** Their valid values (tabs.contract.ts) - anything else falls back to the default. */
     private const TABS_LAYOUT_VALUES = [
         'orientation' => ['horizontal', 'vertical'],
-        'variant' => ['soft', 'underline', 'minimal', 'pill', 'bordered', 'legacy'],
+        'variant' => ['soft', 'underline', 'minimal', 'pill', 'bordered', 'legacy', 'segmented', 'enclosed', 'solid', 'overline', 'glass'],
         'density' => ['auto', 'compact', 'comfortable'],
         'fit' => ['content', 'fill'],
         'overflow' => ['scroll', 'wrap'],
+        'align' => ['start', 'center', 'end'],
+        'size' => ['sm', 'md', 'lg'],
     ];
 
     /**
@@ -828,7 +839,12 @@ final class metcomponents_component_manifest
         $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $html = '<nav data-met-tabs-preview' . (trim($ariaLabel) !== '' ? ' aria-label="' . $escape($ariaLabel) . '"' : '') . '>';
         foreach ($labels as $tab) {
-            $label = $escape((string) $tab['label']);
+            // A tab's `badge` follows its label, as on the enhanced button;
+            // the leading space (collapsed on screen) keeps the accessible
+            // name "Label 3" rather than "Label3".
+            $badge = trim((string) ($tab['badge'] ?? ''));
+            $label = $escape((string) $tab['label'])
+                . ($badge !== '' ? '<span data-met-tabs-badge> ' . $escape($badge) . '</span>' : '');
             $html .= $tab['disabled'] || !isset($tab['id'])
                 ? '<span' . ($tab['active'] ? ' data-active' : '') . ($tab['disabled'] ? ' data-disabled' : '') . '>' . $label . '</span>'
                 : '<a href="#' . $escape((string) $tab['id']) . '"' . ($tab['active'] ? ' data-active' : '') . '>' . $label . '</a>';

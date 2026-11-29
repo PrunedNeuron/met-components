@@ -27,6 +27,15 @@
 
 <h2>Custom max-width</h2>
 <met-project id="custom-max-width" max-width="1360"><p>Custom max-width content.</p></met-project>
+<met-project id="percent-max-width" max-width="50%"><p>Half-width content.</p></met-project>
+<met-project id="rem-max-width" max-width="20rem"><p>20rem content.</p></met-project>
+<met-project id="invalid-max-width" max-width="20parsecs"><p>Invalid unit content.</p></met-project>
+<met-project id="variant-outlined" variant="outlined"><p>Outlined.</p></met-project>
+<met-project id="variant-accent" variant="accent"><p>Accent bar.</p></met-project>
+<met-project id="variant-accent-shadow" variant="elevated" shadow="none"><p>Explicit prop beats variant.</p></met-project>
+<met-project id="layout-stack" layout="stack"><p>One.</p><p>Two.</p></met-project>
+<met-project id="layout-split" layout="split" style="width: 1000px"><h2>Title</h2><div class="level2"><p>Content column.</p></div></met-project>
+<met-project id="layout-split-narrow" layout="split" style="width: 360px"><h2>Title</h2><div class="level2"><p>Content column.</p></div></met-project>
 
 <h2>CSS custom-property override wins over the max-width attribute</h2>
 <met-project id="css-max-width-override" max-width="1360" style="--met-project-max-width: 800px"><p>CSS override content.</p></met-project>

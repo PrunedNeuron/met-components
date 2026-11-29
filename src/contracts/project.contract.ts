@@ -38,24 +38,32 @@ export const projectContract = defineComponentContract<ProjectProps>()({
     layout: {
       attribute: "layout",
       kind: "enum",
-      values: ["article", "box"],
+      values: ["article", "box", "centered", "hero", "split", "stack"],
       default: "article",
       configurableDefault: false,
       inheritable: false,
       security: "none",
       description:
-        '`"article"` (default) is the polished scholarly-project composition matching the supplied prototype: a project-scoped hero gutter around a project\'s own non-tabs content, a direct `<met-tabs>` child integrated edge-to-edge and bounded above/below by exactly one divider line each, its panels getting prototype-equivalent pane padding, and their own content centered to a 930px reading column - all driven by this component\'s own available width via a container query, not the viewport. `"box"` preserves the plain generic-card behavior (no structural gutters/tabs integration at all) for a project that\'s literally meant to be a box around arbitrary content. Independent of `variant` - `variant="plain"` may use either layout.',
+        '`"article"` (default) is the polished scholarly-project composition matching the supplied prototype: a project-scoped hero gutter around a project\'s own non-tabs content, a direct `<met-tabs>` child integrated edge-to-edge and bounded above/below by exactly one divider line each, its panels getting prototype-equivalent pane padding, and their own content centered to a 930px reading column - all driven by this component\'s own available width via a container query, not the viewport. `"box"` preserves the plain generic-card behavior (no structural gutters/tabs integration at all) for a project that\'s literally meant to be a box around arbitrary content. Three more article-style layouts keep the full tabs integration: `"centered"` centers the hero (title and metadata) with balanced line breaks - for overview or landing pages; `"hero"` paints the hero on a soft accent-tinted gradient band, with the tab strip and panels on the plain card surface below it; `"split"` moves a leading heading into a sticky title column beside the content once the project is at least 48rem wide (stacking normally below that). `"stack"` is a box-style layout that spaces its children with one consistent vertical gap (`--met-project-stack-gap`) - for summary cards and simple pages. Independent of `variant` - any variant may use any layout.',
     },
     variant: {
       attribute: "variant",
       kind: "enum",
-      values: ["card", "plain"],
+      values: [
+        "card",
+        "plain",
+        "outlined",
+        "elevated",
+        "tinted",
+        "accent",
+        "glass",
+      ],
       default: "card",
       configurableDefault: false,
       inheritable: false,
       security: "none",
       description:
-        '`"card"` (default) is the polished CORSIPP-prototype surface (elevated background, quiet border, soft shadow, 16px radius, clipped overflow). `"plain"` disables that card appearance (transparent background, no border, no shadow, no radius requirement, visible overflow) while keeping the same semantic container/width behavior. Individual appearance props (`background`/`shadow`/`border`/`radius`/`overflow`) still override whichever this resolves to.',
+        '`"card"` (default) is the polished CORSIPP-prototype surface (elevated background, quiet border, soft shadow, 16px radius, clipped overflow). `"plain"` disables that card appearance (transparent background, no border, no shadow, no radius requirement, visible overflow) while keeping the same semantic container/width behavior. Modern alternatives: `"outlined"` - a crisp, shadowless card with a stronger border; `"elevated"` - a borderless, floating card with a deeper shadow; `"tinted"` - a soft accent-tinted surface with a quiet border and no shadow; `"accent"` - the default card with a 4px accent bar along its top edge (`--met-project-accent-bar` sets its color); `"glass"` - a translucent, frosted card (`backdrop-filter`) for pages with a background image or gradient, degrading to a plain light card where unsupported. Individual appearance props (`background`/`shadow`/`border`/`radius`/`overflow`) still override whichever this resolves to.',
     },
     width: {
       attribute: "width",
@@ -70,13 +78,16 @@ export const projectContract = defineComponentContract<ProjectProps>()({
     },
     maxWidth: {
       attribute: "max-width",
-      kind: "number",
-      min: 1,
+      kind: "string",
+      // Was `kind: "number"` - typed JSX callers passing a number keep
+      // compiling.
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: a TypeScript template literal TYPE, emitted as declaration text.
+      jsxType: "number | `${number}` | string",
       configurableDefault: false,
       inheritable: false,
-      security: "none",
+      security: "plain-text",
       description:
-        "Exact pixel `max-width`, overriding whatever the `width` preset resolves to. A non-positive or unparseable value is ignored (the `width` preset applies instead).",
+        'Exact `max-width`, overriding whatever the `width` preset resolves to. A bare number is pixels (`max-width="1360"`, as before); a CSS length keeps its unit - `"80%"` (of the surrounding content area), `"60rem"`, `"90vw"`, `"70cqi"`, ... - and `min()`/`max()`/`clamp()`/`calc()` expressions are accepted too (`"min(100%, 72rem)"`). The card still never grows wider than its container. Zero, negative, or unparseable values are ignored (the `width` preset applies instead). The `maxWidth` property returns a number for a unitless value and the string otherwise.',
     },
     background: {
       attribute: "background",
@@ -149,6 +160,37 @@ export const projectContract = defineComponentContract<ProjectProps>()({
       name: "--met-project-max-width",
       description:
         "Exact `max-width` override - takes precedence over both the `maxWidth` prop and the `width` preset.",
+    },
+    {
+      name: "--met-project-accent-bar",
+      description:
+        'The top accent bar color in `variant="accent"` (default: the accent color).',
+      default: "var(--met-color-accent)",
+    },
+    {
+      name: "--met-project-hero-bg",
+      description:
+        'The hero band background in `layout="hero"` - any CSS background (a color, a gradient, an image).',
+      default:
+        "a soft accent glow from the top-start corner over a 5% accent tint",
+    },
+    {
+      name: "--met-project-split-aside",
+      description:
+        'The title column width in `layout="split"` (a grid track size).',
+      default: "minmax(12rem, 1fr)",
+    },
+    {
+      name: "--met-project-split-sticky-top",
+      description:
+        'How far below the viewport top the title column pins in `layout="split"` - set it to a fixed site header\'s height.',
+      default: "0px",
+    },
+    {
+      name: "--met-project-stack-gap",
+      description:
+        'The vertical gap between children in `layout="stack"` - fluid with the project\'s own width.',
+      default: "clamp(12px, 2.5cqi, 24px)",
     },
     {
       name: "--met-project-background",

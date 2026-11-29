@@ -6,12 +6,14 @@ import {
   stringifyPropValue,
 } from "../../custom-elements/propCoercion";
 import { upgradeProperty } from "../../custom-elements/upgradeProperty";
+import { toMaxWidth } from "../../shared/cssLength";
 
 /**
  * `<met-project>` is registered as its own small bespoke element rather
  * than through `defineMetLightElement` (unlike `<met-tab>`/`<met-text>`),
- * for exactly one reason: `maxWidth` is a numeric prop whose effect
- * (an exact pixel `max-width`) can't be expressed by a plain CSS
+ * for exactly one reason: `maxWidth` is a free-form length prop whose
+ * effect (an exact `max-width` - pixels for a bare number, or any CSS
+ * length/`min()`-style expression) can't be expressed by a plain CSS
  * attribute-selector stylesheet the way every enum prop in
  * `project.css` can - CSS has no way to say "read this attribute's
  * numeric value and use it as a length" for an arbitrary, unbounded
@@ -65,6 +67,38 @@ const observedAttributes = [...attrToProp.keys()];
 
 const MAX_WIDTH_CSS_PROPERTY = "--met-project-max-width-attr";
 
+/**
+ * The `maxWidth` PROPERTY value for a raw `max-width` attribute string.
+ * Backward compatible with the original numeric prop: a plain number
+ * (including a negative or zero one, which `#syncMaxWidthStyle()` then
+ * ignores) is still exposed as a `number`; a value carrying a unit or a
+ * CSS function is exposed as the trimmed string when it is a usable
+ * length, and anything else is `undefined` - exactly as an unparseable
+ * number was before.
+ */
+function parseMaxWidth(raw: string | null): number | string | undefined {
+  if (raw === null) return undefined;
+  const trimmed = raw.trim();
+  if (trimmed === "") return undefined;
+  if (/^[+-]?\d+(?:\.\d+)?$/.test(trimmed)) return Number(trimmed);
+  return toMaxWidth(trimmed) !== null ? trimmed : undefined;
+}
+
+/** The property value for an assigned `maxWidth` (number or string). */
+function coerceMaxWidth(assigned: unknown): number | string | undefined {
+  if (assigned === undefined || assigned === null) return undefined;
+  if (typeof assigned === "number")
+    return Number.isFinite(assigned) ? assigned : undefined;
+  return parseMaxWidth(String(assigned));
+}
+
+function parseProp(propName: string, raw: string | null): unknown {
+  if (propName === "maxWidth") return parseMaxWidth(raw);
+  const entry =
+    projectContract.props[propName as keyof typeof projectContract.props];
+  return parseAttributeValue(entry.kind, raw);
+}
+
 class MetProjectElement extends HTMLElement {
   static get observedAttributes(): string[] {
     return observedAttributes;
@@ -77,10 +111,8 @@ class MetProjectElement extends HTMLElement {
 
     for (const [attrName, propName] of attrToProp) {
       if (this.hasAttribute(attrName)) {
-        const entry =
-          projectContract.props[propName as keyof typeof projectContract.props];
-        this.#props[propName] = parseAttributeValue(
-          entry.kind,
+        this.#props[propName] = parseProp(
+          propName,
           this.getAttribute(attrName),
         );
       }
@@ -96,10 +128,18 @@ class MetProjectElement extends HTMLElement {
         configurable: true,
         get: (): unknown => this.#props[propName],
         set: (assigned: unknown): void => {
-          const value = coerceAssignedValue(entry.kind, assigned);
+          const value =
+            propName === "maxWidth"
+              ? coerceMaxWidth(assigned)
+              : coerceAssignedValue(entry.kind, assigned);
           this.#props[propName] = value;
           if (attrName) {
-            const stringified = stringifyPropValue(entry.kind, value);
+            const stringified =
+              propName === "maxWidth"
+                ? value === undefined
+                  ? null
+                  : String(value)
+                : stringifyPropValue(entry.kind, value);
             if (this.getAttribute(attrName) !== stringified) {
               if (stringified === null) this.removeAttribute(attrName);
               else this.setAttribute(attrName, stringified);
@@ -123,14 +163,13 @@ class MetProjectElement extends HTMLElement {
   ): void {
     const propName = attrToProp.get(name);
     if (!propName || oldValue === newValue) return;
-    const entry =
-      projectContract.props[propName as keyof typeof projectContract.props];
-    this.#props[propName] = parseAttributeValue(entry.kind, newValue);
+    this.#props[propName] = parseProp(propName, newValue);
     if (propName === "maxWidth") this.#syncMaxWidthStyle();
   }
 
   /**
-   * A valid (positive, finite) `maxWidth` sets the private
+   * A valid `maxWidth` (a positive, finite number - pixels - or a usable
+   * CSS length/expression, see `toMaxWidth()`) sets the private
    * `--met-project-max-width-attr` inline custom property (see this
    * class's own header comment for why not the public
    * `--met-project-max-width` name directly). An absent/invalid value
@@ -138,9 +177,11 @@ class MetProjectElement extends HTMLElement {
    * stale/incorrect override left behind.
    */
   #syncMaxWidthStyle(): void {
-    const value = this.#props.maxWidth;
-    if (typeof value === "number" && Number.isFinite(value) && value > 0) {
-      this.style.setProperty(MAX_WIDTH_CSS_PROPERTY, `${value}px`);
+    const resolved = toMaxWidth(
+      this.#props.maxWidth as number | string | undefined,
+    );
+    if (resolved !== null) {
+      this.style.setProperty(MAX_WIDTH_CSS_PROPERTY, resolved);
     } else {
       this.style.removeProperty(MAX_WIDTH_CSS_PROPERTY);
     }

@@ -6,7 +6,44 @@ export type TextProps = {
   /** Sets the CSS `text-wrap` value on the wrapped content. */
   wrap?: "wrap" | "nowrap" | "balance" | "pretty" | "stable";
   /** Sets `text-transform` on the wrapped content. */
-  case?: "upper" | "lower" | "title";
+  case?: "upper" | "lower" | "title" | "none";
+  /** A ready-made typographic pattern. Individual props override it. */
+  variant?:
+    | "eyebrow"
+    | "lead"
+    | "display"
+    | "subtitle"
+    | "caption"
+    | "muted"
+    | "quote";
+  /** Font size relative to the surrounding text. */
+  size?: "xs" | "sm" | "md" | "lg" | "xl" | "2xl";
+  /** Font weight (300-700). */
+  weight?: "light" | "normal" | "medium" | "semibold" | "bold";
+  /** Sets `font-style: italic`. */
+  italic?: boolean;
+  /** Generic font family. */
+  font?: "sans" | "serif" | "mono";
+  /** Text color from the site palette. */
+  tone?: "muted" | "accent" | "strong";
+  /** Line height. */
+  leading?: "none" | "tight" | "snug" | "normal" | "relaxed" | "loose";
+  /** Letter spacing. */
+  tracking?: "tighter" | "tight" | "normal" | "wide" | "wider" | "widest";
+  /** `text-decoration-line`. */
+  decoration?: "underline" | "overline" | "line-through" | "none";
+  /** `font-variant-caps`. */
+  caps?: "small" | "all-small";
+  /** `font-variant-numeric`. */
+  numeric?: "tabular" | "proportional" | "lining" | "oldstyle";
+  /** `hyphens`. */
+  hyphens?: "auto" | "manual" | "none";
+  /** Clamps the text to this many lines. */
+  lines?: "1" | "2" | "3" | "4" | "5" | "6";
+  /** Newspaper-style columns (each at least 18rem). */
+  columns?: "2" | "3";
+  /** A drop cap on the first paragraph. */
+  dropcap?: boolean;
 };
 
 // `<met-text>` has deliberately no React component and no Shadow DOM at
@@ -26,6 +63,6 @@ export type TextProps = {
 // (via `defineMetLightElement`, see `Text.element.ts`) is still worthwhile
 // for consistency with the rest of this library - it's what makes `<met
 // text ...>` a real entry in the component manifest/editor metadata/
-// Storybook docs, and gives typed `justify`/`align`/`wrap`/`case`
-// accessor properties for JS/programmatic authoring - not because
+// Storybook docs, and gives typed accessor properties (`justify`,
+// `variant`, `size`, ...) for JS/programmatic authoring - not because
 // anything here needs it to render correctly.

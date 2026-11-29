@@ -6,7 +6,14 @@ export type ProjectProps = {
    * behavior. Deliberately not an HTML boolean like `card="false"` - see
    * project.contract.ts's own comment.
    */
-  variant?: "card" | "plain";
+  variant?:
+    | "card"
+    | "plain"
+    | "outlined"
+    | "elevated"
+    | "tinted"
+    | "accent"
+    | "glass";
   /**
    * `"article"` (default) is the polished scholarly-project composition
    * (hero gutter, a direct `<met-tabs>` child integrated edge-to-edge
@@ -15,11 +22,15 @@ export type ProjectProps = {
    * structural gutters/tabs integration - see project.contract.ts's own
    * comment.
    */
-  layout?: "article" | "box";
+  layout?: "article" | "box" | "centered" | "hero" | "split" | "stack";
   /** Named container width preset - see `maxWidth` for an exact pixel override. */
   width?: "reading" | "default" | "wide" | "full";
-  /** Exact pixel `max-width`, overriding whatever `width` preset resolves to. */
-  maxWidth?: number;
+  /**
+   * Exact `max-width`, overriding whatever `width` preset resolves to - a
+   * bare number is pixels, a string may carry any CSS length unit (`"80%"`,
+   * `"60rem"`) or a `min()`/`max()`/`clamp()`/`calc()` expression.
+   */
+  maxWidth?: number | string;
   /** Background surface token. */
   background?: "elevated" | "surface" | "transparent" | "accent-soft";
   /** Box-shadow elevation preset. */

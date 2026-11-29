@@ -1087,6 +1087,11 @@ foreach ([
     'compact density' => [' density="compact"', [' id="a" label="A"', ' id="b" label="B"']],
     'tabs that fill the row' => [' fit="fill"', [' id="a" label="A"', ' id="b" label="B"']],
     'a wrapping strip' => [' overflow="wrap"', [' id="a" label="A"', ' id="b" label="B"']],
+    'the segmented variant' => [' variant="segmented"', [' id="a" label="A"', ' id="b" label="B"']],
+    'the glass variant' => [' variant="glass"', [' id="a" label="A"', ' id="b" label="B"']],
+    'a centered strip' => [' align="center"', [' id="a" label="A"', ' id="b" label="B"']],
+    'large tabs' => [' size="lg"', [' id="a" label="A"', ' id="b" label="B"']],
+    'no divider line' => [' divider="false"', [' id="a" label="A"', ' id="b" label="B"']],
 ] as $case => [$tabsAttrs, $tabs]) {
     assertHtml(
         "no pre-upgrade strip (stacked fallback) for $case, which the component would also reject or lay out differently",
@@ -1098,8 +1103,17 @@ foreach ([
 }
 assertHtml(
     'the default look spelled out, or a value the component would ignore, keeps the strip',
-    $tabsWiki(' variant="soft" density="auto" fit="content" overflow="scroll" orientation="horizontal"', [' id="a" label="A"', ' id="b" label="B"']) . $tabsWiki(' variant="sparkly"', [' id="c" label="C"', ' id="d" label="D"']),
+    $tabsWiki(' variant="soft" density="auto" fit="content" overflow="scroll" orientation="horizontal" align="start" size="md" divider', [' id="a" label="A"', ' id="b" label="B"']) . $tabsWiki(' variant="sparkly"', [' id="c" label="C"', ' id="d" label="D"']),
     ['<a href="#a" data-active>A</a><a href="#b">B</a></nav>', '<a href="#c" data-active>C</a><a href="#d">D</a></nav>'],
+    [],
+    false,
+);
+assertHtml(
+    "a tab's badge follows its label in the strip (escaped), and blank badges add nothing",
+    $tabsWiki('', [' id="a" label="A" badge="3"', ' id="b" label="B" badge="&lt;New&gt;"', ' id="c" label="C" badge="  "']),
+    // (the badge's leading space is real output; this suite's own HTML
+    // normalizer drops whitespace after a tag before comparing)
+    ['<a href="#a" data-active>A<span data-met-tabs-badge>3</span></a><a href="#b">B<span data-met-tabs-badge>&amp;lt;New&amp;gt;</span></a><a href="#c">C</a></nav>'],
     [],
     false,
 );

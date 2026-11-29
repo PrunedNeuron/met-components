@@ -285,3 +285,139 @@ describe("Tabs - variant/fit/density pass-through", () => {
     });
   });
 });
+
+describe("Tabs - strip options (align/size/divider/sticky/accent/transition)", () => {
+  function twoTabs() {
+    return makeHost([
+      { id: "a", label: "A" },
+      { id: "b", label: "B" },
+    ]);
+  }
+
+  it("defaults: slide transition, start/md, divider drawn, not sticky, no accent", async () => {
+    const { container } = render(<Tabs container={fakeContainer(twoTabs())} />);
+    await waitFor(() => {
+      const tablist = container.querySelector('[role="tablist"]');
+      expect(tablist).toHaveAttribute("data-align", "start");
+      expect(tablist).toHaveAttribute("data-size", "md");
+      expect(tablist).not.toHaveAttribute("data-divider");
+      expect(tablist).not.toHaveAttribute("data-accent");
+      const wrapper = container.querySelector(".met-tabs__wrapper");
+      expect(wrapper).toHaveAttribute("data-transition", "slide");
+      expect(wrapper).toHaveAttribute("data-direction", "forward");
+      expect(wrapper).not.toHaveAttribute("data-sticky");
+    });
+  });
+
+  it("reflects align/size/divider/sticky", async () => {
+    const { container } = render(
+      <Tabs
+        container={fakeContainer(twoTabs())}
+        variant="segmented"
+        align="center"
+        size="lg"
+        divider={false}
+        sticky
+      />,
+    );
+    await waitFor(() => {
+      const tablist = container.querySelector('[role="tablist"]');
+      expect(tablist).toHaveAttribute("data-variant", "segmented");
+      expect(tablist).toHaveAttribute("data-align", "center");
+      expect(tablist).toHaveAttribute("data-size", "lg");
+      expect(tablist).toHaveAttribute("data-divider", "false");
+      expect(container.querySelector(".met-tabs__wrapper")).toHaveAttribute(
+        "data-sticky",
+        "",
+      );
+    });
+  });
+
+  it("writes a valid accent to the tablist and ignores a hostile one", async () => {
+    const { container, rerender } = render(
+      <Tabs container={fakeContainer(twoTabs())} accent="#0f766e" />,
+    );
+    await waitFor(() => {
+      const tablist = container.querySelector<HTMLElement>('[role="tablist"]');
+      expect(tablist).toHaveAttribute("data-accent", "");
+      expect(tablist?.style.getPropertyValue("--met-tabs-accent")).toBe(
+        "#0f766e",
+      );
+    });
+    rerender(
+      <Tabs
+        container={fakeContainer(twoTabs())}
+        accent="red; background: url(x)"
+      />,
+    );
+    await waitFor(() => {
+      const tablist = container.querySelector<HTMLElement>('[role="tablist"]');
+      expect(tablist).not.toHaveAttribute("data-accent");
+      expect(tablist?.style.getPropertyValue("--met-tabs-accent")).toBe("");
+    });
+  });
+
+  it("marks a move to an earlier tab as a backward slide", async () => {
+    const host = makeHost([
+      { id: "a", label: "A" },
+      { id: "b", label: "B" },
+      { id: "c", label: "C" },
+    ]);
+    const { container } = render(
+      <Tabs container={fakeContainer(host)} active="c" />,
+    );
+    const wrapper = () => container.querySelector(".met-tabs__wrapper");
+    await waitFor(() =>
+      expect(container.querySelectorAll('[role="tab"]')).toHaveLength(3),
+    );
+    (container.querySelectorAll('[role="tab"]')[0] as HTMLElement).click();
+    await waitFor(() =>
+      expect(wrapper()).toHaveAttribute("data-direction", "backward"),
+    );
+    (container.querySelectorAll('[role="tab"]')[1] as HTMLElement).click();
+    await waitFor(() =>
+      expect(wrapper()).toHaveAttribute("data-direction", "forward"),
+    );
+  });
+});
+
+describe("Tabs - per-tab badge and hint", () => {
+  it("renders a badge chip inside the button and the hint as title/aria-description", async () => {
+    const host = makeHost([
+      { id: "a", label: "Results" },
+      { id: "b", label: "Notes" },
+    ]);
+    host.children[0]?.setAttribute("badge", " 3 ");
+    host.children[0]?.setAttribute("hint", "Three new results");
+    const { container } = render(<Tabs container={fakeContainer(host)} />);
+    await waitFor(() => {
+      const [first, second] = Array.from(
+        container.querySelectorAll<HTMLElement>('[role="tab"]'),
+      );
+      const badge = first?.querySelector('[part="tab-badge"]');
+      expect(badge?.textContent).toBe("3");
+      expect(first?.textContent).toBe("Results3");
+      expect(first).toHaveAttribute("title", "Three new results");
+      expect(first).toHaveAttribute("aria-description", "Three new results");
+      expect(second?.querySelector('[part="tab-badge"]')).toBeNull();
+      expect(second).not.toHaveAttribute("title");
+    });
+  });
+
+  it("picks up a badge added after enhancement", async () => {
+    const host = makeHost([
+      { id: "a", label: "A" },
+      { id: "b", label: "B" },
+    ]);
+    const { container } = render(<Tabs container={fakeContainer(host)} />);
+    await waitFor(() =>
+      expect(container.querySelectorAll('[role="tab"]')).toHaveLength(2),
+    );
+    host.children[1]?.setAttribute("badge", "New");
+    await waitFor(() =>
+      expect(
+        container.querySelectorAll('[role="tab"]')[1]?.textContent,
+      ).toContain("New"),
+    );
+  });
+});

@@ -168,7 +168,7 @@ test.describe("met-tabs (URL/deep-link sync)", () => {
 });
 
 test.describe("met-tabs (motion)", () => {
-  test("the default fade-up transition animates the newly active panel", async ({
+  test("the default slide transition animates the newly active panel", async ({
     page,
   }) => {
     await page.goto("/tabs.html");

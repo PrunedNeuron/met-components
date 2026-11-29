@@ -497,9 +497,9 @@ export interface MetTabsAttributes {
    */
   "activation"?: "auto" | "manual";
   /**
-   * Visual treatment: a soft accent-tinted active surface (the default), a traditional underline indicator, a restrained, mostly-typographic minimal treatment for embedded use, fully-rounded "pill" tabs, a bordered/boxed treatment where each tab carries its own outline, or "legacy" - compatibility styling matching the previous Bootswrapper/DokuWiki tab appearance while retaining modern met-tabs behavior and accessibility.
+   * Visual treatment: a soft accent-tinted active surface (the default), a traditional underline indicator, a restrained, mostly-typographic minimal treatment for embedded use, fully-rounded "pill" tabs, a bordered/boxed treatment where each tab carries its own outline, or "legacy" - compatibility styling matching the previous Bootswrapper/DokuWiki tab appearance while retaining modern met-tabs behavior and accessibility. Modern additions: "segmented" - an iOS-style segmented control (tabs sit on a rounded track, the active one is a raised chip); "enclosed" - folder/browser tabs whose active tab opens into the panel below; "solid" - the active tab filled with the accent color and white text; "overline" - an accent bar on the active tab's top edge (inline-start edge when vertical); "glass" - a frosted, translucent track for tabs placed over imagery or tinted surfaces. Every variant keeps the same label font-weight active/inactive, so selection never shifts layout.
    */
-  "variant"?: "soft" | "underline" | "minimal" | "pill" | "bordered" | "legacy";
+  "variant"?: "soft" | "underline" | "minimal" | "pill" | "bordered" | "legacy" | "segmented" | "enclosed" | "solid" | "overline" | "glass";
   /**
    * Tab list axis. `"horizontal"` (the default) is a row above the panel content. `"vertical"` renders a side tab column (using CSS logical properties, so it sits at the correct physical edge in both LTR and RTL) with panel content beside it - Home/End still jump to the first/last enabled tab, but cross-tab arrow navigation uses `ArrowUp`/`ArrowDown` instead of `ArrowLeft`/`ArrowRight`, matching the WAI-ARIA Tabs pattern's own vertical-orientation guidance.
    */
@@ -521,9 +521,9 @@ export interface MetTabsAttributes {
    */
   "density"?: "auto" | "compact" | "comfortable";
   /**
-   * Panel entrance animation. Always disabled under `prefers-reduced-motion: reduce`, regardless of this value. Never animates dynamic panel height, and a rapid tab change always supersedes any in-flight entrance cleanly.
+   * Panel entrance animation. `"slide"` (the default) is directional: the new panel slides in from the side of the tab that was selected (from the inline-end when moving forward, from the inline-start when moving back - mirrored automatically in right-to-left text). `"fade"` cross-fades, `"fade-up"` rises slightly while fading in, `"scale"` grows subtly from 98.5% while fading in, `"blur"` resolves from a soft blur, and `"none"` switches instantly. The panel already visible at first paint never animates. Always disabled under `prefers-reduced-motion: reduce`, regardless of this value. Never animates dynamic panel height, and a rapid tab change always supersedes any in-flight entrance cleanly.
    */
-  "transition"?: "none" | "fade" | "fade-up" | "slide";
+  "transition"?: "none" | "fade" | "fade-up" | "slide" | "scale" | "blur";
   /**
    * Explicit panel-transition duration in milliseconds, overriding the built-in default.
    */
@@ -540,6 +540,26 @@ export interface MetTabsAttributes {
    * Whether arrow-key navigation wraps from the last enabled tab back to the first, and vice versa.
    */
   "loop"?: true | "true" | "false";
+  /**
+   * Where content-sized tabs sit along a horizontal tab strip: `"start"` (the default), `"center"`, or `"end"` (logical - mirrored in right-to-left text). Has no visible effect with `fit="fill"` (the tabs already span the row) or `orientation="vertical"`. An overflowing strip always scrolls from its start, so no tab ever becomes unreachable.
+   */
+  "align"?: "start" | "center" | "end";
+  /**
+   * Tab label size. `"md"` (the default) inherits the surrounding text size exactly as before; `"sm"` is a compact 0.875em with slightly tighter padding (secondary or nested tab sets); `"lg"` is 1.0625em with roomier padding (prominent page-level navigation). Combines with `density`, and `--met-tabs-tab-font-size` overrides the size itself.
+   */
+  "size"?: "sm" | "md" | "lg";
+  /**
+   * Keeps the tab strip pinned to the top of the viewport (`position: sticky`) while its panels scroll past - useful for long panels. Offset it below a fixed site header with `--met-tabs-sticky-top`, and set its backdrop with `--met-tabs-sticky-bg` (defaults to the elevated surface color, so content never shows through). Only sticks within the `<met-tabs>` element itself, never past it.
+   */
+  "sticky"?: true | "true" | "false";
+  /**
+   * Whether the single divider line between the tab strip and the panels is drawn (the default). `divider="false"` removes it for a lighter, borderless look - e.g. when the surrounding layout already separates the two. Variants that never draw that line (`minimal`, `segmented`, `glass`) are unaffected.
+   */
+  "divider"?: true | "true" | "false";
+  /**
+   * Optional accent color for this tab strip only - any valid CSS color (`#0f766e`, `rebeccapurple`, `oklch(55% 0.15 160)`). Recolors the active/hover label, active background, indicator bar, solid fill and focus ring, deriving the same accessible shades the default palette uses; panel content is never recolored. Invalid values are ignored (the site accent applies). Pick a color dark enough for text - it is used for the active label.
+   */
+  "accent"?: string;
   /**
    * Keeps the active tab's own button scrolled into view whenever the tab strip is overflowing.
    */
@@ -567,6 +587,14 @@ export interface MetTabAttributes {
    * Excludes this tab from selection - skipped by keyboard navigation, never chosen as a fallback active tab, and never activatable via the `active` property or `activate()`.
    */
   "disabled"?: true | "true" | "false";
+  /**
+   * Optional short badge shown after the label on this tab's button - a count (`badge="3"`), a status ("New", "Draft"), ... Plain text, styled as a small rounded chip (CSS part `tab-badge`, colors via `--met-tabs-badge-bg`/`--met-tabs-badge-color`). It is part of the button's accessible name (read as "Label 3"), so keep it short and meaningful. Shown in the pre-upgrade tab strip too; never added to the panel's no-JS fallback heading. Empty/whitespace-only values are ignored.
+   */
+  "badge"?: string;
+  /**
+   * Optional supplementary description of this tab - shown as the button's native tooltip (`title`) and exposed to assistive technology as `aria-description`. Never required to understand the tab (tooltips are unavailable on touch); use it for extra context such as a date range or status. Empty/whitespace-only values are ignored.
+   */
+  "hint"?: string;
 }
 
 /**
@@ -574,7 +602,7 @@ export interface MetTabAttributes {
  */
 export interface MetTextAttributes {
   /**
-   * Shorthand for `align="justify"`. If both are set, `align` wins.
+   * Shorthand for `align="justify"`. If both are set, `align` wins. Justified text also gets `text-wrap: pretty` (no orphaned last words, fewer loose lines) unless `wrap` says otherwise.
    */
   "justify"?: true | "true" | "false";
   /**
@@ -582,13 +610,73 @@ export interface MetTextAttributes {
    */
   "align"?: "start" | "end" | "left" | "right" | "center" | "justify";
   /**
-   * Sets the CSS `text-wrap` value on the wrapped content.
+   * Sets the CSS `text-wrap` value on the wrapped content. Defaults to `"pretty"` when the text is justified (`justify` or `align="justify"`); otherwise nothing is set, exactly as in plain CSS.
    */
   "wrap"?: "wrap" | "nowrap" | "balance" | "pretty" | "stable";
   /**
-   * Sets the CSS `text-transform` value on the wrapped content (`upper` -> `uppercase`, `lower` -> `lowercase`, `title` -> `capitalize`).
+   * Sets the CSS `text-transform` value on the wrapped content (`upper` -> `uppercase`, `lower` -> `lowercase`, `title` -> `capitalize`, `none` -> `none`, e.g. to undo the uppercase of `variant="eyebrow"`). Visual only - screen readers and search engines read the authored text.
    */
-  "case"?: "upper" | "lower" | "title";
+  "case"?: "upper" | "lower" | "title" | "none";
+  /**
+   * A ready-made typographic pattern: `"eyebrow"` - a small, uppercase, letter-spaced accent label above a heading; `"lead"` - a larger, relaxed introductory paragraph; `"display"` - large, bold, tightly set statement text that scales with the viewport; `"subtitle"` - a slightly larger, medium-weight muted line under a title; `"caption"` - small muted supporting text; `"muted"` - de-emphasized text color only; `"quote"` - an italic pull quote with an accent rule at its inline-start edge. Purely visual (an eyebrow is not a heading); every individual prop below overrides what the variant sets.
+   */
+  "variant"?: "eyebrow" | "lead" | "display" | "subtitle" | "caption" | "muted" | "quote";
+  /**
+   * Font size relative to the surrounding text (`em`-based, so it also works on an inline phrase): `xs` 0.75, `sm` 0.875, `md` 1, `lg` 1.125, `xl` 1.25, `2xl` 1.5.
+   */
+  "size"?: "xs" | "sm" | "md" | "lg" | "xl" | "2xl";
+  /**
+   * Font weight: `light` 300, `normal` 400, `medium` 500, `semibold` 600, `bold` 700 (the nearest weight the page's font provides is used).
+   */
+  "weight"?: "light" | "normal" | "medium" | "semibold" | "bold";
+  /**
+   * Sets `font-style: italic` (visual emphasis only - use DokuWiki's `//emphasis//` for semantic emphasis).
+   */
+  "italic"?: true | "true" | "false";
+  /**
+   * Font family class: the system sans-serif, serif, or monospace stack - generic families only, so no web font is ever downloaded.
+   */
+  "font"?: "sans" | "serif" | "mono";
+  /**
+   * Text color from the site palette: `muted` (secondary text), `accent` (the accent color, darkened slightly for legible body text), or `strong` (full-strength text color). All three meet WCAG AA contrast on the default light surfaces.
+   */
+  "tone"?: "muted" | "accent" | "strong";
+  /**
+   * Line height: `none` 1, `tight` 1.2, `snug` 1.375, `normal` 1.5, `relaxed` 1.65, `loose` 1.9.
+   */
+  "leading"?: "none" | "tight" | "snug" | "normal" | "relaxed" | "loose";
+  /**
+   * Letter spacing: `tighter` -0.04em, `tight` -0.02em, `normal` 0, `wide` 0.025em, `wider` 0.05em, `widest` 0.1em (wide tracking suits uppercase labels).
+   */
+  "tracking"?: "tighter" | "tight" | "normal" | "wide" | "wider" | "widest";
+  /**
+   * Sets `text-decoration-line`, with a slightly offset, thinner line for underline/overline. Avoid underlining non-link text where readers might expect a link.
+   */
+  "decoration"?: "underline" | "overline" | "line-through" | "none";
+  /**
+   * Small capitals via `font-variant-caps`: `small` (lowercase letters as small caps) or `all-small` (every letter). Fonts without real small caps get synthesized ones.
+   */
+  "caps"?: "small" | "all-small";
+  /**
+   * Digit style via `font-variant-numeric`: `tabular` (equal-width digits that line up in columns - good for figures and measurements), `proportional`, `lining`, or `oldstyle` (text figures that blend into prose). Depends on the font's own OpenType support.
+   */
+  "numeric"?: "tabular" | "proportional" | "lining" | "oldstyle";
+  /**
+   * Sets `hyphens`. `auto` lets the browser hyphenate long words using the page language (a good companion to `justify` in narrow columns); `manual` only breaks at soft hyphens; `none` never hyphenates.
+   */
+  "hyphens"?: "auto" | "manual" | "none";
+  /**
+   * Clamps the text to this many lines, ending with an ellipsis (renders as a block). The hidden remainder is only visually truncated - it stays in the page for search engines and screen readers - so use it for previews/teasers, not for content readers must see.
+   */
+  "lines"?: "1" | "2" | "3" | "4" | "5" | "6";
+  /**
+   * Flows the content into this many newspaper-style columns (renders as a block). Each column is at least 18rem wide, so it automatically drops to fewer columns - down to one on phones - when space is short.
+   */
+  "columns"?: "2" | "3";
+  /**
+   * Enlarges the first letter of the first paragraph into a drop cap spanning about three lines (renders as a block). Decorative only; the letter is still read as part of its word.
+   */
+  "dropcap"?: true | "true" | "false";
 }
 
 /**
@@ -596,21 +684,21 @@ export interface MetTextAttributes {
  */
 export interface MetProjectAttributes {
   /**
-   * `"article"` (default) is the polished scholarly-project composition matching the supplied prototype: a project-scoped hero gutter around a project's own non-tabs content, a direct `<met-tabs>` child integrated edge-to-edge and bounded above/below by exactly one divider line each, its panels getting prototype-equivalent pane padding, and their own content centered to a 930px reading column - all driven by this component's own available width via a container query, not the viewport. `"box"` preserves the plain generic-card behavior (no structural gutters/tabs integration at all) for a project that's literally meant to be a box around arbitrary content. Independent of `variant` - `variant="plain"` may use either layout.
+   * `"article"` (default) is the polished scholarly-project composition matching the supplied prototype: a project-scoped hero gutter around a project's own non-tabs content, a direct `<met-tabs>` child integrated edge-to-edge and bounded above/below by exactly one divider line each, its panels getting prototype-equivalent pane padding, and their own content centered to a 930px reading column - all driven by this component's own available width via a container query, not the viewport. `"box"` preserves the plain generic-card behavior (no structural gutters/tabs integration at all) for a project that's literally meant to be a box around arbitrary content. Three more article-style layouts keep the full tabs integration: `"centered"` centers the hero (title and metadata) with balanced line breaks - for overview or landing pages; `"hero"` paints the hero on a soft accent-tinted gradient band, with the tab strip and panels on the plain card surface below it; `"split"` moves a leading heading into a sticky title column beside the content once the project is at least 48rem wide (stacking normally below that). `"stack"` is a box-style layout that spaces its children with one consistent vertical gap (`--met-project-stack-gap`) - for summary cards and simple pages. Independent of `variant` - any variant may use any layout.
    */
-  "layout"?: "article" | "box";
+  "layout"?: "article" | "box" | "centered" | "hero" | "split" | "stack";
   /**
-   * `"card"` (default) is the polished CORSIPP-prototype surface (elevated background, quiet border, soft shadow, 16px radius, clipped overflow). `"plain"` disables that card appearance (transparent background, no border, no shadow, no radius requirement, visible overflow) while keeping the same semantic container/width behavior. Individual appearance props (`background`/`shadow`/`border`/`radius`/`overflow`) still override whichever this resolves to.
+   * `"card"` (default) is the polished CORSIPP-prototype surface (elevated background, quiet border, soft shadow, 16px radius, clipped overflow). `"plain"` disables that card appearance (transparent background, no border, no shadow, no radius requirement, visible overflow) while keeping the same semantic container/width behavior. Modern alternatives: `"outlined"` - a crisp, shadowless card with a stronger border; `"elevated"` - a borderless, floating card with a deeper shadow; `"tinted"` - a soft accent-tinted surface with a quiet border and no shadow; `"accent"` - the default card with a 4px accent bar along its top edge (`--met-project-accent-bar` sets its color); `"glass"` - a translucent, frosted card (`backdrop-filter`) for pages with a background image or gradient, degrading to a plain light card where unsupported. Individual appearance props (`background`/`shadow`/`border`/`radius`/`overflow`) still override whichever this resolves to.
    */
-  "variant"?: "card" | "plain";
+  "variant"?: "card" | "plain" | "outlined" | "elevated" | "tinted" | "accent" | "glass";
   /**
    * Named project-container width preset - `reading` (930px), `default` (1240px, the prototype width), `wide` (1440px), or `full` (no finite max-width). These are container widths, not prose line lengths; see `maxWidth` for an exact pixel override.
    */
   "width"?: "reading" | "default" | "wide" | "full";
   /**
-   * Exact pixel `max-width`, overriding whatever the `width` preset resolves to. A non-positive or unparseable value is ignored (the `width` preset applies instead).
+   * Exact `max-width`, overriding whatever the `width` preset resolves to. A bare number is pixels (`max-width="1360"`, as before); a CSS length keeps its unit - `"80%"` (of the surrounding content area), `"60rem"`, `"90vw"`, `"70cqi"`, ... - and `min()`/`max()`/`clamp()`/`calc()` expressions are accepted too (`"min(100%, 72rem)"`). The card still never grows wider than its container. Zero, negative, or unparseable values are ignored (the `width` preset applies instead). The `maxWidth` property returns a number for a unitless value and the string otherwise.
    */
-  "max-width"?: number | `${number}`;
+  "max-width"?: number | `${number}` | string;
   /**
    * Background surface token - `elevated` (`--met-color-surface-elevated`, the prototype default under `variant="card"`), `surface` (`--met-color-surface`), `transparent`, or `accent-soft` (a restrained `--met-color-accent` tint). For arbitrary/manual backgrounds, set the `--met-project-background` CSS custom property instead.
    */

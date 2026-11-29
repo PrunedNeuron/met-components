@@ -18,6 +18,10 @@ export type TabDescriptor = {
   id: string;
   label: string;
   disabled: boolean;
+  /** Optional short badge text (`badge` attribute), trimmed - empty string when absent. */
+  badge: string;
+  /** Optional tooltip/description (`hint` attribute), trimmed - empty string when absent. */
+  hint: string;
 };
 
 /** Undoes any enhancement-time mutation, restoring exactly the server-rendered stacked fallback (TABS.md §4/§15's "a partially-upgraded broken tab system is worse than an ordinary long document"). Lives here (not `Tabs.tsx`) since this hook's own `sync()` below also needs it, for a panel removed/reparented out of `<met-tabs>` while the instance stays enhanced. */
@@ -42,11 +46,19 @@ function readDescriptor(element: HTMLElement): TabDescriptor {
     tabContract.props.disabled.kind,
     element.getAttribute(tabContract.props.disabled.attribute as string),
   );
+  const badgeRaw = element.getAttribute(
+    tabContract.props.badge.attribute as string,
+  );
+  const hintRaw = element.getAttribute(
+    tabContract.props.hint.attribute as string,
+  );
   return {
     element,
     id: element.id,
     label: typeof labelRaw === "string" ? labelRaw : "",
     disabled: disabledRaw === true,
+    badge: badgeRaw?.trim() ?? "",
+    hint: hintRaw?.trim() ?? "",
   };
 }
 
@@ -136,7 +148,9 @@ export function useTabsChildren(container: unknown): TabDescriptor[] {
             tab.element === next[i]?.element &&
             tab.id === next[i]?.id &&
             tab.label === next[i]?.label &&
-            tab.disabled === next[i]?.disabled,
+            tab.disabled === next[i]?.disabled &&
+            tab.badge === next[i]?.badge &&
+            tab.hint === next[i]?.hint,
         )
           ? prev
           : next,
@@ -151,7 +165,7 @@ export function useTabsChildren(container: unknown): TabDescriptor[] {
       for (const tabEl of tabEls) {
         observer.observe(tabEl, {
           attributes: true,
-          attributeFilter: ["id", "label", "disabled"],
+          attributeFilter: ["id", "label", "disabled", "badge", "hint"],
         });
       }
     }

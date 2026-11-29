@@ -245,12 +245,19 @@ export const tabsDefaults: TabsDefaults = {
   overflow: "scroll",
   scrollControls: "auto",
   density: "auto",
-  transition: "fade-up",
+  transition: "slide",
   transitionDuration: 220,
   syncUrl: true,
   history: "replace",
   loop: true,
   scrollActive: true,
+  align: "start",
+  size: "md",
+  sticky: false,
+  divider: true,
+  // No literal default - an absent accent means "use the site's own
+  // --met-color-accent token", exactly like Card's value-less `variant`.
+  accent: undefined,
 };
 
 export const citeDefaults: CiteDefaults = {

@@ -119,6 +119,7 @@ export function jsxAttrFor(
 
 /** TypeScript type of an attribute in the generated JSX declaration. */
 export function jsxAttributeType(entry: PropContractEntry): string {
+  if (entry.jsxType) return entry.jsxType;
   switch (entry.kind) {
     case "boolean":
       // `true` (a bare attribute) or the strings "true" / "false". Not the

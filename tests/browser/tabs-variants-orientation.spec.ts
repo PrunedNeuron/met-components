@@ -272,3 +272,122 @@ test.describe("met-tabs (vertical orientation)", () => {
     await expect(page.locator("met-tab#vc-a")).toBeHidden();
   });
 });
+
+test.describe("met-tabs (modern variants and strip options)", () => {
+  test('variant="segmented" raises the active tab as a chip on a recessed track', async ({
+    page,
+  }) => {
+    await page.goto("/tabs.html");
+    const tabs = page.locator("met-tabs#segmented-tabs");
+    await tabs.locator('[role="tablist"]').waitFor();
+    const track = await tabs.locator('[role="tablist"]').evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { bg: cs.backgroundColor, divider: cs.borderBottomWidth };
+    });
+    expect(track.bg).not.toBe("rgba(0, 0, 0, 0)");
+    expect(track.divider).toBe("0px");
+    const active = await tabs
+      .getByRole("tab", { name: "Alpha" })
+      .evaluate((el) => getComputedStyle(el).boxShadow);
+    expect(active).not.toBe("none");
+  });
+
+  test('variant="solid" fills the active tab and keeps the inactive one transparent', async ({
+    page,
+  }) => {
+    await page.goto("/tabs.html");
+    const tabs = page.locator("met-tabs#solid-tabs");
+    await tabs.locator('[role="tablist"]').waitFor();
+    const bg = (name: string) =>
+      tabs
+        .getByRole("tab", { name })
+        .evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(await bg("Alpha")).not.toBe("rgba(0, 0, 0, 0)");
+    expect(await bg("Beta")).toBe("rgba(0, 0, 0, 0)");
+    await expect(tabs.getByRole("tab", { name: "Alpha" })).toHaveCSS(
+      "color",
+      "rgb(255, 255, 255)",
+    );
+  });
+
+  test("every variant keeps the label font-weight identical active/inactive", async ({
+    page,
+  }) => {
+    await page.goto("/tabs.html");
+    for (const v of ["segmented", "enclosed", "solid", "overline", "glass"]) {
+      const tabs = page.locator(`met-tabs#${v}-tabs`);
+      await tabs.locator('[role="tablist"]').waitFor();
+      const weight = (name: string) =>
+        tabs
+          .getByRole("tab", { name })
+          .evaluate((el) => getComputedStyle(el).fontWeight);
+      expect(await weight("Alpha"), v).toBe(await weight("Beta"));
+    }
+  });
+
+  test("align/size/divider/accent and a tab badge/hint apply", async ({
+    page,
+  }) => {
+    await page.goto("/tabs.html");
+    const tabs = page.locator("met-tabs#options-tabs");
+    const tablist = tabs.locator('[role="tablist"]');
+    await tablist.waitFor();
+    await expect(tablist).toHaveCSS("justify-content", /center/);
+    await expect(tablist).toHaveCSS("border-bottom-width", "0px");
+    // `align` positions the tabs only - never the panel text (the legacy
+    // HTML `align` presentational hint is neutralized).
+    await expect(page.locator("met-tab#opt-a")).not.toHaveCSS(
+      "text-align",
+      "center",
+    );
+    const results = tabs.getByRole("tab", { name: "Results 3" });
+    await expect(results).toHaveAttribute("title", "Three new results");
+    // accent: #0f766e -> the active label uses it (Chromium serializes
+    // the color-mix() result as `color(srgb ...)`: 15/255, 118/255, 110/255)
+    await expect(results).toHaveCSS(
+      "color",
+      /rgb\(15, 118, 110\)|color\(srgb 0\.0588\d* 0\.4627\d* 0\.4313\d*\)/,
+    );
+    const sizes = await page.evaluate(() => {
+      const host = document.querySelector("met-tabs#options-tabs");
+      const tab = host?.shadowRoot?.querySelector<HTMLElement>("[role=tab]");
+      return {
+        tab: Number.parseFloat(getComputedStyle(tab as Element).fontSize),
+        host: Number.parseFloat(getComputedStyle(host as Element).fontSize),
+      };
+    });
+    expect(sizes.tab).toBeGreaterThan(sizes.host);
+  });
+
+  test("sticky keeps the strip pinned while its long panel scrolls", async ({
+    page,
+  }) => {
+    await page.goto("/tabs.html");
+    const tabs = page.locator("met-tabs#sticky-tabs");
+    await tabs.locator('[role="tablist"]').waitFor();
+    await tabs.evaluate((el) =>
+      window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY + 600),
+    );
+    const top = await tabs
+      .locator('[part="scroller"]')
+      .evaluate((el) => el.getBoundingClientRect().top);
+    expect(Math.abs(top)).toBeLessThan(2);
+  });
+
+  test("the default slide transition is directional", async ({ page }) => {
+    await page.goto("/tabs.html");
+    const tabs = page.locator("met-tabs#segmented-tabs");
+    await tabs.locator('[role="tablist"]').waitFor();
+    const direction = () =>
+      tabs.evaluate(
+        (el) =>
+          el.shadowRoot
+            ?.querySelector(".met-tabs__wrapper")
+            ?.getAttribute("data-direction") ?? null,
+      );
+    await tabs.getByRole("tab", { name: "Beta" }).click();
+    expect(await direction()).toBe("forward");
+    await tabs.getByRole("tab", { name: "Alpha" }).click();
+    expect(await direction()).toBe("backward");
+  });
+});

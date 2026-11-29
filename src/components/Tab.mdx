@@ -4,6 +4,7 @@ import {
   ApiReference,
   ComponentHeader,
   Composition,
+  Example,
   Playground,
   QuickStart,
   Related,
@@ -30,6 +31,18 @@ heading.
 
 <QuickStart name="tab" />
 
+## Examples
+
+### Badge and hint
+
+A `badge` adds a short count or status after the tab's label - `badge="7"`,
+`badge="New"` - styled as a small chip that follows the active/inactive
+colors of every variant. A `hint` becomes the tab button's tooltip and
+accessible description. Both affect only the tab button: the panel and its
+no-JavaScript heading are unchanged.
+
+<Example of="tab/badge-hint" />
+
 ## Composition
 
 <Composition name="tab" />
@@ -41,7 +54,9 @@ heading.
 ## Accessibility
 
 The panel is labelled by its tab button; `disabled` removes the tab from
-keyboard navigation and announces it as disabled.
+keyboard navigation and announces it as disabled. A `badge` is read as part
+of the button's name ("Open 7"); a `hint` is announced as its description
+and is never the only place essential information appears.
 
 ## Related
 

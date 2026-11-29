@@ -143,14 +143,14 @@ test("the panel already on screen does not replay an entrance; other panels keep
     "",
   );
   expect(await entrance("abstract")).toBe("none");
-  expect(await entrance("y2025")).toBe("met-tabs-fade-up-in");
+  expect(await entrance("y2025")).toBe("met-tabs-slide-in");
   await page.getByRole("tab", { name: "2025" }).click();
   await expect(page.locator("met-tab#y2025")).toBeVisible();
   // Once left, the first panel is an ordinary panel again.
   await expect(page.locator("met-tab#abstract")).not.toHaveAttribute(
     "data-met-initial",
   );
-  expect(await entrance("abstract")).toBe("met-tabs-fade-up-in");
+  expect(await entrance("abstract")).toBe("met-tabs-slide-in");
 });
 
 test("a deep link shows its own panel before the upgrade and keeps it after", async ({

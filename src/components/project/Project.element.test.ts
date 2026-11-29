@@ -167,5 +167,52 @@ describe("<met-project> custom element (real attribute path)", () => {
         "",
       );
     });
+    it("accepts a length with a unit, keeping the unit verbatim", () => {
+      const el = document.createElement("met-project") as HTMLElement &
+        Record<string, unknown>;
+      document.body.appendChild(el);
+      for (const value of ["80%", "60rem", "90vw", "70cqi", "1200px"]) {
+        el.setAttribute("max-width", value);
+        expect(el.maxWidth).toBe(value);
+        expect(el.style.getPropertyValue("--met-project-max-width-attr")).toBe(
+          value,
+        );
+      }
+    });
+
+    it("accepts a min()/clamp() expression", () => {
+      const el = document.createElement("met-project") as HTMLElement &
+        Record<string, unknown>;
+      el.setAttribute("max-width", "min(100%, 72rem)");
+      document.body.appendChild(el);
+      expect(el.maxWidth).toBe("min(100%, 72rem)");
+      expect(el.style.getPropertyValue("--met-project-max-width-attr")).toBe(
+        "min(100%, 72rem)",
+      );
+    });
+
+    it("rejects an unknown unit, a zero length and hostile input", () => {
+      const el = document.createElement("met-project") as HTMLElement &
+        Record<string, unknown>;
+      document.body.appendChild(el);
+      for (const value of ["80parsecs", "0%", "url(x)", "10px; color: red"]) {
+        el.setAttribute("max-width", value);
+        expect(
+          el.style.getPropertyValue("--met-project-max-width-attr"),
+          value,
+        ).toBe("");
+      }
+    });
+
+    it("a string property assignment reflects the attribute and the style", () => {
+      const el = document.createElement("met-project") as HTMLElement &
+        Record<string, unknown>;
+      document.body.appendChild(el);
+      el.maxWidth = "80%";
+      expect(el.getAttribute("max-width")).toBe("80%");
+      expect(el.style.getPropertyValue("--met-project-max-width-attr")).toBe(
+        "80%",
+      );
+    });
   });
 });

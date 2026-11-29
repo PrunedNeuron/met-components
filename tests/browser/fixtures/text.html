@@ -3,63 +3,14 @@
 <head>
 <meta charset="UTF-8" />
 <title>Text fixture</title>
-<!-- Inlined verbatim from dokuwiki-plugin/metcomponents/inc/text.css -
-     action.php's own injectStylesheet() emits exactly this as a plain
-     <style> tag on every real DokuWiki page, independent of whether the
-     JS bundle below ever runs. This fixture is a plain static page (see
-     playwright.config.ts's own comment - no PHP involved), so it has to
-     carry its own copy the same way tabs-no-js.html already does for
-     fallback.css. -->
-<style>
-met-text[justify] {
-  text-align: justify;
-}
-
-met-text[align="start"] {
-  text-align: start;
-}
-met-text[align="end"] {
-  text-align: end;
-}
-met-text[align="left"] {
-  text-align: left;
-}
-met-text[align="right"] {
-  text-align: right;
-}
-met-text[align="center"] {
-  text-align: center;
-}
-met-text[align="justify"] {
-  text-align: justify;
-}
-
-met-text[wrap="wrap"] {
-  text-wrap: wrap;
-}
-met-text[wrap="nowrap"] {
-  text-wrap: nowrap;
-}
-met-text[wrap="balance"] {
-  text-wrap: balance;
-}
-met-text[wrap="pretty"] {
-  text-wrap: pretty;
-}
-met-text[wrap="stable"] {
-  text-wrap: stable;
-}
-
-met-text[case="upper"] {
-  text-transform: uppercase;
-}
-met-text[case="lower"] {
-  text-transform: lowercase;
-}
-met-text[case="title"] {
-  text-transform: capitalize;
-}
-</style>
+<!-- action.php's own injectStylesheet() inlines text.css as a plain
+     <style> tag on every real DokuWiki page, independent of whether the JS
+     bundle below ever runs. A blocking <link> to the real file (served from
+     dokuwiki-plugin/metcomponents/inc/ by
+     scripts/serve-browser-test-fixtures.mjs) instead of a literal copy, so
+     this fixture can never drift from the shipped stylesheet - the same
+     approach project.html uses. -->
+<link rel="stylesheet" href="./text.css" />
 </head>
 <body>
 <main>
@@ -97,6 +48,24 @@ met-text[case="title"] {
     <p>B content.</p>
   </met-tab>
 </met-tabs>
+
+<h2>Justify implies text-wrap: pretty</h2>
+<met-text id="justify-implied-pretty" justify><p>Justified with no wrap attribute.</p></met-text>
+<met-text id="align-justify-implied-pretty" align="justify"><p>align="justify" with no wrap attribute.</p></met-text>
+<met-text id="justify-explicit-balance" justify wrap="balance"><p>Justified, explicitly balanced.</p></met-text>
+<met-text id="justify-overridden-by-align" justify align="center"><p>align wins - centered, no implied wrap.</p></met-text>
+<met-text id="not-justified" align="start"><p>Not justified - no implied wrap.</p></met-text>
+
+<h2>Variants and typography</h2>
+<met-text id="eyebrow" variant="eyebrow"><p>Field campaign 2025</p></met-text>
+<met-text id="eyebrow-override" variant="eyebrow" case="none" tone="muted"><p>Overridden eyebrow</p></met-text>
+<met-text id="quote" variant="quote"><p>A pull quote.</p></met-text>
+<met-text id="typography" size="xl" weight="bold" italic font="mono" tracking="wide" leading="loose" numeric="tabular"><p>Typography 0123</p></met-text>
+
+<h2>Block features</h2>
+<met-text id="lines" lines="2"><p>Clamped text that is long enough to need more than two lines in a narrow column, so the clamp genuinely engages and hides the remainder visually while keeping it in the DOM for search engines and assistive technology alike.</p></met-text>
+<div style="max-width: 320px"><met-text id="columns-narrow" columns="2"><p>Two columns requested in a narrow container.</p></met-text></div>
+<met-text id="dropcap" dropcap><p>Drop cap paragraph.</p></met-text>
 </main>
 <script type="module" src="./met-components.js"></script>
 </body>
