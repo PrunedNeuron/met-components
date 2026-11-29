@@ -1316,13 +1316,16 @@ export function Tabs({
       style={wrapperStyle}
     >
       {/*
-        With `sticky`, the edge controls and the scroller are wrapped in one
-        sticky bar, so the controls follow the pinned strip and stay above
-        its opaque backdrop (Tabs.css `.met-tabs__bar`). Without it the
-        markup is exactly as before - the controls position against the
-        wrapper.
+        The edge controls and the scroller always sit in one `.met-tabs__bar`
+        element, so toggling `sticky` never remounts the tab buttons (which
+        would drop focus and the cross-shadow ARIA element references set
+        up above). Without `sticky` the bar is `display: contents` - no box
+        of its own, so layout is exactly as if it were absent and the
+        controls position against the wrapper. With `sticky` it is the one
+        sticky box the controls follow, painted above its backdrop
+        (Tabs.css `.met-tabs__bar`).
       */}
-      {sticky ? <div className="met-tabs__bar">{strip}</div> : strip}
+      <div className="met-tabs__bar">{strip}</div>
       {/*
         A plain, unnamed default slot - required for this host's light-DOM
         `<met-tab>` children to be part of the rendered/flattened tree AT

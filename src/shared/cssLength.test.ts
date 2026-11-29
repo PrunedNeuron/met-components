@@ -24,12 +24,18 @@ describe("toMaxWidth", () => {
     for (const v of ["80%", "60rem", "90vw", "50vmin", "70cqi", "100dvw"]) {
       expect(toMaxWidth(v)).toBe(v);
     }
-    expect(toMaxWidth("80PX")).toBe("80px");
+    // Units match case-insensitively; the value is kept as authored.
+    expect(toMaxWidth("80PX")).toBe("80PX");
   });
   it("accepts length functions", () => {
     expect(toMaxWidth("min(100%, 72rem)")).toBe("min(100%, 72rem)");
     expect(toMaxWidth("clamp(20rem, 80%, 90rem)")).toBe(
       "clamp(20rem, 80%, 90rem)",
+    );
+  });
+  it("keeps the case of custom-property names inside an expression", () => {
+    expect(toMaxWidth("calc(100% - var(--SidebarWidth))")).toBe(
+      "calc(100% - var(--SidebarWidth))",
     );
   });
   it("rejects zero, negative, NaN and hostile values", () => {

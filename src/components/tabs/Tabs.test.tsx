@@ -477,3 +477,36 @@ describe("Tabs - ignored tabs", () => {
     );
   });
 });
+
+describe("Tabs - toggling sticky keeps the strip's DOM", () => {
+  it("reuses the same tab buttons, so focus and ARIA element references survive", async () => {
+    const host = makeHost([
+      { id: "a", label: "A" },
+      { id: "b", label: "B" },
+    ]);
+    const { container, rerender } = render(
+      <Tabs container={fakeContainer(host)} />,
+    );
+    await waitFor(() =>
+      expect(container.querySelectorAll('[role="tab"]')).toHaveLength(2),
+    );
+    const before = Array.from(container.querySelectorAll('[role="tab"]'));
+    rerender(<Tabs container={fakeContainer(host)} sticky />);
+    await waitFor(() =>
+      expect(container.querySelector(".met-tabs__wrapper")).toHaveAttribute(
+        "data-sticky",
+      ),
+    );
+    const after = Array.from(container.querySelectorAll('[role="tab"]'));
+    expect(after).toHaveLength(2);
+    after.forEach((button, i) => {
+      expect(button).toBe(before[i]);
+    });
+    rerender(<Tabs container={fakeContainer(host)} />);
+    Array.from(container.querySelectorAll('[role="tab"]')).forEach(
+      (button, i) => {
+        expect(button).toBe(before[i]);
+      },
+    );
+  });
+});

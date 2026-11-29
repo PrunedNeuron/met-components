@@ -922,25 +922,32 @@
    from showing through. A vertical column pins the same way;
    `align-self` stops the flex row from stretching it, which would leave
    it nothing to stick within. */
+/* `.met-tabs__bar` (start control + scroller + end control) is always
+   rendered, so toggling `sticky` keeps the same tab buttons (see
+   Tabs.tsx). Without `sticky` it has no box at all - layout and the
+   controls' positioning are exactly as if it were absent. */
 .met-tabs__bar {
+  display: contents;
+}
+/* With `sticky` it is the one sticky box: the controls are absolutely
+   positioned against it, so they stick with the strip and paint above
+   its backdrop (they come later in the bar, at z-index 1, over a
+   scroller with no z-index of its own). In a vertical row the bar is the
+   side column's flex item, taking over the scroller's sizing role. */
+.met-tabs__wrapper[data-sticky] .met-tabs__bar {
+  display: block;
   position: sticky;
   inset-block-start: var(--met-tabs-sticky-top, 0px);
   z-index: 2;
   background: var(--met-tabs-sticky-bg, var(--met-color-surface-elevated));
 }
-/* Tabs.tsx renders `.met-tabs__bar` (start control + scroller + end
-   control) only with `sticky`: the controls are absolutely positioned
-   against this bar, so they stick with the strip and paint above its
-   backdrop (they come later in the bar, at z-index 1, over a scroller
-   with no z-index of its own). In a vertical row the bar is the side
-   column's flex item, taking over the scroller's sizing role. */
-.met-tabs__wrapper[data-orientation="vertical"] .met-tabs__bar {
+.met-tabs__wrapper[data-sticky][data-orientation="vertical"] .met-tabs__bar {
   flex: 0 0 auto;
   align-self: flex-start;
   max-block-size: 100%;
 }
 @container met-tabs (max-width: 480px) {
-  .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__bar {
+  .met-tabs__wrapper[data-sticky][data-orientation="vertical"] .met-tabs__bar {
     align-self: stretch;
   }
 }

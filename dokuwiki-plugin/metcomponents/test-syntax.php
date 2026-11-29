@@ -1129,6 +1129,13 @@ assertHtml(
     false,
 );
 assertHtml(
+    'an ignored tab left unclosed at the end of the page still renders everything before it, and nothing of its own',
+    renderWiki("Intro paragraph KEEP-BEFORE.\n\n<met tabs>\n<met tab id=\"a\" label=\"A\">\nalpha KEEP-ALPHA\n</met>\n<met tab id=\"b\" label=\"B\" ignored>\nUNCLOSED-DRAFT"),
+    ['KEEP-BEFORE', 'KEEP-ALPHA'],
+    ['UNCLOSED-DRAFT', 'id="b"'],
+    false,
+);
+assertHtml(
     'ignored="false" is not ignored, and ignoring all but one tab leaves the plain stacked fallback',
     renderWiki("<met tabs>\n<met tab id=\"a\" label=\"A\" ignored=\"false\">\nalpha\n</met>\n<met tab id=\"b\" label=\"B\" ignored>\nbeta\n</met>\n</met>"),
     ['<met-tab id="a" label="A" ignored="false"><h3 data-met-tab-fallback-heading>A</h3>'],

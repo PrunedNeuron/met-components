@@ -15,7 +15,7 @@ export const LENGTH = /^\d+(?:\.\d+)?(?:px|%|rem|em|ch|ex|vw|vh|cm|mm|in|pt)$/;
 
 /** `LENGTH` plus the viewport/container units a page-level width may sensibly use. */
 const WIDE_LENGTH =
-  /^\d+(?:\.\d+)?(?:px|%|rem|em|ch|ex|vw|vh|vmin|vmax|svw|lvw|dvw|cqi|cqw|cm|mm|in|pt)$/;
+  /^\d+(?:\.\d+)?(?:px|%|rem|em|ch|ex|vw|vh|vmin|vmax|svw|lvw|dvw|cqi|cqw|cm|mm|in|pt)$/i;
 
 /** `min()`/`max()`/`clamp()`/`calc()` with only length-ish characters inside. */
 const LENGTH_FUNCTION = /^(?:min|max|clamp|calc)\([0-9a-z\s.,%+\-*/()]*\)$/i;
@@ -40,7 +40,10 @@ export function toMaxWidth(value: string | number | undefined): string | null {
   if (typeof value === "number") {
     return Number.isFinite(value) && value > 0 ? `${value}px` : null;
   }
-  const v = value.trim().toLowerCase();
+  // Matched case-insensitively, but returned as authored: custom
+  // property names inside an expression (`var(--SidebarWidth)`) are
+  // case-sensitive, so lowercasing the value would change what it reads.
+  const v = value.trim();
   if (v === "" || v.length > 120) return null;
   if (NUMBER.test(v)) return Number(v) > 0 ? `${v}px` : null;
   if (WIDE_LENGTH.test(v)) return Number.parseFloat(v) > 0 ? v : null;

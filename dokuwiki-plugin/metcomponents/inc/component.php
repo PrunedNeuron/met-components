@@ -660,7 +660,11 @@ final class metcomponents_component_manifest
             $composedHost = $frame['plugin'] === 'metcomponents_container'
                 && $valid
                 && !empty(self::entry($name)['authoring']['composedWhenFirstChild']);
-            if (!$suppressionStarted && !$composedHost) {
+            // An `ignored` tab swaps the render buffer out at its ENTER
+            // (syntax/flow.php); left unclosed at EOF it needs its EXIT just
+            // as much, or everything before it would be lost.
+            $ignored = $valid && !empty($data['ignored']);
+            if (!$suppressionStarted && !$composedHost && !$ignored) {
                 continue;
             }
 
@@ -669,6 +673,7 @@ final class metcomponents_component_manifest
                 'name' => $name,
                 'valid' => $valid,
                 'suppressionStartedHere' => $suppressionStarted,
+                'ignored' => $ignored,
             ];
             if ($frame['plugin'] === 'metcomponents_container') {
                 $exit['complete'] = self::hasRequiredChildren($name, $frame['seen'] ?? []);
