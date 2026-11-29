@@ -45,7 +45,8 @@ export default defineConfig({
       // stale build silently testing yesterday's code is a real, easy-to-
       // hit trap (see scripts/prune-unused-math-engine.mjs's own commit
       // history for exactly this mistake caught during development). CI
-      // always builds fresh (BROWSER_TEST_SKIP_BUILD unset there); locally,
+      // sets BROWSER_TEST_SKIP_BUILD only in its browser shards, which test
+      // the dist/ its build job just made from the same commit; locally,
       // set it only once you've just run `pnpm run build` yourself and want
       // to iterate on tests without rebuilding every time.
       // The React harness (tests/browser/react-harness/) and the generated
@@ -61,8 +62,9 @@ export default defineConfig({
       // The built Storybook (`pnpm run storybook:build`) - the docs site
       // itself, tested as readers use it. Built fresh by default, like the
       // bundle above, so a leftover storybook-static/ is never tested by
-      // mistake. CI builds it in its own step and sets
-      // STORYBOOK_STATIC_PREBUILT; BROWSER_TEST_SKIP_BUILD skips it too.
+      // mistake. STORYBOOK_STATIC_PREBUILT skips the build;
+      // BROWSER_TEST_SKIP_BUILD (CI's browser shards, which download the
+      // build job's storybook-static/) skips it too.
       url: `http://localhost:${STORYBOOK_PORT}/index.json`,
       command: `${process.env.STORYBOOK_STATIC_PREBUILT || process.env.BROWSER_TEST_SKIP_BUILD ? "" : "pnpm run storybook:build && "}node scripts/serve-browser-test-fixtures.mjs --root storybook-static --port ${STORYBOOK_PORT}`,
       reuseExistingServer: !process.env.CI,

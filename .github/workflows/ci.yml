@@ -1,39 +1,42 @@
 # The workflow name "CI", this file's name and the "CI gate" job name are
 # load-bearing: scripts/release.mjs finds the candidate run by them, and
 # the main ruleset requires the "CI gate" status (docs/RELEASING.md §8).
+#
+#   lint ──────────┐
+#   unit ──────────┤
+#   build ─ browser┼─ gate ─ release (tags only)
+#   php ───────────┘
+#   changesets (advisory, PRs into next)
 name: CI
 
 on:
   push:
-    branches:
-      - main
-      - next
-      - 'release/v*'
-    tags:
-      - 'v*'
+    branches: [main, next, 'release/v*']
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# Superseded branch/PR runs can be cancelled. Release-tag runs must never
-# be cancelled because they validate and publish an immutable release.
+# Superseded branch/PR runs are cancelled. Release-tag runs never are:
+# they validate and publish an immutable release.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref_type == 'tag' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
-# Every run step uses bash with -eo pipefail, so a failure anywhere in a
+# Every run step uses bash -eo pipefail, so a failure anywhere in a
 # pipeline fails the step.
 defaults:
   run:
     shell: bash
 
 jobs:
-  frontend:
-    name: Frontend
+  # ── Static checks ────────────────────────────────────────────────────
+  lint:
+    name: Lint & static checks
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
 
     steps:
       - name: Check out repository
@@ -60,7 +63,7 @@ jobs:
       - name: Check generated source artifacts
         run: pnpm run check:generated
 
-      - name: Run Biome checks
+      - name: Run Biome
         run: pnpm run lint
 
       - name: Lint Markdown
@@ -69,13 +72,42 @@ jobs:
       - name: Check spelling
         run: pnpm run spellcheck
 
-      - name: Run unit tests with coverage
-        run: pnpm run test:coverage
-
       # Docs examples: fixture inputs in sync with the descriptors, and every
       # example's React tab type-checked against the generated declaration.
       - name: Check documentation examples
         run: pnpm run check:docs-examples
+
+      # Every project/shard pair of the browser matrix must cover the whole
+      # suite exactly once.
+      - name: Check the browser matrix covers every Playwright project
+        run: |
+          # shellcheck disable=SC2016 # JavaScript, not shell, expands ${names}.
+          node --input-type=module -e '
+            const { default: config } = await import("./playwright.config.ts");
+            const names = config.projects.map((p) => p.name).sort().join(" ");
+            if (names !== "chromium storybook") {
+              console.error(`Playwright projects are "${names}"; update the browser matrix.`);
+              process.exit(1);
+            }
+          '
+
+  # ── Unit tests ───────────────────────────────────────────────────────
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js and pnpm
+        uses: ./.github/actions/setup-node-pnpm
+
+      - name: Run unit tests with coverage
+        run: pnpm run test:coverage
 
       - name: Upload coverage report
         if: ${{ !cancelled() }}
@@ -85,30 +117,54 @@ jobs:
           path: coverage/
           retention-days: 14
 
+  # ── Build ────────────────────────────────────────────────────────────
+  # Builds the plugin and Storybook once; every browser shard reuses both.
+  # Storybook is documentation and part of the release, so it is built on
+  # every run - a broken one cannot first be discovered after tagging.
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js and pnpm
+        uses: ./.github/actions/setup-node-pnpm
+
       - name: Build production plugin
         run: pnpm run build
 
       - name: Check bundle-size budgets
         run: pnpm run check:bundle-size
 
-      # For release-tag runs, create exactly the artifact that will later be
-      # attached permanently to the GitHub Release.
+      - name: Build Storybook
+        run: pnpm run storybook:build
+
+      - name: Upload build for the browser tests
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-build
+          path: |
+            dokuwiki-plugin/metcomponents/dist/
+            storybook-static/
+          if-no-files-found: error
+          retention-days: 1
+
+      # Exactly the archive the release job later attaches, permanently, to
+      # the GitHub Release.
       - name: Package release artifact
-        if: github.event_name == 'push' && github.ref_type == 'tag'
+        if: github.ref_type == 'tag'
         run: |
-          set -euo pipefail
-
           archive="metcomponents-${GITHUB_REF_NAME}.zip"
-
-          (
-            cd dokuwiki-plugin
-            zip -q -r "../${archive}" metcomponents
-          )
-
-          sha256sum "$archive" > "$archive.sha256"
+          (cd dokuwiki-plugin && zip -q -r "../${archive}" metcomponents)
+          sha256sum "$archive" > "${archive}.sha256"
 
       - name: Upload release package
-        if: github.event_name == 'push' && github.ref_type == 'tag'
+        if: github.ref_type == 'tag'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-package-${{ github.ref_name }}
@@ -117,17 +173,16 @@ jobs:
             metcomponents-${{ github.ref_name }}.zip.sha256
           if-no-files-found: error
 
-  # The browser suite, split across runners: each Playwright project is
-  # sharded on its own, since Playwright shards a run in contiguous slices
-  # and one combined run would put all of the (fewer, heavier) Storybook
-  # tests on its last shard. Every project/shard pair below must cover the
-  # whole suite exactly once - the first job checks the config's projects
-  # against this list. Two workers per (two-vCPU) runner measured faster
-  # than one.
+  # ── Browser tests ────────────────────────────────────────────────────
+  # Each Playwright project is sharded on its own: Playwright shards a run
+  # in contiguous slices, so one combined run would put all of the (fewer,
+  # heavier) Storybook tests on its last shard. Two workers per runner
+  # measured faster than one.
   browser:
     name: Browser (${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.shards }})
+    needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
 
     strategy:
       fail-fast: false
@@ -145,59 +200,38 @@ jobs:
       - name: Set up Node.js and pnpm
         uses: ./.github/actions/setup-node-pnpm
 
-      - name: Get installed Playwright version
-        id: playwright-version
-        run: |
-          echo "version=$(node -p "require('@playwright/test/package.json').version")" \
-            >> "$GITHUB_OUTPUT"
+      - name: Resolve Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
 
       - name: Cache Playwright browsers
-        id: playwright-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+          key: playwright-headless-shell-${{ runner.os }}-${{ steps.playwright.outputs.version }}
 
-      - name: Install Chromium for Playwright
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: pnpm exec playwright install --with-deps chromium
+      # Headless Chromium runs the headless shell, so the full browser is
+      # never needed. A cached shell is not downloaded again; the OS
+      # packages it needs are always installed.
+      - name: Install Chromium headless shell
+        run: pnpm exec playwright install --with-deps --only-shell chromium
 
-      - name: Install Playwright OS dependencies
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: pnpm exec playwright install-deps chromium
+      - name: Download build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: browser-build
 
-      # Documentation is part of the release. Built on next/PRs too, so a
-      # broken Storybook cannot first be discovered after a release is
-      # tagged - and built here, in each browser job (the config serves it
-      # to every shard), where the "storybook" Playwright project tests the
-      # built site (playwright.config.ts).
-      - name: Build Storybook
-        run: pnpm run storybook:build
-
-      - name: Check that the matrix covers every Playwright project
-        if: matrix.project == 'chromium' && matrix.shard == 1
-        run: |
-          # shellcheck disable=SC2016 # JavaScript, not shell, expands ${names}.
-          node --input-type=module -e '
-            const { default: config } = await import("./playwright.config.ts");
-            const names = config.projects.map((p) => p.name).sort().join(" ");
-            if (names !== "chromium storybook") {
-              console.error(`Playwright projects are "${names}"; update the browser matrix.`);
-              process.exit(1);
-            }
-          '
-
-      - name: Run browser tests (${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.shards }})
+      - name: Run browser tests
         env:
-          # Built by the step above - not again by playwright.config.ts.
-          STORYBOOK_STATIC_PREBUILT: '1'
+          # Serve the downloaded plugin build and Storybook as they are.
+          BROWSER_TEST_SKIP_BUILD: '1'
         run: >-
           pnpm run test:browser
           --project=${{ matrix.project }}
           --shard=${{ matrix.shard }}/${{ matrix.shards }}
           --workers=2
 
-      - name: Upload Playwright report on failure
+      - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -205,6 +239,7 @@ jobs:
           path: playwright-report/
           retention-days: 14
 
+  # ── PHP / DokuWiki ───────────────────────────────────────────────────
   # The DokuWiki plugin on exactly what production runs: PHP 8.4.28 and
   # DokuWiki "Mort" (docs/COMPATIBILITY.md). The job runs inside the
   # official php:8.4.28-cli image - the same PHP build docker/compose.yaml
@@ -215,9 +250,7 @@ jobs:
     name: PHP 8.4.28 + DokuWiki Mort
     runs-on: ubuntu-latest
     timeout-minutes: 10
-
-    container:
-      image: php:8.4.28-cli
+    container: php:8.4.28-cli
 
     env:
       # Pinned by immutable commit, so a moved upstream tag cannot silently
@@ -259,16 +292,15 @@ jobs:
       - name: Generate component manifest
         run: pnpm run manifest:generate
 
-      - name: Install the plugin into pinned DokuWiki ${{ env.DOKUWIKI_REF }}
+      - name: Install the plugin into DokuWiki ${{ env.DOKUWIKI_REF }}
         run: |
           mkdir -p "$DOKUWIKI_DIR"
           curl -fsSL --retry 3 \
             "https://github.com/dokuwiki/dokuwiki/archive/${DOKUWIKI_SHA}.tar.gz" \
             | tar -xz --strip-components=1 -C "$DOKUWIKI_DIR"
 
-          # Install the complete plugin tree, preserving the same structure
-          # packaged for releases. In particular, the generated manifest must
-          # remain under dist/ rather than being flattened into the plugin root.
+          # The complete plugin tree, structured exactly as released: the
+          # generated manifest stays under dist/, not flattened into the root.
           plugin="$DOKUWIKI_DIR/lib/plugins/metcomponents"
           cp -a dokuwiki-plugin/metcomponents "$plugin"
 
@@ -276,8 +308,7 @@ jobs:
           for component in leaf inline container rich flow cell; do
             test -f "$plugin/syntax/$component.php"
           done
-          cmp -s \
-            dokuwiki-plugin/metcomponents/dist/component-manifest.json \
+          cmp -s dokuwiki-plugin/metcomponents/dist/component-manifest.json \
             "$plugin/dist/component-manifest.json"
 
       # MET_GOLDEN_DIR makes the suite also verify that the committed P4
@@ -301,6 +332,7 @@ jobs:
       - name: Verify the docs' DokuWiki typography tables
         run: node scripts/extract-dokuwiki-text-rules.mjs "$DOKUWIKI_DIR" --check
 
+  # ── Changesets (advisory) ────────────────────────────────────────────
   changesets:
     name: Changesets status
     if: github.event_name == 'pull_request' && github.base_ref == 'next'
@@ -314,38 +346,35 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Generate advisory Changesets status
-        id: changesets_status
+      - name: Generate Changesets status
+        id: status
         continue-on-error: true
         uses: changesets/action/pr-status@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
 
       - name: Write Changesets status to the job summary
         if: always()
         env:
-          CHANGESETS_STATUS: ${{ steps.changesets_status.outputs.comment-body }}
-          STATUS_OUTCOME: ${{ steps.changesets_status.outcome }}
+          CHANGESETS_STATUS: ${{ steps.status.outputs.comment-body }}
+          STATUS_OUTCOME: ${{ steps.status.outcome }}
         run: |
           if [[ -n "$CHANGESETS_STATUS" ]]; then
-            printf '%s\n' "$CHANGESETS_STATUS" >> "$GITHUB_STEP_SUMMARY"
+            printf '%s\n' "$CHANGESETS_STATUS"
           else
             printf '%s\n' \
               '## Changesets status' \
               '' \
               "Status generation outcome: ${STATUS_OUTCOME}." \
-              'This advisory check does not block the pull request.' \
-              >> "$GITHUB_STEP_SUMMARY"
-          fi
+              'This advisory check does not block the pull request.'
+          fi >> "$GITHUB_STEP_SUMMARY"
 
+  # ── Gate ─────────────────────────────────────────────────────────────
   # The one status the main ruleset and scripts/release.mjs rely on: it
-  # succeeds only when every job listed in `needs` succeeded (a skipped or
+  # succeeds only when every job in `needs` succeeded (a skipped or
   # cancelled job fails it too). Keep its name stable.
   gate:
     name: CI gate
     if: always()
-    needs:
-      - frontend
-      - browser
-      - php
+    needs: [lint, unit, build, browser, php]
     runs-on: ubuntu-latest
     timeout-minutes: 2
 
@@ -354,33 +383,27 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
-          set -euo pipefail
-
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
 
-          if ! jq -e 'all(.[]; .result == "success")' <<< "$NEEDS" > /dev/null; then
-            jq -r 'to_entries[] | select(.value.result != "success")
-              | "::error title=CI gate::The \(.key) job result is \(.value.result)."' <<< "$NEEDS"
-            exit 1
-          fi
+          jq -r 'to_entries[] | select(.value.result != "success")
+            | "::error title=CI gate::The \(.key) job result is \(.value.result)."' <<< "$NEEDS"
 
-  # Runs only for release tags, and only after every real validation job has
-  # succeeded. The temporary Actions artifact is converted into a permanent
-  # GitHub Release asset here.
+          jq -e 'all(.[]; .result == "success")' <<< "$NEEDS" > /dev/null
+
+  # ── Release ──────────────────────────────────────────────────────────
+  # Release tags only, after every validation job has succeeded: the
+  # temporary Actions artifact becomes a permanent GitHub Release asset.
   release:
     name: Publish GitHub Release
     if: github.event_name == 'push' && github.ref_type == 'tag'
-    needs:
-      - gate
+    needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
     permissions:
       contents: write
-      actions: read
 
     steps:
-      # Only the release notes source is needed here.
       - name: Check out CHANGELOG.md
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -396,23 +419,10 @@ jobs:
 
       - name: Build release notes from CHANGELOG.md
         run: |
-          set -euo pipefail
-
-          version="${GITHUB_REF_NAME#v}"
-
-          awk -v version="$version" '
-            $0 == "## " version {
-              found = 1
-              next
-            }
-
-            found && /^## / {
-              exit
-            }
-
-            found {
-              print
-            }
+          awk -v heading="## ${GITHUB_REF_NAME#v}" '
+            $0 == heading { found = 1; next }
+            found && /^## / { exit }
+            found { print }
           ' CHANGELOG.md > release-notes.md
 
           test -s release-notes.md
@@ -439,37 +449,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
         run: |
-          set -euo pipefail
-
-          tag="$GITHUB_REF_NAME"
-          archive="release-package/metcomponents-${tag}.zip"
-          checksum="${archive}.sha256"
+          archive="release-package/metcomponents-${TAG}.zip"
 
           # Make rerunning a successful tag workflow harmless.
-          if is_draft="$(gh release view "$tag" \
-            --json isDraft \
-            --jq '.isDraft' 2>/dev/null)"
-          then
-            if [ "$is_draft" = "false" ]; then
-              echo "Release $tag is already published."
+          if is_draft="$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null)"; then
+            if [[ "$is_draft" == false ]]; then
+              echo "Release $TAG is already published."
               exit 0
             fi
           else
-            # Create a draft first. Assets are attached before publication,
-            # which is required for repositories using immutable releases.
-            gh release create "$tag" \
-              --verify-tag \
-              --title "$tag" \
-              --notes-file release-notes.md \
-              --draft
+            # Draft first: assets must be attached before publication in
+            # repositories using immutable releases.
+            gh release create "$TAG" --verify-tag --draft \
+              --title "$TAG" --notes-file release-notes.md
           fi
 
-          gh release upload "$tag" \
-            "$archive" \
-            "$checksum" \
-            --clobber
-
-          gh release edit "$tag" \
-            --draft=false \
-            --latest
+          gh release upload "$TAG" "$archive" "${archive}.sha256" --clobber
+          gh release edit "$TAG" --draft=false --latest
