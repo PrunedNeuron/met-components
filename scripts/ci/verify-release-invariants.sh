@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Release invariants, checked by CI's frontend job on every run (see
+# Release invariants, checked by CI's lint job on every run (see
 # .github/workflows/ci.yml and docs/RELEASING.md):
 #
 # - package.json carries a plain MAJOR.MINOR.PATCH version;

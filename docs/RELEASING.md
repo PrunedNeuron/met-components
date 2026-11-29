@@ -257,9 +257,9 @@ release tags before any production ref moves:
   DokuWiki Mort installation on PHP 8.4.28, matching production.
 
 A single aggregate `CI gate` status succeeds only when every job it needs —
-`frontend`, every `browser` shard (a matrix result is aggregate: one failed
-shard fails `needs.browser.result`), and `php` — succeeded; a skipped or
-cancelled job fails it too. That stable status context can then be required
+`lint`, `unit`, `build`, every `browser` shard (a matrix result is
+aggregate: one failed shard fails `needs.browser.result`), and `php` —
+succeeded; a skipped or cancelled job fails it too. That stable status context can then be required
 for `main` in the repository ruleset.
 
 For tag runs, CI packages exactly:
