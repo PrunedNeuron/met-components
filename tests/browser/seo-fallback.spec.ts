@@ -7,7 +7,7 @@ import { expect, test } from "@playwright/test";
  * The text and links the DokuWiki plugin writes into cards, carousel
  * slides and figures as plain page HTML (component.php fallbackText(),
  * `[data-met-fallback-text]`), on the exact markup the plugin emits (the
- * docs golden, kept in sync with real Jack Jackrum output by
+ * docs golden, kept in sync with real Mort output by
  * test-docs-fixtures.php) and the real built CSS bundle:
  *
  * - it is in the HTML itself - real headings, text and `<a href>` -
@@ -19,7 +19,7 @@ import { expect, test } from "@playwright/test";
  * - without JavaScript (action.php's `<noscript>` styles) it is shown.
  */
 const GOLDEN: Record<string, string> = JSON.parse(
-  readFileSync("tests/fixtures/docs/expected/jack.json", "utf8"),
+  readFileSync("tests/fixtures/docs/expected/mort.json", "utf8"),
 );
 const css = (file: string) =>
   readFileSync(`dokuwiki-plugin/metcomponents/inc/${file}`, "utf8").trim();

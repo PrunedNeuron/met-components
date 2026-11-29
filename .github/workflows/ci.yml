@@ -37,7 +37,7 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The release invariants compare against main, next and tags.
           fetch-depth: 0
@@ -79,7 +79,7 @@ jobs:
 
       - name: Upload coverage report
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-report
           path: coverage/
@@ -109,7 +109,7 @@ jobs:
 
       - name: Upload release package
         if: github.event_name == 'push' && github.ref_type == 'tag'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-package-${{ github.ref_name }}
           path: |
@@ -138,7 +138,7 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -153,7 +153,7 @@ jobs:
 
       - name: Cache Playwright browsers
         id: playwright-cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
@@ -199,66 +199,72 @@ jobs:
 
       - name: Upload Playwright report on failure
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report-${{ matrix.project }}-${{ matrix.shard }}-of-${{ matrix.shards }}
           path: playwright-report/
           retention-days: 14
 
-  # The DokuWiki plugin on exactly what production runs: PHP 7.4 and
-  # DokuWiki "Jack Jackrum" (docs/COMPATIBILITY.md).
+  # The DokuWiki plugin on exactly what production runs: PHP 8.4.28 and
+  # DokuWiki "Mort" (docs/COMPATIBILITY.md). The job runs inside the
+  # official php:8.4.28-cli image - the same PHP build docker/compose.yaml
+  # serves through php:8.4.28-apache - because setup-php can only pin a
+  # minor version, not a patch release. Bump both images together; the
+  # first step fails if they disagree.
   php:
-    name: PHP 7.4 + DokuWiki Jack Jackrum
+    name: PHP 8.4.28 + DokuWiki Mort
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
+    container:
+      image: php:8.4.28-cli
+
     env:
-      # The readable upstream release tag is kept here, but its immutable
-      # commit SHA is also verified. If upstream ever moves the tag, CI
-      # fails instead of silently testing a different DokuWiki version.
-      DOKUWIKI_REF: release-2023-04-04a
-      DOKUWIKI_SHA: 871aaf69ac1868037618747e232aa177cf2225d8
+      # Pinned by immutable commit, so a moved upstream tag cannot silently
+      # change what is tested. Mort is the readable release-2026-07-14c tag.
+      DOKUWIKI_REF: release-2026-07-14c
+      DOKUWIKI_SHA: e674707568da10ecfdba47a1c21acccefd168ff9
       DOKUWIKI_DIR: /tmp/dokuwiki
       # The release name of the committed docs fixtures this DokuWiki
       # renders (tests/fixtures/docs/expected/<name>.json).
-      DOCS_FIXTURES_RELEASE: jack
+      DOCS_FIXTURES_RELEASE: mort
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Set up PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '7.4'
-          coverage: none
+      # PHP_VERSION is set by the official image itself.
+      - name: Check PHP version matches docker/compose.yaml
+        run: |
+          php -r 'echo PHP_VERSION, PHP_EOL;'
+          test "$(php -r 'echo PHP_VERSION;')" = "$PHP_VERSION"
+          if ! grep -Eq "^[[:space:]]*image: php:${PHP_VERSION//./\\.}-apache\$" docker/compose.yaml; then
+            echo "::error file=docker/compose.yaml,title=PHP version drift::docker/compose.yaml must use php:${PHP_VERSION}-apache, matching this job's container image."
+            exit 1
+          fi
 
       - name: Check DokuWiki plugin PHP syntax
         run: |
-          find dokuwiki-plugin/metcomponents \
-            -type f -name '*.php' -print0 \
-            | xargs -0 -r -n1 php -l
+          find dokuwiki-plugin/metcomponents -type f -name '*.php' -print0 \
+            | xargs -0 -r -n1 -P "$(nproc)" php -l -d display_errors=stderr -d log_errors=0 > /dev/null
 
       # component-manifest.json (read by inc/component.php - see that
       # file's own header comment) is a build artifact, not checked into
-      # git, so it needs generating here same as any other CI job that
-      # needs dist/ content - see scripts/generate-component-manifest.mjs.
+      # git - see scripts/generate-component-manifest.mjs.
       - name: Set up Node.js and pnpm
         uses: ./.github/actions/setup-node-pnpm
 
       - name: Generate component manifest
         run: pnpm run manifest:generate
 
-      - name: Check out pinned DokuWiki ${{ env.DOKUWIKI_REF }}
+      - name: Install the plugin into pinned DokuWiki ${{ env.DOKUWIKI_REF }}
         run: |
-          set -euo pipefail
-
-          git clone --depth 1 --branch "$DOKUWIKI_REF" \
-            https://github.com/dokuwiki/dokuwiki.git "$DOKUWIKI_DIR"
-
-          test "$(git -C "$DOKUWIKI_DIR" rev-parse HEAD)" = "$DOKUWIKI_SHA"
+          mkdir -p "$DOKUWIKI_DIR"
+          curl -fsSL --retry 3 \
+            "https://github.com/dokuwiki/dokuwiki/archive/${DOKUWIKI_SHA}.tar.gz" \
+            | tar -xz --strip-components=1 -C "$DOKUWIKI_DIR"
 
           # Install the complete plugin tree, preserving the same structure
           # packaged for releases. In particular, the generated manifest must
@@ -303,7 +309,7 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -311,7 +317,7 @@ jobs:
       - name: Generate advisory Changesets status
         id: changesets_status
         continue-on-error: true
-        uses: changesets/action/pr-status@v2
+        uses: changesets/action/pr-status@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
 
       - name: Write Changesets status to the job summary
         if: always()
@@ -374,13 +380,16 @@ jobs:
       actions: read
 
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
+      # Only the release notes source is needed here.
+      - name: Check out CHANGELOG.md
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          sparse-checkout: CHANGELOG.md
+          sparse-checkout-cone-mode: false
 
       - name: Download release package
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-package-${{ github.ref_name }}
           path: release-package
@@ -429,6 +438,7 @@ jobs:
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
 
@@ -437,13 +447,11 @@ jobs:
           checksum="${archive}.sha256"
 
           # Make rerunning a successful tag workflow harmless.
-          if gh release view "$tag" \
-            --repo "$GITHUB_REPOSITORY" \
+          if is_draft="$(gh release view "$tag" \
             --json isDraft \
-            --jq '.isDraft' \
-            > /tmp/release-draft 2>/dev/null
+            --jq '.isDraft' 2>/dev/null)"
           then
-            if [ "$(cat /tmp/release-draft)" = "false" ]; then
+            if [ "$is_draft" = "false" ]; then
               echo "Release $tag is already published."
               exit 0
             fi
@@ -451,7 +459,6 @@ jobs:
             # Create a draft first. Assets are attached before publication,
             # which is required for repositories using immutable releases.
             gh release create "$tag" \
-              --repo "$GITHUB_REPOSITORY" \
               --verify-tag \
               --title "$tag" \
               --notes-file release-notes.md \
@@ -461,10 +468,8 @@ jobs:
           gh release upload "$tag" \
             "$archive" \
             "$checksum" \
-            --repo "$GITHUB_REPOSITORY" \
             --clobber
 
           gh release edit "$tag" \
-            --repo "$GITHUB_REPOSITORY" \
             --draft=false \
             --latest

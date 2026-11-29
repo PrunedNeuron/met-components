@@ -1,5 +1,11 @@
 version: 2
 
+# Both ecosystems update weekly, grouped into one pull request each, and
+# only to releases at least a week old (a supply-chain safety margin).
+#
+# The PHP images (docker/compose.yaml and CI's `php` job container) are
+# deliberately not managed here: they pin the exact PHP release
+# production runs and are bumped together, by hand.
 updates:
   - package-ecosystem: npm
     directory: /
@@ -8,17 +14,19 @@ updates:
       day: monday
       time: "06:00"
       timezone: Europe/Berlin
-
+    cooldown:
+      default-days: 7
     groups:
       npm:
         patterns:
           - "*"
-
     commit-message:
       prefix: "chore(deps)"
 
   - package-ecosystem: github-actions
-    # The workflows and the local composite actions they use.
+    # The workflows and the local composite actions they use. Actions are
+    # pinned to commit SHAs; Dependabot updates the SHA and its version
+    # comment together.
     directories:
       - /
       - /.github/actions/*
@@ -27,11 +35,11 @@ updates:
       day: monday
       time: "06:00"
       timezone: Europe/Berlin
-
+    cooldown:
+      default-days: 7
     groups:
       github-actions:
         patterns:
           - "*"
-
     commit-message:
       prefix: "chore(deps)"

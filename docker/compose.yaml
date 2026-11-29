@@ -3,6 +3,8 @@
 # and templates.
 #
 # Key features:
+# - The exact PHP build CI tests with (php:8.4.28; CI's `php` job runs in
+#   php:8.4.28-cli and fails if this image tag disagrees - bump both).
 # - Full Apache and .htaccess support (unlike `php -S`).
 # - Dynamic UID/GID alignment prevents host-file ownership mutation.
 # - Ensures required DokuWiki runtime directories exist and are writable.
@@ -10,10 +12,11 @@
 # - Requires no rsync or copying into the selected site's plugin directory.
 # - Patches Bootstrap3 in the selected local site on boot.
 #
-# SITE_PATH selects the complete local DokuWiki site.
-# It defaults to SPP2115. Relative paths resolve from this docker/ directory.
+# SITE_PATH selects the complete local DokuWiki site (DokuWiki "Mort",
+# which requires PHP 8.2+). It defaults to SPP2115. Relative paths resolve
+# from this docker/ directory.
 #
-# Examples:
+# Examples (run from this docker/ directory):
 #   SPP2115:
 #     SITE_PATH=../../spp2115/site \
 #     HOST_UID=$(id -u) \
@@ -26,6 +29,9 @@
 #     HOST_GID=$(id -g) \
 #     docker compose up
 #
+# Optional variables: PORT (8080), PHP_MEMORY_LIMIT (256M),
+# PHP_UPLOAD_LIMIT (64M), DEBUG_MODE (false).
+#
 # The plugin mount deliberately uses this repository's
 # ../dokuwiki-plugin/metcomponents directory. Because it is a more specific
 # nested mount than /var/www/html, it hides SITE_PATH's own plugin copy inside
@@ -36,8 +42,9 @@
 
 services:
   dokuwiki:
-    image: php:7.4.33-apache
+    image: php:8.4.28-apache
     init: true
+    restart: unless-stopped
 
     ports:
       - "${PORT:-8080}:80"
@@ -45,10 +52,6 @@ services:
     environment:
       HOST_UID: ${HOST_UID:-1000}
       HOST_GID: ${HOST_GID:-1000}
-
-      APACHE_RUN_USER: www-data
-      APACHE_RUN_GROUP: www-data
-
       PHP_MEMORY_LIMIT: ${PHP_MEMORY_LIMIT:-256M}
       PHP_UPLOAD_LIMIT: ${PHP_UPLOAD_LIMIT:-64M}
 
@@ -65,19 +68,18 @@ services:
       # Local Apache configuration for DokuWiki.
       - ./apache-dokuwiki.conf:/etc/apache2/conf-enabled/dokuwiki.conf:ro
 
-    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
 
     logging:
       driver: json-file
       options:
         max-size: "10m"
         max-file: "3"
-
-    healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://localhost/"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
 
     command:
       - bash
@@ -94,23 +96,9 @@ services:
 
         echo "[INFO] Ensuring DokuWiki runtime directories exist..."
 
-        install \
-          -d \
-          -o www-data \
-          -g www-data \
-          -m 0775 \
+        install -d -o www-data -g www-data -m 0775 \
           /var/www/html/data \
-          /var/www/html/data/attic \
-          /var/www/html/data/cache \
-          /var/www/html/data/index \
-          /var/www/html/data/log \
-          /var/www/html/data/locks \
-          /var/www/html/data/media \
-          /var/www/html/data/media_attic \
-          /var/www/html/data/media_meta \
-          /var/www/html/data/meta \
-          /var/www/html/data/pages \
-          /var/www/html/data/tmp
+          /var/www/html/data/{attic,cache,index,log,locks,media,media_attic,media_meta,meta,pages,tmp}
 
         echo "[INFO] Applying PHP limits (memory: $$PHP_MEMORY_LIMIT, uploads: $$PHP_UPLOAD_LIMIT)..."
 
