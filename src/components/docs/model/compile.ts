@@ -1079,15 +1079,21 @@ function referenceFallback(attrs: Record<string, string>): HNode[] {
     ]);
   }
   if (parts.length === 0) return [];
-  return [
-    el(
-      "p",
-      [],
-      parts.flatMap((part, index) =>
-        index === 0 ? part : [txt(", "), ...part],
-      ),
-    ),
-  ];
+  // One text node per run of text, as an HTML parser builds it from the
+  // server's string - separate adjacent nodes would print as separate JSX
+  // children in the React tab and render a different DOM.
+  const children: HNode[] = [];
+  for (const node of parts.flatMap((part, index) =>
+    index === 0 ? part : [txt(", "), ...part],
+  )) {
+    const last = children[children.length - 1];
+    if (node.type === "text" && last?.type === "text") {
+      children[children.length - 1] = txt(last.value + node.value);
+    } else {
+      children.push(node);
+    }
+  }
+  return [el("p", [], children)];
 }
 
 /** PHP rawurlencode(): RFC 3986 - also escapes !'()* (encodeURIComponent keeps them). */

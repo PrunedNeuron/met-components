@@ -26,23 +26,23 @@ export const citeContract = defineComponentContract<CiteProps>()({
       description:
         'Generated citation grammar: `parenthetical` (Frech et al., 2017); `narrative` Frech et al. (2017); `bare` Frech et al., 2017 (inside your own parentheses); `author` Frech et al.; `year` (2017), when the sentence already names the author. With a numeric bibliography (`citation-style="numeric"`) the item is its number: [1], or "Frech et al. [1]" when narrative.',
     },
-    prefix: {
-      attribute: "prefix",
+    prenote: {
+      attribute: "prenote",
       kind: "string",
       configurableDefault: false,
       inheritable: false,
       security: "plain-text",
       description:
-        'Text before the cited items, inside the brackets: `prefix="see"` gives (see Frech et al., 2017).',
+        "Text before the cited items, inside the brackets - biblatex's pre-note: `prenote=\"see\"` gives (see Frech et al., 2017). (Not `prefix`: that name is taken by the DOM's read-only `Element.prefix` and by RDFa.)",
     },
-    suffix: {
-      attribute: "suffix",
+    postnote: {
+      attribute: "postnote",
       kind: "string",
       configurableDefault: false,
       inheritable: false,
       security: "plain-text",
       description:
-        'A locator or note after the cited items, inside the brackets: `suffix="p. 12"` gives (Frech et al., 2017, p. 12). Joined with a comma unless it starts with punctuation itself.',
+        'A locator or note after the cited items, inside the brackets - biblatex\'s post-note: `postnote="p. 12"` gives (Frech et al., 2017, p. 12). Joined with a comma unless it starts with punctuation itself.',
     },
     collapse: {
       attribute: "collapse",

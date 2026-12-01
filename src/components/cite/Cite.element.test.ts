@@ -321,9 +321,9 @@ describe("<met-cite> multi-reference and styles", () => {
     );
   });
 
-  it("adds prefix and locator inside the brackets", async () => {
+  it("adds a pre-note and a locator inside the brackets", async () => {
     bib();
-    const el = citation({ ref: "g14", prefix: "see", suffix: "p. 12" });
+    const el = citation({ ref: "g14", prenote: "see", postnote: "p. 12" });
     await waitFor(() => expect(text(el)).toBe("(see Grabowski, 2014, p. 12)"));
   });
 
@@ -352,5 +352,27 @@ describe("<met-cite> multi-reference and styles", () => {
     const el = citation({ ref: "nope" });
     await waitFor(() => expect(el).toHaveAttribute("data-unresolved"));
     expect(text(el)).toBe("(nope)");
+  });
+});
+
+describe("<met-cite> superscript narrative", () => {
+  it("keeps the author on the line and raises only the number", async () => {
+    const bibliography = document.createElement("met-bibliography");
+    bibliography.setAttribute("citation-style", "superscript");
+    const ref = document.createElement("met-reference");
+    ref.id = "sup-ref";
+    ref.setAttribute("authors", "Frech, M.; Hagen, M.; Mammen, T.");
+    ref.setAttribute("year", "2017");
+    ref.textContent = "Frech 2017";
+    bibliography.append(ref);
+    document.body.append(bibliography);
+    mounted.push(bibliography);
+    const el = citation({ ref: "sup-ref", mode: "narrative" });
+    await waitFor(() =>
+      expect(el.shadowRoot?.querySelector("sup a")?.textContent).toBe("1"),
+    );
+    expect(
+      el.shadowRoot?.querySelector("sup")?.previousSibling?.textContent,
+    ).toBe("Frech et al.");
   });
 });

@@ -117,9 +117,14 @@ export type CitationMode =
 export type CitationStyle = "author-year" | "numeric" | "superscript";
 
 /** One piece of a rendered citation: plain punctuation, or a linked item. */
-export type CitationPart =
+export type CitationPart = (
   | { kind: "text"; value: string }
-  | { kind: "link"; value: string; target: string };
+  | { kind: "link"; value: string; target: string }
+) & {
+  /** Part of a superscript number group (`citation-style="superscript"`):
+   * rendered raised, while a narrative citation's author stays on the line. */
+  superscript?: true;
+};
 
 export type CitationOptions = {
   mode?: CitationMode;
@@ -173,7 +178,23 @@ function interleave(
   );
 }
 
-type AuthorGroup = { author: string | undefined; items: ReferenceMetadata[] };
+type AuthorGroup = {
+  author: string | undefined;
+  /** Who the authors are, not how they are abbreviated: "Smith et al." can
+   * stand for different teams, which must never be merged into one group. */
+  identity: string | undefined;
+  items: ReferenceMetadata[];
+};
+
+function authorIdentity(metadata: ReferenceMetadata): string | undefined {
+  const authors = splitAuthors(metadata.authors);
+  if (authors.length > 0) {
+    return authors
+      .map((name) => name.replace(/\s+/g, " ").toLowerCase())
+      .join(";");
+  }
+  return citationAuthor(metadata);
+}
 
 /**
  * CSL "year" collapsing: items by the same author are pulled together at
@@ -186,12 +207,15 @@ function groupByAuthor(
   const groups: AuthorGroup[] = [];
   for (const metadata of references) {
     const author = citationAuthor(metadata);
+    const identity = authorIdentity(metadata);
     const existing =
-      collapse && author
-        ? groups.find((group) => group.author === author)
+      collapse && author && identity
+        ? groups.find(
+            (group) => group.author === author && group.identity === identity,
+          )
         : undefined;
     if (existing) existing.items.push(metadata);
-    else groups.push({ author, items: [metadata] });
+    else groups.push({ author, identity, items: [metadata] });
   }
   return groups;
 }
@@ -231,7 +255,11 @@ function authorYearParts(
         const first = group.items[0];
         const isLast = index === groups.length - 1;
         if (!group.author || !first) {
-          return group.items.map((item) => link(item.id, item.id));
+          // No author metadata: the year (with its suffix) still reads
+          // better than an internal id, as in the other modes.
+          return group.items.map((item) =>
+            link(yearLabel(item) ?? item.id, item.id),
+          );
         }
         if (!group.items.some((item) => yearLabel(item))) {
           return [link(group.author, first.id)];
@@ -335,11 +363,11 @@ function numericParts(
   const mode = options.mode ?? "parenthetical";
   const superscript = options.style === "superscript";
   const [open, close] = superscript ? ["", ""] : ["[", "]"];
-  const numbers = [
+  const numbers: CitationPart[] = [
     text(`${open}${prefixText(options.prefix)}`),
     ...numericItems(references, options),
     text(`${suffixText(options.suffix)}${close}`),
-  ];
+  ].map((part) => (superscript ? { ...part, superscript: true } : part));
   if (mode === "author") {
     return proseJoin(
       groupByAuthor(references, true).map((group) => [
@@ -366,7 +394,9 @@ function normalizeParts(parts: CitationPart[]): CitationPart[] {
     if (part.kind === "text") {
       if (!part.value) continue;
       const last = out[out.length - 1];
-      if (last?.kind === "text") {
+      // Never merge across a superscript boundary: "Frech et al." stays
+      // on the line, the number group is raised.
+      if (last?.kind === "text" && last.superscript === part.superscript) {
         last.value += part.value;
         continue;
       }
@@ -396,7 +426,10 @@ export function buildCitationParts(
       : authorYearParts(references, options);
   const parts = normalizeParts(raw);
   const first = references[0];
-  if (references.length === 1 && first) {
+  const mixed =
+    parts.some((part) => part.superscript) &&
+    parts.some((part) => !part.superscript);
+  if (references.length === 1 && first && !mixed) {
     return [link(citationPartsText(parts), first.id)];
   }
   return parts;

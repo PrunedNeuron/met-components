@@ -825,13 +825,13 @@ export interface MetCiteAttributes {
    */
   "mode"?: "parenthetical" | "narrative" | "bare" | "author" | "year";
   /**
-   * Text before the cited items, inside the brackets: `prefix="see"` gives (see Frech et al., 2017).
+   * Text before the cited items, inside the brackets - biblatex's pre-note: `prenote="see"` gives (see Frech et al., 2017). (Not `prefix`: that name is taken by the DOM's read-only `Element.prefix` and by RDFa.)
    */
-  "prefix"?: string;
+  "prenote"?: string;
   /**
-   * A locator or note after the cited items, inside the brackets: `suffix="p. 12"` gives (Frech et al., 2017, p. 12). Joined with a comma unless it starts with punctuation itself.
+   * A locator or note after the cited items, inside the brackets - biblatex's post-note: `postnote="p. 12"` gives (Frech et al., 2017, p. 12). Joined with a comma unless it starts with punctuation itself.
    */
-  "suffix"?: string;
+  "postnote"?: string;
   /**
    * For several references: `auto` (default) groups the years of one author - (Grabowski, 2014, 2015) - and compresses number runs - [1–3, 5] - as journals do; `none` lists every item in full, in the authored order.
    */

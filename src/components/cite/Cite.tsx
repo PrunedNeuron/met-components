@@ -33,9 +33,9 @@ export type CiteProps = {
   /** Exact visible label. Wins over generated formatting. */
   text?: string;
   /** Text before the cited items, e.g. "see" or "e.g.,". */
-  prefix?: string;
+  prenote?: string;
   /** Locator or note after them, e.g. "p. 12" or "Fig. 3". */
-  suffix?: string;
+  postnote?: string;
   /** Groups same-author years and compresses number ranges (`auto`), or lists every item (`none`). */
   collapse?: "auto" | "none";
   /** Enables the read-only bibliographic hover/focus preview. */
@@ -52,8 +52,8 @@ export function Cite({
   ref: rawRef,
   mode = "parenthetical",
   text,
-  prefix,
-  suffix,
+  prenote,
+  postnote,
   collapse = "auto",
   preview = true,
   smooth = true,
@@ -95,8 +95,8 @@ export function Cite({
     mode,
     style,
     collapse: collapse !== "none",
-    prefix: prefix?.trim() || undefined,
-    suffix: suffix?.trim() || undefined,
+    prefix: prenote?.trim() || undefined,
+    suffix: postnote?.trim() || undefined,
     numberOf: (id) => {
       const element = getReferenceElement(id);
       return element ? referenceNumber(element) : undefined;
@@ -157,21 +157,32 @@ export function Cite({
   );
 
   // An authored `text` is one link to the first reference, as before.
-  const content =
-    text !== undefined
-      ? renderLink(firstId, text)
-      : parts.map((part, index) =>
-          part.kind === "link"
-            ? renderLink(part.target, part.value, index)
-            : part.value,
-        );
+  if (text !== undefined) return renderLink(firstId, text);
 
-  return style === "superscript" &&
-    mode !== "narrative" &&
-    mode !== "author" ? (
-    <sup className="met-cite__sup">{content}</sup>
-  ) : (
-    content
+  // Superscript citations raise only their number group: a narrative
+  // citation keeps its author on the line ("Frech et al.¹").
+  const runs: Array<{ superscript: boolean; parts: CitationPart[] }> = [];
+  for (const part of parts) {
+    const superscript = Boolean(part.superscript);
+    const last = runs[runs.length - 1];
+    if (last && last.superscript === superscript) last.parts.push(part);
+    else runs.push({ superscript, parts: [part] });
+  }
+  let key = 0;
+  const renderPart = (part: CitationPart) => {
+    key += 1;
+    return part.kind === "link"
+      ? renderLink(part.target, part.value, key)
+      : part.value;
+  };
+  return runs.map((run) =>
+    run.superscript ? (
+      <sup key={`sup-${key}`} className="met-cite__sup">
+        {run.parts.map(renderPart)}
+      </sup>
+    ) : (
+      run.parts.map(renderPart)
+    ),
   );
 }
 

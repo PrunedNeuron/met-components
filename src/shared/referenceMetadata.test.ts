@@ -284,3 +284,53 @@ describe("doiUrl", () => {
     );
   });
 });
+
+describe("review fixes", () => {
+  it("never merges different author teams that abbreviate alike", () => {
+    const a = {
+      id: "a",
+      authors: "Smith, A.; Jones, B.; Lee, C.",
+      year: "2020",
+    };
+    const b = {
+      id: "b",
+      authors: "Smith, D.; Brown, E.; White, F.",
+      year: "2021",
+    };
+    const c = {
+      id: "c",
+      authors: "Smith, A.; Jones, B.; Lee, C.",
+      year: "2022",
+    };
+    expect(formatCitation([a, b, c], "parenthetical")).toBe(
+      "(Smith et al., 2020, 2022; Smith et al., 2021)",
+    );
+  });
+
+  it("keeps the year when a narrative citation has no author metadata", () => {
+    expect(
+      formatCitation(
+        [{ id: "report-2024", year: "2024", yearSuffix: "b" }],
+        "narrative",
+      ),
+    ).toBe("2024b");
+  });
+
+  it("raises only the numbers of a narrative superscript citation", () => {
+    const parts = buildCitationParts([{ ...frech, id: "a" }], {
+      mode: "narrative",
+      style: "superscript",
+      prefix: "see",
+      numberOf: () => 1,
+    });
+    expect(
+      parts.filter((part) => !part.superscript).map((p) => p.value),
+    ).toEqual(["Frech et al."]);
+    expect(
+      parts
+        .filter((part) => part.superscript)
+        .map((p) => p.value)
+        .join(""),
+    ).toBe("see 1");
+  });
+});

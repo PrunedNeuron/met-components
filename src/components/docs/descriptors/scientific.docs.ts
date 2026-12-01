@@ -215,8 +215,8 @@ ${GRABOWSKI}
       id: "locators",
       title: "Prefixes, locators and author-only forms",
       description:
-        '`prefix` and `suffix` go inside the brackets (as in Pandoc/CSL); `mode="author"` and `mode="year"` split a citation around your own sentence.',
-      markup: `Calibration drifts are small <met cite ref="frech-2017" prefix="see" suffix="Fig. 3">. <met cite ref="frech-2017" mode="author"> monitored the calibration for several years <met cite ref="frech-2017" mode="year">.
+        '`prenote` and `postnote` go inside the brackets (biblatex\'s pre- and post-notes); `mode="author"` and `mode="year"` split a citation around your own sentence.',
+      markup: `Calibration drifts are small <met cite ref="frech-2017" prenote="see" postnote="Fig. 3">. <met cite ref="frech-2017" mode="author"> monitored the calibration for several years <met cite ref="frech-2017" mode="year">.
 
 <met bibliography label="References" variant="plain">
 ${FRECH}

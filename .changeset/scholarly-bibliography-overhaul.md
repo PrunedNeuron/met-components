@@ -29,8 +29,8 @@ Bibliography, references, citations and cross-references overhaul.
   the section has the `doc-bibliography` role, every variant adapts to its
   own width, and without JavaScript every variant reads as a plain list.
 - **Cite:** several references in one citation (`ref="a b c"`, grouped by
-  author, each item its own link), `mode="author"`/`"year"`, `prefix`,
-  `suffix` and `collapse`; numeric citations with compressed ranges;
+  author, each item its own link), `mode="author"`/`"year"`, `prenote`,
+  `postnote` and `collapse`; numeric citations with compressed ranges;
   `author-short` is derived from `authors` when omitted.
 - **Xref:** short forms for Figure(s), Equation(s) and Section(s); heading
   targets are labelled with their text.
