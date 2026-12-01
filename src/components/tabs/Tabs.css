@@ -929,6 +929,25 @@
 .met-tabs__bar {
   display: contents;
 }
+/* ...except that with no box of its own, the absolutely positioned edge
+   controls resolved against `.met-tabs__wrapper` - the strip PLUS every
+   panel - so whenever a non-sticky strip overflowed (a narrow window, or
+   many tabs) the "scroll forward" chevron was centered on the whole
+   component and painted in the middle of the panel's text, far below the
+   strip it controls. Giving the bar its own positioned box anchors the
+   controls to the strip itself. Horizontal: the wrapper is plain block
+   flow and the bar simply wraps the block scroller, so layout is
+   unchanged. Vertical: the bar takes over the scroller's role as the
+   side column's flex item, exactly as the sticky variant below already
+   does. */
+.met-tabs__wrapper:not([data-sticky]) .met-tabs__bar {
+  display: block;
+  position: relative;
+}
+.met-tabs__wrapper:not([data-sticky])[data-orientation="vertical"] .met-tabs__bar {
+  flex: 0 0 auto;
+  max-block-size: 100%;
+}
 /* With `sticky` it is the one sticky box: the controls are absolutely
    positioned against it, so they stick with the strip and paint above
    its backdrop (they come later in the bar, at z-index 1, over a
