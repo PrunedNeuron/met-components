@@ -78,6 +78,7 @@ class action_plugin_metcomponents extends ActionPlugin
         if (($event->data[0] ?? null) !== 'xhtml' || !is_string($event->data[1] ?? null)) {
             return;
         }
+        require_once __DIR__ . '/inc/component.php';
         $event->data[1] = metcomponents_component_manifest::prioritizeFirstImage($event->data[1]);
     }
 
@@ -98,10 +99,10 @@ class action_plugin_metcomponents extends ActionPlugin
             return;
         }
         $title = (string) (p_get_metadata($ID, 'title') ?? '');
-        $description = trim((string) (p_get_metadata($ID, 'description abstract') ?? ''));
-        if (mb_strlen($description) > 300) {
-            $description = rtrim(mb_substr($description, 0, 297)) . '...';
-        }
+        $description = metcomponents_component_manifest::metaDescription(
+            (string) (p_get_metadata($ID, 'description abstract') ?? ''),
+            300,
+        );
         $origin = preg_match('#^(https?://[^/]+)#i', DOKU_URL, $m) === 1 ? $m[1] : '';
         $absolute = static function (string $src) use ($origin): ?string {
             if (preg_match('#^https?://#i', $src) === 1) {
@@ -160,6 +161,10 @@ class action_plugin_metcomponents extends ActionPlugin
 
     public function injectAssets(Event $event): void
     {
+        // A cached page view renders no syntax at all, so nothing else may
+        // have loaded the shared helper class (and its PHP 7.4 polyfills)
+        // that the head entries below use.
+        require_once __DIR__ . '/inc/component.php';
         $this->injectStylesheets($event);
         $this->injectMetaDescription($event);
         $this->injectStructuredData($event);

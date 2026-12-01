@@ -184,4 +184,21 @@ test.describe("project sections", () => {
         .evaluate((el) => getComputedStyle(el).textAlign),
     ).toBe("start");
   });
+
+  test("a centered header stays centered inside a justified project", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/project-production-migrated.html");
+    const header = page.locator("met-project-header");
+    await header.evaluate((el) => {
+      el.closest("met-project")?.setAttribute("justify", "true");
+      el.setAttribute("align", "center");
+    });
+    expect(
+      await header
+        .locator("h2")
+        .evaluate((el) => getComputedStyle(el).textAlign),
+    ).toBe("center");
+  });
 });

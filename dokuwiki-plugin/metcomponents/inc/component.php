@@ -26,6 +26,11 @@ if (!function_exists('str_ends_with')) {
         return $needle === '' || substr((string)$haystack, -strlen($needle)) === $needle;
     }
 }
+if (!function_exists('str_contains')) {
+    function str_contains($haystack, $needle) {
+        return $needle === '' || strpos((string)$haystack, (string)$needle) !== false;
+    }
+}
 
 /**
  * Shared parsing/security/manifest logic for every met-components DokuWiki
@@ -1215,18 +1220,24 @@ final class metcomponents_component_manifest
 
     /**
      * A page abstract as a search-result description: whitespace collapsed,
-     * and cut at a word boundary to about 160 characters (what search
-     * engines show) with an ellipsis.
+     * and cut at a word boundary to about `$limit` characters (160: what
+     * search engines show) with an ellipsis. UTF-8 safe through DokuWiki's
+     * own PhpString (the mbstring extension is not a DokuWiki requirement).
      */
-    public static function metaDescription(string $abstract): string
+    public static function metaDescription(string $abstract, int $limit = 160): string
     {
         $text = trim(preg_replace('/\s+/u', ' ', $abstract) ?? '');
-        if (mb_strlen($text) <= 160) {
+        if (\dokuwiki\Utf8\PhpString::strlen($text) <= $limit) {
             return $text;
         }
-        $cut = mb_substr($text, 0, 157);
-        $space = mb_strrpos($cut, ' ');
-        return rtrim($space !== false && $space > 100 ? mb_substr($cut, 0, $space) : $cut, " ,;:.") . '…';
+        $cut = (string) \dokuwiki\Utf8\PhpString::substr($text, 0, $limit - 3);
+        // A space is a single ASCII byte in UTF-8, so a byte offset is a
+        // safe place to cut.
+        $space = strrpos($cut, ' ');
+        if ($space !== false && $space > strlen($cut) * 0.6) {
+            $cut = substr($cut, 0, $space);
+        }
+        return rtrim($cut, " ,;:.") . '…';
     }
 
     /** Upper bound on recorded figures/references per page (structured data). */

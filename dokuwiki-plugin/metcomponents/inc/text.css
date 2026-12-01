@@ -137,10 +137,12 @@ met-project-body[justify]:not([justify="false"], [wrap]) {
   text-wrap: pretty;
 }
 /* A project's own header and reference regions are never justified,
-   whatever the project itself asks for (a declaration on the element
-   itself always beats an inherited value, at any specificity - and a
-   low-specificity one here keeps `<met-project-header align="center">`,
-   in project.css, winning). */
+   whatever the project itself asks for: they set their own alignment on
+   themselves (a declaration on the element beats an inherited value at
+   any specificity, and staying low-specificity here lets
+   `<met-project-header align="center">` in project.css win), and their
+   headings and lists simply inherit it - the prose-only reset below
+   skips everything inside them, so a centered header stays centered. */
 met-project-header,
 met-project-references {
   text-align: start;
@@ -177,7 +179,7 @@ met-project-references {
     wiki-math,
     met-bibliography,
     met-reference
-  ) {
+  ):not(met-project-header *, met-project-references *) {
   text-align: start;
 }
 
