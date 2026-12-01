@@ -29,6 +29,14 @@
   transition: color var(--met-duration-fast) var(--met-easing-standard), background var(--met-duration-fast) var(--met-easing-standard), text-decoration-color var(--met-duration-fast) var(--met-easing-standard);
 }
 
+/* citation-style="superscript": the numbers sit as a compact superscript
+   that never stretches the line it is in. */
+.met-cite__sup {
+  font-size: 0.75em;
+  line-height: 0;
+  vertical-align: super;
+}
+
 .met-scholar-link:focus-visible {
   color: var(--met-scholar-accent);
   background: color-mix(in srgb, var(--met-scholar-accent) 5%, transparent);

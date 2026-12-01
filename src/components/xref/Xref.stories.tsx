@@ -17,3 +17,4 @@ type Story = StoryObj<typeof meta>;
 
 export const FigureReference: Story = exampleStory("xref", "figure-ref");
 export const CustomText: Story = exampleStory("xref", "custom-text");
+export const SectionReference: Story = exampleStory("xref", "heading");

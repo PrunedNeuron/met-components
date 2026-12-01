@@ -1,6 +1,7 @@
 import { waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import "./Bibliography.element";
+import "../reference/Reference.element";
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -80,5 +81,110 @@ describe("<met-bibliography> settings writes", () => {
     expect(
       changed.filter((n) => n.startsWith("data-met-bibliography")),
     ).toEqual(["data-met-bibliography-density"]);
+  });
+});
+
+describe("<met-bibliography> layout and spacing props", () => {
+  const mountWith = (attrs: Record<string, string>, refs = 2) => {
+    const el = document.createElement("met-bibliography");
+    for (const [name, value] of Object.entries(attrs)) {
+      el.setAttribute(name, value);
+    }
+    for (let i = 0; i < refs; i += 1) {
+      const reference = document.createElement("met-reference");
+      reference.id = `r${i}`;
+      reference.setAttribute("authors", "Frech, M.; Hagen, M.; Mammen, T.");
+      reference.setAttribute("year", "2017");
+      reference.setAttribute("doi", "10.1175/JTECH-D-16-0076.1");
+      reference.innerHTML = "<p>Frech, M., 2017: Monitoring.</p>";
+      el.append(reference);
+    }
+    document.body.append(el);
+    return el;
+  };
+  const section = (el: HTMLElement) =>
+    el.shadowRoot?.querySelector<HTMLElement>(".met-bibliography");
+  const entry = (el: HTMLElement, i = 0) =>
+    el.children[i]?.shadowRoot?.querySelector<HTMLElement>(".met-reference");
+
+  it("writes preset and exact spacing values as custom properties", async () => {
+    const el = mountWith({
+      gap: "sm",
+      padding: "6",
+      indent: "2.5rem",
+      size: "md",
+      leading: "1.45",
+      inset: "clamp(4px, 2cqi, 12px)",
+    });
+    await waitFor(() => expect(section(el)).toBeTruthy());
+    const style = section(el)?.style;
+    expect(style?.getPropertyValue("--met-bibliography-gap")).toBe("0.5em");
+    expect(style?.getPropertyValue("--met-bibliography-padding")).toBe("6px");
+    expect(style?.getPropertyValue("--met-bibliography-indent")).toBe("2.5rem");
+    expect(style?.getPropertyValue("--met-bibliography-size")).toBe("1em");
+    expect(style?.getPropertyValue("--met-bibliography-leading")).toBe("1.45");
+  });
+
+  it("ignores invalid values, keeping the variant's default", async () => {
+    const el = mountWith({ gap: "url(x)", padding: "-3px", size: "huge" });
+    await waitFor(() => expect(section(el)).toBeTruthy());
+    const style = section(el)?.style;
+    expect(style?.getPropertyValue("--met-bibliography-gap")).toBe("");
+    expect(style?.getPropertyValue("--met-bibliography-padding")).toBe("");
+    expect(style?.getPropertyValue("--met-bibliography-size")).toBe("");
+  });
+
+  it("legacy keeps bullets and hides actions by default, as before", async () => {
+    const el = mountWith({ variant: "legacy" });
+    await waitFor(() => expect(entry(el)).toBeTruthy());
+    expect(el.dataset.metBibliographyMarker).toBe("disc");
+    expect(entry(el)?.dataset.marker).toBe("disc");
+    expect(
+      el.children[0]?.shadowRoot?.querySelector(".met-reference__actions"),
+    ).toBeNull();
+    expect(el.shadowRoot?.querySelector("ul")).not.toBeNull();
+  });
+
+  it("legacy honors marker and actions=always", async () => {
+    const el = mountWith({
+      variant: "legacy",
+      marker: "number",
+      actions: "always",
+    });
+    await waitFor(() =>
+      expect(entry(el, 1)?.style.listStyleType).toBe('"2. "'),
+    );
+    expect(el.shadowRoot?.querySelector("ol")).not.toBeNull();
+    expect(
+      el.children[0]?.shadowRoot?.querySelector(".met-reference__actions"),
+    ).not.toBeNull();
+  });
+
+  it("numeric citation style marks entries [n]", async () => {
+    const el = mountWith({ "citation-style": "numeric" });
+    await waitFor(() =>
+      expect(
+        el.children[1]?.shadowRoot?.querySelector(".met-reference__marker")
+          ?.textContent,
+      ).toBe("[2]"),
+    );
+  });
+
+  it("gives repeated action buttons a per-entry accessible name", async () => {
+    const el = mountWith({});
+    await waitFor(() =>
+      expect(
+        el.children[0]?.shadowRoot?.querySelector(
+          'button[aria-label="Copy BibTeX for Frech et al., 2017"]',
+        ),
+      ).not.toBeNull(),
+    );
+  });
+
+  it("resolves dividers and columns onto the section", async () => {
+    const el = mountWith({ variant: "cards", columns: "2" });
+    await waitFor(() => expect(section(el)).toBeTruthy());
+    expect(section(el)?.dataset.dividers).toBe("none");
+    expect(section(el)?.dataset.columns).toBe("2");
   });
 });

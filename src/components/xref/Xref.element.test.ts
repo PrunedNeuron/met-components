@@ -67,6 +67,26 @@ describe("<met-xref>", () => {
     );
   });
 
+  it("labels heading targets with their text and shortens Section/Equation", async () => {
+    const heading = document.createElement("h3");
+    heading.id = "methods";
+    heading.textContent = "Section 3 Methods";
+    document.body.append(heading);
+    const element = xref("methods");
+    await waitFor(() =>
+      expect(element.shadowRoot?.querySelector("a")).toHaveTextContent(
+        "Section 3 Methods",
+      ),
+    );
+    element.setAttribute("format", "short");
+    await waitFor(() =>
+      expect(element.shadowRoot?.querySelector("a")).toHaveTextContent(
+        "Sect. 3 Methods",
+      ),
+    );
+    heading.remove();
+  });
+
   it("converts a rich-text figure title to plain text for the derived label and preview", async () => {
     const figure = document.createElement("met-figure");
     figure.id = "fig-rich-title";

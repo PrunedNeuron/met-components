@@ -816,14 +816,26 @@ export interface MetProjectReferencesAttributes {
  */
 export interface MetCiteAttributes {
   /**
-   * Stable id of the target met-reference.
+   * Id of the target `<met reference>` - or several, separated by spaces or commas (`ref="grabowski-2014 grabowski-2015 grabowski-morrison-2016"`), which renders one citation with every item linked to its own entry: (Grabowski, 2014, 2015; Grabowski and Morrison, 2016).
    * Written `Ref` in JSX: React reserves `ref` for itself; HTML attribute names are case-insensitive, so this sets `ref`.
    */
   "Ref"?: string;
   /**
-   * Generated inline citation form.
+   * Generated citation grammar: `parenthetical` (Frech et al., 2017); `narrative` Frech et al. (2017); `bare` Frech et al., 2017 (inside your own parentheses); `author` Frech et al.; `year` (2017), when the sentence already names the author. With a numeric bibliography (`citation-style="numeric"`) the item is its number: [1], or "Frech et al. [1]" when narrative.
    */
-  "mode"?: "parenthetical" | "narrative" | "bare";
+  "mode"?: "parenthetical" | "narrative" | "bare" | "author" | "year";
+  /**
+   * Text before the cited items, inside the brackets: `prefix="see"` gives (see Frech et al., 2017).
+   */
+  "prefix"?: string;
+  /**
+   * A locator or note after the cited items, inside the brackets: `suffix="p. 12"` gives (Frech et al., 2017, p. 12). Joined with a comma unless it starts with punctuation itself.
+   */
+  "suffix"?: string;
+  /**
+   * For several references: `auto` (default) groups the years of one author - (Grabowski, 2014, 2015) - and compresses number runs - [1–3, 5] - as journals do; `none` lists every item in full, in the authored order.
+   */
+  "collapse"?: "auto" | "none";
   /**
    * Exact visible citation label and robust pre-upgrade fallback.
    */
@@ -855,25 +867,65 @@ export interface MetBibliographyAttributes {
    */
   "label"?: string;
   /**
-   * Transparent rows, a subtly tinted section, or the compact legacy DokuWiki bullet-list look.
+   * `plain` - ruled rows with quiet numbers; `soft` - the same on a subtly tinted section; `legacy` - looks exactly like an ordinary DokuWiki bullet list (no rules, no actions by default); `hanging` - the classic journal reference list: unmarked entries with a hanging indent; `cards` - each entry on its own subtle card.
    */
-  "variant"?: "plain" | "soft" | "legacy";
+  "variant"?: "plain" | "soft" | "legacy" | "hanging" | "cards";
   /**
-   * Shows quiet ordinal numbers beside entries.
+   * How citations of these references read, as in CSL. `author-year` (default) - (Frech et al., 2017); `numeric` - [1], with ranges compressed ([1–3, 5]) and entries marked [1]; `superscript` - superscript numbers. Every `<met cite>` of these references follows it.
+   */
+  "citation-style"?: "author-year" | "numeric" | "superscript";
+  /**
+   * The marker beside each entry. `auto` (default) follows the variant and citation style: bullets for `legacy`, quiet numbers for `plain`/`soft`/`cards` (none with `numbered="false"`), none for `hanging`, [1] for `citation-style="numeric"`. `number` - 1, 2, 3; `bracket` - [1], [2]; `disc`/`circle`/`square`/`dash` - bullets.
+   */
+  "marker"?: "auto" | "none" | "disc" | "circle" | "square" | "dash" | "number" | "bracket";
+  /**
+   * Shows quiet ordinal numbers beside entries when `marker="auto"` (plain, soft and cards). `numbered="false"` is the same as `marker="none"` there; `legacy` keeps its bullets either way - use `marker` to change those.
    */
   "numbered"?: true | "true" | "false";
   /**
-   * Shows available DOI and copy/export actions automatically, or none.
+   * The DOI, copy-DOI, copy-BibTeX and citation-backlink actions under each entry. `auto` (default) - shown, except for the list-like `legacy` and `hanging` variants; `always` - shown for every variant; `hover` - revealed on hover or keyboard focus (always visible on touch screens); `none` - never.
    */
-  "actions"?: "auto" | "none";
+  "actions"?: "auto" | "always" | "hover" | "none";
   /**
    * Shows citation counts linking back to the first citation.
    */
   "backlinks"?: true | "true" | "false";
   /**
-   * Reference-row spacing density.
+   * Coarse spacing preset for the entries. `gap` and `padding` set exact values and win over it.
    */
   "density"?: "compact" | "comfortable";
+  /**
+   * Reference text size. `auto` (default) - a step smaller than the body text (0.92em), the usual convention for a reference list; inside `<met project-references>` (which already sets that size) it keeps the wrapper's size. Presets `xs` (0.8em), `sm` (0.92em), `md` (body size), `lg` (1.08em); or an exact value - a bare number is a multiple of the body size (`"0.9"`), or a CSS size (`"13px"`, `"0.85rem"`, `"90%"`).
+   */
+  "size"?: "auto" | "xs" | "sm" | "md" | "lg" | `${number}` | string;
+  /**
+   * Line height of the entries. Presets `tight` (1.4), `normal` (1.55), `relaxed` (1.7); or an exact unitless ratio (`"1.45"`) or length (`"1.3em"`). Default: 1.55, except `legacy`, which keeps the page's own line height like an ordinary list.
+   */
+  "leading"?: "tight" | "normal" | "relaxed" | `${number}` | string;
+  /**
+   * Space between consecutive entries. Presets `none`, `xs` (0.25em), `sm` (0.5em), `md` (0.75em), `lg` (1em), `xl` (1.5em); or an exact value - a bare number is pixels (`"6"`), or any CSS length (`"0.4em"`, `"1lh"`, `"clamp(4px, 1cqi, 12px)"`). Default: set by the variant and `density`.
+   */
+  "gap"?: "none" | "xs" | "sm" | "md" | "lg" | "xl" | `${number}` | string;
+  /**
+   * Inner padding of each entry (around its text and actions). Presets `none`, `xs` (0.25em), `sm` (0.5em), `md` (0.9em), `lg` (1.25em); or an exact value as for `gap`. Default: set by the variant and `density` (none for `legacy`/`hanging`).
+   */
+  "padding"?: "none" | "xs" | "sm" | "md" | "lg" | `${number}` | string;
+  /**
+   * Padding of the bibliography section itself - mostly useful with the tinted `soft` variant. Presets `none`, `sm` (0.5em), `md` (0.75em), `lg` (1.25em); or an exact value as for `gap`.
+   */
+  "inset"?: "none" | "sm" | "md" | "lg" | `${number}` | string;
+  /**
+   * Indent of the list. For `legacy` it is the marker indent (default 40px, the same as an ordinary DokuWiki list; inside `<met project-references>` it matches the wrapper's list indent); for `hanging` the hanging indent of wrapped lines (default 2em). Presets `none`, `sm` (1em), `md` (1.5em), `lg` (2.5em); or an exact value as for `gap`.
+   */
+  "indent"?: "auto" | "none" | "sm" | "md" | "lg" | `${number}` | string;
+  /**
+   * Rules between entries. `auto` (default) - thin solid rules for `plain` and `soft`, none for the other variants.
+   */
+  "dividers"?: "auto" | "none" | "solid" | "dashed";
+  /**
+   * `"2"` sets a long list in two columns (read down, then across) wherever the bibliography is wider than about 48rem; narrower containers and phones always get one column.
+   */
+  "columns"?: "1" | "2";
   /**
    * Renders label as a visible heading at this level, or not at all (the default) when the surrounding page already provides its own heading.
    */
@@ -959,7 +1011,7 @@ export interface MetXrefAttributes {
    */
   "text"?: string;
   /**
-   * The derived label's length - the full title, or a shortened form (e.g. "Figure 2" -> "Fig. 2").
+   * The derived label's length - the full title, or the short form journals use in running text: "Figure 2" -> "Fig. 2", "Figures" -> "Figs.", "Equation" -> "Eq.", "Section" -> "Sect." ("Table" is not abbreviated). Labels are derived from a figure's title or, for a heading target, the heading's own text.
    */
   "format"?: "full" | "short";
   /**

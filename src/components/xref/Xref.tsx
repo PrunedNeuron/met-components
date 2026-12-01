@@ -33,11 +33,31 @@ export type XrefProps = {
 
 const warnedMissingTargets = new Set<string>();
 
-/** Shortens a label only when it clearly begins with "Figure" - anything
- * else is returned unchanged rather than guessed at. */
+/** The short forms journals use in running text (Copernicus/AMS house
+ * style): Fig./Figs., Eq./Eqs., Sect./Sects.; "Table" is not abbreviated. */
+const SHORT_FORMS: ReadonlyArray<[RegExp, string]> = [
+  [/^Figures\s+/, "Figs. "],
+  [/^Figure\s+/, "Fig. "],
+  [/^Equations\s+/, "Eqs. "],
+  [/^Equation\s+/, "Eq. "],
+  [/^Sections\s+/, "Sects. "],
+  [/^Section\s+/, "Sect. "],
+];
+
+/** Shortens a label only when it clearly begins with one of those words -
+ * anything else is returned unchanged rather than guessed at. */
 function shortenLabel(label: string): string {
-  const match = /^Figure\s+(.+)$/.exec(label);
-  return match ? `Fig. ${match[1]}` : label;
+  for (const [pattern, short] of SHORT_FORMS) {
+    if (pattern.test(label)) return label.replace(pattern, short);
+  }
+  return label;
+}
+
+/** A heading target is labelled with its own text (DokuWiki gives every
+ * section heading an id, so `<met xref target="results">` just works). */
+function headingText(target: Element | null): string | undefined {
+  if (!target || !/^h[1-6]$/.test(target.localName)) return undefined;
+  return target.textContent?.replace(/\s+/g, " ").trim() || undefined;
 }
 
 export function Xref({
@@ -80,7 +100,7 @@ export function Xref({
       : plainCaption;
   const source = descriptor?.src || figure?.getAttribute("src") || undefined;
   const image = source && isSafeUrl(source, true) ? source : undefined;
-  const derivedLabel = title || targetId;
+  const derivedLabel = title || headingText(target) || targetId;
   const label =
     text ||
     (format === "short" && derivedLabel

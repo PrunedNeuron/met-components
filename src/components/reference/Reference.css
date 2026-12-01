@@ -10,84 +10,166 @@
   --met-reference-highlight: color-mix(in srgb, var(--met-reference-accent) 13%, transparent);
 }
 
+/* Spacing comes from the owning bibliography's custom properties
+   (Bibliography.css), which inherit into this shadow root through the flat
+   tree; the fallbacks are the standalone look. */
 .met-reference {
-  display: grid;
-  grid-template-columns: minmax(1.5rem, auto) minmax(0, 1fr);
-  gap: 0.7rem;
-  padding: 0.9rem 0.75rem;
-  border-radius: var(--met-radius-sm);
-  transition: background var(--met-duration-fast) var(--met-easing-standard);
-}
-
-.met-reference[data-density="comfortable"] {
-  padding-block: 1.15rem;
-}
-
-.met-reference[data-numbered="false"] {
   display: block;
+  padding: var(--met-bibliography-entry-padding, 0.9em 0.75em);
+  border-radius: var(--met-radius-sm);
+  transition: background-color var(--met-duration-fast) var(--met-easing-standard),
+    border-color var(--met-duration-fast) var(--met-easing-standard);
+}
+
+/* A marker column (numbers, brackets or bullets) for the grid variants. */
+.met-reference[data-has-marker="true"] {
+  display: grid;
+  grid-template-columns: minmax(1.5em, auto) minmax(0, 1fr);
+  column-gap: 0.7em;
 }
 
 .met-reference[data-variant="soft"] {
   background: var(--met-reference-hover);
 }
 @media (hover: hover) {
-  .met-reference:not([data-variant="legacy"]):hover {
+  .met-reference:is([data-variant="plain"], [data-variant="soft"]):hover {
     background: var(--met-reference-hover);
   }
 }
 
-/* Compact DokuWiki-style bullet look: an ordinary list marker, no card,
-   no row separator, no hover surface, inherited page typography. Zero
-   padding, matching a plain <li> - the only spacing between entries is
-   ordinary line-height, exactly like the real DokuWiki <WRAP>/<ul> output
-   this variant reproduces. */
+/* An ordinary DokuWiki list item: the native list marker (so bullets are
+   pixel-identical to a plain <ul> on the same page), no card, no row
+   surface, inherited typography. Numbered/bracket/dash markers use a
+   string marker set inline by Reference.tsx. */
 .met-reference[data-variant="legacy"] {
   display: list-item;
-  list-style-type: disc;
   list-style-position: outside;
   margin-inline-start: 0;
-  padding: 0;
   border-radius: 0;
 }
+.met-reference[data-variant="legacy"][data-marker="disc"] {
+  list-style-type: disc;
+}
+.met-reference[data-variant="legacy"][data-marker="circle"] {
+  list-style-type: circle;
+}
+.met-reference[data-variant="legacy"][data-marker="square"] {
+  list-style-type: square;
+}
+.met-reference[data-variant="legacy"][data-marker="none"] {
+  list-style-type: none;
+}
+.met-reference[data-variant="legacy"]::marker {
+  color: var(--met-bibliography-marker-color, currentColor);
+  font-variant-numeric: tabular-nums;
+}
 
-.met-reference[data-variant="legacy"] .met-reference__content {
-  line-height: inherit;
+/* Journal style: wrapped lines indented under the first. With a marker
+   the marker column already aligns the text, so no hanging indent. */
+.met-reference[data-variant="hanging"][data-has-marker="false"]
+  .met-reference__content {
+  padding-inline-start: var(--met-bibliography-indent, 2em);
+  text-indent: calc(-1 * var(--met-bibliography-indent, 2em));
+}
+/* The indent belongs to the entry text, not to the action row under it. */
+.met-reference[data-variant="hanging"] .met-reference__actions {
+  text-indent: 0;
+}
+
+.met-reference[data-variant="cards"] {
+  border: 1px solid var(--met-reference-border);
+  border-radius: var(--met-radius-md);
+  background: var(--met-color-surface-elevated);
+}
+@media (hover: hover) {
+  .met-reference[data-variant="cards"]:hover {
+    border-color: color-mix(in srgb, var(--met-reference-accent) 35%, var(--met-reference-border));
+  }
 }
 
 .met-reference__number {
-  min-width: 1.5rem;
-  padding-top: 0.15em;
-  color: color-mix(in srgb, var(--met-reference-muted) 78%, transparent);
-  font-size: 0.78rem;
+  min-width: 1.5em;
+  padding-top: 0.1em;
+  color: var(--met-bibliography-marker-color, color-mix(in srgb, var(--met-reference-muted) 78%, transparent));
+  font-size: 0.85em;
   font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.met-reference[data-marker="bracket"] .met-reference__number {
+  font-size: 1em;
+  padding-top: 0;
+}
+
+.met-reference__main {
+  min-width: 0;
 }
 
 .met-reference__content {
   min-width: 0;
-  line-height: 1.58;
+  line-height: inherit;
   overflow-wrap: anywhere;
 }
 
+.met-reference__link {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+/* Sized in em, not rem: a site whose root font size is not 16px (the
+   bootstrap3 template sets `html { font-size: 10px }`) used to get ~8px
+   action labels and sub-24px tap targets. */
 .met-reference__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.35rem;
-  margin-top: 0.55rem;
+  gap: 0.35em;
+  margin-top: 0.55em;
+  font-size: 0.82em;
+}
+
+/* actions="hover": a compact overlay in the entry's corner, revealed on
+   hover or keyboard focus - so it reserves no empty row and shifts nothing.
+   Only where a pointer can hover; touch screens keep the actions in the
+   normal flow, always visible. `visibility` (not display) keeps them
+   reachable by Tab: focusing one reveals the whole row. */
+@media (hover: hover) {
+  .met-reference[data-actions="hover"] {
+    position: relative;
+  }
+  .met-reference[data-actions="hover"] .met-reference__actions {
+    position: absolute;
+    inset-block-start: 0.35em;
+    inset-inline-end: 0.35em;
+    margin: 0;
+    padding: 0.25em;
+    border-radius: var(--met-radius-md);
+    background: var(--met-color-surface-elevated);
+    box-shadow: 0 2px 10px rgba(16, 24, 40, 0.12);
+    opacity: 0;
+    transition: opacity var(--met-duration-fast) var(--met-easing-standard);
+  }
+  .met-reference[data-actions="hover"]:is(:hover, :focus-within)
+    .met-reference__actions {
+    opacity: 1;
+  }
+  .met-reference[data-actions="hover"] .met-reference__status:empty {
+    display: none;
+  }
 }
 
 .met-reference__action {
   display: inline-flex;
   align-items: center;
-  min-height: 1.75rem;
+  /* WCAG 2.2 target size: never under 24px, whatever the text size. */
+  min-height: max(24px, 2.1em);
   box-sizing: border-box;
-  padding: 0.2rem 0.5rem;
+  padding: 0.2em 0.6em;
   border: 1px solid var(--met-reference-border);
   border-radius: var(--met-radius-sm);
   background: var(--met-color-surface);
   color: var(--met-reference-muted);
   font: inherit;
-  font-size: 0.78rem;
   line-height: 1.2;
   text-decoration: none;
   cursor: pointer;
@@ -114,7 +196,6 @@
 .met-reference__status {
   min-height: 1em;
   color: var(--met-reference-muted);
-  font-size: 0.74rem;
 }
 
 :host([data-met-target-highlight]) .met-reference {

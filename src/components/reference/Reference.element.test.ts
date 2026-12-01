@@ -37,8 +37,10 @@ describe("<met-bibliography>/<met-reference>", () => {
     expect(reference.querySelector("p")?.textContent).toBe(
       "Manually authored reference text.",
     );
+    // Numbered by default, so the list is an <ol>: assistive technology
+    // announces the same numbering sighted readers see.
     expect(
-      bibliography.shadowRoot?.querySelector("ul.met-bibliography__list"),
+      bibliography.shadowRoot?.querySelector("ol.met-bibliography__list"),
     ).not.toBeNull();
     expect(reference).toHaveAttribute("role", "listitem");
   });
@@ -117,7 +119,7 @@ describe("<met-bibliography>/<met-reference>", () => {
       expect(
         reference.shadowRoot?.querySelector(".met-reference__content"),
       ).toHaveTextContent(
-        "Kötsche, A.; Maahn, M., 2026, Snow microphysical processes",
+        "Kötsche, A., Maahn, M., 2026: Snow microphysical processes",
       ),
     );
   });

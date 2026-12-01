@@ -1104,8 +1104,23 @@ final class metcomponents_component_manifest
                 return '';
             }
             $label = self::trimHtmlSpace($attrs['text'] ?? '');
-            return '<a slot="met-fallback" href="#' . $escape($target) . '">'
-                . $escape($label !== '' ? $label : $target) . '</a>';
+            // A citation may name several references (`ref="a b, c"`):
+            // without an authored label, each gets its own real link, so
+            // every cited entry stays reachable and indexable without
+            // JavaScript. The separators are plain text, shown only before
+            // the element upgrades (the upgraded component has no default
+            // slot, so it never renders them).
+            $targets = $name === 'cite'
+                ? (preg_split('/[\t\n\f\r ,]+/', $target, -1, PREG_SPLIT_NO_EMPTY) ?: [$target])
+                : [$target];
+            if ($label !== '' || count($targets) === 1) {
+                return '<a slot="met-fallback" href="#' . $escape($targets[0]) . '">'
+                    . $escape($label !== '' ? $label : $targets[0]) . '</a>';
+            }
+            return implode('; ', array_map(
+                static fn(string $id): string => '<a slot="met-fallback" href="#' . $escape($id) . '">' . $escape($id) . '</a>',
+                $targets,
+            ));
         }
         if ($name === 'math') {
             $tex = self::trimHtmlSpace($attrs['tex'] ?? '');
@@ -1488,18 +1503,28 @@ final class metcomponents_component_manifest
                 $work['datePublished'] = $ref['year'];
             }
             if (isset($ref['container-title'])) {
-                $periodical = ['@type' => 'Periodical', 'name' => $ref['container-title']];
-                $work['isPartOf'] = isset($ref['volume'])
-                    ? ['@type' => 'PublicationVolume', 'volumeNumber' => $ref['volume'], 'isPartOf' => $periodical]
-                    : $periodical;
+                // Periodical > PublicationVolume > PublicationIssue, as deep
+                // as the metadata goes (schema.org's own scholarly nesting).
+                $part = ['@type' => 'Periodical', 'name' => $ref['container-title']];
+                if (isset($ref['volume'])) {
+                    $part = ['@type' => 'PublicationVolume', 'volumeNumber' => $ref['volume'], 'isPartOf' => $part];
+                }
+                if (isset($ref['issue'])) {
+                    $part = ['@type' => 'PublicationIssue', 'issueNumber' => $ref['issue'], 'isPartOf' => $part];
+                }
+                $work['isPartOf'] = $part;
             }
             if (isset($ref['pages'])) {
                 $work['pagination'] = $ref['pages'];
             }
             if (isset($ref['doi'])) {
                 $doi = preg_replace('#^(?:https?://(?:dx\.)?doi\.org/|doi:)#i', '', $ref['doi']) ?? $ref['doi'];
+                $doiUrl = 'https://doi.org/' . implode('/', array_map('rawurlencode', explode('/', $doi)));
+                // The DOI URL is the work's global identity: search engines
+                // merge every page citing it into one entity.
+                $work['@id'] = $doiUrl;
                 $work['identifier'] = ['@type' => 'PropertyValue', 'propertyID' => 'DOI', 'value' => $doi];
-                $work['sameAs'] = 'https://doi.org/' . $doi;
+                $work['sameAs'] = $doiUrl;
             }
             if (isset($ref['url']) && self::isSafeUrl($ref['url'], false)) {
                 $work['url'] = $ref['url'];

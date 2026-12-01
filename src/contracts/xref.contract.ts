@@ -31,7 +31,7 @@ export const xrefContract = defineComponentContract<XrefProps>()({
       inheritable: false,
       security: "none",
       description:
-        'The derived label\'s length - the full title, or a shortened form (e.g. "Figure 2" -> "Fig. 2").',
+        'The derived label\'s length - the full title, or the short form journals use in running text: "Figure 2" -> "Fig. 2", "Figures" -> "Figs.", "Equation" -> "Eq.", "Section" -> "Sect." ("Table" is not abbreviated). Labels are derived from a figure\'s title or, for a heading target, the heading\'s own text.',
     },
     preview: {
       attribute: "preview",

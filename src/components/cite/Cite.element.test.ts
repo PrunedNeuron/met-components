@@ -271,3 +271,86 @@ describe("<met-cite> bibliography-level previews", () => {
     expect(link).toHaveAttribute("href", "#ref-bib-previews");
   });
 });
+
+describe("<met-cite> multi-reference and styles", () => {
+  const bib = (attrs: Record<string, string> = {}) => {
+    const el = document.createElement("met-bibliography");
+    for (const [n, v] of Object.entries(attrs)) el.setAttribute(n, v);
+    for (const [id, authors, year] of [
+      ["g14", "Grabowski, W. W.", "2014"],
+      ["g15", "Grabowski, W. W.", "2015"],
+      ["gm16", "Grabowski, W. W.; Morrison, H.", "2016"],
+    ] as const) {
+      const r = document.createElement("met-reference");
+      r.id = id;
+      r.setAttribute("authors", authors);
+      r.setAttribute("year", year);
+      r.textContent = `${authors} ${year}`;
+      el.append(r);
+    }
+    document.body.append(el);
+    mounted.push(el);
+    return el;
+  };
+  // The visible citation text, without the (hidden) preview popovers.
+  const text = (el: HTMLElement) => {
+    const clone = document.createElement("div");
+    for (const node of el.shadowRoot?.childNodes ?? []) {
+      clone.append(node.cloneNode(true));
+    }
+    for (const popover of clone.querySelectorAll("[popover]")) popover.remove();
+    return (clone.textContent ?? "").replace(/\s+/g, " ").trim();
+  };
+  const links = (el: HTMLElement) =>
+    Array.from(el.shadowRoot?.querySelectorAll("a") ?? []).map((a) =>
+      a.getAttribute("href"),
+    );
+
+  it("groups authors and links each year to its own entry", async () => {
+    bib();
+    const el = citation({ ref: "g14 g15, gm16" });
+    await waitFor(() =>
+      expect(text(el)).toBe(
+        "(Grabowski, 2014, 2015; Grabowski and Morrison, 2016)",
+      ),
+    );
+    expect(links(el)).toEqual(["#g14", "#g15", "#gm16"]);
+    expect(el).toHaveAttribute(
+      "data-met-label",
+      "(Grabowski, 2014, 2015; Grabowski and Morrison, 2016)",
+    );
+  });
+
+  it("adds prefix and locator inside the brackets", async () => {
+    bib();
+    const el = citation({ ref: "g14", prefix: "see", suffix: "p. 12" });
+    await waitFor(() => expect(text(el)).toBe("(see Grabowski, 2014, p. 12)"));
+  });
+
+  it("follows a numeric bibliography with compressed ranges", async () => {
+    bib({ "citation-style": "numeric" });
+    const el = citation({ ref: "gm16 g14 g15" });
+    await waitFor(() => expect(text(el)).toBe("[1–3]"));
+    const none = citation({ ref: "gm16 g14", collapse: "none" });
+    await waitFor(() => expect(text(none)).toBe("[3, 1]"));
+  });
+
+  it("counts a multi-reference citation for every cited entry", async () => {
+    const el = bib();
+    citation({ ref: "g14 gm16" });
+    await waitFor(() =>
+      expect(
+        el
+          .querySelector("#gm16")
+          ?.shadowRoot?.querySelector(".met-reference__action--backlink")
+          ?.textContent,
+      ).toBe("Cited 1×"),
+    );
+  });
+
+  it("marks unresolved citations without losing their text", async () => {
+    const el = citation({ ref: "nope" });
+    await waitFor(() => expect(el).toHaveAttribute("data-unresolved"));
+    expect(text(el)).toBe("(nope)");
+  });
+});

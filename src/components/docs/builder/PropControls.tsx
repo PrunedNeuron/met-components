@@ -256,6 +256,17 @@ function Control({
         </div>
       );
     default:
+      if (entry.presets?.length) {
+        return (
+          <PresetControl
+            id={id}
+            presets={entry.presets}
+            value={value}
+            set={set}
+            invalid={invalid}
+          />
+        );
+      }
       return (
         <input
           id={id}
@@ -270,6 +281,55 @@ function Control({
         />
       );
   }
+}
+
+/**
+ * A preset-or-exact-value prop: one-click preset chips plus a free text
+ * field for an exact value ("0.4em", "6", "clamp(...)"). Picking the active
+ * preset again unsets it.
+ */
+function PresetControl({
+  id,
+  presets,
+  value,
+  set,
+  invalid,
+}: {
+  id: string;
+  presets: readonly string[];
+  value: string | undefined;
+  set: (v: string | undefined) => void;
+  invalid: boolean;
+}) {
+  return (
+    <div className="mcb-presets">
+      <fieldset className="mcb-seg" aria-labelledby={`${id}-label`}>
+        {presets.map((preset) => (
+          <button
+            key={preset}
+            type="button"
+            aria-pressed={value === preset}
+            onClick={() => set(value === preset ? undefined : preset)}
+          >
+            {preset}
+          </button>
+        ))}
+      </fieldset>
+      <input
+        id={id}
+        aria-labelledby={`${id}-label`}
+        aria-description="A preset, or an exact value such as 0.4em, 6 (px) or clamp(4px, 1cqi, 12px)"
+        className="mcb-input"
+        type="text"
+        placeholder="or an exact value, e.g. 0.4em"
+        value={value ?? ""}
+        aria-invalid={invalid}
+        onChange={(e) =>
+          set(e.target.value === "" ? undefined : e.target.value)
+        }
+      />
+    </div>
+  );
 }
 
 /** Unset / On / Off - explicit `false` is a value of its own, not "unset". */

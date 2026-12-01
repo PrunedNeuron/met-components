@@ -1024,16 +1024,27 @@ function leafFallback(name: string, attrs: Record<string, string>): HNode[] {
     );
     if (target === "") return [];
     const label = trimHtmlSpace(attrs.text ?? "");
-    return [
+    // A multi-reference citation links each reference (see PHP).
+    const targets =
+      name === "cite"
+        ? target.split(/[\t\n\f\r ,]+/).filter(Boolean)
+        : [target];
+    const link = (id: string, text: string) =>
       el(
         "a",
         [
           ["slot", "met-fallback"],
-          ["href", `#${target}`],
+          ["href", `#${id}`],
         ],
-        [txt(label !== "" ? label : target)],
-      ),
-    ];
+        [txt(text)],
+      );
+    const [first = target] = targets;
+    if (label !== "" || targets.length === 1) {
+      return [link(first, label !== "" ? label : first)];
+    }
+    return targets.flatMap((id, index) =>
+      index === 0 ? [link(id, id)] : [txt("; "), link(id, id)],
+    );
   }
   if (name === "math") {
     const tex = trimHtmlSpace(attrs.tex ?? "");

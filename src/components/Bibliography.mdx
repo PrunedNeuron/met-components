@@ -25,6 +25,29 @@ with numbering, DOI and BibTeX actions, backlinks to citations and citation
 previews - and pages can migrate one entry at a time, since each entry's own
 body is kept.
 
+Five looks share one API: `plain` (ruled rows with quiet numbers), `soft`
+(the same on a tinted section), `legacy` (an ordinary DokuWiki bullet
+list), `hanging` (the classic journal list) and `cards`. The bibliography
+also sets the page's citation style: author-year (the default) or numeric.
+
+### Typography
+
+References are set a step smaller than the body text (0.92em, line height
+1.55), ragged-right and never justified, as journals set them: the list
+reads as reference material without turning into fine print, and long
+DOIs wrap instead of overflowing a phone screen. `size="md"` keeps body
+size; inside `<met project-references>` the wrapper's own size applies.
+
+### Presets or exact values
+
+`size`, `leading`, `gap`, `padding`, `inset` and `indent` take a named
+preset (`sm`, `md`, `lg`, ...) or an exact value: a bare number (pixels,
+or a ratio for `leading`, a multiple of the body size for `size`), any
+CSS length (`0.4em`, `12px`, `1lh`, `2ch`), or a `min()`/`max()`/
+`clamp()`/`calc()` expression. An invalid value is ignored and the
+variant's default applies. For site-wide settings, set the matching
+`--met-bibliography-*` custom property in CSS instead.
+
 ## Playground
 
 Add references, edit their metadata, and see the citations in the page text
@@ -38,9 +61,29 @@ update.
 
 ## Examples
 
+### All variants
+
+<Example of="bibliography/gallery" />
+
 ### Legacy presentation
 
 <Example of="bibliography/legacy" />
+
+### Legacy, tuned
+
+<Example of="bibliography/legacy-tuned" />
+
+### Hanging indent
+
+<Example of="bibliography/hanging" />
+
+### Cards
+
+<Example of="bibliography/cards" />
+
+### Numbered list, two columns
+
+<Example of="bibliography/numbered-list" />
 
 ## Composition
 
@@ -65,7 +108,12 @@ applies underneath.
 
 - With `heading-level`, the list gets a real heading of that level; with the
   default `none`, give the list a heading in the page.
-- Action buttons have descriptive labels.
+- Numbered bibliographies are real ordered lists, so screen readers announce
+  the same numbers sighted readers see; markers themselves are decorative.
+- Every action button names its entry ("Copy BibTeX for Frech et al., 2017"),
+  and the citation backlink says how often the entry is cited.
+- `actions="hover"` only hides the actions where a pointer can hover; they
+  appear on keyboard focus and are always visible on touch screens.
 
 ## Customization
 

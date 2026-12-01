@@ -700,3 +700,9 @@ fieldset.mcb-seg {
   max-width: 100%;
   overflow-x: auto;
 }
+
+/* Preset-or-exact-value props: preset chips above a free text field. */
+.mcb-presets {
+  display: grid;
+  gap: 0.4rem;
+}

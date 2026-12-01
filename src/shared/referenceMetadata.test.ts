@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildCitationParts,
+  citationPartsText,
+  deriveAuthorShort,
+  doiUrl,
   formatCitation,
   formatReferenceFallback,
   normalizeDoi,
@@ -125,5 +129,158 @@ describe("ReferenceMetadata", () => {
     expect(fallback).toContain("Snow microphysical processes");
     expect(fallback).toContain("26(4)");
     expect(fallback).toContain(`https://doi.org/${metadata.doi}`);
+  });
+});
+
+const grabowski2014 = { id: "g14", authors: "Grabowski, W. W.", year: "2014" };
+const grabowski2015 = { id: "g15", authors: "Grabowski, W. W.", year: "2015" };
+const grabowskiMorrison = {
+  id: "gm16",
+  authors: "Grabowski, W. W.; Morrison, H.",
+  year: "2016",
+};
+const frech = {
+  id: "frech",
+  authors: "Frech, M.; Hagen, M.; Mammen, T.",
+  year: "2017",
+};
+
+describe("author-short derivation", () => {
+  it("follows the one / two / et al. convention", () => {
+    expect(deriveAuthorShort("Grabowski, W. W.")).toBe("Grabowski");
+    expect(deriveAuthorShort("Kneifel, S.; Moisseev, D.")).toBe(
+      "Kneifel and Moisseev",
+    );
+    expect(deriveAuthorShort(frech.authors)).toBe("Frech et al.");
+    expect(deriveAuthorShort(undefined)).toBeUndefined();
+  });
+
+  it("is used only when author-short is missing", () => {
+    expect(formatCitation([frech], "parenthetical")).toBe(
+      "(Frech et al., 2017)",
+    );
+    expect(
+      formatCitation([{ ...frech, authorShort: "FHM" }], "parenthetical"),
+    ).toBe("(FHM, 2017)");
+  });
+});
+
+describe("multi-reference citations (author-year)", () => {
+  const refs = [grabowski2014, grabowski2015, grabowskiMorrison];
+
+  it("groups same-author years and separates groups with semicolons", () => {
+    expect(formatCitation(refs, "parenthetical")).toBe(
+      "(Grabowski, 2014, 2015; Grabowski and Morrison, 2016)",
+    );
+    expect(formatCitation(refs, "bare")).toBe(
+      "Grabowski, 2014, 2015; Grabowski and Morrison, 2016",
+    );
+    expect(formatCitation(refs, "narrative")).toBe(
+      "Grabowski (2014, 2015) and Grabowski and Morrison (2016)",
+    );
+    expect(formatCitation(refs, "year")).toBe("(2014, 2015; 2016)");
+    expect(formatCitation(refs, "author")).toBe(
+      "Grabowski and Grabowski and Morrison",
+    );
+  });
+
+  it("can opt out of grouping", () => {
+    expect(formatCitation(refs, "parenthetical", { collapse: false })).toBe(
+      "(Grabowski, 2014; Grabowski, 2015; Grabowski and Morrison, 2016)",
+    );
+  });
+
+  it("links every item to its own entry", () => {
+    const parts = buildCitationParts(refs, { mode: "parenthetical" });
+    expect(
+      parts
+        .filter((part) => part.kind === "link")
+        .map((part) => part.kind === "link" && part.target),
+    ).toEqual(["g14", "g15", "gm16"]);
+    expect(citationPartsText(parts)).toBe(
+      "(Grabowski, 2014, 2015; Grabowski and Morrison, 2016)",
+    );
+  });
+
+  it("supports CSL-style prefixes and locators", () => {
+    expect(
+      formatCitation([frech], "parenthetical", {
+        prefix: "see",
+        suffix: "p. 12",
+      }),
+    ).toBe("(see Frech et al., 2017, p. 12)");
+    expect(formatCitation([frech], "narrative", { suffix: "Fig. 3" })).toBe(
+      "Frech et al. (2017, Fig. 3)",
+    );
+    expect(
+      formatCitation([frech], "parenthetical", { suffix: "; and refs." }),
+    ).toBe("(Frech et al., 2017; and refs.)");
+  });
+
+  it("keeps a single citation as one link carrying the whole label", () => {
+    expect(buildCitationParts([frech], { mode: "parenthetical" })).toEqual([
+      { kind: "link", value: "(Frech et al., 2017)", target: "frech" },
+    ]);
+  });
+});
+
+describe("numeric citations", () => {
+  const numbers: Record<string, number> = { a: 1, b: 2, c: 3, d: 5, e: 6 };
+  const numberOf = (id: string) => numbers[id];
+  const ids = (...list: string[]) =>
+    list.map((id) => ({ id, authorShort: "X", year: "2020" }));
+
+  it("compresses runs of three or more into ranges", () => {
+    expect(
+      formatCitation(ids("c", "a", "b", "d"), "parenthetical", {
+        style: "numeric",
+        numberOf,
+      }),
+    ).toBe("[1\u20133, 5]");
+    expect(
+      formatCitation(ids("d", "e"), "parenthetical", {
+        style: "numeric",
+        numberOf,
+      }),
+    ).toBe("[5, 6]");
+  });
+
+  it("keeps the cited order without collapsing, and marks unresolved items", () => {
+    expect(
+      formatCitation(ids("c", "a", "zz"), "parenthetical", {
+        style: "numeric",
+        numberOf,
+        collapse: false,
+      }),
+    ).toBe("[3, 1, ?]");
+  });
+
+  it("puts the author before the number in narrative mode", () => {
+    expect(
+      formatCitation([{ ...frech, id: "a" }], "narrative", {
+        style: "numeric",
+        numberOf,
+      }),
+    ).toBe("Frech et al. [1]");
+  });
+
+  it("superscript style drops the brackets", () => {
+    expect(
+      formatCitation(ids("a", "b", "c"), "parenthetical", {
+        style: "superscript",
+        numberOf,
+      }),
+    ).toBe("1\u20133");
+  });
+});
+
+describe("doiUrl", () => {
+  it("percent-encodes characters that would break the link", () => {
+    expect(doiUrl("10.1000/a#b?c d")).toBe(
+      "https://doi.org/10.1000/a%23b%3Fc%20d",
+    );
+    expect(doiUrl("10.5194/amt-15-7315-2022")).toBe(
+      "https://doi.org/10.5194/amt-15-7315-2022",
+    );
   });
 });

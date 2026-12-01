@@ -34,14 +34,21 @@ function sync(): void {
   for (const element of document.querySelectorAll<HTMLElement>(
     "met-cite[ref]",
   )) {
-    const ref = element.getAttribute("ref")?.trim();
-    if (!ref) continue;
-    const list = citations.get(ref) ?? [];
-    list.push(element);
-    citations.set(ref, list);
+    // A multi-reference citation counts as a citation of each reference.
+    for (const ref of new Set(parseCitationRefs(element.getAttribute("ref")))) {
+      const list = citations.get(ref) ?? [];
+      list.push(element);
+      citations.set(ref, list);
+    }
   }
   version += 1;
   for (const listener of listeners) listener();
+}
+
+/** The reference ids of a `<met-cite ref="...">`: one id, or several
+ * separated by whitespace and/or commas. */
+export function parseCitationRefs(value: string | null | undefined): string[] {
+  return (value ?? "").split(/[\s,]+/).filter(Boolean);
 }
 
 function queueSync(): void {
@@ -147,6 +154,7 @@ function ensureStarted(): void {
       "src",
       "caption",
       "data-met-bibliography-previews",
+      "data-met-bibliography-citation-style",
     ],
   });
   document.addEventListener(FIGURE_STATE_CHANGE_EVENT, queueFigureNotify);

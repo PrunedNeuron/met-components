@@ -2594,6 +2594,15 @@ $expectations = [
         && ($citation['identifier']['value'] ?? null) === '10.5194/acp-26-3277-2026'
         && ($citation['sameAs'] ?? null) === 'https://doi.org/10.5194/acp-26-3277-2026',
     'a reference with no identifying metadata is left out' => count($jsonLd['citation'] ?? []) === 1,
+    'a DOI reference is identified by its DOI URL' => ($citation['@id'] ?? null) === 'https://doi.org/10.5194/acp-26-3277-2026',
+    'an issue nests as Periodical > PublicationVolume > PublicationIssue' => (metcomponents_component_manifest::structuredData(
+        ['references' => [['publication-title' => 'T', 'container-title' => 'J', 'volume' => '26', 'issue' => '4']]],
+        'u', 't', 'd', static fn($s) => $s,
+    )['citation'][0]['isPartOf'] ?? null) === ['@type' => 'PublicationIssue', 'issueNumber' => '4', 'isPartOf' => ['@type' => 'PublicationVolume', 'volumeNumber' => '26', 'isPartOf' => ['@type' => 'Periodical', 'name' => 'J']]],
+    'a multi-reference citation gets one fallback link per reference' => metcomponents_component_manifest::inlineFallback('cite', ['ref' => 'a b, c'])
+        === '<a slot="met-fallback" href="#a">a</a>; <a slot="met-fallback" href="#b">b</a>; <a slot="met-fallback" href="#c">c</a>',
+    'a single citation keeps its one fallback link' => metcomponents_component_manifest::inlineFallback('cite', ['ref' => 'a', 'text' => 'A, 2020'])
+        === '<a slot="met-fallback" href="#a">A, 2020</a>',
     'a page with neither gets no JSON-LD block at all' => metcomponents_component_manifest::structuredData([], 'u', 't', 'd', static fn($s) => $s) === null,
     'the first fallback image is promoted to eager loading' => str_contains(
         renderWiki("<met figure src=\"a.png\">\n\n<met figure src=\"b.png\">"),

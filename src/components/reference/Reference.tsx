@@ -5,8 +5,18 @@ import {
   useSyncExternalStore,
 } from "react";
 import {
-  formatReferenceFallback,
+  BIBLIOGRAPHY_DATASET_ATTRIBUTES,
+  type ReferenceSettings,
+  readReferenceSettings,
+  STANDALONE_REFERENCE_SETTINGS,
+  sameReferenceSettings,
+} from "../../shared/bibliographySettings";
+import {
+  doiUrl,
+  formatCitation,
+  type ReferenceMetadata,
   readReferenceMetadata,
+  referenceFallbackParts,
   referenceToBibtex,
 } from "../../shared/referenceMetadata";
 import {
@@ -22,6 +32,7 @@ import {
 export type ReferenceProps = {
   /** Stable native HTML id. Required for normal citation targeting. */
   id: string;
+  /** Short author label for citations; derived from `authors` (A / A and B / A et al.) when omitted. */
   authorShort?: string;
   year?: string;
   yearSuffix?: string;
@@ -37,75 +48,20 @@ export type ReferenceProps = {
   bibtexKey?: string;
 };
 
-type BibliographySettings = {
-  numbered: boolean;
-  actions: "auto" | "none";
-  backlinks: boolean;
-  density: "compact" | "comfortable";
-  variant: "plain" | "soft" | "legacy";
-  /** Whether this reference is a direct child of a `<met-bibliography>` - only then is it a real list item (see the `role="listitem"` effect below: an orphaned listitem with no `role="list"` ancestor would itself be an accessibility violation). */
-  inBibliography: boolean;
-  number?: number;
-};
-
-const standaloneSettings: BibliographySettings = {
-  numbered: false,
-  actions: "auto",
-  backlinks: true,
-  density: "compact",
-  variant: "plain",
-  inBibliography: false,
-};
-
-function readSettings(host: HTMLElement): BibliographySettings {
-  const parent = host.parentElement;
-  if (parent?.localName !== "met-bibliography") return standaloneSettings;
-  const references = Array.from(parent.children).filter(
-    (child) => child.localName === "met-reference",
-  );
-  return {
-    numbered: parent.dataset.metBibliographyNumbered !== "false",
-    actions: parent.dataset.metBibliographyActions === "none" ? "none" : "auto",
-    backlinks: parent.dataset.metBibliographyBacklinks !== "false",
-    density:
-      parent.dataset.metBibliographyDensity === "comfortable"
-        ? "comfortable"
-        : "compact",
-    variant:
-      parent.dataset.metBibliographyVariant === "soft"
-        ? "soft"
-        : parent.dataset.metBibliographyVariant === "legacy"
-          ? "legacy"
-          : "plain",
-    inBibliography: true,
-    number: Math.max(1, references.indexOf(host) + 1),
-  };
-}
-
-function sameSettings(
-  a: BibliographySettings,
-  b: BibliographySettings,
-): boolean {
-  const keys = new Set([...Object.keys(a), ...Object.keys(b)]) as Set<
-    keyof BibliographySettings
-  >;
-  return [...keys].every((key) => a[key] === b[key]);
-}
+const warnedDuplicateIds = new Set<string>();
 
 function useReferenceHostState(host: HTMLElement | undefined) {
   const [state, setState] = useState(() => ({
     hasBody: Boolean(host?.textContent?.trim()),
-    settings: host ? readSettings(host) : standaloneSettings,
+    settings: host
+      ? readReferenceSettings(host)
+      : STANDALONE_REFERENCE_SETTINGS,
   }));
-  // Derived at render time, not read fresh only inside the effect body -
-  // see useCardGridCoordination.ts's own identical `gridEl` pattern for
-  // the full reasoning. A state-preserving cross-parent move (via
-  // defineMetElement.ts's connectedMoveCallback/deferred-disconnect
-  // fallback, both of which call #render() on every move) never changes
-  // `host`'s own identity, so an effect keyed only on `[host]` would stay
-  // bound to the OLD bibliography parent forever after such a move -
-  // `parentEl` gives React a genuinely new dependency VALUE to detect
-  // that the parent changed, even though `host` itself didn't.
+  // Derived at render time, not read fresh only inside the effect body:
+  // a state-preserving cross-parent move (defineMetElement.ts's
+  // connectedMoveCallback/deferred-disconnect fallback re-renders on every
+  // move) never changes `host`'s identity, so an effect keyed only on
+  // `[host]` would stay bound to the OLD bibliography parent forever.
   const parentEl = host?.parentElement ?? null;
   useLayoutEffect(() => {
     if (!host) return;
@@ -114,9 +70,10 @@ function useReferenceHostState(host: HTMLElement | undefined) {
     // bibliography) does not re-render this reference.
     const sync = () => {
       const hasBody = Boolean(host.textContent?.trim());
-      const settings = readSettings(host);
+      const settings = readReferenceSettings(host);
       setState((prev) =>
-        prev.hasBody === hasBody && sameSettings(prev.settings, settings)
+        prev.hasBody === hasBody &&
+        sameReferenceSettings(prev.settings, settings)
           ? prev
           : { hasBody, settings },
       );
@@ -131,19 +88,70 @@ function useReferenceHostState(host: HTMLElement | undefined) {
       observer.observe(parentEl, {
         childList: true,
         attributes: true,
-        attributeFilter: [
-          "data-met-bibliography-variant",
-          "data-met-bibliography-numbered",
-          "data-met-bibliography-actions",
-          "data-met-bibliography-backlinks",
-          "data-met-bibliography-density",
-        ],
+        attributeFilter: [...BIBLIOGRAPHY_DATASET_ATTRIBUTES],
       });
     }
     sync();
     return () => observer.disconnect();
   }, [host, parentEl]);
   return state;
+}
+
+/** The text a list-item marker shows for the list-like (legacy) layout. */
+function listMarker(settings: ReferenceSettings): string | undefined {
+  const n = settings.number ?? 1;
+  if (settings.marker === "number") return `"${n}. "`;
+  if (settings.marker === "bracket") return `"[${n}] "`;
+  if (settings.marker === "dash") return '"\u2013  "';
+  return undefined;
+}
+
+/** The glyph a marker column shows for the grid layouts. */
+function columnMarker(settings: ReferenceSettings): string | undefined {
+  const n = settings.number ?? 1;
+  switch (settings.marker) {
+    case "number":
+      return String(n);
+    case "bracket":
+      return `[${n}]`;
+    case "disc":
+      return "\u2022";
+    case "circle":
+      return "\u25E6";
+    case "square":
+      return "\u25AA";
+    case "dash":
+      return "\u2013";
+    default:
+      return undefined;
+  }
+}
+
+/** A metadata-only entry, in the order the wiki's hand-written entries use:
+ * "Authors, Year: Title, *Container*, Volume(Issue), Pages, DOI". */
+function GeneratedEntry({ metadata }: { metadata: ReferenceMetadata }) {
+  const parts = referenceFallbackParts(metadata);
+  const pieces: React.ReactNode[] = [];
+  const push = (node: React.ReactNode, separator: string) => {
+    if (pieces.length > 0) pieces.push(separator);
+    pieces.push(node);
+  };
+  if (parts.lead) push(parts.lead, "");
+  if (parts.title) push(parts.title, parts.lead ? ": " : "");
+  if (parts.container) {
+    push(<i key="container">{parts.container}</i>, ", ");
+  }
+  if (parts.details) push(parts.details, ", ");
+  const href = parts.doiUrl ?? parts.url;
+  if (href) {
+    push(
+      <a key="link" className="met-reference__link" href={href}>
+        {href}
+      </a>,
+      ", ",
+    );
+  }
+  return <>{pieces}</>;
 }
 
 async function copyText(value: string): Promise<void> {
@@ -177,16 +185,33 @@ export function Reference({
   const metadata = host ? readReferenceMetadata(host) : { id: "" };
   const citations = metadata.id ? getCitationElements(metadata.id) : [];
   const firstCitation = citations[0];
+  // "Frech et al., 2017" - gives every repeated action button an
+  // accessible name that says which entry it acts on.
+  const shortLabel = metadata.id
+    ? formatCitation([metadata], "bare")
+    : undefined;
 
   useEffect(installScholarHashEnhancement, []);
 
   useEffect(() => {
+    if (!import.meta.env.DEV || !host || !metadata.id) return;
+    const duplicates = document.querySelectorAll(
+      `met-reference[id="${CSS.escape(metadata.id)}"]`,
+    );
+    if (duplicates.length > 1 && !warnedDuplicateIds.has(metadata.id)) {
+      warnedDuplicateIds.add(metadata.id);
+      console.warn(
+        `<met-reference>: ${duplicates.length} references share id="${metadata.id}"; citations link to the first one only.`,
+      );
+    }
+  }, [host, metadata.id]);
+
+  useEffect(() => {
     if (!host) return;
-    // Ordinary, current ARIA list semantics (a `role="list"` bibliography
-    // container - see Bibliography.tsx - and its entries as `listitem`s)
-    // rather than the deprecated DPUB `doc-biblioentry` role. Only applied
-    // when actually inside a bibliography: an orphaned `listitem` with no
-    // `role="list"` ancestor would itself be flagged.
+    // Ordinary ARIA list semantics (the bibliography's own <ul>/<ol> and
+    // its entries as `listitem`s) rather than the deprecated DPUB
+    // `doc-biblioentry` role. Only applied when actually inside a
+    // bibliography: an orphaned `listitem` would itself be flagged.
     if (!settings.inBibliography) return;
     host.setAttribute("role", "listitem");
     return () => {
@@ -211,42 +236,53 @@ export function Reference({
     }
   };
 
+  const listLayout = settings.variant === "legacy";
+  const marker = listLayout ? undefined : columnMarker(settings);
+  const listStyleType = listLayout ? listMarker(settings) : undefined;
+  const about = shortLabel ? ` for ${shortLabel}` : "";
+
   return (
     <div
       className="met-reference"
       data-density={settings.density}
       data-variant={settings.variant}
-      data-numbered={settings.numbered}
+      data-marker={settings.marker}
+      data-has-marker={marker ? "true" : "false"}
+      data-actions={settings.actions}
+      style={listStyleType ? { listStyleType } : undefined}
       part="entry"
     >
-      {settings.numbered && settings.variant !== "legacy" ? (
+      {marker ? (
         <span
-          className="met-reference__number"
-          part="number"
+          className="met-reference__number met-reference__marker"
+          part="number marker"
           aria-hidden="true"
         >
-          {settings.number}
+          {marker}
         </span>
       ) : null}
       <div className="met-reference__main">
         <div className="met-reference__content" part="content">
-          {hasBody ? <slot /> : formatReferenceFallback(metadata)}
+          {hasBody ? <slot /> : <GeneratedEntry metadata={metadata} />}
         </div>
-        {settings.actions === "auto" && settings.variant !== "legacy" ? (
+        {settings.actions !== "none" ? (
           <div className="met-reference__actions" part="actions">
             {metadata.doi ? (
               <>
                 <a
                   className="met-reference__action"
-                  href={`https://doi.org/${encodeURI(metadata.doi)}`}
+                  href={doiUrl(metadata.doi)}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener"
+                  aria-label={`DOI${about} (opens in a new tab)`}
                 >
-                  DOI ↗
+                  DOI
+                  <span aria-hidden="true"> ↗</span>
                 </a>
                 <button
                   className="met-reference__action"
                   type="button"
+                  aria-label={`Copy DOI${about}`}
                   onClick={() =>
                     void copy(metadata.doi as string, "DOI copied")
                   }
@@ -258,6 +294,7 @@ export function Reference({
             <button
               className="met-reference__action"
               type="button"
+              aria-label={`Copy BibTeX${about}`}
               onClick={() =>
                 void copy(referenceToBibtex(metadata), "BibTeX copied")
               }
@@ -269,6 +306,7 @@ export function Reference({
                 className="met-reference__action met-reference__action--backlink"
                 href={`#${encodeURIComponent(firstCitation.id)}`}
                 title="Return to the first citation"
+                aria-label={`Cited ${citations.length} ${citations.length === 1 ? "time" : "times"}${about} - go to the first citation`}
                 onClick={(event) => {
                   // Leave a modified click (open in new tab/window, ...)
                   // or a non-primary button to native anchor behavior,

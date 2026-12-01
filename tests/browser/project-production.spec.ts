@@ -137,6 +137,13 @@ test.describe("project sections", () => {
               ?.shadowRoot?.querySelector(".met-reference__content");
           if (!entry || !text) return null;
           const cs = getComputedStyle(text);
+          // Vertical rhythm too: the space between the first and second
+          // entries (DokuWiki's `<p>` margins inside references used to
+          // inflate it) and from the wrapper's top to the first entry.
+          const entries = root.querySelectorAll(
+            ":scope li, :scope met-reference",
+          );
+          const second = entries[1];
           return {
             fontSize: cs.fontSize,
             lineHeight: cs.lineHeight,
@@ -146,6 +153,16 @@ test.describe("project sections", () => {
               entry.getBoundingClientRect().left -
                 root.getBoundingClientRect().left,
             ),
+            top: Math.round(
+              entry.getBoundingClientRect().top -
+                root.getBoundingClientRect().top,
+            ),
+            gap: second
+              ? Math.round(
+                  second.getBoundingClientRect().top -
+                    entry.getBoundingClientRect().bottom,
+                )
+              : null,
           };
         });
 

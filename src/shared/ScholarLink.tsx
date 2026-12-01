@@ -2,6 +2,9 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ScholarPreview, type ScholarPreviewModel } from "./ScholarPreview";
 
 const CLOSE_DELAY_MS = 180;
+/** Hover intent: a mouse merely passing over a citation on its way
+ * elsewhere does not flash a preview. Keyboard focus opens at once. */
+const HOVER_OPEN_DELAY_MS = 120;
 
 export type ScholarLinkProps = {
   href: string;
@@ -34,6 +37,14 @@ export function ScholarLink({
       : null;
   };
 
+  const openTimerRef = useRef<number | undefined>(undefined);
+  const cancelOpen = () => {
+    if (openTimerRef.current !== undefined) {
+      window.clearTimeout(openTimerRef.current);
+      openTimerRef.current = undefined;
+    }
+  };
+
   const cancelClose = () => {
     if (closeTimerRef.current !== undefined) {
       window.clearTimeout(closeTimerRef.current);
@@ -58,6 +69,7 @@ export function ScholarLink({
     previewHasSelection();
 
   const closeNow = () => {
+    cancelOpen();
     cancelClose();
     setOpen(false);
   };
@@ -71,8 +83,19 @@ export function ScholarLink({
 
   const openNow = () => {
     if (!previewEnabled || !previewModel) return;
+    cancelOpen();
     cancelClose();
     setOpen(true);
+  };
+
+  const openAfterIntent = () => {
+    if (!previewEnabled || !previewModel) return;
+    cancelClose();
+    if (open || openTimerRef.current !== undefined) return;
+    openTimerRef.current = window.setTimeout(() => {
+      openTimerRef.current = undefined;
+      if (triggerPointerInside.current) openNow();
+    }, HOVER_OPEN_DELAY_MS);
   };
 
   // previewEnabled can flip false mid-interaction (e.g. a bibliography's
@@ -123,6 +146,9 @@ export function ScholarLink({
       if (closeTimerRef.current !== undefined) {
         window.clearTimeout(closeTimerRef.current);
       }
+      if (openTimerRef.current !== undefined) {
+        window.clearTimeout(openTimerRef.current);
+      }
     },
     [],
   );
@@ -141,10 +167,11 @@ export function ScholarLink({
         onPointerEnter={(event) => {
           if (event.pointerType === "touch") return;
           triggerPointerInside.current = true;
-          openNow();
+          openAfterIntent();
         }}
         onPointerLeave={() => {
           triggerPointerInside.current = false;
+          cancelOpen();
           scheduleClose();
         }}
         onFocus={() => {

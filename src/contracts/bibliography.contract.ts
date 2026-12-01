@@ -30,13 +30,44 @@ export const bibliographyContract =
       variant: {
         attribute: "variant",
         kind: "enum",
-        values: ["plain", "soft", "legacy"],
+        values: ["plain", "soft", "legacy", "hanging", "cards"],
         default: "plain",
         configurableDefault: true,
         inheritable: false,
         security: "none",
         description:
-          "Transparent rows, a subtly tinted section, or the compact legacy DokuWiki bullet-list look.",
+          "`plain` - ruled rows with quiet numbers; `soft` - the same on a subtly tinted section; `legacy` - looks exactly like an ordinary DokuWiki bullet list (no rules, no actions by default); `hanging` - the classic journal reference list: unmarked entries with a hanging indent; `cards` - each entry on its own subtle card.",
+      },
+      citationStyle: {
+        attribute: "citation-style",
+        kind: "enum",
+        values: ["author-year", "numeric", "superscript"],
+        default: "author-year",
+        configurableDefault: true,
+        inheritable: false,
+        security: "none",
+        description:
+          "How citations of these references read, as in CSL. `author-year` (default) - (Frech et al., 2017); `numeric` - [1], with ranges compressed ([1\u20133, 5]) and entries marked [1]; `superscript` - superscript numbers. Every `<met cite>` of these references follows it.",
+      },
+      marker: {
+        attribute: "marker",
+        kind: "enum",
+        values: [
+          "auto",
+          "none",
+          "disc",
+          "circle",
+          "square",
+          "dash",
+          "number",
+          "bracket",
+        ],
+        default: "auto",
+        configurableDefault: true,
+        inheritable: false,
+        security: "none",
+        description:
+          'The marker beside each entry. `auto` (default) follows the variant and citation style: bullets for `legacy`, quiet numbers for `plain`/`soft`/`cards` (none with `numbered="false"`), none for `hanging`, [1] for `citation-style="numeric"`. `number` - 1, 2, 3; `bracket` - [1], [2]; `disc`/`circle`/`square`/`dash` - bullets.',
       },
       numbered: {
         attribute: "numbered",
@@ -45,18 +76,19 @@ export const bibliographyContract =
         configurableDefault: true,
         inheritable: false,
         security: "none",
-        description: "Shows quiet ordinal numbers beside entries.",
+        description:
+          'Shows quiet ordinal numbers beside entries when `marker="auto"` (plain, soft and cards). `numbered="false"` is the same as `marker="none"` there; `legacy` keeps its bullets either way - use `marker` to change those.',
       },
       actions: {
         attribute: "actions",
         kind: "enum",
-        values: ["auto", "none"],
+        values: ["auto", "always", "hover", "none"],
         default: "auto",
         configurableDefault: true,
         inheritable: false,
         security: "none",
         description:
-          "Shows available DOI and copy/export actions automatically, or none.",
+          "The DOI, copy-DOI, copy-BibTeX and citation-backlink actions under each entry. `auto` (default) - shown, except for the list-like `legacy` and `hanging` variants; `always` - shown for every variant; `hover` - revealed on hover or keyboard focus (always visible on touch screens); `none` - never.",
       },
       backlinks: {
         attribute: "backlinks",
@@ -76,7 +108,103 @@ export const bibliographyContract =
         configurableDefault: true,
         inheritable: false,
         security: "none",
-        description: "Reference-row spacing density.",
+        description:
+          "Coarse spacing preset for the entries. `gap` and `padding` set exact values and win over it.",
+      },
+      size: {
+        attribute: "size",
+        kind: "string",
+        presets: ["auto", "xs", "sm", "md", "lg"],
+        // biome-ignore lint/suspicious/noTemplateCurlyInString: a TypeScript template literal TYPE, emitted as declaration text.
+        jsxType: '"auto" | "xs" | "sm" | "md" | "lg" | `${number}` | string',
+        configurableDefault: false,
+        inheritable: false,
+        security: "plain-text",
+        description:
+          'Reference text size. `auto` (default) - a step smaller than the body text (0.92em), the usual convention for a reference list; inside `<met project-references>` (which already sets that size) it keeps the wrapper\'s size. Presets `xs` (0.8em), `sm` (0.92em), `md` (body size), `lg` (1.08em); or an exact value - a bare number is a multiple of the body size (`"0.9"`), or a CSS size (`"13px"`, `"0.85rem"`, `"90%"`).',
+      },
+      leading: {
+        attribute: "leading",
+        kind: "string",
+        presets: ["tight", "normal", "relaxed"],
+        // biome-ignore lint/suspicious/noTemplateCurlyInString: a TypeScript template literal TYPE, emitted as declaration text.
+        jsxType: '"tight" | "normal" | "relaxed" | `${number}` | string',
+        configurableDefault: false,
+        inheritable: false,
+        security: "plain-text",
+        description:
+          'Line height of the entries. Presets `tight` (1.4), `normal` (1.55), `relaxed` (1.7); or an exact unitless ratio (`"1.45"`) or length (`"1.3em"`). Default: 1.55, except `legacy`, which keeps the page\'s own line height like an ordinary list.',
+      },
+      gap: {
+        attribute: "gap",
+        kind: "string",
+        presets: ["none", "xs", "sm", "md", "lg", "xl"],
+        jsxType:
+          // biome-ignore lint/suspicious/noTemplateCurlyInString: a TypeScript template literal TYPE, emitted as declaration text.
+          '"none" | "xs" | "sm" | "md" | "lg" | "xl" | `${number}` | string',
+        configurableDefault: false,
+        inheritable: false,
+        security: "plain-text",
+        description:
+          'Space between consecutive entries. Presets `none`, `xs` (0.25em), `sm` (0.5em), `md` (0.75em), `lg` (1em), `xl` (1.5em); or an exact value - a bare number is pixels (`"6"`), or any CSS length (`"0.4em"`, `"1lh"`, `"clamp(4px, 1cqi, 12px)"`). Default: set by the variant and `density`.',
+      },
+      padding: {
+        attribute: "padding",
+        kind: "string",
+        presets: ["none", "xs", "sm", "md", "lg"],
+        // biome-ignore lint/suspicious/noTemplateCurlyInString: a TypeScript template literal TYPE, emitted as declaration text.
+        jsxType: '"none" | "xs" | "sm" | "md" | "lg" | `${number}` | string',
+        configurableDefault: false,
+        inheritable: false,
+        security: "plain-text",
+        description:
+          "Inner padding of each entry (around its text and actions). Presets `none`, `xs` (0.25em), `sm` (0.5em), `md` (0.9em), `lg` (1.25em); or an exact value as for `gap`. Default: set by the variant and `density` (none for `legacy`/`hanging`).",
+      },
+      inset: {
+        attribute: "inset",
+        kind: "string",
+        presets: ["none", "sm", "md", "lg"],
+        // biome-ignore lint/suspicious/noTemplateCurlyInString: a TypeScript template literal TYPE, emitted as declaration text.
+        jsxType: '"none" | "sm" | "md" | "lg" | `${number}` | string',
+        configurableDefault: false,
+        inheritable: false,
+        security: "plain-text",
+        description:
+          "Padding of the bibliography section itself - mostly useful with the tinted `soft` variant. Presets `none`, `sm` (0.5em), `md` (0.75em), `lg` (1.25em); or an exact value as for `gap`.",
+      },
+      indent: {
+        attribute: "indent",
+        kind: "string",
+        presets: ["auto", "none", "sm", "md", "lg"],
+        // biome-ignore lint/suspicious/noTemplateCurlyInString: a TypeScript template literal TYPE, emitted as declaration text.
+        jsxType: '"auto" | "none" | "sm" | "md" | "lg" | `${number}` | string',
+        configurableDefault: false,
+        inheritable: false,
+        security: "plain-text",
+        description:
+          "Indent of the list. For `legacy` it is the marker indent (default 40px, the same as an ordinary DokuWiki list; inside `<met project-references>` it matches the wrapper's list indent); for `hanging` the hanging indent of wrapped lines (default 2em). Presets `none`, `sm` (1em), `md` (1.5em), `lg` (2.5em); or an exact value as for `gap`.",
+      },
+      dividers: {
+        attribute: "dividers",
+        kind: "enum",
+        values: ["auto", "none", "solid", "dashed"],
+        default: "auto",
+        configurableDefault: true,
+        inheritable: false,
+        security: "none",
+        description:
+          "Rules between entries. `auto` (default) - thin solid rules for `plain` and `soft`, none for the other variants.",
+      },
+      columns: {
+        attribute: "columns",
+        kind: "enum",
+        values: ["1", "2"],
+        default: "1",
+        configurableDefault: true,
+        inheritable: false,
+        security: "none",
+        description:
+          '`"2"` sets a long list in two columns (read down, then across) wherever the bibliography is wider than about 48rem; narrower containers and phones always get one column.',
       },
       headingLevel: {
         attribute: "heading-level",
@@ -116,6 +244,10 @@ export const bibliographyContract =
         name: "list",
         description: "The semantic bibliography entry container.",
       },
+      {
+        name: "section",
+        description: "The bibliography section (carries `inset`).",
+      },
     ],
     cssProperties: [
       {
@@ -130,6 +262,35 @@ export const bibliographyContract =
       {
         name: "--met-bibliography-soft",
         description: "Subtle background used by the soft variant.",
+      },
+      {
+        name: "--met-bibliography-gap",
+        description: "Space between entries (the `gap` prop sets it).",
+      },
+      {
+        name: "--met-bibliography-padding",
+        description:
+          "Inner padding of each entry (the `padding` prop sets it).",
+      },
+      {
+        name: "--met-bibliography-inset",
+        description: "Padding of the section (the `inset` prop sets it).",
+      },
+      {
+        name: "--met-bibliography-indent",
+        description: "List / hanging indent (the `indent` prop sets it).",
+      },
+      {
+        name: "--met-bibliography-size",
+        description: "Entry font size (the `size` prop sets it).",
+      },
+      {
+        name: "--met-bibliography-leading",
+        description: "Entry line height (the `leading` prop sets it).",
+      },
+      {
+        name: "--met-bibliography-marker-color",
+        description: "Marker (bullet / number) color.",
       },
     ],
   });
