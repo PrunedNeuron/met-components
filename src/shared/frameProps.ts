@@ -57,10 +57,11 @@ export type FrameProps = {
    */
   captionTextWrap?: "wrap" | "balance" | "pretty" | "stable" | "nowrap";
   /**
-   * With `captionAlign="justify"`: `"responsive"` (default) justifies the
-   * caption only where it's wide enough to read well - in a narrow figure
-   * (under about 30rem, e.g. on a phone) it falls back to start
-   * alignment, since justification there opens wide gaps between words.
+   * With `captionAlign="justify"`: `"responsive"` (default) justifies (and
+   * hyphenates) the caption wherever it's wide enough to read well - in a
+   * very narrow figure (under about 18rem, e.g. a 320px phone) it falls
+   * back to start alignment, since even hyphenated justification opens
+   * gaps between words there.
    * `"always"` justifies at every width.
    * @default "responsive"
    */

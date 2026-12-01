@@ -138,9 +138,10 @@ readable under a narrow or portrait image: only the caption column widens;
 `width` still caps the image.
 
 **Justified captions on small screens.** `caption-align="justify"` needs a
-wide enough line: in a narrow figure (under about 30rem - a phone) it would
-open wide gaps between words, so the caption falls back to ordinary start
-alignment there and stays justified everywhere wider. Set
+wide enough line. Justified captions are hyphenated, which keeps their
+lines evenly spaced down to phone widths; only in a very narrow figure
+(under about 18rem - a 320px phone) does the caption fall back to start
+alignment. Set
 `caption-justify="always"` to justify at every width. Inside
 `<met text justify>` or `<met project-body justify>`, a caption without its
 own `caption-align` is left unjustified, keeping it visibly distinct from

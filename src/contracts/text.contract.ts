@@ -46,7 +46,7 @@ export const textContract = defineComponentContract<TextProps>()({
       inheritable: false,
       security: "none",
       description:
-        'Shorthand for `align="justify"`. If both are set, `align` wins. Justified text also gets `text-wrap: pretty` (no orphaned last words, fewer loose lines) unless `wrap` says otherwise.',
+        'Shorthand for `align="justify"`. If both are set, `align` wins. Justified text is also hyphenated (`hyphens: auto` for words of 7+ letters, unless `hyphens` says otherwise) and gets `text-wrap: pretty` (no orphaned last words) unless `wrap` says otherwise - together they keep justified lines evenly spaced, as in a typeset journal.',
     },
     justifyScope: {
       attribute: "justify-scope",
@@ -63,12 +63,12 @@ export const textContract = defineComponentContract<TextProps>()({
       attribute: "justify-min",
       kind: "enum",
       values: ["none", "sm", "md", "lg"],
-      default: "md",
+      default: "sm",
       configurableDefault: false,
       inheritable: false,
       security: "none",
       description:
-        'The narrowest column that stays justified - below it, the text falls back to ordinary start alignment, avoiding the wide word gaps ("rivers") justification produces in a narrow measure such as a phone screen. `"sm"` 24rem, `"md"` (default) 32rem, `"lg"` 40rem, measured against the surrounding container (a project, a tab panel) or, outside any container, the screen; `"none"` justifies at every width.',
+        'The narrowest column that stays justified - below it, the text falls back to start alignment (still hyphenated), avoiding the gaps justification opens in a very narrow measure. `"sm"` (default) 18rem - a 375px phone stays justified, a 320px one falls back - `"md"` 24rem, `"lg"` 32rem, measured against the surrounding container (a project, a tab panel) or, outside any container, the screen; `"none"` justifies at every width.',
     },
     align: {
       attribute: "align",

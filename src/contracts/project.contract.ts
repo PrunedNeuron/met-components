@@ -162,7 +162,7 @@ export const projectContract = defineComponentContract<ProjectProps>()({
       inheritable: false,
       security: "none",
       description:
-        "Justifies the project's running prose in one place, with no `<met text justify>` wrappers needed. Uses the same smart policy as `<met text justify>`: only paragraphs are justified (see `justifyScope`), the text falls back to start alignment in a narrow column (see `justifyMin`), and `<met project-header>`/`<met project-references>` are never justified.",
+        "Justifies and hyphenates the project's running prose in one place, with no `<met text justify>` wrappers needed. Uses the same smart policy as `<met text justify>`: only paragraphs are justified (see `justifyScope`), the text falls back to start alignment in a narrow column (see `justifyMin`), and `<met project-header>`/`<met project-references>` are never justified.",
     },
     justifyScope: {
       attribute: "justify-scope",
@@ -179,12 +179,12 @@ export const projectContract = defineComponentContract<ProjectProps>()({
       attribute: "justify-min",
       kind: "enum",
       values: ["none", "sm", "md", "lg"],
-      default: "md",
+      default: "sm",
       configurableDefault: false,
       inheritable: false,
       security: "none",
       description:
-        'With `justify`: the narrowest column that stays justified (`"sm"` 24rem, `"md"` 32rem - the default, `"lg"` 40rem; `"none"` = always). Narrower columns, such as a phone screen, fall back to start alignment.',
+        'With `justify`: the narrowest column that stays justified (`"sm"` 18rem - the default, `"md"` 24rem, `"lg"` 32rem; `"none"` = always). Narrower columns, such as a 320px phone, fall back to start alignment (still hyphenated).',
     },
   },
   cssProperties: [

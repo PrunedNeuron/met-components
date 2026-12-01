@@ -116,16 +116,17 @@ met-text[align="justify"]:not([wrap]) {
       the figure's own shadow root) still wins over this. `justify-scope
       ="all"` restores the previous everything-inherits behavior.
 
-   2. justify-min (default "md"): justified text needs a wide enough
-      measure, or word spacing opens into visible "rivers". Below the
-      threshold the text falls back to ordinary start alignment. The
+   2. justify-min (default "sm"): even hyphenated (below), justified text
+      needs a minimum measure - in a very narrow column a few long words
+      per line still force wide gaps. Below the threshold the text falls
+      back to start alignment (still hyphenated, so the ragged edge stays
+      even, without the voids unhyphenated ragged text leaves). The
       threshold is checked against the nearest size container (a
       <met-project>, a tab panel, ...) and, as a fallback for a page
-      with no container at all, the viewport - a viewport is never
-      narrower than a container inside it, so either match is a
-      correct "this column is too narrow" signal. "none" justifies at
-      every width. Normal desktop columns are far wider than even "lg"
-      (40rem), so desktop rendering is unaffected.
+      with no container at all, the viewport - at the threshold plus
+      4rem, an allowance for the page's own side padding, since a
+      viewport is always somewhat wider than the text column in it. "none" justifies at
+      every width.
    ============================================================ */
 met-project[justify]:not([justify="false"]),
 met-project-body[justify]:not([justify="false"]) {
@@ -180,66 +181,90 @@ met-project-references {
   text-align: start;
 }
 
-/* justify-min="lg" (40rem) */
-@container (max-width: 40rem) {
-  :is(
-      met-text[justify]:not([align]),
-      met-text[align="justify"],
-      met-project-body[justify]:not([justify="false"]),
-      met-project[justify]:not([justify="false"])
-    )[justify-min="lg"] {
-    text-align: start;
-  }
+/* Hyphenation: the typographic partner of justification. Without it a
+   justified line can only stretch its spaces to fill the measure, which
+   opens visible gaps ("rivers") around every long word - the usual
+   complaint about justified text on the web; with it, a long word is
+   split at a proper syllable break and the spacing stays even, the way a
+   journal or book is set. hyphenate-limit-chars keeps it conservative:
+   only words of 7+ letters, at least 3 letters on each side of the break.
+   Uses the page's own `lang` (DokuWiki always sets it). `:where()` keeps
+   this at zero specificity, so an authored `hyphens` attribute
+   (met-text/met-project-body) always wins. */
+:where(
+    met-text[justify]:not([align]),
+    met-text[align="justify"],
+    met-project-body[justify]:not([justify="false"]),
+    met-project[justify]:not([justify="false"])
+  ) {
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  hyphenate-limit-chars: 7 3 3;
+  -webkit-hyphenate-limit-before: 3;
+  -webkit-hyphenate-limit-after: 3;
 }
-@media (max-width: 40rem) {
-  :is(
-      met-text[justify]:not([align]),
-      met-text[align="justify"],
-      met-project-body[justify]:not([justify="false"]),
-      met-project[justify]:not([justify="false"])
-    )[justify-min="lg"] {
-    text-align: start;
-  }
-}
-/* justify-min="md" - the default (32rem) */
+
+/* justify-min="lg" (32rem) */
 @container (max-width: 32rem) {
   :is(
       met-text[justify]:not([align]),
       met-text[align="justify"],
       met-project-body[justify]:not([justify="false"]),
       met-project[justify]:not([justify="false"])
-    ):not([justify-min="none"], [justify-min="sm"]) {
+    )[justify-min="lg"] {
     text-align: start;
   }
 }
-@media (max-width: 32rem) {
+@media (max-width: 36rem) {
   :is(
       met-text[justify]:not([align]),
       met-text[align="justify"],
       met-project-body[justify]:not([justify="false"]),
       met-project[justify]:not([justify="false"])
-    ):not([justify-min="none"], [justify-min="sm"]) {
+    )[justify-min="lg"] {
     text-align: start;
   }
 }
-/* justify-min="sm" (24rem) */
+/* justify-min="md" (24rem) */
 @container (max-width: 24rem) {
   :is(
       met-text[justify]:not([align]),
       met-text[align="justify"],
       met-project-body[justify]:not([justify="false"]),
       met-project[justify]:not([justify="false"])
-    )[justify-min="sm"] {
+    )[justify-min="md"] {
     text-align: start;
   }
 }
-@media (max-width: 24rem) {
+@media (max-width: 28rem) {
   :is(
       met-text[justify]:not([align]),
       met-text[align="justify"],
       met-project-body[justify]:not([justify="false"]),
       met-project[justify]:not([justify="false"])
-    )[justify-min="sm"] {
+    )[justify-min="md"] {
+    text-align: start;
+  }
+}
+/* justify-min="sm" - the default (18rem: a 320px phone falls back, a 375px one
+   stays justified - hyphenation keeps that column evenly set) */
+@container (max-width: 18rem) {
+  :is(
+      met-text[justify]:not([align]),
+      met-text[align="justify"],
+      met-project-body[justify]:not([justify="false"]),
+      met-project[justify]:not([justify="false"])
+    ):not([justify-min="none"], [justify-min="md"], [justify-min="lg"]) {
+    text-align: start;
+  }
+}
+@media (max-width: 22rem) {
+  :is(
+      met-text[justify]:not([align]),
+      met-text[align="justify"],
+      met-project-body[justify]:not([justify="false"]),
+      met-project[justify]:not([justify="false"])
+    ):not([justify-min="none"], [justify-min="md"], [justify-min="lg"]) {
     text-align: start;
   }
 }

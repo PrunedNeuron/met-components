@@ -70,7 +70,7 @@ export const FRAME_PROP_CONTRACT = {
     inheritable: true,
     security: "none",
     description:
-      'With `captionAlign="justify"`: `"responsive"` (default) justifies the caption only where it is wide enough to read well, falling back to start alignment in a narrow figure (under about 30rem, e.g. on a phone) where justification opens wide gaps between words; `"always"` justifies at every width.',
+      'With `captionAlign="justify"`: `"responsive"` (default) justifies (and hyphenates) the caption wherever it is wide enough to read well, falling back to start alignment in a very narrow figure (under about 18rem, e.g. a 320px phone) where even hyphenated justification opens gaps between words; `"always"` justifies at every width.',
   },
   captionMinWidth: {
     attribute: "caption-min-width",

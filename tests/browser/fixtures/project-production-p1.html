@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Production project page: P1 QPE</title>
+<!-- REAL DokuWiki output (the CI-pinned Mort release, through this
+     plugin) of a production project page, exactly as authored - only the
+     media paths are replaced with a local fixture image and DokuWiki
+     comment-plugin markers removed. Used by project-production.spec.ts
+     and for before/after visual comparison. -->
+<link rel="stylesheet" href="./fallback.css" />
+<link rel="stylesheet" href="./text.css" />
+<link rel="stylesheet" href="./project.css" />
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.5; color: #222; }
+  .page { box-sizing: border-box; max-width: 1240px; margin: 0 auto; padding: 1rem; }
+</style>
+</head>
+<body>
+<div class="dokuwiki"><div class="page group" id="dokuwiki__content">
+<met-project layout="box" variant="plain">
+<h2 class="sectionedit1" id="p1_qpephysics-based_qpe_using_polarimetric_radars_and_commercial_microwave_links">P1 QPE: Physics-based QPE using polarimetric radars and commercial microwave links</h2>
+<div class="level2">
+
+<p>
+Joint project between <br/>
+
+<strong>University of Bonn</strong> and <strong>Karlsruhe Institute of Technology</strong>
+</p>
+
+<p>
+<strong>Phase 1</strong> <br/>
+
+University of Bonn: <a href="/doku.php?id=researchers#juyuchen" class="wikilink2" title="researchers" rel="nofollow" data-wiki-id="researchers">Ju-Yu Chen (PhD student)</a>, <a href="/doku.php?id=coordination#silketroemel" class="wikilink2" title="coordination" rel="nofollow" data-wiki-id="coordination">Dr. Silke Trömel (PI)</a> and <a href="/doku.php?id=coordination#clemenssimmer" class="wikilink2" title="coordination" rel="nofollow" data-wiki-id="coordination">Prof. Dr. Clemens Simmer (PI)</a> <br/>
+
+Karlsruhe Institute of Technology: <a href="/doku.php?id=researchers#juliuspolz" class="wikilink2" title="researchers" rel="nofollow" data-wiki-id="researchers">Julius Polz (PhD student)</a>, <a href="/doku.php?id=additional_initiator#christian_chwala" class="wikilink2" title="additional_initiator" rel="nofollow" data-wiki-id="additional_initiator">Dr. Christian Chwala (PI)</a> and <a href="/doku.php?id=additional_initiator#harald_kunstmann" class="wikilink2" title="additional_initiator" rel="nofollow" data-wiki-id="additional_initiator">Prof. Dr. Harald Kunstmann (PI)</a>
+</p>
+
+<p>
+<strong>Phase 2</strong> <br/>
+
+University of Bonn: <a href="/doku.php?id=researchers#juyuchen" class="wikilink2" title="researchers" rel="nofollow" data-wiki-id="researchers">Ju-Yu Chen (PhD student)</a>, <a href="/doku.php?id=researchers#raquelevaristo" class="wikilink2" title="researchers" rel="nofollow" data-wiki-id="researchers">Dr. Raquel Evaristo (PostDoc)</a>, <a href="/doku.php?id=coordination#silketroemel" class="wikilink2" title="coordination" rel="nofollow" data-wiki-id="coordination">Dr. Silke Trömel (PI)</a> and <a href="/doku.php?id=coordination#clemenssimmer" class="wikilink2" title="coordination" rel="nofollow" data-wiki-id="coordination">Prof. Dr. Clemens Simmer (PI)</a> <br/>
+
+Karlsruhe Institute of Technology: <a href="/doku.php?id=researchers#juliuspolz" class="wikilink2" title="researchers" rel="nofollow" data-wiki-id="researchers">Julius Polz (PhD student)</a>, <a href="/doku.php?id=additional_initiator#christian_chwala" class="wikilink2" title="additional_initiator" rel="nofollow" data-wiki-id="additional_initiator">Dr. Christian Chwala (PI)</a> and <a href="/doku.php?id=additional_initiator#harald_kunstmann" class="wikilink2" title="additional_initiator" rel="nofollow" data-wiki-id="additional_initiator">Prof. Dr. Harald Kunstmann (PI)</a>
+</p>
+<met-tabs active="abstract" variant="legacy"><met-tab id="abstract" label="Abstract"><h3 data-met-tab-fallback-heading>Abstract</h3><met-text justify="true">
+<p>
+The core objective is a most accurate and reliable near-real time quantitative precipitation estimation (QPE). The estimate will be primarily based on observations from a network of polarimetric radars and attenuation measurements of commercial microwave links (CMLs), which provide the backhaul of countrywide cell phone networks. We will improve, newly develop and evaluate novel, generally applicable methods and apply them to observations of the recently fully upgraded dual-polarization C-band radar network of the German national weather service (DWD) and of a CML subnet operated by Ericsson Germany.
+</p>
+
+<p>
+QPE for liquid precipitation will be based on specific attenuation $R(A)$ following a method co-developed by the applicants and already successfully applied to S- and X-band radars. The method will be adapted, transferred to and optimized for DWDs radar network. For improving QPE for mixed-phase precipitation, we will exploit polarimetry for hydrometeor classification and develop new polarimetric methods for the quantification of snowfall intensity. To improve QPE at distances far away from the radars, we will develop the first polarimetric correction method for vertical reflectivity profiles, which will significantly improve QPE in regions with measurements only within and above the melting layer.
+</p>
+</met-text></met-tab><met-tab id="2023" label="Status 2023"><h3 data-met-tab-fallback-heading>Status 2023</h3><met-text justify="true">
+<p>
+As summarized in the status report 2021, RealPEP-P1 suggests for precipitation estimates below the melting layer (ML) hybrid retrievals $R(A,K_\mathrm{DP})$, which are based on specific attenuation $A$ combined with specific differential phase shift $K_\mathrm{DP}$ for reflectivity $Z_H^* \gt 40\,\mathrm{dBZ}$, because $R(K_\mathrm{DP})$ is less sensitive to the variability in dropsize distributions (DSDs) in heavier rain and $R(A)$ is invalid in rain mixed with hail. It is worthy noted that the attenuation parameter required to derive $A$ in the ZPHI method is DSD-dependent and thus adjusted according to the change of differential reflectivity $Z_\mathrm{DR}$ with given $Z_H$ (i.e., $Z_\mathrm{DR}$ slope) for each scan. As a result, the proposed polarimetric rainfall retrievals outperform the DWD operational QPE products, and have results comparable to $R(Z_h,K_\mathrm{DP})$ but without suffering from partial beam blockage (Chen et al., 2021). $Z_H$ denotes the reflectivity at horizontal polarization in units $\mathrm{dBZ}$, while $Z_h$ refers to the linear reflectivity in $\mathrm{mm}^6\,\mathrm{m}^{-3}$ instead.
+</p>
+
+<p>
+However, limitations resulting from the radar measurement geometry (i.e., weather radar monitors precipitation at increasing heights with increasing distance from the radar site) may lead to large errors despite the use of the novel polarimetric rainfall algorithms (see status report 2022). This deficiency is amplified during warm-rain processes if vertical precipitation gradients below the observing heights of operational radars are not taken into account and result in rainfall underestimation. For the Ahrtal flooding in 2021, RealPEP-P1 demonstrated, that the joint use of the gap-filling radar, JuXPol, and vertical profile correction including the application of DSD-derived relations measured with Micro-Rain-Radars (MRRs), which relates DSDs measured higher up to a few hundreds of meters to rain rates close to the ground, considerably mitigates large negative biases. The hybrid estimator $R(A,K_\mathrm{DP})$ shows the lowest errors among all compared QPE products (Fig. P1-5, Chen et al., 2023).
+</p>
+
+<p>
+For precipitation events with low ML heights, polarimetric vertical profile of reflectivity (PVPR) correction based on the statistics of Quasi-Vertical Profiles (QVP) and simulations is applied. For pure and uniform stratiform rain, this method successfully corrects for both, the enhanced $Z_H$ due to the bright-band contamination and the reduced $Z_H$ caused by beam broadening effects above the ML. The $R(Z_h)$ retrieval based on the restored $Z_h$ beats the one using hydrometeor-type specific relations (Fig. P1-6).
+</p>
+
+<p>
+The first polarimetric snowfall estimation follows Bukovcic et al. (2020) but has been adapted to C-band radars and the climatology of Germany. The retrieval based on $K_\mathrm{DP}$ and $Z_h$ agrees better with gauge observations compared to the conventional $Z_h$-based snowfall product by eliminating the impacts of the variability of particle size distribution on QPE.
+</p>
+<met-figure src="images/prepep-conference.jpg" width="500" variant="outline" title="Figure P1-5" caption="Scatterplots of daily-accumulated QPE against gauge-measured rain totals for the $R(Z_h)$, $R(Z_h,K_\mathrm{DP})$, $R(A_H,K_\mathrm{DP})$, and $R(A_V,K_\mathrm{DP})$ retrievals (from top to bottom) based on data of the DWD radars (left column) and on the retrievals with inclusion of the JuXPol data and the vertical profile (VP) correction (right column). The color of the dots represents the height of radar observations above the ground." caption-align="justify" caption-text-wrap="pretty"><img slot="met-fallback" src="images/prepep-conference.jpg" alt="Scatterplots of daily-accumulated QPE against gauge-measured rain totals for the $R(Z_h)$, $R(Z_h,K_\mathrm{DP})$, $R(A_H,K_\mathrm{DP})$, and $R(A_V,K_\mathrm{DP})$ retrievals (from top to bottom) based on data of the DWD radars (left column) and on the retrievals with inclusion of the JuXPol data and the vertical profile (VP) correction (right column). The color of the dots represents the height of radar observations above the ground." loading="lazy" decoding="async" style="max-inline-size:500px"><p slot="met-fallback" data-met-fallback-text><strong>Figure P1-5</strong>: Scatterplots of daily-accumulated QPE against gauge-measured rain totals for the $R(Z_h)$, $R(Z_h,K_\mathrm{DP})$, $R(A_H,K_\mathrm{DP})$, and $R(A_V,K_\mathrm{DP})$ retrievals (from top to bottom) based on data of the DWD radars (left column) and on the retrievals with inclusion of the JuXPol data and the vertical profile (VP) correction (right column). The color of the dots represents the height of radar observations above the ground.</p></met-figure><met-figure src="images/prepep-conference.jpg" width="650" variant="outline" title="Figure P1-6" caption="Scatterplots of event-accumulated rainfall sums derived from the (a) $R(Z_h)$, (b) hydrometeor type specific $R(Z_h)$ and (c) PVPR-corrected $R(Z_h)$ retrieval versus gauge-measured rainfall sums, and (d)–(f) their corresponding rainfall fields based on the HNR radar observations on 23 September 2018." caption-align="justify" caption-text-wrap="pretty"><img slot="met-fallback" src="images/prepep-conference.jpg" alt="Scatterplots of event-accumulated rainfall sums derived from the (a) $R(Z_h)$, (b) hydrometeor type specific $R(Z_h)$ and (c) PVPR-corrected $R(Z_h)$ retrieval versus gauge-measured rainfall sums, and (d)–(f) their corresponding rainfall fields based on the HNR radar observations on 23 September 2018." loading="lazy" decoding="async" style="max-inline-size:650px"><p slot="met-fallback" data-met-fallback-text><strong>Figure P1-6</strong>: Scatterplots of event-accumulated rainfall sums derived from the (a) $R(Z_h)$, (b) hydrometeor type specific $R(Z_h)$ and (c) PVPR-corrected $R(Z_h)$ retrieval versus gauge-measured rainfall sums, and (d)–(f) their corresponding rainfall fields based on the HNR radar observations on 23 September 2018.</p></met-figure>
+<p>
+In addition to weather radars, Commercial Microwave Links (CMLs) are exploited as opportunistic sensors to accurately estimate path-averaged rainfall intensities near the ground at temporal resolutions of 1-minute and higher. The goal of P1 is to complement weather radar estimates with CML QPE near ground, e.g. for a better estimation of extreme events. As a first step towards merging QPE from CMLs and polarimetric weather radars, we implemented a simple additive correction algorithm for hourly aggregations. Figure P1-7 shows the accumulated rainfall measured during the heavy precipitation event in western Germany, in the Ahr valley, which led to severe flooding. An adjustment was only performed for periods and locations where the radar detected precipitation. Our results showed significant improvements of the hybrid retrievals $R(Z,K_\mathrm{DP})$ and $R(A,K_\mathrm{DP})$ in the left column of Figure P1-5 approaching the quality of $R(A,K_\mathrm{DP})$ in the right column of Figure P1-5 which uses MRR-based relations with vertical profile corrections (VP) and gap-filling. Therefore, CMLs have a great potential to provide significant improvements in an operational scenario where MRR-based relations and gap-filling radars are not available.
+</p>
+<met-figure src="images/prepep-conference.jpg" width="900" variant="outline" title="Figure P1-9" caption="From Polz et al. (2023): (a) and (b) show the observed and expected number of blackouts per day and month between 2018 and 2020. (c) shows the mean $2\,\mathrm{m}$ temperature along all commercial microwave links (CMLs) derived from ERA5-Land. (d) shows the observed number of blackout minutes per CML per $3\,\mathrm{h}$ compared to the average ERA5-Land $2\,\mathrm{m}$ temperature along the link path during the same period. The red line in (c) and (d) indicates the $4^\circ\mathrm{C}$ threshold below which mixed-type precipitation is more likely. 17.7 % of all observed blackouts occurred below this threshold." caption-align="justify" caption-text-wrap="pretty"><img slot="met-fallback" src="images/prepep-conference.jpg" alt="From Polz et al. (2023): (a) and (b) show the observed and expected number of blackouts per day and month between 2018 and 2020. (c) shows the mean $2\,\mathrm{m}$ temperature along all commercial microwave links (CMLs) derived from ERA5-Land. (d) shows the observed number of blackout minutes per CML per $3\,\mathrm{h}$ compared to the average ERA5-Land $2\,\mathrm{m}$ temperature along the link path during the same period. The red line in (c) and (d) indicates the $4^\circ\mathrm{C}$ threshold below which mixed-type precipitation is more likely. 17.7 % of all observed blackouts occurred below this threshold." loading="lazy" decoding="async" style="max-inline-size:900px"><p slot="met-fallback" data-met-fallback-text><strong>Figure P1-9</strong>: From Polz et al. (2023): (a) and (b) show the observed and expected number of blackouts per day and month between 2018 and 2020. (c) shows the mean $2\,\mathrm{m}$ temperature along all commercial microwave links (CMLs) derived from ERA5-Land. (d) shows the observed number of blackout minutes per CML per $3\,\mathrm{h}$ compared to the average ERA5-Land $2\,\mathrm{m}$ temperature along the link path during the same period. The red line in (c) and (d) indicates the $4^\circ\mathrm{C}$ threshold below which mixed-type precipitation is more likely. 17.7 % of all observed blackouts occurred below this threshold.</p></met-figure></met-text>
+<h5 id="references">References</h5>
+<div class="level5">
+<ul>
+<li class="level1"><div class="li"> Bukovčić, P., A. Ryzhkov, D. Zrnić, 2020: Polarimetric Relations for Snow Estimation— Radar Verification, Journal of Applied Meteorology and Climatology, 59(5), 991-1009. Retrieved Feb 17, 2023, from <a href="https://journals.ametsoc.org/view/journals/apme/59/5/jamc-d-19-0140.1.xml" class="urlextern" title="https://journals.ametsoc.org/view/journals/apme/59/5/jamc-d-19-0140.1.xml" rel="ugc nofollow">https://journals.ametsoc.org/view/journals/apme/59/5/jamc-d-19-0140.1.xml</a>.</div>
+</li>
+<li class="level1"><div class="li"> Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, <a href="https://doi.org/10.1175/JHM-D-20-0299.1" class="urlextern" title="https://doi.org/10.1175/JHM-D-20-0299.1" rel="ugc nofollow">https://doi.org/10.1175/JHM-D-20-0299.1</a>.</div>
+</li>
+<li class="level1"><div class="li"> Polz, J., M. Graf &amp; C. Chwala, 2023: Missing rainfall extremes in commercial microwave link data due to complete loss of signal. Earth and Space Science, 10, e2022EA002456. <a href="https://doi.org/10.1029/2022EA002456" class="urlextern" title="https://doi.org/10.1029/2022EA002456" rel="ugc nofollow">https://doi.org/10.1029/2022EA002456</a>.</div>
+</li>
+</ul>
+
+</div>
+</met-tab><met-tab id="2022" label="Status 2022"><h3 data-met-tab-fallback-heading>Status 2022</h3><met-text justify="true">
+<p>
+<strong>Contribution of University of Bonn</strong>
+</p>
+
+<p>
+Since weather radar monitors precipitation at increasing heights with increasing distance from the radar site, warm-rain event always suffers from large underestimation of rainfall due to vertical precipitation gradients. The use of a gap-filling radar, JuXPol, and vertical profile correction including the application of MRR-DSD-derived relations, which relates DSDs measured higher up to a few hundreds of meters to rain rates close to the ground, significantly mitigates large negative biases; especially the hybrid estimators $R(A,K_\mathrm{DP})$ using scan-wise adjusted $\alpha$ gives the lowest errors.
+</p>
+</met-text></met-tab><met-tab id="2021" label="Status 2021"><h3 data-met-tab-fallback-heading>Status 2021</h3><met-text justify="true">
+<p>
+<strong>Contribution of University of Bonn</strong>
+</p>
+
+<p>
+The method for Quantitative Precipitation Estimation (QPE) based on specific attenuation $R(A)$ has been successfully applied to S- and X-band radars, but still has to be adapted, transferred to and optimized for the C-band radar network of the German Weather Service (DWD). To establish a robust $R(A)$ algorithm, its dependencies on temperature and DSD variability are investigated.
+</p>
+</met-text></met-tab></met-tabs>
+</div>
+</met-project></div></div>
+<script type="module" src="./met-components.js"></script>
+</body>
+</html>

@@ -30,7 +30,7 @@ export const projectBodyContract = defineComponentContract<ProjectBodyProps>()({
       inheritable: false,
       security: "none",
       description:
-        "Justifies the running prose. Lists, headings, tables, figures and bibliographies stay start-aligned (see `justifyScope`), and the text falls back to start alignment in a narrow column such as a phone screen (see `justifyMin`).",
+        "Justifies and hyphenates the running prose, the way a journal is typeset - hyphenation keeps justified lines evenly spaced instead of stretching them around long words. Lists, headings, tables, figures and bibliographies stay start-aligned (see `justifyScope`), and the text falls back to (hyphenated) start alignment in a very narrow column (see `justifyMin`). An authored `hyphens` overrides the hyphenation.",
     },
     justifyScope: {
       attribute: "justify-scope",
@@ -47,12 +47,12 @@ export const projectBodyContract = defineComponentContract<ProjectBodyProps>()({
       attribute: "justify-min",
       kind: "enum",
       values: ["none", "sm", "md", "lg"],
-      default: "md",
+      default: "sm",
       configurableDefault: false,
       inheritable: false,
       security: "none",
       description:
-        'With `justify`: the narrowest column that stays justified (`"sm"` 24rem, `"md"` 32rem - the default, `"lg"` 40rem; `"none"` = always).',
+        'With `justify`: the narrowest column that stays justified (`"sm"` 18rem - the default, `"md"` 24rem, `"lg"` 32rem; `"none"` = always). Narrower columns fall back to start alignment (still hyphenated).',
     },
     hyphens: {
       attribute: "hyphens",

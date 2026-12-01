@@ -7,6 +7,7 @@ import {
 } from "../../custom-elements/propCoercion";
 import { upgradeProperty } from "../../custom-elements/upgradeProperty";
 import { toMaxWidth } from "../../shared/cssLength";
+import { addUrlBreaks } from "../../shared/urlBreaks";
 
 /**
  * `<met-project>` is registered as its own small bespoke element rather
@@ -154,6 +155,17 @@ class MetProjectElement extends HTMLElement {
           preUpgradeValue;
       }
     }
+  }
+
+  /**
+   * Long bare-URL links anywhere in the project page (body text, a plain
+   * DokuWiki reference list) get invisible break opportunities, so a URL
+   * never forces a stretched or half-empty line - see shared/urlBreaks.ts.
+   * A microtask: the element can upgrade while its content is still
+   * being parsed.
+   */
+  connectedCallback(): void {
+    queueMicrotask(() => addUrlBreaks(this));
   }
 
   attributeChangedCallback(

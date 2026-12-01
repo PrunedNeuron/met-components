@@ -125,7 +125,7 @@ export interface MetFigureAttributes {
    */
   "caption-text-wrap"?: "wrap" | "balance" | "pretty" | "stable" | "nowrap";
   /**
-   * With `captionAlign="justify"`: `"responsive"` (default) justifies the caption only where it is wide enough to read well, falling back to start alignment in a narrow figure (under about 30rem, e.g. on a phone) where justification opens wide gaps between words; `"always"` justifies at every width.
+   * With `captionAlign="justify"`: `"responsive"` (default) justifies (and hyphenates) the caption wherever it is wide enough to read well, falling back to start alignment in a very narrow figure (under about 18rem, e.g. a 320px phone) where even hyphenated justification opens gaps between words; `"always"` justifies at every width.
    */
   "caption-justify"?: "responsive" | "always";
   /**
@@ -294,7 +294,7 @@ export interface MetFigureGridAttributes {
    */
   "caption-text-wrap"?: "wrap" | "balance" | "pretty" | "stable" | "nowrap";
   /**
-   * With `captionAlign="justify"`: `"responsive"` (default) justifies the caption only where it is wide enough to read well, falling back to start alignment in a narrow figure (under about 30rem, e.g. on a phone) where justification opens wide gaps between words; `"always"` justifies at every width.
+   * With `captionAlign="justify"`: `"responsive"` (default) justifies (and hyphenates) the caption wherever it is wide enough to read well, falling back to start alignment in a very narrow figure (under about 18rem, e.g. a 320px phone) where even hyphenated justification opens gaps between words; `"always"` justifies at every width.
    */
   "caption-justify"?: "responsive" | "always";
   /**
@@ -614,7 +614,7 @@ export interface MetTabAttributes {
  */
 export interface MetTextAttributes {
   /**
-   * Shorthand for `align="justify"`. If both are set, `align` wins. Justified text also gets `text-wrap: pretty` (no orphaned last words, fewer loose lines) unless `wrap` says otherwise.
+   * Shorthand for `align="justify"`. If both are set, `align` wins. Justified text is also hyphenated (`hyphens: auto` for words of 7+ letters, unless `hyphens` says otherwise) and gets `text-wrap: pretty` (no orphaned last words) unless `wrap` says otherwise - together they keep justified lines evenly spaced, as in a typeset journal.
    */
   "justify"?: true | "true" | "false";
   /**
@@ -622,7 +622,7 @@ export interface MetTextAttributes {
    */
   "justify-scope"?: "prose" | "all";
   /**
-   * The narrowest column that stays justified - below it, the text falls back to ordinary start alignment, avoiding the wide word gaps ("rivers") justification produces in a narrow measure such as a phone screen. `"sm"` 24rem, `"md"` (default) 32rem, `"lg"` 40rem, measured against the surrounding container (a project, a tab panel) or, outside any container, the screen; `"none"` justifies at every width.
+   * The narrowest column that stays justified - below it, the text falls back to start alignment (still hyphenated), avoiding the gaps justification opens in a very narrow measure. `"sm"` (default) 18rem - a 375px phone stays justified, a 320px one falls back - `"md"` 24rem, `"lg"` 32rem, measured against the surrounding container (a project, a tab panel) or, outside any container, the screen; `"none"` justifies at every width.
    */
   "justify-min"?: "none" | "sm" | "md" | "lg";
   /**
@@ -744,7 +744,7 @@ export interface MetProjectAttributes {
    */
   "padding"?: "none" | "sm" | "md" | "lg";
   /**
-   * Justifies the project's running prose in one place, with no `<met text justify>` wrappers needed. Uses the same smart policy as `<met text justify>`: only paragraphs are justified (see `justifyScope`), the text falls back to start alignment in a narrow column (see `justifyMin`), and `<met project-header>`/`<met project-references>` are never justified.
+   * Justifies and hyphenates the project's running prose in one place, with no `<met text justify>` wrappers needed. Uses the same smart policy as `<met text justify>`: only paragraphs are justified (see `justifyScope`), the text falls back to start alignment in a narrow column (see `justifyMin`), and `<met project-header>`/`<met project-references>` are never justified.
    */
   "justify"?: true | "true" | "false";
   /**
@@ -752,7 +752,7 @@ export interface MetProjectAttributes {
    */
   "justify-scope"?: "prose" | "all";
   /**
-   * With `justify`: the narrowest column that stays justified (`"sm"` 24rem, `"md"` 32rem - the default, `"lg"` 40rem; `"none"` = always). Narrower columns, such as a phone screen, fall back to start alignment.
+   * With `justify`: the narrowest column that stays justified (`"sm"` 18rem - the default, `"md"` 24rem, `"lg"` 32rem; `"none"` = always). Narrower columns, such as a 320px phone, fall back to start alignment (still hyphenated).
    */
   "justify-min"?: "none" | "sm" | "md" | "lg";
 }
@@ -776,7 +776,7 @@ export interface MetProjectHeaderAttributes {
  */
 export interface MetProjectBodyAttributes {
   /**
-   * Justifies the running prose. Lists, headings, tables, figures and bibliographies stay start-aligned (see `justifyScope`), and the text falls back to start alignment in a narrow column such as a phone screen (see `justifyMin`).
+   * Justifies and hyphenates the running prose, the way a journal is typeset - hyphenation keeps justified lines evenly spaced instead of stretching them around long words. Lists, headings, tables, figures and bibliographies stay start-aligned (see `justifyScope`), and the text falls back to (hyphenated) start alignment in a very narrow column (see `justifyMin`). An authored `hyphens` overrides the hyphenation.
    */
   "justify"?: true | "true" | "false";
   /**
@@ -784,7 +784,7 @@ export interface MetProjectBodyAttributes {
    */
   "justify-scope"?: "prose" | "all";
   /**
-   * With `justify`: the narrowest column that stays justified (`"sm"` 24rem, `"md"` 32rem - the default, `"lg"` 40rem; `"none"` = always).
+   * With `justify`: the narrowest column that stays justified (`"sm"` 18rem - the default, `"md"` 24rem, `"lg"` 32rem; `"none"` = always). Narrower columns fall back to start alignment (still hyphenated).
    */
   "justify-min"?: "none" | "sm" | "md" | "lg";
   /**

@@ -20,11 +20,13 @@ import {
 
 `<met project-body>` is the prose region of a project page. It accepts
 any DokuWiki content - paragraphs, lists, headings, tables, figures, math -
-and keeps it readable at every screen size. With `justify`, only running
-paragraphs are justified: lists, headings, tables, figures and their
-captions stay start-aligned, and below `justify-min` (32rem by default)
-the text falls back to ordinary ragged alignment, so phones never show
-the wide word gaps justification produces in a narrow column.
+and keeps it readable at every screen size. With `justify`, running
+paragraphs are justified **and hyphenated**, the way a journal is typeset:
+hyphenation splits long words at syllable breaks, so lines stay evenly
+spaced instead of stretching. Lists, headings, tables, figures and their
+captions stay start-aligned, and in a very narrow column (below
+`justify-min`, 18rem by default - a 320px phone) the text falls back to
+hyphenated ragged alignment.
 
 ## Playground
 

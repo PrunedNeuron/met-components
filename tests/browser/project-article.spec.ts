@@ -272,12 +272,24 @@ test.describe('<met-project layout="article">', () => {
     expect(padding.bottom).toBe(36);
   });
 
-  test("mobile: a narrow reading column falls back to text-align: start instead of justify", async ({
+  test("phone: justified prose stays justified and is hyphenated, so its spacing stays even", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 393, height: 852 });
     await page.goto("/project-article.html");
-    await expect(page.locator("#abstract-p1")).toHaveCSS("text-align", "start");
+    const p1 = page.locator("#abstract-p1");
+    await expect(p1).toHaveCSS("text-align", "justify");
+    await expect(p1).toHaveCSS("hyphens", "auto");
+  });
+
+  test("very narrow phone: justified prose falls back to hyphenated start alignment", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto("/project-article.html");
+    const p1 = page.locator("#abstract-p1");
+    await expect(p1).toHaveCSS("text-align", "start");
+    await expect(p1).toHaveCSS("hyphens", "auto");
   });
 
   test("desktop: justify is preserved (only overridden at a narrow container width)", async ({
