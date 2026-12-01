@@ -430,8 +430,34 @@ button.met-figure-grid-item__media:focus-visible {
 /* text-align-last: left - see Figure.css's identical --justify rule for
    why this is pinned explicitly rather than left to the browser's own
    text-align-last:auto default. */
+/* Long URLs/DOIs in captions wrap instead of overflowing a narrow
+   column - only a word that would otherwise overflow is ever broken. */
+.met-figure-grid__caption,
+.met-figure-grid-item__caption {
+  overflow-wrap: break-word;
+}
 .met-figure-grid__caption--justify,
 .met-figure-grid-item__caption--justify { text-align: justify; text-align-last: left; }
+/* captionJustify="responsive" (default) - see Figure.css's identical rule.
+   FigureGrid has no query container of its own, so this measures the
+   nearest surrounding one (a project, a tab panel) and, outside any
+   container, the screen. Item captions are much narrower than the grid,
+   so they use the same 30rem threshold against the grid's container: a
+   multi-column grid on a phone always falls back. */
+@container (max-width: 30rem) {
+  .met-figure-grid__caption--justify:not(.met-figure-grid__caption--justify-always),
+  .met-figure-grid-item__caption--justify:not(.met-figure-grid-item__caption--justify-always) {
+    text-align: start;
+    text-align-last: auto;
+  }
+}
+@media (max-width: 30rem) {
+  .met-figure-grid__caption--justify:not(.met-figure-grid__caption--justify-always),
+  .met-figure-grid-item__caption--justify:not(.met-figure-grid-item__caption--justify-always) {
+    text-align: start;
+    text-align-last: auto;
+  }
+}
 
 /* captionTextWrap - see Figure.css's identical rules for why there's no
    "wrap" entry (that's the unstyled default, never emitted as a class). */

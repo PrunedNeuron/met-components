@@ -150,6 +150,7 @@ const frameDefaults = {
   captionAlign: undefined,
   captionStyle: "default",
   captionTextWrap: "wrap",
+  captionJustify: "responsive",
   captionMinWidth: 320,
   captionPosition: "bottom",
   captionDivider: "auto",

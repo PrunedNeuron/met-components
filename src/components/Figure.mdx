@@ -137,6 +137,15 @@ the lightbox always shows `full-src` (or `src`) at full resolution.
 readable under a narrow or portrait image: only the caption column widens;
 `width` still caps the image.
 
+**Justified captions on small screens.** `caption-align="justify"` needs a
+wide enough line: in a narrow figure (under about 30rem - a phone) it would
+open wide gaps between words, so the caption falls back to ordinary start
+alignment there and stays justified everywhere wider. Set
+`caption-justify="always"` to justify at every width. Inside
+`<met text justify>` or `<met project-body justify>`, a caption without its
+own `caption-align` is left unjustified, keeping it visibly distinct from
+the body text around it.
+
 **Events.** `met-figure-open` / `met-figure-close` fire when the lightbox
 opens and closes (`detail.index`), and `met-figure-request-open` can be
 cancelled to suppress it. See the event table above.

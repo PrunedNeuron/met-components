@@ -62,6 +62,7 @@ export const figureSpecSchema: v.GenericSchema<unknown, FigureSpec> = v.object({
   captionAlign: v.optional(v.picklist(CAPTION_ALIGN_VALUES)),
   captionStyle: v.optional(v.picklist(CAPTION_STYLE_VALUES)),
   captionTextWrap: v.optional(v.picklist(CAPTION_TEXT_WRAP_VALUES)),
+  captionJustify: v.optional(v.picklist(["responsive", "always"] as const)),
   lightboxCaption: v.optional(v.string()),
   hideLightboxCaption: v.optional(v.boolean()),
   source: v.optional(v.string()),

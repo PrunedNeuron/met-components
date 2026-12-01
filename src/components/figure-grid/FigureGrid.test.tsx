@@ -138,6 +138,20 @@ describe("FigureGrid", () => {
     );
   });
 
+  it("marks captionJustify='always' on the shared caption, matching Figure", () => {
+    const { container } = render(
+      <FigureGrid
+        images={images}
+        caption="x"
+        captionAlign="justify"
+        captionJustify="always"
+      />,
+    );
+    expect(container.querySelector(".met-figure-grid__caption")).toHaveClass(
+      "met-figure-grid__caption--justify-always",
+    );
+  });
+
   it("applies the requested captionTextWrap class to the shared caption, and no class for the default 'wrap'", () => {
     const { container: defaultContainer } = render(
       <FigureGrid images={images} caption="x" />,

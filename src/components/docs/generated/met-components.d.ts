@@ -125,6 +125,10 @@ export interface MetFigureAttributes {
    */
   "caption-text-wrap"?: "wrap" | "balance" | "pretty" | "stable" | "nowrap";
   /**
+   * With `captionAlign="justify"`: `"responsive"` (default) justifies the caption only where it is wide enough to read well, falling back to start alignment in a narrow figure (under about 30rem, e.g. on a phone) where justification opens wide gaps between words; `"always"` justifies at every width.
+   */
+  "caption-justify"?: "responsive" | "always";
+  /**
    * Responsive reading-width floor (px) for the caption/text area whenever a caption is present. Widens the caption column when room allows - never enlarges the configured media width.
    */
   "caption-min-width"?: number | `${number}`;
@@ -289,6 +293,10 @@ export interface MetFigureGridAttributes {
    * CSS `text-wrap` for the title/caption block, independent of `captionAlign` - "wrap" (default), "balance", "pretty", "stable", or "nowrap".
    */
   "caption-text-wrap"?: "wrap" | "balance" | "pretty" | "stable" | "nowrap";
+  /**
+   * With `captionAlign="justify"`: `"responsive"` (default) justifies the caption only where it is wide enough to read well, falling back to start alignment in a narrow figure (under about 30rem, e.g. on a phone) where justification opens wide gaps between words; `"always"` justifies at every width.
+   */
+  "caption-justify"?: "responsive" | "always";
   /**
    * Responsive reading-width floor (px) for the caption/text area whenever a caption is present. Widens the caption column when room allows - never enlarges the configured media width.
    */

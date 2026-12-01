@@ -242,6 +242,7 @@ export function Figure({
   captionAlign,
   captionStyle = "default",
   captionTextWrap = "wrap",
+  captionJustify = "responsive",
   captionPosition,
   captionDivider = "auto",
   lightboxCaption,
@@ -703,6 +704,7 @@ export function Figure({
       lightboxCaptionHtml,
       captionAlign: resolvedAlign,
       captionTextWrap,
+      captionJustify,
       lightbox: isLightbox,
       zoomable: isZoomable,
       maxZoom: resolvedMaxZoom,
@@ -732,6 +734,7 @@ export function Figure({
     lightboxCaptionHtml,
     resolvedAlign,
     captionTextWrap,
+    captionJustify,
     isLightbox,
     isZoomable,
     resolvedMaxZoom,
@@ -797,6 +800,7 @@ export function Figure({
         resolvedAlign={resolvedAlign}
         captionStyle={captionStyle}
         captionTextWrap={captionTextWrap}
+        captionJustify={captionJustify}
       />
 
       <Lightbox
@@ -809,6 +813,7 @@ export function Figure({
             captionHtml: lightboxCaptionHtml,
             captionAlign: resolvedAlign,
             captionTextWrap,
+            captionJustify,
           },
         ]}
         index={index ?? 0}

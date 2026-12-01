@@ -57,6 +57,15 @@ export type FrameProps = {
    */
   captionTextWrap?: "wrap" | "balance" | "pretty" | "stable" | "nowrap";
   /**
+   * With `captionAlign="justify"`: `"responsive"` (default) justifies the
+   * caption only where it's wide enough to read well - in a narrow figure
+   * (under about 30rem, e.g. on a phone) it falls back to start
+   * alignment, since justification there opens wide gaps between words.
+   * `"always"` justifies at every width.
+   * @default "responsive"
+   */
+  captionJustify?: "responsive" | "always";
+  /**
    * Responsive reading-width floor (px) for the caption/text area,
    * applied whenever a caption is present — widens the caption column
    * (and the figure around it) up to this value when the container has
@@ -171,6 +180,7 @@ export const FRAME_PROP_SCHEMA = {
   captionAlign: "string",
   captionStyle: "string",
   captionTextWrap: "string",
+  captionJustify: "string",
   captionMinWidth: "number",
   captionPosition: "string",
   captionDivider: "string",

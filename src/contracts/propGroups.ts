@@ -61,6 +61,17 @@ export const FRAME_PROP_CONTRACT = {
     description:
       'CSS `text-wrap` for the title/caption block, independent of `captionAlign` - "wrap" (default), "balance", "pretty", "stable", or "nowrap".',
   },
+  captionJustify: {
+    attribute: "caption-justify",
+    kind: "enum",
+    values: ["responsive", "always"],
+    default: "responsive",
+    configurableDefault: true,
+    inheritable: true,
+    security: "none",
+    description:
+      'With `captionAlign="justify"`: `"responsive"` (default) justifies the caption only where it is wide enough to read well, falling back to start alignment in a narrow figure (under about 30rem, e.g. on a phone) where justification opens wide gaps between words; `"always"` justifies at every width.',
+  },
   captionMinWidth: {
     attribute: "caption-min-width",
     kind: "number",

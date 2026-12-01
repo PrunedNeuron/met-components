@@ -55,6 +55,7 @@ export type FigureCoreProps = {
   resolvedAlign: "left" | "center" | "right" | "justify";
   captionStyle: string;
   captionTextWrap: string;
+  captionJustify?: "responsive" | "always";
 };
 
 export function FigureCore({
@@ -84,6 +85,7 @@ export function FigureCore({
   resolvedAlign,
   captionStyle,
   captionTextWrap,
+  captionJustify,
 }: FigureCoreProps) {
   const mediaContent = (
     <>
@@ -145,7 +147,7 @@ export function FigureCore({
 
   const captionBlock = (captionHtml || attributionHtml || hasBodyCaption) && (
     <figcaption
-      className={`met-figure__caption${resolvedAlign ? ` met-figure__caption--${resolvedAlign}` : ""}${captionStyle !== "default" ? ` met-figure__caption--style-${captionStyle}` : ""}${captionTextWrap && captionTextWrap !== "wrap" ? ` met-figure__caption--wrap-${captionTextWrap}` : ""}`}
+      className={`met-figure__caption${resolvedAlign ? ` met-figure__caption--${resolvedAlign}` : ""}${captionStyle !== "default" ? ` met-figure__caption--style-${captionStyle}` : ""}${captionTextWrap && captionTextWrap !== "wrap" ? ` met-figure__caption--wrap-${captionTextWrap}` : ""}${captionJustify === "always" ? " met-figure__caption--justify-always" : ""}`}
       part="caption"
     >
       {hasBodyCaption ? (

@@ -279,6 +279,9 @@ button.met-figure__media {
   display: block;
   font-size: var(--met-figure-caption-size);
   line-height: 1.5;
+  /* A long URL/DOI in a caption wraps instead of overflowing a narrow
+     figure. Only ever breaks a word that would otherwise overflow. */
+  overflow-wrap: break-word;
 }
 
 /* Rich caption content: links follow accentColor automatically. Inline
@@ -360,6 +363,19 @@ button.met-figure__media {
    pinning it explicitly means captionAlign="justify" reads the same
    everywhere rather than depending on that per-engine default. */
 .met-figure__caption--justify { text-align: justify; text-align-last: left; }
+/* captionJustify="responsive" (the default): a justified caption needs a
+   wide enough measure - in a narrow figure (a phone) justification opens
+   wide gaps between the words of every line. Below ~30rem the caption
+   falls back to start alignment, measured against this figure's own
+   .met-figure-container query container (never the viewport), so a
+   desktop-width figure keeps its justified caption exactly as before.
+   captionJustify="always" opts out. */
+@container (max-width: 30rem) {
+  .met-figure__caption--justify:not(.met-figure__caption--justify-always) {
+    text-align: start;
+    text-align-last: auto;
+  }
+}
 
 /* captionTextWrap - independent of alignment above. No rule for the
    "wrap" default itself (FigureCore.tsx only ever emits this class for a
@@ -898,6 +914,15 @@ button.met-figure__media {
 .met-figure__lightbox-caption--center { text-align: center; }
 .met-figure__lightbox-caption--right { text-align: right; }
 .met-figure__lightbox-caption--justify { text-align: justify; text-align-last: left; }
+/* The lightbox is a full-screen dialog, so its caption's measure follows
+   the screen, not the inline figure's width - same fallback as the
+   on-page caption's own captionJustify="responsive" rule. */
+@media (max-width: 40rem) {
+  .met-figure__lightbox-caption--justify:not(.met-figure__lightbox-caption--justify-always) {
+    text-align: start;
+    text-align-last: auto;
+  }
+}
 .met-figure__lightbox-caption--wrap-balance { text-wrap: balance; }
 .met-figure__lightbox-caption--wrap-pretty { text-wrap: pretty; }
 .met-figure__lightbox-caption--wrap-stable { text-wrap: stable; }

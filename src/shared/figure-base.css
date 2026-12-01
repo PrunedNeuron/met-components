@@ -439,6 +439,7 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  overflow-wrap: break-word;
   /* A thin, translucent scrollbar rather than the browser's default
      chrome. scrollbar-color's first value is the thumb, second the
      track; the ::-webkit-scrollbar rules below give the same look in

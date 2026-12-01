@@ -25,6 +25,8 @@ export type FigureDescriptor = {
   captionAlign?: "left" | "center" | "right" | "justify";
   /** This Figure's resolved `captionTextWrap` - see FrameProps' own doc. */
   captionTextWrap?: "wrap" | "balance" | "pretty" | "stable" | "nowrap";
+  /** This Figure's resolved `captionJustify` - see FrameProps' own doc. */
+  captionJustify?: "responsive" | "always";
 
   /** Resolved booleans/numbers - already past Figure's own explicit-intent-vs-default resolution (design.md §20), never `undefined`. */
   lightbox: boolean;

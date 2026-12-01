@@ -89,8 +89,12 @@ met-project {
   --met-project-width-full-numeric: 999999px;
 
   --met-project-padding-none: 0px;
-  --met-project-padding-sm: 16px;
-  --met-project-padding-md: 24px;
+  /* Fluid only below ~530/600px of viewport: the `vw` term is past the
+     maximum on any desktop or tablet window, so wide screens get exactly
+     the fixed 16px/24px as before, while a phone gives that padding back
+     to the text (up to ~18px more line length at 375px). */
+  --met-project-padding-sm: clamp(12px, 3vw, 16px);
+  --met-project-padding-md: clamp(14px, 4vw, 24px);
   --met-project-padding-lg: clamp(24px, 4vw, 48px);
 
   /* ---- layout="article" structural gutters (documented public
