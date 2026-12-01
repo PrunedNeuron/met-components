@@ -49,6 +49,29 @@ as in plain CSS. Add `hyphens="auto"` for narrow columns.
 
 <Example of="text/justify-pretty" />
 
+### Smart, responsive justification
+
+Justification is meant for running prose, so by default it reaches
+paragraphs only: lists, headings, tables, code, quotes and nested
+figures, tables, math and bibliographies stay start-aligned. A figure that
+sets `caption-align="justify"` still gets a justified caption. Set
+`justify-scope="all"` to let everything inherit the justification instead.
+
+Justified text is hyphenated automatically (words of seven or more
+letters, in the page's language): without hyphenation a justified line
+can only stretch its spaces around a long word, which opens the gaps
+("rivers") that make justified web text look uneven; with it, lines stay
+evenly spaced, as in a typeset journal. Set `hyphens` to override it.
+
+In a very narrow column even hyphenated justification gets loose, so
+below `justify-min` - `sm` 18rem (the default: a 375px phone stays
+justified, a 320px one falls back), `md` 24rem or `lg` 32rem, measured
+against the surrounding project or tab panel, or the screen - the text
+switches to start alignment, still hyphenated so its edge stays even.
+`justify-min="none"` justifies at every width.
+
+<Example of="text/justify-smart" />
+
 ### Text variants
 
 `variant` bundles a common pattern; any individual attribute overrides it

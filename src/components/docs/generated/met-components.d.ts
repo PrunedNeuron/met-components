@@ -125,6 +125,10 @@ export interface MetFigureAttributes {
    */
   "caption-text-wrap"?: "wrap" | "balance" | "pretty" | "stable" | "nowrap";
   /**
+   * With `captionAlign="justify"`: `"responsive"` (default) justifies (and hyphenates) the caption wherever it is wide enough to read well, falling back to start alignment in a very narrow figure (under about 18rem, e.g. a 320px phone) where even hyphenated justification opens gaps between words; `"always"` justifies at every width.
+   */
+  "caption-justify"?: "responsive" | "always";
+  /**
    * Responsive reading-width floor (px) for the caption/text area whenever a caption is present. Widens the caption column when room allows - never enlarges the configured media width.
    */
   "caption-min-width"?: number | `${number}`;
@@ -289,6 +293,10 @@ export interface MetFigureGridAttributes {
    * CSS `text-wrap` for the title/caption block, independent of `captionAlign` - "wrap" (default), "balance", "pretty", "stable", or "nowrap".
    */
   "caption-text-wrap"?: "wrap" | "balance" | "pretty" | "stable" | "nowrap";
+  /**
+   * With `captionAlign="justify"`: `"responsive"` (default) justifies (and hyphenates) the caption wherever it is wide enough to read well, falling back to start alignment in a very narrow figure (under about 18rem, e.g. a 320px phone) where even hyphenated justification opens gaps between words; `"always"` justifies at every width.
+   */
+  "caption-justify"?: "responsive" | "always";
   /**
    * Responsive reading-width floor (px) for the caption/text area whenever a caption is present. Widens the caption column when room allows - never enlarges the configured media width.
    */
@@ -606,9 +614,17 @@ export interface MetTabAttributes {
  */
 export interface MetTextAttributes {
   /**
-   * Shorthand for `align="justify"`. If both are set, `align` wins. Justified text also gets `text-wrap: pretty` (no orphaned last words, fewer loose lines) unless `wrap` says otherwise.
+   * Shorthand for `align="justify"`. If both are set, `align` wins. Justified text is also hyphenated (`hyphens: auto` for words of 7+ letters, unless `hyphens` says otherwise) and gets `text-wrap: pretty` (no orphaned last words) unless `wrap` says otherwise - together they keep justified lines evenly spaced, as in a typeset journal.
    */
   "justify"?: true | "true" | "false";
+  /**
+   * What justification reaches. `"prose"` (default) justifies running text only - lists, headings, tables, code, quotes and nested figures, figure grids, tables, math and bibliographies stay start-aligned (a justified bullet or reference list reads poorly, and an unaligned figure caption stays distinct from the body text; a figure's own `caption-align="justify"` still wins). `"all"` lets everything inside inherit the justification, as before this option existed.
+   */
+  "justify-scope"?: "prose" | "all";
+  /**
+   * The narrowest column that stays justified - below it, the text falls back to start alignment (still hyphenated), avoiding the gaps justification opens in a very narrow measure. `"sm"` (default) 18rem - a 375px phone stays justified, a 320px one falls back - `"md"` 24rem, `"lg"` 32rem, measured against the surrounding container (a project, a tab panel) or, outside any container, the screen; `"none"` justifies at every width.
+   */
+  "justify-min"?: "none" | "sm" | "md" | "lg";
   /**
    * Sets the CSS `text-align` value on the wrapped content.
    */
@@ -727,6 +743,72 @@ export interface MetProjectAttributes {
    * Optional inner padding convenience for simple card pages. `none` (default) - a structured project page (hero, tabs) should normally leave this at `none` so its own sections own their spacing edge-to-edge.
    */
   "padding"?: "none" | "sm" | "md" | "lg";
+  /**
+   * Justifies and hyphenates the project's running prose in one place, with no `<met text justify>` wrappers needed. Uses the same smart policy as `<met text justify>`: only paragraphs are justified (see `justifyScope`), the text falls back to start alignment in a narrow column (see `justifyMin`), and `<met project-header>`/`<met project-references>` are never justified.
+   */
+  "justify"?: true | "true" | "false";
+  /**
+   * With `justify`: `"prose"` (default) justifies running text only - lists, headings, tables, figures and bibliographies stay start-aligned; `"all"` lets everything inherit the justification.
+   */
+  "justify-scope"?: "prose" | "all";
+  /**
+   * With `justify`: the narrowest column that stays justified (`"sm"` 18rem - the default, `"md"` 24rem, `"lg"` 32rem; `"none"` = always). Narrower columns, such as a 320px phone, fall back to start alignment (still hyphenated).
+   */
+  "justify-min"?: "none" | "sm" | "md" | "lg";
+}
+
+/**
+ * Attributes of `<met-project-header>`.
+ */
+export interface MetProjectHeaderAttributes {
+  /**
+   * `"start"` (default) aligns the title and metadata lines to the start edge; `"center"` centers them with balanced line breaks - for overview or landing pages.
+   */
+  "align"?: "start" | "center";
+  /**
+   * Draws a quiet divider line under the header, separating it from the body that follows.
+   */
+  "divider"?: true | "true" | "false";
+}
+
+/**
+ * Attributes of `<met-project-body>`.
+ */
+export interface MetProjectBodyAttributes {
+  /**
+   * Justifies and hyphenates the running prose, the way a journal is typeset - hyphenation keeps justified lines evenly spaced instead of stretching them around long words. Lists, headings, tables, figures and bibliographies stay start-aligned (see `justifyScope`), and the text falls back to (hyphenated) start alignment in a very narrow column (see `justifyMin`). An authored `hyphens` overrides the hyphenation.
+   */
+  "justify"?: true | "true" | "false";
+  /**
+   * With `justify`: `"prose"` (default) justifies running text only; `"all"` lets everything inside inherit the justification.
+   */
+  "justify-scope"?: "prose" | "all";
+  /**
+   * With `justify`: the narrowest column that stays justified (`"sm"` 18rem - the default, `"md"` 24rem, `"lg"` 32rem; `"none"` = always). Narrower columns fall back to start alignment (still hyphenated).
+   */
+  "justify-min"?: "none" | "sm" | "md" | "lg";
+  /**
+   * Sets `hyphens` on the body's text. `auto` hyphenates long words using the page language - a good companion to `justify` in medium-width columns.
+   */
+  "hyphens"?: "auto" | "manual" | "none";
+  /**
+   * `"none"` (default) lets the text use the full width it is given; `"reading"` caps prose at a comfortable reading measure (about 72 characters) and centers it, while figures, tables and other wide content still use the full width.
+   */
+  "measure"?: "none" | "reading";
+}
+
+/**
+ * Attributes of `<met-project-references>`.
+ */
+export interface MetProjectReferencesAttributes {
+  /**
+   * `"sm"` (default) sets references a little smaller than the body text (0.92em), the usual convention for a reference list; `"md"` keeps the body text size.
+   */
+  "size"?: "sm" | "md";
+  /**
+   * `"compact"` (default) - tight spacing between entries; `"comfortable"` - more room between entries, easier to scan on a phone.
+   */
+  "density"?: "compact" | "comfortable";
 }
 
 /**
@@ -1213,6 +1295,9 @@ declare module "react" {
       "met-tab": MetElement<MetTabAttributes>;
       "met-text": MetElement<MetTextAttributes>;
       "met-project": MetElement<MetProjectAttributes>;
+      "met-project-header": MetElement<MetProjectHeaderAttributes>;
+      "met-project-body": MetElement<MetProjectBodyAttributes>;
+      "met-project-references": MetElement<MetProjectReferencesAttributes>;
       "met-cite": MetElement<MetCiteAttributes>;
       "met-bibliography": MetElement<MetBibliographyAttributes>;
       "met-reference": MetElement<MetReferenceAttributes>;

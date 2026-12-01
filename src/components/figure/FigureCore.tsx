@@ -55,6 +55,7 @@ export type FigureCoreProps = {
   resolvedAlign: "left" | "center" | "right" | "justify";
   captionStyle: string;
   captionTextWrap: string;
+  captionJustify?: "responsive" | "always";
 };
 
 export function FigureCore({
@@ -84,6 +85,7 @@ export function FigureCore({
   resolvedAlign,
   captionStyle,
   captionTextWrap,
+  captionJustify,
 }: FigureCoreProps) {
   const mediaContent = (
     <>
@@ -103,7 +105,14 @@ export function FigureCore({
           sizes={sizes}
           fetchPriority={fetchPriority}
           alt={alt}
-          // Deliberately not loading="lazy" - unreliable inside a Shadow DOM.
+          // Lazy unless the author marked this image as a priority: every
+          // figure used to start downloading its image the moment its
+          // component upgraded, all at once, competing with the page's
+          // largest above-the-fold image. Native lazy loading works inside
+          // shadow roots in every current engine; an image already in or
+          // near the viewport still loads immediately (and the plugin's
+          // server-rendered fallback image has usually fetched it first).
+          loading={fetchPriority === "high" ? "eager" : "lazy"}
           decoding="async"
           onLoad={onImgLoad}
           onError={onImgError}
@@ -145,7 +154,7 @@ export function FigureCore({
 
   const captionBlock = (captionHtml || attributionHtml || hasBodyCaption) && (
     <figcaption
-      className={`met-figure__caption${resolvedAlign ? ` met-figure__caption--${resolvedAlign}` : ""}${captionStyle !== "default" ? ` met-figure__caption--style-${captionStyle}` : ""}${captionTextWrap && captionTextWrap !== "wrap" ? ` met-figure__caption--wrap-${captionTextWrap}` : ""}`}
+      className={`met-figure__caption${resolvedAlign ? ` met-figure__caption--${resolvedAlign}` : ""}${captionStyle !== "default" ? ` met-figure__caption--style-${captionStyle}` : ""}${captionTextWrap && captionTextWrap !== "wrap" ? ` met-figure__caption--wrap-${captionTextWrap}` : ""}${captionJustify === "always" ? " met-figure__caption--justify-always" : ""}`}
       part="caption"
     >
       {hasBodyCaption ? (

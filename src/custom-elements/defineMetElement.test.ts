@@ -1113,3 +1113,46 @@ describe("defineMetElement - light DOM stays visible until the first commit", ()
     document.body.replaceChildren();
   });
 });
+
+describe("defineMetElement - commitFirstRenderTogether", () => {
+  it("commits the first render of every element upgraded in one task together, before the next task, with the props current at that point", async () => {
+    const contract = freshTestContract();
+    defineMetElement<TestProps>(contract, TestComponent, [], {
+      commitFirstRenderTogether: true,
+    });
+    const els = [0, 1, 2].map((i) => {
+      const el = document.createElement(contract.tag);
+      el.setAttribute("label", `card ${i}`);
+      document.body.appendChild(el);
+      return el;
+    });
+    // Nothing committed synchronously, so the batch can still collect...
+    expect(els.map((el) => output(el))).toEqual([null, null, null]);
+    els[1]?.setAttribute("label", "changed");
+    // ...and all of it is committed by the end of this task's microtasks.
+    await Promise.resolve();
+    expect(els.map((el) => output(el)?.dataset.label)).toEqual([
+      "card 0",
+      "changed",
+      "card 2",
+    ]);
+    // Later renders are the usual concurrent ones.
+    els[0]?.setAttribute("label", "again");
+    await waitFor(() =>
+      expect(output(els[0] as Element)?.dataset.label).toBe("again"),
+    );
+    for (const el of els) el.remove();
+  });
+
+  it("skips an element removed before the batch is flushed", async () => {
+    const contract = freshTestContract();
+    defineMetElement<TestProps>(contract, TestComponent, [], {
+      commitFirstRenderTogether: true,
+    });
+    const el = document.createElement(contract.tag);
+    document.body.appendChild(el);
+    el.remove();
+    await Promise.resolve();
+    expect(output(el)).toBeNull();
+  });
+});

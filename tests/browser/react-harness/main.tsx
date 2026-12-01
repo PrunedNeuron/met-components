@@ -100,7 +100,35 @@ async function whenUpgraded(root: HTMLElement): Promise<void> {
       ),
   );
   await Promise.all([...tags].map((tag) => customElements.whenDefined(tag)));
+  await whenRendered(root);
   await whenSettled(root);
+}
+
+/**
+ * Resolves once every component under `root` has actually rendered: no
+ * shadow root still holds its pre-render placeholder slots (removed by
+ * React's first commit - defineMetElement.ts), and every `<met-tabs>` has
+ * enhanced into its tablist. `whenSettled()`'s quiet window alone could
+ * close in the gap between a component being defined and its first
+ * commit when that gap had no DOM mutation to reset the timer (seen on a
+ * busy CI runner: one copy compared mid-upgrade). At most 5s, like
+ * whenSettled().
+ */
+async function whenRendered(root: HTMLElement): Promise<void> {
+  const deadline = performance.now() + 5000;
+  const rendered = () =>
+    Array.from(root.querySelectorAll("*")).every((el) => {
+      const shadow = el.shadowRoot;
+      if (!shadow) return true;
+      if (shadow.querySelector("[data-met-placeholder]")) return false;
+      return (
+        el.localName !== "met-tabs" ||
+        !!shadow.querySelector('[role="tablist"]')
+      );
+    });
+  while (!rendered() && performance.now() < deadline) {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  }
 }
 
 /**

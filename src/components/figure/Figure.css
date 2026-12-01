@@ -279,6 +279,9 @@ button.met-figure__media {
   display: block;
   font-size: var(--met-figure-caption-size);
   line-height: 1.5;
+  /* A long URL/DOI in a caption wraps instead of overflowing a narrow
+     figure. Only ever breaks a word that would otherwise overflow. */
+  overflow-wrap: break-word;
 }
 
 /* Rich caption content: links follow accentColor automatically. Inline
@@ -289,9 +292,13 @@ button.met-figure__media {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.met-figure__text a:hover,
 .met-figure__text a:focus-visible {
   text-decoration-thickness: 2px;
+}
+@media (hover: hover) {
+  .met-figure__text a:hover {
+    text-decoration-thickness: 2px;
+  }
 }
 .met-figure__text svg {
   width: 1em;
@@ -359,7 +366,32 @@ button.met-figure__media {
    decide - most engines already do this for a justified block, but
    pinning it explicitly means captionAlign="justify" reads the same
    everywhere rather than depending on that per-engine default. */
-.met-figure__caption--justify { text-align: justify; text-align-last: left; }
+/* Justified captions are hyphenated - see text.css's justification
+   policy for why: hyphenation is what keeps justified lines from opening
+   wide gaps around long words. Conservative limits (7+ letter words, 3+
+   letters each side); the page's own `lang` reaches into this shadow
+   tree. */
+.met-figure__caption--justify {
+  text-align: justify;
+  text-align-last: left;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  hyphenate-limit-chars: 7 3 3;
+  -webkit-hyphenate-limit-before: 3;
+  -webkit-hyphenate-limit-after: 3;
+}
+/* captionJustify="responsive" (the default): even hyphenated, a caption in
+   a very narrow figure (under ~18rem - a 320px phone, a sidebar figure)
+   can't be justified without visible gaps, so it falls back to start
+   alignment there (still hyphenated, so the ragged edge stays even).
+   Measured against this figure's own .met-figure-container query
+   container. captionJustify="always" opts out. */
+@container (max-width: 18rem) {
+  .met-figure__caption--justify:not(.met-figure__caption--justify-always) {
+    text-align: start;
+    text-align-last: auto;
+  }
+}
 
 /* captionTextWrap - independent of alignment above. No rule for the
    "wrap" default itself (FigureCore.tsx only ever emits this class for a
@@ -467,10 +499,15 @@ button.met-figure__media {
   transform: translateY(100%);
   transition: opacity var(--met-figure-duration-fast) var(--met-figure-easing), transform var(--met-figure-duration-fast) var(--met-figure-easing);
 }
-.met-figure--reveal.met-figure--overlay:hover .met-figure__caption,
 .met-figure--reveal.met-figure--overlay:focus-within .met-figure__caption {
   opacity: 1;
   transform: translateY(0);
+}
+@media (hover: hover) {
+  .met-figure--reveal.met-figure--overlay:hover .met-figure__caption {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 @media (hover: none) {
   .met-figure--reveal.met-figure--overlay .met-figure__caption {
@@ -711,9 +748,13 @@ button.met-figure__media {
   transition: transform var(--met-figure-hover-duration) var(--met-figure-easing), opacity var(--met-figure-duration-smooth) var(--met-figure-easing);
   will-change: transform;
 }
-.met-figure--hover-zoom .met-figure__media:hover .met-figure__img,
 .met-figure--hover-zoom .met-figure__media:focus-within .met-figure__img {
   transform: scale(calc(1 + 0.045 * var(--met-figure-hover-intensity)));
+}
+@media (hover: hover) {
+  .met-figure--hover-zoom .met-figure__media:hover .met-figure__img {
+    transform: scale(calc(1 + 0.045 * var(--met-figure-hover-intensity)));
+  }
 }
 
 /* :not(.met-figure--modern) on every rule in this block: modern's own
@@ -723,9 +764,8 @@ button.met-figure__media {
    lift/glow behavior here is completely unchanged. */
 .met-figure--hover-lift:not(.met-figure--modern) .met-figure__media {
   transition: transform var(--met-figure-hover-duration) var(--met-figure-easing), box-shadow var(--met-figure-hover-duration) var(--met-figure-easing);
-  will-change: transform, box-shadow;
+  will-change: transform;
 }
-.met-figure--hover-lift:not(.met-figure--modern):hover .met-figure__media,
 .met-figure--hover-lift:not(.met-figure--modern):focus-within .met-figure__media {
   transform: translateY(calc(-3px * var(--met-figure-hover-intensity)));
   /* Its own value, not var(--met-figure-shadow) - that token defaults to
@@ -733,15 +773,27 @@ button.met-figure__media {
      nothing unless a shadow prop was also set. */
   box-shadow: 0 calc(4px * var(--met-figure-hover-intensity)) calc(14px * var(--met-figure-hover-intensity)) rgba(0, 0, 0, 0.16);
 }
+@media (hover: hover) {
+  .met-figure--hover-lift:not(.met-figure--modern):hover .met-figure__media {
+    transform: translateY(calc(-3px * var(--met-figure-hover-intensity)));
+    /* Its own value, not var(--met-figure-shadow) - that token defaults to
+       invisible, which would make lift's elevation shadow silently do
+       nothing unless a shadow prop was also set. */
+    box-shadow: 0 calc(4px * var(--met-figure-hover-intensity)) calc(14px * var(--met-figure-hover-intensity)) rgba(0, 0, 0, 0.16);
+  }
+}
 
 /* glow: a soft ring in the accent color on hover/focus. */
 .met-figure--hover-glow:not(.met-figure--modern) .met-figure__media {
   transition: box-shadow var(--met-figure-hover-duration) var(--met-figure-easing);
-  will-change: box-shadow;
 }
-.met-figure--hover-glow:not(.met-figure--modern):hover .met-figure__media,
 .met-figure--hover-glow:not(.met-figure--modern):focus-within .met-figure__media {
   box-shadow: 0 0 0 calc(3px * var(--met-figure-hover-intensity)) color-mix(in srgb, var(--met-figure-accent) 35%, transparent), var(--met-figure-shadow);
+}
+@media (hover: hover) {
+  .met-figure--hover-glow:not(.met-figure--modern):hover .met-figure__media {
+    box-shadow: 0 0 0 calc(3px * var(--met-figure-hover-intensity)) color-mix(in srgb, var(--met-figure-accent) 35%, transparent), var(--met-figure-shadow);
+  }
 }
 
 /* modern + lift/glow: targets the whole card (.met-figure--modern itself,
@@ -751,18 +803,21 @@ button.met-figure__media {
    ancestor's, so this also sidesteps any clipping risk structurally. */
 .met-figure--modern.met-figure--hover-lift {
   transition: transform var(--met-figure-hover-duration) var(--met-figure-easing), box-shadow var(--met-figure-hover-duration) var(--met-figure-easing);
-  will-change: transform, box-shadow;
+  will-change: transform;
 }
-.met-figure--modern.met-figure--hover-lift:hover,
 .met-figure--modern.met-figure--hover-lift:focus-within {
   transform: translateY(calc(-3px * var(--met-figure-hover-intensity)));
   box-shadow: 0 calc(4px * var(--met-figure-hover-intensity)) calc(14px * var(--met-figure-hover-intensity)) rgba(0, 0, 0, 0.16);
 }
+@media (hover: hover) {
+  .met-figure--modern.met-figure--hover-lift:hover {
+    transform: translateY(calc(-3px * var(--met-figure-hover-intensity)));
+    box-shadow: 0 calc(4px * var(--met-figure-hover-intensity)) calc(14px * var(--met-figure-hover-intensity)) rgba(0, 0, 0, 0.16);
+  }
+}
 .met-figure--modern.met-figure--hover-glow {
   transition: box-shadow var(--met-figure-hover-duration) var(--met-figure-easing);
-  will-change: box-shadow;
 }
-.met-figure--modern.met-figure--hover-glow:hover,
 .met-figure--modern.met-figure--hover-glow:focus-within {
   /* Layers the glow ring on top of modern's own resolved shadow (preset
      default or an explicit shadow override) rather than the plain
@@ -770,15 +825,28 @@ button.met-figure__media {
      shadow override too instead of silently dropping it on hover. */
   box-shadow: 0 0 0 calc(3px * var(--met-figure-hover-intensity)) color-mix(in srgb, var(--met-figure-accent) 35%, transparent), var(--met-figure-shadow-override, var(--met-figure-modern-shadow));
 }
+@media (hover: hover) {
+  .met-figure--modern.met-figure--hover-glow:hover {
+    /* Layers the glow ring on top of modern's own resolved shadow (preset
+       default or an explicit shadow override) rather than the plain
+       generic --met-figure-shadow token, so it composes correctly with a
+       shadow override too instead of silently dropping it on hover. */
+    box-shadow: 0 0 0 calc(3px * var(--met-figure-hover-intensity)) color-mix(in srgb, var(--met-figure-accent) 35%, transparent), var(--met-figure-shadow-override, var(--met-figure-modern-shadow));
+  }
+}
 
 /* brighten: a gentle highlight, no movement - the most restrained hover option. */
 .met-figure--hover-brighten .met-figure__img {
   transition: filter var(--met-figure-hover-duration) var(--met-figure-easing), transform var(--met-figure-duration-fast) var(--met-figure-easing), opacity var(--met-figure-duration-smooth) var(--met-figure-easing);
   will-change: filter;
 }
-.met-figure--hover-brighten .met-figure__media:hover .met-figure__img,
 .met-figure--hover-brighten .met-figure__media:focus-within .met-figure__img {
   filter: brightness(calc(1 + 0.06 * var(--met-figure-hover-intensity))) saturate(calc(1 + 0.08 * var(--met-figure-hover-intensity)));
+}
+@media (hover: hover) {
+  .met-figure--hover-brighten .met-figure__media:hover .met-figure__img {
+    filter: brightness(calc(1 + 0.06 * var(--met-figure-hover-intensity))) saturate(calc(1 + 0.08 * var(--met-figure-hover-intensity)));
+  }
 }
 
 /* desaturate: grayscale at rest (intensity: 1 = fully, 0.5 = half),
@@ -788,9 +856,13 @@ button.met-figure__media {
   transition: filter var(--met-figure-hover-duration) var(--met-figure-easing), transform var(--met-figure-duration-fast) var(--met-figure-easing), opacity var(--met-figure-duration-smooth) var(--met-figure-easing);
   will-change: filter;
 }
-.met-figure--hover-desaturate .met-figure__media:hover .met-figure__img,
 .met-figure--hover-desaturate .met-figure__media:focus-within .met-figure__img {
   filter: grayscale(0);
+}
+@media (hover: hover) {
+  .met-figure--hover-desaturate .met-figure__media:hover .met-figure__img {
+    filter: grayscale(0);
+  }
 }
 
 /* lightbox prop - deliberately restrained: a small icon fades in on
@@ -818,10 +890,15 @@ button.met-figure__media {
   transition: opacity var(--met-figure-duration-fast) var(--met-figure-easing), transform var(--met-figure-duration-fast) var(--met-figure-easing);
   pointer-events: none;
 }
-.met-figure--lightbox .met-figure__media:hover .met-figure__zoom-hint,
 .met-figure--lightbox .met-figure__media:focus-visible .met-figure__zoom-hint {
   opacity: 1;
   transform: translateY(0);
+}
+@media (hover: hover) {
+  .met-figure--lightbox .met-figure__media:hover .met-figure__zoom-hint {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* .met-lightbox (the native <dialog>) / its ::backdrop /
@@ -897,7 +974,23 @@ button.met-figure__media {
 .met-figure__lightbox-caption--left { text-align: left; }
 .met-figure__lightbox-caption--center { text-align: center; }
 .met-figure__lightbox-caption--right { text-align: right; }
-.met-figure__lightbox-caption--justify { text-align: justify; text-align-last: left; }
+.met-figure__lightbox-caption--justify {
+  text-align: justify;
+  text-align-last: left;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  hyphenate-limit-chars: 7 3 3;
+}
+/* The lightbox is a full-screen dialog, so its caption's measure follows
+   the screen, not the inline figure's width - same fallback as the
+   on-page caption's own captionJustify="responsive" rule (the 18rem
+   column threshold plus an allowance for the dialog's own padding). */
+@media (max-width: 22rem) {
+  .met-figure__lightbox-caption--justify:not(.met-figure__lightbox-caption--justify-always) {
+    text-align: start;
+    text-align-last: auto;
+  }
+}
 .met-figure__lightbox-caption--wrap-balance { text-wrap: balance; }
 .met-figure__lightbox-caption--wrap-pretty { text-wrap: pretty; }
 .met-figure__lightbox-caption--wrap-stable { text-wrap: stable; }
@@ -1008,5 +1101,29 @@ button.met-figure__media {
   }
   .met-figure__zoom-hint {
     display: none !important;
+  }
+}
+
+/* ---- Touch screens: what a mouse reveals on hover must be visible ---- */
+@media (hover: none), (pointer: coarse) {
+  /* The "opens full size" hint only appeared on hover/focus, so a touch
+     reader never learned a figure could be opened. */
+  .met-figure--lightbox .met-figure__zoom-hint {
+    opacity: 0.85;
+    transform: none;
+  }
+  /* hover-effect="desaturate" shows the image in color on hover - with no
+     hover, a touch reader would only ever see it grayscale. */
+  .met-figure--hover-desaturate .met-figure__img {
+    filter: none;
+  }
+}
+
+/* Lightbox on phones: the compact dialog padding (figure-base.css) already
+   keeps the image off the screen edges, so the stage may use the whole
+   width instead of 92vw. */
+@media (max-width: 600px), (max-height: 500px) {
+  .met-figure__lightbox-stage {
+    max-width: 100%;
   }
 }

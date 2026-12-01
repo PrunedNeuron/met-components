@@ -46,7 +46,29 @@ export const textContract = defineComponentContract<TextProps>()({
       inheritable: false,
       security: "none",
       description:
-        'Shorthand for `align="justify"`. If both are set, `align` wins. Justified text also gets `text-wrap: pretty` (no orphaned last words, fewer loose lines) unless `wrap` says otherwise.',
+        'Shorthand for `align="justify"`. If both are set, `align` wins. Justified text is also hyphenated (`hyphens: auto` for words of 7+ letters, unless `hyphens` says otherwise) and gets `text-wrap: pretty` (no orphaned last words) unless `wrap` says otherwise - together they keep justified lines evenly spaced, as in a typeset journal.',
+    },
+    justifyScope: {
+      attribute: "justify-scope",
+      kind: "enum",
+      values: ["prose", "all"],
+      default: "prose",
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        'What justification reaches. `"prose"` (default) justifies running text only - lists, headings, tables, code, quotes and nested figures, figure grids, tables, math and bibliographies stay start-aligned (a justified bullet or reference list reads poorly, and an unaligned figure caption stays distinct from the body text; a figure\'s own `caption-align="justify"` still wins). `"all"` lets everything inside inherit the justification, as before this option existed.',
+    },
+    justifyMin: {
+      attribute: "justify-min",
+      kind: "enum",
+      values: ["none", "sm", "md", "lg"],
+      default: "sm",
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        'The narrowest column that stays justified - below it, the text falls back to start alignment (still hyphenated), avoiding the gaps justification opens in a very narrow measure. `"sm"` (default) 18rem - a 375px phone stays justified, a 320px one falls back - `"md"` 24rem, `"lg"` 32rem, measured against the surrounding container (a project, a tab panel) or, outside any container, the screen; `"none"` justifies at every width.',
     },
     align: {
       attribute: "align",

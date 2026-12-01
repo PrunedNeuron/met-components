@@ -38,6 +38,11 @@ require_once __DIR__ . '/../inc/component.php';
  */
 class syntax_plugin_metcomponents_container extends SyntaxPlugin
 {
+    /** One entry per open `<met-card-grid>` being rendered: its server
+     * sort (metcomponents_component_manifest::cardGridServerSort()), or
+     * null when its cards are emitted as they come. */
+    private static array $cardGridSorts = [];
+
     /** Per-parse status-bag key for the open-container name stack - see
      * this class's own header comment. */
     private const STACK_STATUS_KEY = 'metcomponents_container_stack';
@@ -362,6 +367,18 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
                 return true;
             }
             $renderer->doc .= '<' . $tag . $safeAttrs . '>';
+            if ($name === 'card-grid') {
+                // A sorted grid's cards are held back until its closing
+                // tag and emitted in their sorted order - see
+                // sortCardGridChildren().
+                $sort = metcomponents_component_manifest::cardGridServerSort(
+                    metcomponents_component_manifest::parseAttrs($data['attrs']),
+                );
+                self::$cardGridSorts[] = $sort;
+                if ($sort !== null) {
+                    metcomponents_component_manifest::beginBuffer($renderer);
+                }
+            }
             if ($name === 'card') {
                 // The card's image, shown before the card upgrades, and
                 // its heading/link as page HTML - see
@@ -393,6 +410,15 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
                     '"met ' . preg_replace('/[^a-z0-9-]/', '', strtolower($name)) . '" ignored: it needs at least one "met table-body".',
                 );
                 return true;
+            }
+            if ($name === 'card-grid') {
+                $sort = array_pop(self::$cardGridSorts);
+                if ($sort !== null) {
+                    metcomponents_component_manifest::endBufferWith(
+                        $renderer,
+                        static fn(string $cards): string => metcomponents_component_manifest::sortCardGridChildren($cards, $sort),
+                    );
+                }
             }
             $renderer->doc .= '</' . $tag . '>';
         }

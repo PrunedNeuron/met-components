@@ -98,6 +98,188 @@ met-text[align="justify"]:not([wrap]) {
   text-wrap: pretty;
 }
 
+/* ============================================================
+   Smart, responsive justification - shared by <met-text justify>,
+   <met-project-body justify> and <met-project justify> (one prose
+   policy, written once here because text.css is the stylesheet every
+   page already gets).
+
+   1. justify-scope="prose" (the default): justification is for running
+      prose only. `text-align` is an INHERITED property, so a bare
+      `justify` used to reach every list item, heading, table cell and
+      even the shadow DOM of a nested <met-figure> (its caption
+      inherited it). Those blocks get `text-align: start` here instead -
+      a ragged bullet list or reference list reads far better than a
+      justified one, and a figure caption that doesn't ask for
+      `caption-align` stays visibly distinct from the justified body
+      text around it. An explicit `caption-align="justify"` (set inside
+      the figure's own shadow root) still wins over this. `justify-scope
+      ="all"` restores the previous everything-inherits behavior.
+
+   2. justify-min (default "sm"): even hyphenated (below), justified text
+      needs a minimum measure - in a very narrow column a few long words
+      per line still force wide gaps. Below the threshold the text falls
+      back to start alignment (still hyphenated, so the ragged edge stays
+      even, without the voids unhyphenated ragged text leaves). The
+      threshold is checked against the nearest size container (a
+      <met-project>, a tab panel, ...) and, as a fallback for a page
+      with no container at all, the viewport - at the threshold plus
+      4rem, an allowance for the page's own side padding, since a
+      viewport is always somewhat wider than the text column in it. "none" justifies at
+      every width.
+   ============================================================ */
+met-project[justify]:not([justify="false"]),
+met-project-body[justify]:not([justify="false"]) {
+  text-align: justify;
+}
+met-project[justify]:not([justify="false"], [wrap]),
+met-project-body[justify]:not([justify="false"], [wrap]) {
+  text-wrap: pretty;
+}
+/* A project's own header and reference regions are never justified,
+   whatever the project itself asks for: they set their own alignment on
+   themselves (a declaration on the element beats an inherited value at
+   any specificity, and staying low-specificity here lets
+   `<met-project-header align="center">` in project.css win), and their
+   headings and lists simply inherit it - the prose-only reset below
+   skips everything inside them, so a centered header stays centered. */
+met-project-header,
+met-project-references {
+  text-align: start;
+}
+
+:is(
+    met-text[justify]:not([align]),
+    met-text[align="justify"],
+    met-project-body[justify]:not([justify="false"]),
+    met-project[justify]:not([justify="false"])
+  ):not([justify-scope="all"])
+  :is(
+    ul,
+    ol,
+    dl,
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    table,
+    pre,
+    blockquote,
+    figure,
+    met-figure,
+    wiki-figure,
+    met-figure-grid,
+    wiki-figure-grid,
+    met-table,
+    met-card-grid,
+    met-carousel,
+    met-math,
+    wiki-math,
+    met-bibliography,
+    met-reference
+  ):not(met-project-header *, met-project-references *) {
+  text-align: start;
+}
+
+/* Hyphenation: the typographic partner of justification. Without it a
+   justified line can only stretch its spaces to fill the measure, which
+   opens visible gaps ("rivers") around every long word - the usual
+   complaint about justified text on the web; with it, a long word is
+   split at a proper syllable break and the spacing stays even, the way a
+   journal or book is set. hyphenate-limit-chars keeps it conservative:
+   only words of 7+ letters, at least 3 letters on each side of the break.
+   Uses the page's own `lang` (DokuWiki always sets it). `:where()` keeps
+   this at zero specificity, so an authored `hyphens` attribute
+   (met-text/met-project-body) always wins. */
+:where(
+    met-text[justify]:not([align]),
+    met-text[align="justify"],
+    met-project-body[justify]:not([justify="false"]),
+    met-project[justify]:not([justify="false"])
+  ) {
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  hyphenate-limit-chars: 7 3 3;
+  -webkit-hyphenate-limit-before: 3;
+  -webkit-hyphenate-limit-after: 3;
+}
+
+/* justify-min="lg" (32rem) */
+@container (max-width: 32rem) {
+  :is(
+      met-text[justify]:not([align]),
+      met-text[align="justify"],
+      met-project-body[justify]:not([justify="false"]),
+      met-project[justify]:not([justify="false"])
+    )[justify-min="lg"] {
+    text-align: start;
+  }
+}
+@media (max-width: 36rem) {
+  :is(
+      met-text[justify]:not([align]),
+      met-text[align="justify"],
+      met-project-body[justify]:not([justify="false"]),
+      met-project[justify]:not([justify="false"])
+    )[justify-min="lg"] {
+    text-align: start;
+  }
+}
+/* justify-min="md" (24rem) */
+@container (max-width: 24rem) {
+  :is(
+      met-text[justify]:not([align]),
+      met-text[align="justify"],
+      met-project-body[justify]:not([justify="false"]),
+      met-project[justify]:not([justify="false"])
+    )[justify-min="md"] {
+    text-align: start;
+  }
+}
+@media (max-width: 28rem) {
+  :is(
+      met-text[justify]:not([align]),
+      met-text[align="justify"],
+      met-project-body[justify]:not([justify="false"]),
+      met-project[justify]:not([justify="false"])
+    )[justify-min="md"] {
+    text-align: start;
+  }
+}
+/* justify-min="sm" - the default (18rem: a 320px phone falls back, a 375px one
+   stays justified - hyphenation keeps that column evenly set) */
+@container (max-width: 18rem) {
+  :is(
+      met-text[justify]:not([align]),
+      met-text[align="justify"],
+      met-project-body[justify]:not([justify="false"]),
+      met-project[justify]:not([justify="false"])
+    ):not([justify-min="none"], [justify-min="md"], [justify-min="lg"]) {
+    text-align: start;
+  }
+}
+@media (max-width: 22rem) {
+  :is(
+      met-text[justify]:not([align]),
+      met-text[align="justify"],
+      met-project-body[justify]:not([justify="false"]),
+      met-project[justify]:not([justify="false"])
+    ):not([justify-min="none"], [justify-min="md"], [justify-min="lg"]) {
+    text-align: start;
+  }
+}
+
+/* A long unbreakable token (a URL, a DOI, a chemical name) must never
+   push a column wider than its container on a phone. `break-word` only
+   ever breaks a word that would otherwise overflow, so ordinary text is
+   untouched at every width. */
+met-text,
+met-project-body {
+  overflow-wrap: break-word;
+}
+
 met-text[align="start"] {
   text-align: start;
 }

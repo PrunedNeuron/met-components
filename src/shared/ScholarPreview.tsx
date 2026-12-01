@@ -4,6 +4,7 @@ import {
   flip,
   offset,
   shift,
+  size,
 } from "@floating-ui/dom";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { prefersReducedMotion } from "./prefersReducedMotion";
@@ -156,7 +157,25 @@ export function ScholarPreview({
       void computePosition(trigger, preview, {
         strategy: "fixed",
         placement: "bottom",
-        middleware: [offset(9), flip({ padding: 12 }), shift({ padding: 12 })],
+        middleware: [
+          offset(9),
+          flip({ padding: 12 }),
+          shift({ padding: 12 }),
+          // On a short screen (a landscape phone) neither side of the
+          // citation may have room for the whole preview, and flip() alone
+          // then leaves it running off-screen. Cap it to the space
+          // actually available (scholar-inline.css takes the smaller of this and its own maximum), so it
+          // scrolls internally instead.
+          size({
+            padding: 12,
+            apply({ availableHeight, elements }) {
+              elements.floating.style.setProperty(
+                "--met-scholar-preview-available",
+                `${Math.max(120, Math.floor(availableHeight))}px`,
+              );
+            },
+          }),
+        ],
       }).then(({ x, y, placement }) => {
         preview.style.left = `${Math.round(x)}px`;
         preview.style.top = `${Math.round(y)}px`;

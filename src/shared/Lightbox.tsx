@@ -14,6 +14,7 @@ import { useExpandableCaption } from "./useExpandableCaption";
 import { useImageDownload } from "./useImageDownload";
 import { useLightboxCaptionHeight } from "./useLightboxCaptionHeight";
 import { useLightboxCaptionWidth } from "./useLightboxCaptionWidth";
+import { useLightboxSwipe } from "./useLightboxSwipe";
 import { DEFAULT_MAX_ZOOM, useLightboxZoom } from "./useLightboxZoom";
 import { useScrollLock } from "./useScrollLock";
 
@@ -39,6 +40,7 @@ export type LightboxImage = {
   captionAlign?: "left" | "center" | "right" | "justify";
   /** Figure-only: FigureGrid's gallery caption has no text-wrap override. */
   captionTextWrap?: "wrap" | "balance" | "pretty" | "stable" | "nowrap";
+  captionJustify?: "responsive" | "always";
   /** Per-image override for the gallery's own `zoomable`/`maxZoom` props - FigureGrid's legacy `images[]`/slotted children can each set their own (see FigureGrid.tsx). Falls back to the gallery-level prop when unset - Figure's own single-image usage never sets this, relying entirely on that fallback. */
   zoomable?: boolean;
   maxZoom?: number;
@@ -129,6 +131,10 @@ export function Lightbox({
     imgEl,
     viewportEl,
   } = useLightboxZoom(effectiveZoomable, effectiveMaxZoom);
+  // A gallery also navigates with a horizontal swipe on touch screens.
+  useLightboxSwipe(viewportEl, count > 1, isZoomed, (direction) =>
+    onNavigate((index + direction + count) % count),
+  );
   const { state: downloadState, download } = useImageDownload();
   const { isTruncated: captionIsTruncated, contentRef: captionContentRef } =
     useExpandableCaption(current?.captionHtml ?? "");
@@ -269,7 +275,7 @@ export function Lightbox({
     // biome-ignore lint/a11y/useKeyWithClickEvents: onClick below is backdrop-dismiss, a pointer-only convenience; Escape (onCancel below) and the close button already cover keyboard/AT users.
     <dialog
       ref={dialogRef}
-      className={`met-lightbox${isClosing ? " met-lightbox--closing" : ""}`}
+      className={`met-lightbox${count > 1 ? " met-lightbox--gallery" : ""}${isClosing ? " met-lightbox--closing" : ""}`}
       aria-label={current.alt || "Image"}
       part="lightbox"
       // preventDefault routes Escape through the same animated-exit path
@@ -389,7 +395,7 @@ export function Lightbox({
         {current.captionHtml && (
           <figcaption
             ref={captionRef}
-            className={`${classPrefix}__lightbox-caption met-lightbox-caption-collapsible${current.captionAlign ? ` ${classPrefix}__lightbox-caption--${current.captionAlign}` : ""}${current.captionTextWrap && current.captionTextWrap !== "wrap" ? ` ${classPrefix}__lightbox-caption--wrap-${current.captionTextWrap}` : ""}`}
+            className={`${classPrefix}__lightbox-caption met-lightbox-caption-collapsible${current.captionAlign ? ` ${classPrefix}__lightbox-caption--${current.captionAlign}` : ""}${current.captionTextWrap && current.captionTextWrap !== "wrap" ? ` ${classPrefix}__lightbox-caption--wrap-${current.captionTextWrap}` : ""}${current.captionJustify === "always" ? ` ${classPrefix}__lightbox-caption--justify-always` : ""}`}
             part="lightbox-caption"
           >
             <div

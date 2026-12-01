@@ -161,6 +161,7 @@ export type FigureSpec = {
   captionAlign?: "left" | "center" | "right" | "justify";
   captionStyle?: CaptionStyle;
   captionTextWrap?: "wrap" | "balance" | "pretty" | "stable" | "nowrap";
+  captionJustify?: "responsive" | "always";
   /** Overrides this image's gallery-lightbox caption. `"false"` hides it entirely. */
   lightboxCaption?: string;
   /** Hides this image's gallery-lightbox caption entirely. */
@@ -460,7 +461,18 @@ function GridItem({
           width={img.intrinsicWidth}
           height={img.intrinsicHeight}
           style={sizeStyle}
-          // See Figure.tsx: loading="lazy" is unreliable inside a Shadow DOM.
+          // Lazy, like Figure's own image - but only when this image's size
+          // is already known: the justified and row layouts learn an
+          // unknown image's aspect ratio from its load event
+          // (onNaturalRatio below), and deferring that would reflow the
+          // rows as the reader scrolls.
+          loading={
+            img.fetchPriority !== "high" &&
+            img.intrinsicWidth &&
+            img.intrinsicHeight
+              ? "lazy"
+              : undefined
+          }
           decoding="async"
           onLoad={(e) => {
             setImgStatus("loaded");
@@ -510,6 +522,8 @@ function GridItem({
     img.captionStyle ?? figureDefaults.captionStyle ?? "default";
   const itemCaptionTextWrap =
     img.captionTextWrap ?? figureDefaults.captionTextWrap ?? "wrap";
+  const itemCaptionJustify =
+    img.captionJustify ?? figureDefaults.captionJustify ?? "responsive";
   const itemCaptionOverlay =
     img.captionOverlay ?? figureDefaults.captionOverlay ?? "none";
   const itemCaptionPosition =
@@ -550,7 +564,7 @@ function GridItem({
 
   const captionBlock = hasCaptionContent && (
     <figcaption
-      className={`met-figure-grid-item__caption met-fill-width${itemCaptionAlign ? ` met-figure-grid-item__caption--${itemCaptionAlign}` : ""}${itemCaptionStyle !== "default" ? ` met-figure-grid-item__caption--style-${itemCaptionStyle}` : ""}${itemCaptionTextWrap !== "wrap" ? ` met-figure-grid-item__caption--wrap-${itemCaptionTextWrap}` : ""}`}
+      className={`met-figure-grid-item__caption met-fill-width${itemCaptionAlign ? ` met-figure-grid-item__caption--${itemCaptionAlign}` : ""}${itemCaptionStyle !== "default" ? ` met-figure-grid-item__caption--style-${itemCaptionStyle}` : ""}${itemCaptionTextWrap !== "wrap" ? ` met-figure-grid-item__caption--wrap-${itemCaptionTextWrap}` : ""}${itemCaptionJustify === "always" ? " met-figure-grid-item__caption--justify-always" : ""}`}
     >
       {itemCaptionHtml && <RichCaption html={itemCaptionHtml} as="span" />}
       {itemAttributionHtml && (
@@ -614,6 +628,7 @@ export function FigureGrid({
   captionAlign,
   captionStyle = "default",
   captionTextWrap = "wrap",
+  captionJustify = "responsive",
   captionPosition,
   captionDivider,
   captionMinWidth,
@@ -1130,7 +1145,7 @@ export function FigureGrid({
       html={captionHtml}
       as="figcaption"
       part="caption"
-      className={`met-figure-grid__caption met-fill-width${captionAlign ? ` met-figure-grid__caption--${captionAlign}` : ""}${captionStyle !== "default" ? ` met-figure-grid__caption--style-${captionStyle}` : ""}${captionTextWrap !== "wrap" ? ` met-figure-grid__caption--wrap-${captionTextWrap}` : ""}`}
+      className={`met-figure-grid__caption met-fill-width${captionAlign ? ` met-figure-grid__caption--${captionAlign}` : ""}${captionStyle !== "default" ? ` met-figure-grid__caption--style-${captionStyle}` : ""}${captionTextWrap !== "wrap" ? ` met-figure-grid__caption--wrap-${captionTextWrap}` : ""}${captionJustify === "always" ? " met-figure-grid__caption--justify-always" : ""}`}
     />
   );
 
@@ -1160,6 +1175,8 @@ export function FigureGrid({
           alt: child.descriptor?.alt ?? "",
           captionHtml: child.descriptor?.lightboxCaptionHtml,
           captionAlign: child.descriptor?.captionAlign,
+          captionTextWrap: child.descriptor?.captionTextWrap,
+          captionJustify: child.descriptor?.captionJustify,
           zoomable: child.descriptor?.zoomable,
           maxZoom: child.descriptor?.maxZoom,
         }))
@@ -1170,6 +1187,8 @@ export function FigureGrid({
         captionHtml:
           i === galleryIndex ? currentLightboxCaptionHtml : undefined,
         captionAlign: img.captionAlign ?? validFigureDefaults.captionAlign,
+        captionJustify:
+          img.captionJustify ?? validFigureDefaults.captionJustify,
         zoomable: img.zoomable ?? validFigureDefaults.zoomable ?? isZoomable,
         maxZoom:
           img.maxZoom ??

@@ -69,6 +69,7 @@ describe("parseFigureDefaults", () => {
       captionAlign: "center",
       captionStyle: "badge",
       captionTextWrap: "pretty",
+      captionJustify: "always",
       captionMinWidth: 400,
       captionPosition: "top",
       captionDivider: "line",

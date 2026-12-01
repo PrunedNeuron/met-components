@@ -43,6 +43,12 @@ export type ProjectProps = {
   overflow?: "clip" | "visible";
   /** Optional convenience inner padding - `"none"` (default) so children own their own spacing. */
   padding?: "none" | "sm" | "md" | "lg";
+  /** Justifies the project's running prose (smart, responsive - see the contract). */
+  justify?: boolean;
+  /** With `justify`: running prose only (default), or everything. */
+  justifyScope?: "prose" | "all";
+  /** With `justify`: the narrowest column that stays justified. */
+  justifyMin?: "none" | "sm" | "md" | "lg";
 };
 
 // `<met-project>` has deliberately no React component and no Shadow DOM at

@@ -24,6 +24,7 @@ class action_plugin_metcomponents extends ActionPlugin
         $controller->register_hook('AJAX_CALL_UNKNOWN', 'BEFORE', $this, 'serveRuntimeConfig');
         $controller->register_hook('PARSER_HANDLER_DONE', 'AFTER', $this, 'repairUnclosedScopes');
         $controller->register_hook('MEDIA_SENDFILE', 'BEFORE', $this, 'allowCrossOriginMediaRead');
+        $controller->register_hook('RENDERER_CONTENT_POSTPROCESS', 'AFTER', $this, 'prioritizeFirstImage');
     }
 
     /**
@@ -61,9 +62,112 @@ class action_plugin_metcomponents extends ActionPlugin
         metcomponents_component_manifest::annotateTabsPreviews($handler->calls);
     }
 
+    /**
+     * Every server-rendered fallback image is `loading="lazy"` unless its
+     * author asked for a priority (component.php fallbackImage()) - right
+     * for the many figures further down a project page, but the page's
+     * FIRST image is usually its largest above-the-fold content (the LCP
+     * element), and lazy-loading that one only delays it: the browser
+     * waits for layout before even requesting it. So, once per rendered
+     * page, the first fallback image that carries no authored priority
+     * loads eagerly instead. Everything else is unchanged. The docs
+     * compiler applies the same pass (compile.ts prioritizeFirstImage()).
+     */
+    public function prioritizeFirstImage(Event $event): void
+    {
+        if (($event->data[0] ?? null) !== 'xhtml' || !is_string($event->data[1] ?? null)) {
+            return;
+        }
+        require_once __DIR__ . '/inc/component.php';
+        $event->data[1] = metcomponents_component_manifest::prioritizeFirstImage($event->data[1]);
+    }
+
+    /**
+     * One schema.org JSON-LD block describing the page's figures (as
+     * images) and references (as scholarly citations) - see component.php
+     * structuredData(). Only on a normal page view, and only when the page
+     * has any.
+     */
+    private function injectStructuredData(Event $event): void
+    {
+        global $ID, $ACT;
+        if (($ACT ?? '') !== 'show' || !is_string($ID ?? null) || !function_exists('p_get_metadata')) {
+            return;
+        }
+        $recorded = p_get_metadata($ID, 'plugin_metcomponents');
+        if (!is_array($recorded)) {
+            return;
+        }
+        $title = (string) (p_get_metadata($ID, 'title') ?? '');
+        $description = metcomponents_component_manifest::metaDescription(
+            (string) (p_get_metadata($ID, 'description abstract') ?? ''),
+            300,
+        );
+        $origin = preg_match('#^(https?://[^/]+)#i', DOKU_URL, $m) === 1 ? $m[1] : '';
+        $absolute = static function (string $src) use ($origin): ?string {
+            if (preg_match('#^https?://#i', $src) === 1) {
+                return $src;
+            }
+            if ($origin === '' || str_starts_with($src, '//')) {
+                return null;
+            }
+            if (str_starts_with($src, '/')) {
+                return $origin . $src;
+            }
+            // A bare media id (`projects:fig.png`) or a relative path.
+            return preg_match('#^[\w.-]+(?::[\w.-]+)+$#', $src) === 1
+                ? ml($src, '', true, '', true)
+                : DOKU_URL . ltrim($src, './');
+        };
+        $data = metcomponents_component_manifest::structuredData($recorded, wl($ID, '', true), $title, $description, $absolute);
+        if ($data === null) {
+            return;
+        }
+        $json = json_encode($data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        if ($json !== false) {
+            $event->data['script'][] = ['type' => 'application/ld+json', '_data' => $json];
+        }
+    }
+
+    /**
+     * `<meta name="description">` from the page's abstract (its authored
+     * `~~META:description abstract~~`, or DokuWiki's own generated one),
+     * which DokuWiki core never emits: search engines otherwise build the
+     * result snippet from arbitrary page text. Only on a normal view of a
+     * page that uses met-components, and never when a template or another
+     * plugin has already added a description.
+     */
+    private function injectMetaDescription(Event $event): void
+    {
+        global $ID, $ACT;
+        if (($ACT ?? '') !== 'show' || !is_string($ID ?? null) || !function_exists('p_get_metadata')) {
+            return;
+        }
+        foreach ($event->data['meta'] ?? [] as $meta) {
+            if (strtolower((string) ($meta['name'] ?? '')) === 'description') {
+                return;
+            }
+        }
+        if (!p_get_metadata($ID, 'plugin_metcomponents tags')) {
+            return;
+        }
+        $description = metcomponents_component_manifest::metaDescription(
+            (string) (p_get_metadata($ID, 'description abstract') ?? ''),
+        );
+        if ($description !== '') {
+            $event->data['meta'][] = ['name' => 'description', 'content' => $description];
+        }
+    }
+
     public function injectAssets(Event $event): void
     {
+        // A cached page view renders no syntax at all, so nothing else may
+        // have loaded the shared helper class (and its PHP 7.4 polyfills)
+        // that the head entries below use.
+        require_once __DIR__ . '/inc/component.php';
         $this->injectStylesheets($event);
+        $this->injectMetaDescription($event);
+        $this->injectStructuredData($event);
 
         $bundle = DOKU_BASE . 'lib/plugins/metcomponents/dist/met-components.js';
 
@@ -122,12 +226,10 @@ class action_plugin_metcomponents extends ActionPlugin
             // src/bootstrap.ts), which requires real module context; a
             // classic script can't use import() as a lazy per-page loader
             // the same way. Module scripts are deferred by default per
-            // the HTML spec (same effect the explicit defer attribute
-            // below already had), so page rendering is unaffected either
-            // way.
+            // the HTML spec, so no `defer` attribute is needed (it has no
+            // effect on a module script).
             'type'  => 'module',
             'src'   => $bundle . '?v=' . $version,
-            'defer' => 'defer',
             '_data' => '',
         ];
 

@@ -83,8 +83,10 @@ every nested figure; an attribute on an individual figure always wins.
   malformed `images` value renders one clear `role="alert"` message instead
   of an empty grid.
 - **Gallery lightbox.** With `lightbox`, any panel opens a lightbox that
-  steps through all panels (arrow keys, swipe) and fires
-  `met-figure-grid-open` / `-navigate` / `-close`.
+  steps through all panels (arrow keys, the previous/next buttons, or a
+  horizontal swipe on a touch screen) and fires
+  `met-figure-grid-open` / `-navigate` / `-close`. On a phone the
+  previous/next buttons move below the image, so they never cover it.
 - **Columns.** `columns` is a preferred maximum; panels reflow to fewer
   columns when narrower than `min-item-width`.
 

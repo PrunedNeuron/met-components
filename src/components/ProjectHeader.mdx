@@ -1,0 +1,57 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import * as Stories from "./project-header/ProjectHeader.stories";
+import {
+  ApiReference,
+  ComponentHeader,
+  Composition,
+  Example,
+  Playground,
+  QuickStart,
+  Related,
+} from "./docs/page/DocBlocks";
+
+<Meta of={Stories} />
+
+# Project header
+
+<ComponentHeader name="project-header" />
+
+## Overview
+
+`<met project-header>` wraps the title region of a project page - the
+project heading and its affiliation and people lines. It is never
+justified, even inside `<met project justify>`, and on a phone its title
+gets balanced line breaks at a size that suits the screen.
+`align="center"` centers it; `divider` draws a quiet line under it. It has
+no Shadow DOM and works with the plugin stylesheet alone.
+
+## Playground
+
+<Playground name="project-header" />
+
+## Quick start
+
+<QuickStart name="project-header" />
+
+## Examples
+
+### Centered, with divider
+
+<Example of="project-header/centered-divider" />
+
+## Composition
+
+<Composition name="project-header" />
+
+## API
+
+<ApiReference name="project-header" />
+
+## Accessibility
+
+The heading inside stays an ordinary page heading - part of the page
+outline, the DokuWiki table of contents and search results.
+
+## Related
+
+<Related name="project-header" />

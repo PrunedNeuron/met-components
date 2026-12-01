@@ -113,12 +113,14 @@ class syntax_plugin_metcomponents_inline extends SyntaxPlugin
         }
 
         $tag = metcomponents_component_manifest::outputTag($data['name']);
-        $safeAttrs = metcomponents_component_manifest::buildSafeAttrString(
-            $data['name'],
-            metcomponents_component_manifest::parseAttrs($data['attrs']),
-        );
+        $attrs = metcomponents_component_manifest::parseAttrs($data['attrs']);
+        $safeAttrs = metcomponents_component_manifest::buildSafeAttrString($data['name'], $attrs);
 
-        $renderer->doc .= '<' . $tag . $safeAttrs . '></' . $tag . '>';
+        // Readable fallback text inside the element (a citation's link, a
+        // formula's TeX) - see component.php inlineFallback().
+        $renderer->doc .= '<' . $tag . $safeAttrs . '>'
+            . metcomponents_component_manifest::inlineFallback($data['name'], $attrs)
+            . '</' . $tag . '>';
         return true;
     }
 }

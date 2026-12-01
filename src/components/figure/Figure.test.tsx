@@ -1149,6 +1149,26 @@ describe("Figure", () => {
     );
   });
 
+  it("marks captionJustify='always' on the caption, and nothing for the responsive default", () => {
+    const { container: responsive } = render(
+      <Figure src="img.png" caption="x" captionAlign="justify" />,
+    );
+    expect(
+      responsive.querySelector(".met-figure__caption")?.className,
+    ).not.toContain("justify-always");
+    const { container: always } = render(
+      <Figure
+        src="img.png"
+        caption="x"
+        captionAlign="justify"
+        captionJustify="always"
+      />,
+    );
+    expect(always.querySelector(".met-figure__caption")).toHaveClass(
+      "met-figure__caption--justify-always",
+    );
+  });
+
   it("applies no captionTextWrap class for the default 'wrap' value", () => {
     const { container } = render(
       <Figure src="img.png" caption="x" captionTextWrap="wrap" />,

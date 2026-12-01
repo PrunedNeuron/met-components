@@ -1,0 +1,68 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import * as Stories from "./project-body/ProjectBody.stories";
+import {
+  ApiReference,
+  ComponentHeader,
+  Composition,
+  Example,
+  Playground,
+  QuickStart,
+  Related,
+} from "./docs/page/DocBlocks";
+
+<Meta of={Stories} />
+
+# Project body
+
+<ComponentHeader name="project-body" />
+
+## Overview
+
+`<met project-body>` is the prose region of a project page. It accepts
+any DokuWiki content - paragraphs, lists, headings, tables, figures, math -
+and keeps it readable at every screen size. With `justify`, running
+paragraphs are justified **and hyphenated**, the way a journal is typeset:
+hyphenation splits long words at syllable breaks, so lines stay evenly
+spaced instead of stretching. Lists, headings, tables, figures and their
+captions stay start-aligned, and in a very narrow column (below
+`justify-min`, 18rem by default - a 320px phone) the text falls back to
+hyphenated ragged alignment.
+
+## Playground
+
+<Playground name="project-body" />
+
+## Quick start
+
+<QuickStart name="project-body" />
+
+## Examples
+
+### Justified body
+
+<Example of="project-body/justified" />
+
+### Reading measure
+
+<Example of="project-body/reading" />
+
+### Justify everything
+
+<Example of="project-body/justify-all" />
+
+## Composition
+
+<Composition name="project-body" />
+
+## API
+
+<ApiReference name="project-body" />
+
+## Accessibility
+
+Alignment and hyphenation are visual only; the reading order and
+structure of the content are unchanged.
+
+## Related
+
+<Related name="project-body" />

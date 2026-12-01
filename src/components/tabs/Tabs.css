@@ -365,9 +365,11 @@
 }
 
 /* ---- variant: soft (the default) ---- */
-.met-tabs__tablist[data-variant="soft"] .met-tabs__tab:hover:not(:disabled) {
-  color: var(--met-tabs-tab-hover-color);
-  background: var(--met-tabs-tab-hover-bg);
+@media (hover: hover) {
+  .met-tabs__tablist[data-variant="soft"] .met-tabs__tab:hover:not(:disabled) {
+    color: var(--met-tabs-tab-hover-color);
+    background: var(--met-tabs-tab-hover-bg);
+  }
 }
 .met-tabs__tablist[data-variant="soft"] .met-tabs__tab[aria-selected="true"] {
   color: var(--met-tabs-tab-active-color);
@@ -381,9 +383,11 @@
 .met-tabs__tablist[data-variant="pill"] .met-tabs__tab {
   border-radius: 999px;
 }
-.met-tabs__tablist[data-variant="pill"] .met-tabs__tab:hover:not(:disabled) {
-  color: var(--met-tabs-tab-hover-color);
-  background: var(--met-tabs-tab-hover-bg);
+@media (hover: hover) {
+  .met-tabs__tablist[data-variant="pill"] .met-tabs__tab:hover:not(:disabled) {
+    color: var(--met-tabs-tab-hover-color);
+    background: var(--met-tabs-tab-hover-bg);
+  }
 }
 .met-tabs__tablist[data-variant="pill"] .met-tabs__tab[aria-selected="true"] {
   color: var(--met-tabs-tab-active-color);
@@ -400,9 +404,11 @@
   border: var(--met-tabs-tab-border-width) solid var(--met-tabs-tab-border-color);
   background: var(--met-color-surface);
 }
-.met-tabs__tablist[data-variant="bordered"] .met-tabs__tab:hover:not(:disabled) {
-  color: var(--met-tabs-tab-hover-color);
-  border-color: color-mix(in srgb, var(--met-color-text) 30%, transparent);
+@media (hover: hover) {
+  .met-tabs__tablist[data-variant="bordered"] .met-tabs__tab:hover:not(:disabled) {
+    color: var(--met-tabs-tab-hover-color);
+    border-color: color-mix(in srgb, var(--met-color-text) 30%, transparent);
+  }
 }
 .met-tabs__tablist[data-variant="bordered"] .met-tabs__tab[aria-selected="true"] {
   color: var(--met-tabs-tab-active-color);
@@ -423,8 +429,10 @@
   position: relative;
   border-radius: var(--met-radius-sm);
 }
-.met-tabs__tablist[data-variant="underline"] .met-tabs__tab:hover:not(:disabled) {
-  color: var(--met-tabs-tab-hover-color);
+@media (hover: hover) {
+  .met-tabs__tablist[data-variant="underline"] .met-tabs__tab:hover:not(:disabled) {
+    color: var(--met-tabs-tab-hover-color);
+  }
 }
 .met-tabs__tablist[data-variant="underline"] .met-tabs__tab[aria-selected="true"] {
   color: var(--met-tabs-tab-active-color);
@@ -487,8 +495,10 @@
 .met-tabs__tablist[data-variant="minimal"] .met-tabs__tab {
   padding-inline: 4px;
 }
-.met-tabs__tablist[data-variant="minimal"] .met-tabs__tab:hover:not(:disabled) {
-  color: var(--met-tabs-tab-hover-color);
+@media (hover: hover) {
+  .met-tabs__tablist[data-variant="minimal"] .met-tabs__tab:hover:not(:disabled) {
+    color: var(--met-tabs-tab-hover-color);
+  }
 }
 .met-tabs__tablist[data-variant="minimal"] .met-tabs__tab[aria-selected="true"] {
   color: var(--met-tabs-tab-active-color);
@@ -589,21 +599,25 @@
   .met-tabs__tab {
   margin-block-end: -1px;
 }
-.met-tabs__tablist[data-variant="legacy"] .met-tabs__tab:hover:not(:disabled) {
-  border-color: var(--met-tabs-legacy-border-hover);
-  background: var(--met-tabs-legacy-bg-hover);
-  color: var(--met-tabs-legacy-text-hover);
-  box-shadow: none;
+@media (hover: hover) {
+  .met-tabs__tablist[data-variant="legacy"] .met-tabs__tab:hover:not(:disabled) {
+    border-color: var(--met-tabs-legacy-border-hover);
+    background: var(--met-tabs-legacy-bg-hover);
+    color: var(--met-tabs-legacy-text-hover);
+    box-shadow: none;
+  }
 }
 /* The bottom edge stays the plain divider tone on hover, deliberately NOT
    darkened along with the other three sides above - it's the edge that
    visually merges into the shared tablist divider, not a standalone
    stroke of its own. Horizontal only; a vertical tab column has no
    equivalent shared divider edge to preserve. */
-.met-tabs__wrapper[data-orientation="horizontal"]
+@media (hover: hover) {
+  .met-tabs__wrapper[data-orientation="horizontal"]
   .met-tabs__tablist[data-variant="legacy"]
   .met-tabs__tab:hover:not(:disabled) {
-  border-block-end-color: var(--met-tabs-border-color);
+    border-block-end-color: var(--met-tabs-border-color);
+  }
 }
 .met-tabs__tablist[data-variant="legacy"] .met-tabs__tab[aria-selected="true"] {
   /* Lifted above the divider/adjacent tabs and its own -1px overlap, so
@@ -626,12 +640,14 @@
    above, which would otherwise win on specificity while the active tab
    itself is hovered/focused (the old stylesheet's own dedicated
    `li.active > a:is(:hover, :focus)` rule, for the identical reason). */
-.met-tabs__tablist[data-variant="legacy"]
+@media (hover: hover) {
+  .met-tabs__tablist[data-variant="legacy"]
   .met-tabs__tab[aria-selected="true"]:hover:not(:disabled) {
-  border-color: var(--met-tabs-legacy-active-bg);
-  background: var(--met-tabs-legacy-active-bg);
-  color: var(--met-tabs-legacy-active-text);
-  box-shadow: none;
+    border-color: var(--met-tabs-legacy-active-bg);
+    background: var(--met-tabs-legacy-active-bg);
+    color: var(--met-tabs-legacy-active-text);
+    box-shadow: none;
+  }
 }
 
 /* ============================================================
@@ -680,9 +696,11 @@
   .met-tabs__tablist:is([data-variant="segmented"], [data-variant="glass"])[data-align="end"] {
   margin-inline-start: auto;
 }
-.met-tabs__tablist[data-variant="segmented"] .met-tabs__tab:hover:not(:disabled) {
-  color: var(--met-tabs-tab-hover-color);
-  background: color-mix(in srgb, var(--met-color-surface-elevated) 55%, transparent);
+@media (hover: hover) {
+  .met-tabs__tablist[data-variant="segmented"] .met-tabs__tab:hover:not(:disabled) {
+    color: var(--met-tabs-tab-hover-color);
+    background: color-mix(in srgb, var(--met-color-surface-elevated) 55%, transparent);
+  }
 }
 .met-tabs__tablist[data-variant="segmented"] .met-tabs__tab[aria-selected="true"],
 .met-tabs__tablist[data-variant="segmented"] .met-tabs__tab[aria-selected="true"]:hover:not(:disabled) {
@@ -711,9 +729,11 @@
   -webkit-backdrop-filter: blur(12px) saturate(1.4);
   backdrop-filter: blur(12px) saturate(1.4);
 }
-.met-tabs__tablist[data-variant="glass"] .met-tabs__tab:hover:not(:disabled) {
-  color: var(--met-tabs-tab-hover-color);
-  background: color-mix(in srgb, var(--met-color-surface-elevated) 50%, transparent);
+@media (hover: hover) {
+  .met-tabs__tablist[data-variant="glass"] .met-tabs__tab:hover:not(:disabled) {
+    color: var(--met-tabs-tab-hover-color);
+    background: color-mix(in srgb, var(--met-color-surface-elevated) 50%, transparent);
+  }
 }
 .met-tabs__tablist[data-variant="glass"] .met-tabs__tab[aria-selected="true"],
 .met-tabs__tablist[data-variant="glass"] .met-tabs__tab[aria-selected="true"]:hover:not(:disabled) {
@@ -760,9 +780,11 @@
   border-start-end-radius: 0;
   border-end-end-radius: 0;
 }
-.met-tabs__tablist[data-variant="enclosed"] .met-tabs__tab:hover:not(:disabled) {
-  color: var(--met-tabs-tab-hover-color);
-  background: var(--met-tabs-tab-hover-bg);
+@media (hover: hover) {
+  .met-tabs__tablist[data-variant="enclosed"] .met-tabs__tab:hover:not(:disabled) {
+    color: var(--met-tabs-tab-hover-color);
+    background: var(--met-tabs-tab-hover-bg);
+  }
 }
 .met-tabs__tablist[data-variant="enclosed"] .met-tabs__tab[aria-selected="true"],
 .met-tabs__tablist[data-variant="enclosed"] .met-tabs__tab[aria-selected="true"]:hover:not(:disabled) {
@@ -784,7 +806,7 @@
   border-inline-end-color: var(--met-tabs-enclosed-bg, var(--met-color-surface-elevated));
   box-shadow: inset 2px 0 0 var(--met-tabs-tab-active-color);
 }
-.met-tabs__wrapper[data-orientation="vertical"]:dir(rtl)
+.met-tabs__wrapper[data-orientation="vertical"][data-rtl]
   .met-tabs__tablist[data-variant="enclosed"]
   .met-tabs__tab[aria-selected="true"] {
   box-shadow: inset -2px 0 0 var(--met-tabs-tab-active-color);
@@ -795,9 +817,11 @@
    toward black: white label text measures ~6.3:1 on the default accent
    (the plain accent is a borderline ~4.6:1), leaving headroom for
    typical mid-tone colors passed via `accent`. ---- */
-.met-tabs__tablist[data-variant="solid"] .met-tabs__tab:hover:not(:disabled) {
-  color: var(--met-tabs-tab-hover-color);
-  background: var(--met-tabs-tab-hover-bg);
+@media (hover: hover) {
+  .met-tabs__tablist[data-variant="solid"] .met-tabs__tab:hover:not(:disabled) {
+    color: var(--met-tabs-tab-hover-color);
+    background: var(--met-tabs-tab-hover-bg);
+  }
 }
 .met-tabs__tablist[data-variant="solid"] .met-tabs__tab[aria-selected="true"],
 .met-tabs__tablist[data-variant="solid"] .met-tabs__tab[aria-selected="true"]:hover:not(:disabled) {
@@ -827,9 +851,11 @@
   border-start-start-radius: 0;
   border-start-end-radius: 0;
 }
-.met-tabs__tablist[data-variant="overline"] .met-tabs__tab:hover:not(:disabled) {
-  color: var(--met-tabs-tab-hover-color);
-  background: var(--met-tabs-tab-hover-bg);
+@media (hover: hover) {
+  .met-tabs__tablist[data-variant="overline"] .met-tabs__tab:hover:not(:disabled) {
+    color: var(--met-tabs-tab-hover-color);
+    background: var(--met-tabs-tab-hover-bg);
+  }
 }
 .met-tabs__tablist[data-variant="overline"] .met-tabs__tab[aria-selected="true"],
 .met-tabs__tablist[data-variant="overline"] .met-tabs__tab[aria-selected="true"]:hover:not(:disabled) {
@@ -929,6 +955,36 @@
 .met-tabs__bar {
   display: contents;
 }
+/* ...except that with no box of its own, the absolutely positioned edge
+   controls resolved against `.met-tabs__wrapper` - the strip PLUS every
+   panel - so whenever a non-sticky strip overflowed (a narrow window, or
+   many tabs) the "scroll forward" chevron was centered on the whole
+   component and painted in the middle of the panel's text, far below the
+   strip it controls. Giving the bar its own positioned box anchors the
+   controls to the strip itself. Horizontal: the wrapper is plain block
+   flow and the bar simply wraps the block scroller, so layout is
+   unchanged. Vertical: the bar takes over the scroller's role as the
+   side column's flex item, exactly as the sticky variant below already
+   does. */
+.met-tabs__wrapper:not([data-sticky]) .met-tabs__bar {
+  display: block;
+  position: relative;
+}
+.met-tabs__wrapper:not([data-sticky])[data-orientation="vertical"] .met-tabs__bar {
+  flex: 0 0 auto;
+  max-block-size: 100%;
+  /* A flex column, so the scroller inside can still be capped at the
+     column's height: as a plain block, the scroller's own
+     max-block-size: 100% stopped resolving and the column grew past the
+     component instead of scrolling. */
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+}
+.met-tabs__wrapper:not([data-sticky])[data-orientation="vertical"] .met-tabs__bar > .met-tabs__scroller {
+  flex: 0 1 auto;
+  min-block-size: 0;
+}
 /* With `sticky` it is the one sticky box: the controls are absolutely
    positioned against it, so they stick with the strip and paint above
    its backdrop (they come later in the bar, at z-index 1, over a
@@ -1023,9 +1079,11 @@
   inset-inline-start: 50%;
   translate: -50% 0;
 }
-.met-tabs__edge:hover {
-  color: var(--met-color-text);
-  background: var(--met-tabs-tab-hover-bg);
+@media (hover: hover) {
+  .met-tabs__edge:hover {
+    color: var(--met-color-text);
+    background: var(--met-tabs-tab-hover-bg);
+  }
 }
 .met-tabs__edge:focus-visible {
   outline: var(--met-tabs-focus-ring-width) solid var(--met-tabs-focus-ring-color);
@@ -1066,39 +1124,63 @@
    not per visual side, so once RTL flips their position they'd point the
    wrong physical way without this mirror. Horizontal orientation only -
    vertical's up/down meaning is unaffected by inline direction. */
-.met-tabs__wrapper[data-orientation="horizontal"]:dir(rtl) .met-tabs__edge svg {
+.met-tabs__wrapper[data-orientation="horizontal"][data-rtl] .met-tabs__edge svg {
   transform: scaleX(-1);
 }
 
-/* Clearance so a floating chevron never sits on top of a tab's own
-   label - never reserved for a control that can never show
-   (`scroll-controls="never"`, a non-overflowing strip). Padding on the
-   SCROLLER itself (not the tablist) - it opens up genuinely blank,
-   scrollable space at that edge for the absolutely-positioned sibling
-   button to occupy, rather than shifting every tab's own layout.
+/* Horizontal strips reserve NO clearance for the chevrons. An earlier
+   version padded the scroller by the chevron size at each edge that
+   could ever show one - and, to stop tabs jumping sideways when that
+   padding toggled (see Tabs.tsx's `data-edge-start` comment), kept the
+   START padding permanently, which left a visible empty gap before the
+   first tab of every overflowing strip, even at rest with no "back"
+   chevron on screen. Instead the chevrons float over the strip and the
+   mask below fades the tab content out underneath whichever chevron is
+   currently shown (the familiar chip-row pattern). At rest the first tab
+   sits flush with the strip's start; nothing toggles geometry, so
+   nothing can jump; and at either end of the scroll range that end's
+   chevron is gone, so the first/last tab is always fully visible there.
+   Tabs.tsx's scroll-into-view still keeps an activated tab clear of a
+   chevron (`getEdgeInsets`), and the vertical column keeps its own
+   clearance (below), where its chevrons sit above/below the tabs.
 
-   The two attributes are deliberately NOT symmetric (see Tabs.tsx's own
-   comment on its `data-edge-start`/`data-edge-end` for the full, real
-   reasoning): `data-edge-end` tracks `showEndControl` (`canScrollEnd`)
-   directly, toggling off once genuinely scrolled to the end - safe,
-   since shrinking the scrollable range at the FAR edge only moves this
-   scroller's own `scrollWidth` ceiling, which `scrollLeft`'s own native
-   clamping already handles with no visible artifact. `data-edge-start`
-   tracks `edgeControlsEnabled` alone instead - present from the very
-   first overflowing render, not only once `canScrollStart` becomes
-   momentarily true - because reactively toggling space BEFORE the
-   scroll origin the same way is a confirmed, real bug: it changes what
-   a fixed `scrollLeft` value visually means, so content already
-   scrolled into place would visibly JUMP sideways the instant a user
-   scrolls even slightly away from the very start. The chevron BUTTON
-   itself still only renders once `showStartControl` is genuinely true
-   either way (Tabs.tsx's own JSX) - only this reserved clearance is
-   asymmetric, never the control's own visibility. */
-.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__scroller[data-edge-start] {
-  padding-inline-start: var(--met-tabs-edge-size);
+   The mask fades the content out across the chevron's footprint on each
+   side that currently SHOWS a control (`data-scroll-start`/
+   `data-edge-end`); with no control on a side, that side's mask stops
+   are 0 and nothing is faded at all. */
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__scroller {
+  --met-tabs-mask-start: 0px;
+  --met-tabs-mask-start-fade: 0px;
+  --met-tabs-mask-end: 0px;
+  --met-tabs-mask-end-fade: 0px;
+}
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__scroller[data-edge-start][data-scroll-start] {
+  --met-tabs-mask-start: var(--met-tabs-edge-size);
+  --met-tabs-mask-start-fade: 8px;
 }
 .met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__scroller[data-edge-end] {
-  padding-inline-end: var(--met-tabs-edge-size);
+  --met-tabs-mask-end: var(--met-tabs-edge-size);
+  --met-tabs-mask-end-fade: 8px;
+}
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__scroller:is([data-scroll-start], [data-edge-end]) {
+  --met-tabs-mask: linear-gradient(
+    to right,
+    transparent var(--met-tabs-mask-start),
+    #000 calc(var(--met-tabs-mask-start) + var(--met-tabs-mask-start-fade)),
+    #000 calc(100% - var(--met-tabs-mask-end) - var(--met-tabs-mask-end-fade)),
+    transparent calc(100% - var(--met-tabs-mask-end))
+  );
+  -webkit-mask-image: var(--met-tabs-mask);
+  mask-image: var(--met-tabs-mask);
+}
+.met-tabs__wrapper[data-orientation="horizontal"][data-rtl] .met-tabs__scroller:is([data-scroll-start], [data-edge-end]) {
+  --met-tabs-mask: linear-gradient(
+    to left,
+    transparent var(--met-tabs-mask-start),
+    #000 calc(var(--met-tabs-mask-start) + var(--met-tabs-mask-start-fade)),
+    #000 calc(100% - var(--met-tabs-mask-end) - var(--met-tabs-mask-end-fade)),
+    transparent calc(100% - var(--met-tabs-mask-end))
+  );
 }
 .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__scroller[data-edge-start] {
   padding-block-start: var(--met-tabs-edge-size);
@@ -1211,16 +1293,49 @@
   .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__edge svg {
     transform: none;
   }
-  .met-tabs__wrapper[data-orientation="vertical"]:dir(rtl) .met-tabs__edge svg {
+  .met-tabs__wrapper[data-orientation="vertical"][data-rtl] .met-tabs__edge svg {
     transform: scaleX(-1);
+  }
+  /* Collapsed to a horizontal strip: the same no-clearance, masked
+     chevrons as a horizontal strip (see the "Horizontal strips reserve
+     NO clearance" rule above). */
+  .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__scroller {
+    --met-tabs-mask-start: 0px;
+    --met-tabs-mask-start-fade: 0px;
+    --met-tabs-mask-end: 0px;
+    --met-tabs-mask-end-fade: 0px;
   }
   .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__scroller[data-edge-start] {
     padding-block-start: 0;
-    padding-inline-start: var(--met-tabs-edge-size);
   }
   .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__scroller[data-edge-end] {
     padding-block-end: 0;
-    padding-inline-end: var(--met-tabs-edge-size);
+    --met-tabs-mask-end: var(--met-tabs-edge-size);
+    --met-tabs-mask-end-fade: 8px;
+  }
+  .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__scroller[data-edge-start][data-scroll-start] {
+    --met-tabs-mask-start: var(--met-tabs-edge-size);
+    --met-tabs-mask-start-fade: 8px;
+  }
+  .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__scroller:is([data-scroll-start], [data-edge-end]) {
+    --met-tabs-mask: linear-gradient(
+      to right,
+      transparent var(--met-tabs-mask-start),
+      #000 calc(var(--met-tabs-mask-start) + var(--met-tabs-mask-start-fade)),
+      #000 calc(100% - var(--met-tabs-mask-end) - var(--met-tabs-mask-end-fade)),
+      transparent calc(100% - var(--met-tabs-mask-end))
+    );
+    -webkit-mask-image: var(--met-tabs-mask);
+    mask-image: var(--met-tabs-mask);
+  }
+  .met-tabs__wrapper[data-orientation="vertical"][data-rtl] .met-tabs__scroller:is([data-scroll-start], [data-edge-end]) {
+    --met-tabs-mask: linear-gradient(
+      to left,
+      transparent var(--met-tabs-mask-start),
+      #000 calc(var(--met-tabs-mask-start) + var(--met-tabs-mask-start-fade)),
+      #000 calc(100% - var(--met-tabs-mask-end) - var(--met-tabs-mask-end-fade)),
+      transparent calc(100% - var(--met-tabs-mask-end))
+    );
   }
   .met-tabs__wrapper[data-orientation="vertical"]
     .met-tabs__tablist[data-variant="underline"]
@@ -1384,10 +1499,10 @@
    in right-to-left text. The sign multiplies the shared distance in the
    keyframe below. */
 .met-tabs__wrapper[data-direction="backward"],
-.met-tabs__wrapper[data-direction="forward"]:dir(rtl) {
+.met-tabs__wrapper[data-direction="forward"][data-rtl] {
   --met-tabs-slide-sign: -1;
 }
-.met-tabs__wrapper[data-direction="backward"]:dir(rtl) {
+.met-tabs__wrapper[data-direction="backward"][data-rtl] {
   --met-tabs-slide-sign: 1;
 }
 /* The panel already on screen when the component first paints (the
@@ -1436,5 +1551,37 @@
 @media (prefers-reduced-motion: reduce) {
   ::slotted(met-tab) {
     animation: none !important;
+  }
+}
+
+/* ---- Touch, motion and contrast ---- */
+.met-tabs__tab,
+.met-tabs__edge {
+  -webkit-tap-highlight-color: transparent;
+}
+/* Tabs are about 30-36px tall - a comfortable mouse target, a small one
+   for a finger. Coarse pointers get the recommended 44px. */
+@media (pointer: coarse) {
+  .met-tabs__tab {
+    min-block-size: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .met-tabs__tab,
+  .met-tabs__tab::after {
+    transition: none;
+  }
+}
+/* Forced colors (Windows High Contrast) replace the background and
+   accent colors that mark the selected tab in most variants - an outline
+   in the system highlight color keeps it identifiable. */
+@media (forced-colors: active) {
+  .met-tabs__tab[aria-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .met-tabs__tab::after {
+    forced-color-adjust: none;
+    background: Highlight;
   }
 }

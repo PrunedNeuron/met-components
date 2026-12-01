@@ -117,6 +117,15 @@
   --met-figure-caption-divider-color: color-mix(in srgb, var(--met-color-text) 8%, transparent);
   --met-figure-caption-divider-width: 1px;
 }
+/* Dynamic viewport units where supported: on a phone `vh` is the LARGEST
+   viewport (browser toolbars hidden), so with the toolbars showing the
+   `vh` fallbacks above overestimated the space available. */
+@supports (height: 1dvh) {
+  :host {
+    --met-lightbox-image-floor: min(320px, 36dvh);
+    --met-lightbox-caption-cap: calc(100dvh - var(--met-lightbox-chrome-h) - var(--met-lightbox-image-floor));
+  }
+}
 
 /* Lightbox scrim - a native <dialog> (see shared/Lightbox.tsx), shown via
    .showModal() and promoted to the browser's top layer. Rendered directly
@@ -227,11 +236,17 @@
   cursor: pointer;
   transition: background var(--met-figure-duration-fast) var(--met-figure-easing), box-shadow var(--met-figure-duration-fast) var(--met-figure-easing);
 }
-.met-lightbox-icon-btn:hover,
 .met-lightbox-icon-btn:focus-visible {
   background: rgba(255, 255, 255, 0.24);
   /* A soft, subtle lift rather than a hard drop shadow. */
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15), 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+@media (hover: hover) {
+  .met-lightbox-icon-btn:hover {
+    background: rgba(255, 255, 255, 0.24);
+    /* A soft, subtle lift rather than a hard drop shadow. */
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15), 0 4px 12px rgba(0, 0, 0, 0.18);
+  }
 }
 .met-lightbox-icon-btn:active {
   background: rgba(255, 255, 255, 0.32);
@@ -246,9 +261,11 @@
   opacity: 0.35;
   cursor: default;
 }
-.met-lightbox-icon-btn:disabled:hover {
-  background: rgba(255, 255, 255, 0.12);
-  box-shadow: none;
+@media (hover: hover) {
+  .met-lightbox-icon-btn:disabled:hover {
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow: none;
+  }
 }
 /* The icon-level half of the same interaction: a subtle scale and a
    slightly bolder stroke on hover (2 -> 2.4, small enough to read as
@@ -256,19 +273,26 @@
 .met-lightbox-icon-btn svg {
   transition: transform var(--met-figure-duration-fast) var(--met-figure-easing), stroke-width var(--met-figure-duration-fast) var(--met-figure-easing);
 }
-.met-lightbox-icon-btn:hover svg,
 .met-lightbox-icon-btn:focus-visible svg {
   transform: scale(1.12);
   stroke-width: 2.4;
+}
+@media (hover: hover) {
+  .met-lightbox-icon-btn:hover svg {
+    transform: scale(1.12);
+    stroke-width: 2.4;
+  }
 }
 .met-lightbox-icon-btn:active svg {
   transform: scale(0.92);
   stroke-width: 2.4;
   transition-duration: var(--met-figure-duration-instant);
 }
-.met-lightbox-icon-btn:disabled:hover svg {
-  transform: none;
-  stroke-width: 2;
+@media (hover: hover) {
+  .met-lightbox-icon-btn:disabled:hover svg {
+    transform: none;
+    stroke-width: 2;
+  }
 }
 
 /* Toolbar - close, download, and zoom in/out all live here in normal
@@ -357,6 +381,13 @@
   /* Always hidden, never auto - panning is done via CSS transform, not
      native scroll, so there's never a scrollable overflow to expose. */
   overflow: hidden;
+  /* Only a zoomable viewport handles pinch/drag itself (useLightboxZoom's
+     pointer handlers). Without zoom, `touch-action: none` left a touch
+     reader with neither the custom zoom nor the browser's own pinch-zoom. */
+  touch-action: auto;
+}
+.met-lightbox-viewport--zoom-enabled,
+.met-lightbox-viewport--zoomed {
   touch-action: none;
 }
 .met-lightbox-viewport--zoomed {
@@ -439,6 +470,7 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  overflow-wrap: break-word;
   /* A thin, translucent scrollbar rather than the browser's default
      chrome. scrollbar-color's first value is the thumb, second the
      track; the ::-webkit-scrollbar rules below give the same look in
@@ -457,8 +489,10 @@
   background: rgba(255, 255, 255, 0.3);
   border-radius: 3px;
 }
-.met-lightbox-caption-body::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.45);
+@media (hover: hover) {
+  .met-lightbox-caption-body::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.45);
+  }
 }
 /* Applied only once useExpandableCaption.ts's scrollHeight/clientHeight
    measurement confirms real content is cut off, and the user hasn't
@@ -635,4 +669,63 @@
    others. */
 .katex {
   font-size: var(--met-math-size) !important;
+}
+
+/* Display math inside a caption (RichCaption's KaTeX/MathJax output) is
+   as wide as the formula: in a narrow figure it used to overflow the
+   caption and get clipped. It scrolls horizontally instead, like
+   <met-math display> (Math.css). Shared by Figure, FigureGrid and the
+   lightbox caption. */
+.met-figure__text :is(.katex-display, mjx-container[display="true"]),
+.met-figure-grid__caption :is(.katex-display, mjx-container[display="true"]),
+.met-figure-grid-item__caption :is(.katex-display, mjx-container[display="true"]),
+.met-lightbox-caption-body :is(.katex-display, mjx-container[display="true"]) {
+  max-inline-size: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* ---- Touch screens ---- */
+/* No grey tap-highlight rectangle over a rounded image or button. */
+.met-lightbox button,
+button.met-figure__media,
+button.met-figure-grid-item__media {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---- Lightbox on phones (portrait and landscape) ----
+   The desktop chrome - 2rem of dialog padding plus two 3.75rem rows (the
+   toolbar and the empty row that mirrors it for true centering) - costs
+   ~184px of height: in a phone held sideways that left ~190px for the
+   image and hid the caption. On a small screen the chrome tightens and a
+   single image gives up the mirror row, since there is nothing to center
+   against. useLightboxCaptionHeight.ts reads the dialog's real padding and
+   rows from computed style, so it sizes the caption for this layout with
+   no change of its own; only the pure-CSS fallbacks below need the new
+   numbers. Toolbar buttons stay 44px touch targets (2.75rem in a 3rem
+   row). Safe-area insets only apply on a page that opts into
+   viewport-fit=cover; elsewhere they are 0 and the 0.75rem wins. */
+@media (max-width: 600px), (max-height: 500px) {
+  :host {
+    --met-lightbox-toolbar-row-h: 3rem;
+    --met-lightbox-chrome-h: calc(2 * var(--met-lightbox-toolbar-row-h) + 1.5rem + 0.65rem);
+  }
+  .met-lightbox {
+    padding:
+      max(0.75rem, env(safe-area-inset-top))
+      max(0.75rem, env(safe-area-inset-right))
+      max(0.75rem, env(safe-area-inset-bottom))
+      max(0.75rem, env(safe-area-inset-left));
+  }
+  .met-lightbox:not(.met-lightbox--gallery) {
+    grid-template-rows: var(--met-lightbox-toolbar-row-h) minmax(0, 1fr) 0;
+  }
+}
+
+/* A gallery navigates with a horizontal swipe (useLightboxSwipe.ts). When
+   its viewport is not zoomable (a zoomable one already claims every touch
+   with `touch-action: none`), the browser keeps vertical scrolling and
+   pinch-zoom but leaves horizontal swipes to the page. */
+.met-lightbox--gallery .met-lightbox-viewport:not(.met-lightbox-viewport--zoom-enabled, .met-lightbox-viewport--zoomed) {
+  touch-action: pan-y pinch-zoom;
 }

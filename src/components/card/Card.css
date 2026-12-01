@@ -7,6 +7,10 @@
  * shares tracks with its siblings through).
  */
 :host {
+  /* A long word or URL in a card's title or body wraps instead of being
+     clipped by the card's rounded overflow. Only ever breaks a word that
+     would otherwise overflow, so ordinary text is unchanged. */
+  overflow-wrap: break-word;
   /* Card's own default for these two tokens, declared here (not in the
      shared card-base.css) specifically so it's a plain, non-cyclic
      declaration - see card-base.css's own comment on why a shared
@@ -285,30 +289,32 @@
   --met-card-hover-zoom-enabled: 1;
 }
 
-:host(:hover) {
-  transform: translateY(
-    calc(
-      -1 * var(--met-card-hover-lift) * var(--met-card-hover-intensity, 1) *
-        var(--met-card-hover-lift-enabled, 0)
-    )
-  );
-  /* Two composed box-shadow LAYERS, not a replacement - a plain
-     `box-shadow: <glow ring>` here would unconditionally overwrite
-     whatever box-shadow the base/variant-preset/explicit-shadow rules
-     above already decided (same specificity, later in the cascade,
-     always wins), stripping a flush/inset card's own preset shadow - or
-     an explicit shadow="..." - down to nothing (or an invisible ring)
-     merely by hovering it, even with no hover effect at all. The first
-     layer, `--met-card-effective-shadow`, is exactly whatever shadow was
-     already in effect (mirrored alongside each place that decides it -
-     see the base :host rule's own comment); the second layer is the glow
-     ring, whose 0px spread and fully-transparent color when
-     `--met-card-hover-glow-enabled` is 0 contribute nothing visually -
-     see this block's own header comment for why this is multiplied
-     rather than conditioned via a second attribute-bearing compound. */
-  box-shadow: var(--met-card-effective-shadow),
-    0 0 0 calc(3px * var(--met-card-hover-glow-enabled, 0))
-      color-mix(in srgb, var(--met-card-accent) 40%, transparent);
+@media (hover: hover) {
+  :host(:hover) {
+    transform: translateY(
+      calc(
+        -1 * var(--met-card-hover-lift) * var(--met-card-hover-intensity, 1) *
+          var(--met-card-hover-lift-enabled, 0)
+      )
+    );
+    /* Two composed box-shadow LAYERS, not a replacement - a plain
+       `box-shadow: <glow ring>` here would unconditionally overwrite
+       whatever box-shadow the base/variant-preset/explicit-shadow rules
+       above already decided (same specificity, later in the cascade,
+       always wins), stripping a flush/inset card's own preset shadow - or
+       an explicit shadow="..." - down to nothing (or an invisible ring)
+       merely by hovering it, even with no hover effect at all. The first
+       layer, `--met-card-effective-shadow`, is exactly whatever shadow was
+       already in effect (mirrored alongside each place that decides it -
+       see the base :host rule's own comment); the second layer is the glow
+       ring, whose 0px spread and fully-transparent color when
+       `--met-card-hover-glow-enabled` is 0 contribute nothing visually -
+       see this block's own header comment for why this is multiplied
+       rather than conditioned via a second attribute-bearing compound. */
+    box-shadow: var(--met-card-effective-shadow),
+      0 0 0 calc(3px * var(--met-card-hover-glow-enabled, 0))
+        color-mix(in srgb, var(--met-card-accent) 40%, transparent);
+  }
 }
 
 :host(:hover) .met-card__image {
@@ -340,6 +346,13 @@ a.met-card__header-link:focus-visible,
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* The loading shimmer is an endless sweep - exactly the kind of motion
+     this preference asks to stop. */
+  .met-card__media[data-status="loading"]::before {
+    animation: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
   :host,
   .met-card__image {
     transition: none !important;
@@ -352,5 +365,19 @@ a.met-card__header-link:focus-visible,
   }
   :host(:hover) .met-card__image {
     transform: none;
+  }
+}
+
+/* No grey tap-highlight rectangle over the rounded card link on touch. */
+.met-card__header-link {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Windows High Contrast / forced colors: a borderless card (flush, inset,
+   elevated) is drawn only by its shadow, which forced colors remove - a
+   system-colored border keeps its edge visible. */
+@media (forced-colors: active) {
+  :host {
+    border: 1px solid CanvasText;
   }
 }

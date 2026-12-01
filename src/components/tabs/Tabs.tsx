@@ -1035,6 +1035,10 @@ export function Tabs({
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent) => {
       if (!validation.valid) return;
+      // Modified keys belong to the browser and the operating system
+      // (Alt+Left is "Back", Ctrl/Cmd+Home scrolls the page, ...) - never
+      // swallow them as tab navigation.
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
       const enabledIds = validation.candidates
         .filter((candidate) => !candidate.disabled)
         .map((candidate) => candidate.id);
@@ -1073,21 +1077,42 @@ export function Tabs({
       // with Up/Down, not Left/Right (which stay free for other uses,
       // e.g. adjusting a value inside a panel) - Home/End are unaffected
       // by orientation either way.
-      const previousKey = orientation === "vertical" ? "ArrowUp" : "ArrowLeft";
-      const nextKey = orientation === "vertical" ? "ArrowDown" : "ArrowRight";
+      // Left/Right follow the reading direction: in a right-to-left page
+      // the "previous" tab is on the right. A vertical tablist keeps
+      // Left/Right out of tab navigation - EXCEPT while it is drawn as a
+      // horizontal strip (Tabs.css collapses it below a narrow container
+      // width), where Up/Down alone would leave the arrows a reader
+      // actually sees doing nothing.
+      const tablistStyle = getComputedStyle(event.currentTarget as Element);
+      const rtl = tablistStyle.direction === "rtl";
+      const inlinePrevious = rtl ? "ArrowRight" : "ArrowLeft";
+      const inlineNext = rtl ? "ArrowLeft" : "ArrowRight";
+      const drawnHorizontally = tablistStyle.flexDirection.startsWith("row");
+      const previousKeys =
+        orientation === "vertical"
+          ? drawnHorizontally
+            ? ["ArrowUp", inlinePrevious]
+            : ["ArrowUp"]
+          : [inlinePrevious];
+      const nextKeys =
+        orientation === "vertical"
+          ? drawnHorizontally
+            ? ["ArrowDown", inlineNext]
+            : ["ArrowDown"]
+          : [inlineNext];
 
       let nextIndex: number;
-      switch (event.key) {
-        case previousKey:
+      switch (true) {
+        case previousKeys.includes(event.key):
           nextIndex = currentIndex - 1;
           break;
-        case nextKey:
+        case nextKeys.includes(event.key):
           nextIndex = currentIndex + 1;
           break;
-        case "Home":
+        case event.key === "Home":
           nextIndex = 0;
           break;
-        case "End":
+        case event.key === "End":
           nextIndex = enabledIds.length - 1;
           break;
         default:
@@ -1120,6 +1145,22 @@ export function Tabs({
       requestActivate,
     ],
   );
+
+  // Right-to-left, as `data-rtl` on the wrapper for Tabs.css. Not the
+  // `:dir(rtl)` pseudo-class: the build lowers it for older browsers to a
+  // list of `:lang(he)`/`:lang(ar)`/... selectors, which match a language,
+  // never a `dir="rtl"` attribute - so every `:dir(rtl)` rule (the edge
+  // chevrons' direction, their mask, the slide transition) was dead in the
+  // shipped CSS. Read from the element's own computed direction, after
+  // every render (cheap: one computed-style read, and renders are rare).
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const [rtl, setRtl] = useState(false);
+  useLayoutEffect(() => {
+    const el = wrapperRef.current;
+    if (!el) return;
+    const next = getComputedStyle(el).direction === "rtl";
+    if (next !== rtl) setRtl(next);
+  });
 
   if (!state.enhanced || !validation.valid) {
     // A bare slot, no tablist chrome - NOT `null`. `defineMetElement.ts`
@@ -1228,8 +1269,19 @@ export function Tabs({
         // chevron's own RENDERING still stays correctly gated on
         // `showStartControl` above either way, so nothing is ever visibly
         // pointing nowhere.
+        //
+        // (Horizontal strips - and a vertical column collapsed into one -
+        // no longer turn these into padding at all: the chevrons float
+        // over the strip and a mask fades the content beneath them, see
+        // Tabs.css. Only the uncollapsed vertical column still reserves
+        // this clearance.)
         data-edge-start={edgeControlsEnabled ? "" : undefined}
         data-edge-end={showEndControl ? "" : undefined}
+        // Presentation only (Tabs.css's edge mask): whether the start
+        // chevron is actually showing right now. Unlike `data-edge-start`
+        // it toggles reactively - it changes no geometry, so it can't
+        // cause the jump described above.
+        data-scroll-start={showStartControl ? "" : undefined}
       >
         <div
           ref={tablistRef}
@@ -1308,11 +1360,13 @@ export function Tabs({
 
   return (
     <div
+      ref={wrapperRef}
       className="met-tabs__wrapper"
       data-transition={transition}
       data-direction={direction}
       data-orientation={orientation}
       data-sticky={sticky ? "" : undefined}
+      data-rtl={rtl ? "" : undefined}
       style={wrapperStyle}
     >
       {/*

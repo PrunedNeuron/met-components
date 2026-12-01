@@ -351,6 +351,7 @@ export function Card({
             alt={resolvedAlt}
             loading={loading}
             fetchPriority={fetchPriority}
+            decoding="async"
             style={{
               objectFit: resolvedImageFit,
               objectPosition: imagePosition,

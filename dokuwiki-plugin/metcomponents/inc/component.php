@@ -26,6 +26,11 @@ if (!function_exists('str_ends_with')) {
         return $needle === '' || substr((string)$haystack, -strlen($needle)) === $needle;
     }
 }
+if (!function_exists('str_contains')) {
+    function str_contains($haystack, $needle) {
+        return $needle === '' || strpos((string)$haystack, (string)$needle) !== false;
+    }
+}
 
 /**
  * Shared parsing/security/manifest logic for every met-components DokuWiki
@@ -302,9 +307,16 @@ final class metcomponents_component_manifest
      * output if `$keep`, otherwise the diagnostic `$note` instead. */
     public static function endBuffer(Doku_Renderer $renderer, bool $keep, string $note): void
     {
+        self::endBufferWith($renderer, static fn(string $captured): string => $keep ? $captured : self::diagnostic($note));
+    }
+
+    /** Restores the buffer saved by beginBuffer(), appending `$emit` of
+     * the captured output. */
+    public static function endBufferWith(Doku_Renderer $renderer, callable $emit): void
+    {
         $captured = $renderer->doc;
         $renderer->doc = array_pop(self::$bufferStack) ?? '';
-        $renderer->doc .= $keep ? $captured : self::diagnostic($note);
+        $renderer->doc .= $emit($captured);
     }
 
     /**
@@ -1064,6 +1076,45 @@ final class metcomponents_component_manifest
     }
 
     /**
+     * The readable text an inline scientific component carries in the
+     * page's HTML, for crawlers and readers without JavaScript instead of
+     * an empty element:
+     *
+     * - `<met-cite>`/`<met-xref>`: a real fragment link to its target,
+     *   labelled with its authored `text` or else the target id - exactly
+     *   the label fallback.css used to draw with `::before { content:
+     *   attr(...) }`, which search engines do not index. In the
+     *   `met-fallback` slot, so it is shown before the element upgrades
+     *   (it has no shadow root yet) and unassigned - hidden - once the
+     *   component renders its own link.
+     * - `<met-math>`: its TeX source, as hidden fallback text
+     *   (`data-met-fallback-text`, the same as a figure's caption: kept
+     *   out of the pre-upgrade layout, shown when JavaScript is off).
+     *
+     * The docs compiler (compile.ts leafFallback()) emits the same markup.
+     *
+     * @param array<string, string> $attrs
+     */
+    public static function inlineFallback(string $name, array $attrs): string
+    {
+        $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        if ($name === 'cite' || $name === 'xref') {
+            $target = self::trimHtmlSpace($attrs[$name === 'cite' ? 'ref' : 'target'] ?? '');
+            if ($target === '') {
+                return '';
+            }
+            $label = self::trimHtmlSpace($attrs['text'] ?? '');
+            return '<a slot="met-fallback" href="#' . $escape($target) . '">'
+                . $escape($label !== '' ? $label : $target) . '</a>';
+        }
+        if ($name === 'math') {
+            $tex = self::trimHtmlSpace($attrs['tex'] ?? '');
+            return $tex === '' ? '' : '<span slot="met-fallback" data-met-fallback-text>' . $escape($tex) . '</span>';
+        }
+        return '';
+    }
+
+    /**
      * Fills in `intrinsic-width`/`intrinsic-height` for a figure whose
      * `src` is an image in this wiki's own media library and which does
      * not author them, so both the fallback image and the upgraded
@@ -1146,6 +1197,334 @@ final class metcomponents_component_manifest
             return;
         }
         $renderer->meta['plugin_metcomponents']['tags'][self::outputTag($name)] = true;
+        if (isset($data['attrs']) && is_string($data['attrs'])) {
+            self::recordStructuredData($renderer, $name, self::parseAttrs($data['attrs']));
+        }
+    }
+
+    /**
+     * The sort a `<met-card-grid>`'s server HTML can apply itself, from its
+     * parsed attributes: `['by' => ..., 'type' => ..., 'desc' => bool]`,
+     * or null. Only `date` and `number` keys: their order is exactly
+     * reproducible here, whereas `text` compares with the browser's own
+     * locale collation, so a text-sorted grid is left to the browser.
+     */
+    public static function cardGridServerSort(array $attrs): ?array
+    {
+        $direction = $attrs['sort'] ?? 'none';
+        $by = $attrs['sort-by'] ?? '';
+        $type = $attrs['sort-type'] ?? 'text';
+        if (!in_array($direction, ['asc', 'desc'], true) || $by === '' || !in_array($type, ['date', 'number'], true)) {
+            return null;
+        }
+        return ['by' => $by, 'type' => $type, 'desc' => $direction === 'desc'];
+    }
+
+    /**
+     * A sorted `<met-card-grid>`'s cards in the order the browser would
+     * sort them (CardGrid.element.ts, sortCards.ts), so the page arrives
+     * in its final order: the grid no longer rearranges its cards after it
+     * upgrades (a large layout shift), and the first card, whose image
+     * prioritizeFirstImage() loads eagerly, is the one actually shown
+     * first. The browser's own sort then finds nothing to move.
+     *
+     * Mirrors sortCards.ts exactly: a missing or invalid key sorts after
+     * every valid one in either direction, and equal keys keep authored
+     * order (an explicit index tie-break: usort is only stable from PHP 8).
+     * `$html` is everything rendered between the grid's tags; it is
+     * returned unchanged unless it is only `<met-card>` elements and
+     * whitespace, and when a number key is one only JavaScript's Number()
+     * reads (`0x1F`, non-ASCII spacing), so the two never disagree.
+     */
+    public static function sortCardGridChildren(string $html, array $sort): string
+    {
+        if (preg_match_all('/<met-card(?=[\s>])|<\/met-card>/', $html, $tags, PREG_OFFSET_CAPTURE) === false) {
+            return $html;
+        }
+        $cards = [];
+        $depth = 0;
+        $start = 0;
+        $end = 0;
+        foreach ($tags[0] as [$tag, $offset]) {
+            if ($tag !== '</met-card>') {
+                if ($depth++ === 0) {
+                    if (trim(substr($html, $end, $offset - $end)) !== '') {
+                        return $html;
+                    }
+                    $start = $offset;
+                }
+            } elseif (--$depth === 0) {
+                $end = $offset + strlen($tag);
+                $cards[] = substr($html, $start, $end - $start);
+            } elseif ($depth < 0) {
+                return $html;
+            }
+        }
+        if ($depth !== 0 || count($cards) < 2 || trim(substr($html, $end)) !== '') {
+            return $html;
+        }
+
+        $attr = '/^<met-card\b[^>]*?\sdata-' . preg_quote($sort['by'], '/') . '="([^"]*)"/i';
+        $keyed = [];
+        foreach ($cards as $index => $card) {
+            $key = null;
+            if (preg_match($attr, $card, $m) === 1) {
+                $raw = html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                $key = $sort['type'] === 'date' ? self::isoDateKey($raw) : self::numberKey($raw);
+                if ($key === false) {
+                    return $html;
+                }
+            }
+            $keyed[] = ['key' => $key, 'index' => $index, 'html' => $card];
+        }
+        $sign = $sort['desc'] ? -1 : 1;
+        usort($keyed, static function (array $a, array $b) use ($sign): int {
+            if ($a['key'] === null || $b['key'] === null) {
+                $cmp = ($a['key'] === null) <=> ($b['key'] === null);
+            } else {
+                $cmp = $sign * (is_string($a['key']) ? strcmp($a['key'], $b['key']) <=> 0 : $a['key'] <=> $b['key']);
+            }
+            return $cmp !== 0 ? $cmp : $a['index'] <=> $b['index'];
+        });
+        return implode('', array_column($keyed, 'html'));
+    }
+
+    /** sortCards.ts isValidIsoDateKey(): a real YYYY-MM-DD date, compared as a string; null if invalid. */
+    private static function isoDateKey(string $raw): ?string
+    {
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $raw, $m) !== 1) {
+            return null;
+        }
+        [$year, $month, $day] = [(int) $m[1], (int) $m[2], (int) $m[3]];
+        if ($month < 1 || $month > 12) {
+            return null;
+        }
+        $leap = ($year % 4 === 0 && $year % 100 !== 0) || $year % 400 === 0;
+        $days = [31, $leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][$month - 1];
+        return $day >= 1 && $day <= $days ? $raw : null;
+    }
+
+    /**
+     * sortCards.ts isValidNumberKey() (`Number(trimmed)` finite): the
+     * number, or null if JavaScript reads it as NaN or infinite. False for
+     * a value only JavaScript's own number grammar handles (hexadecimal,
+     * binary, octal, Unicode spacing): the caller then leaves the order to
+     * the browser.
+     */
+    private static function numberKey(string $raw)
+    {
+        $value = trim($raw, " \t\n\r\x0B\f");
+        if (preg_match('/[^\x20-\x7E]/', $value) === 1 || preg_match('/^0[xob]/i', $value) === 1) {
+            return false;
+        }
+        if (preg_match('/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i', $value) !== 1) {
+            return null;
+        }
+        $number = (float) $value;
+        return is_finite($number) ? $number : null;
+    }
+
+    /**
+     * The page's first server-rendered fallback image loads eagerly when
+     * its author set no priority (see action.php prioritizeFirstImage()
+     * for why). Only ever the very first one: if that one has an authored
+     * `fetch-priority`, nothing else is promoted.
+     */
+    public static function prioritizeFirstImage(string $html): string
+    {
+        if (preg_match('/<img slot="met-fallback"[^>]*>/', $html, $match, PREG_OFFSET_CAPTURE) !== 1) {
+            return $html;
+        }
+        [$tag, $offset] = $match[0];
+        if (str_contains($tag, ' fetchpriority=') || !str_contains($tag, ' loading="lazy"')) {
+            return $html;
+        }
+        return substr_replace(
+            $html,
+            str_replace(' loading="lazy"', ' loading="eager"', $tag),
+            $offset,
+            strlen($tag),
+        );
+    }
+
+    /**
+     * A page abstract as a search-result description: whitespace collapsed,
+     * and cut at a word boundary to about `$limit` characters (160: what
+     * search engines show) with an ellipsis. UTF-8 safe through DokuWiki's
+     * own PhpString (the mbstring extension is not a DokuWiki requirement).
+     */
+    public static function metaDescription(string $abstract, int $limit = 160): string
+    {
+        $text = trim(preg_replace('/\s+/u', ' ', $abstract) ?? '');
+        if (\dokuwiki\Utf8\PhpString::strlen($text) <= $limit) {
+            return $text;
+        }
+        $cut = (string) \dokuwiki\Utf8\PhpString::substr($text, 0, $limit - 3);
+        // A space is a single ASCII byte in UTF-8, so a byte offset is a
+        // safe place to cut.
+        $space = strrpos($cut, ' ');
+        if ($space !== false && $space > strlen($cut) * 0.6) {
+            $cut = substr($cut, 0, $space);
+        }
+        return rtrim($cut, " ,;:.") . '…';
+    }
+
+    /** Upper bound on recorded figures/references per page (structured data). */
+    private const STRUCTURED_DATA_LIMIT = 60;
+
+    /**
+     * Records what a page's figures and references say about themselves -
+     * image URL, title, caption, size; title, authors, year, journal, DOI -
+     * in the page metadata (`plugin_metcomponents` > `images`/`references`),
+     * next to `tags`. action.php turns it into one schema.org JSON-LD block
+     * in the page head (structuredData()), so search engines and AI
+     * assistants read figures as images with captions and references as
+     * scholarly citations, instead of only seeing custom-element
+     * attributes. Only the attribute data is used; nothing is rendered.
+     *
+     * @param array<string, string> $attrs
+     */
+    private static function recordStructuredData(Doku_Renderer_metadata $renderer, string $name, array $attrs): void
+    {
+        $meta = &$renderer->meta['plugin_metcomponents'];
+        $plain = static fn(string $key): string => self::plainText($attrs[$key] ?? '');
+        if ($name === 'figure') {
+            $src = self::trimHtmlSpace($attrs['src'] ?? '');
+            if ($src === '' || !self::isSafeUrl($src, false) || count($meta['images'] ?? []) >= self::STRUCTURED_DATA_LIMIT) {
+                return;
+            }
+            $image = ['src' => $src];
+            foreach (['title', 'caption', 'alt'] as $key) {
+                $value = $plain($key);
+                if ($value !== '') {
+                    $image[$key] = $value;
+                }
+            }
+            foreach (['intrinsic-width' => 'width', 'intrinsic-height' => 'height'] as $from => $to) {
+                $value = self::trimHtmlSpace($attrs[$from] ?? '');
+                if (preg_match('/^[1-9][0-9]{0,4}$/', $value) === 1) {
+                    $image[$to] = (int) $value;
+                }
+            }
+            $meta['images'][] = $image;
+            return;
+        }
+        if ($name === 'reference') {
+            if (count($meta['references'] ?? []) >= self::STRUCTURED_DATA_LIMIT) {
+                return;
+            }
+            $reference = [];
+            foreach (['publication-title', 'authors', 'year', 'container-title', 'volume', 'issue', 'pages', 'doi', 'url', 'type'] as $key) {
+                $value = $plain($key);
+                if ($value !== '') {
+                    $reference[$key] = $value;
+                }
+            }
+            // Only references that identify a work (a title, a DOI or a
+            // URL) are worth describing.
+            if (isset($reference['publication-title']) || isset($reference['doi']) || isset($reference['url'])) {
+                $meta['references'][] = $reference;
+            }
+        }
+    }
+
+    /**
+     * The schema.org JSON-LD for a page from its recorded structured data
+     * (recordStructuredData()): a WebPage whose `image`s are the figures
+     * (ImageObject: contentUrl, caption, name, size) and whose `citation`s
+     * are the references (ScholarlyArticle for journal articles,
+     * CreativeWork otherwise: name, author, datePublished, isPartOf,
+     * DOI as identifier and sameAs). `$absolute` turns a relative image
+     * URL into an absolute one. Returns null when there is nothing to
+     * describe, so pages without figures or references get no block.
+     *
+     * @param array<string, mixed> $recorded
+     * @param callable(string): ?string $absolute
+     * @return array<string, mixed>|null
+     */
+    public static function structuredData(array $recorded, string $pageUrl, string $title, string $description, callable $absolute): ?array
+    {
+        $images = [];
+        foreach (is_array($recorded['images'] ?? null) ? $recorded['images'] : [] as $image) {
+            $url = is_array($image) ? $absolute((string) ($image['src'] ?? '')) : null;
+            if ($url === null) {
+                continue;
+            }
+            $object = ['@type' => 'ImageObject', 'contentUrl' => $url, 'url' => $url];
+            if (isset($image['title'])) {
+                $object['name'] = $image['title'];
+            }
+            $caption = $image['caption'] ?? $image['alt'] ?? null;
+            if ($caption !== null) {
+                $object['caption'] = $caption;
+                $object['description'] = $caption;
+            }
+            foreach (['width', 'height'] as $key) {
+                if (isset($image[$key])) {
+                    $object[$key] = $image[$key];
+                }
+            }
+            $images[] = $object;
+        }
+
+        $citations = [];
+        foreach (is_array($recorded['references'] ?? null) ? $recorded['references'] : [] as $ref) {
+            if (!is_array($ref)) {
+                continue;
+            }
+            $type = strtolower((string) ($ref['type'] ?? ''));
+            $work = ['@type' => in_array($type, ['', 'article'], true) && isset($ref['container-title'])
+                ? 'ScholarlyArticle'
+                : 'CreativeWork'];
+            if (isset($ref['publication-title'])) {
+                $work['name'] = $ref['publication-title'];
+                $work['headline'] = $ref['publication-title'];
+            }
+            if (isset($ref['authors'])) {
+                $authors = array_values(array_filter(array_map('trim', explode(';', $ref['authors'])), 'strlen'));
+                $work['author'] = array_map(static fn(string $name): array => ['@type' => 'Person', 'name' => $name], $authors);
+            }
+            if (isset($ref['year']) && preg_match('/^\d{4}$/', $ref['year']) === 1) {
+                $work['datePublished'] = $ref['year'];
+            }
+            if (isset($ref['container-title'])) {
+                $periodical = ['@type' => 'Periodical', 'name' => $ref['container-title']];
+                $work['isPartOf'] = isset($ref['volume'])
+                    ? ['@type' => 'PublicationVolume', 'volumeNumber' => $ref['volume'], 'isPartOf' => $periodical]
+                    : $periodical;
+            }
+            if (isset($ref['pages'])) {
+                $work['pagination'] = $ref['pages'];
+            }
+            if (isset($ref['doi'])) {
+                $doi = preg_replace('#^(?:https?://(?:dx\.)?doi\.org/|doi:)#i', '', $ref['doi']) ?? $ref['doi'];
+                $work['identifier'] = ['@type' => 'PropertyValue', 'propertyID' => 'DOI', 'value' => $doi];
+                $work['sameAs'] = 'https://doi.org/' . $doi;
+            }
+            if (isset($ref['url']) && self::isSafeUrl($ref['url'], false)) {
+                $work['url'] = $ref['url'];
+            }
+            $citations[] = $work;
+        }
+
+        if ($images === [] && $citations === []) {
+            return null;
+        }
+        $page = ['@context' => 'https://schema.org', '@type' => 'WebPage', 'url' => $pageUrl];
+        if ($title !== '') {
+            $page['name'] = $title;
+        }
+        if ($description !== '') {
+            $page['description'] = $description;
+        }
+        if ($images !== []) {
+            $page['image'] = $images;
+            $page['primaryImageOfPage'] = $images[0];
+        }
+        if ($citations !== []) {
+            $page['citation'] = $citations;
+        }
+        return $page;
     }
 
     /** Strips HTML (ASCII) whitespace from both ends. */

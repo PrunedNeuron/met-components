@@ -862,16 +862,18 @@ met-table
 }
 
 /* ---- hover: a light wash only; no movement, no layout change ---- */
-met-table[hover-effect~="row"]
+@media (hover: hover) {
+  met-table[hover-effect~="row"]
   .met-table__shell
   .met-table__data.met-table__data.met-table__data
   tr:not([data-met-head]):hover
   > *,
-met-table[hover-effect~="cell"]
+  met-table[hover-effect~="cell"]
   .met-table__shell
   .met-table__data.met-table__data.met-table__data
   td:hover {
-  background: var(--met-table-r-hover);
+    background: var(--met-table-r-hover);
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

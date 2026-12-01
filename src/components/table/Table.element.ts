@@ -217,7 +217,18 @@ class TableBehavior implements LightElementBehavior {
   readonly #host: TableHost;
   readonly #children: MutationObserver;
   readonly #resize: ResizeObserver;
-  readonly #onScroll = (): void => this.#syncScrollable();
+  // Coalesced to one update per frame: scroll events can fire far more
+  // often than the screen repaints, and each update reads layout
+  // (scrollWidth, computed direction) - doing it per event is wasted work
+  // on the main thread while the reader is scrolling.
+  #scrollFrame = 0;
+  readonly #onScroll = (): void => {
+    if (this.#scrollFrame) return;
+    this.#scrollFrame = requestAnimationFrame(() => {
+      this.#scrollFrame = 0;
+      this.#syncScrollable();
+    });
+  };
   #table: HTMLTableElement | null = null;
   #shell: HTMLElement | null = null;
   #wrap: HTMLElement | null = null;

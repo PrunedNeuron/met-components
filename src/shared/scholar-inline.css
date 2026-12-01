@@ -29,12 +29,19 @@
   transition: color var(--met-duration-fast) var(--met-easing-standard), background var(--met-duration-fast) var(--met-easing-standard), text-decoration-color var(--met-duration-fast) var(--met-easing-standard);
 }
 
-.met-scholar-link:hover,
 .met-scholar-link:focus-visible {
   color: var(--met-scholar-accent);
   background: color-mix(in srgb, var(--met-scholar-accent) 5%, transparent);
   text-decoration-color: currentColor;
   text-decoration-style: solid;
+}
+@media (hover: hover) {
+  .met-scholar-link:hover {
+    color: var(--met-scholar-accent);
+    background: color-mix(in srgb, var(--met-scholar-accent) 5%, transparent);
+    text-decoration-color: currentColor;
+    text-decoration-style: solid;
+  }
 }
 
 .met-scholar-link:focus-visible {
@@ -52,7 +59,7 @@
   box-sizing: border-box;
   width: min(var(--met-scholar-preview-width), calc(100vw - (2 * var(--met-scholar-preview-edge))));
   max-width: none;
-  max-height: min(72vh, 460px);
+  max-height: min(72vh, 460px, var(--met-scholar-preview-available, 100vh));
   margin: 0;
   padding: 0;
   overflow: auto;
@@ -180,7 +187,7 @@
 
   .met-scholar-preview[popover] {
     width: calc(100vw - 16px);
-    max-height: min(68vh, 420px);
+    max-height: min(68vh, 420px, var(--met-scholar-preview-available, 100vh));
   }
 
   .met-scholar-preview__body {
