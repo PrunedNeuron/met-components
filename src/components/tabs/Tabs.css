@@ -1119,6 +1119,50 @@
 .met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__scroller[data-edge-end] {
   padding-inline-end: var(--met-tabs-edge-size);
 }
+/* The clearance above is padding INSIDE the scroll area (see the comment
+   above for why it can't be outside it), so while the strip is scrolled
+   part-way, tabs still slide through it - underneath a floating chevron
+   that deliberately has no background of its own. A mask fades the
+   strip's content out across exactly that reserved clearance on each
+   side that currently SHOWS a control (`data-scroll-start`/
+   `data-edge-end`), so a chevron never sits on top of half a tab label;
+   with no control on a side, that side's mask stops are 0 and nothing is
+   faded at all. Horizontal strips only -
+   the vertical column's chevrons sit above/below its tabs. */
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__scroller {
+  --met-tabs-mask-start: 0px;
+  --met-tabs-mask-start-fade: 0px;
+  --met-tabs-mask-end: 0px;
+  --met-tabs-mask-end-fade: 0px;
+}
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__scroller[data-edge-start][data-scroll-start] {
+  --met-tabs-mask-start: var(--met-tabs-edge-size);
+  --met-tabs-mask-start-fade: 8px;
+}
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__scroller[data-edge-end] {
+  --met-tabs-mask-end: var(--met-tabs-edge-size);
+  --met-tabs-mask-end-fade: 8px;
+}
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__scroller:is([data-scroll-start], [data-edge-end]) {
+  --met-tabs-mask: linear-gradient(
+    to right,
+    transparent var(--met-tabs-mask-start),
+    #000 calc(var(--met-tabs-mask-start) + var(--met-tabs-mask-start-fade)),
+    #000 calc(100% - var(--met-tabs-mask-end) - var(--met-tabs-mask-end-fade)),
+    transparent calc(100% - var(--met-tabs-mask-end))
+  );
+  -webkit-mask-image: var(--met-tabs-mask);
+  mask-image: var(--met-tabs-mask);
+}
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__scroller:is([data-scroll-start], [data-edge-end]):dir(rtl) {
+  --met-tabs-mask: linear-gradient(
+    to left,
+    transparent var(--met-tabs-mask-start),
+    #000 calc(var(--met-tabs-mask-start) + var(--met-tabs-mask-start-fade)),
+    #000 calc(100% - var(--met-tabs-mask-end) - var(--met-tabs-mask-end-fade)),
+    transparent calc(100% - var(--met-tabs-mask-end))
+  );
+}
 .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__scroller[data-edge-start] {
   padding-block-start: var(--met-tabs-edge-size);
 }

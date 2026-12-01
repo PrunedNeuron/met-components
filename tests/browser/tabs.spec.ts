@@ -323,54 +323,45 @@ test.describe("met-tabs (responsive/overflow)", () => {
     await expect(tabs.locator('[part~="scroll-start"]')).toBeVisible();
     await expect(tabs.locator('[part~="scroll-end"]')).toBeVisible();
 
-    // Neither control overlaps the tab it floats nearest to - the
-    // reserved clearance (Tabs.css's own `[data-edge-start]`/
-    // `[data-edge-end]` rule) keeps every visible tab's own label
-    // genuinely readable, not partially hidden under a chevron.
-    const overlap = await tabs.evaluate((el) => {
+    // Each visible control sits ON the strip it scrolls (vertically
+    // centered on it - not on the whole component, which used to place
+    // the chevron below the strip, or in the middle of a tall panel), and
+    // never on top of a readable half of a tab: the reserved clearance is
+    // padding inside the scroll area, so mid-scroll a tab does slide
+    // underneath, and the scroller masks its content out across exactly
+    // that clearance on each side that shows a control (Tabs.css's edge
+    // mask).
+    const geometry = await tabs.evaluate((el) => {
       const shadow = el.shadowRoot as ShadowRoot;
-      const scroller = shadow.querySelector(".met-tabs__scroller") as Element;
-      const scrollerRect = scroller.getBoundingClientRect();
-      const startControl = shadow.querySelector('[part~="scroll-start"]');
-      const endControl = shadow.querySelector('[part~="scroll-end"]');
-      // Only tabs actually visible within the scroller's own clipped
-      // viewport right now - a scrolled-away tab's raw
-      // `getBoundingClientRect()` can still report a position that
-      // happens to align with a control's row even though the scroller's
-      // own `overflow` genuinely clips it from view.
-      const visibleTabs = Array.from(
-        shadow.querySelectorAll(".met-tabs__tab"),
-      ).filter((tab) => {
-        const r = tab.getBoundingClientRect();
-        return r.right > scrollerRect.left && r.left < scrollerRect.right;
-      });
-      // A few px of edge graze between a control's own hit-target padding
-      // and a tab's own outer edge (sub-pixel layout rounding, or a tab
-      // still mid-transition toward its settled scrolled position) is not
-      // a real "obscures the label" defect - a tab's own READABLE glyphs
-      // sit well inside its own padding-inline. This only flags a
-      // genuinely meaningful overlap.
-      const MEANINGFUL_OVERLAP_PX = 8;
-      const overlapAmount = (a: DOMRect, b: DOMRect) => {
-        const x = Math.min(a.right, b.right) - Math.max(a.left, b.left);
-        const y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-        return x > 0 && y > 0 ? Math.min(x, y) : 0;
+      const scroller = shadow.querySelector(
+        ".met-tabs__scroller",
+      ) as HTMLElement;
+      const s = scroller.getBoundingClientRect();
+      const mask = getComputedStyle(scroller).maskImage;
+      return {
+        mask,
+        controls: [
+          shadow.querySelector('[part~="scroll-start"]'),
+          shadow.querySelector('[part~="scroll-end"]'),
+        ].map((control) => {
+          if (!control) return null;
+          const c = control.getBoundingClientRect();
+          return {
+            centeredOnStrip:
+              Math.abs((c.top + c.bottom) / 2 - (s.top + s.bottom) / 2) <= 1,
+            // Inside the masked clearance band at its own edge (the
+            // 2rem clearance plus the chevron's own 4px inset).
+            withinMaskedBand: c.left - s.left <= 40 || s.right - c.right <= 40,
+          };
+        }),
       };
-      for (const control of [startControl, endControl]) {
-        if (!control) continue;
-        const controlRect = control.getBoundingClientRect();
-        for (const tab of visibleTabs) {
-          if (
-            overlapAmount(controlRect, tab.getBoundingClientRect()) >
-            MEANINGFUL_OVERLAP_PX
-          ) {
-            return true;
-          }
-        }
-      }
-      return false;
     });
-    expect(overlap).toBe(false);
+    expect(geometry.mask).toContain("linear-gradient");
+    for (const control of geometry.controls) {
+      expect(control).not.toBeNull();
+      expect(control?.centeredOnStrip).toBe(true);
+      expect(control?.withinMaskedBand).toBe(true);
+    }
   });
 
   test("touch/coarse-pointer: explicit chevrons stay suppressed even when overflowing, but the strip still scrolls", async ({

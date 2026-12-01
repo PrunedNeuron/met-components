@@ -1230,6 +1230,11 @@ export function Tabs({
         // pointing nowhere.
         data-edge-start={edgeControlsEnabled ? "" : undefined}
         data-edge-end={showEndControl ? "" : undefined}
+        // Presentation only (Tabs.css's edge mask): whether the start
+        // chevron is actually showing right now. Unlike `data-edge-start`
+        // it toggles reactively - it changes no geometry, so it can't
+        // cause the jump described above.
+        data-scroll-start={showStartControl ? "" : undefined}
       >
         <div
           ref={tablistRef}
