@@ -122,7 +122,9 @@ without setting `lightbox` keeps the figure a plain link instead - the two
 interactions are mutually exclusive and an explicit link is assumed to be
 deliberate. In the lightbox, scroll or pinch to zoom (anchored on the pinch
 midpoint, capped at `max-zoom`), drag to pan, and use the keyboard: Escape
-closes it and focus returns to the figure.
+closes it and focus returns to the figure. On a phone, portrait or
+landscape, the lightbox tightens its padding and toolbar so the image gets
+nearly the whole screen.
 
 **Loading and errors.** Every figure tracks its own image. A blank `src` is
 reported immediately and an unreachable one after the request fails - both

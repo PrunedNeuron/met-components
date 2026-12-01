@@ -1118,3 +1118,12 @@ button.met-figure__media {
     filter: none;
   }
 }
+
+/* Lightbox on phones: the compact dialog padding (figure-base.css) already
+   keeps the image off the screen edges, so the stage may use the whole
+   width instead of 92vw. */
+@media (max-width: 600px), (max-height: 500px) {
+  .met-figure__lightbox-stage {
+    max-width: 100%;
+  }
+}

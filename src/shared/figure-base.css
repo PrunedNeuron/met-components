@@ -692,3 +692,40 @@ button.met-figure__media,
 button.met-figure-grid-item__media {
   -webkit-tap-highlight-color: transparent;
 }
+
+/* ---- Lightbox on phones (portrait and landscape) ----
+   The desktop chrome - 2rem of dialog padding plus two 3.75rem rows (the
+   toolbar and the empty row that mirrors it for true centering) - costs
+   ~184px of height: in a phone held sideways that left ~190px for the
+   image and hid the caption. On a small screen the chrome tightens and a
+   single image gives up the mirror row, since there is nothing to center
+   against. useLightboxCaptionHeight.ts reads the dialog's real padding and
+   rows from computed style, so it sizes the caption for this layout with
+   no change of its own; only the pure-CSS fallbacks below need the new
+   numbers. Toolbar buttons stay 44px touch targets (2.75rem in a 3rem
+   row). Safe-area insets only apply on a page that opts into
+   viewport-fit=cover; elsewhere they are 0 and the 0.75rem wins. */
+@media (max-width: 600px), (max-height: 500px) {
+  :host {
+    --met-lightbox-toolbar-row-h: 3rem;
+    --met-lightbox-chrome-h: calc(2 * var(--met-lightbox-toolbar-row-h) + 1.5rem + 0.65rem);
+  }
+  .met-lightbox {
+    padding:
+      max(0.75rem, env(safe-area-inset-top))
+      max(0.75rem, env(safe-area-inset-right))
+      max(0.75rem, env(safe-area-inset-bottom))
+      max(0.75rem, env(safe-area-inset-left));
+  }
+  .met-lightbox:not(.met-lightbox--gallery) {
+    grid-template-rows: var(--met-lightbox-toolbar-row-h) minmax(0, 1fr) 0;
+  }
+}
+
+/* A gallery navigates with a horizontal swipe (useLightboxSwipe.ts). When
+   its viewport is not zoomable (a zoomable one already claims every touch
+   with `touch-action: none`), the browser keeps vertical scrolling and
+   pinch-zoom but leaves horizontal swipes to the page. */
+.met-lightbox--gallery .met-lightbox-viewport:not(.met-lightbox-viewport--zoom-enabled, .met-lightbox-viewport--zoomed) {
+  touch-action: pan-y pinch-zoom;
+}

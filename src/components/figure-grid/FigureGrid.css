@@ -777,3 +777,29 @@ button.met-figure-grid-item__media:focus-visible {
     transform: none;
   }
 }
+
+/* Gallery lightbox on phones: prev/next leave the image's sides - where,
+   centered on a narrow screen, they covered it - for the bottom row the
+   gallery already reserves (the row mirroring the toolbar), the stage
+   takes the full width, and swiping navigates too (useLightboxSwipe.ts).
+   Centered within that bottom row: padding + (row - button) / 2. */
+@media (max-width: 600px), (max-height: 500px) {
+  .met-figure-grid__lightbox-stage {
+    max-width: 100%;
+  }
+  .met-figure-grid__lightbox-prev,
+  .met-figure-grid__lightbox-next {
+    top: auto;
+    bottom: calc(
+      max(0.75rem, env(safe-area-inset-bottom)) +
+        (var(--met-lightbox-toolbar-row-h) - 2.75rem) / 2
+    );
+    transform: none;
+  }
+  .met-figure-grid__lightbox-prev {
+    left: max(0.75rem, env(safe-area-inset-left));
+  }
+  .met-figure-grid__lightbox-next {
+    right: max(0.75rem, env(safe-area-inset-right));
+  }
+}
