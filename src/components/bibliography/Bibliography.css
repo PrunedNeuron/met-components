@@ -54,7 +54,7 @@
 .met-bibliography[data-variant="soft"] {
   --_inset: 0.25em 1.1em;
   border: 1px solid var(--met-bibliography-border);
-  border-radius: var(--met-radius-lg);
+  border-radius: var(--met-bibliography-radius, var(--radius-lg, var(--met-radius-lg)));
   background: var(--met-bibliography-soft);
 }
 

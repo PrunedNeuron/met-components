@@ -265,7 +265,9 @@ reference to keep in sync.
   start-aligned below `justify-min` (measured with an unnamed container
   query plus a viewport fallback). `<met-project-references>` styles a
   plain DokuWiki list and a `<met-bibliography>` identically through
-  inherited properties and `::part(list)`.
+  inherited properties and the `--met-bibliography-list-*` handshake
+  custom properties (indent, gap, line height) that only the legacy
+  bibliography variant reads.
 
 FigureGrid has two mutually exclusive render paths per instance (never
 both at once) — see §11 for the nested-composition one, and design.md
@@ -343,6 +345,18 @@ single source of truth (colors, border radii, animation durations/easing,
 it and writes the checked-in `src/shared/generated-tokens.css`. Runs
 automatically via `predev`/`prebuild`. **Never edit the generated CSS file
 by hand.**
+
+**Site design tokens as fallbacks** (scholarly components): where a
+consuming site defines its own tokens (SPP2115's `lib/styles/user/tokens.css`:
+`--list-item-gap`, `--list-line-height`, `--radius-*`, `--color-border`,
+`--color-surface-subtle`), the bibliography and project references read
+them *after* their own public `--met-*` properties and *before* the
+built-in defaults, e.g. `var(--met-bibliography-radius, var(--radius-lg,
+var(--met-radius-lg)))`. A bibliography then matches the site's own lists
+and corners with no JavaScript and no site-side configuration, and a site
+without those tokens gets the stock values. Site rules that style every
+paragraph with two class names (`.dokuwiki .page p`) are out-ranked for
+reference bodies in `inc/fallback.css` by specificity, never `!important`.
 
 ---
 

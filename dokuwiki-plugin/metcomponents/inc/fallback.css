@@ -137,14 +137,14 @@ met-bibliography:not(:defined):not([variant="legacy"], [actions="none"]) > met-r
 met-bibliography:not(:defined)[variant="soft"] {
   padding: 0.25em 1.1em;
   border: 1px solid var(--color-border, rgba(0, 0, 0, 0.13));
-  border-radius: 12px;
+  border-radius: var(--met-bibliography-radius, var(--radius-lg, var(--met-radius-lg, 12px)));
   background: var(--color-surface-subtle, rgba(0, 0, 0, 0.03));
 }
 
 met-bibliography:not(:defined)[variant="cards"] > met-reference {
   padding-inline-end: 1em;
   border: 1px solid var(--color-border, rgba(0, 0, 0, 0.13));
-  border-radius: 12px;
+  border-radius: var(--met-bibliography-radius, var(--radius-lg, var(--met-radius-lg, 12px)));
   background: var(--met-color-surface-elevated, #fff);
 }
 met-bibliography:not(:defined)[variant="cards"]:is([numbered="false"], [marker]) > met-reference {

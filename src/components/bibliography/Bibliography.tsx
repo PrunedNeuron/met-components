@@ -50,6 +50,8 @@ export type BibliographyProps = {
   inset?: string;
   /** List indent of the legacy variant. */
   indent?: string;
+  /** Corner radius of the soft panel and of cards: auto (the site's `--radius-lg`), none/sm/md/lg/xl, or a CSS length. */
+  radius?: string;
   /** Rules between entries. */
   dividers?: "auto" | "none" | "solid" | "dashed";
   /** Two columns on wide containers. */
@@ -102,6 +104,14 @@ const INSET_PRESETS = {
   lg: "1.25em",
 };
 const INDENT_PRESETS = { none: "0px", sm: "1em", md: "1.5em", lg: "2.5em" };
+/** The site's own radius scale (SPP2115 tokens.css), else met-components'. */
+const RADIUS_PRESETS = {
+  none: "0px",
+  sm: "var(--radius-sm, var(--met-radius-sm))",
+  md: "var(--radius-md, var(--met-radius-md))",
+  lg: "var(--radius-lg, var(--met-radius-lg))",
+  xl: "var(--radius-xl, 14px)",
+};
 
 /**
  * Writes the authored spacing values as custom properties on the shadow
@@ -130,6 +140,12 @@ function spacingStyle(props: BibliographyProps): CSSProperties {
       props.indent === "auto"
         ? null
         : resolveSpacing(props.indent, INDENT_PRESETS),
+    ],
+    [
+      "--met-bibliography-radius",
+      props.radius === "auto"
+        ? null
+        : resolveSpacing(props.radius, RADIUS_PRESETS),
     ],
   ];
   const style: Record<string, string> = {};

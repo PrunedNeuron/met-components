@@ -24,8 +24,8 @@ Bibliography, references, citations and cross-references overhaul.
   (one subtle panel) and new `cards` variants with quiet text actions;
   `citation-style` (`author-year`, `numeric`, `superscript`); `marker`;
   `actions="always"`; `dividers`; `columns="2"`; and `size`, `leading`,
-  `gap`, `padding`, `inset`, `indent`, each taking a preset or an exact
-  CSS value. `label` is optional (named after the page heading above it),
+  `gap`, `padding`, `inset`, `indent` and `radius`, each taking a preset or
+  an exact CSS value; corners follow the site's own `--radius-*` tokens. `label` is optional (named after the page heading above it),
   the section has the `doc-bibliography` role, every variant adapts to its
   own width, and without JavaScript every variant reads as a plain list.
 - **Cite:** several references in one citation (`ref="a b c"`, grouped by

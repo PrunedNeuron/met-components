@@ -37,9 +37,8 @@ above it (`== References ==`), or "References". It carries the
 `doc-bibliography` role, and every look adapts to the width it is given -
 a phone, a tab, a card column - through container queries.
 
-Without JavaScript, every variant reads as an ordinary list; with it, the
-pre-upgrade layout already matches the final one, so nothing shifts while
-the page loads.
+With JavaScript, the layout before the components load already matches the
+final one, so nothing shifts while the page loads.
 
 ### Typography
 
@@ -51,13 +50,39 @@ size; inside `<met project-references>` the wrapper's own size applies.
 
 ### Presets or exact values
 
-`size`, `leading`, `gap`, `padding`, `inset` and `indent` take a named
-preset (`sm`, `md`, `lg`, ...) or an exact value: a bare number (pixels,
-or a ratio for `leading`, a multiple of the body size for `size`), any
-CSS length (`0.4em`, `12px`, `1lh`, `2ch`), or a `min()`/`max()`/
-`clamp()`/`calc()` expression. An invalid value is ignored and the
-variant's default applies. For site-wide settings, set the matching
-`--met-bibliography-*` custom property in CSS instead.
+`size`, `leading`, `gap`, `padding`, `inset`, `indent` and `radius` take a
+named preset (`sm`, `md`, `lg`, ...) or an exact value: a bare number
+(pixels, or a ratio for `leading`, a multiple of the body size for
+`size`), any CSS length (`0.4em`, `12px`, `1lh`, `2ch`), or a `min()`/
+`max()`/`clamp()`/`calc()` expression. An invalid value is ignored and the
+variant's default applies. In the playground each of them has one-click
+presets next to a field for an exact value. For site-wide settings, set
+the matching `--met-bibliography-*` custom property in CSS instead.
+
+### Fits the site it is on
+
+Where the site defines its own design tokens, the bibliography uses them
+before its built-in defaults, so it follows the site without either side
+knowing about the other:
+
+| Site token | Used for |
+| --- | --- |
+| `--list-item-gap`, `--list-line-height` | the `legacy` list's gap and line height (as on every plain list) |
+| `--radius-lg` (and `--radius-sm` ... `--radius-xl` for the `radius` presets) | the `soft` panel and `cards` corners |
+| `--color-border`, `--color-surface-subtle` | hairlines, card borders and the `soft` panel surface |
+
+Inside `<met project-references>`, a `legacy` bibliography takes the
+wrapper's list indent, gap and line height, so it looks exactly like a
+plain list there.
+
+### Search engines and readers without JavaScript
+
+The entries are ordinary page content: authored bodies are DokuWiki output,
+and an entry written only as metadata gets its formatted text and DOI link
+in the page's HTML from the server. The page also carries the references
+as schema.org `citation`s (JSON-LD: title, authors with family and given
+names, year, journal, volume, issue, pages, DOI). Without JavaScript every
+variant reads as an ordinary list.
 
 ## Playground
 
@@ -83,6 +108,10 @@ update.
 ### Legacy, tuned
 
 <Example of="bibliography/legacy-tuned" />
+
+### Soft panel, custom corners
+
+<Example of="bibliography/soft-radius" />
 
 ### Cards
 

@@ -306,6 +306,16 @@ ${FRECH}
 </met>`,
     },
     {
+      id: "soft-radius",
+      title: "Soft panel, custom corners",
+      description:
+        "The panel follows the site's `--radius-lg` by default; `radius` takes a preset of the site's radius scale or an exact value - here `radius=\"sm\"` with comfortable spacing.",
+      markup: `<met bibliography label="References" variant="soft" radius="sm" density="comfortable">
+${KOTSCHE}
+${VONTERZI}
+</met>`,
+    },
+    {
       id: "cards",
       title: "Cards",
       description:
@@ -340,7 +350,7 @@ export const referenceDocs: ComponentDocDescriptor = {
   category: "Scientific",
   contextOf: "bibliography",
   summary:
-    "One bibliography entry: structured metadata (authors, year, title, DOI, ...) that powers citation labels and previews, plus an optional formatted body.",
+    "One bibliography entry: structured metadata (authors, year, title, DOI, ...) that powers citation labels, previews and search-engine data, plus an optional formatted body - generated from the metadata when omitted.",
   related: ["bibliography", "cite"],
   presets: [
     {

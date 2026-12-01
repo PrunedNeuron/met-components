@@ -806,7 +806,7 @@ export interface MetProjectReferencesAttributes {
    */
   "size"?: "sm" | "md";
   /**
-   * `"compact"` (default) - tight spacing between entries; `"comfortable"` - more room between entries, easier to scan on a phone.
+   * `"compact"` (default) - the site's own list spacing (its `--list-item-gap` token, else 0.3em); `"comfortable"` - more room between entries (0.75em), easier to scan on a phone.
    */
   "density"?: "compact" | "comfortable";
 }
@@ -918,6 +918,10 @@ export interface MetBibliographyAttributes {
    * Indent of the list. For `legacy` it is the marker indent (default 40px, the same as an ordinary DokuWiki list; inside `<met project-references>` it matches the wrapper's list indent). Presets `none`, `sm` (1em), `md` (1.5em), `lg` (2.5em); or an exact value as for `gap`.
    */
   "indent"?: "auto" | "none" | "sm" | "md" | "lg" | `${number}` | string;
+  /**
+   * Corner radius of the `soft` panel and of each card in `cards`. `auto` (default) - the site's own `--radius-lg` token where the site defines one, else 12px. Presets `none`, `sm`, `md`, `lg`, `xl` follow the site's `--radius-*` scale the same way; or an exact value (`"6"` is pixels, `"0.5rem"`, ...). Site-wide, set `--met-bibliography-radius` in CSS instead.
+   */
+  "radius"?: "auto" | "none" | "sm" | "md" | "lg" | "xl" | `${number}` | string;
   /**
    * Rules between entries. `auto` (default) - thin solid rules for `plain` and `soft`, none for the other variants.
    */

@@ -238,3 +238,30 @@ describe("<met-bibliography> naming and semantics", () => {
     await waitFor(() => expect(section(el)?.dataset.variant).toBe("plain"));
   });
 });
+
+describe("<met-bibliography> radius", () => {
+  const radiusOf = async (value: string | null) => {
+    const el = document.createElement("met-bibliography");
+    if (value !== null) el.setAttribute("radius", value);
+    document.body.append(el);
+    let section: HTMLElement | null | undefined;
+    await waitFor(() => {
+      section = el.shadowRoot?.querySelector<HTMLElement>(".met-bibliography");
+      expect(section).toBeTruthy();
+    });
+    return section?.style.getPropertyValue("--met-bibliography-radius");
+  };
+
+  it("defaults to the site's token (nothing written inline)", async () => {
+    expect(await radiusOf(null)).toBe("");
+    expect(await radiusOf("auto")).toBe("");
+  });
+
+  it("maps presets onto the site's radius scale and accepts exact values", async () => {
+    expect(await radiusOf("sm")).toBe("var(--radius-sm, var(--met-radius-sm))");
+    expect(await radiusOf("none")).toBe("0px");
+    expect(await radiusOf("6")).toBe("6px");
+    expect(await radiusOf("0.5rem")).toBe("0.5rem");
+    expect(await radiusOf("url(x)")).toBe("");
+  });
+});
