@@ -549,8 +549,8 @@ test.describe("met-carousel responsive tiers (container queries)", () => {
     ).toHaveCount(1);
     const hit = await carousel.evaluate((host) => {
       const root = host.shadowRoot as ShadowRoot;
-      // Each hit area is the element's box grown by its ::after's
-      // negative insets.
+      // A bullet's hit area is its box grown by its ::after's negative
+      // insets.
       const grow = (el: Element, side: "top" | "bottom" | "left" | "right") =>
         -Number.parseFloat(getComputedStyle(el, "::after")[side]) || 0;
       const active = root.querySelector(
@@ -570,10 +570,9 @@ test.describe("met-carousel responsive tiers (container queries)", () => {
           grow(active, "left") +
           grow(active, "right"),
         minPitch: Math.min(...pitches),
+        // Its tap area is its ::after, sized to at least 44px.
         ctaHeight: cta
-          ? cta.getBoundingClientRect().height +
-            grow(cta, "top") +
-            grow(cta, "bottom")
+          ? Number.parseFloat(getComputedStyle(cta, "::after").height)
           : null,
       };
     });

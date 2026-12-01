@@ -756,15 +756,19 @@
     position: absolute;
     inset: -8px;
   }
-  /* The call-to-action pill is ~28px tall: an invisible extension above
-     and below gives a fingertip the full 44px without a bigger button. */
+  /* The call-to-action pill is ~28px tall (it depends on the font): an
+     invisible tap area at least 44px tall, centred on it, gives a
+     fingertip the full target without a bigger button. */
   .met-carousel__cta {
     position: relative;
   }
   .met-carousel__cta::after {
     content: "";
     position: absolute;
-    inset: -8px 0;
+    inset-inline: 0;
+    top: 50%;
+    height: max(100%, 44px);
+    translate: 0 -50%;
   }
 }
 @media (prefers-reduced-motion: reduce) {
