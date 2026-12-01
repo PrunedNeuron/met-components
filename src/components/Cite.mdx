@@ -5,6 +5,7 @@ import {
   ComponentHeader,
   Composition,
   Customization,
+  Example,
   Playground,
   QuickStart,
   Related,
@@ -20,7 +21,16 @@ import {
 
 `<met cite ref="...">` links to the `<met reference>` with that `id` on the
 same page and formats its label from the reference's metadata: parenthetical
-"(Kötsche et al., 2026)", narrative "Kötsche et al. (2026)" or bare.
+"(Kötsche et al., 2026)", narrative "Kötsche et al. (2026)", bare, author-only
+or year-only. It follows established conventions rather than inventing its
+own: several references in one citation are grouped by author and each
+linked to its own entry (as journals print them), `prenote`/`postnote` add text inside the brackets like biblatex's pre- and
+post-notes (`prenote="see"`, `postnote="p. 12"`), and a bibliography with `citation-style="numeric"` turns
+its citations into compressed numbers - [1–3, 5].
+
+Without `author-short`, the label is derived from `authors` the usual way:
+one author "Grabowski", two "Grabowski and Morrison", three or more
+"Frech et al.".
 
 ## Playground
 
@@ -29,6 +39,20 @@ same page and formats its label from the reference's metadata: parenthetical
 ## Quick start
 
 <QuickStart name="cite" />
+
+## Examples
+
+### Several references in one citation
+
+<Example of="cite/multiple" />
+
+### Prefixes, locators and author-only forms
+
+<Example of="cite/locators" />
+
+### Numeric citations
+
+<Example of="cite/numeric" />
 
 ## Composition
 
@@ -44,7 +68,9 @@ Clicking a citation scrolls smoothly to the reference and highlights it
 (`smooth`, `highlight`); hovering or focusing it shows a preview of the
 entry unless `preview="false"` or the owning bibliography has
 `previews="false"`. A citation whose reference is missing falls back to its
-`ref` id. The reference counts its citations and offers a backlink.
+`ref` id (and gets a `data-unresolved` attribute for styling). The reference
+counts its citations - a multi-reference citation counts for each entry -
+and offers a backlink.
 
 In React, write the `ref` attribute as `Ref` - React reserves `ref` for
 itself (the generated React code and types already do this).

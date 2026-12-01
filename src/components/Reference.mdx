@@ -19,9 +19,17 @@ import {
 ## Overview
 
 One entry of a [Bibliography](?path=/docs/components-scientific-bibliography--docs).
-Its structured attributes power citation labels and previews; its body is the
-formatted entry as it should read (generated from the metadata when empty -
-see the "Metadata only" preset).
+Its structured attributes power citation labels, previews and the page's
+schema.org citation data; its body is the formatted entry as it should read.
+Leave the body empty and the entry is written from the metadata - by the
+server, so it is in the page's HTML for search engines and readers without
+JavaScript (see the "Metadata only" preset): "Authors, Year: Title,
+*Journal*, Volume(Issue), Pages, DOI link".
+
+`author-short` is optional: citations derive it from `authors` the usual way
+(one author "Grabowski", two "Grabowski and Morrison", three or more
+"Frech et al."). Write `authors` as `Surname, Initials` separated by
+semicolons.
 
 ## Playground
 

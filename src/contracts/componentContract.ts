@@ -85,6 +85,13 @@ export type PropContractEntry<TValue = unknown> = {
    * a plain number, which typed callers must keep being able to pass.
    */
   jsxType?: string;
+  /**
+   * Named presets of a free-form `kind: "string"` prop that ALSO accepts
+   * exact values (e.g. Bibliography's `gap`: `"sm"` or `"0.4em"`). Not a
+   * restriction - the documentation builder offers them as one-click
+   * choices beside its text field, and editor tooling as completions.
+   */
+  presets?: readonly string[];
   /** Allowed values - only meaningful for `kind: "enum"`. */
   values?: readonly TValue[];
   /**

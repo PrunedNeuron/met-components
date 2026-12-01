@@ -12,17 +12,48 @@ export const citeContract = defineComponentContract<CiteProps>()({
       configurableDefault: false,
       inheritable: false,
       security: "plain-text",
-      description: "Stable id of the target met-reference.",
+      description:
+        'Id of the target `<met reference>` - or several, separated by spaces or commas (`ref="grabowski-2014 grabowski-2015 grabowski-morrison-2016"`), which renders one citation with every item linked to its own entry: (Grabowski, 2014, 2015; Grabowski and Morrison, 2016).',
     },
     mode: {
       attribute: "mode",
       kind: "enum",
-      values: ["parenthetical", "narrative", "bare"],
+      values: ["parenthetical", "narrative", "bare", "author", "year"],
       default: "parenthetical",
       configurableDefault: false,
       inheritable: false,
       security: "none",
-      description: "Generated inline citation form.",
+      description:
+        'Generated citation grammar: `parenthetical` (Frech et al., 2017); `narrative` Frech et al. (2017); `bare` Frech et al., 2017 (inside your own parentheses); `author` Frech et al.; `year` (2017), when the sentence already names the author. With a numeric bibliography (`citation-style="numeric"`) the item is its number: [1], or "Frech et al. [1]" when narrative.',
+    },
+    prenote: {
+      attribute: "prenote",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        "Text before the cited items, inside the brackets - biblatex's pre-note: `prenote=\"see\"` gives (see Frech et al., 2017). (Not `prefix`: that name is taken by the DOM's read-only `Element.prefix` and by RDFa.)",
+    },
+    postnote: {
+      attribute: "postnote",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        'A locator or note after the cited items, inside the brackets - biblatex\'s post-note: `postnote="p. 12"` gives (Frech et al., 2017, p. 12). Joined with a comma unless it starts with punctuation itself.',
+    },
+    collapse: {
+      attribute: "collapse",
+      kind: "enum",
+      values: ["auto", "none"],
+      default: "auto",
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        "For several references: `auto` (default) groups the years of one author - (Grabowski, 2014, 2015) - and compresses number runs - [1\u20133, 5] - as journals do; `none` lists every item in full, in the authored order.",
     },
     text: {
       attribute: "text",
@@ -87,7 +118,7 @@ export const citeContract = defineComponentContract<CiteProps>()({
     },
     {
       name: "--met-scholar-border",
-      description: "Preview border color.",
+      description: "Divider under a figure preview's image.",
     },
     {
       name: "--met-scholar-muted",

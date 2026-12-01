@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toLength, toMaxWidth } from "./cssLength";
+import { resolveSpacing, toLength, toMaxWidth } from "./cssLength";
 
 describe("toLength (table widths - unchanged behavior)", () => {
   it("treats a bare number as px and keeps known units", () => {
@@ -45,5 +45,42 @@ describe("toMaxWidth", () => {
     for (const v of ["url(x)", "10px;color:red", "min(1px){}", "80parsecs"]) {
       expect(toMaxWidth(v)).toBeNull();
     }
+  });
+});
+
+describe("resolveSpacing (preset or exact value)", () => {
+  const presets = { none: "0", sm: "0.5em", lg: "1.5em" };
+
+  it("maps preset tokens case-insensitively", () => {
+    expect(resolveSpacing("sm", presets)).toBe("0.5em");
+    expect(resolveSpacing(" LG ", presets)).toBe("1.5em");
+    expect(resolveSpacing("none", presets)).toBe("0");
+  });
+
+  it("accepts exact numbers and lengths", () => {
+    expect(resolveSpacing("6", presets)).toBe("6px");
+    expect(resolveSpacing(6, presets)).toBe("6px");
+    expect(resolveSpacing("0.75em", presets)).toBe("0.75em");
+    expect(resolveSpacing("1lh", presets)).toBe("1lh");
+    expect(resolveSpacing("2ch", presets)).toBe("2ch");
+    expect(resolveSpacing("1.45", presets, "line-height")).toBe("1.45");
+    expect(resolveSpacing("0.9", presets, "font-size")).toBe("0.9em");
+    expect(resolveSpacing("90%", presets, "font-size")).toBe("90%");
+  });
+
+  it("accepts length functions", () => {
+    expect(resolveSpacing("clamp(0.5rem, 2cqi, 1rem)", presets)).toBe(
+      "clamp(0.5rem, 2cqi, 1rem)",
+    );
+  });
+
+  it("rejects absent, negative and hostile values", () => {
+    expect(resolveSpacing(undefined, presets)).toBeNull();
+    expect(resolveSpacing("", presets)).toBeNull();
+    expect(resolveSpacing("-4px", presets)).toBeNull();
+    expect(resolveSpacing("huge", presets)).toBeNull();
+    expect(resolveSpacing("url(x)", presets)).toBeNull();
+    expect(resolveSpacing("1px; color: red", presets)).toBeNull();
+    expect(resolveSpacing("calc(var(--x) * 2)", presets)).toBeNull();
   });
 });

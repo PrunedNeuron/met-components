@@ -29,6 +29,52 @@ const VONTERZI = `<met reference
     type="article">
 </met>`;
 
+const FRECH = `<met reference
+    id="frech-2017"
+    year="2017"
+    authors="Frech, M.; Hagen, M.; Mammen, T."
+    publication-title="Monitoring the absolute calibration of a polarimetric weather radar"
+    container-title="Journal of Atmospheric and Oceanic Technology"
+    volume="34"
+    doi="10.1175/JTECH-D-16-0076.1"
+    type="article">
+Frech, M., M. Hagen, and T. Mammen, 2017: Monitoring the absolute calibration of a polarimetric weather radar, //J. Atmos. Oceanic Technol.//, 34, [[https://doi.org/10.1175/JTECH-D-16-0076.1|doi:10.1175/JTECH-D-16-0076.1]].
+</met>`;
+
+const GRABOWSKI = `<met reference id="grabowski-2014" year="2014" authors="Grabowski, W. W." publication-title="Extracting microphysical impacts in large-eddy simulations of shallow convection" container-title="Journal of the Atmospheric Sciences" volume="71" pages="4493–4499" doi="10.1175/JAS-D-14-0231.1" type="article">
+Grabowski, W. W., 2014: Extracting microphysical impacts in large-eddy simulations of shallow convection, //J. Atmos. Sci.//, 71, 4493–4499.
+</met>
+<met reference id="grabowski-2015" year="2015" authors="Grabowski, W. W." publication-title="Untangling microphysical impacts on deep convection applying a novel modeling methodology" container-title="Journal of the Atmospheric Sciences" volume="72" pages="2446–2464" doi="10.1175/JAS-D-14-0307.1" type="article">
+Grabowski, W. W., 2015: Untangling microphysical impacts on deep convection applying a novel modeling methodology, //J. Atmos. Sci.//, 72, 2446–2464.
+</met>
+<met reference id="grabowski-morrison-2016" year="2016" authors="Grabowski, W. W.; Morrison, H." publication-title="Untangling microphysical impacts on deep convection applying a novel modeling methodology. Part II: Double-moment microphysics" container-title="Journal of the Atmospheric Sciences" volume="73" issue="9" pages="3749–3770" doi="10.1175/JAS-D-15-0367.1" type="article">
+Grabowski, W. W., and H. Morrison, 2016: Untangling microphysical impacts on deep convection applying a novel modeling methodology. Part II: Double-moment microphysics, //J. Atmos. Sci.//, 73(9), 3749–3770.
+</met>`;
+
+/** The same two entries with ids unique to one gallery section. */
+const galleryEntries = (suffix: string) =>
+  `${KOTSCHE.replace('id="kotsche-2026"', `id="kotsche-2026-${suffix}"`)}
+${FRECH.replace('id="frech-2017"', `id="frech-2017-${suffix}"`)}`;
+
+const GALLERY = (
+  [
+    ["plain", "Plain - a minimal list with hairline rules", ""],
+    ["soft", "Soft - the same in one subtle panel", ""],
+    ["cards", "Cards - one flat card per entry", ""],
+    ["legacy", "Legacy - an ordinary DokuWiki bullet list", ""],
+  ] as const
+)
+  .map(
+    ([variant, title, extra]) => `==== ${title} ====
+
+<met bibliography label="${title}" variant="${variant}"${extra}>
+${galleryEntries(variant)}
+</met>`,
+  )
+  .join("\n\n");
+
+const MULTI_CITE_TEXT = `The piggybacking technique <met cite ref="grabowski-2014 grabowski-2015 grabowski-morrison-2016"> runs two microphysics schemes in one simulation; <met cite ref="grabowski-2014 grabowski-2015" mode="narrative"> introduced it for shallow and deep convection.`;
+
 const SCHOLARLY_PAGE = `Snow microphysics in orographic turbulence was characterised by <met cite ref="kotsche-2026" mode="narrative">, building on observations of dendritic growth <met cite ref="vonterzi-2022">. The site overview is shown in <met xref target="fig-site">.
 
 <met figure id="fig-site" src="${sample("satellite-view.svg")}" alt="Experiment site" title="Figure 1" caption="The main experiment site." width="360">
@@ -153,7 +199,42 @@ ${KOTSCHE}
 ${KOTSCHE}
 </met>`,
   },
-  examples: [],
+  examples: [
+    {
+      id: "multiple",
+      title: "Several references in one citation",
+      description:
+        'List several ids in `ref`. Years of one author are grouped and each item links to its own entry, as journals print it; `collapse="none"` lists every item in full.',
+      markup: `${MULTI_CITE_TEXT}
+
+<met bibliography label="References" variant="plain">
+${GRABOWSKI}
+</met>`,
+    },
+    {
+      id: "locators",
+      title: "Prefixes, locators and author-only forms",
+      description:
+        '`prenote` and `postnote` go inside the brackets (biblatex\'s pre- and post-notes); `mode="author"` and `mode="year"` split a citation around your own sentence.',
+      markup: `Calibration drifts are small <met cite ref="frech-2017" prenote="see" postnote="Fig. 3">. <met cite ref="frech-2017" mode="author"> monitored the calibration for several years <met cite ref="frech-2017" mode="year">.
+
+<met bibliography label="References" variant="plain">
+${FRECH}
+</met>`,
+    },
+    {
+      id: "numeric",
+      title: "Numeric citations",
+      description:
+        'With `citation-style="numeric"` on the bibliography, every citation of it reads as numbers - [1], with runs compressed to ranges - and the entries are marked [1], [2], ...',
+      markup: `Piggybacking separates direct and indirect effects <met cite ref="grabowski-2014 grabowski-2015 grabowski-morrison-2016">, also for radar calibration studies <met cite ref="frech-2017" mode="narrative">.
+
+<met bibliography label="References" citation-style="numeric" variant="legacy">
+${GRABOWSKI}
+${FRECH}
+</met>`,
+    },
+  ],
 };
 
 export const bibliographyDocs: ComponentDocDescriptor = {
@@ -201,9 +282,59 @@ ${KOTSCHE}
       id: "legacy",
       title: "Legacy presentation",
       description:
-        '`variant="legacy"` matches the appearance of hand-written reference lists already on the wiki, so pages can migrate one entry at a time.',
-      markup: `<met bibliography label="References" variant="legacy" actions="none" backlinks="false">
+        '`variant="legacy"` looks exactly like an ordinary DokuWiki bullet list - the same bullets, indent and line height - so a page can move from a plain list to the bibliography without a visible change.',
+      markup: `<met bibliography label="References" variant="legacy">
 ${KOTSCHE}
+${FRECH}
+</met>`,
+    },
+    {
+      id: "gallery",
+      title: "All variants",
+      description:
+        "The four looks side by side with the same two entries and default settings.",
+      markup: GALLERY,
+    },
+    {
+      id: "legacy-tuned",
+      title: "Legacy, tuned",
+      description:
+        "Every spacing knob takes a preset or an exact value: here square markers, a 1.5em indent, 6px between entries, body-size text, relaxed leading and the DOI/BibTeX actions shown.",
+      markup: `<met bibliography label="References" variant="legacy" marker="square" indent="1.5em" gap="6" size="md" leading="relaxed" actions="always">
+${KOTSCHE}
+${FRECH}
+</met>`,
+    },
+    {
+      id: "soft-radius",
+      title: "Soft panel, custom corners",
+      description:
+        "The panel follows the site's `--radius-lg` by default; `radius` takes a preset of the site's radius scale or an exact value - here `radius=\"sm\"` with comfortable spacing.",
+      markup: `<met bibliography label="References" variant="soft" radius="sm" density="comfortable">
+${KOTSCHE}
+${VONTERZI}
+</met>`,
+    },
+    {
+      id: "cards",
+      title: "Cards",
+      description:
+        "Each entry on its own flat card with a hairline border that lifts softly on hover - suited to a short list of key publications.",
+      markup: `<met bibliography label="Key publications" variant="cards" heading-level="3">
+${KOTSCHE}
+${VONTERZI}
+</met>`,
+    },
+    {
+      id: "numbered-list",
+      title: "Numbered list, two columns",
+      description:
+        '`marker="bracket"` numbers the entries [1], [2], ...; `columns="2"` sets a long list in two columns wherever there is room (one column on phones).',
+      markup: `<met bibliography label="References" variant="legacy" marker="bracket" columns="2" indent="2.5em">
+${GRABOWSKI}
+${FRECH}
+${KOTSCHE}
+${VONTERZI}
 </met>`,
     },
   ],
@@ -219,7 +350,7 @@ export const referenceDocs: ComponentDocDescriptor = {
   category: "Scientific",
   contextOf: "bibliography",
   summary:
-    "One bibliography entry: structured metadata (authors, year, title, DOI, ...) that powers citation labels and previews, plus an optional formatted body.",
+    "One bibliography entry: structured metadata (authors, year, title, DOI, ...) that powers citation labels, previews and search-engine data, plus an optional formatted body - generated from the metadata when omitted.",
   related: ["bibliography", "cite"],
   presets: [
     {
@@ -275,6 +406,15 @@ export const xrefDocs: ComponentDocDescriptor = {
 <met figure id="fig-chart" src="${sample("synoptic-chart.svg")}" alt="Surface analysis" title="Figure 1" caption="Surface analysis." width="320">`,
   },
   examples: [
+    {
+      id: "heading",
+      title: "Reference a section",
+      description:
+        "A heading target is labelled with its own text - every DokuWiki heading already has an id.",
+      markup: `==== Methods ====
+
+The retrieval is described in <met xref target="methods">.`,
+    },
     {
       id: "custom-text",
       title: "Custom link text",

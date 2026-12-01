@@ -48,7 +48,7 @@ export const projectReferencesContract =
         inheritable: false,
         security: "none",
         description:
-          '`"compact"` (default) - tight spacing between entries; `"comfortable"` - more room between entries, easier to scan on a phone.',
+          '`"compact"` (default) - the site\'s own list spacing (its `--list-item-gap` token, else 0.3em); `"comfortable"` - more room between entries (0.75em), easier to scan on a phone.',
       },
     },
   });

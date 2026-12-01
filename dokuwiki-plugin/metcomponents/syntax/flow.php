@@ -116,6 +116,14 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
     private static ?array $acceptedModesCache = null;
 
     /**
+     * Open `<met reference>` bodies during rendering: where each started
+     * in the output and its attributes (render()).
+     *
+     * @var list<array{0: int, 1: array<string, string>}>
+     */
+    private static array $referenceBodies = [];
+
+    /**
      * The full set of DokuWiki mode names genuine flow content admits -
      * every manifest-declared met-component (not a curated per-consumer
      * `allowedChildren` list - see this class's own header comment and
@@ -464,6 +472,11 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
             // upgrade - see annotateTabsPreviews().
             $initial = !empty($data['initial']) ? ' data-met-initial' : '';
             $renderer->doc .= '<' . $tag . $safeAttrs . $initial . '>';
+            if ($data['name'] === 'reference') {
+                // Where this reference's body starts, to tell at EXIT
+                // whether anything was authored - see referenceFallbackHtml().
+                self::$referenceBodies[] = [strlen($renderer->doc), $parsedAttrs];
+            }
 
             // The server-rendered no-JS/progressive-enhancement fallback
             // heading (TABS.md §4): emitted here, not by client JS, so it
@@ -503,6 +516,15 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
             }
         } elseif ($data['state'] === DOKU_LEXER_EXIT) {
             $tag = metcomponents_component_manifest::outputTag($data['name']);
+            if ($data['name'] === 'reference' && self::$referenceBodies !== []) {
+                [$start, $attrs] = array_pop(self::$referenceBodies);
+                // Metadata only, no authored text: write the formatted
+                // entry into the page itself (crawlers, no-JS readers).
+                if ($start <= strlen($renderer->doc)
+                    && trim(strip_tags(substr($renderer->doc, $start))) === '') {
+                    $renderer->doc .= metcomponents_component_manifest::referenceFallbackHtml($attrs);
+                }
+            }
             $renderer->doc .= '</' . $tag . '>';
         }
 

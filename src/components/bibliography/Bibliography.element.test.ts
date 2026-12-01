@@ -1,6 +1,7 @@
 import { waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import "./Bibliography.element";
+import "../reference/Reference.element";
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -80,5 +81,188 @@ describe("<met-bibliography> settings writes", () => {
     expect(
       changed.filter((n) => n.startsWith("data-met-bibliography")),
     ).toEqual(["data-met-bibliography-density"]);
+  });
+});
+
+describe("<met-bibliography> layout and spacing props", () => {
+  const mountWith = (attrs: Record<string, string>, refs = 2) => {
+    const el = document.createElement("met-bibliography");
+    for (const [name, value] of Object.entries(attrs)) {
+      el.setAttribute(name, value);
+    }
+    for (let i = 0; i < refs; i += 1) {
+      const reference = document.createElement("met-reference");
+      reference.id = `r${i}`;
+      reference.setAttribute("authors", "Frech, M.; Hagen, M.; Mammen, T.");
+      reference.setAttribute("year", "2017");
+      reference.setAttribute("doi", "10.1175/JTECH-D-16-0076.1");
+      reference.innerHTML = "<p>Frech, M., 2017: Monitoring.</p>";
+      el.append(reference);
+    }
+    document.body.append(el);
+    return el;
+  };
+  const section = (el: HTMLElement) =>
+    el.shadowRoot?.querySelector<HTMLElement>(".met-bibliography");
+  const entry = (el: HTMLElement, i = 0) =>
+    el.children[i]?.shadowRoot?.querySelector<HTMLElement>(".met-reference");
+
+  it("writes preset and exact spacing values as custom properties", async () => {
+    const el = mountWith({
+      gap: "sm",
+      padding: "6",
+      indent: "2.5rem",
+      size: "md",
+      leading: "1.45",
+      inset: "clamp(4px, 2cqi, 12px)",
+    });
+    await waitFor(() => expect(section(el)).toBeTruthy());
+    const style = section(el)?.style;
+    expect(style?.getPropertyValue("--met-bibliography-gap")).toBe("0.5em");
+    expect(style?.getPropertyValue("--met-bibliography-padding")).toBe("6px");
+    expect(style?.getPropertyValue("--met-bibliography-indent")).toBe("2.5rem");
+    expect(style?.getPropertyValue("--met-bibliography-size")).toBe("1em");
+    expect(style?.getPropertyValue("--met-bibliography-leading")).toBe("1.45");
+  });
+
+  it("ignores invalid values, keeping the variant's default", async () => {
+    const el = mountWith({ gap: "url(x)", padding: "-3px", size: "huge" });
+    await waitFor(() => expect(section(el)).toBeTruthy());
+    const style = section(el)?.style;
+    expect(style?.getPropertyValue("--met-bibliography-gap")).toBe("");
+    expect(style?.getPropertyValue("--met-bibliography-padding")).toBe("");
+    expect(style?.getPropertyValue("--met-bibliography-size")).toBe("");
+  });
+
+  it("legacy keeps bullets and hides actions by default, as before", async () => {
+    const el = mountWith({ variant: "legacy" });
+    await waitFor(() => expect(entry(el)).toBeTruthy());
+    expect(el.dataset.metBibliographyMarker).toBe("disc");
+    expect(entry(el)?.dataset.marker).toBe("disc");
+    expect(
+      el.children[0]?.shadowRoot?.querySelector(".met-reference__actions"),
+    ).toBeNull();
+    expect(el.shadowRoot?.querySelector("ul")).not.toBeNull();
+  });
+
+  it("legacy honors marker and actions=always", async () => {
+    const el = mountWith({
+      variant: "legacy",
+      marker: "number",
+      actions: "always",
+    });
+    await waitFor(() =>
+      expect(entry(el, 1)?.style.listStyleType).toBe('"2. "'),
+    );
+    expect(el.shadowRoot?.querySelector("ol")).not.toBeNull();
+    expect(
+      el.children[0]?.shadowRoot?.querySelector(".met-reference__actions"),
+    ).not.toBeNull();
+  });
+
+  it("numeric citation style marks entries [n]", async () => {
+    const el = mountWith({ "citation-style": "numeric" });
+    await waitFor(() =>
+      expect(
+        el.children[1]?.shadowRoot?.querySelector(".met-reference__marker")
+          ?.textContent,
+      ).toBe("[2]"),
+    );
+  });
+
+  it("gives repeated action buttons a per-entry accessible name", async () => {
+    const el = mountWith({});
+    await waitFor(() =>
+      expect(
+        el.children[0]?.shadowRoot?.querySelector(
+          'button[aria-label="Copy BibTeX for Frech et al., 2017"]',
+        ),
+      ).not.toBeNull(),
+    );
+  });
+
+  it("resolves dividers and columns onto the section", async () => {
+    const el = mountWith({ variant: "cards", columns: "2" });
+    await waitFor(() => expect(section(el)).toBeTruthy());
+    expect(section(el)?.dataset.dividers).toBe("none");
+    expect(section(el)?.dataset.columns).toBe("2");
+  });
+});
+
+describe("<met-bibliography> naming and semantics", () => {
+  const section = (el: HTMLElement) =>
+    el.shadowRoot?.querySelector<HTMLElement>(".met-bibliography");
+
+  it("is a doc-bibliography named by the page heading directly above it", async () => {
+    // DokuWiki's shape: <h5>References</h5><div class="level5"><met-bibliography>
+    const heading = document.createElement("h5");
+    heading.textContent = "  References  ";
+    const level = document.createElement("div");
+    level.className = "level5";
+    const el = document.createElement("met-bibliography");
+    level.append(el);
+    document.body.append(heading, level);
+    await waitFor(() =>
+      expect(section(el)?.getAttribute("aria-label")).toBe("References"),
+    );
+    expect(section(el)?.getAttribute("role")).toBe("doc-bibliography");
+  });
+
+  it("does not borrow a heading that is not immediately before it", async () => {
+    const heading = document.createElement("h3");
+    heading.textContent = "Methods";
+    const paragraph = document.createElement("p");
+    paragraph.textContent = "Text.";
+    const el = document.createElement("met-bibliography");
+    document.body.append(heading, paragraph, el);
+    await waitFor(() =>
+      expect(section(el)?.getAttribute("aria-label")).toBe("References"),
+    );
+  });
+
+  it("an explicit label always wins", async () => {
+    const heading = document.createElement("h3");
+    heading.textContent = "Literature";
+    const el = document.createElement("met-bibliography");
+    el.setAttribute("label", "Cited works");
+    document.body.append(heading, el);
+    await waitFor(() =>
+      expect(section(el)?.getAttribute("aria-label")).toBe("Cited works"),
+    );
+  });
+
+  it("treats removed or unknown variants as plain", async () => {
+    const el = document.createElement("met-bibliography");
+    el.setAttribute("variant", "hanging");
+    document.body.append(el);
+    await waitFor(() => expect(section(el)?.dataset.variant).toBe("plain"));
+  });
+});
+
+describe("<met-bibliography> radius", () => {
+  const radiusOf = async (value: string | null) => {
+    const el = document.createElement("met-bibliography");
+    if (value !== null) el.setAttribute("radius", value);
+    document.body.append(el);
+    let section: HTMLElement | null | undefined;
+    await waitFor(() => {
+      section = el.shadowRoot?.querySelector<HTMLElement>(".met-bibliography");
+      expect(section).toBeTruthy();
+    });
+    return section?.style.getPropertyValue("--met-bibliography-radius");
+  };
+
+  it("defaults to the site's token (nothing written inline)", async () => {
+    expect(await radiusOf(null)).toBe("");
+    expect(await radiusOf("auto")).toBe("");
+  });
+
+  it("maps presets onto the site's radius scale and accepts exact values", async () => {
+    expect(await radiusOf("sm")).toBe("var(--radius-sm, var(--met-radius-sm))");
+    expect(await radiusOf("none")).toBe("0px");
+    expect(await radiusOf("xl")).toBe("var(--radius-xl, 16px)");
+    expect(await radiusOf("6")).toBe("6px");
+    expect(await radiusOf("0.5rem")).toBe("0.5rem");
+    expect(await radiusOf("url(x)")).toBe("");
   });
 });

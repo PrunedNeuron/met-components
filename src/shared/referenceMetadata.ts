@@ -59,46 +59,452 @@ function yearLabel(metadata: ReferenceMetadata): string | undefined {
   return `${year}${metadata.yearSuffix ?? ""}`;
 }
 
-export type CitationMode = "parenthetical" | "narrative" | "bare";
+/** The family name of one `"Surname, Initials"` author entry. */
+function familyName(author: string): string {
+  return author.split(",")[0]?.trim() ?? author.trim();
+}
+
+/** Splits the semicolon-separated `authors` attribute into its entries. */
+export function splitAuthors(authors: string | undefined): string[] {
+  return (authors ?? "")
+    .split(";")
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
 
 /**
- * Formats one normalized reference today while already accepting a list, so a
- * future public `refs` API can add multi-reference joins without replacing the
- * citation component's metadata/formatting boundary.
+ * The conventional short author label for author-year citations
+ * (Copernicus/AMS/APA): one author -> "Surname", two -> "Surname and
+ * Surname", three or more -> "Surname et al.". Only used when a reference
+ * has no authored `author-short`, which always wins.
+ */
+export function deriveAuthorShort(
+  authors: string | undefined,
+): string | undefined {
+  const names = splitAuthors(authors).map(familyName).filter(Boolean);
+  const [first, second] = names;
+  if (!first) return undefined;
+  if (names.length === 1) return first;
+  if (names.length === 2) return `${first} and ${second}`;
+  return `${first} et al.`;
+}
+
+/** The author label a citation shows for a reference. */
+export function citationAuthor(
+  metadata: ReferenceMetadata,
+): string | undefined {
+  return metadata.authorShort || deriveAuthorShort(metadata.authors);
+}
+
+/**
+ * Inline citation grammar:
+ * - `parenthetical` - (Frech et al., 2017)
+ * - `narrative`     - Frech et al. (2017)
+ * - `bare`          - Frech et al., 2017 (no brackets, for use inside
+ *                     authored parentheses)
+ * - `author`        - Frech et al.
+ * - `year`          - (2017) - author suppressed, for when the sentence
+ *                     already names the author
+ */
+export type CitationMode =
+  | "parenthetical"
+  | "narrative"
+  | "bare"
+  | "author"
+  | "year";
+
+/** The document-level citation style a bibliography chooses (as in CSL). */
+export type CitationStyle = "author-year" | "numeric" | "superscript";
+
+/** One piece of a rendered citation: plain punctuation, or a linked item. */
+export type CitationPart = (
+  | { kind: "text"; value: string }
+  | { kind: "link"; value: string; target: string }
+) & {
+  /** Part of a superscript number group (`citation-style="superscript"`):
+   * rendered raised, while a narrative citation's author stays on the line. */
+  superscript?: true;
+};
+
+export type CitationOptions = {
+  mode?: CitationMode;
+  style?: CitationStyle;
+  /** CSL-style collapsing: group same-author years / compress number ranges. */
+  collapse?: boolean;
+  /** Text before the first item, e.g. "see" or "e.g.,". */
+  prefix?: string;
+  /** Locator or note after the last item, e.g. "p. 12" or "Fig. 3". */
+  suffix?: string;
+  /** A reference's ordinal in its bibliography (numeric styles). */
+  numberOf?: (id: string) => number | undefined;
+};
+
+const text = (value: string): CitationPart => ({ kind: "text", value });
+const link = (value: string, target: string): CitationPart => ({
+  kind: "link",
+  value,
+  target,
+});
+
+/** Joins a suffix the way Pandoc/CSL locators read: ", p. 12" - unless the
+ * author already started it with punctuation. */
+function suffixText(suffix: string | undefined): string {
+  if (!suffix) return "";
+  return /^[,;.:]/.test(suffix) ? suffix : `, ${suffix}`;
+}
+
+function prefixText(prefix: string | undefined): string {
+  return prefix ? `${prefix} ` : "";
+}
+
+/** Joins a list in running prose: "A", "A and B", "A, B and C". */
+function proseJoin(parts: CitationPart[][]): CitationPart[] {
+  const out: CitationPart[] = [];
+  parts.forEach((part, index) => {
+    if (index > 0) {
+      out.push(text(index === parts.length - 1 ? " and " : ", "));
+    }
+    out.push(...part);
+  });
+  return out;
+}
+
+function interleave(
+  parts: CitationPart[][],
+  separator: string,
+): CitationPart[] {
+  return parts.flatMap((part, index) =>
+    index === 0 ? part : [text(separator), ...part],
+  );
+}
+
+type AuthorGroup = {
+  author: string | undefined;
+  /** Who the authors are, not how they are abbreviated: "Smith et al." can
+   * stand for different teams, which must never be merged into one group. */
+  identity: string | undefined;
+  items: ReferenceMetadata[];
+};
+
+function authorIdentity(metadata: ReferenceMetadata): string | undefined {
+  const authors = splitAuthors(metadata.authors);
+  if (authors.length > 0) {
+    return authors
+      .map((name) => name.replace(/\s+/g, " ").toLowerCase())
+      .join(";");
+  }
+  return citationAuthor(metadata);
+}
+
+/**
+ * CSL "year" collapsing: items by the same author are pulled together at
+ * the position of that author's first item, keeping cited order otherwise.
+ */
+function groupByAuthor(
+  references: readonly ReferenceMetadata[],
+  collapse: boolean,
+): AuthorGroup[] {
+  const groups: AuthorGroup[] = [];
+  for (const metadata of references) {
+    const author = citationAuthor(metadata);
+    const identity = authorIdentity(metadata);
+    const existing =
+      collapse && author && identity
+        ? groups.find(
+            (group) => group.author === author && group.identity === identity,
+          )
+        : undefined;
+    if (existing) existing.items.push(metadata);
+    else groups.push({ author, identity, items: [metadata] });
+  }
+  return groups;
+}
+
+function authorYearParts(
+  references: readonly ReferenceMetadata[],
+  options: CitationOptions,
+): CitationPart[] {
+  const mode = options.mode ?? "parenthetical";
+  const groups = groupByAuthor(references, options.collapse !== false);
+  const yearLinks = (group: AuthorGroup) =>
+    interleave(
+      group.items.map((item) => [link(yearLabel(item) ?? item.id, item.id)]),
+      ", ",
+    );
+
+  if (mode === "author") {
+    return proseJoin(
+      groups.map((group) => [
+        link(
+          group.author ?? group.items[0]?.id ?? "",
+          group.items[0]?.id ?? "",
+        ),
+      ]),
+    );
+  }
+  if (mode === "year") {
+    return [
+      text(`(${prefixText(options.prefix)}`),
+      ...interleave(groups.map(yearLinks), "; "),
+      text(`${suffixText(options.suffix)})`),
+    ];
+  }
+  if (mode === "narrative") {
+    const body = proseJoin(
+      groups.map((group, index) => {
+        const first = group.items[0];
+        const isLast = index === groups.length - 1;
+        if (!group.author || !first) {
+          // No author metadata: the year (with its suffix) still reads
+          // better than an internal id, as in the other modes.
+          return group.items.map((item) =>
+            link(yearLabel(item) ?? item.id, item.id),
+          );
+        }
+        if (!group.items.some((item) => yearLabel(item))) {
+          return [link(group.author, first.id)];
+        }
+        return [
+          text(`${group.author} (`),
+          ...yearLinks(group),
+          text(`${isLast ? suffixText(options.suffix) : ""})`),
+        ];
+      }),
+    );
+    return options.prefix ? [text(prefixText(options.prefix)), ...body] : body;
+  }
+  // parenthetical / bare
+  const body = interleave(
+    groups.map((group) => {
+      const [first, ...rest] = group.items;
+      if (!first) return [];
+      const firstYear = yearLabel(first);
+      const head =
+        group.author && firstYear
+          ? `${group.author}, ${firstYear}`
+          : group.author || firstYear || first.id;
+      return [
+        link(head, first.id),
+        ...rest.flatMap((item) => [
+          text(", "),
+          link(yearLabel(item) ?? item.id, item.id),
+        ]),
+      ];
+    }),
+    "; ",
+  );
+  const open = mode === "parenthetical" ? "(" : "";
+  const close = mode === "parenthetical" ? ")" : "";
+  return [
+    text(`${open}${prefixText(options.prefix)}`),
+    ...body,
+    text(`${suffixText(options.suffix)}${close}`),
+  ];
+}
+
+/**
+ * Numeric citation numbers, compressed into ranges when collapsing
+ * ("1-3, 5" - CSL "citation-number" collapsing; two neighbours stay a
+ * list, as in IEEE/Vancouver). Unknown numbers render as "?" - the LaTeX
+ * convention for an unresolved citation.
+ */
+function numericItems(
+  references: readonly ReferenceMetadata[],
+  options: CitationOptions,
+): CitationPart[] {
+  const numbered = references.map((metadata) => ({
+    id: metadata.id,
+    n: options.numberOf?.(metadata.id),
+  }));
+  const known = numbered
+    .filter((item): item is { id: string; n: number } => item.n !== undefined)
+    .sort((a, b) => a.n - b.n);
+  const unknown = numbered.filter((item) => item.n === undefined);
+  const parts: CitationPart[][] = [];
+  if (options.collapse === false) {
+    for (const item of numbered) {
+      parts.push([link(item.n === undefined ? "?" : String(item.n), item.id)]);
+    }
+  } else {
+    let index = 0;
+    while (index < known.length) {
+      let end = index;
+      while (
+        end + 1 < known.length &&
+        (known[end + 1]?.n ?? 0) === (known[end]?.n ?? 0) + 1
+      ) {
+        end += 1;
+      }
+      const start = known[index];
+      const stop = known[end];
+      if (start && stop && end - index >= 2) {
+        parts.push([
+          link(String(start.n), start.id),
+          text("\u2013"),
+          link(String(stop.n), stop.id),
+        ]);
+      } else {
+        for (let k = index; k <= end; k += 1) {
+          const item = known[k];
+          if (item) parts.push([link(String(item.n), item.id)]);
+        }
+      }
+      index = end + 1;
+    }
+    for (const item of unknown) parts.push([link("?", item.id)]);
+  }
+  return interleave(parts, ", ");
+}
+
+function numericParts(
+  references: readonly ReferenceMetadata[],
+  options: CitationOptions,
+): CitationPart[] {
+  const mode = options.mode ?? "parenthetical";
+  const superscript = options.style === "superscript";
+  const [open, close] = superscript ? ["", ""] : ["[", "]"];
+  const numbers: CitationPart[] = [
+    text(`${open}${prefixText(options.prefix)}`),
+    ...numericItems(references, options),
+    text(`${suffixText(options.suffix)}${close}`),
+  ].map((part) => (superscript ? { ...part, superscript: true } : part));
+  if (mode === "author") {
+    return proseJoin(
+      groupByAuthor(references, true).map((group) => [
+        link(
+          group.author ?? group.items[0]?.id ?? "",
+          group.items[0]?.id ?? "",
+        ),
+      ]),
+    );
+  }
+  if (mode === "narrative") {
+    const authors = groupByAuthor(references, true).map((group) => [
+      text(group.author ?? group.items[0]?.id ?? ""),
+    ]);
+    return [...proseJoin(authors), text(superscript ? "" : " "), ...numbers];
+  }
+  return numbers;
+}
+
+/** Merges adjacent text parts and drops empty ones. */
+function normalizeParts(parts: CitationPart[]): CitationPart[] {
+  const out: CitationPart[] = [];
+  for (const part of parts) {
+    if (part.kind === "text") {
+      if (!part.value) continue;
+      const last = out[out.length - 1];
+      // Never merge across a superscript boundary: "Frech et al." stays
+      // on the line, the number group is raised.
+      if (last?.kind === "text" && last.superscript === part.superscript) {
+        last.value += part.value;
+        continue;
+      }
+      out.push({ ...part });
+    } else {
+      out.push(part);
+    }
+  }
+  return out;
+}
+
+/**
+ * The structured form of an inline citation: punctuation as text and each
+ * cited item as its own link, so a multi-reference citation links every
+ * year/number to its own entry. A single reference with no surrounding
+ * text collapses to exactly one link carrying the whole label (so a
+ * single citation's link text stays "(Frech et al., 2017)", as before).
+ */
+export function buildCitationParts(
+  references: readonly ReferenceMetadata[],
+  options: CitationOptions = {},
+): CitationPart[] {
+  if (references.length === 0) return [];
+  const raw =
+    options.style === "numeric" || options.style === "superscript"
+      ? numericParts(references, options)
+      : authorYearParts(references, options);
+  const parts = normalizeParts(raw);
+  const first = references[0];
+  const mixed =
+    parts.some((part) => part.superscript) &&
+    parts.some((part) => !part.superscript);
+  if (references.length === 1 && first && !mixed) {
+    return [link(citationPartsText(parts), first.id)];
+  }
+  return parts;
+}
+
+export function citationPartsText(parts: readonly CitationPart[]): string {
+  return parts.map((part) => part.value).join("");
+}
+
+/**
+ * Formats one or more normalized references as a plain-text citation
+ * label (the accessible/searchable form of buildCitationParts()).
  */
 export function formatCitation(
   references: readonly ReferenceMetadata[],
   mode: CitationMode,
+  options: Omit<CitationOptions, "mode"> = {},
 ): string {
-  const parts = references.map((metadata) => {
-    const author = metadata.authorShort || metadata.authors;
-    const year = yearLabel(metadata);
-    if (author && year) return `${author}, ${year}`;
-    return author || year || metadata.id;
-  });
-  const joined = parts.join("; ");
-  if (mode === "parenthetical") return `(${joined})`;
-  if (mode === "narrative" && references.length === 1) {
-    const metadata = references[0];
-    const author = metadata?.authorShort || metadata?.authors;
-    const year = metadata ? yearLabel(metadata) : undefined;
-    if (author && year) return `${author} (${year})`;
-  }
-  return joined;
+  return citationPartsText(
+    buildCitationParts(references, { ...options, mode }),
+  );
+}
+
+/** The pieces of a metadata-generated bibliography entry, in the
+ * "Authors, Year: Title, Container, Volume(Issue), Pages, DOI" order the
+ * hand-written entries on the wiki already follow. */
+export type ReferenceFallbackParts = {
+  lead?: string;
+  title?: string;
+  container?: string;
+  details?: string;
+  doiUrl?: string;
+  url?: string;
+};
+
+export function referenceFallbackParts(
+  metadata: ReferenceMetadata,
+): ReferenceFallbackParts {
+  const authors = metadata.authors
+    ? splitAuthors(metadata.authors).join(", ")
+    : metadata.authorShort;
+  const year = yearLabel(metadata);
+  const lead = [authors, year].filter(Boolean).join(", ") || undefined;
+  const volume =
+    metadata.volume && metadata.issue
+      ? `${metadata.volume}(${metadata.issue})`
+      : metadata.volume;
+  const details = [volume, metadata.pages].filter(Boolean).join(", ");
+  return {
+    lead,
+    title: metadata.title,
+    container: metadata.containerTitle,
+    details: details || undefined,
+    doiUrl: metadata.doi ? doiUrl(metadata.doi) : undefined,
+    url: metadata.doi ? undefined : metadata.url,
+  };
+}
+
+/** A resolvable https://doi.org URL. Each path segment is percent-encoded,
+ * so DOIs containing `#`, `?` or spaces stay one working link. */
+export function doiUrl(doi: string): string {
+  // RFC 3986 encoding, exactly PHP's rawurlencode() (the server writes the
+  // same URL - component.php referenceFallbackHtml()).
+  const encode = (segment: string) =>
+    encodeURIComponent(segment).replace(
+      /[!'()*]/g,
+      (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
+    );
+  return `https://doi.org/${doi.split("/").map(encode).join("/")}`;
 }
 
 export function formatReferenceFallback(metadata: ReferenceMetadata): string {
-  return [
-    metadata.authors || metadata.authorShort,
-    yearLabel(metadata),
-    metadata.title,
-    metadata.containerTitle,
-    metadata.volume && metadata.issue
-      ? `${metadata.volume}(${metadata.issue})`
-      : metadata.volume,
-    metadata.pages,
-    metadata.doi ? `https://doi.org/${metadata.doi}` : metadata.url,
-  ]
+  const parts = referenceFallbackParts(metadata);
+  const head = [parts.lead, parts.title].filter(Boolean).join(": ");
+  return [head, parts.container, parts.details, parts.doiUrl ?? parts.url]
     .filter(Boolean)
     .join(", ");
 }

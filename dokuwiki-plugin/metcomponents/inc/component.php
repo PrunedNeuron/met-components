@@ -1104,14 +1104,71 @@ final class metcomponents_component_manifest
                 return '';
             }
             $label = self::trimHtmlSpace($attrs['text'] ?? '');
-            return '<a slot="met-fallback" href="#' . $escape($target) . '">'
-                . $escape($label !== '' ? $label : $target) . '</a>';
+            // A citation may name several references (`ref="a b, c"`):
+            // without an authored label, each gets its own real link, so
+            // every cited entry stays reachable and indexable without
+            // JavaScript. The separators are plain text, shown only before
+            // the element upgrades (the upgraded component has no default
+            // slot, so it never renders them).
+            $targets = $name === 'cite'
+                ? (preg_split('/[\t\n\f\r ,]+/', $target, -1, PREG_SPLIT_NO_EMPTY) ?: [$target])
+                : [$target];
+            if ($label !== '' || count($targets) === 1) {
+                return '<a slot="met-fallback" href="#' . $escape($targets[0]) . '">'
+                    . $escape($label !== '' ? $label : $targets[0]) . '</a>';
+            }
+            return implode('; ', array_map(
+                static fn(string $id): string => '<a slot="met-fallback" href="#' . $escape($id) . '">' . $escape($id) . '</a>',
+                $targets,
+            ));
         }
         if ($name === 'math') {
             $tex = self::trimHtmlSpace($attrs['tex'] ?? '');
             return $tex === '' ? '' : '<span slot="met-fallback" data-met-fallback-text>' . $escape($tex) . '</span>';
         }
         return '';
+    }
+
+    /**
+     * The entry text of a `<met reference>` that has metadata but no
+     * authored body, written into the page's HTML so crawlers and readers
+     * without JavaScript see the entry rather than an empty list item (the
+     * upgraded component simply shows it as the entry's body). The order
+     * the wiki's hand-written entries use, mirrored exactly by the client
+     * (referenceMetadata.ts referenceFallbackParts()) and the docs
+     * compiler: "Authors, Year: Title, <i>Container</i>, Volume(Issue),
+     * Pages, https://doi.org/...". The link carries DokuWiki's own
+     * `urlextern` class, so it looks like every other external link on the
+     * site. Empty when there is nothing to show.
+     *
+     * @param array<string, string> $attrs
+     */
+    public static function referenceFallbackHtml(array $attrs): string
+    {
+        $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $clean = static fn(string $key): string => trim(preg_replace('/\s+/u', ' ', $attrs[$key] ?? '') ?? '');
+        $authors = implode(', ', array_values(array_filter(array_map('trim', explode(';', $clean('authors'))), 'strlen')));
+        $lead = implode(', ', array_filter([
+            $authors !== '' ? $authors : $clean('author-short'),
+            $clean('year') !== '' ? $clean('year') . $clean('year-suffix') : '',
+        ], 'strlen'));
+        $head = implode(': ', array_map($escape, array_filter([$lead, $clean('publication-title')], 'strlen')));
+        $volume = $clean('volume');
+        if ($volume !== '' && $clean('issue') !== '') {
+            $volume .= '(' . $clean('issue') . ')';
+        }
+        $details = implode(', ', array_filter([$volume, $clean('pages')], 'strlen'));
+        $doi = preg_replace('#^(?:doi:\s*|https?://(?:dx\.)?doi\.org/)#i', '', $clean('doi')) ?? '';
+        $href = $doi !== ''
+            ? 'https://doi.org/' . implode('/', array_map('rawurlencode', explode('/', $doi)))
+            : ($clean('url') !== '' && self::isSafeUrl($clean('url'), false) ? $clean('url') : '');
+        $parts = array_filter([
+            $head,
+            $clean('container-title') !== '' ? '<i>' . $escape($clean('container-title')) . '</i>' : '',
+            $escape($details),
+            $href !== '' ? '<a class="urlextern" href="' . $escape($href) . '">' . $escape($href) . '</a>' : '',
+        ], 'strlen');
+        return $parts === [] ? '' : '<p>' . implode(', ', $parts) . '</p>';
     }
 
     /**
@@ -1482,24 +1539,49 @@ final class metcomponents_component_manifest
             }
             if (isset($ref['authors'])) {
                 $authors = array_values(array_filter(array_map('trim', explode(';', $ref['authors'])), 'strlen'));
-                $work['author'] = array_map(static fn(string $name): array => ['@type' => 'Person', 'name' => $name], $authors);
+                // "Surname, Initials" (the wiki's convention) also gives
+                // the structured family/given names search engines match
+                // authors by.
+                $work['author'] = array_map(static function (string $name): array {
+                    $person = ['@type' => 'Person', 'name' => $name];
+                    $parts = array_map('trim', explode(',', $name, 2));
+                    if (count($parts) === 2 && $parts[0] !== '' && $parts[1] !== '') {
+                        $person['familyName'] = $parts[0];
+                        $person['givenName'] = $parts[1];
+                    }
+                    return $person;
+                }, $authors);
             }
             if (isset($ref['year']) && preg_match('/^\d{4}$/', $ref['year']) === 1) {
                 $work['datePublished'] = $ref['year'];
             }
             if (isset($ref['container-title'])) {
-                $periodical = ['@type' => 'Periodical', 'name' => $ref['container-title']];
-                $work['isPartOf'] = isset($ref['volume'])
-                    ? ['@type' => 'PublicationVolume', 'volumeNumber' => $ref['volume'], 'isPartOf' => $periodical]
-                    : $periodical;
+                // Periodical > PublicationVolume > PublicationIssue, as deep
+                // as the metadata goes (schema.org's own scholarly nesting).
+                $part = ['@type' => 'Periodical', 'name' => $ref['container-title']];
+                if (isset($ref['volume'])) {
+                    $part = ['@type' => 'PublicationVolume', 'volumeNumber' => $ref['volume'], 'isPartOf' => $part];
+                }
+                if (isset($ref['issue'])) {
+                    $part = ['@type' => 'PublicationIssue', 'issueNumber' => $ref['issue'], 'isPartOf' => $part];
+                }
+                $work['isPartOf'] = $part;
             }
             if (isset($ref['pages'])) {
                 $work['pagination'] = $ref['pages'];
+                if (preg_match('/^\s*(\w+)\s*[-\x{2013}\x{2014}]+\s*(\w+)\s*$/u', $ref['pages'], $range) === 1) {
+                    $work['pageStart'] = $range[1];
+                    $work['pageEnd'] = $range[2];
+                }
             }
             if (isset($ref['doi'])) {
                 $doi = preg_replace('#^(?:https?://(?:dx\.)?doi\.org/|doi:)#i', '', $ref['doi']) ?? $ref['doi'];
+                $doiUrl = 'https://doi.org/' . implode('/', array_map('rawurlencode', explode('/', $doi)));
+                // The DOI URL is the work's global identity: search engines
+                // merge every page citing it into one entity.
+                $work['@id'] = $doiUrl;
                 $work['identifier'] = ['@type' => 'PropertyValue', 'propertyID' => 'DOI', 'value' => $doi];
-                $work['sameAs'] = 'https://doi.org/' . $doi;
+                $work['sameAs'] = $doiUrl;
             }
             if (isset($ref['url']) && self::isSafeUrl($ref['url'], false)) {
                 $work['url'] = $ref['url'];

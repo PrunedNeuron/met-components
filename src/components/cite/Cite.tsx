@@ -1,9 +1,18 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import {
+  referenceCitationStyle,
+  referenceNumber,
+} from "../../shared/bibliographySettings";
+import {
+  buildCitationParts,
   type CitationMode,
+  type CitationPart,
+  citationPartsText,
   formatCitation,
+  type ReferenceMetadata,
 } from "../../shared/referenceMetadata";
 import { ScholarLink } from "../../shared/ScholarLink";
+import type { ScholarPreviewModel } from "../../shared/ScholarPreview";
 import { isCitationPreviewEnabled } from "../../shared/scholarBibliographyScope";
 import { useScholarHostLabel } from "../../shared/scholarHostLabel";
 import { navigateToScholarTarget } from "../../shared/scholarNavigation";
@@ -12,16 +21,23 @@ import {
   getReferenceElement,
   getReferenceMetadata,
   getScholarRegistryVersion,
+  parseCitationRefs,
   subscribeScholarRegistry,
 } from "../../shared/scholarRegistry";
 
 export type CiteProps = {
-  /** Stable id of the target `<met-reference>`. */
+  /** Id of the target `<met-reference>` - or several, separated by spaces or commas. */
   ref: string;
-  /** Inline citation grammar for generated labels. */
+  /** Inline citation grammar: parenthetical, narrative, bare, author, or year. */
   mode?: CitationMode;
-  /** Exact visible label. Wins over generated author/year formatting. */
+  /** Exact visible label. Wins over generated formatting. */
   text?: string;
+  /** Text before the cited items, e.g. "see" or "e.g.,". */
+  prenote?: string;
+  /** Locator or note after them, e.g. "p. 12" or "Fig. 3". */
+  postnote?: string;
+  /** Groups same-author years and compresses number ranges (`auto`), or lists every item (`none`). */
+  collapse?: "auto" | "none";
   /** Enables the read-only bibliographic hover/focus preview. */
   preview?: boolean;
   /** Smoothly scrolls to the target unless reduced motion is requested. */
@@ -36,86 +52,184 @@ export function Cite({
   ref: rawRef,
   mode = "parenthetical",
   text,
+  prenote,
+  postnote,
+  collapse = "auto",
   preview = true,
   smooth = true,
   highlight = true,
   container,
 }: CiteProps & { container?: ShadowRoot }) {
-  useSyncExternalStore(
+  const version = useSyncExternalStore(
     subscribeScholarRegistry,
     getScholarRegistryVersion,
     getScholarRegistryVersion,
   );
   const host = container?.host;
-  const referenceId = rawRef?.trim();
-  const metadata = referenceId ? getReferenceMetadata(referenceId) : undefined;
-  const label =
-    text ?? (metadata ? formatCitation([metadata], mode) : referenceId);
-  // Bibliography-level `previews` (see Bibliography.tsx) is the primary,
-  // author-facing switch - resolved from the reference's own owning
-  // bibliography, never this citation's own position in the document
-  // (design.md's "the reference target already identifies its owning
-  // bibliography"). Both this and the per-citation `preview` prop must
-  // allow it for the popover to actually show - an author can still force
-  // a single citation off with `preview="false"` regardless of the
-  // bibliography setting, but never needs to do the reverse (turn every
-  // citation on one by one) just because the bibliography itself defaults
-  // to enabled.
-  const previewEnabled =
-    preview && (referenceId ? isCitationPreviewEnabled(referenceId) : true);
-
-  // `metadata` is shared per registry version (see scholarRegistry.ts),
-  // so this stays stable across unrelated re-renders.
-  const previewModel = useMemo(
+  const ids = useMemo(() => parseCitationRefs(rawRef), [rawRef]);
+  const firstId = ids[0];
+  // Missing references stay readable as their id (and count as
+  // unresolved); `metadata` objects are shared per registry version, so
+  // this list only changes when the registry does.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `version` is the registry's change signal.
+  const resolved = useMemo(
     () =>
-      metadata
-        ? { kind: "citation" as const, metadata, triggerLabel: label }
-        : undefined,
-    [metadata, label],
+      ids.map((id) => ({
+        id,
+        metadata: getReferenceMetadata(id),
+      })),
+    [ids, version],
   );
+  const references: ReferenceMetadata[] = resolved.map(
+    (item) => item.metadata ?? { id: item.id },
+  );
+  const missing = resolved
+    .filter((item) => !item.metadata)
+    .map((item) => item.id);
+  // The document-level style is the bibliography's: a citation follows the
+  // bibliography its (first) reference belongs to.
+  const style = referenceCitationStyle(
+    firstId ? getReferenceElement(firstId) : undefined,
+  );
+  const parts: CitationPart[] = buildCitationParts(references, {
+    mode,
+    style,
+    collapse: collapse !== "none",
+    prefix: prenote?.trim() || undefined,
+    suffix: postnote?.trim() || undefined,
+    numberOf: (id) => {
+      const element = getReferenceElement(id);
+      return element ? referenceNumber(element) : undefined;
+    },
+  });
+  const label = text ?? (parts.length ? citationPartsText(parts) : firstId);
 
   useScholarHostLabel(
     host instanceof HTMLElement ? host : undefined,
-    referenceId ? label : undefined,
+    firstId ? label : undefined,
   );
 
   useEffect(() => {
-    if (!(host instanceof HTMLElement) || !referenceId) return;
-    ensureCitationId(host, referenceId);
-  }, [host, referenceId]);
+    if (!(host instanceof HTMLElement) || !firstId) return;
+    ensureCitationId(host, firstId);
+  }, [host, firstId]);
 
+  // A styling hook only - an unresolved citation stays readable as is.
+  const unresolved = missing.length > 0;
   useEffect(() => {
-    if (
-      import.meta.env.DEV &&
-      referenceId &&
-      !metadata &&
-      !warnedMissingReferences.has(referenceId)
-    ) {
-      warnedMissingReferences.add(referenceId);
+    if (!(host instanceof HTMLElement)) return;
+    host.toggleAttribute("data-unresolved", unresolved);
+    return () => host.removeAttribute("data-unresolved");
+  }, [host, unresolved]);
+
+  const missingKey = missing.join(" ");
+  useEffect(() => {
+    if (!import.meta.env.DEV || !missingKey) return;
+    for (const id of missingKey.split(" ")) {
+      if (warnedMissingReferences.has(id)) continue;
+      warnedMissingReferences.add(id);
       console.warn(
-        `<met-cite>: no <met-reference id="${referenceId}"> is currently present; keeping the citation readable and its native fragment link intact.`,
+        `<met-cite>: no <met-reference id="${id}"> is currently present; keeping the citation readable and its native fragment link intact.`,
       );
     }
-  }, [metadata, referenceId]);
+  }, [missingKey]);
 
-  if (!referenceId) {
+  if (!firstId) {
     // Malformed markup (missing/blank ref): fall back to plain, inert
     // readable text rather than a broken `#undefined` link. See ARCHITECTURE
     // on scholarly components never throwing for author mistakes.
     return text ?? null;
   }
 
+  const metadataById = new Map(
+    resolved.map((item) => [item.id, item.metadata]),
+  );
+  const renderLink = (target: string, value: string, key?: number) => (
+    <CitationLink
+      key={key}
+      target={target}
+      label={value}
+      metadata={metadataById.get(target)}
+      preview={preview}
+      smooth={smooth}
+      highlight={highlight}
+    />
+  );
+
+  // An authored `text` is one link to the first reference, as before.
+  if (text !== undefined) return renderLink(firstId, text);
+
+  // Superscript citations raise only their number group: a narrative
+  // citation keeps its author on the line ("Frech et al.¹").
+  const runs: Array<{ superscript: boolean; parts: CitationPart[] }> = [];
+  for (const part of parts) {
+    const superscript = Boolean(part.superscript);
+    const last = runs[runs.length - 1];
+    if (last && last.superscript === superscript) last.parts.push(part);
+    else runs.push({ superscript, parts: [part] });
+  }
+  let key = 0;
+  const renderPart = (part: CitationPart) => {
+    key += 1;
+    return part.kind === "link"
+      ? renderLink(part.target, part.value, key)
+      : part.value;
+  };
+  return runs.map((run) =>
+    run.superscript ? (
+      <sup key={`sup-${key}`} className="met-cite__sup">
+        {run.parts.map(renderPart)}
+      </sup>
+    ) : (
+      run.parts.map(renderPart)
+    ),
+  );
+}
+
+function CitationLink({
+  target,
+  label,
+  metadata,
+  preview,
+  smooth,
+  highlight,
+}: {
+  target: string;
+  label: string;
+  metadata: ReferenceMetadata | undefined;
+  preview: boolean;
+  smooth: boolean;
+  highlight: boolean;
+}) {
+  // Bibliography-level `previews` (see Bibliography.tsx) is the primary,
+  // author-facing switch - resolved from the reference's own owning
+  // bibliography. Both it and the per-citation `preview` prop must allow
+  // the popover.
+  const previewEnabled = preview && isCitationPreviewEnabled(target);
+  const previewModel = useMemo<ScholarPreviewModel | undefined>(
+    () =>
+      metadata
+        ? {
+            kind: "citation" as const,
+            metadata,
+            // The whole item ("Grabowski, 2014"), not just the linked part
+            // of a grouped citation ("2014").
+            triggerLabel: formatCitation([metadata], "bare"),
+          }
+        : undefined,
+    [metadata],
+  );
   return (
     <ScholarLink
-      href={`#${encodeURIComponent(referenceId)}`}
+      href={`#${encodeURIComponent(target)}`}
       label={label}
       previewEnabled={previewEnabled}
       previewModel={previewModel}
       onNavigate={(event) => {
-        const target = getReferenceElement(referenceId);
-        if (!target) return;
+        const element = getReferenceElement(target);
+        if (!element) return;
         event.preventDefault();
-        void navigateToScholarTarget(target, { smooth, highlight });
+        void navigateToScholarTarget(element, { smooth, highlight });
       }}
     />
   );

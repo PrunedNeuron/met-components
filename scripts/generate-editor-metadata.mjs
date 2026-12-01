@@ -51,7 +51,7 @@ const JSX_DTS_COMMITTED_PATH = resolve(
  * The parts of a component contract (src/contracts/componentContract.ts)
  * this script reads, and the Custom Elements Manifest / VS Code custom
  * data shapes it writes.
- * @typedef {{ attribute: string | false, kind: string, description: string, values?: readonly (string | number | boolean)[], default?: unknown }} ContractProp
+ * @typedef {{ attribute: string | false, kind: string, description: string, values?: readonly (string | number | boolean)[], presets?: readonly string[], default?: unknown }} ContractProp
  * @typedef {{ name: string, description: string, detail?: string, cancelable?: boolean }} ContractEvent
  * @typedef {{ name: string, description: string, default?: string }} NamedDoc
  * @typedef {{ name: string, tag: string, aliases?: string[], props: Record<string, ContractProp>, events?: ContractEvent[], slots?: NamedDoc[], cssParts?: NamedDoc[], cssProperties?: NamedDoc[], dokuwiki?: { partOf?: string } }} Contract
@@ -255,6 +255,8 @@ function contractToVscodeCustomDataTags(contract) {
       };
       if (entry.kind === "enum" && entry.values?.length) {
         attr.values = entry.values.map((v) => ({ name: String(v) }));
+      } else if (entry.presets?.length) {
+        attr.values = entry.presets.map((v) => ({ name: String(v) }));
       }
       return attr;
     });

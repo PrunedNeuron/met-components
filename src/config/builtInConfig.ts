@@ -265,14 +265,19 @@ export const citeDefaults: CiteDefaults = {
   preview: true,
   smooth: true,
   highlight: true,
+  collapse: "auto",
 };
 
 export const bibliographyDefaults: BibliographyDefaults = {
   variant: "plain",
+  citationStyle: "author-year",
+  marker: "auto",
   numbered: true,
   actions: "auto",
   backlinks: true,
   density: "compact",
+  dividers: "auto",
+  columns: "1",
   headingLevel: "none",
   previews: true,
 };

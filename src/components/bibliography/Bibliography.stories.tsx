@@ -22,3 +22,11 @@ export const PreviewsDisabled: Story = exampleStory(
   "no-previews",
 );
 export const Legacy: Story = exampleStory("bibliography", "legacy");
+export const AllVariants: Story = exampleStory("bibliography", "gallery");
+export const LegacyTuned: Story = exampleStory("bibliography", "legacy-tuned");
+export const SoftRadius: Story = exampleStory("bibliography", "soft-radius");
+export const Cards: Story = exampleStory("bibliography", "cards");
+export const NumberedTwoColumns: Story = exampleStory(
+  "bibliography",
+  "numbered-list",
+);

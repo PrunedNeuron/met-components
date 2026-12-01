@@ -14,6 +14,13 @@
 <style>
   body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.5; }
   .page { box-sizing: border-box; max-width: 1240px; margin: 0 auto; padding: 1rem; }
+  /* The SPP2115 site's own paragraph and list typography
+     (lib/styles/user/tokens.css + typography.css), two-class selectors
+     included: references must hold their own against rules like these. */
+  :root { --list-item-gap: 0.2em; --list-line-height: 1.55; }
+  .dokuwiki .page p { margin: 0 0 0.95em; font-size: 1rem; line-height: 1.55; }
+  .dokuwiki .page li { line-height: var(--list-line-height); }
+  .dokuwiki .page li + li { margin-top: var(--list-item-gap); }
 </style>
 </head>
 <body>

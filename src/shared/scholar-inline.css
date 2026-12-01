@@ -29,6 +29,14 @@
   transition: color var(--met-duration-fast) var(--met-easing-standard), background var(--met-duration-fast) var(--met-easing-standard), text-decoration-color var(--met-duration-fast) var(--met-easing-standard);
 }
 
+/* citation-style="superscript": the numbers sit as a compact superscript
+   that never stretches the line it is in. */
+.met-cite__sup {
+  font-size: 0.75em;
+  line-height: 0;
+  vertical-align: super;
+}
+
 .met-scholar-link:focus-visible {
   color: var(--met-scholar-accent);
   background: color-mix(in srgb, var(--met-scholar-accent) 5%, transparent);
@@ -52,10 +60,9 @@
 .met-scholar-preview[popover] {
   position: fixed;
   z-index: 1000;
-  /* Its declared width must include the 1px border, or a narrow-viewport
-     width like calc(100vw - 12px) still overflows by 2px (the border on
-     each side) - exactly the kind of off-by-a-couple-pixels overflow the
-     responsive requirements rule out. */
+  /* Declared widths include any border and padding, so a narrow-viewport
+     width like calc(100vw - 12px) can never overflow by a pixel or two -
+     the forced-colors border below relies on this. */
   box-sizing: border-box;
   width: min(var(--met-scholar-preview-width), calc(100vw - (2 * var(--met-scholar-preview-edge))));
   max-width: none;
@@ -64,7 +71,9 @@
   padding: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  border: 1px solid var(--met-scholar-border);
+  /* Borderless: the soft shadow alone lifts the card off the page (and
+     `0` also overrides the user-agent `[popover]` border). */
+  border: 0;
   border-radius: var(--met-scholar-preview-radius);
   background: var(--met-scholar-surface);
   box-shadow: var(--met-scholar-preview-shadow);
@@ -198,6 +207,14 @@
 @media (max-width: 360px) {
   .met-scholar-preview[popover] {
     width: calc(100vw - 12px);
+  }
+}
+
+/* Forced colors (Windows high contrast) drop box-shadows: without a
+   border the card would have no visible edge at all. */
+@media (forced-colors: active) {
+  .met-scholar-preview[popover] {
+    border: 1px solid CanvasText;
   }
 }
 

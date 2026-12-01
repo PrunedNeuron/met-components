@@ -295,11 +295,16 @@ test.describe("scholarly navigation, tabs, and actions", () => {
     await page.goto("/scholarly.html#ref-2026-kotsche-2026");
     const reference = page.locator("#ref-2026-kotsche-2026");
     const actions = reference.locator(".met-reference__actions");
-    await expect(actions.getByRole("link", { name: "DOI ↗" })).toHaveAttribute(
-      "href",
-      "https://doi.org/10.5194/acp-26-3277-2026",
-    );
-    await expect(actions.getByRole("link", { name: "Cited 3×" })).toBeVisible();
+    // Every action names its entry, so repeated buttons are distinguishable.
+    await expect(
+      actions.getByRole("link", {
+        name: "DOI for Kötsche et al., 2026 (opens in a new tab)",
+      }),
+    ).toHaveAttribute("href", "https://doi.org/10.5194/acp-26-3277-2026");
+    const backlink = actions.getByRole("link", {
+      name: "Cited 3 times for Kötsche et al., 2026 - go to the first citation",
+    });
+    await expect(backlink).toHaveText("Cited 3×");
 
     await actions.getByRole("button", { name: "Copy DOI" }).click();
     await expect(actions.getByRole("status")).toHaveText("DOI copied");
@@ -313,7 +318,7 @@ test.describe("scholarly navigation, tabs, and actions", () => {
       .poll(() => page.evaluate(() => navigator.clipboard.readText()))
       .toContain("@article{Kotsche2026");
 
-    await actions.getByRole("link", { name: "Cited 3×" }).click();
+    await backlink.click();
     await expect(page).toHaveURL(/#cite-kotsche$/);
     await expect(citationLink(page, "#cite-kotsche")).toBeFocused();
   });
@@ -487,9 +492,10 @@ test.describe("scholarly references without JavaScript", () => {
     await expect(legacyReference).toHaveCSS("padding-top", "0px");
     await expect(legacyReference).toHaveCSS("padding-bottom", "0px");
 
-    // The modern (non-legacy) default still gets its row separator/padding.
+    // The modern (non-legacy) default still gets its row padding (its
+    // hairline separators sit between entries only, never after the last).
     const modernReference = page.locator("#ref-2026-kotsche-2026");
-    await expect(modernReference).toHaveCSS("border-bottom-style", "solid");
+    await expect(modernReference).not.toHaveCSS("padding-top", "0px");
   });
 });
 

@@ -18,6 +18,9 @@ type Story = StoryObj<typeof meta>;
 
 export const InContext: Story = exampleStory("cite", "page");
 export const Modes: Story = exampleStory("cite", "modes");
+export const MultipleReferences: Story = exampleStory("cite", "multiple");
+export const Locators: Story = exampleStory("cite", "locators");
+export const Numeric: Story = exampleStory("cite", "numeric");
 
 /** Focusing a citation opens its preview of the reference. */
 export const PreviewOpen: Story = exampleStory("cite", "quick-start", {

@@ -1,20 +1,61 @@
-import { useId, useLayoutEffect } from "react";
+import { type CSSProperties, useId, useLayoutEffect, useState } from "react";
+import {
+  BIBLIOGRAPHY_DATASET,
+  type BibliographyActions,
+  type BibliographyMarker,
+  type BibliographyVariant,
+  type CitationStyleSetting,
+  resolveActions,
+  resolveDividers,
+  resolveMarker,
+} from "../../shared/bibliographySettings";
+import { resolveSpacing } from "../../shared/cssLength";
 
 export type BibliographyProps = {
   /** Stable native HTML id for linking to the bibliography as a whole. */
   id?: string;
-  /** Visible bibliography heading. */
+  /**
+   * Accessible name of the section; also its visible heading when
+   * `headingLevel` is set. Optional: by default the name is the page
+   * heading directly above the bibliography, or "References".
+   */
   label?: string;
-  /** Transparent rows, a subtly tinted section, or the compact legacy DokuWiki look. */
-  variant?: "plain" | "soft" | "legacy";
-  /** Shows quiet ordinal numbers beside direct reference children. */
+  /**
+   * `plain` - a minimal list with hairline rules; `soft` - the same in one
+   * subtle panel; `legacy` - an ordinary DokuWiki bullet list; `cards` -
+   * each entry on its own flat card.
+   */
+  variant?: BibliographyVariant;
+  /** How citations of these references read: author-year, [1], or superscript numbers. */
+  citationStyle?: CitationStyleSetting;
+  /** Marker beside each entry; `auto` follows the variant and citation style. */
+  marker?: BibliographyMarker;
+  /** Quiet ordinal numbers for `marker="auto"` (plain, soft, cards). */
   numbered?: boolean;
-  /** Controls DOI/copy/BibTeX actions on child references. */
-  actions?: "auto" | "none";
+  /** DOI/copy/BibTeX/backlink actions: auto, always, or none. */
+  actions?: BibliographyActions;
   /** Shows citation count/backlink actions when citations exist. */
   backlinks?: boolean;
-  /** Reference-row spacing density. */
+  /** Coarse spacing preset; `gap`/`padding` set exact values. */
   density?: "compact" | "comfortable";
+  /** Entry text size: `auto`, a preset (xs/sm/md/lg), a multiple (`"0.9"`) or a CSS size. */
+  size?: string;
+  /** Entry line height: tight/normal/relaxed, a ratio (`"1.45"`) or a length. */
+  leading?: string;
+  /** Space between entries: none/xs/sm/md/lg/xl, px number, or a CSS length. */
+  gap?: string;
+  /** Inner padding of each entry: none/xs/sm/md/lg, px number, or a CSS length. */
+  padding?: string;
+  /** Padding of the section itself: none/sm/md/lg, px number, or a CSS length. */
+  inset?: string;
+  /** List indent of the legacy variant. */
+  indent?: string;
+  /** Corner radius of the soft panel and of cards: auto (the site's `--radius-lg`), none/sm/md/lg/xl, or a CSS length. */
+  radius?: string;
+  /** Rules between entries. */
+  dividers?: "auto" | "none" | "solid" | "dashed";
+  /** Two columns on wide containers. */
+  columns?: "1" | "2";
   /**
    * Renders `label` as a visible heading at this level, or not at all
    * (`"none"`, the default) - the common case on a real wiki page, which
@@ -25,52 +66,174 @@ export type BibliographyProps = {
   headingLevel?: "none" | "2" | "3" | "4" | "5" | "6";
   /**
    * Enables the read-only scholarly hover/focus preview popover for every
-   * `<met-cite>`/`<met-xref>` in this bibliography's own content scope
-   * (ordinary body text and Figure body captions alike) - the single
-   * author-facing switch for that behavior, so authors never need to add
-   * `preview="false"` to every citation/cross-reference by hand. Click
-   * navigation, smooth scrolling, and target highlighting are unaffected
-   * either way - only the popover itself is toggled. A citation/xref's
-   * own `preview` prop still applies underneath this (both must allow
-   * previews for one to actually show), but `previews="false"` here is
-   * normally all a page needs.
+   * `<met-cite>`/`<met-xref>` in this bibliography's own content scope.
+   * Click navigation, smooth scrolling, and target highlighting are
+   * unaffected either way - only the popover itself is toggled.
    */
   previews?: boolean;
 };
 
-const BIBLIOGRAPHY_DATASET_KEYS = [
-  "metBibliographyVariant",
-  "metBibliographyNumbered",
-  "metBibliographyActions",
-  "metBibliographyBacklinks",
-  "metBibliographyDensity",
-  "metBibliographyPreviews",
-] as const;
+/** Preset scales. Kept in em so every value follows the reference text size. */
+const SIZE_PRESETS = {
+  auto: "var(--met-bibliography-size-auto, 0.92em)",
+  xs: "0.8em",
+  sm: "0.92em",
+  md: "1em",
+  lg: "1.08em",
+};
+const LEADING_PRESETS = { tight: "1.4", normal: "1.55", relaxed: "1.7" };
+const GAP_PRESETS = {
+  none: "0px",
+  xs: "0.25em",
+  sm: "0.5em",
+  md: "0.75em",
+  lg: "1em",
+  xl: "1.5em",
+};
+const PADDING_PRESETS = {
+  none: "0px",
+  xs: "0.25em",
+  sm: "0.5em",
+  md: "0.9em",
+  lg: "1.25em",
+};
+const INSET_PRESETS = {
+  none: "0px",
+  sm: "0.5em",
+  md: "0.75em",
+  lg: "1.25em",
+};
+const INDENT_PRESETS = { none: "0px", sm: "1em", md: "1.5em", lg: "2.5em" };
+/** The site's own radius scale (SPP2115 tokens.css), else met-components'. */
+const RADIUS_PRESETS = {
+  none: "0px",
+  sm: "var(--radius-sm, var(--met-radius-sm))",
+  md: "var(--radius-md, var(--met-radius-md))",
+  lg: "var(--radius-lg, var(--met-radius-lg))",
+  xl: "var(--radius-xl, 16px)",
+};
 
-export function Bibliography({
-  label,
-  variant = "plain",
-  numbered = true,
-  actions = "auto",
-  backlinks = true,
-  density = "compact",
-  headingLevel = "none",
-  previews = true,
-  container,
-}: BibliographyProps & { container?: ShadowRoot }) {
+/**
+ * Writes the authored spacing values as custom properties on the shadow
+ * section. Only valid values are written, so an absent or malformed prop
+ * leaves the variant's own default (or a page-level custom property on
+ * the host) in charge.
+ */
+function spacingStyle(props: BibliographyProps): CSSProperties {
+  const entries: Array<[string, string | null]> = [
+    [
+      "--met-bibliography-size",
+      resolveSpacing(props.size, SIZE_PRESETS, "font-size"),
+    ],
+    [
+      "--met-bibliography-leading",
+      resolveSpacing(props.leading, LEADING_PRESETS, "line-height"),
+    ],
+    ["--met-bibliography-gap", resolveSpacing(props.gap, GAP_PRESETS)],
+    [
+      "--met-bibliography-padding",
+      resolveSpacing(props.padding, PADDING_PRESETS),
+    ],
+    ["--met-bibliography-inset", resolveSpacing(props.inset, INSET_PRESETS)],
+    [
+      "--met-bibliography-indent",
+      props.indent === "auto"
+        ? null
+        : resolveSpacing(props.indent, INDENT_PRESETS),
+    ],
+    [
+      "--met-bibliography-radius",
+      props.radius === "auto"
+        ? null
+        : resolveSpacing(props.radius, RADIUS_PRESETS),
+    ],
+  ];
+  const style: Record<string, string> = {};
+  for (const [name, value] of entries) {
+    if (value !== null) style[name] = value;
+  }
+  return style as CSSProperties;
+}
+
+const HEADING = /^h[1-6]$/;
+
+/**
+ * The text of the heading that introduces `element` on the page: its
+ * previous sibling, or - when it opens its container (DokuWiki's
+ * `<div class="levelN">` section wrapper, a `<met project-references>`) -
+ * the container's previous sibling, a few levels up at most. Only an
+ * immediately preceding heading counts: anything else in between means
+ * the heading is not this bibliography's.
+ */
+function precedingHeadingText(element: Element): string | undefined {
+  let current: Element | null = element;
+  for (let depth = 0; current && depth < 4; depth += 1) {
+    const previous: Element | null = current.previousElementSibling;
+    if (previous) {
+      if (!HEADING.test(previous.localName)) return undefined;
+      return previous.textContent?.replace(/\s+/g, " ").trim() || undefined;
+    }
+    current = current.parentElement;
+  }
+  return undefined;
+}
+
+const VARIANTS = new Set<BibliographyVariant>([
+  "plain",
+  "soft",
+  "legacy",
+  "cards",
+]);
+
+export function Bibliography(
+  props: BibliographyProps & { container?: ShadowRoot },
+) {
+  const {
+    label,
+    variant: rawVariant = "plain",
+    citationStyle = "author-year",
+    marker = "auto",
+    numbered = true,
+    actions = "auto",
+    backlinks = true,
+    density = "compact",
+    dividers = "auto",
+    columns = "1",
+    headingLevel = "none",
+    previews = true,
+    container,
+  } = props;
+  const variant: BibliographyVariant = VARIANTS.has(rawVariant)
+    ? rawVariant
+    : "plain";
   const headingId = `met-bibliography-${useId().replaceAll(":", "")}`;
   const host = container?.host;
   // variant controls presentation; heading-level controls the visible
-  // heading. Legacy never overrides heading semantics - a real CORSIPP
-  // page provides its own wiki heading (=== References ===) directly
-  // above the component, so heading-level="none" (the default) renders
-  // no internal visible heading for legacy exactly as it does for every
-  // other variant. label still names the section accessibly either way.
+  // heading. A real wiki page provides its own heading (=== References
+  // ===) directly above the component, so heading-level="none" (the
+  // default) renders no internal visible heading for any variant. label
+  // still names the section accessibly either way.
+  // Without a `label`, the section is named by the page heading right
+  // above it (a wiki page's own `== References ==`), read once at mount -
+  // copied as text, since an IDREF cannot point out of a shadow root.
+  const [pageHeading, setPageHeading] = useState<string | undefined>();
+  useLayoutEffect(() => {
+    if (label || !(host instanceof HTMLElement)) return;
+    setPageHeading(precedingHeadingText(host));
+  }, [host, label]);
+  const accessibleName = label || pageHeading || "References";
   const showHeading = Boolean(label) && headingLevel !== "none";
   const HeadingTag = showHeading
     ? (`h${headingLevel}` as "h2" | "h3" | "h4" | "h5" | "h6")
     : undefined;
   const labelledById = showHeading ? headingId : undefined;
+  const resolvedMarker = resolveMarker({
+    marker,
+    variant,
+    numbered,
+    citationStyle,
+  });
+  const resolvedActions = resolveActions(actions, variant);
 
   // Each child reference observes these attributes, so only values that
   // actually changed are written (writing an identical value still queues
@@ -78,31 +241,51 @@ export function Bibliography({
   // this component goes away - not between two renders.
   useLayoutEffect(() => {
     if (!(host instanceof HTMLElement)) return;
-    const next = {
-      metBibliographyVariant: variant,
-      metBibliographyNumbered: String(numbered),
-      metBibliographyActions: actions,
-      metBibliographyBacklinks: String(backlinks),
-      metBibliographyDensity: density,
-      metBibliographyPreviews: String(previews),
+    const next: Record<string, string> = {
+      [BIBLIOGRAPHY_DATASET.variant]: variant,
+      [BIBLIOGRAPHY_DATASET.numbered]: String(numbered),
+      [BIBLIOGRAPHY_DATASET.marker]: resolvedMarker,
+      [BIBLIOGRAPHY_DATASET.actions]: resolvedActions,
+      [BIBLIOGRAPHY_DATASET.backlinks]: String(backlinks),
+      [BIBLIOGRAPHY_DATASET.density]: density,
+      [BIBLIOGRAPHY_DATASET.previews]: String(previews),
+      [BIBLIOGRAPHY_DATASET.citationStyle]: citationStyle,
     };
     for (const [key, value] of Object.entries(next)) {
       if (host.dataset[key] !== value) host.dataset[key] = value;
     }
-  }, [host, variant, numbered, actions, backlinks, density, previews]);
+  }, [
+    host,
+    variant,
+    numbered,
+    resolvedMarker,
+    resolvedActions,
+    backlinks,
+    density,
+    previews,
+    citationStyle,
+  ]);
   useLayoutEffect(() => {
     if (!(host instanceof HTMLElement)) return;
     return () => {
-      for (const key of BIBLIOGRAPHY_DATASET_KEYS) delete host.dataset[key];
+      for (const key of Object.values(BIBLIOGRAPHY_DATASET)) {
+        delete host.dataset[key];
+      }
     };
   }, [host]);
 
   return (
     <section
       className="met-bibliography"
+      part="section"
       data-variant={variant}
       data-density={density}
-      aria-label={label && !labelledById ? label : undefined}
+      data-marker={resolvedMarker}
+      data-dividers={resolveDividers(dividers, variant)}
+      data-columns={columns === "2" ? "2" : "1"}
+      style={spacingStyle(props)}
+      role="doc-bibliography"
+      aria-label={labelledById ? undefined : accessibleName}
       aria-labelledby={labelledById}
     >
       {showHeading && HeadingTag ? (
@@ -114,9 +297,17 @@ export function Bibliography({
           {label}
         </HeadingTag>
       ) : null}
-      <ul className="met-bibliography__list" part="list">
-        <slot />
-      </ul>
+      {/* An ordered list whenever the entries are numbered, so assistive
+          technology announces the same numbering sighted readers see. */}
+      {resolvedMarker === "number" || resolvedMarker === "bracket" ? (
+        <ol className="met-bibliography__list" part="list">
+          <slot />
+        </ol>
+      ) : (
+        <ul className="met-bibliography__list" part="list">
+          <slot />
+        </ul>
+      )}
     </section>
   );
 }

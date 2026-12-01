@@ -160,3 +160,42 @@
   color: var(--met-figure-caption-color, var(--met-color-text-muted, #45454b));
   font-size: var(--met-figure-caption-size, clamp(0.8125rem, 0.75rem + 0.3vw, 0.9375rem));
 }
+
+/* ---- Bibliography: without JavaScript every variant is an ordinary list
+   - the site's own bullets or numbers, list indent, gap and line height -
+   never a card or panel waiting for actions that will not come. Selectors
+   start with `:root:root` to outrank fallback.css's pre-upgrade variant
+   rules (up to three attribute/pseudo-class tests). ---- */
+:root:root met-bibliography:not(:defined) {
+  padding: 0;
+  border: 0;
+  background: none;
+  counter-reset: list-item;
+}
+:root:root met-bibliography:not(:defined) > met-reference:not(:defined) {
+  display: list-item;
+  list-style: disc outside;
+  margin: 0;
+  margin-inline-start: var(--met-bibliography-indent, var(--met-bibliography-list-indent, 40px));
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  line-height: var(--met-bibliography-leading, var(--met-bibliography-list-leading, var(--list-line-height)));
+}
+:root:root met-bibliography:not(:defined) > met-reference:not(:defined) + met-reference {
+  margin-block-start: var(--met-bibliography-gap, var(--met-bibliography-list-gap, var(--list-item-gap, 0px)));
+}
+:root:root met-bibliography:not(:defined):not([variant="legacy"], [numbered="false"], [marker]) > met-reference:not(:defined),
+:root:root met-bibliography:not(:defined):is([marker="number"], [marker="bracket"], [citation-style="numeric"], [citation-style="superscript"]) > met-reference:not(:defined) {
+  list-style-type: decimal;
+}
+:root:root met-bibliography:not(:defined)[marker="circle"] > met-reference:not(:defined) {
+  list-style-type: circle;
+}
+:root:root met-bibliography:not(:defined)[marker="square"] > met-reference:not(:defined) {
+  list-style-type: square;
+}
+:root:root met-bibliography:not(:defined):is([marker="none"], [marker="dash"]) > met-reference:not(:defined) {
+  list-style-type: none;
+}
