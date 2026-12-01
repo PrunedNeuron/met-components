@@ -10,7 +10,7 @@ Better search visibility, faster pages, and project pages that read well on ever
 
 **Figures.** A `caption-align="justify"` caption is hyphenated, and falls back to start alignment in a very narrow figure; the new `caption-justify="always"` keeps it justified at every width. Upgraded figure images load lazily (unless `fetch-priority="high"`), and the page's first image loads eagerly.
 
-**Search engines.** Pages with figures or references get schema.org structured data (images with captions; references as scholarly citations with authors, year, journal and DOI). Citations and cross-references are real links in the page HTML, and formulas carry their TeX source.
+**Search engines.** Pages using the components get a `<meta name="description">` from their abstract (`~~META:description abstract~~`) unless the template already sets one. Pages with figures or references get schema.org structured data (images with captions; references as scholarly citations with authors, year, journal and DOI). Citations and cross-references are real links in the page HTML, and formulas carry their TeX source.
 
 **Phones and touch.** Hover effects no longer stick after a tap, touch targets are larger, card and figure grids fit narrow columns, the "open full size" hint is visible on touch screens, and an overflowing tab strip no longer shows an empty gap before its first tab. Its scroll arrows sit on the strip itself, fading the tabs beneath them, and now point the right way in right-to-left pages.
 

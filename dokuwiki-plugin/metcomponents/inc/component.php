@@ -1213,6 +1213,22 @@ final class metcomponents_component_manifest
         );
     }
 
+    /**
+     * A page abstract as a search-result description: whitespace collapsed,
+     * and cut at a word boundary to about 160 characters (what search
+     * engines show) with an ellipsis.
+     */
+    public static function metaDescription(string $abstract): string
+    {
+        $text = trim(preg_replace('/\s+/u', ' ', $abstract) ?? '');
+        if (mb_strlen($text) <= 160) {
+            return $text;
+        }
+        $cut = mb_substr($text, 0, 157);
+        $space = mb_strrpos($cut, ' ');
+        return rtrim($space !== false && $space > 100 ? mb_substr($cut, 0, $space) : $cut, " ,;:.") . '…';
+    }
+
     /** Upper bound on recorded figures/references per page (structured data). */
     private const STRUCTURED_DATA_LIMIT = 60;
 

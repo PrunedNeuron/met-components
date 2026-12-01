@@ -2638,7 +2638,7 @@ try {
             'met-card' => ['chunks/met-card-C.js'],
         ],
     ]));
-    saveWikiText($preloadPage, "<met tabs>\n<met tab id=\"a\" label=\"A\">\n<met figure src=\"a.png\">\n\n</met>\n<met tab id=\"b\" label=\"B\">\n<met math tex=\"x\">\n</met>\n</met>", 'metcomponents test');
+    saveWikiText($preloadPage, "Snowfall plays an important role in the water cycle.\n\n<met tabs>\n<met tab id=\"a\" label=\"A\">\n<met figure src=\"a.png\">\n\n</met>\n<met tab id=\"b\" label=\"B\">\n<met math tex=\"x\">\n</met>\n</met>", 'metcomponents test');
     global $ID, $ACT;
     $ID = $preloadPage;
     $ACT = 'show';
@@ -2676,6 +2676,21 @@ try {
     } else {
         $failures++;
         echo "  FAIL  the module loader script carries no redundant defer attribute\n";
+    }
+    $descriptions = array_values(array_filter($head['meta'] ?? [], static fn(array $m): bool => ($m['name'] ?? '') === 'description'));
+    if (count($descriptions) === 1 && trim((string) ($descriptions[0]['content'] ?? '')) !== '') {
+        echo "  PASS  a page using met-components gets one meta description from its abstract\n";
+    } else {
+        $failures++;
+        echo '  FAIL  meta description: ' . json_encode($descriptions) . "\n";
+    }
+    $long = str_repeat('Snowfall in complex terrain is poorly understood. ', 8);
+    $short = metcomponents_component_manifest::metaDescription($long);
+    if (mb_strlen($short) <= 160 && str_ends_with($short, '…') && !str_contains($short, '  ')) {
+        echo "  PASS  a long abstract is cut at a word boundary to at most 160 characters\n";
+    } else {
+        $failures++;
+        echo "  FAIL  a long abstract is cut at a word boundary to at most 160 characters: $short\n";
     }
     $ACT = 'edit';
     $head = $injectAll();

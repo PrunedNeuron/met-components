@@ -128,9 +128,40 @@ class action_plugin_metcomponents extends ActionPlugin
         }
     }
 
+    /**
+     * `<meta name="description">` from the page's abstract (its authored
+     * `~~META:description abstract~~`, or DokuWiki's own generated one),
+     * which DokuWiki core never emits: search engines otherwise build the
+     * result snippet from arbitrary page text. Only on a normal view of a
+     * page that uses met-components, and never when a template or another
+     * plugin has already added a description.
+     */
+    private function injectMetaDescription(Event $event): void
+    {
+        global $ID, $ACT;
+        if (($ACT ?? '') !== 'show' || !is_string($ID ?? null) || !function_exists('p_get_metadata')) {
+            return;
+        }
+        foreach ($event->data['meta'] ?? [] as $meta) {
+            if (strtolower((string) ($meta['name'] ?? '')) === 'description') {
+                return;
+            }
+        }
+        if (!p_get_metadata($ID, 'plugin_metcomponents tags')) {
+            return;
+        }
+        $description = metcomponents_component_manifest::metaDescription(
+            (string) (p_get_metadata($ID, 'description abstract') ?? ''),
+        );
+        if ($description !== '') {
+            $event->data['meta'][] = ['name' => 'description', 'content' => $description];
+        }
+    }
+
     public function injectAssets(Event $event): void
     {
         $this->injectStylesheets($event);
+        $this->injectMetaDescription($event);
         $this->injectStructuredData($event);
 
         $bundle = DOKU_BASE . 'lib/plugins/metcomponents/dist/met-components.js';
