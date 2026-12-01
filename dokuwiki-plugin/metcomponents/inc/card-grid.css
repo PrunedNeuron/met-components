@@ -60,9 +60,17 @@ met-card-grid {
   grid-template-columns: repeat(
     var(--met-card-grid-fill-mode-attr, auto-fit),
     minmax(
-      max(
-        var(--met-card-grid-min-width-resolved),
-        var(--met-card-grid-ideal-width)
+      /* min(100%, ...): the floor never exceeds the grid's own width, so
+         a column narrower than the minimum card width (a card grid inside
+         a tab on a 320px phone) gets one full-width column instead of
+         overflowing and being clipped. A no-op whenever the column is at
+         least as wide as the minimum. */
+      min(
+        100%,
+        max(
+          var(--met-card-grid-min-width-resolved),
+          var(--met-card-grid-ideal-width)
+        )
       ),
       1fr
     )

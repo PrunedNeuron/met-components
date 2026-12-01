@@ -1035,6 +1035,10 @@ export function Tabs({
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent) => {
       if (!validation.valid) return;
+      // Modified keys belong to the browser and the operating system
+      // (Alt+Left is "Back", Ctrl/Cmd+Home scrolls the page, ...) - never
+      // swallow them as tab navigation.
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
       const enabledIds = validation.candidates
         .filter((candidate) => !candidate.disabled)
         .map((candidate) => candidate.id);
@@ -1073,21 +1077,42 @@ export function Tabs({
       // with Up/Down, not Left/Right (which stay free for other uses,
       // e.g. adjusting a value inside a panel) - Home/End are unaffected
       // by orientation either way.
-      const previousKey = orientation === "vertical" ? "ArrowUp" : "ArrowLeft";
-      const nextKey = orientation === "vertical" ? "ArrowDown" : "ArrowRight";
+      // Left/Right follow the reading direction: in a right-to-left page
+      // the "previous" tab is on the right. A vertical tablist keeps
+      // Left/Right out of tab navigation - EXCEPT while it is drawn as a
+      // horizontal strip (Tabs.css collapses it below a narrow container
+      // width), where Up/Down alone would leave the arrows a reader
+      // actually sees doing nothing.
+      const tablistStyle = getComputedStyle(event.currentTarget as Element);
+      const rtl = tablistStyle.direction === "rtl";
+      const inlinePrevious = rtl ? "ArrowRight" : "ArrowLeft";
+      const inlineNext = rtl ? "ArrowLeft" : "ArrowRight";
+      const drawnHorizontally = tablistStyle.flexDirection.startsWith("row");
+      const previousKeys =
+        orientation === "vertical"
+          ? drawnHorizontally
+            ? ["ArrowUp", inlinePrevious]
+            : ["ArrowUp"]
+          : [inlinePrevious];
+      const nextKeys =
+        orientation === "vertical"
+          ? drawnHorizontally
+            ? ["ArrowDown", inlineNext]
+            : ["ArrowDown"]
+          : [inlineNext];
 
       let nextIndex: number;
-      switch (event.key) {
-        case previousKey:
+      switch (true) {
+        case previousKeys.includes(event.key):
           nextIndex = currentIndex - 1;
           break;
-        case nextKey:
+        case nextKeys.includes(event.key):
           nextIndex = currentIndex + 1;
           break;
-        case "Home":
+        case event.key === "Home":
           nextIndex = 0;
           break;
-        case "End":
+        case event.key === "End":
           nextIndex = enabledIds.length - 1;
           break;
         default:

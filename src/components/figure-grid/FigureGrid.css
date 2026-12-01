@@ -58,9 +58,20 @@
   --met-grid-col-count: var(--met-grid-columns);
   --met-grid-ideal-width: calc((100% - (var(--met-grid-col-count) - 1) * var(--met-figure-gap)) / var(--met-grid-col-count));
   flex: 1 1 var(--met-grid-ideal-width);
-  min-width: max(var(--met-grid-min-item-width, 200px), var(--met-grid-ideal-width));
+  /* min(100%, ...): never wider than the grid itself (a grid in a column
+     narrower than the minimum item width used to overflow it). */
+  min-width: min(100%, max(var(--met-grid-min-item-width, 200px), var(--met-grid-ideal-width)));
   max-width: var(--met-grid-ideal-width);
   box-sizing: border-box;
+}
+/* On a phone a many-column grid can't keep its columns: each item drops
+   to the minimum item width on its own row, and was then held at its tiny
+   desktop column share by max-width - a 200px thumbnail centered in empty
+   space. Below 480px items may grow to fill their row instead. */
+@media (max-width: 479.98px) {
+  .met-figure-grid__item {
+    max-width: 100%;
+  }
 }
 /* layout="grid" columns="auto": no preferred column count at all - every
    item's own min-item-width floor is the only thing deciding how many
@@ -99,6 +110,11 @@
    past the images' own actual rendered width. */
 .met-figure-grid-item {
   margin: 0;
+  /* The overlay caption (.met-figure-grid-item--overlay below) is
+     absolutely positioned over the item's image; without a positioned
+     item it resolved against whatever positioned ancestor happened to
+     exist outside the component. */
+  position: relative;
 }
 
 /* Slotted composition (design.md §31): a nested <met-figure>/<wiki-figure>
@@ -353,9 +369,13 @@ button.met-figure-grid-item__media:focus-visible {
   line-height: var(--met-figure-modern-caption-line-height);
 }
 
-.met-figure-grid--hover-zoom .met-figure-grid__item:hover .met-figure-grid-item__img,
 .met-figure-grid--hover-zoom .met-figure-grid__item:focus-within .met-figure-grid-item__img {
   transform: scale(calc(1 + 0.045 * var(--met-figure-hover-intensity, 1)));
+}
+@media (hover: hover) {
+  .met-figure-grid--hover-zoom .met-figure-grid__item:hover .met-figure-grid-item__img {
+    transform: scale(calc(1 + 0.045 * var(--met-figure-hover-intensity, 1)));
+  }
 }
 
 /* lightbox affordance - a small icon fades in on hover, nothing moves or
@@ -378,10 +398,15 @@ button.met-figure-grid-item__media:focus-visible {
   transition: opacity var(--met-figure-duration-fast) var(--met-figure-easing), transform var(--met-figure-duration-fast) var(--met-figure-easing);
   pointer-events: none;
 }
-.met-figure-grid-item__media:hover .met-figure-grid-item__zoom-hint,
 .met-figure-grid-item__media:focus-visible .met-figure-grid-item__zoom-hint {
   opacity: 1;
   transform: translateY(0);
+}
+@media (hover: hover) {
+  .met-figure-grid-item__media:hover .met-figure-grid-item__zoom-hint {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* href-wrap (an item with `href` set and not itself lightbox-interactive)
@@ -495,10 +520,15 @@ button.met-figure-grid-item__media:focus-visible {
   transform: translateY(100%);
   transition: opacity var(--met-figure-duration-fast) var(--met-figure-easing), transform var(--met-figure-duration-fast) var(--met-figure-easing);
 }
-.met-figure-grid-item--reveal.met-figure-grid-item--overlay:hover .met-figure-grid-item__caption,
 .met-figure-grid-item--reveal.met-figure-grid-item--overlay:focus-within .met-figure-grid-item__caption {
   opacity: 1;
   transform: translateY(0);
+}
+@media (hover: hover) {
+  .met-figure-grid-item--reveal.met-figure-grid-item--overlay:hover .met-figure-grid-item__caption {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 @media (hover: none) {
   .met-figure-grid-item--reveal.met-figure-grid-item--overlay .met-figure-grid-item__caption {
@@ -736,5 +766,14 @@ button.met-figure-grid-item__media:focus-visible {
   }
   .met-figure-grid-item__zoom-hint {
     display: none !important;
+  }
+}
+
+/* ---- Touch screens: the "opens full size" hint is visible without
+   hover (see Figure.css's identical rule). ---- */
+@media (hover: none), (pointer: coarse) {
+  .met-figure-grid-item__zoom-hint {
+    opacity: 0.85;
+    transform: none;
   }
 }

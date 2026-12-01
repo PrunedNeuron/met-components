@@ -461,3 +461,49 @@ test.describe("met-tabs (ignored tabs)", () => {
     await expect(page.locator("met-tab#ig-b")).toBeVisible();
   });
 });
+
+test.describe("keyboard: modifiers, reading direction, collapsed vertical strip", () => {
+  test("modified arrow keys are left to the browser (Alt+Left is Back)", async ({
+    page,
+  }) => {
+    await page.goto("/tabs.html");
+    const tabs = page.locator("met-tabs#vertical-tabs");
+    await tabs.locator('[role="tablist"]').waitFor();
+    const first = tabs.getByRole("tab", { name: "Abstract" });
+    await first.focus();
+    for (const key of ["Alt+ArrowDown", "Control+ArrowDown", "Meta+End"]) {
+      await page.keyboard.press(key);
+      await expect(first).toHaveAttribute("aria-selected", "true");
+    }
+  });
+
+  test("in a right-to-left page, ArrowLeft moves to the next tab", async ({
+    page,
+  }) => {
+    await page.goto("/tabs.html");
+    const tabs = page.locator("met-tabs").first();
+    await tabs.locator('[role="tablist"]').waitFor();
+    await tabs.evaluate((el) => el.setAttribute("dir", "rtl"));
+    const all = tabs.getByRole("tab");
+    await all.first().focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(all.nth(1)).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(all.first()).toBeFocused();
+  });
+
+  test("a vertical tablist drawn as a horizontal strip (narrow container) also takes Left/Right", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 400, height: 800 });
+    await page.goto("/tabs.html");
+    const tabs = page.locator("met-tabs#vertical-tabs");
+    await tabs.locator('[role="tablist"]').waitFor();
+    const first = tabs.getByRole("tab", { name: "Abstract" });
+    await first.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(first).not.toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await expect(first).toBeFocused();
+  });
+});

@@ -27,9 +27,13 @@
   display: block;
 }
 
-.met-reference[data-variant="soft"],
-.met-reference:not([data-variant="legacy"]):hover {
+.met-reference[data-variant="soft"] {
   background: var(--met-reference-hover);
+}
+@media (hover: hover) {
+  .met-reference:not([data-variant="legacy"]):hover {
+    background: var(--met-reference-hover);
+  }
 }
 
 /* Compact DokuWiki-style bullet look: an ordinary list marker, no card,
@@ -89,11 +93,17 @@
   cursor: pointer;
 }
 
-.met-reference__action:hover,
 .met-reference__action:focus-visible {
   border-color: color-mix(in srgb, var(--met-reference-accent) 45%, var(--met-reference-border));
   background: color-mix(in srgb, var(--met-reference-accent) 5%, var(--met-color-surface));
   color: var(--met-color-text);
+}
+@media (hover: hover) {
+  .met-reference__action:hover {
+    border-color: color-mix(in srgb, var(--met-reference-accent) 45%, var(--met-reference-border));
+    background: color-mix(in srgb, var(--met-reference-accent) 5%, var(--met-color-surface));
+    color: var(--met-color-text);
+  }
 }
 
 .met-reference__action:focus-visible {

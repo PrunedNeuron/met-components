@@ -365,9 +365,11 @@
 }
 
 /* ---- variant: soft (the default) ---- */
-.met-tabs__tablist[data-variant="soft"] .met-tabs__tab:hover:not(:disabled) {
-  color: var(--met-tabs-tab-hover-color);
-  background: var(--met-tabs-tab-hover-bg);
+@media (hover: hover) {
+  .met-tabs__tablist[data-variant="soft"] .met-tabs__tab:hover:not(:disabled) {
+    color: var(--met-tabs-tab-hover-color);
+    background: var(--met-tabs-tab-hover-bg);
+  }
 }
 .met-tabs__tablist[data-variant="soft"] .met-tabs__tab[aria-selected="true"] {
   color: var(--met-tabs-tab-active-color);
@@ -381,9 +383,11 @@
 .met-tabs__tablist[data-variant="pill"] .met-tabs__tab {
   border-radius: 999px;
 }
-.met-tabs__tablist[data-variant="pill"] .met-tabs__tab:hover:not(:disabled) {
-  color: var(--met-tabs-tab-hover-color);
-  background: var(--met-tabs-tab-hover-bg);
+@media (hover: hover) {
+  .met-tabs__tablist[data-variant="pill"] .met-tabs__tab:hover:not(:disabled) {
+    color: var(--met-tabs-tab-hover-color);
+    background: var(--met-tabs-tab-hover-bg);
+  }
 }
 .met-tabs__tablist[data-variant="pill"] .met-tabs__tab[aria-selected="true"] {
   color: var(--met-tabs-tab-active-color);
@@ -400,9 +404,11 @@
   border: var(--met-tabs-tab-border-width) solid var(--met-tabs-tab-border-color);
   background: var(--met-color-surface);
 }
-.met-tabs__tablist[data-variant="bordered"] .met-tabs__tab:hover:not(:disabled) {
-  color: var(--met-tabs-tab-hover-color);
-  border-color: color-mix(in srgb, var(--met-color-text) 30%, transparent);
+@media (hover: hover) {
+  .met-tabs__tablist[data-variant="bordered"] .met-tabs__tab:hover:not(:disabled) {
+    color: var(--met-tabs-tab-hover-color);
+    border-color: color-mix(in srgb, var(--met-color-text) 30%, transparent);
+  }
 }
 .met-tabs__tablist[data-variant="bordered"] .met-tabs__tab[aria-selected="true"] {
   color: var(--met-tabs-tab-active-color);
@@ -423,8 +429,10 @@
   position: relative;
   border-radius: var(--met-radius-sm);
 }
-.met-tabs__tablist[data-variant="underline"] .met-tabs__tab:hover:not(:disabled) {
-  color: var(--met-tabs-tab-hover-color);
+@media (hover: hover) {
+  .met-tabs__tablist[data-variant="underline"] .met-tabs__tab:hover:not(:disabled) {
+    color: var(--met-tabs-tab-hover-color);
+  }
 }
 .met-tabs__tablist[data-variant="underline"] .met-tabs__tab[aria-selected="true"] {
   color: var(--met-tabs-tab-active-color);
@@ -487,8 +495,10 @@
 .met-tabs__tablist[data-variant="minimal"] .met-tabs__tab {
   padding-inline: 4px;
 }
-.met-tabs__tablist[data-variant="minimal"] .met-tabs__tab:hover:not(:disabled) {
-  color: var(--met-tabs-tab-hover-color);
+@media (hover: hover) {
+  .met-tabs__tablist[data-variant="minimal"] .met-tabs__tab:hover:not(:disabled) {
+    color: var(--met-tabs-tab-hover-color);
+  }
 }
 .met-tabs__tablist[data-variant="minimal"] .met-tabs__tab[aria-selected="true"] {
   color: var(--met-tabs-tab-active-color);
@@ -589,21 +599,25 @@
   .met-tabs__tab {
   margin-block-end: -1px;
 }
-.met-tabs__tablist[data-variant="legacy"] .met-tabs__tab:hover:not(:disabled) {
-  border-color: var(--met-tabs-legacy-border-hover);
-  background: var(--met-tabs-legacy-bg-hover);
-  color: var(--met-tabs-legacy-text-hover);
-  box-shadow: none;
+@media (hover: hover) {
+  .met-tabs__tablist[data-variant="legacy"] .met-tabs__tab:hover:not(:disabled) {
+    border-color: var(--met-tabs-legacy-border-hover);
+    background: var(--met-tabs-legacy-bg-hover);
+    color: var(--met-tabs-legacy-text-hover);
+    box-shadow: none;
+  }
 }
 /* The bottom edge stays the plain divider tone on hover, deliberately NOT
    darkened along with the other three sides above - it's the edge that
    visually merges into the shared tablist divider, not a standalone
    stroke of its own. Horizontal only; a vertical tab column has no
    equivalent shared divider edge to preserve. */
-.met-tabs__wrapper[data-orientation="horizontal"]
+@media (hover: hover) {
+  .met-tabs__wrapper[data-orientation="horizontal"]
   .met-tabs__tablist[data-variant="legacy"]
   .met-tabs__tab:hover:not(:disabled) {
-  border-block-end-color: var(--met-tabs-border-color);
+    border-block-end-color: var(--met-tabs-border-color);
+  }
 }
 .met-tabs__tablist[data-variant="legacy"] .met-tabs__tab[aria-selected="true"] {
   /* Lifted above the divider/adjacent tabs and its own -1px overlap, so
@@ -626,12 +640,14 @@
    above, which would otherwise win on specificity while the active tab
    itself is hovered/focused (the old stylesheet's own dedicated
    `li.active > a:is(:hover, :focus)` rule, for the identical reason). */
-.met-tabs__tablist[data-variant="legacy"]
+@media (hover: hover) {
+  .met-tabs__tablist[data-variant="legacy"]
   .met-tabs__tab[aria-selected="true"]:hover:not(:disabled) {
-  border-color: var(--met-tabs-legacy-active-bg);
-  background: var(--met-tabs-legacy-active-bg);
-  color: var(--met-tabs-legacy-active-text);
-  box-shadow: none;
+    border-color: var(--met-tabs-legacy-active-bg);
+    background: var(--met-tabs-legacy-active-bg);
+    color: var(--met-tabs-legacy-active-text);
+    box-shadow: none;
+  }
 }
 
 /* ============================================================
@@ -680,9 +696,11 @@
   .met-tabs__tablist:is([data-variant="segmented"], [data-variant="glass"])[data-align="end"] {
   margin-inline-start: auto;
 }
-.met-tabs__tablist[data-variant="segmented"] .met-tabs__tab:hover:not(:disabled) {
-  color: var(--met-tabs-tab-hover-color);
-  background: color-mix(in srgb, var(--met-color-surface-elevated) 55%, transparent);
+@media (hover: hover) {
+  .met-tabs__tablist[data-variant="segmented"] .met-tabs__tab:hover:not(:disabled) {
+    color: var(--met-tabs-tab-hover-color);
+    background: color-mix(in srgb, var(--met-color-surface-elevated) 55%, transparent);
+  }
 }
 .met-tabs__tablist[data-variant="segmented"] .met-tabs__tab[aria-selected="true"],
 .met-tabs__tablist[data-variant="segmented"] .met-tabs__tab[aria-selected="true"]:hover:not(:disabled) {
@@ -711,9 +729,11 @@
   -webkit-backdrop-filter: blur(12px) saturate(1.4);
   backdrop-filter: blur(12px) saturate(1.4);
 }
-.met-tabs__tablist[data-variant="glass"] .met-tabs__tab:hover:not(:disabled) {
-  color: var(--met-tabs-tab-hover-color);
-  background: color-mix(in srgb, var(--met-color-surface-elevated) 50%, transparent);
+@media (hover: hover) {
+  .met-tabs__tablist[data-variant="glass"] .met-tabs__tab:hover:not(:disabled) {
+    color: var(--met-tabs-tab-hover-color);
+    background: color-mix(in srgb, var(--met-color-surface-elevated) 50%, transparent);
+  }
 }
 .met-tabs__tablist[data-variant="glass"] .met-tabs__tab[aria-selected="true"],
 .met-tabs__tablist[data-variant="glass"] .met-tabs__tab[aria-selected="true"]:hover:not(:disabled) {
@@ -760,9 +780,11 @@
   border-start-end-radius: 0;
   border-end-end-radius: 0;
 }
-.met-tabs__tablist[data-variant="enclosed"] .met-tabs__tab:hover:not(:disabled) {
-  color: var(--met-tabs-tab-hover-color);
-  background: var(--met-tabs-tab-hover-bg);
+@media (hover: hover) {
+  .met-tabs__tablist[data-variant="enclosed"] .met-tabs__tab:hover:not(:disabled) {
+    color: var(--met-tabs-tab-hover-color);
+    background: var(--met-tabs-tab-hover-bg);
+  }
 }
 .met-tabs__tablist[data-variant="enclosed"] .met-tabs__tab[aria-selected="true"],
 .met-tabs__tablist[data-variant="enclosed"] .met-tabs__tab[aria-selected="true"]:hover:not(:disabled) {
@@ -795,9 +817,11 @@
    toward black: white label text measures ~6.3:1 on the default accent
    (the plain accent is a borderline ~4.6:1), leaving headroom for
    typical mid-tone colors passed via `accent`. ---- */
-.met-tabs__tablist[data-variant="solid"] .met-tabs__tab:hover:not(:disabled) {
-  color: var(--met-tabs-tab-hover-color);
-  background: var(--met-tabs-tab-hover-bg);
+@media (hover: hover) {
+  .met-tabs__tablist[data-variant="solid"] .met-tabs__tab:hover:not(:disabled) {
+    color: var(--met-tabs-tab-hover-color);
+    background: var(--met-tabs-tab-hover-bg);
+  }
 }
 .met-tabs__tablist[data-variant="solid"] .met-tabs__tab[aria-selected="true"],
 .met-tabs__tablist[data-variant="solid"] .met-tabs__tab[aria-selected="true"]:hover:not(:disabled) {
@@ -827,9 +851,11 @@
   border-start-start-radius: 0;
   border-start-end-radius: 0;
 }
-.met-tabs__tablist[data-variant="overline"] .met-tabs__tab:hover:not(:disabled) {
-  color: var(--met-tabs-tab-hover-color);
-  background: var(--met-tabs-tab-hover-bg);
+@media (hover: hover) {
+  .met-tabs__tablist[data-variant="overline"] .met-tabs__tab:hover:not(:disabled) {
+    color: var(--met-tabs-tab-hover-color);
+    background: var(--met-tabs-tab-hover-bg);
+  }
 }
 .met-tabs__tablist[data-variant="overline"] .met-tabs__tab[aria-selected="true"],
 .met-tabs__tablist[data-variant="overline"] .met-tabs__tab[aria-selected="true"]:hover:not(:disabled) {
@@ -1042,9 +1068,11 @@
   inset-inline-start: 50%;
   translate: -50% 0;
 }
-.met-tabs__edge:hover {
-  color: var(--met-color-text);
-  background: var(--met-tabs-tab-hover-bg);
+@media (hover: hover) {
+  .met-tabs__edge:hover {
+    color: var(--met-color-text);
+    background: var(--met-tabs-tab-hover-bg);
+  }
 }
 .met-tabs__edge:focus-visible {
   outline: var(--met-tabs-focus-ring-width) solid var(--met-tabs-focus-ring-color);
@@ -1512,5 +1540,37 @@
 @media (prefers-reduced-motion: reduce) {
   ::slotted(met-tab) {
     animation: none !important;
+  }
+}
+
+/* ---- Touch, motion and contrast ---- */
+.met-tabs__tab,
+.met-tabs__edge {
+  -webkit-tap-highlight-color: transparent;
+}
+/* Tabs are about 30-36px tall - a comfortable mouse target, a small one
+   for a finger. Coarse pointers get the recommended 44px. */
+@media (pointer: coarse) {
+  .met-tabs__tab {
+    min-block-size: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .met-tabs__tab,
+  .met-tabs__tab::after {
+    transition: none;
+  }
+}
+/* Forced colors (Windows High Contrast) replace the background and
+   accent colors that mark the selected tab in most variants - an outline
+   in the system highlight color keeps it identifiable. */
+@media (forced-colors: active) {
+  .met-tabs__tab[aria-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .met-tabs__tab::after {
+    forced-color-adjust: none;
+    background: Highlight;
   }
 }

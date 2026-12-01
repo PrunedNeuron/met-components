@@ -203,8 +203,10 @@
   box-shadow: 0 10px 25px rgb(0 0 0 / 0.12);
   transition: box-shadow 0.3s ease;
 }
-.met-carousel__viewport:hover {
-  box-shadow: 0 16px 40px rgb(0 0 0 / 0.18);
+@media (hover: hover) {
+  .met-carousel__viewport:hover {
+    box-shadow: 0 16px 40px rgb(0 0 0 / 0.18);
+  }
 }
 
 /* ===================== SLIDES ===================== */
@@ -504,12 +506,19 @@
     box-shadow 0.18s ease,
     transform 0.18s ease;
 }
-.met-carousel__cta:hover,
 .met-carousel__cta:focus-visible {
   background: var(--met-carousel-accent-hover);
   color: #fff;
   box-shadow: 0 4px 10px rgb(0 0 0 / 0.18);
   transform: translateY(-1px);
+}
+@media (hover: hover) {
+  .met-carousel__cta:hover {
+    background: var(--met-carousel-accent-hover);
+    color: #fff;
+    box-shadow: 0 4px 10px rgb(0 0 0 / 0.18);
+    transform: translateY(-1px);
+  }
 }
 .met-carousel__cta:active {
   transform: translateY(0);
@@ -593,12 +602,14 @@
 .met-carousel__nav--next {
   right: var(--met-carousel-nav-offset);
 }
-.met-carousel__nav:hover {
-  --met-carousel-nav-fill-a: var(--met-carousel-nav-fill-hover);
-  box-shadow:
-    var(--met-carousel-nav-shadow-hover),
-    inset 0 1px 0 rgb(255 255 255 / var(--met-carousel-nav-glow-alpha));
-  transform: translateY(-50%) scale(var(--met-carousel-nav-hover-scale));
+@media (hover: hover) {
+  .met-carousel__nav:hover {
+    --met-carousel-nav-fill-a: var(--met-carousel-nav-fill-hover);
+    box-shadow:
+      var(--met-carousel-nav-shadow-hover),
+      inset 0 1px 0 rgb(255 255 255 / var(--met-carousel-nav-glow-alpha));
+    transform: translateY(-50%) scale(var(--met-carousel-nav-hover-scale));
+  }
 }
 .met-carousel__nav:active {
   --met-carousel-nav-fill-a: var(--met-carousel-nav-fill-active);
@@ -637,8 +648,10 @@
 .swiper-pagination-bullet {
   transition: transform 0.2s ease;
 }
-.swiper-pagination-bullet:hover {
-  transform: scale(1.25);
+@media (hover: hover) {
+  .swiper-pagination-bullet:hover {
+    transform: scale(1.25);
+  }
 }
 
 /* ===================== PLAY/PAUSE ===================== */
@@ -675,10 +688,15 @@
   width: 16px;
   height: 16px;
 }
-.met-carousel__play-pause:hover,
 .met-carousel__play-pause:focus-visible {
   opacity: 1;
   transform: scale(1);
+}
+@media (hover: hover) {
+  .met-carousel__play-pause:hover {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 .met-carousel__play-pause:focus-visible {
   outline: 2px solid #fff;
@@ -711,5 +729,39 @@
     animation: none !important;
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+/* ---- Touch and contrast ---- */
+@media (pointer: coarse) {
+  /* 44px targets for a finger (the desktop sizes are mouse-sized). */
+  .met-carousel__play-pause {
+    width: 44px;
+    height: 44px;
+  }
+  /* Pagination bullets are ~8px dots 16px apart: an invisible, larger hit
+     area around each makes them tappable without changing how they look. */
+  .swiper-pagination-bullet {
+    position: relative;
+  }
+  .swiper-pagination-bullet::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .met-carousel__play-pause {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .swiper-pagination-bullet {
+    forced-color-adjust: none;
+    background: ButtonText;
+    opacity: 1;
+  }
+  .swiper-pagination-bullet-active {
+    background: Highlight;
   }
 }

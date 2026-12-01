@@ -733,6 +733,12 @@ met-project[layout="split"] > :first-child:not(met-tabs) + :not(met-tabs):not([c
   met-project[layout="split"] > :first-child:not(met-tabs) + :not(met-tabs):not([class^="level"]) {
     padding-block-start: 0;
   }
+  /* ...and the title is no longer a side column, so it must not stay
+     pinned to the top of the screen with the body text (which has no
+     background of its own) scrolling underneath it. */
+  met-project[layout="split"] > :first-child:not(met-tabs):has(+ *) {
+    position: static;
+  }
 }
 
 /* ---- layout="stack" - a generic container (no article integration,
