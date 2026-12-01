@@ -583,6 +583,39 @@ test.describe("met-carousel responsive tiers (container queries)", () => {
     await context.close();
   });
 
+  test("with a mouse too, pagination bullets are 24px apart with 24px hit areas of their own", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ reducedMotion: "reduce" });
+    const page = await context.newPage();
+    await page.goto("/carousel.html");
+    const carousel = page.locator("met-carousel").first();
+    await expect(
+      carousel.locator(".swiper-pagination-bullet-active"),
+    ).toHaveCount(1);
+    const { minPitch, hitWidth } = await carousel.evaluate((host) => {
+      const bullets = [
+        ...(host.shadowRoot as ShadowRoot).querySelectorAll<HTMLElement>(
+          ".swiper-pagination-bullet",
+        ),
+      ];
+      const after = getComputedStyle(bullets[0] as HTMLElement, "::after");
+      return {
+        minPitch: Math.min(
+          ...bullets
+            .slice(1)
+            .map(
+              (b, i) => b.offsetLeft - (bullets[i] as HTMLElement).offsetLeft,
+            ),
+        ),
+        hitWidth: Number.parseFloat(after.width),
+      };
+    });
+    expect(minPitch).toBeGreaterThanOrEqual(24);
+    expect(hitWidth).toBeGreaterThanOrEqual(24);
+    await context.close();
+  });
+
   test("200% text zoom does not clip, overlap controls, or cause horizontal scroll at a narrow container width", async ({
     page,
   }) => {
