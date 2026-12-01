@@ -54,6 +54,15 @@ export function useJustifiedLayout(
       return;
     }
 
+    // Measured once synchronously (still before paint, in this layout
+    // effect): the ResizeObserver's first callback only arrives after the
+    // first frame, which painted the layout unsized - images at their
+    // natural size for a frame, then snapping into rows. offsetWidth, not
+    // getBoundingClientRect(): an entrance animation may be scaling the
+    // element, and the layout needs its untransformed width.
+    const initialWidth = containerEl.offsetWidth;
+    if (initialWidth > 0) setContainerWidth(initialWidth);
+
     const observer = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (!entry) return;

@@ -461,7 +461,18 @@ function GridItem({
           width={img.intrinsicWidth}
           height={img.intrinsicHeight}
           style={sizeStyle}
-          // See Figure.tsx: loading="lazy" is unreliable inside a Shadow DOM.
+          // Lazy, like Figure's own image - but only when this image's size
+          // is already known: the justified and row layouts learn an
+          // unknown image's aspect ratio from its load event
+          // (onNaturalRatio below), and deferring that would reflow the
+          // rows as the reader scrolls.
+          loading={
+            img.fetchPriority !== "high" &&
+            img.intrinsicWidth &&
+            img.intrinsicHeight
+              ? "lazy"
+              : undefined
+          }
           decoding="async"
           onLoad={(e) => {
             setImgStatus("loaded");

@@ -751,7 +751,7 @@ button.met-figure__media {
    lift/glow behavior here is completely unchanged. */
 .met-figure--hover-lift:not(.met-figure--modern) .met-figure__media {
   transition: transform var(--met-figure-hover-duration) var(--met-figure-easing), box-shadow var(--met-figure-hover-duration) var(--met-figure-easing);
-  will-change: transform, box-shadow;
+  will-change: transform;
 }
 .met-figure--hover-lift:not(.met-figure--modern):hover .met-figure__media,
 .met-figure--hover-lift:not(.met-figure--modern):focus-within .met-figure__media {
@@ -765,7 +765,6 @@ button.met-figure__media {
 /* glow: a soft ring in the accent color on hover/focus. */
 .met-figure--hover-glow:not(.met-figure--modern) .met-figure__media {
   transition: box-shadow var(--met-figure-hover-duration) var(--met-figure-easing);
-  will-change: box-shadow;
 }
 .met-figure--hover-glow:not(.met-figure--modern):hover .met-figure__media,
 .met-figure--hover-glow:not(.met-figure--modern):focus-within .met-figure__media {
@@ -779,7 +778,7 @@ button.met-figure__media {
    ancestor's, so this also sidesteps any clipping risk structurally. */
 .met-figure--modern.met-figure--hover-lift {
   transition: transform var(--met-figure-hover-duration) var(--met-figure-easing), box-shadow var(--met-figure-hover-duration) var(--met-figure-easing);
-  will-change: transform, box-shadow;
+  will-change: transform;
 }
 .met-figure--modern.met-figure--hover-lift:hover,
 .met-figure--modern.met-figure--hover-lift:focus-within {
@@ -788,7 +787,6 @@ button.met-figure__media {
 }
 .met-figure--modern.met-figure--hover-glow {
   transition: box-shadow var(--met-figure-hover-duration) var(--met-figure-easing);
-  will-change: box-shadow;
 }
 .met-figure--modern.met-figure--hover-glow:hover,
 .met-figure--modern.met-figure--hover-glow:focus-within {

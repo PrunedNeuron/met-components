@@ -58,8 +58,10 @@ function unlock() {
     document.body.style.overflow = previousBodyStyle.overflow;
     document.body.style.paddingRight = previousBodyStyle.paddingRight;
     // position:fixed reset window.scrollY to 0 while locked; restore it
-    // so the page doesn't visibly jump to the top on close.
-    window.scrollTo(0, savedScrollY);
+    // so the page doesn't visibly jump to the top on close. "instant": on
+    // a site with `scroll-behavior: smooth` a plain scrollTo() would
+    // animate the whole page back down from the top on every close.
+    window.scrollTo({ top: savedScrollY, left: 0, behavior: "instant" });
     previousBodyStyle = null;
   }
 }

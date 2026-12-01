@@ -184,6 +184,11 @@ export function useRowBalanceLayout(
       setContainerWidth(0);
       return;
     }
+    // Synchronous first measurement - see useJustifiedLayout.ts's
+    // identical comment (no unsized first frame; offsetWidth ignores an
+    // entrance animation's scale).
+    const initialWidth = containerEl.offsetWidth;
+    if (initialWidth > 0) setContainerWidth(initialWidth);
     const observer = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (!entry) return;
