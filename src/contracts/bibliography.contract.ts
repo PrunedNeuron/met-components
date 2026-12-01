@@ -196,7 +196,7 @@ export const bibliographyContract =
         inheritable: false,
         security: "plain-text",
         description:
-          'Corner radius of the `soft` panel and of each card in `cards`. `auto` (default) - the site\'s own `--radius-lg` token where the site defines one, else 12px. Presets `none`, `sm`, `md`, `lg`, `xl` follow the site\'s `--radius-*` scale the same way; or an exact value (`"6"` is pixels, `"0.5rem"`, ...). Site-wide, set `--met-bibliography-radius` in CSS instead.',
+          'Corner radius of the `soft` panel and of each card in `cards`. `auto` (default) - the site\'s own `--radius-lg` token where the site defines one, else 12px. Presets `none`, `sm`, `md`, `lg`, `xl` follow the site\'s `--radius-*` scale the same way (`xl` falls back to 16px); or an exact value (`"6"` is pixels, `"0.5rem"`, ...). Site-wide, set `--met-bibliography-radius` in CSS instead.',
       },
       dividers: {
         attribute: "dividers",

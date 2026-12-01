@@ -260,6 +260,7 @@ describe("<met-bibliography> radius", () => {
   it("maps presets onto the site's radius scale and accepts exact values", async () => {
     expect(await radiusOf("sm")).toBe("var(--radius-sm, var(--met-radius-sm))");
     expect(await radiusOf("none")).toBe("0px");
+    expect(await radiusOf("xl")).toBe("var(--radius-xl, 16px)");
     expect(await radiusOf("6")).toBe("6px");
     expect(await radiusOf("0.5rem")).toBe("0.5rem");
     expect(await radiusOf("url(x)")).toBe("");

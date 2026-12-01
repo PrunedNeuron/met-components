@@ -110,7 +110,7 @@ const RADIUS_PRESETS = {
   sm: "var(--radius-sm, var(--met-radius-sm))",
   md: "var(--radius-md, var(--met-radius-md))",
   lg: "var(--radius-lg, var(--met-radius-lg))",
-  xl: "var(--radius-xl, 14px)",
+  xl: "var(--radius-xl, 16px)",
 };
 
 /**
