@@ -187,6 +187,18 @@ test.describe("met-tabs (vertical orientation)", () => {
     await expect(
       tabs.getByRole("tab", { name: "August" }),
     ).not.toBeInViewport();
+    // The column scrolls within the component's own height - it never
+    // grows past it (a regression once the strip got its own box).
+    const heights = await tabs.evaluate((el) => {
+      const shadow = el.shadowRoot as ShadowRoot;
+      return {
+        scroller: (shadow.querySelector(".met-tabs__scroller") as HTMLElement)
+          .clientHeight,
+        wrapper: (shadow.querySelector(".met-tabs__wrapper") as HTMLElement)
+          .clientHeight,
+      };
+    });
+    expect(heights.scroller).toBeLessThanOrEqual(heights.wrapper);
 
     // Two clicks, not one - the compact edge controls now reserve real
     // scrollable clearance at both ends of the column (so a floating
