@@ -1015,6 +1015,40 @@ class Compiler {
 
 /** syntax/leaf.php and rich.php fallbackContent() - what an image leaf shows before it upgrades. */
 function leafFallback(name: string, attrs: Record<string, string>): HNode[] {
+  // inc/component.php inlineFallback(): a citation/cross-reference's
+  // fragment link, a formula's TeX.
+  if (name === "cite" || name === "xref") {
+    const target = trimHtmlSpace(
+      attrs[name === "cite" ? "ref" : "target"] ?? "",
+    );
+    if (target === "") return [];
+    const label = trimHtmlSpace(attrs.text ?? "");
+    return [
+      el(
+        "a",
+        [
+          ["slot", "met-fallback"],
+          ["href", `#${target}`],
+        ],
+        [txt(label !== "" ? label : target)],
+      ),
+    ];
+  }
+  if (name === "math") {
+    const tex = trimHtmlSpace(attrs.tex ?? "");
+    return tex === ""
+      ? []
+      : [
+          el(
+            "span",
+            [
+              ["slot", "met-fallback"],
+              ["data-met-fallback-text", null],
+            ],
+            [txt(tex)],
+          ),
+        ];
+  }
   if (name === "figure" || name === "carousel-slide")
     return fallbackImageAndText(name, attrs);
   if (name === "figure-grid" && attrs.images !== undefined) {
@@ -1368,10 +1402,37 @@ function mergeText(nodes: HNode[]): HNode[] {
 }
 
 /** Compiles a document (a wiki page snippet) or a single node. */
+/**
+ * action.php prioritizeFirstImage() / component.php prioritizeFirstImage():
+ * the document's first fallback image loads eagerly when it carries no
+ * authored priority - it is usually the page's largest above-the-fold
+ * image. Only ever the first one.
+ */
+function prioritizeFirstImage(nodes: HNode[]): void {
+  const first = (list: HNode[]): HElement | null => {
+    for (const node of list) {
+      if (node.type !== "element") continue;
+      if (
+        node.tag === "img" &&
+        node.attrs.some(([k, v]) => k === "slot" && v === "met-fallback")
+      )
+        return node;
+      const found = first(node.children);
+      if (found) return found;
+    }
+    return null;
+  };
+  const img = first(nodes);
+  if (!img || img.attrs.some(([k]) => k === "fetchpriority")) return;
+  const loading = img.attrs.find(([k]) => k === "loading");
+  if (loading && loading[1] === "lazy") loading[1] = "eager";
+}
+
 export function compile(doc: DocDocument | DocNode): CompileResult {
   const compiler = new Compiler();
   const nodes =
     "blocks" in doc ? compiler.blocks(doc.blocks) : compiler.node(doc);
+  prioritizeFirstImage(nodes);
   return {
     nodes,
     diagnostics: compiler.diagnostics,

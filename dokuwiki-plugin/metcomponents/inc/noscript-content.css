@@ -145,6 +145,14 @@
   outline-offset: 2px;
 }
 
+/* ---- Math: the formula's TeX source (component.php inlineFallback()),
+   readable as text where no math engine can run. ---- */
+:root :is(met-math, wiki-math) > [data-met-fallback-text] {
+  display: inline;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.92em;
+}
+
 /* ---- Figure: Figure.css .met-figure__caption ---- */
 :root met-figure > [data-met-fallback-text] {
   display: block;

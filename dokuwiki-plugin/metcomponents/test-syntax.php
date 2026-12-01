@@ -141,14 +141,14 @@ echo "syntax.php <met ...> / <wc ...> tag matching\n";
 assertRenders(
     'the new <met ...> shorthand renders to <met-figure>',
     '<met figure src="a.png" caption="x">',
-    '<met-figure src="a.png" caption="x"><img slot="met-fallback" src="a.png" alt="x" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text>x</p></met-figure>',
+    '<met-figure src="a.png" caption="x"><img slot="met-fallback" src="a.png" alt="x" loading="eager" decoding="async"><p slot="met-fallback" data-met-fallback-text>x</p></met-figure>',
     ['<pre'],
 );
 
 assertRenders(
     'the legacy <wc ...> shorthand still works, unmodified, and ALSO renders to the new <met-figure> tag - not the old <wiki-figure> one',
     '<wc figure src="a.png" caption="x">',
-    '<met-figure src="a.png" caption="x"><img slot="met-fallback" src="a.png" alt="x" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text>x</p></met-figure>',
+    '<met-figure src="a.png" caption="x"><img slot="met-fallback" src="a.png" alt="x" loading="eager" decoding="async"><p slot="met-fallback" data-met-fallback-text>x</p></met-figure>',
     ['<pre', 'wiki-figure'],
 );
 
@@ -171,7 +171,7 @@ assertRenders(
 assertRenders(
     'a <br> inside a caption does not truncate the tag',
     '<met figure src="a.png" caption="Line one.<br>Line two.">',
-    '<met-figure src="a.png" caption="Line one.&lt;br&gt;Line two."><img slot="met-fallback" src="a.png" alt="Line one. Line two." loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text>Line one. Line two.</p></met-figure>',
+    '<met-figure src="a.png" caption="Line one.&lt;br&gt;Line two."><img slot="met-fallback" src="a.png" alt="Line one. Line two." loading="eager" decoding="async"><p slot="met-fallback" data-met-fallback-text>Line one. Line two.</p></met-figure>',
     ['<pre'],
 );
 
@@ -241,21 +241,21 @@ assertRenders(
 assertRenders(
     'a bare (valueless) boolean attribute is treated as ="true" - real HTML boolean-attribute semantics for wiki authors',
     '<met figure src="a.png" zoom-pan>',
-    '<met-figure src="a.png" zoom-pan="true"><img slot="met-fallback" src="a.png" alt="" loading="lazy" decoding="async"></met-figure>',
+    '<met-figure src="a.png" zoom-pan="true"><img slot="met-fallback" src="a.png" alt="" loading="eager" decoding="async"></met-figure>',
     ['<pre'],
 );
 
 assertRenders(
     'a bare attribute coexists correctly with normal name="value" pairs in any position',
     '<met figure zoom-pan src="a.png" lightbox caption="x">',
-    '<met-figure zoom-pan="true" src="a.png" lightbox="true" caption="x"><img slot="met-fallback" src="a.png" alt="x" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text>x</p></met-figure>',
+    '<met-figure zoom-pan="true" src="a.png" lightbox="true" caption="x"><img slot="met-fallback" src="a.png" alt="x" loading="eager" decoding="async"><p slot="met-fallback" data-met-fallback-text>x</p></met-figure>',
     ['<pre'],
 );
 
 assertRenders(
     'explicit ="true"/"false" still works exactly as before - the bare form is additive, not a replacement',
     '<met figure src="a.png" zoom-pan="false">',
-    '<met-figure src="a.png" zoom-pan="false"><img slot="met-fallback" src="a.png" alt="" loading="lazy" decoding="async"></met-figure>',
+    '<met-figure src="a.png" zoom-pan="false"><img slot="met-fallback" src="a.png" alt="" loading="eager" decoding="async"></met-figure>',
     ['<pre'],
 );
 
@@ -264,14 +264,14 @@ echo "\nsyntax.php attribute security (raw passthrough fixed)\n";
 assertRenders(
     'an onclick attribute is dropped entirely, not passed through',
     '<wc figure src="a.png" onclick="alert(1)">',
-    '<met-figure src="a.png"><img slot="met-fallback" src="a.png" alt="" loading="lazy" decoding="async"></met-figure>',
+    '<met-figure src="a.png"><img slot="met-fallback" src="a.png" alt="" loading="eager" decoding="async"></met-figure>',
     ['onclick', 'alert'],
 );
 
 assertRenders(
     'on* attributes are dropped case-insensitively (ONCLICK, onError, etc.)',
     '<wc figure src="a.png" ONCLICK="evil()" onError="evil()" onmouseover="evil()">',
-    '<met-figure src="a.png"><img slot="met-fallback" src="a.png" alt="" loading="lazy" decoding="async"></met-figure>',
+    '<met-figure src="a.png"><img slot="met-fallback" src="a.png" alt="" loading="eager" decoding="async"></met-figure>',
     ['evil', 'onclick', 'onerror', 'onmouseover'],
 );
 
@@ -314,7 +314,7 @@ assertRenders(
 assertRenders(
     'a javascript: scheme in href is dropped entirely',
     '<wc figure src="a.png" href="javascript:alert(1)">',
-    '<met-figure src="a.png"><img slot="met-fallback" src="a.png" alt="" loading="lazy" decoding="async"></met-figure>',
+    '<met-figure src="a.png"><img slot="met-fallback" src="a.png" alt="" loading="eager" decoding="async"></met-figure>',
     ['javascript', 'href='],
 );
 
@@ -416,7 +416,7 @@ assertRenders(
 assertRenders(
     'a javascript: scheme in ANY srcset candidate drops the WHOLE srcset attribute',
     '<met figure src="a.png" srcset="a.png 1x, javascript:alert(1) 2x" caption="x">',
-    '<met-figure src="a.png" caption="x"><img slot="met-fallback" src="a.png" alt="x" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text>x</p></met-figure>',
+    '<met-figure src="a.png" caption="x"><img slot="met-fallback" src="a.png" alt="x" loading="eager" decoding="async"><p slot="met-fallback" data-met-fallback-text>x</p></met-figure>',
     ['javascript', 'srcset='],
 );
 
@@ -442,7 +442,7 @@ assertRenders(
     // whatever a misparse might have otherwise done with the fragments.
     'a data: URL mixed with an ordinary URL as srcset candidates still drops the WHOLE attribute safely',
     '<met figure src="a.png" srcset="a.png 1x, data:image/png;base64,AAAA 2x" caption="x">',
-    '<met-figure src="a.png" caption="x"><img slot="met-fallback" src="a.png" alt="x" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text>x</p></met-figure>',
+    '<met-figure src="a.png" caption="x"><img slot="met-fallback" src="a.png" alt="x" loading="eager" decoding="async"><p slot="met-fallback" data-met-fallback-text>x</p></met-figure>',
     ['srcset=', 'base64'],
 );
 
@@ -451,7 +451,7 @@ echo "\nsyntax/container.php nested FigureGrid composition\n";
 assertRenders(
     'a FigureGrid container opens a scope and nested Figures render inside it, in order',
     "<met figure-grid columns=\"3\">\n<met figure src=\"a.png\" title=\"A\">\n<met figure src=\"b.png\" title=\"B\">\n</met>",
-    '<met-figure-grid columns="3"><met-figure src="a.png" title="A"><img slot="met-fallback" src="a.png" alt="A" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text><strong>A</strong></p></met-figure><met-figure src="b.png" title="B"><img slot="met-fallback" src="b.png" alt="B" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text><strong>B</strong></p></met-figure></met-figure-grid>',
+    '<met-figure-grid columns="3"><met-figure src="a.png" title="A"><img slot="met-fallback" src="a.png" alt="A" loading="eager" decoding="async"><p slot="met-fallback" data-met-fallback-text><strong>A</strong></p></met-figure><met-figure src="b.png" title="B"><img slot="met-fallback" src="b.png" alt="B" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text><strong>B</strong></p></met-figure></met-figure-grid>',
 );
 
 assertRenders(
@@ -463,13 +463,13 @@ assertRenders(
     // caption text alone, malformed) leaf.
     'the word "images" inside a quoted caption does not falsely trigger the legacy-leaf discriminator',
     "<met figure-grid caption=\"the word images appears here\" columns=\"2\">\n<met figure src=\"a.png\">\n</met>",
-    '<met-figure-grid caption="the word images appears here" columns="2"><met-figure src="a.png"><img slot="met-fallback" src="a.png" alt="" loading="lazy" decoding="async"></met-figure></met-figure-grid>',
+    '<met-figure-grid caption="the word images appears here" columns="2"><met-figure src="a.png"><img slot="met-fallback" src="a.png" alt="" loading="eager" decoding="async"></met-figure></met-figure-grid>',
 );
 
 assertRenders(
     'a FigureGrid WITH a top-level images attribute is the legacy leaf/data form - complete at its own ">", never opens a container scope',
     '<met figure-grid images=\'[{"src":"a.png"}]\' columns="2">',
-    '<met-figure-grid images="[{&quot;src&quot;:&quot;a.png&quot;}]" columns="2"><img slot="met-fallback" src="a.png" alt="" loading="lazy" decoding="async"></met-figure-grid>',
+    '<met-figure-grid images="[{&quot;src&quot;:&quot;a.png&quot;}]" columns="2"><img slot="met-fallback" src="a.png" alt="" loading="eager" decoding="async"></met-figure-grid>',
     // If this had been mistaken for a container opener, the next
     // paragraph below would have been swallowed into it instead of
     // rendering as its own separate <p> - see the next assertion.
@@ -490,7 +490,7 @@ assertRenders(
     // FigureGrid's own closing </met> is reached.
     'a FigureGrid may nest inside another FigureGrid (self-nesting) - now legalized honestly through figure-grid.contract.ts\'s own allowedChildren (["figure", "figure-grid"]), not a universal PHP-side same-name bypass',
     "<met figure-grid columns=\"2\">\n<met figure-grid columns=\"1\">\n<met figure src=\"inner.png\">\n</met>\n<met figure src=\"outer.png\">\n</met>",
-    '<met-figure-grid columns="2"><met-figure-grid columns="1"><met-figure src="inner.png"><img slot="met-fallback" src="inner.png" alt="" loading="lazy" decoding="async"></met-figure></met-figure-grid><met-figure src="outer.png"><img slot="met-fallback" src="outer.png" alt="" loading="lazy" decoding="async"></met-figure></met-figure-grid>',
+    '<met-figure-grid columns="2"><met-figure-grid columns="1"><met-figure src="inner.png"><img slot="met-fallback" src="inner.png" alt="" loading="eager" decoding="async"></met-figure></met-figure-grid><met-figure src="outer.png"><img slot="met-fallback" src="outer.png" alt="" loading="lazy" decoding="async"></met-figure></met-figure-grid>',
 );
 
 echo "\nisChildAllowed() no longer universally legalizes same-name self-nesting for every components-kind component - only a component that genuinely declares itself in its own allowedChildren (FigureGrid, above) may self-nest\n";
@@ -524,7 +524,7 @@ assertRenders(
 assertRenders(
     'an unclosed FigureGrid container does not crash the parser - it simply runs to the end of its content',
     "<met figure-grid columns=\"2\">\n<met figure src=\"a.png\">",
-    '<met-figure-grid columns="2"><met-figure src="a.png"><img slot="met-fallback" src="a.png" alt="" loading="lazy" decoding="async"></met-figure>',
+    '<met-figure-grid columns="2"><met-figure src="a.png"><img slot="met-fallback" src="a.png" alt="" loading="eager" decoding="async"></met-figure>',
 );
 
 assertRenders(
@@ -554,7 +554,7 @@ assertRenders(
     // covered by "an unrelated stray closing </met> ..." below.
     'a `<met figure ...>` immediately followed by `</met>` compiles to a plain self-closed figure, not literal stray text',
     "<met figure src=\"a.png\">\n</met>",
-    '<met-figure src="a.png"><img slot="met-fallback" src="a.png" alt="" loading="lazy" decoding="async"></met-figure>',
+    '<met-figure src="a.png"><img slot="met-fallback" src="a.png" alt="" loading="eager" decoding="async"></met-figure>',
     ['&lt;/met&gt;'],
 );
 
@@ -576,7 +576,7 @@ echo "\nsyntax/figure-caption.php real DokuWiki/component content in figure capt
 assertRenders(
     'a figure with a real body-caption compiles the body into a real light-DOM child targeting the caption slot',
     "<met figure src=\"a.png\" title=\"Figure 1\">\nA caption with a citation.\n</met>",
-    '<met-figure src="a.png" title="Figure 1"><img slot="met-fallback" src="a.png" alt="Figure 1" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text><strong>Figure 1</strong></p><span slot="caption">A caption with a citation.</span></met-figure>',
+    '<met-figure src="a.png" title="Figure 1"><img slot="met-fallback" src="a.png" alt="Figure 1" loading="eager" decoding="async"><p slot="met-fallback" data-met-fallback-text><strong>Figure 1</strong></p><span slot="caption">A caption with a citation.</span></met-figure>',
 );
 
 assertRenders(
@@ -629,7 +629,7 @@ assertRenders(
     // unaffected, matched by syntax/leaf.php exactly as before.
     'a plain self-closing figure with no </met> anywhere renders exactly as before - zero behavior change',
     '<met figure src="a.png" caption="A plain caption">',
-    '<met-figure src="a.png" caption="A plain caption"><img slot="met-fallback" src="a.png" alt="A plain caption" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text>A plain caption</p></met-figure>',
+    '<met-figure src="a.png" caption="A plain caption"><img slot="met-fallback" src="a.png" alt="A plain caption" loading="eager" decoding="async"><p slot="met-fallback" data-met-fallback-text>A plain caption</p></met-figure>',
     ['slot="caption"'],
 );
 
@@ -644,13 +644,13 @@ assertRenders(
     // closing </met>.
     'a figure-grid with two plain nested figures is unaffected by the new body-caption mechanism (no regression)',
     "<met figure-grid columns=\"2\">\n<met figure src=\"a.png\" title=\"A\">\n<met figure src=\"b.png\" title=\"B\">\n</met>",
-    '<met-figure-grid columns="2"><met-figure src="a.png" title="A"><img slot="met-fallback" src="a.png" alt="A" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text><strong>A</strong></p></met-figure><met-figure src="b.png" title="B"><img slot="met-fallback" src="b.png" alt="B" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text><strong>B</strong></p></met-figure></met-figure-grid>',
+    '<met-figure-grid columns="2"><met-figure src="a.png" title="A"><img slot="met-fallback" src="a.png" alt="A" loading="eager" decoding="async"><p slot="met-fallback" data-met-fallback-text><strong>A</strong></p></met-figure><met-figure src="b.png" title="B"><img slot="met-fallback" src="b.png" alt="B" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text><strong>B</strong></p></met-figure></met-figure-grid>',
 );
 
 assertRenders(
     'a figure-grid nested before a standalone body-caption figure is unaffected either - the body-caption mechanism never spans a </met> that belongs to something else, and the standalone figure after it still gets its own real body-caption',
     "<met figure-grid columns=\"1\">\n<met figure src=\"a.png\">\n</met>\n\nA figure with a body:\n\n<met figure src=\"b.png\">\nA real body-caption here.\n</met>",
-    '<met-figure-grid columns="1"><met-figure src="a.png"><img slot="met-fallback" src="a.png" alt="" loading="lazy" decoding="async"></met-figure></met-figure-grid>',
+    '<met-figure-grid columns="1"><met-figure src="a.png"><img slot="met-fallback" src="a.png" alt="" loading="eager" decoding="async"></met-figure></met-figure-grid>',
 );
 assertRenders(
     'the standalone figure after that figure-grid still gets its own real body-caption, independently',
@@ -773,7 +773,7 @@ assertRenders(
     // sanitizeRichText()/DOMPurify ever runs).
     'a carousel-slide body compiles into the escaped caption attribute - no wiki-escaping lost, no stray paragraph wrap, and no live <strong> tag reaching the page (proves the atomic addSpecialPattern() match avoids DokuWiki auto-paragraph-wrapping AND that the captured body is compiled into an attribute, never emitted as live HTML)',
     "<met carousel-slide src=\"a.png\" title=\"T\">\nrich <strong>text</strong> body\n</met>",
-    '<met-carousel-slide src="a.png" title="T" caption="rich &lt;strong&gt;text&lt;/strong&gt; body"><img slot="met-fallback" src="a.png" alt="rich text body" loading="lazy" decoding="async"><div slot="met-fallback" data-met-fallback-text><h3>T</h3><p>rich text body</p></div></met-carousel-slide>',
+    '<met-carousel-slide src="a.png" title="T" caption="rich &lt;strong&gt;text&lt;/strong&gt; body"><img slot="met-fallback" src="a.png" alt="rich text body" loading="eager" decoding="async"><div slot="met-fallback" data-met-fallback-text><h3>T</h3><p>rich text body</p></div></met-carousel-slide>',
     // DokuWiki's own paragraph wrap is always "<p>" + newline; the
     // fallback text's plain-text <p> is expected.
     ["<p>\n", '<strong>'],
@@ -795,7 +795,7 @@ assertRenders(
 assertRenders(
     'a carousel-slide with no body content at all (attribute-only) still needs its own explicit </met> under the "rich" content grammar - the </met> is required even when it has nothing to capture',
     '<met carousel-slide src="a.png" title="T"></met>',
-    '<met-carousel-slide src="a.png" title="T"><img slot="met-fallback" src="a.png" alt="T" loading="lazy" decoding="async"><div slot="met-fallback" data-met-fallback-text><h3>T</h3></div></met-carousel-slide>',
+    '<met-carousel-slide src="a.png" title="T"><img slot="met-fallback" src="a.png" alt="T" loading="eager" decoding="async"><div slot="met-fallback" data-met-fallback-text><h3>T</h3></div></met-carousel-slide>',
 );
 
 assertRenders(
@@ -833,7 +833,7 @@ assertRenders(
     'Math renders inline within an ordinary paragraph, without forcing a paragraph break around itself',
     'The ideal gas law, <met math tex="pV=nRT">, relates pressure and volume.',
     '<p>
-The ideal gas law, <met-math tex="pV=nRT"></met-math>, relates pressure and volume.
+The ideal gas law, <met-math tex="pV=nRT"><span slot="met-fallback" data-met-fallback-text>pV=nRT</span></met-math>, relates pressure and volume.
 </p>',
 );
 
@@ -844,7 +844,7 @@ assertRenders(
     'Math with display="true" still parses as inline phrasing content, not a block',
     'Before. <met math tex="E=mc^2" display> After.',
     '<p>
-Before. <met-math tex="E=mc^2" display="true"></met-math> After.
+Before. <met-math tex="E=mc^2" display="true"><span slot="met-fallback" data-met-fallback-text>E=mc^2</span></met-math> After.
 </p>',
 );
 
@@ -861,7 +861,7 @@ echo "\nserver-rendered fallback images (fallbackImage)\n";
 assertHtml(
     'a figure carries its image as an unassigned fallback with the same src, srcset and sizes, its width cap and its intrinsic size',
     renderWiki('<met figure src="a.png" srcset="a-480.png 480w, a-960.png 960w" sizes="(max-width: 600px) 100vw, 600px" alt="Radar" intrinsic-width="960" intrinsic-height="540" width="640">'),
-    ['<img slot="met-fallback" src="a.png" srcset="a-480.png 480w, a-960.png 960w" sizes="(max-width: 600px) 100vw, 600px" alt="Radar" width="960" height="540" loading="lazy" decoding="async" style="max-inline-size:640px">'],
+    ['<img slot="met-fallback" src="a.png" srcset="a-480.png 480w, a-960.png 960w" sizes="(max-width: 600px) 100vw, 600px" alt="Radar" width="960" height="540" loading="eager" decoding="async" style="max-inline-size:640px">'],
     [],
     false,
 );
@@ -878,7 +878,7 @@ assertHtml(
 assertHtml(
     'unsafe URLs never reach a fallback: a javascript: src gives no image, an unsafe srcset is dropped from it',
     renderWiki('<met figure src="javascript:alert(1)"> <met figure src="c.png" srcset="javascript:x 1x">'),
-    ['<img slot="met-fallback" src="c.png" alt="" loading="lazy" decoding="async">'],
+    ['<img slot="met-fallback" src="c.png" alt="" loading="eager" decoding="async">'],
     ['javascript:', 'srcset'],
     false,
 );
@@ -886,7 +886,7 @@ assertHtml(
     'a legacy images grid gets one fallback per safe entry, a carousel slide and a card get their image',
     renderWiki("<met figure-grid images='[{\"src\":\"a.png\",\"alt\":\"A\"},{\"src\":\"javascript:x\"},{\"src\":\"b.png\",\"caption\":\"B\"}]'>\n\n<met carousel>\n<met carousel-slide src=\"s.png\" alt=\"S\"></met>\n</met>\n\n<met card-grid>\n<met card title=\"T\" image=\"i.png\" srcset=\"x.png 1x\">\n<met card-section label=\"L\">\nbody\n</met>\n</met>\n</met>"),
     [
-        '<img slot="met-fallback" src="a.png" alt="A" loading="lazy" decoding="async"><img slot="met-fallback" src="b.png" alt="B" loading="lazy" decoding="async"></met-figure-grid>',
+        '<img slot="met-fallback" src="a.png" alt="A" loading="eager" decoding="async"><img slot="met-fallback" src="b.png" alt="B" loading="lazy" decoding="async"></met-figure-grid>',
         '<met-carousel-slide src="s.png" alt="S"><img slot="met-fallback" src="s.png" alt="S" loading="lazy" decoding="async"></met-carousel-slide>',
         '<img slot="met-fallback" src="i.png" alt="T" loading="lazy" decoding="async"><div slot="met-fallback" data-met-fallback-text><h3>T</h3></div>',
     ],
@@ -902,7 +902,7 @@ assertHtml(
     'a card links its heading to its href, at its heading level, with its subtitle as text',
     renderWiki("<met card-grid>\n<met card title=\"Project <A> & B\" subtitle=\"2021 – 2024\" href=\"https://example.org/p?a=1&b=2\" heading-level=\"2\" image=\"i.png\" alt=\"Radar\">\n</met>\n</met>"),
     [
-        '<img slot="met-fallback" src="i.png" alt="Radar" loading="lazy" decoding="async"><div slot="met-fallback" data-met-fallback-text><h2><a href="https://example.org/p?a=1&amp;b=2">Project &lt;A&gt; &amp; B</a></h2><p>2021 – 2024</p></div>',
+        '<img slot="met-fallback" src="i.png" alt="Radar" loading="eager" decoding="async"><div slot="met-fallback" data-met-fallback-text><h2><a href="https://example.org/p?a=1&amp;b=2">Project &lt;A&gt; &amp; B</a></h2><p>2021 – 2024</p></div>',
     ],
     ['<A>'],
     false,
@@ -936,7 +936,7 @@ assertHtml(
     'a figure shows its title and caption as text (Figure.tsx\'s "Title: caption"), linked when it has an href; a body caption is not repeated; a badge caption uses a space',
     renderWiki("<met figure src=\"a.png\" title=\"Figure 1\" caption=\"Radar <b>loop</b>\" href=\"/radar\"> <met figure src=\"b.png\" alt=\"Only alt\" href=\"/b\"> <met figure src=\"c.png\" title=\"T\" caption-style=\"badge\" caption=\"C\"> <met figure src=\"d.png\" title=\"Fig\" href=\"/d\">Body caption.</met> <met figure src=\"e.png\" title=\"E\" href=\"/e\" lightbox> <met figure src=\"f.png\" title=\"F\" href=\"/f\" click-action=\"lightbox\"> <met figure src=\"g.png\" title=\"G\" href=\"/g\" lightbox=\"false\">"),
     [
-        '<img slot="met-fallback" src="a.png" alt="Radar loop" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text><strong><a href="/radar">Figure 1</a></strong>: Radar loop</p>',
+        '<img slot="met-fallback" src="a.png" alt="Radar loop" loading="eager" decoding="async"><p slot="met-fallback" data-met-fallback-text><strong><a href="/radar">Figure 1</a></strong>: Radar loop</p>',
         '<img slot="met-fallback" src="b.png" alt="Only alt" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text><a href="/b">Only alt</a></p>',
         // normHtml() drops the whitespace after a tag: "<strong>T</strong> C" (not ": C").
         '<p slot="met-fallback" data-met-fallback-text><strong>T</strong>C</p>',
@@ -971,7 +971,7 @@ assertHtml(
     "a figure showing this wiki's own media gets its intrinsic size (fetch.php and relative forms), an external or authored one does not",
     renderWiki('<met figure src="/lib/exe/fetch.php?media=wiki:dokuwiki-128.png"> <met figure src="https://example.org/lib/exe/fetch.php?media=wiki:dokuwiki-128.png"> <met figure src="/lib/exe/fetch.php?media=wiki:dokuwiki-128.png" intrinsic-width="10">'),
     [
-        '<met-figure src="/lib/exe/fetch.php?media=wiki:dokuwiki-128.png" intrinsic-width="128" intrinsic-height="128"><img slot="met-fallback" src="/lib/exe/fetch.php?media=wiki:dokuwiki-128.png" alt="" width="128" height="128" loading="lazy" decoding="async"></met-figure>',
+        '<met-figure src="/lib/exe/fetch.php?media=wiki:dokuwiki-128.png" intrinsic-width="128" intrinsic-height="128"><img slot="met-fallback" src="/lib/exe/fetch.php?media=wiki:dokuwiki-128.png" alt="" width="128" height="128" loading="eager" decoding="async"></met-figure>',
         '<met-figure src="https://example.org/lib/exe/fetch.php?media=wiki:dokuwiki-128.png"><img',
         '<met-figure src="/lib/exe/fetch.php?media=wiki:dokuwiki-128.png" intrinsic-width="10"><img',
     ],
@@ -1281,7 +1281,7 @@ assertRenders(
     '<p>
 Before the figure.
 </p>
-<met-figure src="a.png" title="Figure 1"><img slot="met-fallback" src="a.png" alt="Figure 1" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text><strong>Figure 1</strong></p></met-figure>
+<met-figure src="a.png" title="Figure 1"><img slot="met-fallback" src="a.png" alt="Figure 1" loading="eager" decoding="async"><p slot="met-fallback" data-met-fallback-text><strong>Figure 1</strong></p></met-figure>
 <p>
 After the figure.
 </p>',
@@ -1290,14 +1290,14 @@ After the figure.
 assertRenders(
     'a nested FigureGrid (a "components" container) composes correctly inside a flow panel (a "flow" container)',
     "<met tab id=\"a\" label=\"A\">\ntext before\n\n<met figure-grid columns=\"2\">\n<met figure src=\"a.png\">\n<met figure src=\"b.png\">\n</met>\n\ntext after\n</met>",
-    '<met-figure-grid columns="2"><met-figure src="a.png"><img slot="met-fallback" src="a.png" alt="" loading="lazy" decoding="async"></met-figure><met-figure src="b.png"><img slot="met-fallback" src="b.png" alt="" loading="lazy" decoding="async"></met-figure></met-figure-grid>',
+    '<met-figure-grid columns="2"><met-figure src="a.png"><img slot="met-fallback" src="a.png" alt="" loading="eager" decoding="async"></met-figure><met-figure src="b.png"><img slot="met-fallback" src="b.png" alt="" loading="lazy" decoding="async"></met-figure></met-figure-grid>',
 );
 
 assertRenders(
     'inline Math inside a flow panel renders correctly as phrasing content, without forcing its own paragraph break',
     'The ideal gas law, <met math tex="pV=nRT">, relates pressure and volume.',
     '<p>
-The ideal gas law, <met-math tex="pV=nRT"></met-math>, relates pressure and volume.
+The ideal gas law, <met-math tex="pV=nRT"><span slot="met-fallback" data-met-fallback-text>pV=nRT</span></met-math>, relates pressure and volume.
 </p>',
 );
 
@@ -1307,20 +1307,20 @@ assertRenders(
     'an inline citation renders as the canonical met-cite custom element without breaking its prose paragraph',
     'Published in ACP <met cite ref="ref-kotsche" mode="parenthetical" text="(Kötsche et al., 2026)">.',
     '<p>
-Published in ACP <met-cite ref="ref-kotsche" mode="parenthetical" text="(Kötsche et al., 2026)"></met-cite>.
+Published in ACP <met-cite ref="ref-kotsche" mode="parenthetical" text="(Kötsche et al., 2026)"><a slot="met-fallback" href="#ref-kotsche">(Kötsche et al., 2026)</a></met-cite>.
 </p>',
 );
 
 assertRenders(
     'an inline figure cross-reference renders as the canonical met-xref custom element',
     'See <met xref target="fig-turbulence" text="Fig. 2"> for the conceptual diagram.',
-    '<met-xref target="fig-turbulence" text="Fig. 2"></met-xref>',
+    '<met-xref target="fig-turbulence" text="Fig. 2"><a slot="met-fallback" href="#fig-turbulence">Fig. 2</a></met-xref>',
 );
 
 assertRenders(
     'a Figure stable id is preserved as a real native host id for cross-reference fragments',
     '<met figure id="fig-turbulence" src="a.png" title="Figure 2">',
-    '<met-figure id="fig-turbulence" src="a.png" title="Figure 2"><img slot="met-fallback" src="a.png" alt="Figure 2" loading="lazy" decoding="async"><p slot="met-fallback" data-met-fallback-text><strong>Figure 2</strong></p></met-figure>',
+    '<met-figure id="fig-turbulence" src="a.png" title="Figure 2"><img slot="met-fallback" src="a.png" alt="Figure 2" loading="eager" decoding="async"><p slot="met-fallback" data-met-fallback-text><strong>Figure 2</strong></p></met-figure>',
 );
 
 assertRenders(
@@ -1871,7 +1871,7 @@ assertRenderDirect(
     [
         ['name' => 'math', 'attrs' => 'tex="x^2"'],
     ],
-    '<met-math tex="x^2"></met-math>',
+    '<met-math tex="x^2"><span slot="met-fallback" data-met-fallback-text>x^2</span></met-math>',
 );
 
 assertRenderDirect(
@@ -2068,7 +2068,7 @@ assertHtml(
     [
         '<strong>bold</strong><em>italic</em><sub>2</sub><sup>3</sup><a href="https://example.com"',
         '>link</a></td>',
-        '$Q_{\mathrm{peak}}\;(\mathrm{m}^{3}\,\mathrm{s}^{-1})$ and<met-math tex="x^2"></met-math></td>',
+        '$Q_{\mathrm{peak}}\;(\mathrm{m}^{3}\,\mathrm{s}^{-1})$ and<met-math tex="x^2"><span slot="met-fallback" data-met-fallback-text>x^2</span></met-math></td>',
         'a &lt; b &amp; c',
     ],
 );
@@ -2085,8 +2085,8 @@ assertHtml(
         '<code>mono</code>',
         '<img src="',
         'alt="alt"',
-        '<met-cite ref="smith2020"></met-cite>',
-        '<met-xref target="fig1"></met-xref>',
+        '<met-cite ref="smith2020"><a slot="met-fallback" href="#smith2020">smith2020</a></met-cite>',
+        '<met-xref target="fig1"><a slot="met-fallback" href="#fig1">fig1</a></met-xref>',
     ],
     ['<p>', '<ul>'],
 );
@@ -2559,6 +2559,66 @@ if (array_keys($tags) === ['met-figure', 'met-math', 'met-tab', 'met-table', 'me
     echo '  FAIL  the page metadata records every custom element the page renders, and no native table parts: ' . json_encode($tags) . "\n";
 }
 
+echo "\nstructured data (JSON-LD) and first-image priority\n";
+$recordedOf = static function (string $wikitext): array {
+    $renderer = new Doku_Renderer_metadata();
+    $renderer->meta = [];
+    $renderer->persistent = [];
+    foreach (p_get_instructions($wikitext) as $instruction) {
+        call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
+    }
+    return $renderer->meta['plugin_metcomponents'] ?? [];
+};
+$recorded = $recordedOf(
+    "<met figure src=\"/wiki/media/radar.png\" title=\"Figure 1\" caption=\"Radar <b>loop</b>\" intrinsic-width=\"800\" intrinsic-height=\"400\">\n\n"
+    . "<met figure src=\"javascript:alert(1)\" caption=\"x\">\n\n"
+    . "<met bibliography>\n<met reference id=\"k\" authors=\"Kötsche, A.; Maahn, M.\" year=\"2026\" publication-title=\"Snow in turbulence\" container-title=\"ACP\" volume=\"26\" pages=\"1-2\" doi=\"https://doi.org/10.5194/acp-26-3277-2026\">\nBody.\n</met>\n<met reference id=\"n\">\nNo metadata at all.\n</met>\n</met>"
+);
+$jsonLd = metcomponents_component_manifest::structuredData(
+    $recorded,
+    'https://wiki.example/doku.php?id=p',
+    'CORSIPP',
+    'Snowfall in complex terrain.',
+    static fn(string $src): ?string => str_starts_with($src, '/') ? 'https://wiki.example' . $src : null,
+);
+$image = $jsonLd['image'][0] ?? [];
+$citation = $jsonLd['citation'][0] ?? [];
+$expectations = [
+    'a page with figures and references gets a schema.org WebPage' => ($jsonLd['@type'] ?? null) === 'WebPage' && ($jsonLd['name'] ?? null) === 'CORSIPP',
+    'a figure becomes an ImageObject with an absolute URL, plain-text caption and its size' => ($image['contentUrl'] ?? null) === 'https://wiki.example/wiki/media/radar.png' && ($image['caption'] ?? null) === 'Radar loop' && ($image['width'] ?? null) === 800,
+    'an unsafe image URL is never recorded' => count($jsonLd['image'] ?? []) === 1,
+    'a reference becomes a ScholarlyArticle with authors, year, journal volume and a normalized DOI' => ($citation['@type'] ?? null) === 'ScholarlyArticle'
+        && ($citation['author'][1]['name'] ?? null) === 'Maahn, M.'
+        && ($citation['datePublished'] ?? null) === '2026'
+        && ($citation['isPartOf']['isPartOf']['name'] ?? null) === 'ACP'
+        && ($citation['identifier']['value'] ?? null) === '10.5194/acp-26-3277-2026'
+        && ($citation['sameAs'] ?? null) === 'https://doi.org/10.5194/acp-26-3277-2026',
+    'a reference with no identifying metadata is left out' => count($jsonLd['citation'] ?? []) === 1,
+    'a page with neither gets no JSON-LD block at all' => metcomponents_component_manifest::structuredData([], 'u', 't', 'd', static fn($s) => $s) === null,
+    'the first fallback image is promoted to eager loading' => str_contains(
+        renderWiki("<met figure src=\"a.png\">\n\n<met figure src=\"b.png\">"),
+        '<img slot="met-fallback" src="a.png" alt="" loading="eager" decoding="async"></met-figure>',
+    ) && str_contains(
+        renderWiki("<met figure src=\"a.png\">\n\n<met figure src=\"b.png\">"),
+        '<img slot="met-fallback" src="b.png" alt="" loading="lazy" decoding="async">',
+    ),
+    'an authored priority on the first image is respected, and no later image is promoted instead' => str_contains(
+        renderWiki("<met figure src=\"a.png\" fetch-priority=\"low\">\n\n<met figure src=\"b.png\">"),
+        'src="a.png" alt="" fetchpriority="low" loading="lazy"',
+    ) && str_contains(
+        renderWiki("<met figure src=\"a.png\" fetch-priority=\"low\">\n\n<met figure src=\"b.png\">"),
+        'src="b.png" alt="" loading="lazy"',
+    ),
+];
+foreach ($expectations as $label => $ok) {
+    if ($ok) {
+        echo "  PASS  $label\n";
+    } else {
+        $failures++;
+        echo "  FAIL  $label\n";
+    }
+}
+
 $assetMapPath = DOKU_PLUGIN . 'metcomponents/dist/asset-map.json';
 $assetMapBackup = is_file($assetMapPath) ? file_get_contents($assetMapPath) : null;
 // The PHP CI job runs without a frontend build: give the loader a file to version.
@@ -2600,6 +2660,22 @@ try {
     } else {
         $failures++;
         echo "  FAIL  the loader URL is versioned by its content hash from the asset map: $script\n";
+    }
+    $ldScripts = array_values(array_filter($head['script'], static fn(array $s): bool => ($s['type'] ?? '') === 'application/ld+json'));
+    $ld = json_decode($ldScripts[0]['_data'] ?? 'null', true);
+    if (count($ldScripts) === 1 && ($ld['@type'] ?? null) === 'WebPage'
+        && str_ends_with((string) ($ld['image'][0]['contentUrl'] ?? ''), '/a.png')
+        && preg_match('#^https?://#', (string) ($ld['image'][0]['contentUrl'] ?? '')) === 1) {
+        echo "  PASS  a page view gets one JSON-LD block describing its figure with an absolute image URL\n";
+    } else {
+        $failures++;
+        echo '  FAIL  JSON-LD in the page head: ' . json_encode($ldScripts) . "\n";
+    }
+    if (!array_key_exists('defer', array_values(array_filter($head['script'], static fn(array $s): bool => ($s['type'] ?? '') === 'module'))[0] ?? [])) {
+        echo "  PASS  the module loader script carries no redundant defer attribute\n";
+    } else {
+        $failures++;
+        echo "  FAIL  the module loader script carries no redundant defer attribute\n";
     }
     $ACT = 'edit';
     $head = $injectAll();

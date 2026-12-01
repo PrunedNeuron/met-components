@@ -1064,6 +1064,45 @@ final class metcomponents_component_manifest
     }
 
     /**
+     * The readable text an inline scientific component carries in the
+     * page's HTML, for crawlers and readers without JavaScript instead of
+     * an empty element:
+     *
+     * - `<met-cite>`/`<met-xref>`: a real fragment link to its target,
+     *   labelled with its authored `text` or else the target id - exactly
+     *   the label fallback.css used to draw with `::before { content:
+     *   attr(...) }`, which search engines do not index. In the
+     *   `met-fallback` slot, so it is shown before the element upgrades
+     *   (it has no shadow root yet) and unassigned - hidden - once the
+     *   component renders its own link.
+     * - `<met-math>`: its TeX source, as hidden fallback text
+     *   (`data-met-fallback-text`, the same as a figure's caption: kept
+     *   out of the pre-upgrade layout, shown when JavaScript is off).
+     *
+     * The docs compiler (compile.ts leafFallback()) emits the same markup.
+     *
+     * @param array<string, string> $attrs
+     */
+    public static function inlineFallback(string $name, array $attrs): string
+    {
+        $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        if ($name === 'cite' || $name === 'xref') {
+            $target = self::trimHtmlSpace($attrs[$name === 'cite' ? 'ref' : 'target'] ?? '');
+            if ($target === '') {
+                return '';
+            }
+            $label = self::trimHtmlSpace($attrs['text'] ?? '');
+            return '<a slot="met-fallback" href="#' . $escape($target) . '">'
+                . $escape($label !== '' ? $label : $target) . '</a>';
+        }
+        if ($name === 'math') {
+            $tex = self::trimHtmlSpace($attrs['tex'] ?? '');
+            return $tex === '' ? '' : '<span slot="met-fallback" data-met-fallback-text>' . $escape($tex) . '</span>';
+        }
+        return '';
+    }
+
+    /**
      * Fills in `intrinsic-width`/`intrinsic-height` for a figure whose
      * `src` is an image in this wiki's own media library and which does
      * not author them, so both the fallback image and the upgraded
@@ -1146,6 +1185,190 @@ final class metcomponents_component_manifest
             return;
         }
         $renderer->meta['plugin_metcomponents']['tags'][self::outputTag($name)] = true;
+        if (isset($data['attrs']) && is_string($data['attrs'])) {
+            self::recordStructuredData($renderer, $name, self::parseAttrs($data['attrs']));
+        }
+    }
+
+    /**
+     * The page's first server-rendered fallback image loads eagerly when
+     * its author set no priority (see action.php prioritizeFirstImage()
+     * for why). Only ever the very first one: if that one has an authored
+     * `fetch-priority`, nothing else is promoted.
+     */
+    public static function prioritizeFirstImage(string $html): string
+    {
+        if (preg_match('/<img slot="met-fallback"[^>]*>/', $html, $match, PREG_OFFSET_CAPTURE) !== 1) {
+            return $html;
+        }
+        [$tag, $offset] = $match[0];
+        if (str_contains($tag, ' fetchpriority=') || !str_contains($tag, ' loading="lazy"')) {
+            return $html;
+        }
+        return substr_replace(
+            $html,
+            str_replace(' loading="lazy"', ' loading="eager"', $tag),
+            $offset,
+            strlen($tag),
+        );
+    }
+
+    /** Upper bound on recorded figures/references per page (structured data). */
+    private const STRUCTURED_DATA_LIMIT = 60;
+
+    /**
+     * Records what a page's figures and references say about themselves -
+     * image URL, title, caption, size; title, authors, year, journal, DOI -
+     * in the page metadata (`plugin_metcomponents` > `images`/`references`),
+     * next to `tags`. action.php turns it into one schema.org JSON-LD block
+     * in the page head (structuredData()), so search engines and AI
+     * assistants read figures as images with captions and references as
+     * scholarly citations, instead of only seeing custom-element
+     * attributes. Only the attribute data is used; nothing is rendered.
+     *
+     * @param array<string, string> $attrs
+     */
+    private static function recordStructuredData(Doku_Renderer_metadata $renderer, string $name, array $attrs): void
+    {
+        $meta = &$renderer->meta['plugin_metcomponents'];
+        $plain = static fn(string $key): string => self::plainText($attrs[$key] ?? '');
+        if ($name === 'figure') {
+            $src = self::trimHtmlSpace($attrs['src'] ?? '');
+            if ($src === '' || !self::isSafeUrl($src, false) || count($meta['images'] ?? []) >= self::STRUCTURED_DATA_LIMIT) {
+                return;
+            }
+            $image = ['src' => $src];
+            foreach (['title', 'caption', 'alt'] as $key) {
+                $value = $plain($key);
+                if ($value !== '') {
+                    $image[$key] = $value;
+                }
+            }
+            foreach (['intrinsic-width' => 'width', 'intrinsic-height' => 'height'] as $from => $to) {
+                $value = self::trimHtmlSpace($attrs[$from] ?? '');
+                if (preg_match('/^[1-9][0-9]{0,4}$/', $value) === 1) {
+                    $image[$to] = (int) $value;
+                }
+            }
+            $meta['images'][] = $image;
+            return;
+        }
+        if ($name === 'reference') {
+            if (count($meta['references'] ?? []) >= self::STRUCTURED_DATA_LIMIT) {
+                return;
+            }
+            $reference = [];
+            foreach (['publication-title', 'authors', 'year', 'container-title', 'volume', 'issue', 'pages', 'doi', 'url', 'type'] as $key) {
+                $value = $plain($key);
+                if ($value !== '') {
+                    $reference[$key] = $value;
+                }
+            }
+            // Only references that identify a work (a title, a DOI or a
+            // URL) are worth describing.
+            if (isset($reference['publication-title']) || isset($reference['doi']) || isset($reference['url'])) {
+                $meta['references'][] = $reference;
+            }
+        }
+    }
+
+    /**
+     * The schema.org JSON-LD for a page from its recorded structured data
+     * (recordStructuredData()): a WebPage whose `image`s are the figures
+     * (ImageObject: contentUrl, caption, name, size) and whose `citation`s
+     * are the references (ScholarlyArticle for journal articles,
+     * CreativeWork otherwise: name, author, datePublished, isPartOf,
+     * DOI as identifier and sameAs). `$absolute` turns a relative image
+     * URL into an absolute one. Returns null when there is nothing to
+     * describe, so pages without figures or references get no block.
+     *
+     * @param array<string, mixed> $recorded
+     * @param callable(string): ?string $absolute
+     * @return array<string, mixed>|null
+     */
+    public static function structuredData(array $recorded, string $pageUrl, string $title, string $description, callable $absolute): ?array
+    {
+        $images = [];
+        foreach (is_array($recorded['images'] ?? null) ? $recorded['images'] : [] as $image) {
+            $url = is_array($image) ? $absolute((string) ($image['src'] ?? '')) : null;
+            if ($url === null) {
+                continue;
+            }
+            $object = ['@type' => 'ImageObject', 'contentUrl' => $url, 'url' => $url];
+            if (isset($image['title'])) {
+                $object['name'] = $image['title'];
+            }
+            $caption = $image['caption'] ?? $image['alt'] ?? null;
+            if ($caption !== null) {
+                $object['caption'] = $caption;
+                $object['description'] = $caption;
+            }
+            foreach (['width', 'height'] as $key) {
+                if (isset($image[$key])) {
+                    $object[$key] = $image[$key];
+                }
+            }
+            $images[] = $object;
+        }
+
+        $citations = [];
+        foreach (is_array($recorded['references'] ?? null) ? $recorded['references'] : [] as $ref) {
+            if (!is_array($ref)) {
+                continue;
+            }
+            $type = strtolower((string) ($ref['type'] ?? ''));
+            $work = ['@type' => in_array($type, ['', 'article'], true) && isset($ref['container-title'])
+                ? 'ScholarlyArticle'
+                : 'CreativeWork'];
+            if (isset($ref['publication-title'])) {
+                $work['name'] = $ref['publication-title'];
+                $work['headline'] = $ref['publication-title'];
+            }
+            if (isset($ref['authors'])) {
+                $authors = array_values(array_filter(array_map('trim', explode(';', $ref['authors'])), 'strlen'));
+                $work['author'] = array_map(static fn(string $name): array => ['@type' => 'Person', 'name' => $name], $authors);
+            }
+            if (isset($ref['year']) && preg_match('/^\d{4}$/', $ref['year']) === 1) {
+                $work['datePublished'] = $ref['year'];
+            }
+            if (isset($ref['container-title'])) {
+                $periodical = ['@type' => 'Periodical', 'name' => $ref['container-title']];
+                $work['isPartOf'] = isset($ref['volume'])
+                    ? ['@type' => 'PublicationVolume', 'volumeNumber' => $ref['volume'], 'isPartOf' => $periodical]
+                    : $periodical;
+            }
+            if (isset($ref['pages'])) {
+                $work['pagination'] = $ref['pages'];
+            }
+            if (isset($ref['doi'])) {
+                $doi = preg_replace('#^(?:https?://(?:dx\.)?doi\.org/|doi:)#i', '', $ref['doi']) ?? $ref['doi'];
+                $work['identifier'] = ['@type' => 'PropertyValue', 'propertyID' => 'DOI', 'value' => $doi];
+                $work['sameAs'] = 'https://doi.org/' . $doi;
+            }
+            if (isset($ref['url']) && self::isSafeUrl($ref['url'], false)) {
+                $work['url'] = $ref['url'];
+            }
+            $citations[] = $work;
+        }
+
+        if ($images === [] && $citations === []) {
+            return null;
+        }
+        $page = ['@context' => 'https://schema.org', '@type' => 'WebPage', 'url' => $pageUrl];
+        if ($title !== '') {
+            $page['name'] = $title;
+        }
+        if ($description !== '') {
+            $page['description'] = $description;
+        }
+        if ($images !== []) {
+            $page['image'] = $images;
+            $page['primaryImageOfPage'] = $images[0];
+        }
+        if ($citations !== []) {
+            $page['citation'] = $citations;
+        }
+        return $page;
     }
 
     /** Strips HTML (ASCII) whitespace from both ends. */

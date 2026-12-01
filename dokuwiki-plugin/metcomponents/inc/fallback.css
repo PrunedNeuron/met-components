@@ -36,26 +36,34 @@ met-xref:not(:defined) {
   display: inline;
 }
 
+/* The plugin writes the label as a real fragment link inside the element
+   (component.php inlineFallback(): `<a slot="met-fallback" href="#...">`),
+   so it is in the page's HTML for search engines and works as a link
+   before the upgrade. It looks exactly like the generated label below,
+   which remains for markup without that link (older cached pages, hand-
+   written HTML). */
 met-cite:not(:defined)::before,
-met-xref:not(:defined)::before {
+met-xref:not(:defined)::before,
+met-cite:not(:defined) > a[slot="met-fallback"],
+met-xref:not(:defined) > a[slot="met-fallback"] {
   color: inherit;
   text-decoration: underline dotted var(--met-color-accent, currentColor);
   text-underline-offset: 4px;
 }
 
-met-cite:not(:defined)[text]::before {
+met-cite:not(:defined)[text]:not(:has(> a[slot="met-fallback"]))::before {
   content: attr(text);
 }
 
-met-cite:not(:defined):not([text])::before {
+met-cite:not(:defined):not([text]):not(:has(> a[slot="met-fallback"]))::before {
   content: attr(ref);
 }
 
-met-xref:not(:defined)[text]::before {
+met-xref:not(:defined)[text]:not(:has(> a[slot="met-fallback"]))::before {
   content: attr(text);
 }
 
-met-xref:not(:defined):not([text])::before {
+met-xref:not(:defined):not([text]):not(:has(> a[slot="met-fallback"]))::before {
   content: attr(target);
 }
 

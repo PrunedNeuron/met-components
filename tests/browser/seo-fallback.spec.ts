@@ -341,3 +341,51 @@ test("the no-JavaScript look has no axe violations", async ({ page }) => {
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });
+
+test.describe("inline citations and cross-references", () => {
+  // component.php inlineFallback(): the label is a real fragment link in
+  // the HTML, not CSS-generated text search engines cannot index.
+  const CITE =
+    '<p>Shown before <met-cite ref="ref-a" text="(Kötsche et al., 2026)"><a slot="met-fallback" href="#ref-a">(Kötsche et al., 2026)</a></met-cite>.</p>' +
+    '<met-bibliography><met-reference id="ref-a">Kötsche, A., 2026: Snow.</met-reference></met-bibliography>';
+
+  test("without JavaScript the label is one working link, never doubled by the CSS label", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    try {
+      await page.route("**/cite.html", (route: Route) =>
+        route.fulfill({ contentType: "text/html", body: pageHtml(CITE) }),
+      );
+      await page.goto("/cite.html");
+      const link = page.locator('met-cite > a[slot="met-fallback"]');
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute("href", "#ref-a");
+      const generated = await page
+        .locator("met-cite")
+        .evaluate((el) => getComputedStyle(el, "::before").content);
+      expect(["none", "normal"]).toContain(generated);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("once upgraded, the component's own link replaces the fallback link", async ({
+    page,
+  }) => {
+    await page.route("**/cite.html", (route: Route) =>
+      route.fulfill({ contentType: "text/html", body: pageHtml(CITE) }),
+    );
+    await page.goto("/cite.html");
+    await page.waitForFunction(() => {
+      const el = document.querySelector("met-cite");
+      return (
+        customElements.get("met-cite") && el?.shadowRoot?.querySelector("a")
+      );
+    });
+    await expect(
+      page.locator('met-cite > a[slot="met-fallback"]'),
+    ).toBeHidden();
+  });
+});
