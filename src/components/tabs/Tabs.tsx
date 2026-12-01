@@ -1228,6 +1228,12 @@ export function Tabs({
         // chevron's own RENDERING still stays correctly gated on
         // `showStartControl` above either way, so nothing is ever visibly
         // pointing nowhere.
+        //
+        // (Horizontal strips - and a vertical column collapsed into one -
+        // no longer turn these into padding at all: the chevrons float
+        // over the strip and a mask fades the content beneath them, see
+        // Tabs.css. Only the uncollapsed vertical column still reserves
+        // this clearance.)
         data-edge-start={edgeControlsEnabled ? "" : undefined}
         data-edge-end={showEndControl ? "" : undefined}
         // Presentation only (Tabs.css's edge mask): whether the start

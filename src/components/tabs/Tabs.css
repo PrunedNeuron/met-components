@@ -1089,46 +1089,26 @@
   transform: scaleX(-1);
 }
 
-/* Clearance so a floating chevron never sits on top of a tab's own
-   label - never reserved for a control that can never show
-   (`scroll-controls="never"`, a non-overflowing strip). Padding on the
-   SCROLLER itself (not the tablist) - it opens up genuinely blank,
-   scrollable space at that edge for the absolutely-positioned sibling
-   button to occupy, rather than shifting every tab's own layout.
+/* Horizontal strips reserve NO clearance for the chevrons. An earlier
+   version padded the scroller by the chevron size at each edge that
+   could ever show one - and, to stop tabs jumping sideways when that
+   padding toggled (see Tabs.tsx's `data-edge-start` comment), kept the
+   START padding permanently, which left a visible empty gap before the
+   first tab of every overflowing strip, even at rest with no "back"
+   chevron on screen. Instead the chevrons float over the strip and the
+   mask below fades the tab content out underneath whichever chevron is
+   currently shown (the familiar chip-row pattern). At rest the first tab
+   sits flush with the strip's start; nothing toggles geometry, so
+   nothing can jump; and at either end of the scroll range that end's
+   chevron is gone, so the first/last tab is always fully visible there.
+   Tabs.tsx's scroll-into-view still keeps an activated tab clear of a
+   chevron (`getEdgeInsets`), and the vertical column keeps its own
+   clearance (below), where its chevrons sit above/below the tabs.
 
-   The two attributes are deliberately NOT symmetric (see Tabs.tsx's own
-   comment on its `data-edge-start`/`data-edge-end` for the full, real
-   reasoning): `data-edge-end` tracks `showEndControl` (`canScrollEnd`)
-   directly, toggling off once genuinely scrolled to the end - safe,
-   since shrinking the scrollable range at the FAR edge only moves this
-   scroller's own `scrollWidth` ceiling, which `scrollLeft`'s own native
-   clamping already handles with no visible artifact. `data-edge-start`
-   tracks `edgeControlsEnabled` alone instead - present from the very
-   first overflowing render, not only once `canScrollStart` becomes
-   momentarily true - because reactively toggling space BEFORE the
-   scroll origin the same way is a confirmed, real bug: it changes what
-   a fixed `scrollLeft` value visually means, so content already
-   scrolled into place would visibly JUMP sideways the instant a user
-   scrolls even slightly away from the very start. The chevron BUTTON
-   itself still only renders once `showStartControl` is genuinely true
-   either way (Tabs.tsx's own JSX) - only this reserved clearance is
-   asymmetric, never the control's own visibility. */
-.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__scroller[data-edge-start] {
-  padding-inline-start: var(--met-tabs-edge-size);
-}
-.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__scroller[data-edge-end] {
-  padding-inline-end: var(--met-tabs-edge-size);
-}
-/* The clearance above is padding INSIDE the scroll area (see the comment
-   above for why it can't be outside it), so while the strip is scrolled
-   part-way, tabs still slide through it - underneath a floating chevron
-   that deliberately has no background of its own. A mask fades the
-   strip's content out across exactly that reserved clearance on each
+   The mask fades the content out across the chevron's footprint on each
    side that currently SHOWS a control (`data-scroll-start`/
-   `data-edge-end`), so a chevron never sits on top of half a tab label;
-   with no control on a side, that side's mask stops are 0 and nothing is
-   faded at all. Horizontal strips only -
-   the vertical column's chevrons sit above/below its tabs. */
+   `data-edge-end`); with no control on a side, that side's mask stops
+   are 0 and nothing is faded at all. */
 .met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__scroller {
   --met-tabs-mask-start: 0px;
   --met-tabs-mask-start-fade: 0px;
@@ -1277,13 +1257,46 @@
   .met-tabs__wrapper[data-orientation="vertical"]:dir(rtl) .met-tabs__edge svg {
     transform: scaleX(-1);
   }
+  /* Collapsed to a horizontal strip: the same no-clearance, masked
+     chevrons as a horizontal strip (see the "Horizontal strips reserve
+     NO clearance" rule above). */
+  .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__scroller {
+    --met-tabs-mask-start: 0px;
+    --met-tabs-mask-start-fade: 0px;
+    --met-tabs-mask-end: 0px;
+    --met-tabs-mask-end-fade: 0px;
+  }
   .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__scroller[data-edge-start] {
     padding-block-start: 0;
-    padding-inline-start: var(--met-tabs-edge-size);
   }
   .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__scroller[data-edge-end] {
     padding-block-end: 0;
-    padding-inline-end: var(--met-tabs-edge-size);
+    --met-tabs-mask-end: var(--met-tabs-edge-size);
+    --met-tabs-mask-end-fade: 8px;
+  }
+  .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__scroller[data-edge-start][data-scroll-start] {
+    --met-tabs-mask-start: var(--met-tabs-edge-size);
+    --met-tabs-mask-start-fade: 8px;
+  }
+  .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__scroller:is([data-scroll-start], [data-edge-end]) {
+    --met-tabs-mask: linear-gradient(
+      to right,
+      transparent var(--met-tabs-mask-start),
+      #000 calc(var(--met-tabs-mask-start) + var(--met-tabs-mask-start-fade)),
+      #000 calc(100% - var(--met-tabs-mask-end) - var(--met-tabs-mask-end-fade)),
+      transparent calc(100% - var(--met-tabs-mask-end))
+    );
+    -webkit-mask-image: var(--met-tabs-mask);
+    mask-image: var(--met-tabs-mask);
+  }
+  .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__scroller:is([data-scroll-start], [data-edge-end]):dir(rtl) {
+    --met-tabs-mask: linear-gradient(
+      to left,
+      transparent var(--met-tabs-mask-start),
+      #000 calc(var(--met-tabs-mask-start) + var(--met-tabs-mask-start-fade)),
+      #000 calc(100% - var(--met-tabs-mask-end) - var(--met-tabs-mask-end-fade)),
+      transparent calc(100% - var(--met-tabs-mask-end))
+    );
   }
   .met-tabs__wrapper[data-orientation="vertical"]
     .met-tabs__tablist[data-variant="underline"]
