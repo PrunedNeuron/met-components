@@ -1130,6 +1130,48 @@ final class metcomponents_component_manifest
     }
 
     /**
+     * The entry text of a `<met reference>` that has metadata but no
+     * authored body, written into the page's HTML so crawlers and readers
+     * without JavaScript see the entry rather than an empty list item (the
+     * upgraded component simply shows it as the entry's body). The order
+     * the wiki's hand-written entries use, mirrored exactly by the client
+     * (referenceMetadata.ts referenceFallbackParts()) and the docs
+     * compiler: "Authors, Year: Title, <i>Container</i>, Volume(Issue),
+     * Pages, https://doi.org/...". The link carries DokuWiki's own
+     * `urlextern` class, so it looks like every other external link on the
+     * site. Empty when there is nothing to show.
+     *
+     * @param array<string, string> $attrs
+     */
+    public static function referenceFallbackHtml(array $attrs): string
+    {
+        $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $clean = static fn(string $key): string => trim(preg_replace('/\s+/u', ' ', $attrs[$key] ?? '') ?? '');
+        $authors = implode(', ', array_values(array_filter(array_map('trim', explode(';', $clean('authors'))), 'strlen')));
+        $lead = implode(', ', array_filter([
+            $authors !== '' ? $authors : $clean('author-short'),
+            $clean('year') !== '' ? $clean('year') . $clean('year-suffix') : '',
+        ], 'strlen'));
+        $head = implode(': ', array_map($escape, array_filter([$lead, $clean('publication-title')], 'strlen')));
+        $volume = $clean('volume');
+        if ($volume !== '' && $clean('issue') !== '') {
+            $volume .= '(' . $clean('issue') . ')';
+        }
+        $details = implode(', ', array_filter([$volume, $clean('pages')], 'strlen'));
+        $doi = preg_replace('#^(?:doi:\s*|https?://(?:dx\.)?doi\.org/)#i', '', $clean('doi')) ?? '';
+        $href = $doi !== ''
+            ? 'https://doi.org/' . implode('/', array_map('rawurlencode', explode('/', $doi)))
+            : ($clean('url') !== '' && self::isSafeUrl($clean('url'), false) ? $clean('url') : '');
+        $parts = array_filter([
+            $head,
+            $clean('container-title') !== '' ? '<i>' . $escape($clean('container-title')) . '</i>' : '',
+            $escape($details),
+            $href !== '' ? '<a class="urlextern" href="' . $escape($href) . '">' . $escape($href) . '</a>' : '',
+        ], 'strlen');
+        return $parts === [] ? '' : '<p>' . implode(', ', $parts) . '</p>';
+    }
+
+    /**
      * Fills in `intrinsic-width`/`intrinsic-height` for a figure whose
      * `src` is an image in this wiki's own media library and which does
      * not author them, so both the fallback image and the upgraded
@@ -1497,7 +1539,18 @@ final class metcomponents_component_manifest
             }
             if (isset($ref['authors'])) {
                 $authors = array_values(array_filter(array_map('trim', explode(';', $ref['authors'])), 'strlen'));
-                $work['author'] = array_map(static fn(string $name): array => ['@type' => 'Person', 'name' => $name], $authors);
+                // "Surname, Initials" (the wiki's convention) also gives
+                // the structured family/given names search engines match
+                // authors by.
+                $work['author'] = array_map(static function (string $name): array {
+                    $person = ['@type' => 'Person', 'name' => $name];
+                    $parts = array_map('trim', explode(',', $name, 2));
+                    if (count($parts) === 2 && $parts[0] !== '' && $parts[1] !== '') {
+                        $person['familyName'] = $parts[0];
+                        $person['givenName'] = $parts[1];
+                    }
+                    return $person;
+                }, $authors);
             }
             if (isset($ref['year']) && preg_match('/^\d{4}$/', $ref['year']) === 1) {
                 $work['datePublished'] = $ref['year'];
@@ -1516,6 +1569,10 @@ final class metcomponents_component_manifest
             }
             if (isset($ref['pages'])) {
                 $work['pagination'] = $ref['pages'];
+                if (preg_match('/^\s*(\w+)\s*[-\x{2013}\x{2014}]+\s*(\w+)\s*$/u', $ref['pages'], $range) === 1) {
+                    $work['pageStart'] = $range[1];
+                    $work['pageEnd'] = $range[2];
+                }
             }
             if (isset($ref['doi'])) {
                 $doi = preg_replace('#^(?:https?://(?:dx\.)?doi\.org/|doi:)#i', '', $ref['doi']) ?? $ref['doi'];

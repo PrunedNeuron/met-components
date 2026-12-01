@@ -18,7 +18,6 @@ export const BIBLIOGRAPHY_VARIANTS = [
   "plain",
   "soft",
   "legacy",
-  "hanging",
   "cards",
 ] as const;
 export type BibliographyVariant = (typeof BIBLIOGRAPHY_VARIANTS)[number];
@@ -36,15 +35,10 @@ export const BIBLIOGRAPHY_MARKERS = [
 export type BibliographyMarker = (typeof BIBLIOGRAPHY_MARKERS)[number];
 export type ResolvedMarker = Exclude<BibliographyMarker, "auto">;
 
-export const BIBLIOGRAPHY_ACTIONS = [
-  "auto",
-  "always",
-  "hover",
-  "none",
-] as const;
+export const BIBLIOGRAPHY_ACTIONS = ["auto", "always", "none"] as const;
 export type BibliographyActions = (typeof BIBLIOGRAPHY_ACTIONS)[number];
 /** What a reference actually does with its actions row. */
-export type ResolvedActions = "show" | "hover" | "none";
+export type ResolvedActions = "show" | "none";
 
 export const CITATION_STYLES = [
   "author-year",
@@ -81,15 +75,12 @@ const isMarker = (value: unknown): value is BibliographyMarker =>
 const isCitationStyle = (value: unknown): value is CitationStyleSetting =>
   (CITATION_STYLES as readonly unknown[]).includes(value);
 
-/** List-like variants: no actions by default, bullets rather than numbers. */
-const LIST_LIKE = new Set<BibliographyVariant>(["legacy", "hanging"]);
-
 /**
  * The concrete marker for a bibliography. `auto` reproduces every
  * pre-existing look exactly: legacy keeps its disc bullets, plain/soft
  * keep their quiet numbers (or none with `numbered="false"`). New
  * combinations: a numeric citation style numbers its entries the way the
- * citations will read ([1] / 1), hanging and card lists stay unmarked.
+ * citations will read ([1] / 1).
  */
 export function resolveMarker(input: {
   marker?: string;
@@ -101,19 +92,17 @@ export function resolveMarker(input: {
   if (input.citationStyle === "numeric") return "bracket";
   if (input.citationStyle === "superscript") return "number";
   if (input.variant === "legacy") return "disc";
-  if (input.variant === "hanging") return "none";
   return input.numbered ? "number" : "none";
 }
 
-/** `auto` keeps list-like variants clean (as before) and shows actions elsewhere. */
+/** `auto` keeps the list-like `legacy` variant clean (as before) and shows actions elsewhere. */
 export function resolveActions(
   actions: string | undefined,
   variant: BibliographyVariant,
 ): ResolvedActions {
   if (actions === "none") return "none";
   if (actions === "always") return "show";
-  if (actions === "hover") return "hover";
-  return LIST_LIKE.has(variant) ? "none" : "show";
+  return variant === "legacy" ? "none" : "show";
 }
 
 /** `auto` dividers: the ruled plain/soft rows; none for list-like and card layouts. */
@@ -205,9 +194,7 @@ export function readReferenceSettings(host: HTMLElement): ReferenceSettings {
     variant,
     marker,
     actions:
-      actionsValue === "show" ||
-      actionsValue === "hover" ||
-      actionsValue === "none"
+      actionsValue === "show" || actionsValue === "none"
         ? actionsValue
         : resolveActions(actionsValue, variant),
     backlinks: data[BIBLIOGRAPHY_DATASET.backlinks] !== "false",

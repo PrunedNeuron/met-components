@@ -990,17 +990,23 @@ met-project-body[measure="reading"]
    bibliography exposes its list as ::part(list)). ---- */
 met-project-references {
   --met-project-references-indent: 1.5em;
-  --met-project-references-gap: 0.3em;
-  /* A nested <met-bibliography> takes its indent, gap and line height
-     from here too (its custom properties inherit into its shadow root),
-     and keeps this element's size instead of shrinking a second time -
-     so a plain list and a bibliography of the same entries look the same. */
+  /* The site's own list rhythm where it defines one (SPP2115:
+     `--list-item-gap`, `--list-line-height`, which its `.dokuwiki .page li`
+     rules apply to every plain list anyway), else these defaults. */
+  --met-project-references-gap: var(--list-item-gap, 0.3em);
+  --met-project-references-leading: var(--list-line-height, 1.55);
+  /* A nested legacy <met-bibliography> takes its list indent, gap and line
+     height from here too (custom properties inherit into its shadow root)
+     and keeps this element's size instead of shrinking a second time - so
+     a plain list and a bibliography of the same entries look the same.
+     The `-list-` handshake properties only feed the legacy (list) look:
+     plain, soft and cards keep their own spacing in here. */
   --met-bibliography-size-auto: 1em;
-  --met-bibliography-indent: var(--met-project-references-indent);
-  --met-bibliography-gap: var(--met-project-references-gap);
-  --met-bibliography-leading: 1.55;
+  --met-bibliography-list-indent: var(--met-project-references-indent);
+  --met-bibliography-list-gap: var(--met-project-references-gap);
+  --met-bibliography-list-leading: var(--met-project-references-leading);
   font-size: 0.92em;
-  line-height: 1.55;
+  line-height: var(--met-project-references-leading);
   text-align: start;
   text-wrap: pretty;
   -webkit-hyphens: manual;
@@ -1024,8 +1030,15 @@ met-project-references :is(ul, ol) {
    same), so the list's first and last lines line up with it too. */
 met-project-references :is(ul, ol) > li {
   margin-block: 0;
+  line-height: var(--met-project-references-leading);
 }
 met-project-references :is(ul, ol) > li + li {
+  margin-block-start: var(--met-project-references-gap);
+}
+/* An explicit `density` must beat a site's own list rules (SPP2115:
+   `.dokuwiki .page li + li`, two classes): the repeated attribute test
+   lifts this to (0,2,4) without `!important`. */
+met-project-references[density="comfortable"]:is([density]) :is(ul, ol) > li + li {
   margin-block-start: var(--met-project-references-gap);
 }
 met-project-references a {

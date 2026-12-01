@@ -14,7 +14,7 @@ describe("bibliography settings", () => {
     expect(resolveMarker({ ...base, variant: "plain", numbered: false })).toBe(
       "none",
     );
-    expect(resolveMarker({ ...base, variant: "hanging" })).toBe("none");
+    expect(resolveMarker({ ...base, variant: "cards" })).toBe("number");
   });
 
   it("numeric citation styles number their entries accordingly", () => {
@@ -49,7 +49,7 @@ describe("bibliography settings", () => {
     expect(resolveActions("auto", "legacy")).toBe("none");
     expect(resolveActions("auto", "plain")).toBe("show");
     expect(resolveActions("always", "legacy")).toBe("show");
-    expect(resolveActions("hover", "cards")).toBe("hover");
+    expect(resolveActions("auto", "cards")).toBe("show");
     expect(resolveDividers("auto", "plain")).toBe("solid");
     expect(resolveDividers("auto", "legacy")).toBe("none");
     expect(resolveDividers("dashed", "legacy")).toBe("dashed");

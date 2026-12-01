@@ -25,10 +25,21 @@ with numbering, DOI and BibTeX actions, backlinks to citations and citation
 previews - and pages can migrate one entry at a time, since each entry's own
 body is kept.
 
-Five looks share one API: `plain` (ruled rows with quiet numbers), `soft`
-(the same on a tinted section), `legacy` (an ordinary DokuWiki bullet
-list), `hanging` (the classic journal list) and `cards`. The bibliography
-also sets the page's citation style: author-year (the default) or numeric.
+Four looks share one API: `plain` (a minimal list: hairline rules, quiet
+numbers in a narrow gutter, quiet text actions), `soft` (the same inside
+one subtle panel), `cards` (one flat card per entry) and `legacy` (an
+ordinary DokuWiki bullet list - the site's own bullets, indent, gap and
+line height). The bibliography also sets the page's citation style:
+author-year (the default) or numeric.
+
+The section needs no `label`: it is named after the page heading directly
+above it (`== References ==`), or "References". It carries the
+`doc-bibliography` role, and every look adapts to the width it is given -
+a phone, a tab, a card column - through container queries.
+
+Without JavaScript, every variant reads as an ordinary list; with it, the
+pre-upgrade layout already matches the final one, so nothing shifts while
+the page loads.
 
 ### Typography
 
@@ -73,10 +84,6 @@ update.
 
 <Example of="bibliography/legacy-tuned" />
 
-### Hanging indent
-
-<Example of="bibliography/hanging" />
-
 ### Cards
 
 <Example of="bibliography/cards" />
@@ -107,13 +114,13 @@ applies underneath.
 ## Accessibility
 
 - With `heading-level`, the list gets a real heading of that level; with the
-  default `none`, give the list a heading in the page.
+  default `none`, the page's own heading above it names the section.
 - Numbered bibliographies are real ordered lists, so screen readers announce
   the same numbers sighted readers see; markers themselves are decorative.
 - Every action button names its entry ("Copy BibTeX for Frech et al., 2017"),
   and the citation backlink says how often the entry is cited.
-- `actions="hover"` only hides the actions where a pointer can hover; they
-  appear on keyboard focus and are always visible on touch screens.
+- Actions are at least 24px tall (32px on touch screens) and keep a visible
+  focus ring.
 
 ## Customization
 

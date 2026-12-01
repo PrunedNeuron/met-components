@@ -1,4 +1,4 @@
-import { type CSSProperties, useId, useLayoutEffect } from "react";
+import { type CSSProperties, useId, useLayoutEffect, useState } from "react";
 import {
   BIBLIOGRAPHY_DATASET,
   type BibliographyActions,
@@ -14,13 +14,16 @@ import { resolveSpacing } from "../../shared/cssLength";
 export type BibliographyProps = {
   /** Stable native HTML id for linking to the bibliography as a whole. */
   id?: string;
-  /** Accessible name of the section; also its visible heading when `headingLevel` is set. */
+  /**
+   * Accessible name of the section; also its visible heading when
+   * `headingLevel` is set. Optional: by default the name is the page
+   * heading directly above the bibliography, or "References".
+   */
   label?: string;
   /**
-   * `plain` - ruled rows with quiet numbers; `soft` - the same on a
-   * tinted section; `legacy` - an ordinary DokuWiki bullet list;
-   * `hanging` - the classic journal list with a hanging indent; `cards` -
-   * each entry on its own card.
+   * `plain` - a minimal list with hairline rules; `soft` - the same in one
+   * subtle panel; `legacy` - an ordinary DokuWiki bullet list; `cards` -
+   * each entry on its own flat card.
    */
   variant?: BibliographyVariant;
   /** How citations of these references read: author-year, [1], or superscript numbers. */
@@ -29,7 +32,7 @@ export type BibliographyProps = {
   marker?: BibliographyMarker;
   /** Quiet ordinal numbers for `marker="auto"` (plain, soft, cards). */
   numbered?: boolean;
-  /** DOI/copy/BibTeX/backlink actions: auto, always, on hover, or none. */
+  /** DOI/copy/BibTeX/backlink actions: auto, always, or none. */
   actions?: BibliographyActions;
   /** Shows citation count/backlink actions when citations exist. */
   backlinks?: boolean;
@@ -45,7 +48,7 @@ export type BibliographyProps = {
   padding?: string;
   /** Padding of the section itself: none/sm/md/lg, px number, or a CSS length. */
   inset?: string;
-  /** List indent (legacy) or hanging indent (hanging). */
+  /** List indent of the legacy variant. */
   indent?: string;
   /** Rules between entries. */
   dividers?: "auto" | "none" | "solid" | "dashed";
@@ -136,11 +139,33 @@ function spacingStyle(props: BibliographyProps): CSSProperties {
   return style as CSSProperties;
 }
 
+const HEADING = /^h[1-6]$/;
+
+/**
+ * The text of the heading that introduces `element` on the page: its
+ * previous sibling, or - when it opens its container (DokuWiki's
+ * `<div class="levelN">` section wrapper, a `<met project-references>`) -
+ * the container's previous sibling, a few levels up at most. Only an
+ * immediately preceding heading counts: anything else in between means
+ * the heading is not this bibliography's.
+ */
+function precedingHeadingText(element: Element): string | undefined {
+  let current: Element | null = element;
+  for (let depth = 0; current && depth < 4; depth += 1) {
+    const previous: Element | null = current.previousElementSibling;
+    if (previous) {
+      if (!HEADING.test(previous.localName)) return undefined;
+      return previous.textContent?.replace(/\s+/g, " ").trim() || undefined;
+    }
+    current = current.parentElement;
+  }
+  return undefined;
+}
+
 const VARIANTS = new Set<BibliographyVariant>([
   "plain",
   "soft",
   "legacy",
-  "hanging",
   "cards",
 ]);
 
@@ -172,6 +197,15 @@ export function Bibliography(
   // ===) directly above the component, so heading-level="none" (the
   // default) renders no internal visible heading for any variant. label
   // still names the section accessibly either way.
+  // Without a `label`, the section is named by the page heading right
+  // above it (a wiki page's own `== References ==`), read once at mount -
+  // copied as text, since an IDREF cannot point out of a shadow root.
+  const [pageHeading, setPageHeading] = useState<string | undefined>();
+  useLayoutEffect(() => {
+    if (label || !(host instanceof HTMLElement)) return;
+    setPageHeading(precedingHeadingText(host));
+  }, [host, label]);
+  const accessibleName = label || pageHeading || "References";
   const showHeading = Boolean(label) && headingLevel !== "none";
   const HeadingTag = showHeading
     ? (`h${headingLevel}` as "h2" | "h3" | "h4" | "h5" | "h6")
@@ -234,7 +268,8 @@ export function Bibliography(
       data-dividers={resolveDividers(dividers, variant)}
       data-columns={columns === "2" ? "2" : "1"}
       style={spacingStyle(props)}
-      aria-label={label && !labelledById ? label : undefined}
+      role="doc-bibliography"
+      aria-label={labelledById ? undefined : accessibleName}
       aria-labelledby={labelledById}
     >
       {showHeading && HeadingTag ? (

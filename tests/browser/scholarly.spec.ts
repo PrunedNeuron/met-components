@@ -492,9 +492,10 @@ test.describe("scholarly references without JavaScript", () => {
     await expect(legacyReference).toHaveCSS("padding-top", "0px");
     await expect(legacyReference).toHaveCSS("padding-bottom", "0px");
 
-    // The modern (non-legacy) default still gets its row separator/padding.
+    // The modern (non-legacy) default still gets its row padding (its
+    // hairline separators sit between entries only, never after the last).
     const modernReference = page.locator("#ref-2026-kotsche-2026");
-    await expect(modernReference).toHaveCSS("border-bottom-style", "solid");
+    await expect(modernReference).not.toHaveCSS("padding-top", "0px");
   });
 });
 

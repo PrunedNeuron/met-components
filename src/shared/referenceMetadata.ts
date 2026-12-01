@@ -458,7 +458,14 @@ export function referenceFallbackParts(
 /** A resolvable https://doi.org URL. Each path segment is percent-encoded,
  * so DOIs containing `#`, `?` or spaces stay one working link. */
 export function doiUrl(doi: string): string {
-  return `https://doi.org/${doi.split("/").map(encodeURIComponent).join("/")}`;
+  // RFC 3986 encoding, exactly PHP's rawurlencode() (the server writes the
+  // same URL - component.php referenceFallbackHtml()).
+  const encode = (segment: string) =>
+    encodeURIComponent(segment).replace(
+      /[!'()*]/g,
+      (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
+    );
+  return `https://doi.org/${doi.split("/").map(encode).join("/")}`;
 }
 
 export function formatReferenceFallback(metadata: ReferenceMetadata): string {

@@ -67,83 +67,141 @@ met-xref:not(:defined):not([text]):not(:has(> a[slot="met-fallback"]))::before {
   content: attr(target);
 }
 
-/* DokuWiki wraps a reference's authored text in a <p>, and template CSS
-   (bootstrap3: `p { margin: 0 0 10px }`) would add that paragraph margin
-   to every entry - a bibliography would read looser than an ordinary
-   list, and every row would get extra space at its bottom. Only the outer
-   edges are reset; space between two paragraphs of one entry stays. */
-met-reference > p:first-child {
+/* DokuWiki wraps a reference's authored text in a <p>, and site CSS styles
+   every paragraph: bootstrap3 `p { margin: 0 0 10px }`, the SPP2115 user
+   styles `.dokuwiki .page p { margin: 0 0 0.95em; font-size: 1rem;
+   line-height: 1.55 }`. In a reference that paragraph is just the entry's
+   text: it must take the list's own size and line height (an explicit
+   1rem made the reference size setting ineffective) and add no outer
+   margin (it made entries far looser than an ordinary list). Paragraph
+   rules like the site's carry two classes, so these selectors are raised
+   to (0,2,2) - `:is([id], :not([id]))` and `:nth-child(n)` match every
+   reference and paragraph and only add weight - which beats them without
+   `!important`, so an author can still override. */
+met-reference:is([id], :not([id])) > p:nth-child(n) {
+  margin-block: 0.5em 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+met-reference:is([id], :not([id])) > p:first-child {
   margin-block-start: 0;
 }
-met-reference > p:last-child {
+met-reference:is([id], :not([id])) > p:last-child {
   margin-block-end: 0;
 }
 
 /* Pre-upgrade metrics match the upgraded component's own (Bibliography.css
    / Reference.css), so nothing moves when the element upgrades - no
-   layout shift (CLS). Same custom properties, same per-variant defaults. */
+   layout shift (CLS). Same custom properties, same site-token fallbacks,
+   same per-variant defaults. */
 met-bibliography:not(:defined) {
-  margin-block: 2rem 0;
+  margin: 0;
+  container-type: inline-size;
 }
 
 met-bibliography:not(:defined) > met-reference {
   font-size: var(--met-bibliography-size, var(--met-bibliography-size-auto, 0.92em));
   line-height: var(--met-bibliography-leading, 1.55);
   overflow-wrap: anywhere;
-  scroll-margin-block-start: 6rem;
 }
 
 met-reference:not(:defined) {
-  padding: 0.9em 0.75em;
-  border-block-end: 1px solid rgba(0, 0, 0, 0.14);
+  padding: 0.85em 0;
   scroll-margin-block-start: 6rem;
 }
 
-/* plain/soft/cards with their default quiet numbers and actions: reserve
-   the marker column (1.5em + 0.7em gap) and the action row (0.55em gap +
-   a 24px-minimum button row) the upgraded entry adds. */
-met-bibliography:not(:defined):not([variant="legacy"], [variant="hanging"], [numbered="false"], [marker]) > met-reference {
-  padding-inline-start: calc(0.75em + 2.2em);
+/* plain/soft/cards: hairlines between entries (plain, soft), the marker
+   gutter (2em + 0.75em gap; 1.5em + 0.5em when narrow) and the action row
+   (0.3em + a 24px-minimum row of 0.82em text; 32px on touch) the upgraded
+   entry adds. */
+met-bibliography:not(:defined):not([variant="legacy"], [variant="cards"], [dividers="none"]) > met-reference:not(:last-child) {
+  border-block-end: 1px solid var(--color-border, rgba(0, 0, 0, 0.13));
 }
-met-bibliography:not(:defined):not([variant="legacy"], [variant="hanging"], [actions="none"], [actions="hover"]) > met-reference {
-  padding-block-end: calc(0.9em + 0.55em + max(24px, 1.72em));
+met-bibliography:not(:defined):not([variant="legacy"], [numbered="false"], [marker]) > met-reference {
+  padding-inline-start: 2.75em;
+}
+@container (max-width: 30rem) {
+  met-bibliography:not(:defined):not([variant="legacy"], [numbered="false"], [marker]) > met-reference {
+    padding-inline-start: 2em;
+  }
+}
+met-bibliography:not(:defined):not([variant="legacy"], [actions="none"]) > met-reference {
+  padding-block-end: calc(0.85em + 0.3em + max(24px, 1.64em));
+}
+@media (pointer: coarse) {
+  met-bibliography:not(:defined):not([variant="legacy"], [actions="none"]) > met-reference {
+    padding-block-end: calc(0.85em + 0.3em + max(32px, 1.64em));
+  }
+}
+
+met-bibliography:not(:defined)[variant="soft"] {
+  padding: 0.25em 1.1em;
+  border: 1px solid var(--color-border, rgba(0, 0, 0, 0.13));
+  border-radius: 12px;
+  background: var(--color-surface-subtle, rgba(0, 0, 0, 0.03));
 }
 
 met-bibliography:not(:defined)[variant="cards"] > met-reference {
   padding-inline-end: 1em;
-  border: 1px solid rgba(0, 0, 0, 0.14);
-  border-radius: 6px;
+  border: 1px solid var(--color-border, rgba(0, 0, 0, 0.13));
+  border-radius: 12px;
+  background: var(--met-color-surface-elevated, #fff);
+}
+met-bibliography:not(:defined)[variant="cards"]:is([numbered="false"], [marker]) > met-reference {
+  padding-inline-start: 1em;
+}
+met-bibliography:not(:defined)[variant="cards"]:not([numbered="false"], [marker]) > met-reference {
+  padding-inline-start: calc(1em + 2.75em);
+}
+@container (max-width: 30rem) {
+  met-bibliography:not(:defined)[variant="cards"]:not([numbered="false"], [marker]) > met-reference {
+    padding-inline-start: calc(1em + 2em);
+  }
 }
 met-bibliography:not(:defined)[variant="cards"] > met-reference + met-reference {
-  margin-block-start: var(--met-bibliography-gap, 0.75em);
+  margin-block-start: var(--met-bibliography-gap, 0.625em);
 }
 
-/* variant="legacy" pre-upgrade: an ordinary list item, exactly as the
-   upgraded variant draws it - same indent, marker, gap and line height. */
-met-bibliography:not(:defined)[variant="legacy"] {
-  margin-block: 0;
-}
-
+/* variant="legacy": an ordinary list item, exactly as the site draws one
+   and as the upgraded variant does - its indent, bullet, gap (the site's
+   `--list-item-gap`) and line height (`--list-line-height`, else the
+   page's own: an invalid `var()` leaves line-height inheriting). */
 met-bibliography:not(:defined)[variant="legacy"] > met-reference {
   display: list-item;
   list-style-type: disc;
   list-style-position: outside;
-  margin-inline-start: var(--met-bibliography-indent, 40px);
+  margin-inline-start: var(--met-bibliography-indent, var(--met-bibliography-list-indent, 40px));
   padding: 0;
-  border-block-end: none;
-  line-height: var(--met-bibliography-leading, inherit);
+  line-height: var(--met-bibliography-leading, var(--met-bibliography-list-leading, var(--list-line-height)));
 }
-
-met-bibliography:not(:defined)[variant="hanging"] > met-reference {
-  padding: 0 0 0 var(--met-bibliography-indent, 2em);
-  text-indent: calc(-1 * var(--met-bibliography-indent, 2em));
-  border-block-end: none;
+/* Its markers, as the upgraded list draws them (the upgraded "[1]" and
+   "-" markers sit outside the text, like these, so nothing moves). */
+met-bibliography:not(:defined)[variant="legacy"]:is([marker="number"], [marker="bracket"], [citation-style="numeric"], [citation-style="superscript"]) {
+  counter-reset: list-item;
 }
-met-bibliography:not(:defined)[variant="hanging"] > met-reference + met-reference {
-  margin-block-start: var(--met-bibliography-gap, 0.6em);
+met-bibliography:not(:defined)[variant="legacy"]:is([marker="number"], [marker="bracket"], [citation-style="numeric"], [citation-style="superscript"]) > met-reference {
+  list-style-type: decimal;
+}
+met-bibliography:not(:defined)[variant="legacy"][marker="circle"] > met-reference {
+  list-style-type: circle;
+}
+met-bibliography:not(:defined)[variant="legacy"][marker="square"] > met-reference {
+  list-style-type: square;
+}
+met-bibliography:not(:defined)[variant="legacy"]:is([marker="none"], [marker="dash"]) > met-reference {
+  list-style-type: none;
+}
+/* actions="always" adds the action row to legacy entries too. */
+met-bibliography:not(:defined)[variant="legacy"][actions="always"] > met-reference {
+  padding-block-end: calc(0.3em + max(24px, 1.64em));
+}
+@media (pointer: coarse) {
+  met-bibliography:not(:defined)[variant="legacy"][actions="always"] > met-reference {
+    padding-block-end: calc(0.3em + max(32px, 1.64em));
+  }
 }
 met-bibliography:not(:defined)[variant="legacy"] > met-reference + met-reference {
-  margin-block-start: var(--met-bibliography-gap, 0px);
+  margin-block-start: var(--met-bibliography-gap, var(--met-bibliography-list-gap, var(--list-item-gap, 0px)));
 }
 
 met-figure[data-met-target-highlight],

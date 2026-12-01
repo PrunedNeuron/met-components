@@ -1,16 +1,33 @@
+/*
+ * Colours and rhythm read, in order: this component's public
+ * `--met-bibliography-*` properties (set by its props, or by page CSS),
+ * then the site's own design tokens where a site defines them
+ * (`--color-border`, `--color-surface-subtle`, `--list-item-gap`,
+ * `--list-line-height` - the names the SPP2115/RealPEP user styles use),
+ * then neutral built-in defaults. So a bibliography follows the site it
+ * is on without either side having to know about the other.
+ */
 :host {
   display: block;
+  /* Its own width drives the responsive tiers (cqi units, container
+     queries) - in a tab, a card, a sidebar or a full page alike. */
+  container-type: inline-size;
   color: inherit;
   font: inherit;
-  --met-bibliography-border: color-mix(in srgb, var(--met-color-text) 14%, transparent);
+  --met-bibliography-border: var(
+    --color-border,
+    color-mix(in srgb, var(--met-color-text) 13%, transparent)
+  );
   --met-bibliography-muted: var(--met-color-text-muted);
-  --met-bibliography-soft: color-mix(in srgb, var(--met-color-accent) 3%, transparent);
+  --met-bibliography-soft: var(
+    --color-surface-subtle,
+    color-mix(in srgb, var(--met-color-text) 3%, transparent)
+  );
 }
 
 /*
  * Every spacing knob is a custom property with a per-variant default:
- * `--met-bibliography-*` (public - set by the matching prop on this
- * section, or by page CSS on the host) falls back to `--_*` (private, the
+ * `--met-bibliography-*` (public) falls back to `--_*` (private, the
  * variant's own default). Custom properties inherit through the flat
  * tree, so the slotted <met-reference> entries read the same values
  * inside their own shadow roots without any JavaScript.
@@ -20,68 +37,59 @@
   --_inset: 0px;
   --_indent: 0px;
   --_leading: 1.55;
-  --_padding: 0.9em 0.75em;
+  --_padding: 0.85em 0;
   --met-bibliography-entry-padding: var(--met-bibliography-padding, var(--_padding));
-  margin-block: 2rem 0;
+  margin: 0;
   padding: var(--met-bibliography-inset, var(--_inset));
   color: inherit;
   font: inherit;
 }
 
 .met-bibliography[data-density="comfortable"] {
-  --_padding: 1.15em 0.75em;
+  --_padding: 1.1em 0;
 }
 
+/* One quiet panel holding the whole list: a hairline border, a faint
+   surface, entries separated by inset hairlines. */
 .met-bibliography[data-variant="soft"] {
-  --_inset: 0.75em;
+  --_inset: 0.25em 1.1em;
+  border: 1px solid var(--met-bibliography-border);
   border-radius: var(--met-radius-lg);
   background: var(--met-bibliography-soft);
 }
 
-/* An ordinary DokuWiki bullet list: no margin of its own (the page's own
-   `=== References ===` heading above it already provides that spacing),
-   the page's own line height, the user-agent list indent (40px - what
-   a plain `<ul>` on the wiki gets), no row padding. Inside
-   <met-project-references> the wrapper sets the indent/gap for both a
-   plain list and this, so they stay identical there too. */
+/* An ordinary list, exactly as the site draws one: the site's own list
+   rhythm where it defines it (`li + li { margin-top: var(--list-item-gap) }`,
+   `line-height: var(--list-line-height)`), otherwise the browser's - no
+   gap and the page's own line height. The user-agent list indent (40px)
+   is what a plain DokuWiki `<ul>` gets. Inside <met-project-references>
+   the wrapper sets indent and gap for its plain lists and for this alike. */
 .met-bibliography[data-variant="legacy"] {
-  --_indent: 40px;
-  /* `initial` makes this the guaranteed-invalid value, so the list's
+  --_gap: var(--met-bibliography-list-gap, var(--list-item-gap, 0px));
+  --_indent: var(--met-bibliography-list-indent, 40px);
+  /* Guaranteed-invalid when the site has no list token, so the list's
      `line-height: var(..., var(--_leading))` falls back to inheriting the
      page's own line height - exactly what a plain <ul> does. */
-  --_leading: initial;
+  --_leading: var(--met-bibliography-list-leading, var(--list-line-height));
   --_padding: 0px;
-  margin-block: 0;
 }
 
 .met-bibliography[data-variant="legacy"][data-density="comfortable"] {
   --_gap: 0.5em;
 }
 
-/* The classic journal reference list (AMS, Copernicus, APA): unmarked
-   entries, wrapped lines indented under the first. */
-.met-bibliography[data-variant="hanging"] {
-  --_gap: 0.6em;
-  --_indent: 2em;
-  --_padding: 0px;
-}
-
-.met-bibliography[data-variant="hanging"][data-density="comfortable"] {
-  --_gap: 1em;
-}
-
 .met-bibliography[data-variant="cards"] {
-  --_gap: 0.75em;
+  --_gap: 0.625em;
   --_padding: 0.9em 1em;
 }
 
 .met-bibliography[data-variant="cards"][data-density="comfortable"] {
-  --_gap: 1em;
-  --_padding: 1.15em 1.25em;
+  --_gap: 0.875em;
+  --_padding: 1.1em 1.25em;
 }
 
 .met-bibliography__heading {
-  margin: 0 0 0.75rem;
+  margin: 0 0 0.75em;
   color: inherit;
   font: inherit;
   font-weight: 650;
@@ -115,7 +123,6 @@
   gap: var(--met-bibliography-gap, var(--_gap));
   margin: 0;
   padding: 0;
-  padding-inline-start: 0;
   list-style: none;
   font-size: var(--met-bibliography-size, var(--met-bibliography-size-auto, 0.92em));
   line-height: var(--met-bibliography-leading, var(--_leading));
@@ -128,16 +135,13 @@
   padding-inline-start: var(--met-bibliography-indent, var(--_indent));
 }
 
-.met-bibliography[data-dividers="solid"] .met-bibliography__list {
-  border-block-start: 1px solid var(--met-bibliography-border);
-}
-.met-bibliography[data-dividers="dashed"] .met-bibliography__list {
-  border-block-start: 1px dashed var(--met-bibliography-border);
-}
-.met-bibliography[data-dividers="solid"] ::slotted(met-reference) {
+/* Hairlines between entries only - never above the first or below the
+   last, so the list sits cleanly under its heading and before the next
+   section. */
+.met-bibliography[data-dividers="solid"] ::slotted(met-reference:not(:last-child)) {
   border-block-end: 1px solid var(--met-bibliography-border);
 }
-.met-bibliography[data-dividers="dashed"] ::slotted(met-reference) {
+.met-bibliography[data-dividers="dashed"] ::slotted(met-reference:not(:last-child)) {
   border-block-end: 1px dashed var(--met-bibliography-border);
 }
 
@@ -162,10 +166,17 @@
   }
 }
 
+@media (forced-colors: active) {
+  .met-bibliography[data-variant="soft"] {
+    border-color: CanvasText;
+  }
+}
+
 @media print {
   .met-bibliography,
   .met-bibliography[data-variant="soft"] {
     padding: 0;
+    border: 0;
     background: transparent;
   }
 }

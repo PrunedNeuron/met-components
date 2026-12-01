@@ -1,13 +1,20 @@
 :host {
   display: block;
+  /* Its own width drives the narrow tier below - the same for a full-width
+     page, a tab, a card or a phone. */
+  container-type: inline-size;
   color: inherit;
   font: inherit;
   scroll-margin-block-start: 6rem;
   --met-reference-accent: var(--met-color-accent);
   --met-reference-muted: var(--met-color-text-muted);
-  --met-reference-border: color-mix(in srgb, var(--met-color-text) 15%, transparent);
-  --met-reference-hover: color-mix(in srgb, var(--met-reference-accent) 4%, transparent);
-  --met-reference-highlight: color-mix(in srgb, var(--met-reference-accent) 13%, transparent);
+  --met-reference-border: var(
+    --met-bibliography-border,
+    color-mix(in srgb, var(--met-color-text) 13%, transparent)
+  );
+  --met-reference-hover: color-mix(in srgb, var(--met-reference-accent) 6%, transparent);
+  --met-reference-highlight: color-mix(in srgb, var(--met-reference-accent) 10%, transparent);
+  --met-reference-gutter: 2em;
 }
 
 /* Spacing comes from the owning bibliography's custom properties
@@ -15,36 +22,32 @@
    tree; the fallbacks are the standalone look. */
 .met-reference {
   display: block;
-  padding: var(--met-bibliography-entry-padding, 0.9em 0.75em);
+  padding: var(--met-bibliography-entry-padding, 0.85em 0);
   border-radius: var(--met-radius-sm);
-  transition: background-color var(--met-duration-fast) var(--met-easing-standard),
-    border-color var(--met-duration-fast) var(--met-easing-standard);
+  transition:
+    background-color var(--met-duration-fast) var(--met-easing-standard),
+    border-color var(--met-duration-fast) var(--met-easing-standard),
+    box-shadow var(--met-duration-fast) var(--met-easing-standard);
 }
 
-/* A marker column (numbers, brackets or bullets) for the grid variants. */
+/* A narrow marker gutter (numbers, [n] or bullets) for the non-list
+   variants: the text keeps one clean left edge. */
 .met-reference[data-has-marker="true"] {
   display: grid;
-  grid-template-columns: minmax(1.5em, auto) minmax(0, 1fr);
-  column-gap: 0.7em;
+  grid-template-columns: var(--met-reference-gutter) minmax(0, 1fr);
+  column-gap: 0.75em;
+}
+.met-reference[data-marker="bracket"] {
+  --met-reference-gutter: 2.4em;
 }
 
-.met-reference[data-variant="soft"] {
-  background: var(--met-reference-hover);
-}
-@media (hover: hover) {
-  .met-reference:is([data-variant="plain"], [data-variant="soft"]):hover {
-    background: var(--met-reference-hover);
-  }
-}
-
-/* An ordinary DokuWiki list item: the native list marker (so bullets are
-   pixel-identical to a plain <ul> on the same page), no card, no row
-   surface, inherited typography. Numbered/bracket/dash markers use a
-   string marker set inline by Reference.tsx. */
+/* An ordinary list item: the native list marker, so bullets are
+   pixel-identical to a plain <ul> on the same page; inherited typography,
+   no surface. Numbered/bracket/dash markers use a string marker set
+   inline by Reference.tsx. */
 .met-reference[data-variant="legacy"] {
   display: list-item;
   list-style-position: outside;
-  margin-inline-start: 0;
   border-radius: 0;
 }
 .met-reference[data-variant="legacy"][data-marker="disc"] {
@@ -64,40 +67,42 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Journal style: wrapped lines indented under the first. With a marker
-   the marker column already aligns the text, so no hanging indent. */
-.met-reference[data-variant="hanging"][data-has-marker="false"]
-  .met-reference__content {
-  padding-inline-start: var(--met-bibliography-indent, 2em);
-  text-indent: calc(-1 * var(--met-bibliography-indent, 2em));
-}
-/* The indent belongs to the entry text, not to the action row under it. */
-.met-reference[data-variant="hanging"] .met-reference__actions {
-  text-indent: 0;
-}
-
+/* One flat card per entry: a hairline border at rest; a slightly stronger
+   border and a soft, low shadow while pointed at or focused within. */
 .met-reference[data-variant="cards"] {
   border: 1px solid var(--met-reference-border);
-  border-radius: var(--met-radius-md);
+  border-radius: var(--met-radius-lg);
   background: var(--met-color-surface-elevated);
+}
+.met-reference[data-variant="cards"]:focus-within {
+  border-color: color-mix(in srgb, var(--met-reference-accent) 30%, var(--met-reference-border));
 }
 @media (hover: hover) {
   .met-reference[data-variant="cards"]:hover {
-    border-color: color-mix(in srgb, var(--met-reference-accent) 35%, var(--met-reference-border));
+    border-color: color-mix(in srgb, var(--met-color-text) 22%, transparent);
+    box-shadow:
+      0 1px 2px rgba(16, 24, 40, 0.04),
+      0 6px 16px -6px rgba(16, 24, 40, 0.1);
   }
 }
 
-.met-reference__number {
-  min-width: 1.5em;
-  padding-top: 0.1em;
-  color: var(--met-bibliography-marker-color, color-mix(in srgb, var(--met-reference-muted) 78%, transparent));
-  font-size: 0.85em;
+.met-reference__marker {
+  padding-block-start: 0.12em;
+  color: var(--met-bibliography-marker-color, var(--met-reference-muted));
+  font-size: 0.82em;
   font-variant-numeric: tabular-nums;
+  line-height: inherit;
   text-align: end;
+  user-select: none;
 }
-.met-reference[data-marker="bracket"] .met-reference__number {
+.met-reference[data-marker="bracket"] .met-reference__marker {
+  padding-block-start: 0;
   font-size: 1em;
-  padding-top: 0;
+}
+.met-reference:is([data-marker="disc"], [data-marker="circle"], [data-marker="square"], [data-marker="dash"])
+  .met-reference__marker {
+  padding-block-start: 0;
+  font-size: 1em;
 }
 
 .met-reference__main {
@@ -113,102 +118,121 @@
 .met-reference__link {
   color: inherit;
   text-decoration-thickness: 1px;
-  text-underline-offset: 2px;
+  text-underline-offset: 0.18em;
 }
 
-/* Sized in em, not rem: a site whose root font size is not 16px (the
-   bootstrap3 template sets `html { font-size: 10px }`) used to get ~8px
-   action labels and sub-24px tap targets. */
+/* Quiet text actions under the entry, not boxed buttons: muted, small,
+   the accent and a faint wash only on hover or focus. Sized in em (a
+   10px-root template used to shrink rem-sized labels to ~8px), never
+   below a 24px target (WCAG 2.2). The row starts flush with the text:
+   the first action's padding is pulled back by the same amount. */
 .met-reference__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.35em;
-  margin-top: 0.55em;
+  gap: 0 0.15em;
+  margin-block-start: 0.3em;
+  margin-inline-start: -0.45em;
   font-size: 0.82em;
-}
-
-/* actions="hover": a compact overlay in the entry's corner, revealed on
-   hover or keyboard focus - so it reserves no empty row and shifts nothing.
-   Only where a pointer can hover; touch screens keep the actions in the
-   normal flow, always visible. `visibility` (not display) keeps them
-   reachable by Tab: focusing one reveals the whole row. */
-@media (hover: hover) {
-  .met-reference[data-actions="hover"] {
-    position: relative;
-  }
-  .met-reference[data-actions="hover"] .met-reference__actions {
-    position: absolute;
-    inset-block-start: 0.35em;
-    inset-inline-end: 0.35em;
-    margin: 0;
-    padding: 0.25em;
-    border-radius: var(--met-radius-md);
-    background: var(--met-color-surface-elevated);
-    box-shadow: 0 2px 10px rgba(16, 24, 40, 0.12);
-    opacity: 0;
-    transition: opacity var(--met-duration-fast) var(--met-easing-standard);
-  }
-  .met-reference[data-actions="hover"]:is(:hover, :focus-within)
-    .met-reference__actions {
-    opacity: 1;
-  }
-  .met-reference[data-actions="hover"] .met-reference__status:empty {
-    display: none;
-  }
+  line-height: 1.2;
 }
 
 .met-reference__action {
   display: inline-flex;
   align-items: center;
-  /* WCAG 2.2 target size: never under 24px, whatever the text size. */
-  min-height: max(24px, 2.1em);
+  gap: 0.25em;
+  min-height: max(24px, 2em);
   box-sizing: border-box;
-  padding: 0.2em 0.6em;
-  border: 1px solid var(--met-reference-border);
+  margin: 0;
+  padding: 0.25em 0.45em;
+  border: 0;
   border-radius: var(--met-radius-sm);
-  background: var(--met-color-surface);
+  background: transparent;
   color: var(--met-reference-muted);
   font: inherit;
-  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: 0.01em;
   text-decoration: none;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color var(--met-duration-fast) var(--met-easing-standard),
+    background-color var(--met-duration-fast) var(--met-easing-standard);
 }
 
-.met-reference__action:focus-visible {
-  border-color: color-mix(in srgb, var(--met-reference-accent) 45%, var(--met-reference-border));
-  background: color-mix(in srgb, var(--met-reference-accent) 5%, var(--met-color-surface));
-  color: var(--met-color-text);
-}
-@media (hover: hover) {
-  .met-reference__action:hover {
-    border-color: color-mix(in srgb, var(--met-reference-accent) 45%, var(--met-reference-border));
-    background: color-mix(in srgb, var(--met-reference-accent) 5%, var(--met-color-surface));
-    color: var(--met-color-text);
-  }
+.met-reference__action-icon {
+  inline-size: 0.95em;
+  block-size: 0.95em;
+  flex: none;
 }
 
 .met-reference__action:focus-visible {
   outline: 2px solid var(--met-reference-accent);
-  outline-offset: 2px;
+  outline-offset: 1px;
+  color: var(--met-reference-accent);
+}
+@media (hover: hover) {
+  .met-reference__action:hover {
+    background: var(--met-reference-hover);
+    color: var(--met-reference-accent);
+  }
+}
+.met-reference__action:active {
+  background: color-mix(in srgb, var(--met-reference-accent) 10%, transparent);
+}
+
+/* Bigger targets where the pointer is a finger. */
+@media (pointer: coarse) {
+  .met-reference__action {
+    min-height: 32px;
+    padding-inline: 0.6em;
+  }
+  .met-reference__actions {
+    margin-inline-start: -0.6em;
+  }
 }
 
 .met-reference__status {
-  min-height: 1em;
+  padding-inline: 0.45em;
   color: var(--met-reference-muted);
+  font-style: italic;
+}
+.met-reference__status:empty {
+  display: none;
 }
 
+/* Narrow containers (phones, side columns): a tighter marker gutter. */
+@container (max-width: 30rem) {
+  .met-reference[data-has-marker="true"] {
+    --met-reference-gutter: 1.5em;
+    column-gap: 0.5em;
+  }
+  .met-reference[data-marker="bracket"] {
+    --met-reference-gutter: 2em;
+  }
+}
+
+/* Arriving from a citation: a soft wash with an accent rail at the start
+   edge, fading out. */
 :host([data-met-target-highlight]) .met-reference {
-  animation: met-reference-highlight 1500ms ease-out;
+  animation: met-reference-highlight 1600ms var(--met-easing-standard);
 }
 
 @keyframes met-reference-highlight {
-  0% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--met-reference-accent) 19%, transparent); background: var(--met-reference-highlight); }
-  100% { box-shadow: 0 0 0 0 transparent; background: transparent; }
+  0%,
+  35% {
+    background: var(--met-reference-highlight);
+    box-shadow: inset 2px 0 0 var(--met-reference-accent);
+  }
+  100% {
+    background: transparent;
+    box-shadow: inset 2px 0 0 transparent;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .met-reference,
+  .met-reference__action,
   :host([data-met-target-highlight]) .met-reference {
     transition: none;
     animation: none;
@@ -216,13 +240,21 @@
 
   :host([data-met-target-highlight]) .met-reference {
     background: var(--met-reference-highlight);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--met-reference-accent) 18%, transparent);
+    box-shadow: inset 2px 0 0 var(--met-reference-accent);
+  }
+}
+
+@media (forced-colors: active) {
+  .met-reference[data-variant="cards"] {
+    border-color: CanvasText;
+  }
+  .met-reference__action {
+    border: 1px solid ButtonText;
   }
 }
 
 @media print {
   .met-reference {
-    padding-inline: 0;
     background: transparent !important;
     box-shadow: none !important;
     animation: none !important;

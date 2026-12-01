@@ -188,3 +188,53 @@ describe("<met-bibliography> layout and spacing props", () => {
     expect(section(el)?.dataset.columns).toBe("2");
   });
 });
+
+describe("<met-bibliography> naming and semantics", () => {
+  const section = (el: HTMLElement) =>
+    el.shadowRoot?.querySelector<HTMLElement>(".met-bibliography");
+
+  it("is a doc-bibliography named by the page heading directly above it", async () => {
+    // DokuWiki's shape: <h5>References</h5><div class="level5"><met-bibliography>
+    const heading = document.createElement("h5");
+    heading.textContent = "  References  ";
+    const level = document.createElement("div");
+    level.className = "level5";
+    const el = document.createElement("met-bibliography");
+    level.append(el);
+    document.body.append(heading, level);
+    await waitFor(() =>
+      expect(section(el)?.getAttribute("aria-label")).toBe("References"),
+    );
+    expect(section(el)?.getAttribute("role")).toBe("doc-bibliography");
+  });
+
+  it("does not borrow a heading that is not immediately before it", async () => {
+    const heading = document.createElement("h3");
+    heading.textContent = "Methods";
+    const paragraph = document.createElement("p");
+    paragraph.textContent = "Text.";
+    const el = document.createElement("met-bibliography");
+    document.body.append(heading, paragraph, el);
+    await waitFor(() =>
+      expect(section(el)?.getAttribute("aria-label")).toBe("References"),
+    );
+  });
+
+  it("an explicit label always wins", async () => {
+    const heading = document.createElement("h3");
+    heading.textContent = "Literature";
+    const el = document.createElement("met-bibliography");
+    el.setAttribute("label", "Cited works");
+    document.body.append(heading, el);
+    await waitFor(() =>
+      expect(section(el)?.getAttribute("aria-label")).toBe("Cited works"),
+    );
+  });
+
+  it("treats removed or unknown variants as plain", async () => {
+    const el = document.createElement("met-bibliography");
+    el.setAttribute("variant", "hanging");
+    document.body.append(el);
+    await waitFor(() => expect(section(el)?.dataset.variant).toBe("plain"));
+  });
+});

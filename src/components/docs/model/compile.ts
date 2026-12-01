@@ -902,6 +902,11 @@ class Compiler {
             el("h3", [["data-met-tab-fallback-heading", null]], [txt(label)]),
           );
       }
+      // syntax/flow.php: a metadata-only reference gets its entry text
+      // written into the page (component.php referenceFallbackHtml()).
+      if (n.name === "reference" && !hasText(inner)) {
+        children.push(...referenceFallback(n.attrs));
+      }
       return [el(tag, safeAttrs(n.name, n.attrs), [...children, ...inner])];
     }
     if (mode === "cell" && body?.type === "phrasing") {
@@ -1015,6 +1020,84 @@ class Compiler {
 }
 
 /** syntax/leaf.php and rich.php fallbackContent() - what an image leaf shows before it upgrades. */
+/** Whether rendered nodes carry any visible text (strip_tags + trim). */
+function hasText(nodes: readonly HNode[]): boolean {
+  return nodes.some((node) =>
+    node.type === "text"
+      ? node.value.trim() !== ""
+      : node.type === "element" && hasText(node.children),
+  );
+}
+
+/**
+ * inc/component.php referenceFallbackHtml(): "Authors, Year: Title,
+ * <i>Container</i>, Volume(Issue), Pages, https://doi.org/..." for a
+ * reference with metadata but no authored text.
+ */
+function referenceFallback(attrs: Record<string, string>): HNode[] {
+  const clean = (key: string) =>
+    (attrs[key] ?? "").replace(/\s+/gu, " ").trim();
+  const authors = clean("authors")
+    .split(";")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(", ");
+  const year = clean("year") !== "" ? clean("year") + clean("year-suffix") : "";
+  const lead = [authors !== "" ? authors : clean("author-short"), year]
+    .filter(Boolean)
+    .join(", ");
+  const head = [lead, clean("publication-title")].filter(Boolean).join(": ");
+  let volume = clean("volume");
+  if (volume !== "" && clean("issue") !== "") volume += `(${clean("issue")})`;
+  const details = [volume, clean("pages")].filter(Boolean).join(", ");
+  const doi = clean("doi").replace(
+    /^(?:doi:\s*|https?:\/\/(?:dx\.)?doi\.org\/)/i,
+    "",
+  );
+  const url = clean("url");
+  const href =
+    doi !== ""
+      ? `https://doi.org/${doi.split("/").map(rawUrlEncode).join("/")}`
+      : url !== "" && isSafeUrl(url, false)
+        ? url
+        : "";
+  const parts: HNode[][] = [];
+  if (head !== "") parts.push([txt(head)]);
+  const container = clean("container-title");
+  if (container !== "") parts.push([el("i", [], [txt(container)])]);
+  if (details !== "") parts.push([txt(details)]);
+  if (href !== "") {
+    parts.push([
+      el(
+        "a",
+        [
+          ["class", "urlextern"],
+          ["href", href],
+        ],
+        [txt(href)],
+      ),
+    ]);
+  }
+  if (parts.length === 0) return [];
+  return [
+    el(
+      "p",
+      [],
+      parts.flatMap((part, index) =>
+        index === 0 ? part : [txt(", "), ...part],
+      ),
+    ),
+  ];
+}
+
+/** PHP rawurlencode(): RFC 3986 - also escapes !'()* (encodeURIComponent keeps them). */
+function rawUrlEncode(value: string): string {
+  return encodeURIComponent(value).replace(
+    /[!'()*]/g,
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+}
+
 function leafFallback(name: string, attrs: Record<string, string>): HNode[] {
   // inc/component.php inlineFallback(): a citation/cross-reference's
   // fragment link, a formula's TeX.

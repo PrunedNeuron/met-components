@@ -58,15 +58,10 @@ ${FRECH.replace('id="frech-2017"', `id="frech-2017-${suffix}"`)}`;
 
 const GALLERY = (
   [
-    ["plain", "Plain - ruled rows, quiet numbers, actions", ""],
-    ["soft", "Soft - the same on a tinted section", ""],
+    ["plain", "Plain - a minimal list with hairline rules", ""],
+    ["soft", "Soft - the same in one subtle panel", ""],
+    ["cards", "Cards - one flat card per entry", ""],
     ["legacy", "Legacy - an ordinary DokuWiki bullet list", ""],
-    ["hanging", "Hanging - the classic journal list", ""],
-    [
-      "cards",
-      "Cards - one card per entry, actions on hover",
-      ' actions="hover"',
-    ],
   ] as const
 )
   .map(
@@ -212,7 +207,7 @@ ${KOTSCHE}
         'List several ids in `ref`. Years of one author are grouped and each item links to its own entry, as journals print it; `collapse="none"` lists every item in full.',
       markup: `${MULTI_CITE_TEXT}
 
-<met bibliography label="References" variant="hanging">
+<met bibliography label="References" variant="plain">
 ${GRABOWSKI}
 </met>`,
     },
@@ -223,7 +218,7 @@ ${GRABOWSKI}
         '`prefix` and `suffix` go inside the brackets (as in Pandoc/CSL); `mode="author"` and `mode="year"` split a citation around your own sentence.',
       markup: `Calibration drifts are small <met cite ref="frech-2017" prefix="see" suffix="Fig. 3">. <met cite ref="frech-2017" mode="author"> monitored the calibration for several years <met cite ref="frech-2017" mode="year">.
 
-<met bibliography label="References" variant="hanging">
+<met bibliography label="References" variant="plain">
 ${FRECH}
 </met>`,
     },
@@ -297,35 +292,24 @@ ${FRECH}
       id: "gallery",
       title: "All variants",
       description:
-        "The five looks side by side with the same two entries and default settings.",
+        "The four looks side by side with the same two entries and default settings.",
       markup: GALLERY,
     },
     {
       id: "legacy-tuned",
       title: "Legacy, tuned",
       description:
-        "Every spacing knob takes a preset or an exact value: here square markers, a 1.5em indent, 6px between entries, body-size text and the DOI/BibTeX actions revealed on hover.",
-      markup: `<met bibliography label="References" variant="legacy" marker="square" indent="1.5em" gap="6" size="md" leading="relaxed" actions="hover">
+        "Every spacing knob takes a preset or an exact value: here square markers, a 1.5em indent, 6px between entries, body-size text, relaxed leading and the DOI/BibTeX actions shown.",
+      markup: `<met bibliography label="References" variant="legacy" marker="square" indent="1.5em" gap="6" size="md" leading="relaxed" actions="always">
 ${KOTSCHE}
 ${FRECH}
-</met>`,
-    },
-    {
-      id: "hanging",
-      title: "Hanging indent",
-      description:
-        "The classic journal reference list: unmarked entries whose wrapped lines are indented under the first.",
-      markup: `<met bibliography label="References" variant="hanging">
-${KOTSCHE}
-${FRECH}
-${VONTERZI}
 </met>`,
     },
     {
       id: "cards",
       title: "Cards",
       description:
-        "Each entry on its own subtle card, with its actions - suited to a short list of key publications.",
+        "Each entry on its own flat card with a hairline border that lifts softly on hover - suited to a short list of key publications.",
       markup: `<met bibliography label="Key publications" variant="cards" heading-level="3">
 ${KOTSCHE}
 ${VONTERZI}

@@ -127,6 +127,45 @@ function columnMarker(settings: ReferenceSettings): string | undefined {
   }
 }
 
+/* Small 16-unit line icons, drawn in currentColor and hidden from
+   assistive technology (every action already has a full accessible name). */
+function Icon({ children }: { children: React.ReactNode }) {
+  return (
+    <svg
+      className="met-reference__action-icon"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {children}
+    </svg>
+  );
+}
+
+const ExternalIcon = () => (
+  <Icon>
+    <path d="M9.5 2.5h4v4M13.5 2.5 7 9M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3" />
+  </Icon>
+);
+
+const CopyIcon = () => (
+  <Icon>
+    <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
+    <path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" />
+  </Icon>
+);
+
+const BacklinkIcon = () => (
+  <Icon>
+    <path d="M6 4 2.5 7.5 6 11M2.5 7.5H10a3.5 3.5 0 0 1 0 7H8.5" />
+  </Icon>
+);
+
 /** A metadata-only entry, in the order the wiki's hand-written entries use:
  * "Authors, Year: Title, *Container*, Volume(Issue), Pages, DOI". */
 function GeneratedEntry({ metadata }: { metadata: ReferenceMetadata }) {
@@ -276,8 +315,8 @@ export function Reference({
                   rel="noopener"
                   aria-label={`DOI${about} (opens in a new tab)`}
                 >
+                  <ExternalIcon />
                   DOI
-                  <span aria-hidden="true"> ↗</span>
                 </a>
                 <button
                   className="met-reference__action"
@@ -287,6 +326,7 @@ export function Reference({
                     void copy(metadata.doi as string, "DOI copied")
                   }
                 >
+                  <CopyIcon />
                   Copy DOI
                 </button>
               </>
@@ -299,6 +339,7 @@ export function Reference({
                 void copy(referenceToBibtex(metadata), "BibTeX copied")
               }
             >
+              <CopyIcon />
               Copy BibTeX
             </button>
             {settings.backlinks && firstCitation ? (
@@ -327,6 +368,7 @@ export function Reference({
                   });
                 }}
               >
+                <BacklinkIcon />
                 Cited {citations.length}×
               </a>
             ) : null}

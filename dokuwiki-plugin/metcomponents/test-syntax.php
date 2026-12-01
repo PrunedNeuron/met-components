@@ -2594,6 +2594,16 @@ $expectations = [
         && ($citation['identifier']['value'] ?? null) === '10.5194/acp-26-3277-2026'
         && ($citation['sameAs'] ?? null) === 'https://doi.org/10.5194/acp-26-3277-2026',
     'a reference with no identifying metadata is left out' => count($jsonLd['citation'] ?? []) === 1,
+    'authors carry structured family and given names' => ($citation['author'][0]['familyName'] ?? null) === 'Kötsche' && ($citation['author'][0]['givenName'] ?? null) === 'A.',
+    'a page range gives pageStart and pageEnd' => ($citation['pageStart'] ?? null) === '1' && ($citation['pageEnd'] ?? null) === '2',
+    'a metadata-only reference gets its entry text in the page HTML' => str_contains(
+        renderWiki("<met bibliography>\n<met reference id=\"v\" authors=\"von Terzi, L.; Kneifel, S.\" year=\"2022\" publication-title=\"Ice <b>processes</b>\" container-title=\"ACP\" volume=\"22\" pages=\"1–2\" doi=\"10.5194/acp-22-11795-2022\">\n</met>\n</met>"),
+        '<p>von Terzi, L., Kneifel, S., 2022: Ice &lt;b&gt;processes&lt;/b&gt;, <i>ACP</i>, 22, 1–2, <a class="urlextern" href="https://doi.org/10.5194/acp-22-11795-2022">https://doi.org/10.5194/acp-22-11795-2022</a></p></met-reference>',
+    ),
+    'an authored reference body is never replaced' => !str_contains(
+        renderWiki("<met bibliography>\n<met reference id=\"k\" year=\"2026\" doi=\"10.1/x\">\nAuthored.\n</met>\n</met>"),
+        'class="urlextern" href="https://doi.org/10.1/x"',
+    ),
     'a DOI reference is identified by its DOI URL' => ($citation['@id'] ?? null) === 'https://doi.org/10.5194/acp-26-3277-2026',
     'an issue nests as Periodical > PublicationVolume > PublicationIssue' => (metcomponents_component_manifest::structuredData(
         ['references' => [['publication-title' => 'T', 'container-title' => 'J', 'volume' => '26', 'issue' => '4']]],
