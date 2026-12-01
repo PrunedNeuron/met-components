@@ -255,6 +255,17 @@ reference to keep in sync.
   stays page and a projects page through props/variants alone). See §14
   for the full architecture, including why `<met-card-grid>` is the one
   collection component with no Shadow DOM at all.
+- `<met-project>` / `<met-project-header>` / `<met-project-body>` /
+  `<met-project-references>` — the project page shell and its optional
+  sections. All four are light elements (no Shadow DOM) styled by plain
+  attribute-selector CSS (`inc/project.css`, `inc/text.css`), so they work
+  before any JavaScript runs. Justified prose follows one shared policy
+  in `inc/text.css` for `<met-text>`, `<met-project>` and
+  `<met-project-body>`: prose only (`justify-scope`), hyphenated, and
+  start-aligned below `justify-min` (measured with an unnamed container
+  query plus a viewport fallback). `<met-project-references>` styles a
+  plain DokuWiki list and a `<met-bibliography>` identically through
+  inherited properties and `::part(list)`.
 
 FigureGrid has two mutually exclusive render paths per instance (never
 both at once) — see §11 for the nested-composition one, and design.md
@@ -662,6 +673,17 @@ distinct from the tag/syntax aliases above, which are permanent by policy.
 ---
 
 ## 9. Settled decisions (do not revisit without new information)
+
+- **No `:dir()` in component CSS**: the build (Lightning CSS) lowers
+  `:dir(rtl)` for older browsers to `:lang(...)` selectors, which never
+  match a `dir="rtl"` attribute. A component that needs right-to-left
+  styling sets its own attribute from its computed `direction` (Tabs:
+  `data-rtl` on `.met-tabs__wrapper`).
+- **Structured data lives in the head, not the XHTML**: figures and
+  references are recorded in page metadata during the metadata render
+  (`component.php` `recordComponent()`), and `action.php` emits one
+  schema.org JSON-LD block on page views. Keeping it out of the rendered
+  XHTML keeps the docs compiler's DokuWiki port (§7) free of it.
 
 - **Visual design**: the current "Liquid Glass" (glassmorphism/blur)
   direction is a deliberate, explicit choice — not up for unprompted
