@@ -379,6 +379,50 @@
     "markup": "Rain rate <met math tex=\"R = 12.4\\ \\mathrm{mm\\,h^{-1}}\"> at <met math tex=\"T = 12^\\circ\\mathrm{C}\">."
   },
   {
+    "id": "example:project-body:justified",
+    "markup": "<met project layout=\"box\" padding=\"md\">\n<met project-body justify>\nSnowfall plays an important role in the Earth's water cycle, especially in orographically complex regions. CORSIPP aims to answer the following questions:\n  * Which processes influence snowfall formation and snowfall rates in complex terrain?\n  * Which microphysical processes dominate precipitation formation?\n\nThe project focuses on secondary ice production, especially in connection with riming processes, and analyses the influence of turbulence and frontal systems on the precipitation that reaches the ground.\n\n<met figure src=\"samples/satellite-view.svg\" alt=\"Experiment site\" title=\"Figure 1\" caption=\"Google Earth view of the main experiment site in the Rocky Mountains, showing the W-band radar and the in-situ snowfall camera.\" caption-align=\"justify\" width=\"640\">\n\n</met>\n</met>"
+  },
+  {
+    "id": "example:project-body:justify-all",
+    "markup": "<met project-body justify justify-scope=\"all\" justify-min=\"none\">\nA justified paragraph followed by a justified list:\n  * The first item of the list, long enough to wrap onto a second line in most columns.\n  * A second item.\n</met>"
+  },
+  {
+    "id": "example:project-body:quick-start",
+    "markup": "<met project layout=\"box\" padding=\"md\">\n<met project-body justify>\nBody paragraphs are justified on wide screens and left-aligned on phones.\n</met>\n</met>"
+  },
+  {
+    "id": "example:project-body:reading",
+    "markup": "<met project layout=\"box\" padding=\"md\" width=\"wide\">\n<met project-body justify hyphens=\"auto\" measure=\"reading\">\nPolarimetric radar variables are sensitive to particle shape, size, and concentration and can provide insight into snow microphysical processes such as riming, aggregation, and secondary ice production. Their interpretation remains uncertain due to limited in situ validation, which this project addresses with collocated camera observations.\n</met>\n</met>"
+  },
+  {
+    "id": "example:project-header:centered-divider",
+    "markup": "<met project layout=\"box\" padding=\"md\">\n<met project-header align=\"center\" divider>\n===== Physics-based precipitation estimation =====\nJoint project between **University of Bonn** and **Karlsruhe Institute of Technology**\n</met>\nThe project body follows the divider.\n</met>"
+  },
+  {
+    "id": "example:project-header:header",
+    "markup": "<met project layout=\"box\" padding=\"md\">\n<met project-header>\n===== Orography-influenced riming and secondary ice production (CORSIPP) =====\nProject based at \\\\\n**University of Leipzig, Phase 2**\n\nUniversity of Leipzig: Anton Kötsche (PhD Student), Heike Kalesse-Los (PI) and Maximilian Maahn (PI)\n</met>\n</met>"
+  },
+  {
+    "id": "example:project-header:quick-start",
+    "markup": "<met project layout=\"box\" padding=\"md\">\n<met project-header>\n===== Project title =====\nProject based at **University of Leipzig**\n</met>\n</met>"
+  },
+  {
+    "id": "example:project-references:bibliography",
+    "markup": "<met project layout=\"box\" padding=\"md\">\n==== References ====\n<met project-references>\n<met bibliography label=\"References\" variant=\"legacy\" numbered=\"false\">\n<met reference id=\"kotsche-2026\" doi=\"10.5194/acp-26-3277-2026\">\nKötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, Atmospheric Chemistry and Physics, 26(4), 3277–3297.\n</met>\n<met reference id=\"maahn-2024\" doi=\"10.5194/amt-17-899-2024\">\nMaahn, M., D. Moisseev, I. Steinke, N. Maherndl, and M. D. Shupe, 2024: Introducing the Video In Situ Snowfall Sensor (VISSS), Atmos. Meas. Tech., 17, 899–919.\n</met>\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "example:project-references:comfortable",
+    "markup": "<met project-references size=\"md\" density=\"comfortable\">\n  * Kötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, Atmospheric Chemistry and Physics, 26(4), 3277–3297, [[https://doi.org/10.5194/acp-26-3277-2026]].\n  * Maahn, M., D. Moisseev, I. Steinke, N. Maherndl, and M. D. Shupe, 2024: Introducing the Video In Situ Snowfall Sensor (VISSS), Atmos. Meas. Tech., 17, 899–919, [[https://doi.org/10.5194/amt-17-899-2024]].\n</met>"
+  },
+  {
+    "id": "example:project-references:list",
+    "markup": "<met project layout=\"box\" padding=\"md\">\n==== References ====\n<met project-references>\n  * Kötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, Atmospheric Chemistry and Physics, 26(4), 3277–3297, [[https://doi.org/10.5194/acp-26-3277-2026]].\n  * Maahn, M., D. Moisseev, I. Steinke, N. Maherndl, and M. D. Shupe, 2024: Introducing the Video In Situ Snowfall Sensor (VISSS), Atmos. Meas. Tech., 17, 899–919, [[https://doi.org/10.5194/amt-17-899-2024]].\n</met>\n</met>"
+  },
+  {
+    "id": "example:project-references:quick-start",
+    "markup": "<met project-references>\n  * Maahn, M., D. Moisseev, I. Steinke, N. Maherndl, and M. D. Shupe, 2024: Introducing the Video In Situ Snowfall Sensor (VISSS), Atmos. Meas. Tech., 17, 899–919, [[https://doi.org/10.5194/amt-17-899-2024]].\n</met>"
+  },
+  {
     "id": "example:project:article",
     "markup": "<met project>\n====== Orography-influenced riming and secondary ice production (CORSIPP) ======\n**Project based at:** University of Leipzig · **Project team:** Anton Kötsche (PhD Student), Isabelle Steinke (PostDoc), Veronika Ettrichrätz (PostDoc), Heike Kalesse-Los (PI), Maximilian Maahn (PI)\n\n<met tabs label=\"CORSIPP report years\">\n<met tab id=\"abstract\" label=\"Abstract\">\n<met text justify wrap=\"pretty\">\nSnowfall plays an important role in the Earth's water cycle, especially in orographically complex regions. CORSIPP asks which processes influence snowfall formation and snowfall rates in complex terrain, and which microphysical processes dominate precipitation formation.\n</met>\n\n<met figure src=\"samples/satellite-view.svg\" alt=\"Experiment site\" caption=\"The main experiment site in the Rocky Mountains.\" width=\"640\">\n\n</met>\n<met tab id=\"y2025\" label=\"2025\">\nPolarimetric radars provide variables like the specific differential phase to detect fingerprints of dendritic growth and secondary ice production.\n</met>\n</met>\n</met>"
   },
@@ -413,6 +457,10 @@
   {
     "id": "example:project:quick-start",
     "markup": "<met project width=\"reading\">\n===== Project title =====\nIntro paragraph for the project.\n</met>"
+  },
+  {
+    "id": "example:project:sections",
+    "markup": "<met project layout=\"box\" width=\"wide\" padding=\"md\">\n<met project-header>\n===== Orography-influenced riming and secondary ice production (CORSIPP) =====\nProject based at \\\\\n**University of Leipzig, Phase 2**\n\nUniversity of Leipzig: Anton Kötsche (PhD Student), Heike Kalesse-Los (PI) and Maximilian Maahn (PI)\n</met>\n\n<met tabs active=\"abstract\" variant=\"legacy\">\n<met tab id=\"abstract\" label=\"Abstract\">\n<met project-body justify>\nSnowfall plays an important role in the Earth's water cycle, especially in orographically complex regions. CORSIPP aims to answer the following questions:\n  * Which processes influence snowfall formation and snowfall rates in complex terrain?\n  * Which microphysical processes dominate precipitation formation?\n\nThe project focuses on secondary ice production, especially in connection with riming processes, and analyses the influence of turbulence and frontal systems on the precipitation that reaches the ground.\n\n<met figure src=\"samples/satellite-view.svg\" alt=\"Experiment site\" title=\"Figure 1\" caption=\"Google Earth view of the main experiment site in the Rocky Mountains, showing the W-band radar and the in-situ snowfall camera.\" caption-align=\"justify\" width=\"640\">\n\n</met>\n\n==== References ====\n<met project-references>\n  * Kötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, Atmospheric Chemistry and Physics, 26(4), 3277–3297, [[https://doi.org/10.5194/acp-26-3277-2026]].\n  * Maahn, M., D. Moisseev, I. Steinke, N. Maherndl, and M. D. Shupe, 2024: Introducing the Video In Situ Snowfall Sensor (VISSS), Atmos. Meas. Tech., 17, 899–919, [[https://doi.org/10.5194/amt-17-899-2024]].\n</met>\n</met>\n<met tab id=\"y2025\" label=\"2025\">\n<met project-body justify>\nSnowfall plays an important role in the Earth's water cycle, especially in orographically complex regions. CORSIPP aims to answer the following questions:\n  * Which processes influence snowfall formation and snowfall rates in complex terrain?\n  * Which microphysical processes dominate precipitation formation?\n\nThe project focuses on secondary ice production, especially in connection with riming processes, and analyses the influence of turbulence and frontal systems on the precipitation that reaches the ground.\n\n<met figure src=\"samples/satellite-view.svg\" alt=\"Experiment site\" title=\"Figure 1\" caption=\"Google Earth view of the main experiment site in the Rocky Mountains, showing the W-band radar and the in-situ snowfall camera.\" caption-align=\"justify\" width=\"640\">\n\n</met>\n</met>\n</met>\n</met>"
   },
   {
     "id": "example:project:split",
@@ -769,6 +817,10 @@
   {
     "id": "example:text:justify-pretty",
     "markup": "<met text justify hyphens=\"auto\">\nPolarimetric radar variables such as the specific differential phase provide fingerprints of dendritic growth and secondary ice production, and dual-frequency ratios constrain particle size and riming degree.\n</met>"
+  },
+  {
+    "id": "example:text:justify-smart",
+    "markup": "<met text justify justify-min=\"lg\">\nThe project focuses on secondary ice production, especially in connection with riming processes, and analyses the influence of turbulence and frontal systems.\n  * A list item stays start-aligned.\n  * So does this one, even though it is long enough to wrap onto a second line.\n</met>"
   },
   {
     "id": "example:text:lead",

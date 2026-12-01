@@ -435,6 +435,17 @@ Polarimetric radar variables such as the specific differential phase provide fin
 </met>`,
     },
     {
+      id: "justify-smart",
+      title: "Smart justification",
+      description:
+        'Justified text spares lists, headings and figure captions, and falls back to ragged text in a narrow column. `justify-min` sets that width; `justify-scope="all"` justifies everything.',
+      markup: `<met text justify justify-min="lg">
+The project focuses on secondary ice production, especially in connection with riming processes, and analyses the influence of turbulence and frontal systems.
+  * A list item stays start-aligned.
+  * So does this one, even though it is long enough to wrap onto a second line.
+</met>`,
+    },
+    {
       id: "lead",
       title: "Lead paragraph",
       markup: `<met text variant="lead">
@@ -499,6 +510,172 @@ Leipzig Institute for Meteorology
   ],
 };
 
+// --- Project sections -------------------------------------------------------
+
+const SECTION_HEADER = `<met project-header>
+===== Orography-influenced riming and secondary ice production (CORSIPP) =====
+Project based at \\\\
+**University of Leipzig, Phase 2**
+
+University of Leipzig: Anton Kötsche (PhD Student), Heike Kalesse-Los (PI) and Maximilian Maahn (PI)
+</met>`;
+
+const SECTION_BODY = `<met project-body justify>
+Snowfall plays an important role in the Earth's water cycle, especially in orographically complex regions. CORSIPP aims to answer the following questions:
+  * Which processes influence snowfall formation and snowfall rates in complex terrain?
+  * Which microphysical processes dominate precipitation formation?
+
+The project focuses on secondary ice production, especially in connection with riming processes, and analyses the influence of turbulence and frontal systems on the precipitation that reaches the ground.
+
+<met figure src="${SATELLITE}" alt="Experiment site" title="Figure 1" caption="Google Earth view of the main experiment site in the Rocky Mountains, showing the W-band radar and the in-situ snowfall camera." caption-align="justify" width="640">
+
+</met>`;
+
+const SECTION_REFERENCES_LIST = `<met project-references>
+  * Kötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, Atmospheric Chemistry and Physics, 26(4), 3277–3297, [[https://doi.org/10.5194/acp-26-3277-2026]].
+  * Maahn, M., D. Moisseev, I. Steinke, N. Maherndl, and M. D. Shupe, 2024: Introducing the Video In Situ Snowfall Sensor (VISSS), Atmos. Meas. Tech., 17, 899–919, [[https://doi.org/10.5194/amt-17-899-2024]].
+</met>`;
+
+const SECTION_REFERENCES_BIBLIOGRAPHY = `<met project-references>
+<met bibliography label="References" variant="legacy" numbered="false">
+<met reference id="kotsche-2026" doi="10.5194/acp-26-3277-2026">
+Kötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, Atmospheric Chemistry and Physics, 26(4), 3277–3297.
+</met>
+<met reference id="maahn-2024" doi="10.5194/amt-17-899-2024">
+Maahn, M., D. Moisseev, I. Steinke, N. Maherndl, and M. D. Shupe, 2024: Introducing the Video In Situ Snowfall Sensor (VISSS), Atmos. Meas. Tech., 17, 899–919.
+</met>
+</met>
+</met>`;
+
+export const projectHeaderDocs: ComponentDocDescriptor = {
+  name: "project-header",
+  title: "Project header",
+  category: "Layout & content",
+  summary:
+    "The title region of a project page - the heading, affiliation and people lines - kept start-aligned and readable at every screen size.",
+  related: ["project", "project-body", "project-references"],
+  presets: [
+    {
+      id: "header",
+      title: "Project header",
+      markup: `<met project layout="box" padding="md">\n${SECTION_HEADER}\n</met>`,
+    },
+    {
+      id: "centered-divider",
+      title: "Centered, with divider",
+      markup: `<met project layout="box" padding="md">
+<met project-header align="center" divider>
+===== Physics-based precipitation estimation =====
+Joint project between **University of Bonn** and **Karlsruhe Institute of Technology**
+</met>
+The project body follows the divider.
+</met>`,
+    },
+  ],
+  quickStart: {
+    id: "quick-start",
+    title: "Header in a project",
+    markup: `<met project layout="box" padding="md">
+<met project-header>
+===== Project title =====
+Project based at **University of Leipzig**
+</met>
+</met>`,
+  },
+  examples: [],
+};
+
+export const projectBodyDocs: ComponentDocDescriptor = {
+  name: "project-body",
+  title: "Project body",
+  category: "Layout & content",
+  summary:
+    "The prose region of a project page: any DokuWiki content, with smart justification that spares lists and captions and falls back to ragged text on phones.",
+  related: ["project", "project-header", "project-references", "text"],
+  presets: [
+    {
+      id: "justified",
+      title: "Justified body",
+      markup: `<met project layout="box" padding="md">\n${SECTION_BODY}\n</met>`,
+    },
+    {
+      id: "reading",
+      title: "Reading measure, hyphenated",
+      markup: `<met project layout="box" padding="md" width="wide">
+<met project-body justify hyphens="auto" measure="reading">
+Polarimetric radar variables are sensitive to particle shape, size, and concentration and can provide insight into snow microphysical processes such as riming, aggregation, and secondary ice production. Their interpretation remains uncertain due to limited in situ validation, which this project addresses with collocated camera observations.
+</met>
+</met>`,
+    },
+  ],
+  quickStart: {
+    id: "quick-start",
+    title: "Justified project body",
+    markup: `<met project layout="box" padding="md">
+<met project-body justify>
+Body paragraphs are justified on wide screens and left-aligned on phones.
+</met>
+</met>`,
+  },
+  examples: [
+    {
+      id: "justify-all",
+      title: "Justify everything, at every width",
+      description:
+        '`justify-scope="all"` lets lists and captions inherit the justification too, and `justify-min="none"` keeps it on phones - the behavior of a plain `text-align: justify`.',
+      markup: `<met project-body justify justify-scope="all" justify-min="none">
+A justified paragraph followed by a justified list:
+  * The first item of the list, long enough to wrap onto a second line in most columns.
+  * A second item.
+</met>`,
+    },
+  ],
+};
+
+export const projectReferencesDocs: ComponentDocDescriptor = {
+  name: "project-references",
+  title: "Project references",
+  category: "Layout & content",
+  summary:
+    "The reference list of a project page - a plain DokuWiki list or a bibliography, styled identically, never justified, with DOIs that wrap on phones.",
+  related: ["project", "project-body", "bibliography", "reference"],
+  presets: [
+    {
+      id: "list",
+      title: "Plain DokuWiki list",
+      markup: `<met project layout="box" padding="md">
+==== References ====
+${SECTION_REFERENCES_LIST}
+</met>`,
+    },
+    {
+      id: "bibliography",
+      title: "Bibliography",
+      markup: `<met project layout="box" padding="md">
+==== References ====
+${SECTION_REFERENCES_BIBLIOGRAPHY}
+</met>`,
+    },
+  ],
+  quickStart: {
+    id: "quick-start",
+    title: "A reference list",
+    markup: `<met project-references>
+  * Maahn, M., D. Moisseev, I. Steinke, N. Maherndl, and M. D. Shupe, 2024: Introducing the Video In Situ Snowfall Sensor (VISSS), Atmos. Meas. Tech., 17, 899–919, [[https://doi.org/10.5194/amt-17-899-2024]].
+</met>`,
+  },
+  examples: [
+    {
+      id: "comfortable",
+      title: "Comfortable spacing, body-sized text",
+      markup: `<met project-references size="md" density="comfortable">
+  * Kötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, Atmospheric Chemistry and Physics, 26(4), 3277–3297, [[https://doi.org/10.5194/acp-26-3277-2026]].
+  * Maahn, M., D. Moisseev, I. Steinke, N. Maherndl, and M. D. Shupe, 2024: Introducing the Video In Situ Snowfall Sensor (VISSS), Atmos. Meas. Tech., 17, 899–919, [[https://doi.org/10.5194/amt-17-899-2024]].
+</met>`,
+    },
+  ],
+};
+
 // --- Project ----------------------------------------------------------------
 
 const PROJECT_BODY = `====== Orography-influenced riming and secondary ice production (CORSIPP) ======
@@ -524,7 +701,14 @@ export const projectDocs: ComponentDocDescriptor = {
   category: "Layout & content",
   summary:
     "The page shell for a research project: a readable article or a card, sized and styled with tokens, wrapping ordinary DokuWiki content and components.",
-  related: ["tabs", "text", "card-grid"],
+  related: [
+    "project-header",
+    "project-body",
+    "project-references",
+    "tabs",
+    "text",
+    "card-grid",
+  ],
   presets: [
     {
       id: "article",
@@ -556,6 +740,28 @@ Intro paragraph for the project.
 </met>`,
   },
   examples: [
+    {
+      id: "sections",
+      title: "A page built from sections",
+      description:
+        "Header, body and references each get their own responsive rules: the body is justified on wide screens and ragged on phones, lists and captions are never justified, and long DOIs wrap.",
+      height: 900,
+      markup: `<met project layout="box" width="wide" padding="md">
+${SECTION_HEADER}
+
+<met tabs active="abstract" variant="legacy">
+<met tab id="abstract" label="Abstract">
+${SECTION_BODY}
+
+==== References ====
+${SECTION_REFERENCES_LIST}
+</met>
+<met tab id="y2025" label="2025">
+${SECTION_BODY}
+</met>
+</met>
+</met>`,
+    },
     {
       id: "custom-width",
       title: "Exact maximum width",

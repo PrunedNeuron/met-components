@@ -98,6 +98,161 @@ met-text[align="justify"]:not([wrap]) {
   text-wrap: pretty;
 }
 
+/* ============================================================
+   Smart, responsive justification - shared by <met-text justify>,
+   <met-project-body justify> and <met-project justify> (one prose
+   policy, written once here because text.css is the stylesheet every
+   page already gets).
+
+   1. justify-scope="prose" (the default): justification is for running
+      prose only. `text-align` is an INHERITED property, so a bare
+      `justify` used to reach every list item, heading, table cell and
+      even the shadow DOM of a nested <met-figure> (its caption
+      inherited it). Those blocks get `text-align: start` here instead -
+      a ragged bullet list or reference list reads far better than a
+      justified one, and a figure caption that doesn't ask for
+      `caption-align` stays visibly distinct from the justified body
+      text around it. An explicit `caption-align="justify"` (set inside
+      the figure's own shadow root) still wins over this. `justify-scope
+      ="all"` restores the previous everything-inherits behavior.
+
+   2. justify-min (default "md"): justified text needs a wide enough
+      measure, or word spacing opens into visible "rivers". Below the
+      threshold the text falls back to ordinary start alignment. The
+      threshold is checked against the nearest size container (a
+      <met-project>, a tab panel, ...) and, as a fallback for a page
+      with no container at all, the viewport - a viewport is never
+      narrower than a container inside it, so either match is a
+      correct "this column is too narrow" signal. "none" justifies at
+      every width. Normal desktop columns are far wider than even "lg"
+      (40rem), so desktop rendering is unaffected.
+   ============================================================ */
+met-project[justify]:not([justify="false"]),
+met-project-body[justify]:not([justify="false"]) {
+  text-align: justify;
+}
+met-project[justify]:not([justify="false"], [wrap]),
+met-project-body[justify]:not([justify="false"], [wrap]) {
+  text-wrap: pretty;
+}
+/* A project's own header and reference regions are never justified,
+   whatever the project itself asks for (a declaration on the element
+   itself always beats an inherited value, at any specificity - and a
+   low-specificity one here keeps `<met-project-header align="center">`,
+   in project.css, winning). */
+met-project-header,
+met-project-references {
+  text-align: start;
+}
+
+:is(
+    met-text[justify]:not([align]),
+    met-text[align="justify"],
+    met-project-body[justify]:not([justify="false"]),
+    met-project[justify]:not([justify="false"])
+  ):not([justify-scope="all"])
+  :is(
+    ul,
+    ol,
+    dl,
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    table,
+    pre,
+    blockquote,
+    figure,
+    met-figure,
+    wiki-figure,
+    met-figure-grid,
+    wiki-figure-grid,
+    met-table,
+    met-card-grid,
+    met-carousel,
+    met-math,
+    wiki-math,
+    met-bibliography,
+    met-reference
+  ) {
+  text-align: start;
+}
+
+/* justify-min="lg" (40rem) */
+@container (max-width: 40rem) {
+  :is(
+      met-text[justify]:not([align]),
+      met-text[align="justify"],
+      met-project-body[justify]:not([justify="false"]),
+      met-project[justify]:not([justify="false"])
+    )[justify-min="lg"] {
+    text-align: start;
+  }
+}
+@media (max-width: 40rem) {
+  :is(
+      met-text[justify]:not([align]),
+      met-text[align="justify"],
+      met-project-body[justify]:not([justify="false"]),
+      met-project[justify]:not([justify="false"])
+    )[justify-min="lg"] {
+    text-align: start;
+  }
+}
+/* justify-min="md" - the default (32rem) */
+@container (max-width: 32rem) {
+  :is(
+      met-text[justify]:not([align]),
+      met-text[align="justify"],
+      met-project-body[justify]:not([justify="false"]),
+      met-project[justify]:not([justify="false"])
+    ):not([justify-min="none"], [justify-min="sm"]) {
+    text-align: start;
+  }
+}
+@media (max-width: 32rem) {
+  :is(
+      met-text[justify]:not([align]),
+      met-text[align="justify"],
+      met-project-body[justify]:not([justify="false"]),
+      met-project[justify]:not([justify="false"])
+    ):not([justify-min="none"], [justify-min="sm"]) {
+    text-align: start;
+  }
+}
+/* justify-min="sm" (24rem) */
+@container (max-width: 24rem) {
+  :is(
+      met-text[justify]:not([align]),
+      met-text[align="justify"],
+      met-project-body[justify]:not([justify="false"]),
+      met-project[justify]:not([justify="false"])
+    )[justify-min="sm"] {
+    text-align: start;
+  }
+}
+@media (max-width: 24rem) {
+  :is(
+      met-text[justify]:not([align]),
+      met-text[align="justify"],
+      met-project-body[justify]:not([justify="false"]),
+      met-project[justify]:not([justify="false"])
+    )[justify-min="sm"] {
+    text-align: start;
+  }
+}
+
+/* A long unbreakable token (a URL, a DOI, a chemical name) must never
+   push a column wider than its container on a phone. `break-word` only
+   ever breaks a word that would otherwise overflow, so ordinary text is
+   untouched at every width. */
+met-text,
+met-project-body {
+  overflow-wrap: break-word;
+}
+
 met-text[align="start"] {
   text-align: start;
 }

@@ -1,6 +1,10 @@
 export type TextProps = {
   /** Shorthand for `align="justify"`. */
   justify?: boolean;
+  /** What justification reaches: running prose only (default), or everything. */
+  justifyScope?: "prose" | "all";
+  /** The narrowest column that stays justified (`none` = always). */
+  justifyMin?: "none" | "sm" | "md" | "lg";
   /** Sets `text-align` on the wrapped content. */
   align?: "start" | "end" | "left" | "right" | "center" | "justify";
   /** Sets the CSS `text-wrap` value on the wrapped content. */

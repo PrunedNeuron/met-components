@@ -101,6 +101,22 @@ expression. The card never grows wider than its container either way.
 
 <VariantGallery name="project" prop="width" of="box" values={["reading", "default", "wide"]} minWidth={320} />
 
+### Page sections, on every screen size
+
+A project page reads best when its parts are marked as what they are:
+[Project header](?path=/docs/components-layout-content-project-header--docs)
+for the title and people,
+[Project body](?path=/docs/components-layout-content-project-body--docs)
+for the report prose, and
+[Project references](?path=/docs/components-layout-content-project-references--docs)
+for the reference list. Each part brings its own responsive rules - the
+body is justified on wide screens and ragged on phones, lists and figure
+captions are never justified, and long DOIs wrap - so no `<met text>`
+wrappers are needed. Setting `justify` on the project itself applies the
+same smart justification to all of its prose at once.
+
+<Example of="project/sections" />
+
 ## Composition
 
 <Composition name="project" />

@@ -154,6 +154,38 @@ export const projectContract = defineComponentContract<ProjectProps>()({
       description:
         "Optional inner padding convenience for simple card pages. `none` (default) - a structured project page (hero, tabs) should normally leave this at `none` so its own sections own their spacing edge-to-edge.",
     },
+    justify: {
+      attribute: "justify",
+      kind: "boolean",
+      default: false,
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Justifies the project's running prose in one place, with no `<met text justify>` wrappers needed. Uses the same smart policy as `<met text justify>`: only paragraphs are justified (see `justifyScope`), the text falls back to start alignment in a narrow column (see `justifyMin`), and `<met project-header>`/`<met project-references>` are never justified.",
+    },
+    justifyScope: {
+      attribute: "justify-scope",
+      kind: "enum",
+      values: ["prose", "all"],
+      default: "prose",
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        'With `justify`: `"prose"` (default) justifies running text only - lists, headings, tables, figures and bibliographies stay start-aligned; `"all"` lets everything inherit the justification.',
+    },
+    justifyMin: {
+      attribute: "justify-min",
+      kind: "enum",
+      values: ["none", "sm", "md", "lg"],
+      default: "md",
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        'With `justify`: the narrowest column that stays justified (`"sm"` 24rem, `"md"` 32rem - the default, `"lg"` 40rem; `"none"` = always). Narrower columns, such as a phone screen, fall back to start alignment.',
+    },
   },
   cssProperties: [
     {

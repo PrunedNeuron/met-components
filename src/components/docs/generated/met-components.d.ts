@@ -610,6 +610,14 @@ export interface MetTextAttributes {
    */
   "justify"?: true | "true" | "false";
   /**
+   * What justification reaches. `"prose"` (default) justifies running text only - lists, headings, tables, code, quotes and nested figures, figure grids, tables, math and bibliographies stay start-aligned (a justified bullet or reference list reads poorly, and an unaligned figure caption stays distinct from the body text; a figure's own `caption-align="justify"` still wins). `"all"` lets everything inside inherit the justification, as before this option existed.
+   */
+  "justify-scope"?: "prose" | "all";
+  /**
+   * The narrowest column that stays justified - below it, the text falls back to ordinary start alignment, avoiding the wide word gaps ("rivers") justification produces in a narrow measure such as a phone screen. `"sm"` 24rem, `"md"` (default) 32rem, `"lg"` 40rem, measured against the surrounding container (a project, a tab panel) or, outside any container, the screen; `"none"` justifies at every width.
+   */
+  "justify-min"?: "none" | "sm" | "md" | "lg";
+  /**
    * Sets the CSS `text-align` value on the wrapped content.
    */
   "align"?: "start" | "end" | "left" | "right" | "center" | "justify";
@@ -727,6 +735,72 @@ export interface MetProjectAttributes {
    * Optional inner padding convenience for simple card pages. `none` (default) - a structured project page (hero, tabs) should normally leave this at `none` so its own sections own their spacing edge-to-edge.
    */
   "padding"?: "none" | "sm" | "md" | "lg";
+  /**
+   * Justifies the project's running prose in one place, with no `<met text justify>` wrappers needed. Uses the same smart policy as `<met text justify>`: only paragraphs are justified (see `justifyScope`), the text falls back to start alignment in a narrow column (see `justifyMin`), and `<met project-header>`/`<met project-references>` are never justified.
+   */
+  "justify"?: true | "true" | "false";
+  /**
+   * With `justify`: `"prose"` (default) justifies running text only - lists, headings, tables, figures and bibliographies stay start-aligned; `"all"` lets everything inherit the justification.
+   */
+  "justify-scope"?: "prose" | "all";
+  /**
+   * With `justify`: the narrowest column that stays justified (`"sm"` 24rem, `"md"` 32rem - the default, `"lg"` 40rem; `"none"` = always). Narrower columns, such as a phone screen, fall back to start alignment.
+   */
+  "justify-min"?: "none" | "sm" | "md" | "lg";
+}
+
+/**
+ * Attributes of `<met-project-header>`.
+ */
+export interface MetProjectHeaderAttributes {
+  /**
+   * `"start"` (default) aligns the title and metadata lines to the start edge; `"center"` centers them with balanced line breaks - for overview or landing pages.
+   */
+  "align"?: "start" | "center";
+  /**
+   * Draws a quiet divider line under the header, separating it from the body that follows.
+   */
+  "divider"?: true | "true" | "false";
+}
+
+/**
+ * Attributes of `<met-project-body>`.
+ */
+export interface MetProjectBodyAttributes {
+  /**
+   * Justifies the running prose. Lists, headings, tables, figures and bibliographies stay start-aligned (see `justifyScope`), and the text falls back to start alignment in a narrow column such as a phone screen (see `justifyMin`).
+   */
+  "justify"?: true | "true" | "false";
+  /**
+   * With `justify`: `"prose"` (default) justifies running text only; `"all"` lets everything inside inherit the justification.
+   */
+  "justify-scope"?: "prose" | "all";
+  /**
+   * With `justify`: the narrowest column that stays justified (`"sm"` 24rem, `"md"` 32rem - the default, `"lg"` 40rem; `"none"` = always).
+   */
+  "justify-min"?: "none" | "sm" | "md" | "lg";
+  /**
+   * Sets `hyphens` on the body's text. `auto` hyphenates long words using the page language - a good companion to `justify` in medium-width columns.
+   */
+  "hyphens"?: "auto" | "manual" | "none";
+  /**
+   * `"none"` (default) lets the text use the full width it is given; `"reading"` caps prose at a comfortable reading measure (about 72 characters) and centers it, while figures, tables and other wide content still use the full width.
+   */
+  "measure"?: "none" | "reading";
+}
+
+/**
+ * Attributes of `<met-project-references>`.
+ */
+export interface MetProjectReferencesAttributes {
+  /**
+   * `"sm"` (default) sets references a little smaller than the body text (0.92em), the usual convention for a reference list; `"md"` keeps the body text size.
+   */
+  "size"?: "sm" | "md";
+  /**
+   * `"compact"` (default) - tight spacing between entries; `"comfortable"` - more room between entries, easier to scan on a phone.
+   */
+  "density"?: "compact" | "comfortable";
 }
 
 /**
@@ -1213,6 +1287,9 @@ declare module "react" {
       "met-tab": MetElement<MetTabAttributes>;
       "met-text": MetElement<MetTextAttributes>;
       "met-project": MetElement<MetProjectAttributes>;
+      "met-project-header": MetElement<MetProjectHeaderAttributes>;
+      "met-project-body": MetElement<MetProjectBodyAttributes>;
+      "met-project-references": MetElement<MetProjectReferencesAttributes>;
       "met-cite": MetElement<MetCiteAttributes>;
       "met-bibliography": MetElement<MetBibliographyAttributes>;
       "met-reference": MetElement<MetReferenceAttributes>;

@@ -48,6 +48,28 @@ export const textContract = defineComponentContract<TextProps>()({
       description:
         'Shorthand for `align="justify"`. If both are set, `align` wins. Justified text also gets `text-wrap: pretty` (no orphaned last words, fewer loose lines) unless `wrap` says otherwise.',
     },
+    justifyScope: {
+      attribute: "justify-scope",
+      kind: "enum",
+      values: ["prose", "all"],
+      default: "prose",
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        'What justification reaches. `"prose"` (default) justifies running text only - lists, headings, tables, code, quotes and nested figures, figure grids, tables, math and bibliographies stay start-aligned (a justified bullet or reference list reads poorly, and an unaligned figure caption stays distinct from the body text; a figure\'s own `caption-align="justify"` still wins). `"all"` lets everything inside inherit the justification, as before this option existed.',
+    },
+    justifyMin: {
+      attribute: "justify-min",
+      kind: "enum",
+      values: ["none", "sm", "md", "lg"],
+      default: "md",
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        'The narrowest column that stays justified - below it, the text falls back to ordinary start alignment, avoiding the wide word gaps ("rivers") justification produces in a narrow measure such as a phone screen. `"sm"` 24rem, `"md"` (default) 32rem, `"lg"` 40rem, measured against the surrounding container (a project, a tab panel) or, outside any container, the screen; `"none"` justifies at every width.',
+    },
     align: {
       attribute: "align",
       kind: "enum",

@@ -49,6 +49,23 @@ as in plain CSS. Add `hyphens="auto"` for narrow columns.
 
 <Example of="text/justify-pretty" />
 
+### Smart, responsive justification
+
+Justification is meant for running prose, so by default it reaches
+paragraphs only: lists, headings, tables, code, quotes and nested
+figures, tables, math and bibliographies stay start-aligned. A figure that
+sets `caption-align="justify"` still gets a justified caption. Set
+`justify-scope="all"` to let everything inherit the justification instead.
+
+Justified text also needs a wide enough column, or its word gaps open into
+visible "rivers". Below `justify-min` - `sm` 24rem, `md` 32rem (the
+default) or `lg` 40rem, measured against the surrounding project or tab
+panel, or the screen - the text falls back to ordinary start alignment, so
+phones get comfortable ragged text while desktops keep the justified look.
+`justify-min="none"` justifies at every width.
+
+<Example of="text/justify-smart" />
+
 ### Text variants
 
 `variant` bundles a common pattern; any individual attribute overrides it

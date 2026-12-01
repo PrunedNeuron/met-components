@@ -10,6 +10,9 @@ import { figureContract } from "./figure.contract";
 import { figureGridContract } from "./figure-grid.contract";
 import { mathContract } from "./math.contract";
 import { projectContract } from "./project.contract";
+import { projectBodyContract } from "./project-body.contract";
+import { projectHeaderContract } from "./project-header.contract";
+import { projectReferencesContract } from "./project-references.contract";
 import { referenceContract } from "./reference.contract";
 import { tabContract } from "./tab.contract";
 import { tableContract } from "./table.contract";
@@ -70,6 +73,13 @@ export const componentContracts: readonly ComponentContract<
   tabContract as unknown as ComponentContract<Record<string, unknown>>,
   textContract as unknown as ComponentContract<Record<string, unknown>>,
   projectContract as unknown as ComponentContract<Record<string, unknown>>,
+  projectHeaderContract as unknown as ComponentContract<
+    Record<string, unknown>
+  >,
+  projectBodyContract as unknown as ComponentContract<Record<string, unknown>>,
+  projectReferencesContract as unknown as ComponentContract<
+    Record<string, unknown>
+  >,
   citeContract as unknown as ComponentContract<Record<string, unknown>>,
   bibliographyContract as unknown as ComponentContract<Record<string, unknown>>,
   referenceContract as unknown as ComponentContract<Record<string, unknown>>,

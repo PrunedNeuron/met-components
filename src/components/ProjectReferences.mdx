@@ -1,0 +1,67 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import * as Stories from "./project-references/ProjectReferences.stories";
+import {
+  ApiReference,
+  ComponentHeader,
+  Composition,
+  Example,
+  Playground,
+  QuickStart,
+  Related,
+} from "./docs/page/DocBlocks";
+
+<Meta of={Stories} />
+
+# Project references
+
+<ComponentHeader name="project-references" />
+
+## Overview
+
+`<met project-references>` wraps the reference list of a project page.
+It accepts either an ordinary DokuWiki bullet list or a
+[Bibliography](?path=/docs/components-scientific-bibliography--docs) of
+references, and styles both the same way - so a page can move from the
+plain list to the scholarly bibliography later without any visual change.
+References are never justified, sit a little smaller than the body text
+(`size`), and long DOIs and URLs wrap instead of overflowing a phone
+screen.
+
+## Playground
+
+<Playground name="project-references" />
+
+## Quick start
+
+<QuickStart name="project-references" />
+
+## Examples
+
+### A plain DokuWiki list
+
+<Example of="project-references/list" />
+
+### The same list as a bibliography
+
+<Example of="project-references/bibliography" />
+
+### Comfortable spacing
+
+<Example of="project-references/comfortable" />
+
+## Composition
+
+<Composition name="project-references" />
+
+## API
+
+<ApiReference name="project-references" />
+
+## Accessibility
+
+A plain list stays an ordinary list; a bibliography keeps its own list
+semantics and reference actions.
+
+## Related
+
+<Related name="project-references" />
