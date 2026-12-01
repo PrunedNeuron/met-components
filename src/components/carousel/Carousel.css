@@ -739,8 +739,15 @@
     width: 44px;
     height: 44px;
   }
-  /* Pagination bullets are ~8px dots 16px apart: an invisible, larger hit
-     area around each makes them tappable without changing how they look. */
+  /* Pagination bullets are 8px dots: an invisible 24px hit area around
+     each (WCAG 2.5.8's minimum) makes them tappable without changing how
+     they look, and spacing them 24px apart (Swiper's default is 16px)
+     keeps neighbouring hit areas from overlapping, which would leave
+     each dot only ~16px of its own. Dynamic bullets read this gap from
+     the rendered bullets, so their sliding window follows it. */
+  :host {
+    --swiper-pagination-bullet-horizontal-gap: 8px;
+  }
   .swiper-pagination-bullet {
     position: relative;
   }
@@ -748,6 +755,16 @@
     content: "";
     position: absolute;
     inset: -8px;
+  }
+  /* The call-to-action pill is ~28px tall: an invisible extension above
+     and below gives a fingertip the full 44px without a bigger button. */
+  .met-carousel__cta {
+    position: relative;
+  }
+  .met-carousel__cta::after {
+    content: "";
+    position: absolute;
+    inset: -8px 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {

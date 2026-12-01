@@ -2619,7 +2619,48 @@ foreach ($expectations as $label => $ok) {
     }
 }
 
-$assetMapPath = DOKU_PLUGIN . 'metcomponents/dist/asset-map.json';
+echo "\na sorted card grid arrives in its sorted order (container.php, sortCardGridChildren())\n";
+$cardOrder = static function (string $grid, array $keys): string {
+    $cards = '';
+    foreach ($keys as $title => $key) {
+        $cards .= "<met card title=\"$title\"" . ($key === null ? '' : " data-k=\"$key\"") . ">\n</met>\n";
+    }
+    preg_match_all('/<met-card title="([^"]+)"/', renderWiki("<met card-grid $grid>\n$cards</met>"), $m);
+    return implode(',', $m[1]);
+};
+$expectations = [
+    'dates ascending, an invalid or missing date last, equal dates in authored order' => $cardOrder(
+        'sort="asc" sort-by="k" sort-type="date"',
+        ['a' => '2021-03-01', 'b' => '2023-02-29', 'c' => '2019-06-16', 'd' => null, 'e' => '2021-03-01', 'f' => '2020-02-29'],
+    ) === 'c,f,a,e,b,d',
+    'descending flips valid keys only: invalid ones still sort last' => $cardOrder(
+        'sort="desc" sort-by="k" sort-type="number"',
+        ['a' => '2', 'b' => 'n/a', 'c' => '10', 'd' => ' 2.5 ', 'e' => '-1e1'],
+    ) === 'c,d,a,e,b',
+    'the first card after sorting is the one whose image loads eagerly' => str_contains(
+        renderWiki("<met card-grid sort=\"asc\" sort-by=\"k\" sort-type=\"number\">\n<met card title=\"late\" image=\"late.png\" data-k=\"9\">\n</met>\n<met card title=\"early\" image=\"early.png\" data-k=\"1\">\n</met>\n</met>"),
+        '<img slot="met-fallback" src="early.png" alt="early" loading="eager"',
+    ),
+    'text keys (browser locale collation) keep authored order for the browser to sort' => $cardOrder(
+        'sort="asc" sort-by="k"',
+        ['b' => 'beta', 'a' => 'alpha'],
+    ) === 'b,a',
+    'a number key only JavaScript reads (hexadecimal) leaves the whole grid to the browser' => $cardOrder(
+        'sort="asc" sort-by="k" sort-type="number"',
+        ['a' => '0x10', 'b' => '3'],
+    ) === 'a,b',
+    'an unsorted grid keeps authored order' => $cardOrder('', ['b' => null, 'a' => null]) === 'b,a',
+];
+foreach ($expectations as $label => $ok) {
+    if ($ok) {
+        echo "  PASS  $label\n";
+    } else {
+        $failures++;
+        echo "  FAIL  $label\n";
+    }
+}
+
+$assetMapPath =DOKU_PLUGIN . 'metcomponents/dist/asset-map.json';
 $assetMapBackup = is_file($assetMapPath) ? file_get_contents($assetMapPath) : null;
 // The PHP CI job runs without a frontend build: give the loader a file to version.
 $loaderPath = DOKU_PLUGIN . 'metcomponents/dist/met-components.js';

@@ -14,6 +14,7 @@
  */
 
 import { isSafeSrcset, isSafeUrl } from "../../../shared/urlSafety";
+import { compareSortKeys, extractSortKey } from "../../card-grid/sortCards";
 import { boolAttr } from "./attrs";
 import {
   type ComponentInfo,
@@ -1401,6 +1402,60 @@ function mergeText(nodes: HNode[]): HNode[] {
   return out;
 }
 
+/**
+ * component.php sortCardGridChildren(): a `met-card-grid` sorted by a
+ * date or number key has its cards emitted already in the order the
+ * browser's sort gives them, so nothing moves when it upgrades. Text keys
+ * (browser locale collation) and anything but plain cards are left as
+ * authored, as are number keys only JavaScript's Number() reads, exactly
+ * as the PHP side does.
+ */
+function presortCardGrids(nodes: HNode[]): void {
+  for (const node of nodes) {
+    if (node.type !== "element") continue;
+    presortCardGrids(node.children);
+    if (node.tag !== "met-card-grid") continue;
+    const attr = (name: string) =>
+      node.attrs.find(([k]) => k === name)?.[1] ?? null;
+    const direction = attr("sort");
+    const sortBy = attr("sort-by");
+    const sortType = attr("sort-type") ?? "text";
+    if (
+      (direction !== "asc" && direction !== "desc") ||
+      !sortBy ||
+      (sortType !== "date" && sortType !== "number")
+    )
+      continue;
+    const cards = node.children.filter(
+      (c): c is HElement => c.type === "element",
+    );
+    const keyName = `data-${sortBy}`.toLowerCase();
+    const rawKey = (card: HElement) =>
+      card.attrs.find(([k]) => k.toLowerCase() === keyName)?.[1] ?? null;
+    // After the ASCII trim PHP's trim() also does.
+    const jsOnlyNumber = (card: HElement) =>
+      /[^\x20-\x7E]|^0[xob]/i.test(
+        (rawKey(card) ?? "").replace(/^[ \t\n\r\v\f]+|[ \t\n\r\v\f]+$/g, ""),
+      );
+    if (
+      cards.length < 2 ||
+      cards.some((c) => c.tag !== "met-card") ||
+      node.children.some(
+        (c) => c.type !== "element" && c.value.trim() !== "",
+      ) ||
+      (sortType === "number" && cards.some(jsOnlyNumber))
+    )
+      continue;
+    node.children = cards
+      .map((card) => ({
+        card,
+        key: extractSortKey(() => rawKey(card), sortBy, sortType),
+      }))
+      .sort((a, b) => compareSortKeys(a.key, b.key, sortType, direction))
+      .map(({ card }) => card);
+  }
+}
+
 /** Compiles a document (a wiki page snippet) or a single node. */
 /**
  * action.php prioritizeFirstImage() / component.php prioritizeFirstImage():
@@ -1432,6 +1487,7 @@ export function compile(doc: DocDocument | DocNode): CompileResult {
   const compiler = new Compiler();
   const nodes =
     "blocks" in doc ? compiler.blocks(doc.blocks) : compiler.node(doc);
+  presortCardGrids(nodes);
   prioritizeFirstImage(nodes);
   return {
     nodes,

@@ -307,9 +307,16 @@ final class metcomponents_component_manifest
      * output if `$keep`, otherwise the diagnostic `$note` instead. */
     public static function endBuffer(Doku_Renderer $renderer, bool $keep, string $note): void
     {
+        self::endBufferWith($renderer, static fn(string $captured): string => $keep ? $captured : self::diagnostic($note));
+    }
+
+    /** Restores the buffer saved by beginBuffer(), appending `$emit` of
+     * the captured output. */
+    public static function endBufferWith(Doku_Renderer $renderer, callable $emit): void
+    {
         $captured = $renderer->doc;
         $renderer->doc = array_pop(self::$bufferStack) ?? '';
-        $renderer->doc .= $keep ? $captured : self::diagnostic($note);
+        $renderer->doc .= $emit($captured);
     }
 
     /**
@@ -1193,6 +1200,128 @@ final class metcomponents_component_manifest
         if (isset($data['attrs']) && is_string($data['attrs'])) {
             self::recordStructuredData($renderer, $name, self::parseAttrs($data['attrs']));
         }
+    }
+
+    /**
+     * The sort a `<met-card-grid>`'s server HTML can apply itself, from its
+     * parsed attributes: `['by' => ..., 'type' => ..., 'desc' => bool]`,
+     * or null. Only `date` and `number` keys: their order is exactly
+     * reproducible here, whereas `text` compares with the browser's own
+     * locale collation, so a text-sorted grid is left to the browser.
+     */
+    public static function cardGridServerSort(array $attrs): ?array
+    {
+        $direction = $attrs['sort'] ?? 'none';
+        $by = $attrs['sort-by'] ?? '';
+        $type = $attrs['sort-type'] ?? 'text';
+        if (!in_array($direction, ['asc', 'desc'], true) || $by === '' || !in_array($type, ['date', 'number'], true)) {
+            return null;
+        }
+        return ['by' => $by, 'type' => $type, 'desc' => $direction === 'desc'];
+    }
+
+    /**
+     * A sorted `<met-card-grid>`'s cards in the order the browser would
+     * sort them (CardGrid.element.ts, sortCards.ts), so the page arrives
+     * in its final order: the grid no longer rearranges its cards after it
+     * upgrades (a large layout shift), and the first card, whose image
+     * prioritizeFirstImage() loads eagerly, is the one actually shown
+     * first. The browser's own sort then finds nothing to move.
+     *
+     * Mirrors sortCards.ts exactly: a missing or invalid key sorts after
+     * every valid one in either direction, and equal keys keep authored
+     * order (an explicit index tie-break: usort is only stable from PHP 8).
+     * `$html` is everything rendered between the grid's tags; it is
+     * returned unchanged unless it is only `<met-card>` elements and
+     * whitespace, and when a number key is one only JavaScript's Number()
+     * reads (`0x1F`, non-ASCII spacing), so the two never disagree.
+     */
+    public static function sortCardGridChildren(string $html, array $sort): string
+    {
+        if (preg_match_all('/<met-card(?=[\s>])|<\/met-card>/', $html, $tags, PREG_OFFSET_CAPTURE) === false) {
+            return $html;
+        }
+        $cards = [];
+        $depth = 0;
+        $start = 0;
+        $end = 0;
+        foreach ($tags[0] as [$tag, $offset]) {
+            if ($tag !== '</met-card>') {
+                if ($depth++ === 0) {
+                    if (trim(substr($html, $end, $offset - $end)) !== '') {
+                        return $html;
+                    }
+                    $start = $offset;
+                }
+            } elseif (--$depth === 0) {
+                $end = $offset + strlen($tag);
+                $cards[] = substr($html, $start, $end - $start);
+            } elseif ($depth < 0) {
+                return $html;
+            }
+        }
+        if ($depth !== 0 || count($cards) < 2 || trim(substr($html, $end)) !== '') {
+            return $html;
+        }
+
+        $attr = '/^<met-card\b[^>]*?\sdata-' . preg_quote($sort['by'], '/') . '="([^"]*)"/i';
+        $keyed = [];
+        foreach ($cards as $index => $card) {
+            $key = null;
+            if (preg_match($attr, $card, $m) === 1) {
+                $raw = html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                $key = $sort['type'] === 'date' ? self::isoDateKey($raw) : self::numberKey($raw);
+                if ($key === false) {
+                    return $html;
+                }
+            }
+            $keyed[] = ['key' => $key, 'index' => $index, 'html' => $card];
+        }
+        $sign = $sort['desc'] ? -1 : 1;
+        usort($keyed, static function (array $a, array $b) use ($sign): int {
+            if ($a['key'] === null || $b['key'] === null) {
+                $cmp = ($a['key'] === null) <=> ($b['key'] === null);
+            } else {
+                $cmp = $sign * (is_string($a['key']) ? strcmp($a['key'], $b['key']) <=> 0 : $a['key'] <=> $b['key']);
+            }
+            return $cmp !== 0 ? $cmp : $a['index'] <=> $b['index'];
+        });
+        return implode('', array_column($keyed, 'html'));
+    }
+
+    /** sortCards.ts isValidIsoDateKey(): a real YYYY-MM-DD date, compared as a string; null if invalid. */
+    private static function isoDateKey(string $raw): ?string
+    {
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $raw, $m) !== 1) {
+            return null;
+        }
+        [$year, $month, $day] = [(int) $m[1], (int) $m[2], (int) $m[3]];
+        if ($month < 1 || $month > 12) {
+            return null;
+        }
+        $leap = ($year % 4 === 0 && $year % 100 !== 0) || $year % 400 === 0;
+        $days = [31, $leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][$month - 1];
+        return $day >= 1 && $day <= $days ? $raw : null;
+    }
+
+    /**
+     * sortCards.ts isValidNumberKey() (`Number(trimmed)` finite): the
+     * number, or null if JavaScript reads it as NaN or infinite. False for
+     * a value only JavaScript's own number grammar handles (hexadecimal,
+     * binary, octal, Unicode spacing): the caller then leaves the order to
+     * the browser.
+     */
+    private static function numberKey(string $raw)
+    {
+        $value = trim($raw, " \t\n\r\x0B\f");
+        if (preg_match('/[^\x20-\x7E]/', $value) === 1 || preg_match('/^0[xob]/i', $value) === 1) {
+            return false;
+        }
+        if (preg_match('/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i', $value) !== 1) {
+            return null;
+        }
+        $number = (float) $value;
+        return is_finite($number) ? $number : null;
     }
 
     /**

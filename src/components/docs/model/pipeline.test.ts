@@ -149,3 +149,56 @@ describe("errors are reported, never silently repaired", () => {
     ).toBe(true);
   });
 });
+
+describe("sorted card grids (component.php sortCardGridChildren())", () => {
+  const order = (grid: string, keys: Record<string, string | null>) => {
+    const cards = Object.entries(keys)
+      .map(
+        ([title, key]) =>
+          `<met card title="${title}"${key === null ? "" : ` data-k="${key}"`}>\n</met>\n`,
+      )
+      .join("");
+    const { html } = outputs(`<met card-grid ${grid}>\n${cards}</met>`);
+    return [...(html ?? "").matchAll(/<met-card title="([^"]+)"/g)]
+      .map((m) => m[1])
+      .join(",");
+  };
+
+  it("emits date and number sorts in the browser's final order, invalid keys last", () => {
+    expect(
+      order('sort="asc" sort-by="k" sort-type="date"', {
+        a: "2021-03-01",
+        b: "2023-02-29",
+        c: "2019-06-16",
+        d: null,
+        e: "2021-03-01",
+        f: "2020-02-29",
+      }),
+    ).toBe("c,f,a,e,b,d");
+    expect(
+      order('sort="desc" sort-by="k" sort-type="number"', {
+        a: "2",
+        b: "n/a",
+        c: "10",
+        d: " 2.5 ",
+        e: "-1e1",
+      }),
+    ).toBe("c,d,a,e,b");
+  });
+
+  it("leaves text sorts and JavaScript-only number keys to the browser", () => {
+    expect(order('sort="asc" sort-by="k"', { b: "beta", a: "alpha" })).toBe(
+      "b,a",
+    );
+    expect(
+      order('sort="asc" sort-by="k" sort-type="number"', { a: "0x10", b: "3" }),
+    ).toBe("a,b");
+  });
+
+  it("makes the first card after sorting the one whose image loads eagerly", () => {
+    const { html } = outputs(
+      '<met card-grid sort="asc" sort-by="k" sort-type="number">\n<met card title="late" image="late.png" data-k="9">\n</met>\n<met card title="early" image="early.png" data-k="1">\n</met>\n</met>',
+    );
+    expect(html).toContain('src="early.png" alt="early" loading="eager"');
+  });
+});

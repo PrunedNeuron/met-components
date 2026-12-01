@@ -10,4 +10,6 @@ const sheets = [
   getSheet("card-section", styles),
 ];
 
-defineMetElement(cardSectionContract, CardSection, sheets);
+defineMetElement(cardSectionContract, CardSection, sheets, {
+  commitFirstRenderTogether: true,
+});

@@ -7,4 +7,6 @@ import styles from "./Card.css?inline";
 
 const sheets = [getSheet("card-base", baseStyles), getSheet("card", styles)];
 
-defineMetElement<CardProps>(cardContract, Card, sheets);
+defineMetElement<CardProps>(cardContract, Card, sheets, {
+  commitFirstRenderTogether: true,
+});

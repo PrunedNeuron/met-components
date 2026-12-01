@@ -1678,6 +1678,18 @@ were built (`tests/browser/subgrid-card-proof.*`, a throwaway `sg-grid`/
   exercising it must inline a copy of that CSS itself (see
   `tests/browser/fixtures/card-grid.html`'s own comment), the same way
   `text.html` already does for `text.css`.
+- **Cards arrive in their final order and render together.** A grid
+  sorted by a `date` or `number` key is already sorted in the page HTML
+  (`component.php` `sortCardGridChildren()`, mirrored by the docs
+  compiler's `presortCardGrids()`), so the browser's sort finds nothing to
+  move and the first card, whose image loads eagerly, is the one shown
+  first; a `text` sort uses the browser's locale collation, which PHP
+  can't reproduce, so it stays client-side. Cards and card sections are
+  defined with `defineMetElement`'s `commitFirstRenderTogether`: their
+  first renders commit in one microtask before the next paint, because
+  cards share the grid's subgrid rows and, rendered one per frame as
+  separate React roots, each resized every row for the others (a
+  measured layout shift of 0.36 on a production overview page).
 - **`:host` is the subgrid participant** — `<met-card>`'s own `:host` CSS
   sets `display: grid; grid-template-rows: subgrid; grid-row: span N`
   directly; there is no separate "card" wrapper element consuming that

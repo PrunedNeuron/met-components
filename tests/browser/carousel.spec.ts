@@ -530,6 +530,60 @@ test.describe("met-carousel responsive tiers (container queries)", () => {
     await context.close();
   });
 
+  test("on a touch device, pagination bullets are 24px targets spaced 24px apart, and the call-to-action is 44px tall to a finger", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      hasTouch: true,
+      isMobile: true,
+      viewport: { width: 390, height: 844 },
+      // No bullet transitions mid-measurement.
+      reducedMotion: "reduce",
+    });
+    const page = await context.newPage();
+    await page.goto("/carousel.html");
+    const carousel = page.locator("met-carousel").first();
+    await carousel.scrollIntoViewIfNeeded();
+    await expect(
+      carousel.locator(".swiper-pagination-bullet-active"),
+    ).toHaveCount(1);
+    const hit = await carousel.evaluate((host) => {
+      const root = host.shadowRoot as ShadowRoot;
+      // Each hit area is the element's box grown by its ::after's
+      // negative insets.
+      const grow = (el: Element, side: "top" | "bottom" | "left" | "right") =>
+        -Number.parseFloat(getComputedStyle(el, "::after")[side]) || 0;
+      const active = root.querySelector(
+        ".swiper-pagination-bullet-active",
+      ) as HTMLElement;
+      const bullets = [
+        ...root.querySelectorAll<HTMLElement>(".swiper-pagination-bullet"),
+      ];
+      // Layout positions (offsetLeft ignores the dynamic bullets' scaling).
+      const pitches = bullets
+        .slice(1)
+        .map((b, i) => b.offsetLeft - (bullets[i] as HTMLElement).offsetLeft);
+      const cta = root.querySelector<HTMLElement>(".met-carousel__cta");
+      return {
+        activeWidth:
+          active.getBoundingClientRect().width +
+          grow(active, "left") +
+          grow(active, "right"),
+        minPitch: Math.min(...pitches),
+        ctaHeight: cta
+          ? cta.getBoundingClientRect().height +
+            grow(cta, "top") +
+            grow(cta, "bottom")
+          : null,
+      };
+    });
+    expect(hit.activeWidth).toBeGreaterThanOrEqual(24);
+    expect(hit.minPitch).toBeGreaterThanOrEqual(24);
+    if (hit.ctaHeight !== null)
+      expect(hit.ctaHeight).toBeGreaterThanOrEqual(44);
+    await context.close();
+  });
+
   test("200% text zoom does not clip, overlap controls, or cause horizontal scroll at a narrow container width", async ({
     page,
   }) => {

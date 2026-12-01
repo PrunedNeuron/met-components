@@ -1,5 +1,6 @@
 import type { ComponentType, ReactNode } from "react";
 import { createElement, useLayoutEffect } from "react";
+import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import type { ComponentDefaultsConfig } from "../config/config.types";
 import {
@@ -79,6 +80,24 @@ function FirstCommit({
   // biome-ignore lint/correctness/useExhaustiveDependencies: deliberately once per mount
   useLayoutEffect(() => onCommit(), []);
   return children;
+}
+
+/**
+ * First renders queued by `commitFirstRenderTogether` elements, flushed
+ * together - see that option on defineMetElement().
+ */
+const firstRenderBatch: (() => void)[] = [];
+
+function queueFirstRender(render: () => void): void {
+  if (firstRenderBatch.length === 0) {
+    queueMicrotask(() => {
+      const batch = firstRenderBatch.splice(0);
+      flushSync(() => {
+        for (const run of batch) run();
+      });
+    });
+  }
+  firstRenderBatch.push(render);
 }
 
 /**
@@ -162,7 +181,22 @@ export function defineMetElement<Props extends object>(
   // `runtimeDefaults` regardless of whether a given component declares it.
   ReactComponent: ComponentType<Props & { container?: ShadowRoot }>,
   sheets: readonly CSSStyleSheet[],
-  options?: { shadow?: "open" | "closed" },
+  options?: {
+    shadow?: "open" | "closed";
+    /**
+     * Elements that upgrade in the same task commit their first render
+     * together, synchronously, before the browser next paints - instead of
+     * one after another across several frames, as concurrent React
+     * spreads separate roots' work. For elements whose layout depends on
+     * their siblings': the cards of a `<met-card-grid>` share its subgrid
+     * rows, so each card that rendered alone resized every row for the
+     * others, and a grid of cards visibly reflowed card by card. Flushed
+     * in a microtask, never inside a React render or commit. Only the
+     * first render; later ones stay concurrent. Kept to small elements:
+     * a long batch would be one long task.
+     */
+    commitFirstRenderTogether?: boolean;
+  },
 ): void {
   const shadowMode = options?.shadow ?? "open";
   const tags = [contract.tag, ...(contract.aliases ?? [])];
@@ -170,7 +204,13 @@ export function defineMetElement<Props extends object>(
     if (customElements.get(tag)) continue;
     customElements.define(
       tag,
-      createMetElementConstructor(contract, ReactComponent, sheets, shadowMode),
+      createMetElementConstructor(
+        contract,
+        ReactComponent,
+        sheets,
+        shadowMode,
+        options?.commitFirstRenderTogether ?? false,
+      ),
     );
   }
 }
@@ -180,6 +220,7 @@ function createMetElementConstructor<Props extends object>(
   ReactComponent: ComponentType<Props & { container?: ShadowRoot }>,
   sheets: readonly CSSStyleSheet[],
   shadowMode: "open" | "closed" | undefined,
+  commitFirstRenderTogether: boolean,
 ): CustomElementConstructor {
   // A contract may document the host's stable HTML `id` (Figure and the
   // scholarly-reference targets do), but `HTMLElement.id` is already the
@@ -239,6 +280,7 @@ function createMetElementConstructor<Props extends object>(
     // mechanism this implements (approved plan: "Physical DOM sorting
     // must preserve upgraded Card state").
     #pendingDisconnectCleanup: (() => void) | null = null;
+    #firstRenderQueued = false;
 
     constructor() {
       super();
@@ -511,6 +553,24 @@ function createMetElementConstructor<Props extends object>(
     #render(): void {
       if (!this.#connected) return;
       this.#hasRenderedOnce = true;
+      if (commitFirstRenderTogether && !this.#root) {
+        // Rendered with the props current at flush time, so a change in
+        // between needs nothing more. `isConnected`, not #connected: a
+        // removal's cleanup is itself deferred (move safety), so an
+        // element removed in the meantime still reads as connected.
+        if (!this.#firstRenderQueued) {
+          this.#firstRenderQueued = true;
+          queueFirstRender(() => {
+            this.#firstRenderQueued = false;
+            if (this.#connected && this.isConnected) this.#renderNow();
+          });
+        }
+        return;
+      }
+      this.#renderNow();
+    }
+
+    #renderNow(): void {
       if (!this.#root) {
         this.#seedPlaceholder();
         this.#root = createRoot(this.#container);
