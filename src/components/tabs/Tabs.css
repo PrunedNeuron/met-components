@@ -806,7 +806,7 @@
   border-inline-end-color: var(--met-tabs-enclosed-bg, var(--met-color-surface-elevated));
   box-shadow: inset 2px 0 0 var(--met-tabs-tab-active-color);
 }
-.met-tabs__wrapper[data-orientation="vertical"]:dir(rtl)
+.met-tabs__wrapper[data-orientation="vertical"][data-rtl]
   .met-tabs__tablist[data-variant="enclosed"]
   .met-tabs__tab[aria-selected="true"] {
   box-shadow: inset -2px 0 0 var(--met-tabs-tab-active-color);
@@ -1113,7 +1113,7 @@
    not per visual side, so once RTL flips their position they'd point the
    wrong physical way without this mirror. Horizontal orientation only -
    vertical's up/down meaning is unaffected by inline direction. */
-.met-tabs__wrapper[data-orientation="horizontal"]:dir(rtl) .met-tabs__edge svg {
+.met-tabs__wrapper[data-orientation="horizontal"][data-rtl] .met-tabs__edge svg {
   transform: scaleX(-1);
 }
 
@@ -1162,7 +1162,7 @@
   -webkit-mask-image: var(--met-tabs-mask);
   mask-image: var(--met-tabs-mask);
 }
-.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__scroller:is([data-scroll-start], [data-edge-end]):dir(rtl) {
+.met-tabs__wrapper[data-orientation="horizontal"][data-rtl] .met-tabs__scroller:is([data-scroll-start], [data-edge-end]) {
   --met-tabs-mask: linear-gradient(
     to left,
     transparent var(--met-tabs-mask-start),
@@ -1282,7 +1282,7 @@
   .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__edge svg {
     transform: none;
   }
-  .met-tabs__wrapper[data-orientation="vertical"]:dir(rtl) .met-tabs__edge svg {
+  .met-tabs__wrapper[data-orientation="vertical"][data-rtl] .met-tabs__edge svg {
     transform: scaleX(-1);
   }
   /* Collapsed to a horizontal strip: the same no-clearance, masked
@@ -1317,7 +1317,7 @@
     -webkit-mask-image: var(--met-tabs-mask);
     mask-image: var(--met-tabs-mask);
   }
-  .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__scroller:is([data-scroll-start], [data-edge-end]):dir(rtl) {
+  .met-tabs__wrapper[data-orientation="vertical"][data-rtl] .met-tabs__scroller:is([data-scroll-start], [data-edge-end]) {
     --met-tabs-mask: linear-gradient(
       to left,
       transparent var(--met-tabs-mask-start),
@@ -1488,10 +1488,10 @@
    in right-to-left text. The sign multiplies the shared distance in the
    keyframe below. */
 .met-tabs__wrapper[data-direction="backward"],
-.met-tabs__wrapper[data-direction="forward"]:dir(rtl) {
+.met-tabs__wrapper[data-direction="forward"][data-rtl] {
   --met-tabs-slide-sign: -1;
 }
-.met-tabs__wrapper[data-direction="backward"]:dir(rtl) {
+.met-tabs__wrapper[data-direction="backward"][data-rtl] {
   --met-tabs-slide-sign: 1;
 }
 /* The panel already on screen when the component first paints (the

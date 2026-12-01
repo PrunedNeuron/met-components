@@ -507,3 +507,28 @@ test.describe("keyboard: modifiers, reading direction, collapsed vertical strip"
     await expect(first).toBeFocused();
   });
 });
+
+test("right-to-left: the edge chevron points toward the hidden tabs and the edge mask fades that side", async ({
+  page,
+}) => {
+  // Regression: Tabs.css used :dir(rtl), which the build lowers to
+  // :lang(...) selectors that never match a dir="rtl" attribute.
+  await page.goto("/tabs.html");
+  const tabs = page.locator("met-tabs#rtl-overflow-tabs");
+  await tabs.locator('[role="tablist"]').waitFor();
+  const state = await tabs.evaluate((el) => {
+    const shadow = el.shadowRoot as ShadowRoot;
+    const wrapper = shadow.querySelector(".met-tabs__wrapper") as Element;
+    const scroller = shadow.querySelector(".met-tabs__scroller") as Element;
+    const svg = shadow.querySelector('[part~="scroll-end"] svg') as Element;
+    return {
+      rtl: wrapper.hasAttribute("data-rtl"),
+      mask: getComputedStyle(scroller).maskImage,
+      flip: getComputedStyle(svg).transform,
+    };
+  });
+  expect(state.rtl).toBe(true);
+  expect(state.mask).toContain("to left");
+  // scaleX(-1): the end chevron points left, toward the hidden tabs.
+  expect(state.flip).toBe("matrix(-1, 0, 0, 1, 0, 0)");
+});

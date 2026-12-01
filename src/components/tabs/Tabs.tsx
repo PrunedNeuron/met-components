@@ -1146,6 +1146,22 @@ export function Tabs({
     ],
   );
 
+  // Right-to-left, as `data-rtl` on the wrapper for Tabs.css. Not the
+  // `:dir(rtl)` pseudo-class: the build lowers it for older browsers to a
+  // list of `:lang(he)`/`:lang(ar)`/... selectors, which match a language,
+  // never a `dir="rtl"` attribute - so every `:dir(rtl)` rule (the edge
+  // chevrons' direction, their mask, the slide transition) was dead in the
+  // shipped CSS. Read from the element's own computed direction, after
+  // every render (cheap: one computed-style read, and renders are rare).
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const [rtl, setRtl] = useState(false);
+  useLayoutEffect(() => {
+    const el = wrapperRef.current;
+    if (!el) return;
+    const next = getComputedStyle(el).direction === "rtl";
+    if (next !== rtl) setRtl(next);
+  });
+
   if (!state.enhanced || !validation.valid) {
     // A bare slot, no tablist chrome - NOT `null`. `defineMetElement.ts`
     // attaches this host's shadow root unconditionally, in its
@@ -1344,11 +1360,13 @@ export function Tabs({
 
   return (
     <div
+      ref={wrapperRef}
       className="met-tabs__wrapper"
       data-transition={transition}
       data-direction={direction}
       data-orientation={orientation}
       data-sticky={sticky ? "" : undefined}
+      data-rtl={rtl ? "" : undefined}
       style={wrapperStyle}
     >
       {/*
