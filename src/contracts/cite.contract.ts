@@ -118,7 +118,7 @@ export const citeContract = defineComponentContract<CiteProps>()({
     },
     {
       name: "--met-scholar-border",
-      description: "Preview border color.",
+      description: "Divider under a figure preview's image.",
     },
     {
       name: "--met-scholar-muted",

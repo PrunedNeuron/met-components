@@ -32,6 +32,8 @@ Bibliography, references, citations and cross-references overhaul.
   author, each item its own link), `mode="author"`/`"year"`, `prenote`,
   `postnote` and `collapse`; numeric citations with compressed ranges;
   `author-short` is derived from `authors` when omitted.
+- **Previews:** the citation/cross-reference preview card is borderless,
+  lifted by its soft shadow alone (a border returns in forced-colors mode).
 - **Xref:** short forms for Figure(s), Equation(s) and Section(s); heading
   targets are labelled with their text.
 - **SEO:** references with metadata but no written text get their entry
