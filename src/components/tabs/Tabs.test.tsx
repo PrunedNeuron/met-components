@@ -1,5 +1,6 @@
 import { render, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act } from "react";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { Tabs } from "./Tabs";
 
 /**
@@ -20,7 +21,9 @@ function makeHost(
     const el = document.createElement("met-tab");
     el.id = tab.id;
     if (tab.label !== undefined) el.setAttribute("label", tab.label);
+
     if (tab.disabled) el.setAttribute("disabled", "");
+
     host.appendChild(el);
   }
   return host;
@@ -39,16 +42,34 @@ function fakeContainer(host: HTMLElement) {
 // invalid/not-enhanced return branch).
 describe("Tabs - structural validation (renders no tablist until valid)", () => {
   it("renders no tablist with zero tabs", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
+
     const host = makeHost([]);
     const { container } = render(<Tabs container={fakeContainer(host)} />);
     expect(container.querySelector('[role="tablist"]')).toBeNull();
     expect(container.querySelector("slot")).not.toBeNull();
+
+    expect(warn.mock.calls).toEqual([
+      [
+        "met-tabs: no <met-tab> children found - leaving fallback content in place.",
+      ],
+    ]);
   });
 
   it("renders no tablist with only one tab - an ordinary section needs no navigation", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
+
     const host = makeHost([{ id: "only", label: "Only" }]);
     const { container } = render(<Tabs container={fakeContainer(host)} />);
     expect(container.querySelector('[role="tablist"]')).toBeNull();
+
+    expect(warn.mock.calls).toEqual([
+      [
+        "met-tabs: only one <met-tab> child - an ordinary readable section needs no tab navigation - leaving fallback content in place.",
+      ],
+    ]);
   });
 
   it("renders no tablist with duplicate tab ids, and leaves every panel visible", () => {
@@ -73,9 +94,13 @@ describe("Tabs - structural validation (renders no tablist until valid)", () => 
     const host = document.createElement("div");
     const withId = document.createElement("met-tab");
     withId.id = "a";
+
     withId.setAttribute("label", "A");
+
     const withoutId = document.createElement("met-tab");
+
     withoutId.setAttribute("label", "B");
+
     host.append(withId, withoutId);
 
     const { container } = render(<Tabs container={fakeContainer(host)} />);
@@ -84,21 +109,30 @@ describe("Tabs - structural validation (renders no tablist until valid)", () => 
   });
 
   it("renders no tablist when every tab is disabled", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
+
     const host = makeHost([
       { id: "a", label: "A", disabled: true },
       { id: "b", label: "B", disabled: true },
     ]);
     const { container } = render(<Tabs container={fakeContainer(host)} />);
     expect(container.querySelector('[role="tablist"]')).toBeNull();
+
+    expect(warn.mock.calls).toEqual([
+      ["met-tabs: every tab is disabled - leaving fallback content in place."],
+    ]);
   });
 });
 
 describe("Tabs - initial active resolution", () => {
   it("honors the authored `active` prop when valid", async () => {
-    const host = makeHost([
-      { id: "a", label: "A" },
-      { id: "b", label: "B" },
-    ]);
+    const host = await act(async () =>
+      makeHost([
+        { id: "a", label: "A" },
+        { id: "b", label: "B" },
+      ]),
+    );
     render(<Tabs container={fakeContainer(host)} active="b" />);
 
     await waitFor(() => {
@@ -111,10 +145,12 @@ describe("Tabs - initial active resolution", () => {
   });
 
   it("falls back to the first enabled tab when `active` is invalid", async () => {
-    const host = makeHost([
-      { id: "a", label: "A" },
-      { id: "b", label: "B" },
-    ]);
+    const host = await act(async () =>
+      makeHost([
+        { id: "a", label: "A" },
+        { id: "b", label: "B" },
+      ]),
+    );
     render(<Tabs container={fakeContainer(host)} active="does-not-exist" />);
 
     await waitFor(() => {
@@ -124,10 +160,12 @@ describe("Tabs - initial active resolution", () => {
   });
 
   it("falls back to the first ENABLED tab when the authored active tab is disabled", async () => {
-    const host = makeHost([
-      { id: "a", label: "A", disabled: true },
-      { id: "b", label: "B" },
-    ]);
+    const host = await act(async () =>
+      makeHost([
+        { id: "a", label: "A", disabled: true },
+        { id: "b", label: "B" },
+      ]),
+    );
     render(<Tabs container={fakeContainer(host)} active="a" />);
 
     await waitFor(() => {
@@ -139,10 +177,12 @@ describe("Tabs - initial active resolution", () => {
 
 describe("Tabs - ARIA output and light-DOM mutation", () => {
   it("wires role=tablist/tab/tabpanel and hides/inerts inactive panels", async () => {
-    const host = makeHost([
-      { id: "a", label: "A" },
-      { id: "b", label: "B" },
-    ]);
+    const host = await act(async () =>
+      makeHost([
+        { id: "a", label: "A" },
+        { id: "b", label: "B" },
+      ]),
+    );
     const { container } = render(
       <Tabs container={fakeContainer(host)} label="My tabs" />,
     );
@@ -184,10 +224,12 @@ describe("Tabs - ARIA output and light-DOM mutation", () => {
     delete (HTMLElement.prototype as unknown as Record<string, unknown>)
       .onbeforematch;
     try {
-      const host = makeHost([
-        { id: "a", label: "A" },
-        { id: "b", label: "B" },
-      ]);
+      const host = await act(async () =>
+        makeHost([
+          { id: "a", label: "A" },
+          { id: "b", label: "B" },
+        ]),
+      );
       render(<Tabs container={fakeContainer(host)} label="My tabs" />);
 
       await waitFor(() => {
@@ -205,10 +247,12 @@ describe("Tabs - ARIA output and light-DOM mutation", () => {
   });
 
   it("skips a disabled tab's button from being the initial focus/active target, but still renders it (aria-disabled via the native disabled attribute)", async () => {
-    const host = makeHost([
-      { id: "a", label: "A", disabled: true },
-      { id: "b", label: "B" },
-    ]);
+    const host = await act(async () =>
+      makeHost([
+        { id: "a", label: "A", disabled: true },
+        { id: "b", label: "B" },
+      ]),
+    );
     const { container } = render(<Tabs container={fakeContainer(host)} />);
 
     await waitFor(() => {
@@ -224,11 +268,17 @@ describe("Tabs - ARIA output and light-DOM mutation", () => {
     const spy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const host = document.createElement("div");
     const el = document.createElement("met-tab");
-    el.id = "abstract";
+    await act(async () => {
+      el.id = "abstract";
+    });
     const el2 = document.createElement("met-tab");
-    el2.id = "2025";
-    el2.setAttribute("label", "2025");
-    host.append(el, el2);
+    await act(async () => {
+      el2.id = "2025";
+
+      el2.setAttribute("label", "2025");
+
+      host.append(el, el2);
+    });
 
     const { container } = render(<Tabs container={fakeContainer(host)} />);
 
@@ -245,10 +295,12 @@ describe("Tabs - ARIA output and light-DOM mutation", () => {
 
 describe("Tabs - variant/fit/density pass-through", () => {
   it("reflects variant/fit/density as data-attributes on the tablist", async () => {
-    const host = makeHost([
-      { id: "a", label: "A" },
-      { id: "b", label: "B" },
-    ]);
+    const host = await act(async () =>
+      makeHost([
+        { id: "a", label: "A" },
+        { id: "b", label: "B" },
+      ]),
+    );
     const { container } = render(
       <Tabs
         container={fakeContainer(host)}
@@ -267,10 +319,12 @@ describe("Tabs - variant/fit/density pass-through", () => {
   });
 
   it('accepts variant="legacy" and reflects it as data-variant on the tablist', async () => {
-    const host = makeHost([
-      { id: "a", label: "A" },
-      { id: "b", label: "B" },
-    ]);
+    const host = await act(async () =>
+      makeHost([
+        { id: "a", label: "A" },
+        { id: "b", label: "B" },
+      ]),
+    );
     const { container } = render(
       <Tabs container={fakeContainer(host)} variant="legacy" active="a" />,
     );
@@ -358,11 +412,13 @@ describe("Tabs - strip options (align/size/divider/sticky/accent/transition)", (
   });
 
   it("marks a move to an earlier tab as a backward slide", async () => {
-    const host = makeHost([
-      { id: "a", label: "A" },
-      { id: "b", label: "B" },
-      { id: "c", label: "C" },
-    ]);
+    const host = await act(async () =>
+      makeHost([
+        { id: "a", label: "A" },
+        { id: "b", label: "B" },
+        { id: "c", label: "C" },
+      ]),
+    );
     const { container } = render(
       <Tabs container={fakeContainer(host)} active="c" />,
     );
@@ -370,11 +426,15 @@ describe("Tabs - strip options (align/size/divider/sticky/accent/transition)", (
     await waitFor(() =>
       expect(container.querySelectorAll('[role="tab"]')).toHaveLength(3),
     );
-    (container.querySelectorAll('[role="tab"]')[0] as HTMLElement).click();
+    await act(async () => {
+      (container.querySelectorAll('[role="tab"]')[0] as HTMLElement).click();
+    });
     await waitFor(() =>
       expect(wrapper()).toHaveAttribute("data-direction", "backward"),
     );
-    (container.querySelectorAll('[role="tab"]')[1] as HTMLElement).click();
+    await act(async () => {
+      (container.querySelectorAll('[role="tab"]')[1] as HTMLElement).click();
+    });
     await waitFor(() =>
       expect(wrapper()).toHaveAttribute("data-direction", "forward"),
     );
@@ -383,12 +443,17 @@ describe("Tabs - strip options (align/size/divider/sticky/accent/transition)", (
 
 describe("Tabs - per-tab badge and hint", () => {
   it("renders a badge chip inside the button and the hint as title/aria-description", async () => {
-    const host = makeHost([
-      { id: "a", label: "Results" },
-      { id: "b", label: "Notes" },
-    ]);
-    host.children[0]?.setAttribute("badge", " 3 ");
-    host.children[0]?.setAttribute("hint", "Three new results");
+    const host = await act(async () =>
+      makeHost([
+        { id: "a", label: "Results" },
+        { id: "b", label: "Notes" },
+      ]),
+    );
+    await act(async () => {
+      host.children[0]?.setAttribute("badge", " 3 ");
+
+      host.children[0]?.setAttribute("hint", "Three new results");
+    });
     const { container } = render(<Tabs container={fakeContainer(host)} />);
     await waitFor(() => {
       const [first, second] = Array.from(
@@ -405,15 +470,19 @@ describe("Tabs - per-tab badge and hint", () => {
   });
 
   it("picks up a badge added after enhancement", async () => {
-    const host = makeHost([
-      { id: "a", label: "A" },
-      { id: "b", label: "B" },
-    ]);
+    const host = await act(async () =>
+      makeHost([
+        { id: "a", label: "A" },
+        { id: "b", label: "B" },
+      ]),
+    );
     const { container } = render(<Tabs container={fakeContainer(host)} />);
     await waitFor(() =>
       expect(container.querySelectorAll('[role="tab"]')).toHaveLength(2),
     );
-    host.children[1]?.setAttribute("badge", "New");
+    await act(async () => {
+      host.children[1]?.setAttribute("badge", "New");
+    });
     await waitFor(() =>
       expect(
         container.querySelectorAll('[role="tab"]')[1]?.textContent,
@@ -424,12 +493,16 @@ describe("Tabs - per-tab badge and hint", () => {
 
 describe("Tabs - ignored tabs", () => {
   it("leaves an ignored tab out of the strip and keeps it hidden, unlike a disabled one", async () => {
-    const host = makeHost([
-      { id: "a", label: "A" },
-      { id: "draft", label: "Draft" },
-      { id: "old", label: "Old", disabled: true },
-    ]);
-    host.children[1]?.setAttribute("ignored", "");
+    const host = await act(async () =>
+      makeHost([
+        { id: "a", label: "A" },
+        { id: "draft", label: "Draft" },
+        { id: "old", label: "Old", disabled: true },
+      ]),
+    );
+    await act(async () => {
+      host.children[1]?.setAttribute("ignored", "");
+    });
     const { container } = render(<Tabs container={fakeContainer(host)} />);
     await waitFor(() => {
       const names = Array.from(container.querySelectorAll('[role="tab"]')).map(
@@ -441,33 +514,52 @@ describe("Tabs - ignored tabs", () => {
   });
 
   it("does not enhance when ignoring leaves fewer than two tabs, and the ignored one stays hidden", async () => {
-    const host = makeHost([
-      { id: "a", label: "A" },
-      { id: "b", label: "B" },
-    ]);
-    host.children[1]?.setAttribute("ignored", "true");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
+
+    const host = await act(async () =>
+      makeHost([
+        { id: "a", label: "A" },
+        { id: "b", label: "B" },
+      ]),
+    );
+    await act(async () => {
+      host.children[1]?.setAttribute("ignored", "true");
+    });
     const { container } = render(<Tabs container={fakeContainer(host)} />);
     await waitFor(() => {
       expect(container.querySelector('[role="tablist"]')).toBeNull();
       expect((host.children[0] as HTMLElement).hidden).toBe(false);
       expect((host.children[1] as HTMLElement).hidden).toBe(true);
     });
+
+    expect(warn.mock.calls).toEqual([
+      [
+        "met-tabs: only one <met-tab> child - an ordinary readable section needs no tab navigation - leaving fallback content in place.",
+      ],
+    ]);
   });
 
   it('ignored="false" is not ignored, and toggling ignored adds/removes the tab live', async () => {
-    const host = makeHost([
-      { id: "a", label: "A" },
-      { id: "b", label: "B" },
-      { id: "c", label: "C" },
-    ]);
-    host.children[2]?.setAttribute("ignored", "false");
+    const host = await act(async () =>
+      makeHost([
+        { id: "a", label: "A" },
+        { id: "b", label: "B" },
+        { id: "c", label: "C" },
+      ]),
+    );
+    await act(async () => {
+      host.children[2]?.setAttribute("ignored", "false");
+    });
     const { container } = render(<Tabs container={fakeContainer(host)} />);
     const names = () =>
       Array.from(container.querySelectorAll('[role="tab"]')).map(
         (t) => t.textContent,
       );
     await waitFor(() => expect(names()).toEqual(["A", "B", "C"]));
-    host.children[1]?.setAttribute("ignored", "");
+    await act(async () => {
+      host.children[1]?.setAttribute("ignored", "");
+    });
     await waitFor(() => expect(names()).toEqual(["A", "C"]));
     expect((host.children[1] as HTMLElement).hidden).toBe(true);
     host.children[1]?.removeAttribute("ignored");
@@ -480,10 +572,12 @@ describe("Tabs - ignored tabs", () => {
 
 describe("Tabs - toggling sticky keeps the strip's DOM", () => {
   it("reuses the same tab buttons, so focus and ARIA element references survive", async () => {
-    const host = makeHost([
-      { id: "a", label: "A" },
-      { id: "b", label: "B" },
-    ]);
+    const host = await act(async () =>
+      makeHost([
+        { id: "a", label: "A" },
+        { id: "b", label: "B" },
+      ]),
+    );
     const { container, rerender } = render(
       <Tabs container={fakeContainer(host)} />,
     );

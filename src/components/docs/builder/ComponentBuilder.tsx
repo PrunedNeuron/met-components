@@ -1,5 +1,5 @@
 import "./builder.css";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { DESCRIPTORS, descriptor, exampleById } from "../descriptors";
 import type { DocExample } from "../descriptors/types";
 import { componentInfo } from "../model/contractIndex";
@@ -149,6 +149,11 @@ function NodeInspector({
   ops: ReturnType<typeof useBuilderState>["ops"];
 }) {
   const title = DESCRIPTORS[node.name]?.title ?? node.name;
+  const setAttribute = useCallback(
+    (attribute: string, value: string | undefined) =>
+      ops.setAttr(path, attribute, value),
+    [ops, path],
+  );
   return (
     <div className="mcb-section" data-inspector={node.name}>
       <p className="mcb-section-title">
@@ -166,7 +171,7 @@ function NodeInspector({
       <PropControls
         name={node.name}
         attrs={node.attrs}
-        onChange={(a, v) => ops.setAttr(path, a, v)}
+        onChange={setAttribute}
       />
     </div>
   );

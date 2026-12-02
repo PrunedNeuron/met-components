@@ -1,5 +1,5 @@
 import type { ComponentDefaultsConfig } from "../config/config.types";
-import { getRuntimeConfigOverride } from "../shared/runtimeConfigStore";
+import { getRuntimeConfigOverride } from "../shared/runtimeConfigState";
 
 /**
  * The small, genuinely shared piece of `defineMetElement.ts`'s own

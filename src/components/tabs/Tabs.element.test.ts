@@ -1,5 +1,5 @@
 import { act, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import "../tab/Tab.element";
 import "./Tabs.element";
 
@@ -13,20 +13,22 @@ function mountTabs(innerHtml: string): HTMLElement {
   return el;
 }
 
-afterEach(() => {
-  for (const host of hosts) host.remove();
-  hosts = [];
-  // Several tests below reuse the same tab ids ("a"/"b") and exercise the
-  // real URL-sync path (`syncUrl` defaults `true`), which genuinely writes
-  // `window.location` via `history.replaceState`/`pushState` (Tabs.tsx's
-  // own URL-write effect) - jsdom's `window` persists across every `it()`
-  // in this file, so without this reset a hash written by one test (e.g.
-  // activating "b") would be read as a real incoming deep link by the
-  // NEXT test's freshly-mounted `<met-tabs id="a"/"b">` instance,
-  // silently pre-activating "b" there too. A real page load never carries
-  // a previous page's fragment, so resetting here just restores that same
-  // "fresh navigation" starting condition between tests.
-  window.history.replaceState(null, "", window.location.pathname);
+afterEach(async () => {
+  await act(async () => {
+    for (const host of hosts) host.remove();
+    hosts = [];
+    // Several tests below reuse the same tab ids ("a"/"b") and exercise the
+    // real URL-sync path (`syncUrl` defaults `true`), which genuinely writes
+    // `window.location` via `history.replaceState`/`pushState` (Tabs.tsx's
+    // own URL-write effect) - jsdom's `window` persists across every `it()`
+    // in this file, so without this reset a hash written by one test (e.g.
+    // activating "b") would be read as a real incoming deep link by the
+    // NEXT test's freshly-mounted `<met-tabs id="a"/"b">` instance,
+    // silently pre-activating "b" there too. A real page load never carries
+    // a previous page's fragment, so resetting here just restores that same
+    // "fresh navigation" starting condition between tests.
+    window.history.replaceState(null, "", window.location.pathname);
+  });
 });
 
 describe("<met-tabs> custom element (real attribute path)", () => {
@@ -36,9 +38,11 @@ describe("<met-tabs> custom element (real attribute path)", () => {
   });
 
   it("builds a tablist for each nested <met-tab> child, and hides inactive panels", async () => {
-    const el = mountTabs(
-      '<met-tab id="abstract" label="Abstract"><p>Abstract text.</p></met-tab>' +
-        '<met-tab id="2025" label="2025"><p>2025 text.</p></met-tab>',
+    const el = await act(async () =>
+      mountTabs(
+        '<met-tab id="abstract" label="Abstract"><p>Abstract text.</p></met-tab>' +
+          '<met-tab id="2025" label="2025"><p>2025 text.</p></met-tab>',
+      ),
     );
 
     await waitFor(() => {
@@ -60,17 +64,23 @@ describe("<met-tabs> custom element (real attribute path)", () => {
   });
 
   it("dynamically added/removed/reordered <met-tab> children are picked up live", async () => {
-    const el = mountTabs(
-      '<met-tab id="a" label="A"></met-tab><met-tab id="b" label="B"></met-tab>',
+    const el = await act(async () =>
+      mountTabs(
+        '<met-tab id="a" label="A"></met-tab><met-tab id="b" label="B"></met-tab>',
+      ),
     );
     await waitFor(() => {
       expect(el.shadowRoot?.querySelectorAll('[role="tab"]')).toHaveLength(2);
     });
 
     const newTab = document.createElement("met-tab");
-    newTab.id = "c";
-    newTab.setAttribute("label", "C");
-    el.appendChild(newTab);
+    await act(async () => {
+      newTab.id = "c";
+
+      newTab.setAttribute("label", "C");
+
+      el.appendChild(newTab);
+    });
 
     await waitFor(() => {
       expect(el.shadowRoot?.querySelectorAll('[role="tab"]')).toHaveLength(3);
@@ -88,14 +98,18 @@ describe("<met-tabs> custom element (real attribute path)", () => {
   });
 
   it("the `active` property activates the requested tab through the normal state path", async () => {
-    const el = mountTabs(
-      '<met-tab id="a" label="A"></met-tab><met-tab id="b" label="B"></met-tab>',
-    ) as HTMLElement & { active?: string };
+    const el = (await act(async () =>
+      mountTabs(
+        '<met-tab id="a" label="A"></met-tab><met-tab id="b" label="B"></met-tab>',
+      ),
+    )) as HTMLElement & { active?: string };
     await waitFor(() => {
       expect(el.shadowRoot?.querySelectorAll('[role="tab"]')).toHaveLength(2);
     });
 
-    el.active = "b";
+    await act(async () => {
+      el.active = "b";
+    });
 
     await waitFor(() => {
       expect(el.querySelector("#b")).not.toHaveAttribute("hidden");
@@ -111,9 +125,11 @@ describe("<met-tabs> custom element (real attribute path)", () => {
   });
 
   it("fires met-tabs-change with the right detail on a genuine selection change, and never on a no-op re-selection", async () => {
-    const el = mountTabs(
-      '<met-tab id="a" label="A"></met-tab><met-tab id="b" label="B"></met-tab>',
-    ) as HTMLElement & { active?: string };
+    const el = (await act(async () =>
+      mountTabs(
+        '<met-tab id="a" label="A"></met-tab><met-tab id="b" label="B"></met-tab>',
+      ),
+    )) as HTMLElement & { active?: string };
     await waitFor(() => {
       expect(el.shadowRoot?.querySelectorAll('[role="tab"]')).toHaveLength(2);
     });
@@ -123,7 +139,9 @@ describe("<met-tabs> custom element (real attribute path)", () => {
       events.push(event as CustomEvent);
     });
 
-    el.active = "b";
+    await act(async () => {
+      el.active = "b";
+    });
     await waitFor(() => expect(events).toHaveLength(1));
     expect(events[0]?.detail).toEqual({
       active: "b",
@@ -132,15 +150,20 @@ describe("<met-tabs> custom element (real attribute path)", () => {
     });
 
     // Setting the SAME value again is a no-op - no duplicate event.
-    el.active = "b";
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await act(async () => {
+      el.active = "b";
+
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
     expect(events).toHaveLength(1);
   });
 
   it("reflects a pointer-driven selection back onto the `active` property/attribute (not just the `active` property setter path)", async () => {
-    const el = mountTabs(
-      '<met-tab id="a" label="A"></met-tab><met-tab id="b" label="B"></met-tab>',
-    ) as HTMLElement & { active?: string };
+    const el = (await act(async () =>
+      mountTabs(
+        '<met-tab id="a" label="A"></met-tab><met-tab id="b" label="B"></met-tab>',
+      ),
+    )) as HTMLElement & { active?: string };
     await waitFor(() => {
       expect(el.shadowRoot?.querySelectorAll('[role="tab"]')).toHaveLength(2);
     });
@@ -152,7 +175,9 @@ describe("<met-tabs> custom element (real attribute path)", () => {
     const buttonB = Array.from(
       el.shadowRoot?.querySelectorAll("button") ?? [],
     ).find((b) => b.textContent === "B") as HTMLButtonElement;
-    buttonB.click();
+    await act(async () => {
+      buttonB.click();
+    });
 
     await waitFor(() => {
       expect(el.getAttribute("active")).toBe("b");
@@ -165,9 +190,13 @@ describe("<met-tabs> custom element (real attribute path)", () => {
     // write-back doesn't itself destabilize anything): adding a new tab
     // leaves "b" active.
     const newTab = document.createElement("met-tab");
-    newTab.id = "c";
-    newTab.setAttribute("label", "C");
-    el.appendChild(newTab);
+    await act(async () => {
+      newTab.id = "c";
+
+      newTab.setAttribute("label", "C");
+
+      el.appendChild(newTab);
+    });
     await waitFor(() => {
       expect(el.shadowRoot?.querySelectorAll('[role="tab"]')).toHaveLength(3);
     });
@@ -175,8 +204,10 @@ describe("<met-tabs> custom element (real attribute path)", () => {
   });
 
   it("a disabled tab's button carries the native disabled attribute and is skipped as a fallback active tab", async () => {
-    const el = mountTabs(
-      '<met-tab id="a" label="A" disabled></met-tab><met-tab id="b" label="B"></met-tab>',
+    const el = await act(async () =>
+      mountTabs(
+        '<met-tab id="a" label="A" disabled></met-tab><met-tab id="b" label="B"></met-tab>',
+      ),
     );
 
     await waitFor(() => {
@@ -190,8 +221,10 @@ describe("<met-tabs> custom element (real attribute path)", () => {
   });
 
   it("exposes an accessible tablist region labeled by the label attribute, defaulting to a generic name", async () => {
-    const el = mountTabs(
-      '<met-tab id="a" label="A"></met-tab><met-tab id="b" label="B"></met-tab>',
+    const el = await act(async () =>
+      mountTabs(
+        '<met-tab id="a" label="A"></met-tab><met-tab id="b" label="B"></met-tab>',
+      ),
     );
     await waitFor(() => {
       expect(el.shadowRoot?.querySelector('[role="tablist"]')).toHaveAttribute(
@@ -200,7 +233,9 @@ describe("<met-tabs> custom element (real attribute path)", () => {
       );
     });
 
-    el.setAttribute("label", "CORSIPP project reports");
+    await act(async () => {
+      el.setAttribute("label", "CORSIPP project reports");
+    });
     await waitFor(() => {
       expect(el.shadowRoot?.querySelector('[role="tablist"]')).toHaveAttribute(
         "aria-label",
@@ -210,8 +245,10 @@ describe("<met-tabs> custom element (real attribute path)", () => {
   });
 
   it("reflects data-enhanced on the host once structural validation succeeds", async () => {
-    const el = mountTabs(
-      '<met-tab id="a" label="A"></met-tab><met-tab id="b" label="B"></met-tab>',
+    const el = await act(async () =>
+      mountTabs(
+        '<met-tab id="a" label="A"></met-tab><met-tab id="b" label="B"></met-tab>',
+      ),
     );
     await waitFor(() => {
       expect(el).toHaveAttribute("data-enhanced");
@@ -219,16 +256,20 @@ describe("<met-tabs> custom element (real attribute path)", () => {
   });
 
   it("a rejected activate() (bad id) leaves a real, enabled tab reachable via the roving tab order", async () => {
-    const el = mountTabs(
-      '<met-tab id="a" label="A"></met-tab><met-tab id="b" label="B"></met-tab>',
-    ) as HTMLElement & {
+    const el = (await act(async () =>
+      mountTabs(
+        '<met-tab id="a" label="A"></met-tab><met-tab id="b" label="B"></met-tab>',
+      ),
+    )) as HTMLElement & {
       activate?: (id: string) => void;
     };
     await waitFor(() => {
       expect(el.shadowRoot?.querySelectorAll('[role="tab"]')).toHaveLength(2);
     });
 
-    el.activate?.("does-not-exist");
+    await act(async () => {
+      el.activate?.("does-not-exist");
+    });
 
     await waitFor(() => {
       const buttons = Array.from(
@@ -244,20 +285,30 @@ describe("<met-tabs> custom element (real attribute path)", () => {
   });
 
   it("resets a panel removed from the DOM back to plain fallback state", async () => {
-    const el = mountTabs(
-      '<met-tab id="a" label="A"></met-tab><met-tab id="b" label="B"></met-tab>',
-    ) as HTMLElement & { active?: string };
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
+
+    const el = (await act(async () =>
+      mountTabs(
+        '<met-tab id="a" label="A"></met-tab><met-tab id="b" label="B"></met-tab>',
+      ),
+    )) as HTMLElement & { active?: string };
     await waitFor(() => {
       expect(el.shadowRoot?.querySelectorAll('[role="tab"]')).toHaveLength(2);
     });
-    el.active = "b";
+    await act(async () => {
+      el.active = "b";
+    });
     await waitFor(() => {
       expect(el.querySelector('[id="b"]')).not.toHaveAttribute("hidden");
     });
 
     const tabB = el.querySelector('[id="b"]') as HTMLElement;
-    tabB.remove();
-    document.body.appendChild(tabB);
+    await act(async () => {
+      tabB.remove();
+
+      document.body.appendChild(tabB);
+    });
     hosts.push(tabB);
 
     await waitFor(() => {
@@ -267,6 +318,12 @@ describe("<met-tabs> custom element (real attribute path)", () => {
       expect(tabB.hasAttribute("aria-labelledby")).toBe(false);
       expect(tabB.hasAttribute("tabindex")).toBe(false);
     });
+
+    expect(warn.mock.calls).toEqual([
+      [
+        "met-tabs: only one <met-tab> child - an ordinary readable section needs no tab navigation - leaving fallback content in place.",
+      ],
+    ]);
   });
 
   it.each([
@@ -275,8 +332,10 @@ describe("<met-tabs> custom element (real attribute path)", () => {
     ["whitespace-only", ' label="   "'],
   ])("does not enhance when a label is %s", async (_case, labelAttribute) => {
     const spy = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const el = mountTabs(
-      `<met-tab id="a"${labelAttribute}></met-tab><met-tab id="b" label="B"></met-tab>`,
+    const el = await act(async () =>
+      mountTabs(
+        `<met-tab id="a"${labelAttribute}></met-tab><met-tab id="b" label="B"></met-tab>`,
+      ),
     );
 
     await waitFor(() => {
@@ -290,10 +349,12 @@ describe("<met-tabs> custom element (real attribute path)", () => {
 
   it("reconciles the roving tab stop when the focused/active tab is disabled, renamed, or removed", async () => {
     for (const mutation of ["disable", "rename", "remove"] as const) {
-      const el = mountTabs(
-        '<met-tab id="a" label="A"></met-tab>' +
-          '<met-tab id="b" label="B"></met-tab>' +
-          '<met-tab id="c" label="C"></met-tab>',
+      const el = await act(async () =>
+        mountTabs(
+          '<met-tab id="a" label="A"></met-tab>' +
+            '<met-tab id="b" label="B"></met-tab>' +
+            '<met-tab id="c" label="C"></met-tab>',
+        ),
       );
       await waitFor(() => {
         expect(el.shadowRoot?.querySelectorAll('[role="tab"]')).toHaveLength(3);
@@ -338,12 +399,25 @@ describe("<met-tabs> custom element (real attribute path)", () => {
   });
 
   it("does not enhance (and leaves fallback content stacked) with only one tab", async () => {
-    const el = mountTabs('<met-tab id="a" label="A"><p>Only.</p></met-tab>');
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
+
+    const el = await act(async () =>
+      mountTabs('<met-tab id="a" label="A"><p>Only.</p></met-tab>'),
+    );
 
     // Give any effects a tick to run, then confirm no tablist chrome was built.
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
     expect(el.shadowRoot?.querySelector('[role="tablist"]')).toBeNull();
     expect((el.querySelector("#a") as HTMLElement).hidden).toBe(false);
+
+    expect(warn.mock.calls).toEqual([
+      [
+        "met-tabs: only one <met-tab> child - an ordinary readable section needs no tab navigation - leaving fallback content in place.",
+      ],
+    ]);
   });
 });
 
@@ -352,24 +426,36 @@ describe("<met-tabs> stability", () => {
     window.history.replaceState(null, "", "#deep");
     const scroll = vi.fn();
     const original = Element.prototype.scrollIntoView;
-    Element.prototype.scrollIntoView = scroll;
+    await act(async () => {
+      Element.prototype.scrollIntoView = scroll;
+    });
     try {
-      const el = mountTabs(
-        '<met-tab id="a" label="A"><p>a</p></met-tab>' +
-          '<met-tab id="b" label="B"><p id="deep">deep</p></met-tab>',
+      const el = await act(async () =>
+        mountTabs(
+          '<met-tab id="a" label="A"><p>a</p></met-tab>' +
+            '<met-tab id="b" label="B"><p id="deep">deep</p></met-tab>',
+        ),
       );
       await waitFor(() => expect(scroll).toHaveBeenCalled());
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
       scroll.mockClear();
 
-      el.querySelector("#a")?.setAttribute("label", "Renamed");
+      await act(async () => {
+        el.querySelector("#a")?.setAttribute("label", "Renamed");
+      });
       await waitFor(() =>
         expect(el.shadowRoot?.textContent).toContain("Renamed"),
       );
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
       expect(scroll).not.toHaveBeenCalled();
     } finally {
-      Element.prototype.scrollIntoView = original;
+      await act(async () => {
+        Element.prototype.scrollIntoView = original;
+      });
     }
   });
 });

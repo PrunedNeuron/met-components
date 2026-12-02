@@ -149,6 +149,19 @@ alignment. Set
 own `caption-align` is left unjustified, keeping it visibly distinct from
 the body text around it.
 
+**Captions** wrap `pretty` by default - no lone last word - like table
+and grid captions (`caption-text-wrap="wrap"` restores plain wrapping).
+
+**Search engines and link previews.** Every figure on a page is described
+in the page's schema.org structured data as an `ImageObject` - URL,
+caption, size, and `credit`/`license`/`source` as `creditText`, `license`
+and `isBasedOn`; a figure with an `id` gets that anchor as its identity.
+The page's first figure is also its Open Graph / Twitter card image, so a
+shared link shows it. The server-rendered fallback `<img>` is in the page
+HTML, so crawlers that do not run JavaScript still see every image and
+caption, and the first one loads eagerly for a fast Largest Contentful
+Paint.
+
 **Events.** `met-figure-open` / `met-figure-close` fire when the lightbox
 opens and closes (`detail.index`), and `met-figure-request-open` can be
 cancelled to suppress it. See the event table above.

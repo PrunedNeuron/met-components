@@ -138,7 +138,7 @@ test.describe("met-text - implied wrap, variants, typography, block features", (
     );
     await expect(page.locator("#eyebrow-override")).toHaveCSS(
       "color",
-      "rgb(69, 69, 75)",
+      "rgb(69, 76, 83)",
     );
     await expect(page.locator("#quote")).toHaveCSS("display", "block");
     await expect(page.locator("#quote")).toHaveCSS("font-style", "italic");

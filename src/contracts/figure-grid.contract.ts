@@ -33,6 +33,15 @@ export const figureGridContract = defineComponentContract<FigureGridProps>()({
     allowedChildren: ["figure", "figure-grid"],
   },
   props: {
+    id: {
+      attribute: "id",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        "Stable native HTML id: a link target (`#id`) for the whole gallery.",
+    },
     images: {
       attribute: "images",
       kind: "json",
@@ -104,16 +113,41 @@ export const figureGridContract = defineComponentContract<FigureGridProps>()({
     layout: {
       attribute: "layout",
       kind: "enum",
-      values: ["grid", "row", "justified"],
+      values: ["grid", "row", "justified", "masonry", "strip"],
+      // `column` is how many pages describe a column grid.
+      aliases: { column: "grid" },
       default: "grid",
       configurableDefault: true,
       inheritable: false,
       security: "none",
       description:
-        '"grid": fixed column count. "row": a single balanced row of complete figures - each image keeps its own real aspect ratio, each caption is constrained to its own image\'s width, and every item\'s total rendered height (image + caption) is solved to match, so figures align at both edges; never wraps by accident, and falls back to a one-column stack at a genuinely narrow container width. "justified": a real justified-gallery algorithm packs images (equal height per row) into as many full-width rows as needed.',
+        '"grid": fixed column count. "row": a single balanced row of complete figures - each image keeps its own real aspect ratio, each caption is constrained to its own image\'s width, and every item\'s total rendered height (image + caption) is solved to match, so figures align at both edges; never wraps by accident, and falls back to a one-column stack at a genuinely narrow container width. "justified": a real justified-gallery algorithm packs images (equal height per row) into as many full-width rows as needed. "masonry": balanced columns (up to `columns`, each at least `min-item-width`) where every image keeps its own height - no cropping, no ragged row gaps. "strip": one horizontal, swipeable row that snaps to each image - compact on a phone, keyboard-scrollable.',
+    },
+    responsive: {
+      attribute: "responsive",
+      kind: "enum",
+      values: ["scroll", "stack"],
+      default: "scroll",
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        'What the grid does when its own width is below `scroll-below`: `"scroll"` (default) becomes a horizontal, snap-scrolling gallery - each image shown large with the next one peeking in, swipeable on touch, scrollable with the keyboard - instead of shrinking panels or stacking them; `"stack"` stacks them in one column. Applies to the grid, row, masonry and strip layouts; `layout="justified"` keeps packing its rows.',
+    },
+    scrollBelow: {
+      attribute: "scroll-below",
+      kind: "enum",
+      values: ["sm", "md", "lg"],
+      default: "sm",
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "The grid's own width below which `responsive` applies: `sm` 30rem (phones, default), `md` 40rem, `lg` 48rem. Measured on the grid, so a grid in a narrow column adapts on a wide screen too.",
     },
     targetRowHeight: {
       attribute: "target-row-height",
+      attributeAliases: ["row-height"],
       kind: "number",
       min: 0,
       default: 220,
@@ -124,6 +158,18 @@ export const figureGridContract = defineComponentContract<FigureGridProps>()({
         'The justified-gallery row-packing algorithm\'s target row height, in px. Only meaningful when `layout="justified"` - `layout="row"` has no equivalent fixed/target height; it solves each item\'s own total rendered height to match the others instead.',
     },
     ...withoutInheritance(FRAME_PROP_CONTRACT),
+    // On by default, matching <met-figure>: a grid is a shared gallery.
+    // Context-dependent like Figure's: a legacy `images[]` entry with its
+    // own `href` keeps its link unless the grid sets `lightbox` itself.
+    lightbox: {
+      ...withoutInheritance(FRAME_PROP_CONTRACT).lightbox,
+      default: true,
+      contextDependent: true,
+    },
+    zoomable: {
+      ...withoutInheritance(FRAME_PROP_CONTRACT).zoomable,
+      default: true,
+    },
   },
   events: [
     {

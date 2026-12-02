@@ -1,25 +1,37 @@
 import { fireEvent, waitFor } from "@testing-library/react";
+import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../bibliography/Bibliography.element";
 import "../cite/Cite.element";
 import "./Reference.element";
 
-afterEach(() => {
-  document.body.replaceChildren();
-  vi.restoreAllMocks();
+afterEach(async () => {
+  await act(async () => {
+    document.body.replaceChildren();
+    vi.restoreAllMocks();
+  });
 });
 
 function mount(): { bibliography: HTMLElement; reference: HTMLElement } {
   const bibliography = document.createElement("met-bibliography");
+
   bibliography.setAttribute("label", "References");
+
   const reference = document.createElement("met-reference");
   reference.id = "ref-kotsche-2026";
+
   reference.setAttribute("author-short", "Kötsche et al.");
+
   reference.setAttribute("year", "2026");
+
   reference.setAttribute("authors", "Kötsche, A.; Maahn, M.");
+
   reference.setAttribute("publication-title", "Snow microphysical processes");
+
   reference.setAttribute("doi", "10.5194/acp-26-3277-2026");
+
   reference.setAttribute("type", "article");
+
   reference.innerHTML = "<p>Manually authored <em>reference</em> text.</p>";
   bibliography.append(reference);
   document.body.append(bibliography);
@@ -28,7 +40,7 @@ function mount(): { bibliography: HTMLElement; reference: HTMLElement } {
 
 describe("<met-bibliography>/<met-reference>", () => {
   it("preserves and slots the authoritative light-DOM body", async () => {
-    const { bibliography, reference } = mount();
+    const { bibliography, reference } = await act(async () => mount());
     await waitFor(() =>
       expect(
         reference.shadowRoot?.querySelector("slot:not([data-met-placeholder])"),
@@ -46,29 +58,33 @@ describe("<met-bibliography>/<met-reference>", () => {
   });
 
   it("adds DOI and BibTeX copy actions", async () => {
+    const { reference } = await act(async () => mount());
     const clipboard = { writeText: vi.fn().mockResolvedValue(undefined) };
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
       value: clipboard,
     });
-    const { reference } = mount();
     await waitFor(() =>
       expect(reference.shadowRoot?.querySelectorAll("button").length).toBe(2),
     );
     const buttons = Array.from(
       reference.shadowRoot?.querySelectorAll("button") ?? [],
     );
+
     fireEvent.click(
       buttons.find((button) => button.textContent === "Copy DOI") as Element,
     );
+
     await waitFor(() =>
       expect(clipboard.writeText).toHaveBeenCalledWith(
         "10.5194/acp-26-3277-2026",
       ),
     );
+
     fireEvent.click(
       buttons.find((button) => button.textContent === "Copy BibTeX") as Element,
     );
+
     await waitFor(() =>
       expect(clipboard.writeText.mock.calls[1]?.[0]).toContain(
         "@article{kotsche2026",
@@ -77,10 +93,13 @@ describe("<met-bibliography>/<met-reference>", () => {
   });
 
   it("shows a live citation count and simple first-citation backlink", async () => {
+    const { reference } = await act(async () => mount());
     const citation = document.createElement("met-cite");
-    citation.setAttribute("ref", "ref-kotsche-2026");
-    document.body.append(citation);
-    const { reference } = mount();
+    await act(async () => {
+      citation.setAttribute("ref", "ref-kotsche-2026");
+
+      document.body.append(citation);
+    });
     await waitFor(() =>
       expect(
         reference.shadowRoot?.querySelector(".met-reference__action--backlink"),
@@ -89,10 +108,13 @@ describe("<met-bibliography>/<met-reference>", () => {
   });
 
   it("leaves a modified click on the Cited N× backlink to native anchor behavior", async () => {
+    const { reference } = await act(async () => mount());
     const citation = document.createElement("met-cite");
-    citation.setAttribute("ref", "ref-kotsche-2026");
-    document.body.append(citation);
-    const { reference } = mount();
+    await act(async () => {
+      citation.setAttribute("ref", "ref-kotsche-2026");
+
+      document.body.append(citation);
+    });
     const backlink = await waitFor(() => {
       const link = reference.shadowRoot?.querySelector(
         ".met-reference__action--backlink",
@@ -110,11 +132,20 @@ describe("<met-bibliography>/<met-reference>", () => {
 
   it("generates a readable fallback only when no body was authored", async () => {
     const reference = document.createElement("met-reference");
-    reference.id = "metadata-only";
-    reference.setAttribute("authors", "Kötsche, A.; Maahn, M.");
-    reference.setAttribute("year", "2026");
-    reference.setAttribute("publication-title", "Snow microphysical processes");
-    document.body.append(reference);
+    await act(async () => {
+      reference.id = "metadata-only";
+
+      reference.setAttribute("authors", "Kötsche, A.; Maahn, M.");
+
+      reference.setAttribute("year", "2026");
+
+      reference.setAttribute(
+        "publication-title",
+        "Snow microphysical processes",
+      );
+
+      document.body.append(reference);
+    });
     await waitFor(() =>
       expect(
         reference.shadowRoot?.querySelector(".met-reference__content"),
@@ -125,7 +156,7 @@ describe("<met-bibliography>/<met-reference>", () => {
   });
 
   it("renders no visible heading by default, naming the section accessibly instead", async () => {
-    const { bibliography } = mount();
+    const { bibliography } = await act(async () => mount());
     await waitFor(() =>
       expect(
         bibliography.shadowRoot?.querySelector(".met-bibliography"),
@@ -135,8 +166,10 @@ describe("<met-bibliography>/<met-reference>", () => {
   });
 
   it("renders a visible heading at the requested level when heading-level is set", async () => {
-    const { bibliography } = mount();
-    bibliography.setAttribute("heading-level", "3");
+    const { bibliography } = await act(async () => mount());
+    await act(async () => {
+      bibliography.setAttribute("heading-level", "3");
+    });
     await waitFor(() => {
       const heading = bibliography.shadowRoot?.querySelector("h3");
       expect(heading).toHaveTextContent("References");
@@ -147,9 +180,12 @@ describe("<met-bibliography>/<met-reference>", () => {
   });
 
   it("legacy with heading-level=none renders no internal visible heading, only naming the section accessibly", async () => {
-    const { bibliography } = mount();
-    bibliography.setAttribute("variant", "legacy");
-    bibliography.setAttribute("heading-level", "none");
+    const { bibliography } = await act(async () => mount());
+    await act(async () => {
+      bibliography.setAttribute("variant", "legacy");
+
+      bibliography.setAttribute("heading-level", "none");
+    });
     await waitFor(() =>
       expect(
         bibliography.shadowRoot?.querySelector(".met-bibliography"),
@@ -167,9 +203,12 @@ describe("<met-bibliography>/<met-reference>", () => {
   });
 
   it("legacy with an explicit heading-level renders a real heading, not a special legacy label", async () => {
-    const { bibliography } = mount();
-    bibliography.setAttribute("variant", "legacy");
-    bibliography.setAttribute("heading-level", "3");
+    const { bibliography } = await act(async () => mount());
+    await act(async () => {
+      bibliography.setAttribute("variant", "legacy");
+
+      bibliography.setAttribute("heading-level", "3");
+    });
     await waitFor(() => {
       const heading = bibliography.shadowRoot?.querySelector("h3");
       expect(heading).toHaveTextContent("References");
@@ -187,16 +226,27 @@ describe("<met-bibliography>/<met-reference>", () => {
     // Card already had fixed for its own grid-coordination hook - see
     // useReferenceHostState's own comment on why `parentEl`, not just
     // `host`, must be in the effect's dependency array.
-    const { bibliography: bibliographyA, reference } = mount();
+    const { bibliography: bibliographyA, reference } = await act(async () =>
+      mount(),
+    );
     const bibliographyB = document.createElement("met-bibliography");
-    bibliographyB.setAttribute("label", "Other References");
-    bibliographyB.setAttribute("numbered", "false");
+    await act(async () => {
+      bibliographyB.setAttribute("label", "Other References");
+
+      bibliographyB.setAttribute("numbered", "false");
+    });
     const otherRef = document.createElement("met-reference");
-    otherRef.id = "ref-other";
-    otherRef.setAttribute("authors", "Other, A.");
-    otherRef.setAttribute("year", "2020");
-    bibliographyB.append(otherRef);
-    document.body.append(bibliographyB);
+    await act(async () => {
+      otherRef.id = "ref-other";
+
+      otherRef.setAttribute("authors", "Other, A.");
+
+      otherRef.setAttribute("year", "2020");
+
+      bibliographyB.append(otherRef);
+
+      document.body.append(bibliographyB);
+    });
 
     await waitFor(() =>
       expect(
@@ -210,7 +260,9 @@ describe("<met-bibliography>/<met-reference>", () => {
     // microtask, cancelled if connectedCallback fires again before it
     // runs) keeps this the SAME React root/custom element instance rather
     // than tearing it down and recreating it.
-    bibliographyB.append(reference);
+    await act(async () => {
+      bibliographyB.append(reference);
+    });
 
     await waitFor(() =>
       expect(
@@ -230,15 +282,22 @@ describe("<met-bibliography>/<met-reference>", () => {
       value: clipboard,
     });
     const reference = document.createElement("met-reference");
-    reference.id = "untyped-ref";
-    reference.setAttribute("authors", "Kötsche, A.");
-    reference.setAttribute("year", "2026");
-    document.body.append(reference);
+    await act(async () => {
+      reference.id = "untyped-ref";
+
+      reference.setAttribute("authors", "Kötsche, A.");
+
+      reference.setAttribute("year", "2026");
+
+      document.body.append(reference);
+    });
     await waitFor(() =>
       expect(reference.shadowRoot?.querySelectorAll("button").length).toBe(1),
     );
     const button = reference.shadowRoot?.querySelector("button") as Element;
+
     fireEvent.click(button);
+
     await waitFor(() =>
       expect(clipboard.writeText).toHaveBeenCalledWith(
         expect.stringContaining("@misc{"),

@@ -1460,11 +1460,18 @@ broken page.
 - **Page-level CSS** - `inc/fallback.css` (pre-upgrade/no-JS structure)
   and the light-DOM component stylesheets (`text.css`, `project.css`,
   `table.css`, `card-grid.css`, `card-section.css`), listed in cascade
-  order in `inc/stylesheets.json`. `pnpm run build` bundles and minifies
-  them into `dist/met-components.css` (`scripts/build-plugin-css.mjs`),
-  which `action.php` links as one render-blocking, mtime-versioned
-  stylesheet - cacheable, instead of ~80 KB inlined into every page. A
-  checkout without a build falls back to inline source files.
+  order in `inc/stylesheets.json`, after the generated `inc/tokens.css`
+  (the design tokens on `:where(:root)`, deferring to the site's own).
+  `pnpm run build` (`scripts/build-plugin-css.mjs`) writes each one
+  minified and content-hashed into `dist/chunks/` plus
+  `dist/css-map.json` (file -> the component tags it styles), and the
+  full bundle `dist/met-components.css`. On a normal page view
+  `action.php` imports only the core sheets (tokens, fallback, text) and
+  the sheets of the light-DOM components the page's metadata records - a
+  page without a table never downloads table.css; each file is cached for
+  a year and shared across pages. Without a component list (another
+  action, older metadata) it imports the full bundle; a checkout without
+  a build falls back to inlining the source files.
 - **`src/bootstrap.ts`** - once the page's first recognized `<met-*>`/
   `<wiki-*>` tag is found (not unconditionally at module top - this
   loader script is injected on *every* page, so a page using none of
@@ -1487,6 +1494,12 @@ broken page.
   distinct failure mode from `loadRuntimeConfig`'s own already-fail-open
   fetch/validation errors) - every consumer of this global only needs
   "settled, one way or another."
+- **`src/shared/runtimeConfigState.ts`** - the live config state
+  (current merged config, site override, change subscription), with no
+  validator: this is what every component statically imports. Only
+  `runtimeConfigStore.ts` (below) commits validated data into it, so the
+  validator stays out of every component chunk (enforced by
+  `scripts/check-bundle-size.mjs`).
 - **`src/shared/runtimeConfigStore.ts`** - `loadRuntimeConfig(url)`
   fetches, validates (`config/runtimeConfig.schema.ts`'s Valibot schema,
   built from each component's own contract - the same "contract is the

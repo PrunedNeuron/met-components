@@ -20,9 +20,12 @@ colors:
   # across every component - override --met-color-accent per-page instead
   # of editing this if you just need a one-off different color; change it
   # here when you actually want the site-wide default to move.
-  accent: "#2f6feb"
-  text: "#17171a"
-  text-muted: "#45454b"
+  accent: "#2563eb"
+  text: "#22272b"
+  # 8.7:1 on white, 8.2:1 on #f6f8fa (AAA): captions are long reading text
+  # in scientific figures, so the secondary tone is only a little lighter
+  # than `text` - clearly secondary, never washed out.
+  text-muted: "#454c53"
   surface: "#eeeeef"
   # A lighter, elevated surface for content that floats above the page
   # (e.g. the scholarly citation/xref preview card) - distinct from the

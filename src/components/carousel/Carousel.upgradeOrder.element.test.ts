@@ -1,4 +1,5 @@
 import { waitFor } from "@testing-library/react";
+import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "./Carousel.element";
 
@@ -51,9 +52,11 @@ vi.mock("../../shared/swiperEngine", () => ({
 }));
 
 let hosts: HTMLElement[] = [];
-afterEach(() => {
-  for (const host of hosts) host.remove();
-  hosts = [];
+afterEach(async () => {
+  await act(async () => {
+    for (const host of hosts) host.remove();
+    hosts = [];
+  });
 });
 
 describe("<met-carousel> vs. <met-carousel-slide> upgrade-order race", () => {
@@ -61,10 +64,13 @@ describe("<met-carousel> vs. <met-carousel-slide> upgrade-order race", () => {
     expect(customElements.get("met-carousel-slide")).toBeUndefined();
 
     const el = document.createElement("met-carousel");
-    el.innerHTML =
-      '<met-carousel-slide src="a.png" alt="A" title="Slide A" caption="First caption." href="https://example.com/a" action-label="Go"></met-carousel-slide>' +
-      '<met-carousel-slide src="b.png" alt="B" title="Slide B" caption="Second caption."></met-carousel-slide>';
-    document.body.appendChild(el);
+    await act(async () => {
+      el.innerHTML =
+        '<met-carousel-slide src="a.png" alt="A" title="Slide A" caption="First caption." href="https://example.com/a" action-label="Go"></met-carousel-slide>' +
+        '<met-carousel-slide src="b.png" alt="B" title="Slide B" caption="Second caption."></met-carousel-slide>';
+
+      document.body.appendChild(el);
+    });
     hosts.push(el);
 
     // The parent is already defined (this file's own static import) and

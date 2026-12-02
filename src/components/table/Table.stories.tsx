@@ -32,3 +32,27 @@ export const LegacySyntax: Story = exampleStory("table", "legacy-syntax");
 export const NarrowScroll: Story = exampleStory("table", "scientific", {
   decorators: [atWidth(390)],
 });
+
+export const Outline: Story = exampleStory("table", "variant-outline");
+export const Minimal: Story = exampleStory("table", "variant-minimal");
+export const Quiet: Story = exampleStory("table", "variant-quiet");
+export const Described: Story = exampleStory("table", "described");
+export const Sticky: Story = exampleStory("table", "sticky", {
+  decorators: [atWidth(560)],
+});
+/** `responsive="auto"` (default): a simple table stacks on a phone. */
+export const PhoneStack: Story = exampleStory("table", "responsive-stack", {
+  decorators: [atWidth(375)],
+});
+export const PhoneCards: Story = exampleStory("table", "responsive-cards", {
+  decorators: [atWidth(375)],
+});
+export const PhonePriority: Story = exampleStory(
+  "table",
+  "responsive-priority",
+  { decorators: [atWidth(375)] },
+);
+/** A grouped table keeps scrolling under `auto`. */
+export const PhoneGrouped: Story = exampleStory("table", "scientific", {
+  decorators: [atWidth(375)],
+});

@@ -246,6 +246,42 @@ export const figureGridDocs: ComponentDocDescriptor = {
   <met figure src="${RADAR(4)}" alt="Radar">
 </met>`,
     },
+    {
+      id: "masonry",
+      title: "Masonry columns",
+      description:
+        "Balanced columns where every image keeps its own height - nothing is cropped, no ragged row gaps.",
+      markup: `<met figure-grid layout="masonry" columns="3" title="Figure 4" caption="Observations from the 2025 campaign.">
+  <met figure src="${SATELLITE}" alt="Satellite view" caption="Satellite view.">
+  <met figure src="${SOUNDING}" alt="Sounding" caption="Sounding at 12 UTC.">
+  <met figure src="${SYNOPTIC}" alt="Synoptic chart" caption="Synoptic chart.">
+  <met figure src="${RADAR(4)}" alt="Radar" caption="Radar reflectivity.">
+  <met figure src="${RADAR(5)}" alt="Radar" caption="Differential reflectivity.">
+</met>`,
+    },
+    {
+      id: "phone-gallery",
+      title: "On a phone: a swipeable gallery",
+      description:
+        'Below `scroll-below` (30rem, the grid\'s own width) a grid becomes a snap-scrolling gallery of large panels with a pager, instead of shrinking or stacking them (`responsive="scroll"`, the default; `responsive="stack"` stacks).',
+      markup: `<met figure-grid columns="3" title="Figure 5" caption="Radar reflectivity at three times.">
+  <met figure src="${RADAR(1)}" alt="Radar 10:00" title="(a)" caption="10:00 UTC">
+  <met figure src="${RADAR(2)}" alt="Radar 10:15" title="(b)" caption="10:15 UTC">
+  <met figure src="${RADAR(3)}" alt="Radar 10:30" title="(c)" caption="10:30 UTC">
+</met>`,
+    },
+    {
+      id: "strip",
+      title: "A swipeable strip",
+      description:
+        "One row that scrolls and snaps to each image - compact on a phone, keyboard-scrollable.",
+      markup: `<met figure-grid layout="strip" title="Radar loop">
+  <met figure src="${RADAR(1)}" alt="Radar 10:00" caption="10:00 UTC">
+  <met figure src="${RADAR(2)}" alt="Radar 10:15" caption="10:15 UTC">
+  <met figure src="${RADAR(3)}" alt="Radar 10:30" caption="10:30 UTC">
+  <met figure src="${RADAR(4)}" alt="Radar 10:45" caption="10:45 UTC">
+</met>`,
+    },
   ],
   childTemplates: {
     figure: (i) =>

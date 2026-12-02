@@ -1,5 +1,10 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act } from "react";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import {
+  finishLightboxClose,
+  useLightboxClock,
+} from "../../../tests/helpers/lightbox-clock";
 import { getFigureDescriptor } from "../../shared/figureDescriptor";
 import type { FigureProps } from "./Figure";
 import { Figure } from "./Figure";
@@ -101,6 +106,9 @@ describe("Figure", () => {
   });
 
   it("applies only known modifier classes, ignoring unknown ones", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
+
     const { container } = render(
       <Figure
         src="img.png"
@@ -115,6 +123,12 @@ describe("Figure", () => {
       "met-figure--fit",
     );
     expect(figure?.className).not.toContain("not-a-real-one");
+
+    expect(warn.mock.calls).toEqual([
+      [
+        '<met-figure>: unknown modifier(s) "not-a-real-one" - ignored. Known modifiers: natural, fit, outline, overlay, reveal, card, frame, modern, quiet, float-left, float-right, center-text, caption-top, side, full-bleed',
+      ],
+    ]);
   });
 
   it('variant="modern" applies its class without disturbing the existing default style/other variants', () => {
@@ -541,6 +555,8 @@ describe("Figure", () => {
   });
 
   it("opens the lightbox on click, and defers closing it until the exit animation finishes", async () => {
+    useLightboxClock();
+
     render(
       <Figure
         src="img.png"
@@ -552,6 +568,7 @@ describe("Figure", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
+
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
     pressEscapeOnLightbox();
@@ -560,9 +577,10 @@ describe("Figure", () => {
     // animation). It should be marked as closing while it plays one.
     expect(screen.getByRole("dialog")).toHaveClass("met-lightbox--closing");
 
-    await vi.waitFor(() => {
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await finishLightboxClose(() => {
+      expect(screen.getByRole("dialog")).toHaveClass("met-lightbox--closing");
     });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("renders the lightbox trigger as a real <button>, not a div with an imitation role - natively focusable and keyboard-operable without any hand-rolled key handling", () => {
@@ -582,10 +600,13 @@ describe("Figure", () => {
   });
 
   it("locks page scroll while the lightbox is open, and restores it once the close animation finishes", async () => {
+    useLightboxClock();
+
     render(<Figure src="img.png" caption="x" clickAction="lightbox" />);
     expect(document.body.style.position).toBe("");
 
     fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
+
     expect(document.body.style.position).toBe("fixed");
 
     pressEscapeOnLightbox();
@@ -593,9 +614,10 @@ describe("Figure", () => {
     // once the overlay fully unmounts.
     expect(document.body.style.position).toBe("fixed");
 
-    await vi.waitFor(() => {
-      expect(document.body.style.position).toBe("");
+    await finishLightboxClose(() => {
+      expect(screen.getByRole("dialog")).toHaveClass("met-lightbox--closing");
     });
+    expect(document.body.style.position).toBe("");
   });
 
   it("keeps math/rich-caption rendering intact through a zoom toggle - regression test: a zoom-triggered re-render must not reset dangerouslySetInnerHTML back to raw unprocessed html (RichCaption's postProcess effect is keyed on html alone, which doesn't change when only zoom does, so it would never re-run)", async () => {
@@ -608,6 +630,7 @@ describe("Figure", () => {
         showLightboxCaption
       />,
     );
+
     fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
 
     const richCaptionHost = () =>
@@ -627,7 +650,7 @@ describe("Figure", () => {
     // within the same render pass even for the mock; waitFor lets that
     // microtask actually resolve before asserting on it, rather than
     // asserting on a mid-flight state.
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(richCaptionHost()?.textContent).not.toContain("$x^2$");
     });
     const beforeZoomHtml = richCaptionHost()?.innerHTML;
@@ -656,15 +679,21 @@ describe("Figure", () => {
   });
 
   it("closes the lightbox via the close button and via the backdrop, both deferred the same way", async () => {
+    useLightboxClock();
+
     render(<Figure src="img.png" caption="x" clickAction="lightbox" />);
 
     fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
+
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    await vi.waitFor(() => {
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    await finishLightboxClose(() => {
+      expect(screen.getByRole("dialog")).toHaveClass("met-lightbox--closing");
     });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
+
     // The lightbox is a native <dialog> now (Phase 7 - see
     // shared/Lightbox.tsx) - there's no separate backdrop element to
     // click anymore (the real backdrop is the browser-drawn ::backdrop
@@ -673,10 +702,13 @@ describe("Figure", () => {
     // event target - clicking the dialog element directly reproduces
     // exactly that, the same way a real backdrop click would.
     const dialog = screen.getByRole("dialog");
+
     fireEvent.click(dialog);
-    await vi.waitFor(() => {
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    await finishLightboxClose(() => {
+      expect(screen.getByRole("dialog")).toHaveClass("met-lightbox--closing");
     });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("ignores href and warns when clickAction is lightbox", () => {
@@ -785,7 +817,7 @@ describe("Figure", () => {
       <Figure src="img.png" caption="Data: https://example.com/dataset.csv" />,
     );
     // auto-linkify runs in an effect after mount - wait for it.
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(
         container.querySelector(".met-figure__text a"),
       ).toBeInTheDocument();
@@ -860,7 +892,7 @@ describe("Figure", () => {
       <Figure src="img.png" caption="Data: https://example.com/data.csv" />,
     );
 
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(screen.getByRole("link")).toHaveAttribute(
         "href",
         "https://example.com/data.csv",
@@ -927,6 +959,7 @@ describe("Figure", () => {
     expect(screen.getByRole("img")).toHaveAttribute("src", "thumb.jpg");
 
     fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
+
     const lightboxImg = document.querySelector(".met-figure__lightbox-img");
     expect(lightboxImg).toHaveAttribute("src", "full-res.jpg");
   });
@@ -938,7 +971,9 @@ describe("Figure", () => {
       blob: async () => new Blob(["x"], { type: "image/png" }),
     } as Response);
     const originalCreate = URL.createObjectURL;
-    URL.createObjectURL = vi.fn(() => "blob:mock");
+    await act(async () => {
+      URL.createObjectURL = vi.fn(() => "blob:mock");
+    });
     const downloads: string[] = [];
     const clickSpy = vi
       .spyOn(HTMLAnchorElement.prototype, "click")
@@ -955,10 +990,13 @@ describe("Figure", () => {
           clickAction="lightbox"
         />,
       );
+
       fireEvent.click(
         screen.getByRole("button", { name: "View larger image" }),
       );
+
       fireEvent.click(screen.getByRole("button", { name: "Download image" }));
+
       await waitFor(() => expect(downloads).toEqual(["full-res.png"]));
       expect(fetchSpy).toHaveBeenCalledWith(fullSrc);
       expect(openSpy).not.toHaveBeenCalled();
@@ -966,13 +1004,17 @@ describe("Figure", () => {
       fetchSpy.mockRestore();
       clickSpy.mockRestore();
       openSpy.mockRestore();
-      URL.createObjectURL = originalCreate;
+      await act(async () => {
+        URL.createObjectURL = originalCreate;
+      });
     }
   });
 
   it("falls back to src in the lightbox when fullSrc isn't given", () => {
     render(<Figure src="only.jpg" caption="x" clickAction="lightbox" />);
+
     fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
+
     const lightboxImg = document.querySelector(".met-figure__lightbox-img");
     expect(lightboxImg).toHaveAttribute("src", "only.jpg");
   });
@@ -982,6 +1024,7 @@ describe("Figure", () => {
       render(
         <Figure src="img.png" caption="the caption" lightbox {...props} />,
       );
+
       fireEvent.click(
         screen.getByRole("button", { name: "View larger image" }),
       );
@@ -1038,13 +1081,17 @@ describe("Figure", () => {
     // overridden here: the point is that merely being zoomable doesn't
     // itself start zoomed, regardless of the zoomable/zoomPan value.
     render(<Figure src="img.png" caption="x" clickAction="lightbox" />);
+
     fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
+
     const viewport = document.querySelector(".met-lightbox-viewport");
     expect(viewport).toBeInTheDocument();
     expect(viewport).not.toHaveClass("met-lightbox-viewport--zoomed");
   });
 
   it("resets zoom (no --zoomed class) when the lightbox is reopened after being closed", async () => {
+    useLightboxClock();
+
     render(
       <Figure
         src="img.png"
@@ -1053,17 +1100,21 @@ describe("Figure", () => {
         zoomPan={true}
       />,
     );
+
     fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
+
     expect(document.querySelector(".met-lightbox-viewport")).not.toHaveClass(
       "met-lightbox-viewport--zoomed",
     );
 
     pressEscapeOnLightbox();
-    await vi.waitFor(() => {
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await finishLightboxClose(() => {
+      expect(screen.getByRole("dialog")).toHaveClass("met-lightbox--closing");
     });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "View larger image" }));
+
     expect(document.querySelector(".met-lightbox-viewport")).not.toHaveClass(
       "met-lightbox-viewport--zoomed",
     );
@@ -1263,6 +1314,7 @@ describe("Figure", () => {
       const openButton = shadow.querySelector(
         'button[aria-label="View larger image"]',
       ) as HTMLElement;
+
       fireEvent.click(openButton);
 
       expect(handler).toHaveBeenCalledTimes(1);
@@ -1274,7 +1326,9 @@ describe("Figure", () => {
     });
 
     it("dispatches met-figure-close only once the close animation actually finishes, not on the initial dismiss", async () => {
-      const host = renderIntoShadowRoot();
+      useLightboxClock();
+
+      const host = await act(async () => renderIntoShadowRoot());
       const shadow = host.shadowRoot as ShadowRoot;
       const handler = vi.fn();
       host.addEventListener("met-figure-close", handler);
@@ -1284,18 +1338,22 @@ describe("Figure", () => {
           'button[aria-label="View larger image"]',
         ) as HTMLElement,
       );
+
       const dialog = shadow.querySelector("dialog") as HTMLElement;
       fireEvent(dialog, new Event("cancel", { cancelable: true }));
 
       expect(handler).not.toHaveBeenCalled();
-      await vi.waitFor(() => {
-        expect(handler).toHaveBeenCalledTimes(1);
+      await finishLightboxClose(() => {
+        expect(handler).not.toHaveBeenCalled();
       });
+      expect(handler).toHaveBeenCalledTimes(1);
       const closeEvent = handler.mock.calls[0]?.[0] as CustomEvent;
       expect(closeEvent.detail).toEqual({
         index: 0,
       });
-      host.remove();
+      await act(async () => {
+        host.remove();
+      });
     });
 
     it("never throws when container isn't provided - the plain-React-component case (Storybook, tests, a future non-custom-element embedding)", () => {
@@ -1480,6 +1538,7 @@ describe("Figure", () => {
       const { container } = render(
         <Figure
           src="img.png"
+          alt="Test image"
           caption="x"
           source="NASA GSFC"
           license="CC BY 4.0"
@@ -1496,6 +1555,7 @@ describe("Figure", () => {
       const { container } = render(
         <Figure
           src="img.png"
+          alt="Test image"
           caption="x"
           source="ECMWF ERA5"
           credit="J. Smith"
@@ -1508,7 +1568,7 @@ describe("Figure", () => {
     });
 
     it("renders no attribution line at all, and no figcaption, when neither caption nor attribution fields are set", () => {
-      const { container } = render(<Figure src="img.png" />);
+      const { container } = render(<Figure src="img.png" alt="Test image" />);
       expect(
         container.querySelector(".met-figure__attribution"),
       ).not.toBeInTheDocument();
@@ -1516,7 +1576,9 @@ describe("Figure", () => {
     });
 
     it("still renders a figcaption for attribution alone, even with no title/caption", () => {
-      const { container } = render(<Figure src="img.png" source="NOAA" />);
+      const { container } = render(
+        <Figure src="img.png" alt="Test image" source="NOAA" />,
+      );
       expect(container.querySelector("figcaption")).toBeInTheDocument();
       expect(
         container.querySelector(".met-figure__text"),
@@ -1527,7 +1589,9 @@ describe("Figure", () => {
     });
 
     it("applies met-figure--has-caption (the reading-width floor) when only attribution is set, no title/caption", () => {
-      const { container } = render(<Figure src="img.png" source="NOAA" />);
+      const { container } = render(
+        <Figure src="img.png" alt="Test image" source="NOAA" />,
+      );
       expect(container.querySelector("figure")).toHaveClass(
         "met-figure--has-caption",
       );
@@ -1537,6 +1601,7 @@ describe("Figure", () => {
       const { container } = render(
         <Figure
           src="img.png"
+          alt="Test image"
           credit='<a href="https://example.com">J. Smith</a><script>alert(1)</script>'
         />,
       );
@@ -1753,9 +1818,11 @@ describe("Figure", () => {
 
     it("zoomable defaults to true", () => {
       render(<Figure src="img.png" caption="x" />);
+
       fireEvent.click(
         screen.getByRole("button", { name: "View larger image" }),
       );
+
       expect(
         screen.getByRole("button", { name: "Zoom in" }),
       ).toBeInTheDocument();
@@ -1816,9 +1883,11 @@ describe("Figure", () => {
           zoomable={false}
         />,
       );
+
       fireEvent.click(
         screen.getByRole("button", { name: "View larger image" }),
       );
+
       expect(
         screen.queryByRole("button", { name: "Zoom in" }),
       ).not.toBeInTheDocument();
@@ -1845,6 +1914,9 @@ describe("Figure", () => {
 
   describe("runtimeDefaults (the contextDependent props a runtime config can still override - implementation.md Phase 9)", () => {
     it("runtimeDefaults.lightbox wins over the href-conditional builtin default", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      onTestFinished(() => warn.mockRestore());
+
       const { container } = render(
         <Figure
           src="img.png"
@@ -1856,6 +1928,12 @@ describe("Figure", () => {
       expect(container.querySelector(".met-figure__media")?.tagName).toBe(
         "BUTTON",
       );
+
+      expect(warn.mock.calls).toEqual([
+        [
+          '<met-figure>: "href" is ignored when the lightbox is enabled (lightbox prop, or the legacy clickAction="lightbox") - the two are mutually exclusive interactions.',
+        ],
+      ]);
     });
 
     it("an explicit lightbox={false} still wins over runtimeDefaults.lightbox", () => {

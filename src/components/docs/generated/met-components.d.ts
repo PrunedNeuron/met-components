@@ -246,6 +246,10 @@ export interface MetFigureAttributes {
  */
 export interface MetFigureGridAttributes {
   /**
+   * Stable native HTML id: a link target (`#id`) for the whole gallery.
+   */
+  "id"?: string;
+  /**
    * The images to display, in order (legacy/data API).
    */
   "images"?: string;
@@ -274,9 +278,17 @@ export interface MetFigureGridAttributes {
    */
   "min-item-width"?: number | `${number}`;
   /**
-   * "grid": fixed column count. "row": a single balanced row of complete figures - each image keeps its own real aspect ratio, each caption is constrained to its own image's width, and every item's total rendered height (image + caption) is solved to match, so figures align at both edges; never wraps by accident, and falls back to a one-column stack at a genuinely narrow container width. "justified": a real justified-gallery algorithm packs images (equal height per row) into as many full-width rows as needed.
+   * "grid": fixed column count. "row": a single balanced row of complete figures - each image keeps its own real aspect ratio, each caption is constrained to its own image's width, and every item's total rendered height (image + caption) is solved to match, so figures align at both edges; never wraps by accident, and falls back to a one-column stack at a genuinely narrow container width. "justified": a real justified-gallery algorithm packs images (equal height per row) into as many full-width rows as needed. "masonry": balanced columns (up to `columns`, each at least `min-item-width`) where every image keeps its own height - no cropping, no ragged row gaps. "strip": one horizontal, swipeable row that snaps to each image - compact on a phone, keyboard-scrollable.
    */
-  "layout"?: "grid" | "row" | "justified";
+  "layout"?: "grid" | "row" | "justified" | "masonry" | "strip";
+  /**
+   * What the grid does when its own width is below `scroll-below`: `"scroll"` (default) becomes a horizontal, snap-scrolling gallery - each image shown large with the next one peeking in, swipeable on touch, scrollable with the keyboard - instead of shrinking panels or stacking them; `"stack"` stacks them in one column. Applies to the grid, row, masonry and strip layouts; `layout="justified"` keeps packing its rows.
+   */
+  "responsive"?: "scroll" | "stack";
+  /**
+   * The grid's own width below which `responsive` applies: `sm` 30rem (phones, default), `md` 40rem, `lg` 48rem. Measured on the grid, so a grid in a narrow column adapts on a wide screen too.
+   */
+  "scroll-below"?: "sm" | "md" | "lg";
   /**
    * The justified-gallery row-packing algorithm's target row height, in px. Only meaningful when `layout="justified"` - `layout="row"` has no equivalent fixed/target height; it solves each item's own total rendered height to match the others instead.
    */
@@ -614,6 +626,10 @@ export interface MetTabAttributes {
  */
 export interface MetTextAttributes {
   /**
+   * Stable native HTML id, a link target (`#id`). A heading (`heading-level`) gets its own section id automatically.
+   */
+  "id"?: string;
+  /**
    * Shorthand for `align="justify"`. If both are set, `align` wins. Justified text is also hyphenated (`hyphens: auto` for words of 7+ letters, unless `hyphens` says otherwise) and gets `text-wrap: pretty` (no orphaned last words) unless `wrap` says otherwise - together they keep justified lines evenly spaced, as in a typeset journal.
    */
   "justify"?: true | "true" | "false";
@@ -638,9 +654,9 @@ export interface MetTextAttributes {
    */
   "case"?: "upper" | "lower" | "title" | "none";
   /**
-   * A ready-made typographic pattern: `"eyebrow"` - a small, uppercase, letter-spaced accent label above a heading; `"lead"` - a larger, relaxed introductory paragraph; `"display"` - large, bold, tightly set statement text that scales with the viewport; `"subtitle"` - a slightly larger, medium-weight muted line under a title; `"caption"` - small muted supporting text; `"muted"` - de-emphasized text color only; `"quote"` - an italic pull quote with an accent rule at its inline-start edge. Purely visual (an eyebrow is not a heading); every individual prop below overrides what the variant sets.
+   * A ready-made typographic pattern: `"eyebrow"` - a small, uppercase, letter-spaced accent label above a heading; `"lead"` - a larger, relaxed introductory paragraph; `"display"` - large, bold, tightly set statement text that scales with the viewport; `"subtitle"` - a slightly larger, medium-weight muted line under a title; `"caption"` - small muted supporting text; `"muted"` - de-emphasized text color only; `"quote"` - an italic quotation with an accent rule at its inline-start edge (rendered as a real `<blockquote>`); `"pullquote"` - a larger, centered display quotation set off by rules above and below (also a `<blockquote>`); `"title"` - a bold section title in the page heading scale; `"kicker"` - a short accent-colored label before a title (sentence case, unlike the uppercase eyebrow); `"overline"` - a tiny, widely tracked uppercase label in muted ink; `"small"` - fine print (a real `<small>`); `"highlight"` - a soft marker highlight behind the text (a real `<mark>`); `"callout"` - a tinted note panel with an accent rule (`tone="warning"` makes it a warning). Variants are visual: only `quote`/`pullquote` (blockquote), `small` and `highlight` (mark) change the element, because their meaning does - an eyebrow, title or display line is never silently turned into a heading (use `heading-level`). Every individual prop below overrides what the variant sets.
    */
-  "variant"?: "eyebrow" | "lead" | "display" | "subtitle" | "caption" | "muted" | "quote";
+  "variant"?: "eyebrow" | "lead" | "display" | "subtitle" | "caption" | "muted" | "quote" | "title" | "kicker" | "overline" | "small" | "highlight" | "callout" | "pullquote";
   /**
    * Font size relative to the surrounding text (`em`-based, so it also works on an inline phrase): `xs` 0.75, `sm` 0.875, `md` 1, `lg` 1.125, `xl` 1.25, `2xl` 1.5.
    */
@@ -658,9 +674,9 @@ export interface MetTextAttributes {
    */
   "font"?: "sans" | "serif" | "mono";
   /**
-   * Text color from the site palette: `muted` (secondary text), `accent` (the accent color, darkened slightly for legible body text), or `strong` (full-strength text color). All three meet WCAG AA contrast on the default light surfaces.
+   * Text color from the site palette: `muted` (secondary text), `accent` (the accent color, darkened slightly for legible body text), `strong` (full-strength text color), `primary` (the site's primary/link color) or `warning` (the site's warning color; on `variant="callout"` it turns the panel into a warning). All meet WCAG AA contrast on the default light surfaces.
    */
-  "tone"?: "muted" | "accent" | "strong";
+  "tone"?: "muted" | "accent" | "strong" | "primary" | "warning";
   /**
    * Line height: `none` 1, `tight` 1.2, `snug` 1.375, `normal` 1.5, `relaxed` 1.65, `loose` 1.9.
    */
@@ -693,6 +709,22 @@ export interface MetTextAttributes {
    * Flows the content into this many newspaper-style columns (renders as a block). Each column is at least 18rem wide, so it automatically drops to fewer columns - down to one on phones - when space is short.
    */
   "columns"?: "2" | "3";
+  /**
+   * The real HTML element the content is rendered as, server-side, so search engines and assistive technology read its meaning (a custom element is only a generic container to them): `"h1"`-`"h6"` make one heading of the text (with a section id and a table-of-contents entry, like a wiki heading), `"blockquote"` a quotation, `"strong"`/`"em"`/`"mark"`/`"small"`/`"span"` wrap each paragraph's text, `"p"` keeps the paragraphs. Without it, `heading-level` or the `variant` decide (quote: blockquote, small: small, highlight: mark), else the paragraphs stay as written.
+   */
+  "as"?: "p" | "span" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "blockquote" | "small" | "strong" | "em" | "mark";
+  /**
+   * Renders the text as a real heading of this level (`as="h2"` etc. for short), styled by `variant`/`size`/... when set and by the site's own heading styles otherwise - so `<met text variant="display" heading-level="1">` is a display-styled page title that search engines read as the H1. Choose the level that fits the page outline.
+   */
+  "heading-level"?: "1" | "2" | "3" | "4" | "5" | "6";
+  /**
+   * For a quotation (`variant="quote"`/`"pullquote"` or `as="blockquote"`): who or what is quoted. Rendered below it as a `<figcaption><cite>`, the standard markup that ties a quotation to its source.
+   */
+  "cite"?: string;
+  /**
+   * Caps the line length for comfortable reading on wide screens: `narrow` about 50 characters, `reading` about 68 (the typographic optimum), `wide` about 85. The text box shrinks; its alignment within the page follows `align`.
+   */
+  "measure"?: "narrow" | "reading" | "wide";
   /**
    * Enlarges the first letter of the first paragraph into a drop cap spanning about three lines (renders as a block). Decorative only; the letter is still read as part of its word.
    */
@@ -1243,11 +1275,15 @@ export interface MetCardSectionAttributes {
  */
 export interface MetTableAttributes {
   /**
-   * `"modern"` (default): a rounded, elevated panel with the caption inside it, subtly tinted group headers and fine separators between column groups. `"academic"`: journal-style horizontal rules on open paper, serif by default, no shadow. `"matrix"`: a joined grid across both header tiers with banded group headings and a neutral first column (column lines `all` by default). `"contrast"`: a dark ink header plane with lighter group panels (column lines `groups` by default). `"grid"` is an alias of `matrix`; `"bands"` is an alias of `modern` with `striped` on (`striped="false"` turns it off). Stripes, column lines, font, density, radius, caption and colors are independent of the variant, and explicit props override the preset.
+   * Stable native HTML id: a link target (`#id`) and the table's identity in the page's structured data.
    */
-  "variant"?: "modern" | "academic" | "matrix" | "contrast" | "grid" | "bands";
+  "id"?: string;
   /**
-   * `"full"` (default) fills the container; `"fit"` shrinks to the table's content; or a CSS length such as `600px`, `80%` (a bare number is px). Never exceeds the container.
+   * `"modern"` (default): a rounded, elevated panel with the caption inside it, subtly tinted group headers and fine separators between column groups. `"academic"`: journal-style horizontal rules on open paper, serif by default, no shadow. `"matrix"`: a joined grid across both header tiers with banded group headings and a neutral first column (column lines `all` by default). `"contrast"`: a dark ink header plane with lighter group panels (column lines `groups` by default). `"outline"`: a flat hairline frame with no elevation - the table counterpart of the figure `outline` variant. `"minimal"`: no frame at all, only fine row rules on the page surface. `"quiet"`: a framed panel whose header sits on the body surface in small, muted type. `"grid"` is an alias of `matrix`; `"bands"` is an alias of `modern` with `striped` on (`striped="false"` turns it off). Stripes, column lines, font, density, radius, caption and colors are independent of the variant, and explicit props override the preset.
+   */
+  "variant"?: "modern" | "academic" | "matrix" | "contrast" | "outline" | "minimal" | "quiet" | "grid" | "bands";
+  /**
+   * `"fit"` (default) shrinks the frame to the table's content; `"full"` fills the container; or a CSS length such as `600px`, `80%` (a bare number is px). Never exceeds the container: a wider table scrolls inside it. An unusable value falls back to `fit`.
    */
   "width"?: string;
   /**
@@ -1273,9 +1309,13 @@ export interface MetTableAttributes {
   /**
    * Text alignment of the caption.
    */
-  "caption-align"?: "left" | "center" | "right";
+  "caption-align"?: "left" | "center" | "right" | "justify";
   /**
-   * Horizontal placement of a table narrower than its container (`width` other than `full`).
+   * CSS `text-wrap` of the caption. `"pretty"` (default) avoids a lone last word, the same default as figure captions.
+   */
+  "caption-text-wrap"?: "wrap" | "balance" | "pretty" | "stable" | "nowrap";
+  /**
+   * Horizontal placement of a table narrower than its container: centered by default.
    */
   "align"?: "left" | "center" | "right";
   /**
@@ -1334,6 +1374,50 @@ export interface MetTableAttributes {
    * Space-separated per-column text alignment, e.g. `"left right right"` (`-` skips a column). Cells with their own DokuWiki alignment (`  text  `) keep it.
    */
   "column-align"?: string;
+  /**
+   * Right-aligns every column whose body values are all numbers (placeholders such as `-` or `n/a` are ignored), so digits line up by place value. `column-align` and DokuWiki cell alignment always win; `numeric-align="false"` turns it off.
+   */
+  "numeric-align"?: true | "true" | "false";
+  /**
+   * How the table adapts to a narrow container (below `stack-below`). `"auto"` (default): `stack` for a simple one-tier table, `scroll` for a grouped one (multi-tier or spanning headers), where stacking would lose the column structure. `"scroll"`: the table keeps its columns and scrolls sideways, with edge fades. `"stack"`: every row becomes a block of label/value pairs, labels taken from the header. `"cards"`: like `stack`, each row on its own card. `"priority"`: low-priority columns (`column-priority`) are hidden, with a button to show them.
+   */
+  "responsive"?: "scroll" | "stack" | "cards" | "priority" | "auto";
+  /**
+   * The table's own width below which `responsive` applies: `sm` 30rem, `md` 40rem (default), `lg` 48rem. Measured on the table's container, so a table in a narrow column adapts even on a wide screen.
+   */
+  "stack-below"?: "sm" | "md" | "lg";
+  /**
+   * Space-separated column ranks for `responsive="priority"`, e.g. `"1 1 2 3 3"`: `1` is always shown, higher ranks hide on a narrow container. Without it, the first three columns stay.
+   */
+  "column-priority"?: string;
+  /**
+   * Keeps the header rows in view while the table scrolls vertically; use with `max-height` (defaults to 70% of the viewport height).
+   */
+  "sticky-header"?: true | "true" | "false";
+  /**
+   * Keeps the first column (usually the row labels) in view while a wide table scrolls sideways - on by default, since it is what makes a wide table readable on a phone; `sticky-column="false"` turns it off.
+   */
+  "sticky-column"?: true | "true" | "false";
+  /**
+   * Maximum height of the table's scroll region, a CSS length (a bare number is px); taller tables scroll vertically inside it.
+   */
+  "max-height"?: string;
+  /**
+   * Rules between body rows, independent of the variant: `"none"`, `"subtle"` (the default look) or `"strong"`.
+   */
+  "row-dividers"?: "none" | "subtle" | "strong";
+  /**
+   * Space between the frame and the content - the first and last columns, the caption and the column toggle: `"none"`, `"sm"` (10px), `"md"` (16px) or `"lg"` (24px), or any CSS length (a bare number is px). Defaults to about 16px (less for `variant="minimal"`, which has no frame).
+   */
+  "padding"?: string;
+  /**
+   * A longer plain-text description of the table (what it shows, how to read it). Visually hidden, linked with `aria-describedby` and part of the page text search engines read.
+   */
+  "description"?: string;
+  /**
+   * Accessible name of the horizontally scrolling region when the table has no caption (default `"Scrollable table"`); set it on non-English pages.
+   */
+  "scroll-label"?: string;
 }
 
 declare module "react" {

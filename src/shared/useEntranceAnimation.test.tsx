@@ -1,7 +1,7 @@
 import { render } from "@testing-library/react";
-import { useLayoutEffect } from "react";
+import { act, useLayoutEffect } from "react";
 import { flushSync } from "react-dom";
-import { createRoot } from "react-dom/client";
+import { createRoot, type Root } from "react-dom/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { __resetIntersectionObserverPoolForTests } from "./intersectionObserverPool";
 import {
@@ -115,6 +115,12 @@ describe("useEntranceAnimation", () => {
 });
 
 describe("useEntranceAnimation inside a custom element", () => {
+  const roots = new Set<Root>();
+  function trackedRoot(container: ShadowRoot) {
+    const root = createRoot(container);
+    roots.add(root);
+    return root;
+  }
   let io: { observe: ReturnType<typeof vi.fn>; fire: () => void };
   let OriginalIO: typeof IntersectionObserver;
 
@@ -140,8 +146,12 @@ describe("useEntranceAnimation inside a custom element", () => {
     } as unknown as typeof IntersectionObserver;
     motion.throws = false;
     return () => {
+      act(() => {
+        for (const root of roots) root.unmount();
+        roots.clear();
+        document.body.replaceChildren();
+      });
       window.IntersectionObserver = OriginalIO;
-      document.body.replaceChildren();
     };
   });
 
@@ -155,8 +165,10 @@ describe("useEntranceAnimation inside a custom element", () => {
           : "<img alt='' slot='met-fallback'>";
     document.body.append(host);
     const shadow = host.attachShadow({ mode: "open" });
-    const root = createRoot(shadow);
-    flushSync(() => root.render(<Harness style="fade-up" />));
+    const root = trackedRoot(shadow);
+    act(() => {
+      flushSync(() => root.render(<Harness style="fade-up" />));
+    });
     const target = shadow.querySelector<HTMLElement>("[data-testid=target]");
     return { host, root, target: target as HTMLElement };
   }
@@ -205,11 +217,16 @@ describe("useEntranceAnimation inside a custom element", () => {
   });
 
   it("plays once per element: a remount after the reveal does not hide it again", async () => {
-    const { host, root } = mountInHost();
-    io.fire();
-    root.unmount();
-    const again = createRoot(host.shadowRoot as ShadowRoot);
-    flushSync(() => again.render(<Harness style="fade-up" />));
+    const { host, root } = await act(async () => mountInHost());
+    await act(async () => {
+      io.fire();
+
+      root.unmount();
+    });
+    const again = trackedRoot(host.shadowRoot as ShadowRoot);
+    await act(async () => {
+      flushSync(() => again.render(<Harness style="fade-up" />));
+    });
     const target = host.shadowRoot?.querySelector<HTMLElement>(
       "[data-testid=target]",
     );
@@ -232,29 +249,37 @@ describe("useEntranceAnimation inside a custom element", () => {
     const shadow = host.attachShadow({ mode: "open" });
     const item = (id: string) =>
       shadow.querySelector<HTMLElement>(`[data-item="${id}"]`) as HTMLElement;
-    const root = createRoot(shadow);
-    flushSync(() => root.render(<Item key="a" id="a" />));
+    const root = trackedRoot(shadow);
+    act(() => {
+      flushSync(() => root.render(<Item key="a" id="a" />));
+    });
     expect(io.observe).toHaveBeenCalledTimes(1);
     io.fire();
 
     // A new item in the same gallery (same shadow host) starts hidden and
     // waits for its own reveal.
-    flushSync(() =>
-      root.render(
-        <>
-          <Item key="a" id="a" />
-          <Item key="b" id="b" />
-        </>,
-      ),
-    );
+    act(() => {
+      flushSync(() =>
+        root.render(
+          <>
+            <Item key="a" id="a" />
+            <Item key="b" id="b" />
+          </>,
+        ),
+      );
+    });
     expect(item("b").style.opacity).toBe("0");
     expect(io.observe).toHaveBeenCalledTimes(2);
 
     // The gallery reconnected (a fresh root, new nodes): the item that
     // already played does not replay.
-    root.unmount();
-    const again = createRoot(shadow);
-    flushSync(() => again.render(<Item key="a" id="a" />));
+    act(() => {
+      root.unmount();
+    });
+    const again = trackedRoot(shadow);
+    act(() => {
+      flushSync(() => again.render(<Item key="a" id="a" />));
+    });
     expect(item("a").style.opacity).toBe("1");
     expect(io.observe).toHaveBeenCalledTimes(2);
   });

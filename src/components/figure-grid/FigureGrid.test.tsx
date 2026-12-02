@@ -1,5 +1,15 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  finishLightboxClose,
+  useLightboxClock,
+} from "../../../tests/helpers/lightbox-clock";
 import {
   type FigureDescriptor,
   setFigureDescriptor,
@@ -152,20 +162,62 @@ describe("FigureGrid", () => {
     );
   });
 
-  it("applies the requested captionTextWrap class to the shared caption, and no class for the default 'wrap'", () => {
+  it("wraps the shared caption 'pretty' by default, and only 'wrap' adds no class", () => {
     const { container: defaultContainer } = render(
       <FigureGrid images={images} caption="x" />,
     );
     expect(
-      defaultContainer.querySelector(".met-figure-grid__caption")?.className,
-    ).not.toContain("wrap-");
+      defaultContainer.querySelector(".met-figure-grid__caption"),
+    ).toHaveClass("met-figure-grid__caption--wrap-pretty");
 
     const { container } = render(
-      <FigureGrid images={images} caption="x" captionTextWrap="pretty" />,
+      <FigureGrid images={images} caption="x" captionTextWrap="wrap" />,
     );
-    expect(container.querySelector(".met-figure-grid__caption")).toHaveClass(
-      "met-figure-grid__caption--wrap-pretty",
+    expect(
+      container.querySelector(".met-figure-grid__caption")?.className,
+    ).not.toContain("wrap-");
+  });
+
+  it("is a lightbox gallery by default, but a linked item keeps its link", () => {
+    const { container } = render(
+      <FigureGrid
+        images={[
+          { src: "a.png", alt: "A" },
+          { src: "b.png", alt: "B", href: "https://example.org" },
+        ]}
+      />,
     );
+    const items = container.querySelectorAll("li");
+    expect(items[0]?.querySelector("button")).not.toBeNull();
+    expect(items[1]?.querySelector("button")).toBeNull();
+    expect(items[1]?.querySelector("a")?.getAttribute("href")).toBe(
+      "https://example.org",
+    );
+  });
+
+  it("a site's runtime lightbox default applies below the grid's own setting", () => {
+    const { container: off } = render(
+      <FigureGrid
+        images={[{ src: "a.png", alt: "A" }]}
+        {...({ runtimeDefaults: { lightbox: false } } as object)}
+      />,
+    );
+    expect(off.querySelector("li button")).toBeNull();
+    const { container: on } = render(
+      <FigureGrid
+        images={[{ src: "a.png", alt: "A" }]}
+        lightbox
+        {...({ runtimeDefaults: { lightbox: false } } as object)}
+      />,
+    );
+    expect(on.querySelector("li button")).not.toBeNull();
+  });
+
+  it("an explicit grid lightbox=false turns the gallery off", () => {
+    const { container } = render(
+      <FigureGrid images={[{ src: "a.png", alt: "A" }]} lightbox={false} />,
+    );
+    expect(container.querySelector("li button")).toBeNull();
   });
 
   it("sets --met-grid-columns from the columns prop", () => {
@@ -206,30 +258,40 @@ describe("FigureGrid", () => {
 
   it("opens the gallery lightbox on a thumbnail click, showing the right image", () => {
     render(<FigureGrid images={images} clickAction="lightbox" />);
+
     fireEvent.click(
       screen.getByRole("button", { name: "View larger: Dendrite 2" }),
     );
+
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByText("2 / 3")).toBeInTheDocument();
   });
 
   it("navigates next/previous and wraps around at both ends", () => {
     render(<FigureGrid images={images} clickAction="lightbox" />);
+
     fireEvent.click(
       screen.getByRole("button", { name: "View larger: Dendrite 1" }),
     );
+
     expect(screen.getByText("1 / 3")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Previous image" }));
+
     expect(screen.getByText("3 / 3")).toBeInTheDocument(); // wrapped backward past the start
 
     fireEvent.click(screen.getByRole("button", { name: "Next image" }));
+
     fireEvent.click(screen.getByRole("button", { name: "Next image" }));
+
     expect(screen.getByText("2 / 3")).toBeInTheDocument(); // 2 -> wrap to 0 -> 1
   });
 
   it("navigates with arrow keys and closes with Escape (deferred until the exit animation finishes)", async () => {
+    useLightboxClock();
+
     render(<FigureGrid images={images} clickAction="lightbox" />);
+
     fireEvent.click(
       screen.getByRole("button", { name: "View larger: Dendrite 1" }),
     );
@@ -249,9 +311,10 @@ describe("FigureGrid", () => {
     );
     expect(screen.getByRole("dialog")).toHaveClass("met-lightbox--closing");
 
-    await vi.waitFor(() => {
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await finishLightboxClose(() => {
+      expect(screen.getByRole("dialog")).toHaveClass("met-lightbox--closing");
     });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("warns on an unknown modifier but still renders", () => {
@@ -439,11 +502,13 @@ describe("FigureGrid", () => {
     render(<FigureGrid images={imagesWithFullSrc} clickAction="lightbox" />);
 
     fireEvent.click(screen.getByRole("button", { name: "View larger: A" }));
+
     expect(
       document.querySelector(".met-figure-grid__lightbox-img"),
     ).toHaveAttribute("src", "full-a.jpg");
 
     fireEvent.click(screen.getByRole("button", { name: "Next image" }));
+
     expect(
       document.querySelector(".met-figure-grid__lightbox-img"),
     ).toHaveAttribute("src", "thumb-b.jpg");
@@ -639,6 +704,7 @@ describe("FigureGrid", () => {
       const thumbButtons = shadow.querySelectorAll(
         ".met-figure-grid-item__media",
       );
+
       fireEvent.click(thumbButtons[1] as HTMLElement);
 
       expect(handler).toHaveBeenCalledTimes(1);
@@ -660,6 +726,7 @@ describe("FigureGrid", () => {
           ".met-figure-grid-item__media",
         )[0] as HTMLElement,
       );
+
       fireEvent.click(
         shadow.querySelector('button[aria-label="Next image"]') as HTMLElement,
       );
@@ -673,7 +740,9 @@ describe("FigureGrid", () => {
     });
 
     it("dispatches met-figure-grid-close only once the close animation finishes", async () => {
-      const host = renderIntoShadowRoot();
+      useLightboxClock();
+
+      const host = await act(async () => renderIntoShadowRoot());
       const shadow = host.shadowRoot as ShadowRoot;
       const handler = vi.fn();
       host.addEventListener("met-figure-grid-close", handler);
@@ -683,14 +752,18 @@ describe("FigureGrid", () => {
           ".met-figure-grid-item__media",
         )[0] as HTMLElement,
       );
+
       const dialog = shadow.querySelector("dialog") as HTMLElement;
       fireEvent(dialog, new Event("cancel", { cancelable: true }));
 
       expect(handler).not.toHaveBeenCalled();
-      await vi.waitFor(() => {
-        expect(handler).toHaveBeenCalledTimes(1);
+      await finishLightboxClose(() => {
+        expect(handler).not.toHaveBeenCalled();
       });
-      host.remove();
+      expect(handler).toHaveBeenCalledTimes(1);
+      await act(async () => {
+        host.remove();
+      });
     });
   });
 
@@ -735,6 +808,7 @@ describe("FigureGrid", () => {
       const triggers = shadow.querySelectorAll(
         "button.met-figure-grid-item__media",
       );
+
       fireEvent.click(triggers[1] as HTMLElement);
 
       expect(handler).toHaveBeenCalledTimes(1);
@@ -763,6 +837,7 @@ describe("FigureGrid", () => {
           "button.met-figure-grid-item__media",
         )[0] as HTMLElement,
       );
+
       fireEvent.click(
         shadow.querySelector('button[aria-label="Next image"]') as HTMLElement,
       );
@@ -795,7 +870,9 @@ describe("FigureGrid", () => {
     it("closes the gallery, rather than leaving a stuck scroll lock with no visible dialog, if the open image stops participating", async () => {
       const host = document.createElement("div");
       const shadow = host.attachShadow({ mode: "open" });
-      document.body.appendChild(host);
+      await act(async () => {
+        document.body.appendChild(host);
+      });
       const { rerender } = render(
         <FigureGrid
           images={[
@@ -812,7 +889,9 @@ describe("FigureGrid", () => {
       const triggers = shadow.querySelectorAll(
         "button.met-figure-grid-item__media",
       );
+
       fireEvent.click(triggers[1] as HTMLElement);
+
       expect(shadow.querySelector("dialog")).not.toBeNull();
 
       // Re-render with that same open image now excluded from the
@@ -829,10 +908,12 @@ describe("FigureGrid", () => {
         />,
       );
 
-      await vi.waitFor(() => {
+      await waitFor(() => {
         expect(shadow.querySelector("dialog")).toBeNull();
       });
-      host.remove();
+      await act(async () => {
+        host.remove();
+      });
     });
   });
 
@@ -1059,7 +1140,9 @@ describe("FigureGrid", () => {
       // wiki-authored content actually arrives (an attribute present in
       // the parsed markup from the very first render), not a later
       // mutation that would just overwrite an already-injected value.
+
       explicit.setAttribute("variant", "outline");
+
       host.appendChild(plain);
       host.appendChild(explicit);
 
@@ -1116,14 +1199,16 @@ describe("FigureGrid", () => {
       host.remove();
     });
 
-    it("ignores met-figure-request-open from an element that isn't one of its own tracked figure children", () => {
+    it("ignores met-figure-request-open from an element that isn't one of its own tracked figure children", async () => {
       const { host } = renderWithChildren(["met-figure"], {
         lightbox: true,
       });
       // A plain light-DOM sibling of the tracked figure child - not a
       // <met-figure>/<wiki-figure>, so useFigureChildren never tracked it.
       const stray = document.createElement("div");
-      host.appendChild(stray);
+      await act(async () => {
+        host.appendChild(stray);
+      });
       const event = new CustomEvent("met-figure-request-open", {
         detail: {},
         bubbles: true,
@@ -1217,7 +1302,12 @@ describe('layout="justified" (shared/justifiedLayout.ts)', () => {
 
   it("targetRowHeight drives justified sizing; an unset targetRowHeight falls back to its own built-in default (220), not any layout='row' concept", () => {
     const images = [
-      { src: "a.png", intrinsicWidth: 1600, intrinsicHeight: 900 },
+      {
+        src: "a.png",
+        alt: "Landscape image",
+        intrinsicWidth: 1600,
+        intrinsicHeight: 900,
+      },
     ];
 
     const { container: withTarget } = render(
@@ -1243,8 +1333,18 @@ describe('layout="justified" (shared/justifiedLayout.ts)', () => {
     const { container } = render(
       <FigureGrid
         images={[
-          { src: "a.png", intrinsicWidth: 1600, intrinsicHeight: 900 },
-          { src: "b.png", intrinsicWidth: 900, intrinsicHeight: 1600 },
+          {
+            src: "a.png",
+            alt: "Landscape image",
+            intrinsicWidth: 1600,
+            intrinsicHeight: 900,
+          },
+          {
+            src: "b.png",
+            alt: "Portrait image",
+            intrinsicWidth: 900,
+            intrinsicHeight: 1600,
+          },
         ]}
         layout="justified"
         targetRowHeight={200}
@@ -1267,7 +1367,10 @@ describe('layout="justified" (shared/justifiedLayout.ts)', () => {
   it("falls back to a square ratio for an entry with no intrinsic/width-height data, without crashing", () => {
     const { container } = render(
       <FigureGrid
-        images={[{ src: "a.png" }, { src: "b.png", width: 400, height: 200 }]}
+        images={[
+          { src: "a.png", alt: "Square image" },
+          { src: "b.png", alt: "Wide image", width: 400, height: 200 },
+        ]}
         layout="justified"
       />,
     );
@@ -1280,7 +1383,9 @@ describe('layout="justified" (shared/justifiedLayout.ts)', () => {
   it("uses width/height as a ratio fallback when intrinsicWidth/Height are omitted", () => {
     const { container } = render(
       <FigureGrid
-        images={[{ src: "a.png", width: 400, height: 200 }]}
+        images={[
+          { src: "a.png", alt: "Layout image", width: 400, height: 200 },
+        ]}
         layout="justified"
       />,
     );

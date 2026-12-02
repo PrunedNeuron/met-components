@@ -75,8 +75,11 @@ switches to start alignment, still hyphenated so its edge stays even.
 ### Text variants
 
 `variant` bundles a common pattern; any individual attribute overrides it
-(`variant="eyebrow" tone="muted"`). Variants are visual only - an eyebrow or
-display line is not a heading, so the page outline stays as authored.
+(`variant="eyebrow" tone="muted"`). Most variants are visual only - an
+eyebrow, title or display line is not a heading, so the page outline stays
+as authored. The four whose meaning is a different element render as it:
+`quote` and `pullquote` as `<blockquote>`, `small` as `<small>`,
+`highlight` as `<mark>`.
 
 <VariantGallery name="text" prop="variant" of="lead" minWidth={260} />
 
@@ -92,9 +95,41 @@ display line is not a heading, so the page outline stays as authored.
 
 <Example of="text/subtitle-caption" />
 
-#### Pull quote
+#### Quotations
+
+`quote` and `pullquote` render as a real `<blockquote>`; `cite` names the
+source in a `<figcaption><cite>`, the markup search engines and screen
+readers recognize as a quotation and its attribution.
 
 <Example of="text/quote" />
+
+<Example of="text/pullquote" />
+
+#### Highlight, fine print and a callout
+
+<Example of="text/highlight-callout" />
+
+### Real headings and other elements (SEO)
+
+A custom element is only a generic container to search engines and
+assistive technology; meaning comes from real elements. `<met text>` is
+rendered on the server as the element you ask for, inside the
+`<met-text>` wrapper that carries its styling:
+
+- `heading-level="1"`-`"6"` (or `as="h1"`...`"h6"`) makes the text one real
+  heading, with a DokuWiki section id (for deep links) and an entry in the
+  table of contents - styled by the variant and props when given, by the
+  site's heading styles otherwise. Pick the level that fits the page
+  outline (one `h1` per page).
+- `as="blockquote"`, `"strong"`, `"em"`, `"mark"`, `"small"` or `"span"`
+  give the content that element; `as="p"` keeps the paragraphs.
+- Content that cannot be a heading (a list, a table) is left as authored.
+
+<Example of="text/semantic-heading" />
+
+### Line length
+
+<Example of="text/measure" />
 
 ### Typography
 
@@ -158,9 +193,12 @@ engines read the authored text. `tone` and every variant keep WCAG AA
 contrast on light surfaces (the accent tone and eyebrow use a slightly
 darkened accent). `lines` hides overflow only visually: the full text stays
 in the page for search engines and assistive technology, so don't use it
-for content readers must see. Use real DokuWiki headings for structure -
-`variant="display"` or `size="2xl"` makes text look larger, not more
-important to the outline.
+for content readers must see. For structure use real headings -
+DokuWiki's own, or `heading-level` here; `variant="display"` or
+`size="2xl"` alone makes text look larger, not more important to the
+outline. Typography props (`size`, `weight`, `leading`, `tone`, ...) now
+reach the paragraphs, list items and headings inside, even where a site
+template styles those elements directly.
 
 ## Related
 

@@ -100,7 +100,7 @@ export function sampleSoundingProfile(width = 500, height = 900): string {
   <rect width="${width}" height="${height}" fill="url(#g)"/>
   <g clip-path="url(#c)">${lines}${isotherms}</g>
   <path d="M ${width * 0.75} 20 C ${width * 0.55} ${height * 0.3}, ${width * 0.4} ${height * 0.5}, ${width * 0.3} ${height * 0.8} S ${width * 0.15} ${height * 0.95}, ${width * 0.1} ${height}" fill="none" stroke="#c0392b" stroke-width="3"/>
-  <path d="M ${width * 0.55} 20 C ${width * 0.42} ${height * 0.35}, ${width * 0.3} ${height * 0.55}, ${width * 0.22} ${height * 0.85} S ${width * 0.1} ${height * 0.97}, ${width * 0.05} ${height}" fill="none" stroke="#2f6feb" stroke-width="3"/>
+  <path d="M ${width * 0.55} 20 C ${width * 0.42} ${height * 0.35}, ${width * 0.3} ${height * 0.55}, ${width * 0.22} ${height * 0.85} S ${width * 0.1} ${height * 0.97}, ${width * 0.05} ${height}" fill="none" stroke="#2563eb" stroke-width="3"/>
 </svg>`);
 }
 

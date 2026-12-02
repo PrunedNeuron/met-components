@@ -1,4 +1,5 @@
 import type { Ref } from "react";
+import { captionClassName } from "../../shared/captionClassName";
 import { Search } from "../../shared/icons";
 import { RichCaption } from "../../shared/RichCaption";
 
@@ -87,9 +88,12 @@ export function FigureCore({
   captionTextWrap,
   captionJustify,
 }: FigureCoreProps) {
+  // Source removal is synchronous; the load-status effect may still report
+  // the previous image for this render. Never emit an empty image URL.
+  const hasSource = src.trim() !== "";
   const mediaContent = (
     <>
-      {imgStatus === "error" ? (
+      {!hasSource || imgStatus === "error" ? (
         <div className="met-figure__error" role="alert">
           Image failed to load: {src || "(no src given)"}
         </div>
@@ -118,7 +122,7 @@ export function FigureCore({
           onError={onImgError}
         />
       )}
-      {isLightbox && imgStatus !== "error" && (
+      {isLightbox && hasSource && imgStatus !== "error" && (
         <span className="met-figure__zoom-hint">
           <Search size={18} strokeWidth={2} aria-hidden="true" />
         </span>
@@ -130,7 +134,7 @@ export function FigureCore({
   // keyboard-operable, correctly announced by assistive tech, rather than
   // a hand-rolled `<div role="button">`. A plain <div> otherwise, since a
   // button implies an action that isn't there.
-  const canOpenLightbox = isLightbox && src.trim() !== "";
+  const canOpenLightbox = isLightbox && hasSource;
   const media = canOpenLightbox ? (
     <button
       type="button"
@@ -154,7 +158,12 @@ export function FigureCore({
 
   const captionBlock = (captionHtml || attributionHtml || hasBodyCaption) && (
     <figcaption
-      className={`met-figure__caption${resolvedAlign ? ` met-figure__caption--${resolvedAlign}` : ""}${captionStyle !== "default" ? ` met-figure__caption--style-${captionStyle}` : ""}${captionTextWrap && captionTextWrap !== "wrap" ? ` met-figure__caption--wrap-${captionTextWrap}` : ""}${captionJustify === "always" ? " met-figure__caption--justify-always" : ""}`}
+      className={captionClassName("met-figure__caption", {
+        align: resolvedAlign,
+        style: captionStyle,
+        wrap: captionTextWrap,
+        justify: captionJustify,
+      })}
       part="caption"
     >
       {hasBodyCaption ? (

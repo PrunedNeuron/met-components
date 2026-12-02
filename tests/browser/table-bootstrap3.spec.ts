@@ -200,7 +200,7 @@ test.describe("<met-table> in the Bootstrap3 DokuWiki template", () => {
           return {
             scrollers: host.querySelectorAll(".met-table__scroll").length,
             shells: host.querySelectorAll(".met-table__shell").length,
-            // shell, scroll-wrap, the one scroll region, caption - nothing else.
+            // scroll-wrap and the one scroll region (shell and caption are figure/figcaption) - nothing else.
             divs: host.querySelectorAll("div").length,
             hostChildren: host.children.length,
             tableParent: (host.querySelector("table") as HTMLElement)
@@ -209,7 +209,7 @@ test.describe("<met-table> in the Bootstrap3 DokuWiki template", () => {
         });
         expect(dom.scrollers).toBe(1);
         expect(dom.shells).toBe(1);
-        expect(dom.divs).toBe(4);
+        expect(dom.divs).toBe(2);
         expect(dom.hostChildren).toBe(1);
         expect(dom.tableParent).toContain("met-table__scroll");
       });
@@ -536,7 +536,7 @@ test.describe("<met-table> in the Bootstrap3 DokuWiki template", () => {
       page,
     }) => {
       await mount(page, { attrs: { caption: "c" } });
-      expect(await get(page, "tbody td", "color")).toBe("rgb(23, 23, 26)");
+      expect(await get(page, "tbody td", "color")).toBe("rgb(34, 39, 43)");
       expect(await get(page, ".met-table__shell", "background-color")).toBe(
         "rgb(255, 255, 255)",
       );
@@ -637,7 +637,7 @@ test.describe("<met-table> in the Bootstrap3 DokuWiki template", () => {
     }) => {
       await page.emulateMedia({ colorScheme: "dark" });
       await mount(page);
-      expect(await ink(page)).toBe("rgb(23, 23, 26)");
+      expect(await ink(page)).toBe("rgb(34, 39, 43)");
 
       await page.evaluate(() => {
         document.documentElement.style.colorScheme = "light dark";

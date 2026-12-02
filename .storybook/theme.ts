@@ -7,9 +7,9 @@ import { create } from "storybook/theming";
 // literals (not imported from generated-tokens.css) since this file runs
 // in Storybook's manager process, a separate build context from the
 // preview iframe where the real component CSS is loaded (see preview.tsx).
-const ACCENT = "#2f6feb";
-const TEXT = "#17171a";
-const TEXT_MUTED = "#45454b";
+const ACCENT = "#2563eb";
+const TEXT = "#22272b";
+const TEXT_MUTED = "#454c53";
 const SURFACE = "#eeeeef";
 
 export default create({

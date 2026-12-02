@@ -213,8 +213,8 @@ wiki-figure[data-met-target-highlight] {
 
 @keyframes met-scholar-figure-highlight {
   from {
-    outline-color: color-mix(in srgb, var(--met-color-accent, #2f6feb) 22%, transparent);
-    background: color-mix(in srgb, var(--met-color-accent, #2f6feb) 8%, transparent);
+    outline-color: color-mix(in srgb, var(--met-color-accent, #2563eb) 22%, transparent);
+    background: color-mix(in srgb, var(--met-color-accent, #2563eb) 8%, transparent);
   }
   to {
     outline-color: transparent;
@@ -226,8 +226,8 @@ wiki-figure[data-met-target-highlight] {
   met-figure[data-met-target-highlight],
   wiki-figure[data-met-target-highlight] {
     animation: none;
-    outline-color: color-mix(in srgb, var(--met-color-accent, #2f6feb) 22%, transparent);
-    background: color-mix(in srgb, var(--met-color-accent, #2f6feb) 8%, transparent);
+    outline-color: color-mix(in srgb, var(--met-color-accent, #2563eb) 22%, transparent);
+    background: color-mix(in srgb, var(--met-color-accent, #2563eb) 8%, transparent);
   }
 }
 
@@ -303,14 +303,14 @@ met-tabs[data-enhanced] > [data-met-tabs-preview] {
   padding-block: clamp(6px, 1.6cqi, 9px);
   padding-inline: clamp(10px, 2.4cqi, 13px);
   border-radius: 6px;
-  color: var(--met-color-text-muted, #45454b);
+  color: var(--met-color-text-muted, #454c53);
   font-weight: 500;
   letter-spacing: 0.005em;
   white-space: nowrap;
 }
 [data-met-tabs-preview] > [data-active] {
-  color: var(--met-color-accent, #2f6feb);
-  background: color-mix(in srgb, var(--met-color-accent, #2f6feb) 12%, transparent);
+  color: var(--met-color-accent, #2563eb);
+  background: color-mix(in srgb, var(--met-color-accent, #2563eb) 12%, transparent);
 }
 [data-met-tabs-preview] > [data-disabled] {
   opacity: 0.5;
@@ -337,18 +337,18 @@ met-tabs[data-enhanced] > [data-met-tabs-preview] {
    `:target` below. Scoped under `met-tabs` so the template's own link
    colours and underlines (`.dokuwiki a:link`, `a:hover`) do not win. */
 met-tabs[data-met-preview] > [data-met-tabs-preview] > a {
-  color: var(--met-color-text-muted, #45454b);
+  color: var(--met-color-text-muted, #454c53);
   text-decoration: none;
 }
 met-tabs[data-met-preview] > [data-met-tabs-preview] > a[data-active] {
-  color: var(--met-color-accent, #2f6feb);
+  color: var(--met-color-accent, #2563eb);
 }
 met-tabs[data-met-preview] > [data-met-tabs-preview] > a:hover:not([data-active]) {
-  color: color-mix(in srgb, var(--met-color-accent, #2f6feb) 95%, black);
+  color: color-mix(in srgb, var(--met-color-accent, #2563eb) 95%, black);
   background: var(--met-color-surface, #eeeeef);
 }
 met-tabs[data-met-preview] > [data-met-tabs-preview] > a:focus-visible {
-  outline: 2px solid var(--met-color-accent, #2f6feb);
+  outline: 2px solid var(--met-color-accent, #2563eb);
   outline-offset: 2px;
 }
 
@@ -373,7 +373,7 @@ met-tabs[data-met-preview] > [data-met-tabs-preview] > a:focus-visible {
     animation: met-tabs-pending-open var(--met-tabs-pending-timeout, 8s);
   }
   met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab :target, > met-tab:target) > [data-met-tabs-preview] > [data-active] {
-    color: var(--met-color-text-muted, #45454b);
+    color: var(--met-color-text-muted, #454c53);
     background: none;
   }
   met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab:nth-of-type(1):target, > met-tab:nth-of-type(1) :target)
@@ -400,8 +400,8 @@ met-tabs[data-met-preview] > [data-met-tabs-preview] > a:focus-visible {
   met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab:nth-of-type(8):target, > met-tab:nth-of-type(8) :target)
     > [data-met-tabs-preview]
     > :nth-child(8) {
-    color: var(--met-color-accent, #2f6feb);
-    background: color-mix(in srgb, var(--met-color-accent, #2f6feb) 12%, transparent);
+    color: var(--met-color-accent, #2563eb);
+    background: color-mix(in srgb, var(--met-color-accent, #2563eb) 12%, transparent);
   }
 }
 @keyframes met-tabs-pending-strip {
@@ -414,7 +414,7 @@ met-tabs[data-met-preview] > [data-met-tabs-preview] > a:focus-visible {
     padding-inline: var(--met-tabs-preview-inline, 0px);
     margin-block-end: var(--met-tabs-panel-gap, 16px);
     border-block-end: 1px solid
-      color-mix(in srgb, var(--met-color-text, #17171a) 12%, transparent);
+      color-mix(in srgb, var(--met-color-text, #22272b) 12%, transparent);
   }
 }
 @keyframes met-tabs-pending-hidden {
@@ -550,7 +550,7 @@ met-card > img[slot="met-fallback"] {
   overflow: visible;
   clip-path: none;
   white-space: normal;
-  color: #17171a;
+  color: #22272b;
   background: #fff;
   box-shadow: 0 -1px 0 rgb(0 0 0 / 0.08);
 }

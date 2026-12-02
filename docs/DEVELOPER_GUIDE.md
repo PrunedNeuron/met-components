@@ -293,39 +293,67 @@ repeated here.
 
 ## 8. Local DokuWiki integration testing
 
-Docker can host any complete local DokuWiki site supplied through
-`SITE_PATH`, for full-site testing beyond this repo's own `index.html`
-stand-in. SPP2115 is the default:
+Docker serves both complete local DokuWiki mirrors together, beyond this repo's
+own `index.html` stand-in:
+
+| Site | Local URL | Default mirror (relative to `docker/`) |
+| --- | --- | --- |
+| SPP2115 | <http://localhost:8080/spp2115/> | `../../spp2115/site` |
+| RealPEP | <http://localhost:8080/realpep/> | `../../realpep/site` |
 
 ```bash
 HOST_UID=$(id -u) HOST_GID=$(id -g) pnpm site
 ```
 
-This runs a complete `pnpm build`, then starts the Compose harness. The
-current checkout's complete `dokuwiki-plugin/metcomponents/` directory is
-mounted directly over `/var/www/html/lib/plugins/metcomponents` inside the
-container. It is read-only in the container and is not copied into the
-selected site's host checkout.
+This builds the plugin once and starts one Apache/PHP container for both sites.
+The plugin directory is mounted read-only over each mirror's
+`lib/plugins/metcomponents` directory, without copying it into either checkout.
+Each wiki keeps its own runtime data and cookies under its production URL path.
+The root URL redirects to `/spp2115/`.
 
-Use RealPEP instead with:
+Override `SPP2115_SITE_PATH` and `REALPEP_SITE_PATH` to use different mirror
+locations; both directories must exist. These replace the old single-site
+`SITE_PATH` selector. Set `PORT` to change the shared HTTP port (default `8080`).
+
+Apache mirrors production's homepage canonicalization within each wiki:
+GET/HEAD requests for `doku.php` or `doku.php?id=home` redirect to that wiki's
+homepage, while functional query parameters are kept. Private directories and
+Git metadata remain inaccessible, and nested `.htaccess` protections apply.
+
+CSS, JavaScript and other application assets are served from the local mirrors
+or the current plugin overlay. Only native media fetches and pretty media URLs
+are proxied upstream. For example, `/spp2115/media/projects/example.png` and
+`/spp2115/lib/exe/fetch.php?media=projects:example.png` fetch from the SPP2115
+production wiki; `/realpep/` media requests use RealPEP instead.
+
+Media does not need to be copied into the mirrors. Query parameters and upstream
+responses are preserved. Responses stay on the local origin, including images
+used by canvas or downloads. All native media fetches go upstream, including
+requests for media uploaded locally. Production access controls and thumbnail
+signatures still apply: unsigned or locally signed resize requests may return
+HTTP 412. Original media URLs do not need a resize token.
+
+To override either upstream, set `SPP2115_REMOTE_MEDIA_URL` or
+`REALPEP_REMOTE_MEDIA_URL` to an HTTPS wiki base without a trailing slash.
+The defaults are `https://www2.meteo.uni-bonn.de/spp2115` and
+`https://www2.meteo.uni-bonn.de/realpep`; no upstream setting is needed normally.
+Apache verifies upstream TLS certificates.
+
+After changing the Apache config, recreate the container to remount the file:
 
 ```bash
-SITE_PATH=../../realpep/site \
-  HOST_UID=$(id -u) \
-  HOST_GID=$(id -g) \
-  pnpm site
+docker compose -f docker/compose.yaml up -d --force-recreate
 ```
 
-Inspect the fully resolved Compose configuration without starting a
-container:
+Inspect the resolved configuration without starting a container:
 
 ```bash
-SITE_PATH=../../spp2115/site HOST_UID=$(id -u) HOST_GID=$(id -g) \
-  docker compose -f docker/compose.yaml config
+docker compose -f docker/compose.yaml config
 ```
 
-Stop the harness with `pnpm site:down`. See `README.md`'s "Local DokuWiki
-integration" section for the sibling-checkout layout and mount details.
+The health check requires both wiki homepages to respond successfully. Stop
+both sites with `pnpm site:down`. PHP memory and upload limits remain configurable
+through `PHP_MEMORY_LIMIT` and `PHP_UPLOAD_LIMIT`; `DEBUG_MODE=true` traces startup.
 Production deployment remains separate from this local workflow.
 
 ---
@@ -347,8 +375,7 @@ pnpm run spellcheck              # cspell over every *.md/*.mdx file
 pnpm run tokens:generate         # regenerate generated-tokens.css from build.config.yaml
 pnpm run check:plugin-info       # verify plugin.info.txt against package metadata
 pnpm run check:bundle-size       # bundle-size + math-engine-isolation budgets (after any build)
-pnpm site                        # build and start the SPP2115 local site
-SITE_PATH=../../realpep/site pnpm site # build and start the RealPEP local site
+pnpm site                        # build once and start both local wikis
 pnpm site:down                   # stop the current local-site container
 pnpm run check                   # main local quality gate
 pnpm run changeset               # record patch/minor/major intent

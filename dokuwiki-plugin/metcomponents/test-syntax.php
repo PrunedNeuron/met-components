@@ -139,6 +139,38 @@ function assertRenders(string $label, string $wikitext, string $mustContain, arr
 echo "syntax.php <met ...> / <wc ...> tag matching\n";
 
 assertRenders(
+    '<met text heading-level> renders one real heading with a section id',
+    "<met text variant=\"display\" heading-level=\"2\">\nRiming in complex terrain\n</met>",
+    '<met-text variant="display" heading-level="2">' . "\n" . '<h2 id="riming_in_complex_terrain">Riming in complex terrain</h2>' . "\n" . '</met-text>',
+    ['<p>'],
+);
+
+assertRenders(
+    '<met text variant="quote"> is a real blockquote; cite adds figcaption/cite',
+    "<met text variant=\"pullquote\" cite=\"Report\">\nQuoted.\n</met>",
+    '<figure class="met-text__quote"><blockquote>' . "\n<p>\nQuoted.\n</p>\n" . '</blockquote><figcaption><cite>Report</cite></figcaption></figure>',
+);
+
+assertRenders(
+    '<met text variant="highlight"> wraps each paragraph in <mark>',
+    "<met text variant=\"highlight\">\nNew data.\n</met>",
+    "<p>\n<mark>New data.</mark>\n</p>",
+);
+
+assertRenders(
+    '<met text heading-level> over a list keeps the authored content',
+    "<met text heading-level=\"2\">\n  * a\n  * b\n</met>",
+    '<ul>',
+    ['<h2'],
+);
+
+assertRenders(
+    'an unmapped variant keeps its paragraphs exactly as authored',
+    "<met text variant=\"lead\">\nLead.\n</met>",
+    '<met-text variant="lead">' . "\n<p>\nLead.\n</p>\n" . '</met-text>',
+);
+
+assertRenders(
     'the new <met ...> shorthand renders to <met-figure>',
     '<met figure src="a.png" caption="x">',
     '<met-figure src="a.png" caption="x"><img slot="met-fallback" src="a.png" alt="x" loading="eager" decoding="async"><p slot="met-fallback" data-met-fallback-text>x</p></met-figure>',
@@ -2470,11 +2502,11 @@ try {
     $head = $injectAll();
     $inline = implode("\n", array_column($head['style'], '_data'));
     $styleLinks = array_filter($head['link'], static fn(array $link): bool => ($link['rel'] ?? '') !== 'modulepreload');
-    if (count($head['style']) === 6 && strpos($inline, 'met-tabs') < strpos($inline, 'met-card-section') && $styleLinks === []) {
-        echo "  PASS  without a built bundle, the six source stylesheets are inlined in cascade order\n";
+    if (count($head['style']) === 7 && strpos($inline, ':where(:root)') < strpos($inline, 'met-tabs') && strpos($inline, 'met-tabs') < strpos($inline, 'met-card-section') && $styleLinks === []) {
+        echo "  PASS  without a built bundle, the seven source stylesheets (tokens first) are inlined in cascade order\n";
     } else {
         $failures++;
-        echo "  FAIL  without a built bundle, the six source stylesheets are inlined in cascade order\n";
+        echo "  FAIL  without a built bundle, the seven source stylesheets (tokens first) are inlined in cascade order\n";
     }
     @mkdir(dirname($cssBundle), 0777, true);
     file_put_contents($cssBundle, 'met-tabs{display:block}');
@@ -2489,10 +2521,73 @@ try {
         $failures++;
         echo "  FAIL  with a built bundle, one preloaded, versioned stylesheet import replaces all inline CSS\n";
     }
+    // Per page: only the core sheets and those of the components the page
+    // renders (its recorded tags), each a hashed file, in cascade order.
+    global $ID, $INFO, $ACT, $JSINFO;
+    $cssMap = DOKU_PLUGIN . 'metcomponents/dist/css-map.json';
+    $cssMapBackup = is_file($cssMap) ? file_get_contents($cssMap) : null;
+    file_put_contents($cssMap, json_encode(['sheets' => [
+        ['file' => 'tokens.css', 'href' => 'chunks/met-css-tokens-aa.css', 'tags' => null],
+        ['file' => 'fallback.css', 'href' => 'chunks/met-css-fallback-bb.css', 'tags' => null],
+        ['file' => 'project.css', 'href' => 'chunks/met-css-project-cc.css', 'tags' => ['met-project']],
+        ['file' => 'table.css', 'href' => 'chunks/met-css-table-dd.css', 'tags' => ['met-table']],
+    ]]));
+    try {
+        $ID = 'metcomponents_css_test';
+        $ACT = 'show';
+        p_set_metadata($ID, ['plugin_metcomponents' => ['tags' => ['met-table' => true, 'met-figure' => true]]]);
+        $head = $injectAll();
+        $imports = implode('', array_column($head['style'], '_data'));
+        $preloads = array_column(array_filter($head['link'], static fn(array $l): bool => ($l['rel'] ?? '') === 'preload'), 'href');
+        if (count($head['style']) === 1
+            && preg_match_all('#@import url\("[^"]*/dist/chunks/met-css-(\w+)-\w+\.css"\);#', $imports, $m) === 3
+            && $m[1] === ['tokens', 'fallback', 'table']
+            && count($preloads) === 3) {
+            echo "  PASS  a page loads only the core stylesheets and those of the components it renders\n";
+        } else {
+            $failures++;
+            echo "  FAIL  a page loads only the core stylesheets and those of the components it renders: $imports\n";
+        }
+        $deferred = array_column(array_filter($head['link'], static fn(array $l): bool => ($l['media'] ?? '') === 'print'), 'href');
+        if (count($deferred) === 1 && str_contains($deferred[0], 'met-css-project-')) {
+            echo "  PASS  the other component sheets still load, without blocking rendering\n";
+        } else {
+            $failures++;
+            echo "  FAIL  the other component sheets still load, without blocking rendering\n";
+        }
+        // An included page's components count as the page's own.
+        p_set_metadata('metcomponents_css_included', ['plugin_metcomponents' => ['tags' => ['met-project' => true]]]);
+        p_set_metadata($ID, ['plugin_include' => ['pages' => [['id' => 'metcomponents_css_included']]]]);
+        $head = $injectAll();
+        $imports = implode('', array_column($head['style'], '_data'));
+        if (str_contains($imports, 'met-css-project-') && str_contains($imports, 'met-css-table-')) {
+            echo "  PASS  components of an included page get their stylesheets up front\n";
+        } else {
+            $failures++;
+            echo "  FAIL  components of an included page get their stylesheets up front: $imports\n";
+        }
+        p_set_metadata($ID, ['plugin_include' => null]);
+        p_set_metadata('metcomponents_css_included', ['plugin_metcomponents' => null]);
+        $ACT = 'edit';
+        $head = $injectAll();
+        if (str_contains(implode('', array_column($head['style'], '_data')), 'met-components.css')) {
+            echo "  PASS  without a page's component list, the full bundle is loaded\n";
+        } else {
+            $failures++;
+            echo "  FAIL  without a page's component list, the full bundle is loaded\n";
+        }
+    } finally {
+        p_set_metadata($ID, ['plugin_metcomponents' => null]);
+        if ($cssMapBackup === null) {
+            @unlink($cssMap);
+        } else {
+            file_put_contents($cssMap, $cssMapBackup);
+        }
+    }
+
     // Rendered by the real tpl_metaheaders(): the bundle must stay after
     // lib/exe/css.php and in the style group (after other plugins' links
     // and scripts), where the inline stylesheets it replaces were.
-    global $ID, $INFO, $ACT, $JSINFO;
     $ID = 'wiki:syntax';
     $ACT = 'show';
     $INFO = pageinfo();
@@ -2614,6 +2709,62 @@ $expectations = [
     'a single citation keeps its one fallback link' => metcomponents_component_manifest::inlineFallback('cite', ['ref' => 'a', 'text' => 'A, 2020'])
         === '<a slot="met-fallback" href="#a">A, 2020</a>',
     'a page with neither gets no JSON-LD block at all' => metcomponents_component_manifest::structuredData([], 'u', 't', 'd', static fn($s) => $s) === null,
+    'a figure carries its anchor, credit, license URL, source and language' => (static function (): bool {
+        $recorded = [];
+        $renderer = new Doku_Renderer_metadata();
+        $renderer->meta = [];
+        $renderer->persistent = [];
+        foreach (p_get_instructions('<met figure id="fig-radar" src="/m/r.png" caption="Radar" credit="DWD" license="<a href=&quot;https://creativecommons.org/licenses/by/4.0/&quot;>CC BY 4.0</a>" source="https://example.org/orig">') as $instruction) {
+            call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
+        }
+        $recorded = $renderer->meta['plugin_metcomponents'] ?? [];
+        $data = metcomponents_component_manifest::structuredData($recorded, 'https://w/p', 't', 'd', static fn($s) => 'https://w' . $s, 'en');
+        $image = $data['image'][0] ?? [];
+        return ($image['@id'] ?? null) === 'https://w/p#fig-radar'
+            && ($image['creditText'] ?? null) === 'DWD'
+            && ($image['license'] ?? null) === 'https://creativecommons.org/licenses/by/4.0/'
+            && ($image['isBasedOn'] ?? null) === 'https://example.org/orig'
+            && ($data['inLanguage'] ?? null) === 'en';
+    })(),
+    'a captioned grid is an ImageGallery whose legacy images are ImageObjects' => (static function (): bool {
+        $renderer = new Doku_Renderer_metadata();
+        $renderer->meta = [];
+        $renderer->persistent = [];
+        foreach (p_get_instructions("<met figure-grid title=\"Figure 3\" caption=\"Two panels\" images='[{\"src\":\"/m/a.png\",\"caption\":\"A\"},{\"src\":\"/m/b.png\",\"alt\":\"B\"}]'>") as $instruction) {
+            call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
+        }
+        $data = metcomponents_component_manifest::structuredData($renderer->meta['plugin_metcomponents'] ?? [], 'https://w/p', 't', 'd', static fn($s) => 'https://w' . $s);
+        $gallery = $data['hasPart'][0] ?? [];
+        return count($data['image'] ?? []) === 2
+            && ($gallery['@type'] ?? null) === 'ImageGallery'
+            && ($gallery['name'] ?? null) === 'Figure 3'
+            && ($gallery['description'] ?? null) === 'Two panels'
+            && ($gallery['associatedMedia'][1]['contentUrl'] ?? null) === 'https://w/m/b.png';
+    })(),
+    'a captioned table is a schema.org Table; an uncaptioned one is not recorded' => (static function (): bool {
+        $recordedOf = static function (string $wikitext): array {
+            $renderer = new Doku_Renderer_metadata();
+            $renderer->meta = [];
+            $renderer->persistent = [];
+            foreach (p_get_instructions($wikitext) as $instruction) {
+                call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
+            }
+            return $renderer->meta['plugin_metcomponents'] ?? [];
+        };
+        $with = metcomponents_component_manifest::structuredData(
+            $recordedOf("<met table title=\"Table 1.\" caption=\"Radar sites\" description=\"Four radars.\">\n^ A ^ B ^\n| 1 | 2 |\n</met>"),
+            'https://w/p', 't', 'd', static fn($s) => $s,
+        );
+        $without = metcomponents_component_manifest::structuredData(
+            $recordedOf("<met table>\n^ A ^ B ^\n| 1 | 2 |\n</met>"),
+            'https://w/p', 't', 'd', static fn($s) => $s,
+        );
+        $table = $with['hasPart'][0] ?? [];
+        return ($table['@type'] ?? null) === 'Table'
+            && ($table['name'] ?? null) === 'Table 1. Radar sites'
+            && ($table['description'] ?? null) === 'Four radars.'
+            && $without === null;
+    })(),
     'the first fallback image is promoted to eager loading' => str_contains(
         renderWiki("<met figure src=\"a.png\">\n\n<met figure src=\"b.png\">"),
         '<img slot="met-fallback" src="a.png" alt="" loading="eager" decoding="async"></met-figure>',

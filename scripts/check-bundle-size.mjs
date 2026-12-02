@@ -181,6 +181,58 @@ for (const file of chunkFiles) {
   }
 }
 
+// Lean light-DOM components: <met-table> and <met-text> render without
+// React, and the rich-text pipeline and the config validator load only on
+// demand. A static import that drags any of them back into these chunks'
+// graphs (dist/asset-map.json) is a regression, whatever its size.
+const LEAN_TAGS = ["met-table", "met-text"];
+const HEAVY_STATIC =
+  /^chunks\/(?:jsx-runtime|RichCaption|RichText|richTextCore|runtimeConfigStore|defineMetElement)-/;
+/** @type {{ tags?: Record<string, string[]> }} */
+const assetMap = JSON.parse(
+  readFileSync(join(DIST_DIR, "asset-map.json"), "utf8"),
+);
+for (const tag of LEAN_TAGS) {
+  const heavy = (assetMap.tags?.[tag] ?? []).filter((c) =>
+    HEAVY_STATIC.test(c),
+  );
+  if (heavy.length) {
+    fail(
+      `<${tag}> statically loads ${heavy.join(", ")} - keep it React-free and load rich text/config on demand.`,
+    );
+  } else {
+    console.log(
+      `<${tag}>: no React, rich-text pipeline or config validator in its static graph.`,
+    );
+  }
+}
+// No component's static graph may include the config validator: it is
+// loaded by bootstrap.ts only when a page ships a site config.
+for (const [tag, chunks] of Object.entries(assetMap.tags ?? {})) {
+  if (chunks.some((c) => /^chunks\/runtimeConfigStore-/.test(c))) {
+    fail(
+      `<${tag}> statically loads the runtime-config validator (runtimeConfigStore).`,
+    );
+  }
+}
+
+// The CSS every page gets (dist/css-map.json core sheets), minified.
+const CORE_CSS_BUDGET_KB = 24;
+/** @type {{ sheets: { tags: string[] | null, href: string }[] }} */
+const cssMap = JSON.parse(readFileSync(join(DIST_DIR, "css-map.json"), "utf8"));
+const coreCss = cssMap.sheets
+  .filter((s) => s.tags === null)
+  .reduce((sum, s) => sum + statSync(join(DIST_DIR, s.href)).size, 0);
+if (coreCss > CORE_CSS_BUDGET_KB * KB) {
+  fail(
+    `core page CSS is ${(coreCss / KB).toFixed(1)} KB, over its ${CORE_CSS_BUDGET_KB} KB budget.`,
+  );
+} else {
+  console.log(
+    `core page CSS: ${(coreCss / KB).toFixed(1)} KB (budget ${CORE_CSS_BUDGET_KB} KB).`,
+  );
+}
+
 if (!sawEngineLeak) {
   console.log(
     "\nBoth math rendering engines confirmed isolated to their own lazily-loaded chunk(s).",

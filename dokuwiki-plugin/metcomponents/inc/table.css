@@ -5,16 +5,20 @@
  * table markup before the custom element ever registers. Selectors on the
  * table's own parts only match after Table.element.ts has built the shell:
  *
- *   met-table > .met-table__shell
+ *   met-table > figure.met-table__shell
  *     > .met-table__scroll-wrap > .met-table__scroll > table.met-table__data
- *     > .met-table__caption            (before the wrap when caption-position=top)
+ *     > figcaption.met-table__caption   (before the wrap when caption-position=top)
+ *   (.met-table__description and .met-table__toggle sit in the scroll-wrap)
  *
  * Markers written by Table.element.ts (the only things CSS cannot derive
  * from a table, because they depend on a cell's column after rowspan/
  * colspan): on the host `data-met-variant` (aliases resolved), `-striped`,
  * `-lines`; on rows `data-met-head` (header tier: first/last/single); on
  * cells `data-met-label` (row-label column), `-group` (a|b group header),
- * `-group-end` (ends a column group), `-end` (ends the last column).
+ * `-group-end` (ends a column group), `-end` (ends the last column),
+ * `-first` (column 0), `-priority` (a hideable column) and `data-label`
+ * (the column's header text, for stacked rows); on the host also
+ * `data-met-responsive` (resolved mode) and `data-met-narrow` (narrower than `stack-below`).
  *
  * Template boundary: Table.element.ts removes the framework presentation
  * classes (`table`, `table-striped`, `table-condensed`, `table-responsive`,
@@ -48,14 +52,14 @@
  */
 met-table {
   /* ---- palette (the only place a literal color fallback lives) ---- */
-  --met-table-c-text: var(--met-color-text, var(--color-text, #17171a));
+  --met-table-c-text: var(--met-color-text, var(--color-text, #22272b));
   --met-table-c-surface: var(
     --met-color-surface-elevated,
     var(--color-surface, #ffffff)
   );
   --met-table-c-accent: var(
     --met-color-accent,
-    var(--color-primary, #2f6feb)
+    var(--color-primary, #2563eb)
   );
   --met-table-c-plane: #283447;
   --met-table-c-muted: var(
@@ -186,7 +190,7 @@ met-table {
   );
   --met-table-r-row-rule: var(
     --met-table-row-rule-color,
-    var(--met-table-v-row-rule)
+    var(--met-table-row-rule-attr, var(--met-table-v-row-rule))
   );
   --met-table-r-header-rule: var(
     --met-table-header-rule-color,
@@ -243,7 +247,13 @@ met-table {
     --met-table-label-column-width,
     clamp(140px, 20cqi, 180px)
   );
-  --met-table-r-inset: clamp(12px, 2.2cqi, 19px);
+  /* Space between the frame and the content: the first and last columns,
+     the caption and the toggle (`padding` prop, `--met-table-inset`). */
+  --met-table-v-inset: clamp(14px, 2.4cqi, 20px);
+  --met-table-r-inset: var(
+    --met-table-inset,
+    var(--met-table-inset-attr, var(--met-table-v-inset))
+  );
   --met-table-r-caption-size: var(--met-table-caption-size, 13px);
   --met-table-r-caption-pady: 15px;
   --met-table-r-grid-width: 1px;
@@ -258,17 +268,31 @@ met-table {
     var(--met-table-max-width, var(--met-table-max-width-attr, 100%))
   );
   margin-block: 1.5em;
-  margin-inline: 0;
+  /* Centered by default; align="left"/"right" below. */
+  margin-inline: auto;
   color: var(--met-table-r-body-ink);
 }
 
-/* A shrink-to-content table has no container width to size against. */
-met-table[width="fit"] {
+/* Shrink-to-content is the default width (no `width`, `width="fit"`, or
+   an unusable value - `data-met-fit`, set by Table.element.ts): the frame
+   hugs the table, never wider than its container. Decided here rather
+   than in JS so the table has its final width before any script runs.
+   Such a table has no container width to size against. A fit table whose
+   content reaches the container's width anyway (`data-met-wide`) is laid
+   out as a full-width one instead - the same width, but compacting its
+   type and padding to the container rather than scrolling. */
+met-table:is(:not([width]), [width="fit"], [data-met-fit]):not([data-met-wide]) {
   container-type: normal;
+  --met-table-width-attr: fit-content;
   --met-table-r-font-size: var(--met-table-font-size, 14px);
-  --met-table-r-padx: var(--met-table-cell-pad-x, 6px);
+  --met-table-r-padx: var(--met-table-cell-pad-x, 7px);
   --met-table-r-label-width: var(--met-table-label-column-width, 150px);
-  --met-table-r-inset: 14px;
+  --met-table-v-inset: 16px;
+}
+
+/* A stacked (phone) table takes the full width of its container. */
+met-table:is([data-met-responsive="stack"], [data-met-responsive="cards"])[data-met-narrow] {
+  --met-table-width-attr: 100%;
 }
 
 met-table[density="compact"] {
@@ -372,6 +396,54 @@ met-table[data-met-variant="contrast"] {
   --met-table-v-head2-bottom: 14px;
 }
 
+/* ---- variant: outline - a flat hairline frame, the figure `outline` twin ---- */
+met-table[data-met-variant="outline"] {
+  --met-table-v-radius: var(--met-radius-lg, var(--radius-lg, 12px));
+  --met-table-v-shadow: none;
+  --met-table-v-border-color: var(--met-table-c-border);
+  --met-table-v-header-rule: var(--met-table-c-border);
+}
+
+/* ---- variant: minimal - no frame, fine rules on the page itself ---- */
+met-table[data-met-variant="minimal"] {
+  --met-table-v-inset: 4px;
+  --met-table-v-radius: 0px;
+  --met-table-v-shadow: none;
+  --met-table-v-border-width: 0px;
+  --met-table-v-header-surface: transparent;
+  --met-table-v-caption-surface: transparent;
+  --met-table-v-group-a: transparent;
+  --met-table-v-group-b: transparent;
+  --met-table-v-header-rule: var(--met-table-c-border-strong);
+  --met-table-v-head1-top: 8px;
+  --met-table-v-head2-bottom: 8px;
+}
+
+/* ---- variant: quiet - a framed panel, the header in small muted type ---- */
+met-table[data-met-variant="quiet"] {
+  --met-table-v-shadow: none;
+  --met-table-v-header-surface: var(--met-table-r-surface);
+  --met-table-v-head-ink: var(--met-table-c-muted);
+  --met-table-v-group-a: transparent;
+  --met-table-v-group-b: transparent;
+  --met-table-v-header-rule: var(--met-table-c-border);
+  --met-table-v-header-weight: var(--font-weight-semibold, 600);
+}
+
+met-table[data-met-variant="quiet"] .met-table__shell .met-table__data.met-table__data.met-table__data tr[data-met-head] > th {
+  font-size: 0.86em;
+  letter-spacing: 0.01em;
+}
+
+/* ---- row dividers, independent of the variant ---- */
+met-table[row-dividers="none"] {
+  --met-table-row-rule-attr: transparent;
+}
+
+met-table[row-dividers="strong"] {
+  --met-table-row-rule-attr: var(--met-table-c-border-strong);
+}
+
 /* ---- orthogonal typeface; the font-family prop, independent of variant ---- */
 met-table[font-family="sans"] {
   --met-table-font-family-attr: var(
@@ -405,7 +477,7 @@ met-table[font-family="mono"] {
   met-table {
     --met-table-c-text: var(
       --met-color-text,
-      var(--color-text, light-dark(#17171a, #e9eef6))
+      var(--color-text, light-dark(#22272b, #e9eef6))
     );
     --met-table-c-surface: var(
       --met-color-surface-elevated,
@@ -427,7 +499,7 @@ met-table[font-family="mono"] {
 
 :is(:root[data-theme="light"], :root[data-bs-theme="light"]) met-table {
   color-scheme: light;
-  --met-table-c-text: var(--met-color-text, var(--color-text, #17171a));
+  --met-table-c-text: var(--met-color-text, var(--color-text, #22272b));
   --met-table-c-surface: var(
     --met-color-surface-elevated,
     var(--color-surface, #ffffff)
@@ -436,12 +508,12 @@ met-table[font-family="mono"] {
 }
 
 /* ---- placement ---- */
-met-table[align="center"] {
-  margin-inline: auto;
+met-table[align="left"] {
+  margin-inline: 0;
 }
 
 met-table[align="right"] {
-  margin-inline-start: auto;
+  margin-inline: auto 0;
 }
 
 /* ---- shell: border, radius, shadow and surface; caption lives inside ---- */
@@ -449,6 +521,7 @@ met-table .met-table__shell {
   box-sizing: border-box;
   min-width: 0;
   width: 100%;
+  margin: 0;
   overflow: hidden;
   isolation: isolate;
   background: var(--met-table-r-surface);
@@ -485,7 +558,8 @@ met-table .met-table__scroll {
 }
 
 met-table .met-table__scroll:focus-visible {
-  outline: 2px solid var(--met-table-c-accent);
+  outline: var(--focus-ring-width, 2px) solid
+    var(--focus-ring-color, var(--met-table-c-accent));
   outline-offset: -3px;
 }
 
@@ -723,6 +797,16 @@ met-table .met-table__shell .met-table__data.met-table__data.met-table__data [da
   text-align: start;
 }
 
+/* The first and last columns keep the same distance from the frame as the
+   caption does, so content never hugs the border. */
+met-table .met-table__shell .met-table__data.met-table__data.met-table__data :is(th, td)[data-met-first] {
+  padding-inline-start: var(--met-table-r-inset);
+}
+
+met-table .met-table__shell .met-table__data.met-table__data.met-table__data :is(th, td)[data-met-end] {
+  padding-inline-end: var(--met-table-r-inset);
+}
+
 /* A label may wrap when it is long, but never below the label width (a content
    width, so the column also has its padding on top of it). */
 met-table
@@ -890,7 +974,9 @@ met-table
 }
 
 /* ---- caption: inside the shell, primary text color, never muted ---- */
-met-table .met-table__caption {
+/* Repeated class: outranks a template's own `.dokuwiki .page figcaption`
+   (0,2,1), which would otherwise mute and resize the caption. */
+met-table .met-table__shell > .met-table__caption.met-table__caption {
   box-sizing: border-box;
   width: 100%;
   margin: 0;
@@ -906,9 +992,377 @@ met-table .met-table__caption {
     --met-table-caption-align,
     var(--met-table-caption-align-attr, left)
   );
-  text-wrap: pretty;
+  text-wrap: var(--met-table-caption-wrap-attr, pretty);
   overflow-wrap: break-word;
 }
+
+met-table[caption-text-wrap="wrap"] {
+  --met-table-caption-wrap-attr: wrap;
+}
+
+met-table[caption-text-wrap="balance"] {
+  --met-table-caption-wrap-attr: balance;
+}
+
+met-table[caption-text-wrap="stable"] {
+  --met-table-caption-wrap-attr: stable;
+}
+
+met-table[caption-text-wrap="nowrap"] {
+  --met-table-caption-wrap-attr: nowrap;
+}
+
+met-table[caption-align="justify"] {
+  --met-table-caption-align-attr: justify;
+}
+
+/* `description`: read by assistive technology and crawlers, not shown. */
+met-table .met-table__description {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- sticky header: the scroll region gets a height, header rows stick ---- */
+met-table:is([sticky-header]:not([sticky-header="false"]), [max-height])
+  .met-table__scroll {
+  max-height: var(
+    --met-table-max-height,
+    var(--met-table-max-height-attr, 70vh)
+  );
+  overflow-y: auto;
+  overscroll-behavior-block: contain;
+}
+
+/* Sticky cells need an opaque background: the header surface layered over
+   the table surface, so a transparent header (academic, minimal) still
+   hides the rows scrolling beneath it. */
+met-table[sticky-header]:not([sticky-header="false"])
+  .met-table__shell .met-table__data.met-table__data.met-table__data
+  tr[data-met-head]
+  > th {
+  position: sticky;
+  top: var(--met-table-head-top, 0px);
+  z-index: 2;
+  background: linear-gradient(
+      var(--met-table-r-header-surface),
+      var(--met-table-r-header-surface)
+    ),
+    var(--met-table-sticky-background, var(--met-table-r-surface));
+}
+
+met-table[sticky-header]:not([sticky-header="false"])
+  .met-table__shell .met-table__data.met-table__data.met-table__data
+  tr[data-met-head]
+  > th[data-met-group="a"] {
+  background: linear-gradient(var(--met-table-r-group-a), var(--met-table-r-group-a)),
+    var(--met-table-sticky-background, var(--met-table-r-surface));
+}
+
+met-table[sticky-header]:not([sticky-header="false"])
+  .met-table__shell .met-table__data.met-table__data.met-table__data
+  tr[data-met-head]
+  > th[data-met-group="b"] {
+  background: linear-gradient(var(--met-table-r-group-b), var(--met-table-r-group-b)),
+    var(--met-table-sticky-background, var(--met-table-r-surface));
+}
+
+/* ---- sticky first column ---- */
+met-table:not([sticky-column="false"]) .met-table__shell .met-table__data.met-table__data.met-table__data [data-met-first] {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: var(--met-table-sticky-background, var(--met-table-r-surface));
+}
+
+met-table:not([sticky-column="false"])
+  .met-table__shell .met-table__data.met-table__data.met-table__data
+  tr[data-met-head]
+  > [data-met-first] {
+  z-index: 3;
+  background: linear-gradient(
+      var(--met-table-r-header-surface),
+      var(--met-table-r-header-surface)
+    ),
+    var(--met-table-sticky-background, var(--met-table-r-surface));
+}
+
+met-table:not([sticky-column="false"])[data-met-striped="true"]
+  .met-table__shell .met-table__data.met-table__data.met-table__data
+  tbody
+  > tr:nth-child(even of :not([data-met-head]))
+  > [data-met-first] {
+  background: linear-gradient(var(--met-table-r-stripe), var(--met-table-r-stripe)),
+    var(--met-table-sticky-background, var(--met-table-r-surface));
+}
+
+/* The frozen column casts a hairline and a soft edge once content slides
+   under it; the start-side fade would only fight it. */
+met-table:not([sticky-column="false"])
+  .met-table__scroll-wrap[data-left="true"]
+  .met-table__shell .met-table__data.met-table__data.met-table__data
+  [data-met-first] {
+  box-shadow:
+    inset -1px 0 0 var(--met-table-r-column-rule),
+    10px 0 12px -10px rgb(16 24 40 / 0.22);
+}
+
+met-table:not([sticky-column="false"]) .met-table__scroll-wrap::before {
+  display: none;
+}
+
+/* ---- responsive="priority": the button that shows hidden columns ---- */
+met-table .met-table__toggle {
+  display: none;
+  align-items: center;
+  gap: 0.4em;
+  margin: 10px var(--met-table-r-inset);
+  padding: 6px 12px;
+  border: 1px solid var(--met-table-c-border);
+  border-radius: 999px;
+  background: var(--met-table-r-surface);
+  color: var(--met-table-c-accent);
+  font: inherit;
+  font-family: var(--met-table-r-font);
+  font-size: 0.8125rem;
+  font-weight: var(--font-weight-medium, 500);
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+met-table .met-table__toggle:hover {
+  background: var(--met-table-r-hover);
+}
+
+met-table .met-table__toggle:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid
+    var(--focus-ring-color, var(--met-table-c-accent));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+/* ---- responsive: stack / cards / priority, below `stack-below` ----
+   `data-met-narrow` is set by Table.element.ts while the table's own
+   container is narrower than `stack-below` (sm 30rem, md 40rem default,
+   lg 48rem) - measured on the table, so a table in a narrow column adapts
+   on a wide screen too, and in the same update that builds the shell, so
+   it adds no layout shift of its own. One set of rules for every
+   breakpoint (a container query cannot take its size from an attribute,
+   which would have meant three copies of everything below). */
+met-table:is([data-met-responsive="stack"], [data-met-responsive="cards"])[data-met-narrow]
+  .met-table__shell .met-table__data.met-table__data.met-table__data {
+  display: block;
+  min-width: 0;
+}
+
+met-table:is([data-met-responsive="stack"], [data-met-responsive="cards"])[data-met-narrow]
+  .met-table__shell .met-table__data.met-table__data.met-table__data
+  :is(thead, tbody, tfoot) {
+  display: block;
+}
+
+met-table:is([data-met-responsive="stack"], [data-met-responsive="cards"])[data-met-narrow]
+  .met-table__shell .met-table__data.met-table__data.met-table__data
+  colgroup {
+  display: none;
+}
+
+/* The header tiers stay for assistive technology, hidden from view:
+   every value below carries its own column label. */
+met-table:is([data-met-responsive="stack"], [data-met-responsive="cards"])[data-met-narrow]
+  .met-table__shell .met-table__data.met-table__data.met-table__data
+  tr[data-met-head] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+met-table:is([data-met-responsive="stack"], [data-met-responsive="cards"])[data-met-narrow]
+  .met-table__shell .met-table__data.met-table__data.met-table__data
+  tr:not([data-met-head]) {
+  display: block;
+  padding-block: 6px;
+}
+
+met-table:is([data-met-responsive="stack"], [data-met-responsive="cards"])[data-met-narrow]
+  .met-table__shell .met-table__data.met-table__data.met-table__data
+  tr:not([data-met-head])
+  + tr:not([data-met-head]) {
+  border-block-start: 1px solid var(--met-table-r-row-rule);
+}
+
+/* One label/value pair per line. The value keeps its own inline flow
+   (text, links and math stay together, as authored); the label floats in
+   a start margin reserved for it, so a long value wraps beside the label,
+   never under it, and a long label still grows the cell (flow-root). The
+   label width is container-relative, so padding and float agree. */
+met-table:is([data-met-responsive="stack"], [data-met-responsive="cards"])[data-met-narrow]
+  .met-table__shell .met-table__data.met-table__data.met-table__data
+  tr:not([data-met-head])
+  > :is(th, td) {
+  --met-table-stack-label: clamp(6.5rem, 36cqi, 14rem);
+  display: flow-root;
+  position: static;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  padding: 4px var(--met-table-r-inset);
+  border: 0;
+  box-shadow: none;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+met-table:is([data-met-responsive="stack"], [data-met-responsive="cards"])[data-met-narrow]
+  .met-table__shell .met-table__data.met-table__data.met-table__data
+  tr:not([data-met-head])
+  > [data-label]:not([data-label=""]) {
+  padding-inline-start: calc(
+    var(--met-table-r-inset) + var(--met-table-stack-label) + 1rem
+  );
+}
+
+met-table:is([data-met-responsive="stack"], [data-met-responsive="cards"])[data-met-narrow]
+  .met-table__shell .met-table__data.met-table__data.met-table__data
+  tr:not([data-met-head])
+  > [data-label]:not([data-label=""])::before {
+  content: attr(data-label);
+  float: inline-start;
+  box-sizing: border-box;
+  width: var(--met-table-stack-label);
+  margin-inline-start: calc(-1 * (var(--met-table-stack-label) + 1rem));
+  padding-block-start: 0.12em;
+  color: var(--met-table-r-head-muted);
+  font-size: 0.86em;
+  font-weight: var(--font-weight-medium, 500);
+  letter-spacing: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+@supports not (float: inline-start) {
+  met-table:is([data-met-responsive="stack"], [data-met-responsive="cards"])[data-met-narrow]
+    .met-table__shell .met-table__data.met-table__data.met-table__data
+    tr:not([data-met-head])
+    > [data-label]:not([data-label=""])::before {
+    float: left;
+  }
+}
+
+/* The row's own label is its title. */
+met-table:is([data-met-responsive="stack"], [data-met-responsive="cards"])[data-met-narrow]
+  .met-table__shell .met-table__data.met-table__data.met-table__data
+  tr:not([data-met-head])
+  > th[data-met-label] {
+  display: block;
+  box-sizing: border-box;
+  padding-block: 8px 4px;
+  font-size: 1em;
+  font-weight: var(--met-table-v-label-weight);
+  letter-spacing: -0.01em;
+}
+
+met-table:is([data-met-responsive="stack"], [data-met-responsive="cards"])[data-met-narrow]
+  .met-table__scroll {
+  overflow-x: visible;
+}
+
+met-table:is([data-met-responsive="stack"], [data-met-responsive="cards"])[data-met-narrow]
+  .met-table__scroll-wrap::before,
+met-table:is([data-met-responsive="stack"], [data-met-responsive="cards"])[data-met-narrow]
+  .met-table__scroll-wrap::after {
+  display: none;
+}
+
+/* cards: every row its own surface, on the page rather than in a panel. */
+met-table[data-met-responsive="cards"][data-met-narrow] .met-table__shell {
+  overflow: visible;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+met-table[data-met-responsive="cards"][data-met-narrow] .met-table__scroll-wrap {
+  background: transparent;
+}
+
+met-table[data-met-responsive="cards"][data-met-narrow]
+  .met-table__shell .met-table__data.met-table__data.met-table__data
+  :is(tbody, tfoot) {
+  display: grid;
+  gap: 12px;
+}
+
+met-table[data-met-responsive="cards"][data-met-narrow]
+  .met-table__shell .met-table__data.met-table__data.met-table__data
+  :is(tbody, tfoot)
+  + :is(tbody, tfoot) {
+  margin-block-start: 12px;
+}
+
+met-table[data-met-responsive="cards"][data-met-narrow]
+  .met-table__shell .met-table__data.met-table__data.met-table__data
+  tr:not([data-met-head]),
+met-table[data-met-responsive="cards"][data-met-narrow]
+  .met-table__shell .met-table__data.met-table__data.met-table__data
+  tr:not([data-met-head])
+  + tr:not([data-met-head]) {
+  overflow: hidden;
+  padding-block: 0 8px;
+  background: var(--met-table-r-surface);
+  border: var(--met-table-r-border-width) solid var(--met-table-r-border-color);
+  border-radius: min(var(--met-table-r-radius), 12px);
+  box-shadow:
+    0 1px 2px rgb(16 24 40 / 0.04),
+    0 4px 14px rgb(16 24 40 / 0.05);
+}
+
+met-table[data-met-responsive="cards"][data-met-narrow]
+  .met-table__shell .met-table__data.met-table__data.met-table__data
+  tr:not([data-met-head])
+  > th[data-met-label] {
+  margin-block-end: 4px;
+  padding-block: 10px;
+  background: var(--met-table-r-header-surface);
+  border-block-end: 1px solid var(--met-table-r-row-rule);
+}
+
+met-table[data-met-responsive="cards"][data-met-narrow]
+  .met-table__shell .met-table__data.met-table__data.met-table__data
+  tr:not([data-met-head])
+  > :first-child:not(th[data-met-label]) {
+  padding-block-start: 10px;
+}
+
+met-table[data-met-responsive="cards"][data-met-narrow]
+  .met-table__shell
+  > .met-table__caption.met-table__caption {
+  padding-inline: 2px;
+  background: transparent;
+  border: 0;
+}
+
+/* priority: low-ranked columns step aside until asked for. */
+met-table[data-met-responsive="priority"][data-met-narrow]:not([data-met-show-all])
+  .met-table__shell .met-table__data.met-table__data.met-table__data
+  [data-met-priority] {
+  display: none;
+}
+
+met-table[data-met-responsive="priority"][data-met-narrow] .met-table__toggle {
+  display: inline-flex;
+}
+
 
 met-table .met-table__caption strong {
   font-weight: var(--met-table-v-caption-weight);
@@ -948,8 +1402,30 @@ met-table[caption-align="right"] {
     box-shadow: none;
   }
 
-  met-table .met-table__shell .met-table__scroll {
+  met-table .met-table__shell .met-table__scroll.met-table__scroll {
+    max-height: none;
     overflow: visible;
+  }
+
+  met-table .met-table__shell {
+    overflow: visible;
+  }
+
+  /* A PDF has nothing to click: no column toggle. (Hidden priority
+     columns are restored by Table.element.ts on beforeprint.) */
+  /* Repeated class: outranks the screen rule that shows the toggle
+     (met-table[data-met-responsive][data-met-narrow] .met-table__toggle). */
+  met-table .met-table__toggle.met-table__toggle.met-table__toggle {
+    display: none;
+  }
+
+  /* [sticky-header] doubled to outrank the screen rule's :not(...). */
+  met-table[sticky-header][sticky-header]
+    .met-table__shell
+    .met-table__data.met-table__data.met-table__data
+    tr[data-met-head]
+    > th {
+    position: static;
   }
 
   met-table .met-table__shell .met-table__data.met-table__data.met-table__data {

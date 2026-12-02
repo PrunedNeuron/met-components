@@ -1,5 +1,7 @@
 import type { CSSProperties } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { captionClassName } from "../../shared/captionClassName";
+import { parseAspectRatio } from "../../shared/cssValue";
 import { isPositive, makeVarSetter } from "../../shared/cssVars";
 import { FIGURE_REQUEST_OPEN_EVENT } from "../../shared/figureEvents";
 import type { FrameProps } from "../../shared/frameProps";
@@ -13,6 +15,7 @@ import {
   applyCaptionPositionAndOverlayModifiers,
   parseModifiers,
 } from "../../shared/modifiers";
+import { toPlainText } from "../../shared/plainText";
 import type { CaptionStyle } from "../../shared/RichCaption";
 import { RichCaption } from "../../shared/RichCaption";
 import {
@@ -24,6 +27,7 @@ import { isSafeUrl } from "../../shared/urlSafety";
 import { useAttributionHtml } from "../../shared/useAttributionHtml";
 import { mightContainMath, useCaptionHtml } from "../../shared/useCaptionHtml";
 import { useDiagnostic } from "../../shared/useDiagnostic";
+import { useElementWidth } from "../../shared/useElementWidth";
 import type { AnimationStyle } from "../../shared/useEntranceAnimation";
 import { useEntranceAnimation } from "../../shared/useEntranceAnimation";
 import { useFigureChildren } from "../../shared/useFigureChildren";
@@ -62,6 +66,13 @@ const ROW_GAP_PX = JUSTIFIED_GAP_PX;
 // target height anymore - see useRowBalanceLayout.ts: every item's own
 // TOTAL rendered height (image + caption) is solved to match, not preset.
 const DEFAULT_JUSTIFIED_ROW_HEIGHT = 220;
+
+/** `scroll-below` breakpoints, in rem. */
+const SCROLL_BREAKPOINTS_REM: Record<string, number> = {
+  sm: 30,
+  md: 40,
+  lg: 48,
+};
 
 // Pure layout/style modifiers only - see Figure.tsx for the same
 // trigger-based split (modifiers = static, hoverEffect = hover,
@@ -175,22 +186,6 @@ export type FigureSpec = {
 };
 
 /**
- * Parses a CSS `aspect-ratio`-style string (`"16/9"`, `"16:9"`, `"1.78"`)
- * into a plain width/height number - `NaN` for anything unparseable,
- * matching `figureSpecRatio()`'s own "unknown ratio" sentinel below.
- */
-function parseRatioString(ratio: string): number {
-  const pair = /^\s*(\d+(?:\.\d+)?)\s*[/: ]\s*(\d+(?:\.\d+)?)\s*$/.exec(ratio);
-  if (pair?.[1] && pair[2]) {
-    const w = Number.parseFloat(pair[1]);
-    const h = Number.parseFloat(pair[2]);
-    return h > 0 ? w / h : Number.NaN;
-  }
-  const single = Number.parseFloat(ratio);
-  return Number.isFinite(single) ? single : Number.NaN;
-}
-
-/**
  * A `FigureSpec`'s aspect ratio for `layout="justified"` - the explicit
  * `ratio` prop (Figure's own equivalent capability), else
  * `intrinsicWidth`/`intrinsicHeight` (its real, authored-for-this-purpose
@@ -203,7 +198,7 @@ function parseRatioString(ratio: string): number {
  */
 function figureSpecRatio(spec: FigureSpec): number {
   if (spec.ratio) {
-    const parsed = parseRatioString(spec.ratio);
+    const parsed = parseAspectRatio(spec.ratio);
     if (Number.isFinite(parsed)) return parsed;
   }
   if (spec.intrinsicWidth && spec.intrinsicHeight) {
@@ -216,6 +211,8 @@ function figureSpecRatio(spec: FigureSpec): number {
 }
 
 export type FigureGridProps = FrameProps & {
+  /** Stable native HTML id (a link target for the whole gallery). */
+  id?: string;
   /**
    * The images to display, in order (legacy/data API). Ignored when the
    * grid instead has one or more nested `<met-figure>`/`<wiki-figure>`
@@ -271,7 +268,22 @@ export type FigureGridProps = FrameProps & {
    * `shared/justifiedLayout.ts`.
    * @default "grid"
    */
-  layout?: "grid" | "row" | "justified";
+  layout?: "grid" | "row" | "justified" | "masonry" | "strip";
+  /**
+   * What the grid does in a narrow container (below `scrollBelow`):
+   * `"scroll"` (default) turns it into a horizontal, snap-scrolling
+   * gallery - each image large, the next one peeking in - instead of
+   * shrinking or stacking; `"stack"` stacks the images in one column.
+   * `layout="justified"` keeps packing its rows either way.
+   * @default "scroll"
+   */
+  responsive?: "scroll" | "stack";
+  /**
+   * The grid's own width below which `responsive` applies: `sm` 30rem
+   * (phones), `md` 40rem, `lg` 48rem.
+   * @default "sm"
+   */
+  scrollBelow?: "sm" | "md" | "lg";
   /**
    * The justified-gallery row-packing algorithm's target row height, in
    * px - rows are solved to land as close to this as each row's own
@@ -461,17 +473,18 @@ function GridItem({
           width={img.intrinsicWidth}
           height={img.intrinsicHeight}
           style={sizeStyle}
-          // Lazy, like Figure's own image - but only when this image's size
-          // is already known: the justified and row layouts learn an
-          // unknown image's aspect ratio from its load event
-          // (onNaturalRatio below), and deferring that would reflow the
-          // rows as the reader scrolls.
+          // Lazy, like Figure's own image - except in the justified and row
+          // layouts (the only ones passing onNaturalRatio) for an image
+          // whose size is unknown: they learn its aspect ratio from its
+          // load event, and deferring that would reflow the rows as the
+          // reader scrolls. The plain grid layout never needs the ratio,
+          // so its images always wait until they near the viewport.
           loading={
-            img.fetchPriority !== "high" &&
-            img.intrinsicWidth &&
-            img.intrinsicHeight
-              ? "lazy"
-              : undefined
+            img.fetchPriority === "high"
+              ? "eager"
+              : onNaturalRatio && !(img.intrinsicWidth && img.intrinsicHeight)
+                ? undefined
+                : "lazy"
           }
           decoding="async"
           onLoad={(e) => {
@@ -521,7 +534,7 @@ function GridItem({
   const itemCaptionStyle =
     img.captionStyle ?? figureDefaults.captionStyle ?? "default";
   const itemCaptionTextWrap =
-    img.captionTextWrap ?? figureDefaults.captionTextWrap ?? "wrap";
+    img.captionTextWrap ?? figureDefaults.captionTextWrap ?? "pretty";
   const itemCaptionJustify =
     img.captionJustify ?? figureDefaults.captionJustify ?? "responsive";
   const itemCaptionOverlay =
@@ -564,7 +577,13 @@ function GridItem({
 
   const captionBlock = hasCaptionContent && (
     <figcaption
-      className={`met-figure-grid-item__caption met-fill-width${itemCaptionAlign ? ` met-figure-grid-item__caption--${itemCaptionAlign}` : ""}${itemCaptionStyle !== "default" ? ` met-figure-grid-item__caption--style-${itemCaptionStyle}` : ""}${itemCaptionTextWrap !== "wrap" ? ` met-figure-grid-item__caption--wrap-${itemCaptionTextWrap}` : ""}${itemCaptionJustify === "always" ? " met-figure-grid-item__caption--justify-always" : ""}`}
+      className={captionClassName("met-figure-grid-item__caption", {
+        extra: "met-fill-width",
+        align: itemCaptionAlign,
+        style: itemCaptionStyle,
+        wrap: itemCaptionTextWrap,
+        justify: itemCaptionJustify,
+      })}
     >
       {itemCaptionHtml && <RichCaption html={itemCaptionHtml} as="span" />}
       {itemAttributionHtml && (
@@ -612,6 +631,47 @@ function GridItem({
   );
 }
 
+/** Above this many images the pager shows "3 / 14" instead of dots. */
+const MAX_PAGER_DOTS = 12;
+
+/**
+ * The scrolling gallery's position: one dot per image (the current one
+ * marked with aria-current), each a 24px target that scrolls to its image
+ * - or, for a long gallery, a compact "3 / 14" counter.
+ */
+function GalleryPager({
+  count,
+  active,
+  onSelect,
+}: {
+  count: number;
+  active: number;
+  onSelect: (index: number) => void;
+}) {
+  if (count > MAX_PAGER_DOTS) {
+    return (
+      <p className="met-figure-grid__pager met-figure-grid__pager--count">
+        {active + 1} / {count}
+      </p>
+    );
+  }
+  return (
+    <nav className="met-figure-grid__pager" aria-label="Gallery position">
+      {Array.from({ length: count }, (_, i) => (
+        <button
+          // biome-ignore lint/suspicious/noArrayIndexKey: one dot per position
+          key={i}
+          type="button"
+          className="met-figure-grid__dot"
+          aria-label={`Show image ${i + 1} of ${count}`}
+          aria-current={i === active ? "true" : undefined}
+          onClick={() => onSelect(i)}
+        />
+      ))}
+    </nav>
+  );
+}
+
 /**
  * A grid or row of images sharing one gallery lightbox (prev/next
  * navigation, counter) - the React component behind `<met-figure-grid>`.
@@ -627,7 +687,7 @@ export function FigureGrid({
   caption,
   captionAlign,
   captionStyle = "default",
-  captionTextWrap = "wrap",
+  captionTextWrap = "pretty",
   captionJustify = "responsive",
   captionPosition,
   captionDivider,
@@ -636,6 +696,8 @@ export function FigureGrid({
   columns,
   minItemWidth,
   layout = "grid",
+  responsive = "scroll",
+  scrollBelow = "sm",
   targetRowHeight,
   modifiers,
   variant,
@@ -656,11 +718,16 @@ export function FigureGrid({
   zoomable,
   maxZoom,
   container,
+  runtimeDefaults,
 }: FigureGridProps & {
   // See Figure.tsx's identical parameter for what this is (the
   // custom-element adapter's injected ShadowRoot, deliberately excluded
   // from the public FigureGridProps type).
   container?: ShadowRoot;
+  // The site's runtime-config value for `lightbox`, which the adapter
+  // cannot substitute itself (context-dependent: a linked legacy item
+  // keeps its link) - see Figure.tsx's identical parameter.
+  runtimeDefaults?: { lightbox?: boolean };
 }) {
   // Validates the legacy images JSON entry-by-entry (figureSpec.schema.ts) -
   // a malformed entry is dropped with a console diagnostic, not a
@@ -693,7 +760,9 @@ export function FigureGrid({
     [figureDefaults],
   );
 
-  const isZoomable = zoomable ?? zoomPan ?? false;
+  // On by default, like a standalone figure: a gallery is for looking
+  // closely (zoom-pan), and published grids set it everywhere anyway.
+  const isZoomable = zoomable ?? zoomPan ?? true;
   // figureDefaults can raise every legacy item's entrance animation
   // collection-wide (e.g. figureDefaults={{ loadAnimation: "fade-up" }},
   // matching Figure's own "fade-up" baseline) without changing this
@@ -820,7 +889,15 @@ export function FigureGrid({
     KNOWN_HOVER_EFFECTS,
     "met-figure-grid (hover-effect)",
   );
-  const isLightbox = lightbox ?? clickAction === "lightbox";
+  // A grid is a shared gallery unless told otherwise - the same default
+  // a standalone figure has. An explicit `lightbox`/`click-action` on the
+  // grid wins; without one, a legacy item with its own `href` keeps its
+  // link (below), exactly as a linked standalone figure does.
+  const gridLightbox =
+    lightbox ??
+    (clickAction === undefined ? undefined : clickAction === "lightbox") ??
+    runtimeDefaults?.lightbox;
+  const isLightbox = gridLightbox ?? true;
   const isCaptionTop = applied.has("caption-top");
 
   const {
@@ -859,7 +936,7 @@ export function FigureGrid({
   const legacyItemLightbox = validImages.map((img) =>
     resolveLightboxIntent({
       lightbox: img.lightbox,
-      fallback: validFigureDefaults.lightbox ?? isLightbox,
+      fallback: validFigureDefaults.lightbox ?? gridLightbox ?? !img.href,
     }),
   );
   // A slotted child's own lightbox intent is already fully resolved
@@ -1016,6 +1093,77 @@ export function FigureGrid({
   const isColumnsAuto = columns === "auto";
   const numericColumns = isColumnsAuto ? undefined : Number(columns);
 
+  const isJustified = layout === "justified";
+  const isRow = layout === "row";
+
+  // A phone-width grid becomes a swipeable gallery rather than a column of
+  // shrunken (or stacked) panels: the grid's own width is measured, so a
+  // grid in a narrow column of a wide page adapts too.
+  const gridWidth = useElementWidth(
+    (container as ShadowRoot | undefined)?.host ?? null,
+  );
+  const remPx =
+    typeof document !== "undefined"
+      ? Number.parseFloat(
+          getComputedStyle(document.documentElement).fontSize,
+        ) || 16
+      : 16;
+  const itemCount = hasSlottedChildren
+    ? figureChildren.length
+    : validImages.length;
+  const isScrolling =
+    responsive !== "stack" &&
+    layout !== "justified" &&
+    itemCount > 1 &&
+    gridWidth > 0 &&
+    gridWidth < (SCROLL_BREAKPOINTS_REM[scrollBelow] ?? 30) * remPx;
+
+  // The scrolling gallery's position: which panel is in view, kept from
+  // the scroll position (once per frame), and a pager to jump to any one.
+  const isPaged = (isScrolling || layout === "strip") && itemCount > 1;
+  const [itemsEl, setItemsEl] = useState<HTMLUListElement | null>(null);
+  const itemsRef = useCallback(
+    (node: HTMLUListElement | null) => {
+      setItemsEl(node);
+      if (isJustified) justifiedContainerRef(node);
+      else if (isRow) rowContainerRef(node);
+    },
+    [isJustified, isRow, justifiedContainerRef, rowContainerRef],
+  );
+  const [activeSlide, setActiveSlide] = useState(0);
+  const scrollFrame = useRef(0);
+  const onItemsScroll = useCallback(() => {
+    if (scrollFrame.current || !itemsEl) return;
+    scrollFrame.current = requestAnimationFrame(() => {
+      scrollFrame.current = 0;
+      const start = itemsEl.getBoundingClientRect().left;
+      let best = 0;
+      let bestDistance = Number.POSITIVE_INFINITY;
+      Array.from(itemsEl.children).forEach((item, i) => {
+        const distance = Math.abs(item.getBoundingClientRect().left - start);
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          best = i;
+        }
+      });
+      setActiveSlide(best);
+    });
+  }, [itemsEl]);
+  useEffect(() => () => cancelAnimationFrame(scrollFrame.current), []);
+  const showSlide = useCallback(
+    (i: number) => {
+      const item = itemsEl?.children[i] as HTMLElement | undefined;
+      if (!itemsEl || !item) return;
+      itemsEl.scrollTo({
+        left:
+          item.getBoundingClientRect().left -
+          itemsEl.getBoundingClientRect().left +
+          itemsEl.scrollLeft,
+      });
+    },
+    [itemsEl],
+  );
+
   const className = [
     "met-figure-grid",
     ...Array.from(applied).map((m) => `met-figure-grid--${m}`),
@@ -1026,10 +1174,13 @@ export function FigureGrid({
     // `isStacked`) to a one-column stack at a genuinely narrow container
     // width - not the accidental `flex-wrap` this component used to
     // inherit from the base items container.
-    ...(layout === "row" && isRowStacked
+    ...(layout === "row" && isRowStacked && !isScrolling
       ? ["met-figure-grid--row-stacked"]
       : []),
+    ...(isScrolling ? ["met-figure-grid--scrolling"] : []),
     ...(layout === "justified" ? ["met-figure-grid--layout-justified"] : []),
+    ...(layout === "masonry" ? ["met-figure-grid--layout-masonry"] : []),
+    ...(layout === "strip" ? ["met-figure-grid--layout-strip"] : []),
     ...(isColumnsAuto ? ["met-figure-grid--columns-auto"] : []),
     ...(title || caption ? ["met-figure-grid--has-caption"] : []),
   ].join(" ");
@@ -1145,7 +1296,13 @@ export function FigureGrid({
       html={captionHtml}
       as="figcaption"
       part="caption"
-      className={`met-figure-grid__caption met-fill-width${captionAlign ? ` met-figure-grid__caption--${captionAlign}` : ""}${captionStyle !== "default" ? ` met-figure-grid__caption--style-${captionStyle}` : ""}${captionTextWrap !== "wrap" ? ` met-figure-grid__caption--wrap-${captionTextWrap}` : ""}${captionJustify === "always" ? " met-figure-grid__caption--justify-always" : ""}`}
+      className={captionClassName("met-figure-grid__caption", {
+        extra: "met-fill-width",
+        align: captionAlign,
+        style: captionStyle,
+        wrap: captionTextWrap,
+        justify: captionJustify,
+      })}
     />
   );
 
@@ -1197,8 +1354,6 @@ export function FigureGrid({
           DEFAULT_MAX_ZOOM,
       }));
 
-  const isJustified = layout === "justified";
-  const isRow = layout === "row";
   // Per-src occurrence counter for GridItem's own React key below - see
   // that map's own comment.
   const srcOccurrence = new Map<string, number>();
@@ -1221,13 +1376,16 @@ export function FigureGrid({
         <ul
           className="met-figure-grid__items"
           part="items"
-          ref={
-            isJustified
-              ? justifiedContainerRef
-              : isRow
-                ? rowContainerRef
-                : undefined
+          // A scrolling strip must be reachable and named for keyboard
+          // and screen-reader users (scrollable-region rule).
+          tabIndex={layout === "strip" || isScrolling ? 0 : undefined}
+          aria-label={
+            layout === "strip" || isScrolling
+              ? toPlainText(title ?? "") || "Image gallery"
+              : undefined
           }
+          ref={itemsRef}
+          onScroll={isPaged ? onItemsScroll : undefined}
         >
           {hasSlottedChildren
             ? figureChildren.map((child, i) => {
@@ -1245,7 +1403,7 @@ export function FigureGrid({
                 // row balancing work for slotted composition too.
                 const box = isJustified
                   ? justifiedBoxes[i]
-                  : isRow
+                  : isRow && !isScrolling
                     ? rowBoxes[i]
                     : undefined;
                 return (
@@ -1282,7 +1440,7 @@ export function FigureGrid({
                     isCaptionDivider={isCaptionDivider}
                     loadAnimation={effectiveLoadAnimation}
                     justifiedBox={isJustified ? justifiedBoxes[i] : undefined}
-                    rowBox={isRow ? rowBoxes[i] : undefined}
+                    rowBox={isRow && !isScrolling ? rowBoxes[i] : undefined}
                     rowItemRef={isRow ? rowItemRef(i) : undefined}
                     figureDefaults={validFigureDefaults}
                     onOpen={(idx, trigger) => {
@@ -1305,6 +1463,13 @@ export function FigureGrid({
                 );
               })}
         </ul>
+        {isPaged && (
+          <GalleryPager
+            count={itemCount}
+            active={activeSlide}
+            onSelect={showSlide}
+          />
+        )}
         {!isCaptionTop && captionBlock}
       </figure>
 

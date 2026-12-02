@@ -3,26 +3,56 @@ import {
   defineMetLightElement,
   type LightElementBehavior,
 } from "../../custom-elements/defineMetLightElement";
+import { buildCaptionHtml } from "../../shared/captionHtml";
 import { toLength } from "../../shared/cssLength";
-import { buildCaptionHtml } from "../../shared/RichCaption";
-import {
-  enhanceRichDom,
-  mightContainMath,
-  postProcess,
-  sanitizeRichText,
-} from "../../shared/RichText";
-import { SHADOW_PRESETS } from "../../shared/shadowPresets";
+import { toColor } from "../../shared/cssValue";
 import {
   ANIMATION_STYLES,
   type AnimationStyle,
   runEntranceAnimation,
-} from "../../shared/useEntranceAnimation";
+} from "../../shared/entranceAnimation";
+import { mightContainMath } from "../../shared/mathDetect";
+import { toPlainText } from "../../shared/plainText";
+import { SHADOW_PRESETS } from "../../shared/shadowPresets";
 import type { TableProps } from "./Table";
+
+/**
+ * The rich-text pipeline (DOMPurify, URL auto-linking, math) is loaded
+ * only when a table needs it - a caption, a cell with math or a bare URL -
+ * so a plain table never downloads it. One shared promise per page.
+ */
+type RichCore = typeof import("../../shared/richTextCore");
+let richCore: RichCore | null = null;
+let richCoreLoading: Promise<RichCore> | null = null;
+export function loadRichCore(): Promise<RichCore> {
+  richCoreLoading ??= import("../../shared/richTextCore").then((core) => {
+    richCore = core;
+    return core;
+  });
+  return richCoreLoading;
+}
+
+/**
+ * Text the rich pipeline might change, used only to decide whether to
+ * download it: math delimiters, or anything the URL auto-linker can link -
+ * a scheme, `www.`, an email address or a bare domain (`example.org`).
+ * Once the pipeline has loaded, every table is enhanced regardless.
+ */
+const NEEDS_ENHANCEMENT =
+  /\$|\\\(|\\\[|\b[a-z][\w+.-]*:\/\/|\bwww\.|[^\s@]@[^\s@]|\b[\w-]+\.[a-z]{2,}\b/i;
 
 type TableHost = HTMLElement & Partial<TableProps>;
 
 const ALIGNMENTS = ["left", "center", "right"] as const;
-const VARIANTS = ["modern", "academic", "matrix", "contrast"] as const;
+const VARIANTS = [
+  "modern",
+  "academic",
+  "matrix",
+  "contrast",
+  "outline",
+  "minimal",
+  "quiet",
+] as const;
 type Variant = (typeof VARIANTS)[number];
 const COLUMN_LINES = ["none", "groups", "all"] as const;
 type ColumnLines = (typeof COLUMN_LINES)[number];
@@ -32,7 +62,76 @@ const DEFAULT_LINES: Record<Variant, ColumnLines> = {
   academic: "none",
   matrix: "all",
   contrast: "groups",
+  outline: "groups",
+  minimal: "none",
+  quiet: "none",
 };
+
+const RESPONSIVE_MODES = [
+  "scroll",
+  "stack",
+  "cards",
+  "priority",
+  "auto",
+] as const;
+type ResponsiveMode = (typeof RESPONSIVE_MODES)[number];
+/** `stack-below` breakpoints, in rem. */
+const BREAKPOINTS: Record<string, number> = { sm: 30, md: 40, lg: 48 };
+/** Marks the ARIA roles this component set (and so may remove again). */
+const ROLE_MARK = "data-met-role";
+
+/**
+ * A header cell's text as a short plain label for stacked rows: typeset
+ * math is read back from its TeX source (or MathJax's assistive MathML),
+ * raw `$..$` TeX is reduced to readable text, whitespace is collapsed.
+ */
+export function cellLabel(cell: HTMLTableCellElement): string {
+  const copy = cell.cloneNode(true) as HTMLElement;
+  for (const math of copy.querySelectorAll("[data-tex]")) {
+    math.replaceWith(`$${math.getAttribute("data-tex") ?? ""}$`);
+  }
+  for (const math of copy.querySelectorAll("mjx-container")) {
+    math.replaceWith(math.querySelector("math")?.textContent ?? "");
+  }
+  for (const math of copy.querySelectorAll(".katex")) {
+    math.replaceWith(math.querySelector("annotation")?.textContent ?? "");
+  }
+  return texToText(copy.textContent ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** `$Q_\mathrm{peak}$ (m^3)` -> `Qpeak (m3)`: enough TeX to read a label. */
+export function texToText(text: string): string {
+  return text
+    .replace(/\$+/g, "")
+    .replace(/\\[,;:! ]/g, " ")
+    .replace(/\\(?:mathrm|mathit|mathbf|text|textrm|operatorname)\s*/g, "")
+    .replace(/\\(?:left|right)\b/g, "")
+    .replace(/\\([a-zA-Z]+)/g, "$1")
+    .replace(/[{}_^]/g, "");
+}
+
+/** `padding` presets: the space between the frame and the content. */
+const PADDING_PRESETS: Record<string, string> = {
+  none: "0px",
+  sm: "10px",
+  md: "16px",
+  lg: "24px",
+};
+
+/** The `padding` prop as a length (a preset or any CSS length), else null. */
+function tablePadding(value: string | undefined): string | null {
+  const v = value?.trim().toLowerCase();
+  if (!v) return null;
+  return PADDING_PRESETS[v] ?? toLength(v);
+}
+
+/** A value that reads as a number: `12`, `-3.5`, `1,204`, `4.2 %`, `1e-3`, `(7)`. */
+const NUMERIC =
+  /^[\s(]*[+\-−±~≈<>≤≥]?\s*\d[\d\s.,  ']*(?:e[+\-−]?\d+)?\s*(?:%|‰|°)?\)?\s*$/i;
+/** Placeholders that do not count against a numeric column. */
+const PLACEHOLDER = /^\s*(?:|-|–|—|n\/a|na|\.\.\.|…)\s*$/i;
 
 let captionCounter = 0;
 
@@ -47,18 +146,21 @@ function tableCaptionHtml(title?: string, caption?: string): string {
   return `<strong>${title}</strong>${separator}${caption}`;
 }
 
-/**
- * Validates a CSS color before it is written into a custom property, so a
- * malformed or hostile value (e.g. `url(...)`, a stray `;`) is ignored
- * rather than reaching the stylesheet.
- */
-function toColor(value: string | undefined): string | null {
-  const v = value?.trim();
-  if (!v) return null;
-  if (typeof CSS !== "undefined" && typeof CSS.supports === "function") {
-    return CSS.supports("color", v) ? v : null;
-  }
-  return /^[#\w(),.%\s/-]+$/.test(v) ? v : null;
+const ESCAPES: Record<string, string> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+};
+const escapeHtml = (text: string) =>
+  text.replace(/[&<>"]/g, (c) => ESCAPES[c] ?? c);
+
+/** The caption as safe plain text, shown until the rich pipeline loads. */
+function plainCaptionHtml(title?: string, caption?: string): string {
+  return tableCaptionHtml(
+    title ? escapeHtml(toPlainText(title)) : undefined,
+    caption ? escapeHtml(toPlainText(caption)) : undefined,
+  );
 }
 
 /**
@@ -240,16 +342,44 @@ class TableBehavior implements LightElementBehavior {
   #typeset = new WeakSet<HTMLTableElement>();
   #animation: { style: AnimationStyle; stop?: () => void } | null = null;
   #revealed = false;
+  #description: HTMLElement | null = null;
+  #hiddenColumns = 0;
+  #inUpdate = false;
+  #regrid = false;
+  #toggle: HTMLButtonElement | null = null;
+  #enhancing = false;
 
   constructor(host: HTMLElement) {
     this.#host = host;
     this.#children = new MutationObserver((records) =>
       this.#onMutations(records),
     );
-    this.#resize = new ResizeObserver(() => this.#syncScrollable());
+    this.#resize = new ResizeObserver(() => {
+      this.#syncFitWidth();
+      this.#syncNarrow();
+      this.#syncScrollable();
+    });
   }
 
+  /** Printing shows every column: a PDF must not lose hidden data. */
+  readonly #onBeforePrint = (): void => {
+    if (this.#host.getAttribute("data-met-responsive") !== "priority") return;
+    if (this.#host.hasAttribute("data-met-show-all")) return;
+    this.#printExpanded = true;
+    this.#host.setAttribute("data-met-show-all", "");
+    this.update();
+  };
+  readonly #onAfterPrint = (): void => {
+    if (!this.#printExpanded) return;
+    this.#printExpanded = false;
+    this.#host.removeAttribute("data-met-show-all");
+    this.update();
+  };
+  #printExpanded = false;
+
   connected(): void {
+    window.addEventListener("beforeprint", this.#onBeforePrint);
+    window.addEventListener("afterprint", this.#onAfterPrint);
     this.#observe();
     // disconnected() stops both observers; an already-enhanced table that is
     // re-inserted must be watched again.
@@ -257,6 +387,7 @@ class TableBehavior implements LightElementBehavior {
   }
 
   #watchScroller(): void {
+    this.#resize.observe(this.#host);
     if (this.#scroller) {
       this.#resize.observe(this.#scroller);
       this.#scroller.addEventListener("scroll", this.#onScroll, {
@@ -342,6 +473,8 @@ class TableBehavior implements LightElementBehavior {
   }
 
   disconnected(): void {
+    window.removeEventListener("beforeprint", this.#onBeforePrint);
+    window.removeEventListener("afterprint", this.#onAfterPrint);
     this.#children.disconnect();
     this.#resize.disconnect();
     this.#scroller?.removeEventListener("scroll", this.#onScroll);
@@ -355,13 +488,25 @@ class TableBehavior implements LightElementBehavior {
   update(): void {
     // Our own DOM changes below must not re-trigger this.
     this.#children.disconnect();
+    this.#inUpdate = true;
     this.#syncVars();
     this.#syncShell();
     this.#syncCaption();
+    this.#syncDescription();
     this.#syncGrid();
+    this.#syncToggle();
+    this.#syncFitWidth();
+    this.#syncNarrow();
     this.#syncTypeset();
     this.#syncScrollable();
     this.#syncAnimation();
+    if (this.#regrid) {
+      this.#regrid = false;
+      this.#syncGrid();
+      this.#syncToggle();
+      this.#syncScrollable();
+    }
+    this.#inUpdate = false;
     if (this.#host.isConnected) this.#observe();
   }
 
@@ -387,15 +532,19 @@ class TableBehavior implements LightElementBehavior {
     setAttr(h, "data-met-variant", variant);
     setAttr(h, "data-met-striped", String(striped));
     setAttr(h, "data-met-lines", lines);
+    this.#setVar("max-height", toLength(h.maxHeight?.trim()));
+    // Shrink-to-content unless `width` is "full" or a usable length; an
+    // unusable value falls back to fit too (table.css keys off
+    // data-met-fit for that case).
     const width = h.width?.trim();
-    this.#setVar(
-      "width",
-      width === "fit"
-        ? "fit-content"
-        : width === "full"
-          ? null
-          : toLength(width),
-    );
+    const length =
+      width && width !== "fit" && width !== "full" ? toLength(width) : null;
+    const fit = width !== "full" && !length;
+    setAttr(h, "data-met-fit", fit && width ? "" : null);
+    // fit-content itself comes from table.css (so a stacked phone table
+    // can still take the full width); only an explicit length is written.
+    this.#setVar("width", fit ? null : length);
+    this.#setVar("inset", tablePadding(h.padding));
     this.#setVar(
       "max-width",
       typeof h.maxWidth === "number" && h.maxWidth > 0
@@ -469,7 +618,10 @@ class TableBehavior implements LightElementBehavior {
     table.classList.add("met-table__data");
 
     if (!this.#shell) {
-      this.#shell = document.createElement("div");
+      // A real <figure> with a <figcaption>: the native, crawler-readable
+      // way to say "this caption describes this table" - the table keeps
+      // its own aria-labelledby as well.
+      this.#shell = document.createElement("figure");
       this.#shell.className = "met-table__shell";
       this.#wrap = document.createElement("div");
       this.#wrap.className = "met-table__scroll-wrap";
@@ -545,9 +697,23 @@ class TableBehavior implements LightElementBehavior {
     // DOMPurify runs only when the authored title/caption text changed,
     // not on every update (any table prop change lands here).
     const raw = shell && wrap ? tableCaptionHtml(h.title, h.caption) : "";
-    if (raw !== this.#captionRaw) {
-      this.#captionRaw = raw;
-      this.#captionSanitized = raw ? sanitizeRichText(raw) : "";
+    const core = richCore;
+    if (raw && !core) {
+      // Shown at once as plain text (same words, so no layout shift when
+      // the rich version replaces it), then upgraded once the pipeline
+      // has loaded.
+      void loadRichCore().then(() => {
+        if (this.#host.isConnected) this.update();
+      });
+    }
+    const key = core ? raw : `plain:${raw}`;
+    if (key !== this.#captionRaw) {
+      this.#captionRaw = key;
+      this.#captionSanitized = !raw
+        ? ""
+        : core
+          ? core.sanitizeRichText(raw)
+          : plainCaptionHtml(h.title, h.caption);
     }
     const html = this.#captionSanitized;
 
@@ -560,15 +726,19 @@ class TableBehavior implements LightElementBehavior {
     }
 
     if (!this.#caption) {
-      this.#caption = document.createElement("div");
+      this.#caption = document.createElement("figcaption");
       this.#caption.className = "met-table__caption";
       this.#caption.id = `met-table-caption-${++captionCounter}`;
     }
     const caption = this.#caption;
-    if (html !== this.#captionHtml) {
-      this.#captionHtml = html;
+    // Keyed on the source and on whether the rich pipeline has run, not
+    // on the HTML alone: the plain-text placeholder and the sanitized
+    // caption are often the same string, and the rich pass must still run
+    // (it typesets math and links URLs in place).
+    if (key !== this.#captionHtml) {
+      this.#captionHtml = key;
       caption.innerHTML = html;
-      postProcess(caption, html);
+      core?.postProcess(caption, html);
     }
     if (h.captionPosition === "top") {
       if (caption.nextElementSibling !== wrap) wrap.before(caption);
@@ -609,6 +779,14 @@ class TableBehavior implements LightElementBehavior {
       table.prepend(colgroup);
     }
 
+    // Spans narrowed for `responsive="priority"` (below) are restored
+    // first, so the grid is always mapped from what the author wrote.
+    for (const cell of table.querySelectorAll<HTMLTableCellElement>(
+      "[data-met-colspan]",
+    )) {
+      cell.colSpan = Number(cell.getAttribute("data-met-colspan")) || 1;
+      cell.removeAttribute("data-met-colspan");
+    }
     const rows = [...table.rows];
     const { slots, columns } = mapGrid(rows);
     const head = headerRows(table, rows);
@@ -660,7 +838,75 @@ class TableBehavior implements LightElementBehavior {
       );
     });
 
-    for (const { cell, col } of slots) {
+    const host = this.#host;
+    const bodySlots = slots.filter(
+      (s) => !head.has(rows[s.row] as HTMLTableRowElement),
+    );
+
+    // Responsive mode. `auto` stacks a simple one-tier table and keeps a
+    // grouped (multi-tier or spanning) one scrolling, where stacking would
+    // lose the column structure.
+    const requested = (RESPONSIVE_MODES as readonly string[]).includes(
+      host.responsive ?? "",
+    )
+      ? (host.responsive as ResponsiveMode)
+      : "auto";
+    // Simple: exactly one header tier to label the values with, and no
+    // spanning cells whose structure stacking would lose.
+    const simple =
+      headRows.length === 1 &&
+      !slots.some((s) => s.cell.colSpan > 1 || s.cell.rowSpan !== 1);
+    const mode: ResponsiveMode =
+      requested === "auto" ? (simple ? "stack" : "scroll") : requested;
+    // Stacked-row markup (labels, ARIA roles) only while the table is
+    // actually narrow: a wide table stays plain, unannotated HTML.
+    const stacking =
+      (mode === "stack" || mode === "cards") &&
+      host.hasAttribute("data-met-narrow");
+    setAttr(host, "data-met-responsive", mode);
+
+    // One plain label per column from every header tier above it
+    // ("Relative error (%) / (a)"), for stacked rows.
+    const labels: string[] = [];
+    if (stacking) {
+      for (const slot of slots) {
+        if (!head.has(rows[slot.row] as HTMLTableRowElement)) continue;
+        const text = cellLabel(slot.cell);
+        if (!text) continue;
+        for (let c = slot.col; c < slot.col + slot.cell.colSpan; c++) {
+          labels[c] =
+            labels[c] && labels[c] !== text ? `${labels[c]} / ${text}` : text;
+        }
+      }
+    }
+
+    // `numeric-align` (on by default): a column whose every body value is
+    // a number is right-aligned, so digits line up by place value. An
+    // explicit `column-align` token or a DokuWiki alignment wins.
+    const numeric = new Set<number>();
+    if (host.numericAlign !== false) {
+      const seen = new Map<number, boolean>();
+      for (const { cell, col } of bodySlots) {
+        if (cell.colSpan !== 1 || cell.tagName !== "TD") continue;
+        const text = cell.textContent ?? "";
+        if (PLACEHOLDER.test(text)) continue;
+        seen.set(col, (seen.get(col) ?? true) && NUMERIC.test(text));
+      }
+      for (const [col, isNumber] of seen) if (isNumber) numeric.add(col);
+    }
+
+    // `responsive="priority"`: per-column ranks (`1` always shown), else
+    // the label column and the next two stay and the rest may hide.
+    const authored = tokens(host.columnPriority).map((t) => {
+      const n = Number.parseInt(t, 10);
+      return Number.isFinite(n) && n > 0 ? n : 1;
+    });
+    const priorities = Array.from({ length: columns }, (_, c) =>
+      authored.length ? (authored[c] ?? 1) : c < 3 ? 1 : 2,
+    );
+    const hiddenColumns = new Set<number>();
+
+    for (const { cell, col, row } of slots) {
       const end = col + cell.colSpan - 1;
       setAttr(cell, "data-met-group", groupTone.get(cell) ?? null);
       setAttr(
@@ -674,16 +920,196 @@ class TableBehavior implements LightElementBehavior {
       // headers keep their own, and an author's explicit DokuWiki alignment
       // class always wins.
       const align = aligns[col];
+      const authoredAlign = cell.matches(
+        ".leftalign, .centeralign, .rightalign",
+      );
       setAttr(
         cell,
         "data-met-align",
-        align &&
-          cell.colSpan === 1 &&
-          !cell.matches(".leftalign, .centeralign, .rightalign")
-          ? align
+        cell.colSpan !== 1 || authoredAlign
+          ? null
+          : (align ?? (numeric.has(col) ? "right" : null)),
+      );
+      setAttr(cell, "data-met-first", col === 0 ? "" : null);
+      // Explicit header associations for assistive technology and
+      // crawlers, only where the author gave none: a header tier's cells
+      // describe their column (or column group), a body row's leading
+      // `<th>` its row.
+      const inHead = head.has(rows[row] as HTMLTableRowElement);
+      if (cell.tagName === "TH") {
+        const inferred = inHead
+          ? cell.colSpan > 1
+            ? "colgroup"
+            : "col"
+          : "row";
+        if (
+          !cell.hasAttribute("scope") ||
+          cell.hasAttribute("data-met-scope")
+        ) {
+          setAttr(cell, "scope", inferred);
+          setAttr(cell, "data-met-scope", "");
+        }
+      }
+      // Stacked rows: each body cell carries its column's header as a
+      // label (CSS shows it via attr(), so the text is never duplicated
+      // into the DOM). The row-label column is the row's own title.
+      setAttr(
+        cell,
+        "data-label",
+        stacking && !inHead && !(labelled && col === 0) && labels[col]
+          ? labels[col]
           : null,
       );
+      const rank = priorities[col] ?? 1;
+      setAttr(
+        cell,
+        "data-met-priority",
+        mode === "priority" && rank > 1 && cell.colSpan === 1
+          ? String(rank)
+          : null,
+      );
+      if (mode === "priority" && rank > 1 && cell.colSpan === 1) {
+        hiddenColumns.add(col);
+      }
     }
+    // A spanning header over hideable columns: hidden with them when all
+    // of its columns hide, otherwise narrowed to the ones still shown
+    // (while hidden, and restored above on the next pass), so a column
+    // group's heading always sits over exactly its visible columns.
+    const collapsed =
+      mode === "priority" &&
+      host.hasAttribute("data-met-narrow") &&
+      !host.hasAttribute("data-met-show-all");
+    for (const { cell, col } of slots) {
+      if (cell.colSpan === 1) continue;
+      let hidden = 0;
+      for (let c = col; c < col + cell.colSpan; c++) {
+        if (hiddenColumns.has(c)) hidden++;
+      }
+      setAttr(
+        cell,
+        "data-met-priority",
+        hidden > 0 && hidden === cell.colSpan ? "2" : null,
+      );
+      if (collapsed && hidden > 0 && hidden < cell.colSpan) {
+        cell.setAttribute("data-met-colspan", String(cell.colSpan));
+        cell.colSpan -= hidden;
+      }
+    }
+    this.#hiddenColumns = hiddenColumns.size;
+    this.#syncRoles(table, rows, head, stacking);
+  }
+
+  /**
+   * `stack`/`cards` turn the table's parts into blocks, which makes some
+   * browsers drop the table from the accessibility tree. Explicit ARIA
+   * roles keep it a table for screen readers; they are removed again
+   * (only the ones this component set) when the mode changes back.
+   */
+  #syncRoles(
+    table: HTMLTableElement,
+    rows: readonly HTMLTableRowElement[],
+    head: Set<HTMLTableRowElement>,
+    stacking: boolean,
+  ): void {
+    const mark = (el: Element, role: string | null) => {
+      if (role && stacking) {
+        if (!el.hasAttribute("role") || el.hasAttribute(ROLE_MARK)) {
+          setAttr(el, "role", role);
+          setAttr(el, ROLE_MARK, "");
+        }
+      } else if (el.hasAttribute(ROLE_MARK)) {
+        el.removeAttribute("role");
+        el.removeAttribute(ROLE_MARK);
+      }
+    };
+    mark(table, "table");
+    for (const section of [table.tHead, ...table.tBodies, table.tFoot]) {
+      if (section) mark(section, "rowgroup");
+    }
+    for (const row of rows) {
+      mark(row, "row");
+      for (const cell of row.cells) {
+        mark(
+          cell,
+          head.has(row)
+            ? "columnheader"
+            : cell.tagName === "TH"
+              ? "rowheader"
+              : "cell",
+        );
+      }
+    }
+  }
+
+  /**
+   * `description`: a longer summary for assistive technology (what the
+   * table shows, how to read it), kept visually hidden and linked with
+   * `aria-describedby`; also part of the page text crawlers read.
+   */
+  #syncDescription(): void {
+    const text = this.#host.description?.trim() ?? "";
+    const wrap = this.#wrap;
+    const table = this.#table;
+    if (!text || !wrap || !table) {
+      this.#description?.remove();
+      this.#description = null;
+      if (
+        table
+          ?.getAttribute("aria-describedby")
+          ?.startsWith("met-table-description-")
+      ) {
+        table.removeAttribute("aria-describedby");
+      }
+      return;
+    }
+    if (!this.#description) {
+      this.#description = document.createElement("p");
+      this.#description.className = "met-table__description";
+      this.#description.id = `met-table-description-${++captionCounter}`;
+    }
+    const description = this.#description;
+    if (description.textContent !== text) description.textContent = text;
+    if (description.parentElement !== wrap) wrap.prepend(description);
+    if (!table.hasAttribute("aria-describedby")) {
+      table.setAttribute("aria-describedby", description.id);
+    }
+  }
+
+  /**
+   * `responsive="priority"`: below the breakpoint low-priority columns
+   * are hidden, and this button brings them back (and hides them again).
+   * Shown by CSS only while columns are actually hidden.
+   */
+  #syncToggle(): void {
+    const wrap = this.#wrap;
+    const host = this.#host;
+    if (!wrap || this.#hiddenColumns === 0) {
+      this.#toggle?.remove();
+      this.#toggle = null;
+      host.removeAttribute("data-met-show-all");
+      return;
+    }
+    if (!this.#toggle) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "met-table__toggle";
+      button.addEventListener("click", () => {
+        const all = !host.hasAttribute("data-met-show-all");
+        host.toggleAttribute("data-met-show-all", all);
+        this.update();
+      });
+      this.#toggle = button;
+    }
+    const button = this.#toggle;
+    const all = host.hasAttribute("data-met-show-all");
+    const n = this.#hiddenColumns;
+    button.textContent = all
+      ? "Show fewer columns"
+      : `Show all columns (${n} more)`;
+    setAttr(button, "aria-pressed", String(all));
+    if (this.#table?.id) setAttr(button, "aria-controls", this.#table.id);
+    if (button.parentElement !== wrap) wrap.append(button);
   }
 
   #syncTypeset(): void {
@@ -699,8 +1125,23 @@ class TableBehavior implements LightElementBehavior {
     ) {
       return;
     }
-    this.#typeset.add(table);
-    enhanceRichDom(scroller);
+    if (richCore) {
+      this.#typeset.add(table);
+      richCore.enhanceRichDom(scroller);
+      return;
+    }
+    if (!NEEDS_ENHANCEMENT.test(table.textContent ?? "")) {
+      this.#typeset.add(table);
+      return;
+    }
+    // Not marked done until it is: a table swapped in while the pipeline
+    // loads is enhanced by the update that runs once it has.
+    if (this.#enhancing) return;
+    this.#enhancing = true;
+    void loadRichCore().then(() => {
+      this.#enhancing = false;
+      if (this.#host.isConnected) this.#syncTypeset();
+    });
   }
 
   /**
@@ -719,7 +1160,11 @@ class TableBehavior implements LightElementBehavior {
         setAttr(scroller, "aria-labelledby", this.#caption.id);
         setAttr(scroller, "aria-label", null);
       } else {
-        setAttr(scroller, "aria-label", "Scrollable table");
+        setAttr(
+          scroller,
+          "aria-label",
+          this.#host.scrollLabel?.trim() || "Scrollable table",
+        );
         // A caption removed since the region was last named must not leave
         // a dangling reference to its (deleted) id.
         setAttr(scroller, "aria-labelledby", null);
@@ -743,6 +1188,88 @@ class TableBehavior implements LightElementBehavior {
     const hiddenRight = rtl ? -x : max - x;
     setAttr(wrap, "data-left", String(overflow && hiddenLeft > 1));
     setAttr(wrap, "data-right", String(overflow && hiddenRight > 1));
+    this.#syncStickyOffsets();
+  }
+
+  /**
+   * `data-met-narrow`: the table's room is below `stack-below`, so the
+   * `responsive` mode applies (table.css). The room is the host's own
+   * width, or its container's for a shrink-to-fit table, whose own width
+   * follows its content. Only measured when a mode needs it.
+   */
+  /**
+   * `data-met-wide`: a shrink-to-content table whose content reaches the
+   * container's width anyway. It is then laid out as a full-width table -
+   * the same width - which lets it compact type and padding to the
+   * container (table.css) instead of scrolling. Measured at the fit width
+   * each time, so the result is deterministic and never oscillates.
+   */
+  #syncFitWidth(): void {
+    const host = this.#host;
+    const parent = host.parentElement;
+    const fitMode =
+      host.width?.trim() !== "full" && !toLength(host.width?.trim());
+    if (!fitMode || !parent || !host.isConnected) {
+      setAttr(host, "data-met-wide", null);
+      return;
+    }
+    const was = host.hasAttribute("data-met-wide");
+    if (was) host.removeAttribute("data-met-wide");
+    const style = getComputedStyle(parent);
+    const room =
+      parent.clientWidth -
+      (Number.parseFloat(style.paddingLeft) || 0) -
+      (Number.parseFloat(style.paddingRight) || 0);
+    const wide = room > 0 && host.getBoundingClientRect().width >= room - 1;
+    if (wide) host.setAttribute("data-met-wide", "");
+  }
+
+  #syncNarrow(): void {
+    const host = this.#host;
+    const mode = host.getAttribute("data-met-responsive");
+    if (!mode || mode === "scroll" || !host.isConnected) {
+      setAttr(host, "data-met-narrow", null);
+      return;
+    }
+    const rem =
+      Number.parseFloat(getComputedStyle(document.documentElement).fontSize) ||
+      16;
+    const limit = (BREAKPOINTS[host.stackBelow ?? ""] ?? 40) * rem;
+    const box =
+      host.width?.trim() !== "full" && !toLength(host.width?.trim())
+        ? (host.parentElement ?? host)
+        : host;
+    const room = box.getBoundingClientRect().width;
+    const narrow = room > 0 && room < limit;
+    if (narrow === host.hasAttribute("data-met-narrow")) return;
+    setAttr(host, "data-met-narrow", narrow ? "" : null);
+    // Priority spans and stacked-row markup depend on the narrow state:
+    // re-run the grid pass,
+    // at the end of the current update or as an update of its own.
+    if (mode !== "priority" && mode !== "stack" && mode !== "cards") return;
+    if (this.#inUpdate) this.#regrid = true;
+    else this.update();
+  }
+
+  /**
+   * `sticky-header` with several header tiers: each tier sticks below the
+   * ones above it, so it needs their combined height as its `top`.
+   */
+  #syncStickyOffsets(): void {
+    const table = this.#table;
+    if (!table) return;
+    const sticky = this.#host.stickyHeader === true;
+    let top = 0;
+    for (const row of table.querySelectorAll<HTMLTableRowElement>(
+      "tr[data-met-head]",
+    )) {
+      if (sticky) {
+        row.style.setProperty("--met-table-head-top", `${top}px`);
+        top += row.getBoundingClientRect().height;
+      } else {
+        row.style.removeProperty("--met-table-head-top");
+      }
+    }
   }
 
   #syncAnimation(): void {

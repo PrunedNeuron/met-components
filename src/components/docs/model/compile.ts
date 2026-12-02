@@ -907,7 +907,13 @@ class Compiler {
       if (n.name === "reference" && !hasText(inner)) {
         children.push(...referenceFallback(n.attrs));
       }
-      return [el(tag, safeAttrs(n.name, n.attrs), [...children, ...inner])];
+      // syntax/flow.php: <met text> renders as its semantic element
+      // (component.php textElement()/semanticText()).
+      const element = n.name === "text" ? textElement(n.attrs) : null;
+      const content = element
+        ? semanticText(element, inner, n.attrs, (text) => this.sectionId(text))
+        : inner;
+      return [el(tag, safeAttrs(n.name, n.attrs), [...children, ...content])];
     }
     if (mode === "cell" && body?.type === "phrasing") {
       const startedHere = this.pushScope(n.name, "phrasing", valid);
@@ -1021,6 +1027,105 @@ class Compiler {
 
 /** syntax/leaf.php and rich.php fallbackContent() - what an image leaf shows before it upgrades. */
 /** Whether rendered nodes carry any visible text (strip_tags + trim). */
+const TEXT_ELEMENTS = new Set([
+  "p",
+  "span",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "blockquote",
+  "small",
+  "strong",
+  "em",
+  "mark",
+]);
+const TEXT_VARIANT_ELEMENTS: Record<string, string> = {
+  quote: "blockquote",
+  pullquote: "blockquote",
+  small: "small",
+  highlight: "mark",
+};
+
+/** component.php textElement(): the element `<met text>` renders as, or null. */
+function textElement(attrs: Record<string, string>): string | null {
+  const as = (attrs.as ?? "").trim().toLowerCase();
+  if (TEXT_ELEMENTS.has(as)) return as === "p" ? null : as;
+  const level = (attrs["heading-level"] ?? "").trim();
+  if (/^[1-6]$/.test(level)) return `h${level}`;
+  return TEXT_VARIANT_ELEMENTS[(attrs.variant ?? "").trim()] ?? null;
+}
+
+const isBlank = (n: HNode) => n.type === "text" && n.value.trim() === "";
+const isParagraph = (n: HNode): n is HElement =>
+  n.type === "element" && n.tag === "p";
+
+/** Drops whitespace-only text at both ends of a node list. */
+function trimNodes(nodes: readonly HNode[]): HNode[] {
+  let start = 0;
+  let end = nodes.length;
+  while (start < end && isBlank(nodes[start] as HNode)) start++;
+  while (end > start && isBlank(nodes[end - 1] as HNode)) end--;
+  return nodes.slice(start, end);
+}
+
+/** The visible text of nodes, for a heading id. */
+function nodesText(nodes: readonly HNode[]): string {
+  return nodes
+    .map((n) =>
+      n.type === "text"
+        ? n.value
+        : n.type === "element"
+          ? nodesText(n.children)
+          : "",
+    )
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** component.php semanticText(), over the compiled content nodes. */
+function semanticText(
+  element: string,
+  inner: HNode[],
+  attrs: Record<string, string>,
+  headingId: (text: string) => string,
+): HNode[] {
+  if (/^h[1-6]$/.test(element)) {
+    const blocks = inner.filter((n) => !isBlank(n));
+    if (blocks.length === 0 || !blocks.every(isParagraph)) return inner;
+    const content: HNode[] = [];
+    blocks.forEach((p, i) => {
+      if (i > 0) content.push(txt(" "));
+      content.push(...trimNodes(p.children));
+    });
+    return [el(element, [["id", headingId(nodesText(content))]], content)];
+  }
+  if (element === "blockquote") {
+    const quote = el("blockquote", [], inner);
+    const cite = plainText(attrs.cite ?? "");
+    return cite === ""
+      ? [quote]
+      : [
+          el(
+            "figure",
+            [["class", "met-text__quote"]],
+            [quote, el("figcaption", [], [el("cite", [], [txt(cite)])])],
+          ),
+        ];
+  }
+  if (inner.some(isParagraph)) {
+    return inner.map((n) =>
+      isParagraph(n)
+        ? el("p", n.attrs, [el(element, [], trimNodes(n.children))])
+        : n,
+    );
+  }
+  return [el(element, [], trimNodes(inner))];
+}
+
 function hasText(nodes: readonly HNode[]): boolean {
   return nodes.some((node) =>
     node.type === "text"

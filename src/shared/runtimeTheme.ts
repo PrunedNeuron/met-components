@@ -41,3 +41,44 @@ export function buildRuntimeThemeCss(theme: RuntimeTheme): string {
   --met-easing-standard: ${theme.motion.easing.standard};
 }`;
 }
+
+/** Theme field -> the custom property it sets. */
+const THEME_PROPERTIES: [readonly string[], string][] = [
+  [["colors", "accent"], "--met-color-accent"],
+  [["colors", "text"], "--met-color-text"],
+  [["colors", "textMuted"], "--met-color-text-muted"],
+  [["colors", "surface"], "--met-color-surface"],
+  [["colors", "surfaceElevated"], "--met-color-surface-elevated"],
+  [["radius", "sm"], "--met-radius-sm"],
+  [["radius", "md"], "--met-radius-md"],
+  [["radius", "lg"], "--met-radius-lg"],
+  [["motion", "duration", "instant"], "--met-duration-instant"],
+  [["motion", "duration", "fast"], "--met-duration-fast"],
+  [["motion", "duration", "normal"], "--met-duration-normal"],
+  [["motion", "easing", "standard"], "--met-easing-standard"],
+];
+
+/**
+ * Only the theme values a site's runtime config actually sets, as a
+ * `:host` rule - an empty string when it sets none. Values it leaves out
+ * keep the components' own tokens (generated-tokens.css), which defer to
+ * the host site's design tokens: writing the full built-in theme here
+ * (this sheet is adopted after every component sheet) would pin those
+ * back to literals and stop figures from following the site's palette.
+ */
+export function buildRuntimeThemeOverrideCss(override: unknown): string {
+  const lines: string[] = [];
+  for (const [path, property] of THEME_PROPERTIES) {
+    let value: unknown = override;
+    for (const key of path) {
+      value =
+        value && typeof value === "object"
+          ? (value as Record<string, unknown>)[key]
+          : undefined;
+    }
+    if (typeof value === "string" && value.trim() !== "") {
+      lines.push(`  ${property}: ${value};`);
+    }
+  }
+  return lines.length ? `:host {\n${lines.join("\n")}\n}` : "";
+}

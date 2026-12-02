@@ -241,7 +241,7 @@ export function Figure({
   intrinsicHeight,
   captionAlign,
   captionStyle = "default",
-  captionTextWrap = "wrap",
+  captionTextWrap = "pretty",
   captionJustify = "responsive",
   captionPosition,
   captionDivider = "auto",

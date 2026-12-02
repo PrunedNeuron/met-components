@@ -4,14 +4,14 @@
    time. Checked into git anyway, deliberately, so the actual CSS values
    are visible/diffable without needing to run anything. */
 :host {
-  --met-color-accent: #2f6feb;
-  --met-color-text: #17171a;
-  --met-color-text-muted: #45454b;
+  --met-color-accent: var(--color-primary, #2563eb);
+  --met-color-text: var(--color-text, #22272b);
+  --met-color-text-muted: var(--color-text-muted, #454c53);
   --met-color-surface: #eeeeef;
-  --met-color-surface-elevated: #ffffff;
+  --met-color-surface-elevated: var(--color-surface, #ffffff);
   --met-radius-sm: 4px;
   --met-radius-md: 6px;
-  --met-radius-lg: 12px;
+  --met-radius-lg: var(--radius-lg, 12px);
   --met-duration-instant: 100ms;
   --met-duration-fast: 260ms;
   --met-duration-normal: 420ms;

@@ -26,9 +26,9 @@ this page can never silently drift out of sync with the actual tokens.
 ```yaml
 # build.config.yaml
 colors:
-  accent: "#2f6feb"
-  text: "#17171a"
-  text-muted: "#45454b"
+  accent: "#2563eb"
+  text: "#22272b"
+  text-muted: "#454c53"
   surface: "#eeeeef"
 radius: { sm: 4px, md: 6px, lg: 12px }
 duration: { instant: 100ms, fast: 260ms, normal: 420ms }
@@ -45,6 +45,33 @@ met-figure, met-figure-grid, met-math, met-carousel {
   --met-color-accent: #a0153e; /* e.g. a department/campaign accent color */
 }
 ```
+
+## Following the site's own tokens
+
+Every token defers to the host site's design token of the same meaning
+when the page defines one, and falls back to the value above otherwise -
+so on spp2115 the components use the site's palette automatically, and
+they still render standalone (RealPEP, Storybook):
+
+| Component token | Site token it follows | Fallback |
+| --- | --- | --- |
+| `--met-color-accent` | `--color-primary` | `#2563eb` |
+| `--met-color-text` | `--color-text` | `#22272b` |
+| `--met-color-text-muted` | `--color-text-muted` | `#454c53` |
+| `--met-color-surface-elevated` | `--color-surface` | `#ffffff` |
+| `--met-radius-lg` | `--radius-lg` | `12px` |
+
+The fallbacks are the site's own values: one palette, chosen for contrast
+(text 15:1, muted 8.7:1, accent 5.2:1 on white - muted text such as
+captions is long reading text, so it stays only a little lighter than body
+text; WCAG AA (muted: AAA) on every surface,
+checked by a unit test). Shadow-DOM components read them on `:host`; the
+light-DOM components (`<met-text>`, `<met-table>`, `<met-project>`, ...)
+get the same tokens from one generated page stylesheet
+(`inc/tokens.css`, declared on `:where(:root)` so any site rule wins and
+values set on a page or section still inherit). Focus rings use the
+site's `--focus-ring-color` / `-width` / `-offset`, and elevation presets
+can be adjusted as `--met-shadow-soft` / `-medium` / `-strong`.
 
 ## Color
 

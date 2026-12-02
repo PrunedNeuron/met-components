@@ -1,4 +1,5 @@
-import { renderHook } from "@testing-library/react";
+import { renderHook, waitFor } from "@testing-library/react";
+import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../components/carousel-slide/CarouselSlide.element";
 import { carouselSlideContract } from "../contracts/carousel-slide.contract";
@@ -26,9 +27,11 @@ function addSlide(
   return el;
 }
 
-afterEach(() => {
-  for (const host of hosts) host.remove();
-  hosts = [];
+afterEach(async () => {
+  await act(async () => {
+    for (const host of hosts) host.remove();
+    hosts = [];
+  });
 });
 
 describe("useCarouselSlides", () => {
@@ -176,26 +179,33 @@ describe("useCarouselSlides", () => {
   });
 
   it("re-syncs when a slide is added or removed (childList mutation)", async () => {
-    const { host, shadow } = makeShadowHost();
-    addSlide(host, { src: "a.png" });
+    const { host, shadow } = await act(async () => makeShadowHost());
+    await act(async () => addSlide(host, { src: "a.png" }));
     const { result, rerender } = renderHook(() => useCarouselSlides(shadow));
     expect(result.current).toHaveLength(1);
 
-    addSlide(host, { src: "b.png" });
+    await act(async () => addSlide(host, { src: "b.png" }));
     // MutationObserver callbacks run as a microtask - flush it.
-    await Promise.resolve();
+    await act(async () => {
+      await Promise.resolve();
+    });
     rerender();
     expect(result.current).toHaveLength(2);
   });
 
   it("re-syncs when a tracked slide's own attribute changes", async () => {
-    const { host, shadow } = makeShadowHost();
-    const slide = addSlide(host, { src: "a.png", title: "Old" });
+    const { host, shadow } = await act(async () => makeShadowHost());
+    const slide = await act(async () =>
+      addSlide(host, { src: "a.png", title: "Old" }),
+    );
     const { result, rerender } = renderHook(() => useCarouselSlides(shadow));
     expect(result.current[0]?.title).toBe("Old");
 
-    slide.setAttribute("title", "New");
-    await Promise.resolve();
+    await act(async () => {
+      slide.setAttribute("title", "New");
+
+      await Promise.resolve();
+    });
     rerender();
     expect(result.current[0]?.title).toBe("New");
   });
@@ -271,17 +281,23 @@ describe("useCarouselSlides", () => {
     });
 
     it("re-syncs when a slide's own body text is edited (a live-preview edit), the same way an attribute edit already does", async () => {
-      const { host, shadow } = makeShadowHost();
-      const slide = addSlide(host, { src: "a.png" });
-      slide.textContent = "Old body caption";
+      const { host, shadow } = await act(async () => makeShadowHost());
+      const slide = await act(async () => addSlide(host, { src: "a.png" }));
+      await act(async () => {
+        slide.textContent = "Old body caption";
+      });
       const { result, rerender } = renderHook(() => useCarouselSlides(shadow));
       expect(result.current[0]?.caption).toBe("Old body caption");
 
       const textNode = slide.firstChild;
       if (!textNode) throw new Error("expected a text node child");
-      textNode.textContent = "New body caption";
+      await act(async () => {
+        textNode.textContent = "New body caption";
+      });
       // MutationObserver callbacks run as a microtask - flush it.
-      await Promise.resolve();
+      await act(async () => {
+        await Promise.resolve();
+      });
       rerender();
       expect(result.current[0]?.caption).toBe("New body caption");
     });
@@ -291,21 +307,28 @@ describe("useCarouselSlides", () => {
 describe("useCarouselSlides work avoidance", () => {
   it("keeps the same slides and logs a diagnostic once across unrelated mutations", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    const { host, shadow } = makeShadowHost();
-    const slide = addSlide(host, { src: "a.png", href: "javascript:alert(1)" });
+    const { host, shadow } = await act(async () => makeShadowHost());
+    const slide = await act(async () =>
+      addSlide(host, { src: "a.png", href: "javascript:alert(1)" }),
+    );
     const { result } = renderHook(() => useCarouselSlides(shadow));
     const before = result.current;
     expect(before).toHaveLength(1);
 
-    slide.setAttribute("data-unrelated", "1");
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await act(async () => {
+      slide.setAttribute("data-unrelated", "1");
+
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
     expect(result.current).toBe(before);
     expect(
       errorSpy.mock.calls.filter(([m]) => String(m).includes("href=")),
     ).toHaveLength(1);
 
-    slide.setAttribute("src", "b.png");
-    await vi.waitFor(() => expect(result.current[0]?.src).toBe("b.png"));
+    await act(async () => {
+      slide.setAttribute("src", "b.png");
+    });
+    await waitFor(() => expect(result.current[0]?.src).toBe("b.png"));
     errorSpy.mockRestore();
   });
 });

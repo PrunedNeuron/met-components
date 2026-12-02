@@ -195,15 +195,17 @@ describe("builtInConfig - shape validation against contracts", () => {
     }
   });
 
-  it("the phase-4b baseline keys genuinely diverge - figure has the new default, figure-grid still has the old one", () => {
+  it("captionAlign/loadAnimation still diverge; lightbox/zoomable and caption wrapping now agree", () => {
     expect(figureDefaults.captionAlign).toBe("left");
     expect(figureGridDefaults.captionAlign).toBeUndefined();
     expect(figureDefaults.loadAnimation).toBe("fade-up");
     expect(figureGridDefaults.loadAnimation).toBe("none");
     expect(figureDefaults.lightbox).toBe(true);
-    expect(figureGridDefaults.lightbox).toBe(false);
+    expect(figureGridDefaults.lightbox).toBe(true);
     expect(figureDefaults.zoomable).toBe(true);
-    expect(figureGridDefaults.zoomable).toBe(false);
+    expect(figureGridDefaults.zoomable).toBe(true);
+    expect(figureDefaults.captionTextWrap).toBe("pretty");
+    expect(figureGridDefaults.captionTextWrap).toBe("pretty");
   });
 });
 

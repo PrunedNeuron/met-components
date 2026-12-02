@@ -465,8 +465,8 @@ test.describe("Card text/muted color: Tier-1 defaults, explicit override reachin
   });
 
   // Tier-1 defaults from src/shared/generated-config.json's theme.colors.
-  const TIER1_TEXT = "rgb(23, 23, 26)"; // #17171a
-  const TIER1_MUTED = "rgb(69, 69, 75)"; // #45454b
+  const TIER1_TEXT = "rgb(34, 39, 43)"; // #22272b
+  const TIER1_MUTED = "rgb(69, 76, 83)"; // #454c53
 
   test("an ordinary card with no explicit textColor/mutedColor gets the Tier-1 default colors", async ({
     page,
@@ -568,9 +568,10 @@ test.describe("header-link structural span (media track presence)", () => {
 
     // Geometry: the header (inside the link) still starts at the very
     // top of the card - no empty media track was reserved above it.
-    const cardTop = await page.evaluate(
-      () => document.querySelector("met-card")!.getBoundingClientRect().top,
-    );
+    const cardTop = await page
+      .locator("met-card")
+      .first()
+      .evaluate((card) => card.getBoundingClientRect().top);
     const headerTop = (
       await partRect(page, "met-card:nth-of-type(1)", "header")
     ).top;
@@ -639,9 +640,10 @@ test.describe("media-track reservation (grid-wide, reactive)", () => {
       { attrs: { title: "A" }, sections: [{ html: "x" }] },
     ]);
     // No image anywhere, default "auto" - no media track, header at top.
-    let cardTop = await page.evaluate(
-      () => document.querySelector("met-card")!.getBoundingClientRect().top,
-    );
+    let cardTop = await page
+      .locator("met-card")
+      .first()
+      .evaluate((card) => card.getBoundingClientRect().top);
     let headerTop = (await partRect(page, "met-card:nth-of-type(1)", "header"))
       .top;
     expect(headerTop - cardTop).toBeLessThan(5);
@@ -650,9 +652,10 @@ test.describe("media-track reservation (grid-wide, reactive)", () => {
       document.querySelector("#g")?.setAttribute("media-track", "always");
     });
     await page.waitForTimeout(50);
-    cardTop = await page.evaluate(
-      () => document.querySelector("met-card")!.getBoundingClientRect().top,
-    );
+    cardTop = await page
+      .locator("met-card")
+      .first()
+      .evaluate((card) => card.getBoundingClientRect().top);
     headerTop = (await partRect(page, "met-card:nth-of-type(1)", "header")).top;
     // Now a media track is reserved - the header is pushed down below it.
     expect(headerTop - cardTop).toBeGreaterThan(20);

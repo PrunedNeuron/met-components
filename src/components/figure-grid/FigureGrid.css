@@ -231,6 +231,53 @@
   box-sizing: border-box;
 }
 
+/* layout="masonry": CSS multi-column - `columns` is the most columns,
+   min-item-width the narrowest one, so the count follows the container
+   like the default grid's does. Every image keeps its own aspect ratio
+   (nothing is cropped) and items never split across columns. */
+.met-figure-grid--layout-masonry .met-figure-grid__items {
+  display: block;
+  columns: var(--met-grid-columns) var(--met-grid-min-item-width, 200px);
+  column-gap: var(--met-figure-gap);
+}
+.met-figure-grid--layout-masonry .met-figure-grid__item {
+  display: block;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  margin-block-end: var(--met-figure-gap);
+  break-inside: avoid;
+}
+
+/* layout="strip", and every grid narrower than `scroll-below` (the
+   `--scrolling` state FigureGrid.tsx measures; responsive="scroll", the
+   default): one swipeable row, snapping to each image. Items take most of
+   a phone's width - the next one peeks in, inviting a swipe - and a fixed
+   comfortable width on wider screens, so a six-column grid on a phone is
+   a gallery of large panels rather than six thumbnails or a long column. */
+:is(.met-figure-grid--layout-strip, .met-figure-grid--scrolling)
+  .met-figure-grid__items {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  padding-block-end: 6px;
+}
+:is(.met-figure-grid--layout-strip, .met-figure-grid--scrolling)
+  .met-figure-grid__items:focus-visible {
+  outline: 2px solid var(--met-figure-accent);
+  outline-offset: 2px;
+}
+:is(.met-figure-grid--layout-strip, .met-figure-grid--scrolling)
+  .met-figure-grid__item {
+  flex: 0 0 var(--met-grid-strip-item-width, min(82%, 22rem));
+  min-width: 0;
+  max-width: none;
+  scroll-snap-align: start;
+}
+
 .met-figure-grid-item__media {
   position: relative;
   overflow: hidden;
@@ -572,8 +619,9 @@ button.met-figure-grid-item__media:focus-visible {
   font-size: 0.88em;
   line-height: 1.45;
   letter-spacing: 0.01em;
+  /* The muted color alone de-emphasizes it (8.7:1); an extra opacity
+     pushed it below WCAG AA contrast. */
   color: var(--met-color-text-muted);
-  opacity: 0.75;
 }
 .met-figure-grid__item .met-figure-grid-item__attribution a {
   color: var(--met-figure-accent);
@@ -590,7 +638,7 @@ button.met-figure-grid-item__media:focus-visible {
 .met-figure-grid__caption--style-minimal,
 .met-figure-grid-item__caption--style-minimal {
   font-size: calc(var(--met-figure-caption-size) * 0.92);
-  opacity: 0.82;
+  /* Smaller only: muted plus opacity fell below WCAG AA contrast. */
 }
 .met-figure-grid__caption--style-minimal strong,
 .met-figure-grid-item__caption--style-minimal strong {
@@ -801,5 +849,79 @@ button.met-figure-grid-item__media:focus-visible {
   }
   .met-figure-grid__lightbox-next {
     right: max(0.75rem, env(safe-area-inset-right));
+  }
+}
+
+/* A narrow masonry grid scrolls as a row too: the multi-column box gives
+   way to the strip's flex row. */
+.met-figure-grid--layout-masonry.met-figure-grid--scrolling
+  .met-figure-grid__items {
+  display: flex;
+  columns: auto;
+}
+.met-figure-grid--layout-masonry.met-figure-grid--scrolling
+  .met-figure-grid__item {
+  margin-block-end: 0;
+}
+/* Snap scrolling follows the reader's motion preference. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.met-figure-grid--layout-strip, .met-figure-grid--scrolling)
+    .met-figure-grid__items {
+    scroll-behavior: smooth;
+  }
+}
+
+
+/* The gallery pager: quiet dots under a scrolling gallery, the current
+   one a short accent pill. Each dot is a 24px target (WCAG 2.5.8) around
+   an 8px mark. */
+.met-figure-grid__pager {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 6px 0 0;
+}
+.met-figure-grid__pager--count {
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--met-color-text-muted);
+}
+.met-figure-grid__dot {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  cursor: pointer;
+}
+.met-figure-grid__dot::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--met-color-text) 22%, transparent);
+}
+.met-figure-grid__dot[aria-current="true"]::before {
+  width: 18px;
+  background: var(--met-figure-accent);
+}
+.met-figure-grid__dot:focus-visible {
+  outline: 2px solid var(--met-figure-accent);
+  outline-offset: 1px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .met-figure-grid__dot::before {
+    transition:
+      width var(--met-figure-duration-fast, 260ms) ease,
+      background-color var(--met-figure-duration-fast, 260ms) ease;
+  }
+}
+@media print {
+  .met-figure-grid__pager {
+    display: none;
   }
 }

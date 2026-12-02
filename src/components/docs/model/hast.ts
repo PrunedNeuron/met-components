@@ -80,6 +80,8 @@ const PHRASING_TAGS = new Set([
   "del",
   "em",
   "i",
+  "cite",
+  "mark",
   "small",
   "span",
   "strong",

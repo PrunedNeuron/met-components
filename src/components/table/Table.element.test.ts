@@ -1,19 +1,28 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@testing-library/react";
+import {
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 
 const typesetMath = vi.fn();
-vi.mock("../../shared/RichText", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../shared/RichText")>()),
+vi.mock("../../shared/richTextCore", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../shared/richTextCore")>()),
   enhanceRichDom: (...args: unknown[]) => typesetMath(...args),
   postProcess: vi.fn(),
 }));
 
 import DOMPurify from "dompurify";
-import { mapGrid } from "./Table.element";
+import { loadRichCore, mapGrid } from "./Table.element";
 
 const GROUPED = `<div class="table"><table class="inline">
 <tr><th rowspan="2">Scenario</th><th colspan="2">Group</th></tr>
 <tr><th>a</th><th>b</th></tr>
-<tr><td>Run</td><td>1</td><td>2</td></tr>
+<tr><td>Run $x$</td><td>1</td><td>2</td></tr>
 </table></div>`;
 
 function mount(attrs: Record<string, string> = {}, html = GROUPED) {
@@ -25,6 +34,12 @@ function mount(attrs: Record<string, string> = {}, html = GROUPED) {
 }
 
 describe("<met-table>", () => {
+  // The rich-text pipeline is loaded on demand; load it once up front so
+  // caption and typesetting assertions below can stay synchronous.
+  beforeAll(async () => {
+    await loadRichCore();
+  });
+
   afterEach(() => {
     document.body.replaceChildren();
     typesetMath.mockClear();
@@ -111,7 +126,8 @@ describe("<met-table>", () => {
     });
     const get = (n: string) =>
       el.style.getPropertyValue(`--met-table-${n}-attr`);
-    expect(get("width")).toBe("fit-content");
+    // width="fit" is the CSS default (table.css), not an inline value.
+    expect(get("width")).toBe("");
     expect(get("max-width")).toBe("800px");
     expect(get("border-width")).toBe("3px");
     expect(get("radius")).toBe("0px");
@@ -122,8 +138,16 @@ describe("<met-table>", () => {
     expect(get("width")).toBe("50%");
     el.setAttribute("width", "300");
     expect(get("width")).toBe("300px");
+    // An unusable width falls back to the default: shrink to content.
     el.setAttribute("width", "bogus");
     expect(get("width")).toBe("");
+    expect(el.hasAttribute("data-met-fit")).toBe(true);
+    el.setAttribute("width", "full");
+    expect(get("width")).toBe("");
+    el.setAttribute("padding", "lg");
+    expect(get("inset")).toBe("24px");
+    el.setAttribute("padding", "12");
+    expect(get("inset")).toBe("12px");
     el.setAttribute("max-width", "-4");
     expect(get("max-width")).toBe("");
   });
@@ -173,7 +197,7 @@ describe("<met-table>", () => {
     expect(el.querySelector(".met-table__caption")).toBeNull();
 
     el.innerHTML = GROUPED;
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(el.querySelector(".met-table__caption")?.textContent).toBe("Late"),
     );
   });
@@ -192,8 +216,17 @@ describe("<met-table>", () => {
   });
 
   it("never hides its table when no animation is requested or an invalid one is given", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
+
     const el = mount({ "load-animation": "bogus" });
     expect(el.style.opacity).toBe("");
+
+    expect(warn.mock.calls).toEqual([
+      [
+        '<met-table>: load-animation="bogus" is not a recognized value (expected one of: none, fade, fade-up, fade-scale, zoom-in). The default is used instead.',
+      ],
+    ]);
   });
 
   it("resolves striping from the parsed boolean, whatever the false spelling", () => {
@@ -213,14 +246,14 @@ describe("<met-table>", () => {
     const row = tbody.insertRow();
     row.insertCell().textContent = "x";
     row.insertCell().textContent = "y";
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(row.cells[1]?.getAttribute("data-met-align")).toBe("right"),
     );
     expect(typesetMath).toHaveBeenCalledTimes(2);
 
     typesetMath.mockClear();
     row.cells[0]?.append(document.createElement("span"));
-    await new Promise((r) => setTimeout(r, 20));
+    await Promise.resolve();
     expect(typesetMath).not.toHaveBeenCalled();
   });
 
@@ -262,7 +295,7 @@ describe("<met-table>", () => {
     expect(el.querySelector(".met-table__caption")).toBeNull();
 
     wrapper.innerHTML = "<table><tr><td>1</td></tr></table>";
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(el.querySelector(".met-table__caption")?.textContent).toBe("Late"),
     );
     expect(wrapper.classList.contains("met-table__scroll")).toBe(true);
@@ -276,10 +309,10 @@ describe("<met-table>", () => {
     typesetMath.mockClear();
 
     const next = document.createElement("table");
-    next.innerHTML = "<tr><td>a</td><td>b</td></tr>";
+    next.innerHTML = "<tr><td>$a$</td><td>b</td></tr>";
     frame.replaceChildren(next);
 
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(next.rows[0]?.cells[1]?.getAttribute("data-met-align")).toBe(
         "right",
       ),
@@ -312,7 +345,7 @@ describe("<met-table>", () => {
     typesetMath.mockClear();
 
     cell.textContent = "$x$";
-    await vi.waitFor(() => expect(typesetMath).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(typesetMath).toHaveBeenCalledTimes(1));
 
     // What MathJax/KaTeX do to a cell: add typeset output, then touch it.
     typesetMath.mockClear();
@@ -320,12 +353,12 @@ describe("<met-table>", () => {
     cell.append(math);
     math.append(document.createTextNode("$not-authored$"));
     (math.firstChild as Text).data = "$still-not-authored$";
-    await new Promise((r) => setTimeout(r, 20));
+    await Promise.resolve();
     expect(typesetMath).not.toHaveBeenCalled();
 
     // Plain text edits without delimiters do not retrigger either.
     (cell.firstChild as Text).data = "no math";
-    await new Promise((r) => setTimeout(r, 20));
+    await Promise.resolve();
     expect(typesetMath).not.toHaveBeenCalled();
   });
 
@@ -347,7 +380,7 @@ describe("<met-table>", () => {
     expect(frame.getAttribute("role")).toBe("region");
 
     el.querySelector("table")?.remove();
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(el.querySelector(".met-table__shell")).toBeNull(),
     );
     expect(frame.isConnected).toBe(false);
@@ -356,7 +389,7 @@ describe("<met-table>", () => {
 
     // A later table is framed exactly once.
     el.insertAdjacentHTML("beforeend", "<table><tr><td>y</td></tr></table>");
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(el.querySelectorAll(".met-table__scroll")).toHaveLength(1),
     );
     expect(el.querySelectorAll(".met-table__shell")).toHaveLength(1);
@@ -371,7 +404,7 @@ describe("<met-table>", () => {
     expect(wrapper.getAttribute("role")).toBe("region");
 
     wrapper.querySelector("table")?.remove();
-    await vi.waitFor(() => expect(wrapper.hasAttribute("role")).toBe(false));
+    await waitFor(() => expect(wrapper.hasAttribute("role")).toBe(false));
     expect(wrapper.isConnected).toBe(true);
     expect(wrapper.hasAttribute("tabindex")).toBe(false);
     // The shell is gone and DokuWiki's wrapper is a plain host child again.
@@ -389,7 +422,7 @@ describe("<met-table>", () => {
     const scroller = wrappers[0] as HTMLElement;
     expect(scroller.classList.contains("-responsive")).toBe(true);
     expect(scroller.hasAttribute("data-met-generated")).toBe(false);
-    expect(el.querySelectorAll("div")).toHaveLength(3); // shell, wrap, template wrapper
+    expect(el.querySelectorAll("div")).toHaveLength(2); // wrap, template wrapper (the shell is a <figure>)
     // A wrapper with other content is not a scroll region: the table gets its own.
     const shared = mount(
       {},
@@ -426,9 +459,9 @@ describe("<met-table>", () => {
     const scroller = el.querySelector(".met-table__scroll") as HTMLElement;
     const next = document.createElement("table");
     next.className = "inline table table-striped";
-    next.innerHTML = "<tr><td>a</td><td>b</td></tr>";
+    next.innerHTML = "<tr><td>$a$</td><td>b</td></tr>";
     scroller.replaceChildren(next);
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(next.classList.contains("met-table__data")).toBe(true),
     );
     expect(next.classList.contains("table-striped")).toBe(false);
@@ -437,6 +470,9 @@ describe("<met-table>", () => {
   });
 
   it("resolves variants, aliases and column lines to a closed set of attributes", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
+
     const resolved = (attrs: Record<string, string>) => {
       const el = mount(attrs);
       return [
@@ -479,6 +515,15 @@ describe("<met-table>", () => {
       "groups",
     );
     expect(resolved({ variant: "nope" })[0]).toBe("modern");
+
+    expect(warn.mock.calls).toEqual([
+      [
+        '<met-table>: column-lines="junk" is not a recognized value (expected one of: none, groups, all). The default is used instead.',
+      ],
+      [
+        '<met-table>: variant="nope" is not a recognized value (expected one of: modern, academic, matrix, contrast, outline, minimal, quiet, grid, bands). The default is used instead.',
+      ],
+    ]);
   });
 
   it("marks header tiers, group headers, the label column and column ends from the grid", () => {
@@ -549,7 +594,7 @@ describe("<met-table>", () => {
     row.insertCell().textContent = "c";
     row.insertCell().textContent = "d";
     row.insertCell().textContent = "e";
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(row.cells[2]?.hasAttribute("data-met-end")).toBe(true),
     );
     // The first row's last cell is no longer the table's last column.
@@ -637,18 +682,38 @@ describe("<met-table> caption sanitizing", () => {
 
   it("sanitizes the caption only when its text changes", async () => {
     const el = mount({ caption: "A <b>caption</b>" });
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await Promise.resolve();
     const sanitize = vi.spyOn(DOMPurify, "sanitize");
     el.setAttribute("striped", "");
     el.setAttribute("column-align", "left right");
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await Promise.resolve();
     expect(sanitize).not.toHaveBeenCalled();
     el.setAttribute("caption", "Changed");
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await Promise.resolve();
     expect(sanitize).toHaveBeenCalled();
     expect(el.querySelector(".met-table__caption")?.textContent).toBe(
       "Changed",
     );
     sanitize.mockRestore();
+  });
+
+  it("enhances scheme-less links and email addresses once the pipeline is loaded", () => {
+    mount(
+      {},
+      "<table><tr><th>A</th></tr><tr><td>example.org or a@b.org</td></tr></table>",
+    );
+    expect(typesetMath).toHaveBeenCalledTimes(1);
+  });
+
+  it("enhances a table swapped in while the pipeline loads", async () => {
+    const el = mount(
+      {},
+      "<table><tr><th>A</th></tr><tr><td>plain</td></tr></table>",
+    );
+    typesetMath.mockClear();
+    const next = document.createElement("table");
+    next.innerHTML = "<tr><th>A</th></tr><tr><td>$x$</td></tr>";
+    el.querySelector(".met-table__scroll")?.replaceChildren(next);
+    await vi.waitFor(() => expect(typesetMath).toHaveBeenCalledTimes(1));
   });
 });

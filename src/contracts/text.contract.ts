@@ -38,6 +38,15 @@ export const textContract = defineComponentContract<TextProps>()({
     paragraph: "stack",
   },
   props: {
+    id: {
+      attribute: "id",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        "Stable native HTML id, a link target (`#id`). A heading (`heading-level`) gets its own section id automatically.",
+    },
     justify: {
       attribute: "justify",
       kind: "boolean",
@@ -110,12 +119,19 @@ export const textContract = defineComponentContract<TextProps>()({
         "caption",
         "muted",
         "quote",
+        "title",
+        "kicker",
+        "overline",
+        "small",
+        "highlight",
+        "callout",
+        "pullquote",
       ],
       configurableDefault: false,
       inheritable: false,
       security: "none",
       description:
-        'A ready-made typographic pattern: `"eyebrow"` - a small, uppercase, letter-spaced accent label above a heading; `"lead"` - a larger, relaxed introductory paragraph; `"display"` - large, bold, tightly set statement text that scales with the viewport; `"subtitle"` - a slightly larger, medium-weight muted line under a title; `"caption"` - small muted supporting text; `"muted"` - de-emphasized text color only; `"quote"` - an italic pull quote with an accent rule at its inline-start edge. Purely visual (an eyebrow is not a heading); every individual prop below overrides what the variant sets.',
+        'A ready-made typographic pattern: `"eyebrow"` - a small, uppercase, letter-spaced accent label above a heading; `"lead"` - a larger, relaxed introductory paragraph; `"display"` - large, bold, tightly set statement text that scales with the viewport; `"subtitle"` - a slightly larger, medium-weight muted line under a title; `"caption"` - small muted supporting text; `"muted"` - de-emphasized text color only; `"quote"` - an italic quotation with an accent rule at its inline-start edge (rendered as a real `<blockquote>`); `"pullquote"` - a larger, centered display quotation set off by rules above and below (also a `<blockquote>`); `"title"` - a bold section title in the page heading scale; `"kicker"` - a short accent-colored label before a title (sentence case, unlike the uppercase eyebrow); `"overline"` - a tiny, widely tracked uppercase label in muted ink; `"small"` - fine print (a real `<small>`); `"highlight"` - a soft marker highlight behind the text (a real `<mark>`); `"callout"` - a tinted note panel with an accent rule (`tone="warning"` makes it a warning). Variants are visual: only `quote`/`pullquote` (blockquote), `small` and `highlight` (mark) change the element, because their meaning does - an eyebrow, title or display line is never silently turned into a heading (use `heading-level`). Every individual prop below overrides what the variant sets.',
     },
     size: {
       attribute: "size",
@@ -160,12 +176,12 @@ export const textContract = defineComponentContract<TextProps>()({
     tone: {
       attribute: "tone",
       kind: "enum",
-      values: ["muted", "accent", "strong"],
+      values: ["muted", "accent", "strong", "primary", "warning"],
       configurableDefault: false,
       inheritable: false,
       security: "none",
       description:
-        "Text color from the site palette: `muted` (secondary text), `accent` (the accent color, darkened slightly for legible body text), or `strong` (full-strength text color). All three meet WCAG AA contrast on the default light surfaces.",
+        "Text color from the site palette: `muted` (secondary text), `accent` (the accent color, darkened slightly for legible body text), `strong` (full-strength text color), `primary` (the site's primary/link color) or `warning` (the site's warning color; on `variant=\"callout\"` it turns the panel into a warning). All meet WCAG AA contrast on the default light surfaces.",
     },
     leading: {
       attribute: "leading",
@@ -246,6 +262,59 @@ export const textContract = defineComponentContract<TextProps>()({
       security: "none",
       description:
         "Flows the content into this many newspaper-style columns (renders as a block). Each column is at least 18rem wide, so it automatically drops to fewer columns - down to one on phones - when space is short.",
+    },
+    as: {
+      attribute: "as",
+      kind: "enum",
+      values: [
+        "p",
+        "span",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+        "blockquote",
+        "small",
+        "strong",
+        "em",
+        "mark",
+      ],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        'The real HTML element the content is rendered as, server-side, so search engines and assistive technology read its meaning (a custom element is only a generic container to them): `"h1"`-`"h6"` make one heading of the text (with a section id and a table-of-contents entry, like a wiki heading), `"blockquote"` a quotation, `"strong"`/`"em"`/`"mark"`/`"small"`/`"span"` wrap each paragraph\'s text, `"p"` keeps the paragraphs. Without it, `heading-level` or the `variant` decide (quote: blockquote, small: small, highlight: mark), else the paragraphs stay as written.',
+    },
+    headingLevel: {
+      attribute: "heading-level",
+      kind: "enum",
+      values: ["1", "2", "3", "4", "5", "6"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        'Renders the text as a real heading of this level (`as="h2"` etc. for short), styled by `variant`/`size`/... when set and by the site\'s own heading styles otherwise - so `<met text variant="display" heading-level="1">` is a display-styled page title that search engines read as the H1. Choose the level that fits the page outline.',
+    },
+    cite: {
+      attribute: "cite",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "rich-text",
+      description:
+        'For a quotation (`variant="quote"`/`"pullquote"` or `as="blockquote"`): who or what is quoted. Rendered below it as a `<figcaption><cite>`, the standard markup that ties a quotation to its source.',
+    },
+    measure: {
+      attribute: "measure",
+      kind: "enum",
+      values: ["narrow", "reading", "wide"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Caps the line length for comfortable reading on wide screens: `narrow` about 50 characters, `reading` about 68 (the typographic optimum), `wide` about 85. The text box shrinks; its alignment within the page follows `align`.",
     },
     dropcap: {
       attribute: "dropcap",

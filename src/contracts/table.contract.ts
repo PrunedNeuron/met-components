@@ -49,26 +49,45 @@ export const tableContract = defineComponentContract<TableProps>()({
     onInvalid: "suppress",
   },
   props: {
+    id: {
+      attribute: "id",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        "Stable native HTML id: a link target (`#id`) and the table's identity in the page's structured data.",
+    },
     variant: {
       attribute: "variant",
       kind: "enum",
-      values: ["modern", "academic", "matrix", "contrast", "grid", "bands"],
+      values: [
+        "modern",
+        "academic",
+        "matrix",
+        "contrast",
+        "outline",
+        "minimal",
+        "quiet",
+        "grid",
+        "bands",
+      ],
       default: "modern",
       configurableDefault: false,
       inheritable: false,
       security: "none",
       description:
-        '`"modern"` (default): a rounded, elevated panel with the caption inside it, subtly tinted group headers and fine separators between column groups. `"academic"`: journal-style horizontal rules on open paper, serif by default, no shadow. `"matrix"`: a joined grid across both header tiers with banded group headings and a neutral first column (column lines `all` by default). `"contrast"`: a dark ink header plane with lighter group panels (column lines `groups` by default). `"grid"` is an alias of `matrix`; `"bands"` is an alias of `modern` with `striped` on (`striped="false"` turns it off). Stripes, column lines, font, density, radius, caption and colors are independent of the variant, and explicit props override the preset.',
+        '`"modern"` (default): a rounded, elevated panel with the caption inside it, subtly tinted group headers and fine separators between column groups. `"academic"`: journal-style horizontal rules on open paper, serif by default, no shadow. `"matrix"`: a joined grid across both header tiers with banded group headings and a neutral first column (column lines `all` by default). `"contrast"`: a dark ink header plane with lighter group panels (column lines `groups` by default). `"outline"`: a flat hairline frame with no elevation - the table counterpart of the figure `outline` variant. `"minimal"`: no frame at all, only fine row rules on the page surface. `"quiet"`: a framed panel whose header sits on the body surface in small, muted type. `"grid"` is an alias of `matrix`; `"bands"` is an alias of `modern` with `striped` on (`striped="false"` turns it off). Stripes, column lines, font, density, radius, caption and colors are independent of the variant, and explicit props override the preset.',
     },
     width: {
       attribute: "width",
       kind: "string",
-      default: "full",
+      default: "fit",
       configurableDefault: false,
       inheritable: false,
       security: "plain-text",
       description:
-        '`"full"` (default) fills the container; `"fit"` shrinks to the table\'s content; or a CSS length such as `600px`, `80%` (a bare number is px). Never exceeds the container.',
+        '`"fit"` (default) shrinks the frame to the table\'s content; `"full"` fills the container; or a CSS length such as `600px`, `80%` (a bare number is px). Never exceeds the container: a wider table scrolls inside it. An unusable value falls back to `fit`.',
     },
     maxWidth: {
       attribute: "max-width",
@@ -120,23 +139,34 @@ export const tableContract = defineComponentContract<TableProps>()({
     captionAlign: {
       attribute: "caption-align",
       kind: "enum",
-      values: ["left", "center", "right"],
+      values: ["left", "center", "right", "justify"],
       default: "left",
       configurableDefault: false,
       inheritable: false,
       security: "none",
       description: "Text alignment of the caption.",
     },
-    align: {
-      attribute: "align",
+    captionTextWrap: {
+      attribute: "caption-text-wrap",
       kind: "enum",
-      values: ["left", "center", "right"],
-      default: "left",
+      values: ["wrap", "balance", "pretty", "stable", "nowrap"],
+      default: "pretty",
       configurableDefault: false,
       inheritable: false,
       security: "none",
       description:
-        "Horizontal placement of a table narrower than its container (`width` other than `full`).",
+        'CSS `text-wrap` of the caption. `"pretty"` (default) avoids a lone last word, the same default as figure captions.',
+    },
+    align: {
+      attribute: "align",
+      kind: "enum",
+      values: ["left", "center", "right"],
+      default: "center",
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Horizontal placement of a table narrower than its container: centered by default.",
     },
     striped: {
       attribute: "striped",
@@ -198,6 +228,7 @@ export const tableContract = defineComponentContract<TableProps>()({
       attribute: "shadow",
       kind: "enum",
       values: ["none", "soft", "medium", "strong"],
+      aliases: { subtle: "soft" },
       configurableDefault: false,
       inheritable: false,
       security: "none",
@@ -268,8 +299,130 @@ export const tableContract = defineComponentContract<TableProps>()({
       description:
         'Space-separated per-column text alignment, e.g. `"left right right"` (`-` skips a column). Cells with their own DokuWiki alignment (`  text  `) keep it.',
     },
+    numericAlign: {
+      attribute: "numeric-align",
+      kind: "boolean",
+      default: true,
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        'Right-aligns every column whose body values are all numbers (placeholders such as `-` or `n/a` are ignored), so digits line up by place value. `column-align` and DokuWiki cell alignment always win; `numeric-align="false"` turns it off.',
+    },
+    responsive: {
+      attribute: "responsive",
+      kind: "enum",
+      values: ["scroll", "stack", "cards", "priority", "auto"],
+      default: "auto",
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        'How the table adapts to a narrow container (below `stack-below`). `"auto"` (default): `stack` for a simple one-tier table, `scroll` for a grouped one (multi-tier or spanning headers), where stacking would lose the column structure. `"scroll"`: the table keeps its columns and scrolls sideways, with edge fades. `"stack"`: every row becomes a block of label/value pairs, labels taken from the header. `"cards"`: like `stack`, each row on its own card. `"priority"`: low-priority columns (`column-priority`) are hidden, with a button to show them.',
+    },
+    stackBelow: {
+      attribute: "stack-below",
+      kind: "enum",
+      values: ["sm", "md", "lg"],
+      default: "md",
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "The table's own width below which `responsive` applies: `sm` 30rem, `md` 40rem (default), `lg` 48rem. Measured on the table's container, so a table in a narrow column adapts even on a wide screen.",
+    },
+    columnPriority: {
+      attribute: "column-priority",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        'Space-separated column ranks for `responsive="priority"`, e.g. `"1 1 2 3 3"`: `1` is always shown, higher ranks hide on a narrow container. Without it, the first three columns stay.',
+    },
+    stickyHeader: {
+      attribute: "sticky-header",
+      kind: "boolean",
+      default: false,
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Keeps the header rows in view while the table scrolls vertically; use with `max-height` (defaults to 70% of the viewport height).",
+    },
+    stickyColumn: {
+      attribute: "sticky-column",
+      kind: "boolean",
+      default: true,
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        'Keeps the first column (usually the row labels) in view while a wide table scrolls sideways - on by default, since it is what makes a wide table readable on a phone; `sticky-column="false"` turns it off.',
+    },
+    maxHeight: {
+      attribute: "max-height",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        "Maximum height of the table's scroll region, a CSS length (a bare number is px); taller tables scroll vertically inside it.",
+    },
+    rowDividers: {
+      attribute: "row-dividers",
+      kind: "enum",
+      values: ["none", "subtle", "strong"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        'Rules between body rows, independent of the variant: `"none"`, `"subtle"` (the default look) or `"strong"`.',
+    },
+    padding: {
+      attribute: "padding",
+      kind: "string",
+      presets: ["none", "sm", "md", "lg"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        'Space between the frame and the content - the first and last columns, the caption and the column toggle: `"none"`, `"sm"` (10px), `"md"` (16px) or `"lg"` (24px), or any CSS length (a bare number is px). Defaults to about 16px (less for `variant="minimal"`, which has no frame).',
+    },
+    description: {
+      attribute: "description",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        "A longer plain-text description of the table (what it shows, how to read it). Visually hidden, linked with `aria-describedby` and part of the page text search engines read.",
+    },
+    scrollLabel: {
+      attribute: "scroll-label",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        'Accessible name of the horizontally scrolling region when the table has no caption (default `"Scrollable table"`); set it on non-English pages.',
+    },
   },
   cssProperties: [
+    {
+      name: "--met-table-inset",
+      description:
+        "Overrides the `padding` prop: the space between the frame and the content (any CSS length).",
+    },
+    {
+      name: "--met-table-max-height",
+      description: "Overrides the `max-height` prop (any CSS length).",
+    },
+    {
+      name: "--met-table-sticky-background",
+      description:
+        "Background behind sticky header and column cells (defaults to the table surface).",
+    },
     {
       name: "--met-table-width",
       description: "Overrides the `width` prop (any CSS length).",

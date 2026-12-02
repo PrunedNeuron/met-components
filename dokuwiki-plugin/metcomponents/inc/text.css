@@ -34,7 +34,7 @@ met-text[variant="eyebrow"] {
   letter-spacing: 0.08em;
   line-height: 1.4;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--met-color-accent, #2f6feb) 85%, black);
+  color: color-mix(in srgb, var(--met-color-accent, #2563eb) 85%, black);
 }
 /* An eyebrow sits right above the heading it introduces. */
 met-text[variant="eyebrow"] > :last-child {
@@ -43,7 +43,7 @@ met-text[variant="eyebrow"] > :last-child {
 met-text[variant="lead"] {
   font-size: 1.2em;
   line-height: 1.6;
-  color: var(--met-color-text-muted, #45454b);
+  color: var(--met-color-text-muted, #454c53);
 }
 met-text[variant="display"] {
   font-size: clamp(1.75em, 1.15em + 2.4vw, 2.75em);
@@ -51,33 +51,109 @@ met-text[variant="display"] {
   line-height: 1.1;
   letter-spacing: -0.02em;
   text-wrap: balance;
-  color: var(--met-color-text, #17171a);
+  color: var(--met-color-text, #22272b);
 }
 met-text[variant="subtitle"] {
   font-size: 1.125em;
   font-weight: 500;
   line-height: 1.45;
-  color: var(--met-color-text-muted, #45454b);
+  color: var(--met-color-text-muted, #454c53);
 }
 met-text[variant="caption"] {
   font-size: 0.875em;
   line-height: 1.45;
-  color: var(--met-color-text-muted, #45454b);
+  color: var(--met-color-text-muted, #454c53);
 }
 met-text[variant="muted"] {
-  color: var(--met-color-text-muted, #45454b);
+  color: var(--met-color-text-muted, #454c53);
 }
 met-text[variant="quote"] {
   display: block;
   margin-block: 1em;
   padding-inline-start: 1em;
-  border-inline-start: 3px solid var(--met-color-accent, #2f6feb);
+  border-inline-start: 3px solid var(--met-color-accent, #2563eb);
   font-size: 1.125em;
   font-style: italic;
   line-height: 1.55;
-  color: var(--met-color-text-muted, #45454b);
+  color: var(--met-color-text-muted, #454c53);
 }
 met-text[variant="quote"] > :last-child {
+  margin-block-end: 0;
+}
+/* A display quotation, set off by rules above and below. */
+met-text[variant="pullquote"] {
+  display: block;
+  margin-block: 1.75em;
+  padding-block: 0.9em;
+  border-block: 1px solid var(--color-border, color-mix(in srgb, currentColor 14%, transparent));
+  font-size: 1.375em;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--met-color-text, #22272b);
+}
+met-text[variant="pullquote"] > :last-child {
+  margin-block-end: 0;
+}
+/* A section title in the page heading scale (between h3 and h2). */
+met-text[variant="title"] {
+  font-size: 1.375em;
+  font-weight: var(--font-weight-bold, 650);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  color: var(--met-color-text, #22272b);
+}
+/* A short accent label before a title - sentence case, unlike eyebrow. */
+met-text[variant="kicker"] {
+  font-size: 0.9375em;
+  font-weight: var(--font-weight-semibold, 600);
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--met-color-accent, #2563eb) 85%, black);
+}
+met-text[variant="kicker"] > :last-child {
+  margin-block-end: 0.3em;
+}
+/* A tiny, widely tracked uppercase label in muted ink. */
+met-text[variant="overline"] {
+  font-size: 0.72em;
+  font-weight: var(--font-weight-semibold, 600);
+  letter-spacing: 0.12em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  color: var(--met-color-text-muted, #454c53);
+}
+/* Fine print. The <small> it renders as keeps this size (not smaller). */
+met-text[variant="small"] {
+  font-size: 0.8125em;
+  line-height: 1.5;
+  color: var(--met-color-text-muted, #454c53);
+}
+met-text[variant="small"] small {
+  font-size: inherit;
+}
+/* A soft marker stroke behind the text (rendered as <mark>). */
+met-text[variant="highlight"] mark {
+  padding: 0.05em 0.25em;
+  border-radius: 0.25em;
+  background: color-mix(in srgb, #facc15 36%, transparent);
+  color: inherit;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+/* A tinted note panel with an accent rule; tone="warning" warns. */
+met-text[variant="callout"] {
+  display: block;
+  margin-block: 1em;
+  padding: 0.85em 1em;
+  border-inline-start: 3px solid var(--met-color-accent, #2563eb);
+  border-radius: 0 var(--radius-md, 0.5rem) var(--radius-md, 0.5rem) 0;
+  background: color-mix(in srgb, var(--met-color-accent, #2563eb) 6%, var(--color-surface, #ffffff));
+  color: var(--met-color-text, #22272b);
+}
+met-text[variant="callout"] > :last-child {
   margin-block-end: 0;
 }
 
@@ -381,15 +457,27 @@ met-text[font="mono"] {
 }
 
 met-text[tone="muted"] {
-  color: var(--met-color-text-muted, #45454b);
+  color: var(--met-color-text-muted, #454c53);
 }
 /* Darkened a little from the raw accent (a borderline ~4.6:1 on white)
    so accent body text clears WCAG AA comfortably. */
 met-text[tone="accent"] {
-  color: color-mix(in srgb, var(--met-color-accent, #2f6feb) 85%, black);
+  color: color-mix(in srgb, var(--met-color-accent, #2563eb) 85%, black);
 }
 met-text[tone="strong"] {
-  color: var(--met-color-text, #17171a);
+  color: var(--met-color-text, #22272b);
+}
+met-text[tone="primary"] {
+  color: var(--color-primary, var(--met-color-accent, #2563eb));
+}
+met-text[tone="warning"] {
+  color: var(--color-warning, #946200);
+}
+/* On a callout, the tone colors the panel; its text stays readable ink. */
+met-text[variant="callout"][tone="warning"] {
+  border-inline-start-color: var(--color-warning, #946200);
+  background: var(--color-warning-subtle, #fff8e8);
+  color: var(--met-color-text, #22272b);
 }
 
 met-text[leading="none"] {
@@ -549,10 +637,104 @@ met-text[dropcap]:not([dropcap="false"])::first-letter {
   font-size: 3.2em;
   font-weight: 600;
   line-height: 0.85;
-  color: var(--met-color-text, #17171a);
+  color: var(--met-color-text, #22272b);
 }
 @supports not (float: inline-start) {
   met-text[dropcap]:not([dropcap="false"])::first-letter {
     float: left;
   }
 }
+
+/* ============================================================
+   measure - a comfortable line length on wide screens
+   ============================================================ */
+met-text:is([measure="narrow"], [measure="reading"], [measure="wide"]) {
+  display: block;
+}
+met-text[measure="narrow"] {
+  max-inline-size: 50ch;
+}
+met-text[measure="reading"] {
+  max-inline-size: 68ch;
+}
+met-text[measure="wide"] {
+  max-inline-size: 85ch;
+}
+met-text[measure][align="center"] {
+  margin-inline: auto;
+}
+met-text[measure]:is([align="right"], [align="end"]) {
+  margin-inline-start: auto;
+}
+
+/* ============================================================
+   Semantic elements (the PHP renders `as`/`heading-level`/quotes
+   as real h1-h6, blockquote, mark, small, ... inside <met-text>)
+   ============================================================ */
+/* <met-text>'s typography reaches the text it wraps. A template styles
+   paragraphs, list items and headings directly (`.dokuwiki .page p {
+   font-size; line-height }` and the site's heading scale), which would
+   otherwise win over every inherited value and leave variants and the
+   size/weight/leading/... props without effect. Each prop (or a variant,
+   which sets them all) hands its one property back; anything not asked
+   for keeps the site's own style - a bare heading-level heading looks like
+   any wiki heading. The doubled :is() outranks such template rules
+   (0,2,1) without !important. */
+met-text:is([variant], [size]):is([variant], [size]) :is(p, li, dd, h1, h2, h3, h4, h5, h6) {
+  font-size: inherit;
+}
+met-text:is([variant], [weight]):is([variant], [weight]) :is(p, li, dd, h1, h2, h3, h4, h5, h6) {
+  font-weight: inherit;
+}
+met-text:is([variant], [leading]):is([variant], [leading]) :is(p, li, dd, h1, h2, h3, h4, h5, h6) {
+  line-height: inherit;
+}
+met-text:is([variant], [tracking]):is([variant], [tracking]) :is(p, li, dd, h1, h2, h3, h4, h5, h6) {
+  letter-spacing: inherit;
+}
+met-text:is([variant], [tone]):is([variant], [tone]) :is(p, li, dd, h1, h2, h3, h4, h5, h6) {
+  color: inherit;
+}
+met-text:is([variant], [font]):is([variant], [font]) :is(p, li, dd, h1, h2, h3, h4, h5, h6) {
+  font-family: inherit;
+}
+met-text:is([variant], [case]):is([variant], [case]) :is(p, li, dd, h1, h2, h3, h4, h5, h6) {
+  text-transform: inherit;
+}
+met-text[variant] > :is(h1, h2, h3, h4, h5, h6) {
+  margin-block: 0 0.35em;
+  padding: 0;
+  border: 0;
+  text-wrap: inherit;
+}
+
+/* The quote variants draw their own rule: the site's own blockquote
+   frame would double it. A bare as="blockquote" keeps the site style.
+   [variant] is repeated to outrank a template's `.dokuwiki .page
+   blockquote` (0,2,1). */
+met-text:is([variant="quote"], [variant="pullquote"])[variant] blockquote {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+}
+met-text .met-text__quote {
+  margin: 0;
+}
+met-text .met-text__quote figcaption {
+  margin-block-start: 0.6em;
+  font-size: var(--caption-size, 0.875rem);
+  font-style: normal;
+  font-weight: var(--font-weight-medium, 500);
+  letter-spacing: 0;
+  color: var(--met-color-text-muted, #454c53);
+}
+met-text .met-text__quote figcaption::before {
+  content: "\2014\00a0";
+}
+met-text .met-text__quote cite {
+  font-style: normal;
+}
+
