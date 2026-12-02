@@ -304,12 +304,12 @@ export const tableContract = defineComponentContract<TableProps>()({
       attribute: "responsive",
       kind: "enum",
       values: ["scroll", "stack", "cards", "priority", "auto"],
-      default: "scroll",
+      default: "auto",
       configurableDefault: false,
       inheritable: false,
       security: "none",
       description:
-        'How the table adapts to a narrow container (below `stack-below`). `"scroll"` (default): the table keeps its columns and scrolls sideways, with edge fades. `"stack"`: every row becomes a block of label/value pairs, labels taken from the header. `"cards"`: like `stack`, each row on its own card. `"priority"`: low-priority columns (`column-priority`) are hidden, with a button to show them. `"auto"`: `stack` for a simple one-tier table, `scroll` for a grouped one.',
+        'How the table adapts to a narrow container (below `stack-below`). `"auto"` (default): `stack` for a simple one-tier table, `scroll` for a grouped one (multi-tier or spanning headers), where stacking would lose the column structure. `"scroll"`: the table keeps its columns and scrolls sideways, with edge fades. `"stack"`: every row becomes a block of label/value pairs, labels taken from the header. `"cards"`: like `stack`, each row on its own card. `"priority"`: low-priority columns (`column-priority`) are hidden, with a button to show them.',
     },
     stackBelow: {
       attribute: "stack-below",

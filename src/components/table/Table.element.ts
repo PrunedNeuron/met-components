@@ -687,8 +687,12 @@ class TableBehavior implements LightElementBehavior {
       this.#caption.id = `met-table-caption-${++captionCounter}`;
     }
     const caption = this.#caption;
-    if (html !== this.#captionHtml) {
-      this.#captionHtml = html;
+    // Keyed on the source and on whether the rich pipeline has run, not
+    // on the HTML alone: the plain-text placeholder and the sanitized
+    // caption are often the same string, and the rich pass must still run
+    // (it typesets math and links URLs in place).
+    if (key !== this.#captionHtml) {
+      this.#captionHtml = key;
       caption.innerHTML = html;
       core?.postProcess(caption, html);
     }
@@ -802,7 +806,7 @@ class TableBehavior implements LightElementBehavior {
       host.responsive ?? "",
     )
       ? (host.responsive as ResponsiveMode)
-      : "scroll";
+      : "auto";
     const simple =
       headRows.length <= 1 && !slots.some((s) => s.cell.colSpan > 1);
     const mode: ResponsiveMode =

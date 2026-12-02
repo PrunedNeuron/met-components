@@ -454,7 +454,14 @@ test.describe("<met-table>", () => {
       for (const columns of [4, 7]) {
         await mount(
           page,
-          { variant: "matrix", caption: "c" },
+          // Pinned: these assert the wide layout and the default centered
+          // alignment (numeric columns right-align on their own otherwise).
+          {
+            variant: "matrix",
+            caption: "c",
+            responsive: "scroll",
+            "numeric-align": "false",
+          },
           generic(columns),
           640,
         );
@@ -476,7 +483,12 @@ test.describe("<met-table>", () => {
     test("lines follow the inline direction in right-to-left text", async ({
       page,
     }) => {
-      await mount(page, { variant: "matrix", dir: "rtl" }, generic(4), 600);
+      await mount(
+        page,
+        { variant: "matrix", dir: "rtl", responsive: "scroll" },
+        generic(4),
+        600,
+      );
       const cell = page.locator("tr:nth-child(2) > td").first();
       const b = await cell.evaluate((el) => ({
         left: getComputedStyle(el).borderLeftWidth,
@@ -667,7 +679,7 @@ test.describe("<met-table>", () => {
     const groupBg = (page: Page) =>
       style(page, "tr:nth-child(1) > th:nth-child(2)", "background-color");
     const LIGHT_SITE =
-      ":root{--met-color-text:#17171a;--met-color-surface-elevated:#ffffff;--met-color-accent:#2f6feb}";
+      ":root{--met-color-text:#22272b;--met-color-surface-elevated:#ffffff;--met-color-accent:#2563eb}";
 
     test("a light-only site stays light under an OS dark preference, tints included", async ({
       page,
@@ -675,7 +687,7 @@ test.describe("<met-table>", () => {
       await mount(page);
       const light = [await ink(page), await surface(page), await groupBg(page)];
       expect(light.slice(0, 2)).toEqual([
-        "rgb(23, 23, 26)",
+        "rgb(34, 39, 43)",
         "rgb(255, 255, 255)",
       ]);
 
