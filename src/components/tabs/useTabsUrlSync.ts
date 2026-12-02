@@ -1,20 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
-import { tabContract } from "../../contracts/tab.contract";
-import { prefersReducedMotion } from "../../shared/prefersReducedMotion";
+import { nextLayout, owningTabOf, readFragmentId } from "../../shared/fragment";
+import { scrollIntoViewBelowChrome } from "../../shared/scrollOffset";
 import type { TabsActivationSource } from "./Tabs.stateTransition";
-
-function readHashId(): string {
-  const raw = window.location.hash;
-  if (raw.length < 2) return "";
-  try {
-    return decodeURIComponent(raw.slice(1));
-  } catch {
-    // A malformed percent-escape in the fragment - treat it as opaque
-    // rather than throwing out of an effect over something no tab id
-    // could ever legitimately be anyway.
-    return raw.slice(1);
-  }
-}
 
 export type UseTabsUrlSyncOptions = {
   hostEl: HTMLElement | undefined;
@@ -47,32 +34,6 @@ export type UseTabsUrlSyncOptions = {
    */
   requestReset: (source: Extract<TabsActivationSource, "url">) => void;
 };
-
-/**
- * Walks upward from `target` to find the direct `<met-tab>` child of
- * `hostEl` that contains it - unlike a single `target.closest(tabContract
- * .tag)`, which returns only the INNERMOST `<met-tab>` ancestor, this
- * keeps climbing past any nested `<met-tabs>` instance's own panels until
- * it reaches the one that's genuinely a direct child of THIS `hostEl`.
- * Needed so a deep link into content inside a nested tab system reveals
- * every containing ancestor panel, not just the innermost instance's own -
- * each independently-running `useTabsUrlSync` calls this with its own
- * `hostEl`, so the inner and outer instances each correctly find and
- * reveal their own containing panel with no cross-instance coordination.
- */
-function findOwningTab(
-  target: Element,
-  hostEl: HTMLElement,
-): HTMLElement | undefined {
-  let node: Element | null = target;
-  while (node) {
-    const owningTab: Element | null = node.closest(tabContract.tag);
-    if (!(owningTab instanceof HTMLElement)) return undefined;
-    if (owningTab.parentElement === hostEl) return owningTab;
-    node = owningTab.parentElement;
-  }
-  return undefined;
-}
 
 /**
  * TABS.md §10 - the URL fragment is the foundational hook later scholarly
@@ -123,7 +84,7 @@ export function useTabsUrlSync({
     const connectedHostEl = hostEl;
 
     function resolveHash(): void {
-      const hash = readHashId();
+      const hash = readFragmentId();
       if (!hash) {
         // The fragment itself reset to empty - most commonly the Back
         // button returning past this instance's very first tab-originated
@@ -146,29 +107,15 @@ export function useTabsUrlSync({
 
       const target = document.getElementById(hash);
       if (!target) return;
-      const owningTab = findOwningTab(target, connectedHostEl);
+      const owningTab = owningTabOf(target, connectedHostEl);
       if (!owningTab?.id) return;
       requestActivateRef.current(owningTab.id, "reveal", false, false);
-      // The panel is still `hidden` in THIS synchronous pass (the state
-      // update above is async) - retry the scroll next frame, by which
-      // point the light-DOM mutation effect has already unhidden it.
-      // Double-rAF, not a single one: un-hiding an element that was
-      // `content-visibility: hidden` (the `hidden="until-found"` path) can
-      // need a frame of its own to actually perform the layout work that
-      // attribute value deliberately skipped while hidden, before this
-      // target's geometry is reliably available - a single rAF
-      // occasionally raced ahead of that layout under real-world timing
-      // variance (confirmed via a flaky Playwright run), landing
-      // `scrollIntoView` against stale/zeroed geometry. Waiting one
-      // additional frame is the standard, minimal fix for "wait until a
-      // DOM change just made has actually been laid out."
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          target.scrollIntoView({
-            behavior: prefersReducedMotion() ? "auto" : "smooth",
-          });
-        });
-      });
+      // The panel is still `hidden` in this synchronous pass (the state
+      // update above is async), and un-hiding a `hidden="until-found"`
+      // panel needs a frame of its own before the target's geometry is
+      // real - so scroll after two frames (nextLayout), and below the
+      // fixed header and pinned tab strip rather than underneath them.
+      void nextLayout().then(() => scrollIntoViewBelowChrome(target));
     }
 
     // Called on every run of this effect, not merely once - a tab or

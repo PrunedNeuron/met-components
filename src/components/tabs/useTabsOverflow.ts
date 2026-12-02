@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useState } from "react";
+import { isRtl } from "../../shared/direction";
 import { prefersReducedMotion } from "../../shared/prefersReducedMotion";
 
 export type UseTabsOverflowResult = {
@@ -173,9 +174,4 @@ export function useTabsOverflow(
     canScrollEnd,
     scrollByDirection,
   };
-}
-
-/** Resolves the scroller's own inherited CSS `direction` - correctly reflects a `dir="rtl"`/`direction: rtl` set on any light-DOM ancestor, since `direction` is an inherited property that crosses the shadow boundary the normal CSS-inheritance way. */
-function isRtl(scrollerEl: HTMLElement): boolean {
-  return getComputedStyle(scrollerEl).direction === "rtl";
 }

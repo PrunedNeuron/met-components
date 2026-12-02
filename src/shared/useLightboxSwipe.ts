@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { isRtl } from "./direction";
 
 /** Minimum horizontal travel (px) for a swipe to count as navigation. */
 export const SWIPE_MIN_DISTANCE_PX = 50;
@@ -66,7 +67,7 @@ export function useLightboxSwipe(
       ) {
         return;
       }
-      const rtl = getComputedStyle(viewportEl).direction === "rtl";
+      const rtl = isRtl(viewportEl);
       // Swiping toward the start of the line reveals the next image.
       onSwipeRef.current(dx < 0 !== rtl ? 1 : -1);
     };
