@@ -1,4 +1,6 @@
 export type TextProps = {
+  /** Stable native HTML id (a link target). */
+  id?: string;
   /** Shorthand for `align="justify"`. */
   justify?: boolean;
   /** What justification reaches: running prose only (default), or everything. */

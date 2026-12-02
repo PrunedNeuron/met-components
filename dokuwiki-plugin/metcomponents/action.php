@@ -122,7 +122,9 @@ class action_plugin_metcomponents extends ActionPlugin
         global $conf;
         $language = is_string($conf['lang'] ?? null) ? (string) $conf['lang'] : '';
         $pageUrl = wl($ID, '', true);
-        $data = metcomponents_component_manifest::structuredData($recorded, $pageUrl, $title, $description, $absolute, $language);
+        $siteName = is_string($conf['title'] ?? null) ? trim($conf['title']) : '';
+        $site = $siteName !== '' ? ['name' => $siteName, 'url' => DOKU_URL] : null;
+        $data = metcomponents_component_manifest::structuredData($recorded, $pageUrl, $title, $description, $absolute, $language, $site);
         if (!empty($recorded['tags'])) {
             $this->injectSocialMeta($event, $pageUrl, $title, $description, $data['primaryImageOfPage'] ?? null);
         }
@@ -162,7 +164,10 @@ class action_plugin_metcomponents extends ActionPlugin
             $event->data['meta'][] = [$attr => $key, 'content' => $value];
             $present[$key] = true;
         };
-        $add('property', 'og:type', 'article');
+        global $ID;
+        // The wiki's start page is the site itself; every other page an article.
+        $start = is_string($conf['start'] ?? null) ? $conf['start'] : 'start';
+        $add('property', 'og:type', is_string($ID ?? null) && noNS($ID) === $start && getNS($ID) === false ? 'website' : 'article');
         $add('property', 'og:url', $pageUrl);
         $add('property', 'og:title', $title);
         $add('property', 'og:description', $description);
@@ -452,12 +457,20 @@ class action_plugin_metcomponents extends ActionPlugin
      * Only the stylesheets this page needs (dist/css-map.json, written by
      * scripts/build-plugin-css.mjs): the core sheets every page gets
      * (tokens, the pre-upgrade fallback, text) plus the sheet of each
-     * light-DOM component the page actually renders, from the tags its
-     * metadata records (recordComponent()). A page without a table never
-     * downloads the table's CSS. Each file is content-hashed in dist/chunks/
-     * (cached for a year and shared across pages) and keeps its place in
-     * the cascade order of stylesheets.json; like the full bundle, they are
-     * `@import`ed from one `style` entry with matching preloads.
+     * light-DOM component the page renders - a page without a table never
+     * blocks on the table's CSS. Each file is content-hashed in
+     * dist/chunks/ (cached for a year, shared across pages) and keeps its
+     * place in the cascade order of stylesheets.json; like the full bundle,
+     * they are `@import`ed from one `style` entry with matching preloads.
+     *
+     * A page also shows content it does not own: pages it includes
+     * (`{{page>}}`/`{{section>}}`, the include plugin) and the template's
+     * own page slots (sidebar, navbar, page header/footer, ...). Their
+     * recorded components count too (pageComponentTags()). Any remaining
+     * component sheet - for content rendered some other way this cannot
+     * see - is still loaded, but without blocking rendering
+     * (`media="print"` switched on load), so nothing is ever left
+     * unstyled.
      *
      * Returns false - the caller then uses the full bundle - when there is
      * no build map or the page's component list is unknown (another
@@ -469,27 +482,98 @@ class action_plugin_metcomponents extends ActionPlugin
         if (($ACT ?? '') !== 'show' || !is_string($ID ?? null) || !function_exists('p_get_metadata')) {
             return false;
         }
-        $used = p_get_metadata($ID, 'plugin_metcomponents tags');
+        $used = $this->pageComponentTags($ID);
         $map = json_decode((string) @file_get_contents(DOKU_PLUGIN . 'metcomponents/dist/css-map.json'), true);
-        if (!is_array($used) || !is_array($map['sheets'] ?? null)) {
+        if ($used === null || !is_array($map['sheets'] ?? null)) {
             return false;
         }
         $imports = '';
+        $deferred = [];
         foreach ($map['sheets'] as $sheet) {
             $href = is_array($sheet) ? (string) ($sheet['href'] ?? '') : '';
             if (preg_match('#^chunks/met-css-[a-z0-9-]+\.css$#', $href) !== 1) {
                 return false;
             }
+            $url = DOKU_BASE . 'lib/plugins/metcomponents/dist/' . $href;
             $tags = $sheet['tags'] ?? null;
-            if (is_array($tags) && array_intersect($tags, array_keys(array_filter($used))) === []) {
+            if (is_array($tags) && array_intersect($tags, $used) === []) {
+                $deferred[] = $url;
                 continue;
             }
-            $url = DOKU_BASE . 'lib/plugins/metcomponents/dist/' . $href;
             $event->data['link'][] = ['rel' => 'preload', 'as' => 'style', 'href' => $url];
             $imports .= '@import url("' . $url . '");';
         }
         $event->data['style'][] = ['type' => 'text/css', '_data' => $imports];
+        foreach ($deferred as $url) {
+            $event->data['link'][] = [
+                'rel' => 'stylesheet',
+                'href' => $url,
+                'media' => 'print',
+                'onload' => "this.media='all'",
+                'fetchpriority' => 'low',
+            ];
+        }
         return true;
+    }
+
+    /** Template page slots whose content appears on every page that has them. */
+    private const TEMPLATE_PAGE_SLOTS = [
+        'navbar', 'topheader', 'header', 'pageheader', 'pagefooter', 'footer',
+        'rightsidebar', 'sidebarheader', 'sidebarfooter',
+    ];
+
+    /**
+     * The component tags rendered on a page view: the page's own (its
+     * metadata), those of the pages it includes (recursively, a few levels)
+     * and those of the template's page slots (the sidebar and the others
+     * above, found the way templates find them). Null when the page itself
+     * has no recorded component list.
+     *
+     * @return list<string>|null
+     */
+    private function pageComponentTags(string $id): ?array
+    {
+        global $conf;
+        $own = p_get_metadata($id, 'plugin_metcomponents tags');
+        if (!is_array($own)) {
+            return null;
+        }
+        $tags = array_keys(array_filter($own));
+        $pages = [];
+        $queue = [[$id, 0]];
+        while ($queue !== []) {
+            [$page, $depth] = array_shift($queue);
+            if ($depth >= 4) {
+                continue;
+            }
+            $include = p_get_metadata($page, 'plugin_include');
+            foreach (is_array($include['pages'] ?? null) ? $include['pages'] : [] as $included) {
+                $child = is_array($included) ? (string) ($included['id'] ?? '') : '';
+                if ($child !== '' && !isset($pages[$child])) {
+                    $pages[$child] = true;
+                    $queue[] = [$child, $depth + 1];
+                }
+            }
+        }
+        if (function_exists('page_findnearest')) {
+            $slots = self::TEMPLATE_PAGE_SLOTS;
+            if (is_string($conf['sidebar'] ?? null) && $conf['sidebar'] !== '') {
+                $slots[] = $conf['sidebar'];
+            }
+            foreach ($slots as $slot) {
+                $found = page_findnearest($slot);
+                if (is_string($found) && $found !== '') {
+                    $pages[$found] = true;
+                }
+            }
+        }
+        foreach (array_keys($pages) as $page) {
+            $more = p_get_metadata($page, 'plugin_metcomponents tags');
+            if (is_array($more)) {
+                $tags = array_merge($tags, array_keys(array_filter($more)));
+            }
+        }
+        return array_values(array_unique($tags));
     }
 
     /**

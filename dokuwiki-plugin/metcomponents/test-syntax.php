@@ -2548,6 +2548,26 @@ try {
             $failures++;
             echo "  FAIL  a page loads only the core stylesheets and those of the components it renders: $imports\n";
         }
+        $deferred = array_column(array_filter($head['link'], static fn(array $l): bool => ($l['media'] ?? '') === 'print'), 'href');
+        if (count($deferred) === 1 && str_contains($deferred[0], 'met-css-project-')) {
+            echo "  PASS  the other component sheets still load, without blocking rendering\n";
+        } else {
+            $failures++;
+            echo "  FAIL  the other component sheets still load, without blocking rendering\n";
+        }
+        // An included page's components count as the page's own.
+        p_set_metadata('metcomponents_css_included', ['plugin_metcomponents' => ['tags' => ['met-project' => true]]]);
+        p_set_metadata($ID, ['plugin_include' => ['pages' => [['id' => 'metcomponents_css_included']]]]);
+        $head = $injectAll();
+        $imports = implode('', array_column($head['style'], '_data'));
+        if (str_contains($imports, 'met-css-project-') && str_contains($imports, 'met-css-table-')) {
+            echo "  PASS  components of an included page get their stylesheets up front\n";
+        } else {
+            $failures++;
+            echo "  FAIL  components of an included page get their stylesheets up front: $imports\n";
+        }
+        p_set_metadata($ID, ['plugin_include' => null]);
+        p_set_metadata('metcomponents_css_included', ['plugin_metcomponents' => null]);
         $ACT = 'edit';
         $head = $injectAll();
         if (str_contains(implode('', array_column($head['style'], '_data')), 'met-components.css')) {

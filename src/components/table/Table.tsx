@@ -1,4 +1,6 @@
 export type TableProps = {
+  /** Stable native HTML id (a link target). */
+  id?: string;
   /**
    * Visual preset. Explicit styling props still override it. `grid` is an
    * alias of `matrix`, `bands` of `modern` with `striped` on.

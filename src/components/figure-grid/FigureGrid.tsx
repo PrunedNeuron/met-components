@@ -203,6 +203,8 @@ function figureSpecRatio(spec: FigureSpec): number {
 }
 
 export type FigureGridProps = FrameProps & {
+  /** Stable native HTML id (a link target for the whole gallery). */
+  id?: string;
   /**
    * The images to display, in order (legacy/data API). Ignored when the
    * grid instead has one or more nested `<met-figure>`/`<wiki-figure>`

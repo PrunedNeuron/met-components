@@ -1669,9 +1669,10 @@ final class metcomponents_component_manifest
      *
      * @param array<string, mixed> $recorded
      * @param callable(string): ?string $absolute
+     * @param array{name: string, url: string}|null $site the wiki itself, for `isPartOf`
      * @return array<string, mixed>|null
      */
-    public static function structuredData(array $recorded, string $pageUrl, string $title, string $description, callable $absolute, string $language = ''): ?array
+    public static function structuredData(array $recorded, string $pageUrl, string $title, string $description, callable $absolute, string $language = '', ?array $site = null): ?array
     {
         $images = [];
         $imageAt = [];
@@ -1827,6 +1828,11 @@ final class metcomponents_component_manifest
             return null;
         }
         $page = ['@context' => 'https://schema.org', '@type' => 'WebPage', 'url' => $pageUrl];
+        if ($site !== null) {
+            // The site the page belongs to - how search engines group a
+            // wiki's pages under one entity.
+            $page['isPartOf'] = ['@type' => 'WebSite', 'name' => $site['name'], 'url' => $site['url']];
+        }
         if ($language !== '') {
             $page['inLanguage'] = $language;
         }

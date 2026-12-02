@@ -49,6 +49,15 @@ export const tableContract = defineComponentContract<TableProps>()({
     onInvalid: "suppress",
   },
   props: {
+    id: {
+      attribute: "id",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        "Stable native HTML id: a link target (`#id`) and the table's identity in the page's structured data.",
+    },
     variant: {
       attribute: "variant",
       kind: "enum",

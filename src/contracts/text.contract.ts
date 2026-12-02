@@ -38,6 +38,15 @@ export const textContract = defineComponentContract<TextProps>()({
     paragraph: "stack",
   },
   props: {
+    id: {
+      attribute: "id",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        "Stable native HTML id, a link target (`#id`). A heading (`heading-level`) gets its own section id automatically.",
+    },
     justify: {
       attribute: "justify",
       kind: "boolean",

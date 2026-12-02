@@ -33,6 +33,15 @@ export const figureGridContract = defineComponentContract<FigureGridProps>()({
     allowedChildren: ["figure", "figure-grid"],
   },
   props: {
+    id: {
+      attribute: "id",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        "Stable native HTML id: a link target (`#id`) for the whole gallery.",
+    },
     images: {
       attribute: "images",
       kind: "json",

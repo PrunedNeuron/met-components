@@ -246,6 +246,10 @@ export interface MetFigureAttributes {
  */
 export interface MetFigureGridAttributes {
   /**
+   * Stable native HTML id: a link target (`#id`) for the whole gallery.
+   */
+  "id"?: string;
+  /**
    * The images to display, in order (legacy/data API).
    */
   "images"?: string;
@@ -613,6 +617,10 @@ export interface MetTabAttributes {
  * Attributes of `<met-text>`.
  */
 export interface MetTextAttributes {
+  /**
+   * Stable native HTML id, a link target (`#id`). A heading (`heading-level`) gets its own section id automatically.
+   */
+  "id"?: string;
   /**
    * Shorthand for `align="justify"`. If both are set, `align` wins. Justified text is also hyphenated (`hyphens: auto` for words of 7+ letters, unless `hyphens` says otherwise) and gets `text-wrap: pretty` (no orphaned last words) unless `wrap` says otherwise - together they keep justified lines evenly spaced, as in a typeset journal.
    */
@@ -1258,6 +1266,10 @@ export interface MetCardSectionAttributes {
  * Attributes of `<met-table>`.
  */
 export interface MetTableAttributes {
+  /**
+   * Stable native HTML id: a link target (`#id`) and the table's identity in the page's structured data.
+   */
+  "id"?: string;
   /**
    * `"modern"` (default): a rounded, elevated panel with the caption inside it, subtly tinted group headers and fine separators between column groups. `"academic"`: journal-style horizontal rules on open paper, serif by default, no shadow. `"matrix"`: a joined grid across both header tiers with banded group headings and a neutral first column (column lines `all` by default). `"contrast"`: a dark ink header plane with lighter group panels (column lines `groups` by default). `"outline"`: a flat hairline frame with no elevation - the table counterpart of the figure `outline` variant. `"minimal"`: no frame at all, only fine row rules on the page surface. `"quiet"`: a framed panel whose header sits on the body surface in small, muted type. `"grid"` is an alias of `matrix`; `"bands"` is an alias of `modern` with `striped` on (`striped="false"` turns it off). Stripes, column lines, font, density, radius, caption and colors are independent of the variant, and explicit props override the preset.
    */
