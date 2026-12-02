@@ -399,6 +399,49 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
         return false;
     }
 
+    /**
+     * For `<met project-section>` and its presets (`project-body`,
+     * `project-references`): the opening tag's extra attributes (`role`,
+     * `aria-labelledby`/`aria-label`) and its server-rendered heading.
+     * A `heading` becomes a real `<hN data-met-section-heading>` with a
+     * unique DokuWiki section id and a table-of-contents entry, like a
+     * wiki heading; a references section is a `doc-bibliography`
+     * landmark, any other named section a `region`. Unnamed sections get
+     * no role at all (an anonymous region is noise to a screen reader).
+     *
+     * @return array{attrs: string, html: string}
+     */
+    private static function sectionSemantics(Doku_Renderer $renderer, string $name, array $attrs): array
+    {
+        $none = ['attrs' => '', 'html' => ''];
+        if (!in_array($name, ['project-section', 'project-body', 'project-references'], true)) {
+            return $none;
+        }
+        $esc = static fn (string $v): string => htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $kind = $attrs['kind'] ?? ($name === 'project-references' ? 'references' : 'prose');
+        $heading = trim($attrs['heading'] ?? '');
+        $label = trim($attrs['label'] ?? '');
+        $level = in_array($attrs['heading-level'] ?? '', ['2', '3', '4', '5', '6'], true) ? (int) $attrs['heading-level'] : 3;
+        $role = $kind === 'references' ? 'doc-bibliography' : (($heading !== '' || $label !== '') ? 'region' : '');
+        $out = $none;
+        if ($heading !== '') {
+            $id = method_exists($renderer, '_headerToLink')
+                ? $renderer->_headerToLink($heading, true)
+                : 'section-' . substr(md5($heading), 0, 8);
+            if (method_exists($renderer, 'toc_additem')) {
+                $renderer->toc_additem($id, $heading, $level);
+            }
+            $out['html'] = '<h' . $level . ' data-met-section-heading id="' . $esc($id) . '">' . $esc($heading) . '</h' . $level . '>';
+            $out['attrs'] .= ' aria-labelledby="' . $esc($id) . '"';
+        } elseif ($label !== '') {
+            $out['attrs'] .= ' aria-label="' . $esc($label) . '"';
+        }
+        if ($role !== '') {
+            $out['attrs'] = ' role="' . $role . '"' . $out['attrs'];
+        }
+        return $out;
+    }
+
     public function render($format, Doku_Renderer $renderer, $data): bool
     {
         if ($format === 'metadata') {
@@ -480,7 +523,19 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
             // The tab its `<met-tabs>` opens first, shown alone before the
             // upgrade - see annotateTabsPreviews().
             $initial = !empty($data['initial']) ? ' data-met-initial' : '';
-            $renderer->doc .= '<' . $tag . $safeAttrs . $initial . '>';
+            // A project section's heading and landmark semantics, in the
+            // server HTML so crawlers, the table of contents and
+            // assistive technology get them without any script.
+            $section = self::sectionSemantics($renderer, $data['name'], $parsedAttrs);
+            $renderer->doc .= '<' . $tag . $safeAttrs . $initial . $section['attrs'] . '>' . $section['html'];
+            if ($data['name'] === 'project-header') {
+                $eyebrow = trim($parsedAttrs['eyebrow'] ?? '');
+                if ($eyebrow !== '') {
+                    $renderer->doc .= '<p data-met-header-eyebrow>'
+                        . htmlspecialchars($eyebrow, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                        . '</p>';
+                }
+            }
             if ($data['name'] === 'reference') {
                 // Where this reference's body starts, to tell at EXIT
                 // whether anything was authored - see referenceFallbackHtml().

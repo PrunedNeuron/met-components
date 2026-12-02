@@ -176,7 +176,8 @@ met-text[align="justify"]:not([wrap]) {
 
 /* ============================================================
    Smart, responsive justification - shared by <met-text justify>,
-   <met-project-body justify> and <met-project justify> (one prose
+   <met-project-section justify> (and its <met-project-body> preset) and
+   <met-project justify> (one prose
    policy, written once here because text.css is the stylesheet every
    page already gets).
 
@@ -205,11 +206,11 @@ met-text[align="justify"]:not([wrap]) {
       every width.
    ============================================================ */
 met-project[justify]:not([justify="false"]),
-met-project-body[justify]:not([justify="false"]) {
+:is(met-project-section, met-project-body)[justify]:not([justify="false"], [kind="references"]) {
   text-align: justify;
 }
 met-project[justify]:not([justify="false"], [wrap]),
-met-project-body[justify]:not([justify="false"], [wrap]) {
+:is(met-project-section, met-project-body)[justify]:not([justify="false"], [wrap], [kind="references"]) {
   text-wrap: pretty;
 }
 /* A project's own header and reference regions are never justified,
@@ -220,14 +221,15 @@ met-project-body[justify]:not([justify="false"], [wrap]) {
    headings and lists simply inherit it - the prose-only reset below
    skips everything inside them, so a centered header stays centered. */
 met-project-header,
-met-project-references {
+met-project-references,
+:is(met-project-section, met-project-body)[kind="references"] {
   text-align: start;
 }
 
 :is(
     met-text[justify]:not([align]),
     met-text[align="justify"],
-    met-project-body[justify]:not([justify="false"]),
+    :is(met-project-section, met-project-body)[justify]:not([justify="false"], [kind="references"]),
     met-project[justify]:not([justify="false"])
   ):not([justify-scope="all"])
   :is(
@@ -255,7 +257,7 @@ met-project-references {
     wiki-math,
     met-bibliography,
     met-reference
-  ):not(met-project-header *, met-project-references *) {
+  ):not(met-project-header *, met-project-references *, [kind="references"] *) {
   text-align: start;
 }
 
@@ -272,7 +274,7 @@ met-project-references {
 :where(
     met-text[justify]:not([align]),
     met-text[align="justify"],
-    met-project-body[justify]:not([justify="false"]),
+    :is(met-project-section, met-project-body)[justify]:not([justify="false"], [kind="references"]),
     met-project[justify]:not([justify="false"])
   ) {
   -webkit-hyphens: auto;
@@ -287,7 +289,7 @@ met-project-references {
   :is(
       met-text[justify]:not([align]),
       met-text[align="justify"],
-      met-project-body[justify]:not([justify="false"]),
+      :is(met-project-section, met-project-body)[justify]:not([justify="false"], [kind="references"]),
       met-project[justify]:not([justify="false"])
     )[justify-min="lg"] {
     text-align: start;
@@ -297,7 +299,7 @@ met-project-references {
   :is(
       met-text[justify]:not([align]),
       met-text[align="justify"],
-      met-project-body[justify]:not([justify="false"]),
+      :is(met-project-section, met-project-body)[justify]:not([justify="false"], [kind="references"]),
       met-project[justify]:not([justify="false"])
     )[justify-min="lg"] {
     text-align: start;
@@ -308,7 +310,7 @@ met-project-references {
   :is(
       met-text[justify]:not([align]),
       met-text[align="justify"],
-      met-project-body[justify]:not([justify="false"]),
+      :is(met-project-section, met-project-body)[justify]:not([justify="false"], [kind="references"]),
       met-project[justify]:not([justify="false"])
     )[justify-min="md"] {
     text-align: start;
@@ -318,7 +320,7 @@ met-project-references {
   :is(
       met-text[justify]:not([align]),
       met-text[align="justify"],
-      met-project-body[justify]:not([justify="false"]),
+      :is(met-project-section, met-project-body)[justify]:not([justify="false"], [kind="references"]),
       met-project[justify]:not([justify="false"])
     )[justify-min="md"] {
     text-align: start;
@@ -330,7 +332,7 @@ met-project-references {
   :is(
       met-text[justify]:not([align]),
       met-text[align="justify"],
-      met-project-body[justify]:not([justify="false"]),
+      :is(met-project-section, met-project-body)[justify]:not([justify="false"], [kind="references"]),
       met-project[justify]:not([justify="false"])
     ):not([justify-min="none"], [justify-min="md"], [justify-min="lg"]) {
     text-align: start;
@@ -340,7 +342,7 @@ met-project-references {
   :is(
       met-text[justify]:not([align]),
       met-text[align="justify"],
-      met-project-body[justify]:not([justify="false"]),
+      :is(met-project-section, met-project-body)[justify]:not([justify="false"], [kind="references"]),
       met-project[justify]:not([justify="false"])
     ):not([justify-min="none"], [justify-min="md"], [justify-min="lg"]) {
     text-align: start;

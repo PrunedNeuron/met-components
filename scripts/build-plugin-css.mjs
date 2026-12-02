@@ -48,6 +48,7 @@ const SHEET_TAGS = {
     "met-project-body",
     "met-project-header",
     "met-project-references",
+    "met-project-section",
   ],
   "table.css": ["met-table"],
   "card-grid.css": ["met-card-grid"],

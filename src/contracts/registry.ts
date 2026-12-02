@@ -13,6 +13,7 @@ import { projectContract } from "./project.contract";
 import { projectBodyContract } from "./project-body.contract";
 import { projectHeaderContract } from "./project-header.contract";
 import { projectReferencesContract } from "./project-references.contract";
+import { projectSectionContract } from "./project-section.contract";
 import { referenceContract } from "./reference.contract";
 import { tabContract } from "./tab.contract";
 import { tableContract } from "./table.contract";
@@ -93,4 +94,7 @@ export const componentContracts: readonly ComponentContract<
   tableFootContract as unknown as ComponentContract<Record<string, unknown>>,
   tableRowContract as unknown as ComponentContract<Record<string, unknown>>,
   tableCellContract as unknown as ComponentContract<Record<string, unknown>>,
+  projectSectionContract as unknown as ComponentContract<
+    Record<string, unknown>
+  >,
 ];

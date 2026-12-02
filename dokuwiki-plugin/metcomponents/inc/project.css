@@ -915,23 +915,73 @@ met-project[padding="lg"] {
 }
 
 /* ============================================================
-   Project sections - <met-project-header>, <met-project-body>,
-   <met-project-references> (light elements, no Shadow DOM - see each
-   contract's header comment). Plain attribute-selector CSS, so all of it
-   works before JavaScript runs. The shared justification policy these
-   sections take part in lives in text.css.
+   Project sections - <met-project-header> and <met-project-section> with
+   its two presets <met-project-body> (kind="prose") and
+   <met-project-references> (kind="references"). Light elements (no
+   Shadow DOM): plain attribute-selector CSS, so all of it works before
+   JavaScript runs. The shared justification policy these sections take
+   part in lives in text.css. Selectors are wrapped in :where() wherever
+   possible so a site's own rules (and an author's) override them without
+   specificity fights.
    ============================================================ */
-met-project-header,
-met-project-body,
-met-project-references {
+:where(met-project-header, met-project-section, met-project-body, met-project-references) {
   display: block;
   /* A long unbreakable name, URL or DOI wraps instead of pushing the
      column wider than a phone screen. Only ever breaks a word that would
      otherwise overflow, so ordinary text renders exactly as before. */
   overflow-wrap: break-word;
+  /* Anchored jumps (a TOC entry, a deep link) land below the fixed site
+     header and any pinned tab strip instead of underneath them. */
+  scroll-margin-block-start: calc(
+    var(--met-tabs-sticky-top, 0px) + var(--met-tabs-strip-height, 0px) + 0.75rem
+  );
 }
 
-/* ---- header ---- */
+/* ============================================================
+   <met-project-header>
+   The title is the header's heading (DokuWiki `=====`, an <h2>); the
+   "meta" is everything after it - DokuWiki wraps that in a
+   `<div class="levelN">`, so meta selectors look through it. The default
+   (`variant="plain"`, no `meta-style`) leaves the authored content exactly
+   as the site styles it.
+   ============================================================ */
+met-project-header {
+  --met-project-header-accent: var(--met-color-accent, #2563eb);
+  --met-project-header-muted: var(--met-color-text-muted, #454c53);
+  --met-project-header-pad: clamp(1rem, 0.6rem + 2.2cqi, 2rem);
+  --met-project-header-radius: var(--met-radius-lg, 12px);
+  --met-project-header-surface: var(--met-color-surface-elevated, #ffffff);
+  --met-project-header-border: color-mix(
+    in srgb,
+    var(--met-color-text, #22272b) 12%,
+    transparent
+  );
+  container: met-project-header / inline-size;
+}
+:where(met-project-header) > :is(h1, h2, h3, h4, h5, h6) {
+  text-wrap: balance;
+}
+:where(met-project-header) :is(p, li) {
+  text-wrap: pretty;
+}
+/* The header's last line sits right on the divider/body below it. */
+:where(met-project-header) > :last-child,
+:where(met-project-header) > [class^="level"] > :last-child {
+  margin-block-end: 0;
+}
+
+/* ---- eyebrow (server-rendered <p data-met-header-eyebrow>) ---- */
+:where(met-project-header) > [data-met-header-eyebrow] {
+  margin: 0 0 0.35em;
+  color: var(--met-project-header-accent);
+  font-size: 0.78em;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+/* ---- align / divider ---- */
 met-project-header[align="center"] {
   text-align: center;
   text-wrap: balance;
@@ -939,27 +989,197 @@ met-project-header[align="center"] {
 met-project-header[divider]:not([divider="false"]) {
   margin-block-end: 1.25em;
   padding-block-end: 1em;
-  border-block-end: 1px solid
-    var(
-      --met-project-divider-color,
-      color-mix(in srgb, var(--met-color-text, #22272b) 12%, transparent)
-    );
-}
-/* The header's last line sits right on the divider/body below it. */
-met-project-header > :last-child {
-  margin-block-end: 0;
+  border-block-end: 1px solid var(--met-project-divider-color, var(--met-project-header-border));
 }
 
-/* ---- body ---- */
-met-project-body[hyphens="auto"] {
+/* ---- title-size: fluid, container-relative steps ---- */
+met-project-header[title-size] > :is(h1, h2, h3, h4, h5, h6) {
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+met-project-header[title-size="sm"] > :is(h1, h2, h3, h4, h5, h6) {
+  font-size: clamp(1.125rem, 1rem + 0.8cqi, 1.35rem);
+}
+met-project-header[title-size="md"] > :is(h1, h2, h3, h4, h5, h6) {
+  font-size: clamp(1.25rem, 1rem + 1.6cqi, 1.75rem);
+}
+met-project-header[title-size="lg"] > :is(h1, h2, h3, h4, h5, h6) {
+  font-size: clamp(1.4rem, 1rem + 2.6cqi, 2.25rem);
+}
+met-project-header[title-size="xl"] > :is(h1, h2, h3, h4, h5, h6) {
+  font-size: clamp(1.6rem, 1rem + 3.8cqi, 3rem);
+  line-height: 1.12;
+}
+
+/* ---- meta-style ---- */
+met-project-header:is([meta-style="muted"], [meta-style="chips"]) > :not(:is(h1, h2, h3, h4, h5, h6), [data-met-header-eyebrow]) {
+  color: var(--met-project-header-muted);
+  font-size: 0.94em;
+  line-height: 1.5;
+}
+met-project-header:is([meta-style="muted"], [meta-style="chips"]) :is(p, li) {
+  margin-block: 0 0.45em;
+}
+met-project-header:is([meta-style="muted"], [meta-style="chips"]) strong {
+  color: var(--met-color-text, #22272b);
+  font-weight: 600;
+}
+/* Links in the meta lines become people/organization chips. */
+met-project-header[meta-style="chips"] > :not(:is(h1, h2, h3, h4, h5, h6)) a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 1.75em;
+  margin-block: 0.15em;
+  padding: 0.1em 0.7em;
+  border: 1px solid color-mix(in srgb, var(--met-project-header-accent) 28%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--met-project-header-accent) 7%, var(--met-project-header-surface));
+  line-height: 1.35;
+  text-decoration: none;
+  transition: background-color var(--met-duration-instant, 100ms) ease;
+}
+met-project-header[meta-style="chips"] > :not(:is(h1, h2, h3, h4, h5, h6)) a:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--met-project-header-accent) 15%, var(--met-project-header-surface));
+}
+@media (pointer: coarse) {
+  met-project-header[meta-style="chips"] > :not(:is(h1, h2, h3, h4, h5, h6)) a {
+    min-block-size: 2.25em;
+  }
+}
+
+/* ---- variants ---- */
+met-project-header:is([variant="banner"], [variant="card"], [variant="hero"]) {
+  padding: var(--met-project-header-pad);
+  border-radius: var(--met-project-header-radius);
+}
+met-project-header:is([variant="banner"], [variant="card"], [variant="hero"], [variant="accent"])
+  > :is(h1, h2, h3, h4, h5, h6) {
+  margin-block-start: 0;
+}
+/* banner: a softly tinted band with an accent top rule. */
+met-project-header[variant="banner"] {
+  border-block-start: 3px solid var(--met-project-header-accent);
+  background: color-mix(in srgb, var(--met-project-header-accent) 6%, var(--met-project-header-surface));
+}
+/* card: a bordered, gently raised surface. */
+met-project-header[variant="card"] {
+  border: 1px solid var(--met-project-header-border);
+  background: var(--met-project-header-surface);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.05), 0 4px 14px -6px rgb(15 23 42 / 0.12);
+}
+/* accent: a vertical accent bar beside the title block. */
+met-project-header[variant="accent"] {
+  padding-block: 0.15em;
+  padding-inline-start: clamp(0.85rem, 0.6rem + 1cqi, 1.25rem);
+  border-inline-start: 4px solid var(--met-project-header-accent);
+}
+/* hero: a centered, generous title over a soft radial glow. */
+met-project-header[variant="hero"] {
+  padding-block: clamp(1.5rem, 1rem + 4cqi, 3.5rem);
+  background:
+    radial-gradient(
+      120% 90% at 50% 0%,
+      color-mix(in srgb, var(--met-project-header-accent) 12%, transparent),
+      transparent 70%
+    ),
+    var(--met-project-header-surface);
+  text-align: center;
+}
+met-project-header[variant="hero"]:not([title-size]) > :is(h1, h2, h3, h4, h5, h6) {
+  font-size: clamp(1.5rem, 1rem + 3.4cqi, 2.6rem);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+/* minimal: compact title, quiet meta - for dense overview pages. */
+met-project-header[variant="minimal"] > :is(h1, h2, h3, h4, h5, h6) {
+  margin-block-end: 0.3em;
+  font-size: 1.2em;
+}
+met-project-header[variant="minimal"] > :not(:is(h1, h2, h3, h4, h5, h6), [data-met-header-eyebrow]) {
+  color: var(--met-project-header-muted);
+  font-size: 0.9em;
+}
+met-project-header[variant="minimal"] :is(p, li) {
+  margin-block: 0 0.25em;
+}
+/* split: title on the left, meta in a column on the right once the header
+   is wide enough (container query - a narrow column or a phone stacks). */
+@container met-project-header (min-width: 48rem) {
+  met-project-header[variant="split"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(14rem, 1fr);
+    column-gap: clamp(1.5rem, 4cqi, 3rem);
+    align-items: start;
+  }
+  met-project-header[variant="split"] > * {
+    grid-column: 2;
+  }
+  met-project-header[variant="split"] > :is(h1, h2, h3, h4, h5, h6),
+  met-project-header[variant="split"] > [data-met-header-eyebrow] {
+    grid-column: 1;
+  }
+  met-project-header[variant="split"] > :is(h1, h2, h3, h4, h5, h6) {
+    grid-row: 2 / span 8;
+    margin-block-start: 0;
+  }
+  met-project-header[variant="split"]:not(:has(> [data-met-header-eyebrow])) > :is(h1, h2, h3, h4, h5, h6) {
+    grid-row: 1 / span 8;
+  }
+  met-project-header[variant="split"] > :not(:is(h1, h2, h3, h4, h5, h6), [data-met-header-eyebrow]) {
+    padding-inline-start: clamp(1rem, 2.5cqi, 1.75rem);
+    border-inline-start: 1px solid var(--met-project-header-border);
+  }
+}
+@media (forced-colors: active) {
+  met-project-header:is([variant="banner"], [variant="card"], [variant="hero"]) {
+    border: 1px solid CanvasText;
+  }
+  met-project-header[meta-style="chips"] a {
+    border-color: LinkText;
+  }
+}
+
+/* ============================================================
+   <met-project-section> / <met-project-body> / <met-project-references>
+   One element, three tags: a section's `kind` sets its typography and
+   surface; the two preset tags behave as kind="prose" / "references"
+   unless a `kind` says otherwise.
+   ============================================================ */
+:is(met-project-section, met-project-body, met-project-references) {
+  --met-project-section-gap-resolved: 1.5em;
+  margin-block: var(--met-project-section-gap, var(--met-project-section-gap-resolved));
+}
+:is(met-project-section, met-project-body, met-project-references):first-child {
+  margin-block-start: 0;
+}
+:is(met-project-section, met-project-body, met-project-references):last-child {
+  margin-block-end: 0;
+}
+:is(met-project-section, met-project-body, met-project-references)[spacing="none"] {
+  --met-project-section-gap-resolved: 0;
+}
+:is(met-project-section, met-project-body, met-project-references)[spacing="sm"] {
+  --met-project-section-gap-resolved: 0.75em;
+}
+:is(met-project-section, met-project-body, met-project-references)[spacing="lg"] {
+  --met-project-section-gap-resolved: 2.5em;
+}
+:where(met-project-section, met-project-body, met-project-references)
+  > [data-met-section-heading] {
+  margin-block: 0 0.6em;
+  text-wrap: balance;
+}
+
+/* ---- hyphens ---- */
+:is(met-project-section, met-project-body, met-project-references)[hyphens="auto"] {
   -webkit-hyphens: auto;
   hyphens: auto;
 }
-met-project-body[hyphens="manual"] {
+:is(met-project-section, met-project-body, met-project-references)[hyphens="manual"] {
   -webkit-hyphens: manual;
   hyphens: manual;
 }
-met-project-body[hyphens="none"] {
+:is(met-project-section, met-project-body, met-project-references)[hyphens="none"] {
   -webkit-hyphens: none;
   hyphens: none;
 }
@@ -967,18 +1187,66 @@ met-project-body[hyphens="none"] {
    capped at a comfortable line length and centered; figures, tables and
    other wide content keep the full width. `min(100%, ...)` never forces
    it wider than a narrow column. */
-met-project-body[measure="reading"]
+:is(met-project-section, met-project-body, met-project-references)[measure="reading"]
   :is(p, ul, ol, dl, h1, h2, h3, h4, h5, h6, blockquote) {
   max-inline-size: min(100%, var(--met-project-body-measure, 72ch));
   margin-inline: auto;
 }
 /* ...but only the outermost prose blocks: a paragraph inside a list item,
    table cell or quote follows its own container, not the measure. */
-met-project-body[measure="reading"]
+:is(met-project-section, met-project-body, met-project-references)[measure="reading"]
   :is(li, td, th, blockquote)
   :is(p, ul, ol, dl, h1, h2, h3, h4, h5, h6, blockquote) {
   max-inline-size: none;
   margin-inline: 0;
+}
+
+/* ---- surfaces (explicit `surface`, or the kind's own default) ---- */
+:is(
+    :is(met-project-section, met-project-body, met-project-references):is([surface="subtle"], [surface="card"]),
+    :is(met-project-section, met-project-body)[kind="summary"]:not([surface])
+  ) {
+  padding: clamp(0.9rem, 0.7rem + 1.2cqi, 1.5rem);
+  border-radius: var(--met-radius-lg, 12px);
+  background: var(
+    --met-project-section-surface,
+    color-mix(in srgb, var(--met-color-accent, #2563eb) 5%, var(--met-color-surface-elevated, #ffffff))
+  );
+}
+:is(
+    :is(met-project-section, met-project-body, met-project-references)[surface="card"],
+    :is(met-project-section, met-project-body)[kind="summary"]:not([surface])
+  ) {
+  border: 1px solid color-mix(in srgb, var(--met-color-text, #22272b) 12%, transparent);
+  background: var(--met-project-section-surface, var(--met-color-surface-elevated, #ffffff));
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+}
+:is(met-project-section, met-project-body)[kind="summary"]:not([surface]) {
+  border-inline-start: 4px solid var(--met-project-section-accent, var(--met-color-accent, #2563eb));
+}
+:is(
+    :is(met-project-section, met-project-body, met-project-references)[surface="rule"],
+    :is(met-project-section, met-project-body, met-project-references)[kind="appendix"]:not([surface])
+  ) {
+  padding-block-start: 1em;
+  border-block-start: 1px solid color-mix(in srgb, var(--met-color-text, #22272b) 14%, transparent);
+}
+:is(met-project-section, met-project-body, met-project-references)[kind="aside"]:not([surface]) {
+  padding-inline-start: 1em;
+  border-inline-start: 3px solid var(--met-project-section-accent, var(--met-color-accent, #2563eb));
+  color: var(--met-color-text-muted, #454c53);
+}
+:is(met-project-section, met-project-body, met-project-references):is([kind="notes"], [kind="appendix"]) {
+  font-size: 0.92em;
+}
+:is(met-project-section, met-project-body, met-project-references)[kind="notes"] {
+  color: var(--met-color-text-muted, #454c53);
+}
+:is(met-project-section, met-project-body, met-project-references):is([kind="notes"], [kind="appendix"])[size="md"] {
+  font-size: 1em;
+}
+:is(met-project-section, met-project-body, met-project-references)[size="sm"] {
+  font-size: 0.92em;
 }
 
 /* ---- references - one look for a plain DokuWiki list AND a
@@ -988,7 +1256,7 @@ met-project-body[measure="reading"]
    the bibliography's and each reference's shadow content exactly as they
    reach a plain <ul>; the list indent is matched explicitly (the
    bibliography exposes its list as ::part(list)). ---- */
-met-project-references {
+:is(met-project-references:not([kind]), :is(met-project-section, met-project-body, met-project-references)[kind="references"]) {
   --met-project-references-indent: 1.5em;
   /* The site's own list rhythm where it defines one (SPP2115:
      `--list-item-gap`, `--list-line-height`, which its `.dokuwiki .page li`
@@ -1016,33 +1284,103 @@ met-project-references {
      screen. */
   overflow-wrap: anywhere;
 }
-met-project-references[size="md"] {
+:is(met-project-references:not([kind]), [kind="references"]):is(met-project-section, met-project-body, met-project-references)[size="md"] {
   font-size: 1em;
 }
-met-project-references[density="comfortable"] {
+:is(met-project-references:not([kind]), [kind="references"]):is(met-project-section, met-project-body, met-project-references)[density="comfortable"] {
   --met-project-references-gap: 0.75em;
 }
-met-project-references :is(ul, ol) {
+:is(met-project-references:not([kind]), [kind="references"]):is(met-project-section, met-project-body, met-project-references) :is(ul, ol) {
   margin-inline-start: 0;
   padding-inline-start: var(--met-project-references-indent);
 }
 /* The gap sits BETWEEN entries only (a bibliography's flex gap does the
-   same), so the list's first and last lines line up with it too. */
-met-project-references :is(ul, ol) > li {
+   same), so the list's first and last lines line up with it too. The
+   `.dokuwiki .page` repeat matches the specificity of the site's own
+   `.dokuwiki .page li + li` rule, so an explicit `density` wins without
+   `!important`; outside DokuWiki the plain rule applies. */
+:is(met-project-references:not([kind]), [kind="references"]):is(met-project-section, met-project-body, met-project-references) :is(ul, ol) > li {
   margin-block: 0;
   line-height: var(--met-project-references-leading);
 }
-met-project-references :is(ul, ol) > li + li {
+:is(met-project-references:not([kind]), [kind="references"]):is(met-project-section, met-project-body, met-project-references) :is(ul, ol) > li + li,
+.dokuwiki .page :is(met-project-references:not([kind]), [kind="references"]):is(met-project-section, met-project-body, met-project-references)[density] :is(ul, ol) > li + li {
   margin-block-start: var(--met-project-references-gap);
 }
-/* An explicit `density` must beat a site's own list rules (SPP2115:
-   `.dokuwiki .page li + li`, two classes): the repeated attribute test
-   lifts this to (0,2,4) without `!important`. */
-met-project-references[density="comfortable"]:is([density]) :is(ul, ol) > li + li {
-  margin-block-start: var(--met-project-references-gap);
-}
-met-project-references a {
+:is(met-project-references:not([kind]), [kind="references"]):is(met-project-section, met-project-body, met-project-references) a {
   overflow-wrap: anywhere;
+}
+/* numbered: hanging [1], [2], ... markers on a plain list. */
+:is(met-project-references:not([kind]), [kind="references"]):is(met-project-section, met-project-body, met-project-references)[numbered]:not([numbered="false"]) :is(ul, ol) {
+  --met-project-references-indent: 2.4em;
+  counter-reset: met-ref;
+  list-style: none;
+}
+:is(met-project-references:not([kind]), [kind="references"]):is(met-project-section, met-project-body, met-project-references)[numbered]:not([numbered="false"]) :is(ul, ol) > li {
+  position: relative;
+  counter-increment: met-ref;
+}
+:is(met-project-references:not([kind]), [kind="references"]):is(met-project-section, met-project-body, met-project-references)[numbered]:not([numbered="false"]) :is(ul, ol) > li::before {
+  content: "[" counter(met-ref) "]";
+  position: absolute;
+  inset-inline-end: calc(100% + 0.5em);
+  color: var(--met-color-text-muted, #454c53);
+  font-variant-numeric: tabular-nums;
+}
+/* Long reference lists skip rendering work while off-screen (the browser
+   keeps their remembered size, so the scrollbar never jumps); find-in-page,
+   links into them and assistive technology all still reach them. */
+:is(met-project-references:not([kind]), :is(met-project-section, met-project-body, met-project-references):is([kind="references"], [kind="appendix"])):not(:has(:target)) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 40em;
+}
+
+/* ---- collapsible (ProjectSection.element.ts adds the toggle) ---- */
+:where(met-project-section, met-project-body, met-project-references) [data-met-section-toggle] {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  cursor: pointer;
+  border-radius: var(--met-radius-sm, 4px);
+}
+:where(met-project-section, met-project-body, met-project-references) [data-met-section-toggle]::after {
+  content: "";
+  inline-size: 0.5em;
+  block-size: 0.5em;
+  border-block-end: 2px solid currentColor;
+  border-inline-end: 2px solid currentColor;
+  opacity: 0.6;
+  transform: translateY(-0.15em) rotate(45deg);
+  transition: transform var(--met-duration-instant, 100ms) var(--met-easing-standard, ease);
+}
+:where(met-project-section, met-project-body, met-project-references)[data-collapsed] [data-met-section-toggle]::after {
+  transform: translateY(0.05em) rotate(-45deg);
+}
+:where(met-project-section, met-project-body, met-project-references) [data-met-section-toggle]:focus-visible {
+  outline: 2px solid var(--met-color-accent, #2563eb);
+  outline-offset: 3px;
+}
+:where(met-project-section, met-project-body, met-project-references)[data-collapsed] > [data-met-section-heading] {
+  margin-block-end: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(met-project-section, met-project-body, met-project-references) [data-met-section-toggle]::after {
+    transition: none;
+  }
+}
+@media print {
+  /* Printed and saved-as-PDF pages show every section in full. */
+  :where(met-project-section, met-project-body, met-project-references) [data-met-section-hidden] {
+    display: revert !important;
+    content-visibility: visible !important;
+  }
+  :where(met-project-section, met-project-body, met-project-references) [data-met-section-toggle]::after {
+    display: none;
+  }
+  :is(met-project-references, [kind="references"], [kind="appendix"]) {
+    content-visibility: visible;
+  }
 }
 
 /* ---- narrow project typography: in a phone-width project, long
@@ -1057,7 +1395,7 @@ met-project :is(h1, h2, h3, h4, h5, h6) {
   met-project :is(h1, h2, h3, h4, h5, h6) {
     text-wrap: balance;
   }
-  met-project met-project-header :is(h1, h2) {
+  met-project met-project-header:not([title-size]) :is(h1, h2) {
     font-size: clamp(1.25rem, 1rem + 2.4cqi, 1.6rem);
     line-height: 1.25;
   }
