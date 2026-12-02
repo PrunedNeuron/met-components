@@ -1,67 +1,46 @@
-# Serves a complete local DokuWiki site mirror through Apache/PHP, with
-# this checkout's metcomponents plugin overlaid read-only.
-#
-# - The exact PHP build CI tests with: php:8.4.28 (CI's `php` job runs in
-#   php:8.4.28-cli and fails if this tag disagrees - bump both together).
-# - Full Apache and .htaccess support (unlike `php -S`).
-# - www-data takes the host UID/GID, so files written into the mirror stay
-#   owned by you.
-# - DokuWiki's runtime data/ directories are created if the mirror lacks
-#   them.
-# - The plugin overlay is a more specific nested mount than /var/www/html:
-#   it hides the mirror's own plugin copy inside the container without
-#   modifying, deleting or synchronizing that host copy. No rsync needed.
-# - Bootstrap3's DOKU_INC is patched in the mirror on boot.
-#
-# Usage (from this docker/ directory; `pnpm docker:up` from the root):
-#
-#   SITE_PATH=../../spp2115/site HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up
-#   SITE_PATH=../../realpep/site HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up
-#
-# Variables (all optional):
-#
-#   SITE_PATH         DokuWiki "Mort" mirror, relative to docker/  ../../spp2115/site
-#   HOST_UID/GID      owner of files written into the mirror      1000/1000
-#   PORT              published HTTP port                         8080
-#   PHP_MEMORY_LIMIT  PHP memory_limit                            256M
-#   PHP_UPLOAD_LIMIT  upload_max_filesize and post_max_size       64M
-#   DEBUG_MODE        trace the boot script                       false
-#
-# Then open http://localhost:8080 (or your PORT).
-
+# Both local DokuWiki mirrors, with this checkout's plugin overlaid read-only.
+# Open http://localhost:8080/spp2115/ and http://localhost:8080/realpep/.
+# HOST_UID=$(id -u) HOST_GID=$(id -g) pnpm site
+# Paths are relative to docker/. Missing mirrors fail instead of being created.
 services:
   dokuwiki:
+    # Keep this exact PHP build aligned with CI's php job.
     image: php:8.4.28-apache
     init: true
     restart: unless-stopped
-
     ports:
       - name: http
         target: 80
         published: "${PORT:-8080}"
-
     environment:
       HOST_UID: ${HOST_UID:-1000}
       HOST_GID: ${HOST_GID:-1000}
       DEBUG_MODE: ${DEBUG_MODE:-false}
-
+      SPP2115_REMOTE_MEDIA_URL: ${SPP2115_REMOTE_MEDIA_URL:-https://www2.meteo.uni-bonn.de/spp2115}
+      REALPEP_REMOTE_MEDIA_URL: ${REALPEP_REMOTE_MEDIA_URL:-https://www2.meteo.uni-bonn.de/realpep}
     volumes:
-      # The complete DokuWiki mirror. Never created implicitly: a mistyped
-      # SITE_PATH fails `up` instead of serving an empty root-owned folder.
       - type: bind
-        source: ${SITE_PATH:-../../spp2115/site}
-        target: /var/www/html
+        source: ${SPP2115_SITE_PATH:-../../spp2115/site}
+        target: /var/www/html/spp2115
         bind:
           create_host_path: false
-
-      # This checkout's plugin, over the mirror's own copy.
+      - type: bind
+        source: ${REALPEP_SITE_PATH:-../../realpep/site}
+        target: /var/www/html/realpep
+        bind:
+          create_host_path: false
       - type: bind
         source: ../dokuwiki-plugin/metcomponents
-        target: /var/www/html/lib/plugins/metcomponents
+        target: /var/www/html/spp2115/lib/plugins/metcomponents
         read_only: true
         bind:
           create_host_path: false
-
+      - type: bind
+        source: ../dokuwiki-plugin/metcomponents
+        target: /var/www/html/realpep/lib/plugins/metcomponents
+        read_only: true
+        bind:
+          create_host_path: false
     configs:
       - source: apache-dokuwiki
         target: /etc/apache2/conf-enabled/dokuwiki.conf
@@ -69,21 +48,20 @@ services:
         target: /etc/apache2/mods-enabled/rewrite.load
       - source: php-limits
         target: /usr/local/etc/php/conf.d/zz-dokuwiki.ini
-
     healthcheck:
-      test: [CMD, curl, -fsS, -o, /dev/null, http://localhost/]
+      test:
+        - CMD-SHELL
+        - curl -fsS -o /dev/null http://localhost/spp2115/ && curl -fsS -o /dev/null http://localhost/realpep/
       interval: 30s
-      timeout: 5s
+      timeout: 10s
       retries: 3
       start_period: 30s
       start_interval: 2s
-
     logging:
       driver: json-file
       options:
         max-size: 10m
         max-file: "3"
-
     command:
       - bash
       - -euc
@@ -91,36 +69,35 @@ services:
         if [[ $$DEBUG_MODE == true ]]; then
           set -x
         fi
-
+        for upstream in "$$SPP2115_REMOTE_MEDIA_URL" "$$REALPEP_REMOTE_MEDIA_URL"; do
+          if [[ ! $$upstream =~ ^https://[a-zA-Z0-9.-]+(:[0-9]+)?(/[a-zA-Z0-9._~-]+)*$$ ]]; then
+            echo "[ERROR] Media upstreams must be HTTPS wiki base URLs without a trailing slash." >&2
+            exit 1
+          fi
+        done
+        a2enmod proxy proxy_http ssl
         echo "[INFO] Aligning www-data to host UID/GID ($$HOST_UID:$$HOST_GID)..."
         groupmod -o -g "$$HOST_GID" www-data 2>/dev/null || true
         usermod -o -u "$$HOST_UID" -g "$$HOST_GID" www-data 2>/dev/null || true
-
-        echo "[INFO] Ensuring DokuWiki runtime directories exist..."
-        install -d -o www-data -g www-data -m 0775 \
-          /var/www/html/data \
-          /var/www/html/data/{attic,cache,index,log,locks,media,media_attic,media_meta,meta,pages,tmp}
-
-        if [[ -d /var/www/html/lib/tpl/bootstrap3 ]]; then
-          echo "[INFO] Patching Bootstrap3 template paths..."
-          echo '<?php define("DOKU_INC", "/var/www/html/");' \
-            > /var/www/html/lib/tpl/bootstrap3/doku_inc.php
-        fi
-
-        echo "[INFO] Launching Apache..."
+        for site in spp2115 realpep; do
+          site_root=/var/www/html/$$site
+          echo "[INFO] Preparing $$site..."
+          install -d -o www-data -g www-data -m 0775 \
+            "$$site_root/data" \
+            "$$site_root"/data/{attic,cache,index,log,locks,media,media_attic,media_meta,meta,pages,tmp}
+          if [[ -d $$site_root/lib/tpl/bootstrap3 ]]; then
+            printf '<?php define("DOKU_INC", "%s/");\n' "$$site_root" \
+              > "$$site_root/lib/tpl/bootstrap3/doku_inc.php"
+          fi
+        done
+        echo "[INFO] Launching Apache for /spp2115/ and /realpep/..."
         exec apache2-foreground
-
-# Mounted read-only into the container; edits apply on the next `up`.
 configs:
   apache-dokuwiki:
     file: ./apache-dokuwiki.conf
-
-  # What `a2enmod rewrite` would link into mods-enabled/.
   apache-rewrite:
     content: |
       LoadModule rewrite_module /usr/lib/apache2/modules/mod_rewrite.so
-
-  # Interpolated from the variables above when the stack starts.
   php-limits:
     content: |
       memory_limit = ${PHP_MEMORY_LIMIT:-256M}

@@ -59,32 +59,41 @@ Release; University production deployment remains separate and manual. See
 
 ## Local DokuWiki integration
 
-Docker can host any complete local DokuWiki site supplied through `SITE_PATH`.
-For sibling checkouts:
+Docker serves both complete local DokuWiki mirrors at once:
+
+- SPP2115: <http://localhost:8080/spp2115/>
+- RealPEP: <http://localhost:8080/realpep/>
+
+The default sibling-checkout layout is:
 
 ```text
 meteo/
 ├── met-components/
-├── spp2115/
-└── realpep/
+├── spp2115/site/
+└── realpep/site/
 ```
 
-Inspect either mirror path without starting containers, from the repository root:
+Build the plugin and start both sites from the repository root:
 
 ```bash
-SITE_PATH=../../spp2115/site HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose -f docker/compose.yaml config
-SITE_PATH=../../realpep/site HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose -f docker/compose.yaml config
+HOST_UID=$(id -u) HOST_GID=$(id -g) pnpm site
 ```
 
-Compose resolves these relative paths from `docker/`, where the Compose file lives.
-SPP2115 is only the configurable default; any external complete DokuWiki checkout
-can be supplied. The local host is available at `http://localhost:8080`.
-The site is mounted read/write, and startup patches Bootstrap3 paths when that
-template is present. For `docker compose up`, override `SITE_PATH` with a disposable
-integration copy. Never start this writable harness against an authoritative private
-production mirror. Configuration and authentication files must not enter test logs.
-Build with `pnpm run build`; the complete plugin is `dokuwiki-plugin/metcomponents/`.
-Production deployment is a separate manual operation.
+Both sites use this checkout's read-only plugin overlay. CSS and JavaScript
+are served locally; media fetches go to each site's matching production wiki.
+The root URL redirects to `/spp2115/`. Change `PORT` to use another local port.
+
+Override `SPP2115_SITE_PATH` and `REALPEP_SITE_PATH` for different mirror
+locations. Relative paths resolve from `docker/`; both directories must exist.
+The old single-site `SITE_PATH` selector is replaced by these two settings.
+Inspect the mounts with `docker compose -f docker/compose.yaml config`.
+
+The sites are mounted read/write, and startup patches Bootstrap3 paths when that
+template is present. Use disposable integration copies rather than authoritative
+private production mirrors. Configuration and authentication files must not enter
+test logs. See the [developer guide](docs/DEVELOPER_GUIDE.md#8-local-dokuwiki-integration-testing)
+for media overrides and startup details. Production deployment is a separate manual
+operation.
 
 ## Plugin metadata
 
