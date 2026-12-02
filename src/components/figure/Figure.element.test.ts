@@ -1,5 +1,6 @@
 import { waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act } from "react";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import "../cite/Cite.element";
 import "../xref/Xref.element";
 import "./Figure.element";
@@ -26,9 +27,14 @@ describe("<met-figure> custom element (real attribute path)", () => {
   });
 
   it("handles absent, populated and removed src without exposing a nonfunctional lightbox", async () => {
+    const error = vi.spyOn(console, "error");
+    onTestFinished(() => error.mockRestore());
     const el = document.createElement("met-figure");
-    el.setAttribute("title", "Figure without a source");
-    document.body.appendChild(el);
+    await act(async () => {
+      el.setAttribute("title", "Figure without a source");
+
+      document.body.appendChild(el);
+    });
 
     try {
       // Real HTML can omit src even though FigureProps requires a string.
@@ -41,14 +47,18 @@ describe("<met-figure> custom element (real attribute path)", () => {
         ).toBeNull();
       });
 
-      el.setAttribute("src", "sample.png");
+      await act(async () => {
+        el.setAttribute("src", "sample.png");
+      });
       await waitFor(() => {
         expect(
           el.shadowRoot?.querySelector("button.met-figure__media"),
         ).toBeInTheDocument();
       });
 
-      el.removeAttribute("src");
+      await act(async () => {
+        el.removeAttribute("src");
+      });
       await waitFor(() => {
         expect(
           el.shadowRoot?.querySelector(".met-figure__error"),
@@ -57,32 +67,49 @@ describe("<met-figure> custom element (real attribute path)", () => {
           el.shadowRoot?.querySelector("button.met-figure__media"),
         ).toBeNull();
       });
+      // Source removal must never commit an empty img URL while effects catch up.
+      expect(error).not.toHaveBeenCalled();
     } finally {
-      el.remove();
+      await act(async () => {
+        el.remove();
+      });
     }
   });
 
   it("applies caption-align (kebab-case) when set as a real HTML attribute", async () => {
     const el = document.createElement("met-figure");
-    el.setAttribute("src", "img.png");
-    el.setAttribute("caption", "x");
-    el.setAttribute("caption-align", "center");
-    document.body.appendChild(el);
+    await act(async () => {
+      el.setAttribute("src", "img.png");
+
+      el.setAttribute("caption", "x");
+
+      el.setAttribute("caption-align", "center");
+
+      document.body.appendChild(el);
+    });
 
     await waitFor(() => {
       const captionEl = el.shadowRoot?.querySelector(".met-figure__caption");
       expect(captionEl).toHaveClass("met-figure__caption--center");
     });
 
-    document.body.removeChild(el);
+    await act(async () => {
+      document.body.removeChild(el);
+    });
   });
 
   it("does NOT apply alignment when the camelCase form is used - documents the actual, easy-to-hit failure mode", async () => {
     const el = document.createElement("met-figure");
-    el.setAttribute("src", "img.png");
-    el.setAttribute("caption", "x");
-    el.setAttribute("captionAlign", "center"); // wrong on purpose
-    document.body.appendChild(el);
+    await act(async () => {
+      el.setAttribute("src", "img.png");
+
+      el.setAttribute("caption", "x");
+
+      el.setAttribute("captionAlign", "center");
+    }); // wrong on purpose
+    await act(async () => {
+      document.body.appendChild(el);
+    });
 
     await waitFor(() => {
       const captionEl = el.shadowRoot?.querySelector(".met-figure__caption");
@@ -94,40 +121,57 @@ describe("<met-figure> custom element (real attribute path)", () => {
       "met-figure__caption--center",
     );
 
-    document.body.removeChild(el);
+    await act(async () => {
+      document.body.removeChild(el);
+    });
   });
 
   it("applies caption-text-wrap (kebab-case) when set as a real HTML attribute", async () => {
     const el = document.createElement("met-figure");
-    el.setAttribute("src", "img.png");
-    el.setAttribute("caption", "x");
-    el.setAttribute("caption-text-wrap", "balance");
-    document.body.appendChild(el);
+    await act(async () => {
+      el.setAttribute("src", "img.png");
+
+      el.setAttribute("caption", "x");
+
+      el.setAttribute("caption-text-wrap", "balance");
+
+      document.body.appendChild(el);
+    });
 
     await waitFor(() => {
       const captionEl = el.shadowRoot?.querySelector(".met-figure__caption");
       expect(captionEl).toHaveClass("met-figure__caption--wrap-balance");
     });
 
-    document.body.removeChild(el);
+    await act(async () => {
+      document.body.removeChild(el);
+    });
   });
 
   it("applies full-src (kebab-case) as the lightbox image, distinct from the thumbnail src", async () => {
     const el = document.createElement("met-figure");
-    el.setAttribute("src", "thumb.jpg");
-    el.setAttribute("full-src", "full-res.jpg");
-    el.setAttribute("caption", "x");
-    el.setAttribute("click-action", "lightbox");
-    document.body.appendChild(el);
+    await act(async () => {
+      el.setAttribute("src", "thumb.jpg");
+
+      el.setAttribute("full-src", "full-res.jpg");
+
+      el.setAttribute("caption", "x");
+
+      el.setAttribute("click-action", "lightbox");
+
+      document.body.appendChild(el);
+    });
 
     await waitFor(() => {
       expect(
         el.shadowRoot?.querySelector(".met-figure__media"),
       ).toBeInTheDocument();
     });
-    (
-      el.shadowRoot?.querySelector(".met-figure__media") as HTMLElement
-    )?.click();
+    await act(async () => {
+      (
+        el.shadowRoot?.querySelector(".met-figure__media") as HTMLElement
+      )?.click();
+    });
 
     // The lightbox renders as a native <dialog> directly inside the
     // custom element's own shadow root (Phase 7 - see shared/Lightbox.tsx;
@@ -139,17 +183,24 @@ describe("<met-figure> custom element (real attribute path)", () => {
       ).toHaveAttribute("src", "full-res.jpg");
     });
 
-    document.body.removeChild(el);
+    await act(async () => {
+      document.body.removeChild(el);
+    });
   });
 
   it('a real <met-figure variant="modern"> with no shadow attribute has element.shadow undefined, no shadow attribute, and writes no --met-figure-shadow-override - the custom-element adapter installs a `shadow` accessor for every contract prop regardless of whether it\'s set, so this checks the resolved value/attribute/CSS-var, not own-property presence', async () => {
     const el = document.createElement("met-figure") as HTMLElement & {
       shadow?: string;
     };
-    el.setAttribute("src", "img.png");
-    el.setAttribute("caption", "x");
-    el.setAttribute("variant", "modern");
-    document.body.appendChild(el);
+    await act(async () => {
+      el.setAttribute("src", "img.png");
+
+      el.setAttribute("caption", "x");
+
+      el.setAttribute("variant", "modern");
+
+      document.body.appendChild(el);
+    });
 
     await waitFor(() => {
       expect(el.shadowRoot?.querySelector("figure")).toHaveClass(
@@ -164,19 +215,30 @@ describe("<met-figure> custom element (real attribute path)", () => {
       "",
     );
 
-    document.body.removeChild(el);
+    await act(async () => {
+      document.body.removeChild(el);
+    });
   });
 
   describe("body-caption (real DokuWiki/component content authored inside the figure, see dokuwiki-plugin/metcomponents/syntax/figure-caption.php)", () => {
     it("projects a real light-DOM `[slot=caption]` child via a native <slot>, not as a string", async () => {
+      const reference = document.createElement("met-reference");
+      reference.id = "ref-1";
       const el = document.createElement("met-figure");
-      el.setAttribute("src", "img.png");
+      await act(async () => {
+        el.setAttribute("src", "img.png");
+      });
       const body = document.createElement("span");
-      body.setAttribute("slot", "caption");
-      body.innerHTML =
-        'See <met-cite ref="ref-1" text="(Doe, 2020)"></met-cite> for details.';
-      el.appendChild(body);
-      document.body.appendChild(el);
+      await act(async () => {
+        body.setAttribute("slot", "caption");
+
+        body.innerHTML =
+          'See <met-cite ref="ref-1" text="(Doe, 2020)"></met-cite> for details.';
+
+        el.appendChild(body);
+
+        document.body.append(reference, el);
+      });
 
       await waitFor(() => {
         expect(
@@ -191,24 +253,40 @@ describe("<met-figure> custom element (real attribute path)", () => {
         el.shadowRoot?.querySelector('slot[name="caption"] met-cite'),
       ).toBeNull();
 
-      document.body.removeChild(el);
+      await act(async () => {
+        document.body.removeChild(el);
+        reference.remove();
+      });
     });
 
     it('variant="modern" keeps a live body-caption <met-cite> fully working (link + card class both present)', async () => {
       const reference = document.createElement("met-reference");
-      reference.id = "ref-modern-1";
-      reference.setAttribute("author-short", "Doe et al.");
-      reference.setAttribute("year", "2020");
-      document.body.appendChild(reference);
+      await act(async () => {
+        reference.id = "ref-modern-1";
+
+        reference.setAttribute("author-short", "Doe et al.");
+
+        reference.setAttribute("year", "2020");
+
+        document.body.appendChild(reference);
+      });
 
       const el = document.createElement("met-figure");
-      el.setAttribute("src", "img.png");
-      el.setAttribute("variant", "modern");
+      await act(async () => {
+        el.setAttribute("src", "img.png");
+
+        el.setAttribute("variant", "modern");
+      });
       const body = document.createElement("span");
-      body.setAttribute("slot", "caption");
-      body.innerHTML = 'See <met-cite ref="ref-modern-1"></met-cite>.';
-      el.appendChild(body);
-      document.body.appendChild(el);
+      await act(async () => {
+        body.setAttribute("slot", "caption");
+
+        body.innerHTML = 'See <met-cite ref="ref-modern-1"></met-cite>.';
+
+        el.appendChild(body);
+
+        document.body.appendChild(el);
+      });
 
       await waitFor(() => {
         expect(el.shadowRoot?.querySelector("figure")).toHaveClass(
@@ -225,19 +303,31 @@ describe("<met-figure> custom element (real attribute path)", () => {
         ),
       );
 
-      document.body.removeChild(el);
-      document.body.removeChild(reference);
+      await act(async () => {
+        document.body.removeChild(el);
+
+        document.body.removeChild(reference);
+      });
     });
 
     it("a live <met-cite>'s resolved label survives into the derived plain text (alt fallback), not just its light-DOM (empty) content", async () => {
+      const reference = document.createElement("met-reference");
+      reference.id = "ref-1";
       const el = document.createElement("met-figure");
-      el.setAttribute("src", "img.png");
+      await act(async () => {
+        el.setAttribute("src", "img.png");
+      });
       const body = document.createElement("span");
-      body.setAttribute("slot", "caption");
-      body.innerHTML =
-        'See <met-cite ref="ref-1" text="(Doe, 2020)"></met-cite> for details.';
-      el.appendChild(body);
-      document.body.appendChild(el);
+      await act(async () => {
+        body.setAttribute("slot", "caption");
+
+        body.innerHTML =
+          'See <met-cite ref="ref-1" text="(Doe, 2020)"></met-cite> for details.';
+
+        el.appendChild(body);
+
+        document.body.append(reference, el);
+      });
 
       await waitFor(() => {
         expect(el.shadowRoot?.querySelector("img")).toHaveAttribute(
@@ -246,23 +336,38 @@ describe("<met-figure> custom element (real attribute path)", () => {
         );
       });
 
-      document.body.removeChild(el);
+      await act(async () => {
+        document.body.removeChild(el);
+        reference.remove();
+      });
     });
 
     it("a live <met-xref>'s resolved label also survives into the derived plain text", async () => {
       const target = document.createElement("met-figure");
-      target.id = "fig-target";
-      target.setAttribute("src", "target.png");
-      target.setAttribute("title", "Figure 2");
-      document.body.appendChild(target);
+      await act(async () => {
+        target.id = "fig-target";
+
+        target.setAttribute("src", "target.png");
+
+        target.setAttribute("title", "Figure 2");
+
+        document.body.appendChild(target);
+      });
 
       const el = document.createElement("met-figure");
-      el.setAttribute("src", "img.png");
+      await act(async () => {
+        el.setAttribute("src", "img.png");
+      });
       const body = document.createElement("span");
-      body.setAttribute("slot", "caption");
-      body.innerHTML = 'Compare <met-xref target="fig-target"></met-xref>.';
-      el.appendChild(body);
-      document.body.appendChild(el);
+      await act(async () => {
+        body.setAttribute("slot", "caption");
+
+        body.innerHTML = 'Compare <met-xref target="fig-target"></met-xref>.';
+
+        el.appendChild(body);
+
+        document.body.appendChild(el);
+      });
 
       await waitFor(() => {
         expect(el.shadowRoot?.querySelector("img")).toHaveAttribute(
@@ -271,19 +376,30 @@ describe("<met-figure> custom element (real attribute path)", () => {
         );
       });
 
-      document.body.removeChild(el);
-      document.body.removeChild(target);
+      await act(async () => {
+        document.body.removeChild(el);
+
+        document.body.removeChild(target);
+      });
     });
 
     it("a body-caption wins over the caption attribute (precedence: body > caption > none)", async () => {
       const el = document.createElement("met-figure");
-      el.setAttribute("src", "img.png");
-      el.setAttribute("caption", "attribute caption - should be ignored");
+      await act(async () => {
+        el.setAttribute("src", "img.png");
+
+        el.setAttribute("caption", "attribute caption - should be ignored");
+      });
       const body = document.createElement("span");
-      body.setAttribute("slot", "caption");
-      body.textContent = "body caption wins";
-      el.appendChild(body);
-      document.body.appendChild(el);
+      await act(async () => {
+        body.setAttribute("slot", "caption");
+
+        body.textContent = "body caption wins";
+
+        el.appendChild(body);
+
+        document.body.appendChild(el);
+      });
 
       await waitFor(() => {
         expect(
@@ -295,17 +411,26 @@ describe("<met-figure> custom element (real attribute path)", () => {
         el.shadowRoot?.querySelector(".met-figure__caption")?.textContent ?? "";
       expect(captionText).not.toContain("attribute caption");
 
-      document.body.removeChild(el);
+      await act(async () => {
+        document.body.removeChild(el);
+      });
     });
 
     it("adds the has-caption modifier class for a body-caption exactly like an attribute caption", async () => {
       const el = document.createElement("met-figure");
-      el.setAttribute("src", "img.png");
+      await act(async () => {
+        el.setAttribute("src", "img.png");
+      });
       const body = document.createElement("span");
-      body.setAttribute("slot", "caption");
-      body.textContent = "a body caption";
-      el.appendChild(body);
-      document.body.appendChild(el);
+      await act(async () => {
+        body.setAttribute("slot", "caption");
+
+        body.textContent = "a body caption";
+
+        el.appendChild(body);
+
+        document.body.appendChild(el);
+      });
 
       await waitFor(() => {
         expect(el.shadowRoot?.querySelector(".met-figure")).toHaveClass(
@@ -313,13 +438,19 @@ describe("<met-figure> custom element (real attribute path)", () => {
         );
       });
 
-      document.body.removeChild(el);
+      await act(async () => {
+        document.body.removeChild(el);
+      });
     });
 
     it("with no caption attribute and no body-caption, renders no caption block at all", async () => {
       const el = document.createElement("met-figure");
-      el.setAttribute("src", "img.png");
-      document.body.appendChild(el);
+      el.setAttribute("alt", "Test image");
+      await act(async () => {
+        el.setAttribute("src", "img.png");
+
+        document.body.appendChild(el);
+      });
 
       await waitFor(() => {
         expect(
@@ -328,15 +459,21 @@ describe("<met-figure> custom element (real attribute path)", () => {
       });
       expect(el.shadowRoot?.querySelector(".met-figure__caption")).toBeNull();
 
-      document.body.removeChild(el);
+      await act(async () => {
+        document.body.removeChild(el);
+      });
     });
   });
 
   it("the legacy wiki-figure tag renders identically to met-figure - the actual point of keeping it registered", async () => {
     const el = document.createElement("wiki-figure");
-    el.setAttribute("src", "img.png");
-    el.setAttribute("caption", "x");
-    document.body.appendChild(el);
+    await act(async () => {
+      el.setAttribute("src", "img.png");
+
+      el.setAttribute("caption", "x");
+
+      document.body.appendChild(el);
+    });
 
     await waitFor(() => {
       expect(
@@ -344,6 +481,8 @@ describe("<met-figure> custom element (real attribute path)", () => {
       ).toHaveTextContent("x");
     });
 
-    document.body.removeChild(el);
+    await act(async () => {
+      document.body.removeChild(el);
+    });
   });
 });

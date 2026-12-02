@@ -1,4 +1,5 @@
 import { waitFor } from "@testing-library/react";
+import { act } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 // Mocked at the real custom-element level too (not just Math.test.tsx's
@@ -38,8 +39,11 @@ describe("<met-math> custom element (real attribute path)", () => {
 
   it("renders LaTeX via the real attribute path", async () => {
     const el = document.createElement("met-math");
-    el.setAttribute("tex", "x^2");
-    document.body.appendChild(el);
+    await act(async () => {
+      el.setAttribute("tex", "x^2");
+
+      document.body.appendChild(el);
+    });
 
     await waitFor(() => {
       expect(
@@ -47,13 +51,18 @@ describe("<met-math> custom element (real attribute path)", () => {
       ).toBeInTheDocument();
     });
 
-    document.body.removeChild(el);
+    await act(async () => {
+      document.body.removeChild(el);
+    });
   });
 
   it("the legacy wiki-math tag renders identically to met-math - the actual point of keeping it registered", async () => {
     const el = document.createElement("wiki-math");
-    el.setAttribute("tex", "x^2");
-    document.body.appendChild(el);
+    await act(async () => {
+      el.setAttribute("tex", "x^2");
+
+      document.body.appendChild(el);
+    });
 
     await waitFor(() => {
       expect(
@@ -61,6 +70,8 @@ describe("<met-math> custom element (real attribute path)", () => {
       ).toBeInTheDocument();
     });
 
-    document.body.removeChild(el);
+    await act(async () => {
+      document.body.removeChild(el);
+    });
   });
 });

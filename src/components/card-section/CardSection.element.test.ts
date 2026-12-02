@@ -1,9 +1,12 @@
 import { waitFor } from "@testing-library/react";
+import { act } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import "./CardSection.element";
 
-afterEach(() => {
-  document.body.replaceChildren();
+afterEach(async () => {
+  await act(async () => {
+    document.body.replaceChildren();
+  });
 });
 
 function mount(attrs: Record<string, string> = {}, html = ""): HTMLElement {
@@ -18,7 +21,9 @@ function mount(attrs: Record<string, string> = {}, html = ""): HTMLElement {
 
 describe("<met-card-section>", () => {
   it("projects authored flow content through the default slot, unmodified", async () => {
-    const section = mount({}, "<p>Prose.</p><ul><li>One</li><li>Two</li></ul>");
+    const section = await act(async () =>
+      mount({}, "<p>Prose.</p><ul><li>One</li><li>Two</li></ul>"),
+    );
     await waitFor(() =>
       expect(
         section.shadowRoot?.querySelector("slot:not([data-met-placeholder])"),
@@ -29,9 +34,11 @@ describe("<met-card-section>", () => {
   });
 
   it('variant="metadata" renders a real Shadow-DOM label, not just a CSS pseudo-element', async () => {
-    const section = mount(
-      { variant: "metadata", label: "Place" },
-      "University of Oklahoma, USA",
+    const section = await act(async () =>
+      mount(
+        { variant: "metadata", label: "Place" },
+        "University of Oklahoma, USA",
+      ),
     );
     await waitFor(() =>
       expect(
@@ -44,7 +51,7 @@ describe("<met-card-section>", () => {
   });
 
   it("does not render a label element at all for the default variant", async () => {
-    const section = mount({}, "Just prose.");
+    const section = await act(async () => mount({}, "Just prose."));
     await waitFor(() =>
       expect(
         section.shadowRoot?.querySelector("slot:not([data-met-placeholder])"),
@@ -54,13 +61,17 @@ describe("<met-card-section>", () => {
   });
 
   it("reacts to a label attribute change", async () => {
-    const section = mount({ variant: "metadata", label: "Place" }, "x");
+    const section = await act(async () =>
+      mount({ variant: "metadata", label: "Place" }, "x"),
+    );
     await waitFor(() =>
       expect(
         section.shadowRoot?.querySelector('[part="label"]')?.textContent,
       ).toBe("Place"),
     );
-    section.setAttribute("label", "Time Period");
+    await act(async () => {
+      section.setAttribute("label", "Time Period");
+    });
     await waitFor(() =>
       expect(
         section.shadowRoot?.querySelector('[part="label"]')?.textContent,
@@ -69,25 +80,30 @@ describe("<met-card-section>", () => {
   });
 
   it("removing the label attribute removes the rendered label entirely", async () => {
-    const section = mount({ variant: "metadata", label: "Place" }, "x");
+    const section = await act(async () =>
+      mount({ variant: "metadata", label: "Place" }, "x"),
+    );
     await waitFor(() =>
       expect(
         section.shadowRoot?.querySelector('[part="label"]'),
       ).not.toBeNull(),
     );
-    section.removeAttribute("label");
+    await act(async () => {
+      section.removeAttribute("label");
+    });
     await waitFor(() =>
       expect(section.shadowRoot?.querySelector('[part="label"]')).toBeNull(),
     );
   });
 
   it("never destroys or re-renders authored slotted content when the label changes", async () => {
-    const section = mount(
-      { variant: "metadata", label: "Place" },
-      "<em>authored</em>",
+    const section = await act(async () =>
+      mount({ variant: "metadata", label: "Place" }, "<em>authored</em>"),
     );
     const authoredNode = section.querySelector("em");
-    section.setAttribute("label", "Something else");
+    await act(async () => {
+      section.setAttribute("label", "Something else");
+    });
     await waitFor(() =>
       expect(
         section.shadowRoot?.querySelector('[part="label"]')?.textContent,

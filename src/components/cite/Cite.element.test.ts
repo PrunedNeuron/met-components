@@ -1,5 +1,6 @@
 import { fireEvent, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act } from "react";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import "../bibliography/Bibliography.element";
 import "../reference/Reference.element";
 import "./Cite.element";
@@ -9,11 +10,17 @@ const mounted: HTMLElement[] = [];
 function reference(): HTMLElement {
   const element = document.createElement("met-reference");
   element.id = "ref-kotsche-2026";
+
   element.setAttribute("author-short", "Kötsche et al.");
+
   element.setAttribute("year", "2026");
+
   element.setAttribute("publication-title", "Snow microphysical processes");
+
   element.setAttribute("container-title", "Atmospheric Chemistry and Physics");
+
   element.setAttribute("doi", "10.5194/acp-26-3277-2026");
+
   element.textContent = "Authoritative authored reference text.";
   document.body.append(element);
   mounted.push(element);
@@ -24,26 +31,33 @@ function citation(attrs: Record<string, string>): HTMLElement {
   const element = document.createElement("met-cite");
   for (const [name, value] of Object.entries(attrs))
     element.setAttribute(name, value);
+
   document.body.prepend(element);
   mounted.push(element);
   return element;
 }
 
-afterEach(() => {
-  for (const element of mounted) element.remove();
-  mounted.length = 0;
+afterEach(async () => {
+  await act(async () => {
+    for (const element of mounted) element.remove();
+    mounted.length = 0;
+  });
 });
 
 describe("<met-cite>", () => {
   it("generates parenthetical and narrative labels from normalized metadata", async () => {
-    reference();
-    const element = citation({ ref: "ref-kotsche-2026" });
+    await act(async () => reference());
+    const element = await act(async () =>
+      citation({ ref: "ref-kotsche-2026" }),
+    );
     await waitFor(() =>
       expect(element.shadowRoot?.querySelector("a")?.textContent).toBe(
         "(Kötsche et al., 2026)",
       ),
     );
-    element.setAttribute("mode", "narrative");
+    await act(async () => {
+      element.setAttribute("mode", "narrative");
+    });
     await waitFor(() =>
       expect(element.shadowRoot?.querySelector("a")?.textContent).toBe(
         "Kötsche et al. (2026)",
@@ -52,11 +66,13 @@ describe("<met-cite>", () => {
   });
 
   it("uses text as the exact display override", async () => {
-    reference();
-    const element = citation({
-      ref: "ref-kotsche-2026",
-      text: "Kötsche et al. (2026)",
-    });
+    await act(async () => reference());
+    const element = await act(async () =>
+      citation({
+        ref: "ref-kotsche-2026",
+        text: "Kötsche et al. (2026)",
+      }),
+    );
     await waitFor(() =>
       expect(element.shadowRoot?.querySelector("a")?.textContent).toBe(
         "Kötsche et al. (2026)",
@@ -66,7 +82,9 @@ describe("<met-cite>", () => {
 
   it("keeps a missing reference readable with a native fragment link", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    const element = citation({ ref: "missing", text: "(Missing, 2026)" });
+    const element = await act(async () =>
+      citation({ ref: "missing", text: "(Missing, 2026)" }),
+    );
     await waitFor(() => {
       const link = element.shadowRoot?.querySelector("a");
       expect(link).toHaveTextContent("(Missing, 2026)");
@@ -76,8 +94,10 @@ describe("<met-cite>", () => {
   });
 
   it("opens its shared preview on focus and closes it on Escape", async () => {
-    reference();
-    const element = citation({ ref: "ref-kotsche-2026" });
+    await act(async () => reference());
+    const element = await act(async () =>
+      citation({ ref: "ref-kotsche-2026" }),
+    );
     await waitFor(() =>
       expect(element.shadowRoot?.querySelector("a")).not.toBeNull(),
     );
@@ -97,21 +117,23 @@ describe("<met-cite>", () => {
   });
 
   it("never throws for malformed markup and degrades harmlessly", async () => {
-    const noRef = citation({});
+    const noRef = await act(async () => citation({}));
     await waitFor(() => expect(noRef.shadowRoot?.textContent).toBe(""));
     expect(noRef.shadowRoot?.querySelector("a")).toBeNull();
 
-    const textOnly = citation({ text: "something" });
+    const textOnly = await act(async () => citation({ text: "something" }));
     await waitFor(() =>
       expect(textOnly.shadowRoot?.textContent).toBe("something"),
     );
     expect(textOnly.shadowRoot?.querySelector("a")).toBeNull();
 
-    const blankRef = citation({ ref: "" });
+    const blankRef = await act(async () => citation({ ref: "" }));
     await waitFor(() => expect(blankRef.shadowRoot?.textContent).toBe(""));
     expect(blankRef.shadowRoot?.querySelector("a")).toBeNull();
 
-    const whitespaceRef = citation({ ref: "   ", text: "(Missing, 2026)" });
+    const whitespaceRef = await act(async () =>
+      citation({ ref: "   ", text: "(Missing, 2026)" }),
+    );
     await waitFor(() =>
       expect(whitespaceRef.shadowRoot?.textContent).toBe("(Missing, 2026)"),
     );
@@ -119,8 +141,10 @@ describe("<met-cite>", () => {
   });
 
   it("leaves a modified click (e.g. open-in-new-tab) to native anchor behavior", async () => {
-    reference();
-    const element = citation({ ref: "ref-kotsche-2026" });
+    await act(async () => reference());
+    const element = await act(async () =>
+      citation({ ref: "ref-kotsche-2026" }),
+    );
     await waitFor(() =>
       expect(element.shadowRoot?.querySelector("a")).not.toBeNull(),
     );
@@ -146,8 +170,11 @@ describe("<met-cite> bibliography-level previews", () => {
     }
     const ref = document.createElement("met-reference");
     ref.id = "ref-bib-previews";
+
     ref.setAttribute("author-short", "Doe et al.");
+
     ref.setAttribute("year", "2020");
+
     bib.append(ref);
     document.body.append(bib);
     mounted.push(bib);
@@ -155,8 +182,10 @@ describe("<met-cite> bibliography-level previews", () => {
   }
 
   it("previews default to enabled when the owning bibliography doesn't set the previews attribute at all", async () => {
-    bibliographyWithReference();
-    const element = citation({ ref: "ref-bib-previews" });
+    await act(async () => bibliographyWithReference());
+    const element = await act(async () =>
+      citation({ ref: "ref-bib-previews" }),
+    );
     await waitFor(() =>
       expect(element.shadowRoot?.querySelector("a")).not.toBeNull(),
     );
@@ -170,8 +199,10 @@ describe("<met-cite> bibliography-level previews", () => {
   });
 
   it("the owning bibliography's previews=\"false\" disables this citation's hover/focus preview", async () => {
-    bibliographyWithReference(false);
-    const element = citation({ ref: "ref-bib-previews" });
+    await act(async () => bibliographyWithReference(false));
+    const element = await act(async () =>
+      citation({ ref: "ref-bib-previews" }),
+    );
     await waitFor(() =>
       expect(element.shadowRoot?.querySelector("a")).not.toBeNull(),
     );
@@ -180,15 +211,19 @@ describe("<met-cite> bibliography-level previews", () => {
     // Give any (incorrect) async open a chance to happen before asserting
     // it never did - the preview element stays permanently closed rather
     // than merely "not yet open".
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
     expect(
       element.shadowRoot?.querySelector(".met-scholar-preview"),
     ).toHaveAttribute("aria-hidden", "true");
   });
 
   it("click navigation still works when the owning bibliography disables previews", async () => {
-    bibliographyWithReference(false);
-    const element = citation({ ref: "ref-bib-previews" });
+    await act(async () => bibliographyWithReference(false));
+    const element = await act(async () =>
+      citation({ ref: "ref-bib-previews" }),
+    );
     await waitFor(() =>
       expect(element.shadowRoot?.querySelector("a")).not.toBeNull(),
     );
@@ -201,8 +236,12 @@ describe("<met-cite> bibliography-level previews", () => {
   });
 
   it("updating the bibliography's previews prop at runtime updates citation behavior dynamically", async () => {
-    const { bibliography } = bibliographyWithReference(true);
-    const element = citation({ ref: "ref-bib-previews" });
+    const { bibliography } = await act(async () =>
+      bibliographyWithReference(true),
+    );
+    const element = await act(async () =>
+      citation({ ref: "ref-bib-previews" }),
+    );
     await waitFor(() =>
       expect(element.shadowRoot?.querySelector("a")).not.toBeNull(),
     );
@@ -220,7 +259,9 @@ describe("<met-cite> bibliography-level previews", () => {
       ).toHaveAttribute("aria-hidden", "true"),
     );
 
-    bibliography.setAttribute("previews", "false");
+    await act(async () => {
+      bibliography.setAttribute("previews", "false");
+    });
     // Waits for the new previews value to actually reach this citation
     // (Bibliography's own re-render/dataset write, then the scholar
     // registry's separate MutationObserver noticing that dataset change -
@@ -231,17 +272,25 @@ describe("<met-cite> bibliography-level previews", () => {
     await waitFor(() =>
       expect(bibliography.dataset.metBibliographyPreviews).toBe("false"),
     );
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
     fireEvent.focus(link);
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
     expect(
       element.shadowRoot?.querySelector(".met-scholar-preview"),
     ).toHaveAttribute("aria-hidden", "true");
   });
 
   it("closes an already-open preview immediately once the owning bibliography's previews flip to false, without a blur/pointerleave", async () => {
-    const { bibliography } = bibliographyWithReference(true);
-    const element = citation({ ref: "ref-bib-previews" });
+    const { bibliography } = await act(async () =>
+      bibliographyWithReference(true),
+    );
+    const element = await act(async () =>
+      citation({ ref: "ref-bib-previews" }),
+    );
     await waitFor(() =>
       expect(element.shadowRoot?.querySelector("a")).not.toBeNull(),
     );
@@ -257,7 +306,9 @@ describe("<met-cite> bibliography-level previews", () => {
 
     // 2. Flip the bibliography to previews=false while the citation is
     // still focused (no blur/pointerleave in between).
-    bibliography.setAttribute("previews", "false");
+    await act(async () => {
+      bibliography.setAttribute("previews", "false");
+    });
 
     // 3. The already-open popover closes on its own.
     await waitFor(() =>
@@ -276,6 +327,7 @@ describe("<met-cite> multi-reference and styles", () => {
   const bib = (attrs: Record<string, string> = {}) => {
     const el = document.createElement("met-bibliography");
     for (const [n, v] of Object.entries(attrs)) el.setAttribute(n, v);
+
     for (const [id, authors, year] of [
       ["g14", "Grabowski, W. W.", "2014"],
       ["g15", "Grabowski, W. W.", "2015"],
@@ -283,8 +335,11 @@ describe("<met-cite> multi-reference and styles", () => {
     ] as const) {
       const r = document.createElement("met-reference");
       r.id = id;
+
       r.setAttribute("authors", authors);
+
       r.setAttribute("year", year);
+
       r.textContent = `${authors} ${year}`;
       el.append(r);
     }
@@ -307,37 +362,44 @@ describe("<met-cite> multi-reference and styles", () => {
     );
 
   it("groups authors and links each year to its own entry", async () => {
-    bib();
-    const el = citation({ ref: "g14 g15, gm16" });
+    await act(async () => bib());
+    const el = await act(async () => citation({ ref: "g14 g15, gm16" }));
     await waitFor(() =>
       expect(text(el)).toBe(
         "(Grabowski, 2014, 2015; Grabowski and Morrison, 2016)",
       ),
     );
     expect(links(el)).toEqual(["#g14", "#g15", "#gm16"]);
-    expect(el).toHaveAttribute(
-      "data-met-label",
-      "(Grabowski, 2014, 2015; Grabowski and Morrison, 2016)",
+    // The host label is published by a passive effect after the links render.
+    await waitFor(() =>
+      expect(el).toHaveAttribute(
+        "data-met-label",
+        "(Grabowski, 2014, 2015; Grabowski and Morrison, 2016)",
+      ),
     );
   });
 
   it("adds a pre-note and a locator inside the brackets", async () => {
-    bib();
-    const el = citation({ ref: "g14", prenote: "see", postnote: "p. 12" });
+    await act(async () => bib());
+    const el = await act(async () =>
+      citation({ ref: "g14", prenote: "see", postnote: "p. 12" }),
+    );
     await waitFor(() => expect(text(el)).toBe("(see Grabowski, 2014, p. 12)"));
   });
 
   it("follows a numeric bibliography with compressed ranges", async () => {
-    bib({ "citation-style": "numeric" });
-    const el = citation({ ref: "gm16 g14 g15" });
+    await act(async () => bib({ "citation-style": "numeric" }));
+    const el = await act(async () => citation({ ref: "gm16 g14 g15" }));
     await waitFor(() => expect(text(el)).toBe("[1–3]"));
-    const none = citation({ ref: "gm16 g14", collapse: "none" });
+    const none = await act(async () =>
+      citation({ ref: "gm16 g14", collapse: "none" }),
+    );
     await waitFor(() => expect(text(none)).toBe("[3, 1]"));
   });
 
   it("counts a multi-reference citation for every cited entry", async () => {
-    const el = bib();
-    citation({ ref: "g14 gm16" });
+    const el = await act(async () => bib());
+    await act(async () => citation({ ref: "g14 gm16" }));
     await waitFor(() =>
       expect(
         el
@@ -349,25 +411,45 @@ describe("<met-cite> multi-reference and styles", () => {
   });
 
   it("marks unresolved citations without losing their text", async () => {
-    const el = citation({ ref: "nope" });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
+
+    const el = await act(async () => citation({ ref: "nope" }));
     await waitFor(() => expect(el).toHaveAttribute("data-unresolved"));
-    expect(text(el)).toBe("(nope)");
+    expect(await act(async () => text(el))).toBe("(nope)");
+
+    expect(warn.mock.calls).toEqual([
+      [
+        '<met-cite>: no <met-reference id="nope"> is currently present; keeping the citation readable and its native fragment link intact.',
+      ],
+    ]);
   });
 });
 
 describe("<met-cite> superscript narrative", () => {
   it("keeps the author on the line and raises only the number", async () => {
     const bibliography = document.createElement("met-bibliography");
-    bibliography.setAttribute("citation-style", "superscript");
+    await act(async () => {
+      bibliography.setAttribute("citation-style", "superscript");
+    });
     const ref = document.createElement("met-reference");
-    ref.id = "sup-ref";
-    ref.setAttribute("authors", "Frech, M.; Hagen, M.; Mammen, T.");
-    ref.setAttribute("year", "2017");
-    ref.textContent = "Frech 2017";
-    bibliography.append(ref);
-    document.body.append(bibliography);
+    await act(async () => {
+      ref.id = "sup-ref";
+
+      ref.setAttribute("authors", "Frech, M.; Hagen, M.; Mammen, T.");
+
+      ref.setAttribute("year", "2017");
+
+      ref.textContent = "Frech 2017";
+
+      bibliography.append(ref);
+
+      document.body.append(bibliography);
+    });
     mounted.push(bibliography);
-    const el = citation({ ref: "sup-ref", mode: "narrative" });
+    const el = await act(async () =>
+      citation({ ref: "sup-ref", mode: "narrative" }),
+    );
     await waitFor(() =>
       expect(el.shadowRoot?.querySelector("sup a")?.textContent).toBe("1"),
     );

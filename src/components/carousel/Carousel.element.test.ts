@@ -1,4 +1,5 @@
 import { waitFor } from "@testing-library/react";
+import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../carousel-slide/CarouselSlide.element";
 import "./Carousel.element";
@@ -67,9 +68,11 @@ function mountCarousel(innerHtml: string): HTMLElement {
   return el;
 }
 
-afterEach(() => {
-  for (const host of hosts) host.remove();
-  hosts = [];
+afterEach(async () => {
+  await act(async () => {
+    for (const host of hosts) host.remove();
+    hosts = [];
+  });
 });
 
 describe("<met-carousel> custom element (real attribute path)", () => {
@@ -79,9 +82,11 @@ describe("<met-carousel> custom element (real attribute path)", () => {
   });
 
   it("renders a slide for each nested <met-carousel-slide> child", async () => {
-    const el = mountCarousel(
-      '<met-carousel-slide src="a.png" alt="A" title="Slide A" caption="First caption."></met-carousel-slide>' +
-        '<met-carousel-slide src="b.png" alt="B" title="Slide B" caption="Second caption."></met-carousel-slide>',
+    const el = await act(async () =>
+      mountCarousel(
+        '<met-carousel-slide src="a.png" alt="A" title="Slide A" caption="First caption."></met-carousel-slide>' +
+          '<met-carousel-slide src="b.png" alt="B" title="Slide B" caption="Second caption."></met-carousel-slide>',
+      ),
     );
 
     await waitFor(() => {
@@ -99,7 +104,7 @@ describe("<met-carousel> custom element (real attribute path)", () => {
   });
 
   it("renders no slides, without crashing, when it has no carousel-slide children", async () => {
-    const el = mountCarousel("");
+    const el = await act(async () => mountCarousel(""));
     await waitFor(() => {
       expect(
         el.shadowRoot?.querySelector(".met-carousel__viewport"),
@@ -111,8 +116,10 @@ describe("<met-carousel> custom element (real attribute path)", () => {
   });
 
   it("rebuilds slide DOM when a slide's content is edited live", async () => {
-    const el = mountCarousel(
-      '<met-carousel-slide src="a.png" title="Old title"></met-carousel-slide>',
+    const el = await act(async () =>
+      mountCarousel(
+        '<met-carousel-slide src="a.png" title="Old title"></met-carousel-slide>',
+      ),
     );
     await waitFor(() => {
       expect(
@@ -130,10 +137,12 @@ describe("<met-carousel> custom element (real attribute path)", () => {
   });
 
   it("exposes an accessible region labeled by the label prop, defaulting to a generic name", async () => {
-    const el = mountCarousel(
-      '<met-carousel-slide src="a.png"></met-carousel-slide>',
+    const el = await act(async () =>
+      mountCarousel('<met-carousel-slide src="a.png"></met-carousel-slide>'),
     );
-    el.setAttribute("label", "PROM highlights");
+    await act(async () => {
+      el.setAttribute("label", "PROM highlights");
+    });
 
     await waitFor(() => {
       expect(
