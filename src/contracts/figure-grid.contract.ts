@@ -104,7 +104,7 @@ export const figureGridContract = defineComponentContract<FigureGridProps>()({
     layout: {
       attribute: "layout",
       kind: "enum",
-      values: ["grid", "row", "justified"],
+      values: ["grid", "row", "justified", "masonry", "strip"],
       // `column` is how many pages describe a column grid.
       aliases: { column: "grid" },
       default: "grid",
@@ -112,7 +112,7 @@ export const figureGridContract = defineComponentContract<FigureGridProps>()({
       inheritable: false,
       security: "none",
       description:
-        '"grid": fixed column count. "row": a single balanced row of complete figures - each image keeps its own real aspect ratio, each caption is constrained to its own image\'s width, and every item\'s total rendered height (image + caption) is solved to match, so figures align at both edges; never wraps by accident, and falls back to a one-column stack at a genuinely narrow container width. "justified": a real justified-gallery algorithm packs images (equal height per row) into as many full-width rows as needed.',
+        '"grid": fixed column count. "row": a single balanced row of complete figures - each image keeps its own real aspect ratio, each caption is constrained to its own image\'s width, and every item\'s total rendered height (image + caption) is solved to match, so figures align at both edges; never wraps by accident, and falls back to a one-column stack at a genuinely narrow container width. "justified": a real justified-gallery algorithm packs images (equal height per row) into as many full-width rows as needed. "masonry": balanced columns (up to `columns`, each at least `min-item-width`) where every image keeps its own height - no cropping, no ragged row gaps. "strip": one horizontal, swipeable row that snaps to each image - compact on a phone, keyboard-scrollable.',
     },
     targetRowHeight: {
       attribute: "target-row-height",

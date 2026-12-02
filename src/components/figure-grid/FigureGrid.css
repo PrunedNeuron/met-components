@@ -231,6 +231,47 @@
   box-sizing: border-box;
 }
 
+/* layout="masonry": CSS multi-column - `columns` is the most columns,
+   min-item-width the narrowest one, so the count follows the container
+   like the default grid's does. Every image keeps its own aspect ratio
+   (nothing is cropped) and items never split across columns. */
+.met-figure-grid--layout-masonry .met-figure-grid__items {
+  display: block;
+  columns: var(--met-grid-columns) var(--met-grid-min-item-width, 200px);
+  column-gap: var(--met-figure-gap);
+}
+.met-figure-grid--layout-masonry .met-figure-grid__item {
+  display: block;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  margin-block-end: var(--met-figure-gap);
+  break-inside: avoid;
+}
+
+/* layout="strip": one swipeable row, snapping to each image. Items take
+   most of a phone's width (so the next one peeks in, inviting a swipe)
+   and a fixed comfortable width on wider screens. */
+.met-figure-grid--layout-strip .met-figure-grid__items {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  padding-block-end: 6px;
+}
+.met-figure-grid--layout-strip .met-figure-grid__items:focus-visible {
+  outline: 2px solid var(--met-figure-accent);
+  outline-offset: 2px;
+}
+.met-figure-grid--layout-strip .met-figure-grid__item {
+  flex: 0 0 var(--met-grid-strip-item-width, min(82%, 22rem));
+  min-width: 0;
+  max-width: none;
+  scroll-snap-align: start;
+}
+
 .met-figure-grid-item__media {
   position: relative;
   overflow: hidden;

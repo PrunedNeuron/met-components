@@ -15,6 +15,7 @@ import {
   applyCaptionPositionAndOverlayModifiers,
   parseModifiers,
 } from "../../shared/modifiers";
+import { toPlainText } from "../../shared/plainText";
 import type { CaptionStyle } from "../../shared/RichCaption";
 import { RichCaption } from "../../shared/RichCaption";
 import {
@@ -257,7 +258,7 @@ export type FigureGridProps = FrameProps & {
    * `shared/justifiedLayout.ts`.
    * @default "grid"
    */
-  layout?: "grid" | "row" | "justified";
+  layout?: "grid" | "row" | "justified" | "masonry" | "strip";
   /**
    * The justified-gallery row-packing algorithm's target row height, in
    * px - rows are solved to land as close to this as each row's own
@@ -1032,6 +1033,8 @@ export function FigureGrid({
       ? ["met-figure-grid--row-stacked"]
       : []),
     ...(layout === "justified" ? ["met-figure-grid--layout-justified"] : []),
+    ...(layout === "masonry" ? ["met-figure-grid--layout-masonry"] : []),
+    ...(layout === "strip" ? ["met-figure-grid--layout-strip"] : []),
     ...(isColumnsAuto ? ["met-figure-grid--columns-auto"] : []),
     ...(title || caption ? ["met-figure-grid--has-caption"] : []),
   ].join(" ");
@@ -1229,6 +1232,14 @@ export function FigureGrid({
         <ul
           className="met-figure-grid__items"
           part="items"
+          // A scrolling strip must be reachable and named for keyboard
+          // and screen-reader users (scrollable-region rule).
+          tabIndex={layout === "strip" ? 0 : undefined}
+          aria-label={
+            layout === "strip"
+              ? toPlainText(title ?? "") || "Image gallery"
+              : undefined
+          }
           ref={
             isJustified
               ? justifiedContainerRef
