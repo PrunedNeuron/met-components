@@ -119,7 +119,13 @@ class action_plugin_metcomponents extends ActionPlugin
                 ? ml($src, '', true, '', true)
                 : DOKU_URL . ltrim($src, './');
         };
-        $data = metcomponents_component_manifest::structuredData($recorded, wl($ID, '', true), $title, $description, $absolute);
+        global $conf;
+        $language = is_string($conf['lang'] ?? null) ? (string) $conf['lang'] : '';
+        $pageUrl = wl($ID, '', true);
+        $data = metcomponents_component_manifest::structuredData($recorded, $pageUrl, $title, $description, $absolute, $language);
+        if (!empty($recorded['tags'])) {
+            $this->injectSocialMeta($event, $pageUrl, $title, $description, $data['primaryImageOfPage'] ?? null);
+        }
         if ($data === null) {
             return;
         }
@@ -127,6 +133,53 @@ class action_plugin_metcomponents extends ActionPlugin
         if ($json !== false) {
             $event->data['script'][] = ['type' => 'application/ld+json', '_data' => $json];
         }
+    }
+
+    /**
+     * Open Graph and Twitter card tags, so a link to the page shared in a
+     * chat, a social network or an AI assistant shows its title, summary
+     * and lead figure instead of a bare URL. DokuWiki core emits none.
+     * Each tag is added only when nothing else (template, another plugin)
+     * already did.
+     *
+     * @param array<string, mixed>|null $image the page's primary ImageObject
+     */
+    private function injectSocialMeta(Event $event, string $pageUrl, string $title, string $description, ?array $image): void
+    {
+        global $conf;
+        $present = [];
+        foreach ($event->data['meta'] ?? [] as $meta) {
+            $key = strtolower((string) ($meta['property'] ?? $meta['name'] ?? ''));
+            if ($key !== '') {
+                $present[$key] = true;
+            }
+        }
+        $add = static function (string $attr, string $key, $value) use (&$event, &$present): void {
+            $value = trim((string) $value);
+            if ($value === '' || isset($present[$key])) {
+                return;
+            }
+            $event->data['meta'][] = [$attr => $key, 'content' => $value];
+            $present[$key] = true;
+        };
+        $add('property', 'og:type', 'article');
+        $add('property', 'og:url', $pageUrl);
+        $add('property', 'og:title', $title);
+        $add('property', 'og:description', $description);
+        $add('property', 'og:site_name', is_string($conf['title'] ?? null) ? $conf['title'] : '');
+        if (is_string($conf['lang'] ?? null) && preg_match('/^[a-z]{2}(?:-[a-z]{2})?$/i', $conf['lang']) === 1) {
+            $add('property', 'og:locale', str_replace('-', '_', $conf['lang']));
+        }
+        $imageUrl = is_array($image) ? (string) ($image['contentUrl'] ?? '') : '';
+        if ($imageUrl !== '') {
+            $add('property', 'og:image', $imageUrl);
+            if (isset($image['width'], $image['height'])) {
+                $add('property', 'og:image:width', (string) $image['width']);
+                $add('property', 'og:image:height', (string) $image['height']);
+            }
+            $add('property', 'og:image:alt', (string) ($image['caption'] ?? $image['name'] ?? ''));
+        }
+        $add('name', 'twitter:card', $imageUrl !== '' ? 'summary_large_image' : 'summary');
     }
 
     /**

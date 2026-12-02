@@ -1,4 +1,5 @@
 import type { Ref } from "react";
+import { captionClassName } from "../../shared/captionClassName";
 import { Search } from "../../shared/icons";
 import { RichCaption } from "../../shared/RichCaption";
 
@@ -154,7 +155,12 @@ export function FigureCore({
 
   const captionBlock = (captionHtml || attributionHtml || hasBodyCaption) && (
     <figcaption
-      className={`met-figure__caption${resolvedAlign ? ` met-figure__caption--${resolvedAlign}` : ""}${captionStyle !== "default" ? ` met-figure__caption--style-${captionStyle}` : ""}${captionTextWrap && captionTextWrap !== "wrap" ? ` met-figure__caption--wrap-${captionTextWrap}` : ""}${captionJustify === "always" ? " met-figure__caption--justify-always" : ""}`}
+      className={captionClassName("met-figure__caption", {
+        align: resolvedAlign,
+        style: captionStyle,
+        wrap: captionTextWrap,
+        justify: captionJustify,
+      })}
       part="caption"
     >
       {hasBodyCaption ? (

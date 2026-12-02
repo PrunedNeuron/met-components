@@ -1446,24 +1446,71 @@ final class metcomponents_component_manifest
         $meta = &$renderer->meta['plugin_metcomponents'];
         $plain = static fn(string $key): string => self::plainText($attrs[$key] ?? '');
         if ($name === 'figure') {
-            $src = self::trimHtmlSpace($attrs['src'] ?? '');
-            if ($src === '' || !self::isSafeUrl($src, false) || count($meta['images'] ?? []) >= self::STRUCTURED_DATA_LIMIT) {
-                return;
+            $image = self::structuredImage($attrs);
+            if ($image !== null && count($meta['images'] ?? []) < self::STRUCTURED_DATA_LIMIT) {
+                $meta['images'][] = $image;
             }
-            $image = ['src' => $src];
-            foreach (['title', 'caption', 'alt'] as $key) {
+            return;
+        }
+        if ($name === 'figure-grid') {
+            // A titled or captioned grid is a gallery; its legacy `images`
+            // JSON entries are images like any figure (nested <met figure>
+            // children are recorded on their own).
+            $gallery = [];
+            foreach (['title', 'caption'] as $key) {
                 $value = $plain($key);
                 if ($value !== '') {
-                    $image[$key] = $value;
+                    $gallery[$key] = $value;
                 }
             }
-            foreach (['intrinsic-width' => 'width', 'intrinsic-height' => 'height'] as $from => $to) {
-                $value = self::trimHtmlSpace($attrs[$from] ?? '');
-                if (preg_match('/^[1-9][0-9]{0,4}$/', $value) === 1) {
-                    $image[$to] = (int) $value;
+            $first = count($meta['images'] ?? []);
+            $entries = json_decode(html_entity_decode($attrs['images'] ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8'), true);
+            foreach (is_array($entries) ? $entries : [] as $entry) {
+                if (!is_array($entry) || count($meta['images'] ?? []) >= self::STRUCTURED_DATA_LIMIT) {
+                    continue;
+                }
+                $flat = [];
+                foreach (['src', 'title', 'caption', 'alt', 'credit', 'license', 'source'] as $key) {
+                    if (is_string($entry[$key] ?? null)) {
+                        $flat[$key] = $entry[$key];
+                    }
+                }
+                foreach (['intrinsicWidth' => 'intrinsic-width', 'intrinsicHeight' => 'intrinsic-height'] as $from => $to) {
+                    if (is_int($entry[$from] ?? null)) {
+                        $flat[$to] = (string) $entry[$from];
+                    }
+                }
+                $image = self::structuredImage($flat);
+                if ($image !== null) {
+                    $meta['images'][] = $image;
                 }
             }
-            $meta['images'][] = $image;
+            if ($gallery !== [] && count($meta['galleries'] ?? []) < self::STRUCTURED_DATA_LIMIT) {
+                $gallery['images'] = range($first, count($meta['images'] ?? []) - 1);
+                if ($gallery['images'] === [] || count($meta['images'] ?? []) === $first) {
+                    unset($gallery['images']);
+                }
+                $meta['galleries'][] = $gallery;
+            }
+            return;
+        }
+        if ($name === 'table') {
+            // A captioned or described table, as a schema.org Table.
+            $table = [];
+            foreach (['title', 'caption', 'description'] as $key) {
+                $value = $plain($key);
+                if ($value !== '') {
+                    $table[$key] = $value;
+                }
+            }
+            $id = self::trimHtmlSpace($attrs['id'] ?? '');
+            if (preg_match('/^[A-Za-z][\w:.-]*$/', $id) === 1) {
+                $table['id'] = $id;
+            }
+            if (($table['caption'] ?? $table['title'] ?? $table['description'] ?? '') !== ''
+                && count($meta['tables'] ?? []) < self::STRUCTURED_DATA_LIMIT) {
+                $meta['tables'][] = $table;
+            }
             return;
         }
         if ($name === 'reference') {
@@ -1486,6 +1533,53 @@ final class metcomponents_component_manifest
     }
 
     /**
+     * One figure's recorded image: URL, its plain-text title, caption and
+     * alt, intrinsic size, attribution (credit, license, source) and its
+     * anchor id - or null for a missing or unsafe URL.
+     *
+     * @param array<string, string> $attrs
+     * @return array<string, string|int>|null
+     */
+    private static function structuredImage(array $attrs): ?array
+    {
+        $src = self::trimHtmlSpace($attrs['src'] ?? '');
+        if ($src === '' || !self::isSafeUrl($src, false)) {
+            return null;
+        }
+        $image = ['src' => $src];
+        foreach (['title', 'caption', 'alt', 'credit'] as $key) {
+            $value = self::plainText($attrs[$key] ?? '');
+            if ($value !== '') {
+                $image[$key] = $value;
+            }
+        }
+        // License and source are rich text; what schema.org wants from them
+        // is a URL (the license deed, the original), else their text.
+        foreach (['license', 'source'] as $key) {
+            $raw = html_entity_decode($attrs[$key] ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $url = preg_match('/href\s*=\s*["\']([^"\']+)["\']/i', $raw, $m) === 1
+                ? html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8')
+                : self::plainText($raw);
+            if ($url !== '' && preg_match('#^https?://#i', $url) === 1 && self::isSafeUrl($url, false)) {
+                $image[$key . 'Url'] = $url;
+            } elseif (self::plainText($raw) !== '') {
+                $image[$key] = self::plainText($raw);
+            }
+        }
+        foreach (['intrinsic-width' => 'width', 'intrinsic-height' => 'height'] as $from => $to) {
+            $value = self::trimHtmlSpace($attrs[$from] ?? '');
+            if (preg_match('/^[1-9][0-9]{0,4}$/', $value) === 1) {
+                $image[$to] = (int) $value;
+            }
+        }
+        $id = self::trimHtmlSpace($attrs['id'] ?? '');
+        if (preg_match('/^[A-Za-z][\w:.-]*$/', $id) === 1) {
+            $image['id'] = $id;
+        }
+        return $image;
+    }
+
+    /**
      * The schema.org JSON-LD for a page from its recorded structured data
      * (recordStructuredData()): a WebPage whose `image`s are the figures
      * (ImageObject: contentUrl, caption, name, size) and whose `citation`s
@@ -1499,15 +1593,35 @@ final class metcomponents_component_manifest
      * @param callable(string): ?string $absolute
      * @return array<string, mixed>|null
      */
-    public static function structuredData(array $recorded, string $pageUrl, string $title, string $description, callable $absolute): ?array
+    public static function structuredData(array $recorded, string $pageUrl, string $title, string $description, callable $absolute, string $language = ''): ?array
     {
         $images = [];
-        foreach (is_array($recorded['images'] ?? null) ? $recorded['images'] : [] as $image) {
+        $imageAt = [];
+        foreach (is_array($recorded['images'] ?? null) ? $recorded['images'] : [] as $i => $image) {
             $url = is_array($image) ? $absolute((string) ($image['src'] ?? '')) : null;
             if ($url === null) {
                 continue;
             }
             $object = ['@type' => 'ImageObject', 'contentUrl' => $url, 'url' => $url];
+            if (isset($image['id'])) {
+                // The figure's own anchor: a stable identity search engines
+                // can deep-link to.
+                $object['@id'] = $pageUrl . '#' . rawurlencode((string) $image['id']);
+            }
+            if (isset($image['credit'])) {
+                $object['creditText'] = $image['credit'];
+            }
+            if (isset($image['licenseUrl'])) {
+                $object['license'] = $image['licenseUrl'];
+            }
+            if (isset($image['sourceUrl'])) {
+                $object['isBasedOn'] = $image['sourceUrl'];
+            } elseif (isset($image['source'])) {
+                $object['creditText'] ??= $image['source'];
+            }
+            if ($language !== '') {
+                $object['inLanguage'] = $language;
+            }
             if (isset($image['title'])) {
                 $object['name'] = $image['title'];
             }
@@ -1521,7 +1635,49 @@ final class metcomponents_component_manifest
                     $object[$key] = $image[$key];
                 }
             }
+            $imageAt[$i] = count($images);
             $images[] = $object;
+        }
+
+        $parts = [];
+        foreach (is_array($recorded['galleries'] ?? null) ? $recorded['galleries'] : [] as $gallery) {
+            if (!is_array($gallery)) {
+                continue;
+            }
+            $part = ['@type' => 'ImageGallery'];
+            if (isset($gallery['title'])) {
+                $part['name'] = $gallery['title'];
+            }
+            if (isset($gallery['caption'])) {
+                $part['description'] = $gallery['caption'];
+            }
+            $media = [];
+            foreach (is_array($gallery['images'] ?? null) ? $gallery['images'] : [] as $index) {
+                if (isset($imageAt[$index])) {
+                    $media[] = $images[$imageAt[$index]];
+                }
+            }
+            if ($media !== []) {
+                $part['associatedMedia'] = $media;
+            }
+            $parts[] = $part;
+        }
+        foreach (is_array($recorded['tables'] ?? null) ? $recorded['tables'] : [] as $table) {
+            if (!is_array($table)) {
+                continue;
+            }
+            $part = ['@type' => 'Table'];
+            if (isset($table['id'])) {
+                $part['@id'] = $pageUrl . '#' . rawurlencode((string) $table['id']);
+            }
+            $name = trim(($table['title'] ?? '') . ' ' . ($table['caption'] ?? ''));
+            if ($name !== '') {
+                $part['name'] = $name;
+            }
+            if (isset($table['description'])) {
+                $part['description'] = $table['description'];
+            }
+            $parts[] = $part;
         }
 
         $citations = [];
@@ -1589,10 +1745,13 @@ final class metcomponents_component_manifest
             $citations[] = $work;
         }
 
-        if ($images === [] && $citations === []) {
+        if ($images === [] && $citations === [] && $parts === []) {
             return null;
         }
         $page = ['@context' => 'https://schema.org', '@type' => 'WebPage', 'url' => $pageUrl];
+        if ($language !== '') {
+            $page['inLanguage'] = $language;
+        }
         if ($title !== '') {
             $page['name'] = $title;
         }
@@ -1605,6 +1764,9 @@ final class metcomponents_component_manifest
         }
         if ($citations !== []) {
             $page['citation'] = $citations;
+        }
+        if ($parts !== []) {
+            $page['hasPart'] = $parts;
         }
         return $page;
     }

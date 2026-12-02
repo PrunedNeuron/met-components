@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { captionClassName } from "../../shared/captionClassName";
 import { parseAspectRatio } from "../../shared/cssValue";
 import { isPositive, makeVarSetter } from "../../shared/cssVars";
 import { FIGURE_REQUEST_OPEN_EVENT } from "../../shared/figureEvents";
@@ -446,17 +447,18 @@ function GridItem({
           width={img.intrinsicWidth}
           height={img.intrinsicHeight}
           style={sizeStyle}
-          // Lazy, like Figure's own image - but only when this image's size
-          // is already known: the justified and row layouts learn an
-          // unknown image's aspect ratio from its load event
-          // (onNaturalRatio below), and deferring that would reflow the
-          // rows as the reader scrolls.
+          // Lazy, like Figure's own image - except in the justified and row
+          // layouts (the only ones passing onNaturalRatio) for an image
+          // whose size is unknown: they learn its aspect ratio from its
+          // load event, and deferring that would reflow the rows as the
+          // reader scrolls. The plain grid layout never needs the ratio,
+          // so its images always wait until they near the viewport.
           loading={
-            img.fetchPriority !== "high" &&
-            img.intrinsicWidth &&
-            img.intrinsicHeight
-              ? "lazy"
-              : undefined
+            img.fetchPriority === "high"
+              ? "eager"
+              : onNaturalRatio && !(img.intrinsicWidth && img.intrinsicHeight)
+                ? undefined
+                : "lazy"
           }
           decoding="async"
           onLoad={(e) => {
@@ -549,7 +551,13 @@ function GridItem({
 
   const captionBlock = hasCaptionContent && (
     <figcaption
-      className={`met-figure-grid-item__caption met-fill-width${itemCaptionAlign ? ` met-figure-grid-item__caption--${itemCaptionAlign}` : ""}${itemCaptionStyle !== "default" ? ` met-figure-grid-item__caption--style-${itemCaptionStyle}` : ""}${itemCaptionTextWrap !== "wrap" ? ` met-figure-grid-item__caption--wrap-${itemCaptionTextWrap}` : ""}${itemCaptionJustify === "always" ? " met-figure-grid-item__caption--justify-always" : ""}`}
+      className={captionClassName("met-figure-grid-item__caption", {
+        extra: "met-fill-width",
+        align: itemCaptionAlign,
+        style: itemCaptionStyle,
+        wrap: itemCaptionTextWrap,
+        justify: itemCaptionJustify,
+      })}
     >
       {itemCaptionHtml && <RichCaption html={itemCaptionHtml} as="span" />}
       {itemAttributionHtml && (
@@ -1139,7 +1147,13 @@ export function FigureGrid({
       html={captionHtml}
       as="figcaption"
       part="caption"
-      className={`met-figure-grid__caption met-fill-width${captionAlign ? ` met-figure-grid__caption--${captionAlign}` : ""}${captionStyle !== "default" ? ` met-figure-grid__caption--style-${captionStyle}` : ""}${captionTextWrap !== "wrap" ? ` met-figure-grid__caption--wrap-${captionTextWrap}` : ""}${captionJustify === "always" ? " met-figure-grid__caption--justify-always" : ""}`}
+      className={captionClassName("met-figure-grid__caption", {
+        extra: "met-fill-width",
+        align: captionAlign,
+        style: captionStyle,
+        wrap: captionTextWrap,
+        justify: captionJustify,
+      })}
     />
   );
 

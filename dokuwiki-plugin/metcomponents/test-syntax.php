@@ -2470,11 +2470,11 @@ try {
     $head = $injectAll();
     $inline = implode("\n", array_column($head['style'], '_data'));
     $styleLinks = array_filter($head['link'], static fn(array $link): bool => ($link['rel'] ?? '') !== 'modulepreload');
-    if (count($head['style']) === 6 && strpos($inline, 'met-tabs') < strpos($inline, 'met-card-section') && $styleLinks === []) {
-        echo "  PASS  without a built bundle, the six source stylesheets are inlined in cascade order\n";
+    if (count($head['style']) === 7 && strpos($inline, ':where(:root)') < strpos($inline, 'met-tabs') && strpos($inline, 'met-tabs') < strpos($inline, 'met-card-section') && $styleLinks === []) {
+        echo "  PASS  without a built bundle, the seven source stylesheets (tokens first) are inlined in cascade order\n";
     } else {
         $failures++;
-        echo "  FAIL  without a built bundle, the six source stylesheets are inlined in cascade order\n";
+        echo "  FAIL  without a built bundle, the seven source stylesheets (tokens first) are inlined in cascade order\n";
     }
     @mkdir(dirname($cssBundle), 0777, true);
     file_put_contents($cssBundle, 'met-tabs{display:block}');
@@ -2614,6 +2614,62 @@ $expectations = [
     'a single citation keeps its one fallback link' => metcomponents_component_manifest::inlineFallback('cite', ['ref' => 'a', 'text' => 'A, 2020'])
         === '<a slot="met-fallback" href="#a">A, 2020</a>',
     'a page with neither gets no JSON-LD block at all' => metcomponents_component_manifest::structuredData([], 'u', 't', 'd', static fn($s) => $s) === null,
+    'a figure carries its anchor, credit, license URL, source and language' => (static function (): bool {
+        $recorded = [];
+        $renderer = new Doku_Renderer_metadata();
+        $renderer->meta = [];
+        $renderer->persistent = [];
+        foreach (p_get_instructions('<met figure id="fig-radar" src="/m/r.png" caption="Radar" credit="DWD" license="<a href=&quot;https://creativecommons.org/licenses/by/4.0/&quot;>CC BY 4.0</a>" source="https://example.org/orig">') as $instruction) {
+            call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
+        }
+        $recorded = $renderer->meta['plugin_metcomponents'] ?? [];
+        $data = metcomponents_component_manifest::structuredData($recorded, 'https://w/p', 't', 'd', static fn($s) => 'https://w' . $s, 'en');
+        $image = $data['image'][0] ?? [];
+        return ($image['@id'] ?? null) === 'https://w/p#fig-radar'
+            && ($image['creditText'] ?? null) === 'DWD'
+            && ($image['license'] ?? null) === 'https://creativecommons.org/licenses/by/4.0/'
+            && ($image['isBasedOn'] ?? null) === 'https://example.org/orig'
+            && ($data['inLanguage'] ?? null) === 'en';
+    })(),
+    'a captioned grid is an ImageGallery whose legacy images are ImageObjects' => (static function (): bool {
+        $renderer = new Doku_Renderer_metadata();
+        $renderer->meta = [];
+        $renderer->persistent = [];
+        foreach (p_get_instructions("<met figure-grid title=\"Figure 3\" caption=\"Two panels\" images='[{\"src\":\"/m/a.png\",\"caption\":\"A\"},{\"src\":\"/m/b.png\",\"alt\":\"B\"}]'>") as $instruction) {
+            call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
+        }
+        $data = metcomponents_component_manifest::structuredData($renderer->meta['plugin_metcomponents'] ?? [], 'https://w/p', 't', 'd', static fn($s) => 'https://w' . $s);
+        $gallery = $data['hasPart'][0] ?? [];
+        return count($data['image'] ?? []) === 2
+            && ($gallery['@type'] ?? null) === 'ImageGallery'
+            && ($gallery['name'] ?? null) === 'Figure 3'
+            && ($gallery['description'] ?? null) === 'Two panels'
+            && ($gallery['associatedMedia'][1]['contentUrl'] ?? null) === 'https://w/m/b.png';
+    })(),
+    'a captioned table is a schema.org Table; an uncaptioned one is not recorded' => (static function (): bool {
+        $recordedOf = static function (string $wikitext): array {
+            $renderer = new Doku_Renderer_metadata();
+            $renderer->meta = [];
+            $renderer->persistent = [];
+            foreach (p_get_instructions($wikitext) as $instruction) {
+                call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
+            }
+            return $renderer->meta['plugin_metcomponents'] ?? [];
+        };
+        $with = metcomponents_component_manifest::structuredData(
+            $recordedOf("<met table title=\"Table 1.\" caption=\"Radar sites\" description=\"Four radars.\">\n^ A ^ B ^\n| 1 | 2 |\n</met>"),
+            'https://w/p', 't', 'd', static fn($s) => $s,
+        );
+        $without = metcomponents_component_manifest::structuredData(
+            $recordedOf("<met table>\n^ A ^ B ^\n| 1 | 2 |\n</met>"),
+            'https://w/p', 't', 'd', static fn($s) => $s,
+        );
+        $table = $with['hasPart'][0] ?? [];
+        return ($table['@type'] ?? null) === 'Table'
+            && ($table['name'] ?? null) === 'Table 1. Radar sites'
+            && ($table['description'] ?? null) === 'Four radars.'
+            && $without === null;
+    })(),
     'the first fallback image is promoted to eager loading' => str_contains(
         renderWiki("<met figure src=\"a.png\">\n\n<met figure src=\"b.png\">"),
         '<img slot="met-fallback" src="a.png" alt="" loading="eager" decoding="async"></met-figure>',
