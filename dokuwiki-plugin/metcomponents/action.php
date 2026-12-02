@@ -124,7 +124,21 @@ class action_plugin_metcomponents extends ActionPlugin
         $pageUrl = wl($ID, '', true);
         $siteName = is_string($conf['title'] ?? null) ? trim($conf['title']) : '';
         $site = $siteName !== '' ? ['name' => $siteName, 'url' => DOKU_URL] : null;
-        $data = metcomponents_component_manifest::structuredData($recorded, $pageUrl, $title, $description, $absolute, $language, $site);
+        $data = metcomponents_component_manifest::structuredData($recorded, $pageUrl, $title, $description, $absolute, $language, $site, [
+            'breadcrumb' => $this->breadcrumbTrail($ID, $title),
+            'dateModified' => (int) (p_get_metadata($ID, 'date modified') ?? 0),
+            'dateCreated' => (int) (p_get_metadata($ID, 'date created') ?? 0),
+            'resolvePage' => static function (string $link) use ($ID): ?string {
+                [$page, $hash] = array_pad(explode('#', $link, 2), 2, '');
+                if (class_exists('\\dokuwiki\\File\\PageResolver')) {
+                    $page = (new \dokuwiki\File\PageResolver($ID))->resolveId($page);
+                }
+                if ($page === '' || !page_exists($page)) {
+                    return null;
+                }
+                return wl($page, '', true) . ($hash !== '' ? '#' . rawurlencode(sectionID($hash, $unused)) : '');
+            },
+        ]);
         if (!empty($recorded['tags'])) {
             $this->injectSocialMeta($event, $pageUrl, $title, $description, $data['primaryImageOfPage'] ?? null);
         }
@@ -135,6 +149,44 @@ class action_plugin_metcomponents extends ActionPlugin
         if ($json !== false) {
             $event->data['script'][] = ['type' => 'application/ld+json', '_data' => $json];
         }
+    }
+
+    /**
+     * The page's place in the wiki as a breadcrumb trail for structured
+     * data: the start page, each namespace that has its own start page,
+     * and the page itself. Namespace and page names are their first
+     * heading where DokuWiki knows one.
+     *
+     * @return list<array{name: string, url: string}>
+     */
+    private function breadcrumbTrail(string $id, string $title): array
+    {
+        global $conf;
+        $start = is_string($conf['start'] ?? null) ? $conf['start'] : 'start';
+        $heading = static function (string $page, string $fallback): string {
+            $first = function_exists('p_get_first_heading') ? (string) (p_get_first_heading($page) ?? '') : '';
+            return trim($first) !== '' ? trim($first) : $fallback;
+        };
+        $siteName = is_string($conf['title'] ?? null) && trim($conf['title']) !== '' ? trim($conf['title']) : 'Home';
+        $trail = [];
+        if ($id !== $start && page_exists($start)) {
+            $trail[] = ['name' => $siteName, 'url' => wl($start, '', true)];
+        }
+        $ns = '';
+        $parts = explode(':', $id);
+        array_pop($parts);
+        foreach ($parts as $part) {
+            $ns = $ns === '' ? $part : $ns . ':' . $part;
+            // A namespace's own page: ns:start, else ns:ns, else a page named ns.
+            foreach ([$ns . ':' . $start, $ns . ':' . $part, $ns] as $candidate) {
+                if ($candidate !== $id && page_exists($candidate)) {
+                    $trail[] = ['name' => $heading($candidate, ucfirst(str_replace('_', ' ', $part))), 'url' => wl($candidate, '', true)];
+                    break;
+                }
+            }
+        }
+        $trail[] = ['name' => $title !== '' ? $title : $heading($id, noNS($id)), 'url' => wl($id, '', true)];
+        return $trail;
     }
 
     /**

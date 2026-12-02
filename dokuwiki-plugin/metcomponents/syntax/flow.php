@@ -336,6 +336,9 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                     'valid' => $valid,
                     'suppressionStartedHere' => $suppressionStartedHere,
                     'ignored' => $ignored,
+                    // Where this component's own instructions start, so
+                    // its EXIT can read what was authored inside it.
+                    'callStart' => count($handler->calls),
                 ];
                 $handler->setStatus(self::STACK_STATUS_KEY, $stack);
                 return [
@@ -368,13 +371,22 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                 }
                 $handler->setStatus('section', $frame['sectionWasOpen']);
 
-                return [
+                $exit = [
                     'state' => $state,
                     'name' => $frame['name'],
                     'valid' => $frame['valid'],
                     'suppressionStartedHere' => $frame['suppressionStartedHere'],
                     'ignored' => (bool) ($frame['ignored'] ?? false),
                 ];
+                // A project header's title and people, read from its own
+                // parsed instructions, for the page's structured data
+                // (recorded by the metadata render of this EXIT).
+                if ($frame['name'] === 'project-header' && $frame['valid']) {
+                    $exit['projectHeader'] = metcomponents_component_manifest::projectHeaderFromCalls(
+                        array_slice($handler->calls, (int) ($frame['callStart'] ?? 0)),
+                    );
+                }
+                return $exit;
         }
 
         // DOKU_LEXER_UNMATCHED: real prose text no accepted nested mode's
@@ -518,7 +530,10 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
 
         if ($data['state'] === DOKU_LEXER_ENTER) {
             $tag = metcomponents_component_manifest::outputTag($data['name']);
-            $parsedAttrs = metcomponents_component_manifest::parseAttrs($data['attrs']);
+            $parsedAttrs = metcomponents_component_manifest::expandPreset(
+                $data['name'],
+                metcomponents_component_manifest::parseAttrs($data['attrs']),
+            );
             $safeAttrs = metcomponents_component_manifest::buildSafeAttrString($data['name'], $parsedAttrs);
             // The tab its `<met-tabs>` opens first, shown alone before the
             // upgrade - see annotateTabsPreviews().

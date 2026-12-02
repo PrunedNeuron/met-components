@@ -2779,6 +2779,81 @@ $expectations = [
         renderWiki("<met figure src=\"a.png\" fetch-priority=\"low\">\n\n<met figure src=\"b.png\">"),
         'src="b.png" alt="" loading="lazy"',
     ),
+    'an image hidden in a not-initially-open tab is never promoted; the visible one is' => (static function (): bool {
+        $html = metcomponents_component_manifest::prioritizeFirstImage(
+            '<met-tabs><met-tab id="a" data-met-initial><p>x</p></met-tab><met-tab id="b">'
+            . '<img slot="met-fallback" src="hidden.png" loading="lazy"></met-tab></met-tabs>'
+            . '<img slot="met-fallback" src="after.png" loading="lazy">'
+        );
+        return str_contains($html, 'src="hidden.png" loading="lazy"')
+            && str_contains($html, 'src="after.png" loading="eager"');
+    })(),
+    'preset="page" expands to the production attributes; explicit ones win' => str_contains(
+        renderWiki("<met project preset=\"page\" width=\"full\">\nx\n</met>"),
+        '<met-project preset="page" width="full" layout="box" padding="md" border="none" background="surface">',
+    ),
+    'a section heading is a real heading with an id, and names the region' => (static function (): bool {
+        $html = normHtml(renderWiki("<met project-section heading=\"Key findings\" kind=\"summary\">\nx\n</met>"));
+        return preg_match('#<met-project-section heading="Key findings" kind="summary" role="region" aria-labelledby="(key_findings[0-9]*)"><h3 data-met-section-heading id="\1">Key findings</h3>#', $html) === 1;
+    })(),
+    'references are a doc-bibliography landmark; an unnamed prose section gets no role' => str_contains(
+        renderWiki("<met project-references>\n  * A\n</met>"),
+        '<met-project-references role="doc-bibliography">',
+    ) && str_contains(renderWiki("<met project-body>\nx\n</met>"), '<met-project-body>'),
+    'a header eyebrow is rendered as text before the title' => str_contains(
+        normHtml(renderWiki("<met project-header eyebrow=\"SPP 2115 · Phase 2\">\n===== Title =====\n</met>")),
+        '<met-project-header eyebrow="SPP 2115 · Phase 2"><p data-met-header-eyebrow>SPP 2115 · Phase 2</p>',
+    ),
+    'a project page is described as a ResearchProject with members, tab parts and breadcrumbs' => (static function (): bool {
+        $renderer = new Doku_Renderer_metadata();
+        $renderer->meta = [];
+        $renderer->persistent = [];
+        $wikitext = "<met project preset=\"page\" program=\"SPP 2115 PROM\" funder=\"DFG\" start-date=\"2019\" keywords=\"radar, snowfall\">\n"
+            . "<met project-header>\n===== A seamless column (HydroColumn) =====\n\nProject by\\\\\n**DWD**\n\n"
+            . "DWD: [[:researchers#mathiasgergely|Mathias Gergely (PostDoc)]] and [[:researchers#michaelfrech|Michael Frech (PI)]]\n</met>\n"
+            . "<met tabs active=\"abstract\">\n<met tab id=\"abstract\" label=\"Abstract\">\nText\n</met>\n<met tab id=\"2023\" label=\"Status 2023\">\nMore\n</met>\n</met>\n</met>";
+        foreach (p_get_instructions($wikitext) as $instruction) {
+            call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
+        }
+        $data = metcomponents_component_manifest::structuredData(
+            $renderer->meta['plugin_metcomponents'] ?? [],
+            'https://w/p', 'HydroColumn', 'An abstract.', static fn($s) => $s, 'en', null,
+            [
+                'breadcrumb' => [['name' => 'Home', 'url' => 'https://w/'], ['name' => 'Projects', 'url' => 'https://w/projects'], ['name' => 'HydroColumn', 'url' => 'https://w/p']],
+                'dateModified' => 1700000000,
+                'resolvePage' => static fn(string $id) => 'https://w/' . ltrim($id, ':'),
+            ],
+        );
+        $project = $data['mainEntity'] ?? [];
+        $members = $project['member'] ?? [];
+        return ($project['@type'] ?? null) === 'ResearchProject'
+            && ($project['name'] ?? null) === 'A seamless column (HydroColumn)'
+            && ($project['alternateName'] ?? null) === 'HydroColumn'
+            && ($project['description'] ?? null) === 'An abstract.'
+            && ($project['funder']['name'] ?? null) === 'DFG'
+            && ($project['parentOrganization']['name'] ?? null) === 'SPP 2115 PROM'
+            && ($project['foundingDate'] ?? null) === '2019'
+            && ($project['keywords'] ?? null) === 'radar, snowfall'
+            && count($members) === 2
+            && ($members[1]['@type'] ?? null) === 'OrganizationRole'
+            && ($members[1]['roleName'] ?? null) === 'PI'
+            && ($members[1]['member']['name'] ?? null) === 'Michael Frech'
+            && ($members[1]['member']['url'] ?? null) === 'https://w/researchers#michaelfrech'
+            && ($data['about']['@id'] ?? null) === 'https://w/p#project'
+            && ($data['hasPart'][1]['url'] ?? null) === 'https://w/p#2023'
+            && ($data['hasPart'][1]['name'] ?? null) === 'Status 2023'
+            && ($data['breadcrumb']['itemListElement'][2]['position'] ?? null) === 3
+            && ($data['dateModified'] ?? null) === gmdate('c', 1700000000);
+    })(),
+    'structured-data="false" leaves the project out' => (static function (): bool {
+        $renderer = new Doku_Renderer_metadata();
+        $renderer->meta = [];
+        $renderer->persistent = [];
+        foreach (p_get_instructions("<met project structured-data=\"false\">\n<met project-header>\n===== T =====\n</met>\n</met>") as $instruction) {
+            call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
+        }
+        return metcomponents_component_manifest::structuredData($renderer->meta['plugin_metcomponents'] ?? [], 'https://w/p', 't', 'd', static fn($s) => $s) === null;
+    })(),
 ];
 foreach ($expectations as $label => $ok) {
     if ($ok) {

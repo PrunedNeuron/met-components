@@ -1257,6 +1257,9 @@ final class metcomponents_component_manifest
         if (isset($data['attrs']) && is_string($data['attrs'])) {
             self::recordStructuredData($renderer, $name, self::parseAttrs($data['attrs']));
         }
+        if (is_array($data['projectHeader'] ?? null) && !isset($renderer->meta['plugin_metcomponents']['project']['header'])) {
+            $renderer->meta['plugin_metcomponents']['project']['header'] = $data['projectHeader'];
+        }
     }
 
     /**
@@ -1382,26 +1385,66 @@ final class metcomponents_component_manifest
     }
 
     /**
-     * The page's first server-rendered fallback image loads eagerly when
-     * its author set no priority (see action.php prioritizeFirstImage()
-     * for why). Only ever the very first one: if that one has an authored
-     * `fetch-priority`, nothing else is promoted.
+     * The page's first VISIBLE server-rendered fallback image loads eagerly
+     * when its author set no priority (see action.php prioritizeFirstImage()
+     * for why). Images inside a `<met-tab>` that is not its tab set's
+     * initially open one (`data-met-initial`) are skipped: they are hidden
+     * until a reader opens that tab, so loading them eagerly would only
+     * compete with the image that is actually on screen. Only ever one
+     * image: if the first visible one has an authored `fetch-priority`,
+     * nothing else is promoted.
      */
     public static function prioritizeFirstImage(string $html): string
     {
-        if (preg_match('/<img slot="met-fallback"[^>]*>/', $html, $match, PREG_OFFSET_CAPTURE) !== 1) {
+        if (preg_match_all('/<img slot="met-fallback"[^>]*>|<\/?met-tabs?\b[^>]*>/', $html, $matches, PREG_OFFSET_CAPTURE) === false) {
             return $html;
         }
-        [$tag, $offset] = $match[0];
-        if (str_contains($tag, ' fetchpriority=') || !str_contains($tag, ' loading="lazy"')) {
-            return $html;
+        $tokens = $matches[0];
+        // Pass 1: which tab sets mark an initially open tab of their own.
+        $marks = [];
+        $sets = [];
+        foreach ($tokens as $i => [$tag]) {
+            if (str_starts_with($tag, '<met-tabs')) {
+                $sets[] = $i;
+                $marks[$i] = false;
+            } elseif (str_starts_with($tag, '</met-tabs')) {
+                array_pop($sets);
+            } elseif (str_starts_with($tag, '<met-tab') && $sets !== [] && str_contains($tag, ' data-met-initial')) {
+                $marks[end($sets)] = true;
+            }
         }
-        return substr_replace(
-            $html,
-            str_replace(' loading="lazy"', ' loading="eager"', $tag),
-            $offset,
-            strlen($tag),
-        );
+        // Pass 2: the first fallback image outside every hidden tab. A tab
+        // is shown when it is marked initial, or - in a set marking none -
+        // when it is the set's first tab.
+        $sets = [];
+        $hidden = [];
+        foreach ($tokens as $i => [$tag, $offset]) {
+            if (str_starts_with($tag, '<met-tabs')) {
+                $sets[] = ['marked' => $marks[$i] ?? false, 'seen' => 0];
+            } elseif (str_starts_with($tag, '</met-tabs')) {
+                array_pop($sets);
+            } elseif (str_starts_with($tag, '</met-tab')) {
+                array_pop($hidden);
+            } elseif (str_starts_with($tag, '<met-tab')) {
+                $set = $sets === [] ? null : array_key_last($sets);
+                $first = $set !== null && $sets[$set]['seen']++ === 0;
+                $shown = $set === null
+                    || str_contains($tag, ' data-met-initial')
+                    || (!$sets[$set]['marked'] && $first);
+                $hidden[] = !$shown;
+            } elseif (!in_array(true, $hidden, true)) {
+                if (str_contains($tag, ' fetchpriority=') || !str_contains($tag, ' loading="lazy"')) {
+                    return $html;
+                }
+                return substr_replace(
+                    $html,
+                    str_replace(' loading="lazy"', ' loading="eager"', $tag),
+                    $offset,
+                    strlen($tag),
+                );
+            }
+        }
+        return $html;
     }
 
     /**
@@ -1429,6 +1472,93 @@ final class metcomponents_component_manifest
     /** Upper bound on recorded figures/references per page (structured data). */
     private const STRUCTURED_DATA_LIMIT = 60;
 
+    /** What each `<met project preset>` value stands for - see expandPreset(). */
+    public const PROJECT_PRESETS = [
+        // The production project page: a wide, padded box on the subtle
+        // surface, no border.
+        'page' => ['layout' => 'box', 'width' => 'wide', 'padding' => 'md', 'border' => 'none', 'background' => 'surface'],
+        // A self-contained summary card.
+        'card' => ['layout' => 'stack', 'variant' => 'card', 'padding' => 'md'],
+        // The default scholarly article composition (no extra attributes).
+        'article' => [],
+    ];
+
+    /**
+     * A component's attributes with its `preset` expanded: every attribute
+     * the preset stands for that the author did not set explicitly is
+     * added, so the rendered HTML carries ordinary attributes that every
+     * stylesheet (the plugin's and the site's own) already understands.
+     * Mirrored by the docs compiler (compile.ts expandPreset()).
+     */
+    public static function expandPreset(string $name, array $attrs): array
+    {
+        if ($name !== 'project') {
+            return $attrs;
+        }
+        $preset = self::PROJECT_PRESETS[$attrs['preset'] ?? ''] ?? null;
+        if ($preset === null) {
+            return $attrs;
+        }
+        foreach ($preset as $key => $value) {
+            if (!array_key_exists($key, $attrs)) {
+                $attrs[$key] = $value;
+            }
+        }
+        return $attrs;
+    }
+
+    /**
+     * A project header's title and people, read from the DokuWiki
+     * instructions authored inside `<met project-header>`: the first
+     * heading is the title, and every internal link with a text label is
+     * a person (or group) - `[[:researchers#jdoe|Jane Doe (PI)]]` becomes
+     * `['name' => 'Jane Doe', 'role' => 'PI', 'id' => ':researchers#jdoe']`.
+     * A trailing parenthesized role is split off the name. Bounded, plain
+     * text only.
+     *
+     * @param array $calls the handler's instructions from the header's ENTER on
+     * @return array{title?: string, people: list<array{name: string, role?: string, id: string}>}
+     */
+    public static function projectHeaderFromCalls(array $calls): array
+    {
+        $result = ['people' => []];
+        $seen = [];
+        foreach ($calls as $call) {
+            if (!is_array($call) || !is_string($call[0] ?? null) || !is_array($call[1] ?? null)) {
+                continue;
+            }
+            if ($call[0] === 'header' && !isset($result['title']) && is_string($call[1][0] ?? null)) {
+                $title = trim(preg_replace('/\s+/u', ' ', $call[1][0]) ?? '');
+                if ($title !== '') {
+                    $result['title'] = mb_substr($title, 0, 300);
+                }
+                continue;
+            }
+            if ($call[0] !== 'internallink' || count($result['people']) >= 24) {
+                continue;
+            }
+            [$id, $label] = $call[1] + [null, null];
+            if (!is_string($id) || !is_string($label)) {
+                continue;
+            }
+            $label = trim(preg_replace('/\s+/u', ' ', $label) ?? '');
+            $role = null;
+            if (preg_match('/^(.*\S)\s*\(([^()]{1,40})\)$/u', $label, $m) === 1) {
+                [$label, $role] = [trim($m[1]), trim($m[2])];
+            }
+            if ($label === '' || isset($seen[$id . '|' . $label])) {
+                continue;
+            }
+            $seen[$id . '|' . $label] = true;
+            $person = ['name' => mb_substr($label, 0, 120), 'id' => $id];
+            if ($role !== null && $role !== '') {
+                $person['role'] = $role;
+            }
+            $result['people'][] = $person;
+        }
+        return $result;
+    }
+
     /**
      * Records what a page's figures and references say about themselves -
      * image URL, title, caption, size; title, authors, year, journal, DOI -
@@ -1445,6 +1575,33 @@ final class metcomponents_component_manifest
     {
         $meta = &$renderer->meta['plugin_metcomponents'];
         $plain = static fn(string $key): string => self::plainText($attrs[$key] ?? '');
+        if ($name === 'project') {
+            // The page's first project only: its explicit metadata props.
+            if (isset($meta['project']['props'])) {
+                return;
+            }
+            $props = [];
+            foreach (['name', 'program', 'funder', 'phase', 'start-date', 'end-date', 'keywords', 'image', 'structured-data'] as $key) {
+                $value = $plain($key);
+                if ($value !== '' || ($key === 'structured-data' && array_key_exists($key, $attrs))) {
+                    $props[$key] = $value;
+                }
+            }
+            $meta['project']['props'] = $props;
+            return;
+        }
+        if ($name === 'tab') {
+            // Each tab is a named, deep-linkable part of the page.
+            $id = self::trimHtmlSpace($attrs['id'] ?? '');
+            $label = $plain('label');
+            // Any HTML id (production tab ids are years: `2023`).
+            if (preg_match('/^[\w:.-]+$/', $id) === 1 && $label !== ''
+                && !self::isIgnoredTab($attrs)
+                && count($meta['tabs'] ?? []) < self::STRUCTURED_DATA_LIMIT) {
+                $meta['tabs'][] = ['id' => $id, 'label' => $label];
+            }
+            return;
+        }
         if ($name === 'figure') {
             $image = self::structuredImage($attrs);
             if ($image !== null && count($meta['images'] ?? []) < self::STRUCTURED_DATA_LIMIT) {
@@ -1672,7 +1829,13 @@ final class metcomponents_component_manifest
      * @param array{name: string, url: string}|null $site the wiki itself, for `isPartOf`
      * @return array<string, mixed>|null
      */
-    public static function structuredData(array $recorded, string $pageUrl, string $title, string $description, callable $absolute, string $language = '', ?array $site = null): ?array
+    /**
+     * @param array{breadcrumb?: list<array{name: string, url: string}>, dateModified?: int, dateCreated?: int, resolvePage?: callable} $context
+     *   page context only the caller knows: the namespace breadcrumb trail,
+     *   the page's dates, and a resolver turning an internal link id
+     *   (`:researchers#jdoe`) into an absolute URL.
+     */
+    public static function structuredData(array $recorded, string $pageUrl, string $title, string $description, callable $absolute, string $language = '', ?array $site = null, array $context = []): ?array
     {
         $images = [];
         $imageAt = [];
@@ -1824,10 +1987,32 @@ final class metcomponents_component_manifest
             $citations[] = $work;
         }
 
-        if ($images === [] && $citations === [] && $parts === []) {
+        $project = self::structuredProject($recorded, $pageUrl, $title, $description, $absolute, $context, $images);
+        $tabParts = [];
+        foreach (is_array($recorded['tabs'] ?? null) ? $recorded['tabs'] : [] as $tab) {
+            if (!is_array($tab) || !is_string($tab['id'] ?? null) || !is_string($tab['label'] ?? null)) {
+                continue;
+            }
+            // A named, deep-linkable part of the page - what search engines
+            // use for "jump to" links into a long page.
+            $tabParts[] = [
+                '@type' => 'WebPageElement',
+                '@id' => $pageUrl . '#' . rawurlencode($tab['id']),
+                'name' => $tab['label'],
+                'url' => $pageUrl . '#' . rawurlencode($tab['id']),
+                'cssSelector' => '#' . $tab['id'],
+            ];
+        }
+        $breadcrumb = [];
+        foreach ($context['breadcrumb'] ?? [] as $i => $crumb) {
+            if (is_array($crumb) && ($crumb['name'] ?? '') !== '' && ($crumb['url'] ?? '') !== '') {
+                $breadcrumb[] = ['@type' => 'ListItem', 'position' => $i + 1, 'name' => $crumb['name'], 'item' => $crumb['url']];
+            }
+        }
+        if ($images === [] && $citations === [] && $parts === [] && $project === null && $tabParts === []) {
             return null;
         }
-        $page = ['@context' => 'https://schema.org', '@type' => 'WebPage', 'url' => $pageUrl];
+        $page = ['@context' => 'https://schema.org', '@type' => 'WebPage', '@id' => $pageUrl, 'url' => $pageUrl];
         if ($site !== null) {
             // The site the page belongs to - how search engines group a
             // wiki's pages under one entity.
@@ -1849,10 +2034,105 @@ final class metcomponents_component_manifest
         if ($citations !== []) {
             $page['citation'] = $citations;
         }
+        $parts = array_merge($parts, $tabParts);
         if ($parts !== []) {
             $page['hasPart'] = $parts;
         }
+        if (count($breadcrumb) > 1) {
+            $page['breadcrumb'] = ['@type' => 'BreadcrumbList', 'itemListElement' => $breadcrumb];
+        }
+        foreach (['dateModified' => 'dateModified', 'dateCreated' => 'datePublished'] as $from => $to) {
+            if (is_int($context[$from] ?? null) && $context[$from] > 0) {
+                $page[$to] = gmdate('c', $context[$from]);
+            }
+        }
+        if ($project !== null) {
+            $page['mainEntity'] = $project;
+            $page['about'] = ['@id' => $project['@id']];
+        }
         return $page;
+    }
+
+    /**
+     * The page's research project as a schema.org `ResearchProject`, from
+     * the first `<met project>`'s metadata props and its
+     * `<met project-header>` (title and people - projectHeaderFromCalls()).
+     * Null when the page has no project, or it opted out with
+     * `structured-data="false"`.
+     */
+    private static function structuredProject(array $recorded, string $pageUrl, string $title, string $description, callable $absolute, array $context, array $images): ?array
+    {
+        $project = is_array($recorded['project'] ?? null) ? $recorded['project'] : null;
+        if ($project === null) {
+            return null;
+        }
+        $props = is_array($project['props'] ?? null) ? $project['props'] : [];
+        if (array_key_exists('structured-data', $props) && preg_match('/^(false|0|no|off)$/i', (string) $props['structured-data']) === 1) {
+            return null;
+        }
+        $header = is_array($project['header'] ?? null) ? $project['header'] : [];
+        $name = $props['name'] ?? ($header['title'] ?? $title);
+        if ($name === '') {
+            return null;
+        }
+        $node = ['@type' => 'ResearchProject', '@id' => $pageUrl . '#project', 'name' => $name, 'url' => $pageUrl];
+        if ($description !== '') {
+            $node['description'] = $description;
+        }
+        if ($title !== '' && $title !== $name) {
+            $node['alternateName'] = $title;
+        }
+        $resolve = $context['resolvePage'] ?? null;
+        $members = [];
+        foreach (is_array($header['people'] ?? null) ? $header['people'] : [] as $person) {
+            if (!is_array($person) || !is_string($person['name'] ?? null)) {
+                continue;
+            }
+            $entity = ['@type' => 'Person', 'name' => $person['name']];
+            $url = is_callable($resolve) && is_string($person['id'] ?? null) ? $resolve($person['id']) : null;
+            if (is_string($url) && $url !== '') {
+                $entity['url'] = $url;
+            }
+            // A role ("PI", "PostDoc") wraps the person in an OrganizationRole -
+            // schema.org's own pattern for qualifying a membership.
+            $members[] = isset($person['role'])
+                ? ['@type' => 'OrganizationRole', 'roleName' => $person['role'], 'member' => $entity]
+                : $entity;
+        }
+        if ($members !== []) {
+            $node['member'] = $members;
+        }
+        if (($props['funder'] ?? '') !== '') {
+            $node['funder'] = ['@type' => 'Organization', 'name' => $props['funder']];
+        }
+        if (($props['program'] ?? '') !== '') {
+            $node['parentOrganization'] = ['@type' => 'ResearchProject', 'name' => $props['program']];
+        }
+        foreach (['start-date' => 'foundingDate', 'end-date' => 'dissolutionDate'] as $from => $to) {
+            if (preg_match('/^\d{4}(?:-\d{2}(?:-\d{2})?)?$/', $props[$from] ?? '') === 1) {
+                $node[$to] = $props[$from];
+            }
+        }
+        if (($props['keywords'] ?? '') !== '') {
+            $keywords = array_values(array_filter(array_map('trim', explode(',', $props['keywords'])), static fn($k) => $k !== ''));
+            if ($keywords !== []) {
+                $node['keywords'] = implode(', ', array_slice($keywords, 0, 20));
+            }
+        }
+        if (($props['phase'] ?? '') !== '') {
+            $node['additionalProperty'] = ['@type' => 'PropertyValue', 'name' => 'phase', 'value' => $props['phase']];
+        }
+        $image = ($props['image'] ?? '') !== '' && self::isSafeUrl($props['image'], true) ? $absolute($props['image']) : null;
+        if (is_string($image) && $image !== '') {
+            $node['logo'] = $image;
+            $node['image'] = $image;
+        } elseif ($images !== []) {
+            $node['image'] = $images[0]['contentUrl'] ?? null;
+            if ($node['image'] === null) {
+                unset($node['image']);
+            }
+        }
+        return $node;
     }
 
     /** Strips HTML (ASCII) whitespace from both ends. */
