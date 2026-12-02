@@ -9,6 +9,7 @@ import {
   type PropContractEntry,
   shouldReflectToAttribute,
 } from "../contracts/componentContract";
+import tokenStyles from "../shared/generated-tokens.css?inline";
 import {
   getRuntimeConfigOverride,
   subscribeRuntimeConfig,
@@ -243,7 +244,16 @@ function createMetElementConstructor<Props extends object>(
   // RUNTIME_THEME_SHEET_KEY) every component adopts, so
   // runtimeConfigStore.ts's later `updateSheet` call reaches every one of
   // them at once, live, with no re-adoption needed.
-  const allSheets: CSSStyleSheet[] = [...sheets, runtimeThemeSheet()];
+  //
+  // The built-in tokens come first, for every component: the runtime sheet
+  // above only carries a site config's overrides, so a component whose own
+  // CSS does not import generated-tokens.css (cite, xref, reference, ...)
+  // still gets the full palette. Component sheets after it can refine.
+  const allSheets: CSSStyleSheet[] = [
+    getSheet("met-tokens", tokenStyles),
+    ...sheets,
+    runtimeThemeSheet(),
+  ];
   const currentOverride = () =>
     getRuntimeConfigOverride()?.components?.[
       contract.name as keyof ComponentDefaultsConfig
