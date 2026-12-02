@@ -85,9 +85,7 @@ export function cellLabel(cell: HTMLTableCellElement): string {
     math.replaceWith(`$${math.getAttribute("data-tex") ?? ""}$`);
   }
   for (const math of copy.querySelectorAll("mjx-container")) {
-    math.replaceWith(
-      math.querySelector("mjx-assistive-mml")?.textContent ?? "",
-    );
+    math.replaceWith(math.querySelector("math")?.textContent ?? "");
   }
   for (const math of copy.querySelectorAll(".katex")) {
     math.replaceWith(math.querySelector("annotation")?.textContent ?? "");
