@@ -7,9 +7,9 @@
   "lightboxCaptionSafetyMarginPx": 4,
   "theme": {
     "colors": {
-      "accent": "#2f6feb",
-      "text": "#17171a",
-      "textMuted": "#45454b",
+      "accent": "#2563eb",
+      "text": "#22272b",
+      "textMuted": "#5f666d",
       "surface": "#eeeeef",
       "surfaceElevated": "#ffffff"
     },

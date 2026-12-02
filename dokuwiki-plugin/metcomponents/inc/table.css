@@ -48,14 +48,14 @@
  */
 met-table {
   /* ---- palette (the only place a literal color fallback lives) ---- */
-  --met-table-c-text: var(--met-color-text, var(--color-text, #17171a));
+  --met-table-c-text: var(--met-color-text, var(--color-text, #22272b));
   --met-table-c-surface: var(
     --met-color-surface-elevated,
     var(--color-surface, #ffffff)
   );
   --met-table-c-accent: var(
     --met-color-accent,
-    var(--color-primary, #2f6feb)
+    var(--color-primary, #2563eb)
   );
   --met-table-c-plane: #283447;
   --met-table-c-muted: var(
@@ -405,7 +405,7 @@ met-table[font-family="mono"] {
   met-table {
     --met-table-c-text: var(
       --met-color-text,
-      var(--color-text, light-dark(#17171a, #e9eef6))
+      var(--color-text, light-dark(#22272b, #e9eef6))
     );
     --met-table-c-surface: var(
       --met-color-surface-elevated,
@@ -427,7 +427,7 @@ met-table[font-family="mono"] {
 
 :is(:root[data-theme="light"], :root[data-bs-theme="light"]) met-table {
   color-scheme: light;
-  --met-table-c-text: var(--met-color-text, var(--color-text, #17171a));
+  --met-table-c-text: var(--met-color-text, var(--color-text, #22272b));
   --met-table-c-surface: var(
     --met-color-surface-elevated,
     var(--color-surface, #ffffff)

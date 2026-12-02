@@ -47,7 +47,7 @@
     "format": "biome format --write .",
     "spellcheck": "cspell \"**/*.{md,mdx}\" --no-progress",
     "check:plugin-info": "node scripts/generate-plugin-info.mjs --check",
-    "check:generated": "pnpm run tokens:generate && git diff --exit-code -- src/shared/generated-config.json src/shared/generated-tokens.css && node scripts/generate-editor-metadata.mjs --check && node scripts/generate-docs-samples.mjs --check",
+    "check:generated": "pnpm run tokens:generate && git diff --exit-code -- src/shared/generated-config.json src/shared/generated-tokens.css dokuwiki-plugin/metcomponents/inc/tokens.css && node scripts/generate-editor-metadata.mjs --check && node scripts/generate-docs-samples.mjs --check",
     "check:bundle-size": "node scripts/check-bundle-size.mjs",
     "check": "pnpm run check:plugin-info && pnpm run check:generated && pnpm run lint && pnpm run lint:md && pnpm run spellcheck && pnpm run test && pnpm run check:docs-examples && pnpm run build && pnpm run check:bundle-size",
     "changeset": "changeset",

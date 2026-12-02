@@ -233,7 +233,7 @@ test.describe("<met-table>", () => {
   }) => {
     await mount(page, { caption: "Caption" });
     expect(await style(page, ".met-table__caption", "color")).toBe(
-      "rgb(23, 23, 26)",
+      "rgb(34, 39, 43)",
     );
   });
 
@@ -747,7 +747,7 @@ test.describe("<met-table>", () => {
         document.documentElement.dataset.theme = "light";
       });
       await mount(page);
-      expect(await ink(page)).toBe("rgb(23, 23, 26)");
+      expect(await ink(page)).toBe("rgb(34, 39, 43)");
       expect(await surface(page)).toBe("rgb(255, 255, 255)");
 
       await page.emulateMedia({ colorScheme: "light" });

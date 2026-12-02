@@ -54,20 +54,20 @@ met-project {
      rather than a second hardcoded copy. */
   --met-project-divider-color: color-mix(
     in srgb,
-    var(--met-color-text, #17171a) 12%,
+    var(--met-color-text, #22272b) 12%,
     transparent
   );
   --met-project-border-none: 0px solid transparent;
   --met-project-border-subtle: 1px solid var(--met-project-divider-color);
   --met-project-border-strong: 1px solid
-    color-mix(in srgb, var(--met-color-text, #17171a) 28%, transparent);
+    color-mix(in srgb, var(--met-color-text, #22272b) 28%, transparent);
 
   --met-project-bg-elevated: var(--met-color-surface-elevated, #ffffff);
   --met-project-bg-surface: var(--met-color-surface, #eeeeef);
   --met-project-bg-transparent: transparent;
   --met-project-bg-accent-soft: color-mix(
     in srgb,
-    var(--met-color-accent, #2f6feb) 6%,
+    var(--met-color-accent, #2563eb) 6%,
     var(--met-color-surface-elevated, #ffffff)
   );
 
@@ -618,7 +618,7 @@ met-project[variant="elevated"] {
 met-project[variant="tinted"] {
   --met-project-bg-resolved: var(--met-project-bg-accent-soft);
   --met-project-border-resolved: 1px solid
-    color-mix(in srgb, var(--met-color-accent, #2f6feb) 16%, transparent);
+    color-mix(in srgb, var(--met-color-accent, #2563eb) 16%, transparent);
   --met-project-shadow-resolved: var(--met-project-shadow-none);
 }
 /* The bar is a background layer, not a border, so the box model (and
@@ -626,8 +626,8 @@ met-project[variant="tinted"] {
    clipped corners shape its ends. */
 met-project[variant="accent"] {
   --met-project-decoration-resolved: linear-gradient(
-      var(--met-project-accent-bar, var(--met-color-accent, #2f6feb)),
-      var(--met-project-accent-bar, var(--met-color-accent, #2f6feb))
+      var(--met-project-accent-bar, var(--met-color-accent, #2563eb)),
+      var(--met-project-accent-bar, var(--met-color-accent, #2563eb))
     )
     top / 100% 4px no-repeat;
 }
@@ -642,7 +642,7 @@ met-project[variant="glass"] {
     transparent
   );
   --met-project-border-resolved: 1px solid
-    color-mix(in srgb, var(--met-color-text, #17171a) 10%, transparent);
+    color-mix(in srgb, var(--met-color-text, #22272b) 10%, transparent);
   --met-project-shadow-resolved: 0 8px 32px rgba(16, 24, 40, 0.08);
   -webkit-backdrop-filter: blur(16px) saturate(1.5);
   backdrop-filter: blur(16px) saturate(1.5);
@@ -679,7 +679,7 @@ met-project[layout="hero"] {
     --met-project-hero-bg,
     color-mix(
       in srgb,
-      var(--met-color-accent, #2f6feb) 6%,
+      var(--met-color-accent, #2563eb) 6%,
       var(--met-color-surface-elevated, #ffffff)
     )
   );
@@ -942,7 +942,7 @@ met-project-header[divider]:not([divider="false"]) {
   border-block-end: 1px solid
     var(
       --met-project-divider-color,
-      color-mix(in srgb, var(--met-color-text, #17171a) 12%, transparent)
+      color-mix(in srgb, var(--met-color-text, #22272b) 12%, transparent)
     );
 }
 /* The header's last line sits right on the divider/body below it. */

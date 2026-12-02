@@ -20,9 +20,11 @@ colors:
   # across every component - override --met-color-accent per-page instead
   # of editing this if you just need a one-off different color; change it
   # here when you actually want the site-wide default to move.
-  accent: "#2f6feb"
-  text: "#17171a"
-  text-muted: "#45454b"
+  accent: "#2563eb"
+  text: "#22272b"
+  # 5.8:1 on white, 5.5:1 on #f6f8fa - firm enough for small captions and
+  # tinted table headers, still clearly secondary next to `text`.
+  text-muted: "#5f666d"
   surface: "#eeeeef"
   # A lighter, elevated surface for content that floats above the page
   # (e.g. the scholarly citation/xref preview card) - distinct from the

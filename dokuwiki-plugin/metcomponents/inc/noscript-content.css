@@ -30,14 +30,14 @@
 :root met-card > [data-met-fallback-text] > p {
   margin: 0;
   font-size: 0.875rem;
-  color: var(--met-card-muted, var(--met-color-text-muted, #45454b));
+  color: var(--met-card-muted, var(--met-color-text-muted, #5f666d));
 }
 :root met-card > [data-met-fallback-text] a {
   color: inherit;
   text-decoration: none;
 }
 :root met-card > [data-met-fallback-text] a:focus-visible {
-  outline: 2px solid var(--met-card-accent, var(--met-color-accent, #2f6feb));
+  outline: 2px solid var(--met-card-accent, var(--met-color-accent, #2563eb));
   outline-offset: 2px;
 }
 
@@ -157,7 +157,7 @@
 :root met-figure > [data-met-fallback-text] {
   display: block;
   margin: var(--met-figure-gap, 0.65rem) 0 0;
-  color: var(--met-figure-caption-color, var(--met-color-text-muted, #45454b));
+  color: var(--met-figure-caption-color, var(--met-color-text-muted, #5f666d));
   font-size: var(--met-figure-caption-size, clamp(0.8125rem, 0.75rem + 0.3vw, 0.9375rem));
 }
 

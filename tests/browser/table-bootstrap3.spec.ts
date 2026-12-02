@@ -536,7 +536,7 @@ test.describe("<met-table> in the Bootstrap3 DokuWiki template", () => {
       page,
     }) => {
       await mount(page, { attrs: { caption: "c" } });
-      expect(await get(page, "tbody td", "color")).toBe("rgb(23, 23, 26)");
+      expect(await get(page, "tbody td", "color")).toBe("rgb(34, 39, 43)");
       expect(await get(page, ".met-table__shell", "background-color")).toBe(
         "rgb(255, 255, 255)",
       );
@@ -637,7 +637,7 @@ test.describe("<met-table> in the Bootstrap3 DokuWiki template", () => {
     }) => {
       await page.emulateMedia({ colorScheme: "dark" });
       await mount(page);
-      expect(await ink(page)).toBe("rgb(23, 23, 26)");
+      expect(await ink(page)).toBe("rgb(34, 39, 43)");
 
       await page.evaluate(() => {
         document.documentElement.style.colorScheme = "light dark";

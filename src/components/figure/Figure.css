@@ -10,7 +10,7 @@
   display: block;
   --met-figure-ratio: 16/9;
   --met-figure-caption-bg: transparent;
-  --met-figure-title-color: #17171a;
+  --met-figure-title-color: #22272b;
   --met-figure-title-size: clamp(0.875rem, 0.8rem + 0.3vw, 1rem);
   --met-figure-overlay-blur: 14px;
   --met-figure-overlay-gradient: linear-gradient(to top, rgba(0, 0, 0, 0.75) 0%, rgba(0, 0, 0, 0.38) 55%, rgba(0, 0, 0, 0) 100%);
@@ -44,8 +44,8 @@
 
 @keyframes met-figure-target-highlight {
   from {
-    outline-color: color-mix(in srgb, var(--met-color-accent, #2f6feb) 22%, transparent);
-    background: color-mix(in srgb, var(--met-color-accent, #2f6feb) 8%, transparent);
+    outline-color: color-mix(in srgb, var(--met-color-accent, #2563eb) 22%, transparent);
+    background: color-mix(in srgb, var(--met-color-accent, #2563eb) 8%, transparent);
   }
   to {
     outline-color: transparent;
@@ -56,8 +56,8 @@
 @media (prefers-reduced-motion: reduce) {
   :host([data-met-target-highlight]) {
     animation: none;
-    outline-color: color-mix(in srgb, var(--met-color-accent, #2f6feb) 22%, transparent);
-    background: color-mix(in srgb, var(--met-color-accent, #2f6feb) 8%, transparent);
+    outline-color: color-mix(in srgb, var(--met-color-accent, #2563eb) 22%, transparent);
+    background: color-mix(in srgb, var(--met-color-accent, #2563eb) 8%, transparent);
   }
 }
 

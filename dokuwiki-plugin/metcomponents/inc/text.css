@@ -34,7 +34,7 @@ met-text[variant="eyebrow"] {
   letter-spacing: 0.08em;
   line-height: 1.4;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--met-color-accent, #2f6feb) 85%, black);
+  color: color-mix(in srgb, var(--met-color-accent, #2563eb) 85%, black);
 }
 /* An eyebrow sits right above the heading it introduces. */
 met-text[variant="eyebrow"] > :last-child {
@@ -43,7 +43,7 @@ met-text[variant="eyebrow"] > :last-child {
 met-text[variant="lead"] {
   font-size: 1.2em;
   line-height: 1.6;
-  color: var(--met-color-text-muted, #45454b);
+  color: var(--met-color-text-muted, #5f666d);
 }
 met-text[variant="display"] {
   font-size: clamp(1.75em, 1.15em + 2.4vw, 2.75em);
@@ -51,31 +51,31 @@ met-text[variant="display"] {
   line-height: 1.1;
   letter-spacing: -0.02em;
   text-wrap: balance;
-  color: var(--met-color-text, #17171a);
+  color: var(--met-color-text, #22272b);
 }
 met-text[variant="subtitle"] {
   font-size: 1.125em;
   font-weight: 500;
   line-height: 1.45;
-  color: var(--met-color-text-muted, #45454b);
+  color: var(--met-color-text-muted, #5f666d);
 }
 met-text[variant="caption"] {
   font-size: 0.875em;
   line-height: 1.45;
-  color: var(--met-color-text-muted, #45454b);
+  color: var(--met-color-text-muted, #5f666d);
 }
 met-text[variant="muted"] {
-  color: var(--met-color-text-muted, #45454b);
+  color: var(--met-color-text-muted, #5f666d);
 }
 met-text[variant="quote"] {
   display: block;
   margin-block: 1em;
   padding-inline-start: 1em;
-  border-inline-start: 3px solid var(--met-color-accent, #2f6feb);
+  border-inline-start: 3px solid var(--met-color-accent, #2563eb);
   font-size: 1.125em;
   font-style: italic;
   line-height: 1.55;
-  color: var(--met-color-text-muted, #45454b);
+  color: var(--met-color-text-muted, #5f666d);
 }
 met-text[variant="quote"] > :last-child {
   margin-block-end: 0;
@@ -381,15 +381,15 @@ met-text[font="mono"] {
 }
 
 met-text[tone="muted"] {
-  color: var(--met-color-text-muted, #45454b);
+  color: var(--met-color-text-muted, #5f666d);
 }
 /* Darkened a little from the raw accent (a borderline ~4.6:1 on white)
    so accent body text clears WCAG AA comfortably. */
 met-text[tone="accent"] {
-  color: color-mix(in srgb, var(--met-color-accent, #2f6feb) 85%, black);
+  color: color-mix(in srgb, var(--met-color-accent, #2563eb) 85%, black);
 }
 met-text[tone="strong"] {
-  color: var(--met-color-text, #17171a);
+  color: var(--met-color-text, #22272b);
 }
 
 met-text[leading="none"] {
@@ -549,7 +549,7 @@ met-text[dropcap]:not([dropcap="false"])::first-letter {
   font-size: 3.2em;
   font-weight: 600;
   line-height: 0.85;
-  color: var(--met-color-text, #17171a);
+  color: var(--met-color-text, #22272b);
 }
 @supports not (float: inline-start) {
   met-text[dropcap]:not([dropcap="false"])::first-letter {
