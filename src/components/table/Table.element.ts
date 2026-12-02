@@ -807,11 +807,17 @@ class TableBehavior implements LightElementBehavior {
     )
       ? (host.responsive as ResponsiveMode)
       : "auto";
+    // Simple: exactly one header tier to label the values with, and no
+    // spanning cells whose structure stacking would lose.
     const simple =
-      headRows.length <= 1 && !slots.some((s) => s.cell.colSpan > 1);
+      headRows.length === 1 && !slots.some((s) => s.cell.colSpan > 1);
     const mode: ResponsiveMode =
       requested === "auto" ? (simple ? "stack" : "scroll") : requested;
-    const stacking = mode === "stack" || mode === "cards";
+    // Stacked-row markup (labels, ARIA roles) only while the table is
+    // actually narrow: a wide table stays plain, unannotated HTML.
+    const stacking =
+      (mode === "stack" || mode === "cards") &&
+      host.hasAttribute("data-met-narrow");
     setAttr(host, "data-met-responsive", mode);
 
     // One plain label per column from every header tier above it
@@ -905,8 +911,8 @@ class TableBehavior implements LightElementBehavior {
       setAttr(
         cell,
         "data-label",
-        stacking && !inHead && !(labelled && col === 0)
-          ? (labels[col] ?? "")
+        stacking && !inHead && !(labelled && col === 0) && labels[col]
+          ? labels[col]
           : null,
       );
       const rank = priorities[col] ?? 1;
@@ -1160,9 +1166,10 @@ class TableBehavior implements LightElementBehavior {
     const narrow = room > 0 && room < limit;
     if (narrow === host.hasAttribute("data-met-narrow")) return;
     setAttr(host, "data-met-narrow", narrow ? "" : null);
-    // Priority spans depend on the narrow state: re-run the grid pass,
+    // Priority spans and stacked-row markup depend on the narrow state:
+    // re-run the grid pass,
     // at the end of the current update or as an update of its own.
-    if (mode !== "priority") return;
+    if (mode !== "priority" && mode !== "stack" && mode !== "cards") return;
     if (this.#inUpdate) this.#regrid = true;
     else this.update();
   }

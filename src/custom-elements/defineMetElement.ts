@@ -13,7 +13,7 @@ import {
   getRuntimeConfig,
   getRuntimeConfigOverride,
   subscribeRuntimeConfig,
-} from "../shared/runtimeConfigStore";
+} from "../shared/runtimeConfigState";
 import { buildRuntimeThemeCss } from "../shared/runtimeTheme";
 import { RUNTIME_THEME_SHEET_KEY } from "../shared/runtimeThemeSheet";
 import { getSheet, peekSheet } from "../shared/stylesheets";

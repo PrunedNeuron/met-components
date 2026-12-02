@@ -97,6 +97,9 @@ test.describe("responsive (default auto)", () => {
       "",
     );
     expect(await display(page, "tbody tr:nth-child(2)")).toBe("table-row");
+    // Wide: plain, unannotated table markup (no roles, no labels).
+    await expect(page.locator("table")).not.toHaveAttribute("role", /./);
+    await expect(page.locator("[data-label]")).toHaveCount(0);
   });
 
   test("a grouped table keeps scrolling", async ({ page }) => {

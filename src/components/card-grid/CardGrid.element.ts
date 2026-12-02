@@ -18,7 +18,7 @@ import {
   type CardGridOrderChangeDetail,
   type CardStructureChangeDetail,
 } from "../../shared/cardGridEvents";
-import { subscribeRuntimeConfig } from "../../shared/runtimeConfigStore";
+import { subscribeRuntimeConfig } from "../../shared/runtimeConfigState";
 import type { CardGridProps } from "./CardGrid";
 import {
   type InheritableCardDefaults,

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { getRuntimeConfig, subscribeRuntimeConfig } from "./runtimeConfigStore";
+import { getRuntimeConfig, subscribeRuntimeConfig } from "./runtimeConfigState";
 
 /**
  * Keeps the lightbox image's max size and the caption's collapse threshold
