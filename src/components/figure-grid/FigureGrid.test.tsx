@@ -195,6 +195,24 @@ describe("FigureGrid", () => {
     );
   });
 
+  it("a site's runtime lightbox default applies below the grid's own setting", () => {
+    const { container: off } = render(
+      <FigureGrid
+        images={[{ src: "a.png", alt: "A" }]}
+        {...({ runtimeDefaults: { lightbox: false } } as object)}
+      />,
+    );
+    expect(off.querySelector("li button")).toBeNull();
+    const { container: on } = render(
+      <FigureGrid
+        images={[{ src: "a.png", alt: "A" }]}
+        lightbox
+        {...({ runtimeDefaults: { lightbox: false } } as object)}
+      />,
+    );
+    expect(on.querySelector("li button")).not.toBeNull();
+  });
+
   it("an explicit grid lightbox=false turns the gallery off", () => {
     const { container } = render(
       <FigureGrid images={[{ src: "a.png", alt: "A" }]} lightbox={false} />,

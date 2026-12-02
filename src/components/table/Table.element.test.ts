@@ -687,4 +687,24 @@ describe("<met-table> caption sanitizing", () => {
     );
     sanitize.mockRestore();
   });
+
+  it("enhances scheme-less links and email addresses once the pipeline is loaded", () => {
+    mount(
+      {},
+      "<table><tr><th>A</th></tr><tr><td>example.org or a@b.org</td></tr></table>",
+    );
+    expect(typesetMath).toHaveBeenCalledTimes(1);
+  });
+
+  it("enhances a table swapped in while the pipeline loads", async () => {
+    const el = mount(
+      {},
+      "<table><tr><th>A</th></tr><tr><td>plain</td></tr></table>",
+    );
+    typesetMath.mockClear();
+    const next = document.createElement("table");
+    next.innerHTML = "<tr><th>A</th></tr><tr><td>$x$</td></tr>";
+    el.querySelector(".met-table__scroll")?.replaceChildren(next);
+    await vi.waitFor(() => expect(typesetMath).toHaveBeenCalledTimes(1));
+  });
 });

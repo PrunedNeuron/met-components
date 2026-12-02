@@ -6,7 +6,7 @@
 // on demand.
 import { builtInConfig } from "../config/builtInConfig";
 import type { ConfigOverride, RuntimeConfig } from "../config/config.types";
-import { buildRuntimeThemeCss } from "./runtimeTheme";
+import { buildRuntimeThemeOverrideCss } from "./runtimeTheme";
 import { RUNTIME_THEME_SHEET_KEY } from "./runtimeThemeSheet";
 import { updateSheet } from "./stylesheets";
 
@@ -141,7 +141,10 @@ export function commitRuntimeConfig(
   // new theme immediately, no re-adoption or re-render needed for this
   // part specifically (unlike component-defaults, which do need the
   // listener-driven re-render below, since those flow through props).
-  updateSheet(RUNTIME_THEME_SHEET_KEY, buildRuntimeThemeCss(current.theme));
+  updateSheet(
+    RUNTIME_THEME_SHEET_KEY,
+    buildRuntimeThemeOverrideCss(override?.theme),
+  );
   for (const listener of listeners) listener();
 }
 

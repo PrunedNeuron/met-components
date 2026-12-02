@@ -1168,16 +1168,17 @@ met-table:is([data-met-responsive="stack"], [data-met-responsive="cards"])[data-
   border-block-start: 1px solid var(--met-table-r-row-rule);
 }
 
-/* One label/value pair per line: the label column sized to the label,
-   the value taking the rest; long values wrap. */
+/* One label/value pair per line. The value keeps its own inline flow
+   (text, links and math stay together, as authored); the label floats in
+   a start margin reserved for it, so a long value wraps beside the label,
+   never under it, and a long label still grows the cell (flow-root). The
+   label width is container-relative, so padding and float agree. */
 met-table:is([data-met-responsive="stack"], [data-met-responsive="cards"])[data-met-narrow]
   .met-table__shell .met-table__data.met-table__data.met-table__data
   tr:not([data-met-head])
   > :is(th, td) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  column-gap: 1rem;
-  align-items: baseline;
+  --met-table-stack-label: clamp(6.5rem, 36cqi, 14rem);
+  display: flow-root;
   width: auto;
   min-width: 0;
   max-width: none;
@@ -1193,7 +1194,9 @@ met-table:is([data-met-responsive="stack"], [data-met-responsive="cards"])[data-
   .met-table__shell .met-table__data.met-table__data.met-table__data
   tr:not([data-met-head])
   > [data-label]:not([data-label=""]) {
-  grid-template-columns: minmax(6.5rem, 42%) minmax(0, 1fr);
+  padding-inline-start: calc(
+    var(--met-table-r-inset) + var(--met-table-stack-label) + 1rem
+  );
 }
 
 met-table:is([data-met-responsive="stack"], [data-met-responsive="cards"])[data-met-narrow]
@@ -1201,12 +1204,26 @@ met-table:is([data-met-responsive="stack"], [data-met-responsive="cards"])[data-
   tr:not([data-met-head])
   > [data-label]:not([data-label=""])::before {
   content: attr(data-label);
+  float: inline-start;
+  box-sizing: border-box;
+  width: var(--met-table-stack-label);
+  margin-inline-start: calc(-1 * (var(--met-table-stack-label) + 1rem));
+  padding-block-start: 0.12em;
   color: var(--met-table-r-head-muted);
   font-size: 0.86em;
   font-weight: var(--font-weight-medium, 500);
   letter-spacing: 0;
   line-height: 1.35;
   overflow-wrap: anywhere;
+}
+
+@supports not (float: inline-start) {
+  met-table:is([data-met-responsive="stack"], [data-met-responsive="cards"])[data-met-narrow]
+    .met-table__shell .met-table__data.met-table__data.met-table__data
+    tr:not([data-met-head])
+    > [data-label]:not([data-label=""])::before {
+    float: left;
+  }
 }
 
 /* The row's own label is its title. */
@@ -1353,8 +1370,30 @@ met-table[caption-align="right"] {
     box-shadow: none;
   }
 
-  met-table .met-table__shell .met-table__scroll {
+  met-table .met-table__shell .met-table__scroll.met-table__scroll {
+    max-height: none;
     overflow: visible;
+  }
+
+  met-table .met-table__shell {
+    overflow: visible;
+  }
+
+  /* A PDF has nothing to click: no column toggle. (Hidden priority
+     columns are restored by Table.element.ts on beforeprint.) */
+  /* Repeated class: outranks the screen rule that shows the toggle
+     (met-table[data-met-responsive][data-met-narrow] .met-table__toggle). */
+  met-table .met-table__toggle.met-table__toggle.met-table__toggle {
+    display: none;
+  }
+
+  /* [sticky-header] doubled to outrank the screen rule's :not(...). */
+  met-table[sticky-header][sticky-header]
+    .met-table__shell
+    .met-table__data.met-table__data.met-table__data
+    tr[data-met-head]
+    > th {
+    position: static;
   }
 
   met-table .met-table__shell .met-table__data.met-table__data.met-table__data {

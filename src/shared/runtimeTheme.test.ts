@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { RuntimeTheme } from "../config/config.types";
-import { buildRuntimeThemeCss } from "./runtimeTheme";
+import {
+  buildRuntimeThemeCss,
+  buildRuntimeThemeOverrideCss,
+} from "./runtimeTheme";
 
 const theme: RuntimeTheme = {
   colors: {
@@ -44,5 +47,22 @@ describe("buildRuntimeThemeCss", () => {
     const sheet = new CSSStyleSheet();
     expect(() => sheet.replaceSync(buildRuntimeThemeCss(theme))).not.toThrow();
     expect(sheet.cssRules.length).toBe(1);
+  });
+});
+
+describe("buildRuntimeThemeOverrideCss", () => {
+  it("is empty without an override, so the site-aware tokens apply", () => {
+    expect(buildRuntimeThemeOverrideCss(undefined)).toBe("");
+    expect(buildRuntimeThemeOverrideCss({})).toBe("");
+  });
+
+  it("sets only the values the override gives", () => {
+    const css = buildRuntimeThemeOverrideCss({
+      colors: { accent: "#a0153e" },
+      motion: { duration: { fast: "200ms" } },
+    });
+    expect(css).toContain("--met-color-accent: #a0153e;");
+    expect(css).toContain("--met-duration-fast: 200ms;");
+    expect(css).not.toContain("--met-color-text:");
   });
 });

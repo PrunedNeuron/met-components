@@ -32,8 +32,14 @@ export function loadRichCore(): Promise<RichCore> {
   return richCoreLoading;
 }
 
-/** Text the rich pipeline would change: math delimiters or a bare URL. */
-const NEEDS_ENHANCEMENT = /\$|\\\(|\\\[|\bhttps?:\/\/|\bwww\./i;
+/**
+ * Text the rich pipeline might change, used only to decide whether to
+ * download it: math delimiters, or anything the URL auto-linker can link -
+ * a scheme, `www.`, an email address or a bare domain (`example.org`).
+ * Once the pipeline has loaded, every table is enhanced regardless.
+ */
+const NEEDS_ENHANCEMENT =
+  /\$|\\\(|\\\[|\b[a-z][\w+.-]*:\/\/|\bwww\.|[^\s@]@[^\s@]|\b[\w-]+\.[a-z]{2,}\b/i;
 
 type TableHost = HTMLElement & Partial<TableProps>;
 
@@ -339,7 +345,25 @@ class TableBehavior implements LightElementBehavior {
     });
   }
 
+  /** Printing shows every column: a PDF must not lose hidden data. */
+  readonly #onBeforePrint = (): void => {
+    if (this.#host.getAttribute("data-met-responsive") !== "priority") return;
+    if (this.#host.hasAttribute("data-met-show-all")) return;
+    this.#printExpanded = true;
+    this.#host.setAttribute("data-met-show-all", "");
+    this.update();
+  };
+  readonly #onAfterPrint = (): void => {
+    if (!this.#printExpanded) return;
+    this.#printExpanded = false;
+    this.#host.removeAttribute("data-met-show-all");
+    this.update();
+  };
+  #printExpanded = false;
+
   connected(): void {
+    window.addEventListener("beforeprint", this.#onBeforePrint);
+    window.addEventListener("afterprint", this.#onAfterPrint);
     this.#observe();
     // disconnected() stops both observers; an already-enhanced table that is
     // re-inserted must be watched again.
@@ -433,6 +457,8 @@ class TableBehavior implements LightElementBehavior {
   }
 
   disconnected(): void {
+    window.removeEventListener("beforeprint", this.#onBeforePrint);
+    window.removeEventListener("afterprint", this.#onAfterPrint);
     this.#children.disconnect();
     this.#resize.disconnect();
     this.#scroller?.removeEventListener("scroll", this.#onScroll);
@@ -808,7 +834,8 @@ class TableBehavior implements LightElementBehavior {
     // Simple: exactly one header tier to label the values with, and no
     // spanning cells whose structure stacking would lose.
     const simple =
-      headRows.length === 1 && !slots.some((s) => s.cell.colSpan > 1);
+      headRows.length === 1 &&
+      !slots.some((s) => s.cell.colSpan > 1 || s.cell.rowSpan !== 1);
     const mode: ResponsiveMode =
       requested === "auto" ? (simple ? "stack" : "scroll") : requested;
     // Stacked-row markup (labels, ARIA roles) only while the table is
@@ -1078,19 +1105,22 @@ class TableBehavior implements LightElementBehavior {
     ) {
       return;
     }
-    this.#typeset.add(table);
-    if (!NEEDS_ENHANCEMENT.test(table.textContent ?? "")) return;
     if (richCore) {
+      this.#typeset.add(table);
       richCore.enhanceRichDom(scroller);
       return;
     }
+    if (!NEEDS_ENHANCEMENT.test(table.textContent ?? "")) {
+      this.#typeset.add(table);
+      return;
+    }
+    // Not marked done until it is: a table swapped in while the pipeline
+    // loads is enhanced by the update that runs once it has.
     if (this.#enhancing) return;
     this.#enhancing = true;
-    void loadRichCore().then((core) => {
+    void loadRichCore().then(() => {
       this.#enhancing = false;
-      if (this.#host.isConnected && this.#table === table) {
-        core.enhanceRichDom(scroller);
-      }
+      if (this.#host.isConnected) this.#syncTypeset();
     });
   }
 

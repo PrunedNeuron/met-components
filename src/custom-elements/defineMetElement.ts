@@ -10,11 +10,10 @@ import {
   shouldReflectToAttribute,
 } from "../contracts/componentContract";
 import {
-  getRuntimeConfig,
   getRuntimeConfigOverride,
   subscribeRuntimeConfig,
 } from "../shared/runtimeConfigState";
-import { buildRuntimeThemeCss } from "../shared/runtimeTheme";
+import { buildRuntimeThemeOverrideCss } from "../shared/runtimeTheme";
 import { RUNTIME_THEME_SHEET_KEY } from "../shared/runtimeThemeSheet";
 import { getSheet, peekSheet } from "../shared/stylesheets";
 import {
@@ -56,7 +55,7 @@ function runtimeThemeSheet(): CSSStyleSheet {
     peekSheet(RUNTIME_THEME_SHEET_KEY) ??
     getSheet(
       RUNTIME_THEME_SHEET_KEY,
-      buildRuntimeThemeCss(getRuntimeConfig().theme),
+      buildRuntimeThemeOverrideCss(getRuntimeConfigOverride()?.theme),
     )
   );
 }

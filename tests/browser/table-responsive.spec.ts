@@ -288,3 +288,78 @@ test("numeric columns right-align unless turned off or set explicitly", async ({
   );
   expect(await align(1)).toBe("left");
 });
+
+test("a stacked cell keeps its rich content in one inline flow", async ({
+  page,
+}) => {
+  await mount(
+    page,
+    { responsive: "stack" },
+    SIMPLE.replace(
+      "<td>X</td><td>100</td>",
+      '<td>See <a href="https://example.org">details</a> now</td><td>100</td>',
+    ),
+    360,
+  );
+  const cell = page.locator("tbody tr:nth-child(2) > td").first();
+  const link = cell.locator("a");
+  const [cellBox, linkBox] = await Promise.all([
+    cell.boundingBox(),
+    link.boundingBox(),
+  ]);
+  // The link sits in the value column beside the label, on the same line as
+  // the text around it - not pushed back into the label column.
+  expect((linkBox?.x ?? 0) - (cellBox?.x ?? 0)).toBeGreaterThan(80);
+  const lines = await cell.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return new Set([...range.getClientRects()].map((r) => Math.round(r.top)))
+      .size;
+  });
+  expect(lines).toBe(1);
+});
+
+test("auto keeps a table with row spans scrolling", async ({ page }) => {
+  await mount(
+    page,
+    {},
+    SIMPLE.replace("<th>Bonn</th>", '<th rowspan="2">Bonn</th>').replace(
+      "<tr><th>Essen</th>",
+      "<tr>",
+    ),
+    360,
+  );
+  await expect(page.locator("met-table")).toHaveAttribute(
+    "data-met-responsive",
+    "scroll",
+  );
+});
+
+test("printing shows every row and every column", async ({ page }) => {
+  const rows = Array.from(
+    { length: 30 },
+    (_, i) => `<tr><th>R${i}</th><td>X</td><td>${i}</td><td>2010</td></tr>`,
+  ).join("");
+  await mount(
+    page,
+    {
+      responsive: "priority",
+      "column-priority": "1 1 2 2",
+      "max-height": "120",
+    },
+    SIMPLE.replace("</table>", `${rows}</table>`),
+    360,
+  );
+  await expect(page.locator("tbody tr:nth-child(2) > td").last()).toBeHidden();
+  await page.emulateMedia({ media: "print" });
+  await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+  await expect(page.locator("tbody tr:nth-child(2) > td").last()).toBeVisible();
+  await expect(page.locator(".met-table__toggle")).toBeHidden();
+  const clipped = await page
+    .locator(".met-table__scroll")
+    .evaluate((el) => el.scrollHeight - el.clientHeight);
+  expect(clipped).toBeLessThanOrEqual(1);
+  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  await page.emulateMedia({ media: "screen" });
+  await expect(page.locator("tbody tr:nth-child(2) > td").last()).toBeHidden();
+});

@@ -2,7 +2,7 @@ import { figureGridContract } from "../../contracts/figure-grid.contract";
 import { defineMetElement } from "../../custom-elements/defineMetElement";
 import baseStyles from "../../shared/figure-base.css?inline";
 import { getSheet } from "../../shared/stylesheets";
-import { FigureGrid } from "./FigureGrid";
+import { FigureGrid, type FigureGridProps } from "./FigureGrid";
 import styles from "./FigureGrid.css?inline";
 
 const sheets = [
@@ -16,4 +16,7 @@ const sheets = [
 // free object literal) so the docs layer can import the same single
 // source of truth without pulling in this module's own
 // customElements.define()/eager-CSS side effects.
-defineMetElement(figureGridContract, FigureGrid, sheets);
+// Props pinned explicitly, as in Figure.element.ts: the component also
+// takes the adapter-injected `container` and `runtimeDefaults`, which are
+// not part of its public contract.
+defineMetElement<FigureGridProps>(figureGridContract, FigureGrid, sheets);

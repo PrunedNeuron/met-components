@@ -652,11 +652,16 @@ export function FigureGrid({
   zoomable,
   maxZoom,
   container,
+  runtimeDefaults,
 }: FigureGridProps & {
   // See Figure.tsx's identical parameter for what this is (the
   // custom-element adapter's injected ShadowRoot, deliberately excluded
   // from the public FigureGridProps type).
   container?: ShadowRoot;
+  // The site's runtime-config value for `lightbox`, which the adapter
+  // cannot substitute itself (context-dependent: a linked legacy item
+  // keeps its link) - see Figure.tsx's identical parameter.
+  runtimeDefaults?: { lightbox?: boolean };
 }) {
   // Validates the legacy images JSON entry-by-entry (figureSpec.schema.ts) -
   // a malformed entry is dropped with a console diagnostic, not a
@@ -824,7 +829,8 @@ export function FigureGrid({
   // link (below), exactly as a linked standalone figure does.
   const gridLightbox =
     lightbox ??
-    (clickAction === undefined ? undefined : clickAction === "lightbox");
+    (clickAction === undefined ? undefined : clickAction === "lightbox") ??
+    runtimeDefaults?.lightbox;
   const isLightbox = gridLightbox ?? true;
   const isCaptionTop = applied.has("caption-top");
 
