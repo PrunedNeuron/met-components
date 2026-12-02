@@ -1532,6 +1532,84 @@ final class metcomponents_component_manifest
         }
     }
 
+    /** Elements `<met text as="...">` may become (`p` keeps the paragraphs). */
+    private const TEXT_ELEMENTS = ['p', 'span', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'small', 'strong', 'em', 'mark'];
+
+    /** The element a `variant` implies when neither `as` nor `heading-level` is set. */
+    private const TEXT_VARIANT_ELEMENTS = ['quote' => 'blockquote', 'pullquote' => 'blockquote', 'small' => 'small', 'highlight' => 'mark'];
+
+    /**
+     * The real HTML element `<met text>` renders its content as - what
+     * search engines and assistive technology read (a custom element is a
+     * generic container to them): `as`, else `heading-level`, else the one
+     * its `variant` implies (a quote is a blockquote, a highlight is a
+     * mark). Null keeps the authored paragraphs exactly as they are, which
+     * is also what every other variant does - a `display` or `title`
+     * variant is never silently promoted to a heading, since that would
+     * change the page's outline and table of contents.
+     *
+     * @param array<string, string> $attrs
+     */
+    public static function textElement(array $attrs): ?string
+    {
+        $as = strtolower(self::trimHtmlSpace($attrs['as'] ?? ''));
+        if (in_array($as, self::TEXT_ELEMENTS, true)) {
+            return $as === 'p' ? null : $as;
+        }
+        $level = self::trimHtmlSpace($attrs['heading-level'] ?? '');
+        if (preg_match('/^[1-6]$/', $level) === 1) {
+            return 'h' . $level;
+        }
+        return self::TEXT_VARIANT_ELEMENTS[self::trimHtmlSpace($attrs['variant'] ?? '')] ?? null;
+    }
+
+    /**
+     * Rewrites `<met text>`'s rendered content (DokuWiki paragraphs) into
+     * its semantic element (textElement()):
+     * - a heading takes the paragraphs' text as one heading line, with a
+     *   DokuWiki section id (and table-of-contents entry, via
+     *   `$headingId`); content that is not only paragraphs (a list, a
+     *   table) cannot be a heading and is left as authored;
+     * - a blockquote wraps the paragraphs, inside a <figure> with a
+     *   <figcaption><cite> when `cite` names the source;
+     * - a phrase element (mark, small, strong, em, span) wraps each
+     *   paragraph's text.
+     * The docs compiler (compile.ts semanticText()) mirrors this.
+     *
+     * @param array<string, string> $attrs
+     * @param callable(string, int): string $headingId plain heading text, level -> id
+     */
+    public static function semanticText(string $element, string $inner, array $attrs, callable $headingId): string
+    {
+        $escape = static fn(string $v): string => htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        if (preg_match('/^h([1-6])$/', $element, $level) === 1) {
+            if (preg_match_all('#<p>(.*?)</p>#s', $inner, $paragraphs) < 1
+                || trim(preg_replace('#<p>.*?</p>#s', '', $inner) ?? '') !== '') {
+                return $inner;
+            }
+            $content = implode(' ', array_map('trim', $paragraphs[1]));
+            $text = self::plainText($content);
+            return "\n<" . $element . ' id="' . $escape($headingId($text, (int) $level[1])) . '">'
+                . $content . '</' . $element . ">\n";
+        }
+        if ($element === 'blockquote') {
+            $quote = '<blockquote>' . $inner . '</blockquote>';
+            $cite = self::plainText($attrs['cite'] ?? '');
+            return "\n" . ($cite === ''
+                ? $quote
+                : '<figure class="met-text__quote">' . $quote
+                    . '<figcaption><cite>' . $escape($cite) . '</cite></figcaption></figure>') . "\n";
+        }
+        if (str_contains($inner, '<p>')) {
+            return preg_replace(
+                '#<p>\s*(.*?)\s*</p>#s',
+                "<p>\n<" . $element . '>$1</' . $element . ">\n</p>",
+                $inner,
+            ) ?? $inner;
+        }
+        return '<' . $element . '>' . trim($inner) . '</' . $element . '>';
+    }
+
     /**
      * One figure's recorded image: URL, its plain-text title, caption and
      * alt, intrinsic size, attribution (credit, license, source) and its

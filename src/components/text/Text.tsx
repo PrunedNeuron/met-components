@@ -19,7 +19,14 @@ export type TextProps = {
     | "subtitle"
     | "caption"
     | "muted"
-    | "quote";
+    | "quote"
+    | "title"
+    | "kicker"
+    | "overline"
+    | "small"
+    | "highlight"
+    | "callout"
+    | "pullquote";
   /** Font size relative to the surrounding text. */
   size?: "xs" | "sm" | "md" | "lg" | "xl" | "2xl";
   /** Font weight (300-700). */
@@ -29,7 +36,7 @@ export type TextProps = {
   /** Generic font family. */
   font?: "sans" | "serif" | "mono";
   /** Text color from the site palette. */
-  tone?: "muted" | "accent" | "strong";
+  tone?: "muted" | "accent" | "strong" | "primary" | "warning";
   /** Line height. */
   leading?: "none" | "tight" | "snug" | "normal" | "relaxed" | "loose";
   /** Letter spacing. */
@@ -48,6 +55,27 @@ export type TextProps = {
   columns?: "2" | "3";
   /** A drop cap on the first paragraph. */
   dropcap?: boolean;
+  /** The real element the content renders as (server-side): a heading, blockquote, phrase element or paragraphs. */
+  as?:
+    | "p"
+    | "span"
+    | "h1"
+    | "h2"
+    | "h3"
+    | "h4"
+    | "h5"
+    | "h6"
+    | "blockquote"
+    | "small"
+    | "strong"
+    | "em"
+    | "mark";
+  /** Renders the text as a real heading of this level. */
+  headingLevel?: "1" | "2" | "3" | "4" | "5" | "6";
+  /** The source of a quotation, rendered as `<figcaption><cite>`. */
+  cite?: string;
+  /** Caps the line length: `narrow` (~50ch), `reading` (~68ch) or `wide` (~85ch). */
+  measure?: "narrow" | "reading" | "wide";
 };
 
 // `<met-text>` has deliberately no React component and no Shadow DOM at

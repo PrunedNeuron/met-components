@@ -124,6 +124,15 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
     private static array $referenceBodies = [];
 
     /**
+     * Open `<met text>` elements that render as a semantic element: the
+     * offset their content starts at, the element and their attributes
+     * (null for one kept as authored). A stack, since they nest.
+     *
+     * @var list<array{0: int, 1: string, 2: array<string, string>}|null>
+     */
+    private static array $textBodies = [];
+
+    /**
      * The full set of DokuWiki mode names genuine flow content admits -
      * every manifest-declared met-component (not a curated per-consumer
      * `allowedChildren` list - see this class's own header comment and
@@ -477,6 +486,13 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                 // whether anything was authored - see referenceFallbackHtml().
                 self::$referenceBodies[] = [strlen($renderer->doc), $parsedAttrs];
             }
+            if ($data['name'] === 'text') {
+                // Where the content starts, to rewrite it at EXIT into its
+                // semantic element (heading, blockquote, ...) - see
+                // textElement()/semanticText(). null: kept as authored.
+                $element = metcomponents_component_manifest::textElement($parsedAttrs);
+                self::$textBodies[] = $element === null ? null : [strlen($renderer->doc), $element, $parsedAttrs];
+            }
 
             // The server-rendered no-JS/progressive-enhancement fallback
             // heading (TABS.md §4): emitted here, not by client JS, so it
@@ -523,6 +539,30 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                 if ($start <= strlen($renderer->doc)
                     && trim(strip_tags(substr($renderer->doc, $start))) === '') {
                     $renderer->doc .= metcomponents_component_manifest::referenceFallbackHtml($attrs);
+                }
+            }
+            if ($data['name'] === 'text' && self::$textBodies !== []) {
+                $body = array_pop(self::$textBodies);
+                if ($body !== null && $body[0] <= strlen($renderer->doc)) {
+                    [$start, $element, $attrs] = $body;
+                    $headingId = static function (string $text, int $level) use ($renderer): string {
+                        // DokuWiki's own section id (unique on the page) and
+                        // a table-of-contents entry, like a wiki heading.
+                        $id = method_exists($renderer, '_headerToLink')
+                            ? $renderer->_headerToLink($text, true)
+                            : sectionID($text, $check);
+                        if (method_exists($renderer, 'toc_additem')) {
+                            $renderer->toc_additem($id, $text, $level);
+                        }
+                        return $id;
+                    };
+                    $renderer->doc = substr($renderer->doc, 0, $start)
+                        . metcomponents_component_manifest::semanticText(
+                            $element,
+                            substr($renderer->doc, $start),
+                            $attrs,
+                            $headingId,
+                        );
                 }
             }
             $renderer->doc .= '</' . $tag . '>';

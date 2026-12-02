@@ -843,6 +843,10 @@
     "markup": "<met text variant=\"eyebrow\">\nField campaign 2025\n</met>\n<met text variant=\"display\">\nRiming in complex terrain\n</met>\n<met text variant=\"lead\">\nTwo winters of radar, lidar and in-situ observations in the Rocky Mountains.\n</met>"
   },
   {
+    "id": "example:text:highlight-callout",
+    "markup": "<met text variant=\"highlight\">\nThe 2025 dataset is now public.\n</met>\n<met text variant=\"callout\" tone=\"warning\">\nRadar data before March 2024 use the old calibration.\n</met>\n<met text variant=\"small\">\nFunded by the German Research Foundation (DFG).\n</met>"
+  },
+  {
     "id": "example:text:justified",
     "markup": "<met text justify>\nSnowfall plays an important role in the Earth's water cycle, especially in orographically complex regions. However, snowfall in these regions is still poorly understood and subject to many uncertainties, from the microphysics of riming to the dynamics of the boundary layer.\n</met>"
   },
@@ -863,8 +867,16 @@
     "markup": "<met text lines=\"2\">\nThe project combines in-situ particle imaging with dual-polarization radar to close the observational gap over two full winter seasons, delivering the first statistically robust riming climatology for complex terrain and a validated retrieval chain for operational radars.\n</met>"
   },
   {
+    "id": "example:text:measure",
+    "markup": "<met text measure=\"reading\" justify>\nWinter storms crossing the Rocky Mountains are lifted over steep terrain, where supercooled droplets freeze onto falling snow crystals. This riming process changes particle mass and fall speed and, ultimately, how much snow reaches the ground on either side of the ridge.\n</met>"
+  },
+  {
     "id": "example:text:numeric",
     "markup": "<met text numeric=\"tabular\" font=\"mono\" size=\"sm\">\nSeason 2024: 1,284 profiles · 311.7 h of snowfall\nSeason 2025: 1,096 profiles · 287.4 h of snowfall\n</met>\n<met text caps=\"small\" tracking=\"wide\">\nLeipzig Institute for Meteorology\n</met>"
+  },
+  {
+    "id": "example:text:pullquote",
+    "markup": "<met text variant=\"pullquote\" cite=\"CORSIPP final report, 2026\">\nRiming, not deposition, controls how much snow reaches the valley floor.\n</met>"
   },
   {
     "id": "example:text:quick-start",
@@ -873,6 +885,10 @@
   {
     "id": "example:text:quote",
     "markup": "<met text variant=\"quote\">\nSnowfall in mountainous regions remains one of the least constrained parts of the water cycle.\n</met>"
+  },
+  {
+    "id": "example:text:semantic-heading",
+    "markup": "<met text variant=\"display\" heading-level=\"1\">\nOrography-influenced riming\n</met>\n<met text variant=\"kicker\">\nField campaign 2025\n</met>\n<met text variant=\"title\" as=\"h2\">\nInstruments and sites\n</met>"
   },
   {
     "id": "example:text:subtitle-caption",

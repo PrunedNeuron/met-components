@@ -139,6 +139,38 @@ function assertRenders(string $label, string $wikitext, string $mustContain, arr
 echo "syntax.php <met ...> / <wc ...> tag matching\n";
 
 assertRenders(
+    '<met text heading-level> renders one real heading with a section id',
+    "<met text variant=\"display\" heading-level=\"2\">\nRiming in complex terrain\n</met>",
+    '<met-text variant="display" heading-level="2">' . "\n" . '<h2 id="riming_in_complex_terrain">Riming in complex terrain</h2>' . "\n" . '</met-text>',
+    ['<p>'],
+);
+
+assertRenders(
+    '<met text variant="quote"> is a real blockquote; cite adds figcaption/cite',
+    "<met text variant=\"pullquote\" cite=\"Report\">\nQuoted.\n</met>",
+    '<figure class="met-text__quote"><blockquote>' . "\n<p>\nQuoted.\n</p>\n" . '</blockquote><figcaption><cite>Report</cite></figcaption></figure>',
+);
+
+assertRenders(
+    '<met text variant="highlight"> wraps each paragraph in <mark>',
+    "<met text variant=\"highlight\">\nNew data.\n</met>",
+    "<p>\n<mark>New data.</mark>\n</p>",
+);
+
+assertRenders(
+    '<met text heading-level> over a list keeps the authored content',
+    "<met text heading-level=\"2\">\n  * a\n  * b\n</met>",
+    '<ul>',
+    ['<h2'],
+);
+
+assertRenders(
+    'an unmapped variant keeps its paragraphs exactly as authored',
+    "<met text variant=\"lead\">\nLead.\n</met>",
+    '<met-text variant="lead">' . "\n<p>\nLead.\n</p>\n" . '</met-text>',
+);
+
+assertRenders(
     'the new <met ...> shorthand renders to <met-figure>',
     '<met figure src="a.png" caption="x">',
     '<met-figure src="a.png" caption="x"><img slot="met-fallback" src="a.png" alt="x" loading="eager" decoding="async"><p slot="met-fallback" data-met-fallback-text>x</p></met-figure>',

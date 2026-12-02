@@ -464,9 +464,57 @@ Funded by the German Research Foundation (DFG) - project number 123456789.
     },
     {
       id: "quote",
-      title: "Pull quote",
+      title: "Quotation",
+      description:
+        "Rendered as a real `<blockquote>`, the markup search engines and screen readers recognise as a quotation.",
       markup: `<met text variant="quote">
 Snowfall in mountainous regions remains one of the least constrained parts of the water cycle.
+</met>`,
+    },
+    {
+      id: "pullquote",
+      title: "Pull quote with its source",
+      description:
+        "`cite` adds a `<figcaption><cite>` under the `<blockquote>`, tying the quotation to its source.",
+      markup: `<met text variant="pullquote" cite="CORSIPP final report, 2026">
+Riming, not deposition, controls how much snow reaches the valley floor.
+</met>`,
+    },
+    {
+      id: "semantic-heading",
+      title: "A styled, real heading",
+      description:
+        "`heading-level` makes the text a real heading (with a section id and a table-of-contents entry), while the variant sets its look - display type that is the page's H1 for search engines.",
+      markup: `<met text variant="display" heading-level="1">
+Orography-influenced riming
+</met>
+<met text variant="kicker">
+Field campaign 2025
+</met>
+<met text variant="title" as="h2">
+Instruments and sites
+</met>`,
+    },
+    {
+      id: "highlight-callout",
+      title: "Highlight, fine print and a callout",
+      markup: `<met text variant="highlight">
+The 2025 dataset is now public.
+</met>
+<met text variant="callout" tone="warning">
+Radar data before March 2024 use the old calibration.
+</met>
+<met text variant="small">
+Funded by the German Research Foundation (DFG).
+</met>`,
+    },
+    {
+      id: "measure",
+      title: "Comfortable line length",
+      description:
+        "`measure` caps lines at a readable length on wide screens; the box shrinks, nothing is cut.",
+      markup: `<met text measure="reading" justify>
+Winter storms crossing the Rocky Mountains are lifted over steep terrain, where supercooled droplets freeze onto falling snow crystals. This riming process changes particle mass and fall speed and, ultimately, how much snow reaches the ground on either side of the ridge.
 </met>`,
     },
     {
