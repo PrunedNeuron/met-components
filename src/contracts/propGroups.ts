@@ -54,7 +54,7 @@ export const FRAME_PROP_CONTRACT = {
     attribute: "caption-text-wrap",
     kind: "enum",
     values: ["wrap", "balance", "pretty", "stable", "nowrap"],
-    default: "wrap",
+    default: "pretty",
     configurableDefault: true,
     inheritable: true,
     security: "none",

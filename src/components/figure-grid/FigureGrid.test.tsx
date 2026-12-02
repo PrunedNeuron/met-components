@@ -152,20 +152,44 @@ describe("FigureGrid", () => {
     );
   });
 
-  it("applies the requested captionTextWrap class to the shared caption, and no class for the default 'wrap'", () => {
+  it("wraps the shared caption 'pretty' by default, and only 'wrap' adds no class", () => {
     const { container: defaultContainer } = render(
       <FigureGrid images={images} caption="x" />,
     );
     expect(
-      defaultContainer.querySelector(".met-figure-grid__caption")?.className,
-    ).not.toContain("wrap-");
+      defaultContainer.querySelector(".met-figure-grid__caption"),
+    ).toHaveClass("met-figure-grid__caption--wrap-pretty");
 
     const { container } = render(
-      <FigureGrid images={images} caption="x" captionTextWrap="pretty" />,
+      <FigureGrid images={images} caption="x" captionTextWrap="wrap" />,
     );
-    expect(container.querySelector(".met-figure-grid__caption")).toHaveClass(
-      "met-figure-grid__caption--wrap-pretty",
+    expect(
+      container.querySelector(".met-figure-grid__caption")?.className,
+    ).not.toContain("wrap-");
+  });
+
+  it("is a lightbox gallery by default, but a linked item keeps its link", () => {
+    const { container } = render(
+      <FigureGrid
+        images={[
+          { src: "a.png", alt: "A" },
+          { src: "b.png", alt: "B", href: "https://example.org" },
+        ]}
+      />,
     );
+    const items = container.querySelectorAll("li");
+    expect(items[0]?.querySelector("button")).not.toBeNull();
+    expect(items[1]?.querySelector("button")).toBeNull();
+    expect(items[1]?.querySelector("a")?.getAttribute("href")).toBe(
+      "https://example.org",
+    );
+  });
+
+  it("an explicit grid lightbox=false turns the gallery off", () => {
+    const { container } = render(
+      <FigureGrid images={[{ src: "a.png", alt: "A" }]} lightbox={false} />,
+    );
+    expect(container.querySelector("li button")).toBeNull();
   });
 
   it("sets --met-grid-columns from the columns prop", () => {

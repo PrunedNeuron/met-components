@@ -506,7 +506,7 @@ function GridItem({
   const itemCaptionStyle =
     img.captionStyle ?? figureDefaults.captionStyle ?? "default";
   const itemCaptionTextWrap =
-    img.captionTextWrap ?? figureDefaults.captionTextWrap ?? "wrap";
+    img.captionTextWrap ?? figureDefaults.captionTextWrap ?? "pretty";
   const itemCaptionJustify =
     img.captionJustify ?? figureDefaults.captionJustify ?? "responsive";
   const itemCaptionOverlay =
@@ -612,7 +612,7 @@ export function FigureGrid({
   caption,
   captionAlign,
   captionStyle = "default",
-  captionTextWrap = "wrap",
+  captionTextWrap = "pretty",
   captionJustify = "responsive",
   captionPosition,
   captionDivider,
@@ -678,7 +678,9 @@ export function FigureGrid({
     [figureDefaults],
   );
 
-  const isZoomable = zoomable ?? zoomPan ?? false;
+  // On by default, like a standalone figure: a gallery is for looking
+  // closely (zoom-pan), and published grids set it everywhere anyway.
+  const isZoomable = zoomable ?? zoomPan ?? true;
   // figureDefaults can raise every legacy item's entrance animation
   // collection-wide (e.g. figureDefaults={{ loadAnimation: "fade-up" }},
   // matching Figure's own "fade-up" baseline) without changing this
@@ -805,7 +807,14 @@ export function FigureGrid({
     KNOWN_HOVER_EFFECTS,
     "met-figure-grid (hover-effect)",
   );
-  const isLightbox = lightbox ?? clickAction === "lightbox";
+  // A grid is a shared gallery unless told otherwise - the same default
+  // a standalone figure has. An explicit `lightbox`/`click-action` on the
+  // grid wins; without one, a legacy item with its own `href` keeps its
+  // link (below), exactly as a linked standalone figure does.
+  const gridLightbox =
+    lightbox ??
+    (clickAction === undefined ? undefined : clickAction === "lightbox");
+  const isLightbox = gridLightbox ?? true;
   const isCaptionTop = applied.has("caption-top");
 
   const {
@@ -844,7 +853,7 @@ export function FigureGrid({
   const legacyItemLightbox = validImages.map((img) =>
     resolveLightboxIntent({
       lightbox: img.lightbox,
-      fallback: validFigureDefaults.lightbox ?? isLightbox,
+      fallback: validFigureDefaults.lightbox ?? gridLightbox ?? !img.href,
     }),
   );
   // A slotted child's own lightbox intent is already fully resolved

@@ -127,6 +127,18 @@ export const figureGridContract = defineComponentContract<FigureGridProps>()({
         'The justified-gallery row-packing algorithm\'s target row height, in px. Only meaningful when `layout="justified"` - `layout="row"` has no equivalent fixed/target height; it solves each item\'s own total rendered height to match the others instead.',
     },
     ...withoutInheritance(FRAME_PROP_CONTRACT),
+    // On by default, matching <met-figure>: a grid is a shared gallery.
+    // Context-dependent like Figure's: a legacy `images[]` entry with its
+    // own `href` keeps its link unless the grid sets `lightbox` itself.
+    lightbox: {
+      ...withoutInheritance(FRAME_PROP_CONTRACT).lightbox,
+      default: true,
+      contextDependent: true,
+    },
+    zoomable: {
+      ...withoutInheritance(FRAME_PROP_CONTRACT).zoomable,
+      default: true,
+    },
   },
   events: [
     {

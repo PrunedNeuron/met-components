@@ -149,7 +149,7 @@ const FIGURE_BASE_BORDER_COLOR = "rgba(0, 0, 0, 1)";
 const frameDefaults = {
   captionAlign: undefined,
   captionStyle: "default",
-  captionTextWrap: "wrap",
+  captionTextWrap: "pretty",
   captionJustify: "responsive",
   captionMinWidth: 320,
   captionPosition: "bottom",
@@ -206,6 +206,9 @@ export const figureDefaults: FigureDefaults = {
 
 export const figureGridDefaults: FigureGridDefaults = {
   ...frameDefaults,
+  // Matches <met-figure>: a grid is a shared, zoomable gallery by default.
+  lightbox: true,
+  zoomable: true,
   // FigureGrid.css :host --met-grid-columns
   columns: 6,
   // FigureGrid.css .met-figure-grid__item's own var(--met-grid-min-item-width, 200px) fallback.
