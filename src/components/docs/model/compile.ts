@@ -1,3 +1,4 @@
+import { PROJECT_PRESETS } from "../../../contracts/project.contract";
 /**
  * Compiles the docs model to the HTML DokuWiki serves - the browser-side
  * PORT of the met-components plugin's render paths plus the few DokuWiki
@@ -928,7 +929,10 @@ class Compiler {
       return [
         el(
           tag,
-          [...safeAttrs(n.name, n.attrs), ...(section?.attrs ?? [])],
+          [
+            ...safeAttrs(n.name, expandPreset(n.name, n.attrs)),
+            ...(section?.attrs ?? []),
+          ],
           [...children, ...content],
         ),
       ];
@@ -1682,20 +1686,35 @@ function presortCardGrids(nodes: HNode[]): void {
 /** Compiles a document (a wiki page snippet) or a single node. */
 /**
  * action.php prioritizeFirstImage() / component.php prioritizeFirstImage():
- * the document's first fallback image loads eagerly when it carries no
- * authored priority - it is usually the page's largest above-the-fold
- * image. Only ever the first one.
+ * the document's first VISIBLE fallback image loads eagerly when it carries
+ * no authored priority - it is usually the page's largest above-the-fold
+ * image. Images in a tab that is not open initially (another tab of its
+ * set carries `data-met-initial`, or - none marked - it is not the first)
+ * are skipped. Only ever one image.
  */
 function prioritizeFirstImage(nodes: HNode[]): void {
-  const first = (list: HNode[]): HElement | null => {
+  const isTab = (node: HNode): node is HElement =>
+    node.type === "element" && node.tag === "met-tab";
+  const shownTab = (tabs: HElement): HElement | undefined => {
+    const panels = tabs.children.filter(isTab);
+    return (
+      panels.find((tab) => tab.attrs.some(([k]) => k === "data-met-initial")) ??
+      panels[0]
+    );
+  };
+  const first = (list: HNode[], shown?: HElement): HElement | null => {
     for (const node of list) {
       if (node.type !== "element") continue;
+      if (shown && node.tag === "met-tab" && node !== shown) continue;
       if (
         node.tag === "img" &&
         node.attrs.some(([k, v]) => k === "slot" && v === "met-fallback")
       )
         return node;
-      const found = first(node.children);
+      const found = first(
+        node.children,
+        node.tag === "met-tabs" ? shownTab(node) : undefined,
+      );
       if (found) return found;
     }
     return null;
@@ -1771,4 +1790,21 @@ function sectionSemantics(
     out.attrs.push(["aria-label", label]);
   }
   return out;
+}
+
+/** Mirrors component.php expandPreset(): `<met project preset>` adds its attributes. */
+function expandPreset(
+  name: string,
+  attrs: Record<string, string>,
+): Record<string, string> {
+  if (name !== "project") return attrs;
+  const preset =
+    PROJECT_PRESETS[attrs.preset as keyof typeof PROJECT_PRESETS] ?? null;
+  if (!preset) return attrs;
+  // Authored attributes first, then the preset's missing ones - PHP order.
+  const expanded = { ...attrs };
+  for (const [key, value] of Object.entries(preset)) {
+    if (!(key in expanded)) expanded[key] = value;
+  }
+  return expanded;
 }

@@ -1,4 +1,7 @@
-import { projectContract } from "../../contracts/project.contract";
+import {
+  PROJECT_PRESETS,
+  projectContract,
+} from "../../contracts/project.contract";
 import { defineMetLightElement } from "../../custom-elements/defineMetLightElement";
 import { toMaxWidth } from "../../shared/cssLength";
 import { addUrlBreaks } from "../../shared/urlBreaks";
@@ -28,6 +31,22 @@ function parseMaxWidth(raw: string | null): number | string | undefined {
   return toMaxWidth(trimmed) !== null ? trimmed : undefined;
 }
 
+/**
+ * Expands `preset` into its attributes for raw-HTML authoring (DokuWiki
+ * pages arrive already expanded by the server) - only attributes the
+ * author didn't set, so an explicit prop always wins.
+ */
+function expandPreset(host: HTMLElement): void {
+  const preset =
+    PROJECT_PRESETS[
+      host.getAttribute("preset") as keyof typeof PROJECT_PRESETS
+    ];
+  if (!preset) return;
+  for (const [name, value] of Object.entries(preset)) {
+    if (!host.hasAttribute(name)) host.setAttribute(name, value);
+  }
+}
+
 function syncMaxWidth(host: HTMLElement): void {
   const resolved = toMaxWidth(
     (host as HTMLElement & { maxWidth?: number | string }).maxWidth,
@@ -47,7 +66,10 @@ defineMetLightElement(
     return {
       // Long bare URLs anywhere in the page get invisible break
       // opportunities (shared/urlBreaks.ts) - after the current parse chunk.
-      connected: () => queueMicrotask(() => addUrlBreaks(host)),
+      connected: () => {
+        expandPreset(host);
+        queueMicrotask(() => addUrlBreaks(host));
+      },
       update: () => syncMaxWidth(host),
       attributeChanged: () => syncMaxWidth(host),
     };

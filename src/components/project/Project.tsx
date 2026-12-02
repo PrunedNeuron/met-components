@@ -49,6 +49,26 @@ export type ProjectProps = {
   justifyScope?: "prose" | "all";
   /** With `justify`: the narrowest column that stays justified. */
   justifyMin?: "none" | "sm" | "md" | "lg";
+  /** Named combination of layout props (`"page"` = the production project page). */
+  preset?: "page" | "card" | "article";
+  /** Project name for structured data (defaults to the header's title). */
+  name?: string;
+  /** Research programme the project belongs to ("SPP 2115 PROM"). */
+  program?: string;
+  /** Funding organization ("Deutsche Forschungsgemeinschaft (DFG)"). */
+  funder?: string;
+  /** Funding phase ("1", "2"). */
+  phase?: string;
+  /** Start date (`YYYY`, `YYYY-MM` or `YYYY-MM-DD`). */
+  startDate?: string;
+  /** End date (`YYYY`, `YYYY-MM` or `YYYY-MM-DD`). */
+  endDate?: string;
+  /** Comma-separated topics for structured data. */
+  keywords?: string;
+  /** Project logo or representative image URL for structured data. */
+  image?: string;
+  /** Emits the schema.org `ResearchProject` description (default on). */
+  structuredData?: boolean;
 };
 
 // `<met-project>` has deliberately no React component and no Shadow DOM at

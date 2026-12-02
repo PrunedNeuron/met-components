@@ -27,6 +27,36 @@ import { defineComponentContract } from "./componentContract";
  * `<met-project-header>` is an explicitly separate, not-yet-built
  * component.
  */
+/**
+ * What each `preset` value stands for: the attributes it adds when the
+ * author did not set them. Expanded on the server (component.php
+ * expandPreset() - keep the two in sync), by the docs compiler and by the
+ * element itself for raw-HTML authoring, so the page always carries
+ * ordinary attributes every stylesheet already understands.
+ */
+export const PROJECT_PRESETS: Readonly<
+  Record<"page" | "card" | "article", Readonly<Record<string, string>>>
+> = {
+  page: {
+    layout: "box",
+    width: "wide",
+    padding: "md",
+    border: "none",
+    background: "surface",
+  },
+  card: { layout: "stack", variant: "card", padding: "md" },
+  article: {},
+};
+
+const plainTextProp = (description: string) =>
+  ({
+    kind: "string",
+    configurableDefault: false,
+    inheritable: false,
+    security: "plain-text",
+    description,
+  }) as const;
+
 export const projectContract = defineComponentContract<ProjectProps>()({
   name: "project",
   tag: "met-project",
@@ -35,6 +65,16 @@ export const projectContract = defineComponentContract<ProjectProps>()({
     paragraph: "stack",
   },
   props: {
+    preset: {
+      attribute: "preset",
+      kind: "enum",
+      values: ["page", "card", "article"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        'A named combination of layout props, so a page doesn\'t repeat five attributes. `"page"` - the production project page: `layout="box" width="wide" padding="md" border="none" background="surface"`; `"card"` - a self-contained summary card: `layout="stack" variant="card" padding="md"`; `"article"` - the default scholarly article composition. Any prop set explicitly still wins. Expanded on the server into ordinary attributes, so every stylesheet sees exactly what an explicit page would.',
+    },
     layout: {
       attribute: "layout",
       kind: "enum",
@@ -186,6 +226,67 @@ export const projectContract = defineComponentContract<ProjectProps>()({
       security: "none",
       description:
         'With `justify`: the narrowest column that stays justified (`"sm"` 18rem - the default, `"md"` 24rem, `"lg"` 32rem; `"none"` = always). Narrower columns, such as a 320px phone, fall back to start alignment (still hyphenated).',
+    },
+    name: {
+      attribute: "name",
+      ...plainTextProp(
+        'The project\'s name for search engines (schema.org `ResearchProject.name`). Defaults to the title of its `<met-project-header>`, then the page title - set it only when those are long or differ from the name people search for (`"HydroColumn"`).',
+      ),
+    },
+    program: {
+      attribute: "program",
+      ...plainTextProp(
+        'The research programme the project belongs to (`"SPP 2115 PROM"`), for structured data (`parentOrganization`). Not displayed.',
+      ),
+    },
+    funder: {
+      attribute: "funder",
+      ...plainTextProp(
+        'The funding organization (`"Deutsche Forschungsgemeinschaft (DFG)"`), for structured data (`funder`). Not displayed.',
+      ),
+    },
+    phase: {
+      attribute: "phase",
+      ...plainTextProp(
+        'The funding phase (`"1"`, `"2"`), for structured data. Not displayed.',
+      ),
+    },
+    startDate: {
+      attribute: "start-date",
+      ...plainTextProp(
+        "When the project started - `YYYY`, `YYYY-MM` or `YYYY-MM-DD` - for structured data. Not displayed.",
+      ),
+    },
+    endDate: {
+      attribute: "end-date",
+      ...plainTextProp(
+        "When the project ended or ends - `YYYY`, `YYYY-MM` or `YYYY-MM-DD` - for structured data. Not displayed.",
+      ),
+    },
+    keywords: {
+      attribute: "keywords",
+      ...plainTextProp(
+        'Comma-separated topics (`"polarimetric radar, riming, snowfall"`), for structured data. Not displayed.',
+      ),
+    },
+    image: {
+      attribute: "image",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "image-url",
+      description:
+        "A project logo or representative image for search results and link previews (structured data `logo`/`image`). Defaults to the page's first figure. Not displayed.",
+    },
+    structuredData: {
+      attribute: "structured-data",
+      kind: "boolean",
+      default: true,
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Describes the project to search engines in the page's JSON-LD, rendered on the server: a schema.org `ResearchProject` (name, description, members with their roles from the header's people links, funder, programme, dates) as the page's main entity, plus a breadcrumb trail and each tab as a named, deep-linkable part of the page. `structured-data=\"false\"` leaves the project out.",
     },
   },
   cssProperties: [
