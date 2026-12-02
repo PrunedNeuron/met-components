@@ -81,6 +81,8 @@ export type TableProps = {
   description?: string;
   /** Accessible name of the scroll region when there is no caption. */
   scrollLabel?: string;
+  /** Space between the frame and the content: `none`, `sm`, `md`, `lg` or a CSS length. */
+  padding?: string;
 };
 
 // `<met-table>` has deliberately no React component and no Shadow DOM, for

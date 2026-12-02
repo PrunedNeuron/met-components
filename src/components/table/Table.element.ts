@@ -112,6 +112,21 @@ export function texToText(text: string): string {
     .replace(/[{}_^]/g, "");
 }
 
+/** `padding` presets: the space between the frame and the content. */
+const PADDING_PRESETS: Record<string, string> = {
+  none: "0px",
+  sm: "10px",
+  md: "16px",
+  lg: "24px",
+};
+
+/** The `padding` prop as a length (a preset or any CSS length), else null. */
+function tablePadding(value: string | undefined): string | null {
+  const v = value?.trim().toLowerCase();
+  if (!v) return null;
+  return PADDING_PRESETS[v] ?? toLength(v);
+}
+
 /** A value that reads as a number: `12`, `-3.5`, `1,204`, `4.2 %`, `1e-3`, `(7)`. */
 const NUMERIC =
   /^[\s(]*[+\-−±~≈<>≤≥]?\s*\d[\d\s.,  ']*(?:e[+\-−]?\d+)?\s*(?:%|‰|°)?\)?\s*$/i;
@@ -340,6 +355,7 @@ class TableBehavior implements LightElementBehavior {
       this.#onMutations(records),
     );
     this.#resize = new ResizeObserver(() => {
+      this.#syncFitWidth();
       this.#syncNarrow();
       this.#syncScrollable();
     });
@@ -479,6 +495,7 @@ class TableBehavior implements LightElementBehavior {
     this.#syncDescription();
     this.#syncGrid();
     this.#syncToggle();
+    this.#syncFitWidth();
     this.#syncNarrow();
     this.#syncTypeset();
     this.#syncScrollable();
@@ -516,15 +533,18 @@ class TableBehavior implements LightElementBehavior {
     setAttr(h, "data-met-striped", String(striped));
     setAttr(h, "data-met-lines", lines);
     this.#setVar("max-height", toLength(h.maxHeight?.trim()));
+    // Shrink-to-content unless `width` is "full" or a usable length; an
+    // unusable value falls back to fit too (table.css keys off
+    // data-met-fit for that case).
     const width = h.width?.trim();
-    this.#setVar(
-      "width",
-      width === "fit"
-        ? "fit-content"
-        : width === "full"
-          ? null
-          : toLength(width),
-    );
+    const length =
+      width && width !== "fit" && width !== "full" ? toLength(width) : null;
+    const fit = width !== "full" && !length;
+    setAttr(h, "data-met-fit", fit && width ? "" : null);
+    // fit-content itself comes from table.css (so a stacked phone table
+    // can still take the full width); only an explicit length is written.
+    this.#setVar("width", fit ? null : length);
+    this.#setVar("inset", tablePadding(h.padding));
     this.#setVar(
       "max-width",
       typeof h.maxWidth === "number" && h.maxWidth > 0
@@ -1177,6 +1197,33 @@ class TableBehavior implements LightElementBehavior {
    * width, or its container's for a shrink-to-fit table, whose own width
    * follows its content. Only measured when a mode needs it.
    */
+  /**
+   * `data-met-wide`: a shrink-to-content table whose content reaches the
+   * container's width anyway. It is then laid out as a full-width table -
+   * the same width - which lets it compact type and padding to the
+   * container (table.css) instead of scrolling. Measured at the fit width
+   * each time, so the result is deterministic and never oscillates.
+   */
+  #syncFitWidth(): void {
+    const host = this.#host;
+    const parent = host.parentElement;
+    const fitMode =
+      host.width?.trim() !== "full" && !toLength(host.width?.trim());
+    if (!fitMode || !parent || !host.isConnected) {
+      setAttr(host, "data-met-wide", null);
+      return;
+    }
+    const was = host.hasAttribute("data-met-wide");
+    if (was) host.removeAttribute("data-met-wide");
+    const style = getComputedStyle(parent);
+    const room =
+      parent.clientWidth -
+      (Number.parseFloat(style.paddingLeft) || 0) -
+      (Number.parseFloat(style.paddingRight) || 0);
+    const wide = room > 0 && host.getBoundingClientRect().width >= room - 1;
+    if (wide) host.setAttribute("data-met-wide", "");
+  }
+
   #syncNarrow(): void {
     const host = this.#host;
     const mode = host.getAttribute("data-met-responsive");
@@ -1189,7 +1236,9 @@ class TableBehavior implements LightElementBehavior {
       16;
     const limit = (BREAKPOINTS[host.stackBelow ?? ""] ?? 40) * rem;
     const box =
-      host.width?.trim() === "fit" ? (host.parentElement ?? host) : host;
+      host.width?.trim() !== "full" && !toLength(host.width?.trim())
+        ? (host.parentElement ?? host)
+        : host;
     const room = box.getBoundingClientRect().width;
     const narrow = room > 0 && room < limit;
     if (narrow === host.hasAttribute("data-met-narrow")) return;

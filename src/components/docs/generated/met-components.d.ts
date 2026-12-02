@@ -1283,7 +1283,7 @@ export interface MetTableAttributes {
    */
   "variant"?: "modern" | "academic" | "matrix" | "contrast" | "outline" | "minimal" | "quiet" | "grid" | "bands";
   /**
-   * `"full"` (default) fills the container; `"fit"` shrinks to the table's content; or a CSS length such as `600px`, `80%` (a bare number is px). Never exceeds the container.
+   * `"fit"` (default) shrinks the frame to the table's content; `"full"` fills the container; or a CSS length such as `600px`, `80%` (a bare number is px). Never exceeds the container: a wider table scrolls inside it. An unusable value falls back to `fit`.
    */
   "width"?: string;
   /**
@@ -1315,7 +1315,7 @@ export interface MetTableAttributes {
    */
   "caption-text-wrap"?: "wrap" | "balance" | "pretty" | "stable" | "nowrap";
   /**
-   * Horizontal placement of a table narrower than its container (`width` other than `full`).
+   * Horizontal placement of a table narrower than its container: centered by default.
    */
   "align"?: "left" | "center" | "right";
   /**
@@ -1395,7 +1395,7 @@ export interface MetTableAttributes {
    */
   "sticky-header"?: true | "true" | "false";
   /**
-   * Keeps the first column (usually the row labels) in view while a wide table scrolls sideways.
+   * Keeps the first column (usually the row labels) in view while a wide table scrolls sideways - on by default, since it is what makes a wide table readable on a phone; `sticky-column="false"` turns it off.
    */
   "sticky-column"?: true | "true" | "false";
   /**
@@ -1406,6 +1406,10 @@ export interface MetTableAttributes {
    * Rules between body rows, independent of the variant: `"none"`, `"subtle"` (the default look) or `"strong"`.
    */
   "row-dividers"?: "none" | "subtle" | "strong";
+  /**
+   * Space between the frame and the content - the first and last columns, the caption and the column toggle: `"none"`, `"sm"` (10px), `"md"` (16px) or `"lg"` (24px), or any CSS length (a bare number is px). Defaults to about 16px (less for `variant="minimal"`, which has no frame).
+   */
+  "padding"?: string;
   /**
    * A longer plain-text description of the table (what it shows, how to read it). Visually hidden, linked with `aria-describedby` and part of the page text search engines read.
    */

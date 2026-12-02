@@ -363,3 +363,61 @@ test("printing shows every row and every column", async ({ page }) => {
   await page.emulateMedia({ media: "screen" });
   await expect(page.locator("tbody tr:nth-child(2) > td").last()).toBeHidden();
 });
+
+test("defaults: fitted and centered, sticky first column, content inset from the frame", async ({
+  page,
+}) => {
+  await mount(page, { responsive: "scroll" }, SIMPLE, 900);
+  const g = await page.evaluate(() => {
+    const host = document.querySelector("met-table") as HTMLElement;
+    const shell = host.querySelector(".met-table__shell") as HTMLElement;
+    const last = host.querySelector(
+      "tr:nth-child(2) > td:last-child",
+    ) as HTMLElement;
+    const first = host.querySelector("tr:nth-child(2) > th") as HTMLElement;
+    const parent = (host.parentElement as HTMLElement).getBoundingClientRect();
+    const box = host.getBoundingClientRect();
+    return {
+      narrower: box.width < parent.width - 50,
+      centered:
+        Math.abs(box.left - parent.left - (parent.right - box.right)) < 2,
+      endInset: Number.parseFloat(getComputedStyle(last).paddingInlineEnd),
+      startInset: Number.parseFloat(getComputedStyle(first).paddingInlineStart),
+      sticky: getComputedStyle(first).position,
+      shellRight: shell.getBoundingClientRect().right,
+    };
+  });
+  expect(g.narrower).toBe(true);
+  expect(g.centered).toBe(true);
+  expect(g.endInset).toBeGreaterThanOrEqual(14);
+  expect(g.startInset).toBeGreaterThanOrEqual(14);
+  expect(g.sticky).toBe("sticky");
+
+  // `padding` sets that inset; width="full" and align="left" opt out.
+  await mount(
+    page,
+    {
+      responsive: "scroll",
+      padding: "lg",
+      width: "full",
+      align: "left",
+      "sticky-column": "false",
+    },
+    SIMPLE,
+    900,
+  );
+  const h = await page.evaluate(() => {
+    const host = document.querySelector("met-table") as HTMLElement;
+    const last = host.querySelector(
+      "tr:nth-child(2) > td:last-child",
+    ) as HTMLElement;
+    const first = host.querySelector("tr:nth-child(2) > th") as HTMLElement;
+    const parent = (host.parentElement as HTMLElement).getBoundingClientRect();
+    return {
+      full: Math.abs(host.getBoundingClientRect().width - parent.width) < 2,
+      endInset: Number.parseFloat(getComputedStyle(last).paddingInlineEnd),
+      sticky: getComputedStyle(first).position,
+    };
+  });
+  expect(h).toEqual({ full: true, endInset: 24, sticky: "static" });
+});

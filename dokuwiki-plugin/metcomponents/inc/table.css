@@ -247,7 +247,13 @@ met-table {
     --met-table-label-column-width,
     clamp(140px, 20cqi, 180px)
   );
-  --met-table-r-inset: clamp(12px, 2.2cqi, 19px);
+  /* Space between the frame and the content: the first and last columns,
+     the caption and the toggle (`padding` prop, `--met-table-inset`). */
+  --met-table-v-inset: clamp(14px, 2.4cqi, 20px);
+  --met-table-r-inset: var(
+    --met-table-inset,
+    var(--met-table-inset-attr, var(--met-table-v-inset))
+  );
   --met-table-r-caption-size: var(--met-table-caption-size, 13px);
   --met-table-r-caption-pady: 15px;
   --met-table-r-grid-width: 1px;
@@ -262,17 +268,31 @@ met-table {
     var(--met-table-max-width, var(--met-table-max-width-attr, 100%))
   );
   margin-block: 1.5em;
-  margin-inline: 0;
+  /* Centered by default; align="left"/"right" below. */
+  margin-inline: auto;
   color: var(--met-table-r-body-ink);
 }
 
-/* A shrink-to-content table has no container width to size against. */
-met-table[width="fit"] {
+/* Shrink-to-content is the default width (no `width`, `width="fit"`, or
+   an unusable value - `data-met-fit`, set by Table.element.ts): the frame
+   hugs the table, never wider than its container. Decided here rather
+   than in JS so the table has its final width before any script runs.
+   Such a table has no container width to size against. A fit table whose
+   content reaches the container's width anyway (`data-met-wide`) is laid
+   out as a full-width one instead - the same width, but compacting its
+   type and padding to the container rather than scrolling. */
+met-table:is(:not([width]), [width="fit"], [data-met-fit]):not([data-met-wide]) {
   container-type: normal;
+  --met-table-width-attr: fit-content;
   --met-table-r-font-size: var(--met-table-font-size, 14px);
-  --met-table-r-padx: var(--met-table-cell-pad-x, 6px);
+  --met-table-r-padx: var(--met-table-cell-pad-x, 7px);
   --met-table-r-label-width: var(--met-table-label-column-width, 150px);
-  --met-table-r-inset: 14px;
+  --met-table-v-inset: 16px;
+}
+
+/* A stacked (phone) table takes the full width of its container. */
+met-table:is([data-met-responsive="stack"], [data-met-responsive="cards"])[data-met-narrow] {
+  --met-table-width-attr: 100%;
 }
 
 met-table[density="compact"] {
@@ -386,6 +406,7 @@ met-table[data-met-variant="outline"] {
 
 /* ---- variant: minimal - no frame, fine rules on the page itself ---- */
 met-table[data-met-variant="minimal"] {
+  --met-table-v-inset: 4px;
   --met-table-v-radius: 0px;
   --met-table-v-shadow: none;
   --met-table-v-border-width: 0px;
@@ -487,12 +508,12 @@ met-table[font-family="mono"] {
 }
 
 /* ---- placement ---- */
-met-table[align="center"] {
-  margin-inline: auto;
+met-table[align="left"] {
+  margin-inline: 0;
 }
 
 met-table[align="right"] {
-  margin-inline-start: auto;
+  margin-inline: auto 0;
 }
 
 /* ---- shell: border, radius, shadow and surface; caption lives inside ---- */
@@ -776,6 +797,16 @@ met-table .met-table__shell .met-table__data.met-table__data.met-table__data [da
   text-align: start;
 }
 
+/* The first and last columns keep the same distance from the frame as the
+   caption does, so content never hugs the border. */
+met-table .met-table__shell .met-table__data.met-table__data.met-table__data :is(th, td)[data-met-first] {
+  padding-inline-start: var(--met-table-r-inset);
+}
+
+met-table .met-table__shell .met-table__data.met-table__data.met-table__data :is(th, td)[data-met-end] {
+  padding-inline-end: var(--met-table-r-inset);
+}
+
 /* A label may wrap when it is long, but never below the label width (a content
    width, so the column also has its padding on top of it). */
 met-table
@@ -1043,14 +1074,14 @@ met-table[sticky-header]:not([sticky-header="false"])
 }
 
 /* ---- sticky first column ---- */
-met-table[sticky-column]:not([sticky-column="false"]) .met-table__shell .met-table__data.met-table__data.met-table__data [data-met-first] {
+met-table:not([sticky-column="false"]) .met-table__shell .met-table__data.met-table__data.met-table__data [data-met-first] {
   position: sticky;
   inset-inline-start: 0;
   z-index: 1;
   background: var(--met-table-sticky-background, var(--met-table-r-surface));
 }
 
-met-table[sticky-column]:not([sticky-column="false"])
+met-table:not([sticky-column="false"])
   .met-table__shell .met-table__data.met-table__data.met-table__data
   tr[data-met-head]
   > [data-met-first] {
@@ -1062,7 +1093,7 @@ met-table[sticky-column]:not([sticky-column="false"])
     var(--met-table-sticky-background, var(--met-table-r-surface));
 }
 
-met-table[sticky-column]:not([sticky-column="false"])[data-met-striped="true"]
+met-table:not([sticky-column="false"])[data-met-striped="true"]
   .met-table__shell .met-table__data.met-table__data.met-table__data
   tbody
   > tr:nth-child(even of :not([data-met-head]))
@@ -1073,7 +1104,7 @@ met-table[sticky-column]:not([sticky-column="false"])[data-met-striped="true"]
 
 /* The frozen column casts a hairline and a soft edge once content slides
    under it; the start-side fade would only fight it. */
-met-table[sticky-column]:not([sticky-column="false"])
+met-table:not([sticky-column="false"])
   .met-table__scroll-wrap[data-left="true"]
   .met-table__shell .met-table__data.met-table__data.met-table__data
   [data-met-first] {
@@ -1082,7 +1113,7 @@ met-table[sticky-column]:not([sticky-column="false"])
     10px 0 12px -10px rgb(16 24 40 / 0.22);
 }
 
-met-table[sticky-column]:not([sticky-column="false"]) .met-table__scroll-wrap::before {
+met-table:not([sticky-column="false"]) .met-table__scroll-wrap::before {
   display: none;
 }
 
@@ -1179,6 +1210,7 @@ met-table:is([data-met-responsive="stack"], [data-met-responsive="cards"])[data-
   > :is(th, td) {
   --met-table-stack-label: clamp(6.5rem, 36cqi, 14rem);
   display: flow-root;
+  position: static;
   width: auto;
   min-width: 0;
   max-width: none;

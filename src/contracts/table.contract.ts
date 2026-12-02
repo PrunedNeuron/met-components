@@ -82,12 +82,12 @@ export const tableContract = defineComponentContract<TableProps>()({
     width: {
       attribute: "width",
       kind: "string",
-      default: "full",
+      default: "fit",
       configurableDefault: false,
       inheritable: false,
       security: "plain-text",
       description:
-        '`"full"` (default) fills the container; `"fit"` shrinks to the table\'s content; or a CSS length such as `600px`, `80%` (a bare number is px). Never exceeds the container.',
+        '`"fit"` (default) shrinks the frame to the table\'s content; `"full"` fills the container; or a CSS length such as `600px`, `80%` (a bare number is px). Never exceeds the container: a wider table scrolls inside it. An unusable value falls back to `fit`.',
     },
     maxWidth: {
       attribute: "max-width",
@@ -161,12 +161,12 @@ export const tableContract = defineComponentContract<TableProps>()({
       attribute: "align",
       kind: "enum",
       values: ["left", "center", "right"],
-      default: "left",
+      default: "center",
       configurableDefault: false,
       inheritable: false,
       security: "none",
       description:
-        "Horizontal placement of a table narrower than its container (`width` other than `full`).",
+        "Horizontal placement of a table narrower than its container: centered by default.",
     },
     striped: {
       attribute: "striped",
@@ -353,12 +353,12 @@ export const tableContract = defineComponentContract<TableProps>()({
     stickyColumn: {
       attribute: "sticky-column",
       kind: "boolean",
-      default: false,
+      default: true,
       configurableDefault: false,
       inheritable: false,
       security: "none",
       description:
-        "Keeps the first column (usually the row labels) in view while a wide table scrolls sideways.",
+        'Keeps the first column (usually the row labels) in view while a wide table scrolls sideways - on by default, since it is what makes a wide table readable on a phone; `sticky-column="false"` turns it off.',
     },
     maxHeight: {
       attribute: "max-height",
@@ -378,6 +378,16 @@ export const tableContract = defineComponentContract<TableProps>()({
       security: "none",
       description:
         'Rules between body rows, independent of the variant: `"none"`, `"subtle"` (the default look) or `"strong"`.',
+    },
+    padding: {
+      attribute: "padding",
+      kind: "string",
+      presets: ["none", "sm", "md", "lg"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        'Space between the frame and the content - the first and last columns, the caption and the column toggle: `"none"`, `"sm"` (10px), `"md"` (16px) or `"lg"` (24px), or any CSS length (a bare number is px). Defaults to about 16px (less for `variant="minimal"`, which has no frame).',
     },
     description: {
       attribute: "description",
@@ -399,6 +409,11 @@ export const tableContract = defineComponentContract<TableProps>()({
     },
   },
   cssProperties: [
+    {
+      name: "--met-table-inset",
+      description:
+        "Overrides the `padding` prop: the space between the frame and the content (any CSS length).",
+    },
     {
       name: "--met-table-max-height",
       description: "Overrides the `max-height` prop (any CSS length).",

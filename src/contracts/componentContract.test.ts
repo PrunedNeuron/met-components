@@ -224,6 +224,8 @@ describe("contractToPropSchema - frozen against pre-contract schemas", () => {
       captionDivider: "string",
       modifiers: "string",
       variant: "string",
+      responsive: "string",
+      scrollBelow: "string",
       radius: "number",
       shadow: "string",
       accentColor: "string",

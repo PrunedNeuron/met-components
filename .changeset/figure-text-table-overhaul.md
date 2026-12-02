@@ -10,6 +10,8 @@ Figure, figure grid, text and table overhaul: one site-aware palette, semantic o
 - Figure, grid and table captions wrap `pretty` by default (`caption-text-wrap="wrap"` restores plain wrapping).
 - `<met-table>` defaults to `responsive="auto"`: a simple one-header-row table stacks into labelled rows when its own width is below `stack-below` (40rem); grouped tables keep scrolling.
 - `<met-table>` right-aligns all-numeric columns (`numeric-align`, on by default).
+- `<met-table>` shrinks to its content and is centered by default (`width="fit"`, `align="center"`; `width="full"`/`align="left"` restore the old layout), keeps its first column in view while scrolling (`sticky-column` on by default), and insets its first and last columns from the frame (new `padding` prop / `--met-table-inset`).
+- On phones and narrow columns a multi-column `<met-figure-grid>` becomes a swipeable gallery with position dots instead of shrinking its images (`responsive="scroll"`, below `scroll-below`, 30rem by default); `responsive="stack"` stacks instead.
 - The built-in palette follows the host site's tokens (`--color-primary`, `--color-text`, `--color-text-muted`, `--color-surface`, `--radius-lg`) with matching fallbacks: text `#22272b`, accent `#2563eb`, muted `#454c53` (WCAG AA on every surface).
 
 **Table**

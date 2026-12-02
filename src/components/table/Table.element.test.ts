@@ -126,7 +126,8 @@ describe("<met-table>", () => {
     });
     const get = (n: string) =>
       el.style.getPropertyValue(`--met-table-${n}-attr`);
-    expect(get("width")).toBe("fit-content");
+    // width="fit" is the CSS default (table.css), not an inline value.
+    expect(get("width")).toBe("");
     expect(get("max-width")).toBe("800px");
     expect(get("border-width")).toBe("3px");
     expect(get("radius")).toBe("0px");
@@ -137,8 +138,16 @@ describe("<met-table>", () => {
     expect(get("width")).toBe("50%");
     el.setAttribute("width", "300");
     expect(get("width")).toBe("300px");
+    // An unusable width falls back to the default: shrink to content.
     el.setAttribute("width", "bogus");
     expect(get("width")).toBe("");
+    expect(el.hasAttribute("data-met-fit")).toBe(true);
+    el.setAttribute("width", "full");
+    expect(get("width")).toBe("");
+    el.setAttribute("padding", "lg");
+    expect(get("inset")).toBe("24px");
+    el.setAttribute("padding", "12");
+    expect(get("inset")).toBe("12px");
     el.setAttribute("max-width", "-4");
     expect(get("max-width")).toBe("");
   });
