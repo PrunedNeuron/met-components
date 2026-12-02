@@ -889,12 +889,24 @@ class Compiler {
     }
     if (mode === "flow" && body?.type === "flow") {
       this.pushScope(n.name, "flow", valid);
+      // syntax/flow.php sectionSemantics(): computed at the opening tag,
+      // before the content's own headings claim their ids.
+      const section = valid
+        ? sectionSemantics(n.name, n.attrs, (text) => this.sectionId(text))
+        : null;
       const inner = this.blocks(body.blocks);
       this.scopes.pop();
       if (!valid || this.suppressed) return [];
       // syntax/flow.php: `<met tab ... ignored>` renders nothing at all.
       if (n.name === "tab" && isIgnoredTab(n.attrs)) return [];
-      const children: HNode[] = [];
+      const children: HNode[] = [...(section?.children ?? [])];
+      if (n.name === "project-header") {
+        const eyebrow = (n.attrs.eyebrow ?? "").trim();
+        if (eyebrow !== "")
+          children.push(
+            el("p", [["data-met-header-eyebrow", null]], [txt(eyebrow)]),
+          );
+      }
       if (n.name === "tab") {
         const label = (n.attrs.label ?? "").trim();
         if (label !== "")
@@ -913,7 +925,13 @@ class Compiler {
       const content = element
         ? semanticText(element, inner, n.attrs, (text) => this.sectionId(text))
         : inner;
-      return [el(tag, safeAttrs(n.name, n.attrs), [...children, ...content])];
+      return [
+        el(
+          tag,
+          [...safeAttrs(n.name, n.attrs), ...(section?.attrs ?? [])],
+          [...children, ...content],
+        ),
+      ];
     }
     if (mode === "cell" && body?.type === "phrasing") {
       const startedHere = this.pushScope(n.name, "phrasing", valid);
@@ -1699,4 +1717,58 @@ export function compile(doc: DocDocument | DocNode): CompileResult {
     diagnostics: compiler.diagnostics,
     unsupported: compiler.unsupported,
   };
+}
+
+const SECTION_TAGS = new Set([
+  "project-section",
+  "project-body",
+  "project-references",
+]);
+
+/**
+ * Mirrors syntax/flow.php sectionSemantics(): a project section's extra
+ * opening-tag attributes (`role`, `aria-labelledby`/`aria-label`) and its
+ * server-rendered `<hN data-met-section-heading>`.
+ */
+function sectionSemantics(
+  name: string,
+  attrs: Record<string, string>,
+  sectionId: (text: string) => string,
+): { attrs: [string, string | null][]; children: HNode[] } | null {
+  if (!SECTION_TAGS.has(name)) return null;
+  const kind =
+    attrs.kind ?? (name === "project-references" ? "references" : "prose");
+  const heading = (attrs.heading ?? "").trim();
+  const label = (attrs.label ?? "").trim();
+  const level = ["2", "3", "4", "5", "6"].includes(attrs["heading-level"] ?? "")
+    ? attrs["heading-level"]
+    : "3";
+  const role =
+    kind === "references"
+      ? "doc-bibliography"
+      : heading !== "" || label !== ""
+        ? "region"
+        : "";
+  const out: { attrs: [string, string | null][]; children: HNode[] } = {
+    attrs: [],
+    children: [],
+  };
+  if (role !== "") out.attrs.push(["role", role]);
+  if (heading !== "") {
+    const id = sectionId(heading);
+    out.children.push(
+      el(
+        `h${level}`,
+        [
+          ["data-met-section-heading", null],
+          ["id", id],
+        ],
+        [txt(heading)],
+      ),
+    );
+    out.attrs.push(["aria-labelledby", id]);
+  } else if (label !== "") {
+    out.attrs.push(["aria-label", label]);
+  }
+  return out;
 }

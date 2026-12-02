@@ -1,1 +1,1 @@
-import "../components/project-body/ProjectBody.element";
+import "../components/project-section/ProjectSection.element";

@@ -13,6 +13,7 @@ import { projectContract } from "./project.contract";
 import { projectBodyContract } from "./project-body.contract";
 import { projectHeaderContract } from "./project-header.contract";
 import { projectReferencesContract } from "./project-references.contract";
+import { projectSectionContract } from "./project-section.contract";
 import { referenceContract } from "./reference.contract";
 import { componentContracts } from "./registry";
 import { tabContract } from "./tab.contract";
@@ -22,7 +23,7 @@ import { xrefContract } from "./xref.contract";
 
 describe("componentContracts registry", () => {
   it("lists every known component contract exactly once", () => {
-    expect(componentContracts).toHaveLength(25);
+    expect(componentContracts).toHaveLength(26);
     const names = componentContracts.map((c) => c.name);
     expect(new Set(names).size).toBe(names.length);
   });
@@ -41,6 +42,7 @@ describe("componentContracts registry", () => {
     expect(names).toContain(projectHeaderContract.name);
     expect(names).toContain(projectBodyContract.name);
     expect(names).toContain(projectReferencesContract.name);
+    expect(names).toContain(projectSectionContract.name);
     expect(names).toContain(citeContract.name);
     expect(names).toContain(bibliographyContract.name);
     expect(names).toContain(referenceContract.name);
