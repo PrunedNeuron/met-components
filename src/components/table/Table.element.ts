@@ -6,6 +6,7 @@ import {
 import { buildCaptionHtml } from "../../shared/captionHtml";
 import { toLength } from "../../shared/cssLength";
 import { toColor } from "../../shared/cssValue";
+import { isRtl } from "../../shared/direction";
 import {
   ANIMATION_STYLES,
   type AnimationStyle,
@@ -1183,7 +1184,7 @@ class TableBehavior implements LightElementBehavior {
     if (!wrap) return;
     // `scrollLeft` is 0 at the start edge and negative toward the end in RTL.
     const x = scroller.scrollLeft;
-    const rtl = getComputedStyle(scroller).direction === "rtl";
+    const rtl = isRtl(scroller);
     const hiddenLeft = rtl ? max + x : x;
     const hiddenRight = rtl ? -x : max - x;
     setAttr(wrap, "data-left", String(overflow && hiddenLeft > 1));

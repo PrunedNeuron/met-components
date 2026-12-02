@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { isRtl } from "../../shared/direction";
 import { ChevronLeft, ChevronRight } from "../../shared/icons";
 import {
   resolveNextActive,
@@ -1084,7 +1085,7 @@ export function Tabs({
       // width), where Up/Down alone would leave the arrows a reader
       // actually sees doing nothing.
       const tablistStyle = getComputedStyle(event.currentTarget as Element);
-      const rtl = tablistStyle.direction === "rtl";
+      const rtl = isRtl(event.currentTarget as Element);
       const inlinePrevious = rtl ? "ArrowRight" : "ArrowLeft";
       const inlineNext = rtl ? "ArrowLeft" : "ArrowRight";
       const drawnHorizontally = tablistStyle.flexDirection.startsWith("row");
@@ -1158,7 +1159,7 @@ export function Tabs({
   useLayoutEffect(() => {
     const el = wrapperRef.current;
     if (!el) return;
-    const next = getComputedStyle(el).direction === "rtl";
+    const next = isRtl(el);
     if (next !== rtl) setRtl(next);
   });
 

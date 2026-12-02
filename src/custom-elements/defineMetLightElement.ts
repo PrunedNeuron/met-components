@@ -67,13 +67,14 @@ import { upgradeProperty } from "./upgradeProperty";
 export function defineMetLightElement<Props extends object>(
   contract: ComponentContract<Props>,
   createBehavior?: (host: HTMLElement) => LightElementBehavior,
+  codecs?: LightPropCodecs,
 ): void {
   const tags = [contract.tag, ...(contract.aliases ?? [])];
   for (const tag of tags) {
     if (customElements.get(tag)) continue;
     customElements.define(
       tag,
-      createMetLightElementConstructor(contract, createBehavior),
+      createMetLightElementConstructor(contract, createBehavior, codecs),
     );
   }
 }
@@ -86,7 +87,23 @@ export function defineMetLightElement<Props extends object>(
  * each connect, `connected`/`disconnected` on the matching lifecycle
  * callbacks.
  */
+/**
+ * Per-prop parsing that the contract's `kind` alone can't express - e.g.
+ * `<met-project max-width>`, whose property is a `number` for a bare
+ * number and a `string` for any CSS length. Each codec replaces the
+ * standard attribute parse, assigned-value coercion and reflection for
+ * that one prop; every other prop keeps the shared behavior.
+ */
+export type LightPropCodec = {
+  parse(raw: string | null): unknown;
+  coerce(assigned: unknown): unknown;
+  stringify(value: unknown): string | null;
+};
+export type LightPropCodecs = Readonly<Record<string, LightPropCodec>>;
+
 export type LightElementBehavior = {
+  /** Runs on every prop change, connected or not (`update` only runs while connected). */
+  attributeChanged?(): void;
   connected?(): void;
   disconnected?(): void;
   update?(): void;
@@ -95,6 +112,7 @@ export type LightElementBehavior = {
 function createMetLightElementConstructor<Props extends object>(
   contract: ComponentContract<Props>,
   createBehavior?: (host: HTMLElement) => LightElementBehavior,
+  codecs: LightPropCodecs = {},
 ): CustomElementConstructor {
   const {
     propEntries,
@@ -128,7 +146,10 @@ function createMetLightElementConstructor<Props extends object>(
           | undefined;
         if (!entry) continue;
         const raw = readContractAttribute(this, attrName, entry);
-        if (raw !== null) {
+        const codec = codecs[propName];
+        if (codec) {
+          if (raw !== null) this.#props[propName] = codec.parse(raw);
+        } else if (raw !== null) {
           this.#props[propName] = parseContractAttribute(
             contract.tag,
             attrName,
@@ -150,10 +171,15 @@ function createMetLightElementConstructor<Props extends object>(
           configurable: true,
           get: (): unknown => this.#props[propName],
           set: (assigned: unknown): void => {
-            const value = coerceAssignedValue(entry.kind, assigned);
+            const codec = codecs[propName];
+            const value = codec
+              ? codec.coerce(assigned)
+              : coerceAssignedValue(entry.kind, assigned);
             this.#props[propName] = value;
             if (attrName && shouldReflectToAttribute(entry)) {
-              const stringified = stringifyPropValue(entry.kind, value);
+              const stringified = codec
+                ? codec.stringify(value)
+                : stringifyPropValue(entry.kind, value);
               if (this.getAttribute(attrName) !== stringified) {
                 // attributeChangedCallback re-parses and updates.
                 if (stringified === null) this.removeAttribute(attrName);
@@ -167,6 +193,7 @@ function createMetLightElementConstructor<Props extends object>(
             // matches) never reaches attributeChangedCallback, so the
             // behavior is told here - otherwise the assignment would be
             // silently ignored.
+            this.#behavior?.attributeChanged?.();
             if (this.isConnected) this.#behavior?.update?.();
           },
         });
@@ -210,12 +237,22 @@ function createMetLightElementConstructor<Props extends object>(
         | undefined;
       if (!entry) return;
       if (attribute !== name && this.hasAttribute(attribute)) return;
+      const codec = codecs[propName];
+      if (codec) {
+        this.#props[propName] = codec.parse(
+          readContractAttribute(this, attribute, entry),
+        );
+        this.#behavior?.attributeChanged?.();
+        if (this.isConnected) this.#behavior?.update?.();
+        return;
+      }
       this.#props[propName] = parseContractAttribute(
         contract.tag,
         attribute,
         entry,
         readContractAttribute(this, attribute, entry),
       );
+      this.#behavior?.attributeChanged?.();
       if (this.isConnected) this.#behavior?.update?.();
     }
   }
