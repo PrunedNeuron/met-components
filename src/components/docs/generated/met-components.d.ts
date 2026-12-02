@@ -1243,9 +1243,9 @@ export interface MetCardSectionAttributes {
  */
 export interface MetTableAttributes {
   /**
-   * `"modern"` (default): a rounded, elevated panel with the caption inside it, subtly tinted group headers and fine separators between column groups. `"academic"`: journal-style horizontal rules on open paper, serif by default, no shadow. `"matrix"`: a joined grid across both header tiers with banded group headings and a neutral first column (column lines `all` by default). `"contrast"`: a dark ink header plane with lighter group panels (column lines `groups` by default). `"grid"` is an alias of `matrix`; `"bands"` is an alias of `modern` with `striped` on (`striped="false"` turns it off). Stripes, column lines, font, density, radius, caption and colors are independent of the variant, and explicit props override the preset.
+   * `"modern"` (default): a rounded, elevated panel with the caption inside it, subtly tinted group headers and fine separators between column groups. `"academic"`: journal-style horizontal rules on open paper, serif by default, no shadow. `"matrix"`: a joined grid across both header tiers with banded group headings and a neutral first column (column lines `all` by default). `"contrast"`: a dark ink header plane with lighter group panels (column lines `groups` by default). `"outline"`: a flat hairline frame with no elevation - the table counterpart of the figure `outline` variant. `"minimal"`: no frame at all, only fine row rules on the page surface. `"quiet"`: a framed panel whose header sits on the body surface in small, muted type. `"grid"` is an alias of `matrix`; `"bands"` is an alias of `modern` with `striped` on (`striped="false"` turns it off). Stripes, column lines, font, density, radius, caption and colors are independent of the variant, and explicit props override the preset.
    */
-  "variant"?: "modern" | "academic" | "matrix" | "contrast" | "grid" | "bands";
+  "variant"?: "modern" | "academic" | "matrix" | "contrast" | "outline" | "minimal" | "quiet" | "grid" | "bands";
   /**
    * `"full"` (default) fills the container; `"fit"` shrinks to the table's content; or a CSS length such as `600px`, `80%` (a bare number is px). Never exceeds the container.
    */
@@ -1273,7 +1273,11 @@ export interface MetTableAttributes {
   /**
    * Text alignment of the caption.
    */
-  "caption-align"?: "left" | "center" | "right";
+  "caption-align"?: "left" | "center" | "right" | "justify";
+  /**
+   * CSS `text-wrap` of the caption. `"pretty"` (default) avoids a lone last word, the same default as figure captions.
+   */
+  "caption-text-wrap"?: "wrap" | "balance" | "pretty" | "stable" | "nowrap";
   /**
    * Horizontal placement of a table narrower than its container (`width` other than `full`).
    */
@@ -1334,6 +1338,46 @@ export interface MetTableAttributes {
    * Space-separated per-column text alignment, e.g. `"left right right"` (`-` skips a column). Cells with their own DokuWiki alignment (`  text  `) keep it.
    */
   "column-align"?: string;
+  /**
+   * Right-aligns every column whose body values are all numbers (placeholders such as `-` or `n/a` are ignored), so digits line up by place value. `column-align` and DokuWiki cell alignment always win; `numeric-align="false"` turns it off.
+   */
+  "numeric-align"?: true | "true" | "false";
+  /**
+   * How the table adapts to a narrow container (below `stack-below`). `"scroll"` (default): the table keeps its columns and scrolls sideways, with edge fades. `"stack"`: every row becomes a block of label/value pairs, labels taken from the header. `"cards"`: like `stack`, each row on its own card. `"priority"`: low-priority columns (`column-priority`) are hidden, with a button to show them. `"auto"`: `stack` for a simple one-tier table, `scroll` for a grouped one.
+   */
+  "responsive"?: "scroll" | "stack" | "cards" | "priority" | "auto";
+  /**
+   * The table's own width below which `responsive` applies: `sm` 30rem, `md` 40rem (default), `lg` 48rem. Measured on the table's container, so a table in a narrow column adapts even on a wide screen.
+   */
+  "stack-below"?: "sm" | "md" | "lg";
+  /**
+   * Space-separated column ranks for `responsive="priority"`, e.g. `"1 1 2 3 3"`: `1` is always shown, higher ranks hide on a narrow container. Without it, the first three columns stay.
+   */
+  "column-priority"?: string;
+  /**
+   * Keeps the header rows in view while the table scrolls vertically; use with `max-height` (defaults to 70% of the viewport height).
+   */
+  "sticky-header"?: true | "true" | "false";
+  /**
+   * Keeps the first column (usually the row labels) in view while a wide table scrolls sideways.
+   */
+  "sticky-column"?: true | "true" | "false";
+  /**
+   * Maximum height of the table's scroll region, a CSS length (a bare number is px); taller tables scroll vertically inside it.
+   */
+  "max-height"?: string;
+  /**
+   * Rules between body rows, independent of the variant: `"none"`, `"subtle"` (the default look) or `"strong"`.
+   */
+  "row-dividers"?: "none" | "subtle" | "strong";
+  /**
+   * A longer plain-text description of the table (what it shows, how to read it). Visually hidden, linked with `aria-describedby` and part of the page text search engines read.
+   */
+  "description"?: string;
+  /**
+   * Accessible name of the horizontally scrolling region when the table has no caption (default `"Scrollable table"`); set it on non-English pages.
+   */
+  "scroll-label"?: string;
 }
 
 declare module "react" {

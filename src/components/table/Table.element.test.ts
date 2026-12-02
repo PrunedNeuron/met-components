@@ -1,19 +1,19 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 const typesetMath = vi.fn();
-vi.mock("../../shared/RichText", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../shared/RichText")>()),
+vi.mock("../../shared/richTextCore", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../shared/richTextCore")>()),
   enhanceRichDom: (...args: unknown[]) => typesetMath(...args),
   postProcess: vi.fn(),
 }));
 
 import DOMPurify from "dompurify";
-import { mapGrid } from "./Table.element";
+import { loadRichCore, mapGrid } from "./Table.element";
 
 const GROUPED = `<div class="table"><table class="inline">
 <tr><th rowspan="2">Scenario</th><th colspan="2">Group</th></tr>
 <tr><th>a</th><th>b</th></tr>
-<tr><td>Run</td><td>1</td><td>2</td></tr>
+<tr><td>Run $x$</td><td>1</td><td>2</td></tr>
 </table></div>`;
 
 function mount(attrs: Record<string, string> = {}, html = GROUPED) {
@@ -25,6 +25,12 @@ function mount(attrs: Record<string, string> = {}, html = GROUPED) {
 }
 
 describe("<met-table>", () => {
+  // The rich-text pipeline is loaded on demand; load it once up front so
+  // caption and typesetting assertions below can stay synchronous.
+  beforeAll(async () => {
+    await loadRichCore();
+  });
+
   afterEach(() => {
     document.body.replaceChildren();
     typesetMath.mockClear();
@@ -276,7 +282,7 @@ describe("<met-table>", () => {
     typesetMath.mockClear();
 
     const next = document.createElement("table");
-    next.innerHTML = "<tr><td>a</td><td>b</td></tr>";
+    next.innerHTML = "<tr><td>$a$</td><td>b</td></tr>";
     frame.replaceChildren(next);
 
     await vi.waitFor(() =>
@@ -389,7 +395,7 @@ describe("<met-table>", () => {
     const scroller = wrappers[0] as HTMLElement;
     expect(scroller.classList.contains("-responsive")).toBe(true);
     expect(scroller.hasAttribute("data-met-generated")).toBe(false);
-    expect(el.querySelectorAll("div")).toHaveLength(3); // shell, wrap, template wrapper
+    expect(el.querySelectorAll("div")).toHaveLength(2); // wrap, template wrapper (the shell is a <figure>)
     // A wrapper with other content is not a scroll region: the table gets its own.
     const shared = mount(
       {},
@@ -426,7 +432,7 @@ describe("<met-table>", () => {
     const scroller = el.querySelector(".met-table__scroll") as HTMLElement;
     const next = document.createElement("table");
     next.className = "inline table table-striped";
-    next.innerHTML = "<tr><td>a</td><td>b</td></tr>";
+    next.innerHTML = "<tr><td>$a$</td><td>b</td></tr>";
     scroller.replaceChildren(next);
     await vi.waitFor(() =>
       expect(next.classList.contains("met-table__data")).toBe(true),

@@ -200,7 +200,7 @@ test.describe("<met-table> in the Bootstrap3 DokuWiki template", () => {
           return {
             scrollers: host.querySelectorAll(".met-table__scroll").length,
             shells: host.querySelectorAll(".met-table__shell").length,
-            // shell, scroll-wrap, the one scroll region, caption - nothing else.
+            // scroll-wrap and the one scroll region (shell and caption are figure/figcaption) - nothing else.
             divs: host.querySelectorAll("div").length,
             hostChildren: host.children.length,
             tableParent: (host.querySelector("table") as HTMLElement)
@@ -209,7 +209,7 @@ test.describe("<met-table> in the Bootstrap3 DokuWiki template", () => {
         });
         expect(dom.scrollers).toBe(1);
         expect(dom.shells).toBe(1);
-        expect(dom.divs).toBe(4);
+        expect(dom.divs).toBe(2);
         expect(dom.hostChildren).toBe(1);
         expect(dom.tableParent).toContain("met-table__scroll");
       });

@@ -3,7 +3,16 @@ export type TableProps = {
    * Visual preset. Explicit styling props still override it. `grid` is an
    * alias of `matrix`, `bands` of `modern` with `striped` on.
    */
-  variant?: "modern" | "academic" | "matrix" | "contrast" | "grid" | "bands";
+  variant?:
+    | "modern"
+    | "academic"
+    | "matrix"
+    | "contrast"
+    | "outline"
+    | "minimal"
+    | "quiet"
+    | "grid"
+    | "bands";
   /** `"full"` (default), `"fit"` (shrink to content), or a CSS length (a bare number is px). */
   width?: string;
   /** Exact pixel `max-width`. */
@@ -17,7 +26,9 @@ export type TableProps = {
   /** Caption above or below the table. */
   captionPosition?: "top" | "bottom";
   /** Caption text alignment. */
-  captionAlign?: "left" | "center" | "right";
+  captionAlign?: "left" | "center" | "right" | "justify";
+  /** CSS `text-wrap` of the caption. */
+  captionTextWrap?: "wrap" | "balance" | "pretty" | "stable" | "nowrap";
   /** Horizontal placement of a table narrower than its container. */
   align?: "left" | "center" | "right";
   /** Alternating row backgrounds. */
@@ -48,6 +59,26 @@ export type TableProps = {
   columnWidths?: string;
   /** Space-separated per-column text alignment: `left`, `center`, `right` (`-` skips a column). */
   columnAlign?: string;
+  /** Right-aligns columns whose every value is a number (on unless `false`). */
+  numericAlign?: boolean;
+  /** Narrow-screen behavior: `scroll`, `stack`, `cards`, `priority` or `auto`. */
+  responsive?: "scroll" | "stack" | "cards" | "priority" | "auto";
+  /** Container width below which `stack`/`cards`/`priority` apply: `sm` 30rem, `md` 40rem, `lg` 48rem. */
+  stackBelow?: "sm" | "md" | "lg";
+  /** Space-separated column ranks for `responsive="priority"`; `1` is always shown. */
+  columnPriority?: string;
+  /** Keeps the header rows visible while the table scrolls vertically (with `max-height`). */
+  stickyHeader?: boolean;
+  /** Keeps the first (label) column visible while the table scrolls sideways. */
+  stickyColumn?: boolean;
+  /** Maximum height of the scroll region (a CSS length); the table scrolls vertically beyond it. */
+  maxHeight?: string;
+  /** Rules between body rows: `none`, `subtle` or `strong`. */
+  rowDividers?: "none" | "subtle" | "strong";
+  /** A longer, visually hidden description for assistive technology, linked with `aria-describedby`. */
+  description?: string;
+  /** Accessible name of the scroll region when there is no caption. */
+  scrollLabel?: string;
 };
 
 // `<met-table>` has deliberately no React component and no Shadow DOM, for
