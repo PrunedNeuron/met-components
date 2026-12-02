@@ -43,7 +43,7 @@ met-text[variant="eyebrow"] > :last-child {
 met-text[variant="lead"] {
   font-size: 1.2em;
   line-height: 1.6;
-  color: var(--met-color-text-muted, #5f666d);
+  color: var(--met-color-text-muted, #454c53);
 }
 met-text[variant="display"] {
   font-size: clamp(1.75em, 1.15em + 2.4vw, 2.75em);
@@ -57,15 +57,15 @@ met-text[variant="subtitle"] {
   font-size: 1.125em;
   font-weight: 500;
   line-height: 1.45;
-  color: var(--met-color-text-muted, #5f666d);
+  color: var(--met-color-text-muted, #454c53);
 }
 met-text[variant="caption"] {
   font-size: 0.875em;
   line-height: 1.45;
-  color: var(--met-color-text-muted, #5f666d);
+  color: var(--met-color-text-muted, #454c53);
 }
 met-text[variant="muted"] {
-  color: var(--met-color-text-muted, #5f666d);
+  color: var(--met-color-text-muted, #454c53);
 }
 met-text[variant="quote"] {
   display: block;
@@ -75,7 +75,7 @@ met-text[variant="quote"] {
   font-size: 1.125em;
   font-style: italic;
   line-height: 1.55;
-  color: var(--met-color-text-muted, #5f666d);
+  color: var(--met-color-text-muted, #454c53);
 }
 met-text[variant="quote"] > :last-child {
   margin-block-end: 0;
@@ -123,13 +123,13 @@ met-text[variant="overline"] {
   letter-spacing: 0.12em;
   line-height: 1.5;
   text-transform: uppercase;
-  color: var(--met-color-text-muted, #5f666d);
+  color: var(--met-color-text-muted, #454c53);
 }
 /* Fine print. The <small> it renders as keeps this size (not smaller). */
 met-text[variant="small"] {
   font-size: 0.8125em;
   line-height: 1.5;
-  color: var(--met-color-text-muted, #5f666d);
+  color: var(--met-color-text-muted, #454c53);
 }
 met-text[variant="small"] small {
   font-size: inherit;
@@ -457,7 +457,7 @@ met-text[font="mono"] {
 }
 
 met-text[tone="muted"] {
-  color: var(--met-color-text-muted, #5f666d);
+  color: var(--met-color-text-muted, #454c53);
 }
 /* Darkened a little from the raw accent (a borderline ~4.6:1 on white)
    so accent body text clears WCAG AA comfortably. */
@@ -729,7 +729,7 @@ met-text .met-text__quote figcaption {
   font-style: normal;
   font-weight: var(--font-weight-medium, 500);
   letter-spacing: 0;
-  color: var(--met-color-text-muted, #5f666d);
+  color: var(--met-color-text-muted, #454c53);
 }
 met-text .met-text__quote figcaption::before {
   content: "\2014\00a0";

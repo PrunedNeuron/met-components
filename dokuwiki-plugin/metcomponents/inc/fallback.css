@@ -303,7 +303,7 @@ met-tabs[data-enhanced] > [data-met-tabs-preview] {
   padding-block: clamp(6px, 1.6cqi, 9px);
   padding-inline: clamp(10px, 2.4cqi, 13px);
   border-radius: 6px;
-  color: var(--met-color-text-muted, #5f666d);
+  color: var(--met-color-text-muted, #454c53);
   font-weight: 500;
   letter-spacing: 0.005em;
   white-space: nowrap;
@@ -337,7 +337,7 @@ met-tabs[data-enhanced] > [data-met-tabs-preview] {
    `:target` below. Scoped under `met-tabs` so the template's own link
    colours and underlines (`.dokuwiki a:link`, `a:hover`) do not win. */
 met-tabs[data-met-preview] > [data-met-tabs-preview] > a {
-  color: var(--met-color-text-muted, #5f666d);
+  color: var(--met-color-text-muted, #454c53);
   text-decoration: none;
 }
 met-tabs[data-met-preview] > [data-met-tabs-preview] > a[data-active] {
@@ -373,7 +373,7 @@ met-tabs[data-met-preview] > [data-met-tabs-preview] > a:focus-visible {
     animation: met-tabs-pending-open var(--met-tabs-pending-timeout, 8s);
   }
   met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab :target, > met-tab:target) > [data-met-tabs-preview] > [data-active] {
-    color: var(--met-color-text-muted, #5f666d);
+    color: var(--met-color-text-muted, #454c53);
     background: none;
   }
   met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab:nth-of-type(1):target, > met-tab:nth-of-type(1) :target)

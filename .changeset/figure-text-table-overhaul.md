@@ -10,7 +10,7 @@ Figure, figure grid, text and table overhaul: one site-aware palette, semantic o
 - Figure, grid and table captions wrap `pretty` by default (`caption-text-wrap="wrap"` restores plain wrapping).
 - `<met-table>` defaults to `responsive="auto"`: a simple one-header-row table stacks into labelled rows when its own width is below `stack-below` (40rem); grouped tables keep scrolling.
 - `<met-table>` right-aligns all-numeric columns (`numeric-align`, on by default).
-- The built-in palette follows the host site's tokens (`--color-primary`, `--color-text`, `--color-text-muted`, `--color-surface`, `--radius-lg`) with matching fallbacks: text `#22272b`, accent `#2563eb`, muted `#5f666d` (WCAG AA on every surface).
+- The built-in palette follows the host site's tokens (`--color-primary`, `--color-text`, `--color-text-muted`, `--color-surface`, `--radius-lg`) with matching fallbacks: text `#22272b`, accent `#2563eb`, muted `#454c53` (WCAG AA on every surface).
 
 **Table**
 

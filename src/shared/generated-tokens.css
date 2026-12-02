@@ -6,7 +6,7 @@
 :host {
   --met-color-accent: var(--color-primary, #2563eb);
   --met-color-text: var(--color-text, #22272b);
-  --met-color-text-muted: var(--color-text-muted, #5f666d);
+  --met-color-text-muted: var(--color-text-muted, #454c53);
   --met-color-surface: #eeeeef;
   --met-color-surface-elevated: var(--color-surface, #ffffff);
   --met-radius-sm: 4px;

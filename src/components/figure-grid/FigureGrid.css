@@ -613,7 +613,7 @@ button.met-figure-grid-item__media:focus-visible {
   font-size: 0.88em;
   line-height: 1.45;
   letter-spacing: 0.01em;
-  /* The muted color alone de-emphasizes it (5.8:1); an extra opacity
+  /* The muted color alone de-emphasizes it (8.7:1); an extra opacity
      pushed it below WCAG AA contrast. */
   color: var(--met-color-text-muted);
 }

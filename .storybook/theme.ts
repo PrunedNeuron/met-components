@@ -9,7 +9,7 @@ import { create } from "storybook/theming";
 // preview iframe where the real component CSS is loaded (see preview.tsx).
 const ACCENT = "#2563eb";
 const TEXT = "#22272b";
-const TEXT_MUTED = "#5f666d";
+const TEXT_MUTED = "#454c53";
 const SURFACE = "#eeeeef";
 
 export default create({

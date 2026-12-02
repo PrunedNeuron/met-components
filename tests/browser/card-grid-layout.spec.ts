@@ -466,7 +466,7 @@ test.describe("Card text/muted color: Tier-1 defaults, explicit override reachin
 
   // Tier-1 defaults from src/shared/generated-config.json's theme.colors.
   const TIER1_TEXT = "rgb(34, 39, 43)"; // #22272b
-  const TIER1_MUTED = "rgb(95, 102, 109)"; // #5f666d
+  const TIER1_MUTED = "rgb(69, 76, 83)"; // #454c53
 
   test("an ordinary card with no explicit textColor/mutedColor gets the Tier-1 default colors", async ({
     page,
