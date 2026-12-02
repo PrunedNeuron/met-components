@@ -260,6 +260,17 @@ export const figureGridDocs: ComponentDocDescriptor = {
 </met>`,
     },
     {
+      id: "phone-gallery",
+      title: "On a phone: a swipeable gallery",
+      description:
+        'Below `scroll-below` (30rem, the grid\'s own width) a grid becomes a snap-scrolling gallery of large panels with a pager, instead of shrinking or stacking them (`responsive="scroll"`, the default; `responsive="stack"` stacks).',
+      markup: `<met figure-grid columns="3" title="Figure 5" caption="Radar reflectivity at three times.">
+  <met figure src="${RADAR(1)}" alt="Radar 10:00" title="(a)" caption="10:00 UTC">
+  <met figure src="${RADAR(2)}" alt="Radar 10:15" title="(b)" caption="10:15 UTC">
+  <met figure src="${RADAR(3)}" alt="Radar 10:30" title="(c)" caption="10:30 UTC">
+</met>`,
+    },
+    {
       id: "strip",
       title: "A swipeable strip",
       description:

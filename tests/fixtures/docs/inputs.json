@@ -307,6 +307,10 @@
     "markup": "<met figure-grid columns=\"2\">\n  <met figure src=\"samples/synoptic-chart.svg\" alt=\"Overview chart\" title=\"Overview\">\n  <met figure-grid columns=\"2\">\n    <met figure src=\"samples/radar-2.svg\" alt=\"Detail 1\" title=\"Detail 1\">\n    <met figure src=\"samples/radar-5.svg\" alt=\"Detail 2\" title=\"Detail 2\">\n  </met>\n</met>"
   },
   {
+    "id": "example:figure-grid:phone-gallery",
+    "markup": "<met figure-grid columns=\"3\" title=\"Figure 5\" caption=\"Radar reflectivity at three times.\">\n  <met figure src=\"samples/radar-1.svg\" alt=\"Radar 10:00\" title=\"(a)\" caption=\"10:00 UTC\">\n  <met figure src=\"samples/radar-2.svg\" alt=\"Radar 10:15\" title=\"(b)\" caption=\"10:15 UTC\">\n  <met figure src=\"samples/radar-3.svg\" alt=\"Radar 10:30\" title=\"(c)\" caption=\"10:30 UTC\">\n</met>"
+  },
+  {
     "id": "example:figure-grid:quick-start",
     "markup": "<met figure-grid columns=\"2\">\n  <met figure src=\"samples/radar-1.svg\" alt=\"Reflectivity\" title=\"(a) Reflectivity\">\n  <met figure src=\"samples/radar-4.svg\" alt=\"Differential reflectivity\" title=\"(b) Differential reflectivity\">\n</met>"
   },

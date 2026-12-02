@@ -282,6 +282,14 @@ export interface MetFigureGridAttributes {
    */
   "layout"?: "grid" | "row" | "justified" | "masonry" | "strip";
   /**
+   * What the grid does when its own width is below `scroll-below`: `"scroll"` (default) becomes a horizontal, snap-scrolling gallery - each image shown large with the next one peeking in, swipeable on touch, scrollable with the keyboard - instead of shrinking panels or stacking them; `"stack"` stacks them in one column. Applies to the grid, row, masonry and strip layouts; `layout="justified"` keeps packing its rows.
+   */
+  "responsive"?: "scroll" | "stack";
+  /**
+   * The grid's own width below which `responsive` applies: `sm` 30rem (phones, default), `md` 40rem, `lg` 48rem. Measured on the grid, so a grid in a narrow column adapts on a wide screen too.
+   */
+  "scroll-below"?: "sm" | "md" | "lg";
+  /**
    * The justified-gallery row-packing algorithm's target row height, in px. Only meaningful when `layout="justified"` - `layout="row"` has no equivalent fixed/target height; it solves each item's own total rendered height to match the others instead.
    */
   "target-row-height"?: number | `${number}`;

@@ -35,3 +35,11 @@ export const Masonry: Story = exampleStory("figure-grid", "masonry");
 export const PhoneStrip: Story = exampleStory("figure-grid", "strip", {
   decorators: [atWidth(375)],
 });
+/** A grid on a phone: a swipeable gallery with a pager (`responsive="scroll"`). */
+export const PhoneGallery: Story = exampleStory(
+  "figure-grid",
+  "phone-gallery",
+  {
+    decorators: [atWidth(375)],
+  },
+);

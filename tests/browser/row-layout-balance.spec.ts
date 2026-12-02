@@ -21,13 +21,15 @@ const SHORT_CAPTION = "A short caption.";
 
 async function buildSlottedRow(
   page: import("@playwright/test").Page,
+  attrs: Record<string, string> = {},
 ): Promise<void> {
   await page.goto("/figure-grid-slotted.html");
 
   await page.evaluate(
-    ({ wide, tall, longCaption, shortCaption }) => {
+    ({ wide, tall, longCaption, shortCaption, attrs }) => {
       const grid = document.createElement("met-figure-grid");
       grid.setAttribute("layout", "row");
+      for (const [k, v] of Object.entries(attrs)) grid.setAttribute(k, v);
       grid.setAttribute(
         "figure-defaults",
         JSON.stringify({ variant: "outline" }),
@@ -52,6 +54,7 @@ async function buildSlottedRow(
       tall: TALL_PORTRAIT,
       longCaption: LONG_CAPTION,
       shortCaption: SHORT_CAPTION,
+      attrs,
     },
   );
 
@@ -255,11 +258,11 @@ test('layout="row" - resizing the container recalculates the balanced row', asyn
   expect(Math.abs(wideAfter.liHeight - tallAfter.liHeight)).toBeLessThan(2);
 });
 
-test('layout="row" - a genuinely narrow container stacks into one deliberate column instead of wrapping', async ({
+test('layout="row" responsive="stack" - a genuinely narrow container stacks into one deliberate column instead of wrapping', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 900 });
-  await buildSlottedRow(page);
+  await buildSlottedRow(page, { responsive: "stack" });
 
   const result = await page.evaluate(() => {
     const grid = document.querySelector("met-figure-grid") as HTMLElement;
@@ -279,6 +282,28 @@ test('layout="row" - a genuinely narrow container stacks into one deliberate col
   expect(
     Math.abs((result.tops[1] ?? 0) - (result.tops[0] ?? 0)),
   ).toBeGreaterThan(50);
+});
+
+test('layout="row" - by default a narrow container becomes a swipeable gallery', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await buildSlottedRow(page);
+  const result = await page.evaluate(() => {
+    const root = document.querySelector("met-figure-grid")?.shadowRoot;
+    const ul = root?.querySelector(".met-figure-grid__items") as HTMLElement;
+    const tops = Array.from(
+      root?.querySelectorAll(".met-figure-grid__item--slotted") ?? [],
+    ).map((li) => li.getBoundingClientRect().top);
+    return {
+      scrolling: root
+        ?.querySelector(".met-figure-grid")
+        ?.classList.contains("met-figure-grid--scrolling"),
+      scrollable: ul.scrollWidth > ul.clientWidth + 1,
+      sameRow: Math.abs((tops[1] ?? 0) - (tops[0] ?? 0)) < 1,
+    };
+  });
+  expect(result).toEqual({ scrolling: true, scrollable: true, sameRow: true });
 });
 
 test('layout="row" - the legacy images[] entries still work, including with the shared gallery lightbox', async ({

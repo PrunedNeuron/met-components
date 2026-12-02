@@ -59,6 +59,18 @@ each row edge to edge - useful for mixed aspect ratios.
 
 <Example of="figure-grid/justified" />
 
+### On phones and narrow columns
+
+A grid narrower than `scroll-below` (`sm` 30rem by default, measured on the
+grid itself) does not shrink its panels into thumbnails or stack them into
+a long column: it becomes a horizontal gallery. Each panel is shown large
+with the next one peeking in, it snaps as you swipe, it scrolls with the
+keyboard, and a pager under it shows the position and jumps to any panel.
+`responsive="stack"` keeps the one-column stack instead; `layout="justified"`
+keeps packing its rows.
+
+<Example of="figure-grid/phone-gallery" />
+
 ### Masonry and strip
 
 `masonry` packs balanced columns where every image keeps its own height;

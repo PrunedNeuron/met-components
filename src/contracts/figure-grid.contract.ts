@@ -123,6 +123,28 @@ export const figureGridContract = defineComponentContract<FigureGridProps>()({
       description:
         '"grid": fixed column count. "row": a single balanced row of complete figures - each image keeps its own real aspect ratio, each caption is constrained to its own image\'s width, and every item\'s total rendered height (image + caption) is solved to match, so figures align at both edges; never wraps by accident, and falls back to a one-column stack at a genuinely narrow container width. "justified": a real justified-gallery algorithm packs images (equal height per row) into as many full-width rows as needed. "masonry": balanced columns (up to `columns`, each at least `min-item-width`) where every image keeps its own height - no cropping, no ragged row gaps. "strip": one horizontal, swipeable row that snaps to each image - compact on a phone, keyboard-scrollable.',
     },
+    responsive: {
+      attribute: "responsive",
+      kind: "enum",
+      values: ["scroll", "stack"],
+      default: "scroll",
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        'What the grid does when its own width is below `scroll-below`: `"scroll"` (default) becomes a horizontal, snap-scrolling gallery - each image shown large with the next one peeking in, swipeable on touch, scrollable with the keyboard - instead of shrinking panels or stacking them; `"stack"` stacks them in one column. Applies to the grid, row, masonry and strip layouts; `layout="justified"` keeps packing its rows.',
+    },
+    scrollBelow: {
+      attribute: "scroll-below",
+      kind: "enum",
+      values: ["sm", "md", "lg"],
+      default: "sm",
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "The grid's own width below which `responsive` applies: `sm` 30rem (phones, default), `md` 40rem, `lg` 48rem. Measured on the grid, so a grid in a narrow column adapts on a wide screen too.",
+    },
     targetRowHeight: {
       attribute: "target-row-height",
       attributeAliases: ["row-height"],
