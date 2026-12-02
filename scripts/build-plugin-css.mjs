@@ -41,6 +41,7 @@ const MAP = resolve(DIST, "css-map.json");
  * the shared justification policy). Each listed sheet's rules are scoped
  * under these tags only (checked below).
  */
+/** @type {Record<string, string[]>} */
 const SHEET_TAGS = {
   "project.css": [
     "met-project",
@@ -63,6 +64,7 @@ for (const file of Object.keys(SHEET_TAGS)) {
   }
 }
 
+/** @param {string} filename @param {string} source */
 const minify = (filename, source) =>
   transform({ filename, code: Buffer.from(source), minify: true }).code;
 

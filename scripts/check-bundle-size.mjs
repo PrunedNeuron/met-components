@@ -188,6 +188,7 @@ for (const file of chunkFiles) {
 const LEAN_TAGS = ["met-table", "met-text"];
 const HEAVY_STATIC =
   /^chunks\/(?:jsx-runtime|RichCaption|RichText|richTextCore|runtimeConfigStore|defineMetElement)-/;
+/** @type {{ tags?: Record<string, string[]> }} */
 const assetMap = JSON.parse(
   readFileSync(join(DIST_DIR, "asset-map.json"), "utf8"),
 );
@@ -217,6 +218,7 @@ for (const [tag, chunks] of Object.entries(assetMap.tags ?? {})) {
 
 // The CSS every page gets (dist/css-map.json core sheets), minified.
 const CORE_CSS_BUDGET_KB = 24;
+/** @type {{ sheets: { tags: string[] | null, href: string }[] }} */
 const cssMap = JSON.parse(readFileSync(join(DIST_DIR, "css-map.json"), "utf8"));
 const coreCss = cssMap.sheets
   .filter((s) => s.tags === null)
