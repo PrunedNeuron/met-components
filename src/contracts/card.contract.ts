@@ -175,6 +175,7 @@ export const cardContract = defineComponentContract<CardProps>()({
       attribute: "shadow",
       kind: "enum",
       values: ["none", "soft", "medium", "strong"],
+      aliases: { subtle: "soft" },
       configurableDefault: true,
       inheritable: true,
       security: "none",

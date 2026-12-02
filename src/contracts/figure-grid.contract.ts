@@ -105,6 +105,8 @@ export const figureGridContract = defineComponentContract<FigureGridProps>()({
       attribute: "layout",
       kind: "enum",
       values: ["grid", "row", "justified"],
+      // `column` is how many pages describe a column grid.
+      aliases: { column: "grid" },
       default: "grid",
       configurableDefault: true,
       inheritable: false,
@@ -114,6 +116,7 @@ export const figureGridContract = defineComponentContract<FigureGridProps>()({
     },
     targetRowHeight: {
       attribute: "target-row-height",
+      attributeAliases: ["row-height"],
       kind: "number",
       min: 0,
       default: 220,

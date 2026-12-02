@@ -4,6 +4,7 @@ import {
   type LightElementBehavior,
 } from "../../custom-elements/defineMetLightElement";
 import { toLength } from "../../shared/cssLength";
+import { toColor } from "../../shared/cssValue";
 import { buildCaptionHtml } from "../../shared/RichCaption";
 import {
   enhanceRichDom,
@@ -45,20 +46,6 @@ function tableCaptionHtml(title?: string, caption?: string): string {
   if (!title || !caption) return buildCaptionHtml(title, caption);
   const separator = /[.:!?]\s*$/.test(title) ? " " : ": ";
   return `<strong>${title}</strong>${separator}${caption}`;
-}
-
-/**
- * Validates a CSS color before it is written into a custom property, so a
- * malformed or hostile value (e.g. `url(...)`, a stray `;`) is ignored
- * rather than reaching the stylesheet.
- */
-function toColor(value: string | undefined): string | null {
-  const v = value?.trim();
-  if (!v) return null;
-  if (typeof CSS !== "undefined" && typeof CSS.supports === "function") {
-    return CSS.supports("color", v) ? v : null;
-  }
-  return /^[#\w(),.%\s/-]+$/.test(v) ? v : null;
 }
 
 /**

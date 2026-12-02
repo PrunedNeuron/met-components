@@ -18,10 +18,11 @@ import { buildRuntimeThemeCss } from "../shared/runtimeTheme";
 import { RUNTIME_THEME_SHEET_KEY } from "../shared/runtimeThemeSheet";
 import { getSheet, peekSheet } from "../shared/stylesheets";
 import {
-  coerceAssignedValue,
-  parseAttributeValue,
-  stringifyPropValue,
-} from "./propCoercion";
+  buildContractAttributeTable,
+  parseContractAttribute,
+  readContractAttribute,
+} from "./contractAttributes";
+import { coerceAssignedValue, stringifyPropValue } from "./propCoercion";
 import { resolveAutoInjectableDefaults } from "./runtimeDefaultInjection";
 import { upgradeProperty } from "./upgradeProperty";
 
@@ -228,19 +229,13 @@ function createMetElementConstructor<Props extends object>(
   // store/accessor machinery so `document.getElementById()`, fragment
   // navigation, and browser-native attribute reflection remain authoritative.
   // This mirrors defineMetLightElement's long-standing native-id rule.
-  const propEntries = (
-    Object.entries(contract.props) as [string, PropContractEntry][]
-  ).filter(([, entry]) => entry.attribute !== "id");
-  const reflectedEntries = propEntries.filter(
-    ([, entry]) => entry.attribute !== false,
-  );
-  const propToAttr = new Map(
-    reflectedEntries.map(([key, entry]) => [key, entry.attribute as string]),
-  );
-  const attrToProp = new Map(
-    reflectedEntries.map(([key, entry]) => [entry.attribute as string, key]),
-  );
-  const observedAttributes = [...attrToProp.keys()];
+  const {
+    propEntries,
+    propToAttr,
+    attrToProp,
+    aliasToAttr,
+    observedAttributes,
+  } = buildContractAttributeTable(contract as ComponentContract<object>);
   const autoInjectKeys = autoInjectableDefaultKeys(contract);
   // Appended after `sheets` so it wins the equal-specificity source-order
   // tiebreak against each component's own base `:host` token defaults -
@@ -303,17 +298,22 @@ function createMetElementConstructor<Props extends object>(
       // real browsers when reading directly here is just as simple.
       for (const [attrName, propName] of attrToProp) {
         this.#parsedAttributes.set(attrName, this.getAttribute(attrName));
-        if (this.hasAttribute(attrName)) {
-          const entry = contract.props[propName as keyof Props] as unknown as
-            | PropContractEntry
-            | undefined;
-          if (entry) {
-            this.#props[propName] = parseAttributeValue(
-              entry.kind,
-              this.getAttribute(attrName),
-            );
-          }
+        const entry = contract.props[propName as keyof Props] as unknown as
+          | PropContractEntry
+          | undefined;
+        if (!entry) continue;
+        const raw = readContractAttribute(this, attrName, entry);
+        if (raw !== null) {
+          this.#props[propName] = parseContractAttribute(
+            contract.tag,
+            attrName,
+            entry,
+            raw,
+          );
         }
+      }
+      for (const alias of aliasToAttr.keys()) {
+        this.#parsedAttributes.set(alias, this.getAttribute(alias));
       }
 
       // Every prop gets a real accessor property, defined per-instance
@@ -534,7 +534,10 @@ function createMetElementConstructor<Props extends object>(
       _oldValue: string | null,
       newValue: string | null,
     ): void {
-      const propName = attrToProp.get(name);
+      // An alias attribute (`row-height`) drives its canonical prop
+      // (`target-row-height`) whenever the canonical one is absent.
+      const attribute = aliasToAttr.get(name) ?? name;
+      const propName = attrToProp.get(attribute);
       if (!propName) return;
       if (
         this.#parsedAttributes.has(name) &&
@@ -546,7 +549,13 @@ function createMetElementConstructor<Props extends object>(
         | PropContractEntry
         | undefined;
       if (!entry) return;
-      this.#props[propName] = parseAttributeValue(entry.kind, newValue);
+      if (attribute !== name && this.hasAttribute(attribute)) return;
+      this.#props[propName] = parseContractAttribute(
+        contract.tag,
+        attribute,
+        entry,
+        readContractAttribute(this, attribute, entry),
+      );
       this.#render();
     }
 

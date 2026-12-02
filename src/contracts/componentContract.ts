@@ -95,6 +95,21 @@ export type PropContractEntry<TValue = unknown> = {
   /** Allowed values - only meaningful for `kind: "enum"`. */
   values?: readonly TValue[];
   /**
+   * Accepted spellings that resolve to a canonical value of `values`
+   * before the component sees them (e.g. FigureGrid's `layout="column"`
+   * is `"grid"`). Resolved in the custom-element adapter, so every
+   * component, the docs and the editor metadata agree. An enum value
+   * that is neither a value nor an alias is still passed through (each
+   * component keeps its own fallback) but logs one authoring warning.
+   */
+  aliases?: Readonly<Record<string, TValue>>;
+  /**
+   * Other attribute names that set this prop when the canonical one is
+   * absent (e.g. `row-height` for `target-row-height`). Never reflected:
+   * the canonical attribute always wins when both are present.
+   */
+  attributeAliases?: readonly string[];
+  /**
    * The prop's genuine built-in default, when it has one expressed as a
    * fixed literal. Deliberately omitted for values whose real default is
    * a design token (e.g. `radius`, `hoverDuration`) rather than a fixed

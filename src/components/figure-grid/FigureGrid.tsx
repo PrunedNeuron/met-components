@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { parseAspectRatio } from "../../shared/cssValue";
 import { isPositive, makeVarSetter } from "../../shared/cssVars";
 import { FIGURE_REQUEST_OPEN_EVENT } from "../../shared/figureEvents";
 import type { FrameProps } from "../../shared/frameProps";
@@ -175,22 +176,6 @@ export type FigureSpec = {
 };
 
 /**
- * Parses a CSS `aspect-ratio`-style string (`"16/9"`, `"16:9"`, `"1.78"`)
- * into a plain width/height number - `NaN` for anything unparseable,
- * matching `figureSpecRatio()`'s own "unknown ratio" sentinel below.
- */
-function parseRatioString(ratio: string): number {
-  const pair = /^\s*(\d+(?:\.\d+)?)\s*[/: ]\s*(\d+(?:\.\d+)?)\s*$/.exec(ratio);
-  if (pair?.[1] && pair[2]) {
-    const w = Number.parseFloat(pair[1]);
-    const h = Number.parseFloat(pair[2]);
-    return h > 0 ? w / h : Number.NaN;
-  }
-  const single = Number.parseFloat(ratio);
-  return Number.isFinite(single) ? single : Number.NaN;
-}
-
-/**
  * A `FigureSpec`'s aspect ratio for `layout="justified"` - the explicit
  * `ratio` prop (Figure's own equivalent capability), else
  * `intrinsicWidth`/`intrinsicHeight` (its real, authored-for-this-purpose
@@ -203,7 +188,7 @@ function parseRatioString(ratio: string): number {
  */
 function figureSpecRatio(spec: FigureSpec): number {
   if (spec.ratio) {
-    const parsed = parseRatioString(spec.ratio);
+    const parsed = parseAspectRatio(spec.ratio);
     if (Number.isFinite(parsed)) return parsed;
   }
   if (spec.intrinsicWidth && spec.intrinsicHeight) {

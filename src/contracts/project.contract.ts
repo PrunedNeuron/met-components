@@ -103,6 +103,7 @@ export const projectContract = defineComponentContract<ProjectProps>()({
       attribute: "shadow",
       kind: "enum",
       values: ["none", "subtle", "medium", "strong"],
+      aliases: { soft: "subtle" },
       default: "subtle",
       configurableDefault: false,
       inheritable: false,

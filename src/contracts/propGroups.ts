@@ -136,6 +136,7 @@ export const FRAME_PROP_CONTRACT = {
     attribute: "shadow",
     kind: "enum",
     values: ["none", "soft", "medium", "strong"],
+    aliases: { subtle: "soft" },
     default: "none",
     configurableDefault: true,
     inheritable: true,

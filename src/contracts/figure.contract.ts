@@ -228,6 +228,8 @@ export const figureContract = defineComponentContract<FigureProps>()({
       attribute: "fit",
       kind: "enum",
       values: ["cover", "responsive", "original"],
+      // The pre-rename spellings, still on published pages.
+      aliases: { fit: "responsive", natural: "responsive" },
       default: "responsive",
       configurableDefault: true,
       inheritable: true,
