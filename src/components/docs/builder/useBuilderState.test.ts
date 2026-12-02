@@ -11,6 +11,30 @@ vi.mock("../model/pipeline", async (importOriginal) => {
 const MARKUP = '<met figure src="a.png" caption="x">';
 
 describe("useBuilderState recompilation", () => {
+  it("keeps edit callbacks current across batched edits and source replacement", () => {
+    const { result } = renderHook(() =>
+      useBuilderState(MARKUP, null, "figure"),
+    );
+    const { ops } = result.current;
+    const path = result.current.state.selected;
+    if (!path) throw new Error("Expected the figure to be selected");
+
+    act(() => {
+      ops.setAttr(path, "title", "Updated title");
+      ops.setAttr(path, "alt", "Updated alt");
+    });
+    expect(result.current.outputs.html).toContain('title="Updated title"');
+    expect(result.current.outputs.html).toContain('alt="Updated alt"');
+
+    act(() => {
+      result.current.actions.editSource('<met figure src="replacement.png">');
+    });
+    act(() => ops.setAttr(path, "caption", "After replacement"));
+    expect(result.current.outputs.html).toContain('src="replacement.png"');
+    expect(result.current.outputs.html).toContain("After replacement");
+    expect(result.current.outputs.html).not.toContain("Updated title");
+  });
+
   it("does not recompile while the source text does not parse, and keeps the last valid output", () => {
     const render = vi.mocked(pipeline.renderDocument);
     const { result } = renderHook(() =>

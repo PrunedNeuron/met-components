@@ -42,7 +42,7 @@ type Action =
   | { type: "load"; doc: DocDocument; presetId: string | null; focus?: string }
   | {
       type: "edit";
-      doc: DocDocument;
+      update: (doc: DocDocument) => DocDocument;
       /** How a structural edit moves the selected node's path. */
       remap?: (selected: NodePath) => NodePath | null;
     }
@@ -66,7 +66,7 @@ function reducer(state: BuilderState, action: Action): BuilderState {
     case "edit":
       return {
         ...state,
-        doc: action.doc,
+        doc: action.update(state.doc),
         selected:
           state.selected && action.remap
             ? action.remap(state.selected)
@@ -170,6 +170,8 @@ export function useBuilderState(
     [focus],
   );
 
+  // Apply edits in the reducer against its current document. This keeps ops
+  // stable for memoized controls and preserves consecutive edits in one event.
   const edit = useCallback(
     (
       fn: (doc: DocDocument) => DocDocument,
@@ -177,10 +179,10 @@ export function useBuilderState(
     ) =>
       dispatch({
         type: "edit",
-        doc: fn(state.doc),
+        update: fn,
         ...(remap ? { remap } : {}),
       }),
-    [state.doc],
+    [],
   );
 
   const ops = useMemo(

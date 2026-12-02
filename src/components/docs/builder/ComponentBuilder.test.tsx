@@ -16,7 +16,9 @@ function code(tab: "dokuwiki" | "html" | "react"): string {
   const button = screen.getByRole("tab", {
     name: { dokuwiki: "DokuWiki", html: "HTML", react: "React" }[tab],
   });
-  fireEvent.click(button);
+  if (button.getAttribute("aria-selected") !== "true") {
+    fireEvent.click(button);
+  }
   return screen.getByTestId(`mcb-code-${tab}`).textContent ?? "";
 }
 
@@ -249,32 +251,29 @@ describe("ComponentBuilder", () => {
     expect(code("dokuwiki")).toContain("[[wiki:page]]");
   });
 
-  it("removing the last column narrows a spanning cell instead of deleting it", async () => {
-    render(<ComponentBuilder name="table" />);
-    fireEvent.click(screen.getByRole("button", { name: "Edit source" }));
-    await act(async () => {
-      fireEvent.change(
-        screen.getByRole("textbox", { name: "DokuWiki source" }),
-        {
-          target: {
-            value: [
-              "<met table>",
-              "<met table-body>",
-              "<met table-row>",
-              "<met table-cell>a</met>",
-              "<met table-cell>b</met>",
-              "</met>",
-              "<met table-row>",
-              '<met table-cell colspan="2">wide</met>',
-              "</met>",
-              "</met>",
-              "</met>",
-            ].join("\n"),
-          },
-        },
-      );
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Done editing" }));
+  it("removing the last column narrows a spanning cell instead of deleting it", () => {
+    render(
+      <ComponentBuilder
+        name="table"
+        initial={{
+          id: "spanning-cell",
+          title: "Spanning cell",
+          markup: [
+            "<met table>",
+            "<met table-body>",
+            "<met table-row>",
+            "<met table-cell>a</met>",
+            "<met table-cell>b</met>",
+            "</met>",
+            "<met table-row>",
+            '<met table-cell colspan="2">wide</met>',
+            "</met>",
+            "</met>",
+            "</met>",
+          ].join("\n"),
+        }}
+      />,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Remove last column" }));
     const rows = preview().querySelectorAll("tbody tr");
     expect(rows[0]?.querySelectorAll("td")).toHaveLength(1);
@@ -302,24 +301,30 @@ describe("ComponentBuilder", () => {
     expect("alt" in json()[0]).toBe(false);
   });
 
-  it("removing the last column also narrows rows covered by a rowspan", async () => {
-    render(<ComponentBuilder name="table" />);
-    await editSource(
-      [
-        "<met table>",
-        "<met table-body>",
-        "<met table-row>",
-        '<met table-cell rowspan="2">a</met>',
-        "<met table-cell>b</met>",
-        "<met table-cell>c</met>",
-        "</met>",
-        "<met table-row>",
-        "<met table-cell>d</met>",
-        "<met table-cell>e</met>",
-        "</met>",
-        "</met>",
-        "</met>",
-      ].join("\n"),
+  it("removing the last column also narrows rows covered by a rowspan", () => {
+    render(
+      <ComponentBuilder
+        name="table"
+        initial={{
+          id: "rowspan",
+          title: "Rows covered by a rowspan",
+          markup: [
+            "<met table>",
+            "<met table-body>",
+            "<met table-row>",
+            '<met table-cell rowspan="2">a</met>',
+            "<met table-cell>b</met>",
+            "<met table-cell>c</met>",
+            "</met>",
+            "<met table-row>",
+            "<met table-cell>d</met>",
+            "<met table-cell>e</met>",
+            "</met>",
+            "</met>",
+            "</met>",
+          ].join("\n"),
+        }}
+      />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Remove last column" }));
     const rows = [...preview().querySelectorAll("tbody tr")].map((r) =>
@@ -396,13 +401,3 @@ describe("ComponentBuilder", () => {
     expect(preview().querySelector("met-tab met-figure-grid")).not.toBeNull();
   });
 });
-
-async function editSource(text: string) {
-  fireEvent.click(screen.getByRole("button", { name: "Edit source" }));
-  await act(async () => {
-    fireEvent.change(screen.getByRole("textbox", { name: "DokuWiki source" }), {
-      target: { value: text },
-    });
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Done editing" }));
-}

@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { memo, useId, useMemo, useState } from "react";
 import type { PropContractEntry } from "../../../contracts/componentContract";
 import { type ResolvedProp, resolvedProps } from "../descriptors";
 import { PROP_GROUP_ORDER, type PropGroup } from "../descriptors/types";
@@ -25,14 +25,16 @@ export function PropControls({
   attrs: Record<string, string>;
   onChange: OnChange;
 }) {
-  const props = resolvedProps(name);
+  const groups = useMemo(() => {
+    const groups = new Map<PropGroup, ResolvedProp[]>();
+    for (const prop of resolvedProps(name)) {
+      const list = groups.get(prop.group) ?? [];
+      list.push(prop);
+      groups.set(prop.group, list);
+    }
+    return groups;
+  }, [name]);
   const info = componentInfo(name);
-  const groups = new Map<PropGroup, ResolvedProp[]>();
-  for (const p of props) {
-    const list = groups.get(p.group) ?? [];
-    list.push(p);
-    groups.set(p.group, list);
-  }
   const unknown = Object.keys(attrs).filter((a) => !info?.byAttribute.has(a));
 
   return (
@@ -99,7 +101,7 @@ function countSet(
   return props.filter((p) => attrs[p.attribute] !== undefined).length;
 }
 
-function PropField({
+const PropField = memo(function PropField({
   prop,
   value,
   onChange,
@@ -165,7 +167,7 @@ function PropField({
       )}
     </div>
   );
-}
+});
 
 function Control({
   id,
