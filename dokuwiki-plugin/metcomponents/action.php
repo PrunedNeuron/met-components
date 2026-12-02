@@ -425,6 +425,9 @@ class action_plugin_metcomponents extends ActionPlugin
      */
     private function injectStylesheets(Event $event): void
     {
+        if ($this->injectPageStylesheets($event)) {
+            return;
+        }
         $bundle = DOKU_PLUGIN . 'metcomponents/dist/met-components.css';
         if (is_readable($bundle)) {
             $href = DOKU_BASE . 'lib/plugins/metcomponents/dist/met-components.css?v=' . $this->assetVersion('met-components.css');
@@ -443,6 +446,50 @@ class action_plugin_metcomponents extends ActionPlugin
                 $event->data['style'][] = ['type' => 'text/css', '_data' => $css];
             }
         }
+    }
+
+    /**
+     * Only the stylesheets this page needs (dist/css-map.json, written by
+     * scripts/build-plugin-css.mjs): the core sheets every page gets
+     * (tokens, the pre-upgrade fallback, text) plus the sheet of each
+     * light-DOM component the page actually renders, from the tags its
+     * metadata records (recordComponent()). A page without a table never
+     * downloads the table's CSS. Each file is content-hashed in dist/chunks/
+     * (cached for a year and shared across pages) and keeps its place in
+     * the cascade order of stylesheets.json; like the full bundle, they are
+     * `@import`ed from one `style` entry with matching preloads.
+     *
+     * Returns false - the caller then uses the full bundle - when there is
+     * no build map or the page's component list is unknown (another
+     * action, or a page whose metadata predates the plugin).
+     */
+    private function injectPageStylesheets(Event $event): bool
+    {
+        global $ID, $ACT;
+        if (($ACT ?? '') !== 'show' || !is_string($ID ?? null) || !function_exists('p_get_metadata')) {
+            return false;
+        }
+        $used = p_get_metadata($ID, 'plugin_metcomponents tags');
+        $map = json_decode((string) @file_get_contents(DOKU_PLUGIN . 'metcomponents/dist/css-map.json'), true);
+        if (!is_array($used) || !is_array($map['sheets'] ?? null)) {
+            return false;
+        }
+        $imports = '';
+        foreach ($map['sheets'] as $sheet) {
+            $href = is_array($sheet) ? (string) ($sheet['href'] ?? '') : '';
+            if (preg_match('#^chunks/met-css-[a-z0-9-]+\.css$#', $href) !== 1) {
+                return false;
+            }
+            $tags = $sheet['tags'] ?? null;
+            if (is_array($tags) && array_intersect($tags, array_keys(array_filter($used))) === []) {
+                continue;
+            }
+            $url = DOKU_BASE . 'lib/plugins/metcomponents/dist/' . $href;
+            $event->data['link'][] = ['rel' => 'preload', 'as' => 'style', 'href' => $url];
+            $imports .= '@import url("' . $url . '");';
+        }
+        $event->data['style'][] = ['type' => 'text/css', '_data' => $imports];
+        return true;
     }
 
     /**

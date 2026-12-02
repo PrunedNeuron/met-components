@@ -2489,10 +2489,53 @@ try {
         $failures++;
         echo "  FAIL  with a built bundle, one preloaded, versioned stylesheet import replaces all inline CSS\n";
     }
+    // Per page: only the core sheets and those of the components the page
+    // renders (its recorded tags), each a hashed file, in cascade order.
+    global $ID, $INFO, $ACT, $JSINFO;
+    $cssMap = DOKU_PLUGIN . 'metcomponents/dist/css-map.json';
+    $cssMapBackup = is_file($cssMap) ? file_get_contents($cssMap) : null;
+    file_put_contents($cssMap, json_encode(['sheets' => [
+        ['file' => 'tokens.css', 'href' => 'chunks/met-css-tokens-aa.css', 'tags' => null],
+        ['file' => 'fallback.css', 'href' => 'chunks/met-css-fallback-bb.css', 'tags' => null],
+        ['file' => 'project.css', 'href' => 'chunks/met-css-project-cc.css', 'tags' => ['met-project']],
+        ['file' => 'table.css', 'href' => 'chunks/met-css-table-dd.css', 'tags' => ['met-table']],
+    ]]));
+    try {
+        $ID = 'metcomponents_css_test';
+        $ACT = 'show';
+        p_set_metadata($ID, ['plugin_metcomponents' => ['tags' => ['met-table' => true, 'met-figure' => true]]]);
+        $head = $injectAll();
+        $imports = implode('', array_column($head['style'], '_data'));
+        $preloads = array_column(array_filter($head['link'], static fn(array $l): bool => ($l['rel'] ?? '') === 'preload'), 'href');
+        if (count($head['style']) === 1
+            && preg_match_all('#@import url\("[^"]*/dist/chunks/met-css-(\w+)-\w+\.css"\);#', $imports, $m) === 3
+            && $m[1] === ['tokens', 'fallback', 'table']
+            && count($preloads) === 3) {
+            echo "  PASS  a page loads only the core stylesheets and those of the components it renders\n";
+        } else {
+            $failures++;
+            echo "  FAIL  a page loads only the core stylesheets and those of the components it renders: $imports\n";
+        }
+        $ACT = 'edit';
+        $head = $injectAll();
+        if (str_contains(implode('', array_column($head['style'], '_data')), 'met-components.css')) {
+            echo "  PASS  without a page's component list, the full bundle is loaded\n";
+        } else {
+            $failures++;
+            echo "  FAIL  without a page's component list, the full bundle is loaded\n";
+        }
+    } finally {
+        p_set_metadata($ID, ['plugin_metcomponents' => null]);
+        if ($cssMapBackup === null) {
+            @unlink($cssMap);
+        } else {
+            file_put_contents($cssMap, $cssMapBackup);
+        }
+    }
+
     // Rendered by the real tpl_metaheaders(): the bundle must stay after
     // lib/exe/css.php and in the style group (after other plugins' links
     // and scripts), where the inline stylesheets it replaces were.
-    global $ID, $INFO, $ACT, $JSINFO;
     $ID = 'wiki:syntax';
     $ACT = 'show';
     $INFO = pageinfo();
