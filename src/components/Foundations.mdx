@@ -46,6 +46,31 @@ met-figure, met-figure-grid, met-math, met-carousel {
 }
 ```
 
+## Following the site's own tokens
+
+Every token defers to the host site's design token of the same meaning
+when the page defines one, and falls back to the value above otherwise -
+so on spp2115 the components use the site's palette automatically, and
+they still render standalone (RealPEP, Storybook):
+
+| Component token | Site token it follows | Fallback |
+| --- | --- | --- |
+| `--met-color-accent` | `--color-primary` | `#2563eb` |
+| `--met-color-text` | `--color-text` | `#22272b` |
+| `--met-color-text-muted` | `--color-text-muted` | `#5f666d` |
+| `--met-color-surface-elevated` | `--color-surface` | `#ffffff` |
+| `--met-radius-lg` | `--radius-lg` | `12px` |
+
+The fallbacks are the site's own values: one palette, chosen for contrast
+(text 15:1, muted 5.8:1, accent 5.2:1 on white - WCAG AA on every surface,
+checked by a unit test). Shadow-DOM components read them on `:host`; the
+light-DOM components (`<met-text>`, `<met-table>`, `<met-project>`, ...)
+get the same tokens from one generated page stylesheet
+(`inc/tokens.css`, declared on `:where(:root)` so any site rule wins and
+values set on a page or section still inherit). Focus rings use the
+site's `--focus-ring-color` / `-width` / `-offset`, and elevation presets
+can be adjusted as `--met-shadow-soft` / `-medium` / `-strong`.
+
 ## Color
 
 <Unstyled>

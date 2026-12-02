@@ -59,9 +59,22 @@ each row edge to edge - useful for mixed aspect ratios.
 
 <Example of="figure-grid/justified" />
 
+### Masonry and strip
+
+`masonry` packs balanced columns where every image keeps its own height;
+`strip` is one swipeable, snap-scrolling row - compact on a phone.
+
+<Example of="figure-grid/masonry" />
+
+<Example of="figure-grid/strip" />
+
 ### Layouts
 
 <VariantGallery name="figure-grid" prop="layout" of="composed" />
+
+`layout="column"` is accepted as another name for `grid`, and `row-height`
+for `target-row-height` (both appear on published pages); any other
+unknown value logs one console warning and falls back to the default.
 
 ## Composition
 
@@ -82,13 +95,22 @@ every nested figure; an attribute on an individual figure always wins.
   shows its own error tile and the others are unaffected. An empty or
   malformed `images` value renders one clear `role="alert"` message instead
   of an empty grid.
-- **Gallery lightbox.** With `lightbox`, any panel opens a lightbox that
+- **Gallery lightbox (on by default).** Like a standalone figure, a grid
+  is a zoomable gallery unless `lightbox="false"`; a legacy `images[]`
+  entry with its own `href` keeps its link. Any panel opens a lightbox that
   steps through all panels (arrow keys, the previous/next buttons, or a
   horizontal swipe on a touch screen) and fires
   `met-figure-grid-open` / `-navigate` / `-close`. On a phone the
   previous/next buttons move below the image, so they never cover it.
 - **Columns.** `columns` is a preferred maximum; panels reflow to fewer
   columns when narrower than `min-item-width`.
+- **Loading.** In the default grid layout every image loads lazily; only
+  the row and justified layouts load an image of unknown size early, since
+  they need its aspect ratio to lay out the row.
+- **Captions** wrap `pretty` by default (no lone last word).
+- **Search engines.** A titled or captioned grid is described as a
+  schema.org `ImageGallery` in the page's structured data, its images as
+  `ImageObject`s with caption, size and credit/license.
 
 ## Accessibility
 

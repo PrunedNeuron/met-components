@@ -246,6 +246,31 @@ export const figureGridDocs: ComponentDocDescriptor = {
   <met figure src="${RADAR(4)}" alt="Radar">
 </met>`,
     },
+    {
+      id: "masonry",
+      title: "Masonry columns",
+      description:
+        "Balanced columns where every image keeps its own height - nothing is cropped, no ragged row gaps.",
+      markup: `<met figure-grid layout="masonry" columns="3" title="Figure 4" caption="Observations from the 2025 campaign.">
+  <met figure src="${SATELLITE}" alt="Satellite view" caption="Satellite view.">
+  <met figure src="${SOUNDING}" alt="Sounding" caption="Sounding at 12 UTC.">
+  <met figure src="${SYNOPTIC}" alt="Synoptic chart" caption="Synoptic chart.">
+  <met figure src="${RADAR(4)}" alt="Radar" caption="Radar reflectivity.">
+  <met figure src="${RADAR(5)}" alt="Radar" caption="Differential reflectivity.">
+</met>`,
+    },
+    {
+      id: "strip",
+      title: "A swipeable strip",
+      description:
+        "One row that scrolls and snaps to each image - compact on a phone, keyboard-scrollable.",
+      markup: `<met figure-grid layout="strip" title="Radar loop">
+  <met figure src="${RADAR(1)}" alt="Radar 10:00" caption="10:00 UTC">
+  <met figure src="${RADAR(2)}" alt="Radar 10:15" caption="10:15 UTC">
+  <met figure src="${RADAR(3)}" alt="Radar 10:30" caption="10:30 UTC">
+  <met figure src="${RADAR(4)}" alt="Radar 10:45" caption="10:45 UTC">
+</met>`,
+    },
   ],
   childTemplates: {
     figure: (i) =>

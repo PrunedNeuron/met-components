@@ -29,3 +29,9 @@ export const Justified: Story = exampleStory("figure-grid", "justified");
 export const Narrow: Story = exampleStory("figure-grid", "gallery", {
   decorators: [atWidth(360)],
 });
+
+export const Masonry: Story = exampleStory("figure-grid", "masonry");
+/** `layout="strip"` on a phone: swipe through, snapping to each image. */
+export const PhoneStrip: Story = exampleStory("figure-grid", "strip", {
+  decorators: [atWidth(375)],
+});

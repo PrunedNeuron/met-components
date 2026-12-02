@@ -339,8 +339,9 @@ button.met-figure__media {
   font-size: 0.88em;
   line-height: 1.45;
   letter-spacing: 0.01em;
+  /* The muted color alone de-emphasizes it (5.8:1); an extra opacity
+     pushed it below WCAG AA contrast. */
   color: var(--met-color-text-muted);
-  opacity: 0.75;
 }
 .met-figure .met-figure__attribution a {
   color: var(--met-figure-accent);
@@ -409,7 +410,7 @@ button.met-figure__media {
    above, or a plain single-class selector loses to it at lower specificity. */
 .met-figure:not(.met-figure--overlay) .met-figure__caption--style-minimal {
   font-size: calc(var(--met-figure-caption-size) * 0.92);
-  opacity: 0.82;
+  /* Smaller only: muted plus opacity fell below WCAG AA contrast. */
 }
 .met-figure__caption--style-minimal .met-figure__text strong {
   font-weight: 500;
@@ -667,8 +668,9 @@ button.met-figure__media {
   border: none !important;
 }
 .met-figure--quiet .met-figure__caption {
+  /* Smaller only: the caption is already muted, and an extra opacity
+     pushed it below WCAG AA contrast. */
   font-size: calc(var(--met-figure-caption-size) * 0.9);
-  opacity: 0.85;
 }
 
 /* quiet + modern: quiet's own defining promise ("zero chrome anywhere",
@@ -712,7 +714,6 @@ button.met-figure__media {
   color: var(--met-figure-caption-color);
   font-size: calc(var(--met-figure-caption-size) * 0.9);
   line-height: normal;
-  opacity: 0.85;
 }
 
 @container (min-width: 640px) {

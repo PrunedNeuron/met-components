@@ -154,6 +154,78 @@ export const tableDocs: ComponentDocDescriptor = {
 | Leipzig | 512 | 690 |
 </met>`,
     },
+    {
+      id: "responsive-stack",
+      title: "Stacked rows on a phone",
+      description:
+        'Below `stack-below` (the table\'s own width, `md` = 40rem by default) each row becomes a block of label/value pairs, labelled from the header. `responsive="auto"` (the default) does this for simple one-tier tables; grouped tables keep scrolling.',
+      markup: tableMarkup({
+        ...SIMPLE_TABLE,
+        attrs: { ...SIMPLE_TABLE.attrs, responsive: "stack" },
+      }),
+    },
+    {
+      id: "responsive-cards",
+      title: "Cards on a phone",
+      description: "Like `stack`, with every row on its own card.",
+      markup: tableMarkup({
+        ...SIMPLE_TABLE,
+        attrs: { ...SIMPLE_TABLE.attrs, responsive: "cards" },
+      }),
+    },
+    {
+      id: "responsive-priority",
+      title: "Priority columns",
+      description:
+        "Low-ranked columns step aside on a narrow container, with a button that brings them back. Spanning group headings narrow to the columns still shown.",
+      markup: tableMarkup({
+        ...P4_TABLE,
+        attrs: {
+          ...P4_TABLE.attrs,
+          responsive: "priority",
+          "column-priority": "1 1 1 2 2 2 2 1 2 2 2 2 2",
+        },
+      }),
+    },
+    {
+      id: "sticky",
+      title: "Sticky header and first column",
+      description:
+        "`sticky-column` keeps the row labels in view while a wide table scrolls sideways; `sticky-header` with `max-height` keeps the header in view while it scrolls down.",
+      markup: tableMarkup({
+        ...P4_TABLE,
+        attrs: {
+          ...P4_TABLE.attrs,
+          responsive: "scroll",
+          "sticky-column": "true",
+          "sticky-header": "true",
+          "max-height": "260",
+        },
+      }),
+    },
+    {
+      id: "described",
+      title: "A described table",
+      description:
+        "`description` is read by screen readers (aria-describedby) and search engines, and is not shown; the caption is a real `<figcaption>`.",
+      markup: tableMarkup({
+        ...SIMPLE_TABLE,
+        attrs: {
+          ...SIMPLE_TABLE.attrs,
+          description:
+            "Mean and maximum snowfall per site; numbers are right-aligned automatically.",
+          "row-dividers": "strong",
+        },
+      }),
+    },
+    ...(["outline", "minimal", "quiet"] as const).map((variant) => ({
+      id: `variant-${variant}`,
+      title: `Variant: ${variant}`,
+      markup: tableMarkup({
+        ...P4_TABLE,
+        attrs: { ...P4_TABLE.attrs, variant },
+      }),
+    })),
     ...(["academic", "matrix", "contrast"] as const).map((variant) => ({
       id: `variant-${variant}`,
       title: `Variant: ${variant}`,

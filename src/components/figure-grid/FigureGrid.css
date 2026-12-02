@@ -613,8 +613,9 @@ button.met-figure-grid-item__media:focus-visible {
   font-size: 0.88em;
   line-height: 1.45;
   letter-spacing: 0.01em;
+  /* The muted color alone de-emphasizes it (5.8:1); an extra opacity
+     pushed it below WCAG AA contrast. */
   color: var(--met-color-text-muted);
-  opacity: 0.75;
 }
 .met-figure-grid__item .met-figure-grid-item__attribution a {
   color: var(--met-figure-accent);
@@ -631,7 +632,7 @@ button.met-figure-grid-item__media:focus-visible {
 .met-figure-grid__caption--style-minimal,
 .met-figure-grid-item__caption--style-minimal {
   font-size: calc(var(--met-figure-caption-size) * 0.92);
-  opacity: 0.82;
+  /* Smaller only: muted plus opacity fell below WCAG AA contrast. */
 }
 .met-figure-grid__caption--style-minimal strong,
 .met-figure-grid-item__caption--style-minimal strong {
