@@ -104,27 +104,40 @@ text size) or `lg`.
 
 ### Sticky navigation
 
-Tabs stay reachable by default. `sticky="auto"` pins the strip below the
-site header while a panel scrolls past, except in a short viewport (a
-phone held sideways) where it scrolls away with the page.
-`sticky="always"` pins at every size, `sticky="none"` never pins; the
-bare `sticky` attribute means `always`, as before. A tab set nested in
-another one's panel defaults to `none`, so two strips never stack.
+Tabs stay reachable without the strip itself pinning. The strip stays
+where it is, in whatever variant you chose, and scrolls away with the
+page. Once it has, while you are still reading its panels, a compact
+**docked bar** slides in below the site header: full viewport width like
+the header, plain text tabs with an underline indicator, lined up with
+the text column. Scroll back up to the strip and the dock slides away.
+One design for every variant - the variants are for the strip at rest.
 
-The strip is transparent at rest. Docked, it sits on a frosted,
-translucent backdrop that spans the full viewport width, like the site
-header above it, with a hairline and soft shadow underneath
-(`--met-tabs-sticky-bg`, `--met-tabs-stuck-shadow`); the tabs keep a
-little air above and below (`--met-tabs-stuck-inset`). Set
-`--met-tabs-sticky-top` to the height of a fixed site header (SPP 2115's
-navbar does this). When a site slides its header away on scroll-down
-and lowers that offset - SPP 2115 does on narrower screens - the docked
-strip glides up into the freed space and back down with the header
-(`--met-tabs-sticky-duration`, `--met-tabs-sticky-easing`). While it can pin, the strip
-publishes its height as `--met-tabs-strip-height`, so links to a tab or
-to anything inside one land just below it. Switching tabs while pinned
-brings the new panel's start into view; `scroll-on-change="never"` turns
-that off.
+- `sticky="auto"` (default): the dock on narrower viewports (under 64rem)
+  for every variant, and on wider ones for every variant except
+  `legacy`, which keeps its classic, unpinned behavior there. Never in a
+  short viewport (a phone held sideways).
+- `sticky="always"`: at every size. `sticky="none"`: never. The bare
+  `sticky` attribute means `always`, as before. A tab set nested in
+  another one's panel defaults to `none`.
+- A vertical column beside its panels simply stays in view instead.
+
+Set `--met-tabs-sticky-top` to the height of a fixed site header (SPP
+2115's navbar does this). When a site slides its header away on
+scroll-down and lowers that offset - SPP 2115 does on narrower screens -
+the dock glides up into the freed space and back down with the header
+(`--met-tabs-sticky-duration`, `--met-tabs-sticky-easing`). Style it
+with `--met-tabs-dock-bg` and `--met-tabs-dock-shadow`. It is a `<nav>`
+of buttons named like the tab list, the shown section marked
+`aria-current`; while hidden it is out of the tab order. While the dock
+is offered the host publishes `--met-tabs-strip-height`, so links to a
+tab or to anything inside one land just below it. Switching tabs from
+the dock brings the new panel's start into view;
+`scroll-on-change="never"` turns that off.
+
+On a phone (any host that nearly spans the screen) a scrolling strip
+runs to the screen's edges, so tabs scroll off the edge of the screen
+rather than stopping short. On a pointer device, small raised chevron
+buttons scroll it; nothing fades the tabs.
 
 <Example of="tabs/sticky" />
 
@@ -187,10 +200,10 @@ narrower than 480px. Every variant, `size` and `align` adapts the same way -
 responsiveness follows the component's own width (container queries), not
 the viewport.
 
-**Sticky strip.** `sticky` pins the tab strip to the top of the viewport
-while its panels scroll, within the `<met-tabs>` element only. Set
-`--met-tabs-sticky-top` to your fixed header's height and
-`--met-tabs-sticky-bg` to the color behind it.
+**Docked bar.** `sticky` offers a compact docked bar below the site
+header once the strip has scrolled away (see Sticky navigation above).
+Set `--met-tabs-sticky-top` to your fixed header's height and
+`--met-tabs-dock-bg` to match the header.
 
 **Before JavaScript loads.** DokuWiki pages draw a lightweight copy of the
 tab strip (with badges) for the default horizontal look, so nothing jumps

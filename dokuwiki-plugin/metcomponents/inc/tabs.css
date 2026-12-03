@@ -25,10 +25,10 @@ met-tab > [data-met-tab-fallback-heading] > a::after {
 met-tab > [data-met-tab-fallback-heading] > a:is(:hover, :focus-visible)::after {
   opacity: 1;
 }
-/* Deep links (a tab, or anything inside one) land below a pinned strip;
+/* Deep links (a tab, or anything inside one) land below the docked bar;
    the site's own `scroll-padding-top` already clears its fixed header. */
-met-tabs[data-stuck-capable] > met-tab,
-met-tabs[data-stuck-capable] > met-tab [id] {
+met-tabs[data-dockable] > met-tab,
+met-tabs[data-dockable] > met-tab [id] {
   scroll-margin-block-start: calc(var(--met-tabs-strip-height, 0px) + 0.75rem);
 }
 

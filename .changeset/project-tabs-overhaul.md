@@ -6,10 +6,11 @@ Project page and tabs overhaul: a generic project section, a richer project head
 
 **Behavior changes (defaults)**
 
-- `<met tabs>` `sticky` is now `auto | always | none` and defaults to `auto`: the strip pins below the site header while a panel scrolls (except in a short viewport, a phone held sideways). Docked, it sits on a frosted, full-viewport-width backdrop with a little air around the tabs, and glides with the site header when the site lowers `--met-tabs-sticky-top` (e.g. a header that slides away on scroll). A nested tab set defaults to `none`. The bare `sticky` attribute still means always; `sticky="false"` means none.
-- Switching tabs while the strip is pinned scrolls the new panel's start into view (`scroll-on-change="never"` opts out). URL, API and citation activations never scroll the page.
+- `<met tabs>` `sticky` is now `auto | always | none` and defaults to `auto`. The strip itself no longer pins: once it has scrolled away, a compact docked bar (full viewport width, text tabs with an underline indicator, lined up with the text column) slides in below the site header, and glides with the header when the site lowers `--met-tabs-sticky-top`. `auto` offers it on viewports under 64rem for every variant and on wider ones for every variant except `legacy`; never in a short viewport. A nested tab set defaults to `none`. The bare `sticky` attribute still means always; `sticky="false"` means none.
+- Overflowing tab strips no longer fade their tabs out: pointer devices get small raised chevron buttons, and on a phone the strip runs to the screen's edges.
+- Switching tabs from the docked bar scrolls the new panel's start into view (`scroll-on-change="never"` opts out). URL, API and citation activations never scroll the page.
 - An unlabeled tab list is named "‹project title› – sections" inside a project, otherwise "Sections" (was "Tabbed content").
-- `<met project>` sheds its card frame on phone-width screens (viewport under 40rem): no surface, border, shadow, radius or padding, the content using the full page column. `mobile="card"` keeps the card. Wider screens are unchanged.
+- `<met project>` is responsive (`frame="auto"`, the default): on viewports under 48rem every layout and variant sheds its card frame (surface, border, shadow, radius, padding) and adapts to one reading composition - title and metadata in the page column, a tab strip running to the screen edges, full-width panels. `frame="always"` keeps the frame. Wider screens are unchanged.
 - The active tab label uses the darkened accent ink its comment always described (AA contrast on its tint).
 - A tab's no-JavaScript fallback heading links to its panel (`#id`).
 
@@ -24,6 +25,6 @@ Project page and tabs overhaul: a generic project section, a richer project head
 
 **Fixes**
 
-- Tab switches no longer scroll the page for URL-, API- and citation-driven activations; hash writes are encoded; deep links land below the pinned strip and the site header.
+- Tab switches no longer scroll the page for URL-, API- and citation-driven activations; hash writes are encoded; deep links land below the docked bar and the site header.
 - No dangling ARIA id references between the shadow tab buttons and their panels; every tab panel is named after its tab.
 - The pre-upgrade strip highlights a deep-linked tab for up to 16 tabs (was 8); images in initially hidden tabs are never given fetch priority.

@@ -372,7 +372,7 @@ test.describe("met-tabs (modern variants and strip options)", () => {
     expect(sizes.tab).toBeGreaterThan(sizes.host);
   });
 
-  test("sticky keeps the strip pinned while its long panel scrolls", async ({
+  test("sticky: the strip scrolls away and a docked bar takes over", async ({
     page,
   }) => {
     await page.goto("/tabs.html");
@@ -381,21 +381,61 @@ test.describe("met-tabs (modern variants and strip options)", () => {
     await tabs.evaluate((el) =>
       window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY + 600),
     );
-    // Pinned at the viewport top plus the docked strip's air
-    // (`--met-tabs-stuck-inset`, a registered length, so it reads in px).
-    const { top, inset } = await tabs.evaluate((el) => ({
-      top:
-        el.shadowRoot
-          ?.querySelector('[part="scroller"]')
-          ?.getBoundingClientRect().top ?? -1,
-      inset: Number.parseFloat(
-        getComputedStyle(el).getPropertyValue(
-          "--met-tabs-stuck-inset-resolved",
+    await expect(tabs).toHaveAttribute("data-docked", "");
+    // Wait for the slide-in to finish.
+    await expect
+      .poll(() =>
+        tabs.evaluate((el) =>
+          Math.round(
+            el.shadowRoot
+              ?.querySelector('[part="dock"]')
+              ?.getBoundingClientRect().top ?? -1,
+          ),
         ),
-      ),
-    }));
-    expect(inset).toBeGreaterThan(0);
-    expect(Math.abs(top - inset)).toBeLessThan(2);
+      )
+      .toBe(0);
+    const geometry = await tabs.evaluate((el) => {
+      const root = el.shadowRoot as ShadowRoot;
+      return {
+        strip: root.querySelector('[part="scroller"]')?.getBoundingClientRect()
+          .bottom,
+        dock: root.querySelector('[part="dock"]')?.getBoundingClientRect(),
+        viewport: document.documentElement.clientWidth,
+      };
+    });
+    // The strip itself is not pinned: it scrolled away with the page...
+    expect(geometry.strip).toBeLessThan(0);
+    // ...and the dock sits at the viewport top, spanning its full width.
+    expect(Math.abs(geometry.dock?.top ?? -1)).toBeLessThan(2);
+    expect(geometry.dock?.left).toBe(0);
+    expect(Math.round(geometry.dock?.width ?? 0)).toBe(geometry.viewport);
+    // The dock is navigation: it marks the shown section and switches it,
+    // bringing the new panel's start just below the dock.
+    const dock = tabs.getByRole("navigation", { name: "Sticky test" });
+    await expect(dock.getByRole("button", { name: "Long" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    await dock.getByRole("button", { name: "Short" }).click();
+    await expect(tabs.getByRole("tab", { name: "Short" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect
+      .poll(() =>
+        page
+          .locator("met-tab#st-b")
+          .evaluate((el) => Math.round(el.getBoundingClientRect().top)),
+      )
+      .toBeGreaterThan(30);
+    // Back at the top, the dock is gone (and out of the tab order).
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(tabs).not.toHaveAttribute("data-docked", "");
+    await expect(tabs.locator('[part="dock"]')).toHaveCSS(
+      "visibility",
+      "hidden",
+      { timeout: 2000 },
+    );
   });
 
   test("the default slide transition is directional", async ({ page }) => {
@@ -417,7 +457,7 @@ test.describe("met-tabs (modern variants and strip options)", () => {
 });
 
 test.describe("met-tabs (sticky strip with scroll controls)", () => {
-  test("the scroll control sticks with the strip and stays clickable above its backdrop", async ({
+  test("an overflowing strip's scroll control is a clickable raised button, and the docked bar keeps the active tab in view", async ({
     page,
   }) => {
     await page.goto("/tabs.html");
@@ -425,39 +465,12 @@ test.describe("met-tabs (sticky strip with scroll controls)", () => {
     await tabs.locator('[role="tablist"]').waitFor();
     const end = tabs.locator('[part="scroll-end"]');
     await expect(end).toBeVisible();
-    await tabs.evaluate((el) =>
-      window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY + 900),
-    );
-    const geometry = await tabs.evaluate((el) => {
-      const root = el.shadowRoot as ShadowRoot;
-      const scroller = root
-        .querySelector('[part="scroller"]')
-        ?.getBoundingClientRect();
-      const control = root.querySelector('[part="scroll-end"]') as HTMLElement;
-      const box = control.getBoundingClientRect();
-      const hit = root.elementFromPoint(
-        box.left + box.width / 2,
-        box.top + box.height / 2,
-      );
-      return {
-        inset: Number.parseFloat(
-          getComputedStyle(el).getPropertyValue(
-            "--met-tabs-stuck-inset-resolved",
-          ),
-        ),
-        scrollerTop: scroller?.top ?? -1,
-        scrollerBottom: scroller?.bottom ?? -1,
-        controlCenter: box.top + box.height / 2,
-        onTop: hit === control || control.contains(hit),
-      };
-    });
-    // The strip is pinned at the viewport top (plus its docked air)...
-    expect(Math.abs(geometry.scrollerTop - geometry.inset)).toBeLessThan(2);
-    // ...the control moved with it (centered on the strip)...
-    expect(geometry.controlCenter).toBeGreaterThan(geometry.scrollerTop);
-    expect(geometry.controlCenter).toBeLessThan(geometry.scrollerBottom);
-    // ...and nothing (the sticky backdrop) covers it.
-    expect(geometry.onTop).toBe(true);
+    // No fade over the tabs: the scroller carries no mask.
+    expect(
+      await tabs
+        .locator('[part="scroller"]')
+        .evaluate((el) => getComputedStyle(el).maskImage),
+    ).toBe("none");
     const before = await tabs
       .locator('[part="scroller"]')
       .evaluate((el) => el.scrollLeft);
@@ -467,6 +480,21 @@ test.describe("met-tabs (sticky strip with scroll controls)", () => {
         tabs.locator('[part="scroller"]').evaluate((el) => el.scrollLeft),
       )
       .toBeGreaterThan(before);
+    await tabs.evaluate((el) =>
+      window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY + 900),
+    );
+    await expect(tabs).toHaveAttribute("data-docked", "");
+    const current = tabs.locator('[part~="active-dock-tab"]');
+    await expect(current).toHaveText("Sticky overflow tab 1");
+    await expect(current).toBeInViewport();
+    // Picking a section far along the dock's own row switches to it.
+    await tabs
+      .getByRole("navigation")
+      .getByRole("button", { name: "Sticky overflow tab 8" })
+      .click();
+    await expect(
+      tabs.getByRole("tab", { name: "Sticky overflow tab 8" }),
+    ).toHaveAttribute("aria-selected", "true");
   });
 });
 
@@ -537,7 +565,7 @@ test.describe("keyboard: modifiers, reading direction, collapsed vertical strip"
   });
 });
 
-test("right-to-left: the edge chevron points toward the hidden tabs and the edge mask fades that side", async ({
+test("right-to-left: the edge chevron points toward the hidden tabs, with no fade over the tabs", async ({
   page,
 }) => {
   // Regression: Tabs.css used :dir(rtl), which the build lowers to
@@ -557,7 +585,7 @@ test("right-to-left: the edge chevron points toward the hidden tabs and the edge
     };
   });
   expect(state.rtl).toBe(true);
-  expect(state.mask).toContain("to left");
+  expect(state.mask).toBe("none");
   // scaleX(-1): the end chevron points left, toward the hidden tabs.
   expect(state.flip).toBe("matrix(-1, 0, 0, 1, 0, 0)");
 });

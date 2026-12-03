@@ -969,134 +969,180 @@
   min-block-size: 0;
 }
 
-/* ---- sticky: the strip pins below the site header while its own panels
-   scroll past (never beyond `<met-tabs>`, its sticky containing block).
-   `top` follows `--met-tabs-sticky-top` with a transition, so when a site
-   slides its header away and lowers that offset (spp2115 does on narrower
-   screens), the pinned strip glides up into the freed space and back. A
-   vertical column pins the same way; `align-self` stops the flex row from
-   stretching it, which would leave it nothing to stick within. ---- */
-/* Docked above its panels, the strip keeps a little air above and below
-   its tabs (`--met-tabs-stuck-inset`): it pins that far below the header
-   and its backdrop reaches out by the same amount on both sides, so the
-   tabs never touch the screen edge once the site header slides away. */
-:host([data-strip-on-top]) {
-  --met-tabs-stuck-inset-resolved: var(--met-tabs-stuck-inset, 0.5rem);
-}
-.met-tabs__wrapper[data-sticky] .met-tabs__bar {
+/* ---- sticky: the docked bar (useTabsDock.ts / TabsDock.tsx).
+
+   The tab strip itself never pins. Once it has scrolled away while its
+   panels are still being read, a compact bar slides in below the site
+   header: full viewport width like the header it docks under, its tabs
+   lined up with the text column (`--met-tabs-bleed-left/-right`, published
+   by the host), plain text tabs with an underline indicator. One design
+   for every variant - the variants are for the strip at rest.
+
+   It hangs off a zero-height sticky anchor at the top of the wrapper, so
+   it follows the viewport for exactly as long as the tab set is on screen
+   and never takes space of its own. When the site lowers
+   `--met-tabs-sticky-top` (its header sliding away), the dock glides up
+   with it. ---- */
+.met-tabs__dock-anchor {
   position: sticky;
-  inset-block-start: calc(
-    var(--met-tabs-sticky-top, 0px) + var(--met-tabs-stuck-inset-resolved, 0px)
-  );
-  z-index: 2;
-}
-/* Glides only while docked - the one time a changing offset is visible.
-   (At rest, or when the inset first applies on upgrade, it just moves.) */
-:host([data-stuck]) .met-tabs__wrapper[data-sticky] .met-tabs__bar {
+  inset-block-start: var(--met-tabs-sticky-top, 0px);
+  z-index: 3;
+  block-size: 0;
   transition: inset-block-start var(--met-tabs-sticky-duration, var(--met-duration-fast, 260ms))
     var(--met-tabs-sticky-easing, var(--met-easing-standard, cubic-bezier(0.4, 0, 0.2, 1)));
 }
-.met-tabs__wrapper[data-sticky][data-orientation="vertical"] .met-tabs__bar {
+.met-tabs__wrapper[data-orientation="vertical"] .met-tabs__dock-anchor {
+  flex: 0 0 0;
   align-self: flex-start;
 }
-/* `auto` in a short viewport (a phone held sideways): a pinned strip would
-   take a large share of the screen, so it scrolls away with the page.
-   useTabsSticky.ts reads the computed `position` and never marks it stuck. */
-@media (max-height: 30rem) {
-  .met-tabs__wrapper[data-sticky="auto"] .met-tabs__bar {
-    position: relative;
-  }
-}
-/* Pinned (useTabsSticky.ts sets `data-stuck` only while the strip is
-   actually stuck): a frosted, translucent backdrop that spans the FULL
-   viewport width - like the site header it docks under - while the tabs
-   stay aligned with the text column. The host publishes its distance to
-   each viewport edge (`--met-tabs-bleed-left/-right`). It fades in, so
-   docking never flashes; at rest the strip is exactly the unpinned strip.
-   The backdrop is the bar's own `::before` at z-index -1 inside the bar's
-   stacking context: above nothing on the page, below every tab. */
-.met-tabs__wrapper[data-sticky] .met-tabs__bar::before {
-  content: "";
+.met-tabs__dock {
+  --met-tabs-dock-gutter: 0.75rem;
+  --met-tabs-dock-accent: var(--met-tabs-accent, var(--met-color-accent, #2563eb));
   position: absolute;
-  z-index: -1;
-  inset-block: calc(-1 * var(--met-tabs-stuck-inset-resolved, 0px));
+  inset-block-start: 0;
   left: calc(-1 * var(--met-tabs-bleed-left, 0px));
   right: calc(-1 * var(--met-tabs-bleed-right, 0px));
-  background: color-mix(
-    in srgb,
-    var(--met-tabs-sticky-bg, var(--met-color-surface-elevated, #fff)) 86%,
-    transparent
-  );
+  background: var(--met-tabs-dock-bg, var(--met-color-surface-elevated, #fff));
   box-shadow: var(
-    --met-tabs-stuck-shadow,
-    0 1px 0 color-mix(in srgb, var(--met-color-text, #1f2328) 9%, transparent),
-    0 10px 24px -18px color-mix(in srgb, var(--met-color-text, #1f2328) 40%, transparent)
+    --met-tabs-dock-shadow,
+    0 1px 0 color-mix(in srgb, var(--met-color-text, #1f2328) 8%, transparent),
+    0 6px 20px -10px color-mix(in srgb, var(--met-color-text, #1f2328) 28%, transparent)
   );
+  /* Hidden: tucked up behind the header it slides out from. `visibility`
+     waits for the slide to finish, then also takes the dock out of the tab
+     order and the accessibility tree. */
+  transform: translateY(-100%);
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transition: opacity var(--met-duration-instant, 100ms) linear;
+  transition:
+    transform var(--met-tabs-sticky-duration, var(--met-duration-fast, 260ms))
+      var(--met-tabs-sticky-easing, var(--met-easing-standard, cubic-bezier(0.4, 0, 0.2, 1))),
+    opacity 140ms linear,
+    visibility 0s linear var(--met-tabs-sticky-duration, var(--met-duration-fast, 260ms));
 }
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .met-tabs__wrapper[data-sticky] .met-tabs__bar::before {
-    background: color-mix(
-      in srgb,
-      var(--met-tabs-sticky-bg, var(--met-color-surface-elevated, #fff)) 74%,
-      transparent
-    );
-    -webkit-backdrop-filter: saturate(1.8) blur(14px);
-    backdrop-filter: saturate(1.8) blur(14px);
+:host([data-docked]) .met-tabs__dock {
+  transform: none;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+.met-tabs__dock-list {
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+  /* The first label's TEXT lines up with the host's edge (the column the
+     page text reads in); a full-width row scrolls to the screen edges. */
+  padding-inline: max(0.25rem, calc(var(--met-tabs-bleed-left, 0px) - var(--met-tabs-dock-gutter)))
+    max(0.25rem, calc(var(--met-tabs-bleed-right, 0px) - var(--met-tabs-dock-gutter)));
+  scroll-padding-inline: var(--met-tabs-bleed-left, 0px) var(--met-tabs-bleed-right, 0px);
+}
+.met-tabs__dock-list::-webkit-scrollbar {
+  display: none;
+}
+.met-tabs__dock-tab {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.875rem;
+  padding: 0 var(--met-tabs-dock-gutter);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--met-color-text-muted, #5b6470);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: var(--met-tabs-tab-font-weight);
+  line-height: 1.2;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--met-duration-fast, 200ms) var(--met-easing-standard, ease);
+}
+/* The indicator: a short, rounded accent bar on the bottom edge, as wide
+   as the label. Grows in from the middle on the newly shown section. */
+.met-tabs__dock-tab::after {
+  content: "";
+  position: absolute;
+  inset-inline: var(--met-tabs-dock-gutter);
+  inset-block-end: 0;
+  block-size: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--met-tabs-dock-accent);
+  scale: 0 1;
+  transition: scale var(--met-duration-fast, 200ms) var(--met-easing-standard, ease);
+}
+@media (hover: hover) {
+  .met-tabs__dock-tab:hover:not(:disabled) {
+    color: var(--met-color-text, #1f2328);
   }
 }
-:host([data-stuck]) .met-tabs__wrapper[data-sticky] .met-tabs__bar::before {
-  opacity: 1;
+.met-tabs__dock-tab[aria-current] {
+  color: color-mix(in srgb, var(--met-tabs-dock-accent) 80%, black);
 }
-/* Docked, the backdrop's own full-width hairline is the strip's edge: the
-   tablist divider (a second, column-wide line just above it) steps back. */
-:host([data-stuck][data-strip-on-top]) .met-tabs__wrapper[data-sticky] .met-tabs__tablist:not([data-variant="glass"]) {
-  border-block-end-color: transparent;
+.met-tabs__dock-tab[aria-current]::after {
+  scale: 1 1;
 }
-/* A column pinned BESIDE its panels has no viewport edge to reach: its
-   backdrop is a rounded card around the column instead. */
-:host(:not([data-strip-on-top])) .met-tabs__wrapper[data-sticky] .met-tabs__bar::before {
-  inset: -0.375rem;
-  border-radius: var(--met-radius-lg, 0.75rem);
+.met-tabs__dock-tab:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
+.met-tabs__dock-tab:focus-visible {
+  outline: var(--met-tabs-focus-ring-width) solid var(--met-tabs-dock-accent);
+  outline-offset: -6px;
+  border-radius: var(--met-radius-md, 6px);
+}
+
+/* A vertical column BESIDE its panels covers nothing, so it simply stays
+   in view while they scroll (`data-sticky` is set only where `sticky`
+   allows pinning in this viewport). */
+.met-tabs__wrapper[data-sticky][data-orientation="vertical"] .met-tabs__bar {
+  position: sticky;
+  inset-block-start: calc(var(--met-tabs-sticky-top, 0px) + 1rem);
+  align-self: flex-start;
+  max-block-size: min(100%, calc(100vh - var(--met-tabs-sticky-top, 0px) - 2rem));
+}
+:host([data-dockable]) .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__bar {
+  position: relative;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  :host([data-stuck]) .met-tabs__wrapper[data-sticky] .met-tabs__bar,
-  .met-tabs__wrapper[data-sticky] .met-tabs__bar::before {
+  .met-tabs__dock-anchor,
+  .met-tabs__dock,
+  .met-tabs__dock-tab,
+  .met-tabs__dock-tab::after {
     transition: none;
   }
 }
 @media (forced-colors: active) {
-  :host([data-stuck]) .met-tabs__wrapper[data-sticky] .met-tabs__bar::before {
+  .met-tabs__dock {
     background: Canvas;
     border-block-end: 1px solid CanvasText;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+  }
+  .met-tabs__dock-tab[aria-current] {
+    color: Highlight;
+  }
+  .met-tabs__dock-tab::after {
+    background: Highlight;
+  }
+}
+@media print {
+  .met-tabs__dock-anchor {
+    display: none;
   }
 }
 
-/* ---- overflow="menu": the "More" button sits at the strip's end over a
-   solid backdrop (the scroller reserves its width while it shows), and
+/* ---- overflow="menu": the "More" button sits at the strip's end (the
+   scroller reserves its width while it shows, so the last tab can scroll
+   clear of it), and
    its list is a native popover in the top layer. ---- */
 .met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__scroller[data-menu] {
   padding-inline-end: var(--met-tabs-more-size, 5.5rem);
-  --met-tabs-mask-end: var(--met-tabs-more-size, 5.5rem);
-  --met-tabs-mask-end-fade: 1.5rem;
-  --met-tabs-mask: linear-gradient(
-    to right,
-    #000 calc(100% - var(--met-tabs-mask-end) - var(--met-tabs-mask-end-fade)),
-    transparent calc(100% - var(--met-tabs-mask-end))
-  );
-  -webkit-mask-image: var(--met-tabs-mask);
-  mask-image: var(--met-tabs-mask);
-}
-.met-tabs__wrapper[data-orientation="horizontal"][data-rtl] .met-tabs__scroller[data-menu] {
-  --met-tabs-mask: linear-gradient(
-    to left,
-    #000 calc(100% - var(--met-tabs-mask-end) - var(--met-tabs-mask-end-fade)),
-    transparent calc(100% - var(--met-tabs-mask-end))
-  );
 }
 .met-tabs__more {
   position: absolute;
@@ -1132,7 +1178,7 @@
 @media (hover: hover) {
   .met-tabs__more:hover {
     color: var(--met-tabs-tab-active-color);
-    background: color-mix(in srgb, var(--met-tabs-accent) 8%, var(--met-color-surface-elevated));
+    background: color-mix(in srgb, var(--met-tabs-accent, var(--met-color-accent)) 8%, var(--met-color-surface-elevated));
   }
 }
 .met-tabs__more:focus-visible,
@@ -1263,16 +1309,15 @@
   z-index: 1;
   inline-size: var(--met-tabs-edge-size);
   block-size: var(--met-tabs-edge-size);
-  border-radius: var(--met-tabs-tab-radius);
+  /* A small raised disc, floating over the strip's end: the tabs scroll
+     underneath it, cleanly, with no fade. */
+  border-radius: 50%;
   appearance: none;
-  border: 0;
-  /* Deliberately no background at rest - see this rule's own removal
-     note below. Solid, not transparent, ONLY on hover/focus, so the
-     control still reads as an obviously clickable button without ever
-     masking or fading the tab strip content scrolled behind it. */
-  background: transparent;
+  border: 1px solid var(--met-tabs-border-color);
+  background: var(--met-color-surface-elevated);
+  box-shadow: 0 2px 8px -2px color-mix(in srgb, var(--met-color-text) 22%, transparent);
   cursor: pointer;
-  color: var(--met-tabs-tab-color);
+  color: var(--met-color-text);
   transition:
     background var(--met-duration-fast) var(--met-easing-standard),
     color var(--met-duration-fast) var(--met-easing-standard),
@@ -1288,8 +1333,8 @@
 }
 @media (hover: hover) {
   .met-tabs__edge:hover {
-    color: var(--met-color-text);
-    background: var(--met-tabs-tab-hover-bg);
+    color: var(--met-tabs-tab-active-color);
+    background: color-mix(in srgb, var(--met-tabs-accent, var(--met-color-accent)) 8%, var(--met-color-surface-elevated));
   }
 }
 .met-tabs__edge:focus-visible {
@@ -1335,60 +1380,79 @@
   transform: scaleX(-1);
 }
 
-/* Horizontal strips reserve NO clearance for the chevrons. An earlier
-   version padded the scroller by the chevron size at each edge that
-   could ever show one - and, to stop tabs jumping sideways when that
-   padding toggled (see Tabs.tsx's `data-edge-start` comment), kept the
-   START padding permanently, which left a visible empty gap before the
-   first tab of every overflowing strip, even at rest with no "back"
-   chevron on screen. Instead the chevrons float over the strip and the
-   mask below fades the tab content out underneath whichever chevron is
-   currently shown (the familiar chip-row pattern). At rest the first tab
-   sits flush with the strip's start; nothing toggles geometry, so
-   nothing can jump; and at either end of the scroll range that end's
-   chevron is gone, so the first/last tab is always fully visible there.
-   Tabs.tsx's scroll-into-view still keeps an activated tab clear of a
-   chevron (`getEdgeInsets`), and the vertical column keeps its own
-   clearance (below), where its chevrons sit above/below the tabs.
+/* A scrolling strip's divider spans everything it scrolls, not only the
+   first screenful. */
+.met-tabs__wrapper[data-orientation="horizontal"]
+  .met-tabs__scroller[data-overflow="scroll"]
+  .met-tabs__tablist {
+  inline-size: max-content;
+  min-inline-size: 100%;
+  box-sizing: border-box;
+}
 
-   The mask fades the content out across the chevron's footprint on each
-   side that currently SHOWS a control (`data-scroll-start`/
-   `data-edge-end`); with no control on a side, that side's mask stops
-   are 0 and nothing is faded at all. */
-.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__scroller {
-  --met-tabs-mask-start: 0px;
-  --met-tabs-mask-start-fade: 0px;
-  --met-tabs-mask-end: 0px;
-  --met-tabs-mask-end-fade: 0px;
+/* ---- edge to edge: a host that nearly spans the viewport (the page's own
+   gutter on a phone or a narrow window - useTabsDock.ts sets
+   `data-edge-to-edge` and the bleed) lets its scrolling strip run to the
+   screen's edges, so tabs scroll off the edge of the screen, not off an
+   invisible line in the gutter. At rest the first tab still lines up with
+   the text. Track variants (segmented, glass) keep their track in the
+   column. ---- */
+:host([data-edge-to-edge])
+  .met-tabs__wrapper[data-orientation="horizontal"]
+  .met-tabs__scroller[data-overflow="scroll"]:not([data-menu]):has(> .met-tabs__tablist:not([data-variant="segmented"], [data-variant="glass"])) {
+  margin-left: calc(-1 * var(--met-tabs-bleed-left, 0px));
+  margin-right: calc(-1 * var(--met-tabs-bleed-right, 0px));
+  scroll-padding-left: var(--met-tabs-bleed-left, 0px);
+  scroll-padding-right: var(--met-tabs-bleed-right, 0px);
+  --met-tabs-edge-start-bleed: var(--met-tabs-bleed-left, 0px);
+  --met-tabs-edge-end-bleed: var(--met-tabs-bleed-right, 0px);
 }
-.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__scroller[data-edge-start][data-scroll-start] {
-  --met-tabs-mask-start: var(--met-tabs-edge-size);
-  --met-tabs-mask-start-fade: 8px;
+:host([data-edge-to-edge])
+  .met-tabs__wrapper[data-orientation="horizontal"][data-rtl]
+  .met-tabs__scroller[data-overflow="scroll"]:not([data-menu]) {
+  --met-tabs-edge-start-bleed: var(--met-tabs-bleed-right, 0px);
+  --met-tabs-edge-end-bleed: var(--met-tabs-bleed-left, 0px);
 }
-.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__scroller[data-edge-end] {
-  --met-tabs-mask-end: var(--met-tabs-edge-size);
-  --met-tabs-mask-end-fade: 8px;
+:host([data-edge-to-edge])
+  .met-tabs__wrapper[data-orientation="horizontal"]
+  .met-tabs__scroller[data-overflow="scroll"]:not([data-menu])
+  .met-tabs__tablist:not([data-variant="segmented"], [data-variant="glass"])::before,
+:host([data-edge-to-edge])
+  .met-tabs__wrapper[data-orientation="horizontal"]
+  .met-tabs__scroller[data-overflow="scroll"]:not([data-menu])
+  .met-tabs__tablist:not([data-variant="segmented"], [data-variant="glass"])::after {
+  content: "";
+  flex: none;
+  inline-size: max(0px, var(--met-tabs-edge-start-bleed) - var(--met-tabs-gap));
 }
-.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__scroller:is([data-scroll-start], [data-edge-end]) {
-  --met-tabs-mask: linear-gradient(
-    to right,
-    transparent var(--met-tabs-mask-start),
-    #000 calc(var(--met-tabs-mask-start) + var(--met-tabs-mask-start-fade)),
-    #000 calc(100% - var(--met-tabs-mask-end) - var(--met-tabs-mask-end-fade)),
-    transparent calc(100% - var(--met-tabs-mask-end))
-  );
-  -webkit-mask-image: var(--met-tabs-mask);
-  mask-image: var(--met-tabs-mask);
+:host([data-edge-to-edge])
+  .met-tabs__wrapper[data-orientation="horizontal"]
+  .met-tabs__scroller[data-overflow="scroll"]:not([data-menu])
+  .met-tabs__tablist:not([data-variant="segmented"], [data-variant="glass"])::after {
+  inline-size: max(0px, var(--met-tabs-edge-end-bleed) - var(--met-tabs-gap));
 }
-.met-tabs__wrapper[data-orientation="horizontal"][data-rtl] .met-tabs__scroller:is([data-scroll-start], [data-edge-end]) {
-  --met-tabs-mask: linear-gradient(
-    to left,
-    transparent var(--met-tabs-mask-start),
-    #000 calc(var(--met-tabs-mask-start) + var(--met-tabs-mask-start-fade)),
-    #000 calc(100% - var(--met-tabs-mask-end) - var(--met-tabs-mask-end-fade)),
-    transparent calc(100% - var(--met-tabs-mask-end))
-  );
+/* The chevrons sit at the screen's edges too. */
+:host([data-edge-to-edge]) .met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__edge--start {
+  inset-inline-start: calc(4px - var(--met-tabs-bleed-start, 0px));
 }
+:host([data-edge-to-edge]) .met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__edge--end {
+  inset-inline-end: calc(4px - var(--met-tabs-bleed-end, 0px));
+}
+:host([data-edge-to-edge]) .met-tabs__wrapper[data-orientation="horizontal"]:has(.met-tabs__scroller[data-overflow="scroll"]:not([data-menu]) > .met-tabs__tablist:not([data-variant="segmented"], [data-variant="glass"])) {
+  --met-tabs-bleed-start: var(--met-tabs-bleed-left, 0px);
+  --met-tabs-bleed-end: var(--met-tabs-bleed-right, 0px);
+}
+:host([data-edge-to-edge]) .met-tabs__wrapper[data-orientation="horizontal"][data-rtl]:has(.met-tabs__scroller[data-overflow="scroll"]:not([data-menu]) > .met-tabs__tablist:not([data-variant="segmented"], [data-variant="glass"])) {
+  --met-tabs-bleed-start: var(--met-tabs-bleed-right, 0px);
+  --met-tabs-bleed-end: var(--met-tabs-bleed-left, 0px);
+}
+
+/* The chevrons float over the strip's ends as small raised buttons - no
+   fade over the tabs (a fading label reads as unfinished). At either end
+   of the scroll range that end's chevron is gone, so the first/last tab is
+   fully visible there; Tabs.tsx's scroll-into-view keeps an activated tab
+   clear of a chevron (`getEdgeInsets`). The vertical column keeps its
+   clearance (below): its chevrons sit above/below. */
 .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__scroller[data-edge-start] {
   padding-block-start: var(--met-tabs-edge-size);
 }
@@ -1417,15 +1481,6 @@
   }
   .met-tabs__edge {
     display: none;
-  }
-  /* With no chevrons, the fade alone says "more tabs this way" - make it
-     wide enough to notice on a phone (a partly faded label reads as
-     scrollable; an 8px fade did not). */
-  .met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__scroller[data-edge-start][data-scroll-start] {
-    --met-tabs-mask-start-fade: 2rem;
-  }
-  .met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__scroller[data-edge-end] {
-    --met-tabs-mask-end-fade: 2rem;
   }
 }
 
@@ -1512,46 +1567,13 @@
   .met-tabs__wrapper[data-orientation="vertical"][data-rtl] .met-tabs__edge svg {
     transform: scaleX(-1);
   }
-  /* Collapsed to a horizontal strip: the same no-clearance, masked
-     chevrons as a horizontal strip (see the "Horizontal strips reserve
-     NO clearance" rule above). */
-  .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__scroller {
-    --met-tabs-mask-start: 0px;
-    --met-tabs-mask-start-fade: 0px;
-    --met-tabs-mask-end: 0px;
-    --met-tabs-mask-end-fade: 0px;
-  }
+  /* Collapsed to a horizontal strip: no clearance, like a horizontal
+     strip - the chevrons float over its ends. */
   .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__scroller[data-edge-start] {
     padding-block-start: 0;
   }
   .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__scroller[data-edge-end] {
     padding-block-end: 0;
-    --met-tabs-mask-end: var(--met-tabs-edge-size);
-    --met-tabs-mask-end-fade: 8px;
-  }
-  .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__scroller[data-edge-start][data-scroll-start] {
-    --met-tabs-mask-start: var(--met-tabs-edge-size);
-    --met-tabs-mask-start-fade: 8px;
-  }
-  .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__scroller:is([data-scroll-start], [data-edge-end]) {
-    --met-tabs-mask: linear-gradient(
-      to right,
-      transparent var(--met-tabs-mask-start),
-      #000 calc(var(--met-tabs-mask-start) + var(--met-tabs-mask-start-fade)),
-      #000 calc(100% - var(--met-tabs-mask-end) - var(--met-tabs-mask-end-fade)),
-      transparent calc(100% - var(--met-tabs-mask-end))
-    );
-    -webkit-mask-image: var(--met-tabs-mask);
-    mask-image: var(--met-tabs-mask);
-  }
-  .met-tabs__wrapper[data-orientation="vertical"][data-rtl] .met-tabs__scroller:is([data-scroll-start], [data-edge-end]) {
-    --met-tabs-mask: linear-gradient(
-      to left,
-      transparent var(--met-tabs-mask-start),
-      #000 calc(var(--met-tabs-mask-start) + var(--met-tabs-mask-start-fade)),
-      #000 calc(100% - var(--met-tabs-mask-end) - var(--met-tabs-mask-end-fade)),
-      transparent calc(100% - var(--met-tabs-mask-end))
-    );
   }
   .met-tabs__wrapper[data-orientation="vertical"]
     .met-tabs__tablist[data-variant="underline"]

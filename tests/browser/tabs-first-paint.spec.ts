@@ -110,7 +110,12 @@ for (const width of [1280, 393]) {
     release();
     await expect(page.locator("met-tabs[data-enhanced]")).toHaveCount(1);
     await expect(page.locator("met-tabs[data-met-preview]")).toHaveCount(0);
-    expectSameBox(await box(page, "[role=tablist]", true), strip);
+    // Vertically identical. Horizontally the tabs themselves must not move
+    // (checked below); the enhanced tablist box itself may reach further,
+    // to the screen's edges, on a phone (Tabs.css "edge to edge").
+    const tablist = await box(page, "[role=tablist]", true);
+    expect(Math.abs(tablist.y - strip.y)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(tablist.height - strip.height)).toBeLessThanOrEqual(0.5);
     const buttons = await page.evaluate(() =>
       [
         ...(document

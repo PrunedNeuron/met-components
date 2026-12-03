@@ -328,9 +328,7 @@ test.describe("met-tabs (responsive/overflow)", () => {
     // the chevron below the strip, or in the middle of a tall panel), and
     // never on top of a readable half of a tab: the reserved clearance is
     // padding inside the scroll area, so mid-scroll a tab does slide
-    // underneath, and the scroller masks its content out across exactly
-    // that clearance on each side that shows a control (Tabs.css's edge
-    // mask).
+    // underneath the raised chevron - with no fade or mask over the tabs.
     const geometry = await tabs.evaluate((el) => {
       const shadow = el.shadowRoot as ShadowRoot;
       const scroller = shadow.querySelector(
@@ -349,18 +347,18 @@ test.describe("met-tabs (responsive/overflow)", () => {
           return {
             centeredOnStrip:
               Math.abs((c.top + c.bottom) / 2 - (s.top + s.bottom) / 2) <= 1,
-            // Inside the masked clearance band at its own edge (the
-            // 2rem clearance plus the chevron's own 4px inset).
-            withinMaskedBand: c.left - s.left <= 40 || s.right - c.right <= 40,
+            // At its own end of the strip (the 2rem chevron plus its
+            // own 4px inset).
+            atStripEnd: c.left - s.left <= 40 || s.right - c.right <= 40,
           };
         }),
       };
     });
-    expect(geometry.mask).toContain("linear-gradient");
+    expect(geometry.mask).toBe("none");
     for (const control of geometry.controls) {
       expect(control).not.toBeNull();
       expect(control?.centeredOnStrip).toBe(true);
-      expect(control?.withinMaskedBand).toBe(true);
+      expect(control?.atStripEnd).toBe(true);
     }
   });
 
