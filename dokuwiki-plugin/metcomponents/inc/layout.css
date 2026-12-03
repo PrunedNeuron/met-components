@@ -128,15 +128,13 @@
 }
 
 /* Below desktop: a contemporary headline on the site's own H1 tokens -
-   start-aligned, heavy, near-black and tightly tracked, with a short accent
-   in the brand colour - instead of a light, centred block that wraps into a
-   ragged column. The subtitle steps back to a muted second line of the same
+   heavy, near-black, tightly tracked and line-balanced so the centred lines
+   come out even, with a short accent bar in the brand color - instead of a
+   light block that wraps into a ragged column. The subtitle steps back to a muted second line of the same
    <h1>, so the hierarchy reads at a glance. */
 @media (max-width: 48em) {
-  .met-hero,
-  .met-hero[data-align="center"] {
+  .met-hero {
     margin-block: var(--space-8, 2rem) var(--space-6, 1.5rem);
-    text-align: start;
   }
 
   /* !important only to outrank templates that stamp spacing utilities on
@@ -159,8 +157,13 @@
     inline-size: 2.5rem;
     block-size: 0.25rem;
     margin-block-end: var(--space-4, 1rem);
+    margin-inline: auto;
     border-radius: 999px;
     background: var(--color-primary, #2563eb);
+  }
+
+  .met-hero[data-align="start"] > h1.met-hero__title::before {
+    margin-inline: 0;
   }
 
   .met-hero[data-tone="primary"] > h1.met-hero__title {
@@ -174,12 +177,9 @@
     font-weight: var(--font-weight-regular, 400);
     line-height: 1.5;
     letter-spacing: 0;
-    text-wrap: pretty;
+    text-wrap: balance;
   }
 
-  .met-hero > .met-hero__summary {
-    margin-inline: 0;
-  }
 }
 
 /* ---- Section ---------------------------------------------------------- */
