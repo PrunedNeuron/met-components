@@ -5,6 +5,7 @@ import {
   imageUrlProp,
   plainTextProp,
 } from "./entityMetadata.shared";
+import { CONTAINER_PADDINGS, CONTAINER_SHADOWS } from "./layout.shared";
 
 /**
  * The canonical machine-readable contract for `<met-project>` - the
@@ -149,7 +150,7 @@ export const projectContract = defineComponentContract<ProjectProps>()({
     shadow: {
       attribute: "shadow",
       kind: "enum",
-      values: ["none", "subtle", "medium", "strong"],
+      values: CONTAINER_SHADOWS,
       aliases: { soft: "subtle" },
       default: "subtle",
       configurableDefault: false,
@@ -194,7 +195,7 @@ export const projectContract = defineComponentContract<ProjectProps>()({
     padding: {
       attribute: "padding",
       kind: "enum",
-      values: ["none", "sm", "md", "lg"],
+      values: CONTAINER_PADDINGS,
       default: "none",
       configurableDefault: false,
       inheritable: false,

@@ -14,8 +14,8 @@ export type LogoGridProps = {
  * `<met logo-grid>` - a responsive row of partner, funder or programme
  * logos, each a `<met logo>`. Compiled on the server to a native, labelled
  * list (`<ul role="list" aria-label>` of `<li>`s) - no custom element, no
- * JavaScript. Columns step down with the grid's own width (a container
- * query), never overflowing a narrow column or phone.
+ * JavaScript. Columns step down with the grid's own width in a narrow
+ * column, and below 48em the logos stack in one centred column, in order.
  */
 export const logoGridContract = defineComponentContract<LogoGridProps>()({
   name: "logo-grid",
@@ -38,7 +38,7 @@ export const logoGridContract = defineComponentContract<LogoGridProps>()({
       "columns",
       ["2", "3", "4", "5", "6"],
       "3",
-      "Columns where there is room. The grid steps down to fewer columns as its own width shrinks, and stacks logos in one column below 30rem.",
+      "Columns where there is room. The grid steps down to fewer columns as its own width shrinks, and below 48em stacks the logos in one centred column, in source order.",
     ),
     gap: enumProp(
       "gap",

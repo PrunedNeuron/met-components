@@ -1522,7 +1522,7 @@ export const logoGridDocs: ComponentDocDescriptor = {
       id: "five-columns",
       title: "Larger partner group",
       description:
-        "`columns` is a maximum: each column keeps at least 10rem, so the grid steps down by itself on narrower screens. `muted` shows the logos in grayscale until hovered or focused.",
+        "`columns` is a maximum: each column keeps at least 10rem, so the grid steps down by itself in a narrower column, and stacks in order below 48em. `muted` shows the logos in grayscale until hovered or focused.",
       markup: `<met logo-grid columns="5" label="Consortium partners" variant="muted">
 <met logo src="${PARTNER_LOGO}" alt="Institute A" width="180">
 <met logo src="${FUNDER_LOGO}" alt="Institute B" width="180">
@@ -1580,8 +1580,8 @@ Content for this page section.
       id: "subsection",
       title: "Nested section heading",
       description:
-        "Set a deeper heading level when the section belongs under another section in the document outline.",
-      markup: `<met section heading="Methods" heading-level="3" spacing="lg" surface="subtle">
+        'Set a deeper heading level when the section belongs under another section in the document outline; `variant="tinted"` sets it on a soft accent-tinted panel.',
+      markup: `<met section heading="Methods" heading-level="3" spacing="lg" variant="tinted">
 Methods overview.
 </met>`,
     },
@@ -1589,9 +1589,34 @@ Methods overview.
       id: "wide-centered",
       title: "Wide, centred band",
       description:
-        '`width` shares the hero\'s measure scale; `surface="rule"` separates the section with a top rule.',
-      markup: `<met section heading="Partners" width="wide" align="center" surface="rule">
+        '`width` shares the hero\'s measure scale; `align="center"` centres the heading and content.',
+      markup: `<met section heading="Partners" width="wide" align="center">
 Institutions contributing to the programme.
+</met>`,
+    },
+    {
+      id: "card",
+      title: "An overview box",
+      description:
+        "`variant=\"card\"` raises the section as one block - the same card as `<met project>`, on the same design tokens - for an overview such as a programme's research areas. `shadow` and `padding` override the variant's defaults.",
+      markup: `<met section label="Research areas" variant="card">
+<met tabs label="Research areas" variant="solid" fit="fill" overflow="wrap" sticky="none">
+<met tab id="area-qpe" label="P1: QPE">
+==== P1: Quantitative Precipitation Estimation ====
+
+Improving QPE for liquid, solid and mixed-phase precipitation.
+</met>
+<met tab id="area-qpn" label="P2: QPN">
+==== P2: Quantitative Precipitation Nowcasting ====
+
+Enhancing the lead time and skill of nowcasting.
+</met>
+<met tab id="area-infrastructure" label="C1: Infrastructure">
+==== C1: Infrastructure ====
+
+A shared data platform for all projects.
+</met>
+</met>
 </met>`,
     },
   ],

@@ -2882,15 +2882,25 @@ $expectations = [
     })(),
     'a native section keeps safe globals, resolves its enum defaults to data hooks and needs no region role' => (static function (): bool {
         $html = renderWiki('<met section heading="About" id="programme" aria-label="Programme information" class="intro" onclick="alert(1)" width="bogus">x</met>');
-        return str_contains($html, '<section class="met-section intro" data-width="reading" data-spacing="md" data-surface="none" data-align="start" id="programme" aria-label="Programme information"><h2 data-met-section-heading id="about">About</h2>')
+        return str_contains($html, '<section class="met-section intro" data-width="reading" data-spacing="md" data-variant="plain" data-align="start" id="programme" aria-label="Programme information"><h2 data-met-section-heading id="about">About</h2>')
             && !str_contains($html, 'role=')
             && !str_contains($html, 'aria-labelledby')
             && !str_contains($html, 'onclick=')
             && !str_contains($html, '<met-section');
     })(),
+    'a section speaks the project container vocabulary: shadow/padding only when authored, no surface' => (static function (): bool {
+        $card = renderWiki('<met section label="Research areas" variant="card">x</met>');
+        $over = renderWiki('<met section label="Research areas" variant="CARD" shadow="none" padding="lg" surface="rule">x</met>');
+        $bad = renderWiki('<met section label="Research areas" variant="glass" shadow="huge">x</met>');
+        return str_contains($card, 'data-variant="card" data-align="start" aria-label="Research areas"')
+            && !str_contains($card, 'data-shadow') && !str_contains($card, 'data-padding')
+            && str_contains($over, 'data-variant="card" data-shadow="none" data-padding="lg" data-align="start"')
+            && !str_contains($over, 'surface')
+            && str_contains($bad, 'data-variant="plain" data-align="start"') && !str_contains($bad, 'data-shadow');
+    })(),
     'a native section with an empty authored name is still named by its heading' => (static function (): bool {
         $html = renderWiki('<met section heading="Goals" aria-label="" heading-level="3">x</met>');
-        return preg_match('#<section class="met-section" data-width="reading" data-spacing="md" data-surface="none" data-align="start" aria-labelledby="(goals[0-9]*)"><h3 data-met-section-heading id="\1">Goals</h3>#', $html) === 1
+        return preg_match('#<section class="met-section" data-width="reading" data-spacing="md" data-variant="plain" data-align="start" aria-labelledby="(goals[0-9]*)"><h3 data-met-section-heading id="\1">Goals</h3>#', $html) === 1
             && !str_contains($html, 'aria-label=""')
             && !str_contains($html, 'data-heading-level');
     })(),

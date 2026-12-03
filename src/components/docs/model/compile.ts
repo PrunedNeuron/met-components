@@ -586,6 +586,10 @@ class Compiler {
     id = id.replace(/[^a-z0-9._:\-\u0080-\uffff]/g, "_");
     id = id.replace(/_+/g, "_").replace(/:+/g, ":");
     id = id.replace(/^[:._-]+|[:._-]+$/g, "");
+    // cleanID() folds separators that touch a namespace colon into it
+    // ("p1:_quantitative" -> "p1:quantitative"), then sectionID() drops
+    // the colon: "P1: Quantitative" -> "p1quantitative".
+    id = id.replace(/:[:._-]+/g, ":").replace(/[:._-]+:/g, ":");
     id = id.replaceAll(":", "").replaceAll(".", "");
     const trimmed = id.replace(/^[0-9_-]+/, "");
     id = trimmed === "" ? `section${id.replace(/[^0-9]+/g, "")}` : trimmed;

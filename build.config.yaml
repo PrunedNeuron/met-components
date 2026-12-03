@@ -37,6 +37,24 @@ radius:
   sm: 4px
   md: 6px
   lg: 12px
+  # Raised containers (a project card, a section card).
+  xl: 16px
+
+# Elevation of raised page-level containers (project, section) - their
+# `shadow` prop. Separate from figure/card media shadows (--met-shadow-*,
+# src/shared/shadowPresets.ts), which are tuned for images.
+container-shadow:
+  subtle: 0 10px 28px rgba(16, 24, 40, 0.06)
+  medium: 0 16px 40px rgba(16, 24, 40, 0.1)
+  strong: 0 24px 56px rgba(16, 24, 40, 0.16)
+
+# Inner padding of raised containers (`padding` prop: sm/md/lg). Fluid
+# only below ~530/600px of viewport: wide screens get the fixed maximum,
+# while a phone gives that padding back to the text.
+inset:
+  sm: clamp(12px, 3vw, 16px)
+  md: clamp(14px, 4vw, 24px)
+  lg: clamp(24px, 4vw, 48px)
 
 duration:
   instant: 100ms

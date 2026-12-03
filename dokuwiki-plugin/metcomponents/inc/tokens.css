@@ -12,6 +12,13 @@
   --met-radius-sm: 4px;
   --met-radius-md: 6px;
   --met-radius-lg: var(--radius-lg, 12px);
+  --met-radius-xl: 16px;
+  --met-container-shadow-subtle: 0 10px 28px rgba(16, 24, 40, 0.06);
+  --met-container-shadow-medium: 0 16px 40px rgba(16, 24, 40, 0.1);
+  --met-container-shadow-strong: 0 24px 56px rgba(16, 24, 40, 0.16);
+  --met-inset-sm: clamp(12px, 3vw, 16px);
+  --met-inset-md: clamp(14px, 4vw, 24px);
+  --met-inset-lg: clamp(24px, 4vw, 48px);
   --met-duration-instant: 100ms;
   --met-duration-fast: 260ms;
   --met-duration-normal: 420ms;

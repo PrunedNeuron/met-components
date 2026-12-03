@@ -803,6 +803,10 @@
     "markup": "<met bibliography label=\"References\">\n<met reference\n    id=\"vonterzi-2022\"\n    author-short=\"von Terzi et al.\"\n    year=\"2022\"\n    authors=\"von Terzi, L.; Dias Neto, J.; Ori, D.; Myagkov, A.; Kneifel, S.\"\n    publication-title=\"Ice microphysical processes in the dendritic growth layer\"\n    container-title=\"Atmospheric Chemistry and Physics\"\n    volume=\"22\"\n    pages=\"11795–11821\"\n    doi=\"10.5194/acp-22-11795-2022\"\n    type=\"article\">\n</met>\n</met>"
   },
   {
+    "id": "example:section:card",
+    "markup": "<met section label=\"Research areas\" variant=\"card\">\n<met tabs label=\"Research areas\" variant=\"solid\" fit=\"fill\" overflow=\"wrap\" sticky=\"none\">\n<met tab id=\"area-qpe\" label=\"P1: QPE\">\n==== P1: Quantitative Precipitation Estimation ====\n\nImproving QPE for liquid, solid and mixed-phase precipitation.\n</met>\n<met tab id=\"area-qpn\" label=\"P2: QPN\">\n==== P2: Quantitative Precipitation Nowcasting ====\n\nEnhancing the lead time and skill of nowcasting.\n</met>\n<met tab id=\"area-infrastructure\" label=\"C1: Infrastructure\">\n==== C1: Infrastructure ====\n\nA shared data platform for all projects.\n</met>\n</met>\n</met>"
+  },
+  {
     "id": "example:section:objectives",
     "markup": "<met section heading=\"Major objectives and vision\">\nProgramme overview text and an ordinary DokuWiki list.\n\n  * First objective\n  * Second objective\n</met>"
   },
@@ -812,11 +816,11 @@
   },
   {
     "id": "example:section:subsection",
-    "markup": "<met section heading=\"Methods\" heading-level=\"3\" spacing=\"lg\" surface=\"subtle\">\nMethods overview.\n</met>"
+    "markup": "<met section heading=\"Methods\" heading-level=\"3\" spacing=\"lg\" variant=\"tinted\">\nMethods overview.\n</met>"
   },
   {
     "id": "example:section:wide-centered",
-    "markup": "<met section heading=\"Partners\" width=\"wide\" align=\"center\" surface=\"rule\">\nInstitutions contributing to the programme.\n</met>"
+    "markup": "<met section heading=\"Partners\" width=\"wide\" align=\"center\">\nInstitutions contributing to the programme.\n</met>"
   },
   {
     "id": "example:seo:about-page",

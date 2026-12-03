@@ -128,10 +128,10 @@
 }
 
 /* Below desktop: a contemporary headline on the site's own H1 tokens -
-   heavy, near-black, tightly tracked and line-balanced so the centred lines
-   come out even, with a short accent bar in the brand color - instead of a
-   light block that wraps into a ragged column. The subtitle steps back to a muted second line of the same
-   <h1>, so the hierarchy reads at a glance. */
+   heavy, near-black and tightly tracked under a short accent bar in the
+   brand color - centred, with greedy line breaks that fill every line
+   (balancing would taper a long title into a pyramid). The subtitle is a muted second line of the same <h1>,
+   set the same way, so the hierarchy reads at a glance. */
 @media (max-width: 48em) {
   .met-hero {
     margin-block: var(--space-8, 2rem) var(--space-6, 1.5rem);
@@ -144,11 +144,11 @@
     margin-block: 0 var(--space-6, 1.5rem) !important;
     padding-block-end: 0 !important;
     color: var(--color-text, #22272b);
-    font-size: clamp(1.75rem, 1.1rem + 2.6vw, var(--h1-size, 2.25rem));
+    font-size: clamp(1.5rem, 1.2rem + 1.2vw, 1.75rem);
     font-weight: var(--h1-weight, 650);
     line-height: var(--h1-line-height, 1.14);
     letter-spacing: -0.02em;
-    text-wrap: balance;
+    text-wrap: wrap;
   }
 
   .met-hero > h1.met-hero__title::before {
@@ -173,13 +173,12 @@
   .met-hero__subtitle {
     margin-block-start: var(--space-3, 0.75rem);
     color: var(--color-text-muted, #454c53);
-    font-size: 1.0625rem;
+    font-size: 1rem;
     font-weight: var(--font-weight-regular, 400);
     line-height: 1.5;
     letter-spacing: 0;
-    text-wrap: balance;
+    text-wrap: wrap;
   }
-
 }
 
 /* ---- Section ---------------------------------------------------------- */
@@ -201,12 +200,6 @@
   margin-block-start: var(--space-12, 3rem);
 }
 
-.met-section > [data-met-section-heading] {
-  padding: 0;
-  border: 0;
-  background: none;
-}
-
 .met-section[data-align="center"] {
   text-align: center;
 }
@@ -215,15 +208,72 @@
   text-wrap: pretty;
 }
 
-.met-section[data-surface="subtle"] {
-  padding: clamp(1rem, 2.5vw, 1.75rem);
-  border-radius: var(--radius-lg, 0.75rem);
-  background: var(--color-surface-subtle, #f6f8fa);
+/* Container appearance - the `<met project>` vocabulary (variant, shadow,
+   padding) on the same design tokens (inc/tokens.css: --met-radius-xl,
+   --met-container-shadow-*, --met-inset-*), resolved the way project.css
+   does it: the variant sets "-resolved" defaults, an authored `shadow` /
+   `padding` (emitted only when written) overrides them. The divider and
+   accent-soft formulas are project.css's own, kept element-scoped so an
+   author's --met-color-text / --met-color-accent on a section still apply. */
+.met-section {
+  --met-section-bg-resolved: transparent;
+  --met-section-border-resolved: 0 solid transparent;
+  --met-section-radius-resolved: 0;
+  --met-section-shadow-resolved: none;
+  --met-section-padding-resolved: 0;
+  box-sizing: border-box;
+  border: var(--met-section-border-resolved);
+  border-radius: var(--met-section-radius-resolved);
+  background: var(--met-section-bg-resolved);
+  box-shadow: var(--met-section-shadow-resolved);
+  padding: var(--met-section-padding-resolved);
 }
 
-.met-section[data-surface="rule"] {
-  padding-block: var(--space-6, 1.5rem);
-  border-block: 1px solid var(--color-border, #dfe3e7);
+.met-section:not([data-variant="plain"]) {
+  --met-section-radius-resolved: var(--met-radius-xl, 16px);
+  --met-section-padding-resolved: var(--met-inset-md, clamp(14px, 4vw, 24px));
+}
+
+.met-section[data-variant="card"] {
+  --met-section-bg-resolved: var(--met-color-surface-elevated, #fff);
+  --met-section-border-resolved: 1px solid
+    color-mix(in srgb, var(--met-color-text, #22272b) 12%, transparent);
+  --met-section-shadow-resolved: var(--met-container-shadow-subtle);
+}
+
+.met-section[data-variant="outlined"] {
+  --met-section-border-resolved: 1px solid
+    color-mix(in srgb, var(--met-color-text, #22272b) 28%, transparent);
+}
+
+.met-section[data-variant="elevated"] {
+  --met-section-bg-resolved: var(--met-color-surface-elevated, #fff);
+  --met-section-shadow-resolved: var(--met-container-shadow-medium);
+}
+
+.met-section[data-variant="tinted"] {
+  --met-section-bg-resolved: color-mix(
+    in srgb,
+    var(--met-color-accent, #2563eb) 6%,
+    var(--met-color-surface-elevated, #ffffff)
+  );
+  --met-section-border-resolved: 1px solid
+    color-mix(in srgb, var(--met-color-accent, #2563eb) 16%, transparent);
+}
+
+.met-section[data-shadow="none"] { --met-section-shadow-resolved: none; }
+.met-section[data-shadow="subtle"] { --met-section-shadow-resolved: var(--met-container-shadow-subtle); }
+.met-section[data-shadow="medium"] { --met-section-shadow-resolved: var(--met-container-shadow-medium); }
+.met-section[data-shadow="strong"] { --met-section-shadow-resolved: var(--met-container-shadow-strong); }
+
+.met-section[data-padding="none"] { --met-section-padding-resolved: 0; }
+.met-section[data-padding="sm"] { --met-section-padding-resolved: var(--met-inset-sm); }
+.met-section[data-padding="md"] { --met-section-padding-resolved: var(--met-inset-md); }
+.met-section[data-padding="lg"] { --met-section-padding-resolved: var(--met-inset-lg); }
+
+/* A framed section's first child sits flush with its padding. */
+.met-section:not([data-variant="plain"]) > :first-child {
+  margin-block-start: 0;
 }
 
 .met-section > :last-child {
@@ -232,10 +282,10 @@
 
 /* ---- Logo grid -------------------------------------------------------- */
 
-/* At most `columns` columns, each at least --met-logo-min wide: the grid
-   steps down (3 -> 2 -> 1) with its OWN width, so it adapts in a narrow
-   column, a sidebar or on a phone without any breakpoint, and a grid with
-   fewer logos than columns spreads them evenly. */
+/* At most `columns` columns, each at least --met-logo-min wide: on wide
+   screens the grid steps down with its OWN width (a narrow column or a
+   sidebar), and a grid with fewer logos than columns spreads them evenly.
+   Below 48em it stacks (see the end of this block). */
 .met-logo-grid {
   --met-logo-grid-columns: 3;
   --met-logo-grid-gap: var(--space-8, 2rem);
@@ -276,6 +326,14 @@
 .met-logo-grid[data-logo-height="sm"] { --met-logo-height: 3rem; }
 .met-logo-grid[data-logo-height="md"] { --met-logo-height: 4.5rem; }
 .met-logo-grid[data-logo-height="lg"] { --met-logo-height: 6rem; }
+
+/* Below 48em the logos stack in one centred column, in source order -
+   never a 2 + 1 row with an orphan hanging under the first column. */
+@media (max-width: 48em) {
+  .met-logo-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 
 .met-logo {
   display: flex;

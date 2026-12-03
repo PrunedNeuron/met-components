@@ -20,3 +20,8 @@ export const ObjectivesAtMobile393: Story = exampleStory(
     decorators: [atWidth(393)],
   },
 );
+export const OverviewCard: Story = exampleStory("section", "card");
+export const OverviewCardAtMobile390: Story = exampleStory("section", "card", {
+  name: "Overview card at 390px",
+  decorators: [atWidth(390)],
+});

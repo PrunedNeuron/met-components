@@ -65,7 +65,7 @@ describe("homepage server-rendered compiler semantics", () => {
     if (!parsed.ok) return;
     const html = printHtml(compile(parsed.doc).nodes);
     expect(html).toContain(
-      '<section class="met-section intro" data-width="reading" data-spacing="md" data-surface="none" data-align="start" id="programme" aria-label="Programme information">',
+      '<section class="met-section intro" data-width="reading" data-spacing="md" data-variant="plain" data-align="start" id="programme" aria-label="Programme information">',
     );
     // A named <section> already is a region landmark.
     expect(html).not.toContain("role=");

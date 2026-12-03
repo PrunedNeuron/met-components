@@ -49,7 +49,7 @@ Without `title`, the page's own title is used, then the wiki title. A long two-p
 - One real `<h1>` in the server HTML, with an id and a DokuWiki TOC entry; `subtitle` is a second line of that heading, not another heading.
 - `eyebrow`, `summary`, `title` and `subtitle` are plain text, so authored markup can never become HTML.
 - `width` (`reading`, `wide`, `full`) is the same measure scale `<met section>` uses, and always shrinks to its container; below 48em it spans the page with a 1rem gutter, and on phones (below 36em) the full page width.
-- Below desktop (48em) the hero becomes a headline on the site's own H1 tokens (`--h1-size`, `--h1-weight`, `--h1-line-height`): near-black, tightly tracked and line-balanced, under a short accent bar in `--color-primary`. A `subtitle` steps back to a muted, regular-weight second line of the same `<h1>`. `align` is respected; wide screens keep the original title.
+- Below desktop (48em) the hero becomes a headline on the site's own H1 tokens (`--h1-size`, `--h1-weight`, `--h1-line-height`): near-black and tightly tracked under a short accent bar in `--color-primary`, centred with full lines rather than a tapering pyramid. A `subtitle` steps back to a muted, regular-weight second line of the same `<h1>`. `align` is respected; wide screens keep the original title.
 - Its stylesheet loads only on pages that use it.
 
 ## Related

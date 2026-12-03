@@ -12,7 +12,7 @@ import { ApiReference, ComponentHeader, Composition, Example, Playground, QuickS
 
 `<met logo-grid>` is a named list (`<ul>`) of partner and funder logos, each a `<met logo>`. A logo takes a URL or a DokuWiki media ID (`add:logo.png`), its `alt` text and an optional link, and is rendered on the server as an `<img>` with its real width and height (read from the file) and, for a large local image, a responsive `srcset` - so the grid never shifts the layout and phones download small files. No JavaScript.
 
-`columns` is a maximum: every column keeps at least 10rem, so the grid steps down by itself on narrower screens. `variant` sets the look (`plain`, `card`, or `muted` grayscale until hovered or focused) and `logo-height` gives all logos one optical height.
+`columns` is a maximum: every column keeps at least 10rem, so the grid steps down by itself in a narrower column; below 48em the logos stack in one centred column, in order. `variant` sets the look (`plain`, `card`, or `muted` grayscale until hovered or focused) and `logo-height` gives all logos one optical height.
 
 ## Playground
 
