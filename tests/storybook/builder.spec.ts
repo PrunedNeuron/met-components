@@ -135,7 +135,7 @@ test("Tabs: rename and disable a tab, then switch by click and keyboard", async 
   await field(b, "label").getByRole("textbox").fill("Report");
   await expect(tabs.getByRole("tab", { name: "Report" })).toBeVisible();
   expect(await codeOf(b, "HTML")).toContain(
-    "<h3 data-met-tab-fallback-heading>Report</h3>",
+    '<h3 data-met-tab-fallback-heading><a href="#final-report-2026">Report</a></h3>',
   );
 
   await tabs.getByRole("tab", { name: "Report" }).click();

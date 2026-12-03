@@ -6,6 +6,19 @@ const citationLink = (page: import("@playwright/test").Page, host: string) =>
 const preview = (page: import("@playwright/test").Page, host: string) =>
   page.locator(`${host} .met-scholar-preview`);
 
+const trackScrollBehavior = (page: import("@playwright/test").Page) =>
+  page.addInitScript(() => {
+    window.scrollTo = new Proxy(window.scrollTo, {
+      apply(scrollTo, receiver, args) {
+        const [options] = args;
+        if (typeof options === "object" && options?.behavior) {
+          document.documentElement.dataset.scrollBehavior = options.behavior;
+        }
+        return Reflect.apply(scrollTo, receiver, args);
+      },
+    });
+  });
+
 test.describe("scholarly citations and previews", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/scholarly.html");
@@ -190,17 +203,12 @@ test.describe("scholarly navigation, tabs, and actions", () => {
   test("authored navigation defaults can disable smooth scrolling and target highlighting", async ({
     page,
   }) => {
+    await trackScrollBehavior(page);
     await page.goto("/scholarly.html");
     await page.evaluate(() => {
       const citation = document.querySelector("#cite-same-tab");
       citation?.setAttribute("smooth", "false");
       citation?.setAttribute("highlight", "false");
-      const target = document.querySelector<HTMLElement>("#ref-same-tab");
-      if (!target) return;
-      target.scrollIntoView = (options) => {
-        document.documentElement.dataset.scrollBehavior =
-          typeof options === "object" ? String(options.behavior) : "legacy";
-      };
     });
     await expect
       .poll(() =>
@@ -267,14 +275,7 @@ test.describe("scholarly navigation, tabs, and actions", () => {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.addInitScript(() => {
-      const original = Element.prototype.scrollIntoView;
-      Element.prototype.scrollIntoView = function (options) {
-        document.documentElement.dataset.scrollBehavior =
-          typeof options === "object" ? String(options.behavior) : "legacy";
-        return original.call(this, options);
-      };
-    });
+    await trackScrollBehavior(page);
     await page.goto("/scholarly.html");
     await citationLink(page, "#cite-kotsche").click();
     await expect(page.locator("html")).toHaveAttribute(
