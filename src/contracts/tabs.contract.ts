@@ -482,7 +482,7 @@ export const tabsContract = defineComponentContract<TabsProps>()({
     {
       name: "--met-tabs-dock-bg",
       description:
-        "Background of the docked bar (default: the elevated surface color, like a site header).",
+        "Background of the docked bar (default: the elevated surface color, like a site header). The older `--met-tabs-sticky-bg` is still honored when this is unset.",
     },
     {
       name: "--met-tabs-dock-shadow",

@@ -1002,7 +1002,12 @@
   inset-block-start: 0;
   left: calc(-1 * var(--met-tabs-bleed-left, 0px));
   right: calc(-1 * var(--met-tabs-bleed-right, 0px));
-  background: var(--met-tabs-dock-bg, var(--met-color-surface-elevated, #fff));
+  /* `--met-tabs-sticky-bg` was the pinned strip's backdrop before the
+     dock replaced it; still honored. */
+  background: var(
+    --met-tabs-dock-bg,
+    var(--met-tabs-sticky-bg, var(--met-color-surface-elevated, #fff))
+  );
   box-shadow: var(
     --met-tabs-dock-shadow,
     0 1px 0 color-mix(in srgb, var(--met-color-text, #1f2328) 8%, transparent),
