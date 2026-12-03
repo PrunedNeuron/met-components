@@ -2502,7 +2502,7 @@ try {
     $head = $injectAll();
     $inline = implode("\n", array_column($head['style'], '_data'));
     $styleLinks = array_filter($head['link'], static fn(array $link): bool => ($link['rel'] ?? '') !== 'modulepreload');
-    if (count($head['style']) === 9 && strpos($inline, ':where(:root)') < strpos($inline, 'met-tabs') && strpos($inline, 'met-tabs') < strpos($inline, 'met-homepage') && strpos($inline, 'met-homepage') < strpos($inline, 'met-card-section') && $styleLinks === []) {
+    if (count($head['style']) === 9 && strpos($inline, ':where(:root)') < strpos($inline, 'met-tabs') && strpos($inline, 'met-tabs') < strpos($inline, 'met-hero') && strpos($inline, 'met-hero') < strpos($inline, 'met-card-section') && $styleLinks === []) {
         echo "  PASS  without a built bundle, the nine source stylesheets (tokens first) are inlined in cascade order\n";
     } else {
         $failures++;
