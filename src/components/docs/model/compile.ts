@@ -880,6 +880,10 @@ class Compiler {
 
     if (mode === "leaf" || mode === "inline" || mode === "rich") {
       if (!valid || this.suppressed) return [];
+      // SEO is a metadata-only directive in PHP's leaf renderer. Its
+      // attributes are collected for the document head; it has no visible
+      // node in the server-rendered page or the docs preview.
+      if (n.name === "seo") return [];
       const attrs = { ...n.attrs };
       if (body?.type === "rich" && body.text.trim() !== "")
         attrs.caption = body.text.trim();
@@ -901,6 +905,44 @@ class Compiler {
       if (!valid || this.suppressed) return [];
       // syntax/flow.php: `<met tab ... ignored>` renders nothing at all.
       if (n.name === "tab" && isIgnoredTab(n.attrs)) return [];
+      if (n.name === "hero") {
+        const title = (n.attrs.title ?? "").trim();
+        const children: HNode[] = [];
+        if (title !== "") {
+          children.push(
+            el(
+              "h1",
+              [
+                ["class", "met-hero__title"],
+                ["id", this.sectionId(title)],
+              ],
+              [txt(title)],
+            ),
+          );
+          const summary = (n.attrs.summary ?? "").trim();
+          if (summary !== "")
+            children.push(
+              el("p", [["data-met-hero-summary", null]], [txt(summary)]),
+            );
+        }
+        return [
+          el("header", homepageAttrs("hero", n.attrs), [...children, ...inner]),
+        ];
+      }
+      if (n.name === "logo-grid")
+        return [el("div", homepageAttrs("logo-grid", n.attrs), inner)];
+      if (n.name === "section") {
+        const semantic = homepageSectionSemantics(n.attrs, (text) =>
+          this.sectionId(text),
+        );
+        return [
+          el(
+            "section",
+            [...homepageAttrs("section", n.attrs), ...semantic.attrs],
+            [...semantic.children, ...inner],
+          ),
+        ];
+      }
       const children: HNode[] = [...(section?.children ?? [])];
       if (n.name === "project-header") {
         const eyebrow = (n.attrs.eyebrow ?? "").trim();
@@ -1768,6 +1810,89 @@ const SECTION_TAGS = new Set([
   "project-body",
   "project-references",
 ]);
+
+/** Server-rendered, semantic homepage wrappers from syntax/flow.php. */
+function homepageAttrs(
+  name: "hero" | "logo-grid" | "section",
+  attrs: Record<string, string>,
+): [string, string][] {
+  if (name === "hero") {
+    const align = ["start", "center"].includes(attrs.align ?? "")
+      ? attrs.align
+      : "center";
+    const width = ["reading", "wide", "full"].includes(attrs.width ?? "")
+      ? attrs.width
+      : "wide";
+    return [
+      ["class", "met-hero"],
+      ["data-align", align as string],
+      ["data-width", width as string],
+    ];
+  }
+  if (name === "logo-grid") {
+    const columns = ["2", "3", "4", "5"].includes(attrs.columns ?? "")
+      ? attrs.columns
+      : "3";
+    return [
+      ["class", "met-logo-grid"],
+      ["data-columns", columns as string],
+      ["role", "group"],
+      ["aria-label", (attrs.label ?? "Partner and funder logos").trim()],
+    ];
+  }
+  const width = ["reading", "wide", "full"].includes(attrs.width ?? "")
+    ? attrs.width
+    : "reading";
+  const spacing = ["none", "sm", "md", "lg"].includes(attrs.spacing ?? "")
+    ? attrs.spacing
+    : "md";
+  const surface = ["none", "subtle", "rule"].includes(attrs.surface ?? "")
+    ? attrs.surface
+    : "none";
+  return [
+    ["class", "met-section"],
+    ["data-width", width as string],
+    ["data-spacing", spacing as string],
+    ["data-surface", surface as string],
+  ];
+}
+
+/** The page section's crawlable heading and accessible landmark. */
+function homepageSectionSemantics(
+  attrs: Record<string, string>,
+  sectionId: (text: string) => string,
+): { attrs: [string, string | null][]; children: HNode[] } {
+  const heading = (attrs.heading ?? "").trim();
+  const label = (attrs.label ?? "").trim();
+  const level = ["2", "3", "4", "5", "6"].includes(attrs["heading-level"] ?? "")
+    ? attrs["heading-level"]
+    : "2";
+  const out: { attrs: [string, string | null][]; children: HNode[] } = {
+    attrs: [],
+    children: [],
+  };
+  const hasAuthoredName =
+    attrs["aria-label"] !== undefined || attrs["aria-labelledby"] !== undefined;
+  if ((heading !== "" || label !== "") && attrs.role === undefined)
+    out.attrs.push(["role", "region"]);
+  if (heading !== "") {
+    const id = sectionId(heading);
+    out.children.push(
+      el(
+        `h${level}`,
+        [
+          ["data-met-section-heading", null],
+          ["id", id],
+        ],
+        [txt(heading)],
+      ),
+    );
+    if (!hasAuthoredName) out.attrs.push(["aria-labelledby", id]);
+  } else if (label !== "" && !hasAuthoredName) {
+    out.attrs.push(["aria-label", label]);
+  }
+  return out;
+}
 
 /**
  * Mirrors syntax/flow.php sectionSemantics(): a project section's extra
