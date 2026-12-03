@@ -68,7 +68,8 @@ const SAMPLE_GRAPH = {
 };
 
 const PRE = {
-  overflowX: "auto",
+  whiteSpace: "pre-wrap",
+  overflowWrap: "anywhere",
   padding: "1rem",
   background: "#f6f8fa",
 } as const;
