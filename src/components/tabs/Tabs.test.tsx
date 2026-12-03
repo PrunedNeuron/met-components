@@ -517,6 +517,31 @@ describe("Tabs - per-tab badge and hint", () => {
   });
 });
 
+describe("Tabs - icon changes after enhancement", () => {
+  it("picks up an icon added after enhancement", async () => {
+    const host = await act(async () =>
+      makeHost([
+        { id: "a", label: "A" },
+        { id: "b", label: "B" },
+      ]),
+    );
+    const { container } = render(<Tabs container={fakeContainer(host)} />);
+    await waitFor(() =>
+      expect(container.querySelectorAll('[role="tab"]')).toHaveLength(2),
+    );
+    await act(async () => {
+      host.children[1]?.setAttribute("icon", "calendar");
+    });
+    await waitFor(() =>
+      expect(
+        container
+          .querySelectorAll('[role="tab"]')[1]
+          ?.querySelector(".met-tabs__tab-icon"),
+      ).not.toBeNull(),
+    );
+  });
+});
+
 describe("Tabs - ignored tabs", () => {
   it("leaves an ignored tab out of the strip and keeps it hidden, unlike a disabled one", async () => {
     const host = await act(async () =>

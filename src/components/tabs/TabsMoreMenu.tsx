@@ -18,6 +18,10 @@ type MenuTab = {
  * browser, Esc to close) and no library. Positioned once per opening
  * below the button, clamped to the viewport.
  */
+/** Space between the button and the menu, and the menu and the viewport. */
+const GAP = 6;
+const EDGE = 8;
+
 export function TabsMoreMenu({
   tabs,
   activeId,
@@ -41,16 +45,29 @@ export function TabsMoreMenu({
       if ((event as ToggleEvent).newState !== "open") return;
       const anchor = button.getBoundingClientRect();
       menu.style.insetInlineStart = "auto";
-      menu.style.top = `${anchor.bottom + 6}px`;
+      menu.style.top = `${anchor.bottom + GAP}px`;
+      menu.style.maxBlockSize = "";
       // Width is only known once rendered: clamp after layout, still
       // before paint (rAF runs ahead of the next paint).
-      menu.style.left = `${Math.max(8, anchor.right - 240)}px`;
+      menu.style.left = `${Math.max(EDGE, anchor.right - 240)}px`;
       requestAnimationFrame(() => {
         const width = menu.offsetWidth;
         menu.style.left = `${Math.min(
-          Math.max(8, anchor.right - width),
-          window.innerWidth - width - 8,
+          Math.max(EDGE, anchor.right - width),
+          window.innerWidth - width - EDGE,
         )}px`;
+        // Vertically: below the button, or above it when the menu does not
+        // fit below and there is more room above - and never taller than
+        // the room it has (it scrolls inside instead).
+        const height = menu.offsetHeight;
+        const below = window.innerHeight - anchor.bottom - GAP - EDGE;
+        const above = anchor.top - GAP - EDGE;
+        const flip = height > below && above > below;
+        const room = Math.max(0, flip ? above : below);
+        menu.style.maxBlockSize = `min(${room}px, 28rem)`;
+        menu.style.top = flip
+          ? `${anchor.top - GAP - Math.min(height, room)}px`
+          : `${anchor.bottom + GAP}px`;
       });
     };
     // A fixed-position menu would drift away from its button when the page

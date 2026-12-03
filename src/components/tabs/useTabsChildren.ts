@@ -211,7 +211,8 @@ export function useTabsChildren(container: unknown): TabDescriptor[] {
             tab.label === next[i]?.label &&
             tab.disabled === next[i]?.disabled &&
             tab.badge === next[i]?.badge &&
-            tab.hint === next[i]?.hint,
+            tab.hint === next[i]?.hint &&
+            tab.icon === next[i]?.icon,
         )
           ? prev
           : next,

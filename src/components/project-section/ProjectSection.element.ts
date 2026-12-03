@@ -56,9 +56,27 @@ function ensureHeading(host: SectionHost): HTMLElement | null {
   return heading;
 }
 
-function applySemantics(host: SectionHost, heading: HTMLElement | null): void {
+const SEMANTIC_ATTRS = ["role", "aria-label", "aria-labelledby"] as const;
+
+/**
+ * `fixed`: the semantic attributes the section already carried before this
+ * element first touched it - authored, or written by the server with the
+ * same rules (syntax/flow.php `sectionSemantics`). Those are never removed
+ * or overwritten; an authored name or role suppresses the generated one.
+ */
+function applySemantics(
+  host: SectionHost,
+  heading: HTMLElement | null,
+  fixed: ReadonlySet<string>,
+): void {
   const references = effectiveKind(host) === "references";
   const label = host.label?.trim();
+  if (!fixed.has("role")) {
+    if (references) host.setAttribute("role", "doc-bibliography");
+    else if (heading || label) host.setAttribute("role", "region");
+    else host.removeAttribute("role");
+  }
+  if (fixed.has("aria-label") || fixed.has("aria-labelledby")) return;
   if (heading) {
     host.setAttribute("aria-labelledby", heading.id);
     host.removeAttribute("aria-label");
@@ -69,9 +87,6 @@ function applySemantics(host: SectionHost, heading: HTMLElement | null): void {
     host.removeAttribute("aria-label");
     host.removeAttribute("aria-labelledby");
   }
-  if (references) host.setAttribute("role", "doc-bibliography");
-  else if (heading || label) host.setAttribute("role", "region");
-  else host.removeAttribute("role");
 }
 
 function contentChildren(host: HTMLElement, heading: HTMLElement | null) {
@@ -84,6 +99,7 @@ function contentChildren(host: HTMLElement, heading: HTMLElement | null) {
 function sectionBehavior(host: HTMLElement): LightElementBehavior {
   const section = host as SectionHost;
   let toggle: HTMLButtonElement | null = null;
+  let fixedSemantics: Set<string> | null = null;
 
   const setChildrenHidden = (heading: HTMLElement | null, hide: boolean) => {
     for (const child of contentChildren(section, heading)) {
@@ -120,8 +136,11 @@ function sectionBehavior(host: HTMLElement): LightElementBehavior {
   };
 
   const update = () => {
+    fixedSemantics ??= new Set(
+      SEMANTIC_ATTRS.filter((name) => section.hasAttribute(name)),
+    );
     const heading = ensureHeading(section);
-    applySemantics(section, heading);
+    applySemantics(section, heading, fixedSemantics);
     const collapsible = section.collapsible === true && heading !== null;
     if (!collapsible) {
       removeToggle(heading);

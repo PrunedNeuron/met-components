@@ -22,6 +22,8 @@ export function highlightScholarTarget(target: HTMLElement): void {
   highlightTimers.set(target, timer);
 }
 
+const COLLAPSIBLE_SECTION = /^met-project-(section|body|references)$/;
+
 export async function navigateToScholarTarget(
   target: HTMLElement,
   options: {
@@ -31,6 +33,16 @@ export async function navigateToScholarTarget(
     highlight?: boolean;
   } = {},
 ): Promise<void> {
+  // A target inside a collapsed project section: open it first (a pushed
+  // fragment fires neither `hashchange` nor `beforematch`).
+  for (let el = target.parentElement; el; el = el.parentElement) {
+    if (
+      COLLAPSIBLE_SECTION.test(el.localName) &&
+      el.hasAttribute("data-collapsed")
+    ) {
+      (el as HTMLElement & { open?: boolean }).open = true;
+    }
+  }
   for (const { tab, tabs } of containingTabs(target)) {
     if (tab.id && typeof tabs.activate === "function") {
       tabs.activate(tab.id, { focus: false, updateUrl: false });
