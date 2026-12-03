@@ -2502,11 +2502,11 @@ try {
     $head = $injectAll();
     $inline = implode("\n", array_column($head['style'], '_data'));
     $styleLinks = array_filter($head['link'], static fn(array $link): bool => ($link['rel'] ?? '') !== 'modulepreload');
-    if (count($head['style']) === 7 && strpos($inline, ':where(:root)') < strpos($inline, 'met-tabs') && strpos($inline, 'met-tabs') < strpos($inline, 'met-card-section') && $styleLinks === []) {
-        echo "  PASS  without a built bundle, the seven source stylesheets (tokens first) are inlined in cascade order\n";
+    if (count($head['style']) === 8 && strpos($inline, ':where(:root)') < strpos($inline, 'met-tabs') && strpos($inline, 'met-tabs') < strpos($inline, 'met-card-section') && $styleLinks === []) {
+        echo "  PASS  without a built bundle, the eight source stylesheets (tokens first) are inlined in cascade order\n";
     } else {
         $failures++;
-        echo "  FAIL  without a built bundle, the seven source stylesheets (tokens first) are inlined in cascade order\n";
+        echo "  FAIL  without a built bundle, the eight source stylesheets (tokens first) are inlined in cascade order\n";
     }
     @mkdir(dirname($cssBundle), 0777, true);
     file_put_contents($cssBundle, 'met-tabs{display:block}');

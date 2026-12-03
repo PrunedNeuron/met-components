@@ -1,0 +1,281 @@
+/*
+ * <met-tabs>/<met-tab> before they upgrade, and without JavaScript - the
+ * stacked fallback sections, their linked headings, the server-rendered
+ * preview strip and its deep-link highlighting, and print. Only pages that
+ * use tabs load this sheet (action.php, from the page's recorded
+ * components); the always-needed `met-tabs, met-tab { display: block }`
+ * rule stays in fallback.css. Cascade position: right after fallback.css.
+ */
+
+/* Scoped to a host WITHOUT `data-enhanced` - once `<met-tabs>` enhances,
+   it toggles that attribute on itself (Tabs.tsx) and takes over rendering
+   its own panel separators via its own shadow stylesheet, which never
+   resets these physical properties. Without this scope, every second-or-
+   later panel would keep this stray top border/padding even after
+   enhancement, whenever a non-first tab becomes active (`<met-tab>` is
+   always a direct child of `<met-tabs>` per the `tabs` contract's
+   `allowedChildren`, so this descendant selector stops matching the
+   instant the host gets `data-enhanced`). */
+/* A tab's fallback heading links to its own panel - styled as the heading
+   it is, with a quiet "#" on hover/focus to show it can be copied. The
+   "#" is generated content with empty alternative text, so it is never
+   read out as part of the heading. */
+met-tab > [data-met-tab-fallback-heading] > a {
+  color: inherit;
+  text-decoration: none;
+}
+met-tab > [data-met-tab-fallback-heading] > a::after {
+  content: "#" / "";
+  margin-inline-start: 0.35em;
+  color: var(--met-color-text-muted, #454c53);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+met-tab > [data-met-tab-fallback-heading] > a:is(:hover, :focus-visible)::after {
+  opacity: 1;
+}
+/* Deep links (a tab, or anything inside one) land below a pinned strip;
+   the site's own `scroll-padding-top` already clears its fixed header. */
+met-tabs[data-stuck-capable] > met-tab,
+met-tabs[data-stuck-capable] > met-tab [id] {
+  scroll-margin-block-start: calc(var(--met-tabs-strip-height, 0px) + 0.75rem);
+}
+
+met-tabs:not([data-enhanced]) met-tab + met-tab {
+  margin-top: var(--met-tab-fallback-gap, 1.5em);
+  padding-top: var(--met-tab-fallback-gap, 1.5em);
+  border-top: var(--met-tab-fallback-rule, 1px solid #d0d0d0);
+}
+
+/* ---- <met-tabs>' pre-upgrade appearance ----
+   A `<met-tabs data-met-preview>` (see annotateTabsPreviews() in
+   component.php) arrives with a server-rendered copy of its tab labels
+   and its initially active `<met-tab data-met-initial>` marked, so the
+   first paint can already look like the enhanced component - the tab
+   strip above the one open panel - instead of a stack of sections that
+   snaps into tabs once the JavaScript arrives.
+
+   Every rule that makes it look that way runs inside a CSS animation
+   with no fill mode, never as a plain declaration: the pending look
+   lasts at most `met-tabs-pending`'s duration and then the plain stacked
+   fallback above returns by itself, so content is never concealed for
+   good when the bootstrap or the Tabs chunk fails to load - no script is
+   needed for that. Enhancement ends it early: `data-enhanced` stops
+   these selectors matching, and Tabs removes `data-met-preview` when it
+   first runs (also when it rejects the tab set). Without JavaScript, a
+   `<noscript>` style from action.php cancels the animations, so no-JS
+   readers always get the stacked sections.
+
+   The strip copies the enhanced component's default geometry (soft
+   variant, auto density - Tabs.css): label padding, the 4px gap, weight
+   500, the 1px divider and the panel gap below it, so the real strip
+   replaces it in place. `container-type` matches the `:host` rule, so
+   `cqi` resolves the same way before and after the upgrade. */
+met-tabs[data-met-preview] {
+  container-type: inline-size;
+}
+/* `align` (the tab strip's alignment) is also a legacy HTML presentational
+   attribute that browsers map to `text-align` - never let it center the
+   panels, before or after the upgrade (Tabs.css `:host` does the same). */
+met-tabs[align] {
+  text-align: inherit;
+}
+met-tabs:not([data-met-preview]) > [data-met-tabs-preview],
+met-tabs[data-enhanced] > [data-met-tabs-preview] {
+  display: none;
+}
+[data-met-tabs-preview] {
+  display: flex;
+  gap: 4px;
+  block-size: 0;
+  overflow: clip;
+  visibility: hidden;
+}
+[data-met-tabs-preview] > * {
+  flex: 0 0 auto;
+  padding-block: clamp(6px, 1.6cqi, 9px);
+  padding-inline: clamp(10px, 2.4cqi, 13px);
+  border-radius: 6px;
+  color: var(--met-color-text-muted, #454c53);
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+}
+[data-met-tabs-preview] > [data-active] {
+  color: color-mix(in srgb, var(--met-color-accent, #2563eb) 80%, black);
+  background: color-mix(in srgb, var(--met-color-accent, #2563eb) 12%, transparent);
+}
+[data-met-tabs-preview] > [data-disabled] {
+  opacity: 0.5;
+}
+/* A tab's `icon`, reserved at the enhanced icon's size (Tabs.css
+   `.met-tabs__tab-icon`) - drawn by the component once it upgrades. */
+[data-met-tabs-preview] [data-met-tabs-icon] {
+  display: inline-block;
+  inline-size: 1.125em;
+  block-size: 1.125em;
+  margin-inline-end: 0.45em;
+  vertical-align: -0.2em;
+}
+/* A tab's `badge` - the same chip the enhanced button draws (Tabs.css
+   `.met-tabs__tab-badge`), so the strip keeps its width on upgrade. */
+[data-met-tabs-preview] [data-met-tabs-badge] {
+  display: inline-block;
+  min-inline-size: 1.6em;
+  margin-inline-start: 0.45em;
+  padding-inline: 0.45em;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentcolor 14%, transparent);
+  font-size: 0.75em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+  letter-spacing: 0;
+  text-align: center;
+  vertical-align: 0.1em;
+}
+/* Each enabled label is a link to its panel (`#id`), so a reader can switch
+   panels before the component loads - the panel then shows as the
+   `:target` below. Scoped under `met-tabs` so the template's own link
+   colours and underlines (`.dokuwiki a:link`, `a:hover`) do not win. */
+met-tabs[data-met-preview] > [data-met-tabs-preview] > a {
+  color: var(--met-color-text-muted, #454c53);
+  text-decoration: none;
+}
+met-tabs[data-met-preview] > [data-met-tabs-preview] > a[data-active] {
+  color: color-mix(in srgb, var(--met-color-accent, #2563eb) 80%, black);
+}
+met-tabs[data-met-preview] > [data-met-tabs-preview] > a:hover:not([data-active]) {
+  color: color-mix(in srgb, var(--met-color-accent, #2563eb) 95%, black);
+  background: var(--met-color-surface, #eeeeef);
+}
+met-tabs[data-met-preview] > [data-met-tabs-preview] > a:focus-visible {
+  outline: 2px solid var(--met-color-accent, #2563eb);
+  outline-offset: 2px;
+}
+
+/* Gated on `:has()` (needed to follow a deep link): a browser without it
+   keeps the plain stacked fallback. */
+@supports selector(:has(*)) {
+  met-tabs[data-met-preview]:not([data-enhanced]) > [data-met-tabs-preview] {
+    animation: met-tabs-pending-strip var(--met-tabs-pending-timeout, 8s);
+  }
+  /* Fallback headings, and every panel but the one that opens first - or
+     the one a URL fragment points at or into (a deep link). */
+  met-tabs[data-met-preview]:not([data-enhanced]) > met-tab > [data-met-tab-fallback-heading],
+  met-tabs[data-met-preview]:not([data-enhanced]) > met-tab:not([data-met-initial], :target, :has(:target)),
+  met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab:not([data-met-initial]):target, > met-tab:not([data-met-initial]) :target)
+    > met-tab[data-met-initial]:not(:target, :has(:target)) {
+    animation: met-tabs-pending-hidden var(--met-tabs-pending-timeout, 8s);
+  }
+  /* The open panel sits right below the strip, as it will once enhanced:
+     no stacked-section separator above it. */
+  met-tabs[data-met-preview]:not([data-enhanced]) > met-tab[data-met-initial]:not(:target, :has(:target)),
+  met-tabs[data-met-preview]:not([data-enhanced]) > met-tab:is(:target, :has(:target)) {
+    animation: met-tabs-pending-open var(--met-tabs-pending-timeout, 8s);
+  }
+  met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab :target, > met-tab:target) > [data-met-tabs-preview] > [data-active] {
+    color: var(--met-color-text-muted, #454c53);
+    background: none;
+  }
+  met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab:nth-of-type(1):target, > met-tab:nth-of-type(1) :target)
+    > [data-met-tabs-preview]
+    > :nth-child(1),
+  met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab:nth-of-type(2):target, > met-tab:nth-of-type(2) :target)
+    > [data-met-tabs-preview]
+    > :nth-child(2),
+  met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab:nth-of-type(3):target, > met-tab:nth-of-type(3) :target)
+    > [data-met-tabs-preview]
+    > :nth-child(3),
+  met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab:nth-of-type(4):target, > met-tab:nth-of-type(4) :target)
+    > [data-met-tabs-preview]
+    > :nth-child(4),
+  met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab:nth-of-type(5):target, > met-tab:nth-of-type(5) :target)
+    > [data-met-tabs-preview]
+    > :nth-child(5),
+  met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab:nth-of-type(6):target, > met-tab:nth-of-type(6) :target)
+    > [data-met-tabs-preview]
+    > :nth-child(6),
+  met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab:nth-of-type(7):target, > met-tab:nth-of-type(7) :target)
+    > [data-met-tabs-preview]
+    > :nth-child(7),
+  met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab:nth-of-type(8):target, > met-tab:nth-of-type(8) :target)
+    > [data-met-tabs-preview]
+    > :nth-child(8),
+  met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab:nth-of-type(9):target, > met-tab:nth-of-type(9) :target)
+    > [data-met-tabs-preview]
+    > :nth-child(9),
+  met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab:nth-of-type(10):target, > met-tab:nth-of-type(10) :target)
+    > [data-met-tabs-preview]
+    > :nth-child(10),
+  met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab:nth-of-type(11):target, > met-tab:nth-of-type(11) :target)
+    > [data-met-tabs-preview]
+    > :nth-child(11),
+  met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab:nth-of-type(12):target, > met-tab:nth-of-type(12) :target)
+    > [data-met-tabs-preview]
+    > :nth-child(12),
+  met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab:nth-of-type(13):target, > met-tab:nth-of-type(13) :target)
+    > [data-met-tabs-preview]
+    > :nth-child(13),
+  met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab:nth-of-type(14):target, > met-tab:nth-of-type(14) :target)
+    > [data-met-tabs-preview]
+    > :nth-child(14),
+  met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab:nth-of-type(15):target, > met-tab:nth-of-type(15) :target)
+    > [data-met-tabs-preview]
+    > :nth-child(15),
+  met-tabs[data-met-preview]:not([data-enhanced]):has(> met-tab:nth-of-type(16):target, > met-tab:nth-of-type(16) :target)
+    > [data-met-tabs-preview]
+    > :nth-child(16) {
+    color: color-mix(in srgb, var(--met-color-accent, #2563eb) 80%, black);
+    background: color-mix(in srgb, var(--met-color-accent, #2563eb) 12%, transparent);
+  }
+}
+@keyframes met-tabs-pending-strip {
+  from,
+  to {
+    block-size: auto;
+    visibility: visible;
+    overflow: clip;
+    padding-block: clamp(7px, 1.6cqi, 9px);
+    padding-inline: var(--met-tabs-preview-inline, 0px);
+    margin-block-end: var(--met-tabs-panel-gap, 16px);
+    border-block-end: 1px solid
+      color-mix(in srgb, var(--met-color-text, #22272b) 12%, transparent);
+  }
+}
+@keyframes met-tabs-pending-hidden {
+  from,
+  to {
+    block-size: 0;
+    min-block-size: 0;
+    overflow: clip;
+    visibility: hidden;
+    margin-block: 0;
+    padding-block: 0;
+    border-block-width: 0;
+  }
+}
+@keyframes met-tabs-pending-open {
+  from,
+  to {
+    --met-tab-fallback-gap: 0px;
+    --met-tab-fallback-rule: 0 none;
+  }
+}
+
+@media print {
+  /* Every tab panel prints, under its own heading - the strip (and its
+     pre-upgrade preview) means nothing on paper. */
+  met-tabs > [data-met-tabs-preview] {
+    display: none !important;
+  }
+  met-tabs > met-tab:not([data-met-ignored-hidden]),
+  met-tabs > met-tab > [data-met-tab-fallback-heading] {
+    display: block !important;
+    content-visibility: visible !important;
+    animation: none !important;
+  }
+  met-tabs > met-tab > [data-met-tab-fallback-heading] {
+    break-after: avoid;
+  }
+}

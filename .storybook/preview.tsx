@@ -4,6 +4,7 @@ import cardSectionCss from "../dokuwiki-plugin/metcomponents/inc/card-section.cs
 import fallbackCss from "../dokuwiki-plugin/metcomponents/inc/fallback.css?raw";
 import projectCss from "../dokuwiki-plugin/metcomponents/inc/project.css?raw";
 import tableCss from "../dokuwiki-plugin/metcomponents/inc/table.css?raw";
+import tabsCss from "../dokuwiki-plugin/metcomponents/inc/tabs.css?raw";
 import textCss from "../dokuwiki-plugin/metcomponents/inc/text.css?raw";
 import theme from "./theme";
 
@@ -12,12 +13,13 @@ import theme from "./theme";
  * elements (see src/components/docs/builder/), which adopt their own
  * component CSS into their own Shadow DOM exactly as on a wiki page. The
  * only page-level CSS a real page gets is what the DokuWiki plugin's
- * action.php injects - these six plain stylesheets, in the same order -
+ * action.php injects - these plain stylesheets, in the same order -
  * so the preview injects exactly those and nothing else (no global token
  * or `:host` rewrites that would make the preview differ from production).
  */
 const PLUGIN_STYLESHEETS: [string, string][] = [
   ["fallback.css", fallbackCss],
+  ["tabs.css", tabsCss],
   ["text.css", textCss],
   ["project.css", projectCss],
   ["table.css", tableCss],
