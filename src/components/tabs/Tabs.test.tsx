@@ -639,6 +639,11 @@ describe("defaultTabsLabel", () => {
     expect(defaultTabsLabel(document.getElementById("t") ?? undefined)).toBe(
       "Hydro column – sections",
     );
+    document.body.innerHTML =
+      '<met-project><h2>CORSIPP</h2><div class="level2"><met-tabs id="t"></met-tabs></div></met-project>';
+    expect(defaultTabsLabel(document.getElementById("t") ?? undefined)).toBe(
+      "CORSIPP – sections",
+    );
     document.body.innerHTML = '<met-tabs id="t"></met-tabs>';
     expect(defaultTabsLabel(document.getElementById("t") ?? undefined)).toBe(
       "Sections",
