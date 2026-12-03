@@ -47,6 +47,15 @@
   }
 }
 
+/* Phones: the page gutter is margin enough - line up with the page's
+   other full-width content (carousel, tabs) instead of insetting again. */
+@media (max-width: 36em) {
+  .met-hero,
+  .met-section {
+    --met-measure: 100%;
+  }
+}
+
 /* ---- Hero ------------------------------------------------------------- */
 
 .met-hero {
@@ -115,6 +124,61 @@
 
   .met-hero[data-title-size="lg"] > h1.met-hero__title {
     font-size: 1.75em;
+  }
+}
+
+/* Below desktop: a contemporary headline on the site's own H1 tokens -
+   start-aligned, heavy, near-black and tightly tracked, with a short accent
+   in the brand colour - instead of a light, centred block that wraps into a
+   ragged column. The subtitle steps back to a muted second line of the same
+   <h1>, so the hierarchy reads at a glance. */
+@media (max-width: 48em) {
+  .met-hero,
+  .met-hero[data-align="center"] {
+    margin-block: var(--space-8, 2rem) var(--space-6, 1.5rem);
+    text-align: start;
+  }
+
+  /* !important only to outrank templates that stamp spacing utilities on
+     every heading (bootstrap3: `mt-5 mb-4 pb-3`). */
+  .met-hero > h1.met-hero__title,
+  .met-hero[data-title-size="lg"] > h1.met-hero__title {
+    margin-block: 0 var(--space-6, 1.5rem) !important;
+    padding-block-end: 0 !important;
+    color: var(--color-text, #22272b);
+    font-size: clamp(1.75rem, 1.1rem + 2.6vw, var(--h1-size, 2.25rem));
+    font-weight: var(--h1-weight, 650);
+    line-height: var(--h1-line-height, 1.14);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .met-hero > h1.met-hero__title::before {
+    content: "";
+    display: block;
+    inline-size: 2.5rem;
+    block-size: 0.25rem;
+    margin-block-end: var(--space-4, 1rem);
+    border-radius: 999px;
+    background: var(--color-primary, #2563eb);
+  }
+
+  .met-hero[data-tone="primary"] > h1.met-hero__title {
+    color: var(--color-text, #22272b);
+  }
+
+  .met-hero__subtitle {
+    margin-block-start: var(--space-3, 0.75rem);
+    color: var(--color-text-muted, #454c53);
+    font-size: 1.0625rem;
+    font-weight: var(--font-weight-regular, 400);
+    line-height: 1.5;
+    letter-spacing: 0;
+    text-wrap: pretty;
+  }
+
+  .met-hero > .met-hero__summary {
+    margin-inline: 0;
   }
 }
 
