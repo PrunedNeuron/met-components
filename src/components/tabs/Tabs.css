@@ -941,12 +941,6 @@
   --met-tabs-focus-ring-color: var(--met-tabs-accent);
 }
 
-/* sticky - the strip pins to the viewport top while its own panels
-   scroll past (it can never stick beyond `<met-tabs>` itself, its
-   sticky containing block). An opaque backdrop keeps scrolled content
-   from showing through. A vertical column pins the same way;
-   `align-self` stops the flex row from stretching it, which would leave
-   it nothing to stick within. */
 /* `.met-tabs__bar` (start control + scroller + end control) is always
    rendered, so toggling `sticky` keeps the same tab buttons (see
    Tabs.tsx). It is the strip's own positioned box: the absolutely
@@ -974,53 +968,114 @@
   flex: 0 1 auto;
   min-block-size: 0;
 }
-/* With `sticky` it is the one sticky box: the controls stick with the
-   strip and paint above its backdrop (they come later in the bar, at
-   z-index 1, over a scroller with no z-index of its own). */
+
+/* ---- sticky: the strip pins below the site header while its own panels
+   scroll past (never beyond `<met-tabs>`, its sticky containing block).
+   `top` follows `--met-tabs-sticky-top` with a transition, so when a site
+   slides its header away and lowers that offset (spp2115 does on narrower
+   screens), the pinned strip glides up into the freed space and back. A
+   vertical column pins the same way; `align-self` stops the flex row from
+   stretching it, which would leave it nothing to stick within. ---- */
+/* Docked above its panels, the strip keeps a little air above and below
+   its tabs (`--met-tabs-stuck-inset`): it pins that far below the header
+   and its backdrop reaches out by the same amount on both sides, so the
+   tabs never touch the screen edge once the site header slides away. */
+:host([data-strip-on-top]) {
+  --met-tabs-stuck-inset-resolved: var(--met-tabs-stuck-inset, 0.5rem);
+}
 .met-tabs__wrapper[data-sticky] .met-tabs__bar {
   position: sticky;
-  inset-block-start: var(--met-tabs-sticky-top, 0px);
+  inset-block-start: calc(
+    var(--met-tabs-sticky-top, 0px) + var(--met-tabs-stuck-inset-resolved, 0px)
+  );
   z-index: 2;
+}
+/* Glides only while docked - the one time a changing offset is visible.
+   (At rest, or when the inset first applies on upgrade, it just moves.) */
+:host([data-stuck]) .met-tabs__wrapper[data-sticky] .met-tabs__bar {
+  transition: inset-block-start var(--met-tabs-sticky-duration, var(--met-duration-fast, 260ms))
+    var(--met-tabs-sticky-easing, var(--met-easing-standard, cubic-bezier(0.4, 0, 0.2, 1)));
 }
 .met-tabs__wrapper[data-sticky][data-orientation="vertical"] .met-tabs__bar {
   align-self: flex-start;
 }
-/* Pinned (useTabsSticky.ts sets `data-stuck` on the host only while the
-   strip is actually stuck): a soft shadow separates it from the content
-   scrolling underneath - a flat strip floating over text reads as a
-   rendering glitch. Never on a merely sticky-capable strip at rest. */
-.met-tabs__wrapper[data-sticky] .met-tabs__bar {
-  transition:
-    background-color 160ms ease,
-    box-shadow 160ms ease,
-    transform 220ms cubic-bezier(0.2, 0, 0, 1);
+/* `auto` in a short viewport (a phone held sideways): a pinned strip would
+   take a large share of the screen, so it scrolls away with the page.
+   useTabsSticky.ts reads the computed `position` and never marks it stuck. */
+@media (max-height: 30rem) {
+  .met-tabs__wrapper[data-sticky="auto"] .met-tabs__bar {
+    position: relative;
+  }
 }
-:host([data-stuck]) .met-tabs__wrapper[data-sticky] .met-tabs__bar {
-  /* Opaque only while pinned: at rest the strip blends into whatever
-     surface the page puts it on, exactly like a non-sticky strip. */
-  background: var(--met-tabs-sticky-bg, var(--met-color-surface-elevated));
+/* Pinned (useTabsSticky.ts sets `data-stuck` only while the strip is
+   actually stuck): a frosted, translucent backdrop that spans the FULL
+   viewport width - like the site header it docks under - while the tabs
+   stay aligned with the text column. The host publishes its distance to
+   each viewport edge (`--met-tabs-bleed-left/-right`). It fades in, so
+   docking never flashes; at rest the strip is exactly the unpinned strip.
+   The backdrop is the bar's own `::before` at z-index -1 inside the bar's
+   stacking context: above nothing on the page, below every tab. */
+.met-tabs__wrapper[data-sticky] .met-tabs__bar::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block: calc(-1 * var(--met-tabs-stuck-inset-resolved, 0px));
+  left: calc(-1 * var(--met-tabs-bleed-left, 0px));
+  right: calc(-1 * var(--met-tabs-bleed-right, 0px));
+  background: color-mix(
+    in srgb,
+    var(--met-tabs-sticky-bg, var(--met-color-surface-elevated, #fff)) 86%,
+    transparent
+  );
   box-shadow: var(
     --met-tabs-stuck-shadow,
-    0 1px 0 color-mix(in srgb, var(--met-color-text) 8%, transparent),
-    0 6px 16px -10px color-mix(in srgb, var(--met-color-text) 28%, transparent)
+    0 1px 0 color-mix(in srgb, var(--met-color-text, #1f2328) 9%, transparent),
+    0 10px 24px -18px color-mix(in srgb, var(--met-color-text, #1f2328) 40%, transparent)
   );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--met-duration-instant, 100ms) linear;
 }
-/* `sticky="auto"` on a narrow strip: slid up out of view (behind the
-   site header) while the reader scrolls down, back on scroll-up. Only
-   `transform` changes, so nothing around it moves. */
-:host([data-sticky-hidden]) .met-tabs__wrapper[data-sticky] .met-tabs__bar {
-  transform: translateY(calc(-100% - var(--met-tabs-sticky-top, 0px) - 8px));
-  box-shadow: none;
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .met-tabs__wrapper[data-sticky] .met-tabs__bar::before {
+    background: color-mix(
+      in srgb,
+      var(--met-tabs-sticky-bg, var(--met-color-surface-elevated, #fff)) 74%,
+      transparent
+    );
+    -webkit-backdrop-filter: saturate(1.8) blur(14px);
+    backdrop-filter: saturate(1.8) blur(14px);
+  }
+}
+:host([data-stuck]) .met-tabs__wrapper[data-sticky] .met-tabs__bar::before {
+  opacity: 1;
+}
+/* Docked, the backdrop's own full-width hairline is the strip's edge: the
+   tablist divider (a second, column-wide line just above it) steps back. */
+:host([data-stuck][data-strip-on-top]) .met-tabs__wrapper[data-sticky] .met-tabs__tablist:not([data-variant="glass"]) {
+  border-block-end-color: transparent;
+}
+/* A column pinned BESIDE its panels has no viewport edge to reach: its
+   backdrop is a rounded card around the column instead. */
+:host(:not([data-strip-on-top])) .met-tabs__wrapper[data-sticky] .met-tabs__bar::before {
+  inset: -0.375rem;
+  border-radius: var(--met-radius-lg, 0.75rem);
 }
 @media (prefers-reduced-motion: reduce) {
-  .met-tabs__wrapper[data-sticky] .met-tabs__bar {
+  :host([data-stuck]) .met-tabs__wrapper[data-sticky] .met-tabs__bar,
+  .met-tabs__wrapper[data-sticky] .met-tabs__bar::before {
     transition: none;
   }
 }
+@media (forced-colors: active) {
+  :host([data-stuck]) .met-tabs__wrapper[data-sticky] .met-tabs__bar::before {
+    background: Canvas;
+    border-block-end: 1px solid CanvasText;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
 
-/* ---- badge (a `<met-tab badge="...">`) - a small rounded chip after the
-   label. Tinted from the label's own current color, so it follows every
-   variant/state (white-on-accent included) without per-variant rules. ---- */
 /* ---- overflow="menu": the "More" button sits at the strip's end over a
    solid backdrop (the scroller reserves its width while it shows), and
    its list is a native popover in the top layer. ---- */
@@ -1129,6 +1184,13 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+@media (forced-colors: active) {
+  /* Color and tint vanish in forced colors: mark the current tab's entry
+     with a system-colored inline bar instead. */
+  .met-tabs__more-item[aria-checked="true"] {
+    box-shadow: inset 3px 0 0 Highlight;
+  }
+}
 @media (pointer: coarse) {
   .met-tabs__more,
   .met-tabs__more-item {
@@ -1153,6 +1215,9 @@
   stroke-width: 2;
   flex: none;
 }
+/* ---- badge (a `<met-tab badge="...">`) - a small rounded chip after the
+   label. Tinted from the label's own current color, so it follows every
+   variant/state (white-on-accent included) without per-variant rules. ---- */
 .met-tabs__tab-badge {
   display: inline-block;
   min-inline-size: 1.6em;
@@ -1356,10 +1421,10 @@
   /* With no chevrons, the fade alone says "more tabs this way" - make it
      wide enough to notice on a phone (a partly faded label reads as
      scrollable; an 8px fade did not). */
-  .met-tabs__wrapper .met-tabs__scroller[data-edge-start][data-scroll-start] {
+  .met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__scroller[data-edge-start][data-scroll-start] {
     --met-tabs-mask-start-fade: 2rem;
   }
-  .met-tabs__wrapper .met-tabs__scroller[data-edge-end] {
+  .met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__scroller[data-edge-end] {
     --met-tabs-mask-end-fade: 2rem;
   }
 }
@@ -1740,10 +1805,19 @@
 
 /* Print: a printed (or saved-as-PDF) page has no tabs to click - drop the
    strip and print every panel, each under its own fallback heading
-   (fallback.css shows those headings and the hidden panels again). */
+   (the plugin's tabs.css shows those headings and the hidden panels again). */
 @media print {
   .met-tabs__bar {
     display: none !important;
+  }
+  /* A vertical set's side-by-side flex row would print the panels as
+     zero-width columns - every panel stacks in plain block flow. */
+  .met-tabs__wrapper {
+    display: block !important;
+  }
+  ::slotted(met-tab) {
+    flex: none !important;
+    margin-inline-start: 0 !important;
   }
   ::slotted(met-tab[hidden]:not([data-met-ignored-hidden])) {
     display: block !important;

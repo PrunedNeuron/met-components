@@ -232,7 +232,7 @@ export const tabsContract = defineComponentContract<TabsProps>()({
       inheritable: false,
       security: "none",
       description:
-        'Keeps the tab strip reachable while its panels scroll past. `"auto"` (the default) pins it below the site chrome and, when the strip is narrow (a phone, under 40rem), slides it away while the reader scrolls down and back as soon as they scroll up - a focused tab keeps it in view, and reduced motion keeps it simply pinned. `"always"` pins it at every width; `"none"` never pins. The bare/boolean form `sticky` means `"always"` and `sticky="false"` means `"none"`. Offset it below a fixed site header with `--met-tabs-sticky-top` and set its backdrop with `--met-tabs-sticky-bg`. Only sticks within the `<met-tabs>` element itself, never past it; while pinnable the host publishes `--met-tabs-strip-height` so deep links and in-page jumps land below the strip.',
+        'Keeps the tab strip reachable while its panels scroll past. `"auto"` (the default) pins it below the site header on a frosted, full-width backdrop, except in a short viewport (a phone held sideways, under 30rem tall) where it scrolls away with the page. `"always"` pins it at every size; `"none"` never pins. A nested tab set defaults to `"none"`, so two strips never stack on top of each other. The bare/boolean form `sticky` means `"always"` and `sticky="false"` means `"none"`. Offset it below a fixed site header with `--met-tabs-sticky-top` - when a site lowers that offset (e.g. while its header slides away on scroll), the pinned strip glides into the freed space. Set the backdrop tint with `--met-tabs-sticky-bg`. Only sticks within the `<met-tabs>` element itself, never past it; while pinnable the host publishes `--met-tabs-strip-height` so deep links and in-page jumps land below the strip.',
     },
     scrollOnChange: {
       attribute: "scroll-on-change",
@@ -482,12 +482,26 @@ export const tabsContract = defineComponentContract<TabsProps>()({
     {
       name: "--met-tabs-sticky-bg",
       description:
-        "Background of the tab strip while it is pinned (default: the elevated surface color) so scrolled content never shows through it. At rest the strip stays transparent and blends into the page.",
+        "Tint of the pinned strip's full-width backdrop (default: the elevated surface color, slightly translucent and frosted where the browser supports `backdrop-filter`). At rest the strip stays transparent and blends into the page.",
     },
     {
       name: "--met-tabs-stuck-shadow",
       description:
         "Shadow under the tab strip while it is pinned (default: a hairline plus a soft drop shadow). `none` removes it.",
+    },
+    {
+      name: "--met-tabs-sticky-duration",
+      description:
+        "How long the pinned strip takes to glide to a new `--met-tabs-sticky-top` (default `--met-duration-fast`) - match it to your header's slide so the two move as one.",
+    },
+    {
+      name: "--met-tabs-stuck-inset",
+      description:
+        "Air above and below the tabs while the strip is docked above its panels (default `0.5rem`): the strip pins that far below the site header and its backdrop reaches out by the same amount.",
+    },
+    {
+      name: "--met-tabs-sticky-easing",
+      description: "Easing of that glide (default `--met-easing-standard`).",
     },
     {
       name: "--met-tabs-strip-height",

@@ -1797,7 +1797,10 @@ function sectionSemantics(
     attrs: [],
     children: [],
   };
-  if (role !== "") out.attrs.push(["role", role]);
+  // An authored role or accessible name wins (no duplicate attributes).
+  if (role !== "" && attrs.role === undefined) out.attrs.push(["role", role]);
+  const authoredName =
+    attrs["aria-label"] !== undefined || attrs["aria-labelledby"] !== undefined;
   if (heading !== "") {
     const id = sectionId(heading);
     out.children.push(
@@ -1810,8 +1813,8 @@ function sectionSemantics(
         [txt(heading)],
       ),
     );
-    out.attrs.push(["aria-labelledby", id]);
-  } else if (label !== "") {
+    if (!authoredName) out.attrs.push(["aria-labelledby", id]);
+  } else if (label !== "" && !authoredName) {
     out.attrs.push(["aria-label", label]);
   }
   return out;

@@ -35,19 +35,37 @@ export function TabsMoreMenu({
     const menu = menuRef.current;
     const button = buttonRef.current;
     if (!menu || !button) return;
+    // Positioned in `beforetoggle`, before the first paint of the open
+    // menu (never one frame at the UA's default place).
+    const onBeforeToggle = (event: Event) => {
+      if ((event as ToggleEvent).newState !== "open") return;
+      const anchor = button.getBoundingClientRect();
+      menu.style.insetInlineStart = "auto";
+      menu.style.top = `${anchor.bottom + 6}px`;
+      // Width is only known once rendered: clamp after layout, still
+      // before paint (rAF runs ahead of the next paint).
+      menu.style.left = `${Math.max(8, anchor.right - 240)}px`;
+      requestAnimationFrame(() => {
+        const width = menu.offsetWidth;
+        menu.style.left = `${Math.min(
+          Math.max(8, anchor.right - width),
+          window.innerWidth - width - 8,
+        )}px`;
+      });
+    };
+    // A fixed-position menu would drift away from its button when the page
+    // scrolls or resizes under it: close it instead (as native menus do).
+    const close = () => menu.hidePopover?.();
     const onToggle = (event: Event) => {
       const open = (event as ToggleEvent).newState === "open";
       button.setAttribute("aria-expanded", String(open));
-      if (!open) return;
-      const anchor = button.getBoundingClientRect();
-      const width = menu.offsetWidth;
-      const left = Math.min(
-        Math.max(8, anchor.right - width),
-        window.innerWidth - width - 8,
-      );
-      menu.style.insetInlineStart = "auto";
-      menu.style.left = `${left}px`;
-      menu.style.top = `${anchor.bottom + 6}px`;
+      if (!open) {
+        window.removeEventListener("scroll", close);
+        window.removeEventListener("resize", close);
+        return;
+      }
+      window.addEventListener("scroll", close, { passive: true, once: true });
+      window.addEventListener("resize", close, { passive: true, once: true });
       // Focus the current tab's entry (or the first one).
       const items = Array.from(
         menu.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"),
@@ -55,10 +73,16 @@ export function TabsMoreMenu({
       (
         items.find((item) => item.getAttribute("aria-checked") === "true") ??
         items[0]
-      )?.focus();
+      )?.focus({ preventScroll: true });
     };
+    menu.addEventListener("beforetoggle", onBeforeToggle);
     menu.addEventListener("toggle", onToggle);
-    return () => menu.removeEventListener("toggle", onToggle);
+    return () => {
+      menu.removeEventListener("beforetoggle", onBeforeToggle);
+      menu.removeEventListener("toggle", onToggle);
+      window.removeEventListener("scroll", close);
+      window.removeEventListener("resize", close);
+    };
   }, []);
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -114,8 +138,10 @@ export function TabsMoreMenu({
               disabled={tab.disabled}
               className="met-tabs__more-item"
               onClick={() => {
-                menuRef.current?.hidePopover?.();
+                // Select first, then close: closing returns focus to the
+                // More button, and activation then moves it to the tab.
                 onSelect(tab.id);
+                menuRef.current?.hidePopover?.();
               }}
             >
               {Icon && (

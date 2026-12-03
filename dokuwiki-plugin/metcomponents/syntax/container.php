@@ -358,7 +358,7 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
             }
             if (!empty($data['preview']) && is_array($data['preview'])) {
                 // `<met-tabs>`'s pre-upgrade strip - see
-                // annotateTabsPreviews() and fallback.css.
+                // annotateTabsPreviews() and tabs.css.
                 $renderer->doc .= '<' . $tag . $safeAttrs . ' data-met-preview>'
                     . metcomponents_component_manifest::tabsPreviewHtml(
                         $data['preview'],

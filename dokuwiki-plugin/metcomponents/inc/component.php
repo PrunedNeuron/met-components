@@ -1559,6 +1559,14 @@ final class metcomponents_component_manifest
                 $strong .= $call[1][0];
                 continue;
             }
+            // A linked institution (`**[[:inst:dwd|DWD]]**`) is the
+            // institution's name, not a person.
+            if ($inStrong && $call[0] === 'internallink') {
+                $linkLabel = $call[1][1] ?? null;
+                $linkId = $call[1][0] ?? null;
+                $strong .= is_string($linkLabel) && $linkLabel !== '' ? $linkLabel : (is_string($linkId) ? noNS($linkId) : '');
+                continue;
+            }
             if ($inStrong && $call[0] === 'strong_close') {
                 $inStrong = false;
                 $institution = trim(preg_replace('/\s+/u', ' ', $strong) ?? '', " \t\n\r\0\x0B,;:");
@@ -1614,7 +1622,7 @@ final class metcomponents_component_manifest
                 return;
             }
             $props = [];
-            foreach (['name', 'program', 'funder', 'institution', 'phase', 'start-date', 'end-date', 'keywords', 'image', 'same-as', 'identifier', 'structured-data'] as $key) {
+            foreach (['name', 'program', 'funder', 'institution', 'start-date', 'end-date', 'keywords', 'image', 'same-as', 'identifier', 'structured-data'] as $key) {
                 $value = $plain($key);
                 if ($value !== '' || ($key === 'structured-data' && array_key_exists($key, $attrs))) {
                     $props[$key] = $value;
@@ -2022,18 +2030,27 @@ final class metcomponents_component_manifest
 
         $project = self::structuredProject($recorded, $pageUrl, $title, $description, $absolute, $context, $images);
         $tabParts = [];
+        $seenParts = [];
         foreach (is_array($recorded['tabs'] ?? null) ? $recorded['tabs'] : [] as $tab) {
             if (!is_array($tab) || !is_string($tab['id'] ?? null) || !is_string($tab['label'] ?? null)) {
                 continue;
             }
+            $partUrl = $pageUrl . '#' . rawurlencode($tab['id']);
+            // Two tabs with one id would merge into a single node.
+            if (isset($seenParts[$partUrl])) {
+                continue;
+            }
+            $seenParts[$partUrl] = true;
             // A named, deep-linkable part of the page - what search engines
-            // use for "jump to" links into a long page.
+            // use for "jump to" links into a long page. `[id="..."]`, not
+            // `#...`: production tab ids are years, and an id selector may
+            // not start with a digit.
             $tabParts[] = [
                 '@type' => 'WebPageElement',
-                '@id' => $pageUrl . '#' . rawurlencode($tab['id']),
+                '@id' => $partUrl,
                 'name' => $tab['label'],
-                'url' => $pageUrl . '#' . rawurlencode($tab['id']),
-                'cssSelector' => '#' . $tab['id'],
+                'url' => $partUrl,
+                'cssSelector' => '[id="' . addcslashes($tab['id'], '"\\') . '"]',
             ];
         }
         $breadcrumb = [];
@@ -2122,7 +2139,9 @@ final class metcomponents_component_manifest
         if ($name === '') {
             return null;
         }
-        $node = ['@type' => 'ResearchProject', '@id' => $pageUrl . '#project', 'name' => $name, 'url' => $pageUrl, 'mainEntityOfPage' => ['@id' => $pageUrl]];
+        // A path-like fragment no authored element id (a tab, a heading) can
+        // take, so the project node never merges with a page part.
+        $node = ['@type' => 'ResearchProject', '@id' => $pageUrl . '#/schema/project', 'name' => $name, 'url' => $pageUrl, 'mainEntityOfPage' => ['@id' => $pageUrl]];
         if ($description !== '') {
             $node['description'] = $description;
         }
@@ -2190,9 +2209,6 @@ final class metcomponents_component_manifest
             if ($keywords !== []) {
                 $node['keywords'] = implode(', ', array_slice($keywords, 0, 20));
             }
-        }
-        if (($props['phase'] ?? '') !== '') {
-            $node['additionalProperty'] = ['@type' => 'PropertyValue', 'name' => 'phase', 'value' => $props['phase']];
         }
         $image = ($props['image'] ?? '') !== '' && self::isSafeUrl($props['image'], true) ? $absolute($props['image']) : null;
         if (is_string($image) && $image !== '') {

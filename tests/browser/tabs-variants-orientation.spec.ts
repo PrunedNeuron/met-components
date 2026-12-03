@@ -381,10 +381,21 @@ test.describe("met-tabs (modern variants and strip options)", () => {
     await tabs.evaluate((el) =>
       window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY + 600),
     );
-    const top = await tabs
-      .locator('[part="scroller"]')
-      .evaluate((el) => el.getBoundingClientRect().top);
-    expect(Math.abs(top)).toBeLessThan(2);
+    // Pinned at the viewport top plus the docked strip's air
+    // (`--met-tabs-stuck-inset`, a registered length, so it reads in px).
+    const { top, inset } = await tabs.evaluate((el) => ({
+      top:
+        el.shadowRoot
+          ?.querySelector('[part="scroller"]')
+          ?.getBoundingClientRect().top ?? -1,
+      inset: Number.parseFloat(
+        getComputedStyle(el).getPropertyValue(
+          "--met-tabs-stuck-inset-resolved",
+        ),
+      ),
+    }));
+    expect(inset).toBeGreaterThan(0);
+    expect(Math.abs(top - inset)).toBeLessThan(2);
   });
 
   test("the default slide transition is directional", async ({ page }) => {
@@ -429,14 +440,19 @@ test.describe("met-tabs (sticky strip with scroll controls)", () => {
         box.top + box.height / 2,
       );
       return {
+        inset: Number.parseFloat(
+          getComputedStyle(el).getPropertyValue(
+            "--met-tabs-stuck-inset-resolved",
+          ),
+        ),
         scrollerTop: scroller?.top ?? -1,
         scrollerBottom: scroller?.bottom ?? -1,
         controlCenter: box.top + box.height / 2,
         onTop: hit === control || control.contains(hit),
       };
     });
-    // The strip is pinned at the viewport top...
-    expect(Math.abs(geometry.scrollerTop)).toBeLessThan(2);
+    // The strip is pinned at the viewport top (plus its docked air)...
+    expect(Math.abs(geometry.scrollerTop - geometry.inset)).toBeLessThan(2);
     // ...the control moved with it (centered on the strip)...
     expect(geometry.controlCenter).toBeGreaterThan(geometry.scrollerTop);
     expect(geometry.controlCenter).toBeLessThan(geometry.scrollerBottom);

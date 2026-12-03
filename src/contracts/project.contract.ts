@@ -86,6 +86,17 @@ export const projectContract = defineComponentContract<ProjectProps>()({
       description:
         '`"article"` (default) is the polished scholarly-project composition matching the supplied prototype: a project-scoped hero gutter around a project\'s own non-tabs content, a direct `<met-tabs>` child integrated edge-to-edge and bounded above/below by exactly one divider line each, its panels getting prototype-equivalent pane padding, and their own content centered to a 930px reading column - all driven by this component\'s own available width via a container query, not the viewport. `"box"` preserves the plain generic-card behavior (no structural gutters/tabs integration at all) for a project that\'s literally meant to be a box around arbitrary content. Three more article-style layouts keep the full tabs integration: `"centered"` centers the hero (title and metadata) with balanced line breaks - for overview or landing pages; `"hero"` sets the hero on a flat, softly accent-tinted band, with the tab strip and panels on the plain card surface below it; `"split"` moves a leading heading into a sticky title column beside the content once the project is roughly 44rem wide or more (stacking normally below that). `"stack"` is a box-style layout that spaces its children with one consistent vertical gap (`--met-project-stack-gap`) - for summary cards and simple pages. Independent of `variant` - any variant may use any layout.',
     },
+    mobile: {
+      attribute: "mobile",
+      kind: "enum",
+      values: ["flush", "card"],
+      default: "flush",
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        'How the project looks on a phone-width screen (viewport under 40rem). `"flush"` (default): the card sheds its surface, border, shadow, radius and padding and the content uses the full width of the page column - a framed card inside a phone screen only wastes width and reads as nested boxes. `"card"` keeps the desktop appearance at every width. Wider screens are never affected.',
+    },
     variant: {
       attribute: "variant",
       kind: "enum",
@@ -249,12 +260,6 @@ export const projectContract = defineComponentContract<ProjectProps>()({
       attribute: "institution",
       ...plainTextProp(
         'The institution carrying out the project (`"Deutscher Wetterdienst (DWD)"`), for structured data (a `member` organization). Defaults to the first **bold** text in the `<met-project-header>` meta lines ("Project by \\\\ **DWD**"). Not displayed.',
-      ),
-    },
-    phase: {
-      attribute: "phase",
-      ...plainTextProp(
-        'The funding phase (`"1"`, `"2"`), for structured data. Not displayed.',
       ),
     },
     startDate: {

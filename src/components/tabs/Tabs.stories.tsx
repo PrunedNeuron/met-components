@@ -67,7 +67,7 @@ export const Glass: Story = exampleStory("tabs", "glass");
 export const BadgesAndHints: Story = exampleStory("tabs", "badges");
 export const StickyNavigation: Story = exampleStory("tabs", "sticky");
 export const StickyOnPhone: Story = exampleStory("tabs", "sticky", {
-  name: "Sticky at phone width (slides away on scroll-down)",
+  name: "Sticky at phone width",
   decorators: [atWidth(390)],
 });
 export const NotSticky: Story = exampleStory("tabs", "sticky-none");

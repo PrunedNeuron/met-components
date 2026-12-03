@@ -5,6 +5,7 @@ import {
   defineMetLightElement,
   type LightElementBehavior,
 } from "../../custom-elements/defineMetLightElement";
+import { readFragmentId } from "../../shared/fragment";
 import { addUrlBreaks } from "../../shared/urlBreaks";
 import type { ProjectSectionProps } from "./ProjectSection";
 
@@ -105,7 +106,7 @@ function sectionBehavior(host: HTMLElement): LightElementBehavior {
   // A find-in-page match or a deep link into collapsed content opens it.
   const onBeforeMatch = () => expand();
   const onHashChange = () => {
-    const id = decodeURIComponent(window.location.hash.slice(1));
+    const id = readFragmentId();
     const target = id ? document.getElementById(id) : null;
     if (target && target !== section && section.contains(target)) expand();
   };

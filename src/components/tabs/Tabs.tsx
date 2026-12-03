@@ -81,7 +81,7 @@ export type TabsProps = {
   align?: "start" | "center" | "end";
   /** Tab label size - `"md"` inherits the surrounding text size. */
   size?: "sm" | "md" | "lg";
-  /** Pins the tab strip below the site chrome while its panels scroll: `auto` (default) also slides a narrow strip away on scroll-down and back on scroll-up; `always` keeps it pinned; `none` never pins. Legacy boolean spellings are accepted. */
+  /** Pins the tab strip below the site chrome while its panels scroll: `auto` (default) pins it except in a short viewport (a phone held sideways); `always` pins at every size; `none` never pins. Legacy boolean spellings are accepted. */
   sticky?: TabsStickyMode | boolean;
   /** After a user switches tabs while the strip is pinned, scroll the new panel's start into view just below the strip (`auto`, the default) or leave the page where it is (`never`). */
   scrollOnChange?: "auto" | "never";
@@ -211,23 +211,14 @@ function validateTabs(tabs: readonly TabDescriptor[]): ValidationResult {
   };
 }
 
-/** Whether ARIA element reflection (`ariaLabelledByElements`) is supported. */
-function supportsLabelReflection(): boolean {
-  return (
-    typeof Element !== "undefined" &&
-    "ariaLabelledByElements" in Element.prototype
-  );
-}
-
 /** Marks an `aria-label` this component added (vs an authored one). */
 export const PANEL_LABEL_ATTR = "data-met-tab-aria-label";
 
 function applyEnhancedTabState(tabEl: HTMLElement, isActive: boolean): void {
   tabEl.setAttribute("role", "tabpanel");
-  // Named by its tab button through element reflection
-  // (`ariaLabelledByElements`, set in the effect below) - an
-  // `aria-labelledby` ID could never resolve from this light-DOM panel to
-  // a button inside the shadow root.
+  // Named after its tab by a managed `aria-label` (set in the effect
+  // below) - no ID reference or element reflection can reach from this
+  // light-DOM panel to a button inside the shadow root.
   if (isActive) {
     tabEl.removeAttribute("hidden");
     tabEl.removeAttribute("inert");
@@ -308,10 +299,21 @@ function getEdgeInsets(
   scroller: HTMLElement,
   orientation: "horizontal" | "vertical",
   edgeControlsEnabled: boolean,
+  menuMode = false,
 ): { leading: number; trailing: number } {
-  if (!edgeControlsEnabled) return { leading: 0, trailing: 0 };
+  if (!edgeControlsEnabled && !menuMode) return { leading: 0, trailing: 0 };
   const { isOverflowing } = measureTabsOverflow(scroller, orientation);
   if (!isOverflowing) return { leading: 0, trailing: 0 };
+  if (menuMode) {
+    // `overflow="menu"`: the "More" button covers the strip's end, and the
+    // scroller fades out before it (Tabs.css: `--met-tabs-more-size` 5.5rem
+    // + a 1.5rem fade) - a tab picked from the menu must clear both.
+    const rootFont = Number.parseFloat(
+      getComputedStyle(document.documentElement).fontSize,
+    );
+    const rem = Number.isFinite(rootFont) && rootFont > 0 ? rootFont : 16;
+    return { leading: 0, trailing: 7 * rem };
+  }
   // Symmetric, NOT keyed to the CURRENT `canScrollStart`/`canScrollEnd`
   // (tried while fixing this - a real, confirmed bug in its own right):
   // this is only ever consulted from the scroll-active effect's very
@@ -495,7 +497,14 @@ export function Tabs({
   const hostEl = (container as ShadowRoot | undefined)?.host as
     | HTMLElement
     | undefined;
-  const stickyMode = resolveStickyMode(stickyProp);
+  // A tab set nested inside another one's panel never pins unless it says
+  // so explicitly: two strips would dock at the same offset and the inner
+  // one would cover the outer.
+  const stickyMode =
+    !hostEl?.hasAttribute("sticky") &&
+    hostEl?.parentElement?.closest("met-tabs")
+      ? "none"
+      : resolveStickyMode(stickyProp);
   // `overflow="menu"` scrolls like `scroll`, but a horizontal strip offers
   // a "More" menu instead of chevrons (a vertical column keeps them).
   const menuMode = overflow === "menu" && orientation === "horizontal";
@@ -759,7 +768,7 @@ export function Tabs({
   //
   // Also `data-met-initial`: the panel showing when the enhanced component
   // first paints is already on screen (the server-rendered pre-upgrade
-  // strip showed it - fallback.css), so it must not play the panel
+  // strip showed it - the plugin's tabs.css), so it must not play the panel
   // `transition` as if it had just appeared (Tabs.css skips it for this
   // attribute). Whatever is active until that first paint - including a
   // deep link resolved by useTabsUrlSync before it - gets the mark, a
@@ -945,9 +954,7 @@ export function Tabs({
   // properties (`ariaControlsElements`/`ariaLabelledByElements`) exist
   // specifically to solve this; feature-detected, since an unsupported
   // browser should still get fully-working core Tabs (TABS.md §15's
-  // "unsupported optional web API -> normal core Tabs still work"). The
-  // plain attributes (set in JSX below) stay too - harmless, and correct
-  // for any tooling/browser that inspects a single flattened tree.
+  // "unsupported optional web API -> normal core Tabs still work").
   useLayoutEffect(() => {
     if (!state.enhanced) return;
     for (const tab of tabs) {
@@ -958,16 +965,15 @@ export function Tabs({
           button as unknown as { ariaControlsElements: Element[] }
         ).ariaControlsElements = [tab.element];
       }
+      // The reverse direction cannot use reflection: a reference from the
+      // light-DOM panel INTO the shadow root is invalid and ignored, which
+      // left every panel unnamed. Name it after its tab directly (an
+      // authored `aria-label` wins).
       const panel: HTMLElement = tab.element;
-      if (supportsLabelReflection()) {
-        (
-          panel as unknown as { ariaLabelledByElements: Element[] }
-        ).ariaLabelledByElements = [button];
-      } else if (
+      if (
         !panel.hasAttribute("aria-label") ||
         panel.hasAttribute(PANEL_LABEL_ATTR)
       ) {
-        // No element reflection: name the panel after its tab directly.
         panel.setAttribute("aria-label", tab.label.trim());
         panel.setAttribute(PANEL_LABEL_ATTR, "");
       }
@@ -979,7 +985,7 @@ export function Tabs({
   // own header comment).
   //
   // `data-met-preview` (the server-rendered pre-upgrade strip, see
-  // fallback.css) is dropped as soon as this instance has decided: once
+  // the plugin's tabs.css) is dropped as soon as this instance has decided: once
   // enhanced, or straight away when the tab set is rejected - the stacked
   // fallback then shows at once rather than when the CSS timeout expires.
   // A reader tabbing through the strip's panel links when it is replaced
@@ -1049,7 +1055,12 @@ export function Tabs({
               ? measureTabsOverflow(scroller, orientation).isOverflowing
               : false)));
       const insets = scroller
-        ? getEdgeInsets(scroller, orientation, freshEdgeControlsEnabled)
+        ? getEdgeInsets(
+            scroller,
+            orientation,
+            freshEdgeControlsEnabled,
+            menuMode,
+          )
         : { leading: 0, trailing: 0 };
       if (isButtonVisible(button, scroller, orientation, insets)) return;
       if (scroller && orientation === "horizontal") {
@@ -1088,6 +1099,7 @@ export function Tabs({
         scroller,
         orientation,
         chevronsAllowed && scrollControls !== "never",
+        menuMode,
       );
       if (!isButtonVisible(button, scroller, orientation, insets)) {
         scrollButtonIntoScroller(button, scroller, orientation, insets, true);
@@ -1099,6 +1111,7 @@ export function Tabs({
     state.activeId,
     orientation,
     chevronsAllowed,
+    menuMode,
     scrollControls,
   ]);
 

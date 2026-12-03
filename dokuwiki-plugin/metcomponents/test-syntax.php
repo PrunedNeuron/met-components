@@ -2846,11 +2846,39 @@ $expectations = [
             && ($project['identifier'] ?? null) === 'GEPRIS 1'
             && ($project['mainEntityOfPage']['@id'] ?? null) === 'https://w/p'
             && ($data['isPartOf']['@id'] ?? null) === 'https://w/#website'
-            && ($data['about']['@id'] ?? null) === 'https://w/p#project'
+            && ($data['about']['@id'] ?? null) === 'https://w/p#/schema/project'
             && ($data['hasPart'][1]['url'] ?? null) === 'https://w/p#2023'
             && ($data['hasPart'][1]['name'] ?? null) === 'Status 2023'
+            && ($data['hasPart'][1]['cssSelector'] ?? null) === '[id="2023"]'
+            && !isset($project['additionalProperty'])
             && ($data['breadcrumb']['itemListElement'][2]['position'] ?? null) === 3
             && ($data['dateModified'] ?? null) === gmdate('c', 1700000000);
+    })(),
+    'a linked institution names the host organization, not a person; tab ids never collide with the project node' => (static function (): bool {
+        $renderer = new Doku_Renderer_metadata();
+        $renderer->meta = [];
+        $renderer->persistent = [];
+        $wikitext = "<met project>\n<met project-header>\n===== T =====\n\nProject by\\\\\n**[[:inst:dwd|DWD]]**\n\nDWD: [[:researchers#a|Ann A (PI)]]\n</met>\n"
+            . "<met tabs active=\"project\">\n<met tab id=\"project\" label=\"Project\">\nx\n</met>\n<met tab id=\"project\" label=\"Again\">\ny\n</met>\n</met>\n</met>";
+        foreach (p_get_instructions($wikitext) as $instruction) {
+            call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
+        }
+        $data = metcomponents_component_manifest::structuredData(
+            $renderer->meta['plugin_metcomponents'] ?? [], 'https://w/p', 't', 'd', static fn($s) => $s, 'en', ['name' => 'W', 'url' => 'https://w/'],
+            ['resolvePage' => static fn(string $id) => 'https://w/' . ltrim($id, ':')],
+        );
+        $members = $data['mainEntity']['member'] ?? [];
+        return count($members) === 2
+            && ($members[0]['member']['@type'] ?? null) === 'Organization'
+            && ($members[0]['member']['name'] ?? null) === 'DWD'
+            && ($members[1]['member']['name'] ?? null) === 'Ann A'
+            && count($data['hasPart'] ?? []) === 1
+            && ($data['hasPart'][0]['@id'] ?? null) !== ($data['mainEntity']['@id'] ?? null);
+    })(),
+    'an authored role or aria-label on a section is never duplicated' => (static function (): bool {
+        $html = renderWiki("<met project-section heading=\"Notes\" role=\"note\" aria-label=\"Side notes\">\nx\n</met>");
+        return substr_count($html, ' role=') === 1 && str_contains($html, 'role="note"')
+            && !str_contains($html, 'aria-labelledby') && substr_count($html, 'aria-label=') === 1;
     })(),
     'structured-data="false" leaves the project out' => (static function (): bool {
         $renderer = new Doku_Renderer_metadata();

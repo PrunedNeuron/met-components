@@ -105,16 +105,22 @@ text size) or `lg`.
 ### Sticky navigation
 
 Tabs stay reachable by default. `sticky="auto"` pins the strip below the
-site header while a panel scrolls past; on a phone-width strip it slides
-out of the way while the reader scrolls down and comes back as soon as
-they scroll up (a focused tab keeps it in place, and reduced motion keeps
-it simply pinned). `sticky="always"` never slides away, `sticky="none"`
-never pins; the bare `sticky` attribute means `always`, as before.
+site header while a panel scrolls past, except in a short viewport (a
+phone held sideways) where it scrolls away with the page.
+`sticky="always"` pins at every size, `sticky="none"` never pins; the
+bare `sticky` attribute means `always`, as before. A tab set nested in
+another one's panel defaults to `none`, so two strips never stack.
 
-The strip is transparent at rest and gains its backdrop
-(`--met-tabs-sticky-bg`) and a soft shadow (`--met-tabs-stuck-shadow`)
-only while pinned. Set `--met-tabs-sticky-top` to the height of a fixed
-site header (SPP 2115's navbar does this). While it can pin, the strip
+The strip is transparent at rest. Docked, it sits on a frosted,
+translucent backdrop that spans the full viewport width, like the site
+header above it, with a hairline and soft shadow underneath
+(`--met-tabs-sticky-bg`, `--met-tabs-stuck-shadow`); the tabs keep a
+little air above and below (`--met-tabs-stuck-inset`). Set
+`--met-tabs-sticky-top` to the height of a fixed site header (SPP 2115's
+navbar does this). When a site slides its header away on scroll-down
+and lowers that offset - SPP 2115 does on narrower screens - the docked
+strip glides up into the freed space and back down with the header
+(`--met-tabs-sticky-duration`, `--met-tabs-sticky-easing`). While it can pin, the strip
 publishes its height as `--met-tabs-strip-height`, so links to a tab or
 to anything inside one land just below it. Switching tabs while pinned
 brings the new panel's start into view; `scroll-on-change="never"` turns
