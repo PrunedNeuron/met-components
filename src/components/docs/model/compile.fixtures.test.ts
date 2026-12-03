@@ -89,7 +89,9 @@ describe("homepage server-rendered compiler semantics", () => {
       if (!parsed.ok) return;
       const html = printHtml(compile(parsed.doc).nodes);
       expect(html).toContain(outer as string);
-      expect(html).toContain('<h2 class="sectionedit1" id="methods1">Methods</h2>');
+      expect(html).toContain(
+        '<h2 class="sectionedit1" id="methods1">Methods</h2>',
+      );
     },
   );
 });

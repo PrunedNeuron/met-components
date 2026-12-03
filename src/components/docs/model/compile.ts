@@ -1825,22 +1825,22 @@ function homepageAttrs(
   attrs: Record<string, string>,
 ): [string, string][] {
   const defaults: [string, string][] = [];
+  const enumValue = (
+    value: string | undefined,
+    options: readonly string[],
+    fallback: string,
+  ): string =>
+    value !== undefined && options.includes(value) ? value : fallback;
   if (name === "hero") {
-    const align = ["start", "center"].includes(attrs.align ?? "")
-      ? attrs.align!
-      : "center";
-    const width = ["reading", "wide", "full"].includes(attrs.width ?? "")
-      ? attrs.width!
-      : "wide";
+    const align = enumValue(attrs.align, ["start", "center"], "center");
+    const width = enumValue(attrs.width, ["reading", "wide", "full"], "wide");
     defaults.push(
       ["class", "met-hero"],
       ["data-align", align],
       ["data-width", width],
     );
   } else if (name === "logo-grid") {
-    const columns = ["2", "3", "4", "5"].includes(attrs.columns ?? "")
-      ? attrs.columns!
-      : "3";
+    const columns = enumValue(attrs.columns, ["2", "3", "4", "5"], "3");
     defaults.push(
       ["class", "met-logo-grid"],
       ["data-columns", columns],
@@ -1855,15 +1855,17 @@ function homepageAttrs(
         (attrs.label ?? "Partner and funder logos").trim(),
       ]);
   } else {
-    const width = ["reading", "wide", "full"].includes(attrs.width ?? "")
-      ? attrs.width!
-      : "reading";
-    const spacing = ["none", "sm", "md", "lg"].includes(attrs.spacing ?? "")
-      ? attrs.spacing!
-      : "md";
-    const surface = ["none", "subtle", "rule"].includes(attrs.surface ?? "")
-      ? attrs.surface!
-      : "none";
+    const width = enumValue(
+      attrs.width,
+      ["reading", "wide", "full"],
+      "reading",
+    );
+    const spacing = enumValue(attrs.spacing, ["none", "sm", "md", "lg"], "md");
+    const surface = enumValue(
+      attrs.surface,
+      ["none", "subtle", "rule"],
+      "none",
+    );
     defaults.push(
       ["class", "met-section"],
       ["data-width", width],
@@ -1872,9 +1874,7 @@ function homepageAttrs(
     );
   }
   const reserved = new Set(
-    defaults
-      .filter(([key]) => key.startsWith("data-"))
-      .map(([key]) => key),
+    defaults.filter(([key]) => key.startsWith("data-")).map(([key]) => key),
   );
   const globals = new Set([
     "id",
@@ -1902,7 +1902,9 @@ function homepageAttrs(
       authored.push([key, value]);
   }
   const authoredClass = (attrs.class ?? "").trim();
-  if (authoredClass !== "") defaults[0]![1] += ` ${authoredClass}`;
+  const generatedClass = defaults.find(([key]) => key === "class");
+  if (authoredClass !== "" && generatedClass)
+    generatedClass[1] += ` ${authoredClass}`;
   // Authored accessibility overrides take precedence over generated defaults.
   const authoredNames = new Set(authored.map(([key]) => key));
   const merged = defaults.filter(([key]) => !authoredNames.has(key));
