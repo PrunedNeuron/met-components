@@ -1535,6 +1535,8 @@ final class metcomponents_component_manifest
     {
         $result = ['people' => []];
         $seen = [];
+        $inStrong = false;
+        $strong = '';
         foreach ($calls as $call) {
             if (!is_array($call) || !is_string($call[0] ?? null) || !is_array($call[1] ?? null)) {
                 continue;
@@ -1543,6 +1545,25 @@ final class metcomponents_component_manifest
                 $title = trim(preg_replace('/\s+/u', ' ', $call[1][0]) ?? '');
                 if ($title !== '') {
                     $result['title'] = mb_substr($title, 0, 300);
+                }
+                continue;
+            }
+            // The first bold run in the meta lines names the institution
+            // ("Project by \\ **Deutscher Wetterdienst**").
+            if ($call[0] === 'strong_open' && !isset($result['institution'])) {
+                $strong = '';
+                $inStrong = true;
+                continue;
+            }
+            if ($inStrong && $call[0] === 'cdata' && is_string($call[1][0] ?? null)) {
+                $strong .= $call[1][0];
+                continue;
+            }
+            if ($inStrong && $call[0] === 'strong_close') {
+                $inStrong = false;
+                $institution = trim(preg_replace('/\s+/u', ' ', $strong) ?? '', " \t\n\r\0\x0B,;:");
+                if ($institution !== '') {
+                    $result['institution'] = mb_substr($institution, 0, 200);
                 }
                 continue;
             }
@@ -1593,7 +1614,7 @@ final class metcomponents_component_manifest
                 return;
             }
             $props = [];
-            foreach (['name', 'program', 'funder', 'phase', 'start-date', 'end-date', 'keywords', 'image', 'structured-data'] as $key) {
+            foreach (['name', 'program', 'funder', 'institution', 'phase', 'start-date', 'end-date', 'keywords', 'image', 'same-as', 'identifier', 'structured-data'] as $key) {
                 $value = $plain($key);
                 if ($value !== '' || ($key === 'structured-data' && array_key_exists($key, $attrs))) {
                     $props[$key] = $value;
@@ -2028,7 +2049,10 @@ final class metcomponents_component_manifest
         if ($site !== null) {
             // The site the page belongs to - how search engines group a
             // wiki's pages under one entity.
-            $page['isPartOf'] = ['@type' => 'WebSite', 'name' => $site['name'], 'url' => $site['url']];
+            $page['isPartOf'] = ['@type' => 'WebSite', '@id' => rtrim($site['url'], '/') . '/#website', 'name' => $site['name'], 'url' => $site['url']];
+            if ($language !== '') {
+                $page['isPartOf']['inLanguage'] = $language;
+            }
         }
         if ($language !== '') {
             $page['inLanguage'] = $language;
@@ -2059,6 +2083,17 @@ final class metcomponents_component_manifest
             }
         }
         if ($project !== null) {
+            // The works the project page cites are the project's own
+            // citations too - referenced by their DOI @id, never repeated.
+            $cited = [];
+            foreach ($citations as $work) {
+                if (isset($work['@id'])) {
+                    $cited[] = ['@id' => $work['@id']];
+                }
+            }
+            if ($cited !== []) {
+                $project['citation'] = $cited;
+            }
             $page['mainEntity'] = $project;
             $page['about'] = ['@id' => $project['@id']];
         }
@@ -2087,7 +2122,7 @@ final class metcomponents_component_manifest
         if ($name === '') {
             return null;
         }
-        $node = ['@type' => 'ResearchProject', '@id' => $pageUrl . '#project', 'name' => $name, 'url' => $pageUrl];
+        $node = ['@type' => 'ResearchProject', '@id' => $pageUrl . '#project', 'name' => $name, 'url' => $pageUrl, 'mainEntityOfPage' => ['@id' => $pageUrl]];
         if ($description !== '') {
             $node['description'] = $description;
         }
@@ -2111,8 +2146,33 @@ final class metcomponents_component_manifest
                 ? ['@type' => 'OrganizationRole', 'roleName' => $person['role'], 'member' => $entity]
                 : $entity;
         }
+        $institution = trim((string) ($props['institution'] ?? ($header['institution'] ?? '')));
+        if ($institution !== '') {
+            // The institution that carries out the project - schema.org's
+            // OrganizationRole qualifies the membership, as for people.
+            array_unshift($members, [
+                '@type' => 'OrganizationRole',
+                'roleName' => 'Host institution',
+                'member' => ['@type' => 'Organization', 'name' => $institution],
+            ]);
+        }
         if ($members !== []) {
             $node['member'] = $members;
+        }
+        // The project's own records elsewhere (e.g. the funder's project
+        // database): absolute http(s) links only.
+        $sameAs = [];
+        foreach (explode(',', (string) ($props['same-as'] ?? '')) as $url) {
+            $url = trim($url);
+            if (preg_match('#^https?://#i', $url) === 1 && self::isSafeUrl($url, false) && count($sameAs) < 10) {
+                $sameAs[] = $url;
+            }
+        }
+        if ($sameAs !== []) {
+            $node['sameAs'] = count($sameAs) === 1 ? $sameAs[0] : $sameAs;
+        }
+        if (($props['identifier'] ?? '') !== '') {
+            $node['identifier'] = $props['identifier'];
         }
         if (($props['funder'] ?? '') !== '') {
             $node['funder'] = ['@type' => 'Organization', 'name' => $props['funder']];

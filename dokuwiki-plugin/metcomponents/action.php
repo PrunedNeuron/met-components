@@ -140,7 +140,7 @@ class action_plugin_metcomponents extends ActionPlugin
             },
         ]);
         if (!empty($recorded['tags'])) {
-            $this->injectSocialMeta($event, $pageUrl, $title, $description, $data['primaryImageOfPage'] ?? null);
+            $this->injectSocialMeta($event, $pageUrl, $title, $description, $data['primaryImageOfPage'] ?? null, $data['dateModified'] ?? '', $data['datePublished'] ?? '');
         }
         if ($data === null) {
             return;
@@ -198,7 +198,7 @@ class action_plugin_metcomponents extends ActionPlugin
      *
      * @param array<string, mixed>|null $image the page's primary ImageObject
      */
-    private function injectSocialMeta(Event $event, string $pageUrl, string $title, string $description, ?array $image): void
+    private function injectSocialMeta(Event $event, string $pageUrl, string $title, string $description, ?array $image, string $modified = '', string $published = ''): void
     {
         global $conf;
         $present = [];
@@ -219,7 +219,12 @@ class action_plugin_metcomponents extends ActionPlugin
         global $ID;
         // The wiki's start page is the site itself; every other page an article.
         $start = is_string($conf['start'] ?? null) ? $conf['start'] : 'start';
-        $add('property', 'og:type', is_string($ID ?? null) && noNS($ID) === $start && getNS($ID) === false ? 'website' : 'article');
+        $isArticle = !(is_string($ID ?? null) && noNS($ID) === $start && getNS($ID) === false);
+        $add('property', 'og:type', $isArticle ? 'article' : 'website');
+        if ($isArticle) {
+            $add('property', 'article:published_time', $published);
+            $add('property', 'article:modified_time', $modified);
+        }
         $add('property', 'og:url', $pageUrl);
         $add('property', 'og:title', $title);
         $add('property', 'og:description', $description);
@@ -230,6 +235,9 @@ class action_plugin_metcomponents extends ActionPlugin
         $imageUrl = is_array($image) ? (string) ($image['contentUrl'] ?? '') : '';
         if ($imageUrl !== '') {
             $add('property', 'og:image', $imageUrl);
+            $types = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp', 'avif' => 'image/avif', 'gif' => 'image/gif', 'svg' => 'image/svg+xml'];
+            $extension = strtolower(pathinfo((string) parse_url($imageUrl, PHP_URL_PATH), PATHINFO_EXTENSION));
+            $add('property', 'og:image:type', $types[$extension] ?? '');
             if (isset($image['width'], $image['height'])) {
                 $add('property', 'og:image:width', (string) $image['width']);
                 $add('property', 'og:image:height', (string) $image['height']);

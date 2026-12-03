@@ -2808,7 +2808,7 @@ $expectations = [
         $renderer = new Doku_Renderer_metadata();
         $renderer->meta = [];
         $renderer->persistent = [];
-        $wikitext = "<met project preset=\"page\" program=\"SPP 2115 PROM\" funder=\"DFG\" start-date=\"2019\" keywords=\"radar, snowfall\">\n"
+        $wikitext = "<met project preset=\"page\" program=\"SPP 2115 PROM\" funder=\"DFG\" start-date=\"2019\" keywords=\"radar, snowfall\" same-as=\"https://gepris.dfg.de/gepris/projekt/1, javascript:alert(1)\" identifier=\"GEPRIS 1\">\n"
             . "<met project-header>\n===== A seamless column (HydroColumn) =====\n\nProject by\\\\\n**DWD**\n\n"
             . "DWD: [[:researchers#mathiasgergely|Mathias Gergely (PostDoc)]] and [[:researchers#michaelfrech|Michael Frech (PI)]]\n</met>\n"
             . "<met tabs active=\"abstract\">\n<met tab id=\"abstract\" label=\"Abstract\">\nText\n</met>\n<met tab id=\"2023\" label=\"Status 2023\">\nMore\n</met>\n</met>\n</met>";
@@ -2817,7 +2817,7 @@ $expectations = [
         }
         $data = metcomponents_component_manifest::structuredData(
             $renderer->meta['plugin_metcomponents'] ?? [],
-            'https://w/p', 'HydroColumn', 'An abstract.', static fn($s) => $s, 'en', null,
+            'https://w/p', 'HydroColumn', 'An abstract.', static fn($s) => $s, 'en', ['name' => 'W', 'url' => 'https://w/'],
             [
                 'breadcrumb' => [['name' => 'Home', 'url' => 'https://w/'], ['name' => 'Projects', 'url' => 'https://w/projects'], ['name' => 'HydroColumn', 'url' => 'https://w/p']],
                 'dateModified' => 1700000000,
@@ -2834,11 +2834,18 @@ $expectations = [
             && ($project['parentOrganization']['name'] ?? null) === 'SPP 2115 PROM'
             && ($project['foundingDate'] ?? null) === '2019'
             && ($project['keywords'] ?? null) === 'radar, snowfall'
-            && count($members) === 2
-            && ($members[1]['@type'] ?? null) === 'OrganizationRole'
-            && ($members[1]['roleName'] ?? null) === 'PI'
-            && ($members[1]['member']['name'] ?? null) === 'Michael Frech'
-            && ($members[1]['member']['url'] ?? null) === 'https://w/researchers#michaelfrech'
+            && count($members) === 3
+            && ($members[0]['roleName'] ?? null) === 'Host institution'
+            && ($members[0]['member']['@type'] ?? null) === 'Organization'
+            && ($members[0]['member']['name'] ?? null) === 'DWD'
+            && ($members[2]['@type'] ?? null) === 'OrganizationRole'
+            && ($members[2]['roleName'] ?? null) === 'PI'
+            && ($members[2]['member']['name'] ?? null) === 'Michael Frech'
+            && ($members[2]['member']['url'] ?? null) === 'https://w/researchers#michaelfrech'
+            && ($project['sameAs'] ?? null) === 'https://gepris.dfg.de/gepris/projekt/1'
+            && ($project['identifier'] ?? null) === 'GEPRIS 1'
+            && ($project['mainEntityOfPage']['@id'] ?? null) === 'https://w/p'
+            && ($data['isPartOf']['@id'] ?? null) === 'https://w/#website'
             && ($data['about']['@id'] ?? null) === 'https://w/p#project'
             && ($data['hasPart'][1]['url'] ?? null) === 'https://w/p#2023'
             && ($data['hasPart'][1]['name'] ?? null) === 'Status 2023'

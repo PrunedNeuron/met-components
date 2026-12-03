@@ -57,6 +57,8 @@ export type ProjectProps = {
   program?: string;
   /** Funding organization ("Deutsche Forschungsgemeinschaft (DFG)"). */
   funder?: string;
+  /** Institution carrying out the project (defaults to the header's first bold text). */
+  institution?: string;
   /** Funding phase ("1", "2"). */
   phase?: string;
   /** Start date (`YYYY`, `YYYY-MM` or `YYYY-MM-DD`). */
@@ -65,6 +67,10 @@ export type ProjectProps = {
   endDate?: string;
   /** Comma-separated topics for structured data. */
   keywords?: string;
+  /** Comma-separated absolute links to the project's records elsewhere (`sameAs`). */
+  sameAs?: string;
+  /** Grant/project number for structured data. */
+  identifier?: string;
   /** Project logo or representative image URL for structured data. */
   image?: string;
   /** Emits the schema.org `ResearchProject` description (default on). */

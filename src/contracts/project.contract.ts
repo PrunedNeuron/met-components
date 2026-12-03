@@ -245,6 +245,12 @@ export const projectContract = defineComponentContract<ProjectProps>()({
         'The funding organization (`"Deutsche Forschungsgemeinschaft (DFG)"`), for structured data (`funder`). Not displayed.',
       ),
     },
+    institution: {
+      attribute: "institution",
+      ...plainTextProp(
+        'The institution carrying out the project (`"Deutscher Wetterdienst (DWD)"`), for structured data (a `member` organization). Defaults to the first **bold** text in the `<met-project-header>` meta lines ("Project by \\\\ **DWD**"). Not displayed.',
+      ),
+    },
     phase: {
       attribute: "phase",
       ...plainTextProp(
@@ -267,6 +273,18 @@ export const projectContract = defineComponentContract<ProjectProps>()({
       attribute: "keywords",
       ...plainTextProp(
         'Comma-separated topics (`"polarimetric radar, riming, snowfall"`), for structured data. Not displayed.',
+      ),
+    },
+    sameAs: {
+      attribute: "same-as",
+      ...plainTextProp(
+        "Comma-separated absolute links to this project's own records elsewhere - the funder's project database (DFG GEPRIS), a project website - for structured data (`sameAs`), which lets search engines merge them into one entity. Not displayed.",
+      ),
+    },
+    identifier: {
+      attribute: "identifier",
+      ...plainTextProp(
+        'The project\'s grant or project number (`"GEPRIS 408011764"`), for structured data (`identifier`). Not displayed.',
       ),
     },
     image: {
