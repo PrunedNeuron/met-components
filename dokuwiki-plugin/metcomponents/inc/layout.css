@@ -91,10 +91,9 @@
   line-height: 1.2;
 }
 
+/* A second line of the same heading, at the title's size. */
 .met-hero__subtitle {
   display: block;
-  margin-block-start: 0.15em;
-  font-size: 0.8em;
 }
 
 .met-hero > .met-hero__summary {
@@ -234,15 +233,16 @@
   border-radius: var(--radius-md, 0.5rem);
 }
 
+/* The authored/intrinsic width attribute sizes the logo; it only shrinks. */
 .met-logo img {
   display: block;
-  inline-size: auto;
   max-inline-size: 100%;
   block-size: auto;
   margin-inline: auto;
 }
 
 .met-logo-grid:not([data-logo-height="auto"]) .met-logo img {
+  inline-size: auto;
   block-size: var(--met-logo-height);
   object-fit: contain;
 }
