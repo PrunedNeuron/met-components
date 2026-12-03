@@ -1266,7 +1266,24 @@ final class metcomponents_component_manifest
             return;
         }
         $name = (string) ($data['name'] ?? '');
-        if ($name === '' || ($data['valid'] ?? true) === false || self::nativeElement($name) !== null) {
+        if ($name === '' || ($data['valid'] ?? true) === false) {
+            return;
+        }
+        $attrs = isset($data['attrs']) && is_string($data['attrs']) ? self::parseAttrs($data['attrs']) : [];
+        if ($name === 'hero') {
+            // The homepage hero can be the page's only authored heading.
+            // Preserve explicit DokuWiki metadata, while giving social
+            // metadata a useful title and abstract when neither exists.
+            $title = trim(self::plainText($attrs['title'] ?? ''));
+            if ($title !== '' && trim((string) ($renderer->meta['title'] ?? '')) === '') {
+                $renderer->meta['title'] = $title;
+            }
+            $summary = trim(self::plainText($attrs['summary'] ?? ''));
+            if ($summary !== '' && trim((string) ($renderer->meta['description']['abstract'] ?? '')) === '') {
+                $renderer->meta['description']['abstract'] = $summary;
+            }
+        }
+        if (self::nativeElement($name) !== null) {
             return;
         }
         $renderer->meta['plugin_metcomponents']['present'] = true;
@@ -1275,8 +1292,8 @@ final class metcomponents_component_manifest
         if (!in_array($name, self::SERVER_RENDERED_COMPONENTS, true)) {
             $renderer->meta['plugin_metcomponents']['tags'][self::outputTag($name)] = true;
         }
-        if (isset($data['attrs']) && is_string($data['attrs'])) {
-            self::recordStructuredData($renderer, $name, self::parseAttrs($data['attrs']));
+        if ($attrs !== []) {
+            self::recordStructuredData($renderer, $name, $attrs);
         }
         if (is_array($data['projectHeader'] ?? null) && !isset($renderer->meta['plugin_metcomponents']['project']['header'])) {
             $renderer->meta['plugin_metcomponents']['project']['header'] = $data['projectHeader'];
@@ -2085,7 +2102,22 @@ final class metcomponents_component_manifest
                 $breadcrumb[] = ['@type' => 'ListItem', 'position' => $i + 1, 'name' => $crumb['name'], 'item' => $crumb['url']];
             }
         }
-        if ($images === [] && $citations === [] && $parts === [] && $project === null && $tabParts === []) {
+        $entityProps = is_array($recorded['seo']['props'] ?? null)
+            ? $recorded['seo']['props']
+            : (is_array($recorded['project']['props'] ?? null) ? $recorded['project']['props'] : []);
+        // Social imagery is page metadata in its own right; a ResearchProject
+        // opt-out must not suppress an explicitly requested share preview.
+        $shareSource = $entityProps['social-image'] ?? ($entityProps['image'] ?? '');
+        $shareUrl = $shareSource !== '' && self::isSafeUrl($shareSource, true) ? $absolute($shareSource) : null;
+        $shareImage = null;
+        if (is_string($shareUrl) && $shareUrl !== '') {
+            $shareImage = ['@type' => 'ImageObject', 'contentUrl' => $shareUrl, 'url' => $shareUrl];
+            if (($entityProps['social-image-alt'] ?? '') !== '') {
+                $shareImage['caption'] = $entityProps['social-image-alt'];
+            }
+            if ($language !== '') $shareImage['inLanguage'] = $language;
+        }
+        if ($images === [] && $citations === [] && $parts === [] && $project === null && $tabParts === [] && $shareImage === null) {
             return null;
         }
         $page = ['@context' => 'https://schema.org', '@type' => 'WebPage', '@id' => $pageUrl, 'url' => $pageUrl];
@@ -2110,20 +2142,10 @@ final class metcomponents_component_manifest
             $page['image'] = $images;
             $page['primaryImageOfPage'] = $images[0];
         }
-        $entityProps = is_array($recorded['seo']['props'] ?? null)
-            ? $recorded['seo']['props']
-            : (is_array($recorded['project']['props'] ?? null) ? $recorded['project']['props'] : []);
         // Share imagery is a page-level choice: explicit social image,
         // then the representative image. A logo is intentionally not used
         // as a wide social preview; otherwise keep the first recorded image.
-        $shareSource = $entityProps['social-image'] ?? ($entityProps['image'] ?? '');
-        $shareUrl = $shareSource !== '' && self::isSafeUrl($shareSource, true) ? $absolute($shareSource) : null;
-        if (is_string($shareUrl) && $shareUrl !== '') {
-            $shareImage = ['@type' => 'ImageObject', 'contentUrl' => $shareUrl, 'url' => $shareUrl];
-            if (($entityProps['social-image-alt'] ?? '') !== '') {
-                $shareImage['caption'] = $entityProps['social-image-alt'];
-            }
-            if ($language !== '') $shareImage['inLanguage'] = $language;
+        if ($shareImage !== null) {
             $page['primaryImageOfPage'] = $shareImage;
             if ($images === []) $page['image'] = [$shareImage];
         }

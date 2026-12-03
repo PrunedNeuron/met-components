@@ -2880,6 +2880,32 @@ $expectations = [
         return substr_count($html, ' role=') === 1 && str_contains($html, 'role="note"')
             && !str_contains($html, 'aria-labelledby') && substr_count($html, 'aria-label=') === 1;
     })(),
+    'native homepage wrappers preserve safe global attributes and generated layout classes' => (static function (): bool {
+        $html = renderWiki('<met section heading="About" id="programme" aria-label="Programme information" class="intro" onclick="alert(1)">x</met>');
+        return str_contains($html, '<section class="met-section intro" id="programme" aria-label="Programme information" data-width="reading"')
+            && str_contains($html, 'role="region"')
+            && !str_contains($html, 'onclick=');
+    })(),
+    'hero title and summary populate page metadata without replacing explicit metadata' => (static function (): bool {
+        $renderer = new Doku_Renderer_metadata();
+        $renderer->meta = [];
+        $renderer->persistent = [];
+        foreach (p_get_instructions('<met hero title="Homepage title" summary="A concise overview"></met>') as $instruction) {
+            call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
+        }
+        $generated = $renderer->meta;
+        $explicitRenderer = new Doku_Renderer_metadata();
+        $explicitRenderer->meta = ['title' => 'Authored page title', 'description' => ['abstract' => 'Authored abstract']];
+        $explicitRenderer->persistent = [];
+        metcomponents_component_manifest::recordComponent($explicitRenderer, [
+            'name' => 'hero', 'attrs' => 'title="Homepage title" summary="A concise overview"', 'valid' => true,
+        ]);
+        $explicit = $explicitRenderer->meta;
+        return ($generated['title'] ?? null) === 'Homepage title'
+            && ($generated['description']['abstract'] ?? null) === 'A concise overview'
+            && ($explicit['title'] ?? null) === 'Authored page title'
+            && ($explicit['description']['abstract'] ?? null) === 'Authored abstract';
+    })(),
     'structured-data="false" leaves the project out' => (static function (): bool {
         $renderer = new Doku_Renderer_metadata();
         $renderer->meta = [];
@@ -2888,6 +2914,19 @@ $expectations = [
             call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
         }
         return metcomponents_component_manifest::structuredData($renderer->meta['plugin_metcomponents'] ?? [], 'https://w/p', 't', 'd', static fn($s) => $s) === null;
+    })(),
+    'an explicit social image survives structured-data="false" without project data' => (static function (): bool {
+        $renderer = new Doku_Renderer_metadata();
+        $renderer->meta = [];
+        $renderer->persistent = [];
+        foreach (p_get_instructions('<met project structured-data="false" social-image="/share.jpg"></met>') as $instruction) {
+            call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
+        }
+        $data = metcomponents_component_manifest::structuredData(
+            $renderer->meta['plugin_metcomponents'] ?? [], 'https://w/p', 't', 'd', static fn($s) => str_starts_with($s, '/') ? 'https://w' . $s : $s,
+        );
+        return ($data['primaryImageOfPage']['contentUrl'] ?? null) === 'https://w/share.jpg'
+            && !isset($data['mainEntity']);
     })(),
 ];
 foreach ($expectations as $label => $ok) {
