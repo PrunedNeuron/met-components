@@ -233,7 +233,10 @@
     "letterboxed",
     "viewbox",
     "clickaction",
-    "unenhanced"
+    "unenhanced",
+    "GEPRIS",
+    "funder",
+    "pinnable"
   ],
   "flagWords": [],
   "overrides": [

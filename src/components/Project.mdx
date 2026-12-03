@@ -38,6 +38,26 @@ article composition, `stack` is a box with consistent spacing - and seven
 
 ## Examples
 
+### Production project page
+
+The recommended form for SPP 2115 project pages is `preset="page"` - it
+expands to exactly the attributes every production page sets
+(`layout="box" width="wide" padding="md" border="none"
+background="surface"`); any attribute you also write wins.
+
+The project's metadata props are never displayed. They describe the
+project to search engines in the page's JSON-LD, built on the server, so
+every crawler sees it without running JavaScript: a schema.org
+`ResearchProject` named from the header's title, with the header's bold
+institution and linked people (with their roles) as members, plus
+`program`, `funder`, `phase`, `start-date`/`end-date`, `keywords`,
+`identifier` and `same-as` (links to the project's records elsewhere,
+such as DFG GEPRIS). The page itself gets a breadcrumb trail, its dates,
+and each tab as a named, deep-linkable part. `structured-data="false"`
+leaves the project out.
+
+<Example of="project/production-page" />
+
 ### Layouts
 
 - `article` (default) - a project report: hero, edge-to-edge tabs, padded
@@ -106,10 +126,11 @@ expression. The card never grows wider than its container either way.
 A project page reads best when its parts are marked as what they are:
 [Project header](?path=/docs/components-layout-content-project-header--docs)
 for the title and people,
-[Project body](?path=/docs/components-layout-content-project-body--docs)
-for the report prose, and
-[Project references](?path=/docs/components-layout-content-project-references--docs)
-for the reference list. Each part brings its own responsive rules - the
+and [Project section](?path=/docs/components-layout-content-project-section--docs)
+for everything after it - `kind="prose"` for the report prose,
+`kind="references"` for the reference list, and `summary`, `notes`,
+`aside` and `appendix` sections (`<met project-body>` and
+`<met project-references>` remain as presets of the same element). Each part brings its own responsive rules - the
 body is justified on wide screens and ragged on phones, lists and figure
 captions are never justified, and long DOIs wrap - so no `<met text>`
 wrappers are needed. Setting `justify` on the project itself applies the

@@ -220,9 +220,9 @@ Conference presentations and invited talks.
       id: "sticky",
       title: "Sticky navigation for long panels",
       description:
-        "`sticky` pins the tab strip to the top of the viewport while a long panel scrolls; offset it below a fixed header with `--met-tabs-sticky-top`.",
+        'The strip stays reachable while a long panel scrolls - this is the default (`sticky="auto"`): pinned below the site header (offset it with `--met-tabs-sticky-top`), gaining a backdrop and soft shadow only while pinned. On a phone-width strip it slides away while you scroll down and returns as soon as you scroll up. `sticky="always"` never slides away; `sticky="none"` never pins. Switching tabs while pinned brings the new panel\'s start into view (`scroll-on-change`).',
       height: 360,
-      markup: `<met tabs label="Final report" sticky>
+      markup: `<met tabs label="Final report">
 <met tab id="stk-report" label="Report">
 ==== 1. Introduction ====
 Snowfall plays an important role in the Earth's water cycle, especially in orographically complex regions.
@@ -238,6 +238,66 @@ Combining in-situ imaging with radar retrievals closes the observational gap in 
 </met>
 <met tab id="stk-appendix" label="Appendix">
 Instrument calibration details.
+</met>
+</met>`,
+    },
+    {
+      id: "sticky-none",
+      title: "Not sticky",
+      description:
+        '`sticky="none"` keeps the strip in the page flow - for short panels or tab sets nested inside another sticky layout.',
+      markup: `<met tabs label="Short notes" sticky="none" variant="underline">
+<met tab id="sn-a" label="Summary">
+A short panel that never needs the strip pinned.
+</met>
+<met tab id="sn-b" label="Data">
+Another short panel.
+</met>
+</met>`,
+    },
+    {
+      id: "overflow-menu",
+      title: 'Many tabs: a "More" menu',
+      description:
+        '`overflow="menu"`: the strip still scrolls, and while it overflows a "More" button lists every tab - a native popover, keyboard navigable, closed by Esc or a click outside. Narrow the preview to see it.',
+      markup: `<met tabs label="Campaign years" overflow="menu">
+<met tab id="om-2019" label="Campaign 2019">
+First deployment.
+</met>
+<met tab id="om-2020" label="Campaign 2020">
+Instrument upgrade.
+</met>
+<met tab id="om-2021" label="Campaign 2021">
+Second winter season.
+</met>
+<met tab id="om-2022" label="Campaign 2022">
+Joint campaign.
+</met>
+<met tab id="om-2023" label="Campaign 2023">
+Synthesis.
+</met>
+<met tab id="om-2024" label="Campaign 2024">
+Final analyses.
+</met>
+</met>`,
+    },
+    {
+      id: "icons",
+      title: "Tabs with icons",
+      description:
+        "`icon` on a `<met tab>` adds a decorative icon before its label, from a small set named by meaning (`document`, `chart`, `data`, `people`, `calendar`, `book`, ...). The label still carries the meaning; icons are hidden from screen readers.",
+      markup: `<met tabs label="Project sections" variant="segmented">
+<met tab id="ic-abstract" label="Abstract" icon="document">
+What the project is about.
+</met>
+<met tab id="ic-results" label="Results" icon="chart">
+Key results.
+</met>
+<met tab id="ic-data" label="Data" icon="data">
+Published datasets.
+</met>
+<met tab id="ic-team" label="Team" icon="people">
+Who works on it.
 </met>
 </met>`,
     },
@@ -560,6 +620,19 @@ Leipzig Institute for Meteorology
 
 // --- Project sections -------------------------------------------------------
 
+// The production header of an SPP 2115 project page, in shape: an h2
+// title, the "Project by" line with the bold institution, and the people
+// line of researcher links with their roles. Production links are wiki
+// links (`[[:researchers#...|Name (Role)]]`), which the browser preview
+// cannot resolve - absolute links stand in for them here.
+const PRODUCTION_HEADER = `<met project-header>
+===== A seamless column of precipitation processes (HydroColumn) =====
+Project by \\\\
+**Deutscher Wetterdienst (DWD), Phase 2**
+
+DWD: [[https://www.spp2115.de/researchers#mathiasgergely|Mathias Gergely (PostDoc)]] and [[https://www.spp2115.de/researchers#michaelfrech|Michael Frech (PI)]]
+</met>`;
+
 const SECTION_HEADER = `<met project-header>
 ===== Orography-influenced riming and secondary ice production (CORSIPP) =====
 Project based at \\\\
@@ -601,12 +674,61 @@ export const projectHeaderDocs: ComponentDocDescriptor = {
   category: "Layout & content",
   summary:
     "The title region of a project page - the heading, affiliation and people lines - kept start-aligned and readable at every screen size.",
-  related: ["project", "project-body", "project-references"],
+  related: ["project", "project-section", "tabs"],
   presets: [
     {
       id: "header",
       title: "Project header",
       markup: `<met project layout="box" padding="md">\n${SECTION_HEADER}\n</met>`,
+    },
+    {
+      id: "production",
+      title: "Production page header",
+      markup: `<met project preset="page">
+${PRODUCTION_HEADER}
+</met>`,
+    },
+    {
+      id: "banner",
+      title: "Banner with eyebrow",
+      markup: `<met project preset="page">
+${PRODUCTION_HEADER.replace("<met project-header>", '<met project-header variant="banner" eyebrow="SPP 2115 · Phase 2">')}
+</met>`,
+    },
+    {
+      id: "card-chips",
+      title: "Card with people chips",
+      markup: `<met project preset="page">
+${PRODUCTION_HEADER.replace("<met project-header>", '<met project-header variant="card" meta-style="chips">')}
+</met>`,
+    },
+    {
+      id: "accent",
+      title: "Accent bar",
+      markup: `<met project preset="page">
+${PRODUCTION_HEADER.replace("<met project-header>", '<met project-header variant="accent" meta-style="muted">')}
+</met>`,
+    },
+    {
+      id: "hero",
+      title: "Hero",
+      markup: `<met project preset="page">
+${PRODUCTION_HEADER.replace("<met project-header>", '<met project-header variant="hero" eyebrow="SPP 2115 PROM" title-size="xl">')}
+</met>`,
+    },
+    {
+      id: "split",
+      title: "Split: title beside the details",
+      markup: `<met project preset="page">
+${PRODUCTION_HEADER.replace("<met project-header>", '<met project-header variant="split" divider>')}
+</met>`,
+    },
+    {
+      id: "minimal",
+      title: "Minimal",
+      markup: `<met project preset="page">
+${PRODUCTION_HEADER.replace("<met project-header>", '<met project-header variant="minimal" title-size="sm">')}
+</met>`,
     },
     {
       id: "centered-divider",
@@ -633,13 +755,93 @@ Project based at **University of Leipzig**
   examples: [],
 };
 
+export const projectSectionDocs: ComponentDocDescriptor = {
+  name: "project-section",
+  title: "Project section",
+  category: "Layout & content",
+  summary:
+    "One section of a project page - prose, references, a summary, notes, an aside or an appendix - with an optional real heading, a surface, and collapsing that keeps every word findable and crawlable.",
+  related: ["project", "project-header", "project-body", "project-references"],
+  presets: [
+    {
+      id: "prose",
+      title: "Prose (justified)",
+      markup: `<met project layout="box" padding="md">
+<met project-section justify>
+Polarimetric radar variables are sensitive to particle shape, size, and concentration and can provide insight into snow microphysical processes such as riming, aggregation, and secondary ice production.
+</met>
+</met>`,
+    },
+    {
+      id: "summary-card",
+      title: "Summary card with heading",
+      markup: `<met project layout="box" padding="md">
+<met project-section kind="summary" heading="Key findings" surface="card">
+  * Riming efficiency correlates strongly with sub-cloud relative humidity.
+  * Aggregate density estimates improved by 30% over the prior parameterization.
+</met>
+</met>`,
+    },
+    {
+      id: "references",
+      title: "References",
+      markup: `<met project layout="box" padding="md">
+<met project-section kind="references" heading="References">
+  * Kötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, Atmospheric Chemistry and Physics, 26(4), 3277–3297, [[https://doi.org/10.5194/acp-26-3277-2026]].
+  * Maahn, M., D. Moisseev, I. Steinke, N. Maherndl, and M. D. Shupe, 2024: Introducing the Video In Situ Snowfall Sensor (VISSS), Atmos. Meas. Tech., 17, 899–919, [[https://doi.org/10.5194/amt-17-899-2024]].
+</met>
+</met>`,
+    },
+  ],
+  quickStart: {
+    id: "quick-start",
+    title: "A section with a heading",
+    markup: `<met project-section heading="Motivation">
+Snowfall plays an important role in the Earth's water cycle.
+</met>`,
+  },
+  examples: [
+    {
+      id: "collapsible-references",
+      title: "Collapsible, numbered references",
+      description:
+        '`collapsible` adds a toggle to the heading; `open="false"` starts it closed. Closed content stays in the page (`hidden="until-found"`), so find-in-page and search engines still see every reference. `numbered` numbers a plain list.',
+      markup: `<met project-section kind="references" heading="Publications" collapsible open="false" numbered>
+  * Kötsche, A., et al., 2026: Snow microphysical processes in orographic turbulence, ACP, 26(4), 3277–3297, [[https://doi.org/10.5194/acp-26-3277-2026]].
+  * Maahn, M., et al., 2024: Introducing the Video In Situ Snowfall Sensor (VISSS), AMT, 17, 899–919, [[https://doi.org/10.5194/amt-17-899-2024]].
+</met>`,
+    },
+    {
+      id: "notes-subtle",
+      title: "Notes on a subtle surface",
+      markup: `<met project-section kind="notes" surface="subtle" size="sm" label="Data availability">
+All data are available on request from the project team.
+</met>`,
+    },
+    {
+      id: "aside-rule",
+      title: "Aside with a rule",
+      markup: `<met project-section kind="aside" surface="rule" heading="Related projects" heading-level="4">
+See also [[https://www.spp2115.de/projects/corsipp|CORSIPP]] for riming in complex terrain.
+</met>`,
+    },
+    {
+      id: "appendix",
+      title: "Appendix",
+      markup: `<met project-section kind="appendix" heading="Instrument details" collapsible open="false">
+The W-band radar operated at 94 GHz with a range resolution of 30 m.
+</met>`,
+    },
+  ],
+};
+
 export const projectBodyDocs: ComponentDocDescriptor = {
   name: "project-body",
   title: "Project body",
   category: "Layout & content",
   summary:
     "The prose region of a project page: any DokuWiki content, with smart justification that spares lists and captions and falls back to ragged text on phones.",
-  related: ["project", "project-header", "project-references", "text"],
+  related: ["project-section", "project", "project-header", "text"],
   presets: [
     {
       id: "justified",
@@ -686,7 +888,7 @@ export const projectReferencesDocs: ComponentDocDescriptor = {
   category: "Layout & content",
   summary:
     "The reference list of a project page - a plain DokuWiki list or a bibliography, styled identically, never justified, with DOIs that wrap on phones.",
-  related: ["project", "project-body", "bibliography", "reference"],
+  related: ["project-section", "project", "bibliography", "reference"],
   presets: [
     {
       id: "list",
@@ -749,19 +951,33 @@ export const projectDocs: ComponentDocDescriptor = {
   category: "Layout & content",
   summary:
     "The page shell for a research project: a readable article or a card, sized and styled with tokens, wrapping ordinary DokuWiki content and components.",
-  related: [
-    "project-header",
-    "project-body",
-    "project-references",
-    "tabs",
-    "text",
-    "card-grid",
-  ],
+  related: ["project-header", "project-section", "tabs", "text", "card-grid"],
   presets: [
     {
       id: "article",
       title: "Article",
       markup: `<met project>\n${PROJECT_BODY}\n</met>`,
+    },
+    {
+      id: "production-page",
+      title: "Production project page",
+      description:
+        '`preset="page"` is the production SPP 2115 project page (box layout, wide, surface background). The metadata props (`program`, `funder`, `phase`, dates, `same-as`, ...) are never displayed: they describe the project to search engines as a schema.org `ResearchProject` - with the header\'s title, institution and people - rendered on the server.',
+      markup: `<met project preset="page" program="SPP 2115 PROM" funder="Deutsche Forschungsgemeinschaft (DFG)" phase="2" start-date="2019" keywords="polarimetric radar, precipitation, hydrometeors">
+${PRODUCTION_HEADER}
+
+<met tabs>
+<met tab id="abstract" label="Abstract" icon="document">
+Precipitation processes in a seamless column, from the cloud to the ground, observed with polarimetric radar and in-situ instruments.
+</met>
+<met tab id="2023" label="2023" icon="calendar">
+In 2023 the retrieval was extended to the full radar network.
+</met>
+<met tab id="2022" label="2022" icon="calendar">
+The first year of the second phase.
+</met>
+</met>
+</met>`,
     },
     {
       id: "box",

@@ -161,7 +161,7 @@ describe("ComponentBuilder", () => {
       preview().querySelectorAll("met-tab")[1]?.getAttribute("label"),
     ).toBe("Report");
     expect(code("html")).toContain(
-      "<h3 data-met-tab-fallback-heading>Report</h3>",
+      '<h3 data-met-tab-fallback-heading><a href="#final-report-2026">Report</a></h3>',
     );
   });
 
