@@ -20,6 +20,17 @@ import {
 
 const FIXTURE_PAGE = "http://localhost:4322/docs-html.html";
 
+// These docs pages compile to native server HTML (or intentionally empty
+// metadata) rather than client custom elements, so they are not covered by
+// the custom-element bundle parity assertions below.
+const SERVER_RENDERED_ONLY: Record<string, RegExp | null> = {
+  "components-layout-content-homepage-hero--docs":
+    /<header\b[^>]*class="met-hero"[\s\S]*<h1\b[^>]*class="met-hero__title"/,
+  "components-layout-content-page-section--docs":
+    /<section\b[^>]*class="met-section"[\s\S]*<h[2-6]\b/,
+  "components-layout-content-page-seo-metadata--docs": null,
+};
+
 type Snapshot = { tag: string; attrs: Record<string, string> }[];
 
 /**
@@ -145,6 +156,15 @@ for (const k of batches(CODE_BATCHES)) {
       const b = page.getByRole("region", { name: / playground$/ }).first();
       await b.getByRole("tab", { name: "HTML", exact: true }).click();
       const html = (await b.getByTestId("mcb-code-html").textContent()) ?? "";
+      const expectedNativeHtml = SERVER_RENDERED_ONLY[entry.id];
+      if (expectedNativeHtml !== undefined) {
+        if (expectedNativeHtml === null) {
+          expect(html.trim(), entry.id).toBe("");
+        } else {
+          expect(html, entry.id).toMatch(expectedNativeHtml);
+        }
+        continue;
+      }
       expect(html, entry.id).toMatch(/<met-/);
       const inDocs = await snapshot(
         page,
