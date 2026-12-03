@@ -138,16 +138,25 @@ jobs:
           test -s tests/browser/fixtures/react-harness/index.html
           find src/components/docs/generated/snippets -name '*.tsx' -print -quit | grep -q .
 
+      # Snippet filenames contain colon-separated example IDs, which
+      # GitHub's artifact service rejects as individual file paths. Archive
+      # the entire build to preserve filenames and permissions verbatim.
+      - name: Package browser build
+        run: |
+          tar -cf - \
+            dokuwiki-plugin/metcomponents/dist/ \
+            storybook-static/ \
+            tests/browser/fixtures/react-harness/ \
+            src/components/docs/generated/snippets/ \
+            | gzip -1 > "$RUNNER_TEMP/browser-build.tar.gz"
+
       - name: Upload build for the browser tests
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: browser-build
-          path: |
-            dokuwiki-plugin/metcomponents/dist/
-            storybook-static/
-            tests/browser/fixtures/react-harness/
-            src/components/docs/generated/snippets/
+          path: ${{ runner.temp }}/browser-build.tar.gz
           if-no-files-found: error
+          compression-level: 0
           retention-days: 14
           overwrite: true
 
@@ -227,6 +236,10 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: browser-build
+          path: ${{ runner.temp }}/browser-build
+
+      - name: Extract same-run browser build
+        run: tar -xzf "$RUNNER_TEMP/browser-build/browser-build.tar.gz"
 
       - name: Verify downloaded build
         run: |
