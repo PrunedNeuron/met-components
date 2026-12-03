@@ -791,6 +791,7 @@ final class metcomponents_component_manifest
                 'active' => $n === $initial,
                 'disabled' => !in_array($n, $enabled, true),
                 'badge' => trim($tab['attrs']['badge'] ?? ''),
+                'icon' => self::tabIconName($tab['attrs']['icon'] ?? ''),
             ];
         }
         return ['labels' => $labels, 'initial' => $tabs[$initial]['index']];
@@ -851,6 +852,14 @@ final class metcomponents_component_manifest
      * component has loaded (fallback.css shows the `:target` panel), and a
      * plain label for a disabled one.
      */
+    /** A `<met-tab icon>` value the enhanced strip draws (the contract's enum), else ''. */
+    private static function tabIconName(string $value): string
+    {
+        $value = strtolower(trim($value));
+        $known = (self::entry('tab') ?? [])['attributes']['icon']['values'] ?? [];
+        return $value !== '' && in_array($value, $known, true) ? $value : '';
+    }
+
     public static function tabsPreviewHtml(array $labels, string $ariaLabel = ''): string
     {
         $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -860,7 +869,10 @@ final class metcomponents_component_manifest
             // the leading space (collapsed on screen) keeps the accessible
             // name "Label 3" rather than "Label3".
             $badge = trim((string) ($tab['badge'] ?? ''));
-            $label = $escape((string) $tab['label'])
+            // An icon is reserved as an empty box of the enhanced icon's
+            // size, so the strip keeps its width on upgrade.
+            $label = (($tab['icon'] ?? '') !== '' ? '<span data-met-tabs-icon aria-hidden="true"></span>' : '')
+                . $escape((string) $tab['label'])
                 . ($badge !== '' ? '<span data-met-tabs-badge> ' . $escape($badge) . '</span>' : '');
             $html .= $tab['disabled'] || !isset($tab['id'])
                 ? '<span' . ($tab['active'] ? ' data-active' : '') . ($tab['disabled'] ? ' data-disabled' : '') . '>' . $label . '</span>'

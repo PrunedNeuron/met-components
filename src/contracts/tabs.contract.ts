@@ -44,7 +44,7 @@ export const tabsContract = defineComponentContract<TabsProps>()({
       inheritable: false,
       security: "plain-text",
       description:
-        'Accessible name for the tab list, e.g. "CORSIPP project reports". Falls back to a generic label ("Tabbed content") when omitted - real project pages should author an explicit one.',
+        'Accessible name for the tab list, e.g. "CORSIPP project reports". When omitted it is derived: "‹project title› – sections" inside a `<met-project>` whose `<met-project-header>` has a title, otherwise "Sections". Author one when the tabs are something more specific.',
     },
     active: {
       attribute: "active",
@@ -114,13 +114,13 @@ export const tabsContract = defineComponentContract<TabsProps>()({
     overflow: {
       attribute: "overflow",
       kind: "enum",
-      values: ["scroll", "wrap"],
+      values: ["scroll", "wrap", "menu"],
       default: "scroll",
       configurableDefault: true,
       inheritable: false,
       security: "none",
       description:
-        "Narrow-space behavior for an overflowing tab strip: horizontal scrolling (the default - never a confusing multi-row wrap by default), or an explicit wrapped layout.",
+        'Narrow-space behavior for an overflowing tab strip: horizontal scrolling (the default - never a confusing multi-row wrap by default), an explicit wrapped layout, or `"menu"` - the strip still scrolls, and while it overflows a trailing "More" button opens a list of every tab (a native popover: keyboard navigable, Esc or a click outside closes it), so many tabs stay one tap away on a phone. A vertical column keeps its scroll chevrons.',
     },
     scrollControls: {
       attribute: "scroll-controls",
@@ -221,13 +221,29 @@ export const tabsContract = defineComponentContract<TabsProps>()({
     },
     sticky: {
       attribute: "sticky",
-      kind: "boolean",
-      default: false,
+      kind: "enum",
+      values: ["auto", "always", "none"],
+      default: "auto",
+      // The former boolean spellings keep their meaning: a bare `sticky`
+      // (`""` in HTML, `"true"` from the wiki syntax) pins always,
+      // `sticky="false"` never pins.
+      aliases: { "": "always", true: "always", false: "none" },
       configurableDefault: true,
       inheritable: false,
       security: "none",
       description:
-        "Keeps the tab strip pinned to the top of the viewport (`position: sticky`) while its panels scroll past - useful for long panels. Offset it below a fixed site header with `--met-tabs-sticky-top`, and set its backdrop with `--met-tabs-sticky-bg` (defaults to the elevated surface color, so content never shows through). Only sticks within the `<met-tabs>` element itself, never past it.",
+        'Keeps the tab strip reachable while its panels scroll past. `"auto"` (the default) pins it below the site chrome and, when the strip is narrow (a phone, under 40rem), slides it away while the reader scrolls down and back as soon as they scroll up - a focused tab keeps it in view, and reduced motion keeps it simply pinned. `"always"` pins it at every width; `"none"` never pins. The bare/boolean form `sticky` means `"always"` and `sticky="false"` means `"none"`. Offset it below a fixed site header with `--met-tabs-sticky-top` and set its backdrop with `--met-tabs-sticky-bg`. Only sticks within the `<met-tabs>` element itself, never past it; while pinnable the host publishes `--met-tabs-strip-height` so deep links and in-page jumps land below the strip.',
+    },
+    scrollOnChange: {
+      attribute: "scroll-on-change",
+      kind: "enum",
+      values: ["auto", "never"],
+      default: "auto",
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        'What happens to the page when a reader switches tabs while the strip is pinned (scrolled into a long panel). `"auto"` (the default) scrolls the new panel\'s start just below the strip, so reading continues from its beginning; `"never"` leaves the scroll position alone. Never applies to URL-, API- or citation-driven activations, or while the strip is not pinned.',
     },
     divider: {
       attribute: "divider",
@@ -461,12 +477,22 @@ export const tabsContract = defineComponentContract<TabsProps>()({
     {
       name: "--met-tabs-sticky-top",
       description:
-        "With `sticky`: distance from the viewport top where the tab strip pins (default `0px`) - set it to your fixed header's height.",
+        "Distance from the viewport top where the tab strip pins (default `0px`) - set it to your fixed site header's height (spp2115's navbar.css does this from `--meteo-navbar-offset`).",
     },
     {
       name: "--met-tabs-sticky-bg",
       description:
-        "With `sticky`: background behind the pinned tab strip (default: the elevated surface color) so scrolled content never shows through it.",
+        "Background of the tab strip while it is pinned (default: the elevated surface color) so scrolled content never shows through it. At rest the strip stays transparent and blends into the page.",
+    },
+    {
+      name: "--met-tabs-stuck-shadow",
+      description:
+        "Shadow under the tab strip while it is pinned (default: a hairline plus a soft drop shadow). `none` removes it.",
+    },
+    {
+      name: "--met-tabs-strip-height",
+      description:
+        "Read-only: published on the host while the strip can pin - its current height, so page CSS can offset other sticky elements or `scroll-margin` below it. Never set it yourself.",
     },
   ],
 });

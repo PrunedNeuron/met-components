@@ -1128,7 +1128,7 @@ foreach ([
     assertHtml(
         "no pre-upgrade strip (stacked fallback) for $case, which the component would also reject or lay out differently",
         $tabsWiki($tabsAttrs, $tabs),
-        ['<h3 data-met-tab-fallback-heading>A</h3>'],
+        ['<h3 data-met-tab-fallback-heading><a href="#a">A</a></h3>'],
         ['data-met-tabs-preview', 'data-met-preview', 'data-met-initial'],
         false,
     );
@@ -1170,7 +1170,7 @@ assertHtml(
 assertHtml(
     'ignored="false" is not ignored, and ignoring all but one tab leaves the plain stacked fallback',
     renderWiki("<met tabs>\n<met tab id=\"a\" label=\"A\" ignored=\"false\">\nalpha\n</met>\n<met tab id=\"b\" label=\"B\" ignored>\nbeta\n</met>\n</met>"),
-    ['<met-tab id="a" label="A" ignored="false"><h3 data-met-tab-fallback-heading>A</h3>'],
+    ['<met-tab id="a" label="A" ignored="false"><h3 data-met-tab-fallback-heading><a href="#a">A</a></h3>'],
     ['data-met-tabs-preview', 'beta', 'id="b"'],
     false,
 );
@@ -1387,7 +1387,7 @@ assertRenders(
     // own render() comment on why).
     "each <met-tab> gets a server-rendered fallback heading (<h3 data-met-tab-fallback-heading>) derived from its label, marked for later JS-side hiding",
     "<met tabs label=\"T\">\n<met tab id=\"abstract\" label=\"Abstract\">\ntext\n</met>\n</met>",
-    '<met-tab id="abstract" label="Abstract"><h3 data-met-tab-fallback-heading>Abstract</h3>',
+    '<met-tab id="abstract" label="Abstract"><h3 data-met-tab-fallback-heading><a href="#abstract">Abstract</a></h3>',
 );
 
 assertRenders(
@@ -1410,7 +1410,7 @@ assertRenders(
 assertRenders(
     'a tab label containing HTML-significant characters is correctly escaped in both the label attribute and the fallback heading, never live markup',
     "<met tabs label=\"T\">\n<met tab id=\"a\" label='<script>alert(1)</script>'>\ntext\n</met>\n</met>",
-    '<met-tab id="a" label="&lt;script&gt;alert(1)&lt;/script&gt;"><h3 data-met-tab-fallback-heading>&lt;script&gt;alert(1)&lt;/script&gt;</h3>',
+    '<met-tab id="a" label="&lt;script&gt;alert(1)&lt;/script&gt;"><h3 data-met-tab-fallback-heading><a href="#a">&lt;script&gt;alert(1)&lt;/script&gt;</a></h3>',
     ['<script>'],
 );
 
@@ -1458,7 +1458,7 @@ assertRenders(
 assertRenders(
     '<met text> nests correctly inside a <met tab> flow panel, proving it works within met tab components too',
     "<met tabs label=\"T\">\n<met tab id=\"a\" label=\"A\">\n<met text justify>\nJustified paragraph inside a tab panel.\n</met>\n</met>\n</met>",
-    '<met-tab id="a" label="A"><h3 data-met-tab-fallback-heading>A</h3><met-text justify="true">
+    '<met-tab id="a" label="A"><h3 data-met-tab-fallback-heading><a href="#a">A</a></h3><met-text justify="true">
 <p>
 Justified paragraph inside a tab panel.
 </p>
@@ -1536,7 +1536,7 @@ assertRenders(
 assertRenders(
     '<met project> nests correctly around a <met tabs>/<met tab>/<met text> tree (the "flow" mode set is symmetric, not one-directional)',
     "<met project>\n<met tabs label=\"T\">\n<met tab id=\"a\" label=\"A\">\n<met text justify>\ninner text\n</met>\n</met>\n</met>\n</met>",
-    '<met-project><met-tabs label="T"><met-tab id="a" label="A"><h3 data-met-tab-fallback-heading>A</h3><met-text justify="true">',
+    '<met-project><met-tabs label="T"><met-tab id="a" label="A"><h3 data-met-tab-fallback-heading><a href="#a">A</a></h3><met-text justify="true">',
 );
 
 assertRenders(
@@ -1805,7 +1805,7 @@ assertRenderDirect(
         ['state' => DOKU_LEXER_ENTER, 'name' => 'tab', 'attrs' => 'id="a" label="A"'],
         ['state' => DOKU_LEXER_EXIT, 'name' => 'tab'],
     ],
-    '<met-tab id="a" label="A"><h3 data-met-tab-fallback-heading>A</h3></met-tab>',
+    '<met-tab id="a" label="A"><h3 data-met-tab-fallback-heading><a href="#a">A</a></h3></met-tab>',
 );
 
 assertRenderDirect(

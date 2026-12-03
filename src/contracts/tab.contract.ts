@@ -1,4 +1,5 @@
 import type { TabProps } from "../components/tab/Tab";
+import { TAB_ICON_NAMES } from "../components/tabs/tabIconNames";
 import { defineComponentContract } from "./componentContract";
 
 /**
@@ -8,8 +9,8 @@ import { defineComponentContract } from "./componentContract";
  * (`id`), naming (`label`), availability (`disabled` - visible but
  * greyed out; `ignored` - left out entirely), plus two purely
  * presentational, plain-text additions to the tab BUTTON only - `badge`
- * (a short count/marker) and `hint` (a tooltip/description). No per-tab
- * colors, transitions, icons, or closable state; panel content and the
+ * (a short count/marker), `hint` (a tooltip/description) and `icon` (one
+ * of a small fixed set). No per-tab colors, transitions, or closable state; panel content and the
  * no-JS fallback heading are never affected by either addition.
  *
  * `content: "flow"` / `paragraph: "stack"` - unlike a leaf, a components
@@ -92,6 +93,16 @@ export const tabContract = defineComponentContract<TabProps>()({
       security: "plain-text",
       description:
         "Optional supplementary description of this tab - shown as the button's native tooltip (`title`) and exposed to assistive technology as `aria-description`. Never required to understand the tab (tooltips are unavailable on touch); use it for extra context such as a date range or status. Empty/whitespace-only values are ignored.",
+    },
+    icon: {
+      attribute: "icon",
+      kind: "enum",
+      values: TAB_ICON_NAMES,
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Optional icon shown before the label on this tab's button, from a small set named by meaning (`calendar`, `chart`, `data`, `document`, `people`, ...). Decorative only - hidden from assistive technology, so the label must still say everything. The pre-upgrade tab strip reserves its space, so the strip never shifts on upgrade. Unknown names show no icon.",
     },
   },
 });

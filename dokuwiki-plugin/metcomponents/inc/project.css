@@ -973,7 +973,9 @@ met-project-header {
 /* ---- eyebrow (server-rendered <p data-met-header-eyebrow>) ---- */
 :where(met-project-header) > [data-met-header-eyebrow] {
   margin: 0 0 0.35em;
-  color: var(--met-project-header-accent);
+  /* The darkened "accent-strong" ink: small text on the banner/hero tint
+     stays at AA contrast (see config/paletteContrast.test.ts). */
+  color: color-mix(in srgb, var(--met-project-header-accent) 80%, black);
   font-size: 0.78em;
   font-weight: 650;
   letter-spacing: 0.06em;

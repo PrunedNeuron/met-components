@@ -1,4 +1,5 @@
 import { PROJECT_PRESETS } from "../../../contracts/project.contract";
+import { isTabIconName } from "../../tabs/tabIconNames";
 /**
  * Compiles the docs model to the HTML DokuWiki serves - the browser-side
  * PORT of the met-components plugin's render paths plus the few DokuWiki
@@ -910,9 +911,18 @@ class Compiler {
       }
       if (n.name === "tab") {
         const label = (n.attrs.label ?? "").trim();
+        const id = (n.attrs.id ?? "").trim();
         if (label !== "")
           children.push(
-            el("h3", [["data-met-tab-fallback-heading", null]], [txt(label)]),
+            el(
+              "h3",
+              [["data-met-tab-fallback-heading", null]],
+              [
+                id === ""
+                  ? txt(label)
+                  : el("a", [["href", `#${id}`]], [txt(label)]),
+              ],
+            ),
           );
       }
       // syntax/flow.php: a metadata-only reference gets its entry text
@@ -1591,13 +1601,28 @@ function tabsPreviewMatches(tabsAttrs: Record<string, string>): boolean {
 
 /** component.php tabsPreviewHtml(): a tab's label, then its badge (if any). */
 function previewLabel(tab: HElement, label: string): HNode[] {
-  const badge = (tab.attrs.find(([key]) => key === "badge")?.[1] ?? "").trim();
-  return badge === ""
-    ? [txt(label)]
-    : [
-        txt(label),
-        el("span", [["data-met-tabs-badge", null]], [txt(` ${badge}`)]),
-      ];
+  const value = (name: string) =>
+    (tab.attrs.find(([key]) => key === name)?.[1] ?? "").trim();
+  const badge = value("badge");
+  const icon = value("icon").toLowerCase();
+  return [
+    ...(isTabIconName(icon)
+      ? [
+          el(
+            "span",
+            [
+              ["data-met-tabs-icon", null],
+              ["aria-hidden", "true"],
+            ],
+            [],
+          ),
+        ]
+      : []),
+    txt(label),
+    ...(badge === ""
+      ? []
+      : [el("span", [["data-met-tabs-badge", null]], [txt(` ${badge}`)])]),
+  ];
 }
 
 function formatDelims(format: string): [string, string] {

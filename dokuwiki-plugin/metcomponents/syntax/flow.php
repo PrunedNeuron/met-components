@@ -593,10 +593,17 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                 // whitespace-only `label`) - an unconditional emission
                 // would otherwise leave a visually-empty, meaningless
                 // heading in the server-rendered fallback stack.
+                // The label links to its own panel (`#id`): a stable,
+                // crawlable deep link to the section, and a copyable one
+                // for readers of the stacked fallback.
                 $label = trim($parsedAttrs['label'] ?? '');
                 if ($label !== '') {
+                    $id = trim($parsedAttrs['id'] ?? '');
+                    $text = htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
                     $renderer->doc .= '<h3 data-met-tab-fallback-heading>'
-                        . htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                        . ($id !== ''
+                            ? '<a href="#' . htmlspecialchars($id, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">' . $text . '</a>'
+                            : $text)
                         . '</h3>';
                 }
             }

@@ -348,7 +348,7 @@ describe("Tabs - strip options (align/size/divider/sticky/accent/transition)", (
     ]);
   }
 
-  it("defaults: slide transition, start/md, divider drawn, not sticky, no accent", async () => {
+  it("defaults: slide transition, start/md, divider drawn, sticky auto, no accent", async () => {
     const { container } = render(<Tabs container={fakeContainer(twoTabs())} />);
     await waitFor(() => {
       const tablist = container.querySelector('[role="tablist"]');
@@ -359,7 +359,33 @@ describe("Tabs - strip options (align/size/divider/sticky/accent/transition)", (
       const wrapper = container.querySelector(".met-tabs__wrapper");
       expect(wrapper).toHaveAttribute("data-transition", "slide");
       expect(wrapper).toHaveAttribute("data-direction", "forward");
-      expect(wrapper).not.toHaveAttribute("data-sticky");
+      expect(wrapper).toHaveAttribute("data-sticky", "auto");
+    });
+  });
+
+  it.each([
+    [true, "always"],
+    ["", "always"],
+    ["true", "always"],
+    ["always", "always"],
+    [false, undefined],
+    ["false", undefined],
+    ["none", undefined],
+    ["bogus", "auto"],
+  ] as const)("sticky=%j -> data-sticky %j", async (value, expected) => {
+    const { container } = render(
+      <Tabs
+        container={fakeContainer(twoTabs())}
+        sticky={value as unknown as boolean}
+      />,
+    );
+    await waitFor(() => {
+      const wrapper = container.querySelector(".met-tabs__wrapper");
+      if (expected === undefined) {
+        expect(wrapper).not.toHaveAttribute("data-sticky");
+      } else {
+        expect(wrapper).toHaveAttribute("data-sticky", expected);
+      }
     });
   });
 
@@ -382,7 +408,7 @@ describe("Tabs - strip options (align/size/divider/sticky/accent/transition)", (
       expect(tablist).toHaveAttribute("data-divider", "false");
       expect(container.querySelector(".met-tabs__wrapper")).toHaveAttribute(
         "data-sticky",
-        "",
+        "always",
       );
     });
   });
@@ -579,7 +605,7 @@ describe("Tabs - toggling sticky keeps the strip's DOM", () => {
       ]),
     );
     const { container, rerender } = render(
-      <Tabs container={fakeContainer(host)} />,
+      <Tabs container={fakeContainer(host)} sticky="none" />,
     );
     await waitFor(() =>
       expect(container.querySelectorAll('[role="tab"]')).toHaveLength(2),
@@ -596,11 +622,94 @@ describe("Tabs - toggling sticky keeps the strip's DOM", () => {
     after.forEach((button, i) => {
       expect(button).toBe(before[i]);
     });
-    rerender(<Tabs container={fakeContainer(host)} />);
+    rerender(<Tabs container={fakeContainer(host)} sticky="none" />);
     Array.from(container.querySelectorAll('[role="tab"]')).forEach(
       (button, i) => {
         expect(button).toBe(before[i]);
       },
     );
+  });
+});
+
+describe("defaultTabsLabel", () => {
+  it("names the tabs after the enclosing project's header title", async () => {
+    const { defaultTabsLabel } = await import("./Tabs");
+    document.body.innerHTML =
+      '<met-project><met-project-header><h2>Hydro  column</h2></met-project-header><met-tabs id="t"></met-tabs></met-project>';
+    expect(defaultTabsLabel(document.getElementById("t") ?? undefined)).toBe(
+      "Hydro column – sections",
+    );
+    document.body.innerHTML = '<met-tabs id="t"></met-tabs>';
+    expect(defaultTabsLabel(document.getElementById("t") ?? undefined)).toBe(
+      "Sections",
+    );
+    expect(defaultTabsLabel(undefined)).toBe("Sections");
+  });
+});
+
+describe("Tabs - overflow menu and icons", () => {
+  it("offers a More menu listing every tab while the strip overflows", async () => {
+    const width = vi
+      .spyOn(Element.prototype, "scrollWidth", "get")
+      .mockReturnValue(1000);
+    const client = vi
+      .spyOn(Element.prototype, "clientWidth", "get")
+      .mockReturnValue(100);
+    onTestFinished(() => {
+      width.mockRestore();
+      client.mockRestore();
+    });
+    const host = makeHost([
+      { id: "a", label: "Alpha" },
+      { id: "b", label: "Beta" },
+      { id: "c", label: "Gamma", disabled: true },
+    ]);
+    const { container } = render(
+      <Tabs container={fakeContainer(host)} overflow="menu" />,
+    );
+    const more = await waitFor(() => {
+      const button = container.querySelector(".met-tabs__more");
+      expect(button).not.toBeNull();
+      return button as HTMLButtonElement;
+    });
+    // No chevrons in menu mode.
+    expect(container.querySelector(".met-tabs__edge")).toBeNull();
+    const menu = container.querySelector('[role="menu"]') as HTMLElement;
+    expect(more.getAttribute("popovertarget")).toBe(menu.id);
+    const items = Array.from(menu.querySelectorAll('[role="menuitemradio"]'));
+    expect(items.map((item) => item.textContent)).toEqual([
+      "Alpha",
+      "Beta",
+      "Gamma",
+    ]);
+    expect(items[0]).toHaveAttribute("aria-checked", "true");
+    expect(items[2]).toBeDisabled();
+    await act(async () => {
+      (items[1] as HTMLButtonElement).click();
+    });
+    await waitFor(() =>
+      expect(
+        container.querySelector('[role="tab"][aria-selected="true"]'),
+      ).toHaveTextContent("Beta"),
+    );
+  });
+
+  it("draws a known icon before the label and ignores an unknown one", async () => {
+    const host = makeHost([
+      { id: "a", label: "Alpha" },
+      { id: "b", label: "Beta" },
+    ]);
+    host.children[0]?.setAttribute("icon", "calendar");
+    host.children[1]?.setAttribute("icon", "rocket");
+    const { container } = render(<Tabs container={fakeContainer(host)} />);
+    await waitFor(() => {
+      const tabs = container.querySelectorAll('[role="tab"]');
+      expect(tabs[0]?.querySelector(".met-tabs__tab-icon")).toHaveAttribute(
+        "aria-hidden",
+        "true",
+      );
+      expect(tabs[1]?.querySelector(".met-tabs__tab-icon")).toBeNull();
+      expect(tabs[0]).toHaveTextContent("Alpha");
+    });
   });
 });

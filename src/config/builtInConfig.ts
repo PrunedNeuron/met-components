@@ -257,7 +257,8 @@ export const tabsDefaults: TabsDefaults = {
   scrollActive: true,
   align: "start",
   size: "md",
-  sticky: false,
+  sticky: "auto",
+  scrollOnChange: "auto",
   divider: true,
   // No literal default - an absent accent means "use the site's own
   // --met-color-accent token", exactly like Card's value-less `variant`.

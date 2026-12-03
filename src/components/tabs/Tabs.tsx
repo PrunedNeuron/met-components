@@ -7,18 +7,29 @@ import {
   useState,
 } from "react";
 import { isRtl } from "../../shared/direction";
+import { fragmentFor, nextLayout } from "../../shared/fragment";
 import { ChevronLeft, ChevronRight } from "../../shared/icons";
+import { prefersReducedMotion } from "../../shared/prefersReducedMotion";
+import { scrollIntoViewBelowChrome } from "../../shared/scrollOffset";
 import {
   resolveNextActive,
   type StateTransitionResult,
   type TabsActivationSource,
 } from "./Tabs.stateTransition";
+import { TabsMoreMenu } from "./TabsMoreMenu";
+import type { TabIconName } from "./tabIconNames";
+import { TAB_ICONS } from "./tabIcons";
 import {
   resetTabToFallback,
   type TabDescriptor,
   useTabsChildren,
 } from "./useTabsChildren";
 import { measureTabsOverflow, useTabsOverflow } from "./useTabsOverflow";
+import {
+  resolveStickyMode,
+  type TabsStickyMode,
+  useTabsSticky,
+} from "./useTabsSticky";
 import { useTabsUrlSync } from "./useTabsUrlSync";
 
 /** Marks the panel shown at the enhanced component's first paint - see the light-DOM mutation effect. */
@@ -49,7 +60,7 @@ export type TabsProps = {
   /** Intrinsic-width labels, or tabs stretched to fill the available width. */
   fit?: "content" | "fill";
   /** Narrow-space behavior for an overflowing tab strip. */
-  overflow?: "scroll" | "wrap";
+  overflow?: "scroll" | "wrap" | "menu";
   /** Whether subtle edge scroll buttons appear on an overflowing tab strip. */
   scrollControls?: "auto" | "always" | "never";
   /** Spacing density. `"auto"` may adapt to the component's own available width via container queries. */
@@ -70,8 +81,10 @@ export type TabsProps = {
   align?: "start" | "center" | "end";
   /** Tab label size - `"md"` inherits the surrounding text size. */
   size?: "sm" | "md" | "lg";
-  /** Pins the tab strip to the top of the viewport while its panels scroll. */
-  sticky?: boolean;
+  /** Pins the tab strip below the site chrome while its panels scroll: `auto` (default) also slides a narrow strip away on scroll-down and back on scroll-up; `always` keeps it pinned; `none` never pins. Legacy boolean spellings are accepted. */
+  sticky?: TabsStickyMode | boolean;
+  /** After a user switches tabs while the strip is pinned, scroll the new panel's start into view just below the strip (`auto`, the default) or leave the page where it is (`never`). */
+  scrollOnChange?: "auto" | "never";
   /** Whether the divider line between the tab strip and the panels is drawn. */
   divider?: boolean;
   /** Accent color for this tab strip only - any valid CSS color; invalid values are ignored. */
@@ -96,6 +109,34 @@ export function toAccentColor(value: string | undefined): string | undefined {
 /** Feature-detects `hidden="until-found"`/`beforematch` (Chromium 102+) - TABS.md §10's explicitly optional/feature-detected progressive enhancement over plain `hidden`. */
 function supportsBeforeMatch(): boolean {
   return typeof document !== "undefined" && "onbeforematch" in document.body;
+}
+
+function TabIcon({ name }: { name: TabIconName }) {
+  const Icon = TAB_ICONS[name];
+  return (
+    <Icon
+      className="met-tabs__tab-icon"
+      part="tab-icon"
+      aria-hidden="true"
+      focusable="false"
+    />
+  );
+}
+
+/**
+ * The tab list's name when no `label` is authored: "‹project title› –
+ * sections" inside a `<met-project>` whose header has a title (what these
+ * tabs actually are on a project page), otherwise just "Sections".
+ */
+export function defaultTabsLabel(host: Element | undefined): string {
+  const title = host
+    ?.closest("met-project")
+    ?.querySelector(
+      ":scope met-project-header :is(h1, h2, h3, h4, h5, h6):not([data-met-tab-fallback-heading])",
+    )
+    ?.textContent?.replace(/\s+/g, " ")
+    .trim();
+  return title ? `${title} – sections` : "Sections";
 }
 
 type EnhancementState = {
@@ -170,9 +211,23 @@ function validateTabs(tabs: readonly TabDescriptor[]): ValidationResult {
   };
 }
 
+/** Whether ARIA element reflection (`ariaLabelledByElements`) is supported. */
+function supportsLabelReflection(): boolean {
+  return (
+    typeof Element !== "undefined" &&
+    "ariaLabelledByElements" in Element.prototype
+  );
+}
+
+/** Marks an `aria-label` this component added (vs an authored one). */
+export const PANEL_LABEL_ATTR = "data-met-tab-aria-label";
+
 function applyEnhancedTabState(tabEl: HTMLElement, isActive: boolean): void {
   tabEl.setAttribute("role", "tabpanel");
-  tabEl.setAttribute("aria-labelledby", buttonDomId(tabEl.id));
+  // Named by its tab button through element reflection
+  // (`ariaLabelledByElements`, set in the effect below) - an
+  // `aria-labelledby` ID could never resolve from this light-DOM panel to
+  // a button inside the shadow root.
   if (isActive) {
     tabEl.removeAttribute("hidden");
     tabEl.removeAttribute("inert");
@@ -230,6 +285,25 @@ function applyEnhancedTabState(tabEl: HTMLElement, isActive: boolean): void {
  * this always reflects the clearance that's either already applied or is
  * about to be on the very next commit - correct either way.
  */
+/**
+ * Tabs.css's `--met-tabs-edge-size` in pixels: 2rem, or 0 on a touch-only
+ * device (where Tabs.css hides the chevrons and zeroes it). Computed from
+ * the same media query and the root font size, since `getComputedStyle`
+ * never resolves a plain custom property's `rem` value.
+ */
+function edgeSizePx(): number {
+  if (
+    typeof matchMedia === "function" &&
+    matchMedia("(hover: none), (pointer: coarse)").matches
+  ) {
+    return 0;
+  }
+  const rootFont = Number.parseFloat(
+    getComputedStyle(document.documentElement).fontSize,
+  );
+  return 2 * (Number.isFinite(rootFont) && rootFont > 0 ? rootFont : 16);
+}
+
 function getEdgeInsets(
   scroller: HTMLElement,
   orientation: "horizontal" | "vertical",
@@ -264,8 +338,8 @@ function getEdgeInsets(
   // `getPropertyValue`, which `getComputedStyle` never resolves to a used
   // pixel value for a plain custom property) is the simplest correct
   // choice here.
-  const EDGE_SIZE_PX = 32;
-  return { leading: EDGE_SIZE_PX, trailing: EDGE_SIZE_PX };
+  const edge = edgeSizePx();
+  return { leading: edge, trailing: edge };
 }
 
 /** Whether `button` is already fully visible inside `scroller` on the axis `orientation` scrolls - used by the `scroll-active` effect below to decide whether the very first resolution needs to scroll at all (PR review: an authored `active` need not be the first/already-visible tab). `scroller` may be `null` if it hasn't been measured yet - treated as "assume visible," matching the pre-existing "don't scroll on the very first, ordinary case" behavior. `insets` excludes whatever edge-scroll-control clearance (Tabs.css's own `--met-tabs-edge-size`) is reserved on each side - see `getEdgeInsets`'s own comment. */
@@ -317,25 +391,37 @@ function scrollButtonIntoScroller(
   scroller: HTMLElement,
   orientation: "horizontal" | "vertical",
   insets: { leading: number; trailing: number },
+  smooth = false,
 ): void {
   const buttonRect = button.getBoundingClientRect();
   const scrollerRect = scroller.getBoundingClientRect();
-  if (orientation === "vertical") {
-    const top = scrollerRect.top + insets.leading;
-    const bottom = scrollerRect.bottom - insets.trailing;
-    if (buttonRect.top < top) {
-      scroller.scrollTop -= top - buttonRect.top;
-    } else if (buttonRect.bottom > bottom) {
-      scroller.scrollTop += buttonRect.bottom - bottom;
-    }
-    return;
-  }
-  const left = scrollerRect.left + insets.leading;
-  const right = scrollerRect.right - insets.trailing;
-  if (buttonRect.left < left) {
-    scroller.scrollLeft -= left - buttonRect.left;
-  } else if (buttonRect.right > right) {
-    scroller.scrollLeft += buttonRect.right - right;
+  const vertical = orientation === "vertical";
+  const start =
+    (vertical ? scrollerRect.top : scrollerRect.left) + insets.leading;
+  const end =
+    (vertical ? scrollerRect.bottom : scrollerRect.right) - insets.trailing;
+  const buttonStart = vertical ? buttonRect.top : buttonRect.left;
+  const buttonEnd = vertical ? buttonRect.bottom : buttonRect.right;
+  const delta =
+    buttonStart < start
+      ? buttonStart - start
+      : buttonEnd > end
+        ? buttonEnd - end
+        : 0;
+  if (delta === 0) return;
+  if (
+    smooth &&
+    !prefersReducedMotion() &&
+    typeof scroller.scrollBy === "function"
+  ) {
+    scroller.scrollBy({
+      [vertical ? "top" : "left"]: delta,
+      behavior: "smooth",
+    });
+  } else if (vertical) {
+    scroller.scrollTop += delta;
+  } else {
+    scroller.scrollLeft += delta;
   }
 }
 
@@ -377,7 +463,7 @@ function dispatchChangeEvent(
  * §15's failure table).
  */
 export function Tabs({
-  label = "Tabbed content",
+  label,
   active: authoredActive,
   activation = "auto",
   variant = "soft",
@@ -399,7 +485,8 @@ export function Tabs({
   scrollActive = true,
   align = "start",
   size = "md",
-  sticky = false,
+  sticky: stickyProp = "auto",
+  scrollOnChange = "auto",
   divider = true,
   accent,
   container,
@@ -408,6 +495,13 @@ export function Tabs({
   const hostEl = (container as ShadowRoot | undefined)?.host as
     | HTMLElement
     | undefined;
+  const stickyMode = resolveStickyMode(stickyProp);
+  // `overflow="menu"` scrolls like `scroll`, but a horizontal strip offers
+  // a "More" menu instead of chevrons (a vertical column keeps them).
+  const menuMode = overflow === "menu" && orientation === "horizontal";
+  const chevronsAllowed = overflow !== "wrap" && !menuMode;
+  const [barEl, setBarEl] = useState<HTMLDivElement | null>(null);
+  useTabsSticky({ mode: stickyMode, hostEl, barEl, orientation });
   const {
     scrollerRef,
     tablistRef,
@@ -778,14 +872,29 @@ export function Tabs({
   useLayoutEffect(() => {
     const change = lastChangeRef.current;
     lastChangeRef.current = null;
-    if (!change?.updateUrl || state.activeId === undefined) return;
-    const url = `${window.location.pathname}${window.location.search}#${state.activeId}`;
+    if (state.activeId === undefined) return;
+    // A user switch while the strip is pinned: the new panel starts at the
+    // strip, which by now is far above the reader's position - bring its
+    // start just below the strip instead of leaving them mid-panel.
+    if (
+      scrollOnChange === "auto" &&
+      (change?.source === "pointer" || change?.source === "keyboard") &&
+      hostEl?.hasAttribute("data-stuck")
+    ) {
+      const activeId = state.activeId;
+      const panel = Array.from(hostEl.children).find(
+        (child) => child.localName === "met-tab" && child.id === activeId,
+      );
+      if (panel) void nextLayout().then(() => scrollIntoViewBelowChrome(panel));
+    }
+    if (!change?.updateUrl) return;
+    const url = `${window.location.pathname}${window.location.search}${fragmentFor(state.activeId)}`;
     if (history === "push") {
       window.history.pushState(null, "", url);
     } else {
       window.history.replaceState(null, "", url);
     }
-  }, [state.activeId, history]);
+  }, [state.activeId, history, scrollOnChange, hostEl]);
 
   // TABS.md §10's URL/deep-link behavior: activates a tab whose id
   // matches the current fragment directly, or reveals (without rewriting
@@ -849,10 +958,18 @@ export function Tabs({
           button as unknown as { ariaControlsElements: Element[] }
         ).ariaControlsElements = [tab.element];
       }
-      if ("ariaLabelledByElements" in tab.element) {
+      const panel: HTMLElement = tab.element;
+      if (supportsLabelReflection()) {
         (
-          tab.element as unknown as { ariaLabelledByElements: Element[] }
+          panel as unknown as { ariaLabelledByElements: Element[] }
         ).ariaLabelledByElements = [button];
+      } else if (
+        !panel.hasAttribute("aria-label") ||
+        panel.hasAttribute(PANEL_LABEL_ATTR)
+      ) {
+        // No element reflection: name the panel after its tab directly.
+        panel.setAttribute("aria-label", tab.label.trim());
+        panel.setAttribute(PANEL_LABEL_ATTR, "");
       }
     }
   }, [tabs, state.enhanced]);
@@ -925,7 +1042,7 @@ export function Tabs({
       // would still read their pre-mount defaults here. See
       // `getEdgeInsets`'s own comment for the full reasoning.
       const freshEdgeControlsEnabled =
-        overflow === "scroll" &&
+        chevronsAllowed &&
         (scrollControls === "always" ||
           (scrollControls === "auto" &&
             (scroller
@@ -935,37 +1052,19 @@ export function Tabs({
         ? getEdgeInsets(scroller, orientation, freshEdgeControlsEnabled)
         : { leading: 0, trailing: 0 };
       if (isButtonVisible(button, scroller, orientation, insets)) return;
-      if (scroller) {
-        // Forces the SAME reserved-clearance padding Tabs.css's own
-        // `[data-edge-start]`/`[data-edge-end]` rule will apply, directly
-        // and synchronously, for exactly the duration of this one scroll
-        // computation - not merely computing a padding-AWARE target
-        // position (`insets`, already threaded through
-        // `scrollButtonIntoScroller` above). Real, confirmed reason: the
-        // browser's own `scrollLeft` setter clamps to whatever range is
-        // ACTUALLY scrollable right now, and at this exact point in this
-        // component's very first commit, React has not yet re-rendered
-        // with the `data-edge-*` attribute that CSS rule reads - the
-        // reserved padding genuinely isn't part of the DOM's own layout
-        // yet, so a target position computed to land inside it gets
-        // silently truncated back to the smaller PRE-padding max
-        // scrollable range (confirmed directly: the intended scroll
-        // landed exactly at the pre-padding boundary, short by precisely
-        // the reserved amount). Applying the same padding here first
-        // means the scroller's own `scrollWidth` already reflects it
-        // before `scrollLeft` is set, so nothing gets clamped away -
-        // removed again immediately after, since the eventual React
-        // re-render (already in flight from `useTabsOverflow`'s own
-        // state update this same commit) applies the identical value
-        // through the ordinary CSS rule from then on.
-        const startProp =
-          orientation === "vertical"
-            ? "padding-block-start"
-            : "padding-inline-start";
-        const endProp =
-          orientation === "vertical"
-            ? "padding-block-end"
-            : "padding-inline-end";
+      if (scroller && orientation === "horizontal") {
+        // Horizontal chevrons float over the strip (no reserved padding -
+        // see Tabs.css), so the padding-aware target is reachable as is.
+        scrollButtonIntoScroller(button, scroller, orientation, insets);
+      } else if (scroller) {
+        // A vertical column DOES reserve chevron clearance (Tabs.css
+        // `[data-edge-start]`/`[data-edge-end]`), which isn't applied yet
+        // on this first commit - so the browser would clamp `scrollTop`
+        // short of a target inside it. Apply the same padding inline for
+        // this one scroll, and drop it after the next paint, once the CSS
+        // rule provides it.
+        const startProp = "padding-block-start";
+        const endProp = "padding-block-end";
         if (insets.leading) {
           scroller.style.setProperty(startProp, `${insets.leading}px`);
         }
@@ -973,22 +1072,6 @@ export function Tabs({
           scroller.style.setProperty(endProp, `${insets.trailing}px`);
         }
         scrollButtonIntoScroller(button, scroller, orientation, insets);
-        // Deferred to the NEXT animation frame, not removed immediately -
-        // a second, equally real confirmed bug: `scrollLeft` is clamped to
-        // the CURRENTLY scrollable range on every read, not just at
-        // assignment time, so removing this same inline padding right
-        // away (before React's own synchronous same-commit re-render has
-        // actually PAINTED the equivalent CSS-driven padding) shrinks the
-        // scrollable range straight back down and silently snaps the
-        // scroll position that was just set back with it. `requestAnimationFrame`
-        // runs after the browser's next paint - by then, `useTabsOverflow`'s
-        // own state update (already scheduled this same commit) has
-        // definitely flushed and re-rendered with the real
-        // `data-edge-start`/`data-edge-end`-driven CSS rule providing the
-        // identical padding, so removing the now-redundant inline override
-        // at that point is safe and leaves nothing to go stale later
-        // (e.g. once the user scrolls further and a direction's own
-        // clearance should genuinely disappear again).
         requestAnimationFrame(() => {
           scroller.style.removeProperty(startProp);
           scroller.style.removeProperty(endProp);
@@ -996,15 +1079,26 @@ export function Tabs({
       }
       return;
     }
-    if (typeof button.scrollIntoView === "function") {
-      button.scrollIntoView({ inline: "nearest", block: "nearest" });
+    // Only the strip itself scrolls - never the page. (A page-level
+    // `scrollIntoView` here used to jump the whole page to the tab strip
+    // on URL-, API- and citation-driven activations too.)
+    const scroller = scrollerElRef.current;
+    if (scroller) {
+      const insets = getEdgeInsets(
+        scroller,
+        orientation,
+        chevronsAllowed && scrollControls !== "never",
+      );
+      if (!isButtonVisible(button, scroller, orientation, insets)) {
+        scrollButtonIntoScroller(button, scroller, orientation, insets, true);
+      }
     }
   }, [
     scrollActive,
     state.enhanced,
     state.activeId,
     orientation,
-    overflow,
+    chevronsAllowed,
     scrollControls,
   ]);
 
@@ -1182,7 +1276,7 @@ export function Tabs({
   }
 
   const edgeControlsEnabled =
-    overflow === "scroll" &&
+    chevronsAllowed &&
     (scrollControls === "always" ||
       (scrollControls === "auto" && isOverflowing));
   // Directional availability gates RENDERING itself, not a `disabled`
@@ -1235,7 +1329,8 @@ export function Tabs({
         }}
         part="scroller"
         className="met-tabs__scroller"
-        data-overflow={overflow}
+        data-overflow={overflow === "wrap" ? "wrap" : "scroll"}
+        data-menu={menuMode && isOverflowing ? "" : undefined}
         // Reserves clearance so a floating chevron never sits on top of
         // the first/last tab's own label - and reserves nothing at all
         // when there's no possibility of either control showing at all
@@ -1289,7 +1384,7 @@ export function Tabs({
           role="tablist"
           part="tablist"
           className="met-tabs__tablist"
-          aria-label={label}
+          aria-label={label?.trim() || defaultTabsLabel(hostEl)}
           aria-orientation={orientation === "vertical" ? "vertical" : undefined}
           data-variant={variant}
           data-fit={fit}
@@ -1321,13 +1416,13 @@ export function Tabs({
                 part={isActive ? "tab active-tab" : "tab"}
                 className="met-tabs__tab"
                 aria-selected={isActive}
-                aria-controls={tab.id}
                 disabled={tab.disabled}
                 tabIndex={isFocusTarget ? 0 : -1}
                 title={tab.hint || undefined}
                 aria-description={tab.hint || undefined}
                 onClick={() => requestActivate(tab.id, "pointer", false)}
               >
+                {tab.icon && <TabIcon name={tab.icon} />}
                 <span className="met-tabs__tab-label">{tab.label.trim()}</span>
                 {tab.badge && (
                   // Part of the button's accessible name ("Results 3") - the
@@ -1341,6 +1436,13 @@ export function Tabs({
           })}
         </div>
       </div>
+      {menuMode && isOverflowing && (
+        <TabsMoreMenu
+          tabs={tabs}
+          activeId={state.activeId}
+          onSelect={(id) => requestActivate(id, "pointer", true)}
+        />
+      )}
       {showEndControl && (
         <button
           type="button"
@@ -1366,7 +1468,7 @@ export function Tabs({
       data-transition={transition}
       data-direction={direction}
       data-orientation={orientation}
-      data-sticky={sticky ? "" : undefined}
+      data-sticky={stickyMode === "none" ? undefined : stickyMode}
       data-rtl={rtl ? "" : undefined}
       style={wrapperStyle}
     >
@@ -1380,7 +1482,9 @@ export function Tabs({
         sticky box the controls follow, painted above its backdrop
         (Tabs.css `.met-tabs__bar`).
       */}
-      <div className="met-tabs__bar">{strip}</div>
+      <div ref={setBarEl} className="met-tabs__bar">
+        {strip}
+      </div>
       {/*
         A plain, unnamed default slot - required for this host's light-DOM
         `<met-tab>` children to be part of the rendered/flattened tree AT
