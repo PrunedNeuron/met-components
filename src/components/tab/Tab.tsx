@@ -1,3 +1,4 @@
+import type { TabIconName } from "../tabs/tabIconNames";
 export type TabProps = {
   /** Stable unique identifier. Required for normal enhanced behavior - see `id`'s own contract entry. */
   id: string;
@@ -11,6 +12,8 @@ export type TabProps = {
   badge?: string;
   /** Tooltip/description for the tab button (`title` + `aria-description`). */
   hint?: string;
+  /** Decorative icon before the label (one of `TAB_ICON_NAMES`). */
+  icon?: TabIconName;
 };
 
 // `<met-tab>` is deliberately NOT registered through `defineMetElement`/a

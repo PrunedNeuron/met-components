@@ -229,7 +229,7 @@ describe("<met-tabs> custom element (real attribute path)", () => {
     await waitFor(() => {
       expect(el.shadowRoot?.querySelector('[role="tablist"]')).toHaveAttribute(
         "aria-label",
-        "Tabbed content",
+        "Sections",
       );
     });
 
@@ -424,10 +424,12 @@ describe("<met-tabs> custom element (real attribute path)", () => {
 describe("<met-tabs> stability", () => {
   it("does not re-scroll to the URL fragment target when a tab label changes", async () => {
     window.history.replaceState(null, "", "#deep");
+    // The reveal scrolls the window (below any fixed header and pinned
+    // strip - shared/scrollOffset.ts), not via `scrollIntoView`.
     const scroll = vi.fn();
-    const original = Element.prototype.scrollIntoView;
+    const original = window.scrollTo;
     await act(async () => {
-      Element.prototype.scrollIntoView = scroll;
+      window.scrollTo = scroll as typeof window.scrollTo;
     });
     try {
       const el = await act(async () =>
@@ -454,7 +456,7 @@ describe("<met-tabs> stability", () => {
       expect(scroll).not.toHaveBeenCalled();
     } finally {
       await act(async () => {
-        Element.prototype.scrollIntoView = original;
+        window.scrollTo = original;
       });
     }
   });

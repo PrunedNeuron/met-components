@@ -41,3 +41,38 @@ describe("built-in palette contrast (WCAG AA, 4.5:1 for body text)", () => {
     }
   }
 });
+
+/** `color-mix(in srgb, a p%, b)` for two opaque `#rrggbb` colors. */
+function mix(a: string, p: number, b: string): string {
+  const channel = (hex: string, i: number) =>
+    Number.parseInt(hex.slice(i, i + 2), 16);
+  return `#${[1, 3, 5]
+    .map((i) =>
+      Math.round(channel(a, i) * p + channel(b, i) * (1 - p))
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
+}
+
+// Accent-tinted fills: the active tab / current "More" menu item
+// (12% accent) and the project header banner and hover washes (8%), on
+// every reading surface - their label stays readable as body text. A
+// label on a tint uses the darkened "accent-strong" ink (80% accent, 20%
+// black - Tabs.css `--met-tabs-tab-active-color`), since the plain accent
+// measures only ~4.1-4.4:1 there.
+describe("accent-tinted fills keep text contrast (WCAG AA 4.5:1)", () => {
+  for (const surface of [colors.surfaceElevated, "#f6f8fa"]) {
+    for (const share of [0.08, 0.12]) {
+      const fill = mix(colors.accent, share, surface);
+      for (const [name, ink] of [
+        ["text", colors.text],
+        ["accent-strong", mix(colors.accent, 0.8, "#000000")],
+      ] as const) {
+        it(`${name} on ${Math.round(share * 100)}% accent over ${surface}`, () => {
+          expect(contrast(ink, fill)).toBeGreaterThanOrEqual(4.5);
+        });
+      }
+    }
+  }
+});

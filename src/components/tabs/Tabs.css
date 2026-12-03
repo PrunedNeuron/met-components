@@ -79,7 +79,7 @@
      background measures ~3.9:1, short of the 4.5:1 AA text minimum;
      80%-accent/20%-black measures ~5.6:1) - matches the reference
      mockup's own distinct "accent-strong" shade for exactly this reason. */
-  --met-tabs-tab-active-color: color-mix(in srgb, var(--met-color-accent) 100%, black);
+  --met-tabs-tab-active-color: color-mix(in srgb, var(--met-color-accent) 80%, black);
   --met-tabs-tab-active-bg: color-mix(in srgb, var(--met-color-accent) 12%, transparent);
   --met-tabs-tab-border-color: var(--met-tabs-border-color);
   --met-tabs-tab-border-width: 1px;
@@ -95,11 +95,10 @@
      down (zeroing this one property there turns off both the button and
      its clearance together, see that rule's own comment). */
   --met-tabs-edge-size: 2rem;
-  /* Overridden inline per-instance from the `transition-duration` prop
-     (see Tabs.tsx's own JSX) - this bare value only matters for a
-     `<met-tabs>` instance that somehow renders before that inline style
-     lands, or CSS inspection tooling. */
-  --met-tabs-transition-duration: 200ms;
+  /* The default panel-transition duration - the same 220ms as the
+     contract's `transition-duration` default. An explicitly authored or
+     configured `transition-duration` overrides it inline (Tabs.tsx). */
+  --met-tabs-transition-duration: 220ms;
   --met-tabs-transition-distance: 4px;
 }
 
@@ -937,7 +936,7 @@
 .met-tabs__tablist[data-accent] {
   --met-color-accent: var(--met-tabs-accent);
   --met-tabs-tab-hover-color: color-mix(in srgb, var(--met-tabs-accent) 95%, black);
-  --met-tabs-tab-active-color: color-mix(in srgb, var(--met-tabs-accent) 100%, black);
+  --met-tabs-tab-active-color: color-mix(in srgb, var(--met-tabs-accent) 80%, black);
   --met-tabs-tab-active-bg: color-mix(in srgb, var(--met-tabs-accent) 12%, transparent);
   --met-tabs-focus-ring-color: var(--met-tabs-accent);
 }
@@ -995,22 +994,180 @@
   position: sticky;
   inset-block-start: var(--met-tabs-sticky-top, 0px);
   z-index: 2;
-  background: var(--met-tabs-sticky-bg, var(--met-color-surface-elevated));
 }
 .met-tabs__wrapper[data-sticky][data-orientation="vertical"] .met-tabs__bar {
   flex: 0 0 auto;
   align-self: flex-start;
   max-block-size: 100%;
 }
-@container met-tabs (max-width: 480px) {
-  .met-tabs__wrapper[data-sticky][data-orientation="vertical"] .met-tabs__bar {
-    align-self: stretch;
+/* Pinned (useTabsSticky.ts sets `data-stuck` on the host only while the
+   strip is actually stuck): a soft shadow separates it from the content
+   scrolling underneath - a flat strip floating over text reads as a
+   rendering glitch. Never on a merely sticky-capable strip at rest. */
+.met-tabs__wrapper[data-sticky] .met-tabs__bar {
+  transition:
+    background-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+:host([data-stuck]) .met-tabs__wrapper[data-sticky] .met-tabs__bar {
+  /* Opaque only while pinned: at rest the strip blends into whatever
+     surface the page puts it on, exactly like a non-sticky strip. */
+  background: var(--met-tabs-sticky-bg, var(--met-color-surface-elevated));
+  box-shadow: var(
+    --met-tabs-stuck-shadow,
+    0 1px 0 color-mix(in srgb, var(--met-color-text) 8%, transparent),
+    0 6px 16px -10px color-mix(in srgb, var(--met-color-text) 28%, transparent)
+  );
+}
+/* `sticky="auto"` on a narrow strip: slid up out of view (behind the
+   site header) while the reader scrolls down, back on scroll-up. Only
+   `transform` changes, so nothing around it moves. */
+:host([data-sticky-hidden]) .met-tabs__wrapper[data-sticky] .met-tabs__bar {
+  transform: translateY(calc(-100% - var(--met-tabs-sticky-top, 0px) - 8px));
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .met-tabs__wrapper[data-sticky] .met-tabs__bar {
+    transition: none;
   }
 }
 
 /* ---- badge (a `<met-tab badge="...">`) - a small rounded chip after the
    label. Tinted from the label's own current color, so it follows every
    variant/state (white-on-accent included) without per-variant rules. ---- */
+/* ---- overflow="menu": the "More" button sits at the strip's end over a
+   solid backdrop (the scroller reserves its width while it shows), and
+   its list is a native popover in the top layer. ---- */
+.met-tabs__wrapper[data-orientation="horizontal"] .met-tabs__scroller[data-menu] {
+  padding-inline-end: var(--met-tabs-more-size, 5.5rem);
+  --met-tabs-mask-end: var(--met-tabs-more-size, 5.5rem);
+  --met-tabs-mask-end-fade: 1.5rem;
+  --met-tabs-mask: linear-gradient(
+    to right,
+    #000 calc(100% - var(--met-tabs-mask-end) - var(--met-tabs-mask-end-fade)),
+    transparent calc(100% - var(--met-tabs-mask-end))
+  );
+  -webkit-mask-image: var(--met-tabs-mask);
+  mask-image: var(--met-tabs-mask);
+}
+.met-tabs__wrapper[data-orientation="horizontal"][data-rtl] .met-tabs__scroller[data-menu] {
+  --met-tabs-mask: linear-gradient(
+    to left,
+    #000 calc(100% - var(--met-tabs-mask-end) - var(--met-tabs-mask-end-fade)),
+    transparent calc(100% - var(--met-tabs-mask-end))
+  );
+}
+.met-tabs__more {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  min-block-size: 2rem;
+  padding-inline: 0.75em 0.55em;
+  border: 1px solid var(--met-tabs-border-color);
+  border-radius: 999px;
+  background: var(--met-color-surface-elevated);
+  color: var(--met-tabs-tab-color);
+  font: inherit;
+  font-size: 0.875em;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background var(--met-duration-fast) var(--met-easing-standard),
+    color var(--met-duration-fast) var(--met-easing-standard);
+}
+.met-tabs__more svg {
+  inline-size: 1em;
+  block-size: 1em;
+  transition: rotate var(--met-duration-fast) var(--met-easing-standard);
+}
+.met-tabs__more[aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+@media (hover: hover) {
+  .met-tabs__more:hover {
+    color: var(--met-tabs-tab-active-color);
+    background: color-mix(in srgb, var(--met-tabs-accent) 8%, var(--met-color-surface-elevated));
+  }
+}
+.met-tabs__more:focus-visible,
+.met-tabs__more-item:focus-visible {
+  outline: 2px solid var(--met-tabs-focus-ring-color);
+  outline-offset: 2px;
+}
+.met-tabs__more-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  min-inline-size: 12rem;
+  max-inline-size: min(22rem, calc(100vw - 16px));
+  max-block-size: min(60vh, 28rem);
+  overflow-y: auto;
+  padding: 0.375rem;
+  border: 1px solid var(--met-tabs-border-color);
+  border-radius: calc(var(--met-tabs-tab-radius) + 4px);
+  background: var(--met-color-surface-elevated);
+  color: var(--met-color-text);
+  box-shadow:
+    0 12px 32px -12px color-mix(in srgb, var(--met-color-text) 35%, transparent),
+    0 2px 6px -2px color-mix(in srgb, var(--met-color-text) 15%, transparent);
+  font: inherit;
+}
+.met-tabs__more-item {
+  display: flex;
+  align-items: center;
+  inline-size: 100%;
+  min-block-size: 2.25rem;
+  padding: 0.4em 0.75em;
+  border: 0;
+  border-radius: var(--met-tabs-tab-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.met-tabs__more-item:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--met-tabs-accent) 8%, transparent);
+}
+.met-tabs__more-item[aria-checked="true"] {
+  color: var(--met-tabs-tab-active-color);
+  background: var(--met-tabs-tab-active-bg);
+  font-weight: 600;
+}
+.met-tabs__more-item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@media (pointer: coarse) {
+  .met-tabs__more,
+  .met-tabs__more-item {
+    min-block-size: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .met-tabs__more,
+  .met-tabs__more svg {
+    transition: none;
+  }
+}
+
+/* ---- icon (a `<met-tab icon="...">`) - decorative, before the label,
+   drawn in the label's own color so every variant/state follows. ---- */
+.met-tabs__tab-icon {
+  display: inline-block;
+  inline-size: 1.125em;
+  block-size: 1.125em;
+  margin-inline-end: 0.45em;
+  vertical-align: -0.2em;
+  stroke-width: 2;
+  flex: none;
+}
 .met-tabs__tab-badge {
   display: inline-block;
   min-inline-size: 1.6em;
@@ -1211,6 +1368,15 @@
   .met-tabs__edge {
     display: none;
   }
+  /* With no chevrons, the fade alone says "more tabs this way" - make it
+     wide enough to notice on a phone (a partly faded label reads as
+     scrollable; an 8px fade did not). */
+  .met-tabs__wrapper .met-tabs__scroller[data-edge-start][data-scroll-start] {
+    --met-tabs-mask-start-fade: 2rem;
+  }
+  .met-tabs__wrapper .met-tabs__scroller[data-edge-end] {
+    --met-tabs-mask-end-fade: 2rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1352,12 +1518,9 @@
     .met-tabs__tab[aria-selected="true"]::after {
     transform: none;
   }
-}
-
-/* The overline indicator follows the collapse to a horizontal strip,
-   exactly like `underline`'s own rule in the block above. Enclosed tabs
-   switch their open edge from inline-end to block-end the same way. */
-@container met-tabs (max-width: 480px) {
+  /* The overline indicator follows the collapse to a horizontal strip,
+     exactly like `underline`'s own rule above. Enclosed tabs switch their
+     open edge from inline-end to block-end the same way. */
   .met-tabs__wrapper[data-orientation="vertical"]
     .met-tabs__tablist[data-variant="overline"]
     .met-tabs__tab::after {
@@ -1394,6 +1557,10 @@
   .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__tablist[data-variant="segmented"],
   .met-tabs__wrapper[data-orientation="vertical"] .met-tabs__tablist[data-variant="glass"] {
     align-items: stretch;
+  }
+  /* A pinned column collapsed into a top strip spans the full width. */
+  .met-tabs__wrapper[data-sticky][data-orientation="vertical"] .met-tabs__bar {
+    align-self: stretch;
   }
 }
 
@@ -1441,6 +1608,13 @@
   min-inline-size: 0;
   margin-inline-start: var(--met-tabs-panel-gap);
 }
+/* An `ignored` tab (useTabsChildren.ts marks it while it is ignored) is
+   never shown: the `::slotted(met-tab) { display: block }` rule above
+   outranks the UA's own `[hidden] { display: none }`, so plain `hidden`
+   alone does not remove its box. */
+::slotted(met-tab[data-met-ignored-hidden]) {
+  display: none !important;
+}
 /* `hidden="until-found"` (unlike plain `hidden`) does NOT trigger the UA
    `display: none` rule above - the browser instead applies
    `content-visibility: hidden` internally, which erases an element's
@@ -1457,13 +1631,6 @@
    both plain `hidden=""` and `hidden="until-found"` (a bare `[hidden]`
    attribute selector doesn't care about the value), which is harmless for
    plain `hidden` too - it's already fully out of layout via `display: none`. */
-/* An `ignored` tab (useTabsChildren.ts marks it while it is ignored) is
-   never shown: the `::slotted(met-tab) { display: block }` rule above
-   outranks the UA's own `[hidden] { display: none }`, so plain `hidden`
-   alone does not remove its box. */
-::slotted(met-tab[data-met-ignored-hidden]) {
-  display: none !important;
-}
 ::slotted(met-tab[hidden]) {
   margin: 0 !important;
   flex: 0 0 0 !important;
@@ -1583,5 +1750,18 @@
   .met-tabs__tab::after {
     forced-color-adjust: none;
     background: Highlight;
+  }
+}
+
+/* Print: a printed (or saved-as-PDF) page has no tabs to click - drop the
+   strip and print every panel, each under its own fallback heading
+   (fallback.css shows those headings and the hidden panels again). */
+@media print {
+  .met-tabs__bar {
+    display: none !important;
+  }
+  ::slotted(met-tab[hidden]:not([data-met-ignored-hidden])) {
+    display: block !important;
+    margin-block-start: var(--met-tabs-panel-gap) !important;
   }
 }

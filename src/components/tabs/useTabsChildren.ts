@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { tabContract } from "../../contracts/tab.contract";
 import { parseAttributeValue } from "../../custom-elements/propCoercion";
+import { isTabIconName, type TabIconName } from "./tabIconNames";
 
 // A brand-new component with no legacy alias (see tabs.contract.ts's own
 // header comment) - no `...aliases` spread needed, matching
@@ -61,6 +62,8 @@ export type TabDescriptor = {
   badge: string;
   /** Optional tooltip/description (`hint` attribute), trimmed - empty string when absent. */
   hint: string;
+  /** Optional decorative icon (`icon` attribute) - only a known name, else undefined. */
+  icon: TabIconName | undefined;
 };
 
 /** Undoes any enhancement-time mutation, restoring exactly the server-rendered stacked fallback (TABS.md §4/§15's "a partially-upgraded broken tab system is worse than an ordinary long document"). Lives here (not `Tabs.tsx`) since this hook's own `sync()` below also needs it, for a panel removed/reparented out of `<met-tabs>` while the instance stays enhanced. */
@@ -70,6 +73,16 @@ export function resetTabToFallback(tabEl: HTMLElement): void {
   tabEl.removeAttribute("role");
   tabEl.removeAttribute("aria-labelledby");
   tabEl.removeAttribute("tabindex");
+  tabEl.removeAttribute("data-met-initial");
+  if (tabEl.hasAttribute("data-met-tab-aria-label")) {
+    tabEl.removeAttribute("aria-label");
+    tabEl.removeAttribute("data-met-tab-aria-label");
+  }
+  if ("ariaLabelledByElements" in tabEl) {
+    (
+      tabEl as { ariaLabelledByElements: Element[] | null }
+    ).ariaLabelledByElements = null;
+  }
   const heading = tabEl.querySelector<HTMLElement>(
     "[data-met-tab-fallback-heading]",
   );
@@ -91,6 +104,10 @@ function readDescriptor(element: HTMLElement): TabDescriptor {
   const hintRaw = element.getAttribute(
     tabContract.props.hint.attribute as string,
   );
+  const iconRaw = element
+    .getAttribute(tabContract.props.icon.attribute as string)
+    ?.trim()
+    .toLowerCase();
   return {
     element,
     id: element.id,
@@ -98,6 +115,7 @@ function readDescriptor(element: HTMLElement): TabDescriptor {
     disabled: disabledRaw === true,
     badge: badgeRaw?.trim() ?? "",
     hint: hintRaw?.trim() ?? "",
+    icon: iconRaw && isTabIconName(iconRaw) ? iconRaw : undefined,
   };
 }
 
@@ -214,6 +232,7 @@ export function useTabsChildren(container: unknown): TabDescriptor[] {
             "disabled",
             "badge",
             "hint",
+            "icon",
             "ignored",
           ],
         });
