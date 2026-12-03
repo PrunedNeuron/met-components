@@ -1,23 +1,29 @@
 name: Set up Node.js and pnpm
-description: >-
-  Installs pnpm (pinned by package.json's packageManager field) and Node.js
-  (pinned by .nvmrc) with the pnpm store cached, then the frozen dependency
-  tree from pnpm-lock.yaml. Run it after actions/checkout.
-
+description: Install the pinned toolchain and frozen dependencies using reusable caches.
+inputs:
+  save-cache:
+    description: Save the pnpm store after the job (restore is always enabled).
+    default: 'true'
 runs:
   using: composite
   steps:
-    - name: Install pnpm
-      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-    - name: Install Node.js
-      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+    - name: Restore toolchain and install frozen dependencies
+      # pnpm/setup v3 caches the exact pnpm executable, the runtime and the
+      # dependency store; it also reuses stores across lockfile changes.
+      uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
+      env:
+        pnpm_config_prefer_offline: 'true'
+        pnpm_config_fetch_retries: '4'
       with:
         node-version-file: .nvmrc
-        cache: pnpm
+        cache: true
+        save-cache: ${{ inputs.save-cache }}
         cache-dependency-path: pnpm-lock.yaml
+        require-lockfile: true
 
-    # --prefer-offline resolves from the restored store before the network.
-    - name: Install frozen dependencies
+    - name: Verify the exact pinned toolchain
       shell: bash
-      run: pnpm install --frozen-lockfile --prefer-offline
+      run: |
+        set -Eeuo pipefail
+        test "$(node --version)" = "v$(tr -d '[:space:]' < .nvmrc)"
+        test "$(pnpm --version)" = "$(node -p 'require("./package.json").packageManager.split("@")[1]')"
