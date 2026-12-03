@@ -354,11 +354,12 @@ test.describe("met-tabs (modern variants and strip options)", () => {
     );
     const results = tabs.getByRole("tab", { name: "Results 3" });
     await expect(results).toHaveAttribute("title", "Three new results");
-    // accent: #0f766e -> the active label uses it (Chromium serializes
-    // the color-mix() result as `color(srgb ...)`: 15/255, 118/255, 110/255)
+    // accent: #0f766e -> the active label uses it, mixed 80% with black
+    // for AA contrast on the tinted fill (Chromium serializes the
+    // color-mix() result as `color(srgb ...)`: 12/255, 94.4/255, 88/255)
     await expect(results).toHaveCSS(
       "color",
-      /rgb\(15, 118, 110\)|color\(srgb 0\.0588\d* 0\.4627\d* 0\.4313\d*\)/,
+      /rgb\(12, 94, 88\)|color\(srgb 0\.047\d* 0\.370\d* 0\.345\d*\)/,
     );
     const sizes = await page.evaluate(() => {
       const host = document.querySelector("met-tabs#options-tabs");

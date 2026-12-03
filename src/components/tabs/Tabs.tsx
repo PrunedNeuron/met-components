@@ -125,17 +125,17 @@ function TabIcon({ name }: { name: TabIconName }) {
 
 /**
  * The tab list's name when no `label` is authored: "‹project title› –
- * sections" inside a `<met-project>` whose header has a title (what these
- * tabs actually are on a project page), otherwise just "Sections".
+ * sections" inside a `<met-project>` with a title - its
+ * `<met-project-header>`'s heading, or else (production pages) the
+ * project's own leading heading - otherwise just "Sections".
  */
 export function defaultTabsLabel(host: Element | undefined): string {
-  const title = host
-    ?.closest("met-project")
-    ?.querySelector(
-      ":scope met-project-header :is(h1, h2, h3, h4, h5, h6):not([data-met-tab-fallback-heading])",
-    )
-    ?.textContent?.replace(/\s+/g, " ")
-    .trim();
+  const project = host?.closest("met-project");
+  const heading =
+    project?.querySelector(
+      ":scope met-project-header :is(h1, h2, h3, h4, h5, h6)",
+    ) ?? project?.querySelector(":scope > :is(h1, h2, h3)");
+  const title = heading?.textContent?.replace(/\s+/g, " ").trim();
   return title ? `${title} – sections` : "Sections";
 }
 

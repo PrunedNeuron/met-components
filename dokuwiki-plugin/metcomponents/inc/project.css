@@ -1329,13 +1329,6 @@ met-project-header[variant="minimal"] :is(p, li) {
   color: var(--met-color-text-muted, #454c53);
   font-variant-numeric: tabular-nums;
 }
-/* Long reference lists skip rendering work while off-screen (the browser
-   keeps their remembered size, so the scrollbar never jumps); find-in-page,
-   links into them and assistive technology all still reach them. */
-:is(met-project-references:not([kind]), :is(met-project-section, met-project-body, met-project-references):is([kind="references"], [kind="appendix"])):not(:has(:target)) {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 40em;
-}
 
 /* ---- collapsible (ProjectSection.element.ts adds the toggle) ---- */
 :where(met-project-section, met-project-body, met-project-references) [data-met-section-toggle] {
@@ -1379,9 +1372,6 @@ met-project-header[variant="minimal"] :is(p, li) {
   }
   :where(met-project-section, met-project-body, met-project-references) [data-met-section-toggle]::after {
     display: none;
-  }
-  :is(met-project-references, [kind="references"], [kind="appendix"]) {
-    content-visibility: visible;
   }
 }
 

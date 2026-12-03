@@ -949,56 +949,41 @@
    it nothing to stick within. */
 /* `.met-tabs__bar` (start control + scroller + end control) is always
    rendered, so toggling `sticky` keeps the same tab buttons (see
-   Tabs.tsx). Without `sticky` it has no box at all - layout and the
-   controls' positioning are exactly as if it were absent. */
+   Tabs.tsx). It is the strip's own positioned box: the absolutely
+   positioned edge controls anchor to it (with no box they resolved
+   against the whole wrapper - strip PLUS panels - and a chevron painted
+   in the middle of the panel text). Horizontal: it simply wraps the
+   block scroller, so layout is unchanged. */
 .met-tabs__bar {
-  display: contents;
-}
-/* ...except that with no box of its own, the absolutely positioned edge
-   controls resolved against `.met-tabs__wrapper` - the strip PLUS every
-   panel - so whenever a non-sticky strip overflowed (a narrow window, or
-   many tabs) the "scroll forward" chevron was centered on the whole
-   component and painted in the middle of the panel's text, far below the
-   strip it controls. Giving the bar its own positioned box anchors the
-   controls to the strip itself. Horizontal: the wrapper is plain block
-   flow and the bar simply wraps the block scroller, so layout is
-   unchanged. Vertical: the bar takes over the scroller's role as the
-   side column's flex item, exactly as the sticky variant below already
-   does. */
-.met-tabs__wrapper:not([data-sticky]) .met-tabs__bar {
   display: block;
   position: relative;
 }
-.met-tabs__wrapper:not([data-sticky])[data-orientation="vertical"] .met-tabs__bar {
+/* Vertical, sticky or not: the bar is the side column's flex item and a
+   flex column itself, so the scroller inside stays capped at the
+   column's height (as a plain block, the scroller's max-block-size: 100%
+   stopped resolving, the column grew past the component instead of
+   scrolling, and the edge controls never appeared). */
+.met-tabs__wrapper[data-orientation="vertical"] .met-tabs__bar {
   flex: 0 0 auto;
   max-block-size: 100%;
-  /* A flex column, so the scroller inside can still be capped at the
-     column's height: as a plain block, the scroller's own
-     max-block-size: 100% stopped resolving and the column grew past the
-     component instead of scrolling. */
   display: flex;
   flex-direction: column;
   min-block-size: 0;
 }
-.met-tabs__wrapper:not([data-sticky])[data-orientation="vertical"] .met-tabs__bar > .met-tabs__scroller {
+.met-tabs__wrapper[data-orientation="vertical"] .met-tabs__bar > .met-tabs__scroller {
   flex: 0 1 auto;
   min-block-size: 0;
 }
-/* With `sticky` it is the one sticky box: the controls are absolutely
-   positioned against it, so they stick with the strip and paint above
-   its backdrop (they come later in the bar, at z-index 1, over a
-   scroller with no z-index of its own). In a vertical row the bar is the
-   side column's flex item, taking over the scroller's sizing role. */
+/* With `sticky` it is the one sticky box: the controls stick with the
+   strip and paint above its backdrop (they come later in the bar, at
+   z-index 1, over a scroller with no z-index of its own). */
 .met-tabs__wrapper[data-sticky] .met-tabs__bar {
-  display: block;
   position: sticky;
   inset-block-start: var(--met-tabs-sticky-top, 0px);
   z-index: 2;
 }
 .met-tabs__wrapper[data-sticky][data-orientation="vertical"] .met-tabs__bar {
-  flex: 0 0 auto;
   align-self: flex-start;
-  max-block-size: 100%;
 }
 /* Pinned (useTabsSticky.ts sets `data-stuck` on the host only while the
    strip is actually stuck): a soft shadow separates it from the content

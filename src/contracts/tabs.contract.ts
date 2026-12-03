@@ -44,7 +44,7 @@ export const tabsContract = defineComponentContract<TabsProps>()({
       inheritable: false,
       security: "plain-text",
       description:
-        'Accessible name for the tab list, e.g. "CORSIPP project reports". When omitted it is derived: "‹project title› – sections" inside a `<met-project>` whose `<met-project-header>` has a title, otherwise "Sections". Author one when the tabs are something more specific.',
+        'Accessible name for the tab list, e.g. "CORSIPP project reports". When omitted it is derived: "‹project title› – sections" inside a `<met-project>` with a title (its `<met-project-header>` heading, or the project\'s own leading heading), otherwise "Sections". Author one when the tabs are something more specific.',
     },
     active: {
       attribute: "active",
