@@ -1,5 +1,95 @@
 # met-components
 
+## 2.6.0
+
+### Minor Changes
+
+- 42235fc: Figure, figure grid, text and table overhaul: one site-aware palette, semantic output, mobile-ready tables and leaner pages.
+
+  **Behavior changes (defaults)**
+
+  - `<met-figure-grid>` is a zoomable gallery by default (`lightbox` and `zoomable` now default to `true`, matching `<met-figure>`); a legacy `images[]` entry with its own `href` keeps its link. Set `lightbox="false"` for the old behavior.
+  - Figure, grid and table captions wrap `pretty` by default (`caption-text-wrap="wrap"` restores plain wrapping).
+  - `<met-table>` defaults to `responsive="auto"`: a simple one-header-row table stacks into labelled rows when its own width is below `stack-below` (40rem); grouped tables keep scrolling.
+  - `<met-table>` right-aligns all-numeric columns (`numeric-align`, on by default).
+  - `<met-table>` shrinks to its content and is centered by default (`width="fit"`, `align="center"`; `width="full"`/`align="left"` restore the old layout), keeps its first column in view while scrolling (`sticky-column` on by default), and insets its first and last columns from the frame (new `padding` prop / `--met-table-inset`).
+  - On phones and narrow columns a multi-column `<met-figure-grid>` becomes a swipeable gallery with position dots instead of shrinking its images (`responsive="scroll"`, below `scroll-below`, 30rem by default); `responsive="stack"` stacks instead.
+  - The built-in palette follows the host site's tokens (`--color-primary`, `--color-text`, `--color-text-muted`, `--color-surface`, `--radius-lg`) with matching fallbacks: text `#22272b`, accent `#2563eb`, muted `#454c53` (WCAG AA on every surface).
+
+  **Table**
+
+  - Semantic `<figure>`/`<figcaption>` shell, `description` (aria-describedby), inferred header `scope`, schema.org `Table` in the page's structured data.
+  - `responsive` = `auto` | `scroll` | `stack` | `cards` | `priority`, `stack-below`, `column-priority`, `sticky-header` + `max-height`, `sticky-column`.
+  - Variants `outline`, `minimal`, `quiet`; `row-dividers`, `caption-text-wrap`, `caption-align="justify"`, `scroll-label`.
+  - The rich-text pipeline (sanitizer, auto-links, math) loads only for a caption or a cell with math or a URL; the table chunk no longer pulls in React.
+
+  **Text**
+
+  - Renders real elements server-side for search engines and assistive technology: `as` (`h1`-`h6`, `blockquote`, `strong`, `em`, `mark`, `small`, `span`, `p`) and `heading-level` (section id + table-of-contents entry); `quote`/`pullquote` are `<blockquote>` (with `<figcaption><cite>` from `cite`), `small` is `<small>`, `highlight` is `<mark>`.
+  - Variants `title`, `kicker`, `overline`, `small`, `highlight`, `callout`, `pullquote`; tones `primary`, `warning`; `measure`.
+  - Fix: variants and `size`/`weight`/`leading`/... now reach paragraphs, list items and headings even where a site template styles them directly.
+
+  **Figure and figure grid**
+
+  - Grid layouts `masonry` and `strip`; plain grid images always load lazily.
+  - Richer JSON-LD (figure anchors, credit/license/source, galleries, language) and Open Graph / Twitter card tags on pages that use components.
+  - Value/attribute aliases for spellings found on live pages, with a one-time console warning for unknown enum values.
+
+  **Performance**
+
+  - Pages load only the stylesheets their components need (content-hashed, immutable): about 20 KB of core CSS instead of the full 67 KB bundle.
+  - The runtime-config validator (~60 KB) loads only when a page ships a site config.
+  - Bundle budget checks guard the lean table/text chunks and the core CSS size.
+- 16feffd: Homepage components and site-wide SEO: `hero`, `section`, `logo-grid` / `logo` and `seo`, all rendered on the server with no JavaScript.
+
+  **New components**
+
+  - `<met hero>` renders a native `<header>` holding the page's one `<h1>`. It takes an optional `subtitle` line, `eyebrow` and `summary`. Variants: `align`, `width` (`reading|wide|full`), `title-size` and `tone`. Without a `title` it uses the page title, then the wiki title. Below desktop it becomes a centred headline on the site's H1 tokens, with a brand-color accent and the subtitle as a muted second line; on phones hero and section span the full page width.
+  - `<met section>` renders a native `<section>`. Its optional heading also gets a TOC entry and names the landmark. Props: `width`, `spacing` and `align`, plus the `<met project>` container vocabulary on the same design tokens: `variant` (`plain|card|outlined|elevated|tinted`), and `shadow` / `padding` overriding the variant's defaults.
+  - `<met logo-grid>` renders a named `<ul>` of `<met logo>` items. Each logo takes `src` (a URL or a DokuWiki media ID such as `add:logo.png`), `alt` and an optional `href`. The grid has `columns` (a maximum, stepping down by itself in a narrow column; below 48em the logos stack in one centred column, in order), `gap`, `variant` (`plain|card|muted`) and `logo-height`. Logos get their real `width`/`height` and a responsive `srcset`, so they never shift the layout.
+  - `<met seo>` is a metadata-only directive. It describes the page's main entity (shared with `<met project>`), its `page-type` and `description`. On the start page it also sets the site name, alternate names and publisher. It renders nothing.
+
+  **SEO**
+
+  - Every page's JSON-LD `WebSite` node carries the site name, alternate names and publisher (`@id …/#organization`, logo, `sameAs`) declared once by the start page's `<met seo>`.
+  - Open Graph and Twitter tags are emitted on every page, falling back to the site logo. The new `seo_all_pages` setting (on by default) limits this to pages that use the components.
+
+  **Performance**
+
+  - Large local images in `figure`, `carousel-slide` and `logo` get an automatic, token-signed `srcset` and `sizes`. Phones no longer download the 1600px originals, which improves LCP.
+  - A bare media ID now resolves its intrinsic size (`localImageSize`), so authored `intrinsic-width`/`intrinsic-height` are unnecessary.
+  - The hero, section and logo-grid styles (`layout.css`) load only on pages that use them, instead of blocking rendering on every page.
+
+  **Design tokens**
+
+  - New shared container tokens in `build.config.yaml`: `--met-radius-xl`, `--met-container-shadow-subtle|medium|strong` and `--met-inset-sm|md|lg`. `<met project>` now reads its card radius, shadows and paddings from them (values unchanged), and `<met section>` uses the same ones.
+- a77a56c: Project page and tabs overhaul: a generic project section, a richer project header, always-reachable tabs and a server-rendered research-project graph for search engines.
+
+  **Behavior changes (defaults)**
+
+  - `<met tabs>` `sticky` is now `auto | always | none` and defaults to `auto`. The strip itself no longer pins: once it has scrolled away, a compact docked bar (full viewport width, text tabs with an underline indicator, lined up with the text column) slides in below the site header, and glides with the header when the site lowers `--met-tabs-sticky-top`. `auto` offers it on viewports under 64rem for every variant and on wider ones for every variant except `legacy`; never in a short viewport. A nested tab set defaults to `none`. The bare `sticky` attribute still means always; `sticky="false"` means none.
+  - Overflowing tab strips no longer fade their tabs out: pointer devices get small raised chevron buttons, and on a phone the strip runs to the screen's edges.
+  - Switching tabs from the docked bar scrolls the new panel's start into view (`scroll-on-change="never"` opts out). URL, API and citation activations never scroll the page.
+  - An unlabeled tab list is named "‹project title› – sections" inside a project, otherwise "Sections" (was "Tabbed content").
+  - `<met project>` is responsive (`frame="auto"`, the default): on viewports under 48rem every layout and variant sheds its card frame (surface, border, shadow, radius, padding) and adapts to one reading composition - title and metadata in the page column, a tab strip running to the screen edges, full-width panels. `frame="always"` keeps the frame. Wider screens are unchanged.
+  - The active tab label uses the darkened accent ink its comment always described (AA contrast on its tint).
+  - A tab's no-JavaScript fallback heading links to its panel (`#id`).
+
+  **New**
+
+  - `<met project-section>` with `kind` (`prose`, `references`, `summary`, `notes`, `aside`, `appendix`), a real `heading` (in the table of contents), `surface`, `spacing`, `numbered`, and `collapsible`/`open` that keep collapsed content findable (`hidden="until-found"`). `<met project-body>` and `<met project-references>` are now presets of it.
+  - `<met project-header>`: `variant` (`plain`, `minimal`, `accent`, `banner`, `card`, `hero`, `split`), `eyebrow`, `meta-style` and `title-size`. The default look is unchanged.
+  - `<met project>`: `preset="page"` (the production page attributes) and structured-data props - `name`, `program`, `funder`, `institution`, `start-date`, `end-date`, `keywords`, `identifier`, `same-as`, `image`, `structured-data`.
+  - Server-side JSON-LD: a schema.org `ResearchProject` (title, host institution, members with roles, funder, programme, dates, citations) as the page's main entity, a breadcrumb trail, page dates and each tab as a deep-linkable part; Open Graph article times.
+  - `<met tabs overflow="menu">`: a native-popover "More" list of every tab. `<met tab icon>`: a small set of decorative icons.
+  - Print: every tab panel prints under its own heading.
+
+  **Fixes**
+
+  - Tab switches no longer scroll the page for URL-, API- and citation-driven activations; hash writes are encoded; deep links land below the docked bar and the site header.
+  - No dangling ARIA id references between the shadow tab buttons and their panels; every tab panel is named after its tab.
+  - The pre-upgrade strip highlights a deep-linked tab for up to 16 tabs (was 8); images in initially hidden tabs are never given fetch priority.
+
 ## 2.5.0
 
 ### Minor Changes
