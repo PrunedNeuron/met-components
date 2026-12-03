@@ -1,0 +1,186 @@
+name: Playwright Chromium environment
+description: Seed reusable browser and APT archives once, with same-run artifact fallback.
+inputs:
+  producer:
+    description: Prepare and save caches rather than consume them.
+    default: 'false'
+  browser-artifact:
+    description: Whether the producer uploaded a browser fallback archive.
+    default: 'false'
+  apt-artifact:
+    description: Whether the producer uploaded an APT fallback archive.
+    default: 'false'
+  producer-apt-key:
+    description: Producer runner image-specific APT cache key.
+    default: ''
+outputs:
+  browser-artifact:
+    description: Whether the browser fallback artifact is available.
+    value: ${{ steps.upload-browser.outcome == 'success' }}
+  apt-artifact:
+    description: Whether the APT fallback artifact is available.
+    value: ${{ steps.upload-apt.outcome == 'success' }}
+  apt-key:
+    description: Exact runner image-specific APT cache key.
+    value: ${{ steps.keys.outputs.apt }}
+runs:
+  using: composite
+  steps:
+    - name: Resolve environment cache keys
+      id: keys
+      shell: bash
+      env:
+        ARCH: ${{ runner.arch }}
+        DEPS_SCRIPT_HASH: ${{ hashFiles('scripts/ci/playwright-system-deps.sh') }}
+      run: |
+        set -Eeuo pipefail
+        source /etc/os-release
+        version=$(node -p "require('@playwright/test/package.json').version")
+        image=${ImageVersion:?GitHub-hosted runner image version is required}
+        echo "browser=met-pw-v1-${ID}-${VERSION_ID}-${ARCH}-${version}-shell" >> "$GITHUB_OUTPUT"
+        echo "apt=met-pw-apt-v1-${ID}-${VERSION_ID}-${ARCH}-${image}-${version}-${DEPS_SCRIPT_HASH}" >> "$GITHUB_OUTPUT"
+        echo "PLAYWRIGHT_BROWSERS_PATH=$RUNNER_TEMP/met-playwright" >> "$GITHUB_ENV"
+        echo "PLAYWRIGHT_DOWNLOAD_CONNECTION_TIMEOUT=120000" >> "$GITHUB_ENV"
+        echo "PLAYWRIGHT_SKIP_BROWSER_GC=1" >> "$GITHUB_ENV"
+
+    - name: Restore Chromium and FFmpeg
+      id: browser-cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      continue-on-error: true
+      with:
+        path: ${{ runner.temp }}/met-playwright
+        key: ${{ steps.keys.outputs.browser }}
+        lookup-only: ${{ inputs.producer == 'true' }}
+
+    - name: Restore APT archives
+      id: apt-cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      continue-on-error: true
+      with:
+        path: ${{ runner.temp }}/met-playwright-apt
+        key: ${{ steps.keys.outputs.apt }}
+        lookup-only: ${{ inputs.producer == 'true' }}
+
+    # Cache access/eviction must not force six simultaneous CDN downloads
+    # on cold runs. Artifacts are scoped to this workflow run.
+    - name: Download same-run Chromium fallback
+      if: inputs.producer != 'true' && steps.browser-cache.outputs.cache-hit != 'true' && inputs.browser-artifact == 'true'
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      continue-on-error: true
+      with:
+        name: browser-environment-chromium
+        path: ${{ runner.temp }}/met-browser-fallback
+
+    - name: Download same-run APT fallback
+      if: inputs.producer != 'true' && steps.apt-cache.outputs.cache-hit != 'true' && inputs.apt-artifact == 'true' && inputs.producer-apt-key == steps.keys.outputs.apt
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      continue-on-error: true
+      with:
+        name: browser-environment-apt
+        path: ${{ runner.temp }}/met-apt-fallback
+
+    - name: Extract available fallback archives
+      if: inputs.producer != 'true'
+      shell: bash
+      run: |
+        set -Eeuo pipefail
+        for kind in browser apt; do
+          case "$kind" in
+            browser) archive="$RUNNER_TEMP/met-browser-fallback/chromium.tar.zst"; target="$PLAYWRIGHT_BROWSERS_PATH" ;;
+            apt) archive="$RUNNER_TEMP/met-apt-fallback/apt.tar.zst"; target="$RUNNER_TEMP/met-playwright-apt" ;;
+          esac
+          if [[ -f "$archive" ]]; then
+            mkdir -p "$target"
+            if ! tar --zstd -xf "$archive" -C "$target"; then
+              echo "::warning::Unable to extract $kind fallback; using normal installation."
+              rm -rf "$target"
+            fi
+          fi
+        done
+
+    # A warm producer only looks up cache metadata; it never downloads the
+    # archives or provisions native libraries unnecessarily.
+    - name: Download Chromium headless shell on cold cache
+      if: inputs.producer == 'true' && steps.browser-cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS: '1'
+      run: pnpm exec playwright install --only-shell chromium
+
+    - name: Save Chromium cache immediately
+      if: inputs.producer == 'true' && steps.browser-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      continue-on-error: true
+      with:
+        path: ${{ runner.temp }}/met-playwright
+        key: ${{ steps.keys.outputs.browser }}
+
+    - name: Prepare system dependency archives
+      if: inputs.producer == 'true' && steps.apt-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: bash scripts/ci/playwright-system-deps.sh prepare "$RUNNER_TEMP/met-playwright-apt"
+
+    - name: Install system dependencies from local archives
+      if: inputs.producer != 'true'
+      shell: bash
+      run: bash scripts/ci/playwright-system-deps.sh install "$RUNNER_TEMP/met-playwright-apt"
+
+    - name: Save APT archive cache immediately
+      if: inputs.producer == 'true' && steps.apt-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      continue-on-error: true
+      with:
+        path: ${{ runner.temp }}/met-playwright-apt
+        key: ${{ steps.keys.outputs.apt }}
+
+    # Tar preserves executable permissions (plain artifact uploads do not).
+    - name: Package cold Chromium environment
+      if: inputs.producer == 'true' && steps.browser-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: tar --zstd -cf "$RUNNER_TEMP/chromium.tar.zst" -C "$PLAYWRIGHT_BROWSERS_PATH" .
+
+    - name: Upload cold Chromium environment
+      id: upload-browser
+      if: inputs.producer == 'true' && steps.browser-cache.outputs.cache-hit != 'true'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      continue-on-error: true
+      with:
+        name: browser-environment-chromium
+        path: ${{ runner.temp }}/chromium.tar.zst
+        compression-level: 0
+        retention-days: 7
+        overwrite: true
+        if-no-files-found: error
+
+    - name: Package cold APT environment
+      if: inputs.producer == 'true' && steps.apt-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: tar --zstd -cf "$RUNNER_TEMP/apt.tar.zst" -C "$RUNNER_TEMP/met-playwright-apt" .
+
+    - name: Upload cold APT environment
+      id: upload-apt
+      if: inputs.producer == 'true' && steps.apt-cache.outputs.cache-hit != 'true'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      continue-on-error: true
+      with:
+        name: browser-environment-apt
+        path: ${{ runner.temp }}/apt.tar.zst
+        compression-level: 0
+        retention-days: 7
+        overwrite: true
+        if-no-files-found: error
+
+    - name: Verify or install Chromium headless shell
+      if: inputs.producer != 'true'
+      shell: bash
+      run: pnpm exec playwright install --only-shell chromium
+
+    - name: Verify headless Chromium launches
+      if: inputs.producer != 'true'
+      shell: bash
+      run: |
+        node --input-type=module -e '
+          import { chromium } from "@playwright/test";
+          const browser = await chromium.launch();
+          await browser.close();
+        '
