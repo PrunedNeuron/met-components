@@ -589,3 +589,28 @@ test("right-to-left: the edge chevron points toward the hidden tabs, with no fad
   // scaleX(-1): the end chevron points left, toward the hidden tabs.
   expect(state.flip).toBe("matrix(-1, 0, 0, 1, 0, 0)");
 });
+
+test("the More menu stays within the viewport near its bottom edge", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 800, height: 600 });
+  await page.goto("/tabs.html");
+  const tabs = page.locator("met-tabs#menu-tabs");
+  await tabs.locator('[role="tablist"]').waitFor();
+  // Put the strip 40px above the viewport's bottom edge.
+  await tabs.evaluate((el) =>
+    window.scrollTo(
+      0,
+      el.getBoundingClientRect().top + window.scrollY - window.innerHeight + 90,
+    ),
+  );
+  await tabs.locator('[part="more"]').click();
+  const menu = tabs.locator('[part="more-menu"]');
+  await expect(menu).toBeVisible();
+  const box = await menu.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { top: r.top, bottom: r.bottom, viewport: window.innerHeight };
+  });
+  expect(box.top).toBeGreaterThanOrEqual(0);
+  expect(box.bottom).toBeLessThanOrEqual(box.viewport);
+});

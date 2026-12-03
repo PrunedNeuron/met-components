@@ -51,6 +51,42 @@ describe("<met-project-section> and its presets", () => {
     expect(el.getAttribute("aria-labelledby")).toBe("refs");
   });
 
+  it("keeps an authored role and accessible name", async () => {
+    document.body.innerHTML = `<met-project-body role="region" aria-label="Overview"><p>x</p></met-project-body><met-project-section heading="Findings" aria-label="Main findings"><p>y</p></met-project-section>`;
+    await flush();
+    const body = document.querySelector("met-project-body") as HTMLElement;
+    expect(body.getAttribute("role")).toBe("region");
+    expect(body.getAttribute("aria-label")).toBe("Overview");
+    const section = document.querySelector(
+      "met-project-section",
+    ) as HTMLElement;
+    expect(section.getAttribute("aria-label")).toBe("Main findings");
+    expect(section.hasAttribute("aria-labelledby")).toBe(false);
+    expect(section.getAttribute("role")).toBe("region");
+  });
+
+  it("opens when scholarly navigation targets collapsed content", async () => {
+    const { navigateToScholarTarget } = await import(
+      "../../shared/scholarNavigation"
+    );
+    document.body.innerHTML = `<met-project-section heading="Appendix" collapsible open="false"><p id="deep">x</p></met-project-section>`;
+    await flush();
+    const el = document.querySelector("met-project-section") as HTMLElement & {
+      open?: boolean;
+    };
+    expect(el.open).toBe(false);
+    window.scrollTo = () => {};
+    await navigateToScholarTarget(
+      document.getElementById("deep") as HTMLElement,
+      {
+        updateFragment: false,
+        highlight: false,
+      },
+    );
+    expect(el.open).toBe(true);
+    expect(document.getElementById("deep")?.hidden).toBe(false);
+  });
+
   it("collapses its content without removing it, and re-expands", async () => {
     document.body.innerHTML = `<met-project-section heading="Appendix" collapsible open="false"><p id="a">x</p><ul><li>y</li></ul></met-project-section>`;
     await flush();
