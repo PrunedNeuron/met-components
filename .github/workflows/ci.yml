@@ -1,12 +1,6 @@
-# The workflow name "CI", this file's name and the "CI gate" job name are
-# load-bearing: scripts/release.mjs finds the candidate run by them, and
-# the main ruleset requires the "CI gate" status (docs/RELEASING.md §8).
-#
-#   lint ──────────┐
-#   unit ──────────┤
-#   build ─ browser┼─ gate ─ release (tags only)
-#   php ───────────┘
-#   changesets (advisory, PRs into next)
+# The workflow name "CI", filename, and "CI gate" job name are load-bearing.
+# Build and browser environment preparation run in parallel; the six browser
+# shards consume the same-commit build and the prepared environment caches.
 name: CI
 
 on:
@@ -19,30 +13,23 @@ on:
 permissions:
   contents: read
 
-# Superseded branch/PR runs are cancelled. Release-tag runs never are:
-# they validate and publish an immutable release.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref_type == 'tag' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
-# Every run step uses bash -eo pipefail, so a failure anywhere in a
-# pipeline fails the step.
 defaults:
   run:
     shell: bash
 
 jobs:
-  # ── Static checks ────────────────────────────────────────────────────
   lint:
     name: Lint & static checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
-
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The release invariants compare against main, next and tags.
           fetch-depth: 0
           persist-credentials: false
 
@@ -72,16 +59,12 @@ jobs:
       - name: Check spelling
         run: pnpm run spellcheck
 
-      # Docs examples: fixture inputs in sync with the descriptors, and every
-      # example's React tab type-checked against the generated declaration.
       - name: Check documentation examples
         run: pnpm run check:docs-examples
 
-      # Every project/shard pair of the browser matrix must cover the whole
-      # suite exactly once.
       - name: Check the browser matrix covers every Playwright project
         run: |
-          # shellcheck disable=SC2016 # JavaScript, not shell, expands ${names}.
+          # shellcheck disable=SC2016
           node --input-type=module -e '
             const { default: config } = await import("./playwright.config.ts");
             const names = config.projects.map((p) => p.name).sort().join(" ");
@@ -91,12 +74,10 @@ jobs:
             }
           '
 
-  # ── Unit tests ───────────────────────────────────────────────────────
   unit:
     name: Unit tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
-
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -116,16 +97,12 @@ jobs:
           name: coverage-report
           path: coverage/
           retention-days: 14
+          overwrite: true
 
-  # ── Build ────────────────────────────────────────────────────────────
-  # Builds the plugin and Storybook once; every browser shard reuses both.
-  # Storybook is documentation and part of the release, so it is built on
-  # every run - a broken one cannot first be discovered after tagging.
   build:
     name: Build
     runs-on: ubuntu-latest
     timeout-minutes: 15
-
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -144,6 +121,23 @@ jobs:
       - name: Build Storybook
         run: pnpm run storybook:build
 
+      - name: Generate browser fixtures and build React harness
+        run: |
+          pnpm run docs:snippets
+          pnpm run build:react-harness
+
+      - name: Type-check browser tests once
+        run: pnpm exec tsc -p tsconfig.playwright.json --noEmit
+
+      # Always build from the current checkout; never restore generated app
+      # output from a cross-run cache. Snippets are also read by test discovery.
+      - name: Verify browser artifacts exist
+        run: |
+          test -s dokuwiki-plugin/metcomponents/dist/met-components.js
+          test -s storybook-static/index.json
+          test -s tests/browser/fixtures/react-harness/index.html
+          find src/components/docs/generated/snippets -name '*.tsx' -print -quit | grep -q .
+
       - name: Upload build for the browser tests
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -151,11 +145,12 @@ jobs:
           path: |
             dokuwiki-plugin/metcomponents/dist/
             storybook-static/
+            tests/browser/fixtures/react-harness/
+            src/components/docs/generated/snippets/
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 14
+          overwrite: true
 
-      # Exactly the archive the release job later attaches, permanently, to
-      # the GitHub Release.
       - name: Package release artifact
         if: github.ref_type == 'tag'
         run: |
@@ -172,25 +167,18 @@ jobs:
             metcomponents-${{ github.ref_name }}.zip
             metcomponents-${{ github.ref_name }}.zip.sha256
           if-no-files-found: error
+          overwrite: true
 
-  # ── Browser tests ────────────────────────────────────────────────────
-  # Each Playwright project is sharded on its own: Playwright shards a run
-  # in contiguous slices, so one combined run would put all of the (fewer,
-  # heavier) Storybook tests on its last shard. Two workers per runner
-  # measured faster than one.
-  browser:
-    name: Browser (${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.shards }})
-    needs: build
-    runs-on: ubuntu-latest
+  # Only this job seeds the browser and OS archive caches. On a cold cache,
+  # it publishes same-run fallback artifacts before the matrix begins.
+  browser-environment:
+    name: Prepare browser environment
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
-
-    strategy:
-      fail-fast: false
-      matrix:
-        project: [chromium, storybook]
-        shard: [1, 2, 3]
-        shards: [3]
-
+    outputs:
+      browser-artifact: ${{ steps.environment.outputs.browser-artifact }}
+      apt-artifact: ${{ steps.environment.outputs.apt-artifact }}
+      apt-key: ${{ steps.environment.outputs.apt-key }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -200,33 +188,61 @@ jobs:
       - name: Set up Node.js and pnpm
         uses: ./.github/actions/setup-node-pnpm
 
-      - name: Resolve Playwright version
-        id: playwright
-        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Playwright browsers
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Prepare reusable browser environment
+        id: environment
+        uses: ./.github/actions/browser-environment
         with:
-          path: ~/.cache/ms-playwright
-          key: playwright-headless-shell-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+          producer: 'true'
 
-      # Headless Chromium runs the headless shell, so the full browser is
-      # never needed. A cached shell is not downloaded again; the OS
-      # packages it needs are always installed.
-      - name: Install Chromium headless shell
-        run: pnpm exec playwright install --with-deps --only-shell chromium
+  browser:
+    name: Browser (${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.shards }})
+    needs: [build, browser-environment]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, storybook]
+        shard: [1, 2, 3]
+        shards: [3]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js and pnpm
+        uses: ./.github/actions/setup-node-pnpm
+        with:
+          save-cache: 'false'
+
+      - name: Restore and verify browser environment
+        uses: ./.github/actions/browser-environment
+        with:
+          browser-artifact: ${{ needs.browser-environment.outputs.browser-artifact }}
+          apt-artifact: ${{ needs.browser-environment.outputs.apt-artifact }}
+          producer-apt-key: ${{ needs.browser-environment.outputs.apt-key }}
 
       - name: Download build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: browser-build
 
+      - name: Verify downloaded build
+        run: |
+          test -s dokuwiki-plugin/metcomponents/dist/met-components.js
+          test -s storybook-static/index.json
+          test -s tests/browser/fixtures/react-harness/index.html
+          find src/components/docs/generated/snippets -name '*.tsx' -print -quit | grep -q .
+
+      # The build job type-checked the entire suite once. Both web servers
+      # serve fresh artifacts from the same commit, including the React harness.
       - name: Run browser tests
         env:
-          # Serve the downloaded plugin build and Storybook as they are.
           BROWSER_TEST_SKIP_BUILD: '1'
+          BROWSER_TEST_SKIP_HARNESS_BUILD: '1'
         run: >-
-          pnpm run test:browser
+          pnpm exec playwright test
           --project=${{ matrix.project }}
           --shard=${{ matrix.shard }}/${{ matrix.shards }}
           --workers=2
@@ -238,37 +254,25 @@ jobs:
           name: playwright-report-${{ matrix.project }}-${{ matrix.shard }}-of-${{ matrix.shards }}
           path: playwright-report/
           retention-days: 14
+          overwrite: true
 
-  # ── PHP / DokuWiki ───────────────────────────────────────────────────
-  # The DokuWiki plugin on exactly what production runs: PHP 8.4.28 and
-  # DokuWiki "Mort" (docs/COMPATIBILITY.md). The job runs inside the
-  # official php:8.4.28-cli image - the same PHP build docker/compose.yaml
-  # serves through php:8.4.28-apache - because setup-php can only pin a
-  # minor version, not a patch release. Bump both images together; the
-  # first step fails if they disagree.
+  # Match production PHP and DokuWiki exactly.
   php:
     name: PHP 8.4.28 + DokuWiki Mort
     runs-on: ubuntu-latest
     timeout-minutes: 10
     container: php:8.4.28-cli
-
     env:
-      # Pinned by immutable commit, so a moved upstream tag cannot silently
-      # change what is tested. Mort is the readable release-2026-07-14c tag.
       DOKUWIKI_REF: release-2026-07-14c
       DOKUWIKI_SHA: e674707568da10ecfdba47a1c21acccefd168ff9
       DOKUWIKI_DIR: /tmp/dokuwiki
-      # The release name of the committed docs fixtures this DokuWiki
-      # renders (tests/fixtures/docs/expected/<name>.json).
       DOCS_FIXTURES_RELEASE: mort
-
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      # PHP_VERSION is set by the official image itself.
       - name: Check PHP version matches docker/compose.yaml
         run: |
           php -r 'echo PHP_VERSION, PHP_EOL;'
@@ -283,27 +287,46 @@ jobs:
           find dokuwiki-plugin/metcomponents -type f -name '*.php' -print0 \
             | xargs -0 -r -n1 -P "$(nproc)" php -l -d display_errors=stderr -d log_errors=0 > /dev/null
 
-      # component-manifest.json (read by inc/component.php - see that
-      # file's own header comment) is a build artifact, not checked into
-      # git - see scripts/generate-component-manifest.mjs.
       - name: Set up Node.js and pnpm
         uses: ./.github/actions/setup-node-pnpm
 
       - name: Generate component manifest
         run: pnpm run manifest:generate
 
+      # Cache only the upstream immutable archive, never the modified wiki.
+      - name: Restore DokuWiki source archive
+        id: dokuwiki-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
+        with:
+          path: /tmp/met-ci-dokuwiki.tar.gz
+          key: dokuwiki-source-v1-${{ env.DOKUWIKI_SHA }}
+
+      - name: Fetch and verify DokuWiki source archive
+        run: |
+          archive=/tmp/met-ci-dokuwiki.tar.gz
+          if ! test -s "$archive" || ! tar -tzf "$archive" > /dev/null; then
+            curl -fsSL --retry 5 --retry-delay 2 --connect-timeout 30 \
+              "https://github.com/dokuwiki/dokuwiki/archive/${DOKUWIKI_SHA}.tar.gz" \
+              -o "$archive.tmp"
+            tar -tzf "$archive.tmp" > /dev/null
+            mv "$archive.tmp" "$archive"
+          fi
+
+      - name: Save DokuWiki source archive
+        if: steps.dokuwiki-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
+        with:
+          path: /tmp/met-ci-dokuwiki.tar.gz
+          key: dokuwiki-source-v1-${{ env.DOKUWIKI_SHA }}
+
       - name: Install the plugin into DokuWiki ${{ env.DOKUWIKI_REF }}
         run: |
           mkdir -p "$DOKUWIKI_DIR"
-          curl -fsSL --retry 3 \
-            "https://github.com/dokuwiki/dokuwiki/archive/${DOKUWIKI_SHA}.tar.gz" \
-            | tar -xz --strip-components=1 -C "$DOKUWIKI_DIR"
-
-          # The complete plugin tree, structured exactly as released: the
-          # generated manifest stays under dist/, not flattened into the root.
+          tar -xzf /tmp/met-ci-dokuwiki.tar.gz --strip-components=1 -C "$DOKUWIKI_DIR"
           plugin="$DOKUWIKI_DIR/lib/plugins/metcomponents"
           cp -a dokuwiki-plugin/metcomponents "$plugin"
-
           test ! -e "$plugin/syntax.php"
           for component in leaf inline container rich flow cell; do
             test -f "$plugin/syntax/$component.php"
@@ -311,19 +334,11 @@ jobs:
           cmp -s dokuwiki-plugin/metcomponents/dist/component-manifest.json \
             "$plugin/dist/component-manifest.json"
 
-      # MET_GOLDEN_DIR makes the suite also verify that the committed P4
-      # golden fixture (loaded by the browser tests) is exactly what this
-      # plugin renders - see test-syntax.php.
       - name: Run full DokuWiki parsing and rendering regression suite
         env:
           MET_GOLDEN_DIR: ${{ github.workspace }}/tests/browser/fixtures
         run: php "$DOKUWIKI_DIR/lib/plugins/metcomponents/test-syntax.php" "$DOKUWIKI_DIR"
 
-      # The docs' browser-side DokuWiki compiler is a verified port: every
-      # documentation example and edge case is rendered by this real
-      # DokuWiki and compared with the committed expected output for this
-      # release. Strict - a mismatch, a missing or a stale entry fails, and
-      # nothing is written (MET_UPDATE_GOLDEN is never set in CI).
       - name: Verify docs fixtures against the real renderer
         run: |
           php "$DOKUWIKI_DIR/lib/plugins/metcomponents/test-docs-fixtures.php" \
@@ -332,13 +347,11 @@ jobs:
       - name: Verify the docs' DokuWiki typography tables
         run: node scripts/extract-dokuwiki-text-rules.mjs "$DOKUWIKI_DIR" --check
 
-  # ── Changesets (advisory) ────────────────────────────────────────────
   changesets:
     name: Changesets status
     if: github.event_name == 'pull_request' && github.base_ref == 'next'
     runs-on: ubuntu-latest
     timeout-minutes: 5
-
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -361,48 +374,36 @@ jobs:
             printf '%s\n' "$CHANGESETS_STATUS"
           else
             printf '%s\n' \
-              '## Changesets status' \
               '' \
+              '## Changesets status' \
               "Status generation outcome: ${STATUS_OUTCOME}." \
               'This advisory check does not block the pull request.'
           fi >> "$GITHUB_STEP_SUMMARY"
 
-  # ── Gate ─────────────────────────────────────────────────────────────
-  # The one status the main ruleset and scripts/release.mjs rely on: it
-  # succeeds only when every job in `needs` succeeded (a skipped or
-  # cancelled job fails it too). Keep its name stable.
   gate:
     name: CI gate
     if: always()
-    needs: [lint, unit, build, browser, php]
+    needs: [lint, unit, build, browser-environment, browser, php]
     runs-on: ubuntu-latest
     timeout-minutes: 2
-
     steps:
       - name: Require every validation job to succeed
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
-
           jq -r 'to_entries[] | select(.value.result != "success")
             | "::error title=CI gate::The \(.key) job result is \(.value.result)."' <<< "$NEEDS"
-
           jq -e 'all(.[]; .result == "success")' <<< "$NEEDS" > /dev/null
 
-  # ── Release ──────────────────────────────────────────────────────────
-  # Release tags only, after every validation job has succeeded: the
-  # temporary Actions artifact becomes a permanent GitHub Release asset.
   release:
     name: Publish GitHub Release
     if: github.event_name == 'push' && github.ref_type == 'tag'
     needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 5
-
     permissions:
       contents: write
-
     steps:
       - name: Check out CHANGELOG.md
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -424,10 +425,8 @@ jobs:
             found && /^## / { exit }
             found { print }
           ' CHANGELOG.md > release-notes.md
-
           test -s release-notes.md
-
-          cat >> release-notes.md <<EOF
+          cat >> release-notes.md <<EOF_NOTES
 
           ## Distribution
 
@@ -438,12 +437,10 @@ jobs:
           - \`metcomponents-${GITHUB_REF_NAME}.zip\`
           - \`metcomponents-${GITHUB_REF_NAME}.zip.sha256\`
 
-          ## Deployment
-
           Release creation and University production deployment are intentionally
           separate operations. Deploy the attached release artifact using the documented
           University deployment procedure.
-          EOF
+          EOF_NOTES
 
       - name: Publish GitHub Release
         env:
@@ -452,19 +449,14 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           archive="release-package/metcomponents-${TAG}.zip"
-
-          # Make rerunning a successful tag workflow harmless.
           if is_draft="$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null)"; then
             if [[ "$is_draft" == false ]]; then
               echo "Release $TAG is already published."
               exit 0
             fi
           else
-            # Draft first: assets must be attached before publication in
-            # repositories using immutable releases.
             gh release create "$TAG" --verify-tag --draft \
               --title "$TAG" --notes-file release-notes.md
           fi
-
           gh release upload "$TAG" "$archive" "${archive}.sha256" --clobber
           gh release edit "$TAG" --draft=false --latest
