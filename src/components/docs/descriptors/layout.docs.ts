@@ -220,7 +220,7 @@ Conference presentations and invited talks.
       id: "sticky",
       title: "Sticky navigation for long panels",
       description:
-        'The strip stays reachable while a long panel scrolls - this is the default (`sticky="auto"`): pinned below the site header (offset it with `--met-tabs-sticky-top`), gaining a backdrop and soft shadow only while pinned. On a phone-width strip it slides away while you scroll down and returns as soon as you scroll up. `sticky="always"` never slides away; `sticky="none"` never pins. Switching tabs while pinned brings the new panel\'s start into view (`scroll-on-change`).',
+        'The strip stays reachable while a long panel scrolls - this is the default (`sticky="auto"`): pinned below the site header (offset it with `--met-tabs-sticky-top`), docked on a frosted, full-width backdrop only while pinned. A short viewport (a phone held sideways) lets it scroll away; `sticky="always"` pins at every size; `sticky="none"` never pins. Switching tabs while pinned brings the new panel\'s start into view (`scroll-on-change`).',
       height: 360,
       markup: `<met tabs label="Final report">
 <met tab id="stk-report" label="Report">
@@ -963,7 +963,7 @@ export const projectDocs: ComponentDocDescriptor = {
       title: "Production project page",
       description:
         '`preset="page"` is the production SPP 2115 project page (box layout, wide, surface background). The metadata props (`program`, `funder`, `phase`, dates, `same-as`, ...) are never displayed: they describe the project to search engines as a schema.org `ResearchProject` - with the header\'s title, institution and people - rendered on the server.',
-      markup: `<met project preset="page" program="SPP 2115 PROM" funder="Deutsche Forschungsgemeinschaft (DFG)" phase="2" start-date="2019" keywords="polarimetric radar, precipitation, hydrometeors">
+      markup: `<met project preset="page" program="SPP 2115 PROM" funder="Deutsche Forschungsgemeinschaft (DFG)" start-date="2019" keywords="polarimetric radar, precipitation, hydrometeors">
 ${PRODUCTION_HEADER}
 
 <met tabs>

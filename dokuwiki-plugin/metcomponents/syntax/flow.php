@@ -444,11 +444,18 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                 $renderer->toc_additem($id, $heading, $level);
             }
             $out['html'] = '<h' . $level . ' data-met-section-heading id="' . $esc($id) . '">' . $esc($heading) . '</h' . $level . '>';
-            $out['attrs'] .= ' aria-labelledby="' . $esc($id) . '"';
-        } elseif ($label !== '') {
-            $out['attrs'] .= ' aria-label="' . $esc($label) . '"';
         }
-        if ($role !== '') {
+        // An authored role or accessible name wins: emitting ours too would
+        // duplicate the attribute (a parse error where the first one wins).
+        $authoredName = isset($attrs['aria-label']) || isset($attrs['aria-labelledby']);
+        if (!$authoredName) {
+            if ($heading !== '') {
+                $out['attrs'] .= ' aria-labelledby="' . $esc($id) . '"';
+            } elseif ($label !== '') {
+                $out['attrs'] .= ' aria-label="' . $esc($label) . '"';
+            }
+        }
+        if ($role !== '' && !isset($attrs['role'])) {
             $out['attrs'] = ' role="' . $role . '"' . $out['attrs'];
         }
         return $out;

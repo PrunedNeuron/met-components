@@ -249,6 +249,13 @@ test.describe('<met-project layout="article">', () => {
     await page.setViewportSize({ width: 393, height: 852 });
     await page.goto("/project-article.html");
     const panel = page.locator("met-tab#abstract");
+    // The default `mobile="flush"` drops the card and its pane gutters on
+    // a phone (the page's own gutter is the inset); `mobile="card"` keeps
+    // the desktop card and its fluid pane padding, measured below.
+    await expect(panel).toHaveCSS("padding-left", "0px");
+    await panel.evaluate((el) =>
+      el.closest("met-project")?.setAttribute("mobile", "card"),
+    );
     const padding = await panel.evaluate((el) => {
       const c = getComputedStyle(el);
       return {
@@ -441,10 +448,20 @@ test.describe('<met-project layout="article"> - real DokuWiki-generated structur
     await page.setViewportSize({ width: 393, height: 1400 });
     await page.goto("/project-article.html");
     expect(await noHorizontalOverflow(page)).toBe(0);
-    await expect(page.locator("met-tab#dokuwiki-abstract")).toHaveCSS(
-      "padding-left",
-      "18px",
+    const panel = page.locator("met-tab#dokuwiki-abstract");
+    // Flush by default on a phone: no card frame, so the panel needs no
+    // inset of its own...
+    await expect(panel).toHaveCSS("padding-left", "0px");
+    await expect(panel.locator("xpath=ancestor::met-project[1]")).toHaveCSS(
+      "box-shadow",
+      "none",
     );
+    // ...and `mobile="card"` keeps the card with its own side inset.
+    await panel.evaluate((el) =>
+      el.closest("met-project")?.setAttribute("mobile", "card"),
+    );
+    expect(await noHorizontalOverflow(page)).toBe(0);
+    await expect(panel).toHaveCSS("padding-left", "18px");
   });
 
   test("nested light-DOM element identity is preserved - the panel's own children are never cloned/remounted", async ({

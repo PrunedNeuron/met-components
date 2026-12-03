@@ -11,13 +11,14 @@ import { prefersReducedMotion } from "./prefersReducedMotion";
 
 const GAP_PX = 12;
 
-function readPx(el: Element, property: string): number {
+/** A CSS length custom property in px (`px`, `rem`/`em` against the root). */
+export function readLengthProperty(el: Element, property: string): number {
   if (typeof getComputedStyle !== "function") return 0;
   const raw = getComputedStyle(el).getPropertyValue(property).trim();
   if (!raw) return 0;
   const value = Number.parseFloat(raw);
   if (!Number.isFinite(value)) return 0;
-  return raw.endsWith("rem") || raw.endsWith("em")
+  return /r?em$/.test(raw)
     ? value *
         Number.parseFloat(
           getComputedStyle(document.documentElement).fontSize || "16",
@@ -31,7 +32,7 @@ function readPx(el: Element, property: string): number {
  * of a `<met-tabs>` that contains it.
  */
 export function stickyOffset(target: Element): number {
-  let offset = readPx(target, "--met-tabs-sticky-top");
+  let offset = readLengthProperty(target, "--met-tabs-sticky-top");
   for (
     let tabs = target.closest("met-tabs");
     tabs;
@@ -40,8 +41,8 @@ export function stickyOffset(target: Element): number {
     if (tabs.hasAttribute("data-stuck-capable")) {
       offset = Math.max(
         offset,
-        readPx(tabs, "--met-tabs-sticky-top") +
-          readPx(tabs, "--met-tabs-strip-height"),
+        readLengthProperty(tabs, "--met-tabs-sticky-top") +
+          readLengthProperty(tabs, "--met-tabs-strip-height"),
       );
     }
   }

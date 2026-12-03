@@ -1,37 +1,41 @@
-import { useEffect, useState } from "react";
-import { prefersReducedMotion } from "../../shared/prefersReducedMotion";
+import { useEffect, useRef, useState } from "react";
+import { readLengthProperty } from "../../shared/scrollOffset";
 
 /**
  * Sticky tab-strip behavior shared by every `<met-tabs>` on the page:
  *
  * - `always` pins the strip below the site chrome (`--met-tabs-sticky-top`)
  *   while its panels scroll past.
- * - `auto` (the default) does the same, except that a NARROW strip (a phone,
- *   or a narrow column: under `NARROW_PX` wide) slides out of the way while
- *   the reader scrolls down and comes back the moment they scroll up, so it
- *   never permanently eats a small screen. Reduced motion keeps it pinned.
+ * - `auto` (the default) does the same, except in a SHORT viewport (a phone
+ *   held sideways: under 30rem tall, see Tabs.css), where a pinned strip
+ *   would eat a large part of the screen - there it scrolls away.
  * - `none` never pins.
  *
- * While pinnable, the host carries `data-stuck-capable` and publishes the
- * strip's height as `--met-tabs-strip-height` (shared/scrollOffset.ts reads
- * both so deep links and in-page jumps land below the strip, and CSS uses
- * them for `scroll-margin`). While actually pinned it carries `data-stuck`,
- * and while slid away `data-sticky-hidden`.
+ * Whatever the site does with its own header is the site's business: when
+ * it slides its header away and lowers `--met-tabs-sticky-top` (spp2115's
+ * navbar.js does on narrower screens), the pinned strip glides up into the
+ * freed space - Tabs.css transitions `top`.
  *
- * Cost: one IntersectionObserver per instance decides whether the tab set
- * is on screen at all; only then does it join ONE shared, passive,
- * rAF-throttled scroll listener, which reads two rects per frame and only
- * writes attributes when a value actually changes. Nothing animates but
- * `transform` (Tabs.css), so the slide never shifts layout.
+ * While pinnable, the host carries `data-stuck-capable` and publishes:
+ * - `--met-tabs-strip-height`: the strip's height when it sits above its
+ *   panels (shared/scrollOffset.ts and `scroll-margin` use it so deep links
+ *   and in-page jumps land below the strip);
+ * - `--met-tabs-bleed-left` / `--met-tabs-bleed-right`: the distance from
+ *   the strip to each viewport edge, so the pinned backdrop can span the
+ *   full viewport width like the site header while the tabs stay aligned
+ *   with the text column;
+ * - `data-strip-on-top`: the strip is above (not beside) its panels.
+ * While actually pinned it carries `data-stuck`.
+ *
+ * Cost: geometry that only changes on resize is measured by a
+ * ResizeObserver, never per frame. One IntersectionObserver per instance
+ * decides whether the tab set is on screen at all; only then does it join
+ * ONE shared, passive, rAF-throttled scroll listener that does all reads
+ * for every subscriber first and all (change-only) writes after, so
+ * several tab sets never force layout on each other.
  */
 
 export type TabsStickyMode = "auto" | "always" | "none";
-
-/** Container width under which `auto` hides on scroll-down (40rem). */
-const NARROW_PX = 640;
-/** Downward travel before the strip slides away, and upward travel before it returns. */
-const HIDE_AFTER_PX = 48;
-const SHOW_AFTER_PX = 8;
 
 /**
  * Normalizes every accepted spelling, including the old boolean form
@@ -44,34 +48,37 @@ export function resolveStickyMode(value: unknown): TabsStickyMode {
   return value === "always" || value === "none" ? value : "auto";
 }
 
-type ScrollSubscriber = (scrollY: number, delta: number) => void;
+type ScrollSubscriber = {
+  /** Layout reads only. */
+  read: () => void;
+  /** DOM writes only. */
+  write: () => void;
+};
 
 const subscribers = new Set<ScrollSubscriber>();
-let lastScrollY = 0;
 let frame = 0;
 
 function flush(): void {
   frame = 0;
-  const y = window.scrollY;
-  const delta = y - lastScrollY;
-  lastScrollY = y;
-  for (const subscriber of subscribers) subscriber(y, delta);
+  for (const subscriber of subscribers) subscriber.read();
+  for (const subscriber of subscribers) subscriber.write();
 }
 
-function onScroll(): void {
+function schedule(): void {
   if (!frame) frame = requestAnimationFrame(flush);
 }
 
 function subscribe(subscriber: ScrollSubscriber): () => void {
   if (subscribers.size === 0) {
-    lastScrollY = window.scrollY;
-    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
   }
   subscribers.add(subscriber);
   return () => {
     subscribers.delete(subscriber);
     if (subscribers.size === 0) {
-      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
       if (frame) cancelAnimationFrame(frame);
       frame = 0;
     }
@@ -80,6 +87,13 @@ function subscribe(subscriber: ScrollSubscriber): () => void {
 
 function toggle(el: Element, name: string, on: boolean): void {
   if (el.hasAttribute(name) !== on) el.toggleAttribute(name, on);
+}
+
+function setPx(el: HTMLElement, property: string, value: number): void {
+  const next = `${Math.round(value)}px`;
+  if (el.style.getPropertyValue(property) !== next) {
+    el.style.setProperty(property, next);
+  }
 }
 
 /**
@@ -97,18 +111,6 @@ function stripIsOnTop(
   );
 }
 
-function readStickyTop(host: HTMLElement): number {
-  const raw = getComputedStyle(host)
-    .getPropertyValue("--met-tabs-sticky-top")
-    .trim();
-  const value = Number.parseFloat(raw);
-  if (!Number.isFinite(value)) return 0;
-  return /r?em$/.test(raw)
-    ? value *
-        Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
-    : value;
-}
-
 export function useTabsSticky({
   mode,
   hostEl,
@@ -121,34 +123,72 @@ export function useTabsSticky({
   orientation: "horizontal" | "vertical";
 }): void {
   const [onScreen, setOnScreen] = useState(false);
-  const pinned = mode !== "none";
+  const pinnable = mode !== "none";
+  // `--met-tabs-stuck-inset` as resolved for this strip (0 beside its
+  // panels) - measured with the rest of the resize-driven geometry.
+  const insetRef = useRef(0);
 
-  // data-stuck-capable + the published strip height.
+  // Resize-driven geometry: strip height, side, and the viewport bleed.
   useEffect(() => {
-    if (!pinned || !hostEl || !barEl) return;
+    if (!pinnable || !hostEl || !barEl) return;
     hostEl.setAttribute("data-stuck-capable", "");
-    let observer: ResizeObserver | undefined;
     const publish = () => {
-      const height = stripIsOnTop(orientation, hostEl, barEl)
-        ? barEl.offsetHeight
+      const onTop = stripIsOnTop(orientation, hostEl, barEl);
+      toggle(hostEl, "data-strip-on-top", onTop);
+      const inset = onTop
+        ? readLengthProperty(hostEl, "--met-tabs-stuck-inset-resolved")
         : 0;
-      hostEl.style.setProperty("--met-tabs-strip-height", `${height}px`);
+      insetRef.current = inset;
+      // The docked strip's full visual height: tabs plus the air above and
+      // below them, so jumps land below all of it.
+      setPx(
+        hostEl,
+        "--met-tabs-strip-height",
+        onTop ? barEl.offsetHeight + 2 * inset : 0,
+      );
+      const rect = hostEl.getBoundingClientRect();
+      const viewport = document.documentElement.clientWidth;
+      // Floored, so the backdrop never overshoots the viewport (no sideways
+      // scroll from a half pixel).
+      setPx(
+        hostEl,
+        "--met-tabs-bleed-left",
+        onTop ? Math.max(0, Math.floor(rect.left)) : 0,
+      );
+      setPx(
+        hostEl,
+        "--met-tabs-bleed-right",
+        onTop ? Math.max(0, Math.floor(viewport - rect.right)) : 0,
+      );
     };
     publish();
-    if (typeof ResizeObserver === "function") {
-      observer = new ResizeObserver(publish);
-      observer.observe(barEl);
-    }
+    const observer =
+      typeof ResizeObserver === "function"
+        ? new ResizeObserver(publish)
+        : undefined;
+    observer?.observe(barEl);
+    observer?.observe(hostEl);
+    // The host's distance to the viewport edges also changes when only the
+    // window (not the host) resizes, e.g. a centered column.
+    window.addEventListener("resize", publish, { passive: true });
     return () => {
       observer?.disconnect();
+      window.removeEventListener("resize", publish);
       hostEl.removeAttribute("data-stuck-capable");
-      hostEl.style.removeProperty("--met-tabs-strip-height");
+      hostEl.removeAttribute("data-strip-on-top");
+      for (const property of [
+        "--met-tabs-strip-height",
+        "--met-tabs-bleed-left",
+        "--met-tabs-bleed-right",
+      ]) {
+        hostEl.style.removeProperty(property);
+      }
     };
-  }, [pinned, hostEl, barEl, orientation]);
+  }, [pinnable, hostEl, barEl, orientation]);
 
   // Only a tab set that is on screen needs to follow the scroll.
   useEffect(() => {
-    if (!pinned || !hostEl || typeof IntersectionObserver !== "function") {
+    if (!pinnable || !hostEl || typeof IntersectionObserver !== "function") {
       return;
     }
     const observer = new IntersectionObserver((entries) => {
@@ -160,51 +200,36 @@ export function useTabsSticky({
       observer.disconnect();
       setOnScreen(false);
     };
-  }, [pinned, hostEl]);
+  }, [pinnable, hostEl]);
 
   useEffect(() => {
-    if (!pinned || !onScreen || !hostEl || !barEl) return;
-    const canHide = mode === "auto" && !prefersReducedMotion();
-    let travel = 0;
-    const show = () => {
-      travel = 0;
-      toggle(hostEl, "data-sticky-hidden", false);
+    if (!pinnable || !onScreen || !hostEl || !barEl) return;
+    let stuck = false;
+    const subscriber: ScrollSubscriber = {
+      read() {
+        // `position` is not sticky in a short viewport under `auto`
+        // (Tabs.css), and the sticky top can change at any time (a site
+        // header sliding away), so both are read here, before any write.
+        if (getComputedStyle(barEl).position !== "sticky") {
+          stuck = false;
+          return;
+        }
+        const top =
+          readLengthProperty(hostEl, "--met-tabs-sticky-top") +
+          insetRef.current;
+        const host = hostEl.getBoundingClientRect();
+        stuck = host.top < top - 0.5 && host.bottom > top + barEl.offsetHeight;
+      },
+      write() {
+        toggle(hostEl, "data-stuck", stuck);
+      },
     };
-    const update = (_y: number, delta: number) => {
-      const top = readStickyTop(hostEl);
-      const host = hostEl.getBoundingClientRect();
-      const stuck =
-        host.top < top - 0.5 && host.bottom > top + barEl.offsetHeight;
-      toggle(hostEl, "data-stuck", stuck);
-      if (
-        !canHide ||
-        !stuck ||
-        host.width >= NARROW_PX ||
-        !stripIsOnTop(orientation, hostEl, barEl)
-      ) {
-        show();
-        return;
-      }
-      // A focused tab (keyboard users) always keeps the strip in view.
-      if (barEl.matches(":focus-within")) {
-        show();
-        return;
-      }
-      travel = Math.sign(delta) === Math.sign(travel) ? travel + delta : delta;
-      if (travel > HIDE_AFTER_PX) {
-        toggle(hostEl, "data-sticky-hidden", true);
-      } else if (travel < -SHOW_AFTER_PX) {
-        show();
-      }
-    };
-    update(window.scrollY, 0);
-    const unsubscribe = subscribe(update);
-    barEl.addEventListener("focusin", show);
+    subscriber.read();
+    subscriber.write();
+    const unsubscribe = subscribe(subscriber);
     return () => {
       unsubscribe();
-      barEl.removeEventListener("focusin", show);
       toggle(hostEl, "data-stuck", false);
-      toggle(hostEl, "data-sticky-hidden", false);
     };
-  }, [pinned, onScreen, mode, hostEl, barEl, orientation]);
+  }, [pinnable, onScreen, hostEl, barEl]);
 }

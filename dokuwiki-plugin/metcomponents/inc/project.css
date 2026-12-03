@@ -930,11 +930,6 @@ met-project[padding="lg"] {
      column wider than a phone screen. Only ever breaks a word that would
      otherwise overflow, so ordinary text renders exactly as before. */
   overflow-wrap: break-word;
-  /* Anchored jumps (a TOC entry, a deep link) land below the fixed site
-     header and any pinned tab strip instead of underneath them. */
-  scroll-margin-block-start: calc(
-    var(--met-tabs-sticky-top, 0px) + var(--met-tabs-strip-height, 0px) + 0.75rem
-  );
 }
 
 /* ============================================================
@@ -1046,6 +1041,24 @@ met-project-header[meta-style="chips"] > :not(:is(h1, h2, h3, h4, h5, h6)) a:is(
 @media (pointer: coarse) {
   met-project-header[meta-style="chips"] > :not(:is(h1, h2, h3, h4, h5, h6)) a {
     min-block-size: 2.25em;
+  }
+}
+/* DokuWiki marks external and interwiki links with an icon (a background
+   image plus a forced `padding-left`) and sites often add their own
+   animated underline - none of which belongs on a chip. The `.dokuwiki`
+   repeat outranks the template's `.dokuwiki a.urlextern`; the padding
+   override has to match the template's own `!important`. */
+.dokuwiki met-project-header[meta-style="chips"] > :not(:is(h1, h2, h3, h4, h5, h6)) a {
+  --link-underline-display: none;
+  background-image: none;
+  padding-inline: 0.7em !important;
+}
+.dokuwiki met-project-header[meta-style="chips"] > :not(:is(h1, h2, h3, h4, h5, h6)) a::after {
+  content: none;
+}
+@media (forced-colors: active) {
+  met-project-header[meta-style="chips"] > :not(:is(h1, h2, h3, h4, h5, h6)) a {
+    border-color: LinkText;
   }
 }
 
@@ -1343,14 +1356,19 @@ met-project-header[variant="minimal"] :is(p, li) {
   content: "";
   inline-size: 0.5em;
   block-size: 0.5em;
-  border-block-end: 2px solid currentColor;
-  border-inline-end: 2px solid currentColor;
+  /* Physical sides: the chevron is drawn the same in both directions and
+     only the collapsed state mirrors (it points to the inline end). */
+  border-bottom: 2px solid currentColor;
+  border-right: 2px solid currentColor;
   opacity: 0.6;
   transform: translateY(-0.15em) rotate(45deg);
   transition: transform var(--met-duration-instant, 100ms) var(--met-easing-standard, ease);
 }
 :where(met-project-section, met-project-body, met-project-references)[data-collapsed] [data-met-section-toggle]::after {
   transform: translateY(0.05em) rotate(-45deg);
+}
+:where(met-project-section, met-project-body, met-project-references)[data-collapsed] [data-met-section-toggle]:dir(rtl)::after {
+  transform: translateY(0.05em) rotate(135deg);
 }
 :where(met-project-section, met-project-body, met-project-references) [data-met-section-toggle]:focus-visible {
   outline: 2px solid var(--met-color-accent, #2563eb);
@@ -1391,4 +1409,39 @@ met-project :is(h1, h2, h3, h4, h5, h6) {
     font-size: clamp(1.25rem, 1rem + 2.4cqi, 1.6rem);
     line-height: 1.25;
   }
+}
+
+/* ---- mobile="flush" (the default): on a phone-width screen the project
+   is the page, not a card on it - a framed, padded box inside a 390px
+   screen only costs line length and reads as nested boxes. Surface,
+   border, shadow, radius and padding go (the site's own page gutter is
+   the only inset left), and layout="article"'s inner gutters with them.
+   A viewport query, not a container query: it is about the screen, and a
+   container can never query itself. Last in the file, so it overrides
+   every preset and explicit appearance attribute above; mobile="card"
+   opts out. Wider screens are untouched. ---- */
+@media (max-width: 39.99rem) {
+  met-project:not([mobile="card"]) {
+    --met-project-article-inline: 0px;
+    --met-project-article-pane-inline: 0px;
+    --met-project-tabs-inline: 0px;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+    overflow: visible;
+  }
+}
+
+/* A project holding a pinnable tab strip must not clip it: the pinned
+   strip's frosted backdrop reaches out to the viewport edges (Tabs.css),
+   and a card's `overflow: clip` would cut it off at the card's own edges.
+   The card's radius still rounds its own background and border. Only the
+   box-style layouts, whose content never reaches the rounded corners
+   (the article-style layouts run bands and dividers edge to edge, so they
+   keep the clip on wide screens; on a phone `mobile="flush"` above already
+   drops it). */
+met-project:is([layout="box"], [layout="stack"]):has(met-tabs[data-stuck-capable]) {
+  overflow: visible;
 }

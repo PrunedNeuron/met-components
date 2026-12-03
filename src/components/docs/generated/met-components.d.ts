@@ -569,7 +569,7 @@ export interface MetTabsAttributes {
    */
   "size"?: "sm" | "md" | "lg";
   /**
-   * Keeps the tab strip reachable while its panels scroll past. `"auto"` (the default) pins it below the site chrome and, when the strip is narrow (a phone, under 40rem), slides it away while the reader scrolls down and back as soon as they scroll up - a focused tab keeps it in view, and reduced motion keeps it simply pinned. `"always"` pins it at every width; `"none"` never pins. The bare/boolean form `sticky` means `"always"` and `sticky="false"` means `"none"`. Offset it below a fixed site header with `--met-tabs-sticky-top` and set its backdrop with `--met-tabs-sticky-bg`. Only sticks within the `<met-tabs>` element itself, never past it; while pinnable the host publishes `--met-tabs-strip-height` so deep links and in-page jumps land below the strip.
+   * Keeps the tab strip reachable while its panels scroll past. `"auto"` (the default) pins it below the site header on a frosted, full-width backdrop, except in a short viewport (a phone held sideways, under 30rem tall) where it scrolls away with the page. `"always"` pins it at every size; `"none"` never pins. A nested tab set defaults to `"none"`, so two strips never stack on top of each other. The bare/boolean form `sticky` means `"always"` and `sticky="false"` means `"none"`. Offset it below a fixed site header with `--met-tabs-sticky-top` - when a site lowers that offset (e.g. while its header slides away on scroll), the pinned strip glides into the freed space. Set the backdrop tint with `--met-tabs-sticky-bg`. Only sticks within the `<met-tabs>` element itself, never past it; while pinnable the host publishes `--met-tabs-strip-height` so deep links and in-page jumps land below the strip.
    */
   "sticky"?: "auto" | "always" | "none";
   /**
@@ -752,6 +752,10 @@ export interface MetProjectAttributes {
    */
   "layout"?: "article" | "box" | "centered" | "hero" | "split" | "stack";
   /**
+   * How the project looks on a phone-width screen (viewport under 40rem). `"flush"` (default): the card sheds its surface, border, shadow, radius and padding and the content uses the full width of the page column - a framed card inside a phone screen only wastes width and reads as nested boxes. `"card"` keeps the desktop appearance at every width. Wider screens are never affected.
+   */
+  "mobile"?: "flush" | "card";
+  /**
    * `"card"` (default) is the polished CORSIPP-prototype surface (elevated background, quiet border, soft shadow, 16px radius, clipped overflow). `"plain"` disables that card appearance (transparent background, no border, no shadow, no radius requirement, visible overflow) while keeping the same semantic container/width behavior. Modern alternatives: `"outlined"` - a crisp, shadowless card with a stronger border; `"elevated"` - a borderless, floating card with a deeper shadow; `"tinted"` - a soft accent-tinted surface with a quiet border and no shadow; `"accent"` - the default card with a 4px accent bar along its top edge (`--met-project-accent-bar` sets its color); `"glass"` - a translucent, frosted card (`backdrop-filter`) for pages with a background image or gradient, degrading to a plain light card where unsupported. Individual appearance props (`background`/`shadow`/`border`/`radius`/`overflow`) still override whichever this resolves to.
    */
   "variant"?: "card" | "plain" | "outlined" | "elevated" | "tinted" | "accent" | "glass";
@@ -815,10 +819,6 @@ export interface MetProjectAttributes {
    * The institution carrying out the project (`"Deutscher Wetterdienst (DWD)"`), for structured data (a `member` organization). Defaults to the first **bold** text in the `<met-project-header>` meta lines ("Project by \\ **DWD**"). Not displayed.
    */
   "institution"?: string;
-  /**
-   * The funding phase (`"1"`, `"2"`), for structured data. Not displayed.
-   */
-  "phase"?: string;
   /**
    * When the project started - `YYYY`, `YYYY-MM` or `YYYY-MM-DD` - for structured data. Not displayed.
    */

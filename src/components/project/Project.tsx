@@ -49,6 +49,8 @@ export type ProjectProps = {
   justifyScope?: "prose" | "all";
   /** With `justify`: the narrowest column that stays justified. */
   justifyMin?: "none" | "sm" | "md" | "lg";
+  /** Phone-width appearance: `"flush"` (default) drops the card frame, `"card"` keeps it. */
+  mobile?: "flush" | "card";
   /** Named combination of layout props (`"page"` = the production project page). */
   preset?: "page" | "card" | "article";
   /** Project name for structured data (defaults to the header's title). */
@@ -59,8 +61,6 @@ export type ProjectProps = {
   funder?: string;
   /** Institution carrying out the project (defaults to the header's first bold text). */
   institution?: string;
-  /** Funding phase ("1", "2"). */
-  phase?: string;
   /** Start date (`YYYY`, `YYYY-MM` or `YYYY-MM-DD`). */
   startDate?: string;
   /** End date (`YYYY`, `YYYY-MM` or `YYYY-MM-DD`). */

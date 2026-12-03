@@ -7,15 +7,6 @@
  * rule stays in fallback.css. Cascade position: right after fallback.css.
  */
 
-/* Scoped to a host WITHOUT `data-enhanced` - once `<met-tabs>` enhances,
-   it toggles that attribute on itself (Tabs.tsx) and takes over rendering
-   its own panel separators via its own shadow stylesheet, which never
-   resets these physical properties. Without this scope, every second-or-
-   later panel would keep this stray top border/padding even after
-   enhancement, whenever a non-first tab becomes active (`<met-tab>` is
-   always a direct child of `<met-tabs>` per the `tabs` contract's
-   `allowedChildren`, so this descendant selector stops matching the
-   instant the host gets `data-enhanced`). */
 /* A tab's fallback heading links to its own panel - styled as the heading
    it is, with a quiet "#" on hover/focus to show it can be copied. The
    "#" is generated content with empty alternative text, so it is never
@@ -29,7 +20,7 @@ met-tab > [data-met-tab-fallback-heading] > a::after {
   margin-inline-start: 0.35em;
   color: var(--met-color-text-muted, #454c53);
   opacity: 0;
-  transition: opacity 120ms ease;
+  transition: opacity var(--met-duration-instant, 100ms) ease;
 }
 met-tab > [data-met-tab-fallback-heading] > a:is(:hover, :focus-visible)::after {
   opacity: 1;
@@ -41,6 +32,15 @@ met-tabs[data-stuck-capable] > met-tab [id] {
   scroll-margin-block-start: calc(var(--met-tabs-strip-height, 0px) + 0.75rem);
 }
 
+/* Scoped to a host WITHOUT `data-enhanced` - once `<met-tabs>` enhances,
+   it toggles that attribute on itself (Tabs.tsx) and takes over rendering
+   its own panel separators via its own shadow stylesheet, which never
+   resets these physical properties. Without this scope, every second-or-
+   later panel would keep this stray top border/padding even after
+   enhancement, whenever a non-first tab becomes active (`<met-tab>` is
+   always a direct child of `<met-tabs>` per the `tabs` contract's
+   `allowedChildren`, so this descendant selector stops matching the
+   instant the host gets `data-enhanced`). */
 met-tabs:not([data-enhanced]) met-tab + met-tab {
   margin-top: var(--met-tab-fallback-gap, 1.5em);
   padding-top: var(--met-tab-fallback-gap, 1.5em);
@@ -125,7 +125,8 @@ met-tabs[data-enhanced] > [data-met-tabs-preview] {
   margin-inline-start: 0.45em;
   padding-inline: 0.45em;
   border-radius: 999px;
-  background: color-mix(in srgb, currentcolor 14%, transparent);
+  background: var(--met-tabs-badge-bg, color-mix(in srgb, currentcolor 14%, transparent));
+  color: var(--met-tabs-badge-color, inherit);
   font-size: 0.75em;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
