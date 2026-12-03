@@ -249,12 +249,12 @@ test.describe('<met-project layout="article">', () => {
     await page.setViewportSize({ width: 393, height: 852 });
     await page.goto("/project-article.html");
     const panel = page.locator("met-tab#abstract");
-    // The default `mobile="flush"` drops the card and its pane gutters on
-    // a phone (the page's own gutter is the inset); `mobile="card"` keeps
+    // The default `frame="auto"` drops the card and its pane gutters on
+    // a phone (the page's own gutter is the inset); `frame="always"` keeps
     // the desktop card and its fluid pane padding, measured below.
     await expect(panel).toHaveCSS("padding-left", "0px");
     await panel.evaluate((el) =>
-      el.closest("met-project")?.setAttribute("mobile", "card"),
+      el.closest("met-project")?.setAttribute("frame", "always"),
     );
     const padding = await panel.evaluate((el) => {
       const c = getComputedStyle(el);
@@ -456,9 +456,9 @@ test.describe('<met-project layout="article"> - real DokuWiki-generated structur
       "box-shadow",
       "none",
     );
-    // ...and `mobile="card"` keeps the card with its own side inset.
+    // ...and `frame="always"` keeps the card with its own side inset.
     await panel.evaluate((el) =>
-      el.closest("met-project")?.setAttribute("mobile", "card"),
+      el.closest("met-project")?.setAttribute("frame", "always"),
     );
     expect(await noHorizontalOverflow(page)).toBe(0);
     await expect(panel).toHaveCSS("padding-left", "18px");

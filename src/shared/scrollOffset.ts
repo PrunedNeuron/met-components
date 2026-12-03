@@ -3,8 +3,8 @@ import { prefersReducedMotion } from "./prefersReducedMotion";
 /**
  * Scrolling that respects the page's fixed and sticky chrome: a fixed site
  * header (whose height the site publishes as `--met-tabs-sticky-top`, e.g.
- * spp2115's navbar.js -> `--meteo-navbar-offset`) and any pinned
- * `<met-tabs>` strip (which publishes its own height as
+ * spp2115's navbar.js -> `--meteo-navbar-offset`) and the docked tab bar
+ * of a `<met-tabs>` (which publishes its own height as
  * `--met-tabs-strip-height`). Without this, a scrolled-to target lands
  * underneath both.
  */
@@ -28,7 +28,7 @@ export function readLengthProperty(el: Element, property: string): number {
 
 /**
  * How far below the viewport top content must sit to be visible for
- * `target`: the sticky offset plus the height of every pinned tab strip
+ * `target`: the sticky offset plus the height of the docked tab bar
  * of a `<met-tabs>` that contains it.
  */
 export function stickyOffset(target: Element): number {
@@ -38,7 +38,7 @@ export function stickyOffset(target: Element): number {
     tabs;
     tabs = tabs.parentElement?.closest("met-tabs") ?? null
   ) {
-    if (tabs.hasAttribute("data-stuck-capable")) {
+    if (tabs.hasAttribute("data-dockable")) {
       offset = Math.max(
         offset,
         readLengthProperty(tabs, "--met-tabs-sticky-top") +

@@ -8,12 +8,12 @@ afterEach(() => {
 });
 
 describe("scrollOffset", () => {
-  it("adds the site offset and a pinned strip's height", () => {
+  it("adds the site offset and the docked bar's height", () => {
     document.documentElement.style.setProperty("--met-tabs-sticky-top", "50px");
-    document.body.innerHTML = `<met-tabs data-stuck-capable style="--met-tabs-strip-height: 44px"><met-tab><p id="t"></p></met-tab></met-tabs>`;
+    document.body.innerHTML = `<met-tabs data-dockable style="--met-tabs-strip-height: 44px"><met-tab><p id="t"></p></met-tab></met-tabs>`;
     const target = document.getElementById("t") as HTMLElement;
     expect(stickyOffset(target)).toBe(94);
-    document.querySelector("met-tabs")?.removeAttribute("data-stuck-capable");
+    document.querySelector("met-tabs")?.removeAttribute("data-dockable");
     expect(stickyOffset(target)).toBe(50);
   });
 

@@ -61,7 +61,7 @@ test.describe("met-tabs (authored active off-screen on load - PR#3)", () => {
     const isWithinScroller = await tabs.evaluate((el) => {
       const scroller = el.shadowRoot?.querySelector(".met-tabs__scroller");
       const button = Array.from(
-        el.shadowRoot?.querySelectorAll("button") ?? [],
+        el.shadowRoot?.querySelectorAll('[role="tab"]') ?? [],
       ).find((b) => b.textContent === "August");
       if (!scroller || !button) return false;
       const scrollerRect = scroller.getBoundingClientRect();

@@ -1411,17 +1411,23 @@ met-project :is(h1, h2, h3, h4, h5, h6) {
   }
 }
 
-/* ---- mobile="flush" (the default): on a phone-width screen the project
-   is the page, not a card on it - a framed, padded box inside a 390px
-   screen only costs line length and reads as nested boxes. Surface,
-   border, shadow, radius and padding go (the site's own page gutter is
-   the only inset left), and layout="article"'s inner gutters with them.
-   A viewport query, not a container query: it is about the screen, and a
-   container can never query itself. Last in the file, so it overrides
-   every preset and explicit appearance attribute above; mobile="card"
-   opts out. Wider screens are untouched. ---- */
-@media (max-width: 39.99rem) {
-  met-project:not([mobile="card"]) {
+/* ---- frame="auto" (the default): responsive composition.
+
+   Where there is room (48rem and wider) every layout and variant is
+   exactly as configured. On narrower screens a framed card inside the
+   screen only costs line length and reads as boxes in boxes, so EVERY
+   layout and variant adapts to one reading composition: the frame
+   (surface, border, shadow, radius, padding) dissolves into the page,
+   the title and metadata sit in the page's own column, the tab strip runs
+   to the screen's edges (Tabs.css, `data-edge-to-edge`) with its divider
+   below it, and panels get the full column. The article-style layouts'
+   inner gutters and the divider above the strip go with the frame - the
+   strip's own full-width divider is the one line left. A viewport query,
+   not a container query: it is about the screen, and a container can
+   never query itself. Last in the file, so it overrides every preset and
+   appearance attribute above; frame="always" keeps the frame. ---- */
+@media (max-width: 47.99rem) {
+  met-project:not([frame="always"]) {
     --met-project-article-inline: 0px;
     --met-project-article-pane-inline: 0px;
     --met-project-tabs-inline: 0px;
@@ -1431,17 +1437,27 @@ met-project :is(h1, h2, h3, h4, h5, h6) {
     box-shadow: none;
     padding: 0;
     overflow: visible;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  met-project:not([frame="always"]):not([layout="box"], [layout="stack"]) > :not(met-tabs):not([class^="level"]):first-child {
+    padding-block-start: 0;
+  }
+  met-project:not([frame="always"]):not([layout="box"], [layout="stack"]) > met-tabs:not(:first-child),
+  met-project:not([frame="always"]):not([layout="box"], [layout="stack"]) > [class^="level"] > met-tabs {
+    border-top: 0;
+  }
+  met-project:not([frame="always"]):not([layout="box"], [layout="stack"]) > :not(met-tabs):not([class^="level"]):last-child,
+  met-project:not([frame="always"]):not([layout="box"], [layout="stack"]) > [class^="level"] > :not(met-tabs):last-child {
+    padding-block-end: 0;
   }
 }
 
-/* A project holding a pinnable tab strip must not clip it: the pinned
-   strip's frosted backdrop reaches out to the viewport edges (Tabs.css),
-   and a card's `overflow: clip` would cut it off at the card's own edges.
-   The card's radius still rounds its own background and border. Only the
-   box-style layouts, whose content never reaches the rounded corners
-   (the article-style layouts run bands and dividers edge to edge, so they
-   keep the clip on wide screens; on a phone `mobile="flush"` above already
-   drops it). */
-met-project:is([layout="box"], [layout="stack"]):has(met-tabs[data-stuck-capable]) {
+/* A project holding a dockable tab strip must not clip it: the docked bar
+   spans the viewport (Tabs.css) and the card's `overflow: clip` would cut
+   it off at the card's own edges. The card's radius still rounds its own
+   background and border; nothing in the compositions paints into the
+   corners. */
+met-project:has(met-tabs[data-dockable]) {
   overflow: visible;
 }

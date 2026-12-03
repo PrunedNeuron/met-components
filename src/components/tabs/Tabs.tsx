@@ -16,6 +16,7 @@ import {
   type StateTransitionResult,
   type TabsActivationSource,
 } from "./Tabs.stateTransition";
+import { revealActiveDockTab, TabsDock } from "./TabsDock";
 import { TabsMoreMenu } from "./TabsMoreMenu";
 import type { TabIconName } from "./tabIconNames";
 import { TAB_ICONS } from "./tabIcons";
@@ -24,12 +25,12 @@ import {
   type TabDescriptor,
   useTabsChildren,
 } from "./useTabsChildren";
-import { measureTabsOverflow, useTabsOverflow } from "./useTabsOverflow";
 import {
   resolveStickyMode,
   type TabsStickyMode,
-  useTabsSticky,
-} from "./useTabsSticky";
+  useTabsDock,
+} from "./useTabsDock";
+import { measureTabsOverflow, useTabsOverflow } from "./useTabsOverflow";
 import { useTabsUrlSync } from "./useTabsUrlSync";
 
 /** Marks the panel shown at the enhanced component's first paint - see the light-DOM mutation effect. */
@@ -305,14 +306,14 @@ function getEdgeInsets(
   const { isOverflowing } = measureTabsOverflow(scroller, orientation);
   if (!isOverflowing) return { leading: 0, trailing: 0 };
   if (menuMode) {
-    // `overflow="menu"`: the "More" button covers the strip's end, and the
-    // scroller fades out before it (Tabs.css: `--met-tabs-more-size` 5.5rem
-    // + a 1.5rem fade) - a tab picked from the menu must clear both.
+    // `overflow="menu"`: the "More" button covers the strip's end
+    // (Tabs.css: `--met-tabs-more-size`, 5.5rem) - a tab picked from the
+    // menu must clear it, with a little air.
     const rootFont = Number.parseFloat(
       getComputedStyle(document.documentElement).fontSize,
     );
     const rem = Number.isFinite(rootFont) && rootFont > 0 ? rootFont : 16;
-    return { leading: 0, trailing: 7 * rem };
+    return { leading: 0, trailing: 6 * rem };
   }
   // Symmetric, NOT keyed to the CURRENT `canScrollStart`/`canScrollEnd`
   // (tried while fixing this - a real, confirmed bug in its own right):
@@ -510,7 +511,7 @@ export function Tabs({
   const menuMode = overflow === "menu" && orientation === "horizontal";
   const chevronsAllowed = overflow !== "wrap" && !menuMode;
   const [barEl, setBarEl] = useState<HTMLDivElement | null>(null);
-  useTabsSticky({ mode: stickyMode, hostEl, barEl, orientation });
+  const [dockEl, setDockEl] = useState<HTMLDivElement | null>(null);
   const {
     scrollerRef,
     tablistRef,
@@ -882,13 +883,13 @@ export function Tabs({
     const change = lastChangeRef.current;
     lastChangeRef.current = null;
     if (state.activeId === undefined) return;
-    // A user switch while the strip is pinned: the new panel starts at the
+    // A user switch while the dock is showing: the new panel starts at the
     // strip, which by now is far above the reader's position - bring its
-    // start just below the strip instead of leaving them mid-panel.
+    // start just below the dock instead of leaving them mid-panel.
     if (
       scrollOnChange === "auto" &&
       (change?.source === "pointer" || change?.source === "keyboard") &&
-      hostEl?.hasAttribute("data-stuck")
+      hostEl?.hasAttribute("data-docked")
     ) {
       const activeId = state.activeId;
       const panel = Array.from(hostEl.children).find(
@@ -904,6 +905,33 @@ export function Tabs({
       window.history.replaceState(null, "", url);
     }
   }, [state.activeId, history, scrollOnChange, hostEl]);
+
+  // The docked bar (useTabsDock.ts). Hiding it while one of its buttons
+  // has focus would drop focus to the page: hand it to the strip's own
+  // active tab instead, without scrolling.
+  const { allowed: dockAllowedNow } = useTabsDock({
+    mode: stickyMode,
+    variant,
+    hostEl,
+    barEl,
+    dockEl,
+    orientation,
+    onDock: () => revealActiveDockTab(dockEl, "instant"),
+    onUndock: () => {
+      const root = container as ShadowRoot | undefined;
+      if (
+        !dockEl ||
+        !root?.activeElement ||
+        !dockEl.contains(root.activeElement)
+      ) {
+        return;
+      }
+      const id = stateRef.current.activeId;
+      if (id !== undefined) {
+        buttonRefs.current.get(id)?.focus({ preventScroll: true });
+      }
+    },
+  });
 
   // TABS.md §10's URL/deep-link behavior: activates a tab whose id
   // matches the current fragment directly, or reveals (without rewriting
@@ -1381,16 +1409,10 @@ export function Tabs({
         //
         // (Horizontal strips - and a vertical column collapsed into one -
         // no longer turn these into padding at all: the chevrons float
-        // over the strip and a mask fades the content beneath them, see
-        // Tabs.css. Only the uncollapsed vertical column still reserves
-        // this clearance.)
+        // over the strip's ends, see Tabs.css. Only the uncollapsed
+        // vertical column still reserves this clearance.)
         data-edge-start={edgeControlsEnabled ? "" : undefined}
         data-edge-end={showEndControl ? "" : undefined}
-        // Presentation only (Tabs.css's edge mask): whether the start
-        // chevron is actually showing right now. Unlike `data-edge-start`
-        // it toggles reactively - it changes no geometry, so it can't
-        // cause the jump described above.
-        data-scroll-start={showStartControl ? "" : undefined}
       >
         <div
           ref={tablistRef}
@@ -1481,20 +1503,33 @@ export function Tabs({
       data-transition={transition}
       data-direction={direction}
       data-orientation={orientation}
-      data-sticky={stickyMode === "none" ? undefined : stickyMode}
+      data-sticky={dockAllowedNow ? stickyMode : undefined}
       data-rtl={rtl ? "" : undefined}
       style={wrapperStyle}
     >
       {/*
-        The edge controls and the scroller always sit in one `.met-tabs__bar`
-        element, so toggling `sticky` never remounts the tab buttons (which
-        would drop focus and the cross-shadow ARIA element references set
-        up above). Without `sticky` the bar is `display: contents` - no box
-        of its own, so layout is exactly as if it were absent and the
-        controls position against the wrapper. With `sticky` it is the one
-        sticky box the controls follow, painted above its backdrop
-        (Tabs.css `.met-tabs__bar`).
+        The docked bar (TabsDock) hangs off a zero-height sticky anchor at
+        the top of the wrapper, so it follows the viewport for exactly as
+        long as the tab set is on screen and takes no space of its own.
+        The edge controls and the scroller sit in one `.met-tabs__bar`, the
+        positioned box the absolutely placed chevrons anchor to.
       */}
+      {stickyMode !== "none" && (
+        <div className="met-tabs__dock-anchor">
+          <TabsDock
+            ref={setDockEl}
+            tabs={tabs}
+            activeId={state.activeId}
+            label={label?.trim() || defaultTabsLabel(hostEl)}
+            style={
+              accentColor
+                ? ({ "--met-tabs-accent": accentColor } as React.CSSProperties)
+                : undefined
+            }
+            onSelect={(id) => requestActivate(id, "pointer", false)}
+          />
+        </div>
+      )}
       <div ref={setBarEl} className="met-tabs__bar">
         {strip}
       </div>

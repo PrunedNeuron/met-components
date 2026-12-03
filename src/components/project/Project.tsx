@@ -49,8 +49,8 @@ export type ProjectProps = {
   justifyScope?: "prose" | "all";
   /** With `justify`: the narrowest column that stays justified. */
   justifyMin?: "none" | "sm" | "md" | "lg";
-  /** Phone-width appearance: `"flush"` (default) drops the card frame, `"card"` keeps it. */
-  mobile?: "flush" | "card";
+  /** Narrow screens: `"auto"` (default) dissolves the card frame, `"always"` keeps it. */
+  frame?: "auto" | "always";
   /** Named combination of layout props (`"page"` = the production project page). */
   preset?: "page" | "card" | "article";
   /** Project name for structured data (defaults to the header's title). */
