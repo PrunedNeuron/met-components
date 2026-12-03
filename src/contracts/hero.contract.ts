@@ -28,7 +28,7 @@ export const heroContract = defineComponentContract<HeroProps>()({
       kind: "enum",
       values: ["start", "center"],
       default: "center",
-      configurableDefault: true,
+      configurableDefault: false,
       inheritable: false,
       security: "none",
       description:
@@ -39,7 +39,7 @@ export const heroContract = defineComponentContract<HeroProps>()({
       kind: "enum",
       values: ["reading", "wide", "full"],
       default: "wide",
-      configurableDefault: true,
+      configurableDefault: false,
       inheritable: false,
       security: "none",
       description:

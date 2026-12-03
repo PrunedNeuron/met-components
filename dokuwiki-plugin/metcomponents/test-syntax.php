@@ -2915,6 +2915,27 @@ $expectations = [
         }
         return metcomponents_component_manifest::structuredData($renderer->meta['plugin_metcomponents'] ?? [], 'https://w/p', 't', 'd', static fn($s) => $s) === null;
     })(),
+    'structured logo and social image resolve namespaced media IDs before URL validation' => (static function (): bool {
+        $resolved = [];
+        $data = metcomponents_component_manifest::structuredData(
+            ['seo' => ['props' => ['name' => 'Programme', 'logo' => 'add:dfg_priority_2115_prom.jpeg', 'social-image' => 'add:share_preview.png']]],
+            'https://w/p', 'Programme', '', static function (string $src) use (&$resolved): ?string {
+                $resolved[] = $src;
+                return 'https://w/lib/exe/fetch.php?media=' . rawurlencode($src);
+            },
+        );
+        return ($data['mainEntity']['logo'] ?? '') === 'https://w/lib/exe/fetch.php?media=add%3Adfg_priority_2115_prom.jpeg'
+            && ($data['primaryImageOfPage']['contentUrl'] ?? '') === 'https://w/lib/exe/fetch.php?media=add%3Ashare_preview.png'
+            && $resolved === ['add:dfg_priority_2115_prom.jpeg', 'add:share_preview.png'];
+    })(),
+    'unsafe URI schemes are rejected before invoking the structured image resolver' => (static function (): bool {
+        $calls = 0;
+        $data = metcomponents_component_manifest::structuredData(
+            ['seo' => ['props' => ['name' => 'Programme', 'logo' => 'javascript:alert(1)', 'social-image' => 'data:image/png;base64,abc']]],
+            'https://w/p', 'Programme', '', static function (string $src) use (&$calls): string { $calls++; return 'https://w/' . $src; },
+        );
+        return $calls === 0 && !isset($data['mainEntity']['logo']) && !isset($data['primaryImageOfPage']);
+    })(),
     'an explicit social image survives structured-data="false" without project data' => (static function (): bool {
         $renderer = new Doku_Renderer_metadata();
         $renderer->meta = [];

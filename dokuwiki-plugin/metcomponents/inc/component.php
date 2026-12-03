@@ -2108,7 +2108,7 @@ final class metcomponents_component_manifest
         // Social imagery is page metadata in its own right; a ResearchProject
         // opt-out must not suppress an explicitly requested share preview.
         $shareSource = $entityProps['social-image'] ?? ($entityProps['image'] ?? '');
-        $shareUrl = $shareSource !== '' && self::isSafeUrl($shareSource, true) ? $absolute($shareSource) : null;
+        $shareUrl = $shareSource !== '' ? self::resolveStructuredImageUrl($shareSource, $absolute) : null;
         $shareImage = null;
         if (is_string($shareUrl) && $shareUrl !== '') {
             $shareImage = ['@type' => 'ImageObject', 'contentUrl' => $shareUrl, 'url' => $shareUrl];
@@ -2281,8 +2281,8 @@ final class metcomponents_component_manifest
         }
         $logoSource = $props['logo'] ?? ($fromSeo ? '' : ($props['image'] ?? ''));
         $imageSource = $props['image'] ?? '';
-        $logo = $logoSource !== '' && self::isSafeUrl($logoSource, true) ? $absolute($logoSource) : null;
-        $image = $imageSource !== '' && self::isSafeUrl($imageSource, true) ? $absolute($imageSource) : null;
+        $logo = $logoSource !== '' ? self::resolveStructuredImageUrl($logoSource, $absolute) : null;
+        $image = $imageSource !== '' ? self::resolveStructuredImageUrl($imageSource, $absolute) : null;
         if (is_string($logo) && $logo !== '') $node['logo'] = $logo;
         if (is_string($image) && $image !== '') {
             $node['image'] = $image;
@@ -2293,6 +2293,31 @@ final class metcomponents_component_manifest
             }
         }
         return $node;
+    }
+
+    /** Resolve explicit image props (including DokuWiki media IDs) before validating the final URL. */
+    private static function resolveStructuredImageUrl(string $source, callable $absolute): ?string
+    {
+        $source = trim($source);
+        if ($source === '' || preg_match('#^(?:javascript|data|vbscript):#i', $source) === 1) {
+            return null;
+        }
+        // Absolute web URLs are checked directly. Other values are resolved
+        // through the caller, which maps DokuWiki media IDs via ml().
+        if (preg_match('#^https?://#i', $source) === 1) {
+            return self::isSafeUrl($source, false) ? $source : null;
+        }
+        // A colon-bearing token is a media ID only when it has DokuWiki's
+        // namespace/file shape. Reject arbitrary URI schemes before resolver use.
+        if (str_contains($source, ':')
+            && preg_match('#^[A-Za-z0-9._-]+(?::[A-Za-z0-9._-]+)+$#', $source) !== 1) {
+            return null;
+        }
+        $resolved = $absolute($source);
+        if (!is_string($resolved) || preg_match('#^https?://#i', $resolved) !== 1 || !self::isSafeUrl($resolved, false)) {
+            return null;
+        }
+        return $resolved;
     }
 
     /** Strips HTML (ASCII) whitespace from both ends. */

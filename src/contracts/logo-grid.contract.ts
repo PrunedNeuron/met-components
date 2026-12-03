@@ -11,7 +11,7 @@ export const logoGridContract = defineComponentContract<LogoGridProps>()({
       kind: "enum",
       values: ["2", "3", "4", "5"],
       default: "3",
-      configurableDefault: true,
+      configurableDefault: false,
       inheritable: false,
       security: "none",
       description:

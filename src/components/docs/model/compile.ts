@@ -897,16 +897,26 @@ class Compiler {
       this.pushScope(n.name, "flow", valid);
       // syntax/flow.php sectionSemantics(): computed at the opening tag,
       // before the content's own headings claim their ids.
-      const section = valid
-        ? sectionSemantics(n.name, n.attrs, (text) => this.sectionId(text))
-        : null;
+      const section =
+        valid && n.name !== "section"
+          ? sectionSemantics(n.name, n.attrs, (text) => this.sectionId(text))
+          : null;
+      const homepageTitle = (n.attrs.title ?? "").trim();
+      const homepageTitleId =
+        valid && n.name === "hero" && homepageTitle !== ""
+          ? this.sectionId(homepageTitle)
+          : null;
+      const homepageSemantics =
+        valid && n.name === "section"
+          ? homepageSectionSemantics(n.attrs, (text) => this.sectionId(text))
+          : null;
       const inner = this.blocks(body.blocks);
       this.scopes.pop();
       if (!valid || this.suppressed) return [];
       // syntax/flow.php: `<met tab ... ignored>` renders nothing at all.
       if (n.name === "tab" && isIgnoredTab(n.attrs)) return [];
       if (n.name === "hero") {
-        const title = (n.attrs.title ?? "").trim();
+        const title = homepageTitle;
         const children: HNode[] = [];
         if (title !== "") {
           children.push(
@@ -914,7 +924,7 @@ class Compiler {
               "h1",
               [
                 ["class", "met-hero__title"],
-                ["id", this.sectionId(title)],
+                ["id", homepageTitleId ?? ""],
               ],
               [txt(title)],
             ),
@@ -932,9 +942,7 @@ class Compiler {
       if (n.name === "logo-grid")
         return [el("div", homepageAttrs("logo-grid", n.attrs), inner)];
       if (n.name === "section") {
-        const semantic = homepageSectionSemantics(n.attrs, (text) =>
-          this.sectionId(text),
-        );
+        const semantic = homepageSemantics ?? { attrs: [], children: [] };
         return [
           el(
             "section",
@@ -1816,45 +1824,89 @@ function homepageAttrs(
   name: "hero" | "logo-grid" | "section",
   attrs: Record<string, string>,
 ): [string, string][] {
+  const defaults: [string, string][] = [];
   if (name === "hero") {
     const align = ["start", "center"].includes(attrs.align ?? "")
-      ? attrs.align
+      ? attrs.align!
       : "center";
     const width = ["reading", "wide", "full"].includes(attrs.width ?? "")
-      ? attrs.width
+      ? attrs.width!
       : "wide";
-    return [
+    defaults.push(
       ["class", "met-hero"],
-      ["data-align", align as string],
-      ["data-width", width as string],
-    ];
-  }
-  if (name === "logo-grid") {
+      ["data-align", align],
+      ["data-width", width],
+    );
+  } else if (name === "logo-grid") {
     const columns = ["2", "3", "4", "5"].includes(attrs.columns ?? "")
-      ? attrs.columns
+      ? attrs.columns!
       : "3";
-    return [
+    defaults.push(
       ["class", "met-logo-grid"],
-      ["data-columns", columns as string],
+      ["data-columns", columns],
       ["role", "group"],
-      ["aria-label", (attrs.label ?? "Partner and funder logos").trim()],
-    ];
+    );
+    if (
+      attrs["aria-label"] === undefined &&
+      attrs["aria-labelledby"] === undefined
+    )
+      defaults.push([
+        "aria-label",
+        (attrs.label ?? "Partner and funder logos").trim(),
+      ]);
+  } else {
+    const width = ["reading", "wide", "full"].includes(attrs.width ?? "")
+      ? attrs.width!
+      : "reading";
+    const spacing = ["none", "sm", "md", "lg"].includes(attrs.spacing ?? "")
+      ? attrs.spacing!
+      : "md";
+    const surface = ["none", "subtle", "rule"].includes(attrs.surface ?? "")
+      ? attrs.surface!
+      : "none";
+    defaults.push(
+      ["class", "met-section"],
+      ["data-width", width],
+      ["data-spacing", spacing],
+      ["data-surface", surface],
+    );
   }
-  const width = ["reading", "wide", "full"].includes(attrs.width ?? "")
-    ? attrs.width
-    : "reading";
-  const spacing = ["none", "sm", "md", "lg"].includes(attrs.spacing ?? "")
-    ? attrs.spacing
-    : "md";
-  const surface = ["none", "subtle", "rule"].includes(attrs.surface ?? "")
-    ? attrs.surface
-    : "none";
-  return [
-    ["class", "met-section"],
-    ["data-width", width as string],
-    ["data-spacing", spacing as string],
-    ["data-surface", surface as string],
-  ];
+  const reserved = new Set(
+    defaults
+      .filter(([key]) => key.startsWith("data-"))
+      .map(([key]) => key),
+  );
+  const globals = new Set([
+    "id",
+    "title",
+    "lang",
+    "dir",
+    "role",
+    "tabindex",
+    "hidden",
+    "accesskey",
+    "contenteditable",
+    "draggable",
+    "spellcheck",
+    "translate",
+  ]);
+  const authored: [string, string][] = [];
+  for (const [key, value] of Object.entries(attrs)) {
+    if (
+      key === "class" ||
+      reserved.has(key) ||
+      (name === "hero" && key === "title")
+    )
+      continue;
+    if (globals.has(key) || /^(?:aria|data)-[a-z0-9-]+$/.test(key))
+      authored.push([key, value]);
+  }
+  const authoredClass = (attrs.class ?? "").trim();
+  if (authoredClass !== "") defaults[0]![1] += ` ${authoredClass}`;
+  // Authored accessibility overrides take precedence over generated defaults.
+  const authoredNames = new Set(authored.map(([key]) => key));
+  const merged = defaults.filter(([key]) => !authoredNames.has(key));
+  return [...merged, ...authored];
 }
 
 /** The page section's crawlable heading and accessible landmark. */

@@ -55,6 +55,45 @@ describe("docs fixtures are complete and current", () => {
   );
 });
 
+describe("homepage server-rendered compiler semantics", () => {
+  it("preserves safe wrapper globals and classes", () => {
+    const parsed = parseDokuWiki(
+      '<met section heading="About" id="programme" ' +
+        'aria-label="Programme information" class="intro"></met>',
+    );
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    const html = printHtml(compile(parsed.doc).nodes);
+    expect(html).toContain('<section class="met-section intro"');
+    expect(html).toContain('id="programme"');
+    expect(html).toContain('aria-label="Programme information"');
+    expect(html).toContain('role="region"');
+  });
+
+  it.each([
+    [
+      "hero",
+      '<met hero title="Methods">\n===== Methods =====\n</met>',
+      '<h1 class="met-hero__title" id="methods">Methods</h1>',
+    ],
+    [
+      "section",
+      '<met section heading="Methods">\n===== Methods =====\n</met>',
+      '<h2 data-met-section-heading id="methods">Methods</h2>',
+    ],
+  ])(
+    "allocates the %s heading ID before nested headings",
+    (_kind, markup, outer) => {
+      const parsed = parseDokuWiki(markup as string);
+      expect(parsed.ok).toBe(true);
+      if (!parsed.ok) return;
+      const html = printHtml(compile(parsed.doc).nodes);
+      expect(html).toContain(outer as string);
+      expect(html).toContain('<h2 class="sectionedit1" id="methods1">Methods</h2>');
+    },
+  );
+});
+
 describe("browser compiler matches real DokuWiki output", () => {
   for (const input of committedInputs) {
     const mode = input.expect ?? "supported";
