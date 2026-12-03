@@ -367,6 +367,30 @@
     "markup": "<met figure src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis chart\" caption=\"00 UTC surface analysis.\">"
   },
   {
+    "id": "example:hero:centered",
+    "markup": "<met hero title=\"Polarimetric Radar Observations meet Atmospheric Modelling\" summary=\"A coordinated research programme advancing understanding of clouds and precipitation.\"></met>"
+  },
+  {
+    "id": "example:hero:quick-start",
+    "markup": "<met hero title=\"Research programme name\"></met>"
+  },
+  {
+    "id": "example:hero:wide-intro",
+    "markup": "<met hero title=\"Atmospheric observations for better forecasts\" summary=\"Connecting observations, process understanding and prediction.\" align=\"start\" width=\"wide\"></met>"
+  },
+  {
+    "id": "example:logo-grid:five-columns",
+    "markup": "<met logo-grid columns=\"5\" label=\"Consortium partners\">\n<met figure src=\"samples/partner-logo.svg\" alt=\"Institute A\" width=\"180\" intrinsic-width=\"360\" intrinsic-height=\"120\" variant=\"quiet\" lightbox=\"false\">\n\n<met figure src=\"samples/funder-logo.svg\" alt=\"Institute B\" width=\"180\" intrinsic-width=\"360\" intrinsic-height=\"120\" variant=\"quiet\" lightbox=\"false\">\n\n<met figure src=\"samples/partner-logo.svg\" alt=\"Institute C\" width=\"180\" intrinsic-width=\"360\" intrinsic-height=\"120\" variant=\"quiet\" lightbox=\"false\">\n\n</met>"
+  },
+  {
+    "id": "example:logo-grid:partners",
+    "markup": "<met logo-grid label=\"Programme partners and funders\" columns=\"3\">\n<met figure src=\"samples/partner-logo.svg\" alt=\"Partner institution\" width=\"220\" intrinsic-width=\"360\" intrinsic-height=\"120\" variant=\"quiet\" lightbox=\"false\">\n\n<met figure src=\"samples/funder-logo.svg\" alt=\"Research funder\" width=\"220\" intrinsic-width=\"360\" intrinsic-height=\"120\" variant=\"quiet\" lightbox=\"false\">\n\n</met>"
+  },
+  {
+    "id": "example:logo-grid:quick-start",
+    "markup": "<met logo-grid label=\"Partners\">\n<met figure src=\"samples/partner-logo.svg\" alt=\"Partner A\" width=\"220\" intrinsic-width=\"360\" intrinsic-height=\"120\" variant=\"quiet\" lightbox=\"false\">\n\n<met figure src=\"samples/funder-logo.svg\" alt=\"Partner B\" width=\"220\" intrinsic-width=\"360\" intrinsic-height=\"120\" variant=\"quiet\" lightbox=\"false\">\n\n</met>"
+  },
+  {
     "id": "example:math:cases",
     "markup": "<met math tex=\"P(T) = \\begin{cases} \\text{snow} & T \\le 0^\\circ\\mathrm{C} \\\\ \\text{sleet} & 0 < T \\le 2^\\circ\\mathrm{C} \\\\ \\text{rain} & T > 2^\\circ\\mathrm{C} \\end{cases}\" display>"
   },
@@ -771,6 +795,30 @@
     "markup": "<met bibliography label=\"References\">\n<met reference\n    id=\"vonterzi-2022\"\n    author-short=\"von Terzi et al.\"\n    year=\"2022\"\n    authors=\"von Terzi, L.; Dias Neto, J.; Ori, D.; Myagkov, A.; Kneifel, S.\"\n    publication-title=\"Ice microphysical processes in the dendritic growth layer\"\n    container-title=\"Atmospheric Chemistry and Physics\"\n    volume=\"22\"\n    pages=\"11795–11821\"\n    doi=\"10.5194/acp-22-11795-2022\"\n    type=\"article\">\n</met>\n</met>"
   },
   {
+    "id": "example:section:objectives",
+    "markup": "<met section heading=\"Major objectives and vision\" width=\"reading\">\nProgramme overview text and an ordinary DokuWiki list.\n\n  * First objective\n  * Second objective\n</met>"
+  },
+  {
+    "id": "example:section:quick-start",
+    "markup": "<met section heading=\"About this programme\">\nContent for this page section.\n</met>"
+  },
+  {
+    "id": "example:section:subsection",
+    "markup": "<met section heading=\"Methods\" heading-level=\"3\" spacing=\"lg\" surface=\"subtle\">\nMethods overview.\n</met>"
+  },
+  {
+    "id": "example:seo:quick-start",
+    "markup": "<met seo name=\"Research programme name\">"
+  },
+  {
+    "id": "example:seo:research-programme",
+    "markup": "<met seo entity=\"ResearchProject\" name=\"PROM\" identifier=\"SPP 2115\" funder=\"Deutsche Forschungsgemeinschaft\" institution=\"University of Bonn\" keywords=\"radar polarimetry, clouds, precipitation\" logo=\"add:dfg_priority_2115_prom.jpeg\">"
+  },
+  {
+    "id": "example:seo:social-preview",
+    "markup": "<met seo name=\"Research programme name\" logo=\"programme-logo.png\" image=\"field-campaign.jpg\" social-image=\"social-card.jpg\" social-image-alt=\"Radar observatory above a snow-covered field site\" same-as=\"https://example.org/programme\">"
+  },
+  {
     "id": "example:tab:badge-hint",
     "markup": "<met tabs label=\"Review queue\">\n<met tab id=\"open\" label=\"Open\" badge=\"7\" hint=\"Waiting for a first review\">\nSeven submissions waiting for review.\n</met>\n<met tab id=\"done\" label=\"Done\">\nCompleted reviews.\n</met>\n</met>"
   },
@@ -916,7 +964,7 @@
   },
   {
     "id": "example:tabs:rich-panels",
-    "markup": "<met tabs label=\"Case study\">\n<met tab id=\"overview\" label=\"Overview\">\nA deepening low crossed the North Sea on 12 January.\n\n<met figure src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis\" caption=\"00 UTC analysis.\" width=\"420\">\n\n</met>\n<met tab id=\"panels\" label=\"Panels\">\n<met figure-grid columns=\"2\">\n  <met figure src=\"samples/radar-1.svg\" alt=\"Reflectivity\" title=\"(a)\">\n  <met figure src=\"samples/radar-4.svg\" alt=\"Differential reflectivity\" title=\"(b)\">\n</met>\n</met>\n</met>"
+    "markup": "<met tabs label=\"Case study\">\n<met tab id=\"overview\" label=\"Overview\">\nA deepening low crossed the North Sea on 12 January.\n\n<met figure src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis\" caption=\"00 UTC analysis.\" width=\"420\">\n\n</met>\n<met tab id=\"panels\" label=\"Panels\">\n<met figure-grid columns=\"2\">\n<met figure src=\"samples/radar-1.svg\" alt=\"Reflectivity\" title=\"(a)\">\n<met figure src=\"samples/radar-4.svg\" alt=\"Differential reflectivity\" title=\"(b)\">\n</met>\n</met>\n</met>"
   },
   {
     "id": "example:tabs:segmented",
