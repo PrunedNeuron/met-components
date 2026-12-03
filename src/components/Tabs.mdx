@@ -46,7 +46,17 @@ and panel content. The strip itself - `variant`, `align`, `size`, `accent`, `sti
 
 ### Many tabs
 
+A long strip scrolls (the default). `overflow="menu"` adds a "More"
+button listing every tab while the strip overflows; `overflow="wrap"`
+wraps onto more rows instead.
+
+<Example of="tabs/overflow-menu" />
+
 <Example of="tabs/overflow-wrap" />
+
+### Icons
+
+<Example of="tabs/icons" />
 
 ### Variants
 
@@ -94,7 +104,25 @@ text size) or `lg`.
 
 ### Sticky navigation
 
+Tabs stay reachable by default. `sticky="auto"` pins the strip below the
+site header while a panel scrolls past; on a phone-width strip it slides
+out of the way while the reader scrolls down and comes back as soon as
+they scroll up (a focused tab keeps it in place, and reduced motion keeps
+it simply pinned). `sticky="always"` never slides away, `sticky="none"`
+never pins; the bare `sticky` attribute means `always`, as before.
+
+The strip is transparent at rest and gains its backdrop
+(`--met-tabs-sticky-bg`) and a soft shadow (`--met-tabs-stuck-shadow`)
+only while pinned. Set `--met-tabs-sticky-top` to the height of a fixed
+site header (SPP 2115's navbar does this). While it can pin, the strip
+publishes its height as `--met-tabs-strip-height`, so links to a tab or
+to anything inside one land just below it. Switching tabs while pinned
+brings the new panel's start into view; `scroll-on-change="never"` turns
+that off.
+
 <Example of="tabs/sticky" />
+
+<Example of="tabs/sticky-none" />
 
 ### Transitions
 

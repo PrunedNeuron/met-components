@@ -104,6 +104,7 @@ const preview: Preview = {
               "Text",
               "Project",
               "Project header",
+              "Project section",
               "Project body",
               "Project references",
               "Card grid",

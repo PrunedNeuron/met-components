@@ -25,6 +25,32 @@ gets balanced line breaks at a size that suits the screen.
 `align="center"` centers it; `divider` draws a quiet line under it. It has
 no Shadow DOM and works with the plugin stylesheet alone.
 
+It structures what you already write - no extra markup: the first heading
+is the title, the lines after it are the details, and **bold** text in
+them (the institution) is emphasized. The default (`variant="plain"`)
+looks exactly like the existing production pages; other variants restyle
+the same content:
+
+| `variant` | Look |
+| --- | --- |
+| `plain` | The production look - title, then the detail lines. |
+| `minimal` | Smaller, quieter details for compact pages. |
+| `accent` | An accent bar along the start edge. |
+| `banner` | A softly tinted band with an accent rule. |
+| `card` | A raised card. |
+| `hero` | A large title on a soft gradient. |
+| `split` | The title beside its details on wide screens, stacked on phones. |
+
+`eyebrow` adds a small label above the title ("SPP 2115 · Phase 2"),
+`meta-style="muted"` quiets the detail lines, `meta-style="chips"` turns
+the people links into chips, and `title-size` sets the title size
+(`sm`–`xl`, fluid with the available width).
+
+The header also feeds the page's structured data: its title names the
+project, its bold text the host institution, and each linked person -
+with a trailing role such as "(PI)" - becomes a project member (see
+[`<met project>`](?path=/docs/components-layout-content-project--docs)).
+
 ## Playground
 
 <Playground name="project-header" />
@@ -34,6 +60,34 @@ no Shadow DOM and works with the plugin stylesheet alone.
 <QuickStart name="project-header" />
 
 ## Examples
+
+### Production page header
+
+<Example of="project-header/production" />
+
+### Banner with eyebrow
+
+<Example of="project-header/banner" />
+
+### Card with people chips
+
+<Example of="project-header/card-chips" />
+
+### Accent bar
+
+<Example of="project-header/accent" />
+
+### Hero
+
+<Example of="project-header/hero" />
+
+### Split
+
+<Example of="project-header/split" />
+
+### Minimal
+
+<Example of="project-header/minimal" />
 
 ### Centered, with divider
 

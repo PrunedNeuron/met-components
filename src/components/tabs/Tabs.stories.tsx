@@ -66,6 +66,18 @@ export const OverlineNoDivider: Story = exampleStory("tabs", "overline");
 export const Glass: Story = exampleStory("tabs", "glass");
 export const BadgesAndHints: Story = exampleStory("tabs", "badges");
 export const StickyNavigation: Story = exampleStory("tabs", "sticky");
+export const StickyOnPhone: Story = exampleStory("tabs", "sticky", {
+  name: "Sticky at phone width (slides away on scroll-down)",
+  decorators: [atWidth(390)],
+});
+export const NotSticky: Story = exampleStory("tabs", "sticky-none");
+export const OverflowMenu: Story = exampleStory("tabs", "overflow-menu");
+export const OverflowMenuOnPhone: Story = exampleStory(
+  "tabs",
+  "overflow-menu",
+  { name: "More menu at phone width", decorators: [atWidth(390)] },
+);
+export const Icons: Story = exampleStory("tabs", "icons");
 export const TransitionBlur: Story = exampleStory("tabs", "transition-blur");
 
 /** A badge is part of the tab's accessible name; a hint is its description. */

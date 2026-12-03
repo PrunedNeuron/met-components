@@ -1,0 +1,93 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import * as Stories from "./project-section/ProjectSection.stories";
+import {
+  ApiReference,
+  ComponentHeader,
+  Composition,
+  Example,
+  Playground,
+  QuickStart,
+  Related,
+} from "./docs/page/DocBlocks";
+
+<Meta of={Stories} />
+
+# Project section
+
+<ComponentHeader name="project-section" />
+
+## Overview
+
+`<met project-section>` is one section of a project page. Its `kind` says
+what the section is - `prose` (the default), `references`, `summary`,
+`notes`, `aside` or `appendix` - and sets sensible typography for it:
+references are never justified and wrap long DOIs, prose can be justified
+and hyphenated, summaries and notes sit comfortably on a `surface`.
+
+`heading` adds a real heading (`h3` by default, `heading-level` to change
+it) with an id, so it appears in the page's table of contents and can be
+linked to; the section then becomes a named region. References are marked
+as a bibliography (`role="doc-bibliography"`) for assistive technology and
+search engines. All of this is rendered on the server - nothing depends on
+JavaScript.
+
+`collapsible` adds a toggle to the heading. Collapsed content is kept in
+the page with `hidden="until-found"`: find-in-page opens it, a link to an
+anchor inside it opens it, and search engines still index every word.
+
+`<met project-body>` and `<met project-references>` are the same element
+with `kind` preset to `prose` and `references`; existing pages keep
+working unchanged.
+
+## Playground
+
+<Playground name="project-section" />
+
+## Quick start
+
+<QuickStart name="project-section" />
+
+## Examples
+
+### Summary card
+
+<Example of="project-section/summary-card" />
+
+### References
+
+<Example of="project-section/references" />
+
+### Collapsible, numbered references
+
+<Example of="project-section/collapsible-references" />
+
+### Notes
+
+<Example of="project-section/notes-subtle" />
+
+### Aside
+
+<Example of="project-section/aside-rule" />
+
+### Appendix
+
+<Example of="project-section/appendix" />
+
+## Composition
+
+<Composition name="project-section" />
+
+## API
+
+<ApiReference name="project-section" />
+
+## Accessibility
+
+A section with a `heading` or `label` is a named region; references are a
+`doc-bibliography`. The collapse toggle is a real button inside the
+heading with `aria-expanded`, and collapsed content stays findable.
+Surfaces and the section rule meet WCAG AA contrast with the site tokens.
+
+## Related
+
+<Related name="project-section" />

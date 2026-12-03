@@ -505,7 +505,7 @@ export interface MetCarouselSlideAttributes {
  */
 export interface MetTabsAttributes {
   /**
-   * Accessible name for the tab list, e.g. "CORSIPP project reports". Falls back to a generic label ("Tabbed content") when omitted - real project pages should author an explicit one.
+   * Accessible name for the tab list, e.g. "CORSIPP project reports". When omitted it is derived: "‹project title› – sections" inside a `<met-project>` whose `<met-project-header>` has a title, otherwise "Sections". Author one when the tabs are something more specific.
    */
   "label"?: string;
   /**
@@ -529,9 +529,9 @@ export interface MetTabsAttributes {
    */
   "fit"?: "content" | "fill";
   /**
-   * Narrow-space behavior for an overflowing tab strip: horizontal scrolling (the default - never a confusing multi-row wrap by default), or an explicit wrapped layout.
+   * Narrow-space behavior for an overflowing tab strip: horizontal scrolling (the default - never a confusing multi-row wrap by default), an explicit wrapped layout, or `"menu"` - the strip still scrolls, and while it overflows a trailing "More" button opens a list of every tab (a native popover: keyboard navigable, Esc or a click outside closes it), so many tabs stay one tap away on a phone. A vertical column keeps its scroll chevrons.
    */
-  "overflow"?: "scroll" | "wrap";
+  "overflow"?: "scroll" | "wrap" | "menu";
   /**
    * Whether subtle edge scroll buttons appear on an overflowing tab strip. `"auto"` (the default) shows them only when the strip genuinely overflows its available width.
    */
@@ -569,9 +569,13 @@ export interface MetTabsAttributes {
    */
   "size"?: "sm" | "md" | "lg";
   /**
-   * Keeps the tab strip pinned to the top of the viewport (`position: sticky`) while its panels scroll past - useful for long panels. Offset it below a fixed site header with `--met-tabs-sticky-top`, and set its backdrop with `--met-tabs-sticky-bg` (defaults to the elevated surface color, so content never shows through). Only sticks within the `<met-tabs>` element itself, never past it.
+   * Keeps the tab strip reachable while its panels scroll past. `"auto"` (the default) pins it below the site chrome and, when the strip is narrow (a phone, under 40rem), slides it away while the reader scrolls down and back as soon as they scroll up - a focused tab keeps it in view, and reduced motion keeps it simply pinned. `"always"` pins it at every width; `"none"` never pins. The bare/boolean form `sticky` means `"always"` and `sticky="false"` means `"none"`. Offset it below a fixed site header with `--met-tabs-sticky-top` and set its backdrop with `--met-tabs-sticky-bg`. Only sticks within the `<met-tabs>` element itself, never past it; while pinnable the host publishes `--met-tabs-strip-height` so deep links and in-page jumps land below the strip.
    */
-  "sticky"?: true | "true" | "false";
+  "sticky"?: "auto" | "always" | "none";
+  /**
+   * What happens to the page when a reader switches tabs while the strip is pinned (scrolled into a long panel). `"auto"` (the default) scrolls the new panel's start just below the strip, so reading continues from its beginning; `"never"` leaves the scroll position alone. Never applies to URL-, API- or citation-driven activations, or while the strip is not pinned.
+   */
+  "scroll-on-change"?: "auto" | "never";
   /**
    * Whether the single divider line between the tab strip and the panels is drawn (the default). `divider="false"` removes it for a lighter, borderless look - e.g. when the surrounding layout already separates the two. Variants that never draw that line (`minimal`, `segmented`, `glass`) are unaffected.
    */
@@ -619,6 +623,10 @@ export interface MetTabAttributes {
    * Optional supplementary description of this tab - shown as the button's native tooltip (`title`) and exposed to assistive technology as `aria-description`. Never required to understand the tab (tooltips are unavailable on touch); use it for extra context such as a date range or status. Empty/whitespace-only values are ignored.
    */
   "hint"?: string;
+  /**
+   * Optional icon shown before the label on this tab's button, from a small set named by meaning (`calendar`, `chart`, `data`, `document`, `people`, ...). Decorative only - hidden from assistive technology, so the label must still say everything. The pre-upgrade tab strip reserves its space, so the strip never shifts on upgrade. Unknown names show no icon.
+   */
+  "icon"?: "book" | "calendar" | "chart" | "data" | "document" | "globe" | "image" | "info" | "lab" | "layers" | "list" | "map" | "math" | "microscope" | "people" | "weather";
 }
 
 /**
@@ -736,6 +744,10 @@ export interface MetTextAttributes {
  */
 export interface MetProjectAttributes {
   /**
+   * A named combination of layout props, so a page doesn't repeat five attributes. `"page"` - the production project page: `layout="box" width="wide" padding="md" border="none" background="surface"`; `"card"` - a self-contained summary card: `layout="stack" variant="card" padding="md"`; `"article"` - the default scholarly article composition. Any prop set explicitly still wins. Expanded on the server into ordinary attributes, so every stylesheet sees exactly what an explicit page would.
+   */
+  "preset"?: "page" | "card" | "article";
+  /**
    * `"article"` (default) is the polished scholarly-project composition matching the supplied prototype: a project-scoped hero gutter around a project's own non-tabs content, a direct `<met-tabs>` child integrated edge-to-edge and bounded above/below by exactly one divider line each, its panels getting prototype-equivalent pane padding, and their own content centered to a 930px reading column - all driven by this component's own available width via a container query, not the viewport. `"box"` preserves the plain generic-card behavior (no structural gutters/tabs integration at all) for a project that's literally meant to be a box around arbitrary content. Three more article-style layouts keep the full tabs integration: `"centered"` centers the hero (title and metadata) with balanced line breaks - for overview or landing pages; `"hero"` sets the hero on a flat, softly accent-tinted band, with the tab strip and panels on the plain card surface below it; `"split"` moves a leading heading into a sticky title column beside the content once the project is roughly 44rem wide or more (stacking normally below that). `"stack"` is a box-style layout that spaces its children with one consistent vertical gap (`--met-project-stack-gap`) - for summary cards and simple pages. Independent of `variant` - any variant may use any layout.
    */
   "layout"?: "article" | "box" | "centered" | "hero" | "split" | "stack";
@@ -787,12 +799,64 @@ export interface MetProjectAttributes {
    * With `justify`: the narrowest column that stays justified (`"sm"` 18rem - the default, `"md"` 24rem, `"lg"` 32rem; `"none"` = always). Narrower columns, such as a 320px phone, fall back to start alignment (still hyphenated).
    */
   "justify-min"?: "none" | "sm" | "md" | "lg";
+  /**
+   * The project's name for search engines (schema.org `ResearchProject.name`). Defaults to the title of its `<met-project-header>`, then the page title - set it only when those are long or differ from the name people search for (`"HydroColumn"`).
+   */
+  "name"?: string;
+  /**
+   * The research programme the project belongs to (`"SPP 2115 PROM"`), for structured data (`parentOrganization`). Not displayed.
+   */
+  "program"?: string;
+  /**
+   * The funding organization (`"Deutsche Forschungsgemeinschaft (DFG)"`), for structured data (`funder`). Not displayed.
+   */
+  "funder"?: string;
+  /**
+   * The institution carrying out the project (`"Deutscher Wetterdienst (DWD)"`), for structured data (a `member` organization). Defaults to the first **bold** text in the `<met-project-header>` meta lines ("Project by \\ **DWD**"). Not displayed.
+   */
+  "institution"?: string;
+  /**
+   * The funding phase (`"1"`, `"2"`), for structured data. Not displayed.
+   */
+  "phase"?: string;
+  /**
+   * When the project started - `YYYY`, `YYYY-MM` or `YYYY-MM-DD` - for structured data. Not displayed.
+   */
+  "start-date"?: string;
+  /**
+   * When the project ended or ends - `YYYY`, `YYYY-MM` or `YYYY-MM-DD` - for structured data. Not displayed.
+   */
+  "end-date"?: string;
+  /**
+   * Comma-separated topics (`"polarimetric radar, riming, snowfall"`), for structured data. Not displayed.
+   */
+  "keywords"?: string;
+  /**
+   * Comma-separated absolute links to this project's own records elsewhere - the funder's project database (DFG GEPRIS), a project website - for structured data (`sameAs`), which lets search engines merge them into one entity. Not displayed.
+   */
+  "same-as"?: string;
+  /**
+   * The project's grant or project number (`"GEPRIS 408011764"`), for structured data (`identifier`). Not displayed.
+   */
+  "identifier"?: string;
+  /**
+   * A project logo or representative image for search results and link previews (structured data `logo`/`image`). Defaults to the page's first figure. Not displayed.
+   */
+  "image"?: string;
+  /**
+   * Describes the project to search engines in the page's JSON-LD, rendered on the server: a schema.org `ResearchProject` (name, description, members with their roles from the header's people links, funder, programme, dates) as the page's main entity, plus a breadcrumb trail and each tab as a named, deep-linkable part of the page. `structured-data="false"` leaves the project out.
+   */
+  "structured-data"?: true | "true" | "false";
 }
 
 /**
  * Attributes of `<met-project-header>`.
  */
 export interface MetProjectHeaderAttributes {
+  /**
+   * `"plain"` (default) leaves the authored title and lines exactly as the site styles them. `"minimal"` - a compact title with quiet, smaller meta lines, for dense overview pages; `"accent"` - a vertical accent bar beside the title block; `"banner"` - a softly tinted band with an accent top rule; `"card"` - a bordered, gently raised surface; `"hero"` - a centered, larger title over a soft radial glow, for landing pages; `"split"` - the title on the left and the meta lines in a column on the right once the header is about 48rem wide (stacked below that). Every variant adapts to its own width (container queries), not the viewport.
+   */
+  "variant"?: "plain" | "minimal" | "accent" | "banner" | "card" | "hero" | "split";
   /**
    * `"start"` (default) aligns the title and metadata lines to the start edge; `"center"` centers them with balanced line breaks - for overview or landing pages.
    */
@@ -801,6 +865,18 @@ export interface MetProjectHeaderAttributes {
    * Draws a quiet divider line under the header, separating it from the body that follows.
    */
   "divider"?: true | "true" | "false";
+  /**
+   * A small uppercase label above the title - the programme, phase or project type (`"SPP 2115 · Phase 2"`). Rendered by the server as ordinary text, so it is visible before scripts run and readable by search engines.
+   */
+  "eyebrow"?: string;
+  /**
+   * How the lines after the title (institutions, people) are set. `"default"` - as authored; `"muted"` - slightly smaller, muted text with the institution in bold, so the title stands out; `"chips"` - muted lines whose links (people, institutions) become rounded chips with comfortable touch targets.
+   */
+  "meta-style"?: "default" | "muted" | "chips";
+  /**
+   * A fluid title size that scales with the header's own width (`clamp()` + container units) - from `"sm"` (about 1.35rem at most) to `"xl"` (about 3rem). Unset, the title keeps the site's own heading size, stepping down on a phone-width project.
+   */
+  "title-size"?: "sm" | "md" | "lg" | "xl";
 }
 
 /**
@@ -808,7 +884,23 @@ export interface MetProjectHeaderAttributes {
  */
 export interface MetProjectBodyAttributes {
   /**
-   * Justifies and hyphenates the running prose, the way a journal is typeset - hyphenation keeps justified lines evenly spaced instead of stretching them around long words. Lists, headings, tables, figures and bibliographies stay start-aligned (see `justifyScope`), and the text falls back to (hyphenated) start alignment in a very narrow column (see `justifyMin`). An authored `hyphens` overrides the hyphenation.
+   * What the section holds. `"prose"` - running text, figures and math (the main body); `"references"` - a reference list or `<met-bibliography>`, set slightly smaller, never justified, long DOIs/URLs wrap, and exposed as a `doc-bibliography` landmark; `"summary"` - a highlighted key-findings block on a tinted card; `"notes"` - smaller, muted supplementary notes; `"aside"` - a side remark with an accent rule; `"appendix"` - supplementary material, smaller and separated by a rule.
+   */
+  "kind"?: "prose" | "references" | "summary" | "notes" | "aside" | "appendix";
+  /**
+   * Optional visible heading, rendered on the server as a real `<h3>` (see `headingLevel`) with its own anchor id and table-of-contents entry, and used as the section landmark's accessible name. Leave it out when the content already starts with its own heading.
+   */
+  "heading"?: string;
+  /**
+   * Level of the `heading` element - pick the one that keeps the page outline in order (a project title is usually `<h2>`, so sections are `3`, or `4` inside a tab).
+   */
+  "heading-level"?: "2" | "3" | "4" | "5" | "6";
+  /**
+   * Accessible name when there is no visible `heading` - turns the section into a named landmark that screen-reader users can jump to.
+   */
+  "label"?: string;
+  /**
+   * Justifies and hyphenates the running prose, the way a journal is typeset - hyphenation keeps justified lines evenly spaced instead of stretching them around long words. Lists, headings, tables, figures and bibliographies stay start-aligned (see `justifyScope`), and the text falls back to (hyphenated) start alignment in a very narrow column (see `justifyMin`). An authored `hyphens` overrides the hyphenation. Never applies to `kind="references"`.
    */
   "justify"?: true | "true" | "false";
   /**
@@ -820,13 +912,41 @@ export interface MetProjectBodyAttributes {
    */
   "justify-min"?: "none" | "sm" | "md" | "lg";
   /**
-   * Sets `hyphens` on the body's text. `auto` hyphenates long words using the page language - a good companion to `justify` in medium-width columns.
+   * Sets `hyphens` on the section's text. `auto` hyphenates long words using the page language - a good companion to `justify` in medium-width columns.
    */
   "hyphens"?: "auto" | "manual" | "none";
   /**
    * `"none"` (default) lets the text use the full width it is given; `"reading"` caps prose at a comfortable reading measure (about 72 characters) and centers it, while figures, tables and other wide content still use the full width.
    */
   "measure"?: "none" | "reading";
+  /**
+   * Text size. Unset, it follows `kind`: references and notes are `"sm"` (0.92em, the usual convention for a reference list), everything else `"md"` (the body size).
+   */
+  "size"?: "sm" | "md";
+  /**
+   * `"compact"` (default) - the site's own list spacing (its `--list-item-gap` token, else 0.3em); `"comfortable"` - more room between entries (0.75em), easier to scan on a phone.
+   */
+  "density"?: "compact" | "comfortable";
+  /**
+   * Numbers the entries of a plain bulleted reference list (`[1]`, `[2]`, ...) instead of bullets, with hanging numbers. A `<met-bibliography>` numbers itself through its own `variant`.
+   */
+  "numbered"?: true | "true" | "false";
+  /**
+   * Visual surface. Unset, it follows `kind` (`"summary"` gets a card, `"aside"` an accent rule, `"appendix"` a top rule, the rest none). `"subtle"` - a faint tinted panel; `"card"` - a bordered, rounded panel; `"rule"` - a single divider line above.
+   */
+  "surface"?: "none" | "subtle" | "card" | "rule";
+  /**
+   * Vertical space before and after the section (`"md"` 1.5em by default). Collapses to nothing at the very start or end of its container.
+   */
+  "spacing"?: "none" | "sm" | "md" | "lg";
+  /**
+   * Adds a disclosure button to the `heading` so readers can collapse the section - useful for long reference lists and appendices on a phone. The content stays in the page (crawlers, find-in-page and printing all still see it): a find-in-page match or a link into it opens the section. Needs a `heading`; without one it is ignored.
+   */
+  "collapsible"?: true | "true" | "false";
+  /**
+   * With `collapsible`: whether the section starts expanded (the default). `open="false"` starts it collapsed.
+   */
+  "open"?: true | "true" | "false";
 }
 
 /**
@@ -834,13 +954,69 @@ export interface MetProjectBodyAttributes {
  */
 export interface MetProjectReferencesAttributes {
   /**
-   * `"sm"` (default) sets references a little smaller than the body text (0.92em), the usual convention for a reference list; `"md"` keeps the body text size.
+   * What the section holds. `"prose"` - running text, figures and math (the main body); `"references"` - a reference list or `<met-bibliography>`, set slightly smaller, never justified, long DOIs/URLs wrap, and exposed as a `doc-bibliography` landmark; `"summary"` - a highlighted key-findings block on a tinted card; `"notes"` - smaller, muted supplementary notes; `"aside"` - a side remark with an accent rule; `"appendix"` - supplementary material, smaller and separated by a rule.
+   */
+  "kind"?: "prose" | "references" | "summary" | "notes" | "aside" | "appendix";
+  /**
+   * Optional visible heading, rendered on the server as a real `<h3>` (see `headingLevel`) with its own anchor id and table-of-contents entry, and used as the section landmark's accessible name. Leave it out when the content already starts with its own heading.
+   */
+  "heading"?: string;
+  /**
+   * Level of the `heading` element - pick the one that keeps the page outline in order (a project title is usually `<h2>`, so sections are `3`, or `4` inside a tab).
+   */
+  "heading-level"?: "2" | "3" | "4" | "5" | "6";
+  /**
+   * Accessible name when there is no visible `heading` - turns the section into a named landmark that screen-reader users can jump to.
+   */
+  "label"?: string;
+  /**
+   * Justifies and hyphenates the running prose, the way a journal is typeset - hyphenation keeps justified lines evenly spaced instead of stretching them around long words. Lists, headings, tables, figures and bibliographies stay start-aligned (see `justifyScope`), and the text falls back to (hyphenated) start alignment in a very narrow column (see `justifyMin`). An authored `hyphens` overrides the hyphenation. Never applies to `kind="references"`.
+   */
+  "justify"?: true | "true" | "false";
+  /**
+   * With `justify`: `"prose"` (default) justifies running text only; `"all"` lets everything inside inherit the justification.
+   */
+  "justify-scope"?: "prose" | "all";
+  /**
+   * With `justify`: the narrowest column that stays justified (`"sm"` 18rem - the default, `"md"` 24rem, `"lg"` 32rem; `"none"` = always). Narrower columns fall back to start alignment (still hyphenated).
+   */
+  "justify-min"?: "none" | "sm" | "md" | "lg";
+  /**
+   * Sets `hyphens` on the section's text. `auto` hyphenates long words using the page language - a good companion to `justify` in medium-width columns.
+   */
+  "hyphens"?: "auto" | "manual" | "none";
+  /**
+   * `"none"` (default) lets the text use the full width it is given; `"reading"` caps prose at a comfortable reading measure (about 72 characters) and centers it, while figures, tables and other wide content still use the full width.
+   */
+  "measure"?: "none" | "reading";
+  /**
+   * Text size. Unset, it follows `kind`: references and notes are `"sm"` (0.92em, the usual convention for a reference list), everything else `"md"` (the body size).
    */
   "size"?: "sm" | "md";
   /**
    * `"compact"` (default) - the site's own list spacing (its `--list-item-gap` token, else 0.3em); `"comfortable"` - more room between entries (0.75em), easier to scan on a phone.
    */
   "density"?: "compact" | "comfortable";
+  /**
+   * Numbers the entries of a plain bulleted reference list (`[1]`, `[2]`, ...) instead of bullets, with hanging numbers. A `<met-bibliography>` numbers itself through its own `variant`.
+   */
+  "numbered"?: true | "true" | "false";
+  /**
+   * Visual surface. Unset, it follows `kind` (`"summary"` gets a card, `"aside"` an accent rule, `"appendix"` a top rule, the rest none). `"subtle"` - a faint tinted panel; `"card"` - a bordered, rounded panel; `"rule"` - a single divider line above.
+   */
+  "surface"?: "none" | "subtle" | "card" | "rule";
+  /**
+   * Vertical space before and after the section (`"md"` 1.5em by default). Collapses to nothing at the very start or end of its container.
+   */
+  "spacing"?: "none" | "sm" | "md" | "lg";
+  /**
+   * Adds a disclosure button to the `heading` so readers can collapse the section - useful for long reference lists and appendices on a phone. The content stays in the page (crawlers, find-in-page and printing all still see it): a find-in-page match or a link into it opens the section. Needs a `heading`; without one it is ignored.
+   */
+  "collapsible"?: true | "true" | "false";
+  /**
+   * With `collapsible`: whether the section starts expanded (the default). `open="false"` starts it collapsed.
+   */
+  "open"?: true | "true" | "false";
 }
 
 /**
@@ -1420,6 +1596,76 @@ export interface MetTableAttributes {
   "scroll-label"?: string;
 }
 
+/**
+ * Attributes of `<met-project-section>`.
+ */
+export interface MetProjectSectionAttributes {
+  /**
+   * What the section holds. `"prose"` - running text, figures and math (the main body); `"references"` - a reference list or `<met-bibliography>`, set slightly smaller, never justified, long DOIs/URLs wrap, and exposed as a `doc-bibliography` landmark; `"summary"` - a highlighted key-findings block on a tinted card; `"notes"` - smaller, muted supplementary notes; `"aside"` - a side remark with an accent rule; `"appendix"` - supplementary material, smaller and separated by a rule.
+   */
+  "kind"?: "prose" | "references" | "summary" | "notes" | "aside" | "appendix";
+  /**
+   * Optional visible heading, rendered on the server as a real `<h3>` (see `headingLevel`) with its own anchor id and table-of-contents entry, and used as the section landmark's accessible name. Leave it out when the content already starts with its own heading.
+   */
+  "heading"?: string;
+  /**
+   * Level of the `heading` element - pick the one that keeps the page outline in order (a project title is usually `<h2>`, so sections are `3`, or `4` inside a tab).
+   */
+  "heading-level"?: "2" | "3" | "4" | "5" | "6";
+  /**
+   * Accessible name when there is no visible `heading` - turns the section into a named landmark that screen-reader users can jump to.
+   */
+  "label"?: string;
+  /**
+   * Justifies and hyphenates the running prose, the way a journal is typeset - hyphenation keeps justified lines evenly spaced instead of stretching them around long words. Lists, headings, tables, figures and bibliographies stay start-aligned (see `justifyScope`), and the text falls back to (hyphenated) start alignment in a very narrow column (see `justifyMin`). An authored `hyphens` overrides the hyphenation. Never applies to `kind="references"`.
+   */
+  "justify"?: true | "true" | "false";
+  /**
+   * With `justify`: `"prose"` (default) justifies running text only; `"all"` lets everything inside inherit the justification.
+   */
+  "justify-scope"?: "prose" | "all";
+  /**
+   * With `justify`: the narrowest column that stays justified (`"sm"` 18rem - the default, `"md"` 24rem, `"lg"` 32rem; `"none"` = always). Narrower columns fall back to start alignment (still hyphenated).
+   */
+  "justify-min"?: "none" | "sm" | "md" | "lg";
+  /**
+   * Sets `hyphens` on the section's text. `auto` hyphenates long words using the page language - a good companion to `justify` in medium-width columns.
+   */
+  "hyphens"?: "auto" | "manual" | "none";
+  /**
+   * `"none"` (default) lets the text use the full width it is given; `"reading"` caps prose at a comfortable reading measure (about 72 characters) and centers it, while figures, tables and other wide content still use the full width.
+   */
+  "measure"?: "none" | "reading";
+  /**
+   * Text size. Unset, it follows `kind`: references and notes are `"sm"` (0.92em, the usual convention for a reference list), everything else `"md"` (the body size).
+   */
+  "size"?: "sm" | "md";
+  /**
+   * `"compact"` (default) - the site's own list spacing (its `--list-item-gap` token, else 0.3em); `"comfortable"` - more room between entries (0.75em), easier to scan on a phone.
+   */
+  "density"?: "compact" | "comfortable";
+  /**
+   * Numbers the entries of a plain bulleted reference list (`[1]`, `[2]`, ...) instead of bullets, with hanging numbers. A `<met-bibliography>` numbers itself through its own `variant`.
+   */
+  "numbered"?: true | "true" | "false";
+  /**
+   * Visual surface. Unset, it follows `kind` (`"summary"` gets a card, `"aside"` an accent rule, `"appendix"` a top rule, the rest none). `"subtle"` - a faint tinted panel; `"card"` - a bordered, rounded panel; `"rule"` - a single divider line above.
+   */
+  "surface"?: "none" | "subtle" | "card" | "rule";
+  /**
+   * Vertical space before and after the section (`"md"` 1.5em by default). Collapses to nothing at the very start or end of its container.
+   */
+  "spacing"?: "none" | "sm" | "md" | "lg";
+  /**
+   * Adds a disclosure button to the `heading` so readers can collapse the section - useful for long reference lists and appendices on a phone. The content stays in the page (crawlers, find-in-page and printing all still see it): a find-in-page match or a link into it opens the section. Needs a `heading`; without one it is ignored.
+   */
+  "collapsible"?: true | "true" | "false";
+  /**
+   * With `collapsible`: whether the section starts expanded (the default). `open="false"` starts it collapsed.
+   */
+  "open"?: true | "true" | "false";
+}
+
 declare module "react" {
   namespace JSX {
     interface IntrinsicElements {
@@ -1446,6 +1692,7 @@ declare module "react" {
       "met-card": MetElement<MetCardAttributes>;
       "met-card-section": MetElement<MetCardSectionAttributes>;
       "met-table": MetElement<MetTableAttributes>;
+      "met-project-section": MetElement<MetProjectSectionAttributes>;
     }
   }
 }

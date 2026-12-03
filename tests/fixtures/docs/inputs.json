@@ -439,6 +439,18 @@
     "markup": "<met project layout=\"box\" padding=\"md\" width=\"wide\">\n<met project-body justify hyphens=\"auto\" measure=\"reading\">\nPolarimetric radar variables are sensitive to particle shape, size, and concentration and can provide insight into snow microphysical processes such as riming, aggregation, and secondary ice production. Their interpretation remains uncertain due to limited in situ validation, which this project addresses with collocated camera observations.\n</met>\n</met>"
   },
   {
+    "id": "example:project-header:accent",
+    "markup": "<met project preset=\"page\">\n<met project-header variant=\"accent\" meta-style=\"muted\">\n===== A seamless column of precipitation processes (HydroColumn) =====\nProject by \\\\\n**Deutscher Wetterdienst (DWD), Phase 2**\n\nDWD: [[https://www.spp2115.de/researchers#mathiasgergely|Mathias Gergely (PostDoc)]] and [[https://www.spp2115.de/researchers#michaelfrech|Michael Frech (PI)]]\n</met>\n</met>"
+  },
+  {
+    "id": "example:project-header:banner",
+    "markup": "<met project preset=\"page\">\n<met project-header variant=\"banner\" eyebrow=\"SPP 2115 · Phase 2\">\n===== A seamless column of precipitation processes (HydroColumn) =====\nProject by \\\\\n**Deutscher Wetterdienst (DWD), Phase 2**\n\nDWD: [[https://www.spp2115.de/researchers#mathiasgergely|Mathias Gergely (PostDoc)]] and [[https://www.spp2115.de/researchers#michaelfrech|Michael Frech (PI)]]\n</met>\n</met>"
+  },
+  {
+    "id": "example:project-header:card-chips",
+    "markup": "<met project preset=\"page\">\n<met project-header variant=\"card\" meta-style=\"chips\">\n===== A seamless column of precipitation processes (HydroColumn) =====\nProject by \\\\\n**Deutscher Wetterdienst (DWD), Phase 2**\n\nDWD: [[https://www.spp2115.de/researchers#mathiasgergely|Mathias Gergely (PostDoc)]] and [[https://www.spp2115.de/researchers#michaelfrech|Michael Frech (PI)]]\n</met>\n</met>"
+  },
+  {
     "id": "example:project-header:centered-divider",
     "markup": "<met project layout=\"box\" padding=\"md\">\n<met project-header align=\"center\" divider>\n===== Physics-based precipitation estimation =====\nJoint project between **University of Bonn** and **Karlsruhe Institute of Technology**\n</met>\nThe project body follows the divider.\n</met>"
   },
@@ -447,8 +459,24 @@
     "markup": "<met project layout=\"box\" padding=\"md\">\n<met project-header>\n===== Orography-influenced riming and secondary ice production (CORSIPP) =====\nProject based at \\\\\n**University of Leipzig, Phase 2**\n\nUniversity of Leipzig: Anton Kötsche (PhD Student), Heike Kalesse-Los (PI) and Maximilian Maahn (PI)\n</met>\n</met>"
   },
   {
+    "id": "example:project-header:hero",
+    "markup": "<met project preset=\"page\">\n<met project-header variant=\"hero\" eyebrow=\"SPP 2115 PROM\" title-size=\"xl\">\n===== A seamless column of precipitation processes (HydroColumn) =====\nProject by \\\\\n**Deutscher Wetterdienst (DWD), Phase 2**\n\nDWD: [[https://www.spp2115.de/researchers#mathiasgergely|Mathias Gergely (PostDoc)]] and [[https://www.spp2115.de/researchers#michaelfrech|Michael Frech (PI)]]\n</met>\n</met>"
+  },
+  {
+    "id": "example:project-header:minimal",
+    "markup": "<met project preset=\"page\">\n<met project-header variant=\"minimal\" title-size=\"sm\">\n===== A seamless column of precipitation processes (HydroColumn) =====\nProject by \\\\\n**Deutscher Wetterdienst (DWD), Phase 2**\n\nDWD: [[https://www.spp2115.de/researchers#mathiasgergely|Mathias Gergely (PostDoc)]] and [[https://www.spp2115.de/researchers#michaelfrech|Michael Frech (PI)]]\n</met>\n</met>"
+  },
+  {
+    "id": "example:project-header:production",
+    "markup": "<met project preset=\"page\">\n<met project-header>\n===== A seamless column of precipitation processes (HydroColumn) =====\nProject by \\\\\n**Deutscher Wetterdienst (DWD), Phase 2**\n\nDWD: [[https://www.spp2115.de/researchers#mathiasgergely|Mathias Gergely (PostDoc)]] and [[https://www.spp2115.de/researchers#michaelfrech|Michael Frech (PI)]]\n</met>\n</met>"
+  },
+  {
     "id": "example:project-header:quick-start",
     "markup": "<met project layout=\"box\" padding=\"md\">\n<met project-header>\n===== Project title =====\nProject based at **University of Leipzig**\n</met>\n</met>"
+  },
+  {
+    "id": "example:project-header:split",
+    "markup": "<met project preset=\"page\">\n<met project-header variant=\"split\" divider>\n===== A seamless column of precipitation processes (HydroColumn) =====\nProject by \\\\\n**Deutscher Wetterdienst (DWD), Phase 2**\n\nDWD: [[https://www.spp2115.de/researchers#mathiasgergely|Mathias Gergely (PostDoc)]] and [[https://www.spp2115.de/researchers#michaelfrech|Michael Frech (PI)]]\n</met>\n</met>"
   },
   {
     "id": "example:project-references:bibliography",
@@ -465,6 +493,38 @@
   {
     "id": "example:project-references:quick-start",
     "markup": "<met project-references>\n  * Maahn, M., D. Moisseev, I. Steinke, N. Maherndl, and M. D. Shupe, 2024: Introducing the Video In Situ Snowfall Sensor (VISSS), Atmos. Meas. Tech., 17, 899–919, [[https://doi.org/10.5194/amt-17-899-2024]].\n</met>"
+  },
+  {
+    "id": "example:project-section:appendix",
+    "markup": "<met project-section kind=\"appendix\" heading=\"Instrument details\" collapsible open=\"false\">\nThe W-band radar operated at 94 GHz with a range resolution of 30 m.\n</met>"
+  },
+  {
+    "id": "example:project-section:aside-rule",
+    "markup": "<met project-section kind=\"aside\" surface=\"rule\" heading=\"Related projects\" heading-level=\"4\">\nSee also [[https://www.spp2115.de/projects/corsipp|CORSIPP]] for riming in complex terrain.\n</met>"
+  },
+  {
+    "id": "example:project-section:collapsible-references",
+    "markup": "<met project-section kind=\"references\" heading=\"Publications\" collapsible open=\"false\" numbered>\n  * Kötsche, A., et al., 2026: Snow microphysical processes in orographic turbulence, ACP, 26(4), 3277–3297, [[https://doi.org/10.5194/acp-26-3277-2026]].\n  * Maahn, M., et al., 2024: Introducing the Video In Situ Snowfall Sensor (VISSS), AMT, 17, 899–919, [[https://doi.org/10.5194/amt-17-899-2024]].\n</met>"
+  },
+  {
+    "id": "example:project-section:notes-subtle",
+    "markup": "<met project-section kind=\"notes\" surface=\"subtle\" size=\"sm\" label=\"Data availability\">\nAll data are available on request from the project team.\n</met>"
+  },
+  {
+    "id": "example:project-section:prose",
+    "markup": "<met project layout=\"box\" padding=\"md\">\n<met project-section justify>\nPolarimetric radar variables are sensitive to particle shape, size, and concentration and can provide insight into snow microphysical processes such as riming, aggregation, and secondary ice production.\n</met>\n</met>"
+  },
+  {
+    "id": "example:project-section:quick-start",
+    "markup": "<met project-section heading=\"Motivation\">\nSnowfall plays an important role in the Earth's water cycle.\n</met>"
+  },
+  {
+    "id": "example:project-section:references",
+    "markup": "<met project layout=\"box\" padding=\"md\">\n<met project-section kind=\"references\" heading=\"References\">\n  * Kötsche, A., M. Maahn, V. Ettrichrätz, and H. Kalesse-Los, 2026: Snow microphysical processes in orographic turbulence revealed by cloud radar and in situ snowfall camera observations, Atmospheric Chemistry and Physics, 26(4), 3277–3297, [[https://doi.org/10.5194/acp-26-3277-2026]].\n  * Maahn, M., D. Moisseev, I. Steinke, N. Maherndl, and M. D. Shupe, 2024: Introducing the Video In Situ Snowfall Sensor (VISSS), Atmos. Meas. Tech., 17, 899–919, [[https://doi.org/10.5194/amt-17-899-2024]].\n</met>\n</met>"
+  },
+  {
+    "id": "example:project-section:summary-card",
+    "markup": "<met project layout=\"box\" padding=\"md\">\n<met project-section kind=\"summary\" heading=\"Key findings\" surface=\"card\">\n  * Riming efficiency correlates strongly with sub-cloud relative humidity.\n  * Aggregate density estimates improved by 30% over the prior parameterization.\n</met>\n</met>"
   },
   {
     "id": "example:project:article",
@@ -497,6 +557,10 @@
   {
     "id": "example:project:plain",
     "markup": "<met project variant=\"plain\" width=\"full\" border=\"none\" shadow=\"none\">\nA borderless, full-width shell for wide content.\n</met>"
+  },
+  {
+    "id": "example:project:production-page",
+    "markup": "<met project preset=\"page\" program=\"SPP 2115 PROM\" funder=\"Deutsche Forschungsgemeinschaft (DFG)\" phase=\"2\" start-date=\"2019\" keywords=\"polarimetric radar, precipitation, hydrometeors\">\n<met project-header>\n===== A seamless column of precipitation processes (HydroColumn) =====\nProject by \\\\\n**Deutscher Wetterdienst (DWD), Phase 2**\n\nDWD: [[https://www.spp2115.de/researchers#mathiasgergely|Mathias Gergely (PostDoc)]] and [[https://www.spp2115.de/researchers#michaelfrech|Michael Frech (PI)]]\n</met>\n\n<met tabs>\n<met tab id=\"abstract\" label=\"Abstract\" icon=\"document\">\nPrecipitation processes in a seamless column, from the cloud to the ground, observed with polarimetric radar and in-situ instruments.\n</met>\n<met tab id=\"2023\" label=\"2023\" icon=\"calendar\">\nIn 2023 the retrieval was extended to the full radar network.\n</met>\n<met tab id=\"2022\" label=\"2022\" icon=\"calendar\">\nThe first year of the second phase.\n</met>\n</met>\n</met>"
   },
   {
     "id": "example:project:quick-start",
@@ -831,6 +895,14 @@
     "markup": "<met project variant=\"tinted\" layout=\"box\" padding=\"md\">\n<met tabs label=\"Seasons\" variant=\"glass\" align=\"center\">\n<met tab id=\"gls-winter\" label=\"Winter\">\nRiming and secondary ice production dominate.\n</met>\n<met tab id=\"gls-spring\" label=\"Spring\">\nMelting layers and mixed-phase showers.\n</met>\n</met>\n</met>"
   },
   {
+    "id": "example:tabs:icons",
+    "markup": "<met tabs label=\"Project sections\" variant=\"segmented\">\n<met tab id=\"ic-abstract\" label=\"Abstract\" icon=\"document\">\nWhat the project is about.\n</met>\n<met tab id=\"ic-results\" label=\"Results\" icon=\"chart\">\nKey results.\n</met>\n<met tab id=\"ic-data\" label=\"Data\" icon=\"data\">\nPublished datasets.\n</met>\n<met tab id=\"ic-team\" label=\"Team\" icon=\"people\">\nWho works on it.\n</met>\n</met>"
+  },
+  {
+    "id": "example:tabs:overflow-menu",
+    "markup": "<met tabs label=\"Campaign years\" overflow=\"menu\">\n<met tab id=\"om-2019\" label=\"Campaign 2019\">\nFirst deployment.\n</met>\n<met tab id=\"om-2020\" label=\"Campaign 2020\">\nInstrument upgrade.\n</met>\n<met tab id=\"om-2021\" label=\"Campaign 2021\">\nSecond winter season.\n</met>\n<met tab id=\"om-2022\" label=\"Campaign 2022\">\nJoint campaign.\n</met>\n<met tab id=\"om-2023\" label=\"Campaign 2023\">\nSynthesis.\n</met>\n<met tab id=\"om-2024\" label=\"Campaign 2024\">\nFinal analyses.\n</met>\n</met>"
+  },
+  {
     "id": "example:tabs:overflow-wrap",
     "markup": "<met tabs label=\"Months\" overflow=\"wrap\" density=\"compact\">\n<met tab id=\"jan\" label=\"January\">\nCold-air outbreak.\n</met>\n<met tab id=\"feb\" label=\"February\">\nLake-effect snow.\n</met>\n<met tab id=\"mar\" label=\"March\">\nThaw and melting layer.\n</met>\n<met tab id=\"apr\" label=\"April\">\nConvective showers.\n</met>\n<met tab id=\"may\" label=\"May\">\nFirst thunderstorms.\n</met>\n<met tab id=\"jun\" label=\"June\">\nSupercell season.\n</met>\n</met>"
   },
@@ -856,7 +928,11 @@
   },
   {
     "id": "example:tabs:sticky",
-    "markup": "<met tabs label=\"Final report\" sticky>\n<met tab id=\"stk-report\" label=\"Report\">\n==== 1. Introduction ====\nSnowfall plays an important role in the Earth's water cycle, especially in orographically complex regions.\n\n==== 2. Methods ====\nPolarimetric radar variables like the specific differential phase reveal fingerprints of dendritic growth.\n\n==== 3. Results ====\nRiming rates differ systematically between synoptic regimes and are linked to orographic lifting.\n\n==== 4. Conclusions ====\nCombining in-situ imaging with radar retrievals closes the observational gap in complex terrain.\n</met>\n<met tab id=\"stk-appendix\" label=\"Appendix\">\nInstrument calibration details.\n</met>\n</met>"
+    "markup": "<met tabs label=\"Final report\">\n<met tab id=\"stk-report\" label=\"Report\">\n==== 1. Introduction ====\nSnowfall plays an important role in the Earth's water cycle, especially in orographically complex regions.\n\n==== 2. Methods ====\nPolarimetric radar variables like the specific differential phase reveal fingerprints of dendritic growth.\n\n==== 3. Results ====\nRiming rates differ systematically between synoptic regimes and are linked to orographic lifting.\n\n==== 4. Conclusions ====\nCombining in-situ imaging with radar retrievals closes the observational gap in complex terrain.\n</met>\n<met tab id=\"stk-appendix\" label=\"Appendix\">\nInstrument calibration details.\n</met>\n</met>"
+  },
+  {
+    "id": "example:tabs:sticky-none",
+    "markup": "<met tabs label=\"Short notes\" sticky=\"none\" variant=\"underline\">\n<met tab id=\"sn-a\" label=\"Summary\">\nA short panel that never needs the strip pinned.\n</met>\n<met tab id=\"sn-b\" label=\"Data\">\nAnother short panel.\n</met>\n</met>"
   },
   {
     "id": "example:tabs:transition-blur",
