@@ -1,19 +1,18 @@
 import AxeBuilder from "@axe-core/playwright";
 import {
   type APIRequestContext,
-  type BrowserContext,
   expect,
   type Page,
   test,
 } from "@playwright/test";
 import {
   batches,
-  type IndexEntry,
   openDocs,
   openStory,
   settle,
   slice,
   storybookIndex,
+  switchStory,
   trackErrors,
 } from "./helpers";
 
@@ -23,7 +22,7 @@ import {
  * errors, no axe violations (WCAG 2.x A/AA), no horizontal overflow at a
  * phone width, and a docs manifest that lists every page.
  *
- * The per-page checks are split into fixed sets of small tests (see
+ * The per-page checks are split into fixed sets of tests (see
  * `slice`), each taking every n-th entry, so they run in parallel and
  * across CI shards instead of as one serial walk of the whole site. Each
  * entry is its own step, on its own page, and a failure names the entry.
@@ -73,8 +72,13 @@ type ShadowPath = string[];
  * still checked everywhere, exempted elements included.
  */
 async function axe(page: Page) {
+  // Legacy mode runs axe once in the page itself. The default runs it per
+  // frame and then merges the results in a separate blank page, twice the
+  // time here for identical findings (Storybook's iframe.html has no
+  // frames of its own to audit).
   const { violations } = await new AxeBuilder({ page })
     .withTags(AXE_TAGS)
+    .setLegacyMode(true)
     .analyze();
   const exempt = await page.evaluate(
     ({ exemptions, findings }) => {
@@ -150,9 +154,24 @@ async function axe(page: Page) {
   });
 }
 
-const DOCS_BATCHES = 24;
-const STORY_BATCHES = 17;
-const OVERFLOW_BATCHES = 4;
+/**
+ * Batches: docs pages and stories are split into fixed sets of tests
+ * (`slice`) that run in parallel and across CI shards. Fewer, larger
+ * batches than one test per few entries: a story batch reuses one page
+ * (switchStory), so its preview boots once per batch, not once per story.
+ */
+const DOCS_BATCHES = 8;
+const STORY_BATCHES = 8;
+
+/**
+ * A batch's time limit scales with its entries, so a slow CI runner does
+ * not fail a batch that is merely large; a single page that hangs still
+ * fails on settle()'s own 20s limit, naming what it waited for.
+ */
+const DOCS_BUDGET_MS = 15_000;
+const STORY_BUDGET_MS = 6_000;
+const budget = (entries: number, perEntry: number) =>
+  test.setTimeout(15_000 + entries * perEntry);
 
 // Read by each test itself (a small local request), not in a beforeAll:
 // a file's tests that share an all-hook are scheduled and sharded together
@@ -170,94 +189,99 @@ test("the index lists the docs pages and stories the audits cover", async ({
   expect((await stories({ request })).length).toBeGreaterThan(50);
 });
 
-/** Opens one entry on a fresh page, settled, and reports what is wrong with it. */
-async function audit(
-  context: BrowserContext,
-  entry: IndexEntry,
-  check: (page: Page) => Promise<string[]>,
-) {
-  await test.step(entry.id, async () => {
-    const page = await context.newPage();
-    try {
-      const errors = trackErrors(page);
-      if (entry.type === "docs") await openDocs(page, entry.id);
-      else await openStory(page, entry.id);
-      await settle(page, entry.type === "docs" ? "body" : "#storybook-root");
-      const problems = await check(page);
-      expect.soft([...problems, ...errors], entry.id).toEqual([]);
-    } finally {
-      await page.close();
+const PHONE = { width: 390, height: 844 };
+
+/** Horizontal overflow of the settled page, naming the widest culprit. */
+async function overflow(page: Page): Promise<string[]> {
+  const { scroll, client, culprit } = await page.evaluate(() => {
+    const root = document.scrollingElement as HTMLElement;
+    // The widest element that sticks out, to make a failure actionable.
+    let culprit = "";
+    let widest = root.clientWidth;
+    for (const el of document.querySelectorAll<HTMLElement>("body *")) {
+      const right = el.getBoundingClientRect().right;
+      if (right > widest + 1) {
+        widest = right;
+        culprit = `${el.localName}.${[...el.classList].join(".")}`;
+      }
+    }
+    return { scroll: root.scrollWidth, client: root.clientWidth, culprit };
+  });
+  return scroll > client + 1
+    ? [`at ${PHONE.width}px: ${scroll}px > ${client}px (${culprit})`]
+    : [];
+}
+
+/**
+ * Each docs page on a fresh page: axe at desktop width, then - the same
+ * document narrowed to a phone and settled again - no horizontal scroll.
+ * One load serves both checks (and the narrowing also exercises the
+ * components' own resize handling).
+ */
+for (const k of batches(DOCS_BATCHES)) {
+  test(`docs pages render without errors, axe violations or phone overflow (${k + 1}/${DOCS_BATCHES})`, async ({
+    context,
+    request,
+  }) => {
+    const entries = slice(await docsPages({ request }), k, DOCS_BATCHES);
+    budget(entries.length, DOCS_BUDGET_MS);
+    for (const entry of entries) {
+      await test.step(entry.id, async () => {
+        const page = await context.newPage();
+        try {
+          const errors = trackErrors(page);
+          await openDocs(page, entry.id);
+          await settle(page, "body");
+          const problems = await axe(page);
+          await page.setViewportSize(PHONE);
+          await settle(page, "body");
+          problems.push(...(await overflow(page)));
+          expect.soft([...problems, ...errors], entry.id).toEqual([]);
+        } finally {
+          await page.close();
+        }
+      });
     }
   });
 }
 
-// Docs and story batches alternate, so CI's contiguous shards each get a mix.
-for (const k of batches(Math.max(DOCS_BATCHES, STORY_BATCHES))) {
-  if (k < DOCS_BATCHES) {
-    test(`docs pages render without errors or axe violations (${k + 1}/${DOCS_BATCHES})`, async ({
-      context,
-      request,
-    }) => {
-      for (const entry of slice(
-        await docsPages({ request }),
-        k,
-        DOCS_BATCHES,
-      )) {
-        await audit(context, entry, axe);
-      }
-    });
-  }
-  if (k < STORY_BATCHES) {
-    test(`stories render without errors or axe violations (${k + 1}/${STORY_BATCHES})`, async ({
-      context,
-      request,
-    }) => {
-      for (const entry of slice(await stories({ request }), k, STORY_BATCHES)) {
-        await audit(context, entry, axe);
-      }
-    });
-  }
+/**
+ * Stories, one page per batch: the first story is loaded, every further
+ * one rendered through Storybook's channel. A story that fails to render
+ * is reported and the page reloaded, so the rest of the batch still runs
+ * on a clean preview.
+ */
+for (const k of batches(STORY_BATCHES)) {
+  test(`stories render without errors or axe violations (${k + 1}/${STORY_BATCHES})`, async ({
+    page,
+    request,
+  }) => {
+    const entries = slice(await stories({ request }), k, STORY_BATCHES);
+    budget(entries.length, STORY_BUDGET_MS);
+    const errors = trackErrors(page);
+    let fresh = true;
+    for (const entry of entries) {
+      await test.step(entry.id, async () => {
+        const from = errors.length;
+        const problems: string[] = [];
+        try {
+          if (fresh) await openStory(page, entry.id);
+          else await switchStory(page, entry.id);
+          fresh = false;
+          await settle(page, "#storybook-root");
+          problems.push(...(await axe(page)));
+        } catch (error) {
+          problems.push(String(error));
+          fresh = true;
+        }
+        expect.soft([...problems, ...errors.slice(from)], entry.id).toEqual([]);
+      });
+    }
+  });
 }
 
 test.describe("phone width (390px)", () => {
-  test.use({ viewport: { width: 390, height: 844 } });
-
-  for (const k of batches(OVERFLOW_BATCHES)) {
-    test(`no docs page scrolls horizontally (${k + 1}/${OVERFLOW_BATCHES})`, async ({
-      context,
-      request,
-    }) => {
-      for (const entry of slice(
-        await docsPages({ request }),
-        k,
-        OVERFLOW_BATCHES,
-      )) {
-        await audit(context, entry, async (page) => {
-          const { scroll, client, culprit } = await page.evaluate(() => {
-            const root = document.scrollingElement as HTMLElement;
-            // The widest element that sticks out, to make a failure actionable.
-            let culprit = "";
-            let widest = root.clientWidth;
-            for (const el of document.querySelectorAll<HTMLElement>("body *")) {
-              const right = el.getBoundingClientRect().right;
-              if (right > widest + 1) {
-                widest = right;
-                culprit = `${el.localName}.${[...el.classList].join(".")}`;
-              }
-            }
-            return {
-              scroll: root.scrollWidth,
-              client: root.clientWidth,
-              culprit,
-            };
-          });
-          return scroll > client + 1
-            ? [`${scroll}px > ${client}px (${culprit})`]
-            : [];
-        });
-      }
-    });
-  }
+  test.use({ viewport: PHONE });
 
   test("the builder stacks into one column and stays usable", async ({
     page,

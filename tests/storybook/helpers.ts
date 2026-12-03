@@ -78,6 +78,51 @@ export async function openStory(page: Page, id: string): Promise<void> {
 }
 
 /**
+ * Renders another story in a page `openStory()` already opened, through
+ * Storybook's own channel - what the manager does when a reader picks a
+ * story - instead of reloading iframe.html and booting the whole preview
+ * bundle again. Resolves once the story rendered; a story that fails to
+ * render (or is missing) rejects, naming the reason.
+ */
+export async function switchStory(page: Page, id: string): Promise<void> {
+  const failure = await page.evaluate(
+    (storyId) =>
+      new Promise<string | null>((resolve) => {
+        type Channel = {
+          on(event: string, fn: (arg?: unknown) => void): void;
+          off(event: string, fn: (arg?: unknown) => void): void;
+          emit(event: string, arg: unknown): void;
+        };
+        const channel = (
+          window as unknown as { __STORYBOOK_ADDONS_CHANNEL__: Channel }
+        ).__STORYBOOK_ADDONS_CHANNEL__;
+        const outcomes: Record<string, (arg?: unknown) => string | null> = {
+          storyRendered: () => null,
+          storyErrored: (e) =>
+            `story errored: ${(e as { title?: string })?.title ?? ""}`,
+          storyThrewException: (e) =>
+            `story threw: ${(e as { message?: string })?.message ?? ""}`,
+          storyMissing: () => "story missing",
+        };
+        const handlers = Object.entries(outcomes).map(
+          ([event, outcome]) =>
+            [
+              event,
+              (arg?: unknown) => {
+                for (const [e, h] of handlers) channel.off(e, h);
+                resolve(outcome(arg));
+              },
+            ] as const,
+        );
+        for (const [event, handler] of handlers) channel.on(event, handler);
+        channel.emit("setCurrentStory", { storyId, viewMode: "story" });
+      }),
+    id,
+  );
+  if (failure) throw new Error(`${id}: ${failure}`);
+}
+
+/**
  * The entries one test of a fixed set of `of` tests takes: every `of`-th
  * entry of the index, starting at `k`. The tests together cover every
  * entry exactly once, so a page or story added later is audited without
