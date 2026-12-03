@@ -28,6 +28,8 @@ const SERVER_RENDERED_ONLY: Record<string, RegExp | null> = {
     /<header\b[^>]*class="met-hero"[\s\S]*<h1\b[^>]*class="met-hero__title"/,
   "components-layout-content-page-section--docs":
     /<section\b[^>]*class="met-section"[\s\S]*<h[2-6]\b/,
+  "components-layout-content-logo-grid--docs":
+    /<ul\b[^>]*class="met-logo-grid"[^>]*role="list"[\s\S]*<li class="met-logo"><(?:a\b[^>]*><)?img\b/,
   "components-layout-content-page-seo-metadata--docs": null,
 };
 

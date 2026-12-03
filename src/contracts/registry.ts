@@ -9,6 +9,7 @@ import type { ComponentContract } from "./componentContract";
 import { figureContract } from "./figure.contract";
 import { figureGridContract } from "./figure-grid.contract";
 import { heroContract } from "./hero.contract";
+import { logoContract } from "./logo.contract";
 import { logoGridContract } from "./logo-grid.contract";
 import { mathContract } from "./math.contract";
 import { projectContract } from "./project.contract";
@@ -94,6 +95,7 @@ export const componentContracts: readonly ComponentContract<
   cardSectionContract as unknown as ComponentContract<Record<string, unknown>>,
   heroContract as unknown as ComponentContract<Record<string, unknown>>,
   logoGridContract as unknown as ComponentContract<Record<string, unknown>>,
+  logoContract as unknown as ComponentContract<Record<string, unknown>>,
   seoContract as unknown as ComponentContract<Record<string, unknown>>,
   sectionContract as unknown as ComponentContract<Record<string, unknown>>,
   tableContract as unknown as ComponentContract<Record<string, unknown>>,

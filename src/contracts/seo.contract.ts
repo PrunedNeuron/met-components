@@ -1,127 +1,80 @@
-import type { SeoProps } from "../components/seo/Seo";
 import { defineComponentContract } from "./componentContract";
+import {
+  type EntityMetadataProps,
+  entityMetadataProps,
+  plainTextProp,
+} from "./entityMetadata.shared";
+import { enumProp } from "./layout.shared";
 
-/** Page entity metadata, collected by DokuWiki and emitted in the head; never visual. */
+export type SeoProps = EntityMetadataProps & {
+  entity?: "ResearchProject" | "Organization";
+  pageType?:
+    | "WebPage"
+    | "AboutPage"
+    | "CollectionPage"
+    | "ContactPage"
+    | "ProfilePage";
+  alternateName?: string;
+  description?: string;
+  url?: string;
+  siteName?: string;
+};
+
+/**
+ * `<met seo>` - the page's search and sharing metadata, written once in the
+ * page source and emitted in the document head as a schema.org JSON-LD
+ * graph plus Open Graph and Twitter card tags. It renders nothing in the
+ * page body and loads nothing in the browser.
+ *
+ * On the wiki's start page it also defines the site's identity: the
+ * `WebSite` (its name in search results) and the organization that
+ * publishes it (name, logo, `sameAs`), which every other page then
+ * references by `@id`.
+ */
 export const seoContract = defineComponentContract<SeoProps>()({
   name: "seo",
   tag: "met-seo",
-  dokuwiki: { content: "leaf", paragraph: "block" },
+  dokuwiki: { content: "leaf", paragraph: "block", metadata: true },
   props: {
-    entity: {
-      attribute: "entity",
-      kind: "enum",
-      values: ["ResearchProject"],
-      default: "ResearchProject",
+    entity: enumProp(
+      "entity",
+      ["ResearchProject", "Organization"],
+      "ResearchProject",
+      "The schema.org type of the page's main entity. A `ResearchProject` is itself an organization, so on the start page it is also the site's publisher.",
+    ),
+    pageType: enumProp(
+      "page-type",
+      ["WebPage", "AboutPage", "CollectionPage", "ContactPage", "ProfilePage"],
+      "WebPage",
+      "The schema.org type of the page itself.",
+    ),
+    ...entityMetadataProps,
+    alternateName: {
+      attribute: "alternate-name",
+      ...plainTextProp(
+        'Other names people search for, comma-separated (`"PROM, SPP 2115"`) - schema.org `alternateName`, also offered as the site\'s alternate name on the start page.',
+      ),
+    },
+    description: {
+      attribute: "description",
+      ...plainTextProp(
+        "The entity's description. Defaults to the page's own description (its `~~META~~` abstract).",
+      ),
+    },
+    url: {
+      attribute: "url",
+      kind: "string",
       configurableDefault: false,
       inheritable: false,
-      security: "none",
+      security: "navigation-url",
       description:
-        "Schema.org type for the page's main entity. The metadata-only directive does not alter visible page layout.",
+        "The entity's canonical URL when it is not this page (an external programme website).",
     },
-    name: {
-      attribute: "name",
-      kind: "string",
-      configurableDefault: false,
-      inheritable: false,
-      security: "plain-text",
-      description: "Canonical name of the page's main research programme.",
-    },
-    program: {
-      attribute: "program",
-      kind: "string",
-      configurableDefault: false,
-      inheritable: false,
-      security: "plain-text",
-      description: "Parent research programme, when verified.",
-    },
-    funder: {
-      attribute: "funder",
-      kind: "string",
-      configurableDefault: false,
-      inheritable: false,
-      security: "plain-text",
-      description: "Verified funding organization.",
-    },
-    institution: {
-      attribute: "institution",
-      kind: "string",
-      configurableDefault: false,
-      inheritable: false,
-      security: "plain-text",
-      description: "Verified host institution.",
-    },
-    startDate: {
-      attribute: "start-date",
-      kind: "string",
-      configurableDefault: false,
-      inheritable: false,
-      security: "plain-text",
-      description: "Verified start date in YYYY, YYYY-MM, or YYYY-MM-DD form.",
-    },
-    endDate: {
-      attribute: "end-date",
-      kind: "string",
-      configurableDefault: false,
-      inheritable: false,
-      security: "plain-text",
-      description: "Verified end date in YYYY, YYYY-MM, or YYYY-MM-DD form.",
-    },
-    keywords: {
-      attribute: "keywords",
-      kind: "string",
-      configurableDefault: false,
-      inheritable: false,
-      security: "plain-text",
-      description: "Comma-separated, page-specific research topics.",
-    },
-    identifier: {
-      attribute: "identifier",
-      kind: "string",
-      configurableDefault: false,
-      inheritable: false,
-      security: "plain-text",
-      description: "Verified grant or programme identifier.",
-    },
-    sameAs: {
-      attribute: "same-as",
-      kind: "string",
-      configurableDefault: false,
-      inheritable: false,
-      security: "plain-text",
-      description: "Comma-separated absolute identity URLs.",
-    },
-    logo: {
-      attribute: "logo",
-      kind: "string",
-      configurableDefault: false,
-      inheritable: false,
-      security: "image-url",
-      description: "Programme logo, represented as schema.org logo.",
-    },
-    image: {
-      attribute: "image",
-      kind: "string",
-      configurableDefault: false,
-      inheritable: false,
-      security: "image-url",
-      description: "Representative project image, separate from the logo.",
-    },
-    socialImage: {
-      attribute: "social-image",
-      kind: "string",
-      configurableDefault: false,
-      inheritable: false,
-      security: "image-url",
-      description: "Explicit image for Open Graph and Twitter previews.",
-    },
-    socialImageAlt: {
-      attribute: "social-image-alt",
-      kind: "string",
-      configurableDefault: false,
-      inheritable: false,
-      security: "plain-text",
-      description:
-        "Accessible description for the explicit social preview image.",
+    siteName: {
+      attribute: "site-name",
+      ...plainTextProp(
+        "Start page only: the site's name in search results (schema.org `WebSite.name`, `og:site_name`). Defaults to the wiki title.",
+      ),
     },
   },
 });

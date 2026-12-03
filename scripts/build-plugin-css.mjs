@@ -51,6 +51,8 @@ const SHEET_TAGS = {
     "met-project-section",
   ],
   "tabs.css": ["met-tabs", "met-tab"],
+  // Native-element components (recorded under `styles`, not `tags`).
+  "layout.css": ["met-hero", "met-section", "met-logo-grid"],
   "table.css": ["met-table"],
   "card-grid.css": ["met-card-grid"],
   "card-section.css": ["met-card-section"],

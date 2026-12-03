@@ -2880,11 +2880,103 @@ $expectations = [
         return substr_count($html, ' role=') === 1 && str_contains($html, 'role="note"')
             && !str_contains($html, 'aria-labelledby') && substr_count($html, 'aria-label=') === 1;
     })(),
-    'native homepage wrappers preserve safe global attributes and generated layout classes' => (static function (): bool {
-        $html = renderWiki('<met section heading="About" id="programme" aria-label="Programme information" class="intro" onclick="alert(1)">x</met>');
-        return str_contains($html, '<section class="met-section intro" id="programme" aria-label="Programme information" data-width="reading"')
-            && str_contains($html, 'role="region"')
-            && !str_contains($html, 'onclick=');
+    'a native section keeps safe globals, resolves its enum defaults to data hooks and needs no region role' => (static function (): bool {
+        $html = renderWiki('<met section heading="About" id="programme" aria-label="Programme information" class="intro" onclick="alert(1)" width="bogus">x</met>');
+        return str_contains($html, '<section class="met-section intro" data-width="reading" data-spacing="md" data-surface="none" data-align="start" id="programme" aria-label="Programme information"><h2 data-met-section-heading id="about">About</h2>')
+            && !str_contains($html, 'role=')
+            && !str_contains($html, 'aria-labelledby')
+            && !str_contains($html, 'onclick=')
+            && !str_contains($html, '<met-section');
+    })(),
+    'a native section with an empty authored name is still named by its heading' => (static function (): bool {
+        $html = renderWiki('<met section heading="Goals" aria-label="" heading-level="3">x</met>');
+        return preg_match('#<section class="met-section" data-width="reading" data-spacing="md" data-surface="none" data-align="start" aria-labelledby="(goals[0-9]*)"><h3 data-met-section-heading id="\1">Goals</h3>#', $html) === 1
+            && !str_contains($html, 'aria-label=""')
+            && !str_contains($html, 'data-heading-level');
+    })(),
+    'a hero is a native header with its eyebrow, one h1 (title and subtitle line) and summary' => (static function (): bool {
+        $html = renderWiki('<met hero title="Programme &amp; Co" subtitle="Second line" eyebrow="DFG" summary="Short summary." width="wide" tone="neutral" onmouseover="x">Body</met>');
+        return str_contains($html, '<header class="met-hero" data-align="center" data-width="wide" data-title-size="md" data-tone="neutral"><p class="met-hero__eyebrow">DFG</p><h1 class="met-hero__title" id="programme_co">Programme &amp; Co <span class="met-hero__subtitle">Second line</span></h1><p class="met-hero__summary">Short summary.</p>')
+            && substr_count($html, '<h1') === 1
+            && !str_contains($html, 'onmouseover')
+            && !str_contains($html, ' title=')
+            && str_contains($html, '</header>');
+    })(),
+    'a hero without a title falls back to the page title, then the wiki title - never the page id' => (static function (): bool {
+        global $conf, $ID;
+        $savedTitle = $conf['title'];
+        $savedId = $ID;
+        $conf['title'] = 'Wiki Name';
+        $ID = 'no_such_page_for_hero';
+        $html = renderWiki('<met hero summary="Only a summary"></met>');
+        $conf['title'] = $savedTitle;
+        $ID = $savedId;
+        return str_contains($html, '>Wiki Name</h1><p class="met-hero__summary">Only a summary</p>')
+            && !str_contains($html, '>no_such_page_for_hero<');
+    })(),
+    'a logo grid is a named native list of logos with real sizes and no custom element or script' => (static function (): bool {
+        $html = renderWiki("<met logo-grid columns=\"4\" variant=\"muted\">\n<met logo src=\"wiki:dokuwiki-128.png\" alt=\"DokuWiki\" href=\"https://example.org/\" width=\"64\">\n<met logo src=\"https://example.org/l.svg\" alt=\"External\" loading=\"lazy\">\n<met logo src=\"javascript:alert(1)\" alt=\"Bad\">\n<met logo src=\"/x.png\" alt=\"Bad link\" href=\"javascript:alert(1)\">\n</met>");
+        return str_contains($html, '<ul class="met-logo-grid" data-columns="4" data-gap="md" data-variant="muted" data-logo-height="auto" role="list" aria-label="Partner and funder logos">')
+            && preg_match('#<li class="met-logo"><a href="https://example.org/" rel="noopener"><img src="[^"]*fetch\.php\?media=wiki:dokuwiki-128\.png" alt="DokuWiki" width="64" height="64" loading="eager" decoding="async"></a></li>#', $html) === 1
+            && str_contains($html, '<li class="met-logo"><img src="https://example.org/l.svg" alt="External" loading="lazy" decoding="async"></li>')
+            && str_contains($html, '<li class="met-logo"><img src="/x.png" alt="Bad link" loading="eager" decoding="async"></li>')
+            && !str_contains($html, 'javascript:')
+            && !str_contains($html, 'data-loading')
+            && !str_contains($html, '<met-');
+    })(),
+    'a logo grid takes an authored accessible name and drops an empty label' => (static function (): bool {
+        return str_contains(renderWiki("<met logo-grid label=\"Funders\">\n<met logo src=\"/a.png\" alt=\"A\">\n</met>"), 'role="list" aria-label="Funders"')
+            && str_contains(renderWiki("<met logo-grid label=\"\" aria-labelledby=\"h\">\n<met logo src=\"/a.png\" alt=\"A\">\n</met>"), 'aria-labelledby="h" role="list">');
+    })(),
+    'a large local image gets an automatic, token-signed srcset; small, external and SVG images do not' => (static function (): bool {
+        // A PNG header is all getimagesize() reads: a 1000x500 image.
+        $ihdr = pack('NNCCCCC', 1000, 500, 8, 2, 0, 0, 0);
+        $png = "\x89PNG\r\n\x1a\n" . pack('N', 13) . 'IHDR' . $ihdr . pack('N', crc32('IHDR' . $ihdr));
+        $file = mediaFN('wiki:met-srcset-test.png');
+        io_makeFileDir($file);
+        file_put_contents($file, $png);
+        $logo = renderWiki("<met logo-grid>\n<met logo src=\"wiki:met-srcset-test.png\" alt=\"Wide\" width=\"300\">\n</met>");
+        $figure = renderWiki('<met figure src="' . ml('wiki:met-srcset-test.png', '', true, '&', false) . '" alt="Wide" width="400">');
+        $small = renderWiki('<met figure src="' . ml('wiki:dokuwiki-128.png', '', true, '&', false) . '" alt="Small">');
+        $authored = renderWiki('<met figure src="' . ml('wiki:met-srcset-test.png', '', true, '&', false) . '" srcset="/a.png 1x" alt="Authored">');
+        @unlink($file);
+        return preg_match('#<img src="[^"]*media=wiki:met-srcset-test\.png" alt="Wide" width="300" height="150" srcset="[^"]*w=320&amp;tok=[0-9a-f]+&amp;media=wiki:met-srcset-test\.png 320w, [^"]* 480w, [^"]* 640w, [^"]* 800w, [^"]*media=wiki:met-srcset-test\.png 1000w" sizes="min\(300px, 100vw\)"#', $logo) === 1
+            && preg_match('#<met-figure [^>]*srcset="[^"]* 320w,[^"]* 1000w" sizes="min\(400px, 100vw\)"#', $figure) === 1
+            && !str_contains($small, 'srcset=')
+            && str_contains($authored, 'srcset="/a.png 1x"') && !str_contains($authored, 'sizes=');
+    })(),
+    'native-element components record their stylesheet, never a script chunk; seo records only metadata' => (static function (): bool {
+        $renderer = new Doku_Renderer_metadata();
+        $renderer->meta = [];
+        $renderer->persistent = [];
+        foreach (p_get_instructions("<met seo name=\"Programme\">\n<met hero title=\"T\"></met>\n<met section heading=\"S\">x</met>\n<met logo-grid>\n<met logo src=\"/a.png\" alt=\"A\">\n</met>\n<met figure src=\"/f.png\" alt=\"F\">") as $instruction) {
+            call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
+        }
+        $meta = $renderer->meta['plugin_metcomponents'] ?? [];
+        $styles = array_keys($meta['styles'] ?? []);
+        sort($styles);
+        return !empty($meta['present'])
+            && $styles === ['met-hero', 'met-logo-grid', 'met-section']
+            && array_keys($meta['tags'] ?? []) === ['met-figure']
+            && ($meta['seo']['props']['name'] ?? null) === 'Programme';
+    })(),
+    'the start page seo declares the site publisher every page references, with the entity type and page type it names' => (static function (): bool {
+        $site = ['name' => 'PROM', 'url' => 'https://w/', 'alternateName' => ['Polarimetric Radar', 'PROM'],
+            'publisher' => ['@type' => 'ResearchProject', '@id' => 'https://w/#organization', 'name' => 'Polarimetric Radar', 'logo' => 'https://w/logo.png']];
+        $other = metcomponents_component_manifest::structuredData([], 'https://w/other', 'Other', '', static fn($s) => $s, 'en', $site);
+        $home = metcomponents_component_manifest::structuredData(
+            ['seo' => ['props' => ['name' => 'Polarimetric Radar', 'entity' => 'Organization', 'page-type' => 'AboutPage', 'alternate-name' => 'PROM, SPP 2115', 'description' => 'About it.', 'url' => 'https://programme.example/']]],
+            'https://w/start', 'Home title', 'Page description', static fn($s) => $s, 'en', $site, ['organizationId' => 'https://w/#organization'],
+        );
+        return ($other['isPartOf']['publisher']['@id'] ?? null) === 'https://w/#organization'
+            && ($other['isPartOf']['alternateName'] ?? null) === 'Polarimetric Radar'
+            && ($other['@type'] ?? null) === 'WebPage'
+            && ($home['@type'] ?? null) === 'AboutPage'
+            && ($home['mainEntity']['@type'] ?? null) === 'Organization'
+            && ($home['mainEntity']['@id'] ?? null) === 'https://w/#organization'
+            && ($home['mainEntity']['url'] ?? null) === 'https://programme.example/'
+            && ($home['mainEntity']['description'] ?? null) === 'About it.'
+            && ($home['mainEntity']['alternateName'] ?? null) === ['PROM', 'SPP 2115', 'Home title'];
     })(),
     'hero title and summary populate page metadata without replacing explicit metadata' => (static function (): bool {
         $renderer = new Doku_Renderer_metadata();

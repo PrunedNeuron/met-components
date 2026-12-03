@@ -1,66 +1,70 @@
-import type { SectionProps } from "../components/section/Section";
 import { defineComponentContract } from "./componentContract";
+import { plainTextProp } from "./entityMetadata.shared";
+import { enumProp, MEASURES, type Measure } from "./layout.shared";
 
+export type SectionProps = {
+  heading?: string;
+  headingLevel?: "2" | "3" | "4" | "5" | "6";
+  label?: string;
+  width?: Measure;
+  spacing?: "none" | "sm" | "md" | "lg";
+  surface?: "none" | "subtle" | "rule";
+  align?: "start" | "center";
+};
+
+/**
+ * `<met section>` - a titled region of a page (homepage objectives, an
+ * overview, a call to action). Compiled on the server to a native
+ * `<section class="met-section">` whose heading is a real `<hN>` in the
+ * document outline, named by `aria-labelledby` - no custom element, no
+ * JavaScript.
+ */
 export const sectionContract = defineComponentContract<SectionProps>()({
   name: "section",
   tag: "met-section",
-  dokuwiki: { content: "flow", paragraph: "stack" },
+  dokuwiki: { content: "flow", paragraph: "stack", element: "section" },
   props: {
     heading: {
       attribute: "heading",
-      kind: "string",
-      configurableDefault: false,
-      inheritable: false,
-      security: "plain-text",
-      description: "Visible section heading, emitted as native heading markup.",
+      ...plainTextProp(
+        "The visible section heading, emitted as a native heading that names the region and gets a stable, linkable id.",
+      ),
     },
-    headingLevel: {
-      attribute: "heading-level",
-      kind: "enum",
-      values: ["2", "3", "4", "5", "6"],
-      default: "2",
-      configurableDefault: false,
-      inheritable: false,
-      security: "none",
-      description: "Heading depth, default h2 beneath the homepage h1.",
-    },
+    headingLevel: enumProp(
+      "heading-level",
+      ["2", "3", "4", "5", "6"],
+      "2",
+      "Heading level - `2` (default) under the page's `<h1>`; deeper for a nested section.",
+    ),
     label: {
       attribute: "label",
-      kind: "string",
-      configurableDefault: false,
-      inheritable: false,
-      security: "plain-text",
-      description: "Accessible name when no visible heading is supplied.",
+      ...plainTextProp(
+        "Accessible name for a section without a visible `heading`.",
+      ),
     },
-    width: {
-      attribute: "width",
-      kind: "enum",
-      values: ["reading", "wide", "full"],
-      default: "reading",
-      configurableDefault: false,
-      inheritable: false,
-      security: "none",
-      description: "Responsive section measure.",
-    },
-    spacing: {
-      attribute: "spacing",
-      kind: "enum",
-      values: ["none", "sm", "md", "lg"],
-      default: "md",
-      configurableDefault: false,
-      inheritable: false,
-      security: "none",
-      description: "Vertical spacing around the section.",
-    },
-    surface: {
-      attribute: "surface",
-      kind: "enum",
-      values: ["none", "subtle", "rule"],
-      default: "none",
-      configurableDefault: false,
-      inheritable: false,
-      security: "none",
-      description: "Optional restrained background or divider treatment.",
-    },
+    width: enumProp(
+      "width",
+      MEASURES,
+      "reading",
+      "Responsive measure, shared with `<met hero>`: `reading` (70% of the column, at most 70rem), `wide` (at most 82rem) or `full`. Always the full column on small screens.",
+    ),
+    spacing: enumProp(
+      "spacing",
+      ["none", "sm", "md", "lg"],
+      "md",
+      "Space above the section (`md` 2rem); the section's own bottom margin collapses with the next block.",
+    ),
+    surface: enumProp(
+      "surface",
+      ["none", "subtle", "rule"],
+      "none",
+      "Optional treatment: a subtle tinted panel, or hairline rules above and below.",
+    ),
+    align: enumProp(
+      "align",
+      ["start", "center"],
+      "start",
+      "Alignment of the heading (and of the content, with `center`).",
+    ),
   },
 });

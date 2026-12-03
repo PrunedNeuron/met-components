@@ -64,10 +64,12 @@ describe("homepage server-rendered compiler semantics", () => {
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
     const html = printHtml(compile(parsed.doc).nodes);
-    expect(html).toContain('<section class="met-section intro"');
-    expect(html).toContain('id="programme"');
-    expect(html).toContain('aria-label="Programme information"');
-    expect(html).toContain('role="region"');
+    expect(html).toContain(
+      '<section class="met-section intro" data-width="reading" data-spacing="md" data-surface="none" data-align="start" id="programme" aria-label="Programme information">',
+    );
+    // A named <section> already is a region landmark.
+    expect(html).not.toContain("role=");
+    expect(html).not.toContain("aria-labelledby");
   });
 
   it.each([

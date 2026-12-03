@@ -221,6 +221,12 @@ class syntax_plugin_metcomponents_rich extends SyntaxPlugin
             $attrs['caption'] = $body;
         }
 
+        if ($data['name'] === 'carousel-slide') {
+            // A slide spans the content column: a phone gets a resized
+            // copy of a large local image, not the original (LCP).
+            $attrs = metcomponents_component_manifest::withAutoSrcset($attrs, '(min-width: 75rem) 70rem, 100vw');
+        }
+
         $tag = metcomponents_component_manifest::outputTag($data['name']);
         $safeAttrs = metcomponents_component_manifest::buildSafeAttrString($data['name'], $attrs);
 

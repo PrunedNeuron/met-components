@@ -808,11 +808,11 @@ export interface MetProjectAttributes {
    */
   "name"?: string;
   /**
-   * The research programme the project belongs to (`"SPP 2115 PROM"`), for structured data (`parentOrganization`). Not displayed.
+   * The research programme it belongs to (`"SPP 2115 PROM"`), for structured data (`parentOrganization`).
    */
   "program"?: string;
   /**
-   * The funding organization (`"Deutsche Forschungsgemeinschaft (DFG)"`), for structured data (`funder`). Not displayed.
+   * The funding organization (`"Deutsche Forschungsgemeinschaft (DFG)"`), for structured data (`funder`).
    */
   "funder"?: string;
   /**
@@ -820,23 +820,23 @@ export interface MetProjectAttributes {
    */
   "institution"?: string;
   /**
-   * When the project started - `YYYY`, `YYYY-MM` or `YYYY-MM-DD` - for structured data. Not displayed.
+   * Start date - `YYYY`, `YYYY-MM` or `YYYY-MM-DD` - for structured data (`foundingDate`/`startDate`).
    */
   "start-date"?: string;
   /**
-   * When the project ended or ends - `YYYY`, `YYYY-MM` or `YYYY-MM-DD` - for structured data. Not displayed.
+   * End date - `YYYY`, `YYYY-MM` or `YYYY-MM-DD` - for structured data.
    */
   "end-date"?: string;
   /**
-   * Comma-separated topics (`"polarimetric radar, riming, snowfall"`), for structured data. Not displayed.
+   * Comma-separated topics (`"polarimetric radar, riming, snowfall"`), for structured data (`keywords`).
    */
   "keywords"?: string;
   /**
-   * Comma-separated absolute links to this project's own records elsewhere - the funder's project database (DFG GEPRIS), a project website - for structured data (`sameAs`), which lets search engines merge them into one entity. Not displayed.
+   * Comma-separated absolute links to the entity's own records elsewhere - the funder's project database (DFG GEPRIS), a website - for structured data (`sameAs`), so search engines merge them into one entity.
    */
   "same-as"?: string;
   /**
-   * The project's grant or project number (`"GEPRIS 408011764"`), for structured data (`identifier`). Not displayed.
+   * Grant or programme number (`"GEPRIS 408011764"`), for structured data (`identifier`).
    */
   "identifier"?: string;
   /**
@@ -844,15 +844,15 @@ export interface MetProjectAttributes {
    */
   "image"?: string;
   /**
-   * Project or programme logo for schema.org `logo`; distinct from the representative image and social share image.
+   * Logo (a URL or a DokuWiki media ID such as `add:logo.png`) for structured data (`logo`) - the image search engines show next to the organization.
    */
   "logo"?: string;
   /**
-   * Explicit Open Graph and Twitter preview image. Defaults to the representative `image` prop or the page's first recorded image.
+   * Open Graph / Twitter preview image (ideally 1200×630, a URL or media ID). Defaults to `image`, then the page's first recorded image.
    */
   "social-image"?: string;
   /**
-   * Accessible description emitted as Open Graph image alt text when `social-image` is set.
+   * Alternative text of the preview image (`og:image:alt`, `twitter:image:alt`).
    */
   "social-image-alt"?: string;
   /**
@@ -1459,134 +1459,6 @@ export interface MetCardSectionAttributes {
 }
 
 /**
- * Attributes of `<met-hero>`.
- */
-export interface MetHeroAttributes {
-  /**
-   * Visible page title, rendered as the page's single level-one heading.
-   */
-  "title"?: string;
-  /**
-   * Optional introductory summary shown below the title.
-   */
-  "summary"?: string;
-  /**
-   * Heading alignment; defaults to centered to match the research-site homepages.
-   */
-  "align"?: "start" | "center";
-  /**
-   * Responsive maximum measure. The element always shrinks to its container.
-   */
-  "width"?: "reading" | "wide" | "full";
-}
-
-/**
- * Attributes of `<met-logo-grid>`.
- */
-export interface MetLogoGridAttributes {
-  /**
-   * Maximum column count; container-width breakpoints reduce it on smaller screens.
-   */
-  "columns"?: "2" | "3" | "4" | "5";
-  /**
-   * Accessible name for the list of partner or funder logos.
-   */
-  "label"?: string;
-}
-
-/**
- * Attributes of `<met-seo>`.
- */
-export interface MetSeoAttributes {
-  /**
-   * Schema.org type for the page's main entity. The metadata-only directive does not alter visible page layout.
-   */
-  "entity"?: "ResearchProject";
-  /**
-   * Canonical name of the page's main research programme.
-   */
-  "name"?: string;
-  /**
-   * Parent research programme, when verified.
-   */
-  "program"?: string;
-  /**
-   * Verified funding organization.
-   */
-  "funder"?: string;
-  /**
-   * Verified host institution.
-   */
-  "institution"?: string;
-  /**
-   * Verified start date in YYYY, YYYY-MM, or YYYY-MM-DD form.
-   */
-  "start-date"?: string;
-  /**
-   * Verified end date in YYYY, YYYY-MM, or YYYY-MM-DD form.
-   */
-  "end-date"?: string;
-  /**
-   * Comma-separated, page-specific research topics.
-   */
-  "keywords"?: string;
-  /**
-   * Verified grant or programme identifier.
-   */
-  "identifier"?: string;
-  /**
-   * Comma-separated absolute identity URLs.
-   */
-  "same-as"?: string;
-  /**
-   * Programme logo, represented as schema.org logo.
-   */
-  "logo"?: string;
-  /**
-   * Representative project image, separate from the logo.
-   */
-  "image"?: string;
-  /**
-   * Explicit image for Open Graph and Twitter previews.
-   */
-  "social-image"?: string;
-  /**
-   * Accessible description for the explicit social preview image.
-   */
-  "social-image-alt"?: string;
-}
-
-/**
- * Attributes of `<met-section>`.
- */
-export interface MetSectionAttributes {
-  /**
-   * Visible section heading, emitted as native heading markup.
-   */
-  "heading"?: string;
-  /**
-   * Heading depth, default h2 beneath the homepage h1.
-   */
-  "heading-level"?: "2" | "3" | "4" | "5" | "6";
-  /**
-   * Accessible name when no visible heading is supplied.
-   */
-  "label"?: string;
-  /**
-   * Responsive section measure.
-   */
-  "width"?: "reading" | "wide" | "full";
-  /**
-   * Vertical spacing around the section.
-   */
-  "spacing"?: "none" | "sm" | "md" | "lg";
-  /**
-   * Optional restrained background or divider treatment.
-   */
-  "surface"?: "none" | "subtle" | "rule";
-}
-
-/**
  * Attributes of `<met-table>`.
  */
 export interface MetTableAttributes {
@@ -1831,10 +1703,6 @@ declare module "react" {
       "met-card-grid": MetElement<MetCardGridAttributes>;
       "met-card": MetElement<MetCardAttributes>;
       "met-card-section": MetElement<MetCardSectionAttributes>;
-      "met-hero": MetElement<MetHeroAttributes>;
-      "met-logo-grid": MetElement<MetLogoGridAttributes>;
-      "met-seo": MetElement<MetSeoAttributes>;
-      "met-section": MetElement<MetSectionAttributes>;
       "met-table": MetElement<MetTableAttributes>;
       "met-project-section": MetElement<MetProjectSectionAttributes>;
     }

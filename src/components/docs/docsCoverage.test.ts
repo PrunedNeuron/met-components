@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { hasBrowserElement } from "../../contracts/componentContract";
 import { componentContracts } from "../../contracts/registry";
 import {
   allExamples,
@@ -31,6 +32,7 @@ const pascal = (name: string) =>
     .join("");
 
 const publicContracts = componentContracts.filter((c) => !c.dokuwiki?.partOf);
+const browserContracts = componentContracts.filter(hasBrowserElement);
 const mdxFiles = readdirSync(COMPONENTS_DIR).filter((f) => f.endsWith(".mdx"));
 const mdx = new Map(
   mdxFiles.map((f) => [f, readFileSync(resolve(COMPONENTS_DIR, f), "utf8")]),
@@ -55,7 +57,7 @@ describe("every contract is documented", () => {
     );
   });
 
-  it("table parts are documented in their parent's context", () => {
+  it("parts are documented in their parent's context", () => {
     for (const contract of componentContracts.filter(
       (c) => c.dokuwiki?.partOf,
     )) {
@@ -141,7 +143,7 @@ describe("every contract is documented", () => {
 
   it("the lazy importer map covers exactly the components with a custom element", () => {
     expect([...ELEMENT_TAGS].sort()).toEqual(
-      publicContracts.map((c) => c.name).sort(),
+      browserContracts.map((c) => c.name).sort(),
     );
     expect(customElementTags().length).toBeGreaterThanOrEqual(
       ELEMENT_TAGS.length,
@@ -162,7 +164,7 @@ describe("builder preview", () => {
       .split(",")
       .map((t) => t.trim())
       .sort();
-    expect(tags).toEqual(publicContracts.map((c) => `met-${c.name}`).sort());
+    expect(tags).toEqual(browserContracts.map((c) => `met-${c.name}`).sort());
   });
 });
 

@@ -339,9 +339,15 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
 
         if ($data['state'] === DOKU_LEXER_ENTER) {
             if ($native !== null) {
-                // A table part: a bare native element. It takes no
-                // attributes - nothing authored on it is passed through.
-                $renderer->doc .= '<' . $native . '>';
+                // A native-element component: a table part (a bare
+                // element - it has no props, so nothing authored passes
+                // through) or a labelled `<ul>` logo grid.
+                $parsed = metcomponents_component_manifest::parseAttrs($data['attrs']);
+                $renderer->doc .= '<' . $native . metcomponents_component_manifest::nativeElementAttrs(
+                    $name,
+                    $parsed,
+                    metcomponents_component_manifest::nativeGeneratedAttrs($name, $parsed),
+                ) . '>';
                 return true;
             }
             $safeAttrs = metcomponents_component_manifest::buildSafeAttrString(

@@ -11,6 +11,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Objectives: Story = exampleStory("section", "objectives");
 export const NestedSection: Story = exampleStory("section", "subsection");
+export const WideCentered: Story = exampleStory("section", "wide-centered");
 export const ObjectivesAtMobile393: Story = exampleStory(
   "section",
   "objectives",

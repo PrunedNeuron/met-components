@@ -375,20 +375,28 @@
     "markup": "<met hero title=\"Research programme name\"></met>"
   },
   {
+    "id": "example:hero:two-line-title",
+    "markup": "<met hero eyebrow=\"DFG Priority Programme SPP 2115\" title=\"Polarimetric Radar Observations meet Atmospheric Modelling (PROM) –\" subtitle=\"Fusion of Radar Polarimetry and Numerical Atmospheric Modelling\"></met>"
+  },
+  {
     "id": "example:hero:wide-intro",
-    "markup": "<met hero title=\"Atmospheric observations for better forecasts\" summary=\"Connecting observations, process understanding and prediction.\" align=\"start\" width=\"wide\"></met>"
+    "markup": "<met hero title=\"Atmospheric observations for better forecasts\" summary=\"Connecting observations, process understanding and prediction.\" align=\"start\" width=\"wide\" title-size=\"lg\" tone=\"neutral\"></met>"
   },
   {
     "id": "example:logo-grid:five-columns",
-    "markup": "<met logo-grid columns=\"5\" label=\"Consortium partners\">\n<met figure src=\"samples/partner-logo.svg\" alt=\"Institute A\" width=\"180\" intrinsic-width=\"360\" intrinsic-height=\"120\" variant=\"quiet\" lightbox=\"false\">\n\n<met figure src=\"samples/funder-logo.svg\" alt=\"Institute B\" width=\"180\" intrinsic-width=\"360\" intrinsic-height=\"120\" variant=\"quiet\" lightbox=\"false\">\n\n<met figure src=\"samples/partner-logo.svg\" alt=\"Institute C\" width=\"180\" intrinsic-width=\"360\" intrinsic-height=\"120\" variant=\"quiet\" lightbox=\"false\">\n\n</met>"
+    "markup": "<met logo-grid columns=\"5\" label=\"Consortium partners\" variant=\"muted\">\n<met logo src=\"samples/partner-logo.svg\" alt=\"Institute A\" width=\"180\">\n<met logo src=\"samples/funder-logo.svg\" alt=\"Institute B\" width=\"180\">\n<met logo src=\"samples/partner-logo.svg\" alt=\"Institute C\" width=\"180\">\n</met>"
+  },
+  {
+    "id": "example:logo-grid:muted-cards",
+    "markup": "<met logo-grid variant=\"card\" logo-height=\"md\" gap=\"lg\">\n<met logo src=\"samples/partner-logo.svg\" alt=\"Partner institution\">\n<met logo src=\"samples/funder-logo.svg\" alt=\"Research funder\">\n</met>"
   },
   {
     "id": "example:logo-grid:partners",
-    "markup": "<met logo-grid label=\"Programme partners and funders\" columns=\"3\">\n<met figure src=\"samples/partner-logo.svg\" alt=\"Partner institution\" width=\"220\" intrinsic-width=\"360\" intrinsic-height=\"120\" variant=\"quiet\" lightbox=\"false\">\n\n<met figure src=\"samples/funder-logo.svg\" alt=\"Research funder\" width=\"220\" intrinsic-width=\"360\" intrinsic-height=\"120\" variant=\"quiet\" lightbox=\"false\">\n\n</met>"
+    "markup": "<met logo-grid label=\"Programme partners and funders\">\n<met logo src=\"samples/partner-logo.svg\" alt=\"Partner institution\" href=\"https://example.org/partner\" width=\"220\">\n<met logo src=\"samples/funder-logo.svg\" alt=\"Research funder\" href=\"https://example.org/funder\" width=\"220\">\n</met>"
   },
   {
     "id": "example:logo-grid:quick-start",
-    "markup": "<met logo-grid label=\"Partners\">\n<met figure src=\"samples/partner-logo.svg\" alt=\"Partner A\" width=\"220\" intrinsic-width=\"360\" intrinsic-height=\"120\" variant=\"quiet\" lightbox=\"false\">\n\n<met figure src=\"samples/funder-logo.svg\" alt=\"Partner B\" width=\"220\" intrinsic-width=\"360\" intrinsic-height=\"120\" variant=\"quiet\" lightbox=\"false\">\n\n</met>"
+    "markup": "<met logo-grid>\n<met logo src=\"samples/partner-logo.svg\" alt=\"Partner A\">\n<met logo src=\"samples/funder-logo.svg\" alt=\"Partner B\">\n</met>"
   },
   {
     "id": "example:math:cases",
@@ -796,7 +804,7 @@
   },
   {
     "id": "example:section:objectives",
-    "markup": "<met section heading=\"Major objectives and vision\" width=\"reading\">\nProgramme overview text and an ordinary DokuWiki list.\n\n  * First objective\n  * Second objective\n</met>"
+    "markup": "<met section heading=\"Major objectives and vision\">\nProgramme overview text and an ordinary DokuWiki list.\n\n  * First objective\n  * Second objective\n</met>"
   },
   {
     "id": "example:section:quick-start",
@@ -807,12 +815,20 @@
     "markup": "<met section heading=\"Methods\" heading-level=\"3\" spacing=\"lg\" surface=\"subtle\">\nMethods overview.\n</met>"
   },
   {
+    "id": "example:section:wide-centered",
+    "markup": "<met section heading=\"Partners\" width=\"wide\" align=\"center\" surface=\"rule\">\nInstitutions contributing to the programme.\n</met>"
+  },
+  {
+    "id": "example:seo:about-page",
+    "markup": "<met seo page-type=\"AboutPage\" entity=\"Organization\" name=\"Radar meteorology group\" description=\"Who we are and what we work on.\">"
+  },
+  {
     "id": "example:seo:quick-start",
     "markup": "<met seo name=\"Research programme name\">"
   },
   {
     "id": "example:seo:research-programme",
-    "markup": "<met seo entity=\"ResearchProject\" name=\"PROM\" identifier=\"SPP 2115\" funder=\"Deutsche Forschungsgemeinschaft\" institution=\"University of Bonn\" keywords=\"radar polarimetry, clouds, precipitation\" logo=\"add:dfg_priority_2115_prom.jpeg\">"
+    "markup": "<met seo name=\"Polarimetric Radar Observations meet Atmospheric Modelling\" alternate-name=\"PROM, SPP 2115\" site-name=\"PROM\" identifier=\"SPP 2115\" funder=\"Deutsche Forschungsgemeinschaft (DFG)\" institution=\"University of Bonn\" keywords=\"radar polarimetry, clouds, precipitation\" logo=\"add:dfg_priority_2115_prom.jpeg\">"
   },
   {
     "id": "example:seo:social-preview",

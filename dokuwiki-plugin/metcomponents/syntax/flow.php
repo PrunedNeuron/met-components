@@ -435,7 +435,10 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
         $label = trim($attrs['label'] ?? '');
         $defaultLevel = $name === 'section' ? 2 : 3;
         $level = in_array($attrs['heading-level'] ?? '', ['2', '3', '4', '5', '6'], true) ? (int) $attrs['heading-level'] : $defaultLevel;
-        $role = $kind === 'references' ? 'doc-bibliography' : (($heading !== '' || $label !== '') ? 'region' : '');
+        // A named native <section> already is a region landmark; only the
+        // project-section custom elements need the explicit role.
+        $role = $kind === 'references' ? 'doc-bibliography'
+            : ((($heading !== '' || $label !== '') && $name !== 'section') ? 'region' : '');
         $out = $none;
         if ($heading !== '') {
             $id = method_exists($renderer, '_headerToLink')
@@ -448,7 +451,8 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
         }
         // An authored role or accessible name wins: emitting ours too would
         // duplicate the attribute (a parse error where the first one wins).
-        $authoredName = isset($attrs['aria-label']) || isset($attrs['aria-labelledby']);
+        // (An empty one names nothing and is dropped - nativeElementAttrs().)
+        $authoredName = trim($attrs['aria-label'] ?? '') !== '' || trim($attrs['aria-labelledby'] ?? '') !== '';
         if (!$authoredName) {
             if ($heading !== '') {
                 $out['attrs'] .= ' aria-labelledby="' . $esc($id) . '"';
@@ -456,44 +460,66 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                 $out['attrs'] .= ' aria-label="' . $esc($label) . '"';
             }
         }
-        if ($role !== '' && !isset($attrs['role'])) {
+        if ($role !== '' && trim($attrs['role'] ?? '') === '') {
             $out['attrs'] = ' role="' . $role . '"' . $out['attrs'];
         }
         return $out;
     }
 
-    /** Native page wrapper for components whose authoring tags are not sent
-     * to the browser. Kept in one place so ENTER and EXIT cannot diverge. */
-    private static function outputElement(string $name): string
+    /**
+     * The opening markup of a native-element flow component (contract
+     * `element`): `<met hero>` -> `<header class="met-hero" …>` with its
+     * eyebrow, `<h1>` and summary; `<met section>` -> `<section
+     * class="met-section" …>` with its heading and accessible name. No
+     * custom element, no script - the attributes and their defaults come
+     * from the manifest (nativeElementAttrs()).
+     *
+     * @param array<string, string> $attrs
+     */
+    private static function nativeOpen(Doku_Renderer $renderer, string $name, string $element, array $attrs): string
     {
-        if ($name === 'hero') return 'header';
-        if ($name === 'logo-grid') return 'div';
-        if ($name === 'section') return 'section';
-        return metcomponents_component_manifest::outputTag($name);
-    }
-
-    /** Preserve safe HTML globals on native homepage wrappers without
-     * allowing event handlers or component props to leak onto the element. */
-    private static function homepageWrapperAttrs(string $name, array $attrs): string
-    {
-        $classes = ['met-' . $name];
-        $authorClass = trim($attrs['class'] ?? '');
-        if ($authorClass !== '') $classes[] = $authorClass;
-        $safe = ' class="' . htmlspecialchars(implode(' ', $classes), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
-        $globalNames = ['id', 'title', 'lang', 'dir', 'role', 'tabindex', 'hidden', 'accesskey', 'contenteditable', 'draggable', 'spellcheck', 'translate'];
-        $reservedData = [
-            'hero' => ['data-align', 'data-width'],
-            'logo-grid' => ['data-columns'],
-            'section' => ['data-width', 'data-spacing', 'data-surface'],
-        ][$name] ?? [];
-        foreach ($attrs as $key => $value) {
-            if ($key === 'class' || in_array($key, $reservedData, true)) continue;
-            if ($name === 'hero' && $key === 'title') continue;
-            if (!in_array($key, $globalNames, true)
-                && preg_match('/^(?:aria|data)-[a-z0-9-]+$/', $key) !== 1) continue;
-            $safe .= ' ' . $key . '="' . htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
+        $esc = static fn (string $v): string => htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        if ($name === 'section') {
+            $section = self::sectionSemantics($renderer, $name, $attrs);
+            return '<' . $element
+                . metcomponents_component_manifest::nativeElementAttrs($name, $attrs, [], ['heading-level'])
+                . $section['attrs'] . '>' . $section['html'];
         }
-        return $safe;
+        $html = '<' . $element . metcomponents_component_manifest::nativeElementAttrs($name, $attrs) . '>';
+        if ($name !== 'hero') {
+            return $html;
+        }
+        $plain = static fn (string $key): string => trim(metcomponents_component_manifest::plainText($attrs[$key] ?? ''));
+        $title = $plain('title');
+        if ($title === '') {
+            // The page's own title, then the wiki's - never its page id.
+            global $ID, $conf;
+            $title = is_string($ID ?? null) && function_exists('p_get_metadata')
+                ? trim((string) (p_get_metadata($ID, 'title') ?? ''))
+                : '';
+            if ($title === '') {
+                $title = trim((string) ($conf['title'] ?? ''));
+            }
+        }
+        $eyebrow = $plain('eyebrow');
+        if ($eyebrow !== '') {
+            $html .= '<p class="met-hero__eyebrow">' . $esc($eyebrow) . '</p>';
+        }
+        if ($title !== '') {
+            $id = method_exists($renderer, '_headerToLink') ? $renderer->_headerToLink($title, true) : 'met-hero-title';
+            if (method_exists($renderer, 'toc_additem')) {
+                $renderer->toc_additem($id, $title, 1);
+            }
+            $subtitle = $plain('subtitle');
+            $html .= '<h1 class="met-hero__title" id="' . $esc($id) . '">' . $esc($title)
+                . ($subtitle !== '' ? ' <span class="met-hero__subtitle">' . $esc($subtitle) . '</span>' : '')
+                . '</h1>';
+        }
+        $summary = $plain('summary');
+        if ($summary !== '') {
+            $html .= '<p class="met-hero__summary">' . $esc($summary) . '</p>';
+        }
+        return $html;
     }
 
     public function render($format, Doku_Renderer $renderer, $data): bool
@@ -571,30 +597,17 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
         }
 
         if ($data['state'] === DOKU_LEXER_ENTER) {
-            $tag = self::outputElement($data['name']);
             $parsedAttrs = metcomponents_component_manifest::expandPreset(
                 $data['name'],
                 metcomponents_component_manifest::parseAttrs($data['attrs']),
             );
-            $safeAttrs = in_array($data['name'], ['hero', 'logo-grid', 'section'], true)
-                ? self::homepageWrapperAttrs($data['name'], $parsedAttrs)
-                : metcomponents_component_manifest::buildSafeAttrString($data['name'], $parsedAttrs);
-            if ($data['name'] === 'hero') {
-                $safeAttrs .= ' data-align="' . (in_array($parsedAttrs['align'] ?? '', ['start', 'center'], true) ? $parsedAttrs['align'] : 'center')
-                    . '" data-width="' . (in_array($parsedAttrs['width'] ?? '', ['reading', 'wide', 'full'], true) ? $parsedAttrs['width'] : 'wide') . '"';
-            } elseif ($data['name'] === 'logo-grid') {
-                $columns = in_array($parsedAttrs['columns'] ?? '', ['2', '3', '4', '5'], true) ? $parsedAttrs['columns'] : '3';
-                $label = trim($parsedAttrs['label'] ?? 'Partner and funder logos');
-                $safeAttrs .= ' data-columns="' . $columns . '"';
-                if (!isset($parsedAttrs['role'])) $safeAttrs .= ' role="group"';
-                if (!isset($parsedAttrs['aria-label']) && !isset($parsedAttrs['aria-labelledby'])) {
-                    $safeAttrs .= ' aria-label="' . htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
-                }
-            } elseif ($data['name'] === 'section') {
-                $safeAttrs .= ' data-width="' . (in_array($parsedAttrs['width'] ?? '', ['reading', 'wide', 'full'], true) ? $parsedAttrs['width'] : 'reading')
-                    . '" data-spacing="' . (in_array($parsedAttrs['spacing'] ?? '', ['none', 'sm', 'md', 'lg'], true) ? $parsedAttrs['spacing'] : 'md')
-                    . '" data-surface="' . (in_array($parsedAttrs['surface'] ?? '', ['none', 'subtle', 'rule'], true) ? $parsedAttrs['surface'] : 'none') . '"';
+            $native = metcomponents_component_manifest::nativeElement($data['name']);
+            if ($native !== null) {
+                $renderer->doc .= self::nativeOpen($renderer, $data['name'], $native, $parsedAttrs);
+                return true;
             }
+            $tag = metcomponents_component_manifest::outputTag($data['name']);
+            $safeAttrs = metcomponents_component_manifest::buildSafeAttrString($data['name'], $parsedAttrs);
             // The tab its `<met-tabs>` opens first, shown alone before the
             // upgrade - see annotateTabsPreviews().
             $initial = !empty($data['initial']) ? ' data-met-initial' : '';
@@ -603,25 +616,6 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
             // assistive technology get them without any script.
             $section = self::sectionSemantics($renderer, $data['name'], $parsedAttrs);
             $renderer->doc .= '<' . $tag . $safeAttrs . $initial . $section['attrs'] . '>' . $section['html'];
-            if ($data['name'] === 'hero') {
-                $title = trim($parsedAttrs['title'] ?? '');
-                if ($title === '') {
-                    global $ID;
-                    $title = is_string($ID ?? null) && function_exists('p_get_metadata')
-                        ? trim((string) (p_get_metadata($ID, 'title') ?? ''))
-                        : '';
-                    if ($title === '' && is_string($ID ?? null) && function_exists('noNS')) {
-                        $title = trim((string) noNS($ID));
-                    }
-                }
-                if ($title !== '') {
-                    $id = method_exists($renderer, '_headerToLink') ? $renderer->_headerToLink($title, true) : 'met-home-title';
-                    if (method_exists($renderer, 'toc_additem')) $renderer->toc_additem($id, $title, 1);
-                    $renderer->doc .= '<h1 class="met-hero__title" id="' . htmlspecialchars($id, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">' . htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</h1>';
-                    $summary = trim($parsedAttrs['summary'] ?? '');
-                    if ($summary !== '') $renderer->doc .= '<p data-met-hero-summary>' . htmlspecialchars($summary, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>';
-                }
-            }
             if ($data['name'] === 'project-header') {
                 $eyebrow = trim($parsedAttrs['eyebrow'] ?? '');
                 if ($eyebrow !== '') {
@@ -721,7 +715,7 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                         );
                 }
             }
-            $renderer->doc .= '</' . self::outputElement($data['name']) . '>';
+            $renderer->doc .= '</' . (metcomponents_component_manifest::nativeElement($data['name']) ?? $tag) . '>';
         }
 
         return true;

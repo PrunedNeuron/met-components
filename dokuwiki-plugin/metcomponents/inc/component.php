@@ -83,10 +83,6 @@ final class metcomponents_component_manifest
      * crashing or trusting a shape it doesn't actually understand. */
     private const SUPPORTED_SCHEMA_VERSION = 1;
 
-    /** Components compiled to native server HTML in flow.php and needing
-     * neither a client custom-element chunk nor a JS upgrade. */
-    private const SERVER_RENDERED_COMPONENTS = ['hero', 'logo-grid', 'section', 'seo'];
-
     /**
      * Loads dokuwiki-plugin/metcomponents/dist/component-manifest.json
      * (the build artifact scripts/generate-component-manifest.mjs
@@ -1225,6 +1221,28 @@ final class metcomponents_component_manifest
             return self::$imageSizes[$src];
         }
         self::$imageSizes[$src] = null;
+        $id = self::localMediaId($src);
+        if ($id === null) {
+            return null;
+        }
+        $file = mediaFN(cleanID($id));
+        $info = is_file($file) ? @getimagesize($file) : false;
+        if (!is_array($info) || $info[0] < 1 || $info[1] < 1) {
+            return null;
+        }
+        return self::$imageSizes[$src] = [(int) $info[0], (int) $info[1]];
+    }
+
+    /**
+     * The media ID behind one of this wiki's own image sources: a bare
+     * media ID (`add:logo.png`), or a relative / own-host fetch.php or
+     * `_media` URL. Null for anything else (another host, a page URL).
+     */
+    private static function localMediaId(string $src): ?string
+    {
+        if (self::isMediaId($src)) {
+            return ltrim(self::trimHtmlSpace($src), ':');
+        }
         $url = parse_url($src);
         if (!is_array($url)) {
             return null;
@@ -1243,15 +1261,10 @@ final class metcomponents_component_manifest
         } elseif (preg_match('#/_media/(.+)$#', $path, $m) === 1) {
             $id = str_replace('/', ':', rawurldecode($m[1]));
         }
-        if ($id === null || preg_match('#^https?://#i', $id) === 1) {
+        if ($id === null || $id === '' || preg_match('#^https?://#i', $id) === 1) {
             return null;
         }
-        $file = mediaFN(cleanID($id));
-        $info = is_file($file) ? @getimagesize($file) : false;
-        if (!is_array($info) || $info[0] < 1 || $info[1] < 1) {
-            return null;
-        }
-        return self::$imageSizes[$src] = [(int) $info[0], (int) $info[1]];
+        return $id;
     }
 
     /**
@@ -1283,13 +1296,19 @@ final class metcomponents_component_manifest
                 $renderer->meta['description']['abstract'] = $summary;
             }
         }
-        if (self::nativeElement($name) !== null) {
+        $entry = self::entry($name);
+        $partOf = $entry['authoring']['partOf'] ?? null;
+        if (self::nativeElement($name) !== null && $partOf !== null && ($entry['attributes'] ?? []) === []) {
+            // A structural part (`table-row`): nothing of its own to load,
+            // style or describe - its parent records the page's needs.
             return;
         }
         $renderer->meta['plugin_metcomponents']['present'] = true;
-        // These authoring elements become ordinary native HTML on the
-        // server. Keep their metadata, but never schedule no-op client chunks.
-        if (!in_array($name, self::SERVER_RENDERED_COMPONENTS, true)) {
+        if (self::nativeElement($name) !== null) {
+            // Compiled to native HTML: no browser chunk, but the page needs
+            // the component's stylesheet (action.php pageComponentTags()).
+            $renderer->meta['plugin_metcomponents']['styles'][self::outputTag($partOf ?? $name)] = true;
+        } elseif (empty($entry['authoring']['metadata'])) {
             $renderer->meta['plugin_metcomponents']['tags'][self::outputTag($name)] = true;
         }
         if ($attrs !== []) {
@@ -1627,6 +1646,312 @@ final class metcomponents_component_manifest
     }
 
     /**
+     * The entity-metadata attributes a `project` or `seo` directive records
+     * (recordStructuredData()), from the manifest: every `seo` attribute,
+     * and for `project` the ones it shares with `seo` plus its own
+     * `structured-data` switch. Both contracts spread one definition
+     * (src/contracts/entityMetadata.shared.ts), so this never drifts.
+     *
+     * @return list<string>
+     */
+    private static function entityMetadataAttributes(string $name): array
+    {
+        $seo = self::attributeNames('seo');
+        if ($seo === []) {
+            // builtInFallback(): no generated manifest.
+            $seo = ['name', 'program', 'funder', 'institution', 'start-date', 'end-date', 'keywords', 'image', 'logo', 'social-image', 'social-image-alt', 'same-as', 'identifier'];
+        }
+        if ($name === 'seo') {
+            return $seo;
+        }
+        $project = self::attributeNames('project');
+        return [...($project === [] ? $seo : array_values(array_intersect($seo, $project))), 'structured-data'];
+    }
+
+    /** @return list<string> a component's authored attribute names, in contract order */
+    private static function attributeNames(string $name): array
+    {
+        $out = [];
+        foreach (self::entry($name)['attributes'] ?? [] as $meta) {
+            if (is_string($meta['attribute'] ?? null)) {
+                $out[] = $meta['attribute'];
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * An enum attribute's effective value: the authored one when it is one
+     * of the contract's `values`, else the contract `default` (null when
+     * there is none). The single resolution every native-element component
+     * uses - the docs compiler mirrors it (compile.ts nativeAttrs()).
+     */
+    public static function enumValue(string $name, string $attribute, ?string $value): ?string
+    {
+        foreach (self::entry($name)['attributes'] ?? [] as $meta) {
+            if (($meta['attribute'] ?? null) !== $attribute) {
+                continue;
+            }
+            $value = $value === null ? null : strtolower(self::trimHtmlSpace($value));
+            $values = is_array($meta['values'] ?? null) ? $meta['values'] : [];
+            foreach ($values as $allowed) {
+                if (is_string($allowed) && strtolower($allowed) === $value) {
+                    return $allowed;
+                }
+            }
+            return is_string($meta['default'] ?? null) ? $meta['default'] : null;
+        }
+        return null;
+    }
+
+    /** The global HTML attributes an author may set on a native-element component. */
+    private const NATIVE_GLOBAL_ATTRIBUTES = ['id', 'lang', 'dir', 'title', 'translate', 'hidden', 'role', 'tabindex'];
+
+    /**
+     * The opening-tag attributes of a native-element component (contract
+     * `element`, e.g. `hero` -> `<header>`): `class="met-<name> <author
+     * class>"`, one `data-<attribute>` per enum prop resolved to its
+     * default (the hooks layout.css styles), the author's safe HTML globals
+     * (`id lang dir title …`, `aria-*`, `data-*`; never event handlers or
+     * the component's own props) and then `$generated` - attributes the
+     * component adds itself (a role, an accessible name) unless the author
+     * set the same one. Empty `aria-*` values are dropped. Structural
+     * parts without props (`table-row`) get no attributes at all.
+     *
+     * @param array<string, string> $attrs parsed authored attributes
+     * @param array<string, string> $generated
+     * @param list<string> $omit enum props that are not styling hooks
+     */
+    public static function nativeElementAttrs(string $name, array $attrs, array $generated = [], array $omit = []): string
+    {
+        $entry = self::entry($name) ?? [];
+        $meta = is_array($entry['attributes'] ?? null) ? $entry['attributes'] : [];
+        if ($meta === [] && $generated === []) {
+            return '';
+        }
+        $esc = static fn (string $v): string => htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $own = [];
+        $out = [];
+        $class = 'met-' . preg_replace('/[^a-z0-9-]/', '', strtolower($name));
+        $authorClass = preg_replace('/[^A-Za-z0-9_ -]/', '', $attrs['class'] ?? '');
+        $authorClass = trim((string) preg_replace('/\s+/', ' ', (string) $authorClass));
+        $out['class'] = $authorClass === '' ? $class : $class . ' ' . $authorClass;
+        foreach ($meta as $prop) {
+            $attribute = $prop['attribute'] ?? null;
+            if (!is_string($attribute)) {
+                continue;
+            }
+            $own[$attribute] = true;
+            if (($prop['kind'] ?? '') === 'enum' && !in_array($attribute, $omit, true)) {
+                $value = self::enumValue($name, $attribute, $attrs[$attribute] ?? null);
+                if ($value !== null) {
+                    $out['data-' . $attribute] = $value;
+                }
+            }
+        }
+        foreach ($attrs as $key => $value) {
+            if ($key === 'class' || isset($own[$key]) || isset($out[$key])) {
+                continue;
+            }
+            $aria = str_starts_with($key, 'aria-');
+            if (!in_array($key, self::NATIVE_GLOBAL_ATTRIBUTES, true)
+                && preg_match('/^(?:aria|data)-[a-z0-9-]+$/', $key) !== 1) {
+                continue;
+            }
+            if (($aria || $key === 'role' || $key === 'id') && self::trimHtmlSpace($value) === '') {
+                continue;
+            }
+            $out[$key] = $value;
+        }
+        foreach ($generated as $key => $value) {
+            if (!isset($out[$key]) && !($key === 'aria-label' && isset($out['aria-labelledby']))
+                && !($key === 'aria-labelledby' && isset($out['aria-label']))) {
+                $out[$key] = $value;
+            }
+        }
+        $html = '';
+        foreach ($out as $key => $value) {
+            $html .= $key === 'hidden' ? ' hidden' : ' ' . $key . '="' . $esc((string) $value) . '"';
+        }
+        return $html;
+    }
+
+    /**
+     * Attributes a native-element component adds to its own opening tag
+     * (nativeElementAttrs() `$generated`): a logo grid is a list (`role`
+     * kept explicit - `list-style: none` drops list semantics in Safari)
+     * named by its `label`.
+     *
+     * @param array<string, string> $attrs
+     * @return array<string, string>
+     */
+    public static function nativeGeneratedAttrs(string $name, array $attrs): array
+    {
+        if ($name !== 'logo-grid') {
+            return [];
+        }
+        $label = self::plainText($attrs['label'] ?? '');
+        if (trim($label) === '') {
+            $label = (string) (self::attributeDefault($name, 'label') ?? '');
+        }
+        return trim($label) === '' ? ['role' => 'list'] : ['role' => 'list', 'aria-label' => trim($label)];
+    }
+
+    /** A prop's contract `default` from the manifest, by attribute name. */
+    private static function attributeDefault(string $name, string $attribute): ?string
+    {
+        foreach (self::entry($name)['attributes'] ?? [] as $meta) {
+            if (($meta['attribute'] ?? null) === $attribute) {
+                return is_string($meta['default'] ?? null) ? $meta['default'] : null;
+            }
+        }
+        return null;
+    }
+
+    /** A DokuWiki media ID (`add:dfg_logo.png`, `:logo.png`) as opposed to a URL. */
+    private const MEDIA_ID_PATTERN = '#^:?[A-Za-z0-9._-]+(?::[A-Za-z0-9._-]+)*\.[A-Za-z0-9]{2,5}$#';
+
+    /** True when `$src` is a DokuWiki media ID: namespaced (`ns:file.png`) or rooted (`:file.png`). */
+    public static function isMediaId(string $src): bool
+    {
+        $src = self::trimHtmlSpace($src);
+        return (strpos($src, ':') !== false && strpos($src, '/') === false)
+            && preg_match(self::MEDIA_ID_PATTERN, $src) === 1
+            && preg_match('#^(?:https?|mailto|data|javascript|vbscript):#i', $src) !== 1;
+    }
+
+    /**
+     * An image source for the page: a DokuWiki media ID becomes this wiki's
+     * media URL (`ml()`), a URL passes the image-URL safety check, anything
+     * else is null. Lets authors write `src="add:logo.png"` the way
+     * DokuWiki's own `{{add:logo.png}}` does.
+     */
+    public static function resolveImageSrc(string $src): ?string
+    {
+        $src = self::trimHtmlSpace($src);
+        if ($src === '') {
+            return null;
+        }
+        if (self::isMediaId($src)) {
+            return function_exists('ml') && function_exists('cleanID')
+                ? ml(cleanID($src), '', true, '&', false)
+                : 'lib/exe/fetch.php?media=' . rawurlencode(ltrim($src, ':'));
+        }
+        return self::isSafeUrl($src, true) ? $src : null;
+    }
+
+    /** Raster formats DokuWiki's fetch.php can resize (`?w=`). */
+    private const RESIZABLE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+
+    /** Width candidates of an automatic `srcset`, in px. */
+    private const SRCSET_WIDTHS = [320, 480, 640, 800, 1200, 1600, 2400];
+
+    /**
+     * A width-descriptor `srcset` for one of this wiki's own raster images
+     * (a media ID or a local fetch.php / `_media` URL): resized copies
+     * through fetch.php (`ml()` adds the resize token), every candidate
+     * narrower than the original, plus the original itself. Null for
+     * external URLs, SVGs, unreadable files and images too small to need
+     * one. Resized copies are cached by DokuWiki after the first request.
+     */
+    public static function autoSrcset(string $src): ?string
+    {
+        if (!function_exists('ml') || !function_exists('cleanID')) {
+            return null;
+        }
+        $id = self::localMediaId($src);
+        if ($id === null) {
+            return null;
+        }
+        $extension = strtolower(pathinfo($id, PATHINFO_EXTENSION));
+        $size = self::localImageSize($src);
+        if (!in_array($extension, self::RESIZABLE_EXTENSIONS, true) || $size === null) {
+            return null;
+        }
+        [$width] = $size;
+        $candidates = [];
+        foreach (self::SRCSET_WIDTHS as $w) {
+            if ($w < $width) {
+                $candidates[] = ml($id, ['w' => $w], true, '&', false) . ' ' . $w . 'w';
+            }
+        }
+        if ($candidates === []) {
+            return null;
+        }
+        $candidates[] = ml($id, '', true, '&', false) . ' ' . $width . 'w';
+        return implode(', ', $candidates);
+    }
+
+    /**
+     * `$attrs` with an automatic `srcset`/`sizes` (autoSrcset()) when the
+     * author wrote neither - so a large local image is not sent at full
+     * size to a phone. `$sizes` is the layout's slot width.
+     *
+     * @param array<string, string> $attrs
+     * @return array<string, string>
+     */
+    public static function withAutoSrcset(array $attrs, string $sizes): array
+    {
+        if (isset($attrs['srcset']) || isset($attrs['sizes']) || !isset($attrs['src'])) {
+            return $attrs;
+        }
+        $srcset = self::autoSrcset($attrs['src']);
+        if ($srcset !== null) {
+            $attrs['srcset'] = $srcset;
+            $attrs['sizes'] = $sizes;
+        }
+        return $attrs;
+    }
+
+    /**
+     * `<met logo>`: an `<li>` holding the logo `<img>` - linked when it has
+     * an `href` - with its real `width`/`height` (no layout shift), an
+     * automatic `srcset` for local raster media, `decoding="async"` and
+     * eager loading unless `loading="lazy"`. No custom element, no script.
+     * Returns '' for a logo without a usable image.
+     *
+     * @param array<string, string> $attrs parsed authored attributes
+     */
+    public static function logoHtml(array $attrs): string
+    {
+        $esc = static fn (string $v): string => htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $src = self::resolveImageSrc($attrs['src'] ?? '');
+        if ($src === null) {
+            return '';
+        }
+        $img = ['src' => $src, 'alt' => self::plainText($attrs['alt'] ?? '')];
+        $size = self::localImageSize($attrs['src'] ?? '');
+        $display = self::trimHtmlSpace($attrs['width'] ?? '');
+        $display = preg_match('/^[1-9][0-9]{0,4}$/', $display) === 1 ? (int) $display : null;
+        if ($size !== null) {
+            $width = $display ?? $size[0];
+            $img['width'] = (string) $width;
+            $img['height'] = (string) max(1, (int) round($width * $size[1] / $size[0]));
+            $srcset = self::autoSrcset($attrs['src'] ?? '');
+            if ($srcset !== null) {
+                $img['srcset'] = $srcset;
+                $img['sizes'] = 'min(' . $width . 'px, 100vw)';
+            }
+        } elseif ($display !== null) {
+            $img['width'] = (string) $display;
+        }
+        $img['loading'] = self::enumValue('logo', 'loading', $attrs['loading'] ?? null) ?? 'eager';
+        $img['decoding'] = 'async';
+        $html = '<img';
+        foreach ($img as $name => $value) {
+            $html .= ' ' . $name . '="' . $esc($value) . '"';
+        }
+        $html .= '>';
+        $href = self::trimHtmlSpace($attrs['href'] ?? '');
+        if ($href !== '' && self::isSafeUrl($href, false)) {
+            $external = preg_match('#^https?://#i', $href) === 1
+                && strcasecmp((string) parse_url($href, PHP_URL_HOST), (string) parse_url(DOKU_URL, PHP_URL_HOST)) !== 0;
+            $html = '<a href="' . $esc($href) . '"' . ($external ? ' rel="noopener"' : '') . '>' . $html . '</a>';
+        }
+        return '<li' . self::nativeElementAttrs('logo', $attrs, [], ['loading']) . '>' . $html . '</li>';
+    }
+
+    /**
      * Records what a page's figures and references say about themselves -
      * image URL, title, caption, size; title, authors, year, journal, DOI -
      * in the page metadata (`plugin_metcomponents` > `images`/`references`),
@@ -1642,29 +1967,23 @@ final class metcomponents_component_manifest
     {
         $meta = &$renderer->meta['plugin_metcomponents'];
         $plain = static fn(string $key): string => self::plainText($attrs[$key] ?? '');
-        if ($name === 'project') {
-            // The page's first project only: its explicit metadata props.
-            if (isset($meta['project']['props'])) {
+        if ($name === 'project' || $name === 'seo') {
+            // The page's first main-entity declaration of each kind: its
+            // explicit metadata props. Both share one prop definition
+            // (src/contracts/entityMetadata.shared.ts), read here from the
+            // manifest - `seo` declares every entity attribute, `project`
+            // the shared subset plus its own `structured-data` switch.
+            if (isset($meta[$name]['props'])) {
                 return;
             }
             $props = [];
-            foreach (['name', 'program', 'funder', 'institution', 'start-date', 'end-date', 'keywords', 'image', 'logo', 'social-image', 'social-image-alt', 'same-as', 'identifier', 'structured-data'] as $key) {
+            foreach (self::entityMetadataAttributes($name) as $key) {
                 $value = $plain($key);
                 if ($value !== '' || ($key === 'structured-data' && array_key_exists($key, $attrs))) {
                     $props[$key] = $value;
                 }
             }
-            $meta['project']['props'] = $props;
-            return;
-        }
-        if ($name === 'seo') {
-            if (isset($meta['seo']['props'])) return;
-            $props = [];
-            foreach (['entity', 'name', 'program', 'funder', 'institution', 'start-date', 'end-date', 'keywords', 'image', 'logo', 'social-image', 'social-image-alt', 'same-as', 'identifier'] as $key) {
-                $value = $plain($key);
-                if ($value !== '') $props[$key] = $value;
-            }
-            $meta['seo']['props'] = $props;
+            $meta[$name]['props'] = $props;
             return;
         }
         if ($name === 'carousel-slide') {
@@ -2117,16 +2436,33 @@ final class metcomponents_component_manifest
             }
             if ($language !== '') $shareImage['inLanguage'] = $language;
         }
-        if ($images === [] && $citations === [] && $parts === [] && $project === null && $tabParts === [] && $shareImage === null) {
+        $publisher = is_array($site['publisher'] ?? null) ? $site['publisher'] : null;
+        if ($images === [] && $citations === [] && $parts === [] && $project === null && $tabParts === [] && $shareImage === null
+            && $publisher === null) {
             return null;
         }
-        $page = ['@context' => 'https://schema.org', '@type' => 'WebPage', '@id' => $pageUrl, 'url' => $pageUrl];
+        $seoProps = is_array($recorded['seo']['props'] ?? null) ? $recorded['seo']['props'] : [];
+        $pageType = self::enumValue('seo', 'page-type', $seoProps['page-type'] ?? null) ?? 'WebPage';
+        $page = ['@context' => 'https://schema.org', '@type' => $pageType, '@id' => $pageUrl, 'url' => $pageUrl];
         if ($site !== null) {
             // The site the page belongs to - how search engines group a
-            // wiki's pages under one entity.
+            // wiki's pages under one entity, and (WebSite `name`,
+            // `alternateName`) the site name they show in results. Its
+            // publisher is the organization the start page's `<met seo>`
+            // declares, referenced by one @id from every page.
             $page['isPartOf'] = ['@type' => 'WebSite', '@id' => rtrim($site['url'], '/') . '/#website', 'name' => $site['name'], 'url' => $site['url']];
+            $alternate = array_values(array_filter(
+                is_array($site['alternateName'] ?? null) ? $site['alternateName'] : [],
+                static fn ($n): bool => is_string($n) && $n !== '' && $n !== $site['name'],
+            ));
+            if ($alternate !== []) {
+                $page['isPartOf']['alternateName'] = count($alternate) === 1 ? $alternate[0] : $alternate;
+            }
             if ($language !== '') {
                 $page['isPartOf']['inLanguage'] = $language;
+            }
+            if ($publisher !== null) {
+                $page['isPartOf']['publisher'] = $publisher;
             }
         }
         if ($language !== '') {
@@ -2209,13 +2545,29 @@ final class metcomponents_component_manifest
             return null;
         }
         // A path-like fragment no authored element id (a tab, a heading) can
-        // take, so the project node never merges with a page part.
-        $node = ['@type' => 'ResearchProject', '@id' => $pageUrl . '#/schema/project', 'name' => $name, 'url' => $pageUrl, 'mainEntityOfPage' => ['@id' => $pageUrl]];
-        if ($description !== '') {
-            $node['description'] = $description;
+        // take, so the project node never merges with a page part. The
+        // start page's `<met seo>` is the site's publishing organization:
+        // it takes the site-wide @id every page's WebSite references.
+        $type = $fromSeo ? (self::enumValue('seo', 'entity', $props['entity'] ?? null) ?? 'ResearchProject') : 'ResearchProject';
+        $id = $fromSeo && is_string($context['organizationId'] ?? null) ? $context['organizationId'] : $pageUrl . '#/schema/project';
+        $url = $pageUrl;
+        if (preg_match('#^https?://#i', (string) ($props['url'] ?? '')) === 1 && self::isSafeUrl($props['url'], false)) {
+            $url = $props['url'];
         }
-        if ($title !== '' && $title !== $name) {
-            $node['alternateName'] = $title;
+        $node = ['@type' => $type, '@id' => $id, 'name' => $name, 'url' => $url, 'mainEntityOfPage' => ['@id' => $pageUrl]];
+        $about = trim((string) ($props['description'] ?? ''));
+        if ($about !== '' || $description !== '') {
+            $node['description'] = $about !== '' ? $about : $description;
+        }
+        $alternate = [];
+        foreach ([...explode(',', (string) ($props['alternate-name'] ?? '')), $title] as $alias) {
+            $alias = trim($alias);
+            if ($alias !== '' && $alias !== $name && !in_array($alias, $alternate, true)) {
+                $alternate[] = $alias;
+            }
+        }
+        if ($alternate !== []) {
+            $node['alternateName'] = count($alternate) === 1 ? $alternate[0] : $alternate;
         }
         $resolve = $context['resolvePage'] ?? null;
         $members = [];
@@ -2295,6 +2647,12 @@ final class metcomponents_component_manifest
         return $node;
     }
 
+    /** resolveStructuredImageUrl() for callers outside this class (action.php's site identity). */
+    public static function structuredImageUrl(string $source, callable $absolute): ?string
+    {
+        return $source === '' ? null : self::resolveStructuredImageUrl($source, $absolute);
+    }
+
     /** Resolve explicit image props (including DokuWiki media IDs) before validating the final URL. */
     private static function resolveStructuredImageUrl(string $source, callable $absolute): ?string
     {
@@ -2309,7 +2667,7 @@ final class metcomponents_component_manifest
         }
         // A colon-bearing token is a media ID only when it has DokuWiki's
         // namespace/file shape. Reject arbitrary URI schemes before resolver use.
-        if (str_contains($source, ':')
+        if (strpos($source, ':') !== false
             && preg_match('#^[A-Za-z0-9._-]+(?::[A-Za-z0-9._-]+)+$#', $source) !== 1) {
             return null;
         }
@@ -2332,7 +2690,7 @@ final class metcomponents_component_manifest
      * references decoded. Deliberately small and mirrored exactly by the
      * docs compiler, rather than a full HTML parse.
      */
-    private static function plainText(string $html): string
+    public static function plainText(string $html): string
     {
         $text = preg_replace('/<br[\t\n\f\r ]*\/?>/i', ' ', $html) ?? '';
         $text = preg_replace('/<[^>]*>/', '', $text) ?? '';

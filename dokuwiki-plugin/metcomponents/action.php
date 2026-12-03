@@ -95,8 +95,12 @@ class action_plugin_metcomponents extends ActionPlugin
             return;
         }
         $recorded = p_get_metadata($ID, 'plugin_metcomponents');
+        $allPages = (bool) $this->getConf('seo_all_pages');
         if (!is_array($recorded)) {
-            return;
+            if (!$allPages) {
+                return;
+            }
+            $recorded = [];
         }
         $title = (string) (p_get_metadata($ID, 'title') ?? '');
         $description = metcomponents_component_manifest::metaDescription(
@@ -122,9 +126,12 @@ class action_plugin_metcomponents extends ActionPlugin
         global $conf;
         $language = is_string($conf['lang'] ?? null) ? (string) $conf['lang'] : '';
         $pageUrl = wl($ID, '', true);
-        $siteName = is_string($conf['title'] ?? null) ? trim($conf['title']) : '';
-        $site = $siteName !== '' ? ['name' => $siteName, 'url' => DOKU_URL] : null;
+        $identity = $this->siteIdentity($absolute);
+        $site = $identity['site'];
+        $start = is_string($conf['start'] ?? null) ? $conf['start'] : 'start';
         $data = metcomponents_component_manifest::structuredData($recorded, $pageUrl, $title, $description, $absolute, $language, $site, [
+            // The start page's `<met seo>` is the site's publisher.
+            'organizationId' => $ID === $start && $identity['publisher'] !== null ? $identity['publisher']['@id'] : null,
             'breadcrumb' => $this->breadcrumbTrail($ID, $title),
             'dateModified' => (int) (p_get_metadata($ID, 'date modified') ?? 0),
             'dateCreated' => (int) (p_get_metadata($ID, 'date created') ?? 0),
@@ -139,8 +146,22 @@ class action_plugin_metcomponents extends ActionPlugin
                 return wl($page, '', true) . ($hash !== '' ? '#' . rawurlencode(sectionID($hash, $unused)) : '');
             },
         ]);
-        if (!empty($recorded['present']) || !empty($recorded['tags'])) {
-            $this->injectSocialMeta($event, $pageUrl, $title, $description, $data['primaryImageOfPage'] ?? null, $data['dateModified'] ?? '', $data['datePublished'] ?? '');
+        if ($allPages || !empty($recorded['present']) || !empty($recorded['tags'])) {
+            // No image of its own: the site logo, as a small (not a wide)
+            // card - better than a bare link.
+            $image = $data['primaryImageOfPage'] ?? null;
+            $logo = $identity['publisher']['logo'] ?? null;
+            if ($image === null && is_string($logo)) {
+                $image = ['contentUrl' => $logo, 'caption' => $identity['publisher']['name'] ?? '', 'isLogo' => true];
+            }
+            $modified = (int) (p_get_metadata($ID, 'date modified') ?? 0);
+            $created = (int) (p_get_metadata($ID, 'date created') ?? 0);
+            $this->injectSocialMeta(
+                $event, $pageUrl, $title, $description, $image,
+                $data['dateModified'] ?? ($modified > 0 ? gmdate('c', $modified) : ''),
+                $data['datePublished'] ?? ($created > 0 ? gmdate('c', $created) : ''),
+                $site['name'] ?? '',
+            );
         }
         if ($data === null) {
             return;
@@ -149,6 +170,50 @@ class action_plugin_metcomponents extends ActionPlugin
         if ($json !== false) {
             $event->data['script'][] = ['type' => 'application/ld+json', '_data' => $json];
         }
+    }
+
+    /**
+     * The site's identity for structured data and link previews: the wiki
+     * (name, URL, alternate names) and the organization that publishes it,
+     * both declared once by the start page's `<met seo>` (its `site-name`,
+     * `name`, `alternate-name`, `logo`, `same-as`) and read here from that
+     * page's metadata - so every page's WebSite references the same
+     * publisher by @id, without any site configuration.
+     *
+     * @return array{site: ?array<string, mixed>, publisher: ?array<string, mixed>}
+     */
+    private function siteIdentity(callable $absolute): array
+    {
+        global $conf;
+        $start = is_string($conf['start'] ?? null) ? $conf['start'] : 'start';
+        $props = p_get_metadata($start, 'plugin_metcomponents seo props');
+        $props = is_array($props) ? $props : [];
+        $plain = static fn (string $key): string => trim((string) ($props[$key] ?? ''));
+        $siteName = $plain('site-name') !== '' ? $plain('site-name') : (is_string($conf['title'] ?? null) ? trim($conf['title']) : '');
+        if ($siteName === '') {
+            return ['site' => null, 'publisher' => null];
+        }
+        $site = ['name' => $siteName, 'url' => DOKU_URL];
+        $publisher = null;
+        if ($plain('name') !== '') {
+            $alternate = array_values(array_filter(array_map('trim', explode(',', $plain('alternate-name')))));
+            $site['alternateName'] = array_values(array_unique([$plain('name'), ...$alternate]));
+            $type = metcomponents_component_manifest::enumValue('seo', 'entity', $props['entity'] ?? null) ?? 'ResearchProject';
+            $publisher = ['@type' => $type, '@id' => rtrim(DOKU_URL, '/') . '/#organization', 'name' => $plain('name'), 'url' => wl($start, '', true)];
+            $logo = metcomponents_component_manifest::structuredImageUrl($plain('logo'), $absolute);
+            if ($logo !== null) {
+                $publisher['logo'] = $logo;
+            }
+            $sameAs = array_values(array_filter(
+                array_map('trim', explode(',', $plain('same-as'))),
+                static fn (string $url): bool => preg_match('#^https?://#i', $url) === 1 && metcomponents_component_manifest::isSafeUrl($url, false),
+            ));
+            if ($sameAs !== []) {
+                $publisher['sameAs'] = count($sameAs) === 1 ? $sameAs[0] : $sameAs;
+            }
+            $site['publisher'] = $publisher;
+        }
+        return ['site' => $site, 'publisher' => $publisher];
     }
 
     /**
@@ -198,7 +263,7 @@ class action_plugin_metcomponents extends ActionPlugin
      *
      * @param array<string, mixed>|null $image the page's primary ImageObject
      */
-    private function injectSocialMeta(Event $event, string $pageUrl, string $title, string $description, ?array $image, string $modified = '', string $published = ''): void
+    private function injectSocialMeta(Event $event, string $pageUrl, string $title, string $description, ?array $image, string $modified = '', string $published = '', string $siteName = ''): void
     {
         global $conf;
         $present = [];
@@ -228,7 +293,7 @@ class action_plugin_metcomponents extends ActionPlugin
         $add('property', 'og:url', $pageUrl);
         $add('property', 'og:title', $title);
         $add('property', 'og:description', $description);
-        $add('property', 'og:site_name', is_string($conf['title'] ?? null) ? $conf['title'] : '');
+        $add('property', 'og:site_name', $siteName !== '' ? $siteName : (is_string($conf['title'] ?? null) ? $conf['title'] : ''));
         $add('name', 'twitter:title', $title);
         $add('name', 'twitter:description', $description);
         if (is_string($conf['lang'] ?? null) && preg_match('/^[a-z]{2}(?:-[a-z]{2})?$/i', $conf['lang']) === 1) {
@@ -252,7 +317,8 @@ class action_plugin_metcomponents extends ActionPlugin
             $add('property', 'og:image:alt', $imageAlt);
             $add('name', 'twitter:image:alt', $imageAlt);
         }
-        $add('name', 'twitter:card', $imageUrl !== '' ? 'summary_large_image' : 'summary');
+        // A logo fallback is a square-ish mark: the small card shows it whole.
+        $add('name', 'twitter:card', $imageUrl !== '' && empty($image['isLogo']) ? 'summary_large_image' : 'summary');
     }
 
     /**
@@ -274,7 +340,8 @@ class action_plugin_metcomponents extends ActionPlugin
                 return;
             }
         }
-        if (!p_get_metadata($ID, 'plugin_metcomponents present')
+        if (!$this->getConf('seo_all_pages')
+            && !p_get_metadata($ID, 'plugin_metcomponents present')
             && !p_get_metadata($ID, 'plugin_metcomponents tags')) {
             return;
         }
@@ -603,11 +670,21 @@ class action_plugin_metcomponents extends ActionPlugin
     private function pageComponentTags(string $id): ?array
     {
         global $conf;
-        $own = p_get_metadata($id, 'plugin_metcomponents tags');
-        if (!is_array($own)) {
+        // `tags` (custom elements) and `styles` (native-element components
+        // - see recordComponent()) both name a stylesheet the page needs.
+        $used = static function (string $page): ?array {
+            $meta = p_get_metadata($page, 'plugin_metcomponents');
+            if (!is_array($meta) || (!is_array($meta['tags'] ?? null) && !is_array($meta['styles'] ?? null) && empty($meta['present']))) {
+                return null;
+            }
+            $tags = is_array($meta['tags'] ?? null) ? $meta['tags'] : [];
+            $styles = is_array($meta['styles'] ?? null) ? $meta['styles'] : [];
+            return array_keys(array_filter(array_merge($tags, $styles)));
+        };
+        $tags = $used($id);
+        if ($tags === null) {
             return null;
         }
-        $tags = array_keys(array_filter($own));
         $pages = [];
         $queue = [[$id, 0]];
         while ($queue !== []) {
@@ -637,10 +714,7 @@ class action_plugin_metcomponents extends ActionPlugin
             }
         }
         foreach (array_keys($pages) as $page) {
-            $more = p_get_metadata($page, 'plugin_metcomponents tags');
-            if (is_array($more)) {
-                $tags = array_merge($tags, array_keys(array_filter($more)));
-            }
+            $tags = array_merge($tags, $used($page) ?? []);
         }
         return array_values(array_unique($tags));
     }

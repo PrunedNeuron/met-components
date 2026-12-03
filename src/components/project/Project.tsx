@@ -1,4 +1,6 @@
-export type ProjectProps = {
+import type { EntityMetadataProps } from "../../contracts/entityMetadata.shared";
+
+export type ProjectProps = EntityMetadataProps & {
   /**
    * `"card"` (default) is the polished CORSIPP-prototype surface;
    * `"plain"` drops every card-chrome default (background, border,
@@ -53,32 +55,6 @@ export type ProjectProps = {
   frame?: "auto" | "always";
   /** Named combination of layout props (`"page"` = the production project page). */
   preset?: "page" | "card" | "article";
-  /** Project name for structured data (defaults to the header's title). */
-  name?: string;
-  /** Research programme the project belongs to ("SPP 2115 PROM"). */
-  program?: string;
-  /** Funding organization ("Deutsche Forschungsgemeinschaft (DFG)"). */
-  funder?: string;
-  /** Institution carrying out the project (defaults to the header's first bold text). */
-  institution?: string;
-  /** Start date (`YYYY`, `YYYY-MM` or `YYYY-MM-DD`). */
-  startDate?: string;
-  /** End date (`YYYY`, `YYYY-MM` or `YYYY-MM-DD`). */
-  endDate?: string;
-  /** Comma-separated topics for structured data. */
-  keywords?: string;
-  /** Comma-separated absolute links to the project's records elsewhere (`sameAs`). */
-  sameAs?: string;
-  /** Grant/project number for structured data. */
-  identifier?: string;
-  /** Representative image for structured data; `logo` is the distinct organization logo. */
-  image?: string;
-  /** Organization logo for JSON-LD, distinct from representative and social images. */
-  logo?: string;
-  /** Explicit image used for Open Graph and Twitter previews. */
-  socialImage?: string;
-  /** Accessible description for the explicit Open Graph image. */
-  socialImageAlt?: string;
   /** Emits the schema.org `ResearchProject` description (default on). */
   structuredData?: boolean;
 };

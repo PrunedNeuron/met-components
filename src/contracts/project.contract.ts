@@ -1,5 +1,10 @@
 import type { ProjectProps } from "../components/project/Project";
 import { defineComponentContract } from "./componentContract";
+import {
+  entityMetadataProps,
+  imageUrlProp,
+  plainTextProp,
+} from "./entityMetadata.shared";
 
 /**
  * The canonical machine-readable contract for `<met-project>` - the
@@ -47,15 +52,6 @@ export const PROJECT_PRESETS: Readonly<
   card: { layout: "stack", variant: "card", padding: "md" },
   article: {},
 };
-
-const plainTextProp = (description: string) =>
-  ({
-    kind: "string",
-    configurableDefault: false,
-    inheritable: false,
-    security: "plain-text",
-    description,
-  }) as const;
 
 export const projectContract = defineComponentContract<ProjectProps>()({
   name: "project",
@@ -238,22 +234,11 @@ export const projectContract = defineComponentContract<ProjectProps>()({
       description:
         'With `justify`: the narrowest column that stays justified (`"sm"` 18rem - the default, `"md"` 24rem, `"lg"` 32rem; `"none"` = always). Narrower columns, such as a 320px phone, fall back to start alignment (still hyphenated).',
     },
+    ...entityMetadataProps,
     name: {
       attribute: "name",
       ...plainTextProp(
         'The project\'s name for search engines (schema.org `ResearchProject.name`). Defaults to the title of its `<met-project-header>`, then the page title - set it only when those are long or differ from the name people search for (`"HydroColumn"`).',
-      ),
-    },
-    program: {
-      attribute: "program",
-      ...plainTextProp(
-        'The research programme the project belongs to (`"SPP 2115 PROM"`), for structured data (`parentOrganization`). Not displayed.',
-      ),
-    },
-    funder: {
-      attribute: "funder",
-      ...plainTextProp(
-        'The funding organization (`"Deutsche Forschungsgemeinschaft (DFG)"`), for structured data (`funder`). Not displayed.',
       ),
     },
     institution: {
@@ -262,71 +247,11 @@ export const projectContract = defineComponentContract<ProjectProps>()({
         'The institution carrying out the project (`"Deutscher Wetterdienst (DWD)"`), for structured data (a `member` organization). Defaults to the first **bold** text in the `<met-project-header>` meta lines ("Project by \\\\ **DWD**"). Not displayed.',
       ),
     },
-    startDate: {
-      attribute: "start-date",
-      ...plainTextProp(
-        "When the project started - `YYYY`, `YYYY-MM` or `YYYY-MM-DD` - for structured data. Not displayed.",
-      ),
-    },
-    endDate: {
-      attribute: "end-date",
-      ...plainTextProp(
-        "When the project ended or ends - `YYYY`, `YYYY-MM` or `YYYY-MM-DD` - for structured data. Not displayed.",
-      ),
-    },
-    keywords: {
-      attribute: "keywords",
-      ...plainTextProp(
-        'Comma-separated topics (`"polarimetric radar, riming, snowfall"`), for structured data. Not displayed.',
-      ),
-    },
-    sameAs: {
-      attribute: "same-as",
-      ...plainTextProp(
-        "Comma-separated absolute links to this project's own records elsewhere - the funder's project database (DFG GEPRIS), a project website - for structured data (`sameAs`), which lets search engines merge them into one entity. Not displayed.",
-      ),
-    },
-    identifier: {
-      attribute: "identifier",
-      ...plainTextProp(
-        'The project\'s grant or project number (`"GEPRIS 408011764"`), for structured data (`identifier`). Not displayed.',
-      ),
-    },
     image: {
       attribute: "image",
-      kind: "string",
-      configurableDefault: false,
-      inheritable: false,
-      security: "image-url",
-      description:
+      ...imageUrlProp(
         "Representative project image; falls back to the page's first recorded image. For backwards compatibility it also supplies `logo` when no explicit `logo` is given. Prefer `logo` for an organization logo and `social-image` for a dedicated share card. Not displayed.",
-    },
-    logo: {
-      attribute: "logo",
-      kind: "string",
-      configurableDefault: false,
-      inheritable: false,
-      security: "image-url",
-      description:
-        "Project or programme logo for schema.org `logo`; distinct from the representative image and social share image.",
-    },
-    socialImage: {
-      attribute: "social-image",
-      kind: "string",
-      configurableDefault: false,
-      inheritable: false,
-      security: "image-url",
-      description:
-        "Explicit Open Graph and Twitter preview image. Defaults to the representative `image` prop or the page's first recorded image.",
-    },
-    socialImageAlt: {
-      attribute: "social-image-alt",
-      kind: "string",
-      configurableDefault: false,
-      inheritable: false,
-      security: "plain-text",
-      description:
-        "Accessible description emitted as Open Graph image alt text when `social-image` is set.",
+      ),
     },
     structuredData: {
       attribute: "structured-data",

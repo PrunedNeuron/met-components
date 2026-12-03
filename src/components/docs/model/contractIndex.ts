@@ -5,6 +5,7 @@ import type {
   PropContractEntry,
   PropSecurityCategory,
 } from "../../../contracts/componentContract";
+import { hasBrowserElement } from "../../../contracts/componentContract";
 import { componentContracts } from "../../../contracts/registry";
 
 /**
@@ -97,17 +98,17 @@ export function requireInfo(name: string): ComponentInfo {
   return info;
 }
 
-/** Components that have a real browser custom element (not table parts). */
+/** Components that have a real browser custom element (see hasBrowserElement()). */
 export function hasCustomElement(name: string): boolean {
   const info = INFOS.get(name);
-  return info !== undefined && info.partOf === undefined;
+  return info !== undefined && hasBrowserElement(info.contract);
 }
 
 /** Tag names (canonical + aliases) of every browser custom element. */
 export function customElementTags(): string[] {
   const tags: string[] = [];
   for (const contract of componentContracts) {
-    if (contract.dokuwiki?.partOf) continue;
+    if (!hasBrowserElement(contract)) continue;
     tags.push(contract.tag, ...(contract.aliases ?? []));
   }
   return tags;
