@@ -426,14 +426,15 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
     private static function sectionSemantics(Doku_Renderer $renderer, string $name, array $attrs): array
     {
         $none = ['attrs' => '', 'html' => ''];
-        if (!in_array($name, ['project-section', 'project-body', 'project-references'], true)) {
+        if (!in_array($name, ['section', 'project-section', 'project-body', 'project-references'], true)) {
             return $none;
         }
         $esc = static fn (string $v): string => htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $kind = $attrs['kind'] ?? ($name === 'project-references' ? 'references' : 'prose');
         $heading = trim($attrs['heading'] ?? '');
         $label = trim($attrs['label'] ?? '');
-        $level = in_array($attrs['heading-level'] ?? '', ['2', '3', '4', '5', '6'], true) ? (int) $attrs['heading-level'] : 3;
+        $defaultLevel = $name === 'section' ? 2 : 3;
+        $level = in_array($attrs['heading-level'] ?? '', ['2', '3', '4', '5', '6'], true) ? (int) $attrs['heading-level'] : $defaultLevel;
         $role = $kind === 'references' ? 'doc-bibliography' : (($heading !== '' || $label !== '') ? 'region' : '');
         $out = $none;
         if ($heading !== '') {
@@ -459,6 +460,16 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
             $out['attrs'] = ' role="' . $role . '"' . $out['attrs'];
         }
         return $out;
+    }
+
+    /** Native page wrapper for components whose authoring tags are not sent
+     * to the browser. Kept in one place so ENTER and EXIT cannot diverge. */
+    private static function outputElement(string $name): string
+    {
+        if ($name === 'hero') return 'header';
+        if ($name === 'logo-grid') return 'div';
+        if ($name === 'section') return 'section';
+        return metcomponents_component_manifest::outputTag($name);
     }
 
     public function render($format, Doku_Renderer $renderer, $data): bool
@@ -536,12 +547,26 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
         }
 
         if ($data['state'] === DOKU_LEXER_ENTER) {
-            $tag = metcomponents_component_manifest::outputTag($data['name']);
+            $tag = self::outputElement($data['name']);
             $parsedAttrs = metcomponents_component_manifest::expandPreset(
                 $data['name'],
                 metcomponents_component_manifest::parseAttrs($data['attrs']),
             );
-            $safeAttrs = metcomponents_component_manifest::buildSafeAttrString($data['name'], $parsedAttrs);
+            $safeAttrs = in_array($data['name'], ['hero', 'logo-grid', 'section'], true)
+                ? ' class="met-' . $data['name'] . '"'
+                : metcomponents_component_manifest::buildSafeAttrString($data['name'], $parsedAttrs);
+            if ($data['name'] === 'hero') {
+                $safeAttrs .= ' data-align="' . (in_array($parsedAttrs['align'] ?? '', ['start', 'center'], true) ? $parsedAttrs['align'] : 'center')
+                    . '" data-width="' . (in_array($parsedAttrs['width'] ?? '', ['reading', 'wide', 'full'], true) ? $parsedAttrs['width'] : 'wide') . '"';
+            } elseif ($data['name'] === 'logo-grid') {
+                $columns = in_array($parsedAttrs['columns'] ?? '', ['2', '3', '4', '5'], true) ? $parsedAttrs['columns'] : '3';
+                $label = trim($parsedAttrs['label'] ?? 'Partner and funder logos');
+                $safeAttrs .= ' data-columns="' . $columns . '" role="group" aria-label="' . htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
+            } elseif ($data['name'] === 'section') {
+                $safeAttrs .= ' data-width="' . (in_array($parsedAttrs['width'] ?? '', ['reading', 'wide', 'full'], true) ? $parsedAttrs['width'] : 'reading')
+                    . '" data-spacing="' . (in_array($parsedAttrs['spacing'] ?? '', ['none', 'sm', 'md', 'lg'], true) ? $parsedAttrs['spacing'] : 'md')
+                    . '" data-surface="' . (in_array($parsedAttrs['surface'] ?? '', ['none', 'subtle', 'rule'], true) ? $parsedAttrs['surface'] : 'none') . '"';
+            }
             // The tab its `<met-tabs>` opens first, shown alone before the
             // upgrade - see annotateTabsPreviews().
             $initial = !empty($data['initial']) ? ' data-met-initial' : '';
@@ -550,6 +575,25 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
             // assistive technology get them without any script.
             $section = self::sectionSemantics($renderer, $data['name'], $parsedAttrs);
             $renderer->doc .= '<' . $tag . $safeAttrs . $initial . $section['attrs'] . '>' . $section['html'];
+            if ($data['name'] === 'hero') {
+                $title = trim($parsedAttrs['title'] ?? '');
+                if ($title === '') {
+                    global $ID;
+                    $title = is_string($ID ?? null) && function_exists('p_get_metadata')
+                        ? trim((string) (p_get_metadata($ID, 'title') ?? ''))
+                        : '';
+                    if ($title === '' && is_string($ID ?? null) && function_exists('noNS')) {
+                        $title = trim((string) noNS($ID));
+                    }
+                }
+                if ($title !== '') {
+                    $id = method_exists($renderer, '_headerToLink') ? $renderer->_headerToLink($title, true) : 'met-home-title';
+                    if (method_exists($renderer, 'toc_additem')) $renderer->toc_additem($id, $title, 1);
+                    $renderer->doc .= '<h1 class="met-hero__title" id="' . htmlspecialchars($id, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">' . htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</h1>';
+                    $summary = trim($parsedAttrs['summary'] ?? '');
+                    if ($summary !== '') $renderer->doc .= '<p data-met-hero-summary>' . htmlspecialchars($summary, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>';
+                }
+            }
             if ($data['name'] === 'project-header') {
                 $eyebrow = trim($parsedAttrs['eyebrow'] ?? '');
                 if ($eyebrow !== '') {
@@ -649,7 +693,7 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
                         );
                 }
             }
-            $renderer->doc .= '</' . $tag . '>';
+            $renderer->doc .= '</' . self::outputElement($data['name']) . '>';
         }
 
         return true;

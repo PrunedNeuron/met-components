@@ -71,8 +71,14 @@ export type ProjectProps = {
   sameAs?: string;
   /** Grant/project number for structured data. */
   identifier?: string;
-  /** Project logo or representative image URL for structured data. */
+  /** Representative image for structured data; `logo` is the distinct organization logo. */
   image?: string;
+  /** Organization logo for JSON-LD, distinct from representative and social images. */
+  logo?: string;
+  /** Explicit image used for Open Graph and Twitter previews. */
+  socialImage?: string;
+  /** Accessible description for the explicit Open Graph image. */
+  socialImageAlt?: string;
   /** Emits the schema.org `ResearchProject` description (default on). */
   structuredData?: boolean;
 };

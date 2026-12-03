@@ -190,6 +190,12 @@ class syntax_plugin_metcomponents_leaf extends SyntaxPlugin
             return true;
         }
 
+        // SEO metadata is a self-contained source directive. Its attributes
+        // were collected by the metadata renderer; it has no body element.
+        if (($data['name'] ?? '') === 'seo') {
+            return true;
+        }
+
         $tag = metcomponents_component_manifest::outputTag($data['name']);
         $parsedAttrs = metcomponents_component_manifest::parseAttrs($data['attrs']);
         if ($data['name'] === 'figure') {

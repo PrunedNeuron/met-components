@@ -1,0 +1,50 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import * as SectionStories from "./section/Section.stories";
+import { ApiReference, ComponentHeader, Composition, Example, Playground, QuickStart, Related } from "./docs/page/DocBlocks";
+
+<Meta of={SectionStories} />
+
+# Page section
+
+<ComponentHeader name="section" />
+
+## Overview
+
+`<met section>` provides a responsive native `<section>` for homepage and general page content. Its optional heading is emitted on the server as a real heading and DokuWiki TOC entry. The default `h2` follows the homepage hero's `h1`; choose a deeper level when nesting sections in a longer document.
+
+## Playground
+
+<Playground name="section" />
+
+## Quick start
+
+<QuickStart name="section" />
+
+## Examples
+
+### Objectives section
+
+<Example of="section/objectives" />
+
+### Nested section
+
+<Example of="section/subsection" />
+
+## Composition
+
+<Composition name="section" />
+
+## API
+
+<ApiReference name="section" />
+
+## Accessibility and responsive layout
+
+- A visible heading names the section with `aria-labelledby`; `label` provides an accessible name when the section has no heading.
+- Heading levels and section semantics are present before JavaScript.
+- Width, spacing and optional surface treatments use host design tokens with restrained fallbacks.
+- Prefer native headings in document order; avoid picking a level solely for its visual size.
+
+## Related
+
+<Related name="section" />

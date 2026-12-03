@@ -1,0 +1,53 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import * as SeoStories from "./seo/Seo.stories";
+import { ApiReference, ComponentHeader, Composition, Example, Playground, QuickStart, Related } from "./docs/page/DocBlocks";
+
+<Meta of={SeoStories} />
+
+# Page SEO metadata
+
+<ComponentHeader name="seo" />
+
+## Overview
+
+`<met seo>` is a metadata directive, not a visual page wrapper. DokuWiki collects it during metadata rendering and the shared server-side provider uses it to emit a Schema.org `ResearchProject` entity, Open Graph and Twitter preview metadata. It adds no body element and relies on no JavaScript. Use it for a homepage's research-programme identity; use `<met project>` for the visual layout of a research project article.
+
+The provider keeps this page metadata alongside the existing bibliography, citation, figure, gallery, table, tab and breadcrumb graph. It does not replace or flatten those richer component-specific descriptions.
+
+## Playground
+
+<Playground name="seo" />
+
+## Quick start
+
+<QuickStart name="seo" />
+
+## Examples
+
+### Research programme identity
+
+<Example of="seo/research-programme" />
+
+### Separate logo and share image
+
+<Example of="seo/social-preview" />
+
+## Composition
+
+<Composition name="seo" />
+
+## API
+
+<ApiReference name="seo" />
+
+## SEO guidance
+
+- Keep the page's visible title and DokuWiki `description abstract` accurate; the provider uses these for page and social metadata.
+- Supply only verified funder, institution, dates, identifier and `same-as` identity links. Unknown fields are omitted from JSON-LD.
+- Use `logo` for an organization logo, `image` for representative project imagery and `social-image` for a dedicated wide preview. A logo is not used as a social card fallback.
+- URLs pass the shared URL safety checks and are resolved to absolute URLs server-side.
+- The output is a `WebPage` with a `ResearchProject` main entity. Existing project article serialization and scholarly bibliography data remain intact.
+
+## Related
+
+<Related name="seo" />

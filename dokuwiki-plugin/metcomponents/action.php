@@ -139,7 +139,7 @@ class action_plugin_metcomponents extends ActionPlugin
                 return wl($page, '', true) . ($hash !== '' ? '#' . rawurlencode(sectionID($hash, $unused)) : '');
             },
         ]);
-        if (!empty($recorded['tags'])) {
+        if (!empty($recorded['present']) || !empty($recorded['tags'])) {
             $this->injectSocialMeta($event, $pageUrl, $title, $description, $data['primaryImageOfPage'] ?? null, $data['dateModified'] ?? '', $data['datePublished'] ?? '');
         }
         if ($data === null) {
@@ -229,12 +229,18 @@ class action_plugin_metcomponents extends ActionPlugin
         $add('property', 'og:title', $title);
         $add('property', 'og:description', $description);
         $add('property', 'og:site_name', is_string($conf['title'] ?? null) ? $conf['title'] : '');
+        $add('name', 'twitter:title', $title);
+        $add('name', 'twitter:description', $description);
         if (is_string($conf['lang'] ?? null) && preg_match('/^[a-z]{2}(?:-[a-z]{2})?$/i', $conf['lang']) === 1) {
             $add('property', 'og:locale', str_replace('-', '_', $conf['lang']));
         }
         $imageUrl = is_array($image) ? (string) ($image['contentUrl'] ?? '') : '';
         if ($imageUrl !== '') {
             $add('property', 'og:image', $imageUrl);
+            if (strtolower((string) parse_url($imageUrl, PHP_URL_SCHEME)) === 'https') {
+                $add('property', 'og:image:secure_url', $imageUrl);
+            }
+            $add('name', 'twitter:image', $imageUrl);
             $types = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp', 'avif' => 'image/avif', 'gif' => 'image/gif', 'svg' => 'image/svg+xml'];
             $extension = strtolower(pathinfo((string) parse_url($imageUrl, PHP_URL_PATH), PATHINFO_EXTENSION));
             $add('property', 'og:image:type', $types[$extension] ?? '');
@@ -242,7 +248,9 @@ class action_plugin_metcomponents extends ActionPlugin
                 $add('property', 'og:image:width', (string) $image['width']);
                 $add('property', 'og:image:height', (string) $image['height']);
             }
-            $add('property', 'og:image:alt', (string) ($image['caption'] ?? $image['name'] ?? ''));
+            $imageAlt = (string) ($image['caption'] ?? $image['name'] ?? '');
+            $add('property', 'og:image:alt', $imageAlt);
+            $add('name', 'twitter:image:alt', $imageAlt);
         }
         $add('name', 'twitter:card', $imageUrl !== '' ? 'summary_large_image' : 'summary');
     }
@@ -266,7 +274,8 @@ class action_plugin_metcomponents extends ActionPlugin
                 return;
             }
         }
-        if (!p_get_metadata($ID, 'plugin_metcomponents tags')) {
+        if (!p_get_metadata($ID, 'plugin_metcomponents present')
+            && !p_get_metadata($ID, 'plugin_metcomponents tags')) {
             return;
         }
         $description = metcomponents_component_manifest::metaDescription(

@@ -3,6 +3,8 @@ import type { ComponentDocDescriptor } from "./types";
 
 const SYNOPTIC = sample("synoptic-chart.svg");
 const SATELLITE = sample("satellite-view.svg");
+const PARTNER_LOGO = sample("partner-logo.svg");
+const FUNDER_LOGO = sample("funder-logo.svg");
 const RADAR = (i: 1 | 2 | 3 | 4 | 5 | 6) => sample(`radar-${i}.svg`);
 
 // --- Tabs -------------------------------------------------------------------
@@ -126,8 +128,8 @@ A deepening low crossed the North Sea on 12 January.
 </met>
 <met tab id="panels" label="Panels">
 <met figure-grid columns="2">
-  <met figure src="${RADAR(1)}" alt="Reflectivity" title="(a)">
-  <met figure src="${RADAR(4)}" alt="Differential reflectivity" title="(b)">
+<met figure src="${RADAR(1)}" alt="Reflectivity" title="(a)">
+<met figure src="${RADAR(4)}" alt="Differential reflectivity" title="(b)">
 </met>
 </met>
 </met>`,
@@ -1443,6 +1445,152 @@ W-band radar
 </met>
 </met>
 </met>`,
+    },
+  ],
+};
+
+export const heroDocs: ComponentDocDescriptor = {
+  name: "hero",
+  title: "Homepage hero",
+  category: "Layout & content",
+  summary:
+    "A server-rendered, semantic homepage introduction with one visible h1 and an optional summary.",
+  related: ["section", "logo-grid", "seo"],
+  presets: [
+    {
+      id: "centered",
+      title: "Centered homepage hero",
+      markup: `<met hero title="Polarimetric Radar Observations meet Atmospheric Modelling" summary="A coordinated research programme advancing understanding of clouds and precipitation."></met>`,
+    },
+  ],
+  quickStart: {
+    id: "quick-start",
+    title: "Homepage title",
+    markup: `<met hero title="Research programme name"></met>`,
+  },
+  examples: [
+    {
+      id: "wide-intro",
+      title: "Wide introduction",
+      description:
+        "The hero stays in the server HTML, so the main heading is available before JavaScript runs.",
+      markup: `<met hero title="Atmospheric observations for better forecasts" summary="Connecting observations, process understanding and prediction." align="start" width="wide"></met>`,
+    },
+  ],
+};
+
+export const logoGridDocs: ComponentDocDescriptor = {
+  name: "logo-grid",
+  title: "Logo grid",
+  category: "Layout & content",
+  summary:
+    "A responsive partner and funder logo group. Use descriptive image alt text and preserve intrinsic dimensions to avoid layout shift.",
+  related: ["hero", "section", "figure-grid"],
+  presets: [
+    {
+      id: "partners",
+      title: "Programme partners",
+      markup: `<met logo-grid label="Programme partners and funders" columns="3">
+<met figure src="${PARTNER_LOGO}" alt="Partner institution" width="220" intrinsic-width="360" intrinsic-height="120" variant="quiet" lightbox="false">
+
+<met figure src="${FUNDER_LOGO}" alt="Research funder" width="220" intrinsic-width="360" intrinsic-height="120" variant="quiet" lightbox="false">
+
+</met>`,
+    },
+  ],
+  quickStart: {
+    id: "quick-start",
+    title: "Two logos",
+    markup: `<met logo-grid label="Partners">
+<met figure src="${PARTNER_LOGO}" alt="Partner A" width="220" intrinsic-width="360" intrinsic-height="120" variant="quiet" lightbox="false">
+
+<met figure src="${FUNDER_LOGO}" alt="Partner B" width="220" intrinsic-width="360" intrinsic-height="120" variant="quiet" lightbox="false">
+
+</met>`,
+  },
+  examples: [
+    {
+      id: "five-columns",
+      title: "Larger partner group",
+      description:
+        "The authored column count is a maximum; the stylesheet adapts the grid to narrower containers and mobile screens.",
+      markup: `<met logo-grid columns="5" label="Consortium partners">
+<met figure src="${PARTNER_LOGO}" alt="Institute A" width="180" intrinsic-width="360" intrinsic-height="120" variant="quiet" lightbox="false">
+
+<met figure src="${FUNDER_LOGO}" alt="Institute B" width="180" intrinsic-width="360" intrinsic-height="120" variant="quiet" lightbox="false">
+
+<met figure src="${PARTNER_LOGO}" alt="Institute C" width="180" intrinsic-width="360" intrinsic-height="120" variant="quiet" lightbox="false">
+
+</met>`,
+    },
+  ],
+};
+
+export const sectionDocs: ComponentDocDescriptor = {
+  name: "section",
+  title: "Page section",
+  category: "Layout & content",
+  summary:
+    "A responsive native section with an optional server-rendered heading, TOC entry and accessible landmark name.",
+  related: ["hero", "project-section", "text"],
+  presets: [
+    {
+      id: "objectives",
+      title: "Homepage objectives",
+      markup: `<met section heading="Major objectives and vision" width="reading">
+Programme overview text and an ordinary DokuWiki list.
+
+  * First objective
+  * Second objective
+</met>`,
+    },
+  ],
+  quickStart: {
+    id: "quick-start",
+    title: "Named section",
+    markup: `<met section heading="About this programme">
+Content for this page section.
+</met>`,
+  },
+  examples: [
+    {
+      id: "subsection",
+      title: "Nested section heading",
+      description:
+        "Set a deeper heading level when the section belongs under another section in the document outline.",
+      markup: `<met section heading="Methods" heading-level="3" spacing="lg" surface="subtle">
+Methods overview.
+</met>`,
+    },
+  ],
+};
+
+export const seoDocs: ComponentDocDescriptor = {
+  name: "seo",
+  title: "Page SEO metadata",
+  category: "Layout & content",
+  summary:
+    "Metadata-only directive for a homepage's primary entity. Collected server-side for JSON-LD and social previews; it emits no visual content.",
+  related: ["project", "bibliography", "figure"],
+  presets: [
+    {
+      id: "research-programme",
+      title: "Research programme",
+      markup: `<met seo entity="ResearchProject" name="PROM" identifier="SPP 2115" funder="Deutsche Forschungsgemeinschaft" institution="University of Bonn" keywords="radar polarimetry, clouds, precipitation" logo="add:dfg_priority_2115_prom.jpeg">`,
+    },
+  ],
+  quickStart: {
+    id: "quick-start",
+    title: "Page identity",
+    markup: `<met seo name="Research programme name">`,
+  },
+  examples: [
+    {
+      id: "social-preview",
+      title: "Explicit social image",
+      description:
+        "Use a representative wide image for social previews and keep the programme logo separate. Describe the preview image for Open Graph consumers.",
+      markup: `<met seo name="Research programme name" logo="programme-logo.png" image="field-campaign.jpg" social-image="social-card.jpg" social-image-alt="Radar observatory above a snow-covered field site" same-as="https://example.org/programme">`,
     },
   ],
 };

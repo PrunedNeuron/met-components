@@ -299,7 +299,34 @@ export const projectContract = defineComponentContract<ProjectProps>()({
       inheritable: false,
       security: "image-url",
       description:
-        "A project logo or representative image for search results and link previews (structured data `logo`/`image`). Defaults to the page's first figure. Not displayed.",
+        "Representative project image; falls back to the page's first recorded image. For backwards compatibility it also supplies `logo` when no explicit `logo` is given. Prefer `logo` for an organization logo and `social-image` for a dedicated share card. Not displayed.",
+    },
+    logo: {
+      attribute: "logo",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "image-url",
+      description:
+        "Project or programme logo for schema.org `logo`; distinct from the representative image and social share image.",
+    },
+    socialImage: {
+      attribute: "social-image",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "image-url",
+      description:
+        "Explicit Open Graph and Twitter preview image. Defaults to the representative `image` prop or the page's first recorded image.",
+    },
+    socialImageAlt: {
+      attribute: "social-image-alt",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        "Accessible description emitted as Open Graph image alt text when `social-image` is set.",
     },
     structuredData: {
       attribute: "structured-data",

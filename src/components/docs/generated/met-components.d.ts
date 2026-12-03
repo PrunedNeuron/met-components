@@ -840,9 +840,21 @@ export interface MetProjectAttributes {
    */
   "identifier"?: string;
   /**
-   * A project logo or representative image for search results and link previews (structured data `logo`/`image`). Defaults to the page's first figure. Not displayed.
+   * Representative project image; falls back to the page's first recorded image. For backwards compatibility it also supplies `logo` when no explicit `logo` is given. Prefer `logo` for an organization logo and `social-image` for a dedicated share card. Not displayed.
    */
   "image"?: string;
+  /**
+   * Project or programme logo for schema.org `logo`; distinct from the representative image and social share image.
+   */
+  "logo"?: string;
+  /**
+   * Explicit Open Graph and Twitter preview image. Defaults to the representative `image` prop or the page's first recorded image.
+   */
+  "social-image"?: string;
+  /**
+   * Accessible description emitted as Open Graph image alt text when `social-image` is set.
+   */
+  "social-image-alt"?: string;
   /**
    * Describes the project to search engines in the page's JSON-LD, rendered on the server: a schema.org `ResearchProject` (name, description, members with their roles from the header's people links, funder, programme, dates) as the page's main entity, plus a breadcrumb trail and each tab as a named, deep-linkable part of the page. `structured-data="false"` leaves the project out.
    */
@@ -1447,6 +1459,134 @@ export interface MetCardSectionAttributes {
 }
 
 /**
+ * Attributes of `<met-hero>`.
+ */
+export interface MetHeroAttributes {
+  /**
+   * Visible page title, rendered as the page's single level-one heading.
+   */
+  "title"?: string;
+  /**
+   * Optional introductory summary shown below the title.
+   */
+  "summary"?: string;
+  /**
+   * Heading alignment; defaults to centered to match the research-site homepages.
+   */
+  "align"?: "start" | "center";
+  /**
+   * Responsive maximum measure. The element always shrinks to its container.
+   */
+  "width"?: "reading" | "wide" | "full";
+}
+
+/**
+ * Attributes of `<met-logo-grid>`.
+ */
+export interface MetLogoGridAttributes {
+  /**
+   * Maximum column count; container-width breakpoints reduce it on smaller screens.
+   */
+  "columns"?: "2" | "3" | "4" | "5";
+  /**
+   * Accessible name for the list of partner or funder logos.
+   */
+  "label"?: string;
+}
+
+/**
+ * Attributes of `<met-seo>`.
+ */
+export interface MetSeoAttributes {
+  /**
+   * Schema.org type for the page's main entity. The metadata-only directive does not alter visible page layout.
+   */
+  "entity"?: "ResearchProject";
+  /**
+   * Canonical name of the page's main research programme.
+   */
+  "name"?: string;
+  /**
+   * Parent research programme, when verified.
+   */
+  "program"?: string;
+  /**
+   * Verified funding organization.
+   */
+  "funder"?: string;
+  /**
+   * Verified host institution.
+   */
+  "institution"?: string;
+  /**
+   * Verified start date in YYYY, YYYY-MM, or YYYY-MM-DD form.
+   */
+  "start-date"?: string;
+  /**
+   * Verified end date in YYYY, YYYY-MM, or YYYY-MM-DD form.
+   */
+  "end-date"?: string;
+  /**
+   * Comma-separated, page-specific research topics.
+   */
+  "keywords"?: string;
+  /**
+   * Verified grant or programme identifier.
+   */
+  "identifier"?: string;
+  /**
+   * Comma-separated absolute identity URLs.
+   */
+  "same-as"?: string;
+  /**
+   * Programme logo, represented as schema.org logo.
+   */
+  "logo"?: string;
+  /**
+   * Representative project image, separate from the logo.
+   */
+  "image"?: string;
+  /**
+   * Explicit image for Open Graph and Twitter previews.
+   */
+  "social-image"?: string;
+  /**
+   * Accessible description for the explicit social preview image.
+   */
+  "social-image-alt"?: string;
+}
+
+/**
+ * Attributes of `<met-section>`.
+ */
+export interface MetSectionAttributes {
+  /**
+   * Visible section heading, emitted as native heading markup.
+   */
+  "heading"?: string;
+  /**
+   * Heading depth, default h2 beneath the homepage h1.
+   */
+  "heading-level"?: "2" | "3" | "4" | "5" | "6";
+  /**
+   * Accessible name when no visible heading is supplied.
+   */
+  "label"?: string;
+  /**
+   * Responsive section measure.
+   */
+  "width"?: "reading" | "wide" | "full";
+  /**
+   * Vertical spacing around the section.
+   */
+  "spacing"?: "none" | "sm" | "md" | "lg";
+  /**
+   * Optional restrained background or divider treatment.
+   */
+  "surface"?: "none" | "subtle" | "rule";
+}
+
+/**
  * Attributes of `<met-table>`.
  */
 export interface MetTableAttributes {
@@ -1691,6 +1831,10 @@ declare module "react" {
       "met-card-grid": MetElement<MetCardGridAttributes>;
       "met-card": MetElement<MetCardAttributes>;
       "met-card-section": MetElement<MetCardSectionAttributes>;
+      "met-hero": MetElement<MetHeroAttributes>;
+      "met-logo-grid": MetElement<MetLogoGridAttributes>;
+      "met-seo": MetElement<MetSeoAttributes>;
+      "met-section": MetElement<MetSectionAttributes>;
       "met-table": MetElement<MetTableAttributes>;
       "met-project-section": MetElement<MetProjectSectionAttributes>;
     }

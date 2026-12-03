@@ -1,0 +1,50 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import * as HeroStories from "./hero/Hero.stories";
+import { ApiReference, ComponentHeader, Composition, Example, Playground, QuickStart, Related } from "./docs/page/DocBlocks";
+
+<Meta of={HeroStories} />
+
+# Homepage hero
+
+<ComponentHeader name="hero" />
+
+## Overview
+
+`<met hero>` emits a native `<header>` and one server-rendered `<h1>`. It gives a homepage a clear document title before JavaScript, with a responsive width and alignment that inherit the host site's typography and design tokens. Use one per homepage; page metadata belongs in `<met seo>`.
+
+## Playground
+
+<Playground name="hero" />
+
+## Quick start
+
+<QuickStart name="hero" />
+
+## Examples
+
+### Centered homepage title
+
+<Example of="hero/centered" />
+
+### Wide, left-aligned introduction
+
+<Example of="hero/wide-intro" />
+
+## Composition
+
+<Composition name="hero" />
+
+## API
+
+<ApiReference name="hero" />
+
+## Accessibility and rendering
+
+- The title is emitted as real text in the server HTML, is included in the DokuWiki TOC, and uses `h1` by default.
+- The optional summary is plain text, so authored markup cannot become executable HTML.
+- `width` is a responsive maximum, and the block always shrinks to its container.
+- No interaction or client-side rendering is required.
+
+## Related
+
+<Related name="hero" />

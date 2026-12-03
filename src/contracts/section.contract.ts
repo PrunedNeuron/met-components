@@ -1,0 +1,66 @@
+import type { SectionProps } from "../components/section/Section";
+import { defineComponentContract } from "./componentContract";
+
+export const sectionContract = defineComponentContract<SectionProps>()({
+  name: "section",
+  tag: "met-section",
+  dokuwiki: { content: "flow", paragraph: "stack" },
+  props: {
+    heading: {
+      attribute: "heading",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description: "Visible section heading, emitted as native heading markup.",
+    },
+    headingLevel: {
+      attribute: "heading-level",
+      kind: "enum",
+      values: ["2", "3", "4", "5", "6"],
+      default: "2",
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description: "Heading depth, default h2 beneath the homepage h1.",
+    },
+    label: {
+      attribute: "label",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description: "Accessible name when no visible heading is supplied.",
+    },
+    width: {
+      attribute: "width",
+      kind: "enum",
+      values: ["reading", "wide", "full"],
+      default: "reading",
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description: "Responsive section measure.",
+    },
+    spacing: {
+      attribute: "spacing",
+      kind: "enum",
+      values: ["none", "sm", "md", "lg"],
+      default: "md",
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description: "Vertical spacing around the section.",
+    },
+    surface: {
+      attribute: "surface",
+      kind: "enum",
+      values: ["none", "subtle", "rule"],
+      default: "none",
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description: "Optional restrained background or divider treatment.",
+    },
+  },
+});

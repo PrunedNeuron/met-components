@@ -21,6 +21,10 @@ export const ELEMENT_IMPORTERS: Record<string, () => Promise<unknown>> = {
   project: () => import("../project/Project.element"),
   "project-header": () => import("../project-header/ProjectHeader.element"),
   "project-section": () => import("../project-section/ProjectSection.element"),
+  hero: () => import("../hero/Hero.element"),
+  "logo-grid": () => import("../logo-grid/LogoGrid.element"),
+  seo: () => import("../seo/Seo.element"),
+  section: () => import("../section/Section.element"),
   "project-body": () => import("../project-section/ProjectSection.element"),
   "project-references": () =>
     import("../project-section/ProjectSection.element"),

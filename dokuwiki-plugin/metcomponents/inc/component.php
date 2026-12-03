@@ -83,6 +83,10 @@ final class metcomponents_component_manifest
      * crashing or trusting a shape it doesn't actually understand. */
     private const SUPPORTED_SCHEMA_VERSION = 1;
 
+    /** Components compiled to native server HTML in flow.php and needing
+     * neither a client custom-element chunk nor a JS upgrade. */
+    private const SERVER_RENDERED_COMPONENTS = ['hero', 'logo-grid', 'section', 'seo'];
+
     /**
      * Loads dokuwiki-plugin/metcomponents/dist/component-manifest.json
      * (the build artifact scripts/generate-component-manifest.mjs
@@ -1265,7 +1269,12 @@ final class metcomponents_component_manifest
         if ($name === '' || ($data['valid'] ?? true) === false || self::nativeElement($name) !== null) {
             return;
         }
-        $renderer->meta['plugin_metcomponents']['tags'][self::outputTag($name)] = true;
+        $renderer->meta['plugin_metcomponents']['present'] = true;
+        // These authoring elements become ordinary native HTML on the
+        // server. Keep their metadata, but never schedule no-op client chunks.
+        if (!in_array($name, self::SERVER_RENDERED_COMPONENTS, true)) {
+            $renderer->meta['plugin_metcomponents']['tags'][self::outputTag($name)] = true;
+        }
         if (isset($data['attrs']) && is_string($data['attrs'])) {
             self::recordStructuredData($renderer, $name, self::parseAttrs($data['attrs']));
         }
@@ -1622,13 +1631,30 @@ final class metcomponents_component_manifest
                 return;
             }
             $props = [];
-            foreach (['name', 'program', 'funder', 'institution', 'start-date', 'end-date', 'keywords', 'image', 'same-as', 'identifier', 'structured-data'] as $key) {
+            foreach (['name', 'program', 'funder', 'institution', 'start-date', 'end-date', 'keywords', 'image', 'logo', 'social-image', 'social-image-alt', 'same-as', 'identifier', 'structured-data'] as $key) {
                 $value = $plain($key);
                 if ($value !== '' || ($key === 'structured-data' && array_key_exists($key, $attrs))) {
                     $props[$key] = $value;
                 }
             }
             $meta['project']['props'] = $props;
+            return;
+        }
+        if ($name === 'seo') {
+            if (isset($meta['seo']['props'])) return;
+            $props = [];
+            foreach (['entity', 'name', 'program', 'funder', 'institution', 'start-date', 'end-date', 'keywords', 'image', 'logo', 'social-image', 'social-image-alt', 'same-as', 'identifier'] as $key) {
+                $value = $plain($key);
+                if ($value !== '') $props[$key] = $value;
+            }
+            $meta['seo']['props'] = $props;
+            return;
+        }
+        if ($name === 'carousel-slide') {
+            $image = self::structuredImage($attrs);
+            if ($image !== null && count($meta['images'] ?? []) < self::STRUCTURED_DATA_LIMIT) {
+                $meta['images'][] = $image;
+            }
             return;
         }
         if ($name === 'tab') {
@@ -2084,6 +2110,23 @@ final class metcomponents_component_manifest
             $page['image'] = $images;
             $page['primaryImageOfPage'] = $images[0];
         }
+        $entityProps = is_array($recorded['seo']['props'] ?? null)
+            ? $recorded['seo']['props']
+            : (is_array($recorded['project']['props'] ?? null) ? $recorded['project']['props'] : []);
+        // Share imagery is a page-level choice: explicit social image,
+        // then the representative image. A logo is intentionally not used
+        // as a wide social preview; otherwise keep the first recorded image.
+        $shareSource = $entityProps['social-image'] ?? ($entityProps['image'] ?? '');
+        $shareUrl = $shareSource !== '' && self::isSafeUrl($shareSource, true) ? $absolute($shareSource) : null;
+        if (is_string($shareUrl) && $shareUrl !== '') {
+            $shareImage = ['@type' => 'ImageObject', 'contentUrl' => $shareUrl, 'url' => $shareUrl];
+            if (($entityProps['social-image-alt'] ?? '') !== '') {
+                $shareImage['caption'] = $entityProps['social-image-alt'];
+            }
+            if ($language !== '') $shareImage['inLanguage'] = $language;
+            $page['primaryImageOfPage'] = $shareImage;
+            if ($images === []) $page['image'] = [$shareImage];
+        }
         if ($citations !== []) {
             $page['citation'] = $citations;
         }
@@ -2126,7 +2169,11 @@ final class metcomponents_component_manifest
      */
     private static function structuredProject(array $recorded, string $pageUrl, string $title, string $description, callable $absolute, array $context, array $images): ?array
     {
-        $project = is_array($recorded['project'] ?? null) ? $recorded['project'] : null;
+        // Explicit page-level SEO metadata describes the main entity without
+        // imposing a project-article layout. It takes precedence if a page
+        // also contains a visual project shell.
+        $fromSeo = is_array($recorded['seo'] ?? null);
+        $project = $fromSeo ? $recorded['seo'] : (is_array($recorded['project'] ?? null) ? $recorded['project'] : null);
         if ($project === null) {
             return null;
         }
@@ -2210,9 +2257,12 @@ final class metcomponents_component_manifest
                 $node['keywords'] = implode(', ', array_slice($keywords, 0, 20));
             }
         }
-        $image = ($props['image'] ?? '') !== '' && self::isSafeUrl($props['image'], true) ? $absolute($props['image']) : null;
+        $logoSource = $props['logo'] ?? ($fromSeo ? '' : ($props['image'] ?? ''));
+        $imageSource = $props['image'] ?? '';
+        $logo = $logoSource !== '' && self::isSafeUrl($logoSource, true) ? $absolute($logoSource) : null;
+        $image = $imageSource !== '' && self::isSafeUrl($imageSource, true) ? $absolute($imageSource) : null;
+        if (is_string($logo) && $logo !== '') $node['logo'] = $logo;
         if (is_string($image) && $image !== '') {
-            $node['logo'] = $image;
             $node['image'] = $image;
         } elseif ($images !== []) {
             $node['image'] = $images[0]['contentUrl'] ?? null;

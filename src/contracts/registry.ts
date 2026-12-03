@@ -5,6 +5,10 @@ import { cardSectionContract } from "./card-section.contract";
 import { carouselContract } from "./carousel.contract";
 import { carouselSlideContract } from "./carousel-slide.contract";
 import { citeContract } from "./cite.contract";
+import { heroContract } from "./hero.contract";
+import { logoGridContract } from "./logo-grid.contract";
+import { seoContract } from "./seo.contract";
+import { sectionContract } from "./section.contract";
 import type { ComponentContract } from "./componentContract";
 import { figureContract } from "./figure.contract";
 import { figureGridContract } from "./figure-grid.contract";
@@ -88,6 +92,10 @@ export const componentContracts: readonly ComponentContract<
   cardGridContract as unknown as ComponentContract<Record<string, unknown>>,
   cardContract as unknown as ComponentContract<Record<string, unknown>>,
   cardSectionContract as unknown as ComponentContract<Record<string, unknown>>,
+  heroContract as unknown as ComponentContract<Record<string, unknown>>,
+  logoGridContract as unknown as ComponentContract<Record<string, unknown>>,
+  seoContract as unknown as ComponentContract<Record<string, unknown>>,
+  sectionContract as unknown as ComponentContract<Record<string, unknown>>,
   tableContract as unknown as ComponentContract<Record<string, unknown>>,
   tableHeadContract as unknown as ComponentContract<Record<string, unknown>>,
   tableBodyContract as unknown as ComponentContract<Record<string, unknown>>,

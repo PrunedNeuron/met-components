@@ -1,0 +1,101 @@
+/* Shared, no-JavaScript homepage primitives. They use the host site's
+   typography and tokens, with restrained fallbacks for other consumers. */
+.met-hero,
+met-hero {
+  box-sizing: border-box;
+  display: block;
+  width: min(100% - 2rem, var(--met-hero-max-width, 70rem));
+  margin: clamp(1.5rem, 4vw, 2.5rem) auto;
+  text-align: center;
+}
+
+.met-hero[data-width="reading"], met-hero[width="reading"] { --met-hero-max-width: 70rem; }
+.met-hero[data-width="reading"], met-hero[width="reading"] { width: min(70%, var(--met-hero-max-width)); }
+.met-hero[data-width="wide"], met-hero[width="wide"] { --met-hero-max-width: 70rem; }
+.met-hero[data-width="full"], met-hero[width="full"] { --met-hero-max-width: 100%; width: min(100%, var(--met-hero-max-width)); }
+.met-hero[data-align="start"], met-hero[align="start"] { text-align: start; }
+
+.met-hero > h1.met-hero__title,
+met-hero > h1.met-hero__title {
+  margin: 0 0 2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-bootstrap-primary, var(--color-primary, #2563eb));
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+  font-weight: var(--font-weight-regular, 400);
+  line-height: var(--paragraph-line-height, 1.35);
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-wrap: balance;
+}
+
+.met-hero > [data-met-hero-summary],
+met-hero > [data-met-hero-summary] {
+  max-width: 72ch;
+  margin: 0 auto 1.5rem;
+  text-wrap: pretty;
+}
+
+.met-logo-grid,
+met-logo-grid {
+  box-sizing: border-box;
+  --met-logo-grid-gap: var(--space-8, 2rem);
+  display: grid;
+  grid-template-columns: repeat(var(--met-logo-grid-columns, 3), minmax(0, 1fr));
+  align-items: center;
+  justify-items: center;
+  gap: var(--met-logo-grid-gap);
+  width: 100%;
+  margin-inline: auto;
+}
+
+.met-logo-grid[data-columns="2"], met-logo-grid[columns="2"] { --met-logo-grid-columns: 2; }
+.met-logo-grid[data-columns="3"], met-logo-grid[columns="3"] { --met-logo-grid-columns: 3; }
+.met-logo-grid[data-columns="4"], met-logo-grid[columns="4"] { --met-logo-grid-columns: 4; }
+.met-logo-grid[data-columns="5"], met-logo-grid[columns="5"] { --met-logo-grid-columns: 5; }
+.met-logo-grid > *, met-logo-grid > * { min-width: 0; max-width: 100%; }
+.met-logo-grid img, met-logo-grid img { display: block; width: auto; max-width: 100%; height: auto; margin-inline: auto; }
+.met-logo-grid > met-figure { display: block; width: min(100%, 18rem); margin: 0; }
+.met-logo-grid a:focus-visible, met-logo-grid a:focus-visible { outline: 2px solid var(--focus-ring-color, #2563eb); outline-offset: 4px; }
+
+.met-section,
+met-section {
+  box-sizing: border-box;
+  display: block;
+  width: min(100% - 2rem, var(--met-section-max-width, 70rem));
+  margin: 2rem auto 0;
+  text-wrap: pretty;
+}
+.met-section[data-width="reading"], met-section[width="reading"] { --met-section-max-width: 70rem; width: min(70%, var(--met-section-max-width)); }
+.met-section[data-width="wide"], met-section[width="wide"] { --met-section-max-width: 82rem; }
+.met-section[data-width="full"], met-section[width="full"] { --met-section-max-width: 100%; }
+.met-section[data-spacing="none"], met-section[spacing="none"] { margin-block: 0; }
+.met-section[data-spacing="sm"], met-section[spacing="sm"] { margin-block: 0.75rem; }
+.met-section[data-spacing="lg"], met-section[spacing="lg"] { margin-block: 2.5rem; }
+.met-section > h2, met-section > h2 {
+  margin: var(--h2-margin-top, 1.5rem) 0 var(--h2-margin-bottom, 0.5rem);
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--h2-size, 1.5rem);
+  font-weight: var(--h2-weight, 600);
+  line-height: var(--h2-line-height, 1.3);
+  letter-spacing: var(--h2-letter-spacing, inherit);
+}
+.met-section[data-surface="subtle"], met-section[surface="subtle"] { padding: clamp(1rem, 2vw, 1.5rem); background: var(--color-surface-subtle, #f6f8fa); border-radius: var(--radius-lg, 0.75rem); }
+.met-section[data-surface="rule"], met-section[surface="rule"] { border-block: 1px solid var(--color-border, #dfe3e7); }
+
+@media (max-width: 48rem) {
+  .met-logo-grid, met-logo-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 36rem) {
+  .met-hero, met-hero { width: calc(100% - 2rem); }
+  .met-hero[data-width="reading"], met-hero[width="reading"] { width: calc(100% - 2rem); }
+  .met-hero[data-width="full"], met-hero[width="full"] { width: calc(100% - 2rem); }
+  .met-section, met-section { width: calc(100% - 2rem); }
+  .met-section[data-width="reading"], met-section[width="reading"] { width: calc(100% - 2rem); }
+  .met-hero > h1, met-hero > h1 { font-size: 1.5rem; }
+  .met-logo-grid, met-logo-grid { gap: var(--space-6, 1.5rem); }
+}

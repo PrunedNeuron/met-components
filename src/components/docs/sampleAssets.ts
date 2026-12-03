@@ -14,6 +14,16 @@ import {
  */
 export const SAMPLE_ASSETS = [
   { file: "synoptic-chart.svg", dataUri: () => sampleSynopticChart(960, 600) },
+  {
+    file: "partner-logo.svg",
+    dataUri: () =>
+      `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="360" height="120" viewBox="0 0 360 120"><rect width="360" height="120" rx="12" fill="#eef4ff"/><circle cx="58" cy="60" r="32" fill="#2859a8"/><path d="M43 66 58 38l15 28z" fill="white"/><text x="108" y="70" fill="#1f3558" font-family="system-ui,sans-serif" font-size="27" font-weight="650">PARTNER LAB</text></svg>')}`,
+  },
+  {
+    file: "funder-logo.svg",
+    dataUri: () =>
+      `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="360" height="120" viewBox="0 0 360 120"><rect width="360" height="120" rx="12" fill="#f5f4ef"/><path d="M36 82 60 32l24 50z" fill="#9b3a31"/><path d="M50 82 74 32l24 50z" fill="#d5a23c" opacity=".9"/><text x="122" y="70" fill="#34312d" font-family="system-ui,sans-serif" font-size="27" font-weight="650">RESEARCH FUND</text></svg>')}`,
+  },
   { file: "satellite-view.svg", dataUri: () => sampleSatelliteView(960, 600) },
   // The same view at three intrinsic widths, for the srcset/sizes example.
   ...([480, 900, 1600] as const).map((w) => ({
