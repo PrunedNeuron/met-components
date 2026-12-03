@@ -10,7 +10,9 @@ import { ApiReference, ComponentHeader, Composition, Example, Playground, QuickS
 
 ## Overview
 
-`<met logo-grid>` is a responsive, accessible group for consortium, partner and funder logos. Place `<met figure>` children inside it to retain the library's image safety, descriptive alternatives, intrinsic dimensions and no-JavaScript fallback. The authored column count is a ceiling; the grid collapses to a single column on narrow screens.
+`<met logo-grid>` is a named list (`<ul>`) of partner and funder logos, each a `<met logo>`. A logo takes a URL or a DokuWiki media ID (`add:logo.png`), its `alt` text and an optional link, and is rendered on the server as an `<img>` with its real width and height (read from the file) and, for a large local image, a responsive `srcset` - so the grid never shifts the layout and phones download small files. No JavaScript.
+
+`columns` is a maximum: every column keeps at least 10rem, so the grid steps down by itself on narrower screens. `variant` sets the look (`plain`, `card`, or `muted` grayscale until hovered or focused) and `logo-height` gives all logos one optical height.
 
 ## Playground
 
@@ -26,6 +28,10 @@ import { ApiReference, ComponentHeader, Composition, Example, Playground, QuickS
 
 <Example of="logo-grid/partners" />
 
+### Muted logos on cards
+
+<Example of="logo-grid/muted-cards" />
+
 ### Larger consortium
 
 <Example of="logo-grid/five-columns" />
@@ -40,10 +46,11 @@ import { ApiReference, ComponentHeader, Composition, Example, Playground, QuickS
 
 ## Accessibility and performance
 
-- The group is emitted with an accessible name; each informative logo needs meaningful `alt` text.
-- Give each image intrinsic dimensions to reserve its space and reduce layout shift.
-- Use lazy loading for logos below the first viewport. Do not lazy-load a genuine LCP image.
-- Use links only when the logo itself navigates to the partner's official destination.
+- The list is named by `label` (by default "Partner and funder logos"); give every logo `alt` text that names the organization.
+- A `href` makes the whole logo the link; external links get `rel="noopener"`. Link a logo only to the organization's own page.
+- Width and height come from the image file, so space is reserved before it loads. `width` sets the largest display width; a logo only ever shrinks.
+- Logos load eagerly by default (they usually sit near the top); set `loading="lazy"` on logos far down a page.
+- `muted` transitions only when the reader allows motion, and shows the logos unchanged in forced-colors mode.
 
 ## Related
 

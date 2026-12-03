@@ -10,7 +10,9 @@ import { ApiReference, ComponentHeader, Composition, Example, Playground, QuickS
 
 ## Overview
 
-`<met hero>` emits a native `<header>` and one server-rendered `<h1>`. It gives a homepage a clear document title before JavaScript, with a responsive width and alignment that inherit the host site's typography and design tokens. Use one per homepage; page metadata belongs in `<met seo>`.
+`<met hero>` is a page's introduction: a native `<header>` rendered on the server, holding the page's one `<h1>`, with an optional eyebrow above it, a summary below it, and any content you place inside (for example a `<met logo-grid>`). It needs no JavaScript, so the main heading is painted with the first HTML. Use one per page; the page's metadata belongs in `<met seo>`.
+
+Without `title`, the page's own title is used, then the wiki title. A long two-part title keeps its line break with `subtitle`, which stays inside the same `<h1>`.
 
 ## Playground
 
@@ -26,7 +28,11 @@ import { ApiReference, ComponentHeader, Composition, Example, Playground, QuickS
 
 <Example of="hero/centered" />
 
-### Wide, left-aligned introduction
+### Title with a subtitle line
+
+<Example of="hero/two-line-title" />
+
+### Wide, start-aligned introduction
 
 <Example of="hero/wide-intro" />
 
@@ -40,10 +46,10 @@ import { ApiReference, ComponentHeader, Composition, Example, Playground, QuickS
 
 ## Accessibility and rendering
 
-- The title is emitted as real text in the server HTML, is included in the DokuWiki TOC, and uses `h1` by default.
-- The optional summary is plain text, so authored markup cannot become executable HTML.
-- `width` is a responsive maximum, and the block always shrinks to its container.
-- No interaction or client-side rendering is required.
+- One real `<h1>` in the server HTML, with an id and a DokuWiki TOC entry; `subtitle` is a second line of that heading, not another heading.
+- `eyebrow`, `summary`, `title` and `subtitle` are plain text, so authored markup can never become HTML.
+- `width` (`reading`, `wide`, `full`) is the same measure scale `<met section>` uses, and always shrinks to its container; below 48em it spans the page with a 1rem gutter.
+- Its stylesheet loads only on pages that use it.
 
 ## Related
 

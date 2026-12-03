@@ -1522,7 +1522,7 @@ export const logoGridDocs: ComponentDocDescriptor = {
       id: "five-columns",
       title: "Larger partner group",
       description:
-        "`columns` is a maximum: each column keeps at least 10rem, so the grid steps down by itself on narrower screens. `muted` shows the logos in greyscale until hovered or focused.",
+        "`columns` is a maximum: each column keeps at least 10rem, so the grid steps down by itself on narrower screens. `muted` shows the logos in grayscale until hovered or focused.",
       markup: `<met logo-grid columns="5" label="Consortium partners" variant="muted">
 <met logo src="${PARTNER_LOGO}" alt="Institute A" width="180">
 <met logo src="${FUNDER_LOGO}" alt="Institute B" width="180">

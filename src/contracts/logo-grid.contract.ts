@@ -50,7 +50,7 @@ export const logoGridContract = defineComponentContract<LogoGridProps>()({
       "variant",
       ["plain", "card", "muted"],
       "plain",
-      "`plain` logos on the page; `card` each logo on a bordered tile; `muted` greyscale logos that regain their colour on hover and focus.",
+      "`plain` logos on the page; `card` each logo on a bordered tile; `muted` grayscale logos that regain their color on hover and focus.",
     ),
     logoHeight: enumProp(
       "logo-height",

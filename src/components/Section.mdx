@@ -10,7 +10,9 @@ import { ApiReference, ComponentHeader, Composition, Example, Playground, QuickS
 
 ## Overview
 
-`<met section>` provides a responsive native `<section>` for homepage and general page content. Its optional heading is emitted on the server as a real heading and DokuWiki TOC entry. The default `h2` follows the homepage hero's `h1`; choose a deeper level when nesting sections in a longer document.
+`<met section>` is a native `<section>` for homepage and general page content. Its optional heading is rendered on the server as a real heading with a DokuWiki TOC entry, and names the section as a landmark. The default `h2` follows the hero's `h1`; choose a deeper `heading-level` when nesting sections.
+
+It shares the hero's measure scale (`width`: `reading`, `wide`, `full`), and adds `spacing`, a `surface` (`subtle` background or a top `rule`) and `align`.
 
 ## Playground
 
@@ -30,6 +32,10 @@ import { ApiReference, ComponentHeader, Composition, Example, Playground, QuickS
 
 <Example of="section/subsection" />
 
+### Wide, centred band
+
+<Example of="section/wide-centered" />
+
 ## Composition
 
 <Composition name="section" />
@@ -40,10 +46,10 @@ import { ApiReference, ComponentHeader, Composition, Example, Playground, QuickS
 
 ## Accessibility and responsive layout
 
-- A visible heading names the section with `aria-labelledby`; `label` provides an accessible name when the section has no heading.
-- Heading levels and section semantics are present before JavaScript.
-- Width, spacing and optional surface treatments use host design tokens with restrained fallbacks.
-- Prefer native headings in document order; avoid picking a level solely for its visual size.
+- A heading names the section through `aria-labelledby`; without one, `label` names it. A named `<section>` already is a region landmark, so no `role` is added.
+- Headings and section semantics are present before JavaScript.
+- Widths, spacing and surfaces use the host site's design tokens with restrained fallbacks; below 48em the section spans the page with a 1rem gutter.
+- Choose heading levels by document order, not by their visual size.
 
 ## Related
 
