@@ -190,10 +190,26 @@ class syntax_plugin_metcomponents_leaf extends SyntaxPlugin
             return true;
         }
 
-        $tag = metcomponents_component_manifest::outputTag($data['name']);
+        // A metadata directive (`<met seo>`) renders nothing: the metadata
+        // renderer recorded its attributes for the document head.
+        if (!empty(metcomponents_component_manifest::entry((string) ($data['name'] ?? ''))['authoring']['metadata'])) {
+            return true;
+        }
+
         $parsedAttrs = metcomponents_component_manifest::parseAttrs($data['attrs']);
+        if ($data['name'] === 'logo') {
+            $renderer->doc .= metcomponents_component_manifest::logoHtml($parsedAttrs);
+            return true;
+        }
+
+        $tag = metcomponents_component_manifest::outputTag($data['name']);
         if ($data['name'] === 'figure') {
             $parsedAttrs = metcomponents_component_manifest::withLocalImageSize($parsedAttrs);
+            $width = $parsedAttrs['width'] ?? '';
+            $parsedAttrs = metcomponents_component_manifest::withAutoSrcset(
+                $parsedAttrs,
+                preg_match('/^[1-9][0-9]{0,4}$/', $width) === 1 ? 'min(' . $width . 'px, 100vw)' : '100vw',
+            );
         }
         $safeAttrs = metcomponents_component_manifest::buildSafeAttrString($data['name'], $parsedAttrs);
 

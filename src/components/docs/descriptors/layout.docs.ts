@@ -3,6 +3,8 @@ import type { ComponentDocDescriptor } from "./types";
 
 const SYNOPTIC = sample("synoptic-chart.svg");
 const SATELLITE = sample("satellite-view.svg");
+const PARTNER_LOGO = sample("partner-logo.svg");
+const FUNDER_LOGO = sample("funder-logo.svg");
 const RADAR = (i: 1 | 2 | 3 | 4 | 5 | 6) => sample(`radar-${i}.svg`);
 
 // --- Tabs -------------------------------------------------------------------
@@ -126,8 +128,8 @@ A deepening low crossed the North Sea on 12 January.
 </met>
 <met tab id="panels" label="Panels">
 <met figure-grid columns="2">
-  <met figure src="${RADAR(1)}" alt="Reflectivity" title="(a)">
-  <met figure src="${RADAR(4)}" alt="Differential reflectivity" title="(b)">
+<met figure src="${RADAR(1)}" alt="Reflectivity" title="(a)">
+<met figure src="${RADAR(4)}" alt="Differential reflectivity" title="(b)">
 </met>
 </met>
 </met>`,
@@ -1443,6 +1445,216 @@ W-band radar
 </met>
 </met>
 </met>`,
+    },
+  ],
+};
+
+export const heroDocs: ComponentDocDescriptor = {
+  name: "hero",
+  title: "Homepage hero",
+  category: "Layout & content",
+  summary:
+    "The page's introduction: a native `<header>` rendered on the server, with the page's one `<h1>` (plus an optional second title line), an optional eyebrow and summary, and any content below. No JavaScript.",
+  related: ["section", "logo-grid", "seo"],
+  presets: [
+    {
+      id: "centered",
+      title: "Centered homepage hero",
+      markup: `<met hero title="Polarimetric Radar Observations meet Atmospheric Modelling" summary="A coordinated research programme advancing understanding of clouds and precipitation."></met>`,
+    },
+    {
+      id: "two-line-title",
+      title: "Title with a subtitle line",
+      markup: `<met hero eyebrow="DFG Priority Programme SPP 2115" title="Polarimetric Radar Observations meet Atmospheric Modelling (PROM) –" subtitle="Fusion of Radar Polarimetry and Numerical Atmospheric Modelling"></met>`,
+    },
+  ],
+  quickStart: {
+    id: "quick-start",
+    title: "Homepage title",
+    markup: `<met hero title="Research programme name"></met>`,
+  },
+  examples: [
+    {
+      id: "wide-intro",
+      title: "Wide, start-aligned introduction",
+      description:
+        "The hero stays in the server HTML, so the main heading is painted before any JavaScript runs. Without `title`, the page title (then the wiki title) is used.",
+      markup: `<met hero title="Atmospheric observations for better forecasts" summary="Connecting observations, process understanding and prediction." align="start" width="wide" title-size="lg" tone="neutral"></met>`,
+    },
+  ],
+};
+
+export const logoGridDocs: ComponentDocDescriptor = {
+  name: "logo-grid",
+  title: "Logo grid",
+  category: "Layout & content",
+  summary:
+    "A responsive, named list of partner and funder logos (`<ul>` of `<met logo>`). Each logo gets its real width and height and a responsive `srcset`, so the grid never shifts the layout.",
+  related: ["hero", "section", "figure-grid"],
+  presets: [
+    {
+      id: "partners",
+      title: "Programme partners",
+      markup: `<met logo-grid label="Programme partners and funders">
+<met logo src="${PARTNER_LOGO}" alt="Partner institution" href="https://example.org/partner" width="220">
+<met logo src="${FUNDER_LOGO}" alt="Research funder" href="https://example.org/funder" width="220">
+</met>`,
+    },
+    {
+      id: "muted-cards",
+      title: "Muted logos on cards",
+      markup: `<met logo-grid variant="card" logo-height="md" gap="lg">
+<met logo src="${PARTNER_LOGO}" alt="Partner institution">
+<met logo src="${FUNDER_LOGO}" alt="Research funder">
+</met>`,
+    },
+  ],
+  quickStart: {
+    id: "quick-start",
+    title: "Two logos",
+    markup: `<met logo-grid>
+<met logo src="${PARTNER_LOGO}" alt="Partner A">
+<met logo src="${FUNDER_LOGO}" alt="Partner B">
+</met>`,
+  },
+  examples: [
+    {
+      id: "five-columns",
+      title: "Larger partner group",
+      description:
+        "`columns` is a maximum: each column keeps at least 10rem, so the grid steps down by itself in a narrower column, and stacks in order below 48em. `muted` shows the logos in grayscale until hovered or focused.",
+      markup: `<met logo-grid columns="5" label="Consortium partners" variant="muted">
+<met logo src="${PARTNER_LOGO}" alt="Institute A" width="180">
+<met logo src="${FUNDER_LOGO}" alt="Institute B" width="180">
+<met logo src="${PARTNER_LOGO}" alt="Institute C" width="180">
+</met>`,
+    },
+  ],
+  childTemplates: {
+    logo: (i) =>
+      `<met logo src="${i % 2 ? FUNDER_LOGO : PARTNER_LOGO}" alt="Logo ${i + 1}">`,
+  },
+};
+
+export const logoDocs: ComponentDocDescriptor = {
+  name: "logo",
+  title: "Logo",
+  category: "Layout & content",
+  contextOf: "logo-grid",
+  summary:
+    "One logo of a logo grid: an `<img>` (a URL or a DokuWiki media ID such as `add:logo.png`) with its alt text, optionally linked. Its size is read from the file.",
+  related: ["logo-grid"],
+  presets: [],
+  quickStart: logoGridDocs.quickStart,
+  examples: [],
+};
+
+export const sectionDocs: ComponentDocDescriptor = {
+  name: "section",
+  title: "Page section",
+  category: "Layout & content",
+  summary:
+    "A native `<section>` with an optional server-rendered heading (and TOC entry) that names it as a landmark, on the shared reading measure.",
+  related: ["hero", "project-section", "text"],
+  presets: [
+    {
+      id: "objectives",
+      title: "Homepage objectives",
+      markup: `<met section heading="Major objectives and vision">
+Programme overview text and an ordinary DokuWiki list.
+
+  * First objective
+  * Second objective
+</met>`,
+    },
+  ],
+  quickStart: {
+    id: "quick-start",
+    title: "Named section",
+    markup: `<met section heading="About this programme">
+Content for this page section.
+</met>`,
+  },
+  examples: [
+    {
+      id: "subsection",
+      title: "Nested section heading",
+      description:
+        'Set a deeper heading level when the section belongs under another section in the document outline; `variant="tinted"` sets it on a soft accent-tinted panel.',
+      markup: `<met section heading="Methods" heading-level="3" spacing="lg" variant="tinted">
+Methods overview.
+</met>`,
+    },
+    {
+      id: "wide-centered",
+      title: "Wide, centred band",
+      description:
+        '`width` shares the hero\'s measure scale; `align="center"` centres the heading and content.',
+      markup: `<met section heading="Partners" width="wide" align="center">
+Institutions contributing to the programme.
+</met>`,
+    },
+    {
+      id: "card",
+      title: "An overview box",
+      description:
+        "`variant=\"card\"` raises the section as one block - the same card as `<met project>`, on the same design tokens - for an overview such as a programme's research areas. `shadow` and `padding` override the variant's defaults.",
+      markup: `<met section label="Research areas" variant="card">
+<met tabs label="Research areas" variant="solid" fit="fill" overflow="wrap" sticky="none">
+<met tab id="area-qpe" label="P1: QPE">
+==== P1: Quantitative Precipitation Estimation ====
+
+Improving QPE for liquid, solid and mixed-phase precipitation.
+</met>
+<met tab id="area-qpn" label="P2: QPN">
+==== P2: Quantitative Precipitation Nowcasting ====
+
+Enhancing the lead time and skill of nowcasting.
+</met>
+<met tab id="area-infrastructure" label="C1: Infrastructure">
+==== C1: Infrastructure ====
+
+A shared data platform for all projects.
+</met>
+</met>
+</met>`,
+    },
+  ],
+};
+
+export const seoDocs: ComponentDocDescriptor = {
+  name: "seo",
+  title: "Page SEO metadata",
+  category: "Layout & content",
+  summary:
+    "Metadata only: describes the page's main entity for JSON-LD and social previews and renders nothing. On the start page it also declares the site's name and publisher, which every other page then references.",
+  related: ["project", "hero"],
+  presets: [
+    {
+      id: "research-programme",
+      title: "Research programme",
+      markup: `<met seo name="Polarimetric Radar Observations meet Atmospheric Modelling" alternate-name="PROM, SPP 2115" site-name="PROM" identifier="SPP 2115" funder="Deutsche Forschungsgemeinschaft (DFG)" institution="University of Bonn" keywords="radar polarimetry, clouds, precipitation" logo="add:dfg_priority_2115_prom.jpeg">`,
+    },
+  ],
+  quickStart: {
+    id: "quick-start",
+    title: "Page identity",
+    markup: `<met seo name="Research programme name">`,
+  },
+  examples: [
+    {
+      id: "social-preview",
+      title: "Explicit social image",
+      description:
+        "Use a representative wide image for social previews and keep the programme logo separate. Describe the preview image for Open Graph consumers.",
+      markup: `<met seo name="Research programme name" logo="programme-logo.png" image="field-campaign.jpg" social-image="social-card.jpg" social-image-alt="Radar observatory above a snow-covered field site" same-as="https://example.org/programme">`,
+    },
+    {
+      id: "about-page",
+      title: "Typed page",
+      description:
+        "`page-type` sets the page's schema.org type; `entity` describes an organization rather than a research project.",
+      markup: `<met seo page-type="AboutPage" entity="Organization" name="Radar meteorology group" description="Who we are and what we work on.">`,
     },
   ],
 };

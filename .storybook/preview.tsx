@@ -2,6 +2,7 @@ import type { Preview } from "@storybook/react-vite";
 import cardGridCss from "../dokuwiki-plugin/metcomponents/inc/card-grid.css?raw";
 import cardSectionCss from "../dokuwiki-plugin/metcomponents/inc/card-section.css?raw";
 import fallbackCss from "../dokuwiki-plugin/metcomponents/inc/fallback.css?raw";
+import layoutCss from "../dokuwiki-plugin/metcomponents/inc/layout.css?raw";
 import projectCss from "../dokuwiki-plugin/metcomponents/inc/project.css?raw";
 import tableCss from "../dokuwiki-plugin/metcomponents/inc/table.css?raw";
 import tabsCss from "../dokuwiki-plugin/metcomponents/inc/tabs.css?raw";
@@ -22,6 +23,7 @@ const PLUGIN_STYLESHEETS: [string, string][] = [
   ["tabs.css", tabsCss],
   ["text.css", textCss],
   ["project.css", projectCss],
+  ["layout.css", layoutCss],
   ["table.css", tableCss],
   ["card-grid.css", cardGridCss],
   ["card-section.css", cardSectionCss],
@@ -112,6 +114,11 @@ const preview: Preview = {
               "Card grid",
               "Card",
               "Card section",
+              "Homepage hero",
+              "Logo grid",
+              "Logo",
+              "Page section",
+              "Page SEO metadata",
               "Table",
             ],
             "Scientific",

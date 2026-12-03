@@ -8,6 +8,9 @@ import { citeContract } from "./cite.contract";
 import type { ComponentContract } from "./componentContract";
 import { figureContract } from "./figure.contract";
 import { figureGridContract } from "./figure-grid.contract";
+import { heroContract } from "./hero.contract";
+import { logoContract } from "./logo.contract";
+import { logoGridContract } from "./logo-grid.contract";
 import { mathContract } from "./math.contract";
 import { projectContract } from "./project.contract";
 import { projectBodyContract } from "./project-body.contract";
@@ -15,6 +18,8 @@ import { projectHeaderContract } from "./project-header.contract";
 import { projectReferencesContract } from "./project-references.contract";
 import { projectSectionContract } from "./project-section.contract";
 import { referenceContract } from "./reference.contract";
+import { sectionContract } from "./section.contract";
+import { seoContract } from "./seo.contract";
 import { tabContract } from "./tab.contract";
 import { tableContract } from "./table.contract";
 import { tableBodyContract } from "./table-body.contract";
@@ -88,6 +93,11 @@ export const componentContracts: readonly ComponentContract<
   cardGridContract as unknown as ComponentContract<Record<string, unknown>>,
   cardContract as unknown as ComponentContract<Record<string, unknown>>,
   cardSectionContract as unknown as ComponentContract<Record<string, unknown>>,
+  heroContract as unknown as ComponentContract<Record<string, unknown>>,
+  logoGridContract as unknown as ComponentContract<Record<string, unknown>>,
+  logoContract as unknown as ComponentContract<Record<string, unknown>>,
+  seoContract as unknown as ComponentContract<Record<string, unknown>>,
+  sectionContract as unknown as ComponentContract<Record<string, unknown>>,
   tableContract as unknown as ComponentContract<Record<string, unknown>>,
   tableHeadContract as unknown as ComponentContract<Record<string, unknown>>,
   tableBodyContract as unknown as ComponentContract<Record<string, unknown>>,

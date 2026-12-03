@@ -1,0 +1,57 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import * as HeroStories from "./hero/Hero.stories";
+import { ApiReference, ComponentHeader, Composition, Example, Playground, QuickStart, Related } from "./docs/page/DocBlocks";
+
+<Meta of={HeroStories} />
+
+# Homepage hero
+
+<ComponentHeader name="hero" />
+
+## Overview
+
+`<met hero>` is a page's introduction: a native `<header>` rendered on the server, holding the page's one `<h1>`, with an optional eyebrow above it, a summary below it, and any content you place inside (for example a `<met logo-grid>`). It needs no JavaScript, so the main heading is painted with the first HTML. Use one per page; the page's metadata belongs in `<met seo>`.
+
+Without `title`, the page's own title is used, then the wiki title. A long two-part title keeps its line break with `subtitle`, which stays inside the same `<h1>`.
+
+## Playground
+
+<Playground name="hero" />
+
+## Quick start
+
+<QuickStart name="hero" />
+
+## Examples
+
+### Centered homepage title
+
+<Example of="hero/centered" />
+
+### Title with a subtitle line
+
+<Example of="hero/two-line-title" />
+
+### Wide, start-aligned introduction
+
+<Example of="hero/wide-intro" />
+
+## Composition
+
+<Composition name="hero" />
+
+## API
+
+<ApiReference name="hero" />
+
+## Accessibility and rendering
+
+- One real `<h1>` in the server HTML, with an id and a DokuWiki TOC entry; `subtitle` is a second line of that heading, not another heading.
+- `eyebrow`, `summary`, `title` and `subtitle` are plain text, so authored markup can never become HTML.
+- `width` (`reading`, `wide`, `full`) is the same measure scale `<met section>` uses, and always shrinks to its container; below 48em it spans the page with a 1rem gutter, and on phones (below 36em) the full page width.
+- Below desktop (48em) the hero becomes a headline on the site's own H1 tokens (`--h1-size`, `--h1-weight`, `--h1-line-height`): near-black and tightly tracked under a short accent bar in `--color-primary`, centred with full lines rather than a tapering pyramid. A `subtitle` steps back to a muted, regular-weight second line of the same `<h1>`. `align` is respected; wide screens keep the original title.
+- Its stylesheet loads only on pages that use it.
+
+## Related
+
+<Related name="hero" />

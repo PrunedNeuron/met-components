@@ -225,6 +225,12 @@ export type ComponentDokuWikiContract = {
    */
   element?: string;
   /**
+   * A page-metadata directive (e.g. `seo`): the DokuWiki plugin records
+   * its attributes for the document head (JSON-LD, Open Graph) and emits
+   * nothing in the page body - no element, no custom element, no chunk.
+   */
+  metadata?: boolean;
+  /**
    * Component names this one may appear directly inside. Checked against
    * the nearest valid enclosing container (must be a `components`
    * container with a listed name) - the mirror image of `allowedChildren`,
@@ -284,6 +290,21 @@ export function defineComponentContract<Props extends object>() {
   ): C {
     return contract;
   };
+}
+
+/**
+ * True when the component ships a browser custom element (a `*.element.ts`
+ * module, a bootstrap chunk, a JSX declaration). False for authoring-only
+ * syntax the DokuWiki plugin compiles away: structural parts (`partOf`),
+ * native-element components (`element`, e.g. `hero` -> `<header>`) and
+ * metadata directives (`metadata`, e.g. `seo`). The one predicate every
+ * generator, docs index and test uses - never a hand-kept list.
+ */
+export function hasBrowserElement(contract: {
+  dokuwiki?: Pick<ComponentDokuWikiContract, "partOf" | "element" | "metadata">;
+}): boolean {
+  const dw = contract.dokuwiki;
+  return !dw?.partOf && !dw?.element && !dw?.metadata;
 }
 
 const COERCION_TO_SCHEMA_TYPE: Record<

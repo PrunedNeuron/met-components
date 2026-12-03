@@ -30,7 +30,10 @@ colors:
   text: "#22272b"
   text-muted: "#454c53"
   surface: "#eeeeef"
-radius: { sm: 4px, md: 6px, lg: 12px }
+radius: { sm: 4px, md: 6px, lg: 12px, xl: 16px }
+# Raised page-level containers (project cards, framed sections)
+container-shadow: { subtle: …, medium: …, strong: … }
+inset: { sm: clamp(12px, 3vw, 16px), md: clamp(14px, 4vw, 24px), lg: clamp(24px, 4vw, 48px) }
 duration: { instant: 100ms, fast: 260ms, normal: 420ms }
 easing: { standard: cubic-bezier(0.4, 0, 0.2, 1) }
 ```
@@ -70,8 +73,12 @@ light-DOM components (`<met-text>`, `<met-table>`, `<met-project>`, ...)
 get the same tokens from one generated page stylesheet
 (`inc/tokens.css`, declared on `:where(:root)` so any site rule wins and
 values set on a page or section still inherit). Focus rings use the
-site's `--focus-ring-color` / `-width` / `-offset`, and elevation presets
-can be adjusted as `--met-shadow-soft` / `-medium` / `-strong`.
+site's `--focus-ring-color` / `-width` / `-offset`, and media elevation presets
+can be adjusted as `--met-shadow-soft` / `-medium` / `-strong`. Raised page-level
+containers (`<met project>`, a framed `<met section>`) share their own scale -
+`--met-radius-xl`, `--met-container-shadow-subtle` / `-medium` / `-strong` and the
+`--met-inset-sm` / `-md` / `-lg` paddings - so a project card and a section card
+are one look.
 
 ## Color
 

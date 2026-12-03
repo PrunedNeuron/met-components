@@ -808,11 +808,11 @@ export interface MetProjectAttributes {
    */
   "name"?: string;
   /**
-   * The research programme the project belongs to (`"SPP 2115 PROM"`), for structured data (`parentOrganization`). Not displayed.
+   * The research programme it belongs to (`"SPP 2115 PROM"`), for structured data (`parentOrganization`).
    */
   "program"?: string;
   /**
-   * The funding organization (`"Deutsche Forschungsgemeinschaft (DFG)"`), for structured data (`funder`). Not displayed.
+   * The funding organization (`"Deutsche Forschungsgemeinschaft (DFG)"`), for structured data (`funder`).
    */
   "funder"?: string;
   /**
@@ -820,29 +820,41 @@ export interface MetProjectAttributes {
    */
   "institution"?: string;
   /**
-   * When the project started - `YYYY`, `YYYY-MM` or `YYYY-MM-DD` - for structured data. Not displayed.
+   * Start date - `YYYY`, `YYYY-MM` or `YYYY-MM-DD` - for structured data (`foundingDate`/`startDate`).
    */
   "start-date"?: string;
   /**
-   * When the project ended or ends - `YYYY`, `YYYY-MM` or `YYYY-MM-DD` - for structured data. Not displayed.
+   * End date - `YYYY`, `YYYY-MM` or `YYYY-MM-DD` - for structured data.
    */
   "end-date"?: string;
   /**
-   * Comma-separated topics (`"polarimetric radar, riming, snowfall"`), for structured data. Not displayed.
+   * Comma-separated topics (`"polarimetric radar, riming, snowfall"`), for structured data (`keywords`).
    */
   "keywords"?: string;
   /**
-   * Comma-separated absolute links to this project's own records elsewhere - the funder's project database (DFG GEPRIS), a project website - for structured data (`sameAs`), which lets search engines merge them into one entity. Not displayed.
+   * Comma-separated absolute links to the entity's own records elsewhere - the funder's project database (DFG GEPRIS), a website - for structured data (`sameAs`), so search engines merge them into one entity.
    */
   "same-as"?: string;
   /**
-   * The project's grant or project number (`"GEPRIS 408011764"`), for structured data (`identifier`). Not displayed.
+   * Grant or programme number (`"GEPRIS 408011764"`), for structured data (`identifier`).
    */
   "identifier"?: string;
   /**
-   * A project logo or representative image for search results and link previews (structured data `logo`/`image`). Defaults to the page's first figure. Not displayed.
+   * Representative project image; falls back to the page's first recorded image. For backwards compatibility it also supplies `logo` when no explicit `logo` is given. Prefer `logo` for an organization logo and `social-image` for a dedicated share card. Not displayed.
    */
   "image"?: string;
+  /**
+   * Logo (a URL or a DokuWiki media ID such as `add:logo.png`) for structured data (`logo`) - the image search engines show next to the organization.
+   */
+  "logo"?: string;
+  /**
+   * Open Graph / Twitter preview image (ideally 1200×630, a URL or media ID). Defaults to `image`, then the page's first recorded image.
+   */
+  "social-image"?: string;
+  /**
+   * Alternative text of the preview image (`og:image:alt`, `twitter:image:alt`).
+   */
+  "social-image-alt"?: string;
   /**
    * Describes the project to search engines in the page's JSON-LD, rendered on the server: a schema.org `ResearchProject` (name, description, members with their roles from the header's people links, funder, programme, dates) as the page's main entity, plus a breadcrumb trail and each tab as a named, deep-linkable part of the page. `structured-data="false"` leaves the project out.
    */

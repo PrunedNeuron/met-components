@@ -54,7 +54,7 @@ const JSX_DTS_COMMITTED_PATH = resolve(
  * @typedef {{ attribute: string | false, kind: string, description: string, values?: readonly (string | number | boolean)[], presets?: readonly string[], default?: unknown }} ContractProp
  * @typedef {{ name: string, description: string, detail?: string, cancelable?: boolean }} ContractEvent
  * @typedef {{ name: string, description: string, default?: string }} NamedDoc
- * @typedef {{ name: string, tag: string, aliases?: string[], props: Record<string, ContractProp>, events?: ContractEvent[], slots?: NamedDoc[], cssParts?: NamedDoc[], cssProperties?: NamedDoc[], dokuwiki?: { partOf?: string } }} Contract
+ * @typedef {{ name: string, tag: string, aliases?: string[], props: Record<string, ContractProp>, events?: ContractEvent[], slots?: NamedDoc[], cssParts?: NamedDoc[], cssProperties?: NamedDoc[], dokuwiki?: { partOf?: string, element?: string, metadata?: boolean } }} Contract
  * @typedef {{ name: string, description: string, type: { text: string } }} CemEvent
  * @typedef {{ kind: string, name: string, description: string, type: { text: string }, default?: string }} CemField
  * @typedef {{ name: string, fieldName: string, description: string, type: { text: string }, default?: string }} CemAttribute
@@ -290,7 +290,8 @@ async function loadContracts() {
 }
 
 /**
- * Contracts with `dokuwiki.partOf` are DokuWiki authoring syntax only
+ * Contracts with `dokuwiki.partOf`, `element` or `metadata` are DokuWiki
+ * authoring syntax only (componentContract.ts hasBrowserElement())
  * (`<met table-row>` and friends): the plugin compiles them to native HTML,
  * so there is no `<met-table-row>` custom element or module to describe.
  * They stay in the PHP manifest, which reads the registry directly.
@@ -300,7 +301,9 @@ async function loadContracts() {
  * @returns {Contract[]}
  */
 export function browserContracts(contracts) {
-  return contracts.filter((contract) => !contract.dokuwiki?.partOf);
+  return contracts.filter(
+    ({ dokuwiki: dw }) => !dw?.partOf && !dw?.element && !dw?.metadata,
+  );
 }
 
 async function main() {

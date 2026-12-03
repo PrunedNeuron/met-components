@@ -1,0 +1,410 @@
+/*
+ * Native-element layout components: <met hero>, <met section>,
+ * <met logo-grid>/<met logo>. The plugin compiles them to plain semantic
+ * HTML (<header>, <section>, <ul>/<li>) - no custom element, no script -
+ * with every enum prop as a `data-<attribute>` hook resolved to its
+ * contract default (component.php nativeElementAttrs()).
+ *
+ * Built on the host site's tokens (lib/styles/user/tokens.css: --h*-size,
+ * --space-*, --color-*, --focus-ring-*), with restrained fallbacks for any
+ * other DokuWiki. Selectors stay at one class plus one attribute so the
+ * site's own `.dokuwiki .page hN` typography keeps its sizes and rhythm
+ * where these rules do not deliberately set them.
+ *
+ * Only loaded (render-blocking) on pages that use one of these components
+ * - see scripts/build-plugin-css.mjs SHEET_TAGS.
+ */
+
+/* ---- Shared measure: hero and section always line up ----------------- */
+
+.met-hero,
+.met-section {
+  --met-measure: min(70%, 70rem);
+  box-sizing: border-box;
+  inline-size: var(--met-measure);
+  margin-inline: auto;
+}
+
+.met-hero[data-width="wide"],
+.met-section[data-width="wide"] {
+  --met-measure: min(100%, 82rem);
+}
+
+.met-hero[data-width="full"],
+.met-section[data-width="full"] {
+  --met-measure: 100%;
+}
+
+@media (max-width: 48em) {
+  .met-hero,
+  .met-section {
+    --met-measure: calc(100% - 2rem);
+  }
+
+  .met-hero[data-width="full"],
+  .met-section[data-width="full"] {
+    --met-measure: 100%;
+  }
+}
+
+/* Phones: the page gutter is margin enough - line up with the page's
+   other full-width content (carousel, tabs) instead of insetting again. */
+@media (max-width: 36em) {
+  .met-hero,
+  .met-section {
+    --met-measure: 100%;
+  }
+}
+
+/* ---- Hero ------------------------------------------------------------- */
+
+.met-hero {
+  display: block;
+  margin-block: var(--space-8, 2rem);
+  text-align: center;
+}
+
+.met-hero[data-align="start"] {
+  text-align: start;
+}
+
+.met-hero > .met-hero__eyebrow {
+  margin: 0 0 var(--space-2, 0.5rem);
+  color: var(--color-text-muted, #454c53);
+  font-size: var(--caption-size, 0.875rem);
+  font-weight: var(--font-weight-semibold, 600);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.met-hero > h1.met-hero__title {
+  margin: 0 0 var(--space-8, 2rem);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-bootstrap-primary, var(--color-primary, #2563eb));
+  font-size: 2em;
+  font-weight: var(--font-weight-regular, 400);
+  line-height: var(--paragraph-line-height, 1.4);
+  letter-spacing: inherit;
+  text-transform: none;
+  text-wrap: balance;
+}
+
+.met-hero[data-tone="neutral"] > h1.met-hero__title {
+  color: var(--color-text, inherit);
+}
+
+.met-hero[data-title-size="lg"] > h1.met-hero__title {
+  font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem);
+  line-height: 1.2;
+}
+
+/* A second line of the same heading, at the title's size. */
+.met-hero__subtitle {
+  display: block;
+}
+
+.met-hero > .met-hero__summary {
+  max-inline-size: 65ch;
+  margin: calc(-1 * var(--space-4, 1rem)) auto var(--space-8, 2rem);
+  color: var(--color-text-muted, #454c53);
+  font-size: 1.125rem;
+  text-wrap: pretty;
+}
+
+.met-hero[data-align="start"] > .met-hero__summary {
+  margin-inline: 0;
+}
+
+@media (max-width: 48em) {
+  .met-hero > h1.met-hero__title {
+    font-size: 1.5em;
+  }
+
+  .met-hero[data-title-size="lg"] > h1.met-hero__title {
+    font-size: 1.75em;
+  }
+}
+
+/* Below desktop: a contemporary headline on the site's own H1 tokens -
+   heavy, near-black and tightly tracked under a short accent bar in the
+   brand color - centred, with greedy line breaks that fill every line
+   (balancing would taper a long title into a pyramid). The subtitle is a muted second line of the same <h1>,
+   set the same way, so the hierarchy reads at a glance. */
+@media (max-width: 48em) {
+  .met-hero {
+    margin-block: var(--space-8, 2rem) var(--space-6, 1.5rem);
+  }
+
+  /* !important only to outrank templates that stamp spacing utilities on
+     every heading (bootstrap3: `mt-5 mb-4 pb-3`). */
+  .met-hero > h1.met-hero__title,
+  .met-hero[data-title-size="lg"] > h1.met-hero__title {
+    margin-block: 0 var(--space-6, 1.5rem) !important;
+    padding-block-end: 0 !important;
+    color: var(--color-text, #22272b);
+    font-size: clamp(1.5rem, 1.2rem + 1.2vw, 1.75rem);
+    font-weight: var(--h1-weight, 650);
+    line-height: var(--h1-line-height, 1.14);
+    letter-spacing: -0.02em;
+    text-wrap: wrap;
+  }
+
+  .met-hero > h1.met-hero__title::before {
+    content: "";
+    display: block;
+    inline-size: 2.5rem;
+    block-size: 0.25rem;
+    margin-block-end: var(--space-4, 1rem);
+    margin-inline: auto;
+    border-radius: 999px;
+    background: var(--color-primary, #2563eb);
+  }
+
+  .met-hero[data-align="start"] > h1.met-hero__title::before {
+    margin-inline: 0;
+  }
+
+  .met-hero[data-tone="primary"] > h1.met-hero__title {
+    color: var(--color-text, #22272b);
+  }
+
+  .met-hero__subtitle {
+    margin-block-start: var(--space-3, 0.75rem);
+    color: var(--color-text-muted, #454c53);
+    font-size: 1rem;
+    font-weight: var(--font-weight-regular, 400);
+    line-height: 1.5;
+    letter-spacing: 0;
+    text-wrap: wrap;
+  }
+}
+
+/* ---- Section ---------------------------------------------------------- */
+
+.met-section {
+  display: block;
+  margin-block: var(--space-8, 2rem) 0;
+}
+
+.met-section[data-spacing="none"] {
+  margin-block-start: 0;
+}
+
+.met-section[data-spacing="sm"] {
+  margin-block-start: var(--space-4, 1rem);
+}
+
+.met-section[data-spacing="lg"] {
+  margin-block-start: var(--space-12, 3rem);
+}
+
+.met-section[data-align="center"] {
+  text-align: center;
+}
+
+.met-section :is(p, li) {
+  text-wrap: pretty;
+}
+
+/* Container appearance - the `<met project>` vocabulary (variant, shadow,
+   padding) on the same design tokens (inc/tokens.css: --met-radius-xl,
+   --met-container-shadow-*, --met-inset-*), resolved the way project.css
+   does it: the variant sets "-resolved" defaults, an authored `shadow` /
+   `padding` (emitted only when written) overrides them. The divider and
+   accent-soft formulas are project.css's own, kept element-scoped so an
+   author's --met-color-text / --met-color-accent on a section still apply. */
+.met-section {
+  --met-section-bg-resolved: transparent;
+  --met-section-border-resolved: 0 solid transparent;
+  --met-section-radius-resolved: 0;
+  --met-section-shadow-resolved: none;
+  --met-section-padding-resolved: 0;
+  box-sizing: border-box;
+  border: var(--met-section-border-resolved);
+  border-radius: var(--met-section-radius-resolved);
+  background: var(--met-section-bg-resolved);
+  box-shadow: var(--met-section-shadow-resolved);
+  padding: var(--met-section-padding-resolved);
+}
+
+.met-section:not([data-variant="plain"]) {
+  --met-section-radius-resolved: var(--met-radius-xl, 16px);
+  --met-section-padding-resolved: var(--met-inset-md, clamp(14px, 4vw, 24px));
+}
+
+.met-section[data-variant="card"] {
+  --met-section-bg-resolved: var(--met-color-surface-elevated, #fff);
+  --met-section-border-resolved: 1px solid
+    color-mix(in srgb, var(--met-color-text, #22272b) 12%, transparent);
+  --met-section-shadow-resolved: var(--met-container-shadow-subtle);
+}
+
+.met-section[data-variant="outlined"] {
+  --met-section-border-resolved: 1px solid
+    color-mix(in srgb, var(--met-color-text, #22272b) 28%, transparent);
+}
+
+.met-section[data-variant="elevated"] {
+  --met-section-bg-resolved: var(--met-color-surface-elevated, #fff);
+  --met-section-shadow-resolved: var(--met-container-shadow-medium);
+}
+
+.met-section[data-variant="tinted"] {
+  --met-section-bg-resolved: color-mix(
+    in srgb,
+    var(--met-color-accent, #2563eb) 6%,
+    var(--met-color-surface-elevated, #ffffff)
+  );
+  --met-section-border-resolved: 1px solid
+    color-mix(in srgb, var(--met-color-accent, #2563eb) 16%, transparent);
+}
+
+.met-section[data-shadow="none"] { --met-section-shadow-resolved: none; }
+.met-section[data-shadow="subtle"] { --met-section-shadow-resolved: var(--met-container-shadow-subtle); }
+.met-section[data-shadow="medium"] { --met-section-shadow-resolved: var(--met-container-shadow-medium); }
+.met-section[data-shadow="strong"] { --met-section-shadow-resolved: var(--met-container-shadow-strong); }
+
+.met-section[data-padding="none"] { --met-section-padding-resolved: 0; }
+.met-section[data-padding="sm"] { --met-section-padding-resolved: var(--met-inset-sm); }
+.met-section[data-padding="md"] { --met-section-padding-resolved: var(--met-inset-md); }
+.met-section[data-padding="lg"] { --met-section-padding-resolved: var(--met-inset-lg); }
+
+/* A framed section's first child sits flush with its padding. */
+.met-section:not([data-variant="plain"]) > :first-child {
+  margin-block-start: 0;
+}
+
+.met-section > :last-child {
+  margin-block-end: 0;
+}
+
+/* ---- Logo grid -------------------------------------------------------- */
+
+/* At most `columns` columns, each at least --met-logo-min wide: on wide
+   screens the grid steps down with its OWN width (a narrow column or a
+   sidebar), and a grid with fewer logos than columns spreads them evenly.
+   Below 48em it stacks (see the end of this block). */
+.met-logo-grid {
+  --met-logo-grid-columns: 3;
+  --met-logo-grid-gap: var(--space-8, 2rem);
+  --met-logo-min: 10rem;
+  --met-logo-height: auto;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(
+      min(
+        100%,
+        max(
+          var(--met-logo-min),
+          (100% - (var(--met-logo-grid-columns) - 1) * var(--met-logo-grid-gap)) /
+            var(--met-logo-grid-columns)
+        )
+      ),
+      1fr
+    )
+  );
+  place-items: center;
+  gap: var(--met-logo-grid-gap);
+  inline-size: 100%;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.met-logo-grid[data-columns="2"] { --met-logo-grid-columns: 2; }
+.met-logo-grid[data-columns="4"] { --met-logo-grid-columns: 4; }
+.met-logo-grid[data-columns="5"] { --met-logo-grid-columns: 5; }
+.met-logo-grid[data-columns="6"] { --met-logo-grid-columns: 6; }
+
+.met-logo-grid[data-gap="sm"] { --met-logo-grid-gap: var(--space-4, 1rem); }
+.met-logo-grid[data-gap="lg"] { --met-logo-grid-gap: var(--space-12, 3rem); }
+
+.met-logo-grid[data-logo-height="sm"] { --met-logo-height: 3rem; }
+.met-logo-grid[data-logo-height="md"] { --met-logo-height: 4.5rem; }
+.met-logo-grid[data-logo-height="lg"] { --met-logo-height: 6rem; }
+
+/* Below 48em the logos stack in one centred column, in source order -
+   never a 2 + 1 row with an orphan hanging under the first column. */
+@media (max-width: 48em) {
+  .met-logo-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.met-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.met-logo::marker {
+  content: none;
+}
+
+.met-logo > a {
+  display: block;
+  max-inline-size: 100%;
+  border-radius: var(--radius-md, 0.5rem);
+}
+
+/* The authored/intrinsic width attribute sizes the logo; it only shrinks. */
+.met-logo img {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  margin-inline: auto;
+}
+
+.met-logo-grid:not([data-logo-height="auto"]) .met-logo img {
+  inline-size: auto;
+  block-size: var(--met-logo-height);
+  object-fit: contain;
+}
+
+.met-logo > a:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, #2563eb);
+  outline-offset: 4px;
+}
+
+.met-logo-grid[data-variant="card"] .met-logo {
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: var(--space-4, 1rem) var(--space-6, 1.5rem);
+  border: 1px solid var(--color-border, #dfe3e7);
+  border-radius: var(--radius-lg, 0.75rem);
+  background: var(--color-surface, #fff);
+}
+
+.met-logo-grid[data-variant="muted"] .met-logo img {
+  filter: grayscale(1);
+  opacity: 0.75;
+}
+
+.met-logo-grid[data-variant="muted"] .met-logo:is(:hover, :focus-within) img {
+  filter: none;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .met-logo-grid[data-variant="muted"] .met-logo img {
+    transition:
+      filter 200ms ease,
+      opacity 200ms ease;
+  }
+}
+
+@media (forced-colors: active) {
+  .met-logo-grid[data-variant="muted"] .met-logo img {
+    filter: none;
+    opacity: 1;
+  }
+}

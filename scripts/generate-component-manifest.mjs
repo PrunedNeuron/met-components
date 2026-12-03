@@ -67,11 +67,11 @@ export const KNOWN_COERCION_KINDS = new Set([
 /**
  * The parts of a component contract (src/contracts/componentContract.ts)
  * this script reads, and the manifest shapes it writes.
- * @typedef {{ attribute: string | false, kind: string, security: string, values?: readonly string[] }} ContractProp
- * @typedef {{ content: string, paragraph: string, legacyLeafDiscriminators?: string[], allowedChildren?: string[], element?: string, allowedParents?: string[], onInvalid?: string, composedWhenFirstChild?: string[], requiredChildren?: string[] }} ContractDokuwiki
+ * @typedef {{ attribute: string | false, kind: string, security: string, values?: readonly string[], default?: unknown }} ContractProp
+ * @typedef {{ content: string, paragraph: string, legacyLeafDiscriminators?: string[], allowedChildren?: string[], element?: string, metadata?: boolean, partOf?: string, allowedParents?: string[], onInvalid?: string, composedWhenFirstChild?: string[], requiredChildren?: string[] }} ContractDokuwiki
  * @typedef {{ name: string, tag: string, aliases?: string[], props: Record<string, ContractProp>, dokuwiki?: ContractDokuwiki }} Contract
- * @typedef {{ attribute: string, kind: string, security: string, values?: readonly string[] }} ManifestAttribute
- * @typedef {{ content: string, paragraph: string, legacyLeafWhenAttributes?: string[], allowedChildren?: string[], element?: string, allowedParents?: string[], onInvalid?: string, composedWhenFirstChild?: string[], requiredChildren?: string[] }} ManifestAuthoring
+ * @typedef {{ attribute: string, kind: string, security: string, values?: readonly string[], default?: string }} ManifestAttribute
+ * @typedef {{ content: string, paragraph: string, legacyLeafWhenAttributes?: string[], allowedChildren?: string[], element?: string, metadata?: boolean, partOf?: string, allowedParents?: string[], onInvalid?: string, composedWhenFirstChild?: string[], requiredChildren?: string[] }} ManifestAuthoring
  * @typedef {{ tag: string, aliases: string[], authoring: ManifestAuthoring, attributes: Record<string, ManifestAttribute> }} ManifestEntry
  */
 
@@ -112,6 +112,14 @@ export function contractToManifestEntry(contract) {
     if (entry.kind === "enum" && entry.values?.length) {
       attribute.values = entry.values;
     }
+    // Native-element components (no custom element to fall back on) read
+    // their defaults here - component.php nativeElementAttrs().
+    if (
+      (contract.dokuwiki.element || contract.dokuwiki.metadata) &&
+      typeof entry.default === "string"
+    ) {
+      attribute.default = entry.default;
+    }
     attributes[propName] = attribute;
   }
 
@@ -129,6 +137,12 @@ export function contractToManifestEntry(contract) {
   }
   if (contract.dokuwiki.element) {
     authoring.element = contract.dokuwiki.element;
+  }
+  if (contract.dokuwiki.metadata) {
+    authoring.metadata = true;
+  }
+  if (contract.dokuwiki.partOf) {
+    authoring.partOf = contract.dokuwiki.partOf;
   }
   if (contract.dokuwiki.allowedParents?.length) {
     authoring.allowedParents = contract.dokuwiki.allowedParents;

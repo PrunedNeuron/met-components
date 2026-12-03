@@ -563,19 +563,33 @@ class Compiler {
     return el(`h${level}`, attrs, [txt(text)]);
   }
 
-  /** `sectionID()` over `cleanID()` (ASCII titles; others are reported). */
+  /**
+   * `sectionID()` over `cleanID()`. Non-ASCII punctuation, symbols and
+   * spaces (en dash, typographic quotes, ...) become separators, as
+   * `Clean::stripspecials()` makes them; non-ASCII letters depend on the
+   * wiki's `deaccent` setting and are reported.
+   */
   sectionId(title: string): string {
-    if (/[^\p{ASCII}]/u.test(title)) {
+    if (/[^\p{ASCII}]/u.test(title.replace(/[\p{P}\p{S}\p{Z}]/gu, ""))) {
       this.diagnostics.push({
         severity: "warning",
-        message: `Heading "${title}" contains non-ASCII characters - its generated id may differ from DokuWiki's.`,
+        message: `Heading "${title}" contains non-ASCII letters - its generated id may differ from DokuWiki's.`,
       });
     }
-    let id = title.trim().toLowerCase();
+    let id = title
+      .trim()
+      .toLowerCase()
+      .replace(/[^\p{ASCII}]/gu, (c) =>
+        /[\p{P}\p{S}\p{Z}]/u.test(c) ? "_" : c,
+      );
     id = id.replaceAll(";", ":").replaceAll("/", "_");
     id = id.replace(/[^a-z0-9._:\-\u0080-\uffff]/g, "_");
     id = id.replace(/_+/g, "_").replace(/:+/g, ":");
     id = id.replace(/^[:._-]+|[:._-]+$/g, "");
+    // cleanID() folds separators that touch a namespace colon into it
+    // ("p1:_quantitative" -> "p1:quantitative"), then sectionID() drops
+    // the colon: "P1: Quantitative" -> "p1quantitative".
+    id = id.replace(/:[:._-]+/g, ":").replace(/[:._-]+:/g, ":");
     id = id.replaceAll(":", "").replaceAll(".", "");
     const trimmed = id.replace(/^[0-9_-]+/, "");
     id = trimmed === "" ? `section${id.replace(/[^0-9]+/g, "")}` : trimmed;
@@ -880,6 +894,10 @@ class Compiler {
 
     if (mode === "leaf" || mode === "inline" || mode === "rich") {
       if (!valid || this.suppressed) return [];
+      // syntax/leaf.php: a metadata directive (`seo`) renders nothing -
+      // its attributes go to the document head - and a logo is native HTML.
+      if (info.contract.dokuwiki?.metadata) return [];
+      if (n.name === "logo") return logoNodes(n.attrs);
       const attrs = { ...n.attrs };
       if (body?.type === "rich" && body.text.trim() !== "")
         attrs.caption = body.text.trim();
@@ -891,16 +909,24 @@ class Compiler {
     }
     if (mode === "flow" && body?.type === "flow") {
       this.pushScope(n.name, "flow", valid);
-      // syntax/flow.php sectionSemantics(): computed at the opening tag,
-      // before the content's own headings claim their ids.
-      const section = valid
-        ? sectionSemantics(n.name, n.attrs, (text) => this.sectionId(text))
-        : null;
+      // syntax/flow.php nativeOpen()/sectionSemantics(): computed at the
+      // opening tag, before the content's own headings claim their ids.
+      const sectionId = (text: string) => this.sectionId(text);
+      const native =
+        valid && info.element
+          ? nativeFlowOpen(n.name, n.attrs, sectionId)
+          : null;
+      const section =
+        valid && !info.element
+          ? sectionSemantics(n.name, n.attrs, sectionId)
+          : null;
       const inner = this.blocks(body.blocks);
       this.scopes.pop();
       if (!valid || this.suppressed) return [];
       // syntax/flow.php: `<met tab ... ignored>` renders nothing at all.
       if (n.name === "tab" && isIgnoredTab(n.attrs)) return [];
+      if (native && info.element)
+        return [el(info.element, native.attrs, [...native.children, ...inner])];
       const children: HNode[] = [...(section?.children ?? [])];
       if (n.name === "project-header") {
         const eyebrow = (n.attrs.eyebrow ?? "").trim();
@@ -1013,7 +1039,14 @@ class Compiler {
         ),
       );
     }
-    if (info.element) return [el(info.element, [], inner)];
+    if (info.element)
+      return [
+        el(
+          info.element,
+          nativeAttrs(n.name, n.attrs, nativeGeneratedAttrs(n.name, n.attrs)),
+          inner,
+        ),
+      ];
     if ((info.composedWhenFirstChild?.length ?? 0) > 0) {
       const complete = (info.requiredChildren ?? []).every((r) => seen.has(r));
       if (!complete) {
@@ -1764,10 +1797,219 @@ export function compile(doc: DocDocument | DocNode): CompileResult {
 }
 
 const SECTION_TAGS = new Set([
+  "section",
   "project-section",
   "project-body",
   "project-references",
 ]);
+
+/** A registered component's contract index entry (always present for a native element). */
+function nativeInfo(name: string): ComponentInfo {
+  const info = componentInfo(name);
+  if (!info) throw new Error(`unknown native-element component "${name}"`);
+  return info;
+}
+
+/** component.php NATIVE_GLOBAL_ATTRIBUTES. */
+const NATIVE_GLOBAL_ATTRIBUTES = new Set([
+  "id",
+  "lang",
+  "dir",
+  "title",
+  "translate",
+  "hidden",
+  "role",
+  "tabindex",
+]);
+
+/** component.php enumValue(): the authored enum value when valid, else the contract default. */
+function enumValue(
+  name: string,
+  attribute: string,
+  value: string | undefined,
+): string | null {
+  const prop = nativeInfo(name).byAttribute.get(attribute);
+  if (!prop) return null;
+  const wanted =
+    value === undefined ? null : trimHtmlSpace(value).toLowerCase();
+  const values = (prop.entry.values ?? []) as readonly string[];
+  const match = values.find((v) => v.toLowerCase() === wanted);
+  if (match !== undefined) return match;
+  return typeof prop.entry.default === "string" ? prop.entry.default : null;
+}
+
+/**
+ * component.php nativeElementAttrs(): a native-element component's
+ * opening-tag attributes - its class, one `data-<attribute>` per enum prop
+ * (resolved to the contract default), the author's safe HTML globals, then
+ * `generated` unless authored. Parts without props get none.
+ */
+function nativeAttrs(
+  name: string,
+  attrs: Record<string, string>,
+  generated: [string, string][] = [],
+  omit: readonly string[] = [],
+): [string, string | null][] {
+  const info = nativeInfo(name);
+  if (info.props.length === 0 && generated.length === 0) return [];
+  const out = new Map<string, string | null>();
+  const own = new Set(info.props.map((p) => p.attribute));
+  const authorClass = (attrs.class ?? "")
+    .replace(/[^A-Za-z0-9_ -]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const base = `met-${name.toLowerCase().replace(/[^a-z0-9-]/g, "")}`;
+  out.set("class", authorClass === "" ? base : `${base} ${authorClass}`);
+  for (const p of info.props) {
+    if (p.entry.kind !== "enum" || omit.includes(p.attribute)) continue;
+    const value = enumValue(name, p.attribute, attrs[p.attribute]);
+    if (value !== null) out.set(`data-${p.attribute}`, value);
+  }
+  for (const [key, value] of Object.entries(attrs)) {
+    if (key === "class" || own.has(key) || out.has(key)) continue;
+    if (
+      !NATIVE_GLOBAL_ATTRIBUTES.has(key) &&
+      !/^(?:aria|data)-[a-z0-9-]+$/.test(key)
+    )
+      continue;
+    if (
+      (key.startsWith("aria-") || key === "role" || key === "id") &&
+      trimHtmlSpace(value) === ""
+    )
+      continue;
+    out.set(key, key === "hidden" ? null : value);
+  }
+  for (const [key, value] of generated) {
+    if (out.has(key)) continue;
+    if (key === "aria-label" && out.has("aria-labelledby")) continue;
+    if (key === "aria-labelledby" && out.has("aria-label")) continue;
+    out.set(key, value);
+  }
+  return [...out];
+}
+
+/** component.php nativeGeneratedAttrs(): a logo grid is a named list. */
+function nativeGeneratedAttrs(
+  name: string,
+  attrs: Record<string, string>,
+): [string, string][] {
+  if (name !== "logo-grid") return [];
+  let label = plainText(attrs.label ?? "");
+  if (label.trim() === "") {
+    const fallback = nativeInfo(name).byAttribute.get("label")?.entry.default;
+    label = typeof fallback === "string" ? fallback : "";
+  }
+  return label.trim() === ""
+    ? [["role", "list"]]
+    : [
+        ["role", "list"],
+        ["aria-label", label.trim()],
+      ];
+}
+
+/**
+ * syntax/flow.php nativeOpen(): a native-element flow component's opening
+ * attributes and leading children - the hero's eyebrow, `<h1>` (title and
+ * subtitle) and summary; a section's heading and accessible name.
+ */
+function nativeFlowOpen(
+  name: string,
+  attrs: Record<string, string>,
+  sectionId: (text: string) => string,
+): { attrs: [string, string | null][]; children: HNode[] } {
+  if (name === "section") {
+    const section = sectionSemantics(name, attrs, sectionId);
+    return {
+      attrs: [
+        ...nativeAttrs(name, attrs, [], ["heading-level"]),
+        ...(section?.attrs ?? []),
+      ],
+      children: section?.children ?? [],
+    };
+  }
+  const children: HNode[] = [];
+  if (name === "hero") {
+    const plain = (key: string) => plainText(attrs[key] ?? "").trim();
+    const eyebrow = plain("eyebrow");
+    if (eyebrow !== "")
+      children.push(el("p", [["class", "met-hero__eyebrow"]], [txt(eyebrow)]));
+    const title = plain("title");
+    if (title !== "") {
+      const subtitle = plain("subtitle");
+      children.push(
+        el(
+          "h1",
+          [
+            ["class", "met-hero__title"],
+            ["id", sectionId(title)],
+          ],
+          subtitle === ""
+            ? [txt(title)]
+            : [
+                txt(`${title} `),
+                el("span", [["class", "met-hero__subtitle"]], [txt(subtitle)]),
+              ],
+        ),
+      );
+    }
+    const summary = plain("summary");
+    if (summary !== "")
+      children.push(el("p", [["class", "met-hero__summary"]], [txt(summary)]));
+  }
+  return { attrs: nativeAttrs(name, attrs), children };
+}
+
+/** component.php isMediaId(): a DokuWiki media ID (`add:logo.png`), not a URL. */
+function isMediaId(src: string): boolean {
+  const value = trimHtmlSpace(src);
+  return (
+    value.includes(":") &&
+    !value.includes("/") &&
+    /^:?[A-Za-z0-9._-]+(?::[A-Za-z0-9._-]+)*\.[A-Za-z0-9]{2,5}$/.test(value) &&
+    !/^(?:https?|mailto|data|javascript|vbscript):/i.test(value)
+  );
+}
+
+/**
+ * component.php logoHtml(): `<li class="met-logo">` with the (linked)
+ * logo image. The docs have no media files, so - like PHP for a URL it
+ * cannot read - no intrinsic size or srcset is added.
+ */
+function logoNodes(attrs: Record<string, string>): HNode[] {
+  const raw = trimHtmlSpace(attrs.src ?? "");
+  const src = isMediaId(raw)
+    ? `lib/exe/fetch.php?media=${rawUrlEncode(raw.replace(/^:/, ""))}`
+    : raw !== "" && isSafeUrl(raw, true)
+      ? raw
+      : null;
+  if (src === null) return [];
+  const img: [string, string][] = [
+    ["src", src],
+    ["alt", plainText(attrs.alt ?? "")],
+  ];
+  const width = trimHtmlSpace(attrs.width ?? "");
+  if (POSITIVE_INT.test(width)) img.push(["width", width]);
+  img.push(
+    ["loading", enumValue("logo", "loading", attrs.loading) ?? "eager"],
+    ["decoding", "async"],
+  );
+  let content: HNode = el("img", img, []);
+  const href = trimHtmlSpace(attrs.href ?? "");
+  if (href !== "" && isSafeUrl(href, false)) {
+    const external = /^https?:\/\//i.test(href);
+    content = el(
+      "a",
+      external
+        ? [
+            ["href", href],
+            ["rel", "noopener"],
+          ]
+        : [["href", href]],
+      [content],
+    );
+  }
+  return [el("li", nativeAttrs("logo", attrs, [], ["loading"]), [content])];
+}
 
 /**
  * Mirrors syntax/flow.php sectionSemantics(): a project section's extra
@@ -1786,11 +2028,14 @@ function sectionSemantics(
   const label = (attrs.label ?? "").trim();
   const level = ["2", "3", "4", "5", "6"].includes(attrs["heading-level"] ?? "")
     ? attrs["heading-level"]
-    : "3";
+    : name === "section"
+      ? "2"
+      : "3";
+  // A named native <section> already is a region landmark.
   const role =
     kind === "references"
       ? "doc-bibliography"
-      : heading !== "" || label !== ""
+      : (heading !== "" || label !== "") && name !== "section"
         ? "region"
         : "";
   const out: { attrs: [string, string | null][]; children: HNode[] } = {
@@ -1798,9 +2043,12 @@ function sectionSemantics(
     children: [],
   };
   // An authored role or accessible name wins (no duplicate attributes).
-  if (role !== "" && attrs.role === undefined) out.attrs.push(["role", role]);
+  if (role !== "" && (attrs.role ?? "").trim() === "")
+    out.attrs.push(["role", role]);
+  // An empty authored name names nothing (nativeAttrs() drops it).
   const authoredName =
-    attrs["aria-label"] !== undefined || attrs["aria-labelledby"] !== undefined;
+    (attrs["aria-label"] ?? "").trim() !== "" ||
+    (attrs["aria-labelledby"] ?? "").trim() !== "";
   if (heading !== "") {
     const id = sectionId(heading);
     out.children.push(

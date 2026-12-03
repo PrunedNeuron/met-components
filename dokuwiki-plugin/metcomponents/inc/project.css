@@ -42,12 +42,12 @@ met-project {
   --met-project-radius-sm: var(--met-radius-sm, 4px);
   --met-project-radius-md: var(--met-radius-md, 6px);
   --met-project-radius-lg: var(--met-radius-lg, 12px);
-  --met-project-radius-xl: 16px;
+  --met-project-radius-xl: var(--met-radius-xl, 16px);
 
   --met-project-shadow-none: none;
-  --met-project-shadow-subtle: 0 10px 28px rgba(16, 24, 40, 0.06);
-  --met-project-shadow-medium: 0 16px 40px rgba(16, 24, 40, 0.1);
-  --met-project-shadow-strong: 0 24px 56px rgba(16, 24, 40, 0.16);
+  --met-project-shadow-subtle: var(--met-container-shadow-subtle, 0 10px 28px rgba(16, 24, 40, 0.06));
+  --met-project-shadow-medium: var(--met-container-shadow-medium, 0 16px 40px rgba(16, 24, 40, 0.1));
+  --met-project-shadow-strong: var(--met-container-shadow-strong, 0 24px 56px rgba(16, 24, 40, 0.16));
 
   /* Shared with layout="article"'s own hero/tabs divider lines below -
      one formula, reused everywhere a quiet neutral line is needed,
@@ -89,13 +89,11 @@ met-project {
   --met-project-width-full-numeric: 999999px;
 
   --met-project-padding-none: 0px;
-  /* Fluid only below ~530/600px of viewport: the `vw` term is past the
-     maximum on any desktop or tablet window, so wide screens get exactly
-     the fixed 16px/24px as before, while a phone gives that padding back
-     to the text (up to ~18px more line length at 375px). */
-  --met-project-padding-sm: clamp(12px, 3vw, 16px);
-  --met-project-padding-md: clamp(14px, 4vw, 24px);
-  --met-project-padding-lg: clamp(24px, 4vw, 48px);
+  /* The shared container insets (build.config.yaml `inset`): fluid only
+     below ~530/600px of viewport, fixed 16px/24px/48px on wide screens. */
+  --met-project-padding-sm: var(--met-inset-sm, clamp(12px, 3vw, 16px));
+  --met-project-padding-md: var(--met-inset-md, clamp(14px, 4vw, 24px));
+  --met-project-padding-lg: var(--met-inset-lg, clamp(24px, 4vw, 48px));
 
   /* ---- layout="article" structural gutters (documented public
      properties - see project.contract.ts's own `cssProperties`). `cqi`

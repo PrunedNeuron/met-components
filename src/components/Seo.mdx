@@ -1,0 +1,60 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import * as SeoStories from "./seo/Seo.stories";
+import { ApiReference, ComponentHeader, Composition, Example, Playground, QuickStart, Related } from "./docs/page/DocBlocks";
+
+<Meta of={SeoStories} />
+
+# Page SEO metadata
+
+<ComponentHeader name="seo" />
+
+## Overview
+
+`<met seo>` is metadata only: it renders nothing in the page body and needs no JavaScript. DokuWiki reads it while rendering the page's metadata, and the plugin writes the result into the page head as JSON-LD plus Open Graph and Twitter tags.
+
+- **On any page** it describes the page's main entity - a `ResearchProject` by default, or an `Organization` (`entity`) - and can type the page itself (`page-type`: `AboutPage`, `CollectionPage`, `ContactPage`, `ProfilePage`).
+- **On the start page** it also names the site: `site-name`, `alternate-name` and the entity as the site's publisher (`@id …/#organization`, with its logo and `same-as` links). Every other page's `WebSite` node references that publisher, so search engines learn the site's name and logo once.
+
+It uses the same entity fields as `<met project>`, and leaves the other components' structured data (bibliography, citations, figures, galleries, tables) intact.
+
+## Playground
+
+<Playground name="seo" />
+
+## Quick start
+
+<QuickStart name="seo" />
+
+## Examples
+
+### Research programme identity
+
+<Example of="seo/research-programme" />
+
+### Separate logo and share image
+
+<Example of="seo/social-preview" />
+
+### Typed page
+
+<Example of="seo/about-page" />
+
+## Composition
+
+<Composition name="seo" />
+
+## API
+
+<ApiReference name="seo" />
+
+## SEO guidance
+
+- Keep the page title and DokuWiki `description abstract` accurate; `description` overrides the entity's description only.
+- Supply only verified funding organizations, institutions, dates, identifiers and `same-as` links; empty fields are left out of the JSON-LD.
+- Use `logo` for the organization's logo, `image` for representative imagery and `social-image` for a dedicated wide preview (1200×630). A page without any image falls back to the site logo, shown as a small summary card rather than a large preview.
+- Image values may be URLs or DokuWiki media IDs; they are checked and resolved to absolute URLs on the server.
+- Social tags are written on every page; the plugin setting `seo_all_pages` limits them, and the meta description, to pages that use the components.
+
+## Related
+
+<Related name="seo" />
