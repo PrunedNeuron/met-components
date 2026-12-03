@@ -488,6 +488,7 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
         ][$name] ?? [];
         foreach ($attrs as $key => $value) {
             if ($key === 'class' || in_array($key, $reservedData, true)) continue;
+            if ($name === 'hero' && $key === 'title') continue;
             if (!in_array($key, $globalNames, true)
                 && preg_match('/^(?:aria|data)-[a-z0-9-]+$/', $key) !== 1) continue;
             $safe .= ' ' . $key . '="' . htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
