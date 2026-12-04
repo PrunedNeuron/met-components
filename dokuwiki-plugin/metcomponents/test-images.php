@@ -625,6 +625,10 @@ $restore = static function () use ($confFiles, $backup): void {
         $backup[$f] === null ? @unlink(DOKU_INC . $f) : file_put_contents(DOKU_INC . $f, $backup[$f]);
     }
 };
+// A first real web request makes DokuWiki seed its start pages
+// (data/pages/wiki/...). Whatever it adds is removed again below: the docs
+// fixtures that run after this suite expect a wiki without those pages.
+$pagesBefore = glob(rtrim($conf['datadir'], '/') . '/{,*/,*/*/}*', GLOB_BRACE) ?: [];
 $port = random_int(20000, 40000);
 $server = null;
 if (!$realWebp || !function_exists('proc_open')) {
@@ -704,6 +708,10 @@ if (is_resource($server)) {
     proc_close($server);
 }
 $restore();
+foreach (array_diff(glob(rtrim($conf['datadir'], '/') . '/{,*/,*/*/}*', GLOB_BRACE) ?: [], $pagesBefore) as $added) {
+    echo "  NOTE  removed a page DokuWiki seeded during the HTTP checks: $added\n";
+    is_dir($added) ? @rmdir($added) : @unlink($added);
+}
 
 // ---------------------------------------------------------------------------
 foreach ($files as $file) {
