@@ -128,7 +128,7 @@ final class metcomponents_image_markup
     }
 
     /**
-     * @param array{id: string, width: int, ext: string} $source
+     * @param array{id: string, width: int, ext: string, mime: string} $source
      * @return list<array{type: string, srcset: string}>
      */
     private static function sources(array $source, string $original, ?int $displayCss, string $fidelity): array
@@ -141,7 +141,7 @@ final class metcomponents_image_markup
         }
         $sources = [];
         foreach (metcomponents_image_policy::formats() as $format) {
-            if (!metcomponents_image_codecs::supports($format)) {
+            if (!metcomponents_image_codecs::supports($format, $source['mime'])) {
                 continue;
             }
             // Re-encoding a file into its own format at its own size gains nothing.

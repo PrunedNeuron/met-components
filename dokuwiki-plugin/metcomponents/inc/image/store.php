@@ -81,11 +81,11 @@ final class metcomponents_image_store
      */
     public static function obtain(array $source, int $width, string $format, string $fidelity): ?string
     {
-        $path = self::path($source, $width, $format, $fidelity);
-        if (self::usable($path)) {
-            self::touchIfStale($path);
-            return $path;
+        $hit = self::hit($source, $width, $format, $fidelity);
+        if ($hit !== null) {
+            return $hit;
         }
+        $path = self::path($source, $width, $format, $fidelity);
         $failed = @filemtime($path . '.fail');
         if ($failed !== false && time() - $failed < self::FAIL_TTL) {
             return null;
@@ -120,7 +120,9 @@ final class metcomponents_image_store
             if (!@rename($temp, $path)) {
                 throw new RuntimeException('could not publish the derivative');
             }
-            @file_put_contents(dirname($path) . '/source.txt', $source['id']);
+            if (!is_file(dirname($path) . '/source.txt')) {
+                @file_put_contents(dirname($path) . '/source.txt', $source['id']);
+            }
             @unlink($path . '.fail');
             self::collectAfterResponse();
             return $path;
@@ -140,6 +142,22 @@ final class metcomponents_image_store
             fclose($lock['handle']);
             @unlink($lock['path']);
         }
+    }
+
+    /**
+     * The derivative's file when it already exists, else null - no
+     * decoding, no checks beyond the cache key (the fetch hot path).
+     *
+     * @param array{id: string, mtime: int, size: int} $source
+     */
+    public static function hit(array $source, int $width, string $format, string $fidelity): ?string
+    {
+        $path = self::path($source, $width, $format, $fidelity);
+        if (!self::usable($path)) {
+            return null;
+        }
+        self::touchIfStale($path);
+        return $path;
     }
 
     /**
@@ -201,7 +219,14 @@ final class metcomponents_image_store
         $deadline = microtime(true) + 3.0;
         $files = [];
         $total = 0;
-        foreach (glob($root . '/??/*', GLOB_ONLYDIR) ?: [] as $dir) {
+        // Start somewhere new each run, so a cache too big to walk within
+        // the time budget is still swept completely over a few runs.
+        $dirs = glob($root . '/??/*', GLOB_ONLYDIR) ?: [];
+        if ($dirs !== []) {
+            $start = random_int(0, count($dirs) - 1);
+            $dirs = array_merge(array_slice($dirs, $start), array_slice($dirs, 0, $start));
+        }
+        foreach ($dirs as $dir) {
             if (microtime(true) > $deadline) {
                 break;
             }
@@ -217,17 +242,19 @@ final class metcomponents_image_store
                     continue;
                 }
                 $age = time() - (int) @filemtime($file);
-                if ((str_contains($name, '.tmp') && $age > self::TMP_TTL)
-                    || (str_ends_with($name, '.fail') && $age > self::FAIL_TTL)
-                    || (str_ends_with($name, '.lock') && $age > self::TMP_TTL)) {
-                    @unlink($file);
+                $bookkeeping = str_contains($name, '.tmp') || str_ends_with($name, '.fail') || str_ends_with($name, '.lock');
+                if ($bookkeeping) {
+                    // A young temp file is an encode in progress: never touched.
+                    if ($age > (str_ends_with($name, '.fail') ? self::FAIL_TTL : self::TMP_TTL)) {
+                        @unlink($file);
+                    }
                     continue;
                 }
-                if (!str_ends_with($name, '.fail') && !str_ends_with($name, '.lock')) {
-                    $size = (int) @filesize($file);
-                    $files[$file] = [(int) @filemtime($file), $size];
-                    $total += $size;
-                }
+                $size = (int) @filesize($file);
+                // Last use is the access time (touchIfStale()); the mtime
+                // stays the encode time, which is what HTTP validators see.
+                $files[$file] = [max((int) @fileatime($file), (int) @filemtime($file)), $size];
+                $total += $size;
             }
             @rmdir($dir);
         }
@@ -275,11 +302,18 @@ final class metcomponents_image_store
         return is_string($head) && metcomponents_image_codecs::looksLike($format, $head);
     }
 
+    /**
+     * Marks a derivative as used (the LRU clock) in its ACCESS time: its
+     * mtime is the Last-Modified/ETag core sends, which must not change
+     * while the bytes do not (or every revalidation becomes a full reply).
+     */
     private static function touchIfStale(string $path): void
     {
+        clearstatcache(true, $path);
         $mtime = @filemtime($path);
-        if ($mtime !== false && time() - $mtime > self::TOUCH_INTERVAL) {
-            @touch($path);
+        $atime = @fileatime($path);
+        if ($mtime !== false && time() - max((int) $atime, $mtime) > self::TOUCH_INTERVAL) {
+            @touch($path, $mtime, time());
         }
     }
 
@@ -297,8 +331,9 @@ final class metcomponents_image_store
     private static function applyMode(string $file): void
     {
         global $conf;
-        if (!empty($conf['fmode'])) {
-            @chmod($file, (int) $conf['fmode']);
+        // Core's own file mode (set only when it differs from the umask).
+        if (!empty($conf['fperm'])) {
+            @chmod($file, (int) $conf['fperm']);
         }
     }
 

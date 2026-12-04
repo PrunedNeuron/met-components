@@ -37,8 +37,8 @@ final class metcomponents_image_policy
      */
     public const WIDTHS = [320, 480, 640, 800, 960, 1280, 1600, 1920, 2560];
 
-    /** Largest derivative ever produced (2x of a ~1280 css px column). */
-    public const MAX_WIDTH = 2560;
+    /** Largest derivative ever produced (2x of a ~1280 css px column): the last of WIDTHS. */
+    public const MAX_WIDTH = self::WIDTHS[8];
 
     /** Sources narrower than this are served as they are. */
     public const MIN_SOURCE_WIDTH = 240;
@@ -60,15 +60,8 @@ final class metcomponents_image_policy
 
     public const FIDELITIES = ['auto', 'high', 'lossless'];
 
-    /** Source types the encoders read (animated ones are excluded by the resolver). */
-    public const SOURCE_TYPES = [
-        'jpg' => 'image/jpeg',
-        'jpeg' => 'image/jpeg',
-        'png' => 'image/png',
-        'gif' => 'image/gif',
-        'webp' => 'image/webp',
-        'avif' => 'image/avif',
-    ];
+    /** Source MIME types derivatives are made from (animated ones never: source::eligible()). */
+    public const SOURCE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif'];
 
     private static function conf(string $key, mixed $default): mixed
     {
@@ -92,11 +85,12 @@ final class metcomponents_image_policy
     public static function formats(): array
     {
         $wanted = array_map('trim', explode(',', strtolower((string) self::conf('image_formats', 'avif,webp'))));
-        $formats = array_values(array_filter(
-            array_keys(self::FORMATS),
-            static fn (string $format): bool => in_array($format, $wanted, true),
-        ));
-        return $formats;
+        // The administrator's order is the <picture>'s: browsers take the
+        // first source whose type they support.
+        return array_values(array_unique(array_filter(
+            $wanted,
+            static fn (string $format): bool => isset(self::FORMATS[$format]),
+        )));
     }
 
     public static function maxPixels(): int
@@ -225,11 +219,17 @@ final class metcomponents_image_policy
     public static function fingerprint(): string
     {
         static $memo = null;
-        return $memo ??= substr(sha1(self::VERSION . json_encode([
-            self::encoding('avif', 'photo', 'auto'),
-            self::encoding('avif', 'graphic', 'auto'),
-            self::encoding('webp', 'photo', 'auto'),
-            self::WIDTHS,
-        ])), 0, 8);
+        if ($memo === null) {
+            $settings = [self::WIDTHS];
+            foreach (array_keys(self::FORMATS) as $format) {
+                foreach (['photo', 'graphic'] as $class) {
+                    foreach (self::FIDELITIES as $fidelity) {
+                        $settings[] = self::encoding($format, $class, $fidelity);
+                    }
+                }
+            }
+            $memo = substr(sha1(self::VERSION . json_encode($settings)), 0, 8);
+        }
+        return $memo;
     }
 }

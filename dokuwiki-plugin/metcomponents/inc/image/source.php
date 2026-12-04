@@ -18,21 +18,39 @@ final class metcomponents_image_source
      * The media ID behind one of this wiki's own image sources: a bare
      * media ID (`add:logo.png`), or a relative / own-host media URL in any
      * of the shapes DokuWiki and the site's .htaccess produce -
-     * `lib/exe/fetch.php?media=ns:file.png`, `_media/ns/file.png` and the
-     * pretty `<base>media/ns/file.png`. Null for another host, a page URL,
-     * and a URL that already asks for a size (`w`/`h`): the author chose
-     * that rendition.
+     * `lib/exe/fetch.php?media=ns:file.png`, `lib/exe/fetch.php/ns:file.png`,
+     * `_media/ns/file.png` and the pretty `<base>media/ns/file.png`. Null for
+     * another host, a page URL, and a URL that asks for a size (`w`/`h`/`tok`)
+     * or an old revision (`rev`): the author chose that rendition.
      */
     public static function mediaId(string $src): ?string
     {
         $src = trim($src);
-        if ($src === '') {
-            return null;
-        }
-        if (metcomponents_component_manifest::isMediaId($src)) {
+        if ($src !== '' && metcomponents_component_manifest::isMediaId($src)) {
             return ltrim($src, ':');
         }
-        $url = parse_url($src);
+        $parts = self::mediaUrl($src);
+        if ($parts === null) {
+            return null;
+        }
+        foreach (['w', 'h', 'tok', 'rev'] as $param) {
+            if (isset($parts['query'][$param])) {
+                return null;
+            }
+        }
+        return $parts['id'];
+    }
+
+    /**
+     * The media ID and query of one of this wiki's own media URLs (any
+     * shape mediaId() knows), or null. Also reads the derivative URLs the
+     * markup writes (`…&w=640&f=avif&tok=…`).
+     *
+     * @return array{id: string, query: array<string, mixed>}|null
+     */
+    public static function mediaUrl(string $src): ?array
+    {
+        $url = parse_url(trim($src));
         if (!is_array($url)) {
             return null;
         }
@@ -43,22 +61,25 @@ final class metcomponents_image_source
         }
         $path = $url['path'] ?? '';
         $base = defined('DOKU_BASE') ? DOKU_BASE : '/';
+        parse_str($url['query'] ?? '', $query);
         $id = null;
         if (str_ends_with($path, '/lib/exe/fetch.php') || $path === 'lib/exe/fetch.php') {
-            parse_str($url['query'] ?? '', $query);
-            if (isset($query['w']) || isset($query['h']) || isset($query['tok'])) {
-                return null;
-            }
             $id = is_string($query['media'] ?? null) ? $query['media'] : null;
+        } elseif (preg_match('#(?:^|/)lib/exe/fetch\.php/(.+)$#', $path, $m) === 1) {
+            $id = rawurldecode($m[1]);
         } elseif (preg_match('#/_media/(.+)$#', $path, $m) === 1) {
-            $id = str_replace('/', ':', rawurldecode($m[1]));
+            $id = rawurldecode($m[1]);
         } elseif (str_starts_with($path, $base . 'media/')) {
-            $id = str_replace('/', ':', rawurldecode(substr($path, strlen($base . 'media/'))));
+            $id = rawurldecode(substr($path, strlen($base . 'media/')));
         }
-        if ($id === null || $id === '' || str_contains($id, '..') || preg_match('#^[a-z][a-z0-9+.-]*://#i', $id) === 1) {
+        if ($id === null) {
             return null;
         }
-        return ltrim($id, ':');
+        $id = ltrim(str_replace('/', ':', $id), ':');
+        if ($id === '' || str_contains($id, '..') || preg_match('#^[a-z][a-z0-9+.-]*://#i', $id) === 1) {
+            return null;
+        }
+        return ['id' => $id, 'query' => $query];
     }
 
     /**
@@ -88,7 +109,7 @@ final class metcomponents_image_source
         $mime = (string) $info['mime'];
         // Dimensions as DISPLAYED: a phone photo stored sideways (EXIF
         // orientation 5-8) is rotated by the browser and by every encoder.
-        [$info[0], $info[1]] = self::jpegOrientation($file, $mime) >= 5 ? [$info[1], $info[0]] : [$info[0], $info[1]];
+        [$info[0], $info[1]] = self::orientation($file) >= 5 ? [$info[1], $info[0]] : [$info[0], $info[1]];
         return self::$described[$id] = [
             'id' => $id,
             'file' => $file,
@@ -151,13 +172,17 @@ final class metcomponents_image_source
         }
     }
 
-    /** The EXIF orientation (1-8) of a JPEG, 1 when absent or not a JPEG. */
-    private static function jpegOrientation(string $file, string $mime): int
+    /**
+     * The EXIF orientation (1-8) of a JPEG, 1 when absent or not a JPEG.
+     * The one reader: describe() and the GD encoder both use it, so the
+     * markup's dimensions and the encoded pixels always agree.
+     */
+    public static function orientation(string $file): int
     {
-        if ($mime !== 'image/jpeg') {
+        $head = (string) @file_get_contents($file, false, null, 0, 65536);
+        if (!str_starts_with($head, "\xFF\xD8")) {
             return 1;
         }
-        $head = (string) @file_get_contents($file, false, null, 0, 65536);
         $pos = 2;
         $length = strlen($head);
         while ($pos + 4 <= $length && $head[$pos] === "\xFF") {

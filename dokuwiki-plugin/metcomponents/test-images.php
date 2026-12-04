@@ -226,6 +226,7 @@ foreach (array_slice($ladder, 1) as $i => $w) {
 expect('neighbouring candidates differ by at least the minimum step (no redundant variants)', $steps, json_encode($ladder));
 expect('the ladder is deterministic', metcomponents_image_policy::ladder(2688, 800) === metcomponents_image_policy::ladder(2688, 800));
 expect('an enormous source tops out at MAX_WIDTH', max(metcomponents_image_policy::ladder(7379)) === metcomponents_image_policy::MAX_WIDTH);
+expect('MAX_WIDTH is the widest standard width', metcomponents_image_policy::MAX_WIDTH === max(metcomponents_image_policy::WIDTHS));
 expect('the core-resize ladder never reaches past what core resizes', max(metcomponents_image_policy::ladder(4032, null, metcomponents_image_policy::CORE_MAX_WIDTH)) <= metcomponents_image_policy::CORE_MAX_WIDTH);
 expect('only ladder widths are allowed (bounded cache); never above the source', metcomponents_image_policy::isAllowedWidth(640, 1000)
     && metcomponents_image_policy::isAllowedWidth(625, 625)
@@ -254,6 +255,9 @@ expect('fidelity="lossless" is lossless everywhere; "high" raises quality', metc
     && metcomponents_image_policy::encoding('webp', 'photo', 'lossless')['lossless']
     && metcomponents_image_policy::encoding('avif', 'photo', 'high')['quality'] > $photoAvif['quality']);
 expect('unknown fidelity falls back to auto', metcomponents_image_policy::normalizeFidelity('nonsense') === 'auto');
+setConf('image_formats', 'webp, avif, jxl, webp');
+expect('the administrator\'s format order is the <picture>\'s order (unknown and repeated names dropped)', metcomponents_image_policy::formats() === ['webp', 'avif'], json_encode(metcomponents_image_policy::formats()));
+resetConf();
 
 // ---------------------------------------------------------------------------
 echo "\nsource: which media an authored src is\n";
@@ -264,6 +268,11 @@ expect('a _media URL', $wikiUrl('/_media/wiki/a.png') === 'wiki:a.png');
 expect('the pretty /media/ URL production figures use', $wikiUrl(DOKU_BASE . 'media/projects/a%20b.png') === 'projects:a b.png' || $wikiUrl(DOKU_BASE . 'media/projects/a.png') === 'projects:a.png');
 expect('another host, a page URL and a data URL are not local media', $wikiUrl('https://elsewhere.example/lib/exe/fetch.php?media=a:b.png') === null && $wikiUrl('/some/page') === null && $wikiUrl('data:image/png;base64,AAAA') === null);
 expect('a URL that already asks for a size is the author\'s rendition: left alone', $wikiUrl('/lib/exe/fetch.php?media=wiki:a.png&w=500&tok=abc123') === null);
+expect('a sized _media or /media/ URL is the author\'s rendition too', $wikiUrl('/_media/wiki/a.png?w=200') === null && $wikiUrl(DOKU_BASE . 'media/wiki/a.png?w=200&tok=abc') === null);
+expect('an old revision is never optimized from the current file', $wikiUrl('/lib/exe/fetch.php?media=wiki:a.png&rev=1690000000') === null && $wikiUrl('/_media/wiki/a.png?rev=1690000000') === null);
+expect('the path-info fetch.php URL (userewrite=2) is local media', $wikiUrl('/lib/exe/fetch.php/wiki:a.png') === 'wiki:a.png');
+$derivativeUrl = metcomponents_image_source::mediaUrl('/_media/wiki:a.png?w=640&f=avif&fd=l&tok=abc123');
+expect('a derivative URL in any rewrite shape yields its media ID and parameters (pre-encoding)', ($derivativeUrl['id'] ?? null) === 'wiki:a.png' && ($derivativeUrl['query']['f'] ?? null) === 'avif' && ($derivativeUrl['query']['w'] ?? null) === '640', json_encode($derivativeUrl));
 expect('path traversal is not a media ID', $wikiUrl('/lib/exe/fetch.php?media=../../conf/local.php') === null && $wikiUrl(DOKU_BASE . 'media/../conf/users.auth.php') === null);
 
 echo "\nsource: what can be turned into derivatives\n";
@@ -307,7 +316,7 @@ metcomponents_image_codecs::useEncoders([]);
 expect('no encoder: no format is supported', !metcomponents_image_codecs::supports('avif') && !metcomponents_image_codecs::supports('webp'));
 metcomponents_image_codecs::useEncoders([new FakeEncoder(['avif', 'webp'])]);
 setConf('image_optimize', 0);
-expect('the master switch disables everything', !metcomponents_image_codecs::supports('avif'));
+expect('the master switch disables everything', !metcomponents_image_policy::enabled());
 resetConf();
 expect('magic bytes tell AVIF from WebP from nonsense', metcomponents_image_codecs::looksLike('avif', "\0\0\0\x1cftypavif\0\0\0\0")
     && metcomponents_image_codecs::looksLike('webp', 'RIFF' . pack('V', 4) . 'WEBPVP8 ')
@@ -390,15 +399,31 @@ foreach ([0 => 5000, 1 => 4000, 2 => 3000, 3 => 2000, 4 => 1000] as $i => $age) 
 }
 file_put_contents("$root/aa/old/leftover.avif.tmp123", 'x');
 touch("$root/aa/old/leftover.avif.tmp123", time() - 7200);
+file_put_contents("$root/aa/old/encoding.avif.tmp456", str_repeat('x', 400 * 1024));
+touch("$root/aa/old/encoding.avif.tmp456", time() - 9000, time() - 60);
+touch("$root/aa/old/encoding.avif.tmp456", time() - 60);
 setConf('image_cache_max_mb', 1);
 metcomponents_image_store::maybeCollect(true);
 $left = array_map('basename', glob("$root/aa/old/v*.avif"));
 expect('over the size limit the least recently used files go first, down to 80%', in_array('v4.avif', $left, true) && !in_array('v0.avif', $left, true) && count($left) < 5, json_encode($left));
 expect('stale temp files and derivatives of vanished media are swept', !is_file("$root/aa/old/leftover.avif.tmp123") && !is_dir("$root/bb/orphan"));
+expect('an encode in progress (a young temp file) is never evicted to make room', is_file("$root/aa/old/encoding.avif.tmp456"));
+@unlink("$root/aa/old/encoding.avif.tmp456");
 $stamp = filemtime("$root/.gc");
 metcomponents_image_store::maybeCollect();
 expect('collection is throttled (not on every request)', filemtime("$root/.gc") === $stamp);
 resetConf();
+if ($gd) {
+    metcomponents_image_codecs::useEncoders([new FakeEncoder()]);
+    $used = metcomponents_image_store::obtain($photo, 640, 'avif', 'auto');
+    $longAgo = time() - 3 * 86400;
+    touch((string) $used, $longAgo, $longAgo);
+    clearstatcache();
+    metcomponents_image_store::hit($photo, 640, 'avif', 'auto');
+    clearstatcache();
+    expect('a cache hit records use in the access time; the mtime (Last-Modified/ETag) never moves', $used !== null && filemtime($used) === $longAgo && fileatime($used) > $longAgo);
+    metcomponents_image_handler::purge('imgtest:photo.jpg');
+}
 
 // ---------------------------------------------------------------------------
 echo "\nhandler: serving through fetch.php's MEDIA_RESIZE\n";
@@ -420,6 +445,15 @@ if ($gd) {
     metcomponents_image_codecs::useEncoders([$fake = new FakeEncoder()]);
     [$ok, $d] = $run(['f' => 'avif'], $data());
     expect('a valid request swaps in the derivative with its own mime, extension and download name', $ok && $d['mime'] === 'image/avif' && $d['ext'] === 'avif' && $d['orig'] === 'photo.avif' && str_ends_with($d['file'], '.avif') && is_file($d['file']));
+    expect('a served derivative keeps core\'s cache lifetime', $d['cache'] === -1);
+    metcomponents_image_codecs::useEncoders([]);
+    metcomponents_image_source::forget();
+    [$ok, $hitData] = $run(['f' => 'avif'], $data());
+    expect('a cached derivative is served on the stat alone (no decoding, no encoder needed)', $ok && $hitData['file'] === $d['file']);
+    metcomponents_image_codecs::useEncoders([$fake]);
+    [, $declined] = $run(['f' => 'avif'], $data(['width' => 777]));
+    [, $plain] = $run([], $data());
+    expect('a declined AVIF/WebP request is cached for a minute only (a busy encoder must not stick for a day)', $declined['cache'] === 60 && $plain['cache'] === -1);
     foreach ([
         'no format asked: core\'s own resize runs' => [[], $data()],
         'an unknown format is ignored' => [['f' => 'jxl'], $data()],
@@ -511,6 +545,23 @@ if (!$realWebp) {
         $o = $encode('imgtest:orient.jpg', 320);
         $s = $o === null ? false : getimagesize($o);
         expect('EXIF orientation is applied (a 900x300 "rotate 90" photo comes out portrait)', is_array($s) && $s[1] > $s[0], json_encode($s));
+        // A red block in the stored top-left corner: transposed (5) it stays
+        // top-left, transversed (7) it ends bottom-right.
+        $marked = imagecreatetruecolor(900, 300);
+        imagefill($marked, 0, 0, imagecolorallocate($marked, 0, 0, 255));
+        imagefilledrectangle($marked, 0, 0, 149, 49, imagecolorallocate($marked, 255, 0, 0));
+        $red = static function (string $file, int $x, int $y): bool {
+            $im = imagecreatefromwebp($file);
+            $c = imagecolorat($im, $x, $y);
+            return (($c >> 16) & 0xFF) > 200 && ($c & 0xFF) < 80;
+        };
+        foreach ([5 => [true, false], 7 => [false, true]] as $orientation => [$topLeft, $bottomRight]) {
+            putMedia("imgtest:orient$orientation.jpg", jpegWithOrientation($marked, $orientation));
+            $o = $encode("imgtest:orient$orientation.jpg", 300);
+            $s = $o === null ? false : getimagesize($o);
+            expect("mirrored EXIF orientation $orientation is applied (portrait, marker where the camera put it)", is_array($s) && $s[1] > $s[0]
+                && $red($o, 5, 5) === $topLeft && $red($o, $s[0] - 5, $s[1] - 5) === $bottomRight, json_encode($s));
+        }
     } else {
         skip('EXIF orientation', 'exif extension missing');
     }
@@ -582,6 +633,7 @@ expect('the authored URL stays the <img src> and the lightbox full size is untou
 metcomponents_image_codecs::useEncoders([new FakeEncoder(['webp'])]);
 $onlyWebp = $render("<met figure src=\"$photoUrl\" alt=\"A\">");
 expect('a format this server cannot write is simply not offered', str_contains($onlyWebp, 'image/webp') && !str_contains($onlyWebp, 'image/avif'));
+expect('a figure without a width is sized to the content column, not the viewport', str_contains($onlyWebp, 'sizes="min(1200px, 100vw)"'));
 metcomponents_image_codecs::useEncoders([]);
 $none = $render("<met figure src=\"$photoUrl\" alt=\"A\">");
 expect('with no encoder the plain <img> (and its resized same-format srcset) is all that is written', !str_contains($none, '<picture') && !str_contains($none, '<source') && str_contains($none, '<img slot="met-fallback"'));
@@ -613,6 +665,14 @@ expect('external images and SVG are written exactly as before', !str_contains($r
 expect('an animated GIF keeps its original (animation preserved)', !str_contains($render('<met figure src="' . ml('imgtest:anim.gif', '', true, '&', false) . '" alt="A">'), '<picture'));
 $carousel = $render("<met carousel>\n<met carousel-slide src=\"$photoUrl\" title=\"S1\">\n</met>\n<met carousel-slide src=\"$photoUrl\" title=\"S2\">\n</met>\n</met>");
 expect('carousel slides get sources sized to the content column', substr_count($carousel, '<picture slot="met-fallback">') === 2 && str_contains($carousel, '(min-width: 75rem) 70rem, 100vw'), substr($carousel, 0, 1500));
+expect('carousel slides never get sizes="auto" (the carousel loads slides in script, where it cannot apply)', !str_contains($carousel, 'sizes="auto'));
+$eagerCard = $render("<met card image=\"$photoUrl\" title=\"C\" href=\"/x\" loading=\"eager\">");
+expect('a card marked loading="eager" is eager in its fallback too (one file chosen, not two)', str_contains($eagerCard, 'loading="eager"') && !str_contains($eagerCard, 'sizes="auto'));
+ob_start();
+imagepng(photo(400, 300));
+putMedia('imgtest:small.png', (string) ob_get_clean());
+$small = $render('<met figure src="' . ml('imgtest:small.png', '', true, '&', false) . '" alt="A" width="400">' . "\n\n" . '<met figure src="' . ml('imgtest:small.png', '', true, '&', false) . '" alt="B" width="400">');
+expect('an image with no smaller same-format rung still gives its <source>s a sizes (else browsers assume 100vw)', preg_match('#<source type="image/avif" srcset="[^"]+" sizes="min\(400px, 100vw\)">#', $small) === 1 && !preg_match('#<img src="[^"]+" sizes=#', $small), $small);
 $card = $render("<met card image=\"$photoUrl\" title=\"C\" href=\"/x\">");
 expect('a card image is responsive too (it had no srcset at all before)', str_contains($card, '<picture slot="met-fallback">') && str_contains($card, '(min-width: 64rem) 33vw'));
 $logo = $render("<met logo-grid>\n<met logo src=\"imgtest:photo.jpg\" alt=\"L\" width=\"200\">\n</met>");

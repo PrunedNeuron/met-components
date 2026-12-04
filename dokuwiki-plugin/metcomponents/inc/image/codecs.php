@@ -69,14 +69,15 @@ final class metcomponents_image_imagick_encoder implements metcomponents_image_e
 
     public function reads(string $mime): bool
     {
+        static $known = [];
         $coder = self::CODERS[$mime] ?? null;
         if ($coder === null) {
             return false;
         }
         try {
-            return Imagick::queryFormats($coder) !== [];
+            return $known[$coder] ??= Imagick::queryFormats($coder) !== [];
         } catch (Throwable) {
-            return false;
+            return $known[$coder] = false;
         }
     }
 
@@ -157,11 +158,23 @@ final class metcomponents_image_imagick_encoder implements metcomponents_image_e
             return;
         }
         switch ($im->getImageOrientation()) {
+            case Imagick::ORIENTATION_TOPRIGHT:
+                $im->flopImage();
+                break;
             case Imagick::ORIENTATION_BOTTOMRIGHT:
                 $im->rotateImage('transparent', 180);
                 break;
+            case Imagick::ORIENTATION_BOTTOMLEFT:
+                $im->flipImage();
+                break;
+            case Imagick::ORIENTATION_LEFTTOP:
+                $im->transposeImage();
+                break;
             case Imagick::ORIENTATION_RIGHTTOP:
                 $im->rotateImage('transparent', 90);
+                break;
+            case Imagick::ORIENTATION_RIGHTBOTTOM:
+                $im->transverseImage();
                 break;
             case Imagick::ORIENTATION_LEFTBOTTOM:
                 $im->rotateImage('transparent', -90);
@@ -318,19 +331,23 @@ final class metcomponents_image_gd_encoder implements metcomponents_image_encode
         return $im;
     }
 
+    /** Applies a JPEG's EXIF orientation (all eight, mirrored ones included). */
     private function orient(GdImage $im, string $file): GdImage
     {
-        if (!function_exists('exif_read_data') || @getimagesize($file)['mime'] !== 'image/jpeg') {
-            return $im;
+        $orientation = metcomponents_image_source::orientation($file);
+        $rotate = [3 => 180, 5 => 90, 6 => -90, 7 => -90, 8 => 90][$orientation] ?? 0;
+        if ($rotate !== 0) {
+            $rotated = imagerotate($im, $rotate, 0);
+            if ($rotated === false) {
+                return $im;
+            }
+            $im = $rotated;
         }
-        $exif = @exif_read_data($file);
-        $rotated = match ((int) ($exif['Orientation'] ?? 1)) {
-            3 => imagerotate($im, 180, 0),
-            6 => imagerotate($im, -90, 0),
-            8 => imagerotate($im, 90, 0),
-            default => $im,
-        };
-        return $rotated === false ? $im : $rotated;
+        $flip = [2 => IMG_FLIP_HORIZONTAL, 4 => IMG_FLIP_VERTICAL, 5 => IMG_FLIP_VERTICAL, 7 => IMG_FLIP_VERTICAL][$orientation] ?? null;
+        if ($flip !== null) {
+            imageflip($im, $flip);
+        }
+        return $im;
     }
 
     private static function memoryLimit(): int
@@ -413,20 +430,14 @@ final class metcomponents_image_codecs
         return self::$byFormat[$format] = $chosen;
     }
 
-    public static function supports(string $format): bool
+    /**
+     * Whether this server can write `$format` - and, given a source mime
+     * type, whether the encoder chosen for it also reads that source.
+     */
+    public static function supports(string $format, ?string $mime = null): bool
     {
-        return metcomponents_image_policy::enabled() && self::encoderFor($format) !== null;
-    }
-
-    /** Whether any available encoder reads this source mime type. */
-    public static function reads(string $mime): bool
-    {
-        foreach (self::candidates() as $encoder) {
-            if ($encoder->reads($mime)) {
-                return true;
-            }
-        }
-        return false;
+        $encoder = self::encoderFor($format);
+        return $encoder !== null && ($mime === null || $encoder->reads($mime));
     }
 
     /** Cheap magic-byte check that `$bytes` (a file's start) really is `$format`. */
@@ -440,12 +451,12 @@ final class metcomponents_image_codecs
         };
     }
 
+    /** What the probed capabilities depend on: a PHP, codec or policy upgrade re-probes. */
     private static function fingerprint(): string
     {
-        static $memo = [];
-        $key = self::$override === null ? '' : 'override';
-        if (isset($memo[$key]) && $key === '') {
-            return $memo[$key];
+        static $memo = null;
+        if ($memo !== null) {
+            return $memo;
         }
         $parts = [PHP_VERSION, metcomponents_image_policy::VERSION];
         if (metcomponents_image_imagick_encoder::available()) {
@@ -454,12 +465,7 @@ final class metcomponents_image_codecs
         if (function_exists('gd_info')) {
             $parts[] = json_encode(gd_info());
         }
-        if (self::$override !== null) {
-            foreach (self::$override as $encoder) {
-                $parts[] = $encoder->name();
-            }
-        }
-        return $memo[$key] = sha1(implode('|', $parts));
+        return $memo = sha1(implode('|', $parts));
     }
 
     /** @return array<string, string|null> */

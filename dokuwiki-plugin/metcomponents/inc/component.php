@@ -897,7 +897,7 @@ final class metcomponents_component_manifest
      *
      * `$attrs` are the parsed authored attributes; URLs pass the same
      * checks as buildSafeAttrString(). `loading="lazy"` unless the author
-     * marked the image `fetch-priority="high"`. The docs compiler
+     * marked the image `fetch-priority="high"` or `loading="eager"`. The docs compiler
      * (src/components/docs/model/compile.ts fallbackImage()) emits the
      * same markup. Returns '' when there is nothing safe to show.
      *
@@ -907,7 +907,8 @@ final class metcomponents_component_manifest
         array $attrs,
         string $srcAttr = 'src',
         bool $withSrcset = true,
-        ?string $autoSizes = null
+        ?string $autoSizes = null,
+        bool $browserPicksWidth = true
     ): string {
         $src = $attrs[$srcAttr] ?? '';
         if (self::trimHtmlSpace($src) === '' || !self::isSafeUrl($src, true)) {
@@ -917,13 +918,9 @@ final class metcomponents_component_manifest
         $display = preg_match('/^[1-9][0-9]{0,4}$/', $width) === 1 ? (int) $width : null;
         // The component opts in with `$autoSizes` (its layout's `sizes`);
         // an author's own srcset always wins and then gets no sources.
-        $plan = null;
-        if ($autoSizes !== null) {
-            $plan = self::imagePlan($src, $display, $attrs);
-            if (isset($attrs['srcset'])) {
-                $plan = null;
-            }
-        }
+        $plan = $autoSizes !== null && !isset($attrs['srcset'])
+            ? self::imagePlan($src, $display, $attrs)
+            : null;
         $size = [];
         foreach (['intrinsic-width' => 'width', 'intrinsic-height' => 'height'] as $from => $to) {
             $value = self::trimHtmlSpace($attrs[$from] ?? '');
@@ -935,13 +932,18 @@ final class metcomponents_component_manifest
             $size = ['width' => (string) $plan['width'], 'height' => (string) $plan['height']];
         }
         $priority = strtolower(self::trimHtmlSpace($attrs['fetch-priority'] ?? ''));
-        $lazy = $priority !== 'high';
+        // An explicit `loading="eager"` (a card's) is as eager as a high
+        // priority: the component renders it so, and both must pick one file.
+        $lazy = $priority !== 'high' && strtolower(self::trimHtmlSpace($attrs['loading'] ?? '')) !== 'eager';
         $img = ['src' => $src];
+        // The sources need `sizes` even when the <img> has no srcset of its
+        // own (an AVIF original, a source too small for a smaller rung).
+        // `auto` is ours to add, never to an author's own `sizes`.
+        $sizes = $plan === null ? null : ($attrs['sizes']
+            ?? metcomponents_image_markup::effectiveSizes($autoSizes, $lazy && $browserPicksWidth, count($size) === 2));
         if ($plan !== null && $plan['fallbackSrcset'] !== null) {
-            // `auto` is ours to add, never to an author's own `sizes`.
             $img['srcset'] = $plan['fallbackSrcset'];
-            $img['sizes'] = $attrs['sizes']
-                ?? metcomponents_image_markup::effectiveSizes($autoSizes, $lazy, count($size) === 2);
+            $img['sizes'] = $sizes;
         } elseif ($withSrcset && isset($attrs['srcset']) && self::isSafeSrcset($attrs['srcset'])) {
             $img['srcset'] = $attrs['srcset'];
             if (isset($attrs['sizes'])) {
@@ -964,7 +966,7 @@ final class metcomponents_component_manifest
         if ($plan === null) {
             return self::imageTag('img', ['slot' => 'met-fallback'] + $img);
         }
-        return metcomponents_image_markup::html($img, $plan['sources'], $img['sizes'] ?? null);
+        return metcomponents_image_markup::html($img, $plan['sources'], $sizes);
     }
 
     /** True when the responsive-image subsystem (inc/image/, PHP 8.1+) is loaded. */
@@ -1052,7 +1054,10 @@ final class metcomponents_component_manifest
         bool $withSrcset = true,
         bool $hasBodyCaption = false
     ): string {
-        return self::fallbackImage($attrs, $srcAttr, $withSrcset, self::imageSizes($name, $attrs))
+        // A carousel loads its slides in script, where `sizes="auto"` cannot
+        // apply: its fallback keeps the fixed `sizes` the component uses,
+        // so both choose the same file.
+        return self::fallbackImage($attrs, $srcAttr, $withSrcset, self::imageSizes($name, $attrs), $name !== 'carousel-slide')
             . self::fallbackText($name, $attrs, $hasBodyCaption);
     }
 
@@ -1068,7 +1073,9 @@ final class metcomponents_component_manifest
         switch ($name) {
             case 'figure':
                 $width = self::trimHtmlSpace($attrs['width'] ?? '');
-                return preg_match('/^[1-9][0-9]{0,4}$/', $width) === 1 ? 'min(' . $width . 'px, 100vw)' : '100vw';
+                // Without a width a figure fills the content column (FLUID_CSS_WIDTH).
+                $fluid = self::imagesAvailable() ? metcomponents_image_policy::FLUID_CSS_WIDTH : 1200;
+                return 'min(' . (preg_match('/^[1-9][0-9]{0,4}$/', $width) === 1 ? $width : $fluid) . 'px, 100vw)';
             case 'carousel-slide':
                 // A slide spans the content column.
                 return '(min-width: 75rem) 70rem, 100vw';
@@ -1968,10 +1975,10 @@ final class metcomponents_component_manifest
             $width = $display ?? $plan['width'];
             $img['width'] = (string) $width;
             $img['height'] = (string) max(1, (int) round($width * $plan['height'] / $plan['width']));
+            $sizes = metcomponents_image_markup::effectiveSizes('min(' . $width . 'px, 100vw)', $loading === 'lazy', true);
             if ($plan['fallbackSrcset'] !== null) {
                 $img['srcset'] = $plan['fallbackSrcset'];
-                $sizes = 'min(' . $width . 'px, 100vw)';
-                $img['sizes'] = metcomponents_image_markup::effectiveSizes($sizes, $loading === 'lazy', true);
+                $img['sizes'] = $sizes;
             }
             $sources = $plan['sources'];
         } elseif ($display !== null) {
@@ -1981,14 +1988,14 @@ final class metcomponents_component_manifest
         $img['decoding'] = 'async';
         $html = $plan === null
             ? self::imageTag('img', $img)
-            : metcomponents_image_markup::html($img, $sources, $img['sizes'] ?? null, false);
+            : metcomponents_image_markup::html($img, $sources, $sizes, false);
         $href = self::trimHtmlSpace($attrs['href'] ?? '');
         if ($href !== '' && self::isSafeUrl($href, false)) {
             $external = preg_match('#^https?://#i', $href) === 1
                 && strcasecmp((string) parse_url($href, PHP_URL_HOST), (string) parse_url(DOKU_URL, PHP_URL_HOST)) !== 0;
             $html = '<a href="' . $esc($href) . '"' . ($external ? ' rel="noopener"' : '') . '>' . $html . '</a>';
         }
-        return '<li' . self::nativeElementAttrs('logo', $attrs, [], ['loading']) . '>' . $html . '</li>';
+        return '<li' . self::nativeElementAttrs('logo', $attrs, [], ['loading', 'image-optimize', 'image-fidelity']) . '>' . $html . '</li>';
     }
 
     /**

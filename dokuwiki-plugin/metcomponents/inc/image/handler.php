@@ -31,6 +31,9 @@ final class metcomponents_image_handler
 
     private const FIDELITY_CODES = ['h' => 'high', 'l' => 'lossless'];
 
+    /** Seconds a stand-in for a not-yet-available derivative may be cached. */
+    private const FALLBACK_MAX_AGE = 60;
+
     /** @var list<array{string, int, string, string}> */
     private static array $warm = [];
 
@@ -49,19 +52,57 @@ final class metcomponents_image_handler
         if ($format === '' || !isset(metcomponents_image_policy::FORMATS[$format])) {
             return false;
         }
+        $file = self::derivative($data, $format);
+        if ($file === null) {
+            // Core now sends its own resize (or the original) under this
+            // AVIF/WebP URL. That is often only a busy encoder, so it must
+            // not be cached for a day: a later request gets the real thing.
+            $data['cache'] = self::FALLBACK_MAX_AGE;
+            return false;
+        }
+        $data['file'] = $file;
+        $data['mime'] = metcomponents_image_policy::FORMATS[$format];
+        $data['ext'] = $format; // for MEDIA_SENDFILE listeners
+        $data['orig'] = preg_replace('/\.[^.]+$/', '', (string) ($data['orig'] ?? 'image')) . '.' . $format;
+        return true;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private static function derivative(array $data, string $format): ?string
+    {
+        global $INPUT;
         $width = (int) ($data['width'] ?? 0);
         if (
-            !metcomponents_image_policy::enabled()
+            // Core exits on an error status (ACL, token) before this event -
+            // unless another plugin took over FETCH_MEDIA_STATUS: never serve then.
+            ($data['status'] ?? 200) > 203
+            || !metcomponents_image_policy::enabled()
             || !in_array($format, metcomponents_image_policy::formats(), true)
-            || ($data['status'] ?? 200) > 203
             || $width < 1
             || (int) ($data['height'] ?? 0) !== 0
             || $INPUT->int('rev') !== 0
             || !is_string($data['media'] ?? null)
+            || !is_string($data['file'] ?? null)
             || media_isexternal($data['media'])
-            || !metcomponents_image_codecs::supports($format)
         ) {
-            return false;
+            return null;
+        }
+        $fidelity = self::FIDELITY_CODES[$INPUT->str(self::PARAM_FIDELITY)] ?? 'auto';
+        // A cache hit needs nothing but the source's mtime and size: the
+        // derivative was only made after every check below passed.
+        $stat = @stat($data['file']);
+        if ($stat !== false) {
+            $hit = metcomponents_image_store::hit(
+                ['id' => cleanID($data['media']), 'mtime' => (int) $stat['mtime'], 'size' => (int) $stat['size']],
+                $width,
+                $format,
+                $fidelity,
+            );
+            if ($hit !== null) {
+                return $hit;
+            }
         }
         $source = metcomponents_image_source::describe($data['media']);
         if (
@@ -69,19 +110,11 @@ final class metcomponents_image_handler
             || $source['file'] !== $data['file']
             || !metcomponents_image_source::eligible($source)
             || !metcomponents_image_policy::isAllowedWidth($width, $source['width'])
+            || !metcomponents_image_codecs::supports($format, $source['mime'])
         ) {
-            return false;
+            return null;
         }
-        $fidelity = self::FIDELITY_CODES[$INPUT->str(self::PARAM_FIDELITY)] ?? 'auto';
-        $file = metcomponents_image_store::obtain($source, $width, $format, $fidelity);
-        if ($file === null) {
-            return false;
-        }
-        $data['file'] = $file;
-        $data['mime'] = metcomponents_image_policy::FORMATS[$format];
-        $data['ext'] = $format;
-        $data['orig'] = preg_replace('/\.[^.]+$/', '', (string) ($data['orig'] ?? 'image')) . '.' . $format;
-        return true;
+        return metcomponents_image_store::obtain($source, $width, $format, $fidelity);
     }
 
     /** Media replaced or deleted: drop every derivative of it. */
@@ -105,12 +138,12 @@ final class metcomponents_image_handler
             return;
         }
         foreach ($urls as $url) {
-            $query = [];
-            parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
-            $format = $query[self::PARAM_FORMAT] ?? null;
-            if (is_string($query['media'] ?? null) && is_string($format) && isset($query['w'])) {
-                $fidelity = self::FIDELITY_CODES[$query[self::PARAM_FIDELITY] ?? ''] ?? 'auto';
-                self::$warm[] = [cleanID($query['media']), (int) $query['w'], $format, $fidelity];
+            // Any URL shape: with URL rewriting `media` is in the path.
+            $parts = metcomponents_image_source::mediaUrl($url);
+            $format = $parts['query'][self::PARAM_FORMAT] ?? null;
+            if ($parts !== null && is_string($format) && isset($parts['query']['w'])) {
+                $fidelity = self::FIDELITY_CODES[$parts['query'][self::PARAM_FIDELITY] ?? ''] ?? 'auto';
+                self::$warm[] = [cleanID($parts['id']), (int) $parts['query']['w'], $format, $fidelity];
             }
         }
         if (self::$warm !== [] && !self::$warmScheduled) {
@@ -125,7 +158,7 @@ final class metcomponents_image_handler
                         || $source === null
                         || !metcomponents_image_source::eligible($source)
                         || !metcomponents_image_policy::isAllowedWidth($width, $source['width'])
-                        || !metcomponents_image_codecs::supports($format)
+                        || !metcomponents_image_codecs::supports($format, $source['mime'])
                     ) {
                         continue;
                     }
