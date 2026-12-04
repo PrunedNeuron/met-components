@@ -25,6 +25,83 @@ class action_plugin_metcomponents extends ActionPlugin
         $controller->register_hook('PARSER_HANDLER_DONE', 'AFTER', $this, 'repairUnclosedScopes');
         $controller->register_hook('MEDIA_SENDFILE', 'BEFORE', $this, 'allowCrossOriginMediaRead');
         $controller->register_hook('RENDERER_CONTENT_POSTPROCESS', 'AFTER', $this, 'prioritizeFirstImage');
+        // Responsive images (inc/image/): AVIF/WebP derivatives are served
+        // through core's fetch.php, and follow their source's lifecycle.
+        $controller->register_hook('MEDIA_RESIZE', 'BEFORE', $this, 'serveImageDerivative');
+        $controller->register_hook('MEDIA_UPLOAD_FINISH', 'AFTER', $this, 'purgeReplacedImage');
+        $controller->register_hook('MEDIA_DELETE_FILE', 'AFTER', $this, 'purgeDeletedImage');
+        $controller->register_hook('PARSER_CACHE_USE', 'BEFORE', $this, 'dependOnPageMedia');
+    }
+
+    /**
+     * `fetch.php?media=..&w=..&f=avif|webp&tok=..`: swaps in the cached
+     * derivative (encoding it on the first request). Core has already
+     * checked the media ACL and the resize token and still sends the file,
+     * so conditional requests, ranges, cache headers and X-Sendfile all
+     * behave as for any media file. When there is no derivative core serves
+     * the ordinary resize or the original - see
+     * metcomponents_image_handler::resize().
+     */
+    public function serveImageDerivative(Event $event): void
+    {
+        global $INPUT;
+        // Every media request passes here: do nothing unless a format is asked for.
+        if (!is_array($event->data) || $INPUT->str('f') === '' || !$this->loadImages()) {
+            return;
+        }
+        if (metcomponents_image_handler::resize($event->data)) {
+            $event->preventDefault();
+        }
+    }
+
+    /** A media file was uploaded over (or restored): its derivatives are stale. */
+    public function purgeReplacedImage(Event $event): void
+    {
+        $id = is_array($event->data) ? ($event->data[2] ?? null) : null;
+        if (is_string($id) && $this->loadImages()) {
+            metcomponents_image_handler::purge($id);
+        }
+    }
+
+    /** A media file was deleted: so are its derivatives. */
+    public function purgeDeletedImage(Event $event): void
+    {
+        $id = is_array($event->data) ? ($event->data['id'] ?? null) : null;
+        if (is_string($id) && $this->loadImages()) {
+            metcomponents_image_handler::purge($id);
+        }
+    }
+
+    /**
+     * A page's cached HTML carries the size and candidate widths of the
+     * images it shows, so it must be rendered again when one is replaced:
+     * the page cache depends on those media files (recorded in the page's
+     * metadata when it was last rendered - component.php recordMedia()).
+     */
+    public function dependOnPageMedia(Event $event): void
+    {
+        $cache = $event->data;
+        if (!is_object($cache) || ($cache->mode ?? null) !== 'xhtml' || !is_string($cache->page ?? null)) {
+            return;
+        }
+        $media = p_get_metadata($cache->page, 'plugin_metcomponents media', METADATA_DONT_RENDER);
+        if (!is_array($media)) {
+            return;
+        }
+        foreach (array_keys($media) as $id) {
+            $cache->depends['files'][] = mediaFN((string) $id);
+        }
+    }
+
+    /**
+     * Loads inc/image/ (PHP 8.1+) - just that, not the 160 KB component
+     * renderer, since media requests are the hottest path of the site.
+     * False where it cannot be loaded.
+     */
+    private function loadImages(): bool
+    {
+        require_once __DIR__ . '/inc/image/load.php';
+        return class_exists('metcomponents_image_handler', false);
     }
 
     /**

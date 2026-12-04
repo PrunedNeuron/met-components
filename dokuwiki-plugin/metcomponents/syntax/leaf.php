@@ -205,11 +205,6 @@ class syntax_plugin_metcomponents_leaf extends SyntaxPlugin
         $tag = metcomponents_component_manifest::outputTag($data['name']);
         if ($data['name'] === 'figure') {
             $parsedAttrs = metcomponents_component_manifest::withLocalImageSize($parsedAttrs);
-            $width = $parsedAttrs['width'] ?? '';
-            $parsedAttrs = metcomponents_component_manifest::withAutoSrcset(
-                $parsedAttrs,
-                preg_match('/^[1-9][0-9]{0,4}$/', $width) === 1 ? 'min(' . $width . 'px, 100vw)' : '100vw',
-            );
         }
         $safeAttrs = metcomponents_component_manifest::buildSafeAttrString($data['name'], $parsedAttrs);
 
