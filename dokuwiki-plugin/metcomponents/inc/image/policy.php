@@ -47,7 +47,7 @@ final class metcomponents_image_policy
     public const MIN_SOURCE_BYTES = 8192;
 
     /** Neighbouring candidates differ by at least this factor (no redundant variants). */
-    public const MIN_STEP = 1.25;
+    public const MIN_STEP = 1.5;
 
     /** Densest device pixel ratio a candidate is produced for. */
     public const MAX_DPR = 2;
@@ -224,7 +224,8 @@ final class metcomponents_image_policy
     /** A short stable token of everything above that changes encoded bytes (cache key part). */
     public static function fingerprint(): string
     {
-        return substr(sha1(self::VERSION . json_encode([
+        static $memo = null;
+        return $memo ??= substr(sha1(self::VERSION . json_encode([
             self::encoding('avif', 'photo', 'auto'),
             self::encoding('avif', 'graphic', 'auto'),
             self::encoding('webp', 'photo', 'auto'),

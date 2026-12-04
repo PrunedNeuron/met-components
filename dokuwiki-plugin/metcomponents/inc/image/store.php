@@ -107,7 +107,10 @@ final class metcomponents_image_store
             if (self::usable($path)) {
                 return $path;
             }
-            $class = metcomponents_image_classifier::classify($encoder, $source['file'], $source['mime']);
+            // A fatal (out of memory) cannot be caught: the marker written
+            // first keeps that source from crashing every later request.
+            @touch($path . '.fail');
+            $class = self::contentClass($encoder, $source, dirname($path));
             $spec = metcomponents_image_policy::encoding($format, $class, $fidelity);
             $encoder->encode($source['file'], $temp, $width, $spec);
             if (!self::valid($temp, $format)) {
@@ -119,7 +122,7 @@ final class metcomponents_image_store
             }
             @file_put_contents(dirname($path) . '/source.txt', $source['id']);
             @unlink($path . '.fail');
-            self::maybeCollect();
+            self::collectAfterResponse();
             return $path;
         } catch (Throwable $e) {
             @unlink($temp);
@@ -137,6 +140,40 @@ final class metcomponents_image_store
             fclose($lock['handle']);
             @unlink($lock['path']);
         }
+    }
+
+    /**
+     * `photo` or `graphic`, decided once per source version (a sidecar next
+     * to its derivatives) instead of once per width and format.
+     *
+     * @param array{file: string, mime: string, mtime: int} $source
+     */
+    private static function contentClass(metcomponents_image_encoder $encoder, array $source, string $dir): string
+    {
+        $sidecar = $dir . '/class.txt';
+        $known = explode(':', (string) @file_get_contents($sidecar));
+        if (count($known) === 2 && (int) $known[0] === $source['mtime'] && in_array($known[1], ['photo', 'graphic'], true)) {
+            return $known[1];
+        }
+        $class = metcomponents_image_classifier::classify($encoder, $source['file'], $source['mime']);
+        self::writeAtomic($sidecar, $source['mtime'] . ':' . $class);
+        return $class;
+    }
+
+    /** Cache cleanup never delays the visitor whose request caused it. */
+    private static function collectAfterResponse(): void
+    {
+        static $scheduled = false;
+        if ($scheduled) {
+            return;
+        }
+        $scheduled = true;
+        register_shutdown_function(static function (): void {
+            if (function_exists('fastcgi_finish_request')) {
+                fastcgi_finish_request();
+            }
+            self::maybeCollect();
+        });
     }
 
     /** Removes every derivative of one media file (replaced or deleted). */
@@ -176,7 +213,7 @@ final class metcomponents_image_store
             }
             foreach (scandir($dir) ?: [] as $name) {
                 $file = $dir . '/' . $name;
-                if ($name === '.' || $name === '..' || $name === 'source.txt' || !is_file($file)) {
+                if ($name === '.' || $name === '..' || $name === 'source.txt' || $name === 'class.txt' || !is_file($file)) {
                     continue;
                 }
                 $age = time() - (int) @filemtime($file);

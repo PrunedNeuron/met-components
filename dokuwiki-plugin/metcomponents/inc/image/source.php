@@ -8,6 +8,9 @@
  */
 final class metcomponents_image_source
 {
+    /** A GIF is checked for further frames in at most this many bytes. */
+    private const GIF_SCAN_BYTES = 4 * 1024 * 1024;
+
     /** @var array<string, array<string, mixed>|null> */
     private static array $described = [];
 
@@ -151,7 +154,11 @@ final class metcomponents_image_source
         // Graphic Control Extension blocks (21 F9 04): one per frame.
         $frames = 0;
         $carry = '';
+        $budget = self::GIF_SCAN_BYTES;
         while (!feof($handle) && $frames < 2) {
+            if (($budget -= 262144) < 0) {
+                return 2; // too large to vouch for: treated as animated, left as authored
+            }
             $chunk = fread($handle, 262144);
             if ($chunk === false || $chunk === '') {
                 break;
@@ -204,11 +211,15 @@ final class metcomponents_image_classifier
     /** Fraction of pixels in the 16 most common colours above which an image is a graphic. */
     private const GRAPHIC_COVERAGE = 0.20;
 
+    /**
+     * A JPEG is a photograph unless it is overwhelmingly flat colour: its
+     * compression noise already spreads the palette, and a dark-background
+     * photo must not be taken for a diagram (graphics cost twice the bytes).
+     */
+    private const JPEG_GRAPHIC_COVERAGE = 0.50;
+
     public static function classify(metcomponents_image_encoder $encoder, string $file, string $mime): string
     {
-        if ($mime === 'image/jpeg') {
-            return 'photo';
-        }
         if (!function_exists('imagecreatefromstring')) {
             return 'graphic';
         }
@@ -226,7 +237,7 @@ final class metcomponents_image_classifier
         for ($y = 0; $y < $height; $y++) {
             for ($x = 0; $x < $width; $x++) {
                 $pixel = imagecolorat($im, $x, $y);
-                if (($pixel >> 24) > 0) {
+                if (($pixel >> 24) > 0 && $mime !== 'image/jpeg') {
                     return 'graphic'; // any transparency: cut-outs, plots on transparent backgrounds
                 }
                 $counts[$pixel] = ($counts[$pixel] ?? 0) + 1;
@@ -234,6 +245,7 @@ final class metcomponents_image_classifier
         }
         arsort($counts);
         $top = array_sum(array_slice($counts, 0, 16));
-        return $top / max(1, $width * $height) >= self::GRAPHIC_COVERAGE ? 'graphic' : 'photo';
+        $threshold = $mime === 'image/jpeg' ? self::JPEG_GRAPHIC_COVERAGE : self::GRAPHIC_COVERAGE;
+        return $top / max(1, $width * $height) >= $threshold ? 'graphic' : 'photo';
     }
 }

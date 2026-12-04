@@ -128,7 +128,7 @@ final class metcomponents_image_imagick_encoder implements metcomponents_image_e
         // Only a plain local path, read with an explicit coder: no ImageMagick
         // pseudo-filename ("msl:", "label:", "[0]-style" geometry, ...) can
         // be smuggled in and the file's own claims never pick the delegate.
-        if ($coder === null || preg_match('~^[A-Za-z0-9 ._/\\\\-]+$~', $file) !== 1) {
+        if ($coder === null || preg_match('~[\x00-\x1f%:\[\]()\{\}|;&$`*?<>!"\'\\\\]|^[-@|]~', $file) === 1) {
             throw new RuntimeException('unsupported source');
         }
         try {
@@ -442,6 +442,11 @@ final class metcomponents_image_codecs
 
     private static function fingerprint(): string
     {
+        static $memo = [];
+        $key = self::$override === null ? '' : 'override';
+        if (isset($memo[$key]) && $key === '') {
+            return $memo[$key];
+        }
         $parts = [PHP_VERSION, metcomponents_image_policy::VERSION];
         if (metcomponents_image_imagick_encoder::available()) {
             $parts[] = Imagick::getVersion()['versionString'] ?? 'imagick';
@@ -454,7 +459,7 @@ final class metcomponents_image_codecs
                 $parts[] = $encoder->name();
             }
         }
-        return sha1(implode('|', $parts));
+        return $memo[$key] = sha1(implode('|', $parts));
     }
 
     /** @return array<string, string|null> */

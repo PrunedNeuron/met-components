@@ -2966,8 +2966,8 @@ $expectations = [
         @unlink($file);
         metcomponents_image_source::forget();
         metcomponents_image_markup::reset();
-        // 300px display -> candidates up to 600 css-px-at-2x (640), then the original.
-        return preg_match('#<img src="[^"]*media=wiki:met-srcset-test\.png" alt="Wide" width="300" height="150" srcset="[^"]*w=320&amp;tok=[0-9a-f]+&amp;media=wiki:met-srcset-test\.png 320w, [^"]* 480w, [^"]* 640w, [^"]*media=wiki:met-srcset-test\.png 1000w" sizes="min\(300px, 100vw\)"#', $logo) === 1
+        // 300px display -> candidates up to 600 css-px-at-2x, in steps of at least 1.5x, then the original.
+        return preg_match('#<img src="[^"]*media=wiki:met-srcset-test\.png" alt="Wide" width="300" height="150" srcset="[^"]*w=320&amp;tok=[0-9a-f]+&amp;media=wiki:met-srcset-test\.png 320w, [^"]* 640w, [^"]*media=wiki:met-srcset-test\.png 1000w" sizes="min\(300px, 100vw\)"#', $logo) === 1
             && !str_contains($logo, ' 800w')
             && preg_match('#<met-figure [^>]*intrinsic-width="1000" intrinsic-height="500"#', $figure) === 1
             && preg_match('#<img(?: slot="met-fallback")? src="[^"]*" srcset="[^"]* 320w,[^"]* 1000w" sizes="[^"]*min\(400px, 100vw\)" alt="Wide" width="1000" height="500"#', $figure) === 1

@@ -920,7 +920,7 @@ final class metcomponents_component_manifest
         $plan = null;
         if ($autoSizes !== null) {
             $plan = self::imagePlan($src, $display, $attrs);
-            if ($plan !== null && isset($attrs['srcset']) && $attrs['srcset'] !== $plan['fallbackSrcset']) {
+            if (isset($attrs['srcset'])) {
                 $plan = null;
             }
         }
@@ -1293,10 +1293,14 @@ final class metcomponents_component_manifest
         if (isset($attrs['intrinsic-width']) || isset($attrs['intrinsic-height']) || !isset($attrs['src'])) {
             return $attrs;
         }
-        $plan = self::imagePlan($attrs['src'], null, ['image-optimize' => 'off']);
-        if ($plan !== null) {
-            $attrs['intrinsic-width'] = (string) $plan['width'];
-            $attrs['intrinsic-height'] = (string) $plan['height'];
+        if (!self::imagesAvailable()) {
+            return $attrs;
+        }
+        $id = metcomponents_image_source::mediaId($attrs['src']);
+        $source = $id === null ? null : metcomponents_image_source::describe($id);
+        if ($source !== null) {
+            $attrs['intrinsic-width'] = (string) $source['width'];
+            $attrs['intrinsic-height'] = (string) $source['height'];
         }
         return $attrs;
     }

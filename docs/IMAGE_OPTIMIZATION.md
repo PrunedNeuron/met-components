@@ -16,7 +16,7 @@ production markup requires no migration.** (Pages already in DokuWiki's page
 cache keep their old markup until the cache is rebuilt; `?purge=true` or a
 touch of `conf/local.php` refreshes all of them at once.)
 
-Optional controls on `figure`, `carousel-slide` and `card`:
+Optional controls on `figure`, `carousel-slide`, `card` and `logo`:
 
 | Attribute | Values | Effect |
 | --- | --- | --- |
@@ -60,6 +60,10 @@ Server settings (Configuration Manager, plugin `metcomponents`): `image_optimize
   equals the component's current `src` — a changed `src` never inherits
   another image's candidates. The lightbox always opens the original
   (`full-src` or `src`).
+* A card's `sizes` is the layout's best guess (three abreast on wide screens,
+  two on medium, one on phones); `sizes="auto"` corrects it to the real width
+  for lazy images. The first (eager) card keeps the guess, so a grid with a
+  different column count may fetch a slightly larger or smaller file there.
 * Left plain by design: SVG, animated GIF/APNG/WebP/AVIF, external images,
   images under 240 px wide or 8 KB, and the legacy `images` JSON list of
   `<met figure-grid>` (slotted `<met figure>` children of a grid are covered).
@@ -69,7 +73,9 @@ Server settings (Configuration Manager, plugin `metcomponents`): `image_optimize
 * Widths come from one ladder: 320, 480, 640, 800, 960, 1280, 1600, 1920,
   2560. A source is never upscaled (its own width is the last rung when it is
   smaller than the next standard one), neighboring candidates differ by at
-  least 25 %, the ladder stops at 2× the displayed width (fluid layouts assume
+  least 50 % (a larger step than the usual 25 % because five rungs instead of seven
+  cost only ~7 % more pixels on average across 320–1920 px viewports at 1–3×
+  density, and mean fewer encodes, cache files and HTML bytes), the ladder stops at 2× the displayed width (fluid layouts assume
   1200 css px). A request for any other width is refused, so the cache is
   bounded no matter what a client asks for.
 * Content-aware encoding. JPEG input is a photo. Otherwise the 16 most common
@@ -113,6 +119,10 @@ in `capabilities.json` and re-probed when PHP/GD/Imagick versions change).
   variant key is a hash of format, width, fidelity, content class, the
   source's mtime and size, and the policy fingerprint, so editing an image or
   changing the policy produces new keys and leaves nothing stale.
+* The photo/graphic decision is made once per source version (`class.txt`
+  beside the derivatives). A failure marker is written *before* an encode and
+  removed on success, so a source that exhausts memory (an fatal PHP error that cannot be caught)
+  is not retried on every request. Cleanup runs after the response is sent.
 * Atomic writes (temp file + rename), per-variant non-blocking `flock`, a
   global limit on parallel encodes (`image_max_encodes`; a request that finds
   the encoders busy gets the fallback instead of waiting), output validated
@@ -198,7 +208,11 @@ encoder and need the smoke test above on the real server.
   server-rendered `<picture>`), no content negotiation, no plugin-owned
   endpoint, no client-side image JavaScript beyond reading the server's
   markup.
-* Animated images and SVG are passed through unchanged.
+* Animated images and SVG are passed through unchanged. A GIF is checked for
+  extra frames in its first 4 MB only; a larger one is treated as animated and
+  left as authored.
+* Pages already in DokuWiki's page cache show the old markup until they are
+  rendered again (`?purge=true`, or touching `conf/local.php`, refreshes all).
 * SEO: server HTML carries real `<img src>` with accurate dimensions and alt
   text; Open Graph and Schema.org `ImageObject` keep pointing at the original
   file with its real size (derivatives are never advertised as the canonical

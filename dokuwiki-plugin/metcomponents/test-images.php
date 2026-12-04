@@ -66,6 +66,7 @@ class FakeEncoder implements metcomponents_image_encoder
 {
     public int $encodes = 0;
     public bool $fail = false;
+    public bool $sawFailMarker = false;
 
     /** @param list<string> $formats */
     public function __construct(private array $formats = ['avif', 'webp'], private string $label = 'fake')
@@ -98,6 +99,7 @@ class FakeEncoder implements metcomponents_image_encoder
     public function encode(string $file, string $dest, int $width, array $spec): void
     {
         $this->encodes++;
+        $this->sawFailMarker = is_file(preg_replace('/\.tmp.*$/', '.fail', $dest));
         if ($this->fail) {
             throw new RuntimeException('boom');
         }
@@ -209,7 +211,7 @@ echo "policy: the candidate ladder\n";
 $ladder = metcomponents_image_policy::ladder(1471, null);
 expect('never wider than the source and ends on a standard rung', max($ladder) <= 1471 && (in_array(max($ladder), metcomponents_image_policy::WIDTHS, true) || max($ladder) === 1471), json_encode($ladder));
 expect('a source narrower than the smallest rung gets no candidates', metcomponents_image_policy::ladder(200) === []);
-expect('a 625 px source is never upscaled: its own width is the top rung', metcomponents_image_policy::ladder(625, 500) === [320, 480, 625], json_encode(metcomponents_image_policy::ladder(625, 500)));
+expect('a 625 px source is never upscaled: its own width is the top rung', metcomponents_image_policy::ladder(625, 500) === [320, 625], json_encode(metcomponents_image_policy::ladder(625, 500)));
 $ladder = metcomponents_image_policy::ladder(4032, 500);
 expect('a 500 css px figure needs at most 2x (1000 px): no 1920/2560 candidates', max($ladder) <= 1280, json_encode($ladder));
 $steps = true;
@@ -326,6 +328,14 @@ metcomponents_image_store::obtain($photo, 640, 'webp', 'auto');
 expect('every derivative of one source sits in one directory', count(glob(dirname($path) . '/*.{avif,webp}', GLOB_BRACE)) === 2);
 metcomponents_image_handler::purge('imgtest:photo.jpg');
 expect('replacing or deleting the source purges all its derivatives', !is_dir(dirname($path)));
+
+$fake->sawFailMarker = false;
+metcomponents_image_store::obtain($photo, 800, 'avif', 'auto');
+$later = metcomponents_image_store::path($photo, 800, 'avif', 'auto');
+expect('a failure marker exists WHILE encoding (an uncatchable fatal cannot loop) and is gone after success', $fake->sawFailMarker && !is_file($later . '.fail'));
+expect('the photo/graphic decision is made once per source and kept beside its derivatives', is_file(dirname($later) . '/class.txt')
+    && str_starts_with((string) file_get_contents(dirname($later) . '/class.txt'), $photo['mtime'] . ':'));
+metcomponents_image_handler::purge('imgtest:photo.jpg');
 
 $fake->encodes = 0;
 @mkdir(dirname($path), 0777, true);
@@ -531,6 +541,13 @@ if (!$realWebp) {
     $files[] = $noisePng;
     $d = metcomponents_image_source::describe('imgtest:noise.png');
     expect('a PNG that is really a photograph is encoded as a photo', metcomponents_image_classifier::classify($encoder, $d['file'], $d['mime']) === 'photo');
+    $flat = imagecreatetruecolor(900, 600);
+    imagefilledrectangle($flat, 0, 0, 900, 600, imagecolorallocate($flat, 250, 250, 250));
+    imagestring($flat, 5, 40, 40, 'Figure 3: spectra', imagecolorallocate($flat, 10, 10, 10));
+    $jpegPlot = putMedia('imgtest:jpegplot.jpg', gdBytes($flat, 'jpg'));
+    $files[] = $jpegPlot;
+    $d = metcomponents_image_source::describe('imgtest:jpegplot.jpg');
+    expect('a JPEG that is overwhelmingly flat colour (a plot saved as JPEG) is a graphic', metcomponents_image_classifier::classify($encoder, $d['file'], $d['mime']) === 'graphic');
 }
 metcomponents_image_handler::purge('imgtest:photo.jpg');
 metcomponents_image_handler::purge('imgtest:plot.png');
