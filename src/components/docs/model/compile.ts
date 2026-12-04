@@ -1384,7 +1384,10 @@ function fallbackImage(
   const priority = trimHtmlSpace(attrs["fetch-priority"] ?? "").toLowerCase();
   if (["high", "low", "auto"].includes(priority))
     img.push(["fetchpriority", priority]);
-  img.push(["loading", priority === "high" ? "eager" : "lazy"]);
+  const eager =
+    priority === "high" ||
+    trimHtmlSpace(attrs.loading ?? "").toLowerCase() === "eager";
+  img.push(["loading", eager ? "eager" : "lazy"]);
   img.push(["decoding", "async"]);
   const width = trimHtmlSpace(attrs.width ?? "");
   if (POSITIVE_INT.test(width))
@@ -1785,6 +1788,11 @@ function prioritizeFirstImage(nodes: HNode[]): void {
   // prioritizeFirstImage()).
   img.attrs[at] = ["loading", "eager"];
   img.attrs.splice(at, 0, ["fetchpriority", "high"]);
+  // `sizes="auto"` is only valid on a lazy image.
+  for (const [i, [k, v]] of img.attrs.entries()) {
+    if (k === "sizes" && v?.startsWith("auto, "))
+      img.attrs[i] = ["sizes", v.slice(6)];
+  }
 }
 
 export function compile(doc: DocDocument | DocNode): CompileResult {
@@ -2012,7 +2020,18 @@ function logoNodes(attrs: Record<string, string>): HNode[] {
       [content],
     );
   }
-  return [el("li", nativeAttrs("logo", attrs, [], ["loading"]), [content])];
+  return [
+    el(
+      "li",
+      nativeAttrs(
+        "logo",
+        attrs,
+        [],
+        ["loading", "image-optimize", "image-fidelity"],
+      ),
+      [content],
+    ),
+  ];
 }
 
 /**

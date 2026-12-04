@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { type ResponsiveSource, resolveSizes } from "./responsiveImage";
+import type { ResponsiveSource } from "./responsiveImage";
 
 /**
  * Wraps an `<img>` in a `<picture>` with the server's modern-format
@@ -11,13 +11,11 @@ import { type ResponsiveSource, resolveSizes } from "./responsiveImage";
 export function ResponsiveImage({
   sources,
   sizes,
-  lazy,
   children,
 }: {
   sources?: ResponsiveSource[];
-  /** The image's effective `sizes`; when given it wins over the server's, so a changed `sizes` also reaches the sources. */
+  /** The `sizes` the `<img>` itself uses (already resolveSizes()d): every source gets the same, so the browser picks one width for all formats. */
   sizes?: string;
-  lazy: boolean;
   children: ReactNode;
 }) {
   if (!sources || sources.length === 0) return <>{children}</>;
@@ -28,7 +26,7 @@ export function ResponsiveImage({
           key={source.type}
           type={source.type}
           srcSet={source.srcset}
-          sizes={resolveSizes(sizes ?? source.sizes, lazy)}
+          sizes={sizes}
         />
       ))}
       {children}

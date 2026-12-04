@@ -13,11 +13,11 @@ const JPEG = readFileSync(
   "tests/browser/fixtures/images/prepep-conference.jpg",
 );
 
-const picture = (name: string, alt: string) => `
+const picture = (name: string, alt: string, sizes = "100vw") => `
 <picture slot="met-fallback">
-  <source type="image/avif" srcset="/img/${name}-avif-320.jpg 320w, /img/${name}-avif-640.jpg 640w" sizes="100vw">
-  <source type="image/webp" srcset="/img/${name}-webp-320.jpg 320w, /img/${name}-webp-640.jpg 640w" sizes="100vw">
-  <img src="/img/${name}-orig.jpg" srcset="/img/${name}-orig-320.jpg 320w, /img/${name}-orig.jpg 1280w" sizes="100vw" alt="${alt}" width="1280" height="720" loading="lazy" decoding="async">
+  <source type="image/avif" srcset="/img/${name}-avif-320.jpg 320w, /img/${name}-avif-640.jpg 640w" sizes="${sizes}">
+  <source type="image/webp" srcset="/img/${name}-webp-320.jpg 320w, /img/${name}-webp-640.jpg 640w" sizes="${sizes}">
+  <img src="/img/${name}-orig.jpg" srcset="/img/${name}-orig-320.jpg 320w, /img/${name}-orig.jpg 1280w" sizes="${sizes}" alt="${alt}" width="1280" height="720" loading="lazy" decoding="async">
 </picture>`;
 
 async function serve(page: Page, body: string): Promise<string[]> {
@@ -67,6 +67,32 @@ test("an upgraded figure keeps the file the server's <picture> already chose", a
   expect(
     images.some((path) => path.includes("-avif-") || path.includes("-webp-")),
   ).toBe(true);
+  expect(images.length).toBeLessThanOrEqual(1);
+});
+
+test("a lazy figure with no authored size keeps the server's box and sizes=auto", async ({
+  page,
+}) => {
+  // The markup PHP writes for a later (lazy) figure without `width`.
+  const images = await serve(
+    page,
+    `<met-figure src="/img/g-orig.jpg" alt="Lazy">${picture("g", "Lazy", "auto, min(1200px, 100vw)")}</met-figure>`,
+  );
+  const shadowImg = page.locator("met-figure img.met-figure__img");
+  await expect(shadowImg).toBeAttached();
+  // The server-measured size reaches the upgraded image: its box is
+  // reserved from the start (no layout shift) and `auto` stays valid.
+  await expect(shadowImg).toHaveAttribute("width", "1280");
+  await expect(shadowImg).toHaveAttribute("height", "720");
+  await expect(shadowImg).toHaveAttribute("sizes", "auto, min(1200px, 100vw)");
+  await expect
+    .poll(() => shadowImg.evaluate((img: HTMLImageElement) => img.complete))
+    .toBe(true);
+  const box = await shadowImg.boundingBox();
+  expect(box?.height ?? 0).toBeGreaterThan(100);
+  // One modern-format file for the whole upgrade.
+  expect(new Set(images).size).toBe(images.length);
+  expect(images.every((path) => !path.endsWith("-orig.jpg"))).toBe(true);
   expect(images.length).toBeLessThanOrEqual(1);
 });
 

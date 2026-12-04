@@ -93,9 +93,10 @@ function readAttrString(
  * whoever writes that markup already has full page-authoring capability.
  */
 function readBodyCaptionHtml(element: HTMLElement): string {
-  // The DokuWiki plugin renders the slide's image as a plain
-  // `<img slot="met-fallback">` child for the page's first paint (see
-  // fallbackImage() in component.php) - not caption content. Removed from
+  // The DokuWiki plugin renders the slide's image as an
+  // `<img slot="met-fallback">` (or a `<picture slot="met-fallback">`
+  // around it) for the page's first paint (see fallbackImage() in
+  // component.php) - not caption content. Removed from
   // an inert copy (a <template>), never from the page.
   if (!element.querySelector(':scope > [slot="met-fallback"]')) {
     return element.innerHTML.trim();
@@ -181,15 +182,12 @@ function readDescriptor(element: HTMLElement): CarouselSlideDescriptor {
       ? actionLabelRaw
       : carouselSlideContract.props.actionLabel.default;
 
-  const srcsetCandidate = srcsetRaw ?? server?.srcset;
-  const srcset =
-    srcsetCandidate && isSafeSrcset(srcsetCandidate)
-      ? srcsetCandidate
-      : undefined;
-  const sources = (server?.sources ?? []).filter((source) =>
-    isSafeSrcset(source.srcset),
-  );
-  if (srcsetRaw && !srcset) {
+  // Server candidates arrive already checked (readFallbackImage()).
+  const authoredSrcset =
+    srcsetRaw && isSafeSrcset(srcsetRaw) ? srcsetRaw : undefined;
+  const srcset = authoredSrcset ?? server?.srcset;
+  const sources = server?.sources ?? [];
+  if (srcsetRaw && !authoredSrcset) {
     reportOnce(
       element,
       "error",

@@ -85,11 +85,11 @@ export interface MetFigureAttributes {
    */
   "sizes"?: string;
   /**
-   * Server-side responsive image optimization (DokuWiki plugin): `auto` serves AVIF/WebP at several widths with the original as fallback; `off` serves the image exactly as authored.
+   * Server-side responsive delivery (DokuWiki): `auto` serves AVIF/WebP copies at several widths, with the original as the fallback; `off` serves only the image as uploaded.
    */
   "image-optimize"?: "auto" | "off";
   /**
-   * How faithfully the optimized copies preserve the image: `auto` picks by content (photo vs graphic), `high` favours quality, `lossless` never loses information. Only applies where the server optimizes images.
+   * How faithful the optimized copies are: `auto` picks by content (photo or graphic), `high` trades bytes for quality, `lossless` keeps every pixel (WebP) or near enough (AVIF) - for data plots and screenshots.
    */
   "image-fidelity"?: "auto" | "high" | "lossless";
   /**
@@ -495,11 +495,11 @@ export interface MetCarouselSlideAttributes {
    */
   "sizes"?: string;
   /**
-   * Server-side responsive image optimization (DokuWiki plugin): `auto` serves AVIF/WebP at several widths with the original as fallback; `off` serves the image exactly as authored.
+   * Server-side responsive delivery (DokuWiki): `auto` serves AVIF/WebP copies at several widths, with the original as the fallback; `off` serves only the image as uploaded.
    */
   "image-optimize"?: "auto" | "off";
   /**
-   * How faithfully the optimized copies preserve the image: `auto` picks by content (photo vs graphic), `high` favours quality, `lossless` never loses information. Only applies where the server optimizes images.
+   * How faithful the optimized copies are: `auto` picks by content (photo or graphic), `high` trades bytes for quality, `lossless` keeps every pixel (WebP) or near enough (AVIF) - for data plots and screenshots.
    */
   "image-fidelity"?: "auto" | "high" | "lossless";
   /**
@@ -1431,11 +1431,11 @@ export interface MetCardAttributes {
    */
   "loading"?: "lazy" | "eager";
   /**
-   * Server-side responsive image optimization (DokuWiki plugin): `auto` serves AVIF/WebP at several widths with the original as fallback; `off` serves the image exactly as authored.
+   * Server-side responsive delivery (DokuWiki): `auto` serves AVIF/WebP copies at several widths, with the original as the fallback; `off` serves only the image as uploaded.
    */
   "image-optimize"?: "auto" | "off";
   /**
-   * How faithfully the optimized copies preserve the image: `auto` picks by content (photo vs graphic), `high` favours quality, `lossless` never loses information. Only applies where the server optimizes images.
+   * How faithful the optimized copies are: `auto` picks by content (photo or graphic), `high` trades bytes for quality, `lossless` keeps every pixel (WebP) or near enough (AVIF) - for data plots and screenshots.
    */
   "image-fidelity"?: "auto" | "high" | "lossless";
   /**

@@ -358,17 +358,22 @@ export function Figure({
     () => (rawSrcset ? undefined : readFallbackImage(hostEl, src)),
     [hostEl, rawSrcset, src],
   );
-  const srcsetCandidate = rawSrcset ?? serverImage?.srcset;
-  const srcset =
-    srcsetCandidate && !isSafeSrcset(srcsetCandidate, true)
-      ? undefined
-      : srcsetCandidate;
+  // (Server candidates arrive already checked - readFallbackImage().)
+  const authoredSrcset =
+    rawSrcset && !isSafeSrcset(rawSrcset, true) ? undefined : rawSrcset;
+  const srcset = authoredSrcset ?? serverImage?.srcset;
   const sizesAttr = sizes ?? serverImage?.sizes;
+  // The real size: the author's, else the one the server measured - so the
+  // box is reserved before the image loads (no layout shift).
+  const [imgWidth, imgHeight] =
+    intrinsicWidth !== undefined || intrinsicHeight !== undefined
+      ? [intrinsicWidth, intrinsicHeight]
+      : [serverImage?.width, serverImage?.height];
   useDiagnostic(
     "error",
     ((rawSrc != null && src !== rawSrc) ||
       fullSrc !== rawFullSrc ||
-      srcset !== srcsetCandidate) &&
+      authoredSrcset !== rawSrcset) &&
       "<met-figure>: an image URL (src, full-src or srcset) was dropped - unsafe URL scheme.",
   );
 
@@ -703,8 +708,7 @@ export function Figure({
   // loaded and its true dimensions were sitting right there in
   // `handleImgLoad` below.
   const descriptorRatio =
-    resolveDescriptorRatio(ratio, intrinsicWidth, intrinsicHeight) ??
-    loadedAspectRatio;
+    resolveDescriptorRatio(ratio, imgWidth, imgHeight) ?? loadedAspectRatio;
   useEffect(() => {
     const descriptor: FigureDescriptor = {
       src,
@@ -800,8 +804,18 @@ export function Figure({
         onImgError={() => setImgStatus("error")}
         src={src}
         alt={resolvedAlt}
-        intrinsicWidth={intrinsicWidth}
-        intrinsicHeight={intrinsicHeight}
+        intrinsicWidth={imgWidth}
+        intrinsicHeight={imgHeight}
+        // fit="original" shows the file at its own pixel size; with the
+        // server's width-described candidates the browser would derive
+        // that size from `sizes` instead, so it is pinned to the original.
+        pixelWidth={
+          fit === "original" &&
+          !authoredSrcset &&
+          (serverImage?.srcset || serverImage?.sources.length)
+            ? serverImage?.width
+            : undefined
+        }
         srcset={srcset}
         sizes={sizesAttr}
         sources={serverImage?.sources}

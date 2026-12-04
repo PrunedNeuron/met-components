@@ -49,6 +49,8 @@ export type FigureCoreProps = {
   src: string;
   alt: string;
   intrinsicWidth?: number;
+  /** A CSS width for the image in px (fit="original" with server candidates). */
+  pixelWidth?: number;
   intrinsicHeight?: number;
   srcset?: string;
   sizes?: string;
@@ -82,6 +84,7 @@ export function FigureCore({
   src,
   alt,
   intrinsicWidth,
+  pixelWidth,
   intrinsicHeight,
   srcset,
   sizes,
@@ -100,6 +103,7 @@ export function FigureCore({
   // the previous image for this render. Never emit an empty image URL.
   const hasSource = src.trim() !== "";
   const lazy = fetchPriority !== "high";
+  const resolvedSizes = resolveSizes(sizes, lazy);
   const mediaContent = (
     <>
       {!hasSource || imgStatus === "error" ? (
@@ -107,7 +111,7 @@ export function FigureCore({
           Image failed to load: {src || "(no src given)"}
         </div>
       ) : (
-        <ResponsiveImage sources={sources} sizes={sizes} lazy={lazy}>
+        <ResponsiveImage sources={sources} sizes={resolvedSizes}>
           <img
             ref={imgRef}
             className={`met-figure__img${imgStatus === "loading" ? " met-figure__img--loading" : ""}${imgHasNoIntrinsicSize ? " met-figure__img--fill-intrinsic" : ""}`}
@@ -116,7 +120,8 @@ export function FigureCore({
             width={intrinsicWidth}
             height={intrinsicHeight}
             srcSet={srcset}
-            sizes={resolveSizes(sizes, lazy)}
+            sizes={resolvedSizes}
+            style={pixelWidth ? { width: `${pixelWidth}px` } : undefined}
             fetchPriority={fetchPriority}
             alt={alt}
             // Lazy unless the author marked this image as a priority: every

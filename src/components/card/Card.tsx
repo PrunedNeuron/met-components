@@ -342,6 +342,12 @@ export function Card({
     if (imageHeight === undefined) mediaBoxStyle.height = "auto";
   }
 
+  // `auto` only while the image is lazy (resolveSizes); the <img> and its
+  // sources share the result so every format picks the same width.
+  const imageSizes = resolveSizes(
+    serverImage?.sizes,
+    loading === "lazy" && fetchPriority !== "high",
+  );
   const mediaEl = hasMedia ? (
     <div
       className="met-card__media"
@@ -351,21 +357,14 @@ export function Card({
     >
       {ownHasMedia ? (
         <>
-          <ResponsiveImage
-            sources={serverImage?.sources}
-            sizes={serverImage?.sizes}
-            lazy={loading === "lazy" && fetchPriority !== "high"}
-          >
+          <ResponsiveImage sources={serverImage?.sources} sizes={imageSizes}>
             <img
               ref={imgRef}
               className="met-card__image"
               part="image"
               src={image}
               srcSet={serverImage?.srcset}
-              sizes={resolveSizes(
-                serverImage?.sizes,
-                loading === "lazy" && fetchPriority !== "high",
-              )}
+              sizes={imageSizes}
               width={serverImage?.width}
               height={serverImage?.height}
               alt={resolvedAlt}

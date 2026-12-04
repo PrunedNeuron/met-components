@@ -1,3 +1,5 @@
+import { isSafeSrcset } from "./urlSafety";
+
 /**
  * The upgrade half of the server's responsive images. The DokuWiki plugin
  * writes `<picture slot="met-fallback"><source type srcset sizes>…<img
@@ -13,12 +15,12 @@
 export type ResponsiveSource = {
   type: string;
   srcset: string;
-  sizes?: string;
 };
 
 export type ResponsiveImageData = {
   sources: ResponsiveSource[];
   srcset?: string;
+  /** One `sizes` for the `<img>` and every source (the server writes the same value on each). */
   sizes?: string;
   width?: number;
   height?: number;
@@ -29,7 +31,12 @@ const positiveInt = (value: string | null): number | undefined => {
   return Number.isFinite(n) && n > 0 ? n : undefined;
 };
 
-/** Candidates of the server-rendered fallback image of `host` for `src`. */
+/**
+ * Candidates of the server-rendered fallback image of `host` for `src`.
+ * Every candidate list passes the same URL check as an authored `srcset`
+ * (the light DOM can be edited by anything on the page), so callers
+ * never check them again: an unsafe one is simply not there.
+ */
 export const readFallbackImage = (
   host: Element | undefined | null,
   src: string,
@@ -42,21 +49,20 @@ export const readFallbackImage = (
       : fallback?.querySelector(":scope > img");
   if (!img || img.getAttribute("src") !== src) return undefined;
   const sources: ResponsiveSource[] = [];
+  let sizes = img.getAttribute("sizes") ?? undefined;
   for (const source of fallback?.querySelectorAll(":scope > source") ?? []) {
     const type = source.getAttribute("type");
     const srcset = source.getAttribute("srcset");
-    if (type && srcset) {
-      sources.push({
-        type,
-        srcset,
-        sizes: source.getAttribute("sizes") ?? undefined,
-      });
+    if (type && srcset && isSafeSrcset(srcset)) {
+      sources.push({ type, srcset });
+      sizes ??= source.getAttribute("sizes") ?? undefined;
     }
   }
+  const srcset = img.getAttribute("srcset") ?? undefined;
   return {
     sources,
-    srcset: img.getAttribute("srcset") ?? undefined,
-    sizes: img.getAttribute("sizes") ?? undefined,
+    srcset: srcset && isSafeSrcset(srcset) ? srcset : undefined,
+    sizes,
     width: positiveInt(img.getAttribute("width")),
     height: positiveInt(img.getAttribute("height")),
   };

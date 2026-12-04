@@ -2081,6 +2081,29 @@ describe("Figure with a server-rendered responsive fallback", () => {
     ).toBe("50vw");
   });
 
+  it("reserves the server-measured box when the author gave no intrinsic size", () => {
+    const img = renderWithFallback(PICTURE).querySelector("picture > img");
+    expect(img?.getAttribute("width")).toBe("1600");
+    expect(img?.getAttribute("height")).toBe("900");
+    const authored = renderWithFallback(PICTURE, {
+      intrinsicWidth: 800,
+      intrinsicHeight: 600,
+    }).querySelector("picture > img");
+    expect(authored?.getAttribute("width")).toBe("800");
+  });
+
+  it('pins fit="original" to the file\'s own pixel width (width descriptors would rescale it)', () => {
+    const original = renderWithFallback(PICTURE, { fit: "original" });
+    expect(
+      (original.querySelector("picture > img") as HTMLImageElement).style.width,
+    ).toBe("1600px");
+    const responsive = renderWithFallback(PICTURE);
+    expect(
+      (responsive.querySelector("picture > img") as HTMLImageElement).style
+        .width,
+    ).toBe("");
+  });
+
   it("is a plain <img> when the fallback has no sources of its own", () => {
     const shadow = renderWithFallback(
       '<img slot="met-fallback" src="img.png" srcset="img.png 1w">',

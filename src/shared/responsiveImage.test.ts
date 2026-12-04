@@ -17,12 +17,8 @@ describe("readFallbackImage", () => {
   it("reads sources, candidates and dimensions from a server <picture>", () => {
     expect(readFallbackImage(host(PICTURE), "/x.jpg")).toEqual({
       sources: [
-        {
-          type: "image/avif",
-          srcset: "a.avif 320w, b.avif 640w",
-          sizes: "auto, 100vw",
-        },
-        { type: "image/webp", srcset: "a.webp 320w", sizes: "auto, 100vw" },
+        { type: "image/avif", srcset: "a.avif 320w, b.avif 640w" },
+        { type: "image/webp", srcset: "a.webp 320w" },
       ],
       srcset: "/x-320.jpg 320w, /x.jpg 1600w",
       sizes: "auto, 100vw",
@@ -38,6 +34,30 @@ describe("readFallbackImage", () => {
     );
     expect(data?.sources).toEqual([]);
     expect(data?.srcset).toBe("/x.jpg 1w");
+  });
+
+  it("takes `sizes` from the sources when the <img> has no srcset of its own", () => {
+    const data = readFallbackImage(
+      host(
+        `<picture slot="met-fallback"><source type="image/avif" srcset="a.avif 400w" sizes="min(400px, 100vw)"><img src="/x.png" width="400" height="300"></picture>`,
+      ),
+      "/x.png",
+    );
+    expect(data?.sizes).toBe("min(400px, 100vw)");
+    expect(data?.srcset).toBeUndefined();
+  });
+
+  it("drops any candidate list with an unsafe URL (the light DOM is editable)", () => {
+    const data = readFallbackImage(
+      host(
+        `<picture slot="met-fallback"><source type="image/avif" srcset="javascript:alert(1) 320w"><source type="image/webp" srcset="a.webp 320w"><img src="/x.jpg" srcset="javascript:alert(1) 1w"></picture>`,
+      ),
+      "/x.jpg",
+    );
+    expect(data?.sources).toEqual([
+      { type: "image/webp", srcset: "a.webp 320w" },
+    ]);
+    expect(data?.srcset).toBeUndefined();
   });
 
   it("never lends another image's candidates to a changed src", () => {
