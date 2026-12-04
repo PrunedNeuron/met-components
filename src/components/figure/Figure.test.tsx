@@ -2071,6 +2071,16 @@ describe("Figure with a server-rendered responsive fallback", () => {
     );
   });
 
+  it("applies an updated `sizes` to the sources as well as the image", () => {
+    const shadow = renderWithFallback(PICTURE, { sizes: "50vw" });
+    expect(shadow.querySelector("picture > img")?.getAttribute("sizes")).toBe(
+      "50vw",
+    );
+    expect(
+      shadow.querySelector("picture > source")?.getAttribute("sizes"),
+    ).toBe("50vw");
+  });
+
   it("is a plain <img> when the fallback has no sources of its own", () => {
     const shadow = renderWithFallback(
       '<img slot="met-fallback" src="img.png" srcset="img.png 1w">',

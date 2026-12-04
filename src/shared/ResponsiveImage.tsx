@@ -10,10 +10,13 @@ import { type ResponsiveSource, resolveSizes } from "./responsiveImage";
  */
 export function ResponsiveImage({
   sources,
+  sizes,
   lazy,
   children,
 }: {
   sources?: ResponsiveSource[];
+  /** The image's effective `sizes`; when given it wins over the server's, so a changed `sizes` also reaches the sources. */
+  sizes?: string;
   lazy: boolean;
   children: ReactNode;
 }) {
@@ -25,7 +28,7 @@ export function ResponsiveImage({
           key={source.type}
           type={source.type}
           srcSet={source.srcset}
-          sizes={resolveSizes(source.sizes, lazy)}
+          sizes={resolveSizes(sizes ?? source.sizes, lazy)}
         />
       ))}
       {children}

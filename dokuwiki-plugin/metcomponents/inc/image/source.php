@@ -86,6 +86,9 @@ final class metcomponents_image_source
             return null;
         }
         $mime = (string) $info['mime'];
+        // Dimensions as DISPLAYED: a phone photo stored sideways (EXIF
+        // orientation 5-8) is rotated by the browser and by every encoder.
+        [$info[0], $info[1]] = self::jpegOrientation($file, $mime) >= 5 ? [$info[1], $info[0]] : [$info[0], $info[1]];
         return self::$described[$id] = [
             'id' => $id,
             'file' => $file,
@@ -146,6 +149,45 @@ final class metcomponents_image_source
         } finally {
             fclose($handle);
         }
+    }
+
+    /** The EXIF orientation (1-8) of a JPEG, 1 when absent or not a JPEG. */
+    private static function jpegOrientation(string $file, string $mime): int
+    {
+        if ($mime !== 'image/jpeg') {
+            return 1;
+        }
+        $head = (string) @file_get_contents($file, false, null, 0, 65536);
+        $pos = 2;
+        $length = strlen($head);
+        while ($pos + 4 <= $length && $head[$pos] === "\xFF") {
+            $marker = ord($head[$pos + 1]);
+            $size = (int) unpack('n', substr($head, $pos + 2, 2))[1];
+            if ($marker === 0xE1 && substr($head, $pos + 4, 6) === "Exif\0\0") {
+                $tiff = substr($head, $pos + 10, $size - 8);
+                $little = substr($tiff, 0, 2) === 'II';
+                $u16 = static fn (string $b): int => (int) unpack($little ? 'v' : 'n', $b)[1];
+                $u32 = static fn (string $b): int => (int) unpack($little ? 'V' : 'N', $b)[1];
+                if (strlen($tiff) < 8) {
+                    return 1;
+                }
+                $ifd = $u32(substr($tiff, 4, 4));
+                $entries = strlen($tiff) >= $ifd + 2 ? $u16(substr($tiff, $ifd, 2)) : 0;
+                for ($i = 0; $i < $entries && strlen($tiff) >= $ifd + 2 + ($i + 1) * 12; $i++) {
+                    $entry = substr($tiff, $ifd + 2 + $i * 12, 12);
+                    if ($u16(substr($entry, 0, 2)) === 0x0112) {
+                        $value = $u16(substr($entry, 8, 2));
+                        return $value >= 1 && $value <= 8 ? $value : 1;
+                    }
+                }
+                return 1;
+            }
+            if ($marker === 0xDA || $size < 2) {
+                return 1;
+            }
+            $pos += 2 + $size;
+        }
+        return 1;
     }
 
     /** @param resource $handle */

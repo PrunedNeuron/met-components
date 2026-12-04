@@ -107,7 +107,7 @@ export function FigureCore({
           Image failed to load: {src || "(no src given)"}
         </div>
       ) : (
-        <ResponsiveImage sources={sources} lazy={lazy}>
+        <ResponsiveImage sources={sources} sizes={sizes} lazy={lazy}>
           <img
             ref={imgRef}
             className={`met-figure__img${imgStatus === "loading" ? " met-figure__img--loading" : ""}${imgHasNoIntrinsicSize ? " met-figure__img--fill-intrinsic" : ""}`}

@@ -36,6 +36,11 @@ if (!defined('DOKU_URL')) {
 }
 define('DOKU_INC', rtrim($dokuwikiPath, '/') . '/');
 chdir(DOKU_INC);
+// What the wiki's page store held before anything here ran: whatever DokuWiki
+// seeds into it meanwhile is removed again at the end (the docs fixtures that
+// follow this suite expect a wiki without its sample pages).
+$pageStore = static fn (): array => glob(DOKU_INC . 'data/pages/{,*/,*/*/}*', GLOB_BRACE) ?: [];
+$pagesAtStart = $pageStore();
 require_once DOKU_INC . 'inc/init.php';
 require_once DOKU_PLUGIN . 'metcomponents/inc/component.php';
 require_once DOKU_PLUGIN . 'metcomponents/action.php';
@@ -287,6 +292,9 @@ if ($gd) {
     expect('a decompression bomb (900 MP header) is ineligible', $bomb !== null && !metcomponents_image_source::eligible($bomb));
     $tiny = metcomponents_image_source::describe('imgtest:tiny.png');
     expect('a tiny image is ineligible (served as it is)', $tiny !== null && !metcomponents_image_source::eligible($tiny));
+    $oriented = metcomponents_image_source::describe('imgtest:orient.jpg');
+    expect('a JPEG stored sideways (EXIF orientation 6) is described as displayed: 300x900, not 900x300', $oriented !== null && $oriented['width'] === 300 && $oriented['height'] === 900, json_encode($oriented));
+    expect('an unrotated JPEG keeps its stored size', (metcomponents_image_source::describe('imgtest:photo.jpg')['width'] ?? 0) === 1600);
     expect('an SVG is not a raster source at all', metcomponents_image_source::describe('imgtest:icon.svg') === null);
     expect('a missing file is not a source', metcomponents_image_source::describe('imgtest:missing.png') === null);
 }
@@ -582,6 +590,20 @@ setConf('image_optimize', 0);
 $disabled = $render("<met figure src=\"$photoUrl\" alt=\"A\">");
 expect('the master switch writes today\'s markup: no sources, no srcset, real dimensions kept', !str_contains($disabled, '<picture') && !str_contains($disabled, 'srcset=') && str_contains($disabled, 'width="1600"'));
 resetConf();
+ob_start();
+imagewebp(photo(1600, 1000), null, 80);
+$files[] = putMedia('imgtest:already.webp', (string) ob_get_clean());
+metcomponents_image_source::forget();
+metcomponents_image_markup::reset();
+metcomponents_image_codecs::useEncoders([new FakeEncoder()]);
+$webpPlan = metcomponents_image_markup::plan(ml('imgtest:already.webp', '', true, '&', false), null);
+$webpEntry = null;
+foreach ($webpPlan['sources'] ?? [] as $candidate) {
+    if ($candidate['type'] === 'image/webp') {
+        $webpEntry = $candidate['srcset'];
+    }
+}
+expect('a WebP source keeps its own original as the WebP set\'s full-size candidate', $webpEntry !== null && str_contains($webpEntry, 'media=imgtest:already.webp 1600w') && !str_contains($webpEntry, 'f=webp&w=1600'), (string) $webpEntry);
 expect('image-optimize="off" opts a single figure out', !str_contains($render("<met figure src=\"$photoUrl\" alt=\"A\" image-optimize=\"off\">"), '<picture'));
 expect('image-fidelity="high" and "lossless" travel in the URLs (own cache variants)', str_contains($render("<met figure src=\"$photoUrl\" alt=\"A\" image-fidelity=\"high\">"), 'fd=h')
     && str_contains($render("<met figure src=\"$photoUrl\" alt=\"A\" image-fidelity=\"lossless\">"), 'fd=l'));
@@ -625,10 +647,6 @@ $restore = static function () use ($confFiles, $backup): void {
         $backup[$f] === null ? @unlink(DOKU_INC . $f) : file_put_contents(DOKU_INC . $f, $backup[$f]);
     }
 };
-// A first real web request makes DokuWiki seed its start pages
-// (data/pages/wiki/...). Whatever it adds is removed again below: the docs
-// fixtures that run after this suite expect a wiki without those pages.
-$pagesBefore = glob(rtrim($conf['datadir'], '/') . '/{,*/,*/*/}*', GLOB_BRACE) ?: [];
 $port = random_int(20000, 40000);
 $server = null;
 if (!$realWebp || !function_exists('proc_open')) {
@@ -708,10 +726,6 @@ if (is_resource($server)) {
     proc_close($server);
 }
 $restore();
-foreach (array_diff(glob(rtrim($conf['datadir'], '/') . '/{,*/,*/*/}*', GLOB_BRACE) ?: [], $pagesBefore) as $added) {
-    echo "  NOTE  removed a page DokuWiki seeded during the HTTP checks: $added\n";
-    is_dir($added) ? @rmdir($added) : @unlink($added);
-}
 
 // ---------------------------------------------------------------------------
 foreach ($files as $file) {
@@ -727,8 +741,9 @@ exec('rm -rf ' . escapeshellarg($tmpCache));
 $conf['cachedir'] = $realCacheDir;
 metcomponents_image_codecs::useEncoders(null);
 
-foreach (glob(rtrim($conf['datadir'], '/') . '/{,*/,*/*/}*', GLOB_BRACE) ?: [] as $left) {
-    echo "  NOTE  page store holds: $left\n";
+foreach (array_reverse(array_diff($pageStore(), $pagesAtStart)) as $added) {
+    echo "  NOTE  removed a page seeded into the wiki while this suite ran: $added\n";
+    is_dir($added) ? @rmdir($added) : @unlink($added);
 }
 echo "\n" . ($failures === 0 ? 'ALL CHECKS PASSED' : "$failures CHECK(S) FAILED") . ($skipped > 0 ? " ($skipped skipped)" : '') . "\n";
 exit($failures === 0 ? 0 : 1);

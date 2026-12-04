@@ -353,6 +353,7 @@ export function Card({
         <>
           <ResponsiveImage
             sources={serverImage?.sources}
+            sizes={serverImage?.sizes}
             lazy={loading === "lazy" && fetchPriority !== "high"}
           >
             <img

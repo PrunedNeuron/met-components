@@ -59,7 +59,7 @@ final class metcomponents_image_markup
         $plan['fallbackSrcset'] = in_array($source['ext'], self::CORE_RESIZABLE, true)
             ? self::fallbackSrcset($source, $original, $displayCss)
             : null;
-        $plan['sources'] = self::sources($source, $displayCss, $fidelity);
+        $plan['sources'] = self::sources($source, $original, $displayCss, $fidelity);
         return self::$plans[$key] = $plan;
     }
 
@@ -131,7 +131,7 @@ final class metcomponents_image_markup
      * @param array{id: string, width: int, ext: string} $source
      * @return list<array{type: string, srcset: string}>
      */
-    private static function sources(array $source, ?int $displayCss, string $fidelity): array
+    private static function sources(array $source, string $original, ?int $displayCss, string $fidelity): array
     {
         $rungs = metcomponents_image_policy::ladder($source['width'], $displayCss);
         $more = [];
@@ -145,7 +145,8 @@ final class metcomponents_image_markup
                 continue;
             }
             // Re-encoding a file into its own format at its own size gains nothing.
-            $usable = $format === $source['ext']
+            $same = $format === $source['ext'];
+            $usable = $same
                 ? array_values(array_filter($rungs, static fn (int $w): bool => $w < $source['width']))
                 : $rungs;
             if ($usable === []) {
@@ -161,6 +162,10 @@ final class metcomponents_image_markup
                 ) . ' ' . $w . 'w',
                 $usable,
             );
+            if ($same) {
+                // The original is this format's full-resolution candidate.
+                $entries[] = $original . ' ' . $source['width'] . 'w';
+            }
             $sources[] = ['type' => metcomponents_image_policy::FORMATS[$format], 'srcset' => implode(', ', $entries)];
         }
         return $sources;
