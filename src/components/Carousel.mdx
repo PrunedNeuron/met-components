@@ -71,6 +71,14 @@ empty.
   `met-carousel-navigate`.
 - **Links.** A slide's `href` adds a call-to-action button labelled by
   `action-label`; `target="_blank"` always adds `rel="noopener noreferrer"`.
+- **Images.** Only the active slide and its neighbors load their images;
+  the rest download nothing until shown. On a DokuWiki page each slide's
+  local raster image comes as AVIF/WebP copies sized for the content
+  column, and the carousel reuses the server's copies rather than
+  downloading again. A carousel at the top of a page gets its first
+  slide's image loaded eagerly with high priority. Per-slide controls and
+  details: [Carousel slide](?path=/docs/components-media-carousel-slide--docs)
+  and [Images and performance](?path=/docs/guides-images-and-performance--docs).
 
 ## Accessibility
 

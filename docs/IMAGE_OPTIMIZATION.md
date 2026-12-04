@@ -3,14 +3,20 @@
 How the DokuWiki plugin turns the images authors already wrote into AVIF/WebP,
 width-appropriate, cache-friendly responses — with no change to any page.
 Code: `dokuwiki-plugin/metcomponents/inc/image/`. Tests:
-`dokuwiki-plugin/metcomponents/test-images.php` (PHP) and the `responsive*` /
-`Figure` / `CarouselSlideView` vitest suites (upgrade side).
+`dokuwiki-plugin/metcomponents/test-images.php` (PHP), the `responsive*` /
+`Figure` / `Card` / `CarouselSlideView` vitest suites (upgrade side) and
+`tests/browser/responsive-picture.spec.ts`. Author-facing guide: Storybook
+*Guides › Images and performance* (`src/components/ImageDelivery.mdx`).
 
 ## What an author gets (no migration)
 
-Existing markup — `<met figure src="ns:file.png">`, carousel slides, cards,
-logos, absolute `fetch.php` URLs and pretty `/site/media/…` URLs — is optimized
-the next time its page is rendered. Nothing in the wiki text, the site's
+Existing markup is optimized the next time its page is rendered: figures,
+carousel slides and cards whose image is one of this wiki's media URLs (in any
+shape DokuWiki writes — `lib/exe/fetch.php?media=…`, `lib/exe/fetch.php/…`,
+`_media/…`, the pretty `/site/media/…`, relative or on this host), and logos,
+which also take a bare media ID (`src="ns:file.png"`). A URL that already asks
+for a size (`w`, `h`, `tok`) or a revision (`rev`) is the author's own
+rendition and is left as written. Nothing in the wiki text, the site's
 `lib/styles/user/` or `lib/scripts/user/` needs to change, so **existing
 production markup requires no migration.** (Pages already in DokuWiki's page
 cache keep their old markup until the cache is rebuilt; `?purge=true` or a
@@ -21,11 +27,12 @@ Optional controls on `figure`, `carousel-slide`, `card` and `logo`:
 | Attribute | Values | Effect |
 | --- | --- | --- |
 | `image-optimize` | `auto` (default), `off` | `off` writes the image exactly as authored. |
-| `image-fidelity` | `auto` (default), `high`, `lossless` | `high` raises quality (4:4:4 chroma); `lossless` never loses information. |
-| `fetch-priority`, `loading`, `sizes`, `srcset` | as before | An authored `srcset` is always respected: no sources, no auto behavior. |
+| `image-fidelity` | `auto` (default), `high`, `lossless` | `high` raises quality (4:4:4 chroma); `lossless` keeps every pixel in WebP and is visually lossless in AVIF (q100 4:4:4). |
+| `fetch-priority`, `loading`, `sizes`, `srcset` | as before | An authored `srcset` is always respected: no sources, no auto behavior. `fetch-priority="high"` or `loading="eager"` makes the image eager on the server too. |
 
 Server settings (Configuration Manager, plugin `metcomponents`): `image_optimize`
-(master switch), `image_formats` (`avif,webp`), `image_cache_max_mb` (512),
+(master switch), `image_formats` (`avif,webp` — also the order of the
+`<source>`s), `image_cache_max_mb` (512),
 `image_max_pixels` (50 000 000), `image_max_encodes` (2).
 
 ## Markup
@@ -46,24 +53,35 @@ Server settings (Configuration Manager, plugin `metcomponents`): `image_optimize
   aware tools always find a real, original image. Its `srcset` is the same
   format through core DokuWiki's own resizer (capped at 2000 px, where core
   stops resizing).
-* `sizes="auto, <layout>"` only on lazy images that carry `width`/`height`
-  (the only case where `auto` is valid); the component supplies the layout
-  hint (figure: `min(Wpx, 100vw)`; carousel slide: `(min-width: 75rem) 70rem,
-  100vw`; card: `(min-width: 64rem) 33vw, (min-width: 40rem) 50vw, 100vw`).
+* Every `<source>` carries the same `sizes` as the image, even when the
+  `<img>` has no same-format `srcset` of its own (an AVIF original, a source
+  too narrow for a smaller rung). `sizes="auto, <layout>"` only on lazy images
+  that carry `width`/`height` (the only case where `auto` is valid); the
+  component supplies the layout hint (figure: `min(Wpx, 100vw)` with a
+  `width`, else `min(1200px, 100vw)` — the content column; card: `(min-width:
+  64rem) 33vw, (min-width: 40rem) 50vw, 100vw`). Carousel slides get
+  `(min-width: 75rem) 70rem, 100vw` without `auto`: the carousel loads slides
+  in script, where `auto` cannot apply, and server and component must choose
+  the same file.
 * The first visible image is promoted (`loading="eager"`,
   `fetchpriority="high"`, no `auto`); every other image stays lazy. Inactive
   carousel slides keep their sources inert until activated.
 * On upgrade, Figure, Card and the carousel read these sources back from the
-  server-rendered fallback and render the **same** `<picture>`; the browser
-  keeps the file it already chose (no second download, flash or layout shift),
-  and the URLs exist in the HTML once. Only when the fallback `<img src>`
+  server-rendered fallback and render the **same** `<picture>` with the same
+  `sizes` and the server-measured `width`/`height` (when the author gave no
+  `intrinsic-*`); the browser keeps the file it already chose (no second
+  download, flash or layout shift), and the URLs exist in the HTML once. The
+  candidates are checked like an authored `srcset` before use. A figure with
+  `fit="original"` is pinned to the file's own pixel width, since width
+  descriptors would otherwise rescale it. Only when the fallback `<img src>`
   equals the component's current `src` — a changed `src` never inherits
   another image's candidates. The lightbox always opens the original
   (`full-src` or `src`).
 * A card's `sizes` is the layout's best guess (three abreast on wide screens,
   two on medium, one on phones); `sizes="auto"` corrects it to the real width
-  for lazy images. The first (eager) card keeps the guess, so a grid with a
-  different column count may fetch a slightly larger or smaller file there.
+  for lazy images. An eager card (the first visible one, or `loading="eager"`)
+  keeps the guess, so a grid with a different column count may fetch a
+  slightly larger or smaller file there.
 * Left plain by design: SVG, animated GIF/APNG/WebP/AVIF, external images,
   images under 240 px wide or 8 KB, and the legacy `images` JSON list of
   `<met figure-grid>` (slotted `<met figure>` children of a grid are covered).
@@ -78,18 +96,22 @@ Server settings (Configuration Manager, plugin `metcomponents`): `image_optimize
   density, and mean fewer encodes, cache files and HTML bytes), the ladder stops at 2× the displayed width (fluid layouts assume
   1200 css px). A request for any other width is refused, so the cache is
   bounded no matter what a client asks for.
-* Content-aware encoding. JPEG input is a photo. Otherwise the 16 most common
-  colors of a small thumbnail covering ≥ 20 % of the pixels, or any
-  transparency, means graphic (plots, diagrams, UI, text).
+* Content-aware encoding. The 16 most common colors of a small thumbnail
+  covering ≥ 20 % of the pixels, or any transparency, means graphic (plots,
+  diagrams, UI, text). A JPEG is a photo unless those colors cover ≥ 50 % (its
+  compression noise spreads the palette, and a dark-background photo must not
+  be taken for a diagram).
 
   | | AVIF | WebP |
   | --- | --- | --- |
   | photo | q60, 4:2:0, speed 6 | q80 lossy |
   | graphic | q75, 4:4:4 | lossless |
   | `high` | photo q70 4:4:4 / graphic q85 | photo q90 |
-  | `lossless` | lossless | lossless |
+  | `lossless` | q100 4:4:4 (visually lossless) | lossless |
 
-  Color profiles are kept (CMYK is converted to sRGB), orientation is applied,
+  Color profiles are kept (CMYK is converted to sRGB), all eight EXIF
+  orientations are applied (and the markup's `width`/`height` are the
+  displayed, rotated ones),
   alpha is preserved, other metadata is stripped from derivatives (the
   original is never touched).
 
@@ -106,19 +128,24 @@ media switching from public to private is protected on its next request),
 CSP and CORS. The format is an explicit URL parameter, not content
 negotiation, so shared caches need no `Vary`.
 
-If anything fails (no codec, unwritable cache, busy encoder, corrupt source),
-the handler declines and core serves the ordinary resize or the original —
-a visitor gets a picture, never an error. Because a browser does not fall back
+A cache hit needs only a `stat()` of the source (its mtime and size are part of
+the key); nothing is decoded. If anything fails (no codec, unwritable cache,
+busy encoder, corrupt source), the handler declines and core serves the
+ordinary resize or the original — a visitor gets a picture, never an error —
+with a `max-age` of one minute, so a stand-in for a merely busy encoder is not
+kept for a day under the AVIF/WebP URL. Because a browser does not fall back
 to the next `<source>` after a failed one, sources are only written for
-formats this server can really encode (probed once with a test encode, cached
-in `capabilities.json` and re-probed when PHP/GD/Imagick versions change).
+formats this server can really encode — and only when the encoder chosen for
+the format also reads the source's type (probed once with a test encode,
+cached in `capabilities.json` and re-probed when PHP/GD/Imagick versions
+change).
 
 ## Cache (`<cachedir>/metcomponents-img/`)
 
 * Layout `aa/<idhash>/<variant>.<fmt>` plus a `source.txt` per media; the
-  variant key is a hash of format, width, fidelity, content class, the
-  source's mtime and size, and the policy fingerprint, so editing an image or
-  changing the policy produces new keys and leaves nothing stale.
+  variant key is a hash of format, width, fidelity, the source's mtime and
+  size, and the policy fingerprint (every encoding setting), so editing an
+  image or changing the policy produces new keys and leaves nothing stale.
 * The photo/graphic decision is made once per source version (`class.txt`
   beside the derivatives). A failure marker is written *before* an encode and
   removed on success, so a source that exhausts memory (an fatal PHP error that cannot be caught)
@@ -130,13 +157,19 @@ in `capabilities.json` and re-probed when PHP/GD/Imagick versions change).
 * Purged when the media is replaced or deleted (`MEDIA_UPLOAD_FINISH`,
   `MEDIA_DELETE_FILE`). Hourly, throttled garbage collection removes temp and
   failure files, derivatives whose source is gone, then least-recently-used
-  files down to 80 % of `image_cache_max_mb`.
+  files down to 80 % of `image_cache_max_mb` (an encode in progress is never
+  evicted). Each run starts at a random directory, so a cache too large for
+  the 3 s budget is still swept completely over a few runs. "Recently used"
+  is the access time, refreshed at most daily on a hit: the mtime — what core
+  sends as `Last-Modified`/`ETag` — never changes, so revalidation keeps
+  answering `304`.
 * The page cache learns which media a page used (page metadata) and depends
   on their mtimes, so replacing an image refreshes the pages that show it.
 * First-visit latency: nothing is encoded while a page renders. The first
   request for a candidate encodes it (see timings below); when PHP runs under
   FPM the first visible image's two likely candidates per format are also
-  encoded right after the response is sent (≤ 4 files, 6 s budget).
+  encoded right after the response is sent (≤ 4 files, 6 s budget; any URL
+  rewriting mode).
 
 ## Security
 
@@ -144,11 +177,13 @@ in `capabilities.json` and re-probed when PHP/GD/Imagick versions change).
   external URLs, traversal, `file:`/`php:` wrappers and anything else are
   never read.
 * ImageMagick is called with an explicit coder prefix per file type, a path
-  allow-pattern, resource limits (memory/map/area/time) and no delegates;
+  allow-pattern, resource limits (memory/map/area/time) and only those
+  explicit coders;
   sources over `image_max_pixels` are never decoded (decompression bombs).
-* The resize `tok` HMAC covers id, width and height; the extra `f`/`fd`
-  parameters are allowlisted, widths must be on the ladder, so a valid token
-  cannot be used to fill the cache with arbitrary variants.
+* The resize `tok` HMAC covers id, width and height only; `f` and `fd` are
+  not signed but allowlisted (2 formats × 3 fidelities), and widths must be
+  on the ladder, so the cache per source is bounded (≤ 9 × 2 × 3 variants)
+  whatever a client asks for.
 * Derivatives are written only under the plugin's cache directory, with
   names derived from hashes, never from request text.
 

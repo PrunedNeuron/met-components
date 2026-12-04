@@ -290,6 +290,10 @@ rendered width), not the browser viewport:
   (`captionMinWidth`, default 320px) so a small image doesn't crush a
   full-sentence caption into one word per line; capped at 100% so it never
   forces horizontal overflow.
+- **Images** on a DokuWiki page are delivered at the width each reader
+  needs, as AVIF/WebP with the uploaded file as the fallback, with their
+  real size reserved before they load — see
+  <a href="./?path=/docs/guides-images-and-performance--docs" target="_top">Images and performance</a>.
 
 ### The lightbox stage
 
@@ -414,6 +418,7 @@ up most often once real content is involved, rather than a tidy example:
       { q: "A degree symbol, or some other LaTeX macro, shows an error/unknown-command box.", a: <>Likely a package this build doesn't load (e.g. <code>\degree</code> from <code>gensymb</code>) — see <a href="./?path=/docs/guides-recipes--docs#portable-degree-symbols-circ-over-degree" target="_top">Recipes → Portable degree symbols</a>.</> },
       { q: "A caption with a price or other lone dollar amount renders strangely.", a: <>Two <code>$</code> signs in one caption can be read as a math delimiter pair — see <a href="./?path=/docs/guides-recipes--docs#a-literal-dollar-sign-next-to-math" target="_top">Recipes → A literal dollar sign next to math</a>.</> },
       { q: "A FigureGrid renders an error message instead of any images.", a: <>Its <code>images</code> array is empty, or the JSON failed to parse — see <a href="./?path=/docs/components-media-figure-grid--docs#loading--error-states" target="_top">FigureGrid → Loading & error states</a>.</> },
+      { q: "The page source shows a plain <img>, not the AVIF/WebP <picture> I expected.", a: <>The page may be served from DokuWiki's page cache (add <code>?purge=true</code> once), or the image is one that is left as written on purpose: external, SVG, animated, very small, or with an authored <code>srcset</code> — see <a href="./?path=/docs/guides-images-and-performance--docs#why-is-my-image-not-optimized" target="_top">Images and performance → Why is my image not optimized?</a>.</> },
       { q: "A modifier/variant value I typed seems to do nothing.", a: <>Unrecognized values are warned about in the browser console and ignored, not applied silently or thrown as an error — check devtools, then see <a href="./?path=/docs/guides-recipes--docs#an-unsupported-modifiers-token-or-variant-value" target="_top">Recipes → An unsupported modifiers token or variant value</a>.</> },
       { q: "Markup I wrote against an older version of this library — is it still supported?", a: <>Almost certainly yes — see <a href="./?path=/docs/guides-recipes--docs#compatibility--legacy-authoring" target="_top">Recipes → Compatibility & legacy authoring</a> and <a href="https://github.com/PrunedNeuron/met-components/blob/main/docs/DEPRECATIONS.md" target="_blank" rel="noreferrer">docs/DEPRECATIONS.md</a> for the one narrow category actually scheduled for removal.</> },
       { q: "I'm not sure what a piece of markup will actually produce.", a: <>Paste it into the <a href="./?path=/docs/tools-playground--docs" target="_top">Playground</a> — it parses and renders it exactly like a real wiki page would, including malformed input.</> },

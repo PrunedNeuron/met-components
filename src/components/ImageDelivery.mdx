@@ -1,0 +1,185 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import { Callout, Example } from "./docs/page/DocBlocks";
+
+<Meta
+  title="Guides/Images and performance"
+  summary="How the DokuWiki plugin delivers every figure, card, carousel slide and logo image: AVIF/WebP copies at the right width, real dimensions, a prioritized first image, and the two attributes that adjust it. No page needs to change."
+/>
+
+# Images and performance
+
+On a DokuWiki page, the images your components show are delivered for
+you: each reader downloads a modern-format copy sized for their screen,
+the page never jumps while images load, and the image that matters most
+for the first impression is fetched first. **Nothing in a page needs to
+change** — existing markup is optimized the next time its page is
+rendered, and there is nothing to migrate.
+
+This guide is for authors. How candidates are chosen, encoded, cached and
+secured, and the measured savings, are in the repository's
+`docs/IMAGE_OPTIMIZATION.md`.
+
+## What happens to an image
+
+Take an ordinary figure whose `src` is this wiki's
+`/lib/exe/fetch.php?media=projects:hydro:spectra.png`, a 1471 × 549 px PNG
+plot. Inside the figure element, the plugin writes the image into the page
+as a `<picture>`: the same image as AVIF and WebP at a few widths, with
+the uploaded file as the fallback every browser, crawler and tool
+understands:
+
+```html
+<picture slot="met-fallback">
+  <source type="image/avif" srcset="…&f=avif&w=640… 640w, …&w=960… 960w, …"
+          sizes="auto, min(1200px, 100vw)">
+  <source type="image/webp" srcset="…&f=webp&w=640… 640w, …"
+          sizes="auto, min(1200px, 100vw)">
+  <img src="/lib/exe/fetch.php?media=projects:hydro:spectra.png"
+       srcset="…&w=640… 640w, … 1471w" sizes="auto, min(1200px, 100vw)"
+       alt="Doppler spectra over the column." width="1471" height="549"
+       loading="lazy" decoding="async">
+</picture>
+```
+
+The browser takes the first format it supports and the smallest width
+that is still sharp on its screen. A phone showing a 4 MB PNG plot
+typically downloads around 12 KB; a desktop a few tens of KB. When the
+component upgrades, it renders the very same sources, so nothing is
+downloaded twice.
+
+<Callout tone="info">
+  The HTML tabs in these docs show the plain <code>&lt;img&gt;</code>
+  fallback only: the docs have no media files to measure. On a real page
+  the server adds the <code>&lt;picture&gt;</code> above for each eligible
+  image.
+</Callout>
+
+## Which images are optimized
+
+An image is optimized when it is **one of this wiki's own raster media
+files**, shown by a [figure](?path=/docs/components-media-figure--docs),
+a [card](?path=/docs/components-layout-content-card--docs), a
+[carousel slide](?path=/docs/components-media-carousel-slide--docs) or a
+[logo](?path=/docs/components-layout-content-logo-grid--docs):
+
+- Its `src` is a media URL in any form DokuWiki writes —
+  `lib/exe/fetch.php?media=…`, `_media/…`, the site's pretty `/media/…`
+  path — relative or on this site's host. A logo also takes a bare media
+  ID (`src="partners:dfg.png"`).
+- It is a JPEG, PNG, WebP, AVIF or still GIF, at least 240 px wide and
+  8 KB.
+
+Left exactly as written, by design:
+
+- SVG (already resolution-independent) and animated GIF, PNG, WebP or
+  AVIF (a re-encode would stop the animation).
+- External images, and media URLs that already ask for a size (`w`, `h`)
+  or an old revision (`rev`) — the author chose that file.
+- Any image with an authored `srcset`: your own candidates always win.
+- The legacy `images` JSON list of a
+  [figure grid](?path=/docs/components-media-figure-grid--docs); write the
+  grid with `<met figure>` children to have them optimized.
+
+## Formats and fidelity
+
+Copies are encoded according to what the image is. A photograph gets
+ordinary lossy compression. A plot, diagram or screenshot — flat colors,
+thin colored lines, text, transparency — gets settings that keep lines and
+lettering crisp: AVIF with full color resolution and lossless WebP. Color
+profiles, transparency and the camera's orientation are kept; other
+metadata is dropped from the copies. The uploaded original is never
+changed.
+
+Two attributes adjust this on any figure, card, carousel slide or logo:
+
+- `image-fidelity="high"` — noticeably sharper copies for slightly larger
+  files.
+- `image-fidelity="lossless"` — WebP keeps every pixel and AVIF is
+  visually lossless. For color scales a reader might sample, or screenshots of
+  numbers.
+- `image-optimize="off"` — this one image is served only as uploaded.
+
+<Example of="recipes/keep-a-data-plot-pixel-exact" />
+
+## Sizes per component
+
+Each component tells the browser how wide its image is shown, so the
+browser picks the right width before layout. Lazy images also carry
+`sizes="auto"`, which lets the browser use the width the layout really
+gave the image.
+
+- **Figure with `width="W"`:** `min(Wpx, 100vw)`.
+- **Figure without `width`:** `min(1200px, 100vw)` — the content column.
+- **Card:** `(min-width: 64rem) 33vw, (min-width: 40rem) 50vw, 100vw` —
+  three abreast on wide screens, two on medium ones, one on phones.
+- **Carousel slide:** `(min-width: 75rem) 70rem, 100vw`, without `auto`:
+  slides are loaded by the carousel's own script, where `auto` cannot
+  apply.
+- **Logo:** `min(Wpx, 100vw)`, `W` being its `width` or the file's own.
+
+An authored `sizes` replaces the component's value.
+
+## Loading order and the first image
+
+Every image is lazy — fetched as it nears the viewport — except the
+**first visible image of the page**, usually its largest above-the-fold
+content (the Largest Contentful Paint element). The plugin loads that one
+eagerly with `fetchpriority="high"`. Images in tabs that start hidden are
+skipped, so the promoted image is one the reader actually sees. Set
+`fetch-priority="high"` yourself on a different image to choose it
+instead; a card's `loading="eager"` is honored as well. Inactive carousel
+slides download nothing until they are shown.
+
+Every image carries its real `width` and `height`, so the page reserves
+the right space from the first paint and nothing moves when images
+arrive.
+
+## Search engines, sharing and accessibility
+
+- The `<img src>` in the page is always the uploaded file: crawlers that
+  do not run JavaScript, readers without JavaScript and tools that do not
+  understand `<picture>` all get a real image with its alt text and size.
+- Open Graph, Twitter cards and the page's schema.org data name the
+  original file with its real dimensions, never a compressed copy.
+- `alt` stays on the `<img>` inside the `<picture>`; the `<picture>` has
+  no role of its own and changes nothing for assistive technology.
+- The lightbox and its download button always use the original
+  (`full-src`, else `src`).
+
+## Access control and caching
+
+Copies are served through DokuWiki's own media handler, so the media's
+access rules apply to every request, also for a cached copy. Copies are
+made on the first request for them, stored in DokuWiki's cache directory
+and reused for every page and reader; replacing or deleting the media
+file discards them. A copy that cannot be made right away (the server is
+busy) is replaced by the original for that one request.
+
+## For administrators
+
+Settings in the Configuration Manager, plugin `metcomponents`:
+
+- `image_optimize` — the master switch.
+- `image_formats` — `avif,webp` by default; also the order in which
+  browsers are offered them.
+- `image_cache_max_mb` — the cache's size limit (least recently used
+  copies go first).
+- `image_max_pixels` — larger sources are served as uploaded.
+- `image_max_encodes` — how many images may be converted at once.
+
+Pages already in DokuWiki's page cache keep their old markup until they
+are rendered again; `?purge=true` on a page, or touching
+`conf/local.php`, refreshes them. The plugin needs PHP 8.1 or later for
+this feature; an older PHP keeps the plain markup.
+
+## Why is my image not optimized?
+
+- **The page source shows a plain `<img>`.** The page may come from the
+  page cache — add `?purge=true` once. Otherwise check the list in
+  [Which images are optimized](#which-images-are-optimized): an external
+  URL, an SVG, an animation, an image under 240 px or 8 KB, an authored
+  `srcset`, or `image-optimize="off"`.
+- **Only WebP sources, no AVIF.** The server cannot encode AVIF; it offers
+  only what it can really produce.
+- **The first request for a copy is slower.** Each copy is encoded once,
+  on its first request; every later reader gets the cached file.

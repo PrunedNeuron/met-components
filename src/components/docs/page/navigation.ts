@@ -21,7 +21,14 @@ const pages = Object.values(DESCRIPTORS).filter(
 
 export const storySortOrder: (string | string[])[] = [
   "Guides",
-  ["Introduction", "Getting started", "Foundations", "Recipes", "Case Studies"],
+  [
+    "Introduction",
+    "Getting started",
+    "Foundations",
+    "Recipes",
+    "Images and performance",
+    "Case Studies",
+  ],
   "Components",
   CATEGORY_ORDER.flatMap((category) => [
     category,

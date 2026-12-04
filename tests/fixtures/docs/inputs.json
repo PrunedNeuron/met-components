@@ -743,6 +743,10 @@
     "markup": "<met figure\n  src=\"samples/satellite-view.svg\"\n  title=\"GOES-16 ABI\"\n  caption=\"Convective initiation over the Great Plains.\"\n  source=\"NOAA/NESDIS\"\n  credit=\"CIRA/RAMMB\"\n  license='<a href=\"https://creativecommons.org/publicdomain/zero/1.0/\">CC0 1.0</a>'\n  modifiers=\"card\"\n  width=\"320\">"
   },
   {
+    "id": "example:recipes:keep-a-data-plot-pixel-exact",
+    "markup": "<met figure\n  src=\"samples/sounding-profile.svg\"\n  image-fidelity=\"lossless\"\n  title=\"Fig. 3\"\n  caption=\"Retrieved temperature profile; thin isotherms must stay crisp.\">"
+  },
+  {
     "id": "example:recipes:layout-row-with-a-per-image-height-override",
     "markup": "<met figure-grid\n  images='[{\"src\":\"samples/radar-4.svg\",\"title\":\"2.8 km\"},{\"src\":\"samples/radar-5.svg\",\"title\":\"1.0 km (highlighted)\",\"height\":220},{\"src\":\"samples/radar-6.svg\",\"title\":\"0.5 km\"}]'\n  layout=\"row\"\n  modifiers=\"card\">"
   },
@@ -769,6 +773,10 @@
   {
     "id": "example:recipes:portable-degree-symbols-circ-over-degree-2",
     "markup": "<met figure src=\"samples/synoptic-chart.svg\" caption=\"Surface temperature reached $12\\degree\\mathrm{C}$ by 1500 UTC.\" modifiers=\"outline\">"
+  },
+  {
+    "id": "example:recipes:serve-one-image-exactly-as-uploaded",
+    "markup": "<met figure\n  src=\"samples/radar-5.svg\"\n  image-optimize=\"off\"\n  title=\"Fig. 4\"\n  caption=\"The calibration target, delivered byte for byte as uploaded.\">"
   },
   {
     "id": "example:recipes:the-alt-text-fallback-chain",

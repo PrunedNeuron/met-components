@@ -10,7 +10,7 @@ import { ApiReference, ComponentHeader, Composition, Example, Playground, QuickS
 
 ## Overview
 
-`<met logo-grid>` is a named list (`<ul>`) of partner and funder logos, each a `<met logo>`. A logo takes a URL or a DokuWiki media ID (`add:logo.png`), its `alt` text and an optional link, and is rendered on the server as an `<img>` with its real width and height (read from the file) and, for a large local image, a responsive `srcset` - so the grid never shifts the layout and phones download small files. No JavaScript.
+`<met logo-grid>` is a named list (`<ul>`) of partner and funder logos, each a `<met logo>`. A logo takes a URL or a DokuWiki media ID (`add:logo.png`), its `alt` text and an optional link, and is rendered on the server as an `<img>` with its real width and height (read from the file) - inside a `<picture>` with AVIF/WebP copies at a few widths for a local raster image - so the grid never shifts the layout and phones download small files. No JavaScript.
 
 `columns` is a maximum: every column keeps at least 10rem, so the grid steps down by itself in a narrower column; below 48em the logos stack in one centred column, in order. `variant` sets the look (`plain`, `card`, or `muted` grayscale until hovered or focused) and `logo-height` gives all logos one optical height.
 
@@ -50,6 +50,7 @@ import { ApiReference, ComponentHeader, Composition, Example, Playground, QuickS
 - A `href` makes the whole logo the link; external links get `rel="noopener"`. Link a logo only to the organization's own page.
 - Width and height come from the image file, so space is reserved before it loads. `width` sets the largest display width; a logo only ever shrinks.
 - Logos load eagerly by default (they usually sit near the top); set `loading="lazy"` on logos far down a page.
+- `image-fidelity="high"` or `"lossless"` keeps a logo's fine lettering exact in the optimized copies; `image-optimize="off"` serves it only as uploaded. SVG logos are always served as they are. See [Images and performance](?path=/docs/guides-images-and-performance--docs).
 - `muted` transitions only when the reader allows motion, and shows the logos unchanged in forced-colors mode.
 
 ## Related

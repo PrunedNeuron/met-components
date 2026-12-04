@@ -95,6 +95,7 @@ const preview: Preview = {
             "Getting started",
             "Foundations",
             "Recipes",
+            "Images and performance",
             "Case Studies",
           ],
           "Components",

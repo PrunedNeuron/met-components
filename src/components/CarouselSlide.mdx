@@ -37,6 +37,20 @@ carousel - select the slide in the structure list to edit it.
 
 <ApiReference name="carousel-slide" />
 
+## Behavior
+
+- **Images.** A slide's image loads when the slide is shown or is next in
+  line, never before. On a DokuWiki page a local raster image is delivered
+  as AVIF/WebP copies sized for the content column
+  (`sizes="(min-width: 75rem) 70rem, 100vw"`), with the uploaded file as
+  the fallback; the carousel reuses the server's copies, so nothing is
+  downloaded twice. If the slide holds the page's first visible image, it
+  loads eagerly with high priority.
+- **Per-slide control.** `image-fidelity="high"` or `"lossless"` makes the
+  copies more faithful; `image-optimize="off"` serves the slide's image
+  only as uploaded. An authored `srcset` replaces the automatic copies.
+  See [Images and performance](?path=/docs/guides-images-and-performance--docs).
+
 ## Accessibility
 
 Give every informative image `alt` text. The call-to-action button is a
