@@ -727,5 +727,8 @@ exec('rm -rf ' . escapeshellarg($tmpCache));
 $conf['cachedir'] = $realCacheDir;
 metcomponents_image_codecs::useEncoders(null);
 
+foreach (glob(rtrim($conf['datadir'], '/') . '/{,*/,*/*/}*', GLOB_BRACE) ?: [] as $left) {
+    echo "  NOTE  page store holds: $left\n";
+}
 echo "\n" . ($failures === 0 ? 'ALL CHECKS PASSED' : "$failures CHECK(S) FAILED") . ($skipped > 0 ? " ($skipped skipped)" : '') . "\n";
 exit($failures === 0 ? 0 : 1);
