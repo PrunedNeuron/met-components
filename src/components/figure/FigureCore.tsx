@@ -1,7 +1,12 @@
 import type { Ref } from "react";
 import { captionClassName } from "../../shared/captionClassName";
 import { Search } from "../../shared/icons";
+import { ResponsiveImage } from "../../shared/ResponsiveImage";
 import { RichCaption } from "../../shared/RichCaption";
+import {
+  type ResponsiveSource,
+  resolveSizes,
+} from "../../shared/responsiveImage";
 
 /**
  * The presentational half of Figure - everything about turning already-
@@ -47,6 +52,8 @@ export type FigureCoreProps = {
   intrinsicHeight?: number;
   srcset?: string;
   sizes?: string;
+  /** Modern-format `<source>`s read from the server-rendered fallback. */
+  sources?: ResponsiveSource[];
   fetchPriority?: "high" | "low" | "auto";
 
   isCaptionTop: boolean;
@@ -78,6 +85,7 @@ export function FigureCore({
   intrinsicHeight,
   srcset,
   sizes,
+  sources,
   fetchPriority,
   isCaptionTop,
   captionHtml,
@@ -91,6 +99,7 @@ export function FigureCore({
   // Source removal is synchronous; the load-status effect may still report
   // the previous image for this render. Never emit an empty image URL.
   const hasSource = src.trim() !== "";
+  const lazy = fetchPriority !== "high";
   const mediaContent = (
     <>
       {!hasSource || imgStatus === "error" ? (
@@ -98,29 +107,31 @@ export function FigureCore({
           Image failed to load: {src || "(no src given)"}
         </div>
       ) : (
-        <img
-          ref={imgRef}
-          className={`met-figure__img${imgStatus === "loading" ? " met-figure__img--loading" : ""}${imgHasNoIntrinsicSize ? " met-figure__img--fill-intrinsic" : ""}`}
-          part="image"
-          src={src}
-          width={intrinsicWidth}
-          height={intrinsicHeight}
-          srcSet={srcset}
-          sizes={sizes}
-          fetchPriority={fetchPriority}
-          alt={alt}
-          // Lazy unless the author marked this image as a priority: every
-          // figure used to start downloading its image the moment its
-          // component upgraded, all at once, competing with the page's
-          // largest above-the-fold image. Native lazy loading works inside
-          // shadow roots in every current engine; an image already in or
-          // near the viewport still loads immediately (and the plugin's
-          // server-rendered fallback image has usually fetched it first).
-          loading={fetchPriority === "high" ? "eager" : "lazy"}
-          decoding="async"
-          onLoad={onImgLoad}
-          onError={onImgError}
-        />
+        <ResponsiveImage sources={sources} lazy={lazy}>
+          <img
+            ref={imgRef}
+            className={`met-figure__img${imgStatus === "loading" ? " met-figure__img--loading" : ""}${imgHasNoIntrinsicSize ? " met-figure__img--fill-intrinsic" : ""}`}
+            part="image"
+            src={src}
+            width={intrinsicWidth}
+            height={intrinsicHeight}
+            srcSet={srcset}
+            sizes={resolveSizes(sizes, lazy)}
+            fetchPriority={fetchPriority}
+            alt={alt}
+            // Lazy unless the author marked this image as a priority: every
+            // figure used to start downloading its image the moment its
+            // component upgraded, all at once, competing with the page's
+            // largest above-the-fold image. Native lazy loading works inside
+            // shadow roots in every current engine; an image already in or
+            // near the viewport still loads immediately (and the plugin's
+            // server-rendered fallback image has usually fetched it first).
+            loading={lazy ? "lazy" : "eager"}
+            decoding="async"
+            onLoad={onImgLoad}
+            onError={onImgError}
+          />
+        </ResponsiveImage>
       )}
       {isLightbox && hasSource && imgStatus !== "error" && (
         <span className="met-figure__zoom-hint">

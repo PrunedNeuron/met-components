@@ -16,6 +16,17 @@
     "src/shared/generated-config.json"
   ],
   "words": [
+    "APNG",
+    "CMYK",
+    "Imagick",
+    "PSNR",
+    "cachedir",
+    "idhash",
+    "libaom",
+    "libwebp",
+    "mtimes",
+    "unwritable",
+    "xsendfile",
     "pullquote",
     "swipeable",
     "biblatex",

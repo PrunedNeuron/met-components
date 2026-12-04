@@ -1779,8 +1779,12 @@ function prioritizeFirstImage(nodes: HNode[]): void {
   };
   const img = first(nodes);
   if (!img || img.attrs.some(([k]) => k === "fetchpriority")) return;
-  const loading = img.attrs.find(([k]) => k === "loading");
-  if (loading && loading[1] === "lazy") loading[1] = "eager";
+  const at = img.attrs.findIndex(([k, v]) => k === "loading" && v === "lazy");
+  if (at < 0) return;
+  // The LCP candidate: eager and high priority (inc/component.php
+  // prioritizeFirstImage()).
+  img.attrs[at] = ["loading", "eager"];
+  img.attrs.splice(at, 0, ["fetchpriority", "high"]);
 }
 
 export function compile(doc: DocDocument | DocNode): CompileResult {

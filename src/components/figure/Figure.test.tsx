@@ -2015,3 +2015,69 @@ describe("Figure", () => {
     });
   });
 });
+
+describe("Figure with a server-rendered responsive fallback", () => {
+  const PICTURE = `<picture slot="met-fallback">
+    <source type="image/avif" srcset="a.avif 320w, b.avif 640w" sizes="auto, 100vw">
+    <source type="image/webp" srcset="a.webp 320w, b.webp 640w" sizes="auto, 100vw">
+    <img src="img.png" srcset="img-320.png 320w, img.png 1600w" sizes="auto, 100vw" width="1600" height="900">
+  </picture>`;
+
+  function renderWithFallback(
+    html: string,
+    extraProps: Partial<FigureProps> = {},
+  ) {
+    const host = document.createElement("div");
+    host.innerHTML = html;
+    const shadow = host.attachShadow({ mode: "open" });
+    document.body.appendChild(host);
+    render(<Figure src="img.png" container={shadow} {...extraProps} />, {
+      container: shadow as unknown as HTMLElement,
+    });
+    return shadow;
+  }
+
+  it("renders the same AVIF/WebP sources and candidates inside a <picture>", () => {
+    const shadow = renderWithFallback(PICTURE);
+    const sources = [...shadow.querySelectorAll("picture > source")];
+    expect(sources.map((s) => s.getAttribute("type"))).toEqual([
+      "image/avif",
+      "image/webp",
+    ]);
+    expect(sources[0]?.getAttribute("srcset")).toBe("a.avif 320w, b.avif 640w");
+    const img = shadow.querySelector("picture > img");
+    expect(img?.getAttribute("src")).toBe("img.png");
+    expect(img?.getAttribute("srcset")).toBe("img-320.png 320w, img.png 1600w");
+    expect(img?.getAttribute("sizes")).toBe("auto, 100vw");
+  });
+
+  it("drops `auto` sizes for a high-priority (eager) image", () => {
+    const shadow = renderWithFallback(PICTURE, { fetchPriority: "high" });
+    expect(shadow.querySelector("picture > img")?.getAttribute("sizes")).toBe(
+      "100vw",
+    );
+    expect(
+      shadow.querySelector("picture > source")?.getAttribute("sizes"),
+    ).toBe("100vw");
+  });
+
+  it("does not lend candidates to a different src, or when the author wrote a srcset", () => {
+    const other = renderWithFallback(PICTURE, { src: "other.png" });
+    expect(other.querySelector("picture")).toBeNull();
+    const authored = renderWithFallback(PICTURE, { srcset: "own.png 1x" });
+    expect(authored.querySelector("picture")).toBeNull();
+    expect(authored.querySelector("img")?.getAttribute("srcset")).toBe(
+      "own.png 1x",
+    );
+  });
+
+  it("is a plain <img> when the fallback has no sources of its own", () => {
+    const shadow = renderWithFallback(
+      '<img slot="met-fallback" src="img.png" srcset="img.png 1w">',
+    );
+    expect(shadow.querySelector("picture")).toBeNull();
+    expect(shadow.querySelector("img")?.getAttribute("srcset")).toBe(
+      "img.png 1w",
+    );
+  });
+});

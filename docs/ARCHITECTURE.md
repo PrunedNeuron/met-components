@@ -1770,6 +1770,19 @@ were built (`tests/browser/subgrid-card-proof.*`, a throwaway `sg-grid`/
   image-load state and entrance animation intact across a resort. See that
   file's own `disconnectedCallback`/`connectedMoveCallback` comments.
 
+## 15. Responsive image optimization
+
+`dokuwiki-plugin/metcomponents/inc/image/` is the one place that decides how
+images are delivered; components give it only layout hints (`sizes`, display
+width, lazy/eager) and never build candidates, URLs or formats themselves. It
+is DokuWiki-specific and PHP-only: the web components stay framework-neutral
+and merely re-render what the server wrote into `slot="met-fallback"`
+(`src/shared/responsiveImage.ts`, `ResponsiveImage.tsx`). Derivatives are
+served through core `fetch.php` (`MEDIA_RESIZE`), not a plugin endpoint, so
+ACLs, conditional requests and cache headers are core's. Full design, policy,
+cache lifecycle, security model, production requirements and measurements:
+[IMAGE_OPTIMIZATION.md](./IMAGE_OPTIMIZATION.md).
+
 ## Keeping this file current
 
 **Update this file when an architectural decision changes** — a

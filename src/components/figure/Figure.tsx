@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { makeVarSetter } from "../../shared/cssVars";
 import {
   type FigureDescriptor,
@@ -25,6 +25,7 @@ import {
   warnIfMissingFigureAltText,
 } from "../../shared/resolveFigureAlt";
 import { resolveLightboxIntent } from "../../shared/resolveFigureLightbox";
+import { readFallbackImage } from "../../shared/responsiveImage";
 import { isSafeSrcset, isSafeUrl } from "../../shared/urlSafety";
 import { useAttributionHtml } from "../../shared/useAttributionHtml";
 import { mightContainMath, useCaptionHtml } from "../../shared/useCaptionHtml";
@@ -350,13 +351,24 @@ export function Figure({
   const src = rawSrc && isSafeUrl(rawSrc, true) ? rawSrc : "";
   const fullSrc =
     rawFullSrc && !isSafeUrl(rawFullSrc, true) ? undefined : rawFullSrc;
+  // Candidates the server already wrote into the fallback <picture> for
+  // THIS src: reused as they are (same URLs, so the browser keeps the file
+  // it chose) unless the author wrote their own `srcset`.
+  const serverImage = useMemo(
+    () => (rawSrcset ? undefined : readFallbackImage(hostEl, src)),
+    [hostEl, rawSrcset, src],
+  );
+  const srcsetCandidate = rawSrcset ?? serverImage?.srcset;
   const srcset =
-    rawSrcset && !isSafeSrcset(rawSrcset, true) ? undefined : rawSrcset;
+    srcsetCandidate && !isSafeSrcset(srcsetCandidate, true)
+      ? undefined
+      : srcsetCandidate;
+  const sizesAttr = sizes ?? serverImage?.sizes;
   useDiagnostic(
     "error",
     ((rawSrc != null && src !== rawSrc) ||
       fullSrc !== rawFullSrc ||
-      srcset !== rawSrcset) &&
+      srcset !== srcsetCandidate) &&
       "<met-figure>: an image URL (src, full-src or srcset) was dropped - unsafe URL scheme.",
   );
 
@@ -791,7 +803,8 @@ export function Figure({
         intrinsicWidth={intrinsicWidth}
         intrinsicHeight={intrinsicHeight}
         srcset={srcset}
-        sizes={sizes}
+        sizes={sizesAttr}
+        sources={serverImage?.sources}
         fetchPriority={fetchPriority}
         isCaptionTop={isCaptionTop}
         captionHtml={captionHtml}

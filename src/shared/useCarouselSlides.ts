@@ -1,6 +1,7 @@
 import { useLayoutEffect, useState } from "react";
 import { carouselSlideContract } from "../contracts/carousel-slide.contract";
 import { parseAttributeValue } from "../custom-elements/propCoercion";
+import { type ResponsiveSource, readFallbackImage } from "./responsiveImage";
 import { isSafeSrcset, isSafeUrl } from "./urlSafety";
 
 // No `...aliases` spread (contrast useFigureChildren.ts's identical-in-
@@ -32,6 +33,8 @@ export type CarouselSlideDescriptor = {
   caption: string;
   srcset: string | undefined;
   sizes: string | undefined;
+  /** AVIF/WebP `<source>`s the server wrote into this slide's fallback `<picture>` (none when the author gave their own `srcset`). */
+  sources: ResponsiveSource[];
   /** Already validated via `isSafeUrl` - `undefined` if absent or unsafe (dropped, with a console diagnostic - see below). */
   href: string | undefined;
   /** Always a real, non-empty string - defaults to the contract's own `actionLabel.default` ("More Information") when omitted, or when authored as empty/whitespace-only (never renders an unlabeled CTA). */
@@ -127,7 +130,11 @@ function sameDescriptor(
   const keys = Object.keys(a) as (keyof CarouselSlideDescriptor)[];
   return (
     keys.length === Object.keys(b).length &&
-    keys.every((key) => a[key] === b[key])
+    keys.every((key) =>
+      key === "sources"
+        ? JSON.stringify(a.sources) === JSON.stringify(b.sources)
+        : a[key] === b[key],
+    )
   );
 }
 
@@ -136,7 +143,11 @@ function readDescriptor(element: HTMLElement): CarouselSlideDescriptor {
   const alt = readAttrString(element, "alt") ?? "";
   const title = readAttrString(element, "title") ?? "";
   const srcsetRaw = readAttrString(element, "srcset");
-  const sizes = readAttrString(element, "sizes");
+  const authoredSizes = readAttrString(element, "sizes");
+  // The server's own candidates for THIS src (see responsiveImage.ts),
+  // unless the author wrote a `srcset` of their own.
+  const server = srcsetRaw ? undefined : readFallbackImage(element, src);
+  const sizes = authoredSizes ?? server?.sizes;
   const hrefRaw = readAttrString(element, "href");
 
   // Body content (preferred) wins over the `caption` attribute
@@ -170,7 +181,14 @@ function readDescriptor(element: HTMLElement): CarouselSlideDescriptor {
       ? actionLabelRaw
       : carouselSlideContract.props.actionLabel.default;
 
-  const srcset = srcsetRaw && isSafeSrcset(srcsetRaw) ? srcsetRaw : undefined;
+  const srcsetCandidate = srcsetRaw ?? server?.srcset;
+  const srcset =
+    srcsetCandidate && isSafeSrcset(srcsetCandidate)
+      ? srcsetCandidate
+      : undefined;
+  const sources = (server?.sources ?? []).filter((source) =>
+    isSafeSrcset(source.srcset),
+  );
   if (srcsetRaw && !srcset) {
     reportOnce(
       element,
@@ -195,6 +213,7 @@ function readDescriptor(element: HTMLElement): CarouselSlideDescriptor {
     caption,
     srcset,
     sizes,
+    sources,
     href,
     actionLabel,
     target,

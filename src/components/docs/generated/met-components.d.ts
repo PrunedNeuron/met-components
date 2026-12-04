@@ -85,6 +85,14 @@ export interface MetFigureAttributes {
    */
   "sizes"?: string;
   /**
+   * Server-side responsive image optimization (DokuWiki plugin): `auto` serves AVIF/WebP at several widths with the original as fallback; `off` serves the image exactly as authored.
+   */
+  "image-optimize"?: "auto" | "off";
+  /**
+   * How faithfully the optimized copies preserve the image: `auto` picks by content (photo vs graphic), `high` favours quality, `lossless` never loses information. Only applies where the server optimizes images.
+   */
+  "image-fidelity"?: "auto" | "high" | "lossless";
+  /**
    * Hints the browser's fetch scheduling priority for this image.
    */
   "fetch-priority"?: "high" | "low" | "auto";
@@ -486,6 +494,14 @@ export interface MetCarouselSlideAttributes {
    * Standard HTML `sizes`. Only meaningful together with a width-descriptor `srcset`.
    */
   "sizes"?: string;
+  /**
+   * Server-side responsive image optimization (DokuWiki plugin): `auto` serves AVIF/WebP at several widths with the original as fallback; `off` serves the image exactly as authored.
+   */
+  "image-optimize"?: "auto" | "off";
+  /**
+   * How faithfully the optimized copies preserve the image: `auto` picks by content (photo vs graphic), `high` favours quality, `lossless` never loses information. Only applies where the server optimizes images.
+   */
+  "image-fidelity"?: "auto" | "high" | "lossless";
   /**
    * Wraps the slide's call-to-action button around this URL. No button renders without it.
    */
@@ -1414,6 +1430,14 @@ export interface MetCardAttributes {
    * Native image `loading` attribute.
    */
   "loading"?: "lazy" | "eager";
+  /**
+   * Server-side responsive image optimization (DokuWiki plugin): `auto` serves AVIF/WebP at several widths with the original as fallback; `off` serves the image exactly as authored.
+   */
+  "image-optimize"?: "auto" | "off";
+  /**
+   * How faithfully the optimized copies preserve the image: `auto` picks by content (photo vs graphic), `high` favours quality, `lossless` never loses information. Only applies where the server optimizes images.
+   */
+  "image-fidelity"?: "auto" | "high" | "lossless";
   /**
    * Native image `fetchpriority` attribute.
    */

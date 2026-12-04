@@ -151,6 +151,8 @@ describe("component contracts - structural invariants (design.md §75)", () => {
 describe("contractToPropSchema - frozen against pre-contract schemas", () => {
   it("figure", () => {
     expect(contractToPropSchema(figureContract)).toEqual({
+      imageFidelity: "string",
+      imageOptimize: "string",
       id: "string",
       src: "string",
       alt: "string",
@@ -263,6 +265,8 @@ describe("contractToPropSchema - frozen against pre-contract schemas", () => {
 
   it("carousel-slide", () => {
     expect(contractToPropSchema(carouselSlideContract)).toEqual({
+      imageFidelity: "string",
+      imageOptimize: "string",
       src: "string",
       alt: "string",
       title: "string",

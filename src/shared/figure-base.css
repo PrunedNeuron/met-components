@@ -729,3 +729,6 @@ button.met-figure-grid-item__media {
 .met-lightbox--gallery .met-lightbox-viewport:not(.met-lightbox-viewport--zoom-enabled, .met-lightbox-viewport--zoomed) {
   touch-action: pan-y pinch-zoom;
 }
+
+/* Server-rendered <picture> wrapper: layout-neutral, the img is what is styled. */
+.met-picture { display: contents; }

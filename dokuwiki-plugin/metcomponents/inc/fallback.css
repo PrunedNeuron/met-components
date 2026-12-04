@@ -258,7 +258,13 @@ met-card:not(:defined) {
 met-figure:not(:defined) {
   margin: 2rem auto;
 }
-img[slot="met-fallback"] {
+/* A <picture> fallback (AVIF/WebP sources) is layout-neutral: the <img>
+   inside it is what every rule below styles, exactly as a bare one. */
+picture[slot="met-fallback"] {
+  display: contents;
+}
+img[slot="met-fallback"],
+picture[slot="met-fallback"] > img {
   display: block;
   inline-size: 100%;
   block-size: auto;
@@ -272,7 +278,8 @@ met-figure-grid:not(:defined) {
   margin: 2rem 0;
 }
 met-figure-grid:not(:defined) > met-figure,
-met-figure-grid > img[slot="met-fallback"] {
+met-figure-grid > img[slot="met-fallback"],
+met-figure-grid > picture[slot="met-fallback"] > img {
   flex: 1 1 200px;
   min-inline-size: 0;
   margin: 0;
@@ -298,12 +305,14 @@ met-carousel > met-carousel-slide:first-of-type {
   border-radius: var(--met-carousel-radius, 8px);
   background: #e8e8e8;
 }
-met-carousel-slide > img[slot="met-fallback"] {
+met-carousel-slide > img[slot="met-fallback"],
+met-carousel-slide > picture[slot="met-fallback"] > img {
   block-size: 100%;
   object-fit: cover;
   border-radius: 0;
 }
-met-card > img[slot="met-fallback"] {
+met-card > img[slot="met-fallback"],
+met-card > picture[slot="met-fallback"] > img {
   block-size: var(--met-card-image-height, 200px);
   object-fit: cover;
 }

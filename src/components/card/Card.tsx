@@ -1,4 +1,6 @@
-import { type CSSProperties, useLayoutEffect } from "react";
+import { type CSSProperties, useLayoutEffect, useMemo } from "react";
+import { ResponsiveImage } from "../../shared/ResponsiveImage";
+import { readFallbackImage, resolveSizes } from "../../shared/responsiveImage";
 import { isSafeUrl } from "../../shared/urlSafety";
 import { useDiagnostic } from "../../shared/useDiagnostic";
 import {
@@ -161,6 +163,12 @@ export function Card({
     hoverEffect ?? runtimeDefaults?.hoverEffect ?? variantDefaults.hoverEffect;
   const host =
     container?.host instanceof HTMLElement ? container.host : undefined;
+  // The server's candidates for THIS image (see responsiveImage.ts); a card
+  // had no srcset at all before the plugin wrote them.
+  const serverImage = useMemo(
+    () => readFallbackImage(host, image ?? ""),
+    [host, image],
+  );
 
   // Called BEFORE useCardSections below, and both use useLayoutEffect -
   // this attaches the order-change listener before useCardSections's own
@@ -343,22 +351,34 @@ export function Card({
     >
       {ownHasMedia ? (
         <>
-          <img
-            ref={imgRef}
-            className="met-card__image"
-            part="image"
-            src={image}
-            alt={resolvedAlt}
-            loading={loading}
-            fetchPriority={fetchPriority}
-            decoding="async"
-            style={{
-              objectFit: resolvedImageFit,
-              objectPosition: imagePosition,
-            }}
-            onLoad={() => setImgStatus("loaded")}
-            onError={() => setImgStatus("error")}
-          />
+          <ResponsiveImage
+            sources={serverImage?.sources}
+            lazy={loading === "lazy" && fetchPriority !== "high"}
+          >
+            <img
+              ref={imgRef}
+              className="met-card__image"
+              part="image"
+              src={image}
+              srcSet={serverImage?.srcset}
+              sizes={resolveSizes(
+                serverImage?.sizes,
+                loading === "lazy" && fetchPriority !== "high",
+              )}
+              width={serverImage?.width}
+              height={serverImage?.height}
+              alt={resolvedAlt}
+              loading={loading}
+              fetchPriority={fetchPriority}
+              decoding="async"
+              style={{
+                objectFit: resolvedImageFit,
+                objectPosition: imagePosition,
+              }}
+              onLoad={() => setImgStatus("loaded")}
+              onError={() => setImgStatus("error")}
+            />
+          </ResponsiveImage>
           {imgStatus === "error" ? (
             <div className="met-card__image-error" role="alert">
               Image failed to load

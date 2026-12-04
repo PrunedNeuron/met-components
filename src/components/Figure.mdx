@@ -166,6 +166,17 @@ Paint.
 opens and closes (`detail.index`), and `met-figure-request-open` can be
 cancelled to suppress it. See the event table above.
 
+## Responsive images
+
+On a DokuWiki page, every local raster image a figure shows (and every carousel slide, card and logo image) is optimized by the plugin with no change to the page: the server writes a `<picture>` with AVIF and WebP sources at a bounded ladder of widths (never wider than the file), plus the authored image as the crawlable `<img src>` fallback, with real `width`/`height` and a layout-aware `sizes`. The first visible image loads eagerly with high priority; the rest stay lazy. When the figure upgrades it renders the same sources, so the browser keeps the file it already chose.
+
+- `image-optimize="off"` serves this one image exactly as authored.
+- `image-fidelity="high"` or `"lossless"` raises how faithfully the optimized copies preserve it (the default picks by content: photograph or graphic).
+- An authored `srcset` is always respected and switches the automatic behavior off. SVG, animated images and external images are never changed.
+- Open the lightbox and the original loads, never a lossy copy.
+
+How the candidates, encoding, cache, delivery and security work, the settings, and the measured savings are in `docs/IMAGE_OPTIMIZATION.md`.
+
 ## Accessibility
 
 - `alt` falls back to the plain text of `caption`, then `title`. An

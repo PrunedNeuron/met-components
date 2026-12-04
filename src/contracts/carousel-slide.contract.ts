@@ -117,6 +117,28 @@ export const carouselSlideContract =
         description:
           "Standard HTML `sizes`. Only meaningful together with a width-descriptor `srcset`.",
       },
+      imageOptimize: {
+        attribute: "image-optimize",
+        kind: "enum",
+        values: ["auto", "off"],
+        default: "auto",
+        configurableDefault: false,
+        inheritable: false,
+        security: "none",
+        description:
+          "Server-side responsive image optimization (DokuWiki plugin): `auto` serves AVIF/WebP at several widths with the original as fallback; `off` serves the image exactly as authored.",
+      },
+      imageFidelity: {
+        attribute: "image-fidelity",
+        kind: "enum",
+        values: ["auto", "high", "lossless"],
+        default: "auto",
+        configurableDefault: false,
+        inheritable: false,
+        security: "none",
+        description:
+          "How faithfully the optimized copies preserve the image: `auto` picks by content (photo vs graphic), `high` favours quality, `lossless` never loses information. Only applies where the server optimizes images.",
+      },
       href: {
         attribute: "href",
         kind: "string",

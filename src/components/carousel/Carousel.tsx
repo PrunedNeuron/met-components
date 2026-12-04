@@ -185,6 +185,7 @@ function slidesSignature(slides: readonly CarouselSlideDescriptor[]): string {
       s.caption,
       s.srcset,
       s.sizes,
+      s.sources,
       s.href,
       s.actionLabel,
       s.target,

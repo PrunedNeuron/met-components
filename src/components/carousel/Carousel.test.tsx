@@ -23,6 +23,7 @@ function makeSlide(
     caption: "A caption.",
     srcset: undefined,
     sizes: undefined,
+    sources: [],
     href: undefined,
     actionLabel: carouselSlideContract.props.actionLabel.default,
     target: "_blank",
