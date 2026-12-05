@@ -41,6 +41,26 @@ export const cardGridContract = defineComponentContract<CardGridProps>()({
       description:
         "Preferred maximum column count - a ceiling, not a guarantee cards become unusably narrow (see minCardWidth).",
     },
+    layout: {
+      attribute: "layout",
+      kind: "enum",
+      values: ["auto", "list", "editorial"],
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        'Column arrangement. `auto` (default): as many columns as fit, cards of equal width. `list`: one full-width column (pair with `layout="auto"` or `horizontal` cards). `editorial`: like `auto`, but the first card spans two columns once the grid is wide enough (a card\'s own `span` overrides). DOM order is never changed.',
+    },
+    maxCardWidth: {
+      attribute: "max-card-width",
+      kind: "number",
+      min: 1,
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        "Upper bound for a column's width, in px. With it set, columns stop growing and the set of columns is centred, instead of stretching a few cards across a very wide grid.",
+    },
     minCardWidth: {
       attribute: "min-card-width",
       kind: "number",

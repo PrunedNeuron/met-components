@@ -361,6 +361,8 @@ export const cardDefaults: CardDefaults = {
 };
 
 export const cardGridDefaults: CardGridDefaults = {
+  layout: undefined,
+  maxCardWidth: undefined,
   minCardWidth: 240,
   mediaTrack: "auto",
   fillWidth: true,

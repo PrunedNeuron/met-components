@@ -255,3 +255,85 @@ test.describe("met-card layout / media-position", () => {
     expect(r).toEqual({ stretch: false, orient: false, display: "contents" });
   });
 });
+
+test.describe("met-card-grid layouts", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/card-grid.html");
+  });
+
+  const three: Spec[] = ["a", "b", "c"].map((id) => ({
+    id,
+    attrs: { title: id },
+  }));
+
+  test("layout=list is one column", async ({ page }) => {
+    await mount(page, { layout: "list" }, three, 900);
+    const [a, b] = [await hostRect(page, "a"), await hostRect(page, "b")];
+    expect(a.l).toBe(b.l);
+    expect(b.t).toBeGreaterThan(a.b);
+  });
+
+  test("editorial spans the first card two columns only when wide", async ({
+    page,
+  }) => {
+    await mount(
+      page,
+      { layout: "editorial", "min-card-width": "200" },
+      three,
+      1000,
+    );
+    let [a, b] = [await hostRect(page, "a"), await hostRect(page, "b")];
+    expect(a.w).toBeGreaterThan(b.w * 1.8);
+    await page.evaluate(() => {
+      (document.querySelector("met-card-grid") as HTMLElement).style.width =
+        "400px";
+    });
+    await page.waitForTimeout(150);
+    [a, b] = [await hostRect(page, "a"), await hostRect(page, "b")];
+    expect(a.w).toBeLessThanOrEqual(b.w + 1);
+    const overflow = await page.evaluate(() => {
+      const g = document.querySelector("met-card-grid") as HTMLElement;
+      return g.scrollWidth - g.clientWidth;
+    });
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test("an explicit span wins and never creates an implicit column when narrow", async ({
+    page,
+  }) => {
+    await mount(
+      page,
+      { "min-card-width": "200" },
+      [
+        { id: "a", attrs: { title: "a", span: "3" } },
+        { id: "b", attrs: { title: "b" } },
+      ],
+      300,
+    );
+    const overflow = await page.evaluate(() => {
+      const g = document.querySelector("met-card-grid") as HTMLElement;
+      return g.scrollWidth - g.clientWidth;
+    });
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test("max-card-width caps column width and centres the columns", async ({
+    page,
+  }) => {
+    await mount(
+      page,
+      { "max-card-width": "260", "min-card-width": "200" },
+      three,
+      1000,
+    );
+    const a = await hostRect(page, "a");
+    expect(a.w).toBeLessThanOrEqual(260.5);
+    const gridLeft = await page.evaluate(
+      () =>
+        (
+          document.querySelector("met-card-grid") as HTMLElement
+        ).getBoundingClientRect().left,
+    );
+    expect(a.l - gridLeft).toBeGreaterThan(50);
+  });
+});

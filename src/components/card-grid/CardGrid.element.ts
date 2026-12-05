@@ -312,6 +312,20 @@ class CardGridBehavior implements LightElementBehavior {
       );
     };
     setNumber("--met-card-grid-columns-attr", resolved.columns, "");
+    setNumber("--met-card-grid-max-width-attr", resolved.maxCardWidth, "px");
+    setStyleProperty(
+      this.#host,
+      "--met-card-grid-justify",
+      typeof resolved.maxCardWidth === "number" ? "center" : null,
+    );
+    // Resolved layout (authored attribute or runtime default) as a marker
+    // the stylesheet can key on; `auto` is the no-marker default.
+    const layout = resolved.layout;
+    if (layout === "list" || layout === "editorial") {
+      this.#host.setAttribute("data-resolved-layout", layout);
+    } else {
+      this.#host.removeAttribute("data-resolved-layout");
+    }
     setNumber("--met-card-grid-min-width-attr", resolved.minCardWidth, "px");
     const columnGap = resolved.columnGap ?? resolved.gap;
     const rowGap = resolved.rowGap ?? resolved.gap;

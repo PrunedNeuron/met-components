@@ -189,6 +189,17 @@ export const cardContract = defineComponentContract<CardProps>()({
       description:
         "Width of the media column when it sits beside the text (a CSS length or percentage, e.g. `40%` or `12rem`). Default `38%`.",
     },
+    span: {
+      attribute: "span",
+      kind: "number",
+      min: 1,
+      max: 4,
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Number of grid columns this card occupies inside a `<met-card-grid>` (1-4). Applied only while the grid is wide enough to hold that many columns, so a narrow grid never grows an implicit column. Never reorders the card.",
+    },
     preset: {
       attribute: "preset",
       kind: "enum",

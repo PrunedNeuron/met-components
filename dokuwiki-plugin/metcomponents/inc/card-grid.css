@@ -72,9 +72,11 @@ met-card-grid {
           var(--met-card-grid-ideal-width)
         )
       ),
-      1fr
+      var(--met-card-grid-max-width-attr, 1fr)
     )
   );
+  /* With a max card width the tracks stop growing; centre what is left. */
+  justify-content: var(--met-card-grid-justify, normal);
   column-gap: var(--met-card-grid-column-gap-resolved);
   /* Real row spacing. Cards join this grid's rows through subgrid, and each
      card resets its OWN row-gap to 0 (Card.css :host) - an explicit subgrid
@@ -97,4 +99,43 @@ met-card-grid {
      own box fill its full row-track span, so row-mates' visible bottom
      edges always align. */
   align-items: stretch;
+}
+
+/* --- Layouts ----------------------------------------------------------
+   `auto` (default) is the rule above. Selectors use the authored
+   attribute (works before any JS) or the JS-resolved marker (runtime
+   defaults). Cards stay in DOM order; only their column span changes. */
+met-card-grid[layout="list"],
+met-card-grid[data-resolved-layout="list"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* A span only applies once the grid is wide enough to hold that many
+   columns; the grid is a size container only when something uses one. */
+met-card-grid:is(
+    [layout="editorial"],
+    [data-resolved-layout="editorial"],
+    :has(> met-card[span])
+  ) {
+  container-type: inline-size;
+}
+@container (min-width: 36rem) {
+  met-card-grid:is([layout="editorial"], [data-resolved-layout="editorial"])
+    > met-card:first-child:not([span]),
+  met-card-grid > met-card[span="2"],
+  met-card-grid > met-card[span="3"],
+  met-card-grid > met-card[span="4"] {
+    grid-column: span 2;
+  }
+}
+@container (min-width: 54rem) {
+  met-card-grid > met-card[span="3"],
+  met-card-grid > met-card[span="4"] {
+    grid-column: span 3;
+  }
+}
+@container (min-width: 72rem) {
+  met-card-grid > met-card[span="4"] {
+    grid-column: span 4;
+  }
 }

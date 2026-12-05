@@ -1281,6 +1281,14 @@ export interface MetCardGridAttributes {
    */
   "columns"?: number | `${number}`;
   /**
+   * Column arrangement. `auto` (default): as many columns as fit, cards of equal width. `list`: one full-width column (pair with `layout="auto"` or `horizontal` cards). `editorial`: like `auto`, but the first card spans two columns once the grid is wide enough (a card's own `span` overrides). DOM order is never changed.
+   */
+  "layout"?: "auto" | "list" | "editorial";
+  /**
+   * Upper bound for a column's width, in px. With it set, columns stop growing and the set of columns is centred, instead of stretching a few cards across a very wide grid.
+   */
+  "max-card-width"?: number | `${number}`;
+  /**
    * The floor a card's width never shrinks below (px) before wrapping to fewer columns instead.
    */
   "min-card-width"?: number | `${number}`;
@@ -1386,6 +1394,10 @@ export interface MetCardAttributes {
    * Width of the media column when it sits beside the text (a CSS length or percentage, e.g. `40%` or `12rem`). Default `38%`.
    */
   "media-width"?: string;
+  /**
+   * Number of grid columns this card occupies inside a `<met-card-grid>` (1-4). Applied only while the grid is wide enough to hold that many columns, so a narrow grid never grows an implicit column. Never reorders the card.
+   */
+  "span"?: number | `${number}`;
   /**
    * A named bundle of the axis props below (appearance, density, layout, media-position, media-width, text-align, clickable). Any prop written explicitly always wins over the preset's value. `editorial`: minimal, comfortable. `profile`: centred, outlined, round portrait. `publication`: compact, outlined, small media beside the text. `project`: elevated, whole card clickable. `media`: image behind the text. `feature`: elevated, comfortable, horizontal when wide. `stat`: centred, outlined, comfortable.
    */
