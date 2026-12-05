@@ -156,7 +156,7 @@ function ensureMhchemFont(engine: Engine): Promise<void> {
 
 /** Imports and registers the optional packages `source` uses. */
 async function preparePackages(engine: Engine, source: string): Promise<void> {
-  const names = packagesUsedBy(source, MATH_PACKAGES);
+  const names = packagesUsedBy(source, MATH_PACKAGES, MATH_MACROS);
   if (names.length === 0) return;
   await Promise.all([
     registerPackages(engine.tex, names),

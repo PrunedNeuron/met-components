@@ -149,15 +149,43 @@ function detector(name) {
 }
 
 /**
- * The enabled optional packages `tex` uses.
+ * `tex` followed by the definitions of the site macros it uses, and of
+ * the macros those use in turn, so a package needed only inside a macro
+ * (`\\water` defined as `\\ce{H2O}`) is still found.
+ *
+ * @param {string} tex
+ * @param {Readonly<Record<string, string | readonly [string, ...unknown[]]>>} macros
+ */
+export function withMacroDefinitions(tex, macros) {
+  const names = Object.keys(macros);
+  if (names.length === 0 || !tex.includes("\\")) return tex;
+  const parts = [tex];
+  const seen = new Set();
+  for (let i = 0; i < parts.length; i++) {
+    for (const [, name] of (parts[i] ?? "").matchAll(/\\([a-zA-Z]+)/g)) {
+      if (!name || seen.has(name) || !Object.hasOwn(macros, name)) continue;
+      seen.add(name);
+      const value = macros[name];
+      const body = Array.isArray(value) ? value[0] : value;
+      if (typeof body === "string") parts.push(body);
+    }
+  }
+  return parts.join("\n");
+}
+
+/**
+ * The enabled optional packages `tex` uses, directly or through a site
+ * macro's definition.
  * @param {string} tex
  * @param {Record<string, boolean>} enabled
+ * @param {Readonly<Record<string, string | readonly [string, ...unknown[]]>>} [macros]
  * @returns {string[]}
  */
-export function packagesUsedBy(tex, enabled) {
+export function packagesUsedBy(tex, enabled, macros = {}) {
   if (!tex.includes("\\")) return [];
+  const source = withMacroDefinitions(tex, macros);
   return Object.keys(OPTIONAL_PACKAGES).filter(
-    (name) => enabled[name] && detector(name).test(tex),
+    (name) => enabled[name] && detector(name).test(source),
   );
 }
 

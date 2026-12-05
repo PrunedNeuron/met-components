@@ -152,7 +152,10 @@ async function createConverter() {
    * @returns {Promise<string | null>}
    */
   return async (source, display) => {
-    await registerPackages(tex, packagesUsedBy(source, packages));
+    await registerPackages(
+      tex,
+      packagesUsedBy(source, packages, config.mathMacros ?? {}),
+    );
     const mml = visitor.visitTree(
       document.convert(source, { display, end: STATE.CONVERT }),
     );

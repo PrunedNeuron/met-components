@@ -13,6 +13,7 @@ import {
   type OptionalPackageName,
   packagesUsedBy,
   registerPackages,
+  withMacroDefinitions,
 } from "./optionalPackages.mjs";
 import { texOptions } from "./texSetup.mjs";
 
@@ -45,6 +46,29 @@ describe("optional TeX packages", () => {
       );
     },
   );
+
+  it("finds a package used only inside a site macro, transitively", () => {
+    const macros = {
+      water: "\\ce{H2O}",
+      wet: ["\\water + #1", 1] as const,
+      loop: "\\loop",
+      plain: "x^2",
+    };
+    expect(packagesUsedBy("\\water", DEFAULT_PACKAGES, macros)).toEqual([
+      "mhchem",
+    ]);
+    expect(packagesUsedBy("\\wet{a}", DEFAULT_PACKAGES, macros)).toEqual([
+      "mhchem",
+    ]);
+    expect(packagesUsedBy("\\plain \\loop", DEFAULT_PACKAGES, macros)).toEqual(
+      [],
+    );
+    // A macro name only counts as a whole command.
+    expect(packagesUsedBy("\\waterfall", DEFAULT_PACKAGES, macros)).toEqual([]);
+    expect(withMacroDefinitions("\\wet{a}", macros)).toBe(
+      "\\wet{a}\n\\water + #1\n\\ce{H2O}",
+    );
+  });
 
   it("detects only real uses of an enabled package", () => {
     const all = { ...DEFAULT_PACKAGES, physics: true };
