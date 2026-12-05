@@ -1,10 +1,17 @@
 import { render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Card } from "../components/card/Card";
 import { TextWithMath } from "./TextWithMath";
 
+// The element itself is loaded lazily and is not under test here.
+const loadMath = vi.hoisted(() => vi.fn());
+vi.mock("../components/math/Math.element", () => {
+  loadMath();
+  return {};
+});
+
 describe("TextWithMath", () => {
-  it("renders delimited math as <met-math> and keeps everything else as text", () => {
+  it("renders delimited math as <met-math>, loads the element and keeps everything else as text", async () => {
     const { container } = render(
       <TextWithMath text={"Flux $\\Phi$, $$E$$ costs $5 <b>x</b>"} />,
     );
@@ -17,6 +24,7 @@ describe("TextWithMath", () => {
       ["E", true],
     ]);
     expect(container.querySelector("b")).toBeNull();
+    await vi.waitFor(() => expect(loadMath).toHaveBeenCalled());
     expect(container.textContent).toBe("Flux ,  costs $5 <b>x</b>");
   });
 
