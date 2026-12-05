@@ -12,9 +12,10 @@ into `tests/fixtures/production/`.
 | `met-card` | `appearance`, `density`, `text-align`, `clickable`, `layout`, `media-position`, `media-width`, `preset`, `badge`, `span`, `schema` | All optional; unset renders exactly as before |
 | `met-card-grid` | `layout` (`auto`/`list`/`editorial`), `max-card-width`, `schema`; runs on the shared light-element adapter; trailing row gap removed | Optional; default layout unchanged |
 | `met-card-section` | variants `tags`, `quote` (real `<blockquote>`), `stats`, `actions` | Optional |
-| `met-math` | MathML alternative for assistive technology, copy-as-LaTeX on standalone math, `tag`, `align`, site macros (`math.macros`), TeX mistakes fire `met-math-error`, unselected font chunks pruned, build-time MathML pre-render | Mostly additive; the MathML alternative and the error event are on by default |
+| `met-math` | MathML alternative for assistive technology, copy-as-LaTeX on standalone math, `tag`, `align`, `numbered`, site macros (`math.macros`), page-wide equation numbering with `\label`/`\eqref` (`math.numbering`, default `ams`), on-demand packages (mhchem, gensymb, cancel, color, boldsymbol; physics opt-in), TeX mistakes fire `met-math-error`, unselected font chunks pruned, build-time MathML pre-render | Mostly additive; the MathML alternative and the error event are on by default |
+| Delimiter math | `$...$`, `$$...$$`, `\(...\)`, `\[...\]` and display environments inside every component's text become `<met-math>`: on the server (DokuWiki syntax mode, setting `math_delimiters`) and, lazily, in the browser | Default on inside components (as decided) |
 | SEO | Card grids described as a schema.org `ItemList` in the page JSON-LD (on by default; `schema="none"` / `seo_cards` opt out) | Default-on, as decided |
-| Performance | Pages upgrading more than 24 cards render near-viewport cards first and the rest in chunks; pre-upgrade card holds its hidden header's space | Automatic |
+| Performance | Pages upgrading more than 24 elements render near-viewport ones first and the rest in chunks (yielding with `scheduler.yield()`); pre-upgrade card holds its hidden header's space; every math package, the numbering registry and the delimiter scanner load only on pages that use them | Automatic |
 
 ### How cards stay aligned
 
@@ -24,7 +25,9 @@ tracks through subgrid, exactly as before. A card that is not that plain stack
 own named areas instead: it still spans the grid's rows and stretches to the
 row height, but contributes nothing to the grid's shared track count
 (`data-stretch`, read by the grid's aggregate). `layout="auto"` is a container
-query on the card itself (breakpoint 32rem), not the viewport.
+query on the card itself (breakpoint 32rem), not the viewport. Column spans
+(`span`, the editorial first card) are clamped by the grid to the columns
+it really has at its current width, so they never add an implicit column.
 
 ### Structured data
 
@@ -110,26 +113,28 @@ the pruned build.
 
 - **Only Chromium was exercised.** Subgrid, container queries and `:has()` are
   baseline in current Firefox and Safari but were not run here.
-- **The PHP suite was not run.** No DokuWiki release could be downloaded in this
-  environment. The new JSON-LD and pre-render cache code was exercised through a
-  stub harness (`php -l` plus direct calls), and tests were added to
-  `test-syntax.php`, but they have not run against real DokuWiki. CI's PHP job
-  must confirm them.
-- **New documentation examples were not added to the descriptors.** Every
-  descriptor example needs a committed output rendered by real DokuWiki
-  (`tests/fixtures/docs/expected/`), which requires the PHP job. The new axes and
-  layouts are documented in the contracts (so the API reference and editor
-  metadata list them) and shown in Storybook
-  (`Card axes and layouts`) instead.
-- **Cross-referenced equation numbering, chemistry notation and the physics
-  package are not implemented.** Each `<met-math>` renders independently, so
-  cross-references cannot resolve; `tag` labels an equation by hand. Adding the
-  TeX packages would grow the math chunk.
+- **PHP suites run locally against DokuWiki `release-2026-07-14c`.** Both
+  `test-syntax.php` and `test-docs-fixtures.php` pass; the math examples
+  (numbering, chemistry, delimiter math) have goldens rendered by that release.
+- **Numbered equations are not pre-rendered.** Their number depends on the
+  page, so they upgrade from the TeX source; unnumbered math is pre-rendered.
+- **KaTeX builds get none of the new math features.** Numbering and physics
+  are build errors there and mhchem is unavailable; KaTeX is slated for
+  removal.
+- **Delimiter math on the production sites.** About 1,400 delimited
+  expressions inside components on PROM and RealPEP now render as math, all
+  in MathJax (gensymb was added for `\degree`) except one staging-page
+  expression using the KaTeX-only `\char`, which shows as a TeX error.
+- **Clickable cards** lift links, buttons, form fields and focusable
+  elements in their sections above the card link. Interactive content inside
+  a nested component's own shadow tree (a nested tab strip) is not lifted.
+- **Column spans need JavaScript**: before the grid upgrades (and without
+  JavaScript) every card takes one column.
 - **Math pre-render is a deploy step.** The cache must be regenerated when page
   math changes (`node scripts/prerender-math.mjs <pages dir>`); until then (or
   on a miss) the previous TeX-source fallback is used.
 - `layout="auto"` collapses at a fixed 32rem (container queries cannot read
-  custom properties). `profile`'s round portrait changes the media track height;
+  custom properties). `profile`'s round portrait (top-media stack only) changes the media track height;
   mix it with other presets in one grid only if a row of unequal media heights is
   acceptable.
 - Overlay/background media force light text; an explicit `text-color` is

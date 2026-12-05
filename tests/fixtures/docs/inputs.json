@@ -403,8 +403,16 @@
     "markup": "<met math tex=\"P(T) = \\begin{cases} \\text{snow} & T \\le 0^\\circ\\mathrm{C} \\\\ \\text{sleet} & 0 < T \\le 2^\\circ\\mathrm{C} \\\\ \\text{rain} & T > 2^\\circ\\mathrm{C} \\end{cases}\" display>"
   },
   {
+    "id": "example:math:chemistry",
+    "markup": "<met math tex=\"\\ce{O3 + h\\nu -> O2 + O(^1D)}\" display>\nDissolved <met math tex=\"\\ce{CO2}\"> forms carbonic acid, <met math tex=\"\\ce{CO2 + H2O <=> H2CO3}\">."
+  },
+  {
     "id": "example:math:clausius",
     "markup": "<met math tex=\"\\frac{d e_s}{dT} = \\frac{L_v e_s}{R_v T^2}\" display>"
+  },
+  {
+    "id": "example:math:delimiters",
+    "markup": "<met text>\nThe Coriolis parameter is $f = 2\\Omega \\sin\\varphi$, and $$\\nabla \\cdot \\mathbf{v} = 0$$ holds for incompressible flow. Prices such as $5 and $10 stay text.\n</met>"
   },
   {
     "id": "example:math:display",
@@ -441,6 +449,10 @@
   {
     "id": "example:math:matrix",
     "markup": "<met math tex=\"\\mathbf{\\tau} = \\begin{pmatrix} \\tau_{xx} & \\tau_{xy} \\\\ \\tau_{yx} & \\tau_{yy} \\end{pmatrix}\" display>"
+  },
+  {
+    "id": "example:math:numbered",
+    "markup": "<met math tex=\"\\begin{equation}\\label{hydro}\\frac{\\partial p}{\\partial z} = -\\rho g\\end{equation}\" display>\nIntegrating <met math tex=\"\\eqref{hydro}\"> from the surface upward gives the hypsometric equation."
   },
   {
     "id": "example:math:quick-start",

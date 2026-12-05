@@ -164,6 +164,25 @@ export const mathDocs: ComponentDocDescriptor = {
       title: "Math inside running text",
       markup: `Assuming hydrostatic balance <met math tex="\\left(\\frac{\\partial p}{\\partial z} = -\\rho g\\right)">, integrating from the surface to level <met math tex="z"> gives the hypsometric relationship between thickness and mean layer temperature.`,
     },
+    {
+      id: "numbered",
+      title: "Numbered equations and references",
+      markup: `<met math tex="\\begin{equation}\\label{hydro}\\frac{\\partial p}{\\partial z} = -\\rho g\\end{equation}" display>
+Integrating <met math tex="\\eqref{hydro}"> from the surface upward gives the hypsometric equation.`,
+    },
+    {
+      id: "chemistry",
+      title: "Chemical equations (mhchem)",
+      markup: `<met math tex="\\ce{O3 + h\\nu -> O2 + O(^1D)}" display>
+Dissolved <met math tex="\\ce{CO2}"> forms carbonic acid, <met math tex="\\ce{CO2 + H2O <=> H2CO3}">.`,
+    },
+    {
+      id: "delimiters",
+      title: "Dollar math inside component text",
+      markup: `<met text>
+The Coriolis parameter is $f = 2\\Omega \\sin\\varphi$, and $$\\nabla \\cdot \\mathbf{v} = 0$$ holds for incompressible flow. Prices such as $5 and $10 stay text.
+</met>`,
+    },
   ],
 };
 

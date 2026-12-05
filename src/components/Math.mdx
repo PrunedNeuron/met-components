@@ -22,8 +22,11 @@ import {
 
 `<met math>` typesets LaTeX inline (inside a sentence) or as a display
 equation with `display`. The engine (KaTeX or MathJax) is chosen in the
-site's `build.config.yaml`. LaTeX is also accepted as `$...$` inside every
-caption, table cell and title - this component is for math in running text.
+site's `build.config.yaml`; new features (numbering, chemistry, physics)
+are MathJax-only. LaTeX is also accepted with delimiters (`$...$`,
+`$$...$$`, `\(...\)`, `\[...\]`, `\begin{equation}`) inside every
+component's text, captions and table cells - see "Math in component text"
+below.
 
 ## Playground
 
@@ -50,6 +53,18 @@ caption, table cell and title - this component is for math in running text.
 <Example of="math/clausius" />
 <Example of="math/geostrophic" />
 <Example of="math/stefan" />
+
+### Numbered equations and references
+
+<Example of="math/numbered" />
+
+### Chemistry
+
+<Example of="math/chemistry" />
+
+### Math in component text
+
+<Example of="math/delimiters" />
 
 ### Common patterns
 
@@ -86,6 +101,59 @@ and `align` moves it. For search engines and readers without JavaScript,
 run `node scripts/prerender-math.mjs <wiki pages dir>` as a deploy step:
 the DokuWiki plugin then writes real MathML into the page HTML instead of
 the TeX source.
+
+## Numbering
+
+Equations are numbered page-wide in document order, like LaTeX, and
+`\ref`/`\eqref` resolve across elements, forward references included.
+`math.numbering` in `build.config.yaml` chooses what is numbered:
+
+- `ams` (default): the numbered environments - `equation`, `align`,
+  `gather`, `multline`, `flalign`, `alignat` - but not their starred forms
+  or `aligned`;
+- `all`: every display equation;
+- `none`: only an explicit `\tag{}` or the `tag` attribute.
+
+`numbered="false"` leaves one equation unnumbered. Each numbered equation
+gets an `eq-<label>` id (unless it has one), so `#eq-hydro` links to it and
+`<met xref target="eq-hydro">` cites it by its number. A label declared twice
+fires `met-math-error`. Numbered equations are not pre-rendered: their
+number depends on the page, so they upgrade from their TeX source.
+
+## Packages
+
+Every package loads only on a page whose math uses it - a page with plain
+math downloads none of them.
+
+| Package | Macros | Default |
+| --- | --- | --- |
+| mhchem | `\ce`, `\pu` | available |
+| gensymb | `\degree`, `\celsius`, `\micro`, `\ohm`, `\perthousand` | available |
+| cancel, color, boldsymbol | `\cancel`, `\color`, `\boldsymbol` | available |
+| physics | `\dv`, `\pdv`, `\abs`, `\norm`, `\bra`, `\ket`, `\qty`, ... | off |
+
+Turn a package on or off under `math.packages` in `build.config.yaml`.
+physics is off by default because it redefines standard macros on every
+page of the site: `\div` becomes divergence instead of ÷, `\Re`/`\Im` become
+operators, and `\sin(x)` and similar get automatically sized brackets.
+
+## Math in component text
+
+Inside any component that holds text (cards, sections, text, tabs, tables,
+captions), delimited LaTeX is math: `$...$` and `\(...\)` inline, `$$...$$`,
+`\[...\]` and `\begin{equation}` (and the other display environments)
+as display. `$` follows pandoc's rule, so "between $5 and $10" stays text;
+write `\$` for a literal dollar sign. Code, preformatted text and
+`data-no-math` regions are never scanned.
+
+The DokuWiki plugin converts delimiters on the server (so they are
+pre-rendered and crawlable); the browser converts content that did not come
+through it, and only loads that code when a page has delimited math. The
+plugin setting `math_delimiters` picks where this applies: `components`
+(default, inside met-components only, so wiki text and another math plugin
+are unaffected), `everywhere`, or `off`. On a site that also runs a KaTeX
+DokuWiki plugin, this plugin's mode takes precedence inside components and
+leaves the rest of the page to the other plugin.
 
 ## Related
 
