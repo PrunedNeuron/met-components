@@ -16,6 +16,7 @@ import {
   type CardGridOrderChangeDetail,
   type CardStructureChangeDetail,
 } from "../../shared/cardGridEvents";
+import { setParentInjectedProps } from "../../shared/injectedProps";
 import { subscribeRuntimeConfig } from "../../shared/runtimeConfigState";
 import {
   directCards,
@@ -471,6 +472,7 @@ class CardGridBehavior implements LightElementBehavior {
     }
     this.#injectedByCard.delete(card);
     this.#cardsWithInjectedDefaults.delete(card);
+    setParentInjectedProps(card, undefined);
   }
 
   /**
@@ -497,6 +499,9 @@ class CardGridBehavior implements LightElementBehavior {
       const cardAsProps = card as unknown as Record<string, unknown>;
       const injected =
         this.#injectedByCard.get(card) ?? new Map<string, unknown>();
+      // Shared live, so the card can rank its preset above these values
+      // (shared/injectedProps.ts) - registered before any value is set.
+      setParentInjectedProps(card, injected);
 
       for (const [key, value] of Object.entries(defaults)) {
         const entry = cardContract.props[
@@ -518,8 +523,8 @@ class CardGridBehavior implements LightElementBehavior {
           injected.delete(key);
           continue;
         }
-        if (currentValue !== value) cardAsProps[key] = value;
         injected.set(key, value);
+        if (currentValue !== value) cardAsProps[key] = value;
       }
 
       for (const [key, lastValue] of injected) {
@@ -534,6 +539,7 @@ class CardGridBehavior implements LightElementBehavior {
       } else {
         this.#injectedByCard.delete(card);
         this.#cardsWithInjectedDefaults.delete(card);
+        setParentInjectedProps(card, undefined);
       }
     }
   }

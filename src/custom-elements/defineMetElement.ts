@@ -11,6 +11,7 @@ import {
 } from "../contracts/componentContract";
 import { scanDelimitedMathOnConnect } from "../shared/delimiterMath";
 import tokenStyles from "../shared/generated-tokens.css?inline";
+import { setRuntimeInjectedProps } from "../shared/injectedProps";
 import {
   getRuntimeConfigOverride,
   subscribeRuntimeConfig,
@@ -665,12 +666,24 @@ function createMetElementConstructor<Props extends object>(
       // it shared in fact, not just in a header comment - two independent
       // copies of "auto-fill from the override delta" could otherwise
       // silently drift apart.
-      const renderProps: Record<string, unknown> = {
-        ...resolveAutoInjectableDefaults(
-          contract.name as keyof ComponentDefaultsConfig,
-          autoInjectKeys,
-          this.#props,
+      const resolved = resolveAutoInjectableDefaults(
+        contract.name as keyof ComponentDefaultsConfig,
+        autoInjectKeys,
+        this.#props,
+      );
+      // Which values the site's configuration filled in (see
+      // shared/injectedProps.ts): a preset ranks above them.
+      setRuntimeInjectedProps(
+        this,
+        new Set(
+          autoInjectKeys.filter(
+            (key) =>
+              this.#props[key] === undefined && resolved[key] !== undefined,
+          ),
         ),
+      );
+      const renderProps: Record<string, unknown> = {
+        ...resolved,
         runtimeDefaults: runtimeOverride,
       };
       this.#root.render(

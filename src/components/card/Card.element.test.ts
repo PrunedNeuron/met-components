@@ -169,3 +169,71 @@ describe("<met-card> header-link accessible name", () => {
     });
   });
 });
+
+describe("<met-card preset> precedence", () => {
+  afterEach(() => {
+    __resetRuntimeConfigForTests();
+    vi.unstubAllGlobals();
+    document.body.replaceChildren();
+  });
+
+  async function resolvedAppearance(setup: () => HTMLElement) {
+    const el = await act(async () => setup());
+    let value: string | null = null;
+    await waitFor(() => {
+      value = el.getAttribute("data-resolved-appearance");
+      expect(value).not.toBeNull();
+    });
+    return value;
+  }
+
+  it("a preset beats a site-configured default for the axes it sets", async () => {
+    await mockConfig({ appearance: "outlined" });
+    expect(
+      await resolvedAppearance(() => {
+        const el = document.createElement("met-card");
+        el.setAttribute("preset", "media");
+        document.body.append(el);
+        return el;
+      }),
+    ).toBe("flat");
+  });
+
+  it("a preset beats a grid's card-defaults value", async () => {
+    await import("../card-grid/CardGrid.element");
+    expect(
+      await resolvedAppearance(() => {
+        const grid = document.createElement("met-card-grid");
+        grid.setAttribute("card-defaults", '{"appearance":"outlined"}');
+        const el = document.createElement("met-card");
+        el.setAttribute("preset", "project");
+        grid.append(el);
+        document.body.append(grid);
+        return el;
+      }),
+    ).toBe("elevated");
+  });
+
+  it("an authored axis attribute beats the preset", async () => {
+    expect(
+      await resolvedAppearance(() => {
+        const el = document.createElement("met-card");
+        el.setAttribute("preset", "media");
+        el.setAttribute("appearance", "outlined");
+        document.body.append(el);
+        return el;
+      }),
+    ).toBe("outlined");
+  });
+
+  it("without a preset the injected default still applies", async () => {
+    await mockConfig({ appearance: "outlined" });
+    expect(
+      await resolvedAppearance(() => {
+        const el = document.createElement("met-card");
+        document.body.append(el);
+        return el;
+      }),
+    ).toBe("outlined");
+  });
+});

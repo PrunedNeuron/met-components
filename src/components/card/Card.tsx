@@ -1,4 +1,5 @@
 import { type CSSProperties, useLayoutEffect, useMemo } from "react";
+import { isInjectedProp } from "../../shared/injectedProps";
 import { ResponsiveImage } from "../../shared/ResponsiveImage";
 import { readFallbackImage, resolveSizes } from "../../shared/responsiveImage";
 import { isSafeUrl } from "../../shared/urlSafety";
@@ -263,15 +264,30 @@ export function Card({
     hoverEffect?: string;
   };
 }) {
-  const presetValues = (preset && PRESETS[preset]) || {};
-  const appearance = appearanceProp ?? presetValues.appearance ?? "filled";
-  const density = densityProp ?? presetValues.density ?? "normal";
-  const textAlign = textAlignProp ?? presetValues.textAlign;
-  const clickable = clickableProp ?? presetValues.clickable ?? false;
-  const layout = layoutProp ?? presetValues.layout ?? "vertical";
-  const mediaPosition =
-    mediaPositionProp ?? presetValues.mediaPosition ?? "top";
-  const mediaWidth = mediaWidthProp ?? presetValues.mediaWidth;
+  const host =
+    container?.host instanceof HTMLElement ? container.host : undefined;
+  const presetValues: AxisValues =
+    (preset && Object.hasOwn(PRESETS, preset) && PRESETS[preset]) || {};
+  // Authored value > preset > site / card-defaults value > built-in: a
+  // value the site configuration or the grid's card-defaults injected
+  // (shared/injectedProps.ts) yields to the preset the author chose.
+  const axis = <K extends keyof AxisValues>(
+    key: K,
+    value: AxisValues[K],
+  ): AxisValues[K] =>
+    value !== undefined &&
+    presetValues[key] !== undefined &&
+    host !== undefined &&
+    isInjectedProp(host, key, value)
+      ? presetValues[key]
+      : (value ?? presetValues[key]);
+  const appearance = axis("appearance", appearanceProp) ?? "filled";
+  const density = axis("density", densityProp) ?? "normal";
+  const textAlign = axis("textAlign", textAlignProp);
+  const clickable = axis("clickable", clickableProp) ?? false;
+  const layout = axis("layout", layoutProp) ?? "vertical";
+  const mediaPosition = axis("mediaPosition", mediaPositionProp) ?? "top";
+  const mediaWidth = axis("mediaWidth", mediaWidthProp);
 
   // A malformed/unrecognized enum-shaped attribute value (parseAttributeValue
   // never validates against the contract's own `values` list - see
@@ -295,8 +311,6 @@ export function Card({
     : "none";
   const resolvedHoverEffect =
     hoverEffect ?? runtimeDefaults?.hoverEffect ?? variantDefaults.hoverEffect;
-  const host =
-    container?.host instanceof HTMLElement ? container.host : undefined;
   // The server's candidates for THIS image (see responsiveImage.ts); a card
   // had no srcset at all before the plugin wrote them.
   const serverImage = useMemo(
@@ -432,7 +446,7 @@ export function Card({
     setOptionalAttr(
       host,
       "data-resolved-preset",
-      preset && PRESETS[preset] ? preset : undefined,
+      preset && Object.hasOwn(PRESETS, preset) ? preset : undefined,
     );
     setOptionalAttr(host, "data-has-badge", badge ? "" : undefined);
     if (mediaWidth && SAFE_LENGTH.test(mediaWidth.trim())) {
