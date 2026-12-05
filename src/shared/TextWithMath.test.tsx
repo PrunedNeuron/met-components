@@ -31,4 +31,18 @@ describe("TextWithMath", () => {
       "Plain $5 text",
     );
   });
+
+  it("leaves the text alone when the page turns delimiter math off", () => {
+    const meta = document.createElement("meta");
+    meta.name = "met-math-delimiters";
+    meta.content = "off";
+    document.head.append(meta);
+    try {
+      const { container } = render(<TextWithMath text="Ratio $x$" />);
+      expect(container.querySelector("met-math")).toBeNull();
+      expect(container.textContent).toBe("Ratio $x$");
+    } finally {
+      meta.remove();
+    }
+  });
 });

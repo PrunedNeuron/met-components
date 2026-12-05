@@ -26,7 +26,7 @@ export const NO_MATH_SELECTOR =
   "code, pre, kbd, samp, script, style, textarea, noscript, template, math, svg, [contenteditable], [data-no-math], [slot='met-fallback']";
 
 /** The plugin's `math_delimiters=off` (action.php). */
-const disabledOnPage = (): boolean =>
+export const disabledOnPage = (): boolean =>
   document
     .querySelector('meta[name="met-math-delimiters"]')
     ?.getAttribute("content") === "off";
