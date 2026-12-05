@@ -384,6 +384,14 @@
   position: relative;
   z-index: 1;
 }
+/* The sections sit above the media, and so above a clickable card's link
+   cover too: let clicks through to the cover. Interactive content in them
+   takes its clicks back (Card.tsx CLICKABLE_CSS). */
+:host([data-clickable])
+  .met-card:is([data-orient="overlay"], [data-orient="background"])[data-has-media="true"]
+  .met-card__sections {
+  pointer-events: none;
+}
 .met-card[data-orient="overlay"][data-has-media="true"] .met-card__media::after {
   content: "";
   position: absolute;

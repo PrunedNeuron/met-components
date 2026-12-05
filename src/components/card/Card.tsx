@@ -113,10 +113,12 @@ const APPEARANCES: readonly string[] = [
  * content in its sections (light DOM, out of reach of the card's shadow
  * styles) is lifted above the cover so it stays usable, while plain text
  * follows the card link. Zero specificity: any author `position` wins.
- * Adopted into the card's own root (the document, or the shadow root
- * that holds the card) only once a card is actually clickable.
+ * `pointer-events: auto` takes clicks back where a layout lets them
+ * through its text (overlay media). Adopted into the card's own root (the
+ * document, or the shadow root that holds the card) only once a card is
+ * actually clickable.
  */
-const CLICKABLE_CSS = `:where(${cardContract.tag}[data-clickable]) :where(a[href], button, input, select, textarea, summary, label, iframe, video[controls], audio[controls], [tabindex]:not([tabindex="-1"]), [contenteditable]:not([contenteditable="false"])) { position: relative; z-index: 1; }`;
+const CLICKABLE_CSS = `:where(${cardContract.tag}[data-clickable]) :where(a[href], button, input, select, textarea, summary, label, iframe, video[controls], audio[controls], [tabindex]:not([tabindex="-1"]), [contenteditable]:not([contenteditable="false"])) { position: relative; z-index: 1; pointer-events: auto; }`;
 
 const DENSITIES: readonly string[] = ["compact", "normal", "comfortable"];
 const TEXT_ALIGNS: readonly string[] = ["start", "center", "end"];

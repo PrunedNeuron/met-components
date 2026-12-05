@@ -182,6 +182,37 @@ test.describe("met-card axes", () => {
     await expect(page).toHaveURL(/#card-target$/);
   });
 
+  for (const position of ["overlay", "background"]) {
+    test(`clickable over ${position} media: section text follows the card link, inner links keep theirs`, async ({
+      page,
+    }) => {
+      const image =
+        "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2740%27 height=%2730%27/%3E";
+      await mount(
+        page,
+        {
+          title: "T",
+          href: "#card-target",
+          clickable: "",
+          image,
+          alt: "x",
+          "media-position": position,
+        },
+        '<met-card-section><p id="text">Plain words here</p><p><a id="inner" href="#inner-target">inner</a></p></met-card-section>',
+      );
+      await page.waitForFunction(() =>
+        document.querySelector("#c")?.hasAttribute("data-clickable"),
+      );
+      await page.locator("#text").scrollIntoViewIfNeeded();
+      const text = await page.locator("#text").boundingBox();
+      if (!text) throw new Error("no #text box");
+      await page.mouse.click(text.x + 4, text.y + text.height / 2);
+      await expect(page).toHaveURL(/#card-target$/);
+      await page.click("#inner");
+      await expect(page).toHaveURL(/#inner-target$/);
+    });
+  }
+
   test("clickable: keyboard focus rings the whole card", async ({ page }) => {
     await mount(page, { title: "T", href: "#x", clickable: "" });
     await page.keyboard.press("Tab");
