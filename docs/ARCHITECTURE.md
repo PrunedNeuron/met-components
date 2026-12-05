@@ -1783,6 +1783,60 @@ ACLs, conditional requests and cache headers are core's. Full design, policy,
 cache lifecycle, security model, production requirements and measurements:
 [IMAGE_OPTIMIZATION.md](./IMAGE_OPTIMIZATION.md).
 
+## 16. The native slider: light DOM, enhance in place, two scroll models
+
+`<met slider>` / `<met slide>` replace the Swiper-based carousel without
+touching it (the carousel stays registered and unchanged; nothing migrates
+automatically). The decisions that are not obvious from the code:
+
+- **Light DOM, server HTML first.** The plugin writes the real
+  `<figure><picture/><figcaption>` for each slide
+  (`component.php` `slideMarkup()`, mirrored by `compile.ts`
+  `slideMarkup()`), wraps the slides in `.met-slider__track` and marks the
+  initial slide at the slider's closing (`finishSlider()`: `data-active`, and
+  `data-met-media` on that slide's image only, which
+  `prioritizeFirstImage()` may promote). The element
+  (`src/components/slider/`) only adds behavior - roles, controls, scroll
+  and autoplay - so there is no React, no shadow root, no fallback hand-off and
+  no cloned slide. Slides authored in script get the same markup from
+  `slideMarkup.ts`. The static graph must stay free of React, the
+  rich-text pipeline and the config validator (`LEAN_TAGS` in
+  `check-bundle-size.mjs`); captions with markup load `richTextCore` lazily
+  (`shared/lazyRichCore.ts`).
+- **Two layouts, chosen by CSS.** The stylesheet (`inc/slider.css`) is a
+  native scroll-snap strip. Wide `classic` sliders (and `transition="fade"`)
+  turn it into stacked slides that cross-fade, reproducing the carousel's
+  desktop look. The track publishes the choice as the custom property
+  `--met-slider-mode`; the script reads it and picks `scrollEngine.ts`
+  (IntersectionObserver reports the visible set, the browser does the
+  scrolling) or `fadeEngine.ts` (opacity, `inert` on inactive slides, pointer
+  swipe). CSS and script therefore cannot disagree, and the first paint is
+  already the final layout. Only the *media* of a fade slide animates: a
+  `backdrop-filter` loses its blur under an ancestor with animating opacity,
+  so the glass caption is never inside one (its inner `.met-slide__body`
+  animates instead).
+- **Browser support by layering.** The base rules need no container
+  queries; everything newer is in `@container`/`@supports` on top. The build
+  runs Lightning CSS **without browser targets**, which adds no prefixes and
+  also *removes* a prefixed declaration that sits beside its standard twin, so
+  `-webkit-backdrop-filter` is written in its own `@supports` block, and the
+  hidden scrollbar uses both `scrollbar-width` and `::-webkit-scrollbar`.
+  `check-bundle-size.mjs` fails the build if those declarations vanish from the
+  built CSS. `scrollend` is not relied on (a timeout settles the position).
+  Only Chromium is exercised by tests; the other engines are covered by this
+  policy, not by a test matrix.
+- **Autoplay governor** (`autoplay.ts`): runs only while wanted, on screen,
+  tab visible, not hovered, not touched and not under reduced motion; hover and
+  touch pause with the remaining time kept; keyboard focus entering the slider,
+  or the pause button, stops it until the play button is pressed.
+- **SEO.** The slides' text, links and `alt` are in the page HTML; the
+  metadata pass records each slide's image and one `ImageGallery` per slider
+  (`recordSliderBoundary()`). An `ItemList` is deliberately not emitted: it is
+  only valid for slides that link to distinct pages, which the plugin cannot
+  know.
+- **No runtime-config defaults.** Light elements receive no site-wide runtime
+  defaults; slider defaults are attributes or `--met-slider-*` custom properties.
+
 ## Keeping this file current
 
 **Update this file when an architectural decision changes** — a
