@@ -110,9 +110,15 @@ test.describe("equation numbering: anchors, links and errors", () => {
     const link = page.locator("met-math#ref-back a");
     await expect(link).toHaveAttribute("href", "#eq-first");
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const before = await page.evaluate(() => history.length);
     await link.click();
     await expect(page).toHaveURL(/#eq-first$/);
     await expect(page.locator("met-math#first")).toBeInViewport();
+    // One history entry, even though the host's own id ("first") differs
+    // from the fragment the link asked for: Back returns to the page as it was.
+    expect(await page.evaluate(() => history.length)).toBe(before + 1);
+    await page.goBack();
+    await expect(page).toHaveURL(/math-numbering\.html$/);
   });
 
   test("a label used twice reports a duplicate-label error", async ({

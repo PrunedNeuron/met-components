@@ -22,6 +22,7 @@ import {
   findEquation,
   publishEquations,
 } from "../equationIndex";
+import { writeFragment } from "../fragment";
 import { navigateToScholarTarget } from "../scholarNavigation";
 import {
   type EquationLabel,
@@ -312,8 +313,12 @@ function installLinkRouting(): void {
     const host = hostFor(id);
     if (!host) return;
     event.preventDefault();
-    void navigateToScholarTarget(host, { focus: false }).then(() => {
-      if (host.id !== id) history.pushState(null, "", `#${id}`);
+    // One history entry, for the fragment the link asked for (a later
+    // row's label may differ from the host's own id).
+    writeFragment(id, "push");
+    void navigateToScholarTarget(host, {
+      focus: false,
+      updateFragment: false,
     });
   });
 }
