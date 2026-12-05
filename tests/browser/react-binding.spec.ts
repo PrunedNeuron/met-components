@@ -94,38 +94,43 @@ const CASES: Case[] = [
 
 for (const order of ["before", "after"] as const) {
   test.describe(`React 19 binding - element registered ${order} first render`, () => {
-    for (const c of CASES) {
-      test(`${c.tag} ${JSON.stringify(c.props)}`, async ({ page }) => {
-        await page.goto("/react-harness/index.html");
-        const props = { ...c.props };
-        const result = await page.evaluate(
-          async ([o, tag, p, keys]) => {
-            const out = await window.harness.render(o, tag, {
-              ...p,
-              "data-probe": "1",
-            });
-            const el = document.querySelector(`[data-probe="1"]`) as
-              | (HTMLElement & Record<string, unknown>)
-              | null;
-            const resolved: Record<string, unknown> = {};
-            for (const key of keys) {
-              if (key === "ref") {
-                resolved[key] = el?.getAttribute("ref");
-                continue;
+    // One test per order, one step (and fresh document) per case: a
+    // browser context per order instead of per case.
+    test("every JSX form", async ({ page }) => {
+      for (const c of CASES) {
+        const name = `${c.tag} ${JSON.stringify(c.props)}`;
+        await test.step(name, async () => {
+          await page.goto("/react-harness/index.html");
+          const props = { ...c.props };
+          const result = await page.evaluate(
+            async ([o, tag, p, keys]) => {
+              const out = await window.harness.render(o, tag, {
+                ...p,
+                "data-probe": "1",
+              });
+              const el = document.querySelector(`[data-probe="1"]`) as
+                | (HTMLElement & Record<string, unknown>)
+                | null;
+              const resolved: Record<string, unknown> = {};
+              for (const key of keys) {
+                if (key === "ref") {
+                  resolved[key] = el?.getAttribute("ref");
+                  continue;
+                }
+                const camel = key.replace(
+                  /-([a-z0-9])/g,
+                  (_: string, ch: string) => ch.toUpperCase(),
+                );
+                resolved[key] = el?.[camel];
               }
-              const camel = key.replace(
-                /-([a-z0-9])/g,
-                (_: string, ch: string) => ch.toUpperCase(),
-              );
-              resolved[key] = el?.[camel];
-            }
-            void out;
-            return resolved;
-          },
-          [order, c.tag, props, Object.keys(c.expect)] as const,
-        );
-        expect(result).toEqual(c.expect);
-      });
-    }
+              void out;
+              return resolved;
+            },
+            [order, c.tag, props, Object.keys(c.expect)] as const,
+          );
+          expect.soft(result, name).toEqual(c.expect);
+        });
+      }
+    });
   });
 }

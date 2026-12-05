@@ -105,6 +105,30 @@ async function whenUpgraded(root: HTMLElement): Promise<void> {
 }
 
 /**
+ * Whether a `<met-tabs>` will enhance into a tablist: the same rules as
+ * Tabs.tsx's validateTabs(). A rejected set (fewer than two tabs, a missing
+ * id or label, a duplicate id, every tab disabled) deliberately keeps its
+ * stacked fallback, so waiting for a tablist would only run into the
+ * deadline.
+ */
+function enhances(tabs: Element): boolean {
+  const children = Array.from(tabs.children).filter(
+    (child) => child.localName === "met-tab",
+  );
+  const ids = children.map((tab) => tab.id);
+  return (
+    children.length > 1 &&
+    ids.every(Boolean) &&
+    new Set(ids).size === ids.length &&
+    children.every((tab) => tab.getAttribute("label")?.trim()) &&
+    !children.every((tab) => {
+      const disabled = tab.getAttribute("disabled");
+      return disabled !== null && disabled !== "false";
+    })
+  );
+}
+
+/**
  * Resolves once every component under `root` has actually rendered: no
  * shadow root still holds its pre-render placeholder slots (removed by
  * React's first commit - defineMetElement.ts), and every `<met-tabs>` has
@@ -123,6 +147,7 @@ async function whenRendered(root: HTMLElement): Promise<void> {
       if (shadow.querySelector("[data-met-placeholder]")) return false;
       return (
         el.localName !== "met-tabs" ||
+        !enhances(el) ||
         !!shadow.querySelector('[role="tablist"]')
       );
     });
@@ -132,30 +157,36 @@ async function whenRendered(root: HTMLElement): Promise<void> {
 }
 
 /**
- * Resolves once nothing under `root` has changed for 100ms (at most 5s):
- * components finish upgrading in several asynchronous steps (React's first
- * commit, effects, Tabs' enhancement), so a fixed short delay compared
- * them mid-way whenever the machine was busy.
+ * Resolves once nothing under `root` has changed for two consecutive
+ * animation frames (at most 5s): after whenRendered(), what is left is
+ * effects and Tabs' enhancement, each of which mutates the DOM within a
+ * frame of the previous step, so two quiet frames mean the upgrade is over.
  */
 function whenSettled(root: HTMLElement): Promise<void> {
   return new Promise((resolve) => {
-    let quiet: ReturnType<typeof setTimeout>;
-    const done = () => {
-      observer.disconnect();
-      clearTimeout(limit);
-      resolve();
-    };
+    let dirty = false;
+    let quietFrames = 0;
     const observer = new MutationObserver(() => {
-      clearTimeout(quiet);
-      quiet = setTimeout(done, 100);
+      dirty = true;
     });
     observer.observe(root, {
       subtree: true,
       childList: true,
       attributes: true,
+      characterData: true,
     });
-    quiet = setTimeout(done, 100);
-    const limit = setTimeout(done, 5000);
+    const deadline = performance.now() + 5000;
+    const tick = () => {
+      quietFrames = dirty ? 0 : quietFrames + 1;
+      dirty = false;
+      if (quietFrames >= 2 || performance.now() > deadline) {
+        observer.disconnect();
+        resolve();
+      } else {
+        requestAnimationFrame(tick);
+      }
+    };
+    requestAnimationFrame(tick);
   });
 }
 
@@ -213,8 +244,7 @@ window.harness = {
     htmlHost.innerHTML = mod.html;
     document.getElementById("root")?.append(htmlHost);
     if (order === "before") await loadBundle();
-    await whenUpgraded(reactHost);
-    await whenUpgraded(htmlHost);
+    await Promise.all([whenUpgraded(reactHost), whenUpgraded(htmlHost)]);
     return { react: summarize(reactHost), html: summarize(htmlHost) };
   },
 };
