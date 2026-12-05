@@ -1,0 +1,19 @@
+<met math tex="\sim 650\,\mathrm{m}">
+<met math tex="20">
+<met math tex="30\,\%">
+<met math tex="25^\circ">
+<met math tex="Z_\mathrm{h}">
+<met math
+    tex="
+    \begin{aligned}
+        &\mathbf{E\_BASE} &&: \text{basic experiment using large-scale noise} \\
+        &\mathbf{E\_SAN}  &&: \text{additionally using small-scale noise} \\
+        &\mathbf{E\_SANP} &&: \text{additionally using small-scale noise and PSP} \\
+        &\mathbf{E\_SANB} &&: \text{additionally using small-scale noise and bubble.}
+    \end{aligned}
+    "
+    display>
+<met math tex="Z_e">
+<met math tex="sZ_{\mathrm{DR_{max}}}">
+<met math tex="N_{\mathrm{tot}}">
+<met math tex="D_{32}">

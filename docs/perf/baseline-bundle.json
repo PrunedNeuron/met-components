@@ -1,0 +1,725 @@
+{
+  "totals": {
+    "raw": 2082513,
+    "gzip": 570657,
+    "brotli": 480087
+  },
+  "mathFontAssetBytes": 2173717,
+  "files": {
+    "chunks/Figure.element.js": {
+      "raw": 28095,
+      "gzip": 7047,
+      "brotli": 6322
+    },
+    "chunks/FigureGrid.element.js": {
+      "raw": 36009,
+      "gzip": 10649,
+      "brotli": 9641
+    },
+    "chunks/FontData.js": {
+      "raw": 23817,
+      "gzip": 8348,
+      "brotli": 7424
+    },
+    "chunks/Math.element.js": {
+      "raw": 2347,
+      "gzip": 1213,
+      "brotli": 1072
+    },
+    "chunks/ProjectSection.element.js": {
+      "raw": 9380,
+      "gzip": 3416,
+      "brotli": 2899
+    },
+    "chunks/ResponsiveImage.js": {
+      "raw": 308,
+      "gzip": 233,
+      "brotli": 198
+    },
+    "chunks/RichCaption.js": {
+      "raw": 350,
+      "gzip": 271,
+      "brotli": 233
+    },
+    "chunks/bibliography.contract.js": {
+      "raw": 9927,
+      "gzip": 3092,
+      "brotli": 2644
+    },
+    "chunks/bibliographySettings.js": {
+      "raw": 2182,
+      "gzip": 907,
+      "brotli": 795
+    },
+    "chunks/captionHtml.js": {
+      "raw": 162,
+      "gzip": 135,
+      "brotli": 111
+    },
+    "chunks/card-base.js": {
+      "raw": 1589,
+      "gzip": 591,
+      "brotli": 519
+    },
+    "chunks/card-grid.contract.js": {
+      "raw": 4089,
+      "gzip": 1559,
+      "brotli": 1289
+    },
+    "chunks/card-section.contract.js": {
+      "raw": 1572,
+      "gzip": 661,
+      "brotli": 536
+    },
+    "chunks/card.contract.js": {
+      "raw": 7611,
+      "gzip": 2122,
+      "brotli": 1758
+    },
+    "chunks/cardGridEvents.js": {
+      "raw": 128,
+      "gzip": 124,
+      "brotli": 113
+    },
+    "chunks/carousel-slide.contract.js": {
+      "raw": 2129,
+      "gzip": 870,
+      "brotli": 680
+    },
+    "chunks/carousel.contract.js": {
+      "raw": 1499,
+      "gzip": 754,
+      "brotli": 589
+    },
+    "chunks/chevron-right.js": {
+      "raw": 272,
+      "gzip": 206,
+      "brotli": 172
+    },
+    "chunks/chtml.js": {
+      "raw": 55,
+      "gzip": 75,
+      "brotli": 59
+    },
+    "chunks/cite.contract.js": {
+      "raw": 3928,
+      "gzip": 1457,
+      "brotli": 1218
+    },
+    "chunks/componentContract.js": {
+      "raw": 7310,
+      "gzip": 2150,
+      "brotli": 1940
+    },
+    "chunks/contractAttributes.js": {
+      "raw": 971,
+      "gzip": 544,
+      "brotli": 472
+    },
+    "chunks/createLucideIcon.js": {
+      "raw": 3237,
+      "gzip": 1556,
+      "brotli": 1420
+    },
+    "chunks/cssLength.js": {
+      "raw": 1198,
+      "gzip": 563,
+      "brotli": 508
+    },
+    "chunks/cssValue.js": {
+      "raw": 442,
+      "gzip": 286,
+      "brotli": 259
+    },
+    "chunks/cssVars.js": {
+      "raw": 921,
+      "gzip": 476,
+      "brotli": 419
+    },
+    "chunks/defineMetLightElement.js": {
+      "raw": 1766,
+      "gzip": 822,
+      "brotli": 736
+    },
+    "chunks/direction.js": {
+      "raw": 178,
+      "gzip": 150,
+      "brotli": 103
+    },
+    "chunks/engine.js": {
+      "raw": 370008,
+      "gzip": 107285,
+      "brotli": 88035
+    },
+    "chunks/figure-base.js": {
+      "raw": 10379,
+      "gzip": 2527,
+      "brotli": 2218
+    },
+    "chunks/figure-grid.contract.js": {
+      "raw": 5600,
+      "gzip": 2077,
+      "brotli": 1745
+    },
+    "chunks/figure.contract.js": {
+      "raw": 7223,
+      "gzip": 2302,
+      "brotli": 1918
+    },
+    "chunks/figureDescriptor.js": {
+      "raw": 375,
+      "gzip": 235,
+      "brotli": 211
+    },
+    "chunks/figureEvents.js": {
+      "raw": 235,
+      "gzip": 181,
+      "brotli": 159
+    },
+    "chunks/fragment.js": {
+      "raw": 818,
+      "gzip": 442,
+      "brotli": 372
+    },
+    "chunks/generated-config.js": {
+      "raw": 473,
+      "gzip": 331,
+      "brotli": 290
+    },
+    "chunks/hostEvents.js": {
+      "raw": 210,
+      "gzip": 184,
+      "brotli": 139
+    },
+    "chunks/jsx-runtime.js": {
+      "raw": 222400,
+      "gzip": 69245,
+      "brotli": 59593
+    },
+    "chunks/lazyRichCore.js": {
+      "raw": 487,
+      "gzip": 323,
+      "brotli": 320
+    },
+    "chunks/math.contract.js": {
+      "raw": 659,
+      "gzip": 408,
+      "brotli": 326
+    },
+    "chunks/mathConfig.js": {
+      "raw": 84,
+      "gzip": 100,
+      "brotli": 88
+    },
+    "chunks/mathDetect.js": {
+      "raw": 58,
+      "gzip": 75,
+      "brotli": 52
+    },
+    "chunks/met-bibliography.js": {
+      "raw": 6231,
+      "gzip": 2199,
+      "brotli": 1962
+    },
+    "chunks/met-card.js": {
+      "raw": 13301,
+      "gzip": 4223,
+      "brotli": 3782
+    },
+    "chunks/met-card-grid.js": {
+      "raw": 8156,
+      "gzip": 3341,
+      "brotli": 3009
+    },
+    "chunks/met-card-section.js": {
+      "raw": 2054,
+      "gzip": 766,
+      "brotli": 652
+    },
+    "chunks/met-carousel.js": {
+      "raw": 129302,
+      "gzip": 37682,
+      "brotli": 32893
+    },
+    "chunks/met-carousel-slide.js": {
+      "raw": 114,
+      "gzip": 120,
+      "brotli": 87
+    },
+    "chunks/met-cite.js": {
+      "raw": 2223,
+      "gzip": 1165,
+      "brotli": 1046
+    },
+    "chunks/met-css-card-grid-802ff9c862.css": {
+      "raw": 943,
+      "gzip": 310,
+      "brotli": 269
+    },
+    "chunks/met-css-card-section-91563eac48.css": {
+      "raw": 136,
+      "gzip": 132,
+      "brotli": 99
+    },
+    "chunks/met-css-fallback-ab3d02cdeb.css": {
+      "raw": 7487,
+      "gzip": 1744,
+      "brotli": 1507
+    },
+    "chunks/met-css-layout-0e60404c97.css": {
+      "raw": 7677,
+      "gzip": 1859,
+      "brotli": 1638
+    },
+    "chunks/met-css-project-60d3935fab.css": {
+      "raw": 28546,
+      "gzip": 4670,
+      "brotli": 4079
+    },
+    "chunks/met-css-slider-a6822f04a0.css": {
+      "raw": 57279,
+      "gzip": 9694,
+      "brotli": 8483
+    },
+    "chunks/met-css-table-fc0fec6e65.css": {
+      "raw": 32544,
+      "gzip": 4890,
+      "brotli": 4305
+    },
+    "chunks/met-css-tabs-365a367c8b.css": {
+      "raw": 7384,
+      "gzip": 1472,
+      "brotli": 1225
+    },
+    "chunks/met-css-text-45d4228ce8.css": {
+      "raw": 11894,
+      "gzip": 2530,
+      "brotli": 2171
+    },
+    "chunks/met-css-tokens-214b7e4495.css": {
+      "raw": 763,
+      "gzip": 350,
+      "brotli": 318
+    },
+    "chunks/met-figure.js": {
+      "raw": 37,
+      "gzip": 57,
+      "brotli": 41
+    },
+    "chunks/met-figure-grid.js": {
+      "raw": 41,
+      "gzip": 61,
+      "brotli": 45
+    },
+    "chunks/met-math.js": {
+      "raw": 35,
+      "gzip": 55,
+      "brotli": 39
+    },
+    "chunks/met-project.js": {
+      "raw": 18173,
+      "gzip": 6576,
+      "brotli": 5517
+    },
+    "chunks/met-project-body.js": {
+      "raw": 45,
+      "gzip": 65,
+      "brotli": 49
+    },
+    "chunks/met-project-header.js": {
+      "raw": 3338,
+      "gzip": 1415,
+      "brotli": 1160
+    },
+    "chunks/met-project-references.js": {
+      "raw": 45,
+      "gzip": 65,
+      "brotli": 49
+    },
+    "chunks/met-project-section.js": {
+      "raw": 45,
+      "gzip": 65,
+      "brotli": 49
+    },
+    "chunks/met-reference.js": {
+      "raw": 12571,
+      "gzip": 4422,
+      "brotli": 3915
+    },
+    "chunks/met-slide.js": {
+      "raw": 3251,
+      "gzip": 1040,
+      "brotli": 833
+    },
+    "chunks/met-slider.js": {
+      "raw": 34631,
+      "gzip": 11408,
+      "brotli": 10145
+    },
+    "chunks/met-tab.js": {
+      "raw": 103,
+      "gzip": 109,
+      "brotli": 83
+    },
+    "chunks/met-table.js": {
+      "raw": 30326,
+      "gzip": 9723,
+      "brotli": 8629
+    },
+    "chunks/met-tabs.js": {
+      "raw": 69294,
+      "gzip": 16168,
+      "brotli": 14436
+    },
+    "chunks/met-text.js": {
+      "raw": 11281,
+      "gzip": 4083,
+      "brotli": 3459
+    },
+    "chunks/met-xref.js": {
+      "raw": 1921,
+      "gzip": 1048,
+      "brotli": 912
+    },
+    "chunks/plainText.js": {
+      "raw": 239,
+      "gzip": 205,
+      "brotli": 160
+    },
+    "chunks/prefersReducedMotion.js": {
+      "raw": 135,
+      "gzip": 121,
+      "brotli": 78
+    },
+    "chunks/preload-helper.js": {
+      "raw": 1732,
+      "gzip": 885,
+      "brotli": 765
+    },
+    "chunks/propGroups.js": {
+      "raw": 7240,
+      "gzip": 2328,
+      "brotli": 1923
+    },
+    "chunks/responsiveImage.js": {
+      "raw": 839,
+      "gzip": 478,
+      "brotli": 407
+    },
+    "chunks/richTextCore.js": {
+      "raw": 219,
+      "gzip": 171,
+      "brotli": 154
+    },
+    "chunks/rolldown-runtime.js": {
+      "raw": 96,
+      "gzip": 88,
+      "brotli": 96
+    },
+    "chunks/runtimeConfigState.js": {
+      "raw": 4377,
+      "gzip": 1824,
+      "brotli": 1572
+    },
+    "chunks/runtimeConfigStore.js": {
+      "raw": 2356,
+      "gzip": 1101,
+      "brotli": 958
+    },
+    "chunks/runtimeDefaultInjection.js": {
+      "raw": 202,
+      "gzip": 177,
+      "brotli": 157
+    },
+    "chunks/scholarBibliographyScope.js": {
+      "raw": 28256,
+      "gzip": 9917,
+      "brotli": 8909
+    },
+    "chunks/scholarHostLabel.js": {
+      "raw": 544,
+      "gzip": 346,
+      "brotli": 292
+    },
+    "chunks/scholarNavigation.js": {
+      "raw": 8859,
+      "gzip": 3678,
+      "brotli": 3328
+    },
+    "chunks/scrollOffset.js": {
+      "raw": 855,
+      "gzip": 509,
+      "brotli": 449
+    },
+    "chunks/shadowPresets.js": {
+      "raw": 10402,
+      "gzip": 4027,
+      "brotli": 3656
+    },
+    "chunks/slotOwnership.js": {
+      "raw": 459,
+      "gzip": 262,
+      "brotli": 231
+    },
+    "chunks/stylesheets.js": {
+      "raw": 569,
+      "gzip": 291,
+      "brotli": 250
+    },
+    "chunks/tab.contract.js": {
+      "raw": 4055,
+      "gzip": 1675,
+      "brotli": 1370
+    },
+    "chunks/tabs.contract.js": {
+      "raw": 17675,
+      "gzip": 5917,
+      "brotli": 4986
+    },
+    "chunks/upgradeProperty.js": {
+      "raw": 864,
+      "gzip": 493,
+      "brotli": 425
+    },
+    "chunks/urlBreaks.js": {
+      "raw": 880,
+      "gzip": 530,
+      "brotli": 464
+    },
+    "chunks/urlSafety.js": {
+      "raw": 506,
+      "gzip": 341,
+      "brotli": 300
+    },
+    "chunks/useMathPreload.js": {
+      "raw": 20307,
+      "gzip": 7257,
+      "brotli": 6502
+    },
+    "chunks/wiki-figure.js": {
+      "raw": 37,
+      "gzip": 57,
+      "brotli": 41
+    },
+    "chunks/wiki-figure-grid.js": {
+      "raw": 41,
+      "gzip": 61,
+      "brotli": 45
+    },
+    "chunks/wiki-math.js": {
+      "raw": 35,
+      "gzip": 55,
+      "brotli": 39
+    },
+    "chunks/xref.contract.js": {
+      "raw": 2575,
+      "gzip": 945,
+      "brotli": 779
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/PUA.js": {
+      "raw": 21136,
+      "gzip": 5762,
+      "brotli": 4474
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/accents-b-i.js": {
+      "raw": 13491,
+      "gzip": 3549,
+      "brotli": 2686
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/accents.js": {
+      "raw": 7489,
+      "gzip": 2282,
+      "brotli": 1864
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/arabic.js": {
+      "raw": 4325,
+      "gzip": 1517,
+      "brotli": 1190
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/arrows.js": {
+      "raw": 13332,
+      "gzip": 3288,
+      "brotli": 2614
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/braille-d.js": {
+      "raw": 6081,
+      "gzip": 930,
+      "brotli": 656
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/braille.js": {
+      "raw": 6084,
+      "gzip": 981,
+      "brotli": 730
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/calligraphic.js": {
+      "raw": 1903,
+      "gzip": 802,
+      "brotli": 654
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/cherokee.js": {
+      "raw": 9878,
+      "gzip": 2308,
+      "brotli": 1788
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/cyrillic-ss.js": {
+      "raw": 25968,
+      "gzip": 5650,
+      "brotli": 4496
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/cyrillic.js": {
+      "raw": 26519,
+      "gzip": 6479,
+      "brotli": 5176
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/devanagari.js": {
+      "raw": 3487,
+      "gzip": 1237,
+      "brotli": 1001
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/double-struck.js": {
+      "raw": 2448,
+      "gzip": 822,
+      "brotli": 689
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/fraktur.js": {
+      "raw": 3932,
+      "gzip": 1411,
+      "brotli": 1151
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/greek-ss.js": {
+      "raw": 31582,
+      "gzip": 5722,
+      "brotli": 4149
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/greek.js": {
+      "raw": 43018,
+      "gzip": 9037,
+      "brotli": 6864
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/hebrew.js": {
+      "raw": 15999,
+      "gzip": 2851,
+      "brotli": 2111
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/latin-b.js": {
+      "raw": 13059,
+      "gzip": 3695,
+      "brotli": 3010
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/latin-bi.js": {
+      "raw": 18357,
+      "gzip": 4528,
+      "brotli": 3665
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/latin-i.js": {
+      "raw": 18390,
+      "gzip": 4535,
+      "brotli": 3589
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/latin.js": {
+      "raw": 13614,
+      "gzip": 3884,
+      "brotli": 3135
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/marrows.js": {
+      "raw": 3803,
+      "gzip": 1015,
+      "brotli": 777
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/math.js": {
+      "raw": 9487,
+      "gzip": 2506,
+      "brotli": 2020
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/monospace-ex.js": {
+      "raw": 26417,
+      "gzip": 5925,
+      "brotli": 4547
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/monospace-l.js": {
+      "raw": 13021,
+      "gzip": 2937,
+      "brotli": 2327
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/monospace.js": {
+      "raw": 5187,
+      "gzip": 1404,
+      "brotli": 1168
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/mshapes.js": {
+      "raw": 2832,
+      "gzip": 828,
+      "brotli": 641
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/phonetics-ss.js": {
+      "raw": 14216,
+      "gzip": 3440,
+      "brotli": 2754
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/phonetics.js": {
+      "raw": 11523,
+      "gzip": 3284,
+      "brotli": 2670
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/sans-serif-b.js": {
+      "raw": 13508,
+      "gzip": 4010,
+      "brotli": 3218
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/sans.js": {
+      "raw": 48127,
+      "gzip": 10547,
+      "brotli": 7780
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/sans-serif-i.js": {
+      "raw": 18010,
+      "gzip": 4552,
+      "brotli": 3654
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/sans-serif-r.js": {
+      "raw": 13288,
+      "gzip": 3770,
+      "brotli": 3015
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/sans-serif.js": {
+      "raw": 24123,
+      "gzip": 5841,
+      "brotli": 4729
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/script.js": {
+      "raw": 3890,
+      "gzip": 1226,
+      "brotli": 994
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/shapes.js": {
+      "raw": 9273,
+      "gzip": 2214,
+      "brotli": 1730
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/symbols-b-i.js": {
+      "raw": 5737,
+      "gzip": 1915,
+      "brotli": 1557
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/symbols.js": {
+      "raw": 8244,
+      "gzip": 2872,
+      "brotli": 2356
+    },
+    "mathjax-fonts/mathjax-newcm/dynamic/variants.js": {
+      "raw": 1322,
+      "gzip": 559,
+      "brotli": 482
+    },
+    "met-components.css": {
+      "raw": 154653,
+      "gzip": 24309,
+      "brotli": 20571
+    },
+    "met-components.js": {
+      "raw": 9754,
+      "gzip": 2995,
+      "brotli": 2588
+    }
+  }
+}
