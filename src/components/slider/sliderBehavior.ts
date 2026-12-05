@@ -363,7 +363,9 @@ export class SliderBehavior implements LightElementBehavior {
     );
     set(
       "per-view",
-      typeof h.perView === "number" && h.perView >= 1
+      h.hasAttribute("per-view") &&
+        typeof h.perView === "number" &&
+        h.perView >= 1
         ? String(Math.min(6, Math.floor(h.perView)))
         : null,
     );

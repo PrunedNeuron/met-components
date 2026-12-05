@@ -431,6 +431,9 @@ met-slider[caption="none"] .met-slide__caption {
   position: absolute;
   inset: 0 0 auto;
   z-index: 3;
+  /* min-block-size would otherwise widen the box through the aspect ratio. */
+  inline-size: 100%;
+  min-inline-size: 0;
   aspect-ratio: var(--_ratio);
   min-block-size: var(--_min-h);
   max-block-size: var(--_max-h);
@@ -757,10 +760,14 @@ met-slider[data-autoplay][data-playing] .met-slider__pagination--progress .met-s
 met-slider[variant="thumbs"] {
   --_thumb-w: var(--met-slider-thumb-width, 88px);
   --_thumb-h: var(--met-slider-thumb-height, 56px);
-  padding-block-end: calc(var(--_thumb-h) + 16px);
+}
+/* The strip sits between the image and its caption: the media leaves room
+   for it, so nothing moves when the script adds the thumbnails. */
+met-slider[variant="thumbs"] .met-slide__media {
+  margin-block-end: calc(var(--_thumb-h) + 14px);
 }
 .met-slider__pagination--thumbs {
-  inset-block-end: 0;
+  inset-block: 100% auto;
   inset-inline: 0;
   z-index: 3;
   overflow-x: auto;
