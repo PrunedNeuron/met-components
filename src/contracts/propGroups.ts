@@ -305,3 +305,34 @@ export function withoutInheritance<T extends Record<string, PropContractEntry>>(
     ]),
   ) as T;
 }
+
+/**
+ * The two server-side image-delivery props every image component shares
+ * (figure, card, carousel slide, logo). Read only by the DokuWiki plugin
+ * (inc/image/, docs/IMAGE_OPTIMIZATION.md): the browser components never
+ * see them, which is why they are not part of any component's props type.
+ */
+export const IMAGE_DELIVERY_PROP_CONTRACT = {
+  imageOptimize: {
+    attribute: "image-optimize",
+    kind: "enum",
+    values: ["auto", "off"],
+    default: "auto",
+    configurableDefault: false,
+    inheritable: false,
+    security: "none",
+    description:
+      "Server-side responsive delivery (DokuWiki): `auto` serves AVIF/WebP copies at several widths, with the original as the fallback; `off` serves only the image as uploaded.",
+  },
+  imageFidelity: {
+    attribute: "image-fidelity",
+    kind: "enum",
+    values: ["auto", "high", "lossless"],
+    default: "auto",
+    configurableDefault: false,
+    inheritable: false,
+    security: "none",
+    description:
+      "How faithful the optimized copies are: `auto` picks by content (photo or graphic), `high` trades bytes for quality, `lossless` keeps every pixel (WebP) or near enough (AVIF) - for data plots and screenshots.",
+  },
+} satisfies Record<string, PropContractEntry>;

@@ -65,7 +65,18 @@ its preset value.
 
 With `href`, only the media and heading become one link
 (`::part(header-link)`), never the whole card. Images load lazily by
-default with a skeleton and fade-in.
+default with a skeleton and fade-in; on a DokuWiki page the first visible
+card image of the page is the exception - it loads eagerly with high
+priority - and `loading="eager"` makes any card eager.
+
+**Responsive images.** On a DokuWiki page a card's local raster image is
+delivered as AVIF/WebP copies at a few widths, with its real size (no
+layout shift) and a `sizes` that assumes three cards abreast on wide
+screens, two on medium ones and one on phones; lazy images then correct
+that to the width the grid really gave them (`sizes="auto"`). The upgraded
+card reuses the same copies. `image-fidelity="high"` or `"lossless"` and
+`image-optimize="off"` adjust it per card; see
+[Images and performance](?path=/docs/guides-images-and-performance--docs).
 
 ## Accessibility
 

@@ -131,9 +131,12 @@ reported immediately and an unreachable one after the request fails - both
 show a clear, `role="alert"` message in place of the image instead of a
 broken-image icon.
 
-**Responsive delivery.** `srcset`, `sizes` and `fetch-priority` are passed
-to the on-page `<img>` so phones do not download desktop-sized composites;
-the lightbox always shows `full-src` (or `src`) at full resolution.
+**Responsive delivery.** On a DokuWiki page a local raster image is
+delivered as AVIF/WebP copies sized for the reader's screen, automatically
+(see [Responsive images](#responsive-images) below). An authored `srcset`,
+`sizes` or `fetch-priority` is passed to the on-page `<img>` as written -
+an authored `srcset` replaces the automatic copies. The lightbox always
+shows `full-src` (or `src`) at full resolution.
 
 **Caption reading width.** `caption-min-width` keeps a full-sentence caption
 readable under a narrow or portrait image: only the caption column widens;
@@ -159,12 +162,39 @@ and `isBasedOn`; a figure with an `id` gets that anchor as its identity.
 The page's first figure is also its Open Graph / Twitter card image, so a
 shared link shows it. The server-rendered fallback `<img>` is in the page
 HTML, so crawlers that do not run JavaScript still see every image and
-caption, and the first one loads eagerly for a fast Largest Contentful
-Paint.
+caption - always as the uploaded file, never a compressed copy - and the
+page's first visible image loads eagerly with `fetchpriority="high"` for a
+fast Largest Contentful Paint.
 
 **Events.** `met-figure-open` / `met-figure-close` fire when the lightbox
 opens and closes (`detail.index`), and `met-figure-request-open` can be
 cancelled to suppress it. See the event table above.
+
+## Responsive images
+
+On a DokuWiki page every local raster image a figure shows is optimized
+with no change to the page. The server writes a `<picture>` with AVIF and
+WebP copies at a few widths (never wider than the file) and the uploaded
+image as the crawlable `<img src>` fallback, with its real `width` and
+`height` and a `sizes` that follows the figure's `width` (or the content
+column, 1200 px, without one). When the figure upgrades it renders the
+same sources and the same box, so the browser keeps the file it already
+chose and nothing shifts.
+
+- `image-fidelity="high"` or `"lossless"` makes the copies more faithful;
+  the default picks by content (photograph or graphic). Use `lossless`
+  for data plots whose exact colors matter.
+- `image-optimize="off"` serves this one image only as uploaded.
+- An authored `srcset` is always respected and switches the automatic
+  copies off. SVG, animated and external images are never changed.
+- `fit="original"` still shows the file at its own pixel size.
+- The lightbox opens the original, never a compressed copy.
+
+<Example of="recipes/keep-a-data-plot-pixel-exact" />
+
+Which images qualify, the `sizes` of every component, loading order and
+caching are explained in
+[Images and performance](?path=/docs/guides-images-and-performance--docs).
 
 ## Accessibility
 

@@ -1,6 +1,7 @@
 import { defineComponentContract } from "./componentContract";
 import { imageUrlProp, plainTextProp } from "./entityMetadata.shared";
 import { enumProp } from "./layout.shared";
+import { IMAGE_DELIVERY_PROP_CONTRACT } from "./propGroups";
 
 export type LogoProps = {
   src?: string;
@@ -13,8 +14,9 @@ export type LogoProps = {
 /**
  * `<met logo>` - one logo in a `<met logo-grid>`: an `<li>` holding an
  * `<img>`, linked when it has an `href`. Rendered on the server with the
- * image's real `width`/`height` (no layout shift), a responsive `srcset`
- * for this wiki's own raster media and `decoding="async"` - no custom
+ * image's real `width`/`height` (no layout shift), a responsive
+ * `<picture>` (AVIF/WebP at several widths) for this wiki's own raster
+ * media and `decoding="async"` - no custom
  * element, no JavaScript, no lightbox.
  */
 export const logoContract = defineComponentContract<LogoProps>()({
@@ -64,5 +66,6 @@ export const logoContract = defineComponentContract<LogoProps>()({
       "eager",
       "`eager` (default - logo grids usually sit above the fold) or `lazy` for a long grid further down the page.",
     ),
+    ...IMAGE_DELIVERY_PROP_CONTRACT,
   },
 });

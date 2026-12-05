@@ -92,6 +92,24 @@ export const GUIDE_EXAMPLES: Record<string, DocExample[]> = {
   width="800">`,
     },
     {
+      id: "keep-a-data-plot-pixel-exact",
+      title: "Keep a data plot pixel-exact",
+      markup: `<met figure
+  src="samples/sounding-profile.svg"
+  image-fidelity="lossless"
+  title="Fig. 3"
+  caption="Retrieved temperature profile; thin isotherms must stay crisp.">`,
+    },
+    {
+      id: "serve-one-image-exactly-as-uploaded",
+      title: "Serve one image exactly as uploaded",
+      markup: `<met figure
+  src="samples/radar-5.svg"
+  image-optimize="off"
+  title="Fig. 4"
+  caption="The calibration target, delivered byte for byte as uploaded.">`,
+    },
+    {
       id: "a-light-thumbnail-with-a-full-resolution-lightbox",
       title: "A light thumbnail with a full-resolution lightbox image",
       markup: `<met figure

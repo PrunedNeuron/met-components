@@ -1,0 +1,5 @@
+---
+"met-components": minor
+---
+
+Responsive image optimization for the DokuWiki plugin: every local raster image in a figure, carousel slide, card or logo is now written as a server-rendered `<picture>` with AVIF and WebP sources at a bounded width ladder (never upscaled), a crawlable `<img src>` with the original as fallback, accurate `width`/`height` and layout-aware `sizes` (`sizes="auto"` on lazy images). Derivatives are generated on demand through DokuWiki's own `fetch.php` (ACLs, conditional requests and cache headers intact), cached under the plugin's cache directory with locking, size-capped garbage collection and purge on media replacement or deletion. Upgraded Figure, Card and Carousel reuse the server's sources, so the browser keeps the file it already chose. New `image-optimize="off"` and `image-fidelity` attributes; settings `image_optimize`, `image_formats`, `image_cache_max_mb`, `image_max_pixels` and `image_max_encodes`. Existing markup needs no migration. Requires PHP 8.1+ for the image pipeline (older PHP keeps the plain markup).

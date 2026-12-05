@@ -85,6 +85,14 @@ export interface MetFigureAttributes {
    */
   "sizes"?: string;
   /**
+   * Server-side responsive delivery (DokuWiki): `auto` serves AVIF/WebP copies at several widths, with the original as the fallback; `off` serves only the image as uploaded.
+   */
+  "image-optimize"?: "auto" | "off";
+  /**
+   * How faithful the optimized copies are: `auto` picks by content (photo or graphic), `high` trades bytes for quality, `lossless` keeps every pixel (WebP) or near enough (AVIF) - for data plots and screenshots.
+   */
+  "image-fidelity"?: "auto" | "high" | "lossless";
+  /**
    * Hints the browser's fetch scheduling priority for this image.
    */
   "fetch-priority"?: "high" | "low" | "auto";
@@ -486,6 +494,14 @@ export interface MetCarouselSlideAttributes {
    * Standard HTML `sizes`. Only meaningful together with a width-descriptor `srcset`.
    */
   "sizes"?: string;
+  /**
+   * Server-side responsive delivery (DokuWiki): `auto` serves AVIF/WebP copies at several widths, with the original as the fallback; `off` serves only the image as uploaded.
+   */
+  "image-optimize"?: "auto" | "off";
+  /**
+   * How faithful the optimized copies are: `auto` picks by content (photo or graphic), `high` trades bytes for quality, `lossless` keeps every pixel (WebP) or near enough (AVIF) - for data plots and screenshots.
+   */
+  "image-fidelity"?: "auto" | "high" | "lossless";
   /**
    * Wraps the slide's call-to-action button around this URL. No button renders without it.
    */
@@ -1414,6 +1430,14 @@ export interface MetCardAttributes {
    * Native image `loading` attribute.
    */
   "loading"?: "lazy" | "eager";
+  /**
+   * Server-side responsive delivery (DokuWiki): `auto` serves AVIF/WebP copies at several widths, with the original as the fallback; `off` serves only the image as uploaded.
+   */
+  "image-optimize"?: "auto" | "off";
+  /**
+   * How faithful the optimized copies are: `auto` picks by content (photo or graphic), `high` trades bytes for quality, `lossless` keeps every pixel (WebP) or near enough (AVIF) - for data plots and screenshots.
+   */
+  "image-fidelity"?: "auto" | "high" | "lossless";
   /**
    * Native image `fetchpriority` attribute.
    */

@@ -199,6 +199,8 @@ describe("sorted card grids (component.php sortCardGridChildren())", () => {
     const { html } = outputs(
       '<met card-grid sort="asc" sort-by="k" sort-type="number">\n<met card title="late" image="late.png" data-k="9">\n</met>\n<met card title="early" image="early.png" data-k="1">\n</met>\n</met>',
     );
-    expect(html).toContain('src="early.png" alt="early" loading="eager"');
+    expect(html).toContain(
+      'src="early.png" alt="early" fetchpriority="high" loading="eager"',
+    );
   });
 });

@@ -54,6 +54,8 @@ if (!function_exists('str_contains')) {
  * `plugin_load()` plus a naming convention) would add indirection
  * without buying anything a plain require_once doesn't already give.
  */
+require_once __DIR__ . '/image/load.php';
+
 final class metcomponents_component_manifest
 {
     /** Cached parsed manifest for this request - loaded at most once,
@@ -895,20 +897,54 @@ final class metcomponents_component_manifest
      *
      * `$attrs` are the parsed authored attributes; URLs pass the same
      * checks as buildSafeAttrString(). `loading="lazy"` unless the author
-     * marked the image `fetch-priority="high"`. The docs compiler
+     * marked the image `fetch-priority="high"` or `loading="eager"`. The docs compiler
      * (src/components/docs/model/compile.ts fallbackImage()) emits the
      * same markup. Returns '' when there is nothing safe to show.
      *
      * @param array<string, string> $attrs
      */
-    public static function fallbackImage(array $attrs, string $srcAttr = 'src', bool $withSrcset = true): string
-    {
+    public static function fallbackImage(
+        array $attrs,
+        string $srcAttr = 'src',
+        bool $withSrcset = true,
+        ?string $autoSizes = null,
+        bool $browserPicksWidth = true
+    ): string {
         $src = $attrs[$srcAttr] ?? '';
         if (self::trimHtmlSpace($src) === '' || !self::isSafeUrl($src, true)) {
             return '';
         }
-        $img = ['slot' => 'met-fallback', 'src' => $src];
-        if ($withSrcset && isset($attrs['srcset']) && self::isSafeSrcset($attrs['srcset'])) {
+        $width = self::trimHtmlSpace($attrs['width'] ?? '');
+        $display = preg_match('/^[1-9][0-9]{0,4}$/', $width) === 1 ? (int) $width : null;
+        // The component opts in with `$autoSizes` (its layout's `sizes`);
+        // an author's own srcset always wins and then gets no sources.
+        $plan = $autoSizes !== null && !isset($attrs['srcset'])
+            ? self::imagePlan($src, $display, $attrs)
+            : null;
+        $size = [];
+        foreach (['intrinsic-width' => 'width', 'intrinsic-height' => 'height'] as $from => $to) {
+            $value = self::trimHtmlSpace($attrs[$from] ?? '');
+            if (preg_match('/^[1-9][0-9]{0,4}$/', $value) === 1) {
+                $size[$to] = $value;
+            }
+        }
+        if (count($size) < 2 && $plan !== null) {
+            $size = ['width' => (string) $plan['width'], 'height' => (string) $plan['height']];
+        }
+        $priority = strtolower(self::trimHtmlSpace($attrs['fetch-priority'] ?? ''));
+        // An explicit `loading="eager"` (a card's) is as eager as a high
+        // priority: the component renders it so, and both must pick one file.
+        $lazy = $priority !== 'high' && strtolower(self::trimHtmlSpace($attrs['loading'] ?? '')) !== 'eager';
+        $img = ['src' => $src];
+        // The sources need `sizes` even when the <img> has no srcset of its
+        // own (an AVIF original, a source too small for a smaller rung).
+        // `auto` is ours to add, never to an author's own `sizes`.
+        $sizes = $plan === null ? null : ($attrs['sizes']
+            ?? metcomponents_image_markup::effectiveSizes($autoSizes, $lazy && $browserPicksWidth, count($size) === 2));
+        if ($plan !== null && $plan['fallbackSrcset'] !== null) {
+            $img['srcset'] = $plan['fallbackSrcset'];
+            $img['sizes'] = $sizes;
+        } elseif ($withSrcset && isset($attrs['srcset']) && self::isSafeSrcset($attrs['srcset'])) {
             $img['srcset'] = $attrs['srcset'];
             if (isset($attrs['sizes'])) {
                 $img['sizes'] = $attrs['sizes'];
@@ -917,26 +953,61 @@ final class metcomponents_component_manifest
         $img['alt'] = isset($attrs['decorative']) && self::boolAttr($attrs['decorative'])
             ? ''
             : ($attrs['alt'] ?? self::plainText($attrs['caption'] ?? $attrs['title'] ?? ''));
-        foreach (['intrinsic-width' => 'width', 'intrinsic-height' => 'height'] as $from => $to) {
-            $value = self::trimHtmlSpace($attrs[$from] ?? '');
-            if (preg_match('/^[1-9][0-9]{0,4}$/', $value) === 1) {
-                $img[$to] = $value;
-            }
-        }
-        $priority = strtolower(self::trimHtmlSpace($attrs['fetch-priority'] ?? ''));
+        $img += $size;
         if (in_array($priority, ['high', 'low', 'auto'], true)) {
             $img['fetchpriority'] = $priority;
         }
-        $img['loading'] = $priority === 'high' ? 'eager' : 'lazy';
+        $img['loading'] = $lazy ? 'lazy' : 'eager';
         $img['decoding'] = 'async';
         // A figure's `width` caps it (Figure.css --met-figure-max-width).
-        $width = self::trimHtmlSpace($attrs['width'] ?? '');
-        if (preg_match('/^[1-9][0-9]{0,4}$/', $width) === 1) {
-            $img['style'] = 'max-inline-size:' . $width . 'px';
+        if ($display !== null) {
+            $img['style'] = 'max-inline-size:' . $display . 'px';
         }
-        $html = '<img';
-        foreach ($img as $name => $value) {
-            $html .= ' ' . $name . '="' . htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
+        if ($plan === null) {
+            return self::imageTag('img', ['slot' => 'met-fallback'] + $img);
+        }
+        return metcomponents_image_markup::html($img, $plan['sources'], $sizes);
+    }
+
+    /** True when the responsive-image subsystem (inc/image/, PHP 8.1+) is loaded. */
+    private static function imagesAvailable(): bool
+    {
+        return class_exists('metcomponents_image_markup', false);
+    }
+
+    /**
+     * The image plan (dimensions, same-format ladder, AVIF/WebP sources) for
+     * an authored `src`, honouring `image-optimize="off"` and
+     * `image-fidelity`; null when it is not one of this wiki's media or the
+     * subsystem is unavailable.
+     *
+     * @param array<string, string> $attrs
+     * @return array{id: string, width: int, height: int, fallbackSrcset: string|null, sources: list<array{type: string, srcset: string}>}|null
+     */
+    private static function imagePlan(string $src, ?int $display, array $attrs): ?array
+    {
+        if (!self::imagesAvailable()) {
+            return null;
+        }
+        $optimize = strtolower(self::trimHtmlSpace($attrs['image-optimize'] ?? '')) !== 'off';
+        return metcomponents_image_markup::plan(
+            $src,
+            $display,
+            metcomponents_image_policy::normalizeFidelity($attrs['image-fidelity'] ?? null),
+            $optimize,
+        );
+    }
+
+    /**
+     * One escaped HTML start tag - the single place image tags are written.
+     *
+     * @param array<string, string> $attrs
+     */
+    public static function imageTag(string $name, array $attrs): string
+    {
+        $html = '<' . $name;
+        foreach ($attrs as $attr => $value) {
+            $html .= ' ' . $attr . '="' . htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
         }
         return $html . '>';
     }
@@ -983,8 +1054,37 @@ final class metcomponents_component_manifest
         bool $withSrcset = true,
         bool $hasBodyCaption = false
     ): string {
-        return self::fallbackImage($attrs, $srcAttr, $withSrcset)
+        // A carousel loads its slides in script, where `sizes="auto"` cannot
+        // apply: its fallback keeps the fixed `sizes` the component uses,
+        // so both choose the same file.
+        return self::fallbackImage($attrs, $srcAttr, $withSrcset, self::imageSizes($name, $attrs), $name !== 'carousel-slide')
             . self::fallbackText($name, $attrs, $hasBodyCaption);
+    }
+
+    /**
+     * The `sizes` of the layout slot a component's image fills - the one
+     * thing the responsive-image subsystem needs from a component. Null
+     * for a component whose image is not optimized automatically.
+     *
+     * @param array<string, string> $attrs
+     */
+    public static function imageSizes(string $name, array $attrs): ?string
+    {
+        switch ($name) {
+            case 'figure':
+                $width = self::trimHtmlSpace($attrs['width'] ?? '');
+                // Without a width a figure fills the content column (FLUID_CSS_WIDTH).
+                $fluid = self::imagesAvailable() ? metcomponents_image_policy::FLUID_CSS_WIDTH : 1200;
+                return 'min(' . (preg_match('/^[1-9][0-9]{0,4}$/', $width) === 1 ? $width : $fluid) . 'px, 100vw)';
+            case 'carousel-slide':
+                // A slide spans the content column.
+                return '(min-width: 75rem) 70rem, 100vw';
+            case 'card':
+                // Up to three cards abreast; `auto` corrects it to the real width.
+                return '(min-width: 64rem) 33vw, (min-width: 40rem) 50vw, 100vw';
+            default:
+                return null;
+        }
     }
 
     /**
@@ -1200,71 +1300,16 @@ final class metcomponents_component_manifest
         if (isset($attrs['intrinsic-width']) || isset($attrs['intrinsic-height']) || !isset($attrs['src'])) {
             return $attrs;
         }
-        $size = self::localImageSize($attrs['src']);
-        if ($size !== null) {
-            $attrs['intrinsic-width'] = (string) $size[0];
-            $attrs['intrinsic-height'] = (string) $size[1];
+        if (!self::imagesAvailable()) {
+            return $attrs;
+        }
+        $id = metcomponents_image_source::mediaId($attrs['src']);
+        $source = $id === null ? null : metcomponents_image_source::describe($id);
+        if ($source !== null) {
+            $attrs['intrinsic-width'] = (string) $source['width'];
+            $attrs['intrinsic-height'] = (string) $source['height'];
         }
         return $attrs;
-    }
-
-    /** @var array<string, array{int, int}|null> */
-    private static array $imageSizes = [];
-
-    /** @return array{int, int}|null */
-    private static function localImageSize(string $src): ?array
-    {
-        if (!function_exists('mediaFN') || !function_exists('cleanID')) {
-            return null;
-        }
-        if (array_key_exists($src, self::$imageSizes)) {
-            return self::$imageSizes[$src];
-        }
-        self::$imageSizes[$src] = null;
-        $id = self::localMediaId($src);
-        if ($id === null) {
-            return null;
-        }
-        $file = mediaFN(cleanID($id));
-        $info = is_file($file) ? @getimagesize($file) : false;
-        if (!is_array($info) || $info[0] < 1 || $info[1] < 1) {
-            return null;
-        }
-        return self::$imageSizes[$src] = [(int) $info[0], (int) $info[1]];
-    }
-
-    /**
-     * The media ID behind one of this wiki's own image sources: a bare
-     * media ID (`add:logo.png`), or a relative / own-host fetch.php or
-     * `_media` URL. Null for anything else (another host, a page URL).
-     */
-    private static function localMediaId(string $src): ?string
-    {
-        if (self::isMediaId($src)) {
-            return ltrim(self::trimHtmlSpace($src), ':');
-        }
-        $url = parse_url($src);
-        if (!is_array($url)) {
-            return null;
-        }
-        // Only this wiki: a relative URL, or one naming this host.
-        $host = $url['host'] ?? null;
-        $ownHost = parse_url(DOKU_URL, PHP_URL_HOST);
-        if ($host !== null && strcasecmp($host, (string) $ownHost) !== 0) {
-            return null;
-        }
-        $path = $url['path'] ?? '';
-        $id = null;
-        if (str_ends_with($path, '/lib/exe/fetch.php') || $path === 'lib/exe/fetch.php') {
-            parse_str($url['query'] ?? '', $query);
-            $id = is_string($query['media'] ?? null) ? $query['media'] : null;
-        } elseif (preg_match('#/_media/(.+)$#', $path, $m) === 1) {
-            $id = str_replace('/', ':', rawurldecode($m[1]));
-        }
-        if ($id === null || $id === '' || preg_match('#^https?://#i', $id) === 1) {
-            return null;
-        }
-        return $id;
     }
 
     /**
@@ -1313,9 +1358,34 @@ final class metcomponents_component_manifest
         }
         if ($attrs !== []) {
             self::recordStructuredData($renderer, $name, $attrs);
+            self::recordMedia($renderer, $name, $attrs);
         }
         if (is_array($data['projectHeader'] ?? null) && !isset($renderer->meta['plugin_metcomponents']['project']['header'])) {
             $renderer->meta['plugin_metcomponents']['project']['header'] = $data['projectHeader'];
+        }
+    }
+
+    /**
+     * Records which of this wiki's own media files a page's components
+     * show (`plugin_metcomponents` > `media`). Their sizes and responsive
+     * candidates are written into the page's cached HTML, so action.php
+     * makes that cache depend on the files: replace one and the page is
+     * rendered again.
+     *
+     * @param array<string, string> $attrs
+     */
+    private static function recordMedia(Doku_Renderer $renderer, string $name, array $attrs): void
+    {
+        if (!self::imagesAvailable()) {
+            return;
+        }
+        foreach (self::securityCategoriesByAttribute($name) as $attr => $security) {
+            if ($security === 'image-url' && isset($attrs[$attr])) {
+                $id = metcomponents_image_source::mediaId($attrs[$attr]);
+                if ($id !== null) {
+                    $renderer->meta['plugin_metcomponents']['media'][cleanID($id)] = true;
+                }
+            }
         }
     }
 
@@ -1453,7 +1523,8 @@ final class metcomponents_component_manifest
      */
     public static function prioritizeFirstImage(string $html): string
     {
-        if (preg_match_all('/<img slot="met-fallback"[^>]*>|<\/?met-tabs?\b[^>]*>/', $html, $matches, PREG_OFFSET_CAPTURE) === false) {
+        $pattern = '/<picture slot="met-fallback">.*?<\/picture>|<img slot="met-fallback"[^>]*>|<\/?met-tabs?\b[^>]*>/s';
+        if (preg_match_all($pattern, $html, $matches, PREG_OFFSET_CAPTURE) === false) {
             return $html;
         }
         $tokens = $matches[0];
@@ -1493,15 +1564,52 @@ final class metcomponents_component_manifest
                 if (str_contains($tag, ' fetchpriority=') || !str_contains($tag, ' loading="lazy"')) {
                     return $html;
                 }
-                return substr_replace(
-                    $html,
-                    str_replace(' loading="lazy"', ' loading="eager"', $tag),
-                    $offset,
-                    strlen($tag),
+                // The LCP candidate: eager and high priority, and no
+                // `sizes="auto"` (only valid on a lazy image).
+                $promoted = str_replace(
+                    [' loading="lazy"', 'sizes="auto, '],
+                    [' fetchpriority="high" loading="eager"', 'sizes="'],
+                    $tag,
                 );
+                if (str_starts_with($tag, '<picture') && class_exists('metcomponents_image_handler', false)) {
+                    metcomponents_image_handler::warm(self::warmCandidates($tag));
+                }
+                return substr_replace($html, $promoted, $offset, strlen($tag));
             }
         }
         return $html;
+    }
+
+    /**
+     * The derivative URLs of a `<picture>` worth encoding ahead of the
+     * first visitor: per format, the candidates nearest a phone (640) and
+     * a laptop (1280) width.
+     *
+     * @return list<string>
+     */
+    private static function warmCandidates(string $picture): array
+    {
+        preg_match_all('/<source [^>]*srcset="([^"]*)"/', $picture, $sets);
+        $urls = [];
+        foreach ($sets[1] as $srcset) {
+            $entries = [];
+            foreach (explode(', ', html_entity_decode($srcset)) as $entry) {
+                [$url, $width] = array_pad(explode(' ', trim($entry), 2), 2, '0w');
+                $entries[(int) $width] = $url;
+            }
+            foreach ([640, 1280] as $target) {
+                $nearest = null;
+                foreach (array_keys($entries) as $width) {
+                    if ($nearest === null || abs($width - $target) < abs($nearest - $target)) {
+                        $nearest = $width;
+                    }
+                }
+                if ($nearest !== null) {
+                    $urls[$entries[$nearest]] = $entries[$nearest];
+                }
+            }
+        }
+        return array_values($urls);
     }
 
     /**
@@ -1840,69 +1948,6 @@ final class metcomponents_component_manifest
         return self::isSafeUrl($src, true) ? $src : null;
     }
 
-    /** Raster formats DokuWiki's fetch.php can resize (`?w=`). */
-    private const RESIZABLE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
-
-    /** Width candidates of an automatic `srcset`, in px. */
-    private const SRCSET_WIDTHS = [320, 480, 640, 800, 1200, 1600, 2400];
-
-    /**
-     * A width-descriptor `srcset` for one of this wiki's own raster images
-     * (a media ID or a local fetch.php / `_media` URL): resized copies
-     * through fetch.php (`ml()` adds the resize token), every candidate
-     * narrower than the original, plus the original itself. Null for
-     * external URLs, SVGs, unreadable files and images too small to need
-     * one. Resized copies are cached by DokuWiki after the first request.
-     */
-    public static function autoSrcset(string $src): ?string
-    {
-        if (!function_exists('ml') || !function_exists('cleanID')) {
-            return null;
-        }
-        $id = self::localMediaId($src);
-        if ($id === null) {
-            return null;
-        }
-        $extension = strtolower(pathinfo($id, PATHINFO_EXTENSION));
-        $size = self::localImageSize($src);
-        if (!in_array($extension, self::RESIZABLE_EXTENSIONS, true) || $size === null) {
-            return null;
-        }
-        [$width] = $size;
-        $candidates = [];
-        foreach (self::SRCSET_WIDTHS as $w) {
-            if ($w < $width) {
-                $candidates[] = ml($id, ['w' => $w], true, '&', false) . ' ' . $w . 'w';
-            }
-        }
-        if ($candidates === []) {
-            return null;
-        }
-        $candidates[] = ml($id, '', true, '&', false) . ' ' . $width . 'w';
-        return implode(', ', $candidates);
-    }
-
-    /**
-     * `$attrs` with an automatic `srcset`/`sizes` (autoSrcset()) when the
-     * author wrote neither - so a large local image is not sent at full
-     * size to a phone. `$sizes` is the layout's slot width.
-     *
-     * @param array<string, string> $attrs
-     * @return array<string, string>
-     */
-    public static function withAutoSrcset(array $attrs, string $sizes): array
-    {
-        if (isset($attrs['srcset']) || isset($attrs['sizes']) || !isset($attrs['src'])) {
-            return $attrs;
-        }
-        $srcset = self::autoSrcset($attrs['src']);
-        if ($srcset !== null) {
-            $attrs['srcset'] = $srcset;
-            $attrs['sizes'] = $sizes;
-        }
-        return $attrs;
-    }
-
     /**
      * `<met logo>`: an `<li>` holding the logo `<img>` - linked when it has
      * an `href` - with its real `width`/`height` (no layout shift), an
@@ -1920,35 +1965,37 @@ final class metcomponents_component_manifest
             return '';
         }
         $img = ['src' => $src, 'alt' => self::plainText($attrs['alt'] ?? '')];
-        $size = self::localImageSize($attrs['src'] ?? '');
         $display = self::trimHtmlSpace($attrs['width'] ?? '');
         $display = preg_match('/^[1-9][0-9]{0,4}$/', $display) === 1 ? (int) $display : null;
-        if ($size !== null) {
-            $width = $display ?? $size[0];
+        $plan = self::imagePlan($attrs['src'] ?? '', $display, $attrs);
+        $loading = self::enumValue('logo', 'loading', $attrs['loading'] ?? null) ?? 'eager';
+        $sources = [];
+        $sizes = null;
+        if ($plan !== null) {
+            $width = $display ?? $plan['width'];
             $img['width'] = (string) $width;
-            $img['height'] = (string) max(1, (int) round($width * $size[1] / $size[0]));
-            $srcset = self::autoSrcset($attrs['src'] ?? '');
-            if ($srcset !== null) {
-                $img['srcset'] = $srcset;
-                $img['sizes'] = 'min(' . $width . 'px, 100vw)';
+            $img['height'] = (string) max(1, (int) round($width * $plan['height'] / $plan['width']));
+            $sizes = metcomponents_image_markup::effectiveSizes('min(' . $width . 'px, 100vw)', $loading === 'lazy', true);
+            if ($plan['fallbackSrcset'] !== null) {
+                $img['srcset'] = $plan['fallbackSrcset'];
+                $img['sizes'] = $sizes;
             }
+            $sources = $plan['sources'];
         } elseif ($display !== null) {
             $img['width'] = (string) $display;
         }
-        $img['loading'] = self::enumValue('logo', 'loading', $attrs['loading'] ?? null) ?? 'eager';
+        $img['loading'] = $loading;
         $img['decoding'] = 'async';
-        $html = '<img';
-        foreach ($img as $name => $value) {
-            $html .= ' ' . $name . '="' . $esc($value) . '"';
-        }
-        $html .= '>';
+        $html = $plan === null
+            ? self::imageTag('img', $img)
+            : metcomponents_image_markup::html($img, $sources, $sizes, false);
         $href = self::trimHtmlSpace($attrs['href'] ?? '');
         if ($href !== '' && self::isSafeUrl($href, false)) {
             $external = preg_match('#^https?://#i', $href) === 1
                 && strcasecmp((string) parse_url($href, PHP_URL_HOST), (string) parse_url(DOKU_URL, PHP_URL_HOST)) !== 0;
             $html = '<a href="' . $esc($href) . '"' . ($external ? ' rel="noopener"' : '') . '>' . $html . '</a>';
         }
-        return '<li' . self::nativeElementAttrs('logo', $attrs, [], ['loading']) . '>' . $html . '</li>';
+        return '<li' . self::nativeElementAttrs('logo', $attrs, [], ['loading', 'image-optimize', 'image-fidelity']) . '>' . $html . '</li>';
     }
 
     /**

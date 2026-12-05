@@ -112,7 +112,7 @@ const GROUP_RULES: [RegExp, PropGroup][] = [
     "Appearance",
   ],
   [
-    /^(srcset|sizes|fetchPriority|loading|intrinsicWidth|intrinsicHeight|modifiers|figureDefaults|cardDefaults|sortBy|sortType|history|syncUrl|scrollActive|scrollControls|bibtexKey)$/,
+    /^(srcset|sizes|fetchPriority|loading|imageOptimize|imageFidelity|intrinsicWidth|intrinsicHeight|modifiers|figureDefaults|cardDefaults|sortBy|sortType|history|syncUrl|scrollActive|scrollControls|bibtexKey)$/,
     "Advanced",
   ],
 ];

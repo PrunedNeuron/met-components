@@ -70,3 +70,5 @@
      with zero specificity contest - see that file's own comment. */
   --met-card-section-label-width: 90px;
 }
+
+.met-picture { display: contents; }

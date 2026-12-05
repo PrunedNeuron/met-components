@@ -1,5 +1,6 @@
 import type { CardProps } from "../components/card/Card";
 import { defineComponentContract } from "./componentContract";
+import { IMAGE_DELIVERY_PROP_CONTRACT } from "./propGroups";
 
 /**
  * `<met-card>` - one card in a `<met-card-grid>` (or standalone). Owns
@@ -295,6 +296,7 @@ export const cardContract = defineComponentContract<CardProps>()({
       security: "none",
       description: "Native image `loading` attribute.",
     },
+    ...IMAGE_DELIVERY_PROP_CONTRACT,
     fetchPriority: {
       attribute: "fetch-priority",
       kind: "enum",

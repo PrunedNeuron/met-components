@@ -93,14 +93,45 @@ auto-linkifies with no HTML at all:
 ### A responsive hero figure for the top of a case-study page
 
 A lead figure worth loading eagerly and at the right resolution for the
-reader's actual screen: `srcset`/`sizes` let the browser pick the
-best-fitting file instead of every visitor downloading the same
-multi-megabyte satellite composite, and `fetchPriority="high"` tells the
-browser this is worth fetching before anything else on the page. All three
-apply to the on-page thumbnail only — the lightbox always shows
-`fullSrc`/`src` at full resolution regardless (see the next recipe).
+reader's actual screen. **On a DokuWiki page you usually write none of
+this:** for this wiki's own raster images the plugin already serves AVIF
+and WebP copies at a ladder of widths, with the real `width`/`height` and
+a `sizes` that fits the layout, and it gives the page's first visible
+image `fetchpriority="high"` (see
+<a href="./?path=/docs/guides-images-and-performance--docs" target="_top">Images and performance</a>).
+
+Write `srcset`/`sizes` yourself only for images the server cannot
+optimize — an external URL, or SVG variants as in this example — or when
+you need an exact set of files. An authored `srcset` always wins and
+switches the automatic optimization off for that image.
+`fetchPriority="high"` is still worth setting when the hero is not the
+first image on the page. All three apply to the on-page thumbnail only —
+the lightbox always shows `fullSrc`/`src` at full resolution regardless
+(see the next recipes).
 
 <Example of="recipes/a-responsive-hero-figure-for-a-case-study" />
+
+### Keep a data plot pixel-exact
+
+The optimized copies are chosen by content: a photograph gets ordinary
+lossy compression, a plot or diagram gets chroma-preserving AVIF and
+lossless WebP. For a figure whose exact pixel values matter — a color
+scale a reader might sample, a screenshot of numbers — ask for
+`image-fidelity="lossless"` (WebP keeps every pixel, AVIF is visually
+lossless). `image-fidelity="high"` is the middle ground: smaller files,
+noticeably sharper than the default.
+
+<Example of="recipes/keep-a-data-plot-pixel-exact" />
+
+### Serve one image exactly as uploaded
+
+`image-optimize="off"` opts a single image out: the page shows the file as
+uploaded, with nothing else changed (its real size and lazy loading stay).
+Use it for a file whose bytes are the point — a calibration target, a
+reference image for a comparison — not to work around a problem; report
+those instead.
+
+<Example of="recipes/serve-one-image-exactly-as-uploaded" />
 
 ### A light thumbnail with a full-resolution lightbox image
 

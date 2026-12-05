@@ -1,3 +1,4 @@
+import { resolveSizes } from "../../shared/responsiveImage";
 import type { CarouselSlideDescriptor } from "../../shared/useCarouselSlides";
 
 /**
@@ -68,6 +69,14 @@ export function activateCarouselSlideImage(slideEl: HTMLElement): void {
   delete img.dataset.pendingSrc;
   const pendingSrcset = img.dataset.pendingSrcset;
   delete img.dataset.pendingSrcset;
+  // Sources first: an <img> inside a <picture> picks its file from them,
+  // so they must be in place before the image is given its own src.
+  for (const source of img.parentElement?.querySelectorAll<HTMLSourceElement>(
+    ":scope > source[data-pending-srcset]",
+  ) ?? []) {
+    source.srcset = source.dataset.pendingSrcset ?? "";
+    delete source.dataset.pendingSrcset;
+  }
   img.src = pendingSrc;
   if (pendingSrcset) img.srcset = pendingSrcset;
 }
@@ -75,11 +84,14 @@ export function activateCarouselSlideImage(slideEl: HTMLElement): void {
 function buildImage(
   slide: CarouselSlideDescriptor,
   options: CreateCarouselSlideOptions,
-): HTMLImageElement {
+): HTMLElement {
   const img = new Image();
   img.className = `met-carousel__image ${IMAGE_LOADING_CLASS}`;
   img.alt = slide.alt;
-  if (slide.sizes) img.sizes = slide.sizes;
+  // Never `auto`: this carousel lazy-loads in script, not with native
+  // `loading=lazy`, which is what `auto` requires.
+  const sizes = resolveSizes(slide.sizes, false);
+  if (sizes) img.sizes = sizes;
   // decoding="async" (not native loading="lazy" - see this file's own
   // header comment and activateCarouselSlideImage's) lets the browser
   // decode off the main thread without blocking first paint of whatever
@@ -88,6 +100,27 @@ function buildImage(
   // ready to paint in one frame - never progressively, top-to-bottom, the
   // way the legacy carousel's un-gated <img> could.
   img.decoding = "async";
+
+  // The server's AVIF/WebP candidates, in its preference order, are in
+  // place BEFORE the image gets a src (an <img> inside a <picture> picks
+  // its file from them). A lazy slide keeps them inert (data-pending-
+  // srcset) until activated, or the <picture> would fetch an image that is
+  // not supposed to load yet.
+  let root: HTMLElement = img;
+  if (slide.sources.length > 0) {
+    const picture = document.createElement("picture");
+    picture.className = "met-picture";
+    for (const source of slide.sources) {
+      const el = document.createElement("source");
+      el.type = source.type;
+      if (sizes) el.sizes = sizes;
+      if (options.eagerLoad) el.srcset = source.srcset;
+      else el.dataset.pendingSrcset = source.srcset;
+      picture.appendChild(el);
+    }
+    picture.appendChild(img);
+    root = picture;
+  }
 
   if (options.eagerLoad) {
     img.fetchPriority = options.isInitiallyActive ? "high" : "auto";
@@ -152,7 +185,7 @@ function buildImage(
     void reveal(img.naturalWidth > 0);
   }
 
-  return img;
+  return root;
 }
 
 export function createCarouselSlideElement(

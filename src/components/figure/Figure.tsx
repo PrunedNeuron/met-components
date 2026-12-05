@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { makeVarSetter } from "../../shared/cssVars";
 import {
   type FigureDescriptor,
@@ -25,6 +25,7 @@ import {
   warnIfMissingFigureAltText,
 } from "../../shared/resolveFigureAlt";
 import { resolveLightboxIntent } from "../../shared/resolveFigureLightbox";
+import { readFallbackImage } from "../../shared/responsiveImage";
 import { isSafeSrcset, isSafeUrl } from "../../shared/urlSafety";
 import { useAttributionHtml } from "../../shared/useAttributionHtml";
 import { mightContainMath, useCaptionHtml } from "../../shared/useCaptionHtml";
@@ -350,13 +351,29 @@ export function Figure({
   const src = rawSrc && isSafeUrl(rawSrc, true) ? rawSrc : "";
   const fullSrc =
     rawFullSrc && !isSafeUrl(rawFullSrc, true) ? undefined : rawFullSrc;
-  const srcset =
+  // Candidates the server already wrote into the fallback <picture> for
+  // THIS src: reused as they are (same URLs, so the browser keeps the file
+  // it chose) unless the author wrote their own `srcset`.
+  const serverImage = useMemo(
+    () => (rawSrcset ? undefined : readFallbackImage(hostEl, src)),
+    [hostEl, rawSrcset, src],
+  );
+  // (Server candidates arrive already checked - readFallbackImage().)
+  const authoredSrcset =
     rawSrcset && !isSafeSrcset(rawSrcset, true) ? undefined : rawSrcset;
+  const srcset = authoredSrcset ?? serverImage?.srcset;
+  const sizesAttr = sizes ?? serverImage?.sizes;
+  // The real size: the author's, else the one the server measured - so the
+  // box is reserved before the image loads (no layout shift).
+  const [imgWidth, imgHeight] =
+    intrinsicWidth !== undefined || intrinsicHeight !== undefined
+      ? [intrinsicWidth, intrinsicHeight]
+      : [serverImage?.width, serverImage?.height];
   useDiagnostic(
     "error",
     ((rawSrc != null && src !== rawSrc) ||
       fullSrc !== rawFullSrc ||
-      srcset !== rawSrcset) &&
+      authoredSrcset !== rawSrcset) &&
       "<met-figure>: an image URL (src, full-src or srcset) was dropped - unsafe URL scheme.",
   );
 
@@ -691,8 +708,7 @@ export function Figure({
   // loaded and its true dimensions were sitting right there in
   // `handleImgLoad` below.
   const descriptorRatio =
-    resolveDescriptorRatio(ratio, intrinsicWidth, intrinsicHeight) ??
-    loadedAspectRatio;
+    resolveDescriptorRatio(ratio, imgWidth, imgHeight) ?? loadedAspectRatio;
   useEffect(() => {
     const descriptor: FigureDescriptor = {
       src,
@@ -788,10 +804,21 @@ export function Figure({
         onImgError={() => setImgStatus("error")}
         src={src}
         alt={resolvedAlt}
-        intrinsicWidth={intrinsicWidth}
-        intrinsicHeight={intrinsicHeight}
+        intrinsicWidth={imgWidth}
+        intrinsicHeight={imgHeight}
+        // fit="original" shows the file at its own pixel size; with the
+        // server's width-described candidates the browser would derive
+        // that size from `sizes` instead, so it is pinned to the original.
+        pixelWidth={
+          fit === "original" &&
+          !authoredSrcset &&
+          (serverImage?.srcset || serverImage?.sources.length)
+            ? serverImage?.width
+            : undefined
+        }
         srcset={srcset}
-        sizes={sizes}
+        sizes={sizesAttr}
+        sources={serverImage?.sources}
         fetchPriority={fetchPriority}
         isCaptionTop={isCaptionTop}
         captionHtml={captionHtml}

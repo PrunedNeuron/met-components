@@ -782,3 +782,5 @@
     background: Highlight;
   }
 }
+
+.met-carousel__slide .met-picture { display: contents; }

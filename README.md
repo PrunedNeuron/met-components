@@ -27,6 +27,7 @@ Everything else lives in [`docs/`](docs/) — start with whichever matches what 
 - **[`docs/RELEASING.md`](docs/RELEASING.md)** — the canonical, full release/versioning procedure: `main`/`next`, Changesets, SemVer, CI, tags, rollback, and the one-time bootstrap. Read this before changing production state.
 - **[`docs/DEPRECATIONS.md`](docs/DEPRECATIONS.md)** — props scheduled for eventual removal, and why.
 - **[`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md)** — which DokuWiki/PHP versions and browser features this plugin actually depends on.
+- **[`docs/IMAGE_OPTIMIZATION.md`](docs/IMAGE_OPTIMIZATION.md)** — the DokuWiki plugin's automatic AVIF/WebP responsive images: markup, candidate and encoding policy, cache lifecycle, security, production requirements, settings and measured savings.
 
 Keep these current as work lands: `ARCHITECTURE.md` when an architectural
 decision changes, `DEVELOPER_GUIDE.md` when a command or workflow changes,

@@ -4,3 +4,9 @@
  */
 
 $lang['seo_all_pages'] = 'Add search and sharing metadata (meta description, Open Graph, structured data) to every page, not only to pages that use a met component.';
+
+$lang['image_optimize'] = 'Serve responsive AVIF/WebP versions of local images (made on demand, cached; originals are never changed).';
+$lang['image_formats'] = 'Modern image formats to offer, comma separated, preferred first (avif, webp). Formats this server cannot encode are skipped.';
+$lang['image_cache_max_mb'] = 'Size limit of the derivative image cache in MB; least recently used files are removed first.';
+$lang['image_max_pixels'] = 'Largest source image (in pixels) that is converted; bigger ones are served unchanged.';
+$lang['image_max_encodes'] = 'How many images may be converted at the same moment.';

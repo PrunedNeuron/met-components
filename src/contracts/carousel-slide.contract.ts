@@ -1,5 +1,6 @@
 import type { CarouselSlideProps } from "../components/carousel-slide/CarouselSlide";
 import { defineComponentContract } from "./componentContract";
+import { IMAGE_DELIVERY_PROP_CONTRACT } from "./propGroups";
 
 /**
  * The canonical machine-readable contract for `<met-carousel-slide>` - the
@@ -117,6 +118,7 @@ export const carouselSlideContract =
         description:
           "Standard HTML `sizes`. Only meaningful together with a width-descriptor `srcset`.",
       },
+      ...IMAGE_DELIVERY_PROP_CONTRACT,
       href: {
         attribute: "href",
         kind: "string",

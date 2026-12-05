@@ -1,6 +1,9 @@
 import type { FigureProps } from "../components/figure/Figure";
 import { defineComponentContract } from "./componentContract";
-import { FRAME_PROP_CONTRACT } from "./propGroups";
+import {
+  FRAME_PROP_CONTRACT,
+  IMAGE_DELIVERY_PROP_CONTRACT,
+} from "./propGroups";
 
 /**
  * The canonical machine-readable contract for `<met-figure>`/`<wiki-figure>`.
@@ -188,6 +191,7 @@ export const figureContract = defineComponentContract<FigureProps>()({
       description:
         "Standard HTML `sizes`. Only meaningful together with a width-descriptor `srcset`.",
     },
+    ...IMAGE_DELIVERY_PROP_CONTRACT,
     fetchPriority: {
       attribute: "fetch-priority",
       kind: "enum",

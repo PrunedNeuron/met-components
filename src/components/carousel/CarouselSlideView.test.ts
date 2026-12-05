@@ -17,6 +17,7 @@ function makeSlide(
     caption: "A caption.",
     srcset: undefined,
     sizes: undefined,
+    sources: [],
     href: undefined,
     actionLabel: carouselSlideContract.props.actionLabel.default,
     target: "_blank",
@@ -111,5 +112,39 @@ describe("activateCarouselSlideImage", () => {
         .querySelector<HTMLImageElement>("img.met-carousel__image")
         ?.getAttribute("src"),
     ).toBe("a.png");
+  });
+});
+
+describe("createCarouselSlideElement with server sources", () => {
+  const sources = [
+    { type: "image/avif", srcset: "a.avif 320w, a2.avif 640w" },
+    { type: "image/webp", srcset: "a.webp 320w, a2.webp 640w" },
+  ];
+
+  it("wraps the image in a <picture> with the sources in order", () => {
+    const slide = createCarouselSlideElement(
+      makeSlide({ sources, sizes: "auto, 100vw" }),
+      { isInitiallyActive: true, eagerLoad: true },
+    );
+    const picture = slide.querySelector("picture");
+    expect(picture).not.toBeNull();
+    const els = [...(picture?.querySelectorAll("source") ?? [])];
+    expect(els.map((el) => el.type)).toEqual(["image/avif", "image/webp"]);
+    expect(els[0]?.srcset).toContain("a.avif");
+    // Script-driven lazy loading: `auto` is never valid here.
+    expect(els[0]?.sizes).toBe("100vw");
+    expect(picture?.querySelector("img.met-carousel__image")).not.toBeNull();
+  });
+
+  it("keeps a lazy slide's sources inert until it is activated", () => {
+    const slide = createCarouselSlideElement(makeSlide({ sources }), {
+      isInitiallyActive: false,
+      eagerLoad: false,
+    });
+    const first = slide.querySelector("source");
+    expect(first?.getAttribute("srcset")).toBeNull();
+    activateCarouselSlideImage(slide);
+    expect(first?.srcset).toContain("a.avif");
+    expect(slide.querySelector("img")?.getAttribute("src")).toBe("a.png");
   });
 });
