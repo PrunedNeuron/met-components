@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @ts-nocheck - dev-only measurement tool: untyped JSON/CDP records.
 // Runtime measurement harness for the card family and met-math.
 //   node scripts/measure/perf.mjs <out.json> [--runs 5]
 // Serves the built plugin dist + inc via scripts/serve-browser-test-fixtures.mjs,

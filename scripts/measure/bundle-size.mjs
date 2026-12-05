@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @ts-nocheck - dev-only measurement tool: untyped JSON/CDP records.
 // Per-file raw/gzip/brotli sizes of the built plugin dist, written as JSON.
 // Usage: node scripts/measure/bundle-size.mjs <out.json>
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";

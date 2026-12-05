@@ -23,7 +23,10 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-/** Decodes the few entities DokuWiki leaves in an authored attribute value. */
+/**
+ * Decodes the few entities DokuWiki leaves in an authored attribute value.
+ * @param {string} value
+ */
 const decode = (value) =>
   value
     .replace(/&quot;/g, '"')
@@ -32,13 +35,22 @@ const decode = (value) =>
     .replace(/&gt;/g, ">")
     .replace(/&amp;/g, "&");
 
+/**
+ * @param {string} tex
+ * @param {boolean} display
+ */
 export const cacheKey = (tex, display) =>
   createHash("sha1")
     .update(`${display ? "D" : "I"}|${tex.trim()}`)
     .digest("hex");
 
-/** Every `{tex, display}` a page's source asks `<met math>` to render. */
+/**
+ * Every `{tex, display}` a page's source asks `<met math>` to render.
+ * @param {string} source
+ * @returns {{tex: string, display: boolean}[]}
+ */
 export function extractMath(source) {
+  /** @type {{tex: string, display: boolean}[]} */
   const found = [];
   const tag = /<(?:met\s+math|wiki-math|met-math)\b([^>]*)>/gi;
   for (const [, attrs] of source.matchAll(tag)) {
@@ -59,6 +71,10 @@ export function extractMath(source) {
   return found;
 }
 
+/**
+ * @param {string} path
+ * @returns {Generator<string>}
+ */
 function* walk(path) {
   const stat = statSync(path);
   if (stat.isFile()) {
@@ -109,6 +125,11 @@ async function createConverter() {
     }),
   });
   const visitor = new SerializedMmlVisitor();
+  /**
+   * @param {string} tex
+   * @param {boolean} display
+   * @returns {string | null}
+   */
   return (tex, display) => {
     const mml = visitor.visitTree(
       document.convert(tex, { display, end: STATE.CONVERT }),
@@ -118,8 +139,13 @@ async function createConverter() {
   };
 }
 
+/**
+ * @param {string[]} files
+ * @returns {Promise<{cache: Record<string, string>, failed: number}>}
+ */
 export async function prerender(files) {
   const convert = await createConverter();
+  /** @type {Record<string, string>} */
   const cache = {};
   let failed = 0;
   for (const file of files) {
