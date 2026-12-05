@@ -618,6 +618,10 @@ export const cardContract = defineComponentContract<CardProps>()({
       description: "The subtitle element, present only when `subtitle` is set.",
     },
     {
+      name: "badge",
+      description: "The corner label, present only when `badge` is set.",
+    },
+    {
       name: "sections",
       description: "The container for all projected card-section tracks.",
     },
