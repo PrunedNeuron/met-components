@@ -21,6 +21,10 @@ export const PreviewsDisabled: Story = exampleStory(
   "bibliography",
   "no-previews",
 );
+export const FormattingControls: Story = exampleStory(
+  "bibliography",
+  "formatting-controls",
+);
 export const Legacy: Story = exampleStory("bibliography", "legacy");
 export const AllVariants: Story = exampleStory("bibliography", "gallery");
 export const LegacyTuned: Story = exampleStory("bibliography", "legacy-tuned");

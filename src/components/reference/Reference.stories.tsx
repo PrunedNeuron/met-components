@@ -20,3 +20,7 @@ export const InBibliography: Story = exampleStory(
   "in-bibliography",
 );
 export const MetadataOnly: Story = exampleStory("reference", "metadata-only");
+export const GeneratedOverride: Story = exampleStory(
+  "reference",
+  "generated-override",
+);

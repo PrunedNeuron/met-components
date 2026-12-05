@@ -17,6 +17,12 @@
   --met-reference-gutter: 2em;
 }
 
+/* Before React's first commit, the named server fallback keeps a generated
+   entry visible while the authored default slot remains unshown. */
+:host([data-met-reference-display="generated"]) slot[data-met-placeholder]:not([name]) {
+  display: none;
+}
+
 /* Spacing comes from the owning bibliography's custom properties
    (Bibliography.css), which inherit into this shadow root through the flat
    tree; the fallbacks are the standalone look. */

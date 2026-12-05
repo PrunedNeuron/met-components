@@ -28,7 +28,8 @@ export const referenceContract = defineComponentContract<ReferenceProps>()({
       kind: "enum",
       values: ["auto", "manual", "generated"],
       configurableDefault: false,
-      inheritable: true,
+      // Bibliography inheritance uses bibliographySettings, not the generic configurable-default mechanism.
+      inheritable: false,
       security: "none",
       description:
         "Override the bibliography's displayed-content source: `auto`/`manual` prefer authored text; `generated` prefers metadata, with fallback when unavailable.",
@@ -38,7 +39,7 @@ export const referenceContract = defineComponentContract<ReferenceProps>()({
       kind: "enum",
       values: ["meteo", "surname-first", "initials-first", "full-name"],
       configurableDefault: false,
-      inheritable: true,
+      inheritable: false,
       security: "none",
       description:
         "Override the bibliography's author order for metadata-generated entries.",

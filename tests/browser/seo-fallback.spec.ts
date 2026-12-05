@@ -393,3 +393,69 @@ test.describe("inline citations and cross-references", () => {
     ).toBeHidden();
   });
 });
+
+test.describe("bibliography content-source fallback", () => {
+  const bibliography = GOLDEN["example:bibliography:formatting-controls"];
+
+  test("server HTML selects generated text without JavaScript and keeps authored links", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    try {
+      await page.route("**/bibliography-controls.html", (route: Route) =>
+        route.fulfill({
+          contentType: "text/html",
+          body: pageHtml(bibliography),
+        }),
+      );
+      await page.goto("/bibliography-controls.html");
+      const generated = page.locator(
+        "#chen-2021 > [data-met-reference-generated]",
+      );
+      await expect(generated).toBeVisible();
+      await expect(generated).toContainText(
+        "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021",
+      );
+      await expect(generated.locator("a")).toHaveAttribute(
+        "href",
+        "https://doi.org/10.1175/JHM-D-20-0299.1",
+      );
+      await expect(
+        page.locator("#chen-2021 > p:not([data-met-reference-generated])"),
+      ).toBeHidden();
+      await expect(page.locator("#chen-manual > p")).toBeVisible();
+      await expect(page.locator("#chen-manual > p a")).toHaveAttribute(
+        "href",
+        "https://doi.org/10.1175/JHM-D-20-0299.1",
+      );
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("upgrade and live style changes retain the selected entry and authored nodes", async ({
+    page,
+  }) => {
+    await page.route("**/bibliography-controls.html", (route: Route) =>
+      route.fulfill({ contentType: "text/html", body: pageHtml(bibliography) }),
+    );
+    await page.goto("/bibliography-controls.html");
+    const generated = page.locator("#chen-2021 .met-reference__content");
+    await expect(generated).toContainText(
+      "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021",
+    );
+    await expect(
+      page.locator("#chen-2021 > p:not([data-met-reference-generated]) a"),
+    ).toHaveAttribute("href", "https://doi.org/10.1175/JHM-D-20-0299.1");
+    await page
+      .locator("met-bibliography")
+      .evaluate((el) => el.setAttribute("author-style", "initials-first"));
+    await expect(generated).toContainText(
+      "J.-Y. Chen, S. Trömel, A. Ryzhkov, C. Simmer, 2021",
+    );
+    await expect(
+      page.locator("#chen-manual .met-reference__content slot"),
+    ).toHaveCount(1);
+  });
+});

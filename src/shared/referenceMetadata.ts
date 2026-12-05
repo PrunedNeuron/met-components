@@ -54,7 +54,7 @@ export function referenceAuthoredBodyText(
           ),
       )
       .map((node) => node.textContent ?? "")
-      .join(" "),
+      .join(""),
   );
 }
 
@@ -128,7 +128,7 @@ export function splitAuthors(authors: string | undefined): string[] {
 function initial(token: string): string {
   const normalized = token.normalize("NFC");
   const first = Array.from(normalized)[0];
-  return first ? `${first.toLocaleUpperCase()}.` : "";
+  return first ? `${first.toUpperCase()}.` : "";
 }
 
 /** Keep existing initials; abbreviate each given-name word and hyphenated part. */
@@ -572,12 +572,12 @@ export function referenceFallbackParts(
     metadata.volume && metadata.issue
       ? `${metadata.volume}(${metadata.issue})`
       : metadata.volume;
-  const details = [volume, metadata.pages?.replace(/\.$/u, "")]
+  const details = [volume, metadata.pages?.replace(/\.+$/u, "")]
     .filter(Boolean)
     .join(", ");
   return {
     lead,
-    title: metadata.title?.replace(/\.$/u, ""),
+    title: metadata.title?.replace(/\.+$/u, ""),
     container: metadata.containerTitle,
     details: details || undefined,
     doiUrl: metadata.doi ? doiUrl(metadata.doi) : undefined,

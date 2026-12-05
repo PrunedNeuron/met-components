@@ -39,6 +39,15 @@ function mount(): { bibliography: HTMLElement; reference: HTMLElement } {
 }
 
 describe("<met-bibliography>/<met-reference>", () => {
+  it("keeps a named generated fallback slotted until its first commit", () => {
+    const reference = document.createElement("met-reference");
+    expect(
+      reference.shadowRoot?.querySelector(
+        'slot[name="met-generated"][data-met-placeholder]',
+      ),
+    ).not.toBeNull();
+  });
+
   it("preserves and slots the authoritative light-DOM body", async () => {
     const { bibliography, reference } = await act(async () => mount());
     await waitFor(() =>
