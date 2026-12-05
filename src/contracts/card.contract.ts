@@ -348,6 +348,119 @@ export const cardContract = defineComponentContract<CardProps>()({
       description: "Transition speed for `hoverEffect`, in seconds.",
     },
   },
+  slots: [
+    {
+      name: "",
+      description:
+        "Default slot: `<met-card-section>` children, each projected into its own subgrid track so sections line up across the cards of a `<met-card-grid>`.",
+    },
+  ],
+  // Tier-2 tokens, declared on `:host` in `shared/card-base.css`. An author
+  // rule targeting `met-card` (or an ancestor) overrides the default; a
+  // prop written to the same appearance (e.g. `radius`) is applied as
+  // inline style on the host and therefore wins over both.
+  cssProperties: [
+    {
+      name: "--met-card-bg",
+      description: "Card surface background.",
+      default: "var(--met-color-surface)",
+    },
+    {
+      name: "--met-card-media-bg",
+      description: "Media/image-area placeholder background.",
+      default: "var(--met-color-surface-muted, #eee)",
+    },
+    {
+      name: "--met-card-text",
+      description: "Primary text color.",
+      default: "var(--met-color-text)",
+    },
+    {
+      name: "--met-card-muted",
+      description: "Secondary text color (subtitle, metadata labels).",
+      default: "var(--met-color-text-muted)",
+    },
+    {
+      name: "--met-card-accent",
+      description: "Focus ring and glow color.",
+      default: "var(--met-color-accent)",
+    },
+    {
+      name: "--met-card-radius",
+      description: "Corner radius.",
+      default: "var(--met-radius-md)",
+    },
+    {
+      name: "--met-card-shadow",
+      description: "Resting box-shadow.",
+      default: "none",
+    },
+    {
+      name: "--met-card-border-width",
+      description: "Border width.",
+      default: "0px",
+    },
+    {
+      name: "--met-card-border-color",
+      description: "Border color (before `--met-card-border-opacity`).",
+      default: "rgba(0, 0, 0, 1)",
+    },
+    {
+      name: "--met-card-border-opacity",
+      description: "Border color opacity, 0-1.",
+      default: "0.08",
+    },
+    {
+      name: "--met-card-padding",
+      description: "Outer card padding.",
+      default: "0px",
+    },
+    {
+      name: "--met-card-content-padding",
+      description: "Inline padding of the header and sections.",
+      default: "1rem",
+    },
+    {
+      name: "--met-card-title-size",
+      description: "Title font size.",
+      default: "1.0625rem",
+    },
+    {
+      name: "--met-card-title-weight",
+      description: "Title font weight.",
+      default: "600",
+    },
+    {
+      name: "--met-card-header-gap",
+      description: "Gap between title and subtitle.",
+      default: "0.25rem",
+    },
+    {
+      name: "--met-card-image-height",
+      description: "Fixed media box height.",
+      default: "200px",
+    },
+    {
+      name: "--met-card-image-radius",
+      description: "Corner radius of the image itself.",
+      default: "0px",
+    },
+    {
+      name: "--met-card-hover-lift",
+      description: "Distance the `lift` hover effect raises the card.",
+      default: "4px",
+    },
+    {
+      name: "--met-card-hover-intensity",
+      description: "Multiplier for every hover effect.",
+      default: "1",
+    },
+    {
+      name: "--met-card-hover-duration",
+      description: "Hover transition duration.",
+      default: "var(--met-duration-fast)",
+    },
+  ],
   cssParts: [
     { name: "media", description: "The media/image container." },
     { name: "image", description: "The `<img>` element itself." },

@@ -84,4 +84,22 @@ export const cardSectionContract = defineComponentContract<CardSectionProps>()({
       description: "The wrapper around the authored/slotted content.",
     },
   ],
+  cssProperties: [
+    {
+      name: "--met-card-section-label-width",
+      description:
+        "Metadata label column width. The `label-width` prop sets this inline and wins over a stylesheet value.",
+      default: "90px",
+    },
+    {
+      name: "--met-card-section-column-gap",
+      description: "Gap between the metadata label and value columns.",
+      default: "12px",
+    },
+    {
+      name: "--met-card-section-font-size",
+      description: "Metadata variant font size.",
+      default: "0.875rem",
+    },
+  ],
 });
