@@ -151,3 +151,20 @@
   ::slotted(*) {
   font-weight: inherit !important;
 }
+
+/* --- Content variants. List-shaped ones (tags, stats) style the authored
+   <ul>/<li> from the page-level inc/card-section.css, because ::slotted()
+   cannot reach a slotted element's own children. */
+blockquote.met-card-section__value {
+  margin: 0;
+  padding-inline-start: 0.875rem;
+  border-inline-start: 3px solid var(--met-card-accent, var(--met-color-accent));
+  font-style: italic;
+}
+
+.met-card-section[data-variant="actions"] .met-card-section__value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}

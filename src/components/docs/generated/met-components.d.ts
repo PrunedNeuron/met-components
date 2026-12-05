@@ -1517,9 +1517,9 @@ export interface MetCardAttributes {
  */
 export interface MetCardSectionAttributes {
   /**
-   * "default": genuine flow content, rendered as authored. "metadata": a generic two-column label/value treatment (see `label`). "emphasis": a restrained visual emphasis treatment.
+   * "default": genuine flow content, rendered as authored. "metadata": a generic two-column label/value treatment (see `label`). "emphasis": a restrained visual emphasis treatment. "tags": a list rendered as wrapping pills. "quote": a pull-quote (rendered in a real blockquote). "stats": a list of figures, each item a big number over its label (`<li><strong>42</strong> papers</li>`). "actions": links/buttons laid out as a wrapping row.
    */
-  "variant"?: "default" | "metadata" | "emphasis";
+  "variant"?: "default" | "metadata" | "emphasis" | "tags" | "quote" | "stats" | "actions";
   /**
    * The metadata label text. Only meaningful with variant="metadata". Not a special Card prop elsewhere in this system - purely this section's own authored label.
    */

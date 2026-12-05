@@ -5,7 +5,14 @@ export type CardSectionProps = {
    * generic two-column label/value treatment (see `label`). "emphasis": a
    * restrained visual emphasis treatment, still otherwise generic content.
    */
-  variant?: "default" | "metadata" | "emphasis";
+  variant?:
+    | "default"
+    | "metadata"
+    | "emphasis"
+    | "tags"
+    | "quote"
+    | "stats"
+    | "actions";
   /**
    * The metadata label text, only meaningful with `variant="metadata"`.
    * Rendered as real semantic Shadow-DOM content (`part="label"`), not a
@@ -60,9 +67,15 @@ export function CardSection({
           {label}
         </span>
       ) : null}
-      <div className="met-card-section__value" part="value">
-        <slot />
-      </div>
+      {variant === "quote" ? (
+        <blockquote className="met-card-section__value" part="value">
+          <slot />
+        </blockquote>
+      ) : (
+        <div className="met-card-section__value" part="value">
+          <slot />
+        </div>
+      )}
     </div>
   );
 }

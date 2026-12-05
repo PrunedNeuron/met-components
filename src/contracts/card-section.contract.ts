@@ -28,13 +28,21 @@ export const cardSectionContract = defineComponentContract<CardSectionProps>()({
     variant: {
       attribute: "variant",
       kind: "enum",
-      values: ["default", "metadata", "emphasis"],
+      values: [
+        "default",
+        "metadata",
+        "emphasis",
+        "tags",
+        "quote",
+        "stats",
+        "actions",
+      ],
       default: "default",
       configurableDefault: false,
       inheritable: false,
       security: "none",
       description:
-        '"default": genuine flow content, rendered as authored. "metadata": a generic two-column label/value treatment (see `label`). "emphasis": a restrained visual emphasis treatment.',
+        '"default": genuine flow content, rendered as authored. "metadata": a generic two-column label/value treatment (see `label`). "emphasis": a restrained visual emphasis treatment. "tags": a list rendered as wrapping pills. "quote": a pull-quote (rendered in a real blockquote). "stats": a list of figures, each item a big number over its label (`<li><strong>42</strong> papers</li>`). "actions": links/buttons laid out as a wrapping row.',
     },
     label: {
       attribute: "label",
