@@ -1359,6 +1359,22 @@ export interface MetCardAttributes {
    */
   "variant"?: "inset" | "flush" | "plain";
   /**
+   * Surface treatment, orthogonal to `variant`. `filled` (default) is the variant's own surface, unchanged. `outlined`: a visible border, no shadow. `elevated`: a stronger shadow. `flat`: no shadow or border. `minimal`: no background, shadow or border. Explicit `background`/`shadow`/`border-*` props still win over the appearance.
+   */
+  "appearance"?: "filled" | "outlined" | "elevated" | "flat" | "minimal";
+  /**
+   * Spacing scale for the card's own padding and gaps. `normal` (default) is unchanged; `compact` is about 25% tighter, `comfortable` about 25% looser. Explicit `padding`/`content-padding` always win.
+   */
+  "density"?: "compact" | "normal" | "comfortable";
+  /**
+   * Text alignment of the header and sections. Unset (default) inherits the page's own alignment.
+   */
+  "text-align"?: "start" | "center" | "end";
+  /**
+   * With `href`: the whole card becomes the link target (a stretched link - the title link's hit area covers the card). Still a single real `<a>`, so there is no nested or duplicate link; links inside sections stay independently clickable.
+   */
+  "clickable"?: true | "true" | "false";
+  /**
    * Any CSS color - the card's own surface background.
    */
   "background"?: string;

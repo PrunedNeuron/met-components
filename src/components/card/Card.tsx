@@ -47,6 +47,10 @@ export type CardProps = {
   hoverEffect?: string;
   hoverIntensity?: number;
   hoverDuration?: number;
+  appearance?: "filled" | "outlined" | "elevated" | "flat" | "minimal";
+  density?: "compact" | "normal" | "comfortable";
+  textAlign?: "start" | "center" | "end";
+  clickable?: boolean;
 };
 
 /**
@@ -70,6 +74,25 @@ const VARIANT_BUILTIN_DEFAULTS: Record<
   inset: { imageFit: "cover", loadAnimation: "none", hoverEffect: "none" },
   plain: { imageFit: "cover", loadAnimation: "none", hoverEffect: "none" },
 };
+
+const APPEARANCES: readonly string[] = [
+  "filled",
+  "outlined",
+  "elevated",
+  "flat",
+  "minimal",
+];
+const DENSITIES: readonly string[] = ["compact", "normal", "comfortable"];
+const TEXT_ALIGNS: readonly string[] = ["start", "center", "end"];
+
+function setOptionalAttr(
+  host: HTMLElement,
+  name: string,
+  value: string | undefined,
+) {
+  if (value === undefined) host.removeAttribute(name);
+  else host.setAttribute(name, value);
+}
 
 const HEADING_TAGS = {
   "1": "h1",
@@ -129,6 +152,10 @@ export function Card({
   hoverEffect,
   hoverIntensity,
   hoverDuration,
+  appearance = "filled",
+  density = "normal",
+  textAlign,
+  clickable = false,
   container,
   runtimeDefaults,
 }: CardProps & {
@@ -279,7 +306,36 @@ export function Card({
     }
     host.setAttribute("data-resolved-hover-effect", resolvedHoverEffect);
     host.setAttribute("data-resolved-variant", variant);
+    // Unknown enum values (never validated at the element boundary) and the
+    // defaults write no attribute at all, so the unmodified card has no CSS
+    // surface beyond today's.
+    setOptionalAttr(
+      host,
+      "data-resolved-appearance",
+      APPEARANCES.includes(appearance) && appearance !== "filled"
+        ? appearance
+        : undefined,
+    );
+    setOptionalAttr(
+      host,
+      "data-resolved-density",
+      DENSITIES.includes(density) && density !== "normal" ? density : undefined,
+    );
+    setOptionalAttr(
+      host,
+      "data-resolved-text-align",
+      TEXT_ALIGNS.includes(textAlign as string) ? textAlign : undefined,
+    );
+    setOptionalAttr(
+      host,
+      "data-clickable",
+      clickable && safeHref ? "" : undefined,
+    );
     return () => {
+      host.removeAttribute("data-resolved-appearance");
+      host.removeAttribute("data-resolved-density");
+      host.removeAttribute("data-resolved-text-align");
+      host.removeAttribute("data-clickable");
       for (const name of Object.keys(vars)) {
         host.style.removeProperty(name);
       }
@@ -309,6 +365,11 @@ export function Card({
     headerLinkSpan,
     resolvedHoverEffect,
     variant,
+    appearance,
+    density,
+    textAlign,
+    clickable,
+    safeHref,
   ]);
 
   // Malformed/unrecognized `heading-level` (see the variant fallback's

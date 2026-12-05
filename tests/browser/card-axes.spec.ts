@@ -1,0 +1,157 @@
+import { expect, test } from "@playwright/test";
+
+/**
+ * Orthogonal card axes (appearance / density / text-align / clickable).
+ * Every axis is opt-in: an unmodified card must carry none of the
+ * `data-resolved-*` markers and keep its byte-identical computed surface.
+ */
+
+async function mount(
+  page: import("@playwright/test").Page,
+  attrs: Record<string, string>,
+  body = "",
+) {
+  await page.evaluate(
+    ({ attrs, body }) => {
+      const grid = document.createElement("met-card-grid");
+      grid.setAttribute("columns", "2");
+      const card = document.createElement("met-card");
+      card.id = "c";
+      for (const [k, v] of Object.entries(attrs)) card.setAttribute(k, v);
+      card.innerHTML = body;
+      grid.appendChild(card);
+      document.querySelector("#host")?.appendChild(grid);
+    },
+    { attrs, body },
+  );
+  await page.waitForFunction(() => customElements.get("met-card"));
+  await page.waitForTimeout(80);
+}
+
+const style = (page: import("@playwright/test").Page, prop: string) =>
+  page.evaluate(
+    (prop) =>
+      getComputedStyle(
+        document.querySelector("#c") as HTMLElement,
+      ).getPropertyValue(prop),
+    prop,
+  );
+
+test.describe("met-card axes", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/card-grid.html");
+  });
+
+  test("defaults write no axis markers", async ({ page }) => {
+    await mount(page, { title: "T" });
+    const attrs = await page.evaluate(() =>
+      (document.querySelector("#c") as HTMLElement)
+        .getAttributeNames()
+        .filter((n) =>
+          /resolved-(appearance|density|text-align)|clickable/.test(n),
+        ),
+    );
+    expect(attrs).toEqual([]);
+  });
+
+  test("appearance changes the surface and explicit props still win", async ({
+    page,
+  }) => {
+    await mount(page, { title: "T", appearance: "outlined" });
+    expect(await style(page, "box-shadow")).toBe("none");
+    expect(await style(page, "border-top-width")).toBe("1px");
+    await page.evaluate(() =>
+      document.querySelector("#c")?.setAttribute("appearance", "minimal"),
+    );
+    await page.waitForTimeout(50);
+    expect(await style(page, "background-color")).toBe("rgba(0, 0, 0, 0)");
+    await page.evaluate(() => {
+      const c = document.querySelector("#c") as HTMLElement;
+      c.setAttribute("border-width", "3");
+    });
+    await page.waitForTimeout(50);
+    expect(await style(page, "border-top-width")).toBe("3px");
+  });
+
+  test("density scales content padding; explicit content-padding wins", async ({
+    page,
+  }) => {
+    await mount(page, { title: "T" }, "<met-card-section>x</met-card-section>");
+    const base = await page.evaluate(() => {
+      const h = document
+        .querySelector("#c")
+        ?.shadowRoot?.querySelector(".met-card__header") as HTMLElement;
+      return parseFloat(getComputedStyle(h).paddingLeft);
+    });
+    await page.evaluate(() =>
+      document.querySelector("#c")?.setAttribute("density", "compact"),
+    );
+    await page.waitForTimeout(50);
+    const compact = await page.evaluate(() => {
+      const h = document
+        .querySelector("#c")
+        ?.shadowRoot?.querySelector(".met-card__header") as HTMLElement;
+      return parseFloat(getComputedStyle(h).paddingLeft);
+    });
+    expect(compact).toBeCloseTo(base * 0.75, 1);
+    await page.evaluate(() =>
+      document.querySelector("#c")?.setAttribute("content-padding", "40"),
+    );
+    await page.waitForTimeout(50);
+    const explicit = await page.evaluate(() => {
+      const h = document
+        .querySelector("#c")
+        ?.shadowRoot?.querySelector(".met-card__header") as HTMLElement;
+      return parseFloat(getComputedStyle(h).paddingLeft);
+    });
+    expect(explicit).toBe(40);
+  });
+
+  test("text-align aligns header text", async ({ page }) => {
+    await mount(page, { title: "T", "text-align": "center" });
+    expect(await style(page, "text-align")).toBe("center");
+  });
+
+  test("clickable stretches the single link over the card, sections stay independent", async ({
+    page,
+  }) => {
+    await mount(
+      page,
+      { title: "T", href: "/x", clickable: "" },
+      '<met-card-section><a id="inner" href="/y">inner</a></met-card-section>',
+    );
+    const r = await page.evaluate(() => {
+      const card = document.querySelector("#c") as HTMLElement;
+      const box = card.getBoundingClientRect();
+      const link = card.shadowRoot?.querySelector("a") as HTMLElement;
+      const inner = document.querySelector("#inner") as HTMLElement;
+      const ib = inner.getBoundingClientRect();
+      const hit = (x: number, y: number) => {
+        const el = document.elementFromPoint(x, y);
+        return el === card ? "card" : (el?.id ?? el?.tagName);
+      };
+      return {
+        links: card.shadowRoot?.querySelectorAll("a").length,
+        linkTag: link.tagName,
+        // a point in the card's empty padding area, inside the host box
+        pad: hit(box.left + 4, box.bottom - 4),
+        inner: hit(ib.left + 2, ib.top + ib.height / 2),
+      };
+    });
+    expect(r.links).toBe(1);
+    expect(r.inner).toBe("inner");
+    expect(r.pad).toBe("card");
+  });
+
+  test("clickable without a safe href is inert", async ({ page }) => {
+    await mount(page, {
+      title: "T",
+      clickable: "",
+      href: "javascript:alert(1)",
+    });
+    const has = await page.evaluate(() =>
+      document.querySelector("#c")?.hasAttribute("data-clickable"),
+    );
+    expect(has).toBe(false);
+  });
+});

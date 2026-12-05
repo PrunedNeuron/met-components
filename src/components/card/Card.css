@@ -148,6 +148,95 @@
   overflow: hidden;
 }
 
+/* --- Appearance axis: surface treatment, orthogonal to `variant` -------
+   Written ONLY for non-default values (Card.tsx), after the variant
+   rules so it wins at equal specificity; explicit background/shadow/
+   border props still win through the same -override tokens. `filled`
+   writes no attribute, so the unmodified card has no extra CSS. */
+:host([data-resolved-appearance="outlined"]) {
+  --met-card-effective-shadow: none;
+  box-shadow: none;
+  border-width: var(--met-card-border-width-override, 1px);
+  border-color: color-mix(
+    in srgb,
+    var(--met-card-border-color-override, var(--met-card-border-color))
+      calc(
+        var(--met-card-border-opacity-override, 0.24) * 100%
+      ),
+    transparent
+  );
+}
+
+:host([data-resolved-appearance="elevated"]) {
+  --met-card-effective-shadow: var(
+    --met-card-shadow-override,
+    var(
+      --met-shadow-medium,
+      0 1px 2px rgba(0, 0, 0, 0.04),
+      0 8px 24px rgba(0, 0, 0, 0.07)
+    )
+  );
+  box-shadow: var(--met-card-effective-shadow);
+}
+
+:host([data-resolved-appearance="flat"]),
+:host([data-resolved-appearance="minimal"]) {
+  --met-card-effective-shadow: var(--met-card-shadow-override, none);
+  box-shadow: var(--met-card-effective-shadow);
+  border-width: var(--met-card-border-width-override, 0px);
+}
+
+:host([data-resolved-appearance="minimal"]) {
+  background: var(--met-card-bg-override, transparent);
+}
+
+/* --- Density axis: one scale over the card's own spacing tokens ------- */
+:host([data-resolved-density="compact"]) {
+  --met-card-content-padding: 0.75rem;
+  --met-card-header-gap: 0.125rem;
+  --met-card-section-spacing: 0.5rem;
+  --met-card-flush-content-padding-default: 0.9375rem;
+  --met-card-inset-padding-default: 12px;
+}
+
+:host([data-resolved-density="comfortable"]) {
+  --met-card-content-padding: 1.25rem;
+  --met-card-header-gap: 0.375rem;
+  --met-card-section-spacing: 1rem;
+  --met-card-flush-content-padding-default: 1.5625rem;
+  --met-card-inset-padding-default: 20px;
+}
+
+:host([data-resolved-text-align="start"]) {
+  text-align: start;
+}
+:host([data-resolved-text-align="center"]) {
+  text-align: center;
+}
+:host([data-resolved-text-align="end"]) {
+  text-align: end;
+}
+
+/* --- Clickable card: one real link stretched over the card ------------
+   Only the title/media link exists; its ::after covers the host (which
+   becomes the containing block). Section content is lifted above the
+   cover so links and selectable text inside sections stay independent. */
+:host([data-clickable]) {
+  position: relative;
+}
+
+:host([data-clickable]) .met-card__header-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+:host([data-clickable]) .met-card__section {
+  position: relative;
+  z-index: 1;
+}
+
 /* --- Structural layout: media+header, one nested subgrid when linked -- */
 .met-card__header-link {
   display: grid;

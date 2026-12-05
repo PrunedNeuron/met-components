@@ -121,6 +121,48 @@ export const cardContract = defineComponentContract<CardProps>()({
       description:
         "Visual preset - a set of overridable defaults, not a locked style. Any explicit appearance prop below always overrides the preset's own default for that property.",
     },
+    appearance: {
+      attribute: "appearance",
+      kind: "enum",
+      values: ["filled", "outlined", "elevated", "flat", "minimal"],
+      default: "filled",
+      configurableDefault: true,
+      inheritable: true,
+      security: "none",
+      description:
+        "Surface treatment, orthogonal to `variant`. `filled` (default) is the variant's own surface, unchanged. `outlined`: a visible border, no shadow. `elevated`: a stronger shadow. `flat`: no shadow or border. `minimal`: no background, shadow or border. Explicit `background`/`shadow`/`border-*` props still win over the appearance.",
+    },
+    density: {
+      attribute: "density",
+      kind: "enum",
+      values: ["compact", "normal", "comfortable"],
+      default: "normal",
+      configurableDefault: true,
+      inheritable: true,
+      security: "none",
+      description:
+        "Spacing scale for the card's own padding and gaps. `normal` (default) is unchanged; `compact` is about 25% tighter, `comfortable` about 25% looser. Explicit `padding`/`content-padding` always win.",
+    },
+    textAlign: {
+      attribute: "text-align",
+      kind: "enum",
+      values: ["start", "center", "end"],
+      configurableDefault: true,
+      inheritable: true,
+      security: "none",
+      description:
+        "Text alignment of the header and sections. Unset (default) inherits the page's own alignment.",
+    },
+    clickable: {
+      attribute: "clickable",
+      kind: "boolean",
+      default: false,
+      configurableDefault: true,
+      inheritable: true,
+      security: "none",
+      description:
+        "With `href`: the whole card becomes the link target (a stretched link - the title link's hit area covers the card). Still a single real `<a>`, so there is no nested or duplicate link; links inside sections stay independently clickable.",
+    },
     background: {
       attribute: "background",
       kind: "string",

@@ -341,6 +341,10 @@ export const cardDefaults: CardDefaults = {
   imagePosition: undefined,
   // card-base.css :host --met-card-image-radius.
   imageRadius: 0,
+  appearance: "filled",
+  density: "normal",
+  textAlign: undefined,
+  clickable: false,
   loading: "lazy",
   fetchPriority: undefined,
   loadAnimation: undefined,
