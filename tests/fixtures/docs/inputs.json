@@ -93,6 +93,10 @@
     "markup": "<met card-grid columns=\"2\">\n<met card title=\"Alpha\" image=\"a.png\" href=\"https://example.org\">\n<met card-section label=\"Period\">\n2021-2023\n</met>\n<met card-section>\nA **summary** paragraph.\n</met>\n</met>\n<met card title=\"Beta\">\n<met card-section variant=\"metadata\" label=\"Lead\">\nDr. Example\n</met>\n</met>\n</met>"
   },
   {
+    "id": "card-section-figure-last",
+    "markup": "<met card-grid>\n<met card title=\"C\">\n<met card-section>\nText $a^2$\n<met figure src=\"a.png\">\n</met>\n</met>\n</met>"
+  },
+  {
     "id": "carousel-rich",
     "markup": "<met carousel label=\"Highlights\" autoplay=\"false\">\n  <met carousel-slide src=\"a.png\" title=\"One\">Caption with <strong>bold</strong> & \"quotes\".</met>\n  <met carousel-slide src=\"b.png\" title=\"Two\" caption=\"attr caption\"></met>\n  <met carousel-slide src=\"c.png\" caption=\"ignored\">Body wins</met>\n</met>"
   },
@@ -380,7 +384,7 @@
   },
   {
     "id": "example:figure:body-caption",
-    "markup": "<met figure src=\"samples/sounding-profile.svg\" alt=\"Skew-T sounding\" title=\"Figure 5\">Sounding at 12 UTC: <strong>steep low-level lapse rates</strong> and a dry layer above <met math tex=\"700\\,\\mathrm{hPa}\">, see <a href=\"https://www.wmo.int\">WMO</a>.</met>"
+    "markup": "<met figure src=\"samples/sounding-profile.svg\" alt=\"Skew-T sounding\" title=\"Figure 5\">Sounding at 12 UTC: <strong>steep low-level lapse rates</strong> ($\\Gamma \\approx 9\\,\\mathrm{K\\,km^{-1}}$) and a dry layer above <met math tex=\"700\\,\\mathrm{hPa}\">, see <a href=\"https://www.wmo.int\">WMO</a>.</met>"
   },
   {
     "id": "example:figure:card-hover",
@@ -1279,6 +1283,10 @@
     "markup": "<met figure src=\"a.png\">Text <a href=\"javascript:x\">bad</a> <script>x</script> <em onclick=\"x\">em</em></met>"
   },
   {
+    "id": "figure-grid-body-captions",
+    "markup": "<met figure-grid columns=\"2\">\n<met figure src=\"a.png\">Flux $\\Phi$ and <code>$x$</code></met>\n<met figure src=\"b.png\" caption=\"Attribute\">\n</met>"
+  },
+  {
     "id": "figure-grid-composed",
     "markup": "<met figure-grid columns=\"2\">\n  <met figure src=\"a.png\" title=\"A\">\n  <met figure src=\"b.png\" title=\"B\">\n</met>"
   },
@@ -1379,8 +1387,7 @@
   },
   {
     "id": "tab-figure-steals-close",
-    "markup": "<met tabs>\n<met tab id=\"x\" label=\"X\">\n<met figure src=\"b.png\">\n</met>\n<met tab id=\"y\" label=\"Y\">\nPara\n</met>\n</met>",
-    "expect": "parse-error"
+    "markup": "<met tabs>\n<met tab id=\"x\" label=\"X\">\n<met figure src=\"b.png\">\n</met>\n<met tab id=\"y\" label=\"Y\">\nPara\n</met>\n</met>"
   },
   {
     "id": "tab-invalid-outside-tabs",

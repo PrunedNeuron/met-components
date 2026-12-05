@@ -180,14 +180,26 @@ function modeForTag(src: string, tag: Tag): SyntaxMode | null {
  * no blank line and no non-inline met tag. Returns the body span or null.
  */
 const NOT_ANOTHER_COMPONENT = `(?!<(?:met|wc)\\s+(?!(?:${INLINE_COMPONENT_NAMES.join("|")})(?:\\s|>)))`;
+const CAPTION_GUARD = `${NOT_ANOTHER_COMPONENT}(?!\\n[ \\t]*\\n)`;
 const FIGURE_CAPTION_BODY = new RegExp(
-  `(?:${NOT_ANOTHER_COMPONENT}(?!\\n[ \\t]*\\n)[\\s\\S])*?</met>`,
+  `(?:${CAPTION_GUARD}[\\s\\S])*?</met>`,
   "y",
 );
-function matchFigureCaption(src: string, tag: Tag): number | null {
+// Inside a component: empty, or holding some text - a whitespace-only body
+// would take the enclosing component's own `</met>` (figurecaption.php).
+const NESTED_FIGURE_CAPTION_BODY = new RegExp(
+  `(?:(?:${CAPTION_GUARD}\\s)*?${CAPTION_GUARD}(?!</met>)\\S(?:${CAPTION_GUARD}[\\s\\S])*?)?</met>`,
+  "y",
+);
+function matchFigureCaption(
+  src: string,
+  tag: Tag,
+  nested: boolean,
+): number | null {
   if (tag.name !== "figure") return null;
-  FIGURE_CAPTION_BODY.lastIndex = tag.end;
-  const m = FIGURE_CAPTION_BODY.exec(src);
+  const pattern = nested ? NESTED_FIGURE_CAPTION_BODY : FIGURE_CAPTION_BODY;
+  pattern.lastIndex = tag.end;
+  const m = pattern.exec(src);
   return m ? tag.end + m[0].length : null;
 }
 
@@ -604,7 +616,7 @@ class Parser {
         if (rest.startsWith("<met") || rest.startsWith("<wc")) {
           const tag = matchTag(src, i);
           if (tag) {
-            const parsedNode = this.parseComponentAt(tag, "flow");
+            const parsedNode = this.parseComponentAt(tag, "flow", closing);
             if (parsedNode) {
               if (i > pos) paraAppend(pos, i, src.slice(pos, i));
               const { node, end, inline } = parsedNode;
@@ -933,6 +945,7 @@ class Parser {
   parseComponentAt(
     tag: Tag,
     context: "flow" | "container" | "cell",
+    nested = true,
   ): { node: DocNode; end: number; inline: boolean } | null {
     const { src } = this;
     const info = componentInfo(tag.name);
@@ -940,9 +953,10 @@ class Parser {
     let mode = modeForTag(src, tag);
     if (!mode) return null;
 
-    // Figure's body-caption form has priority in flow (sort 157 < 158).
-    if (context === "flow" && tag.name === "figure") {
-      const captionEnd = matchFigureCaption(src, tag);
+    // Figure's body-caption form has priority (sort 157 < 158), in flow and
+    // in a container that allows figures (nestableModesFor()).
+    if (context !== "cell" && tag.name === "figure") {
+      const captionEnd = matchFigureCaption(src, tag, nested);
       if (captionEnd !== null) {
         const body = src.slice(tag.end, captionEnd - CLOSE.length);
         const n = this.leafNode(tag);

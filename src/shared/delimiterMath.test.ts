@@ -115,4 +115,29 @@ describe("scanDelimitedMathOnConnect", () => {
     await settle();
     expect(maths(host)).toEqual([]);
   });
+
+  it("scans a leaf component's body caption, also inside a prose component", async () => {
+    const FIGURE = {
+      tag: "met-figure",
+      dokuwiki: { content: "leaf", paragraph: "block" },
+    } as const;
+    const standalone = document.createElement("met-figure");
+    standalone.innerHTML =
+      '<span slot="met-fallback">$no$</span><span slot="caption">Flux $\\Phi$</span>';
+    const noCaption = document.createElement("met-figure");
+    noCaption.innerHTML = "<span>$x$</span>";
+    const section = document.createElement("met-text");
+    const nested = document.createElement("met-figure");
+    nested.innerHTML = '<span slot="caption">Area $A$</span>';
+    section.append(nested);
+    document.body.append(standalone, noCaption, section);
+    scanDelimitedMathOnConnect(standalone, FIGURE);
+    scanDelimitedMathOnConnect(noCaption, FIGURE);
+    scanDelimitedMathOnConnect(section, FLOW);
+    scanDelimitedMathOnConnect(nested, FIGURE);
+    await settle();
+    expect(maths(standalone)).toEqual([["\\Phi", false]]);
+    expect(maths(noCaption)).toEqual([]);
+    expect(maths(nested)).toEqual([["A", false]]);
+  });
 });

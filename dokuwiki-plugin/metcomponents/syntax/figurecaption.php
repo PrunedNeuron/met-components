@@ -139,10 +139,19 @@ class syntax_plugin_metcomponents_figurecaption extends SyntaxPlugin
             ? '(?!<(?:met|wc)\s+)'
             : '(?!<(?:met|wc)\s+(?!(?:' . $quotedInline . ')(?:\s|>)))';
 
+        // Inside a component, the body is empty (`<met figure ...></met>`)
+        // or holds some text: a self-closing figure followed only by
+        // whitespace and the enclosing component's own `</met>` (the last
+        // figure of a figure-grid or a tab) is not a body caption and
+        // leaves that `</met>` to its component. At the top of a page no
+        // such `</met>` exists, so a whitespace-only body still closes the
+        // figure there, as it always has.
+        $guard = $notAnotherComponent . '(?!\n[ \t]*\n)';
+        $body = $mode === 'base'
+            ? '(?:' . $guard . '[\s\S])*?'
+            : '(?:(?:' . $guard . '\s)*?' . $guard . '(?!</met>)\S(?:' . $guard . '[\s\S])*?)?';
         $this->Lexer->addSpecialPattern(
-            '<(?:met|wc)\s+(?=figure(?:\s|>))' . $token . '*>'
-                . '(?:' . $notAnotherComponent . '(?!\n[ \t]*\n)[\s\S])*?'
-                . '</met>',
+            '<(?:met|wc)\s+(?=figure(?:\s|>))' . $token . '*>' . $body . '</met>',
             $mode,
             'plugin_metcomponents_figurecaption',
         );
@@ -161,13 +170,27 @@ class syntax_plugin_metcomponents_figurecaption extends SyntaxPlugin
         $body = substr($match, strlen($openTag), -strlen('</met>'));
 
         [$name, $attrs] = metcomponents_component_manifest::splitTag($openTag);
-        return ['name' => $name, 'attrs' => $attrs, 'body' => $body];
+        // The same per-container check as the self-closing form
+        // (syntax/leaf.php): a figure is only legal where its nearest
+        // open container allows it.
+        $valid = metcomponents_component_manifest::isChildAllowed($handler, $name);
+        return ['name' => $name, 'attrs' => $attrs, 'body' => $body, 'valid' => $valid];
     }
 
     public function render($format, Doku_Renderer $renderer, $data): bool
     {
+        // Cached instructions from before 'valid' existed count as valid.
+        if (($data['valid'] ?? true) === false) {
+            return true;
+        }
+        $convertMath = $this->mathScope() !== 'off';
         if ($format === 'metadata') {
             metcomponents_component_manifest::recordComponent($renderer, $data);
+            // Delimited math in the caption body becomes <met-math> (see
+            // compileInlineCaptionBody()), so the page needs the engine.
+            if ($convertMath && metcomponents_component_manifest::hasDelimitedMath((string) $data['body'])) {
+                metcomponents_component_manifest::recordComponent($renderer, ['name' => 'math', 'attrs' => '']);
+            }
             return true;
         }
         if ($format !== 'xhtml') {
@@ -194,10 +217,17 @@ class syntax_plugin_metcomponents_figurecaption extends SyntaxPlugin
         }
         if ($body !== '') {
             $renderer->doc .= '<span slot="caption">'
-                . metcomponents_component_manifest::compileInlineCaptionBody($body)
+                . metcomponents_component_manifest::compileInlineCaptionBody($body, $convertMath)
                 . '</span>';
         }
         $renderer->doc .= '</' . $tag . '>';
         return true;
+    }
+
+    /** The plugin's `math_delimiters` setting, as syntax/mathdelim.php reads it. */
+    private function mathScope(): string
+    {
+        $scope = (string) $this->getConf('math_delimiters');
+        return in_array($scope, ['off', 'components', 'everywhere'], true) ? $scope : 'components';
     }
 }

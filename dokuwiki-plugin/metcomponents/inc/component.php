@@ -439,6 +439,11 @@ final class metcomponents_component_manifest
             if ($mode !== null && !in_array($mode, $modes, true)) {
                 $modes[] = $mode;
             }
+            // A figure may also be written with a body caption
+            // (`<met figure ...>caption</met>`, syntax/figurecaption.php).
+            if ($name === 'figure' && !in_array('plugin_metcomponents_figurecaption', $modes, true)) {
+                $modes[] = 'plugin_metcomponents_figurecaption';
+            }
         }
         return $modes;
     }
@@ -1701,6 +1706,40 @@ final class metcomponents_component_manifest
         return '<' . $tag . self::buildSafeAttrString('math', $attrs) . '>'
             . self::inlineFallback('math', $attrs)
             . '</' . $tag . '>';
+    }
+
+    /**
+     * Escaped plain text in which every delimited-math match (the
+     * MATH_DELIMITERS grammar syntax/mathdelim.php lexes) becomes
+     * <met-math>, for text DokuWiki's lexer never sees: a figure's body
+     * caption is captured as one token (syntax/figurecaption.php).
+     */
+    public static function textWithDelimitedMath(string $text): string
+    {
+        $pattern = '/' . implode('|', array_map(
+            static fn(array $d) => '(?:' . str_replace('/', '\\/', $d[0]) . ')',
+            self::MATH_DELIMITERS,
+        )) . '/';
+        $out = '';
+        $offset = 0;
+        if (preg_match_all($pattern, $text, $matches, PREG_OFFSET_CAPTURE)) {
+            foreach ($matches[0] as [$match, $at]) {
+                $math = self::delimitedMath($match);
+                if ($math === null) {
+                    continue;
+                }
+                $out .= htmlspecialchars(substr($text, $offset, $at - $offset), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                    . self::delimitedMathHtml($math['tex'], $math['display']);
+                $offset = $at + strlen($match);
+            }
+        }
+        return $out . htmlspecialchars(substr($text, $offset), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+
+    /** Whether text holds delimited math (see textWithDelimitedMath()). */
+    public static function hasDelimitedMath(string $text): bool
+    {
+        return self::textWithDelimitedMath($text) !== htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 
     /** @var array<string, string>|null */
@@ -4211,7 +4250,7 @@ final class metcomponents_component_manifest
      * formatting, line breaks, math, and citations/cross-references, and
      * nothing else.
      */
-    public static function compileInlineCaptionBody(string $body): string
+    public static function compileInlineCaptionBody(string $body, bool $convertMath = true): string
     {
         if (self::$captionShorthandPattern === null) {
             $quotedNames = array_map(
@@ -4238,6 +4277,8 @@ final class metcomponents_component_manifest
         // `</a>` too instead of leaving a stray, unopened closing tag once
         // the opening one was silently skipped below.
         $openUnsafeLinks = 0;
+        // Open <code> tags: their text is never math (NO_MATH_SELECTOR).
+        $codeDepth = 0;
 
         $out = '';
         foreach ($pieces as $piece) {
@@ -4245,7 +4286,9 @@ final class metcomponents_component_manifest
                 continue;
             }
             if ($piece[0] !== '<') {
-                $out .= htmlspecialchars($piece, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                $out .= $convertMath && $codeDepth === 0
+                    ? self::textWithDelimitedMath($piece)
+                    : htmlspecialchars($piece, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
                 continue;
             }
 
@@ -4263,6 +4306,9 @@ final class metcomponents_component_manifest
             ) {
                 $isClosing = $piece[1] === '/';
                 $tagName = strtolower($m[1]);
+                if ($tagName === 'code' && !str_ends_with($piece, '/>')) {
+                    $codeDepth = max(0, $codeDepth + ($isClosing ? -1 : 1));
+                }
                 $out .= $isClosing ? ('</' . $tagName . '>') : ('<' . $tagName . '>');
                 continue;
             }
