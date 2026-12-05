@@ -4,7 +4,8 @@ test.describe("met-card-section content variants", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/card-grid.html");
     await page.evaluate(() => {
-      document.querySelector("#host")!.innerHTML = `
+      const host = document.querySelector("#host") as HTMLElement;
+      host.innerHTML = `
         <met-card id="c" title="T">
           <met-card-section id="tags" variant="tags"><ul><li>One</li><li>Two</li></ul></met-card-section>
           <met-card-section id="stats" variant="stats"><ul><li><strong>42</strong> papers</li><li><strong>7</strong> grants</li></ul></met-card-section>

@@ -64,6 +64,9 @@ export type CardProps = {
     | "feature"
     | "stat";
   badge?: string;
+  /** `none` leaves the card out of its grid's JSON-LD list (DokuWiki plugin). */
+  schema?: "auto" | "none";
+  span?: number;
 };
 
 /**

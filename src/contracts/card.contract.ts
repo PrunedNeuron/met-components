@@ -200,6 +200,16 @@ export const cardContract = defineComponentContract<CardProps>()({
       description:
         "Number of grid columns this card occupies inside a `<met-card-grid>` (1-4). Applied only while the grid is wide enough to hold that many columns, so a narrow grid never grows an implicit column. Never reorders the card.",
     },
+    schema: {
+      attribute: "schema",
+      kind: "enum",
+      values: ["auto", "none"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Structured data. `auto` (default): the card is listed in its grid's `ItemList`. `none`: leave this card out of the page's JSON-LD. Applied by the DokuWiki plugin when it builds the page's structured data; it has no visual effect.",
+    },
     preset: {
       attribute: "preset",
       kind: "enum",

@@ -210,6 +210,7 @@ class action_plugin_metcomponents extends ActionPlugin
             // The start page's `<met seo>` is the site's publisher.
             'organizationId' => $ID === $start && $identity['publisher'] !== null ? $identity['publisher']['@id'] : null,
             'breadcrumb' => $this->breadcrumbTrail($ID, $title),
+            'cards' => (bool) $this->getConf('seo_cards'),
             'dateModified' => (int) (p_get_metadata($ID, 'date modified') ?? 0),
             'dateCreated' => (int) (p_get_metadata($ID, 'date created') ?? 0),
             'resolvePage' => static function (string $link) use ($ID): ?string {

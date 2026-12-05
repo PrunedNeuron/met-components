@@ -61,6 +61,16 @@ export const cardGridContract = defineComponentContract<CardGridProps>()({
       description:
         "Upper bound for a column's width, in px. With it set, columns stop growing and the set of columns is centred, instead of stretching a few cards across a very wide grid.",
     },
+    schema: {
+      attribute: "schema",
+      kind: "enum",
+      values: ["auto", "none"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Structured data. `auto` (default): the grid's cards are listed as one schema.org `ItemList` (name, summary, link and image exactly as authored on each card; nothing is inferred). `none`: leave the whole grid out of the page's JSON-LD. Applied by the DokuWiki plugin when it builds the page's structured data; it has no visual effect.",
+    },
     minCardWidth: {
       attribute: "min-card-width",
       kind: "number",

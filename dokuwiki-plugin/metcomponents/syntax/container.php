@@ -295,6 +295,9 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
             if (($data['name'] ?? '') === 'slider') {
                 metcomponents_component_manifest::recordSliderBoundary($renderer, $data);
             }
+            if (($data['name'] ?? '') === 'card-grid') {
+                metcomponents_component_manifest::recordCardGridBoundary($renderer, $data);
+            }
             return true;
         }
         if ($format !== 'xhtml') {

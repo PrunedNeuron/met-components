@@ -1318,6 +1318,49 @@ final class metcomponents_component_manifest
         $meta['galleries'][] = $gallery;
     }
 
+    /**
+     * Metadata pass, a card grid's own open/close: the cards recorded
+     * between them (recordStructuredData() 'card') become one list, unless
+     * the grid opted out with `schema="none"`.
+     *
+     * @param array<string, mixed> $data the container's instruction data
+     */
+    public static function recordCardGridBoundary(Doku_Renderer $renderer, array $data): void
+    {
+        if (!$renderer instanceof Doku_Renderer_metadata) {
+            return;
+        }
+        $meta = &$renderer->meta['plugin_metcomponents'];
+        if (($data['state'] ?? null) === DOKU_LEXER_ENTER) {
+            $attrs = isset($data['attrs']) && is_string($data['attrs']) ? self::parseAttrs($data['attrs']) : [];
+            self::$cardGridOpen[] = ['first' => count($meta['cards'] ?? []), 'attrs' => $attrs];
+            return;
+        }
+        if (($data['state'] ?? null) !== DOKU_LEXER_EXIT || self::$cardGridOpen === []) {
+            return;
+        }
+        $open = array_pop(self::$cardGridOpen);
+        $last = count($meta['cards'] ?? []);
+        if ($last <= $open['first'] || count($meta['card_lists'] ?? []) >= self::STRUCTURED_DATA_LIMIT) {
+            return;
+        }
+        if (strtolower(self::plainText($open['attrs']['schema'] ?? '')) === 'none') {
+            // The opted-out grid's cards stay out of every list.
+            array_splice($meta['cards'], $open['first']);
+            return;
+        }
+        $list = ['cards' => range($open['first'], $last - 1)];
+        // Sorted grids list their cards in the order the browser shows.
+        $sortBy = self::plainText($open['attrs']['sort-by'] ?? '');
+        if ($sortBy !== '') {
+            $list['sorted'] = true;
+        }
+        $meta['card_lists'][] = $list;
+    }
+
+    /** @var list<array{first: int, attrs: array<string, string>}> card grids the metadata pass is inside */
+    private static array $cardGridOpen = [];
+
     /** @var list<array{first: int, attrs: array<string, string>}> sliders the metadata pass is inside */
     private static array $sliderOpen = [];
 
@@ -2269,6 +2312,32 @@ final class metcomponents_component_manifest
             $meta[$name]['props'] = $props;
             return;
         }
+        if ($name === 'card') {
+            // Only cards inside a card-grid are described (as the grid's
+            // ItemList); `schema="none"` on the card leaves it out.
+            if (self::$cardGridOpen === [] || strtolower($plain('schema')) === 'none'
+                || count($meta['cards'] ?? []) >= self::STRUCTURED_DATA_LIMIT) {
+                return;
+            }
+            $card = [];
+            foreach (['title', 'subtitle', 'alt'] as $key) {
+                $value = $plain($key);
+                if ($value !== '') {
+                    $card[$key] = $value;
+                }
+            }
+            foreach (['href', 'image'] as $key) {
+                $value = self::trimHtmlSpace($attrs[$key] ?? '');
+                if ($value !== '' && self::isSafeUrl($value, false)) {
+                    $card[$key] = $value;
+                }
+            }
+            // A card with nothing to name it is not a list item.
+            if (isset($card['title']) || isset($card['href'])) {
+                $meta['cards'][] = $card;
+            }
+            return;
+        }
         if ($name === 'carousel-slide' || $name === 'slide') {
             if ($name === 'slide' && !isset($attrs['credit']) && isset($attrs['creator'])) {
                 $attrs['credit'] = $attrs['creator'];
@@ -2677,6 +2746,7 @@ final class metcomponents_component_manifest
         }
 
         $project = self::structuredProject($recorded, $pageUrl, $title, $description, $absolute, $context, $images);
+        $itemLists = ($context['cards'] ?? true) === false ? [] : self::structuredCardLists($recorded, $pageUrl, $absolute, $context);
         $tabParts = [];
         $seenParts = [];
         foreach (is_array($recorded['tabs'] ?? null) ? $recorded['tabs'] : [] as $tab) {
@@ -2723,7 +2793,7 @@ final class metcomponents_component_manifest
             if ($language !== '') $shareImage['inLanguage'] = $language;
         }
         $publisher = is_array($site['publisher'] ?? null) ? $site['publisher'] : null;
-        if ($images === [] && $citations === [] && $parts === [] && $project === null && $tabParts === [] && $shareImage === null
+        if ($images === [] && $citations === [] && $parts === [] && $project === null && $tabParts === [] && $itemLists === [] && $shareImage === null
             && $publisher === null) {
             return null;
         }
@@ -2775,6 +2845,16 @@ final class metcomponents_component_manifest
             $page['citation'] = $citations;
         }
         $parts = array_merge($parts, $tabParts);
+        if ($itemLists !== []) {
+            // A page whose content is a list of cards is a collection page,
+            // unless the author chose a type or the page is an entity page.
+            if ($project === null && !isset($seoProps['page-type'])) {
+                $page['@type'] = 'CollectionPage';
+                $page['mainEntity'] = count($itemLists) === 1 ? $itemLists[0] : $itemLists;
+            } else {
+                $parts = array_merge($parts, $itemLists);
+            }
+        }
         if ($parts !== []) {
             $page['hasPart'] = $parts;
         }
@@ -2802,6 +2882,72 @@ final class metcomponents_component_manifest
             $page['about'] = ['@id' => $project['@id']];
         }
         return $page;
+    }
+
+    /**
+     * Each card grid's cards as a schema.org `ItemList`. Only what the cards
+     * state is described - name, summary, link, image - so nothing is
+     * invented: no entity type, date or place is guessed from a card's text.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function structuredCardLists(array $recorded, string $pageUrl, callable $absolute, array $context): array
+    {
+        $resolve = $context['resolvePage'] ?? null;
+        $lists = [];
+        foreach (is_array($recorded['card_lists'] ?? null) ? $recorded['card_lists'] : [] as $n => $list) {
+            $items = [];
+            foreach (is_array($list['cards'] ?? null) ? $list['cards'] : [] as $index) {
+                $card = $recorded['cards'][$index] ?? null;
+                if (!is_array($card)) {
+                    continue;
+                }
+                $item = ['@type' => 'ListItem', 'position' => count($items) + 1];
+                if (isset($card['title'])) {
+                    $item['name'] = $card['title'];
+                }
+                if (isset($card['subtitle'])) {
+                    $item['description'] = $card['subtitle'];
+                }
+                $href = $card['href'] ?? '';
+                if ($href !== '') {
+                    $url = null;
+                    if (preg_match('#^https?://#i', $href) === 1) {
+                        $url = $href;
+                    } elseif ($href[0] === '/') {
+                        $url = $absolute($href);
+                    } elseif (is_callable($resolve)) {
+                        $url = $resolve($href);
+                    }
+                    if (is_string($url) && $url !== '') {
+                        $item['url'] = $url;
+                    }
+                }
+                if (isset($card['image'])) {
+                    $image = self::resolveStructuredImageUrl($card['image'], $absolute);
+                    if ($image !== null) {
+                        $item['image'] = $image;
+                    }
+                }
+                if (isset($item['name']) || isset($item['url'])) {
+                    $items[] = $item;
+                }
+            }
+            if ($items === []) {
+                continue;
+            }
+            // Positions follow the listed items, after any skipped card.
+            foreach ($items as $i => $item) {
+                $items[$i]['position'] = $i + 1;
+            }
+            $lists[] = [
+                '@type' => 'ItemList',
+                '@id' => $pageUrl . '#/schema/cards' . ($n === 0 ? '' : '-' . ($n + 1)),
+                'numberOfItems' => count($items),
+                'itemListElement' => $items,
+            ];
+        }
+        return $lists;
     }
 
     /**

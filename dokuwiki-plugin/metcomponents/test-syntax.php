@@ -2733,6 +2733,31 @@ $expectations = [
             && ($image['isBasedOn'] ?? null) === 'https://example.org/orig'
             && ($data['inLanguage'] ?? null) === 'en';
     })(),
+    'a card grid is listed as an ItemList of what its cards state, and schema="none" opts out' => (static function (): bool {
+        $meta = static function (string $wiki): array {
+            $renderer = new Doku_Renderer_metadata();
+            $renderer->meta = [];
+            $renderer->persistent = [];
+            foreach (p_get_instructions($wiki) as $instruction) {
+                call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
+            }
+            return $renderer->meta['plugin_metcomponents'] ?? [];
+        };
+        $build = static fn(array $recorded, array $context = []) => metcomponents_component_manifest::structuredData($recorded, 'https://w/p', 't', 'd', static fn($s) => 'https://w' . $s, 'en', null, $context);
+        $wiki = "<met card-grid>\n<met card title=\"A\" subtitle=\"Sub\" href=\"/p/a\" image=\"/m/a.png\">\n</met>\n<met card title=\"Hidden\" schema=\"none\" href=\"/p/h\">\n</met>\n<met card title=\"Bad\" href=\"javascript:x\">\n</met>\n</met>";
+        $list = $build($meta($wiki))['mainEntity'] ?? [];
+        $items = $list['itemListElement'] ?? [];
+        return ($list['@type'] ?? null) === 'ItemList'
+            && count($items) === 2
+            && ($items[0]['name'] ?? null) === 'A'
+            && ($items[0]['description'] ?? null) === 'Sub'
+            && ($items[0]['url'] ?? null) === 'https://w/p/a'
+            && ($items[0]['image'] ?? null) === 'https://w/m/a.png'
+            && ($items[1]['name'] ?? null) === 'Bad' && !isset($items[1]['url'])
+            && !isset($items[0]['@type_guess'])
+            && $build($meta(str_replace('<met card-grid>', '<met card-grid schema="none">', $wiki))) === null
+            && $build($meta($wiki), ['cards' => false]) === null;
+    })(),
     'a captioned grid is an ImageGallery whose legacy images are ImageObjects' => (static function (): bool {
         $renderer = new Doku_Renderer_metadata();
         $renderer->meta = [];

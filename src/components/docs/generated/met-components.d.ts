@@ -1289,6 +1289,10 @@ export interface MetCardGridAttributes {
    */
   "max-card-width"?: number | `${number}`;
   /**
+   * Structured data. `auto` (default): the grid's cards are listed as one schema.org `ItemList` (name, summary, link and image exactly as authored on each card; nothing is inferred). `none`: leave the whole grid out of the page's JSON-LD. Applied by the DokuWiki plugin when it builds the page's structured data; it has no visual effect.
+   */
+  "schema"?: "auto" | "none";
+  /**
    * The floor a card's width never shrinks below (px) before wrapping to fewer columns instead.
    */
   "min-card-width"?: number | `${number}`;
@@ -1398,6 +1402,10 @@ export interface MetCardAttributes {
    * Number of grid columns this card occupies inside a `<met-card-grid>` (1-4). Applied only while the grid is wide enough to hold that many columns, so a narrow grid never grows an implicit column. Never reorders the card.
    */
   "span"?: number | `${number}`;
+  /**
+   * Structured data. `auto` (default): the card is listed in its grid's `ItemList`. `none`: leave this card out of the page's JSON-LD. Applied by the DokuWiki plugin when it builds the page's structured data; it has no visual effect.
+   */
+  "schema"?: "auto" | "none";
   /**
    * A named bundle of the axis props below (appearance, density, layout, media-position, media-width, text-align, clickable). Any prop written explicitly always wins over the preset's value. `editorial`: minimal, comfortable. `profile`: centred, outlined, round portrait. `publication`: compact, outlined, small media beside the text. `project`: elevated, whole card clickable. `media`: image behind the text. `feature`: elevated, comfortable, horizontal when wide. `stat`: centred, outlined, comfortable.
    */
