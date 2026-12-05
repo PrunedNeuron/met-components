@@ -8,16 +8,22 @@ import {
   BIBLIOGRAPHY_DATASET_ATTRIBUTES,
   type ReferenceSettings,
   readReferenceSettings,
+  resolveReferencePresentation,
   STANDALONE_REFERENCE_SETTINGS,
   sameReferenceSettings,
 } from "../../shared/bibliographySettings";
 import {
+  type AuthorStyle,
+  type ContentSource,
   doiUrl,
   formatCitation,
+  hasGeneratedReference,
   type ReferenceMetadata,
   readReferenceMetadata,
+  referenceAuthoredBodyText,
   referenceFallbackParts,
   referenceToBibtex,
+  resolveReferenceContent,
 } from "../../shared/referenceMetadata";
 import {
   installScholarHashEnhancement,
@@ -32,6 +38,10 @@ import {
 export type ReferenceProps = {
   /** Stable native HTML id. Required for normal citation targeting. */
   id: string;
+  /** Override the bibliography's displayed-content source. */
+  contentSource?: ContentSource;
+  /** Override the bibliography's generated author formatting. */
+  authorStyle?: AuthorStyle;
   /** Short author label for citations; derived from `authors` (A / A and B / A et al.) when omitted. */
   authorShort?: string;
   year?: string;
@@ -52,7 +62,7 @@ const warnedDuplicateIds = new Set<string>();
 
 function useReferenceHostState(host: HTMLElement | undefined) {
   const [state, setState] = useState(() => ({
-    hasBody: Boolean(host?.textContent?.trim()),
+    hasBody: Boolean(host && referenceAuthoredBodyText(host)),
     settings: host
       ? readReferenceSettings(host)
       : STANDALONE_REFERENCE_SETTINGS,
@@ -69,7 +79,7 @@ function useReferenceHostState(host: HTMLElement | undefined) {
     // unrelated mutation (every sibling reference observes the same
     // bibliography) does not re-render this reference.
     const sync = () => {
-      const hasBody = Boolean(host.textContent?.trim());
+      const hasBody = Boolean(referenceAuthoredBodyText(host));
       const settings = readReferenceSettings(host);
       setState((prev) =>
         prev.hasBody === hasBody &&
@@ -166,31 +176,55 @@ const BacklinkIcon = () => (
   </Icon>
 );
 
-/** A metadata-only entry, in the order the wiki's hand-written entries use:
- * "Authors, Year: Title, *Container*, Volume(Issue), Pages, DOI". */
-function GeneratedEntry({ metadata }: { metadata: ReferenceMetadata }) {
-  const parts = referenceFallbackParts(metadata);
-  const pieces: React.ReactNode[] = [];
-  const push = (node: React.ReactNode, separator: string) => {
-    if (pieces.length > 0) pieces.push(separator);
-    pieces.push(node);
+/** Keep generated content in light DOM so the page's ordinary link styles apply. */
+const generatedEntryKeys = new WeakMap<Element, string>();
+
+function syncGeneratedEntry(
+  host: HTMLElement,
+  metadata: ReferenceMetadata,
+  authorStyle: AuthorStyle,
+): void {
+  const parts = referenceFallbackParts(metadata, authorStyle);
+  let entry = Array.from(host.children).find((child) =>
+    child.hasAttribute("data-met-reference-generated"),
+  );
+  if (!entry) {
+    entry = document.createElement("p");
+    entry.setAttribute("data-met-reference-generated", "");
+    entry.setAttribute("slot", "met-generated");
+    host.append(entry);
+  }
+  const key = JSON.stringify(parts);
+  if (generatedEntryKeys.get(entry) === key) return;
+
+  const content = document.createDocumentFragment();
+  let hasPart = false;
+  const push = (node: Node | string, separator: string) => {
+    if (hasPart) content.append(separator);
+    content.append(node);
+    hasPart = true;
   };
   if (parts.lead) push(parts.lead, "");
   if (parts.title) push(parts.title, parts.lead ? ": " : "");
   if (parts.container) {
-    push(<i key="container">{parts.container}</i>, ", ");
+    const container = document.createElement("i");
+    container.textContent = parts.container;
+    push(container, ", ");
   }
   if (parts.details) push(parts.details, ", ");
   const href = parts.doiUrl ?? parts.url;
   if (href) {
-    push(
-      <a key="link" className="met-reference__link" href={href}>
-        {href}
-      </a>,
-      ", ",
-    );
+    const link = document.createElement("a");
+    link.className = "urlextern";
+    link.href = href;
+    link.textContent = href;
+    push(link, ", ");
   }
-  return <>{pieces}</>;
+  const finalPart =
+    href ?? parts.details ?? parts.container ?? parts.title ?? parts.lead;
+  if (finalPart && !/[.!?]$/u.test(finalPart)) content.append(".");
+  entry.replaceChildren(content);
+  generatedEntryKeys.set(entry, key);
 }
 
 async function copyText(value: string): Promise<void> {
@@ -210,6 +244,8 @@ async function copyText(value: string): Promise<void> {
 }
 
 export function Reference({
+  contentSource,
+  authorStyle,
   container,
 }: ReferenceProps & { container?: ShadowRoot }) {
   useSyncExternalStore(
@@ -222,6 +258,18 @@ export function Reference({
   const { hasBody, settings } = useReferenceHostState(host);
   const [status, setStatus] = useState("");
   const metadata = host ? readReferenceMetadata(host) : { id: "" };
+  const { contentSource: source, authorStyle: style } =
+    resolveReferencePresentation(settings, { contentSource, authorStyle });
+  const displayedContent = resolveReferenceContent(
+    source,
+    hasBody,
+    hasGeneratedReference(metadata),
+  );
+  useLayoutEffect(() => {
+    if (host && displayedContent === "generated") {
+      syncGeneratedEntry(host, metadata, style);
+    }
+  });
   const citations = metadata.id ? getCitationElements(metadata.id) : [];
   const firstCitation = citations[0];
   // "Frech et al., 2017" - gives every repeated action button an
@@ -302,7 +350,10 @@ export function Reference({
       ) : null}
       <div className="met-reference__main">
         <div className="met-reference__content" part="content">
-          {hasBody ? <slot /> : <GeneratedEntry metadata={metadata} />}
+          {displayedContent === "manual" ? <slot /> : null}
+          {displayedContent === "generated" ? (
+            <slot name="met-generated" />
+          ) : null}
         </div>
         {settings.actions !== "none" ? (
           <div className="met-reference__actions" part="actions">

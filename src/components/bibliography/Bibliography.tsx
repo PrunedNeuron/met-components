@@ -10,6 +10,12 @@ import {
   resolveMarker,
 } from "../../shared/bibliographySettings";
 import { resolveSpacing } from "../../shared/cssLength";
+import {
+  type AuthorStyle,
+  type ContentSource,
+  resolveAuthorStyle,
+  resolveContentSource,
+} from "../../shared/referenceMetadata";
 
 export type BibliographyProps = {
   /** Stable native HTML id for linking to the bibliography as a whole. */
@@ -28,6 +34,10 @@ export type BibliographyProps = {
   variant?: BibliographyVariant;
   /** How citations of these references read: author-year, [1], or superscript numbers. */
   citationStyle?: CitationStyleSetting;
+  /** Default source for each reference's displayed entry. */
+  contentSource?: ContentSource;
+  /** Default formatting for metadata-generated author lists. */
+  authorStyle?: AuthorStyle;
   /** Marker beside each entry; `auto` follows the variant and citation style. */
   marker?: BibliographyMarker;
   /** Quiet ordinal numbers for `marker="auto"` (plain, soft, cards). */
@@ -192,6 +202,8 @@ export function Bibliography(
     label,
     variant: rawVariant = "plain",
     citationStyle = "author-year",
+    contentSource: rawContentSource = "auto",
+    authorStyle: rawAuthorStyle = "meteo",
     marker = "auto",
     numbered = true,
     actions = "auto",
@@ -206,6 +218,8 @@ export function Bibliography(
   const variant: BibliographyVariant = VARIANTS.has(rawVariant)
     ? rawVariant
     : "plain";
+  const contentSource = resolveContentSource(rawContentSource);
+  const authorStyle = resolveAuthorStyle(rawAuthorStyle);
   const headingId = `met-bibliography-${useId().replaceAll(":", "")}`;
   const host = container?.host;
   // variant controls presentation; heading-level controls the visible
@@ -250,6 +264,8 @@ export function Bibliography(
       [BIBLIOGRAPHY_DATASET.density]: density,
       [BIBLIOGRAPHY_DATASET.previews]: String(previews),
       [BIBLIOGRAPHY_DATASET.citationStyle]: citationStyle,
+      [BIBLIOGRAPHY_DATASET.contentSource]: contentSource,
+      [BIBLIOGRAPHY_DATASET.authorStyle]: authorStyle,
     };
     for (const [key, value] of Object.entries(next)) {
       if (host.dataset[key] !== value) host.dataset[key] = value;
@@ -264,6 +280,8 @@ export function Bibliography(
     density,
     previews,
     citationStyle,
+    contentSource,
+    authorStyle,
   ]);
   useLayoutEffect(() => {
     if (!(host instanceof HTMLElement)) return;

@@ -344,6 +344,12 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
         $tag = metcomponents_component_manifest::outputTag($name);
 
         if ($data['state'] === DOKU_LEXER_ENTER) {
+            if ($name === 'bibliography') {
+                metcomponents_component_manifest::pushBibliographyPresentation(
+                    $renderer,
+                    metcomponents_component_manifest::parseAttrs($data['attrs']),
+                );
+            }
             if ($native !== null) {
                 // A native-element component: a table part (a bare
                 // element - it has no props, so nothing authored passes
@@ -453,6 +459,9 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
                 }
             }
             $renderer->doc .= '</' . $tag . '>';
+            if ($name === 'bibliography') {
+                metcomponents_component_manifest::popBibliographyPresentation($renderer);
+            }
         }
 
         return true;

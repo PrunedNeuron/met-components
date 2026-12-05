@@ -2700,8 +2700,57 @@ $expectations = [
     'a page range gives pageStart and pageEnd' => ($citation['pageStart'] ?? null) === '1' && ($citation['pageEnd'] ?? null) === '2',
     'a metadata-only reference gets its entry text in the page HTML' => str_contains(
         renderWiki("<met bibliography>\n<met reference id=\"v\" authors=\"von Terzi, L.; Kneifel, S.\" year=\"2022\" publication-title=\"Ice <b>processes</b>\" container-title=\"ACP\" volume=\"22\" pages=\"1–2\" doi=\"10.5194/acp-22-11795-2022\">\n</met>\n</met>"),
-        '<p>von Terzi, L., Kneifel, S., 2022: Ice &lt;b&gt;processes&lt;/b&gt;, <i>ACP</i>, 22, 1–2, <a class="urlextern" href="https://doi.org/10.5194/acp-22-11795-2022">https://doi.org/10.5194/acp-22-11795-2022</a></p></met-reference>',
+        '<p data-met-reference-generated slot="met-generated">von Terzi, L., S. Kneifel, 2022: Ice &lt;b&gt;processes&lt;/b&gt;, <i>ACP</i>, 22, 1–2, <a class="urlextern" href="https://doi.org/10.5194/acp-22-11795-2022">https://doi.org/10.5194/acp-22-11795-2022</a>.</p></met-reference>',
     ),
+    'generated source retains authored markup and adds selected server content' => (static function (): bool {
+        $html = renderWiki("<met bibliography content-source=\"generated\" author-style=\"meteo\">\n<met reference id=\"chen\" authors=\"Chen, J.-Y.; Trömel, S.; Ryzhkov, A.; Simmer, C.\" year=\"2021\" publication-title=\"Assessing C-band radar\" doi=\"10.1175/JHM-D-20-0299.1\">\nAuthored //reference//.\n</met>\n</met>");
+        return str_contains($html, 'data-met-reference-display="generated"')
+            && str_contains($html, 'Authored <em>reference</em>.')
+            && str_contains($html, '<p data-met-reference-generated slot="met-generated">Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing C-band radar, <a class="urlextern" href="https://doi.org/10.1175/JHM-D-20-0299.1">https://doi.org/10.1175/JHM-D-20-0299.1</a>.</p>');
+    })(),
+    'reference source and author-style override bibliography defaults' => (static function (): bool {
+        $html = renderWiki("<met bibliography content-source=\"generated\" author-style=\"initials-first\">\n<met reference id=\"manual\" content-source=\"manual\" authors=\"Chen, J.-Y.; Trömel, S.\" year=\"2021\">\nWritten.\n</met>\n<met reference id=\"styled\" author-style=\"surname-first\" authors=\"Chen, J.-Y.; Trömel, S.\" year=\"2021\">\n</met>\n</met>");
+        return str_contains($html, 'content-source="manual"')
+            && str_contains($html, 'Written.')
+            && substr_count($html, 'data-met-reference-generated') === 1
+            && str_contains($html, '<p data-met-reference-generated slot="met-generated">Chen, J.-Y., Trömel, S., 2021.</p>');
+    })(),
+    'all generated author styles preserve order and Unicode names' => (static function (): bool {
+        $attrs = ['authors' => 'van der Waals, María-José Anne; O’Neill-Smith, Élodie, Jr.; World Meteorological Organization', 'year' => '2021'];
+        $expected = [
+            'meteo' => 'van der Waals, M.-J. A., É. O’Neill-Smith, Jr., World Meteorological Organization, 2021.',
+            'surname-first' => 'van der Waals, M.-J. A., O’Neill-Smith, É., Jr., World Meteorological Organization, 2021.',
+            'initials-first' => 'M.-J. A. van der Waals, É. O’Neill-Smith, Jr., World Meteorological Organization, 2021.',
+            'full-name' => 'María-José Anne van der Waals, Élodie O’Neill-Smith, Jr., World Meteorological Organization, 2021.',
+        ];
+        foreach ($expected as $style => $text) {
+            if (!str_contains(metcomponents_component_manifest::referenceFallbackHtml($attrs, $style), $text)) {
+                return false;
+            }
+        }
+        return true;
+    })(),
+    'compact initials survive every generated author style' => (static function (): bool {
+        $attrs = ['authors' => 'Grabowski, W.W.; Morrison, H.'];
+        $expected = [
+            'meteo' => 'Grabowski, W.W., H. Morrison.',
+            'surname-first' => 'Grabowski, W.W., Morrison, H.',
+            'initials-first' => 'W.W. Grabowski, H. Morrison.',
+            'full-name' => 'W.W. Grabowski, H. Morrison.',
+        ];
+        foreach ($expected as $style => $text) {
+            if (!str_contains(metcomponents_component_manifest::referenceFallbackHtml($attrs, $style), $text)) {
+                return false;
+            }
+        }
+        return true;
+    })(),
+    'issue-only metadata cannot replace authored reference content' => (static function (): bool {
+        $html = renderWiki("<met bibliography content-source=\"generated\">\n<met reference id=\"issue-only\" issue=\"10\">\nAuthored.\n</met>\n</met>");
+        return str_contains($html, 'Authored.')
+            && !str_contains($html, 'data-met-reference-display="generated"')
+            && !str_contains($html, 'data-met-reference-generated');
+    })(),
     'an authored reference body is never replaced' => !str_contains(
         renderWiki("<met bibliography>\n<met reference id=\"k\" year=\"2026\" doi=\"10.1/x\">\nAuthored.\n</met>\n</met>"),
         'class="urlextern" href="https://doi.org/10.1/x"',

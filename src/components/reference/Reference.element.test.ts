@@ -39,6 +39,15 @@ function mount(): { bibliography: HTMLElement; reference: HTMLElement } {
 }
 
 describe("<met-bibliography>/<met-reference>", () => {
+  it("keeps a named generated fallback slotted until its first commit", () => {
+    const reference = document.createElement("met-reference");
+    expect(
+      reference.shadowRoot?.querySelector(
+        'slot[name="met-generated"][data-met-placeholder]',
+      ),
+    ).not.toBeNull();
+  });
+
   it("preserves and slots the authoritative light-DOM body", async () => {
     const { bibliography, reference } = await act(async () => mount());
     await waitFor(() =>
@@ -148,10 +157,139 @@ describe("<met-bibliography>/<met-reference>", () => {
     });
     await waitFor(() =>
       expect(
-        reference.shadowRoot?.querySelector(".met-reference__content"),
+        reference.querySelector("[data-met-reference-generated]"),
       ).toHaveTextContent(
+        "Kötsche, A., M. Maahn, 2026: Snow microphysical processes",
+      ),
+    );
+    expect(
+      reference.shadowRoot?.querySelector(
+        '.met-reference__content slot[name="met-generated"]',
+      ),
+    ).not.toBeNull();
+  });
+
+  it("keeps a metadata fallback visible when the only authored node is a comment", async () => {
+    const reference = document.createElement("met-reference");
+    await act(async () => {
+      reference.setAttribute("publication-title", "Metadata title");
+      reference.innerHTML =
+        '<!-- editor note --><p data-met-reference-generated slot="met-generated">Server fallback.</p>';
+      document.body.append(reference);
+    });
+    await waitFor(() =>
+      expect(
+        reference.querySelector("[data-met-reference-generated]"),
+      ).toHaveTextContent("Metadata title."),
+    );
+    expect(
+      reference.shadowRoot?.querySelector(
+        '.met-reference__content slot[name="met-generated"]',
+      ),
+    ).not.toBeNull();
+  });
+
+  it("keeps the authored body when issue-only metadata cannot form an entry", async () => {
+    const reference = document.createElement("met-reference");
+    await act(async () => {
+      reference.setAttribute("content-source", "generated");
+      reference.setAttribute("issue", "10");
+      reference.innerHTML = "<p>Authored <em>entry</em>.</p>";
+      document.body.append(reference);
+    });
+    await waitFor(() =>
+      expect(
+        reference.shadowRoot?.querySelector(".met-reference__content slot"),
+      ).not.toBeNull(),
+    );
+    expect(
+      reference.querySelector("[data-met-reference-generated]"),
+    ).toBeNull();
+    expect(reference.querySelector("p")?.textContent).toBe("Authored entry.");
+  });
+
+  it("does not turn unsafe metadata URLs into light-DOM links", async () => {
+    const reference = document.createElement("met-reference");
+    await act(async () => {
+      reference.setAttribute("publication-title", "Metadata title");
+      reference.setAttribute("url", "javascript:alert(1)");
+      document.body.append(reference);
+    });
+    await waitFor(() =>
+      expect(
+        reference.querySelector("[data-met-reference-generated]"),
+      ).toHaveTextContent("Metadata title."),
+    );
+    expect(
+      reference.querySelector("[data-met-reference-generated] a"),
+    ).toBeNull();
+  });
+
+  it("inherits source and style, permits overrides, and preserves authored markup", async () => {
+    const { bibliography, reference } = await act(async () => mount());
+    await act(async () => {
+      bibliography.setAttribute("content-source", "generated");
+      bibliography.setAttribute("author-style", "initials-first");
+    });
+    const content = () =>
+      reference.shadowRoot?.querySelector(".met-reference__content");
+    const generated = () =>
+      reference.querySelector("[data-met-reference-generated]");
+    await waitFor(() =>
+      expect(generated()).toHaveTextContent(
+        "A. Kötsche, M. Maahn, 2026: Snow microphysical processes",
+      ),
+    );
+    expect(
+      content()?.querySelector('slot[name="met-generated"]'),
+    ).not.toBeNull();
+    expect(reference.querySelector("em")?.textContent).toBe("reference");
+
+    await act(async () => {
+      reference.setAttribute("author-style", "surname-first");
+    });
+    await waitFor(() =>
+      expect(generated()).toHaveTextContent(
         "Kötsche, A., Maahn, M., 2026: Snow microphysical processes",
       ),
+    );
+    await act(async () => {
+      reference.setAttribute("content-source", "manual");
+    });
+    await waitFor(() =>
+      expect(content()?.querySelector("slot")).not.toBeNull(),
+    );
+    await act(async () => {
+      reference.removeAttribute("content-source");
+      bibliography.setAttribute("content-source", "auto");
+    });
+    await waitFor(() =>
+      expect(content()?.querySelector("slot")).not.toBeNull(),
+    );
+  });
+
+  it("falls back from unavailable metadata or manual body", async () => {
+    const reference = document.createElement("met-reference");
+    await act(async () => {
+      reference.setAttribute("content-source", "generated");
+      reference.innerHTML =
+        "<p>Only <a href='https://example.org'>manual</a> text.</p>";
+      document.body.append(reference);
+    });
+    await waitFor(() =>
+      expect(
+        reference.shadowRoot?.querySelector(".met-reference__content slot"),
+      ).not.toBeNull(),
+    );
+    await act(async () => {
+      reference.setAttribute("content-source", "manual");
+      reference.setAttribute("publication-title", "Metadata title");
+      reference.replaceChildren();
+    });
+    await waitFor(() =>
+      expect(
+        reference.querySelector("[data-met-reference-generated]"),
+      ).toHaveTextContent("Metadata title."),
     );
   });
 

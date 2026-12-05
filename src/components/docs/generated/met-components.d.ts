@@ -1115,6 +1115,14 @@ export interface MetBibliographyAttributes {
    */
   "citation-style"?: "author-year" | "numeric" | "superscript";
   /**
+   * Default displayed content for child references. `auto` and `manual` prefer authored bodies; `generated` prefers metadata. Each reference may override it.
+   */
+  "content-source"?: "auto" | "manual" | "generated";
+  /**
+   * Default author order for metadata-generated entries. `meteo` inverts only the first author; child references may override it.
+   */
+  "author-style"?: "meteo" | "surname-first" | "initials-first" | "full-name";
+  /**
    * The marker beside each entry. `auto` (default) follows the variant and citation style: bullets for `legacy`, quiet numbers for `plain`/`soft`/`cards` (none with `numbered="false"`), [1] for `citation-style="numeric"`. `number` - 1, 2, 3; `bracket` - [1], [2]; `disc`/`circle`/`square`/`dash` - bullets.
    */
   "marker"?: "auto" | "none" | "disc" | "circle" | "square" | "dash" | "number" | "bracket";
@@ -1188,6 +1196,14 @@ export interface MetReferenceAttributes {
    * Stable native HTML id used as the citation navigation target.
    */
   "id"?: string;
+  /**
+   * Override the bibliography's displayed-content source: `auto`/`manual` prefer authored text; `generated` prefers metadata, with fallback when unavailable.
+   */
+  "content-source"?: "auto" | "manual" | "generated";
+  /**
+   * Override the bibliography's author order for metadata-generated entries.
+   */
+  "author-style"?: "meteo" | "surname-first" | "initials-first" | "full-name";
   /**
    * Short author label used for generated inline citations.
    */

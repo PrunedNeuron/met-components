@@ -71,6 +71,36 @@ final class metcomponents_component_manifest
     private static array $securityByComponent = [];
     /** compileInlineCaptionBody()'s shorthand pattern ('' when there are no inline components). */
     private static ?string $captionShorthandPattern = null;
+    /** Per-renderer bibliography defaults while its direct references render. */
+    private static array $bibliographyPresentation = [];
+
+    /** @param array<string, string> $attrs */
+    public static function pushBibliographyPresentation(Doku_Renderer $renderer, array $attrs): void
+    {
+        self::$bibliographyPresentation[spl_object_id($renderer)][] = $attrs;
+    }
+
+    public static function popBibliographyPresentation(Doku_Renderer $renderer): void
+    {
+        $id = spl_object_id($renderer);
+        array_pop(self::$bibliographyPresentation[$id]);
+        if (self::$bibliographyPresentation[$id] === []) {
+            unset(self::$bibliographyPresentation[$id]);
+        }
+    }
+
+    /** @return array{contentSource: string, authorStyle: string} */
+    public static function referencePresentation(Doku_Renderer $renderer, array $attrs): array
+    {
+        $stack = self::$bibliographyPresentation[spl_object_id($renderer)] ?? [];
+        $parent = $stack === [] ? [] : $stack[count($stack) - 1];
+        $source = $attrs['content-source'] ?? $parent['content-source'] ?? 'auto';
+        $style = $attrs['author-style'] ?? $parent['author-style'] ?? 'meteo';
+        return [
+            'contentSource' => in_array($source, ['auto', 'manual', 'generated'], true) ? $source : 'auto',
+            'authorStyle' => in_array($style, ['meteo', 'surname-first', 'initials-first', 'full-name'], true) ? $style : 'meteo',
+        ];
+    }
 
     /** One attribute-list token of a `<met NAME ...>` opening tag: any
      * character but a quote or `>`, or a whole quoted value (which may
@@ -1489,21 +1519,70 @@ final class metcomponents_component_manifest
      *
      * @param array<string, string> $attrs
      */
-    public static function referenceFallbackHtml(array $attrs): string
+    /** Format semicolon-separated `Family, Given[, suffix]` authors without reordering them. */
+    private static function formatReferenceAuthors(string $authors, string $style): string
+    {
+        $initial = static function (string $part): string {
+            if (preg_match('/^(?:\p{L}\.)+$/u', $part) === 1) {
+                return $part;
+            }
+            if (preg_match('/\A\X/u', $part, $match) !== 1) {
+                return '';
+            }
+            $letter = function_exists('mb_strtoupper')
+                ? mb_strtoupper($match[0], 'UTF-8')
+                : strtoupper($match[0]);
+            return $letter . '.';
+        };
+        $givenInitials = static function (string $given) use ($initial): string {
+            $words = preg_split('/\s+/u', $given, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            return implode(' ', array_map(
+                static fn(string $word): string => implode('-', array_map($initial, explode('-', $word))),
+                $words,
+            ));
+        };
+        $out = [];
+        foreach (explode(';', $authors) as $raw) {
+            $author = trim($raw);
+            if ($author === '') {
+                continue;
+            }
+            $parts = array_map('trim', explode(',', $author));
+            $family = $parts[0] ?? '';
+            $given = $parts[1] ?? '';
+            if ($family === '' || $given === '') {
+                $out[] = $author;
+                continue;
+            }
+            $suffix = implode(', ', array_values(array_filter(array_slice($parts, 2), 'strlen')));
+            $tail = $suffix !== '' ? ', ' . $suffix : '';
+            $initials = $givenInitials($given);
+            $inverted = $family . ', ' . $initials . $tail;
+            $natural = ($style === 'full-name' ? $given : $initials) . ' ' . $family . $tail;
+            $out[] = $style === 'surname-first' || ($style === 'meteo' && count($out) === 0)
+                ? $inverted
+                : $natural;
+        }
+        return implode(', ', $out);
+    }
+
+    public static function referenceFallbackHtml(array $attrs, string $authorStyle = 'meteo'): string
     {
         $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $clean = static fn(string $key): string => trim(preg_replace('/\s+/u', ' ', $attrs[$key] ?? '') ?? '');
-        $authors = implode(', ', array_values(array_filter(array_map('trim', explode(';', $clean('authors'))), 'strlen')));
+        $authors = self::formatReferenceAuthors($clean('authors'), $authorStyle);
         $lead = implode(', ', array_filter([
             $authors !== '' ? $authors : $clean('author-short'),
             $clean('year') !== '' ? $clean('year') . $clean('year-suffix') : '',
         ], 'strlen'));
-        $head = implode(': ', array_map($escape, array_filter([$lead, $clean('publication-title')], 'strlen')));
+        $title = preg_replace('/\.+$/u', '', $clean('publication-title')) ?? '';
+        $head = implode(': ', array_map($escape, array_filter([$lead, $title], 'strlen')));
         $volume = $clean('volume');
         if ($volume !== '' && $clean('issue') !== '') {
             $volume .= '(' . $clean('issue') . ')';
         }
-        $details = implode(', ', array_filter([$volume, $clean('pages')], 'strlen'));
+        $pages = preg_replace('/\.+$/u', '', $clean('pages')) ?? '';
+        $details = implode(', ', array_filter([$volume, $pages], 'strlen'));
         $doi = preg_replace('#^(?:doi:\s*|https?://(?:dx\.)?doi\.org/)#i', '', $clean('doi')) ?? '';
         $href = $doi !== ''
             ? 'https://doi.org/' . implode('/', array_map('rawurlencode', explode('/', $doi)))
@@ -1514,7 +1593,12 @@ final class metcomponents_component_manifest
             $escape($details),
             $href !== '' ? '<a class="urlextern" href="' . $escape($href) . '">' . $escape($href) . '</a>' : '',
         ], 'strlen');
-        return $parts === [] ? '' : '<p>' . implode(', ', $parts) . '</p>';
+        if ($parts === []) {
+            return '';
+        }
+        $last = $href !== '' ? $href : ($details !== '' ? $details : ($clean('container-title') !== '' ? $clean('container-title') : ($title !== '' ? $title : $lead)));
+        $terminal = preg_match('/[.!?]$/u', $last) === 1 ? '' : '.';
+        return '<p data-met-reference-generated slot="met-generated">' . implode(', ', $parts) . $terminal . '</p>';
     }
 
     /**

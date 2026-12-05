@@ -393,3 +393,140 @@ test.describe("inline citations and cross-references", () => {
     ).toBeHidden();
   });
 });
+
+test.describe("bibliography content-source fallback", () => {
+  const bibliography = GOLDEN["example:bibliography:formatting-controls"];
+  const styledPage = pageHtml(bibliography).replace(
+    "</head>",
+    "<style>main a.urlextern { color: #04e; text-decoration: none; }</style></head>",
+  );
+
+  test("server HTML selects generated text without JavaScript and keeps authored links", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    try {
+      await page.route("**/bibliography-controls.html", (route: Route) =>
+        route.fulfill({
+          contentType: "text/html",
+          body: styledPage,
+        }),
+      );
+      await page.goto("/bibliography-controls.html");
+      const generated = page.locator(
+        "#chen-2021 > [data-met-reference-generated]",
+      );
+      await expect(generated).toBeVisible();
+      await expect(generated).toContainText(
+        "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021",
+      );
+      await expect(generated.locator("a")).toHaveAttribute(
+        "href",
+        "https://doi.org/10.1175/JHM-D-20-0299.1",
+      );
+      await expect(generated.locator("a")).toHaveCSS(
+        "text-decoration-line",
+        "none",
+      );
+      await expect(
+        page.locator("#chen-2021 > p:not([data-met-reference-generated])"),
+      ).toBeHidden();
+      await expect(page.locator("#chen-manual > p")).toBeVisible();
+      await expect(page.locator("#chen-manual > p a")).toHaveAttribute(
+        "href",
+        "https://doi.org/10.1175/JHM-D-20-0299.1",
+      );
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("upgrade and live style changes retain the selected entry and authored nodes", async ({
+    page,
+  }) => {
+    await page.route("**/bibliography-controls.html", (route: Route) =>
+      route.fulfill({ contentType: "text/html", body: styledPage }),
+    );
+    await page.goto("/bibliography-controls.html");
+    const generated = page.locator(
+      "#chen-2021 > [data-met-reference-generated]",
+    );
+    await expect(generated).toBeVisible();
+    await expect(generated).toContainText(
+      "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021",
+    );
+    await expect(generated.locator("a")).toHaveCSS("color", "rgb(0, 68, 238)");
+    await expect(generated.locator("a")).toHaveCSS(
+      "text-decoration-line",
+      "none",
+    );
+    await expect(
+      page.locator(
+        "#chen-2021 .met-reference__content slot[name=met-generated]",
+      ),
+    ).toHaveCount(1);
+    await expect(
+      page.locator("#chen-2021 > p:not([data-met-reference-generated]) a"),
+    ).toHaveAttribute("href", "https://doi.org/10.1175/JHM-D-20-0299.1");
+    await page
+      .locator("met-bibliography")
+      .evaluate((el) => el.setAttribute("author-style", "initials-first"));
+    await expect(generated).toContainText(
+      "J.-Y. Chen, S. Trömel, A. Ryzhkov, C. Simmer, 2021",
+    );
+    await expect(
+      page.locator("#chen-manual .met-reference__content slot"),
+    ).toHaveCount(1);
+  });
+
+  test("a native generated entry uses the page's ordinary link rule", async ({
+    page,
+  }) => {
+    await page.route("**/bibliography-controls.html", (route: Route) =>
+      route.fulfill({ contentType: "text/html", body: styledPage }),
+    );
+    await page.goto("/bibliography-controls.html");
+    await page.locator("met-bibliography").evaluate((bibliography) => {
+      const reference = document.createElement("met-reference");
+      reference.id = "native-generated";
+      reference.setAttribute("publication-title", "Native entry");
+      reference.setAttribute("doi", "10.1175/JHM-D-20-0299.1");
+      bibliography.append(reference);
+    });
+    const link = page.locator(
+      "#native-generated > [data-met-reference-generated] a",
+    );
+    await expect(link).toBeVisible();
+    await expect(link).toHaveCSS("color", "rgb(0, 68, 238)");
+    await expect(link).toHaveCSS("text-decoration-line", "none");
+  });
+
+  test("comments and issue-only metadata keep an available entry visible after upgrade", async ({
+    page,
+  }) => {
+    const body = styledPage.replace(
+      "</met-bibliography>",
+      '<met-reference id="comment-only" publication-title="Generated title"><!-- editor note --><p data-met-reference-generated slot="met-generated">Server fallback.</p></met-reference><met-reference id="issue-only" issue="10"><p>Authored entry.</p></met-reference></met-bibliography>',
+    );
+    await page.route("**/bibliography-controls.html", (route: Route) =>
+      route.fulfill({ contentType: "text/html", body }),
+    );
+    await page.goto("/bibliography-controls.html");
+    const generated = page.locator(
+      "#comment-only > [data-met-reference-generated]",
+    );
+    await expect(generated).toBeVisible();
+    await expect(generated).toHaveText("Generated title.");
+    await expect(
+      page.locator(
+        "#comment-only .met-reference__content slot[name=met-generated]",
+      ),
+    ).toHaveCount(1);
+    await expect(page.locator("#issue-only > p")).toBeVisible();
+    await expect(page.locator("#issue-only > p")).toHaveText("Authored entry.");
+    await expect(
+      page.locator("#issue-only > [data-met-reference-generated]"),
+    ).toHaveCount(0);
+  });
+});
