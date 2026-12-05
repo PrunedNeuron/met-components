@@ -42,6 +42,24 @@ const dead = new Set(
   ),
 );
 
+// Within MathJax, loadMathFont() (shared/mathjax/fonts.ts) keeps one lazy
+// import() per font package, so every font's glyph-metrics module is built
+// even though build.config.yaml selects exactly one. Each such chunk names
+// its own package ("mathjax-<font>"); the ones for fonts that were not
+// selected can never be fetched, same as the unselected engine above.
+const FONT_PACKAGES = ["mathjax-newcm", "mathjax-stix2", "mathjax-fira"];
+let deadFontCount = 0;
+if (usingMathJax) {
+  for (const f of chunkFiles) {
+    const content = contents.get(f) ?? "";
+    const mentioned = FONT_PACKAGES.filter((font) => content.includes(font));
+    if (mentioned.length === 1 && mentioned[0] !== mathFont) {
+      dead.add(f);
+      deadFontCount++;
+    }
+  }
+}
+
 // Every static import of a dead chunk from a surviving module (the
 // loader included) is a module that would fail to load after pruning.
 const survivors = [
@@ -104,7 +122,7 @@ if (aliveChunks.length === 0) {
   console.log("prune-unused-math-engine: nothing to prune.");
 } else {
   console.log(
-    `prune-unused-math-engine: removed ${removed.length} dead ${deadKind} chunk(s), ${(removedBytes / KB).toFixed(1)} KB:`,
+    `prune-unused-math-engine: removed ${removed.length} dead chunk(s) (${removed.length - deadFontCount} ${deadKind}, ${deadFontCount} unselected math font), ${(removedBytes / KB).toFixed(1)} KB:`,
   );
   for (const f of removed) console.log(`  - ${f}`);
 }
