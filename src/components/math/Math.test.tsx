@@ -28,6 +28,7 @@ describe("Math", () => {
     mockRenderMathToHtml.mockResolvedValue({
       html: '<span class="katex">x squared</span>',
       css: null,
+      mathml: null,
     });
 
     const { container } = render(<Math tex="x^2" />);
@@ -39,7 +40,11 @@ describe("Math", () => {
   });
 
   it("renders inline by default and switches to block display mode via the display prop", async () => {
-    mockRenderMathToHtml.mockResolvedValue({ html: "x", css: null });
+    mockRenderMathToHtml.mockResolvedValue({
+      html: "x",
+      css: null,
+      mathml: null,
+    });
 
     const { container: inline } = render(<Math tex="x" />);
     await waitFor(() =>

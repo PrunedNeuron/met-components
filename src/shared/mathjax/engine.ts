@@ -17,6 +17,8 @@ import "@mathjax/src/mjs/input/tex/ams/AmsConfiguration.js";
 import "@mathjax/src/mjs/input/tex/base/BaseConfiguration.js";
 import "@mathjax/src/mjs/input/tex/newcommand/NewcommandConfiguration.js";
 import "@mathjax/src/mjs/input/tex/noundefined/NoUndefinedConfiguration.js";
+import { STATE } from "@mathjax/src/mjs/core/MathItem.js";
+import { SerializedMmlVisitor } from "@mathjax/src/mjs/core/MmlTree/SerializedMmlVisitor.js";
 import { mathjax } from "@mathjax/src/mjs/mathjax.js";
 import { CHTML } from "@mathjax/src/mjs/output/chtml.js";
 import { MATH_FONT } from "../mathConfig";
@@ -29,6 +31,8 @@ type Engine = {
 };
 
 let enginePromise: Promise<Engine> | null = null;
+
+const mmlVisitor = new SerializedMmlVisitor();
 
 /**
  * Lazily builds one shared MathDocument (+ TeX input, CHTML output, DOM
@@ -113,17 +117,28 @@ function currentCss(engine: Engine): string {
 /**
  * Renders one LaTeX expression to an HTML string - the MathJax
  * counterpart to `katex.renderToString(tex, {displayMode})`, used by
- * Math.tsx. Returns the updated cumulative CSS alongside the HTML.
+ * Math.tsx. Returns the updated cumulative CSS alongside the HTML, plus
+ * the same expression as serialized MathML (the screen-reader/crawler
+ * alternative to the visual CHTML glyphs, which carry no semantics).
+ *
+ * The MathML comes from a second, compile-only pass (`end: STATE.CONVERT`
+ * stops after TeX -> MathML tree, before CHTML typesetting) - TeX parsing
+ * is cheap next to typesetting, and it avoids pulling in MathJax's
+ * assistive-mml handler, which only attaches to whole-document renders.
  */
 export async function renderTexToHtml(
   tex: string,
   display: boolean,
-): Promise<{ html: string; css: string }> {
+): Promise<{ html: string; css: string; mathml: string }> {
   const engine = await ensureEngine();
   const node = await engine.document.convertPromise(tex, { display });
+  const root = engine.document.convert(tex, { display, end: STATE.CONVERT });
   return {
     html: engine.adaptor.outerHTML(node as HTMLElement),
     css: currentCss(engine),
+    mathml: mmlVisitor.visitTree(
+      root as Parameters<typeof mmlVisitor.visitTree>[0],
+    ),
   };
 }
 

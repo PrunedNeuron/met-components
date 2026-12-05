@@ -16,7 +16,7 @@ export type MathProps = {
 
 type RenderState =
   | { status: "pending" }
-  | { status: "ready"; html: string }
+  | { status: "ready"; html: string; mathml: string | null }
   | { status: "error"; message: string };
 
 // Named Math (not MathTex) to match the public <met-math> tag rather than
@@ -52,7 +52,7 @@ export function Math({
     let cancelled = false;
     setState({ status: "pending" });
     renderMathToHtml(tex, display)
-      .then(({ html, css }) => {
+      .then(({ html, css, mathml }) => {
         if (cancelled) return;
         // css is only present for the MathJax path (adaptive stylesheet,
         // can't be adopted once statically like KaTeX's fixed CSS) - see
@@ -60,7 +60,7 @@ export function Math({
         if (css !== null && ref.current) {
           adoptIntoShadowRoot(ref.current, updateSheet("mathjax", css));
         }
-        setState({ status: "ready", html });
+        setState({ status: "ready", html, mathml });
       })
       .catch((err) => {
         if (cancelled) return;
@@ -77,6 +77,19 @@ export function Math({
     };
   }, [tex, display, container]);
 
+  const ready = state.status === "ready";
+  const source = display ? `\\[${tex}\\]` : `\\(${tex}\\)`;
+
+  // Keeps the host itself copy-as-LaTeX aware: a selection made in the
+  // surrounding light DOM clones only the <met-math> host (never its
+  // shadow tree), so the source has to be on the host too.
+  useEffect(() => {
+    const host = container?.host;
+    if (!host) return;
+    if (ready) host.setAttribute("data-tex", source);
+    else host.removeAttribute("data-tex");
+  }, [container, ready, source]);
+
   if (state.status === "error") {
     return (
       <span className="met-math__error" role="alert">
@@ -91,17 +104,24 @@ export function Math({
       className={`met-math${display ? " met-math--display" : ""}`}
       // Lets a copied expression paste back as its real LaTeX source
       // rather than rendered glyphs - see shared/copyableMath.ts.
-      data-tex={
-        state.status === "ready"
-          ? display
-            ? `\\[${tex}\\]`
-            : `\\(${tex}\\)`
-          : undefined
-      }
-      // biome-ignore lint/security/noDangerouslySetInnerHtml: the engine's own generated markup, not user HTML - neither katex.renderToString nor MathJax's CHTML output ever emit <script> or event-handler attributes.
-      dangerouslySetInnerHTML={{
-        __html: state.status === "ready" ? state.html : "",
-      }}
-    />
+      data-tex={ready ? source : undefined}
+    >
+      {/* The visual glyphs carry no semantics - hidden from assistive
+          technology in favour of the MathML alternative below. KaTeX
+          mode has no separate alternative (its output embeds one). */}
+      <span
+        className="met-math__visual"
+        aria-hidden={ready && state.mathml ? "true" : undefined}
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: the engine's own generated markup, not user HTML - neither katex.renderToString nor MathJax's CHTML output ever emit <script> or event-handler attributes.
+        dangerouslySetInnerHTML={{ __html: ready ? state.html : "" }}
+      />
+      {ready && state.mathml ? (
+        <span
+          className="met-math__mml"
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: serialized from MathJax's own MathML tree (text is entity-escaped by SerializedMmlVisitor); no HTML/script nodes are possible in that tree.
+          dangerouslySetInnerHTML={{ __html: state.mathml }}
+        />
+      ) : null}
+    </span>
   );
 }

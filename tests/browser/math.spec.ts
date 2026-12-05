@@ -66,6 +66,74 @@ test.describe("met-math rendering", () => {
   });
 });
 
+test.describe("met-math accessibility and copy", () => {
+  const mountParagraph = async (page: import("@playwright/test").Page) => {
+    await page.goto("/math.html");
+    await page.evaluate(() => {
+      const p = document.createElement("p");
+      p.id = "sentence";
+      p.innerHTML =
+        'Energy <met-math id="e" tex="E = mc^2"></met-math> is conserved.';
+      document.querySelector("main")?.appendChild(p);
+    });
+    await expect
+      .poll(() =>
+        page
+          .locator("met-math#e")
+          .evaluate(
+            (el) =>
+              (el as HTMLElement).shadowRoot?.querySelector("mjx-container") !==
+              null,
+          ),
+      )
+      .toBe(true);
+  };
+
+  test("copying a sentence containing standalone math yields the original LaTeX", async ({
+    page,
+  }) => {
+    await mountParagraph(page);
+    const copied = await page.evaluate(() => {
+      const node = document.querySelector("#sentence") as HTMLElement;
+      const selection = getSelection() as Selection;
+      selection.removeAllRanges();
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      selection.addRange(range);
+      const data = new DataTransfer();
+      node.dispatchEvent(
+        new ClipboardEvent("copy", {
+          clipboardData: data,
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+        }),
+      );
+      return data.getData("text/plain");
+    });
+    expect(copied).toBe("Energy \\(E = mc^2\\) is conserved.");
+  });
+
+  test("rendered math exposes a screen-reader MathML alternative and hides the visual glyphs", async ({
+    page,
+  }) => {
+    await mountParagraph(page);
+    const info = await page.locator("met-math#e").evaluate((el) => {
+      const root = (el as HTMLElement).shadowRoot as ShadowRoot;
+      const mml = root.querySelector("math");
+      const visual = root.querySelector("mjx-container");
+      return {
+        hasMathML: mml !== null,
+        mmlText: mml?.textContent?.replace(/\s+/g, "") ?? "",
+        visualHidden: visual?.closest("[aria-hidden='true']") !== null,
+      };
+    });
+    expect(info.hasMathML).toBe(true);
+    expect(info.mmlText).toContain("mc");
+    expect(info.visualHidden).toBe(true);
+  });
+});
+
 test("display math keeps its block and margins from the first paint, before its chunk loads", async ({
   page,
 }) => {

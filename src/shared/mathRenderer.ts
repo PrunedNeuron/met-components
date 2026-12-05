@@ -9,6 +9,10 @@ export type MathRenderResult = {
    * adopted once, statically, by Math.element.ts - see that file's own
    * comment. */
   css: string | null;
+  /** Serialized MathML for assistive technology and crawlers - MathJax
+   * path only. KaTeX's own output already embeds a hidden `.katex-mathml`
+   * alternative, so it reports null. */
+  mathml: string | null;
 };
 
 /**
@@ -33,7 +37,7 @@ export async function renderMathToHtml(
       displayMode: display,
       throwOnError: true,
     });
-    return { html, css: null };
+    return { html, css: null, mathml: null };
   }
   const { renderTexToHtml } = await import("./mathjax/engine");
   return renderTexToHtml(tex, display);

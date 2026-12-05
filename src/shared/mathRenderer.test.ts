@@ -31,6 +31,7 @@ describe("renderMathToHtml", () => {
     expect(result).toEqual({
       html: '<span class="katex">ok</span>',
       css: null,
+      mathml: null,
     });
   });
 
