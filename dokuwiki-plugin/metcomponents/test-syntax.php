@@ -2733,25 +2733,34 @@ $expectations = [
             && ($image['isBasedOn'] ?? null) === 'https://example.org/orig'
             && ($data['inLanguage'] ?? null) === 'en';
     })(),
-    'a pre-rendered expression becomes real MathML in the fallback slot; a miss keeps the TeX source' => (static function (): bool {
+    'a pre-rendered expression becomes real MathML in the fallback slot; a miss or a tagged equation keeps the TeX source' => (static function (): bool {
         $property = new ReflectionProperty('metcomponents_component_manifest', 'mathCache');
         $property->setAccessible(true);
         $saved = $property->getValue();
         $property->setValue(null, [
             sha1('I|x^2') => '<math xmlns="http://www.w3.org/1998/Math/MathML"><mi>x</mi></math>',
-            sha1('D|y') => '<script>alert(1)</script>',
+            sha1('D|y') => '<math xmlns="http://www.w3.org/1998/Math/MathML"><mi>y</mi></math>',
         ]);
         try {
             $hit = metcomponents_component_manifest::inlineFallback('math', ['tex' => 'x^2']);
             $miss = metcomponents_component_manifest::inlineFallback('math', ['tex' => 'z']);
-            // An entry that is not MathML is never emitted.
-            $bad = metcomponents_component_manifest::inlineFallback('math', ['tex' => 'y', 'display' => 'true']);
+            // The number of a tagged equation is only known once it renders.
+            $tagged = metcomponents_component_manifest::inlineFallback('math', ['tex' => 'y', 'display' => 'true', 'tag' => '3']);
             return str_contains($hit, 'data-met-prerendered') && str_contains($hit, '<math xmlns')
                 && $miss === '<span slot="met-fallback" data-met-fallback-text>z</span>'
-                && !str_contains($bad, '<script>');
+                && $tagged === '<span slot="met-fallback" data-met-fallback-text>y</span>';
         } finally {
             $property->setValue(null, $saved);
         }
+    })(),
+    'cached MathML is only accepted from the allowlist' => (static function (): bool {
+        $ns = 'xmlns="http://www.w3.org/1998/Math/MathML"';
+        return metcomponents_component_manifest::isSafeMathml("<math $ns display=\"block\"><mi mathvariant=\"bold\">x</mi><mo>&lt;</mo></math>")
+            && !metcomponents_component_manifest::isSafeMathml("<math $ns><mi href=\"javascript:x\">x</mi></math>")
+            && !metcomponents_component_manifest::isSafeMathml("<math $ns><mi style=\"position:fixed\">x</mi></math>")
+            && !metcomponents_component_manifest::isSafeMathml("<math $ns><script>x</script></math>")
+            && !metcomponents_component_manifest::isSafeMathml("<math $ns><mi>x</mi></math><img src=x/>")
+            && !metcomponents_component_manifest::isSafeMathml('<script>alert(1)</script>');
     })(),
     'a card grid is listed as an ItemList of what its cards state, and schema="none" opts out' => (static function (): bool {
         $meta = static function (string $wiki): array {

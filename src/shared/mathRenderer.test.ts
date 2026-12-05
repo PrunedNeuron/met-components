@@ -46,7 +46,7 @@ describe("renderMathToHtml", () => {
     const { renderMathToHtml } = await import("./mathRenderer");
     const result = await renderMathToHtml("x^2", false);
 
-    expect(renderTexToHtml).toHaveBeenCalledWith("x^2", false);
+    expect(renderTexToHtml).toHaveBeenCalledWith("x^2", false, undefined);
     expect(result).toEqual({
       html: "<mjx-container>ok</mjx-container>",
       css: ".mjx-foo{}",

@@ -14,26 +14,45 @@
  * an expression MathJax rejects all fall back to today's behaviour.
  *
  * Default output: dokuwiki-plugin/metcomponents/dist/math-cache.json - run it
- * as a deploy step after the wiki's pages change.
+ * as a deploy step after the wiki's pages change. The cache carries a
+ * fingerprint of the math configuration; `--config` (run by build:bundle)
+ * writes the plugin build's own fingerprint to dist/math-config.json, and
+ * the plugin ignores a cache whose fingerprint differs. Numbered or
+ * tagged equations are never cached: their number depends on the page.
  */
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import {
+  packagesUsedBy,
+  registerPackages,
+} from "../src/shared/mathjax/optionalPackages.mjs";
+import {
+  sanitizeMathml,
+  texOptions,
+  UNDEFINED_ATTRIBUTE,
+  usesNumbering,
+} from "../src/shared/mathjax/texSetup.mjs";
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 /**
- * Decodes the few entities DokuWiki leaves in an authored attribute value.
+ * Trims the way the plugin's trimHtmlSpace() does (ASCII whitespace only),
+ * so a cache key here equals the plugin's key for the same attribute.
  * @param {string} value
  */
-const decode = (value) =>
-  value
-    .replace(/&quot;/g, '"')
-    .replace(/&#0?39;|&apos;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&amp;/g, "&");
+const trimHtmlSpace = (value) =>
+  value.replace(/^[\t\n\f\r ]+|[\t\n\f\r ]+$/g, "");
+
+/**
+ * The plugin's boolAttr(): a bare attribute or "" is true, otherwise a
+ * value starting t/y/1-9 (true, yes, 1...). Same rule as the client's
+ * propCoercion.ts.
+ * @param {string} value
+ */
+const boolAttr = (value) => value === "" || /^[ty1-9]/i.test(value);
 
 /**
  * @param {string} tex
@@ -41,31 +60,35 @@ const decode = (value) =>
  */
 export const cacheKey = (tex, display) =>
   createHash("sha1")
-    .update(`${display ? "D" : "I"}|${tex.trim()}`)
+    .update(`${display ? "D" : "I"}|${trimHtmlSpace(tex)}`)
     .digest("hex");
 
 /**
  * Every `{tex, display}` a page's source asks `<met math>` to render.
  * @param {string} source
- * @returns {{tex: string, display: boolean}[]}
+ * @returns {{tex: string, display: boolean, tag: boolean}[]}
  */
 export function extractMath(source) {
-  /** @type {{tex: string, display: boolean}[]} */
+  /** @type {{tex: string, display: boolean, tag: boolean}[]} */
   const found = [];
-  const tag = /<(?:met\s+math|wiki-math|met-math)\b([^>]*)>/gi;
-  for (const [, attrs] of source.matchAll(tag)) {
-    const tex = /\btex\s*=\s*(?:"([^"]*)"|'([^']*)')/.exec(attrs);
-    if (!tex) continue;
-    const display =
-      /(?:^|\s)display(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|(\S+)))?(?=\s|$|\/)/.exec(
-        attrs,
-      );
-    const value = display
-      ? (display[1] ?? display[2] ?? display[3] ?? "")
-      : null;
+  const element = /<(?:met\s+math|wiki-math|met-math)\b([^>]*)>/gi;
+  for (const [, attrs] of source.matchAll(element)) {
+    // The plugin's parseAttrs(): name="value" / name='value' / bare name
+    // (= "true"), values taken verbatim (the plugin never decodes them).
+    /** @type {Record<string, string>} */
+    const parsed = {};
+    for (const [, name, , value] of attrs.matchAll(
+      /([a-zA-Z][a-zA-Z0-9-]*)(?:\s*=\s*(["'])(.*?)\2)?/gs,
+    )) {
+      parsed[name.toLowerCase()] = value ?? "true";
+    }
+    const tex = trimHtmlSpace(parsed.tex ?? "");
+    if (tex === "") continue;
+    const display = parsed.display !== undefined && boolAttr(parsed.display);
     found.push({
-      tex: decode(tex[1] ?? tex[2] ?? ""),
-      display: display !== null && !/^(false|0|no|off)$/i.test(value ?? ""),
+      tex,
+      display,
+      tag: display && trimHtmlSpace(parsed.tag ?? "") !== "",
     });
   }
   return found;
@@ -95,66 +118,89 @@ async function createConverter() {
     "@mathjax/src/mjs/handlers/html.js"
   );
   const { TeX } = await import("@mathjax/src/mjs/input/tex.js");
-  await import("@mathjax/src/mjs/input/tex/ams/AmsConfiguration.js");
-  await import("@mathjax/src/mjs/input/tex/base/BaseConfiguration.js");
-  await import(
-    "@mathjax/src/mjs/input/tex/configmacros/ConfigMacrosConfiguration.js"
-  );
-  await import(
-    "@mathjax/src/mjs/input/tex/newcommand/NewcommandConfiguration.js"
-  );
-  await import(
-    "@mathjax/src/mjs/input/tex/noundefined/NoUndefinedConfiguration.js"
-  );
   const { STATE } = await import("@mathjax/src/mjs/core/MathItem.js");
   const { SerializedMmlVisitor } = await import(
     "@mathjax/src/mjs/core/MmlTree/SerializedMmlVisitor.js"
   );
   const { mathjax } = await import("@mathjax/src/mjs/mathjax.js");
-  const config = JSON.parse(
+  const config = readConfig();
+  RegisterHTMLHandler(liteAdaptor());
+  // The browser engine's exact TeX setup (src/shared/mathjax/texSetup.mjs),
+  // without numbering: numbered equations are never cached (see below).
+  const tex = new TeX(texOptions({ macros: config.mathMacros ?? {} }));
+  const document = mathjax.document("", { InputJax: tex });
+  const visitor = new SerializedMmlVisitor();
+  const packages = config.mathPackages ?? {};
+  /**
+   * @param {string} source
+   * @param {boolean} display
+   * @returns {Promise<string | null>}
+   */
+  return async (source, display) => {
+    await registerPackages(tex, packagesUsedBy(source, packages));
+    const mml = visitor.visitTree(
+      document.convert(source, { display, end: STATE.CONVERT }),
+    );
+    // MathJax draws mistakes as <merror> (or marked red text for an
+    // unknown macro); never ship those to crawlers.
+    if (mml.includes("<merror") || mml.includes(UNDEFINED_ATTRIBUTE)) {
+      return null;
+    }
+    return sanitizeMathml(mml);
+  };
+}
+
+/** generated-config.json: math macros, packages and numbering. */
+function readConfig() {
+  return JSON.parse(
     readFileSync(join(root, "src/shared/generated-config.json"), "utf8"),
   );
-  RegisterHTMLHandler(liteAdaptor());
-  // Mirrors src/shared/mathjax/engine.ts - keep the two in step.
-  const document = mathjax.document("", {
-    InputJax: new TeX({
-      packages: ["base", "ams", "newcommand", "configmacros", "noundefined"],
-      macros: config.mathMacros ?? {},
-      maxMacros: 1000,
-      maxBuffer: 5 * 1024,
-    }),
-  });
-  const visitor = new SerializedMmlVisitor();
-  /**
-   * @param {string} tex
-   * @param {boolean} display
-   * @returns {string | null}
-   */
-  return (tex, display) => {
-    const mml = visitor.visitTree(
-      document.convert(tex, { display, end: STATE.CONVERT }),
-    );
-    // MathJax draws mistakes as <merror>; never ship those to crawlers.
-    return mml.includes("<merror") ? null : mml;
-  };
+}
+
+/**
+ * The cache's config fingerprint: the plugin ignores a cache built for
+ * different macros, packages or numbering (see inc/component.php
+ * mathCache) rather than serve MathML the page would render differently.
+ */
+export function configFingerprint(config = readConfig()) {
+  return createHash("sha1")
+    .update(
+      JSON.stringify({
+        macros: config.mathMacros ?? {},
+        packages: config.mathPackages ?? {},
+        numbering: config.mathNumbering ?? "none",
+      }),
+    )
+    .digest("hex");
 }
 
 /**
  * @param {string[]} files
- * @returns {Promise<{cache: Record<string, string>, failed: number}>}
+ * @returns {Promise<{cache: Record<string, string>, failed: number, numbered: number}>}
  */
 export async function prerender(files) {
   const convert = await createConverter();
+  const numbering = readConfig().mathNumbering ?? "none";
   /** @type {Record<string, string>} */
   const cache = {};
   let failed = 0;
+  let numbered = 0;
   for (const file of files) {
-    for (const { tex, display } of extractMath(readFileSync(file, "utf8"))) {
+    for (const { tex, display, tag } of extractMath(
+      readFileSync(file, "utf8"),
+    )) {
+      // A numbered equation's number depends on its place in the page, so
+      // it can't come from a page-independent cache; the page numbers it
+      // when the component upgrades (the plugin falls back to TeX text).
+      if (tag || usesNumbering(tex, display, numbering)) {
+        numbered += 1;
+        continue;
+      }
       const key = cacheKey(tex, display);
       if (key in cache) continue;
       let mml = null;
       try {
-        mml = convert(tex.trim(), display);
+        mml = await convert(tex, display);
       } catch {
         mml = null;
       }
@@ -162,7 +208,7 @@ export async function prerender(files) {
       else cache[key] = mml;
     }
   }
-  return { cache, failed };
+  return { cache, failed, numbered };
 }
 
 if (
@@ -170,20 +216,35 @@ if (
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
   const args = process.argv.slice(2);
+  const pluginDist = join(root, "dokuwiki-plugin/metcomponents/dist");
+  if (args[0] === "--config") {
+    // Run by build:bundle: records which math configuration this plugin
+    // build renders with, so the plugin can reject a cache built for
+    // another one.
+    writeFileSync(
+      join(pluginDist, "math-config.json"),
+      `${JSON.stringify({ fingerprint: configFingerprint() })}\n`,
+    );
+    process.exit(0);
+  }
   const outIndex = args.indexOf("--out");
   const out =
     outIndex >= 0
       ? resolve(args.splice(outIndex, 2)[1])
-      : join(root, "dokuwiki-plugin/metcomponents/dist/math-cache.json");
+      : join(pluginDist, "math-cache.json");
   if (args.length === 0) {
     console.error("usage: prerender-math.mjs <dir-or-file>... [--out <file>]");
     process.exit(2);
   }
   const files = args.flatMap((p) => [...walk(resolve(p))]);
-  const { cache, failed } = await prerender(files);
-  writeFileSync(out, `${JSON.stringify(cache)}\n`);
+  const { cache, failed, numbered } = await prerender(files);
+  writeFileSync(
+    out,
+    `${JSON.stringify({ version: 2, fingerprint: configFingerprint(), entries: cache })}\n`,
+  );
   console.log(
     `prerender-math: ${Object.keys(cache).length} expression(s) from ${files.length} page(s) -> ${out}` +
-      (failed ? ` (${failed} skipped: invalid TeX)` : ""),
+      (failed ? ` (${failed} skipped: invalid TeX)` : "") +
+      (numbered ? ` (${numbered} numbered: rendered in the page)` : ""),
   );
 }

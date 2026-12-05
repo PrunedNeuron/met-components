@@ -1,4 +1,5 @@
 import { MATH_FONT } from "./mathConfig";
+import type { NumberingContext } from "./mathjax/engine";
 
 export type MathRenderResult = {
   html: string;
@@ -30,6 +31,7 @@ export type MathRenderResult = {
 export async function renderMathToHtml(
   tex: string,
   display: boolean,
+  numbering?: NumberingContext,
 ): Promise<MathRenderResult> {
   if (!MATH_FONT) {
     const katex = (await import("katex")).default;
@@ -43,5 +45,5 @@ export async function renderMathToHtml(
     return { html, css: null, mathml: null };
   }
   const { renderTexToHtml } = await import("./mathjax/engine");
-  return renderTexToHtml(tex, display);
+  return renderTexToHtml(tex, display, numbering);
 }

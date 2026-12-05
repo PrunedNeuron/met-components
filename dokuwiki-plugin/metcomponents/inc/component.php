@@ -1521,8 +1521,11 @@ final class metcomponents_component_manifest
             // instead of the TeX source. It comes from the plugin's own
             // build output, never from page input.
             $display = isset($attrs['display']) && self::boolAttr($attrs['display']);
-            $mathml = self::mathCache()[sha1(($display ? 'D|' : 'I|') . $tex)] ?? null;
-            if (is_string($mathml) && str_starts_with($mathml, '<math ')) {
+            // A tagged display equation shows its number only once the
+            // component renders, so it never uses the (number-less) cache.
+            $tagged = $display && self::trimHtmlSpace($attrs['tag'] ?? '') !== '';
+            $mathml = $tagged ? null : (self::mathCache()[sha1(($display ? 'D|' : 'I|') . $tex)] ?? null);
+            if (is_string($mathml)) {
                 return '<span slot="met-fallback" data-met-prerendered>' . $mathml . '</span>';
             }
             return '<span slot="met-fallback" data-met-fallback-text>' . $escape($tex) . '</span>';
@@ -1534,10 +1537,102 @@ final class metcomponents_component_manifest
     private static ?array $mathCache = null;
 
     /**
+     * MathML elements and attributes a cached expression may contain.
+     * Mirrors MATHML_ELEMENTS / MATHML_ATTRIBUTES / MATHML_VALUE in
+     * src/shared/mathjax/texSetup.mjs (checked by texSetup.test.ts).
+     */
+    private const MATHML_ELEMENTS = [
+        'math',
+        'annotation',
+        'annotation-xml',
+        'maction',
+        'maligngroup',
+        'malignmark',
+        'menclose',
+        'merror',
+        'mfrac',
+        'mglyph',
+        'mi',
+        'mlabeledtr',
+        'mmultiscripts',
+        'mn',
+        'mo',
+        'mover',
+        'mpadded',
+        'mphantom',
+        'mprescripts',
+        'mroot',
+        'mrow',
+        'ms',
+        'mspace',
+        'msqrt',
+        'mstyle',
+        'msub',
+        'msubsup',
+        'msup',
+        'mtable',
+        'mtd',
+        'mtext',
+        'mtr',
+        'munder',
+        'munderover',
+        'none',
+        'semantics',
+    ];
+    private const MATHML_ATTRIBUTES = [
+        'accent',
+        'accentunder',
+        'align',
+        'columnalign',
+        'columnlines',
+        'columnspacing',
+        'columnspan',
+        'depth',
+        'display',
+        'displaystyle',
+        'fence',
+        'form',
+        'frame',
+        'height',
+        'largeop',
+        'linethickness',
+        'lspace',
+        'mathbackground',
+        'mathcolor',
+        'mathsize',
+        'mathvariant',
+        'maxsize',
+        'minlabelspacing',
+        'minsize',
+        'movablelimits',
+        'notation',
+        'rowalign',
+        'rowlines',
+        'rowspacing',
+        'rowspan',
+        'rspace',
+        'scriptlevel',
+        'separator',
+        'side',
+        'stretchy',
+        'symmetric',
+        'voffset',
+        'width',
+        'xmlns',
+    ];
+    private const MATHML_VALUE = '/^[\w\s#.,%+\-()]*$/';
+    private const MATHML_NS = 'http://www.w3.org/1998/Math/MathML';
+
+    /**
      * The pre-rendered MathML cache (`dist/math-cache.json`, written by
      * scripts/prerender-math.mjs), keyed by sha1("D|"/"I|" + tex). Empty
-     * when the file is absent or unreadable - every expression then falls
-     * back to its TeX source.
+     * when the file is absent, unreadable, an older format, or was built
+     * for a different math configuration (macros, packages, numbering)
+     * than this plugin build (`dist/math-config.json`): serving it could
+     * show MathML the page renders differently. Every entry is re-checked
+     * against the MathML allowlist here as well, so a tampered or stale
+     * cache can never put arbitrary markup into a page; an entry that
+     * fails is dropped and that expression falls back to its TeX source.
      *
      * @return array<string, string>
      */
@@ -1547,14 +1642,71 @@ final class metcomponents_component_manifest
             return self::$mathCache;
         }
         self::$mathCache = [];
-        $file = dirname(__DIR__) . '/dist/math-cache.json';
-        if (is_file($file)) {
-            $data = json_decode((string) file_get_contents($file), true);
-            if (is_array($data)) {
-                self::$mathCache = array_filter($data, 'is_string');
+        $dir = dirname(__DIR__) . '/dist/';
+        if (!is_file($dir . 'math-cache.json') || !is_file($dir . 'math-config.json')) {
+            return self::$mathCache;
+        }
+        $data = json_decode((string) file_get_contents($dir . 'math-cache.json'), true);
+        $config = json_decode((string) file_get_contents($dir . 'math-config.json'), true);
+        if (
+            !is_array($data) || !is_array($config)
+            || ($data['version'] ?? null) !== 2
+            || !is_string($config['fingerprint'] ?? null)
+            || ($data['fingerprint'] ?? null) !== $config['fingerprint']
+            || !is_array($data['entries'] ?? null)
+        ) {
+            return self::$mathCache;
+        }
+        foreach ($data['entries'] as $key => $mathml) {
+            if (is_string($key) && is_string($mathml) && self::isSafeMathml($mathml)) {
+                self::$mathCache[$key] = $mathml;
             }
         }
         return self::$mathCache;
+    }
+
+    /** True when `$mathml` is one <math> element built only from the
+     * allowlisted MathML elements and attributes. */
+    public static function isSafeMathml(string $mathml): bool
+    {
+        if (!str_starts_with($mathml, '<math') || preg_match('/<[!?]/', $mathml) === 1 || !class_exists('DOMDocument')) {
+            return false;
+        }
+        $doc = new \DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        $loaded = $doc->loadXML($mathml, LIBXML_NONET);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+        $root = $loaded ? $doc->documentElement : null;
+        if ($root === null || $root->localName !== 'math') {
+            return false;
+        }
+        $stack = [$root];
+        while ($stack) {
+            $node = array_pop($stack);
+            if (!in_array($node->localName, self::MATHML_ELEMENTS, true)) {
+                return false;
+            }
+            if ($node->namespaceURI !== null && $node->namespaceURI !== self::MATHML_NS) {
+                return false;
+            }
+            foreach ($node->attributes as $attr) {
+                if (
+                    !in_array($attr->name, self::MATHML_ATTRIBUTES, true)
+                    || preg_match(self::MATHML_VALUE, $attr->value) !== 1
+                ) {
+                    return false;
+                }
+            }
+            foreach ($node->childNodes as $child) {
+                if ($child instanceof \DOMElement) {
+                    $stack[] = $child;
+                } elseif (!($child instanceof \DOMText)) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     /**

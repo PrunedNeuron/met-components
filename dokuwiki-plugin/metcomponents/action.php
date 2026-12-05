@@ -77,6 +77,9 @@ class action_plugin_metcomponents extends ActionPlugin
      * images it shows, so it must be rendered again when one is replaced:
      * the page cache depends on those media files (recorded in the page's
      * metadata when it was last rendered - component.php recordMedia()).
+     * A page with math likewise carries pre-rendered MathML, so it depends
+     * on the math cache (scripts/prerender-math.mjs, run after pages
+     * change) and on the configuration it was built for.
      */
     public function dependOnPageMedia(Event $event): void
     {
@@ -85,11 +88,17 @@ class action_plugin_metcomponents extends ActionPlugin
             return;
         }
         $media = p_get_metadata($cache->page, 'plugin_metcomponents media', METADATA_DONT_RENDER);
-        if (!is_array($media)) {
-            return;
-        }
-        foreach (array_keys($media) as $id) {
+        foreach (is_array($media) ? array_keys($media) : [] as $id) {
             $cache->depends['files'][] = mediaFN((string) $id);
+        }
+        $tags = p_get_metadata($cache->page, 'plugin_metcomponents tags', METADATA_DONT_RENDER);
+        if (is_array($tags) && isset($tags['met-math'])) {
+            foreach (['math-cache.json', 'math-config.json'] as $file) {
+                $path = __DIR__ . '/dist/' . $file;
+                if (is_file($path)) {
+                    $cache->depends['files'][] = $path;
+                }
+            }
         }
     }
 

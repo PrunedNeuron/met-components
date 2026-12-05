@@ -253,6 +253,7 @@ describe("contractToPropSchema - frozen against pre-contract schemas", () => {
       display: "boolean",
       tag: "string",
       align: "string",
+      numbered: "boolean",
     });
   });
 

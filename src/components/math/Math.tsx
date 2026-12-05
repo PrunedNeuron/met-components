@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { dispatchHostEvent } from "../../shared/hostEvents";
+import { MATH_NUMBERING, USING_MATHJAX } from "../../shared/mathConfig";
+import type { NumberingContext } from "../../shared/mathjax/engine";
+import { usesNumbering } from "../../shared/mathjax/mathSyntax.mjs";
 import { renderMathToHtml } from "../../shared/mathRenderer";
 import { adoptIntoShadowRoot, updateSheet } from "../../shared/stylesheets";
 
@@ -16,7 +19,58 @@ export type MathProps = {
   tag?: string;
   /** Horizontal alignment of a display equation. @default "center" */
   align?: "start" | "center" | "end";
+  /**
+   * Display math only: `true` numbers this equation in the page-wide
+   * sequence, `false` keeps it unnumbered even when it uses a numbered
+   * environment (`equation`, `align`, ...). Unset follows
+   * build.config.yaml `math.numbering`.
+   */
+  numbered?: boolean;
 };
+
+/** Environments whose unstarred form numbers itself. */
+const NUMBERED_ENVIRONMENTS =
+  /\\(begin|end)\s*\{(equation|align|gather|multline|flalign|alignat|xalignat|xxalignat)\}/g;
+const ANY_EQUATION_ENVIRONMENT =
+  /\\begin\s*\{(?:equation|align|gather|multline|flalign|alignat|xalignat|xxalignat)\*?\}/;
+
+/**
+ * The TeX actually rendered: the author's source plus the `tag` and
+ * `numbered` attributes, expressed in TeX so the engine, numbering and
+ * copy-as-LaTeX all see one expression.
+ */
+export function texWithEquationOptions(
+  tex: string,
+  display: boolean,
+  tag: string | undefined,
+  numbered: boolean | undefined,
+): string {
+  if (!display) return tex;
+  let source = tex;
+  const hasTag = /\\tag\*?(?![a-zA-Z])/.test(source);
+  // `\tag` is only meaningful in display math; braces, backslashes and the
+  // other TeX specials are stripped so a label can never close the group
+  // or inject a command.
+  const label = tag ? tag.replace(/[{}\\$%&#^_~]/g, "").trim() : "";
+  if (label && !hasTag) {
+    // A trailing unpaired backslash would escape the newline; the newline
+    // ends a trailing `%` comment that would otherwise swallow the tag.
+    source = `${source.replace(/(^|[^\\])((?:\\\\)*)\\$/, "$1$2")}\n\\tag{${label}}`;
+    return source;
+  }
+  if (numbered === false) {
+    source = source.replace(NUMBERED_ENVIRONMENTS, "\\$1{$2*}");
+    if (MATH_NUMBERING === "all" && !hasTag) source = `${source}\n\\notag`;
+  } else if (
+    numbered === true &&
+    MATH_NUMBERING !== "none" &&
+    !hasTag &&
+    !ANY_EQUATION_ENVIRONMENT.test(source)
+  ) {
+    source = `\\begin{equation}${source}\n\\end{equation}`;
+  }
+  return source;
+}
 
 type RenderState =
   | { status: "pending" }
@@ -45,6 +99,7 @@ export function Math({
   display = false,
   tag,
   align,
+  numbered,
   container,
 }: MathProps & {
   // The custom-element adapter's injected ShadowRoot - see Figure.tsx's
@@ -54,20 +109,44 @@ export function Math({
 }) {
   const [state, setState] = useState<RenderState>({ status: "pending" });
   const ref = useRef<HTMLSpanElement>(null);
+  const host = container?.host instanceof HTMLElement ? container.host : null;
+  const source = texWithEquationOptions(tex, display, tag, numbered);
+
+  // Page-wide numbering (MathJax only): an expression that declares or
+  // references labels, or numbers itself, waits for its place in the page
+  // (its first equation number and the labels it refers to) from the
+  // lazily loaded registry, and renders again whenever that changes.
+  const numberingActive =
+    USING_MATHJAX &&
+    host !== null &&
+    usesNumbering(source, display, MATH_NUMBERING);
+  const [numbering, setNumbering] = useState<NumberingContext>();
+  useEffect(() => {
+    if (!numberingActive || !host) return;
+    let cancelled = false;
+    let unregister: (() => void) | undefined;
+    import("../../shared/mathjax/numbering").then(({ registerEquation }) => {
+      if (cancelled) return;
+      unregister = registerEquation(host, source, display, setNumbering);
+    });
+    return () => {
+      cancelled = true;
+      unregister?.();
+    };
+  }, [numberingActive, host, source, display]);
+  const numberingReady = !numberingActive || numbering !== undefined;
 
   // Both engines render asynchronously - MathJax's font loading is
   // inherently async, and KaTeX's synchronous renderToString is reached
-  // only via dynamic import() so its ~258KB module never ships in a
+  // only via dynamic import() so its module never ships in a
   // MathJax-configured build.
   useEffect(() => {
+    if (!numberingReady) return;
     let cancelled = false;
-    setState({ status: "pending" });
-    // `\tag` is only meaningful in display math; braces and backslashes are
-    // stripped so a label can never close the group or inject a command.
-    const label =
-      display && tag ? tag.replace(/[{}\\$%&#^_~]/g, "").trim() : "";
-    const rendered = label ? `${tex}\\tag{${label}}` : tex;
-    renderMathToHtml(rendered, display)
+    setState((previous) =>
+      previous.status === "pending" ? previous : { status: "pending" },
+    );
+    renderMathToHtml(source, display, numberingActive ? numbering : undefined)
       .then(({ html, css, mathml, error }) => {
         if (cancelled) return;
         // css is only present for the MathJax path (adaptive stylesheet,
@@ -95,10 +174,12 @@ export function Math({
     return () => {
       cancelled = true;
     };
-  }, [tex, display, tag, container]);
+  }, [source, display, numberingReady, numberingActive, numbering, container]);
 
   const ready = state.status === "ready";
-  const source = display ? `\\[${tex}\\]` : `\\(${tex}\\)`;
+  // Copy-as-LaTeX gives back what the author wrote (not the generated
+  // \tag / environment wrapping).
+  const copySource = display ? `\\[${tex}\\]` : `\\(${tex}\\)`;
 
   // Keeps the host itself copy-as-LaTeX aware: a selection made in the
   // surrounding light DOM clones only the <met-math> host (never its
@@ -106,9 +187,9 @@ export function Math({
   useEffect(() => {
     const host = container?.host;
     if (!host) return;
-    if (ready) host.setAttribute("data-tex", source);
+    if (ready) host.setAttribute("data-tex", copySource);
     else host.removeAttribute("data-tex");
-  }, [container, ready, source]);
+  }, [container, ready, copySource]);
 
   if (state.status === "error") {
     return (
@@ -124,7 +205,7 @@ export function Math({
       className={`met-math${display ? " met-math--display" : ""}`}
       // Lets a copied expression paste back as its real LaTeX source
       // rather than rendered glyphs - see shared/copyableMath.ts.
-      data-tex={ready ? source : undefined}
+      data-tex={ready ? copySource : undefined}
       data-align={display && align ? align : undefined}
       data-error={ready && state.error ? "" : undefined}
     >

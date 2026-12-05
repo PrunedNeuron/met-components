@@ -64,8 +64,16 @@ function mathjaxFontAssets(): Plugin {
       const font = resolveSelectedFont();
       if (!font) return;
       const chtmlDir = resolve(font.pkgDir, "chtml");
+      const mhchemDir = resolve(mhchemFontDir(), "chtml");
       server.middlewares.use((req, res, next) => {
-        const asset = req.url ? resolveFontAsset(chtmlDir, req.url) : null;
+        const asset = req.url
+          ? resolveFontAsset(
+              req.url.startsWith(`${FONT_ASSET_PREFIX}${MHCHEM_FONT}/`)
+                ? mhchemDir
+                : chtmlDir,
+              req.url,
+            )
+          : null;
         if (!asset) return next();
         res.setHeader("Content-Type", asset.contentType);
         createReadStream(asset.filePath)
@@ -91,14 +99,34 @@ function mathjaxFontAssets(): Plugin {
           },
         );
       }
+      // mhchem's arrow glyphs: fetched only by a page whose math uses
+      // \ce/\pu (see engine.ts ensureMhchemFont).
+      const mhchemDest = resolve(outDir, "mathjax-fonts", MHCHEM_FONT);
+      rmSync(mhchemDest, { recursive: true, force: true });
+      await cpAsync(
+        resolve(mhchemFontDir(), "chtml", "woff2"),
+        resolve(mhchemDest, "woff2"),
+        { recursive: true },
+      );
       console.log(
-        `met-components:mathjax-font-assets copied ${font.mathFont}'s chtml/{woff2,dynamic} -> ${relative(process.cwd(), destBase)}/`,
+        `met-components:mathjax-font-assets copied ${font.mathFont}'s chtml/{woff2,dynamic} and the mhchem extension -> ${relative(process.cwd(), destBase)}/`,
       );
     },
   };
 }
 
 const FONT_ASSET_PREFIX = "/src/shared/mathjax-fonts/";
+const MHCHEM_FONT = "mathjax-mhchem";
+
+function mhchemFontDir(): string {
+  return dirname(
+    fileURLToPath(
+      import.meta.resolve(
+        "@mathjax/mathjax-mhchem-font-extension/package.json",
+      ),
+    ),
+  );
+}
 const FONT_ASSET_TYPES: Record<string, string> = {
   ".woff2": "font/woff2",
   // chtml/dynamic/*.js - glyph data MathJax imports on demand.
@@ -261,7 +289,47 @@ export default defineConfig(({ mode }) => ({
           chunk.name === "bootstrap"
             ? "met-components.js"
             : "chunks/[name]-[hash].js",
-        chunkFileNames: "chunks/[name]-[hash].js",
+        // Optional TeX packages (optionalPackages.mjs) load on demand
+        // from MathJax modules named "<Package>Configuration"; renamed
+        // "engine-<package>" so the math-chunk classifier
+        // (scripts/math-chunks.mjs) and readers both see them as part of
+        // the MathJax engine.
+        // Shared MathJax internals the bundler splits out between the
+        // engine and those package chunks (TeX Configuration, NodeFactory)
+        // get the same prefix.
+        // MathJax's shared core (TeX parser, MathML tree, CHTML output)
+        // stays together in the engine chunk instead of being split into
+        // a dozen tiny shared chunks between it and the optional package
+        // chunks - fewer requests on every math page. The optional TeX
+        // packages and mhchem's parser stay separate, loaded on demand.
+        codeSplitting: {
+          groups: [
+            {
+              name: "engine",
+              test: (id: string) =>
+                id.includes("/@mathjax/src/mjs/") &&
+                !/\/input\/tex\/(mhchem|physics|cancel|color|boldsymbol)\//.test(
+                  id,
+                ),
+            },
+          ],
+        },
+        chunkFileNames: (chunk) => {
+          if (chunk.facadeModuleId?.includes("mhchem-font-extension")) {
+            return "chunks/engine-mhchem-font-[hash].js";
+          }
+          const pkg = /^(\w+)Configuration$/.exec(chunk.name)?.[1];
+          if (pkg && chunk.facadeModuleId?.includes("@mathjax")) {
+            return `chunks/engine-${pkg.toLowerCase()}-[hash].js`;
+          }
+          const allMathJax =
+            chunk.moduleIds.length > 0 &&
+            chunk.moduleIds.every((id) => id.includes("/@mathjax/src/"));
+          if (allMathJax && !/^(engine|chtml|FontData)/.test(chunk.name)) {
+            return `chunks/engine-${chunk.name.toLowerCase()}-[hash].js`;
+          }
+          return "chunks/[name]-[hash].js";
+        },
       },
     },
     // React + ReactDOM are bundled in - the DokuWiki page has no import

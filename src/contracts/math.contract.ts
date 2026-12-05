@@ -45,7 +45,7 @@ export const mathContract = defineComponentContract<MathProps>()({
       inheritable: false,
       security: "plain-text",
       description:
-        'Equation label shown at the end of a display equation, e.g. "1" or "2a" (shorthand for `\\tag{...}`). Ignored for inline math.',
+        'Equation label shown at the end of a display equation, e.g. "1" or "2a" (shorthand for `\\tag{...}`; ignored when the TeX already has a `\\tag`). Ignored for inline math.',
     },
     align: {
       attribute: "align",
@@ -57,13 +57,22 @@ export const mathContract = defineComponentContract<MathProps>()({
       description:
         "Horizontal alignment of a display equation. Default `center`. Inline math is unaffected.",
     },
+    numbered: {
+      attribute: "numbered",
+      kind: "boolean",
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Display math only: `true` numbers this equation in the page-wide sequence (like LaTeX's `equation`), `false` keeps it unnumbered even inside a numbered environment. Unset follows the site's `math.numbering` setting (default `ams`: `equation`, `align`, `gather`... are numbered). Needs MathJax.",
+    },
   },
   events: [
     {
       name: "met-math-error",
       description:
-        "Fired when `tex` cannot be rendered: an engine failure, or (MathJax) a TeX syntax mistake, which is also drawn inline as an error node.",
-      detail: "{ message: string }",
+        'Fired when `tex` cannot be rendered: an engine failure, a TeX syntax mistake or an undefined command (MathJax draws both inline as well), or an equation label already used earlier on the page (`kind: "duplicate-label"`).',
+      detail: '{ message: string; kind?: "duplicate-label" }',
     },
   ],
 });

@@ -433,7 +433,7 @@ export interface MetMathAttributes {
    */
   "display"?: true | "true" | "false";
   /**
-   * Equation label shown at the end of a display equation, e.g. "1" or "2a" (shorthand for `\tag{...}`). Ignored for inline math.
+   * Equation label shown at the end of a display equation, e.g. "1" or "2a" (shorthand for `\tag{...}`; ignored when the TeX already has a `\tag`). Ignored for inline math.
    */
   "tag"?: string;
   /**
@@ -441,8 +441,12 @@ export interface MetMathAttributes {
    */
   "align"?: "start" | "center" | "end";
   /**
-   * Fired when `tex` cannot be rendered: an engine failure, or (MathJax) a TeX syntax mistake, which is also drawn inline as an error node.
-   * detail: { message: string }
+   * Display math only: `true` numbers this equation in the page-wide sequence (like LaTeX's `equation`), `false` keeps it unnumbered even inside a numbered environment. Unset follows the site's `math.numbering` setting (default `ams`: `equation`, `align`, `gather`... are numbered). Needs MathJax.
+   */
+  "numbered"?: true | "true" | "false";
+  /**
+   * Fired when `tex` cannot be rendered: an engine failure, a TeX syntax mistake or an undefined command (MathJax draws both inline as well), or an equation label already used earlier on the page (`kind: "duplicate-label"`).
+   * detail: { message: string; kind?: "duplicate-label" }
    */
   "onmet-math-error"?: (event: CustomEvent) => void;
 }
