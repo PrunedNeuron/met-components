@@ -317,6 +317,31 @@ met-card > picture[slot="met-fallback"] > img {
   object-fit: cover;
 }
 
+/* The card's header (title and subtitle) is hidden before the upgrade, so
+   without a stand-in the content below it jumps down by the header's height
+   when the component renders. Hold that space with an empty block placed
+   after the image and before the sections: one line of title, plus a line of
+   subtitle when there is one (Card.css .met-card__header). A title that wraps
+   still moves things a little; a card without either holds nothing.
+   noscript-content.css cancels this where the real text is shown instead. */
+met-card:not(:defined):is([title]:not([title=""]), [subtitle]:not([subtitle=""])) {
+  display: flex;
+  flex-direction: column;
+}
+met-card:not(:defined):is([title]:not([title=""]), [subtitle]:not([subtitle=""]))::after {
+  content: "";
+  order: -1;
+  flex: none;
+  block-size: 2.375rem;
+}
+met-card:not(:defined)[title]:not([title=""])[subtitle]:not([subtitle=""])::after {
+  block-size: 3.625rem;
+}
+met-card:not(:defined) > img[slot="met-fallback"],
+met-card:not(:defined) > picture[slot="met-fallback"] > img {
+  order: -2;
+}
+
 /* ---- Text and links before the upgrade ----
    The plugin also writes what a card, carousel slide or figure says and
    links to - heading, caption, `<a href>` - as plain light-DOM HTML

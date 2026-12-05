@@ -5,7 +5,10 @@
 // generates synthetic pages in memory and records, per scenario (median of N runs):
 // LCP, CLS, long-task total, DOM node count, time until every custom element
 // is upgraded, and Chromium's own ScriptDuration/LayoutDuration/RecalcStyleDuration.
-// Production-shaped content: the card markup mirrors tests/fixtures/production.
+// Production-shaped content: the card markup mirrors tests/fixtures/production,
+// including the plugin's pre-upgrade `<img slot="met-fallback">` - without it the
+// cards are bare tags until upgrade and the one big layout shift measured is an
+// artifact of the page, not of the components.
 import { spawn } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
@@ -17,6 +20,7 @@ const runs = Number(process.argv[process.argv.indexOf("--runs") + 1]) || 5;
 const cards = (n) =>
   Array.from({ length: n }, (_, i) =>
     `<met card image="/samples/radar-${(i % 3) + 1}.svg" alt="Radar ${i}" title="Visitor ${i}" subtitle="Institute ${i}" href="/p${i}" data-start-date="2019-06-${String((i % 28) + 1).padStart(2, "0")}">
+<img slot="met-fallback" src="/samples/radar-${(i % 3) + 1}.svg" alt="Radar ${i}" width="400" height="300">
 <met card-section variant="metadata" label="Place">Kochi University of Technology, Japan</met>
 <met card-section variant="metadata" label="Time Period">16.06.2019 – 28.06.2019</met></met>`
       .replaceAll("<met card-section", "<met-card-section")

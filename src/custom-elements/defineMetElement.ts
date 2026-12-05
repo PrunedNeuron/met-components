@@ -87,18 +87,54 @@ function FirstCommit({
  * First renders queued by `commitFirstRenderTogether` elements, flushed
  * together - see that option on defineMetElement().
  */
-const firstRenderBatch: (() => void)[] = [];
+const firstRenderBatch: { run: () => void; host: Element }[] = [];
 
-function queueFirstRender(render: () => void): void {
+/**
+ * A page upgrading more elements than this at once (a long card grid) renders
+ * the ones near the viewport first, in one commit, and the rest in small
+ * chunks afterwards. One synchronous commit of hundreds of elements is a
+ * single long task that blocks input; below the threshold - every ordinary
+ * page - behaviour is unchanged (one commit for all).
+ */
+const EAGER_FIRST_RENDER_LIMIT = 24;
+const DEFERRED_CHUNK = 12;
+
+function flushRenders(runs: (() => void)[]): void {
+  flushSync(() => {
+    for (const run of runs) run();
+  });
+}
+
+function isNearViewport(host: Element): boolean {
+  const { top, bottom } = host.getBoundingClientRect();
+  const height = window.innerHeight;
+  return bottom > -height && top < height * 2;
+}
+
+function queueFirstRender(run: () => void, host: Element): void {
   if (firstRenderBatch.length === 0) {
     queueMicrotask(() => {
       const batch = firstRenderBatch.splice(0);
-      flushSync(() => {
-        for (const run of batch) run();
-      });
+      if (batch.length <= EAGER_FIRST_RENDER_LIMIT) {
+        flushRenders(batch.map((entry) => entry.run));
+        return;
+      }
+      // One layout read for the whole batch, before anything is rendered.
+      const near: (() => void)[] = [];
+      const far: (() => void)[] = [];
+      for (const entry of batch) {
+        (isNearViewport(entry.host) ? near : far).push(entry.run);
+      }
+      flushRenders(near);
+      const next = () => {
+        const chunk = far.splice(0, DEFERRED_CHUNK);
+        if (chunk.length > 0) flushRenders(chunk);
+        if (far.length > 0) setTimeout(next, 0);
+      };
+      if (far.length > 0) setTimeout(next, 0);
     });
   }
-  firstRenderBatch.push(render);
+  firstRenderBatch.push({ run, host });
 }
 
 /**
@@ -581,7 +617,7 @@ function createMetElementConstructor<Props extends object>(
           queueFirstRender(() => {
             this.#firstRenderQueued = false;
             if (this.#connected && this.isConnected) this.#renderNow();
-          });
+          }, this);
         }
         return;
       }
