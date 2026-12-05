@@ -8,6 +8,7 @@ import {
   Playground,
   QuickStart,
   Related,
+  SpecTable,
 } from "./docs/page/DocBlocks";
 
 <Meta of={Stories} />
@@ -31,15 +32,18 @@ them (the institution) is emphasized. The default (`variant="plain"`)
 looks exactly like the existing production pages; other variants restyle
 the same content:
 
-| `variant` | Look |
-| --- | --- |
-| `plain` | The production look - title, then the detail lines. |
-| `minimal` | Smaller, quieter details for compact pages. |
-| `accent` | An accent bar along the start edge. |
-| `banner` | A softly tinted band with an accent rule. |
-| `card` | A raised card. |
-| `hero` | A large title on a soft gradient. |
-| `split` | The title beside its details on wide screens, stacked on phones. |
+<SpecTable
+  head={["`variant`", "Look"]}
+  rows={[
+    ["`plain`", "The production look - title, then the detail lines."],
+    ["`minimal`", "Smaller, quieter details for compact pages."],
+    ["`accent`", "An accent bar along the start edge."],
+    ["`banner`", "A softly tinted band with an accent rule."],
+    ["`card`", "A raised card."],
+    ["`hero`", "A large title on a soft gradient."],
+    ["`split`", "The title beside its details on wide screens, stacked on phones."],
+  ]}
+/>
 
 `eyebrow` adds a small label above the title ("SPP 2115 · Phase 2"),
 `meta-style="muted"` quiets the detail lines, `meta-style="chips"` turns
