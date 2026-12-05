@@ -413,7 +413,14 @@ jobs:
 
   release:
     name: Publish GitHub Release
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    # Explicit results, not the implicit success(): that one also requires
+    # the gate's own needs (verify, browser) to have succeeded, and a tag run
+    # deliberately skips them when the release candidate already passed with
+    # the same inputs. The gate is what judges those skips.
+    if: >-
+      !cancelled()
+      && github.event_name == 'push' && github.ref_type == 'tag'
+      && needs.plan.result == 'success' && needs.gate.result == 'success'
     needs: [plan, gate]
     runs-on: ubuntu-slim
     timeout-minutes: 5
