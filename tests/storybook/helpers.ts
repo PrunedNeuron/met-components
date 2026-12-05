@@ -78,15 +78,20 @@ export async function openStory(page: Page, id: string): Promise<void> {
 }
 
 /**
- * Renders another story in a page `openStory()` already opened, through
- * Storybook's own channel - what the manager does when a reader picks a
- * story - instead of reloading iframe.html and booting the whole preview
- * bundle again. Resolves once the story rendered; a story that fails to
- * render (or is missing) rejects, naming the reason.
+ * Renders another story (or docs page) in a page `openStory()` or
+ * `openDocs()` already opened, through Storybook's own channel - what the
+ * manager does when a reader picks an entry in the sidebar - instead of
+ * reloading iframe.html and booting the whole preview bundle again.
+ * Resolves once it rendered; an entry that fails to render (or is
+ * missing) rejects, naming the reason.
  */
-export async function switchStory(page: Page, id: string): Promise<void> {
+async function switchEntry(
+  page: Page,
+  id: string,
+  viewMode: "story" | "docs",
+): Promise<void> {
   const failure = await page.evaluate(
-    (storyId) =>
+    ([storyId, mode]) =>
       new Promise<string | null>((resolve) => {
         type Channel = {
           on(event: string, fn: (arg?: unknown) => void): void;
@@ -97,7 +102,7 @@ export async function switchStory(page: Page, id: string): Promise<void> {
           window as unknown as { __STORYBOOK_ADDONS_CHANNEL__: Channel }
         ).__STORYBOOK_ADDONS_CHANNEL__;
         const outcomes: Record<string, (arg?: unknown) => string | null> = {
-          storyRendered: () => null,
+          [mode === "docs" ? "docsRendered" : "storyRendered"]: () => null,
           storyErrored: (e) =>
             `story errored: ${(e as { title?: string })?.title ?? ""}`,
           storyThrewException: (e) =>
@@ -115,11 +120,21 @@ export async function switchStory(page: Page, id: string): Promise<void> {
             ] as const,
         );
         for (const [event, handler] of handlers) channel.on(event, handler);
-        channel.emit("setCurrentStory", { storyId, viewMode: "story" });
+        channel.emit("setCurrentStory", { storyId, viewMode: mode });
       }),
-    id,
+    [id, viewMode] as const,
   );
   if (failure) throw new Error(`${id}: ${failure}`);
+}
+
+/** Another story, in a page a story or docs page was opened in. */
+export const switchStory = (page: Page, id: string) =>
+  switchEntry(page, id, "story");
+
+/** Another docs page, in a page a story or docs page was opened in. */
+export async function switchDocs(page: Page, id: string): Promise<void> {
+  await switchEntry(page, id, "docs");
+  await page.locator(".sbdocs-content").first().waitFor();
 }
 
 /**
