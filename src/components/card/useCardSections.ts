@@ -1,18 +1,10 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { cardSectionContract } from "../../contracts/card-section.contract";
 import {
   CARD_STRUCTURE_CHANGE_EVENT,
   type CardStructureChangeDetail,
 } from "../../shared/cardGridEvents";
 import { createSlotOwnership } from "../../shared/slotOwnership";
-
-// No aliases - these are new components (see the task's own "no legacy
-// wiki-* aliases needed" note), so just the one canonical tag.
-const CARD_SECTION_TAG_NAMES = new Set<string>([cardSectionContract.tag]);
-
-function isCardSectionElement(node: Element): node is HTMLElement {
-  return CARD_SECTION_TAG_NAMES.has(node.tagName.toLowerCase());
-}
+import { directSections, hasOwnMedia } from "./cardStructure";
 
 export type CardSection = {
   element: HTMLElement;
@@ -48,9 +40,7 @@ export function useCardSections(container: unknown): CardSection[] {
     let trackedElements: HTMLElement[] = [];
 
     function sync() {
-      const sectionEls = Array.from(hostEl.children).filter(
-        isCardSectionElement,
-      );
+      const sectionEls = directSections(hostEl);
       const stillTracked = new Set(sectionEls);
       for (const el of trackedElements) {
         if (!stillTracked.has(el)) ownership.restoreSlot(el);
@@ -72,7 +62,7 @@ export function useCardSections(container: unknown): CardSection[] {
           ? prev
           : next,
       );
-      const hasMedia = hostEl.hasAttribute("image");
+      const hasMedia = hasOwnMedia(hostEl);
       if (
         sectionEls.length !== lastCountRef.current ||
         hasMedia !== lastHasMediaRef.current

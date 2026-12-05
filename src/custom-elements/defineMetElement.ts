@@ -9,7 +9,9 @@ import {
   type PropContractEntry,
   shouldReflectToAttribute,
 } from "../contracts/componentContract";
+import { scanDelimitedMathOnConnect } from "../shared/delimiterMath";
 import tokenStyles from "../shared/generated-tokens.css?inline";
+import { setRuntimeInjectedProps } from "../shared/injectedProps";
 import {
   getRuntimeConfigOverride,
   subscribeRuntimeConfig,
@@ -87,18 +89,90 @@ function FirstCommit({
  * First renders queued by `commitFirstRenderTogether` elements, flushed
  * together - see that option on defineMetElement().
  */
-const firstRenderBatch: (() => void)[] = [];
+const firstRenderBatch: { run: () => void; host: Element }[] = [];
 
-function queueFirstRender(render: () => void): void {
+/**
+ * A page upgrading more elements than this at once (a long card grid) renders
+ * the ones near the viewport first, in one commit, and the rest in small
+ * chunks afterwards. One synchronous commit of hundreds of elements is a
+ * single long task that blocks input; below the threshold - every ordinary
+ * page - behaviour is unchanged (one commit for all).
+ */
+export const EAGER_FIRST_RENDER_LIMIT = 24;
+export const DEFERRED_CHUNK = 12;
+
+function flushRenders(runs: (() => void)[]): void {
+  flushSync(() => {
+    for (const run of runs) run();
+  });
+}
+
+/**
+ * Near the viewport, laid out: within one screen above to two below. An
+ * element without boxes (inside a closed tab or other `display: none`
+ * ancestor) is not visible anywhere yet, so it waits with the far ones.
+ */
+export function isNearViewport(host: Element): boolean {
+  if (host.getClientRects().length === 0) return false;
+  const { top, bottom } = host.getBoundingClientRect();
+  const height = window.innerHeight;
+  return bottom > -height && top < height * 2;
+}
+
+type Scheduler = { yield?: () => Promise<void> };
+
+/**
+ * Gives the browser a turn (input, paint) between chunks. `scheduler.yield()`
+ * resumes ahead of other queued tasks; elsewhere a MessageChannel message
+ * is used, which unlike `setTimeout` is not clamped to 1 s in background
+ * tabs, so a long page opened in a background tab still finishes promptly.
+ */
+export function yieldToMain(): Promise<void> {
+  const scheduler = (globalThis as { scheduler?: Scheduler }).scheduler;
+  if (typeof scheduler?.yield === "function") return scheduler.yield();
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => {
+      channel.port1.close();
+      resolve();
+    };
+    channel.port2.postMessage(null);
+  });
+}
+
+/**
+ * Splits a first-render batch: everything in one commit when it is small,
+ * otherwise near elements first (one layout read for the whole batch, before
+ * anything renders) and the rest in chunks, yielding between them. Each run
+ * re-checks its own element is still connected, so removal mid-way is safe.
+ */
+export async function flushFirstRenderBatch(
+  batch: readonly { run: () => void; host: Element }[],
+  flush: (runs: (() => void)[]) => void = flushRenders,
+): Promise<void> {
+  if (batch.length <= EAGER_FIRST_RENDER_LIMIT) {
+    flush(batch.map((entry) => entry.run));
+    return;
+  }
+  const near: (() => void)[] = [];
+  const far: (() => void)[] = [];
+  for (const entry of batch) {
+    (isNearViewport(entry.host) ? near : far).push(entry.run);
+  }
+  if (near.length > 0) flush(near);
+  while (far.length > 0) {
+    await yieldToMain();
+    flush(far.splice(0, DEFERRED_CHUNK));
+  }
+}
+
+function queueFirstRender(run: () => void, host: Element): void {
   if (firstRenderBatch.length === 0) {
     queueMicrotask(() => {
-      const batch = firstRenderBatch.splice(0);
-      flushSync(() => {
-        for (const run of batch) run();
-      });
+      void flushFirstRenderBatch(firstRenderBatch.splice(0));
     });
   }
-  firstRenderBatch.push(render);
+  firstRenderBatch.push({ run, host });
 }
 
 /**
@@ -450,6 +524,7 @@ function createMetElementConstructor<Props extends object>(
         return;
       }
       this.#connected = true;
+      scanDelimitedMathOnConnect(this, contract);
       // Re-renders on every future runtime-config load, not just this
       // one subscription callback firing once - a page's config may load
       // after this element already connected and rendered against the
@@ -585,7 +660,7 @@ function createMetElementConstructor<Props extends object>(
           queueFirstRender(() => {
             this.#firstRenderQueued = false;
             if (this.#connected && this.isConnected) this.#renderNow();
-          });
+          }, this);
         }
         return;
       }
@@ -631,12 +706,24 @@ function createMetElementConstructor<Props extends object>(
       // it shared in fact, not just in a header comment - two independent
       // copies of "auto-fill from the override delta" could otherwise
       // silently drift apart.
-      const renderProps: Record<string, unknown> = {
-        ...resolveAutoInjectableDefaults(
-          contract.name as keyof ComponentDefaultsConfig,
-          autoInjectKeys,
-          this.#props,
+      const resolved = resolveAutoInjectableDefaults(
+        contract.name as keyof ComponentDefaultsConfig,
+        autoInjectKeys,
+        this.#props,
+      );
+      // Which values the site's configuration filled in (see
+      // shared/injectedProps.ts): a preset ranks above them.
+      setRuntimeInjectedProps(
+        this,
+        new Set(
+          autoInjectKeys.filter(
+            (key) =>
+              this.#props[key] === undefined && resolved[key] !== undefined,
+          ),
         ),
+      );
+      const renderProps: Record<string, unknown> = {
+        ...resolved,
         runtimeDefaults: runtimeOverride,
       };
       this.#root.render(

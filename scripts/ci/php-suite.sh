@@ -24,7 +24,7 @@ tar -xzf "$DOKUWIKI_ARCHIVE" --strip-components=1 -C "$DOKUWIKI_DIR"
 plugin="$DOKUWIKI_DIR/lib/plugins/metcomponents"
 cp -a dokuwiki-plugin/metcomponents "$plugin"
 test ! -e "$plugin/syntax.php"
-for component in leaf inline container rich flow cell; do
+for component in leaf inline container rich flow cell mathdelim; do
   test -f "$plugin/syntax/$component.php"
 done
 cmp -s dokuwiki-plugin/metcomponents/dist/component-manifest.json \

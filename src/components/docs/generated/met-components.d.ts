@@ -433,8 +433,20 @@ export interface MetMathAttributes {
    */
   "display"?: true | "true" | "false";
   /**
-   * Fired when the LaTeX engine fails to render `tex`.
-   * detail: { message: string }
+   * Equation label shown at the end of a display equation, e.g. "1" or "2a" (shorthand for `\tag{...}`; ignored when the TeX already has a `\tag`). Ignored for inline math.
+   */
+  "tag"?: string;
+  /**
+   * Horizontal alignment of a display equation. Default `center`. Inline math is unaffected.
+   */
+  "align"?: "start" | "center" | "end";
+  /**
+   * Display math only: `true` numbers this equation in the page-wide sequence (like LaTeX's `equation`), `false` keeps it unnumbered even inside a numbered environment. Unset follows the site's `math.numbering` setting (default `ams`: `equation`, `align`, `gather`... are numbered). Needs MathJax.
+   */
+  "numbered"?: true | "true" | "false";
+  /**
+   * Fired when `tex` cannot be rendered: an engine failure, a TeX syntax mistake or an undefined command (MathJax draws both inline as well), or an equation label already used earlier on the page (`kind: "duplicate-label"`).
+   * detail: { message: string; kind?: "duplicate-label" }
    */
   "onmet-math-error"?: (event: CustomEvent) => void;
 }
@@ -1297,6 +1309,18 @@ export interface MetCardGridAttributes {
    */
   "columns"?: number | `${number}`;
   /**
+   * Column arrangement. `auto` (default): as many columns as fit, cards of equal width. `list`: one full-width column (pair with `layout="auto"` or `horizontal` cards). `editorial`: like `auto`, but the first card spans two columns once the grid is wide enough (a card's own `span` overrides). DOM order is never changed.
+   */
+  "layout"?: "auto" | "list" | "editorial";
+  /**
+   * Upper bound for a column's width, in px. With it set, columns stop growing and the set of columns is centred, instead of stretching a few cards across a very wide grid.
+   */
+  "max-card-width"?: number | `${number}`;
+  /**
+   * Structured data. `auto` (default): the grid's cards are listed as one schema.org `ItemList` (name, summary, link and image exactly as authored on each card; nothing is inferred). `none`: leave the whole grid out of the page's JSON-LD. Applied by the DokuWiki plugin when it builds the page's structured data; it has no visual effect.
+   */
+  "schema"?: "auto" | "none";
+  /**
    * The floor a card's width never shrinks below (px) before wrapping to fewer columns instead.
    */
   "min-card-width"?: number | `${number}`;
@@ -1374,6 +1398,50 @@ export interface MetCardAttributes {
    * Visual preset - a set of overridable defaults, not a locked style. Any explicit appearance prop below always overrides the preset's own default for that property.
    */
   "variant"?: "inset" | "flush" | "plain";
+  /**
+   * Surface treatment, orthogonal to `variant`. `filled` (default) is the variant's own surface, unchanged. `outlined`: a visible border, no shadow. `elevated`: a stronger shadow. `flat`: no shadow or border. `minimal`: no background, shadow or border. Explicit `background`/`shadow`/`border-*` props still win over the appearance.
+   */
+  "appearance"?: "filled" | "outlined" | "elevated" | "flat" | "minimal";
+  /**
+   * Spacing scale for the card's own padding and gaps. `normal` (default) is unchanged; `compact` is about 25% tighter, `comfortable` about 25% looser. Explicit `padding`/`content-padding` always win.
+   */
+  "density"?: "compact" | "normal" | "comfortable";
+  /**
+   * Text alignment of the header and sections. Unset (default) inherits the page's own alignment.
+   */
+  "text-align"?: "start" | "center" | "end";
+  /**
+   * With `href`: the whole card becomes the link target (a stretched link - the title link's hit area covers the card). Still a single real `<a>`, so there is no nested or duplicate link; links inside sections stay independently clickable.
+   */
+  "clickable"?: true | "true" | "false";
+  /**
+   * Card orientation. `vertical` (default): media above the text, with header and section rows aligned across a `<met-card-grid>` row (subgrid). `horizontal`: media beside the text. `auto`: vertical when the card is narrower than 32rem, horizontal when wider (a container query on the card itself, so it follows the card's own width). Anything but plain `vertical` makes the card lay out its own content instead of sharing row tracks with its neighbours; it still spans the same rows and stretches to the row height.
+   */
+  "layout"?: "vertical" | "horizontal" | "auto";
+  /**
+   * Where the image sits. `top` (default). `bottom`. `start`/`end`: beside the text (horizontal; collapses to the top when `layout="auto"` and the card is narrow). `overlay`: the image fills the card and the text sits over a darkening scrim. `background`: as `overlay` without the scrim - use only with images that keep the text readable.
+   */
+  "media-position"?: "top" | "bottom" | "start" | "end" | "overlay" | "background";
+  /**
+   * Width of the media column when it sits beside the text (a CSS length or percentage, e.g. `40%` or `12rem`). Default `38%`.
+   */
+  "media-width"?: string;
+  /**
+   * Number of grid columns this card occupies inside a `<met-card-grid>` (1-4). Clamped to the columns the grid has at its current width, so a narrow grid never grows an implicit column; ignored in `layout="list"`. Never reorders the card.
+   */
+  "span"?: number | `${number}`;
+  /**
+   * Structured data. `auto` (default): the card is listed in its grid's `ItemList`. `none`: leave this card out of the page's JSON-LD. Applied by the DokuWiki plugin when it builds the page's structured data; it has no visual effect.
+   */
+  "schema"?: "auto" | "none";
+  /**
+   * A named bundle of the axis props below (appearance, density, layout, media-position, media-width, text-align, clickable). Any prop written explicitly always wins over the preset's value. `editorial`: minimal, comfortable. `profile`: centred, outlined, round portrait. `publication`: compact, outlined, small media beside the text. `project`: elevated, whole card clickable. `media`: image behind the text. `feature`: elevated, comfortable, horizontal when wide. `stat`: centred, outlined, comfortable.
+   */
+  "preset"?: "editorial" | "profile" | "publication" | "project" | "media" | "feature" | "stat";
+  /**
+   * Short label pinned to the card's top-start corner (over the media when there is one) - a category, status or year. Plain text; it takes no layout space and never shifts the row tracks.
+   */
+  "badge"?: string;
   /**
    * Any CSS color - the card's own surface background.
    */
@@ -1485,9 +1553,9 @@ export interface MetCardAttributes {
  */
 export interface MetCardSectionAttributes {
   /**
-   * "default": genuine flow content, rendered as authored. "metadata": a generic two-column label/value treatment (see `label`). "emphasis": a restrained visual emphasis treatment.
+   * "default": genuine flow content, rendered as authored. "metadata": a generic two-column label/value treatment (see `label`). "emphasis": a restrained visual emphasis treatment. "tags": a list rendered as wrapping pills. "quote": a pull-quote (rendered in a real blockquote). "stats": a list of figures, each item a big number over its label (`<li><strong>42</strong> papers</li>`). "actions": links/buttons laid out as a wrapping row.
    */
-  "variant"?: "default" | "metadata" | "emphasis";
+  "variant"?: "default" | "metadata" | "emphasis" | "tags" | "quote" | "stats" | "actions";
   /**
    * The metadata label text. Only meaningful with variant="metadata". Not a special Card prop elsewhere in this system - purely this section's own authored label.
    */

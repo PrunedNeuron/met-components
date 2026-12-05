@@ -29,6 +29,10 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { load as loadYaml } from "js-yaml";
+import {
+  DEFAULT_PACKAGES,
+  OPTIONAL_PACKAGES,
+} from "../src/shared/mathjax/optionalPackages.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -111,6 +115,9 @@ const CSS_TOKEN_MAP = [
 const JSON_CONFIG_MAP = [
   ["math.font", "mathFont", false], // false = optional, not required
   ["math.size", "mathSize", true],
+  ["math.macros", "mathMacros", false],
+  ["math.packages", "mathPackages", false],
+  ["math.numbering", "mathNumbering", false],
   [
     "lightbox.caption.max-share-of-available",
     "lightboxCaptionMaxShareOfAvailable",
@@ -271,6 +278,121 @@ ${cssLines.join("\n")}
         "\n",
     );
     process.exit(1);
+  }
+
+  // math.macros: author-defined control sequences (`name: definition`),
+  // handed to MathJax's TeX input. Validated here so a bad entry fails the
+  // build rather than reaching a reader: names are plain letters, values
+  // are bounded strings (optionally `[definition, argumentCount]`), and
+  // nothing may reach for the extensions that can load code, URLs, HTML
+  // or CSS (\require, \href, \url, \class, \style, \cssId, \unicode).
+  if (jsonConfig.mathMacros !== undefined) {
+    const macros = jsonConfig.mathMacros;
+    const macroErrors = [];
+    const FORBIDDEN =
+      /\\(require|href|url|class|style|cssId|unicode|input|include)\b/;
+    if (typeof macros !== "object" || Array.isArray(macros)) {
+      macroErrors.push("  - math.macros must be a map of name: definition");
+    } else {
+      const entries = Object.entries(macros);
+      if (entries.length > 100) {
+        macroErrors.push(`  - ${entries.length} macros (at most 100)`);
+      }
+      for (const [name, def] of entries) {
+        const text = Array.isArray(def) ? def[0] : def;
+        const args = Array.isArray(def) ? def[1] : 0;
+        if (!/^[A-Za-z]+$/.test(name)) {
+          macroErrors.push(
+            `  - ${JSON.stringify(name)}: names are plain letters`,
+          );
+        } else if (
+          typeof text !== "string" ||
+          text.length === 0 ||
+          text.length > 500
+        ) {
+          macroErrors.push(
+            `  - ${name}: definition must be a string of 1-500 characters`,
+          );
+        } else if (FORBIDDEN.test(text)) {
+          macroErrors.push(
+            `  - ${name}: definition uses a forbidden control sequence`,
+          );
+        } else if (!Number.isInteger(args) || args < 0 || args > 9) {
+          macroErrors.push(`  - ${name}: argument count must be 0-9`);
+        }
+      }
+    }
+    if (macroErrors.length > 0) {
+      console.error(
+        `\ngenerate-design-tokens: invalid build.config.yaml math.macros:\n${macroErrors.join("\n")}\n`,
+      );
+      process.exit(1);
+    }
+  }
+
+  // math.packages: which optional TeX packages pages may use (each still
+  // loads only on a page whose math uses it), and math.numbering. MathJax
+  // only - KaTeX has neither \\label/\\eqref nor physics.
+  {
+    const mathErrors = [];
+    const usingKatex = jsonConfig.mathFont === undefined;
+    const packages = jsonConfig.mathPackages ?? {};
+    if (
+      packages === null ||
+      typeof packages !== "object" ||
+      Array.isArray(packages)
+    ) {
+      mathErrors.push("  - math.packages must be a map of package: true|false");
+    } else {
+      for (const [name, on] of Object.entries(packages)) {
+        if (!(name in OPTIONAL_PACKAGES)) {
+          mathErrors.push(
+            `  - math.packages.${name}: unknown package (one of ${Object.keys(OPTIONAL_PACKAGES).join(", ")})`,
+          );
+        } else if (typeof on !== "boolean") {
+          mathErrors.push(`  - math.packages.${name}: must be true or false`);
+        }
+      }
+      const resolved = { ...DEFAULT_PACKAGES, ...packages };
+      if (usingKatex && packages.physics === true) {
+        mathErrors.push(
+          "  - math.packages.physics needs MathJax (math.font is null = KaTeX)",
+        );
+      }
+      if (resolved.physics === true) {
+        const physicsNames = new Set(OPTIONAL_PACKAGES.physics.macros);
+        for (const name of Object.keys(jsonConfig.mathMacros ?? {})) {
+          if (physicsNames.has(name)) {
+            mathErrors.push(
+              `  - math.macros.${name} clashes with the physics package's \\${name}; rename it or turn physics off`,
+            );
+          }
+        }
+      }
+      jsonConfig.mathPackages = usingKatex
+        ? { ...resolved, physics: false }
+        : resolved;
+    }
+    const numbering = jsonConfig.mathNumbering;
+    if (
+      numbering !== undefined &&
+      !["none", "ams", "all"].includes(numbering)
+    ) {
+      mathErrors.push(
+        `  - math.numbering is ${JSON.stringify(numbering)} (one of none, ams, all)`,
+      );
+    } else if (usingKatex && numbering !== undefined && numbering !== "none") {
+      mathErrors.push(
+        "  - math.numbering needs MathJax (KaTeX has no \\label/\\eqref); set it to none",
+      );
+    }
+    jsonConfig.mathNumbering = usingKatex ? "none" : (numbering ?? "ams");
+    if (mathErrors.length > 0) {
+      console.error(
+        `\ngenerate-design-tokens: invalid build.config.yaml math settings:\n${mathErrors.join("\n")}\n`,
+      );
+      process.exit(1);
+    }
   }
 
   const numericErrors = [];

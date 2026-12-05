@@ -77,6 +77,9 @@ class action_plugin_metcomponents extends ActionPlugin
      * images it shows, so it must be rendered again when one is replaced:
      * the page cache depends on those media files (recorded in the page's
      * metadata when it was last rendered - component.php recordMedia()).
+     * A page with math likewise carries pre-rendered MathML, so it depends
+     * on the math cache (scripts/prerender-math.mjs, run after pages
+     * change) and on the configuration it was built for.
      */
     public function dependOnPageMedia(Event $event): void
     {
@@ -85,11 +88,17 @@ class action_plugin_metcomponents extends ActionPlugin
             return;
         }
         $media = p_get_metadata($cache->page, 'plugin_metcomponents media', METADATA_DONT_RENDER);
-        if (!is_array($media)) {
-            return;
-        }
-        foreach (array_keys($media) as $id) {
+        foreach (is_array($media) ? array_keys($media) : [] as $id) {
             $cache->depends['files'][] = mediaFN((string) $id);
+        }
+        $tags = p_get_metadata($cache->page, 'plugin_metcomponents tags', METADATA_DONT_RENDER);
+        if (is_array($tags) && isset($tags['met-math'])) {
+            foreach (['math-cache.json', 'math-config.json'] as $file) {
+                $path = __DIR__ . '/dist/' . $file;
+                if (is_file($path)) {
+                    $cache->depends['files'][] = $path;
+                }
+            }
         }
     }
 
@@ -210,8 +219,10 @@ class action_plugin_metcomponents extends ActionPlugin
             // The start page's `<met seo>` is the site's publisher.
             'organizationId' => $ID === $start && $identity['publisher'] !== null ? $identity['publisher']['@id'] : null,
             'breadcrumb' => $this->breadcrumbTrail($ID, $title),
+            'cards' => (bool) $this->getConf('seo_cards'),
             'dateModified' => (int) (p_get_metadata($ID, 'date modified') ?? 0),
             'dateCreated' => (int) (p_get_metadata($ID, 'date created') ?? 0),
+            'headings' => count(is_array($toc = p_get_metadata($ID, 'description tableofcontents')) ? $toc : []),
             'resolvePage' => static function (string $link) use ($ID): ?string {
                 [$page, $hash] = array_pad(explode('#', $link, 2), 2, '');
                 if (class_exists('\\dokuwiki\\File\\PageResolver')) {
@@ -223,10 +234,12 @@ class action_plugin_metcomponents extends ActionPlugin
                 return wl($page, '', true) . ($hash !== '' ? '#' . rawurlencode(sectionID($hash, $unused)) : '');
             },
         ]);
+        // The page node: the whole result, or the first node of its graph.
+        $pageNode = is_array($data['@graph'][0] ?? null) ? $data['@graph'][0] : $data;
         if ($allPages || !empty($recorded['present']) || !empty($recorded['tags'])) {
             // No image of its own: the site logo, as a small (not a wide)
             // card - better than a bare link.
-            $image = $data['primaryImageOfPage'] ?? null;
+            $image = $pageNode['primaryImageOfPage'] ?? null;
             $logo = $identity['publisher']['logo'] ?? null;
             if ($image === null && is_string($logo)) {
                 $image = ['contentUrl' => $logo, 'caption' => $identity['publisher']['name'] ?? '', 'isLogo' => true];
@@ -235,8 +248,8 @@ class action_plugin_metcomponents extends ActionPlugin
             $created = (int) (p_get_metadata($ID, 'date created') ?? 0);
             $this->injectSocialMeta(
                 $event, $pageUrl, $title, $description, $image,
-                $data['dateModified'] ?? ($modified > 0 ? gmdate('c', $modified) : ''),
-                $data['datePublished'] ?? ($created > 0 ? gmdate('c', $created) : ''),
+                $pageNode['dateModified'] ?? ($modified > 0 ? gmdate('c', $modified) : ''),
+                $pageNode['datePublished'] ?? ($created > 0 ? gmdate('c', $created) : ''),
                 $site['name'] ?? '',
             );
         }
@@ -439,6 +452,12 @@ class action_plugin_metcomponents extends ActionPlugin
         $this->injectStylesheets($event);
         $this->injectMetaDescription($event);
         $this->injectStructuredData($event);
+        // `math_delimiters=off` turns delimiter math off in the browser too
+        // (src/shared/delimiterMath.ts reads this), not only in the syntax
+        // mode, so script-inserted or formatted text is left alone as well.
+        if ((string) $this->getConf('math_delimiters') === 'off') {
+            $event->data['meta'][] = ['name' => 'met-math-delimiters', 'content' => 'off'];
+        }
 
         $bundle = DOKU_BASE . 'lib/plugins/metcomponents/dist/met-components.js';
 

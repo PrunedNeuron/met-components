@@ -324,6 +324,33 @@ met-card > picture[slot="met-fallback"] > img {
   object-fit: cover;
 }
 
+/* The card's header (title and subtitle) is hidden before the upgrade, so
+   without a stand-in the content below it jumps down by the header's height
+   when the component renders. Hold that space with an empty block placed
+   after the image and before the sections: one line of title, plus a line of
+   subtitle when there is one (Card.css .met-card__header). A title that wraps
+   still moves things a little; a card without either holds nothing.
+   noscript-content.css cancels this where the real text is shown instead.
+   Only the default stack (media on top, header below) holds the space:
+   any other layout or a preset places the header elsewhere. */
+met-card:not(:defined):not([layout]:not([layout="vertical"]), [media-position]:not([media-position="top"]), [preset]):is([title]:not([title=""]), [subtitle]:not([subtitle=""])) {
+  display: flex;
+  flex-direction: column;
+}
+met-card:not(:defined):not([layout]:not([layout="vertical"]), [media-position]:not([media-position="top"]), [preset]):is([title]:not([title=""]), [subtitle]:not([subtitle=""]))::after {
+  content: "";
+  order: -1;
+  flex: none;
+  block-size: 2.375rem;
+}
+met-card:not(:defined):not([layout]:not([layout="vertical"]), [media-position]:not([media-position="top"]), [preset])[title]:not([title=""])[subtitle]:not([subtitle=""])::after {
+  block-size: 3.625rem;
+}
+met-card:not(:defined) > img[slot="met-fallback"],
+met-card:not(:defined) > picture[slot="met-fallback"] > img {
+  order: -2;
+}
+
 /* ---- Text and links before the upgrade ----
    The plugin also writes what a card, carousel slide or figure says and
    links to - heading, caption, `<a href>` - as plain light-DOM HTML
@@ -381,8 +408,9 @@ met-card > picture[slot="met-fallback"] > img {
    (Math.css .met-math--display). Reserving that box before the upgrade -
    with about the height of a one-line formula holding a fraction; real
    formulas range from a plain line to a matrix - keeps most of the text
-   after it in place. */
-met-math[display]:not([display="false"], [display="0"], [display="no"]):not(:defined) {
+   after it in place. Truthy exactly as propCoercion.ts and component.php
+   boolAttr() read it: empty, or starting with t, y or a digit 1-9. */
+met-math:is([display=""], [display^="t" i], [display^="y" i], [display^="1"], [display^="2"], [display^="3"], [display^="4"], [display^="5"], [display^="6"], [display^="7"], [display^="8"], [display^="9"]):not(:defined) {
   display: block;
   margin: 1.25rem 0;
   min-block-size: 2.5em;

@@ -15,6 +15,12 @@
  */
 
 /* ---- Card: Card.css .met-card__header/__title/__subtitle ---- */
+/* The real text is shown below, so fallback.css's stand-in for the hidden
+   header must not also take space. `!important`: the stand-in's selectors
+   (attribute and layout checks) outrank any `:root` prefix. */
+:root met-card:not(:defined)::after {
+  content: none !important;
+}
 :root met-card > [data-met-fallback-text] {
   display: flex;
   flex-direction: column;

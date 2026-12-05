@@ -1,4 +1,5 @@
 import { MATH_FONT } from "./mathConfig";
+import type { DisplayIndent, NumberingContext } from "./mathjax/engine";
 
 export type MathRenderResult = {
   html: string;
@@ -9,6 +10,13 @@ export type MathRenderResult = {
    * adopted once, statically, by Math.element.ts - see that file's own
    * comment. */
   css: string | null;
+  /** Serialized MathML for assistive technology and crawlers - MathJax
+   * path only. KaTeX's own output already embeds a hidden `.katex-mathml`
+   * alternative, so it reports null. */
+  mathml: string | null;
+  /** A TeX mistake MathJax rendered as an inline error node (it does not
+   * throw); null when the expression is valid. KaTeX throws instead. */
+  error?: string | null;
 };
 
 /**
@@ -23,6 +31,9 @@ export type MathRenderResult = {
 export async function renderMathToHtml(
   tex: string,
   display: boolean,
+  numbering?: NumberingContext,
+  /** Display placement other than centred (MathJax; KaTeX uses CSS). */
+  indent?: DisplayIndent,
 ): Promise<MathRenderResult> {
   if (!MATH_FONT) {
     const katex = (await import("katex")).default;
@@ -33,8 +44,8 @@ export async function renderMathToHtml(
       displayMode: display,
       throwOnError: true,
     });
-    return { html, css: null };
+    return { html, css: null, mathml: null };
   }
   const { renderTexToHtml } = await import("./mathjax/engine");
-  return renderTexToHtml(tex, display);
+  return renderTexToHtml(tex, display, numbering, indent);
 }

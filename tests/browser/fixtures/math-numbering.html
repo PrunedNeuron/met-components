@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="UTF-8" /><title>Math numbering fixture</title></head>
+<body>
+<main>
+<h1>Math numbering fixture</h1>
+<p>Forward reference: <met-math id="ref-forward" tex="\eqref{energy}"></met-math>.</p>
+<met-math id="first" display tex="\begin{equation}a = b \label{first}\end{equation}"></met-math>
+<met-math id="unnumbered" display tex="c = d"></met-math>
+<met-math id="aligned" display tex="\begin{align} x &amp;= 1 \label{row-one} \\ y &amp;= 2 \label{row-two} \end{align}"></met-math>
+<met-math id="starred" display tex="\begin{equation*}e = f\end{equation*}"></met-math>
+<met-math id="opt-out" display numbered="false" tex="\begin{equation}g = h\end{equation}"></met-math>
+<met-math id="opt-in" display numbered="true" tex="i = j"></met-math>
+<met-math id="energy-host" display tex="\begin{equation}E = mc^2 \label{energy}\end{equation}"></met-math>
+<p>Backward reference: <met-math id="ref-back" tex="\eqref{first}"></met-math> and row <met-math id="ref-row" tex="\ref{row-two}"></met-math>.</p>
+<p>Cross-reference: <met-xref id="xref" target="eq-energy" format="short"></met-xref>.</p>
+<met-math id="duplicate" display tex="\begin{equation}k \label{first}\end{equation}"></met-math>
+<div id="spacer" style="height: 150vh"></div>
+</main>
+<script type="module" src="./met-components.js"></script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+~~META:
+title = Research Projects &
+description abstract = RealPEP research projects addressing quantitative precipitation estimation, nowcasting, numerical weather prediction, flash-flood forecasting and multi-sensor infrastructure.
+~~
+~~NOTOC~~
+
+<WRAP 90% center>
+
+<met text align="center">
+====== Projects ======
+</met>
+
+<met card-grid
+    min-card-width="300"
+    column-gap="30"
+    row-gap="30"
+    card-defaults='{
+        "variant":"inset",
+        "background":"#eeeeee",
+        "radius":10,
+        "padding":16,
+        "imageHeight":200,
+        "imageFit":"cover",
+        "loadAnimation":"fade-up",
+        "hoverEffect":"lift",
+        "titleSize":"1.25rem"
+    }'>
+
+<met card
+    image="/realpep/media/projects/p1.jpg"
+    alt="Quantitative Precipitation Estimation (QPE)"
+    title="P1: Quantitative Precipitation Estimation (QPE)"
+    href="/realpep/doku.php?id=projects:QPE">
+
+<met card-section>
+Physics-based QPE using polarimetric radars and commercial microwave links.
+</met> /* card-section */
+
+<met card-section variant="emphasis">
+Core Objectives:
+</met> /* card-section */
+
+<met card-section>
+  * Full exploitation of radar polarimetry
+  * Improved processing of CML data
+  * Merging of CML and radar data and exploiting CML for constraining polarimetric QPE algorithms
+</met> /* card-section */
+
+</met> /* card */
+
+<met card
+    image="/realpep/media/projects/p2.jpg"
+    alt="Quantitative Precipitation Nowcasting (QPN)"
+    title="P2: Quantitative Precipitation Nowcasting (QPN)"
+    href="/realpep/doku.php?id=projects:QPN">
+
+<met card-section>
+Object-based weather analysis and Nowcasting.
+</met> /* card-section */
+
+<met card-section variant="emphasis">
+Core Objectives:
+</met> /* card-section */
+
+<met card-section>
+  * Extrapolate trends of the cells' velocity, shape, intensity, and size in time
+  * Exploit the information of especially polarimetry-based process descriptors on future developments
+</met> /* card-section */
+
+</met> /* card */
+
+<met card
+    image="/realpep/media/projects/p3.jpg"
+    alt="Quantitative Precipitation Forecasting (QPF)"
+    title="P3: Quantitative Precipitation Forecasting (QPF)"
+    href="/realpep/doku.php?id=projects:QPF">
+
+<met card-section>
+Assimilation of polarimetric information and observation-based nowcasted fields in numerical weather prediction.
+</met> /* card-section */
+
+<met card-section variant="emphasis">
+Core Objectives:
+</met> /* card-section */
+
+<met card-section>
+  * Polarimetric moments and radar-derived mixing ratios
+  * Gridded information from 3D composite
+  * Nowcasted fields
+</met> /* card-section */
+
+</met> /* card */
+
+<met card
+    image="/realpep/media/projects/p4.jpg"
+    alt="Flash Flood Prediction (FFP)"
+    title="P4: Flash Flood Prediction (FFP)"
+    href="/realpep/doku.php?id=projects:Hydro">
+
+<met card-section>
+Evaluation of QPE and QPN improvements in a flash flood nowcasting framework with data assimilation.
+</met> /* card-section */
+
+<met card-section variant="emphasis">
+Core Objectives:
+</met> /* card-section */
+
+<met card-section>
+  * Evaluate QPE/QPN/QPF data improved by P1, P2, and P3
+  * Apply a physically based hydrological model
+  * Improve real-time data assimilation of discharge and soil moisture
+</met> /* card-section */
+
+</met> /* card */
+
+<met card
+    image="/realpep/media/projects/c1.jpg"
+    alt="Infrastructure"
+    title="C1: Infrastructure"
+    href="/realpep/doku.php?id=projects:Infrastructure">
+
+<met card-section>
+Multi-Sensor Compositing for Hydrometeor Classification, High-Impact Weather, Nowcasting and Data Assimilation.
+</met> /* card-section */
+
+<met card-section variant="emphasis">
+Core Objectives:
+</met> /* card-section */
+
+<met card-section>
+  * Build and maintain a data collection and exploitation platform that mirrors the current status of best practice to organize, exchange, and implement data and algorithms between projects
+  * Fundamental research in convection initiation
+</met> /* card-section */
+
+</met> /* card */
+
+</met> /* card-grid */
+
+</WRAP> /* center */

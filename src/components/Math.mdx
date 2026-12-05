@@ -10,6 +10,8 @@ import {
   Playground,
   QuickStart,
   Related,
+  SpecTable,
+  VariantGallery,
 } from "./docs/page/DocBlocks";
 
 <Meta of={Stories} />
@@ -22,8 +24,23 @@ import {
 
 `<met math>` typesets LaTeX inline (inside a sentence) or as a display
 equation with `display`. The engine (KaTeX or MathJax) is chosen in the
-site's `build.config.yaml`. LaTeX is also accepted as `$...$` inside every
-caption, table cell and title - this component is for math in running text.
+site's `build.config.yaml`; new features (numbering, chemistry, physics)
+are MathJax-only. LaTeX is also accepted with delimiters (`$...$`,
+`$$...$$`, `\(...\)`, `\[...\]`, `\begin{equation}`) inside every
+component's text, captions and table cells - see "Math in component text"
+below.
+
+<Callout>
+  New in this release: page-wide equation numbering with{" "}
+  <code>\label</code>/<code>\eqref</code> and the <code>numbered</code>{" "}
+  attribute; the <code>tag</code> and <code>align</code> attributes;
+  chemistry (mhchem), units (gensymb) and opt-in physics, each loaded only
+  where used; <code>$...$</code> math inside every component's text; a
+  MathML alternative for screen readers; and build-time pre-rendering for
+  crawlers. See{" "}
+  <a href="?path=/docs/guides-cards-and-math-what-changed--docs">Cards and
+  math: what changed</a>.
+</Callout>
 
 ## Playground
 
@@ -32,6 +49,66 @@ caption, table cell and title - this component is for math in running text.
 ## Quick start
 
 <QuickStart name="math" />
+
+## Visual reference
+
+### Alignment of display equations
+
+<VariantGallery name="math" prop="align" of="display" minWidth={260} />
+
+## Specification
+
+### Attributes
+
+<SpecTable
+  head={["Attribute", "Values", "Default", "Effect"]}
+  rows={[
+    ["`tex`", "LaTeX", "required", "The expression."],
+    ["`display`", "boolean", "off", "A block equation instead of inline math."],
+    ["`align`", "`start`, `center`, `end`", "`center`", "Horizontal position of a display equation."],
+    ["`tag`", "text", "none", "A fixed equation label, like `\\tag{}`; ignored when the TeX has its own `\\tag`."],
+    ["`numbered`", "boolean", "site setting", "`true` numbers this display equation, `false` never does."],
+  ]}
+/>
+
+### Numbering modes
+
+Set once for the site in `build.config.yaml` (`math.numbering`).
+
+<SpecTable
+  head={["Mode", "Numbered", "Not numbered"]}
+  rows={[
+    ["`ams` (default)", "`equation`, `align`, `gather`, `multline`, `flalign`, `alignat`", "starred forms, `aligned`, plain display math"],
+    ["`all`", "every display equation", "inline math"],
+    ["`none`", "only `\\tag{}` or `tag`", "everything else"],
+  ]}
+/>
+
+### What loads, and when
+
+Nothing math-related loads on a page without math. Each row loads only
+when a page needs it.
+
+<SpecTable
+  head={["Piece", "Loads when"]}
+  rows={[
+    ["Engine and fonts", "The page has `<met math>`, math in a caption, or delimited math in component text."],
+    ["Delimiter scanner", "A component's text contains `$...$`, `\\(...\\)`, `\\[...\\]` or a display environment that was not already converted on the server."],
+    ["mhchem", "An expression uses `\\ce` or `\\pu`, directly or through a site macro."],
+    ["gensymb, cancel, color, boldsymbol", "An expression uses one of their commands."],
+    ["physics", "It is enabled for the site and an expression uses one of its commands."],
+    ["Numbering", "A display equation is numbered, labeled or referenced."],
+  ]}
+/>
+
+### Events
+
+<SpecTable
+  head={["Event", "When", "`detail`"]}
+  rows={[
+    ["`met-math-error`", "The engine fails, the TeX has a syntax mistake or an undefined command, or a label repeats one used earlier on the page.", "`{ message, kind? }`; `kind` is `\"duplicate-label\"` for a repeated label."],
+  ]}
+/>
 
 ## Examples
 
@@ -50,6 +127,31 @@ caption, table cell and title - this component is for math in running text.
 <Example of="math/clausius" />
 <Example of="math/geostrophic" />
 <Example of="math/stefan" />
+
+### Numbered equations and references
+
+<Example of="math/numbered" />
+<Example of="math/numbering-control" />
+
+### Custom tags and alignment
+
+<Example of="math/tag-and-align" />
+
+### A label used twice
+
+<Example of="math/duplicate-label" />
+
+### Chemistry
+
+<Example of="math/chemistry" />
+
+### Units and symbols
+
+<Example of="math/units-symbols" />
+
+### Math in component text
+
+<Example of="math/delimiters" />
 
 ### Common patterns
 
@@ -73,8 +175,84 @@ caption, table cell and title - this component is for math in running text.
 
 ## Accessibility
 
-Rendered math carries an accessible text alternative generated from the
-LaTeX source, and copying rendered math copies the LaTeX back.
+- Rendered math carries a MathML alternative for screen readers, and the
+  visual glyphs are hidden from assistive technology.
+- An equation that contains a link (an `\eqref`) keeps its visual layer
+  readable instead, so the link stays reachable by keyboard and screen
+  reader.
+- Copying rendered math copies the LaTeX source back.
+- A TeX mistake is drawn inline as an error node and fires
+  `met-math-error`; the rest of the page is unaffected.
+- Following an `\eqref` link scrolls the equation into view below any
+  sticky header, opens a closed tab or section around it, highlights it
+  briefly, and adds one history entry, so Back returns to where the reader
+  was.
+
+## Macros, labels and crawlers
+
+Site-wide macros are defined once in `build.config.yaml` under
+`math.macros` (validated at build time). `tag` labels a display equation
+and `align` moves it. For search engines and readers without JavaScript,
+run `node scripts/prerender-math.mjs <wiki pages dir>` as a deploy step:
+the DokuWiki plugin then writes real MathML into the page HTML instead of
+the TeX source.
+
+## Numbering
+
+Equations are numbered page-wide in document order, like LaTeX, and
+`\ref`/`\eqref` resolve across elements, forward references included.
+`math.numbering` in `build.config.yaml` chooses what is numbered:
+
+- `ams` (default): the numbered environments - `equation`, `align`,
+  `gather`, `multline`, `flalign`, `alignat` - but not their starred forms
+  or `aligned`;
+- `all`: every display equation;
+- `none`: only an explicit `\tag{}` or the `tag` attribute.
+
+`numbered="false"` leaves one equation unnumbered. Each numbered equation
+gets an `eq-<label>` id (unless it has one), so `#eq-hydro` links to it and
+`<met xref target="eq-hydro">` cites it by its number. A label declared twice
+fires `met-math-error`. Numbered equations are not pre-rendered: their
+number depends on the page, so they upgrade from their TeX source.
+
+## Packages
+
+Every package loads only on a page whose math uses it - a page with plain
+math downloads none of them.
+
+<SpecTable
+  head={["Package", "Macros", "Default"]}
+  rows={[
+    ["mhchem", "`\\ce`, `\\pu`", "available"],
+    ["gensymb", "`\\degree`, `\\celsius`, `\\micro`, `\\ohm`, `\\perthousand`", "available"],
+    ["cancel, color, boldsymbol", "`\\cancel`, `\\color`, `\\boldsymbol`", "available"],
+    ["physics", "`\\dv`, `\\pdv`, `\\abs`, `\\norm`, `\\bra`, `\\ket`, `\\qty`, ...", "off"],
+  ]}
+/>
+
+Turn a package on or off under `math.packages` in `build.config.yaml`.
+physics is off by default because it redefines standard macros on every
+page of the site: `\div` becomes divergence instead of ÷, `\Re`/`\Im` become
+operators, and `\sin(x)` and similar get automatically sized brackets.
+
+## Math in component text
+
+Inside any component that holds text (cards, sections, text, tabs, tables,
+captions), delimited LaTeX is math: `$...$` and `\(...\)` inline, `$$...$$`,
+`\[...\]` and `\begin{equation}` (and the other display environments)
+as display. `$` follows pandoc's rule, so "between $5 and $10" stays text;
+write `\$` for a literal dollar sign. Code, preformatted text and
+`data-no-math` regions are never scanned.
+
+The DokuWiki plugin converts delimiters on the server (so they are
+pre-rendered and crawlable); the browser converts content that did not come
+through it, and only loads that code when a page has delimited math. The
+plugin setting `math_delimiters` picks where this applies: `components`
+(default, inside met-components only, so wiki text and another math plugin
+are unaffected), `everywhere`, or `off` (in the browser too). `data-no-math`
+on a component or any element around it opts that content out. On a site that also runs a KaTeX
+DokuWiki plugin, this plugin's mode takes precedence inside components and
+leaves the rest of the page to the other plugin.
 
 ## Related
 

@@ -1,5 +1,6 @@
 import { mathContract } from "../../contracts/math.contract";
 import { defineMetElement } from "../../custom-elements/defineMetElement";
+import { ensureCopyMathAsTexListener } from "../../shared/copyableMath";
 import baseStyles from "../../shared/figure-base.css?inline";
 import { MATH_FONT } from "../../shared/mathConfig";
 import { getSheet } from "../../shared/stylesheets";
@@ -30,4 +31,9 @@ if (!MATH_FONT) {
 // permanent alias - see Figure.element.ts's own comment for the full
 // rationale. The contract itself lives in src/contracts/math.contract.ts,
 // same reasoning as Figure's.
+// One document-level handler so copied math pastes as its LaTeX source -
+// registered here (not via richTextCore) so a page with only standalone
+// <met-math> gets it too.
+ensureCopyMathAsTexListener();
+
 defineMetElement(mathContract, Math, sheets);

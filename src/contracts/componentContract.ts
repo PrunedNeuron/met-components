@@ -416,7 +416,20 @@ export function propContractEntryToValibotSchema(
         // that invariant is ever violated.
         return v.string();
       }
-      return v.picklist(values.map(String));
+      const canonical = values.map(String);
+      const aliases = Object.entries(entry.aliases ?? {}).map(
+        ([alias, target]) => [alias, String(target)] as const,
+      );
+      if (aliases.length === 0) return v.picklist(canonical);
+      // A declared alias (e.g. shadow "subtle" -> "soft") is accepted
+      // wherever the attribute is, and normalised to its canonical value,
+      // so `card-defaults='{"shadow":"subtle"}'` behaves like
+      // `shadow="subtle"` instead of being dropped as invalid.
+      const aliasMap = new Map<string, string>(aliases);
+      return v.pipe(
+        v.picklist([...canonical, ...aliasMap.keys()]),
+        v.transform((value) => aliasMap.get(value) ?? value),
+      );
     }
     case "number": {
       // Written as explicit branches rather than collecting `v.minValue`/

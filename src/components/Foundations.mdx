@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { SpecTable } from "./docs/page/DocBlocks";
 import { Meta, Unstyled } from "@storybook/addon-docs/blocks";
 import { Swatch, SwatchGrid } from "./docs/Swatch";
 import { Replay } from "./docs/Replay";
@@ -56,13 +57,16 @@ when the page defines one, and falls back to the value above otherwise -
 so on spp2115 the components use the site's palette automatically, and
 they still render standalone (RealPEP, Storybook):
 
-| Component token | Site token it follows | Fallback |
-| --- | --- | --- |
-| `--met-color-accent` | `--color-primary` | `#2563eb` |
-| `--met-color-text` | `--color-text` | `#22272b` |
-| `--met-color-text-muted` | `--color-text-muted` | `#454c53` |
-| `--met-color-surface-elevated` | `--color-surface` | `#ffffff` |
-| `--met-radius-lg` | `--radius-lg` | `12px` |
+<SpecTable
+  head={["Component token", "Site token it follows", "Fallback"]}
+  rows={[
+    ["`--met-color-accent`", "`--color-primary`", "`#2563eb`"],
+    ["`--met-color-text`", "`--color-text`", "`#22272b`"],
+    ["`--met-color-text-muted`", "`--color-text-muted`", "`#454c53`"],
+    ["`--met-color-surface-elevated`", "`--color-surface`", "`#ffffff`"],
+    ["`--met-radius-lg`", "`--radius-lg`", "`12px`"],
+  ]}
+/>
 
 The fallbacks are the site's own values: one palette, chosen for contrast
 (text 15:1, muted 8.7:1, accent 5.2:1 on white - muted text such as

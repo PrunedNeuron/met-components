@@ -12,6 +12,18 @@
 
 .met-math {
   display: inline;
+  position: relative;
+}
+
+/* Screen-reader MathML alternative: out of the visual flow and clipped,
+   but still in the accessibility tree (unlike display:none). */
+.met-math__mml {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .met-math--display {
@@ -19,6 +31,13 @@
   margin: 1.25rem 0;
   text-align: center;
   overflow-x: auto;
+}
+
+.met-math--display[data-align="start"] {
+  text-align: start;
+}
+.met-math--display[data-align="end"] {
+  text-align: end;
 }
 
 .met-math__error {

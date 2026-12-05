@@ -10,6 +10,7 @@ import {
   Playground,
   QuickStart,
   Related,
+  SpecTable,
 } from "./docs/page/DocBlocks";
 
 <Meta of={Stories} />
@@ -82,13 +83,16 @@ from CSS.
 measured on the table, not the screen, so a table in a narrow column
 adapts on a wide screen too.
 
-| `responsive` | What happens below the breakpoint |
-| --- | --- |
-| `auto` (default) | `stack` for a simple table with one header row; a grouped table (several header rows or spanning cells) keeps scrolling, since stacking would lose its column structure. |
-| `scroll` | The table keeps its columns and scrolls sideways, with an edge fade on the side that has more to show. |
-| `stack` | Every row becomes a block of label/value pairs; the labels come from the header (all header tiers, e.g. "Relative error (%) / (a)"), the row's own label is its title. |
-| `cards` | Like `stack`, with each row on its own card. |
-| `priority` | Columns ranked above 1 in `column-priority` (default: all but the first three) are hidden, with a "Show all columns" button; spanning group headings narrow to the columns still shown. |
+<SpecTable
+  head={["`responsive`", "What happens below the breakpoint"]}
+  rows={[
+    ["`auto` (default)", "`stack` for a simple table with one header row; a grouped table (several header rows or spanning cells) keeps scrolling, since stacking would lose its column structure."],
+    ["`scroll`", "The table keeps its columns and scrolls sideways, with an edge fade on the side that has more to show."],
+    ["`stack`", "Every row becomes a block of label/value pairs; the labels come from the header (all header tiers, e.g. \"Relative error (%) / (a)\"), the row's own label is its title."],
+    ["`cards`", "Like `stack`, with each row on its own card."],
+    ["`priority`", "Columns ranked above 1 in `column-priority` (default: all but the first three) are hidden, with a \"Show all columns\" button; spanning group headings narrow to the columns still shown."],
+  ]}
+/>
 
 `sticky-column` (the row labels stay in view while scrolling sideways) is
 on by default - `sticky-column="false"` turns it off - and

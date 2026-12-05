@@ -28,6 +28,9 @@
 
   display: grid;
   grid-template-rows: subgrid;
+  /* Explicit subgrid gap: overrides the parent grid's row-gap for this
+     card's own tracks, so the grid's gap only separates visual rows. */
+  row-gap: 0;
   grid-row: span var(--met-card-row-span, 2);
   overflow: hidden; /* clips media corners to the host's own radius */
   color: var(--met-card-text);
@@ -145,6 +148,295 @@
   overflow: hidden;
 }
 
+/* --- Appearance axis: surface treatment, orthogonal to `variant` -------
+   Written ONLY for non-default values (Card.tsx), after the variant
+   rules so it wins at equal specificity; explicit background/shadow/
+   border props still win through the same -override tokens. `filled`
+   writes no attribute, so the unmodified card has no extra CSS. */
+:host([data-resolved-appearance="outlined"]) {
+  --met-card-effective-shadow: none;
+  box-shadow: none;
+  border-width: var(--met-card-border-width-override, 1px);
+  border-color: color-mix(
+    in srgb,
+    var(--met-card-border-color-override, var(--met-card-border-color))
+      calc(
+        var(--met-card-border-opacity-override, 0.24) * 100%
+      ),
+    transparent
+  );
+}
+
+:host([data-resolved-appearance="elevated"]) {
+  --met-card-effective-shadow: var(
+    --met-card-shadow-override,
+    var(
+      --met-shadow-medium,
+      0 1px 2px rgba(0, 0, 0, 0.04),
+      0 8px 24px rgba(0, 0, 0, 0.07)
+    )
+  );
+  box-shadow: var(--met-card-effective-shadow);
+}
+
+:host([data-resolved-appearance="flat"]),
+:host([data-resolved-appearance="minimal"]) {
+  --met-card-effective-shadow: var(--met-card-shadow-override, none);
+  box-shadow: var(--met-card-effective-shadow);
+  border-width: var(--met-card-border-width-override, 0px);
+}
+
+:host([data-resolved-appearance="minimal"]) {
+  background: var(--met-card-bg-override, transparent);
+}
+
+/* --- Density axis: one scale over the card's own spacing tokens ------- */
+:host([data-resolved-density="compact"]) {
+  --met-card-content-padding: 0.75rem;
+  --met-card-header-gap: 0.125rem;
+  --met-card-section-spacing: 0.5rem;
+  --met-card-flush-content-padding-default: 0.9375rem;
+  --met-card-inset-padding-default: 12px;
+}
+
+:host([data-resolved-density="comfortable"]) {
+  --met-card-content-padding: 1.25rem;
+  --met-card-header-gap: 0.375rem;
+  --met-card-section-spacing: 1rem;
+  --met-card-flush-content-padding-default: 1.5625rem;
+  --met-card-inset-padding-default: 20px;
+}
+
+:host([data-resolved-text-align="start"]) {
+  text-align: start;
+}
+:host([data-resolved-text-align="center"]) {
+  text-align: center;
+}
+:host([data-resolved-text-align="end"]) {
+  text-align: end;
+}
+
+/* --- Clickable card: one real link stretched over the card ------------
+   Only the title/media link exists; its ::after covers the host (which
+   becomes the containing block), so a click anywhere on the card, section
+   text included, follows it. Interactive content inside sections is
+   lifted above the cover by a document-level rule (clickableSheet in
+   Card.tsx: slotted descendants cannot be reached from here). The badge
+   lets clicks through. The focus ring is drawn on the cover, so it
+   outlines the whole card rather than the title. */
+:host([data-clickable]) {
+  position: relative;
+}
+
+:host([data-clickable]) .met-card__header-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+}
+
+:host([data-clickable]) .met-card__badge {
+  pointer-events: none;
+}
+
+:host([data-clickable]) a.met-card__header-link:focus-visible {
+  outline: none;
+}
+:host([data-clickable]) a.met-card__header-link:focus-visible::after {
+  outline: 2px solid var(--met-card-accent);
+  outline-offset: -2px;
+}
+
+/* --- Stretch mode: media-position / horizontal / auto / overlay -------
+   A card that is not the plain vertical/top stack (Card.tsx sets
+   `data-stretch` on the host and `data-orient[-wide]` on `.met-card`)
+   lays out its OWN content: it still spans the grid's shared rows (so a
+   row stays aligned and equal height) but its media, header and sections
+   are placed by named areas inside `.met-card`, not by sharing subgrid
+   tracks with its neighbours. An absent area (no media) collapses to
+   zero, so no empty track is ever reserved. */
+:host([data-stretch]) {
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+:host([data-stretch="auto"]) {
+  /* The card is its own container: `layout=auto` follows the card's width,
+     not the viewport's. Only `auto` pays for containment. Inline-size
+     containment ignores the content's width, so a card in a shrink-to-fit
+     context (a float, an inline-block, a flex item without a basis) would
+     collapse to zero; the floor keeps it readable. */
+  container-type: inline-size;
+  min-inline-size: min(100%, 16rem);
+}
+
+.met-card[data-orient] {
+  display: grid;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  grid-template-areas: "media" "header" "sections";
+}
+
+.met-card[data-orient] .met-card__media {
+  grid-area: media;
+}
+.met-card[data-orient] .met-card__header {
+  grid-area: header;
+}
+.met-card[data-orient] .met-card__sections {
+  grid-area: sections;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+/* The link wraps media + header: it spans the whole card as a subgrid on
+   both axes so they keep their named areas through it. */
+.met-card[data-orient] .met-card__header-link {
+  grid-area: 1 / 1 / -1 / -1;
+  grid-template-columns: subgrid;
+  grid-template-rows: subgrid;
+}
+
+.met-card[data-orient="col-bottom"] {
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas: "header" "sections" "media";
+}
+
+.met-card:is([data-orient="row-start"], [data-orient="row-end"]) {
+  grid-template-columns: var(--met-card-media-width, 38%) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas: "media header" "media sections";
+}
+.met-card[data-orient="row-end"] {
+  grid-template-columns: minmax(0, 1fr) var(--met-card-media-width, 38%);
+  grid-template-areas: "header media" "sections media";
+}
+.met-card:is([data-orient="row-start"], [data-orient="row-end"])[data-has-media="false"] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "header" "sections";
+}
+/* Media beside the text fills the card's height instead of a fixed box. */
+.met-card:is([data-orient="row-start"], [data-orient="row-end"]) .met-card__media {
+  height: auto;
+  min-height: var(--met-card-image-height, 200px);
+}
+.met-card:is([data-orient="row-start"], [data-orient="row-end"]) .met-card__image {
+  position: absolute;
+  inset: 0;
+}
+
+@container (min-width: 32rem) {
+  .met-card:is([data-orient-wide="row-start"], [data-orient-wide="row-end"]) {
+    grid-template-columns: var(--met-card-media-width, 38%) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "media header" "media sections";
+  }
+  .met-card[data-orient-wide="row-end"] {
+    grid-template-columns: minmax(0, 1fr) var(--met-card-media-width, 38%);
+    grid-template-areas: "header media" "sections media";
+  }
+  .met-card[data-orient-wide][data-has-media="false"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "header" "sections";
+  }
+  .met-card[data-orient-wide] .met-card__media {
+    height: auto;
+    min-height: var(--met-card-image-height, 200px);
+  }
+  .met-card[data-orient-wide] .met-card__image {
+    position: absolute;
+    inset: 0;
+  }
+}
+
+/* Media behind the text. The image stays a real <img> (alt, SEO, lazy
+   loading); only its box is stretched over the whole card. Only with an
+   image: without one the card keeps its ordinary stacked form and colors
+   (no white text on a light surface). */
+.met-card:is([data-orient="overlay"], [data-orient="background"])[data-has-media="true"] {
+  grid-template-rows: minmax(var(--met-card-image-height, 200px), 1fr) auto auto;
+  min-height: calc(var(--met-card-image-height, 200px) * 1.5);
+  /* Text over a photo: light text on the scrim. An explicit text-color
+     prop is written to the host and is overridden here by design - the
+     author asked for the photo behind the text, so the contrast is
+     this mode's responsibility, not the page's. */
+  --met-card-text: #fff;
+  --met-card-muted: rgba(255, 255, 255, 0.85);
+  color: #fff;
+}
+.met-card:is([data-orient="overlay"], [data-orient="background"])[data-has-media="true"] .met-card__media {
+  grid-area: 1 / 1 / -1 / -1;
+  height: auto;
+  z-index: 0;
+  /* Dark while the image loads or if it fails: the white text stays
+     readable either way. */
+  background: var(--met-card-overlay-media-bg, #1f2328);
+}
+.met-card:is([data-orient="overlay"], [data-orient="background"])[data-has-media="true"] .met-card__header {
+  grid-area: 2 / 1;
+  position: relative;
+  z-index: 1;
+}
+.met-card:is([data-orient="overlay"], [data-orient="background"])[data-has-media="true"] .met-card__sections {
+  grid-area: 3 / 1;
+  position: relative;
+  z-index: 1;
+}
+/* The sections sit above the media, and so above a clickable card's link
+   cover too: let clicks through to the cover. Interactive content in them
+   takes its clicks back (Card.tsx CLICKABLE_CSS). */
+:host([data-clickable])
+  .met-card:is([data-orient="overlay"], [data-orient="background"])[data-has-media="true"]
+  .met-card__sections {
+  pointer-events: none;
+}
+.met-card[data-orient="overlay"][data-has-media="true"] .met-card__media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.78) 0%,
+    rgba(0, 0, 0, 0.45) 55%,
+    rgba(0, 0, 0, 0.05) 100%
+  );
+}
+
+/* --- Badge: a corner label that takes no layout space ----------------- */
+:host([data-has-badge]) {
+  position: relative;
+}
+.met-card__badge {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 0.5rem;
+  z-index: 2;
+  max-inline-size: calc(100% - 1rem);
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  background: var(--met-card-badge-bg, var(--met-color-surface, #fff));
+  color: var(--met-card-badge-text, var(--met-color-text, #1a1a1a));
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+/* --- Preset-specific refinements (the axis bundle lives in Card.tsx) --- */
+/* The round portrait belongs to the top-media stack; beside or behind the
+   text the media keeps its normal box. */
+:host([data-resolved-preset="profile"])
+  .met-card:is(:not([data-orient]), [data-orient="col-top"]:not([data-orient-wide]))
+  .met-card__media {
+  height: auto;
+  aspect-ratio: 1;
+  inline-size: min(60%, 10rem);
+  margin: 1rem auto 0;
+  border-radius: 50%;
+}
+
 /* --- Structural layout: media+header, one nested subgrid when linked -- */
 .met-card__header-link {
   display: grid;
@@ -239,7 +531,8 @@
 }
 
 .met-card__section {
-  padding-block: 0.35rem;
+  /* Half the spacing on each side of every section (density scales it). */
+  padding-block: calc(var(--met-card-section-spacing, 0.7rem) / 2);
   padding-inline: var(--met-card-content-padding);
 }
 

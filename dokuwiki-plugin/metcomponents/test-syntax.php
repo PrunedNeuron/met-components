@@ -1300,7 +1300,7 @@ $cellsWikitext = "<met table>\n^ Name ^ Value ^\n| [[https://example.com|link]] 
 foreach ([
     '<a href="https://example.com"',
     '<strong>bold</strong>',
-    '$Q_\\mathrm{peak}$',
+    '<met-math tex="Q_\mathrm{peak}"><span slot="met-fallback" data-met-fallback-text>Q_\mathrm{peak}</span></met-math>',
     '<met-math tex="x^2"',
     '<em>it</em>',
 ] as $expected) {
@@ -2107,7 +2107,7 @@ assertHtml(
     [
         '<strong>bold</strong><em>italic</em><sub>2</sub><sup>3</sup><a href="https://example.com"',
         '>link</a></td>',
-        '$Q_{\mathrm{peak}}\;(\mathrm{m}^{3}\,\mathrm{s}^{-1})$ and<met-math tex="x^2"><span slot="met-fallback" data-met-fallback-text>x^2</span></met-math></td>',
+        '<met-math tex="Q_{\mathrm{peak}}\;(\mathrm{m}^{3}\,\mathrm{s}^{-1})"><span slot="met-fallback" data-met-fallback-text>Q_{\mathrm{peak}}\;(\mathrm{m}^{3}\,\mathrm{s}^{-1})</span></met-math>and<met-math tex="x^2"><span slot="met-fallback" data-met-fallback-text>x^2</span></met-math></td>',
         'a &lt; b &amp; c',
     ],
 );
@@ -2133,7 +2133,7 @@ assertHtml(
 assertHtml(
     'cell text stays literal: no typography substitution of (c), quotes, apostrophes in LaTeX or smileys',
     renderWiki("<met table><met table-body><met table-row><met table-cell>(c)</met><met table-cell>\$f'(x)\$ and 3x4 and \"q\" 8-)</met></met></met></met>"),
-    ['<td>(c)</td>', '<td>$f&#039;(x)$ and 3x4 and &quot;q&quot; 8-)</td>'],
+    ['<td>(c)</td>', '<td><met-math tex="f&#039;(x)"><span slot="met-fallback" data-met-fallback-text>f&#039;(x)</span></met-math>and 3x4 and &quot;q&quot; 8-)</td>'],
     ['©', '×', '“', '’'],
 );
 
@@ -2368,7 +2368,7 @@ assertHtml(
     [
         '<met-table variant="modern" title="Table 1" caption="Simulated peak discharge..." width="800" align="center">',
         '<th scope="col" rowspan="2">Scenario</th>',
-        '<th scope="colgroup" colspan="6">$Q_{\mathrm{peak}}\;(\mathrm{m}^{3}\,\mathrm{s}^{-1})$</th>',
+        '<th scope="colgroup" colspan="6"><met-math tex="Q_{\mathrm{peak}}\;(\mathrm{m}^{3}\,\mathrm{s}^{-1})"><span slot="met-fallback" data-met-fallback-text>Q_{\mathrm{peak}}\;(\mathrm{m}^{3}\,\mathrm{s}^{-1})</span></met-math></th>',
         '<th scope="colgroup" colspan="6">Relative error (%)</th>',
         '<th scope="row">Sentinel-1 DA</th><td>969</td><td>122</td><td>425</td><td>125</td><td>420</td><td>300</td><td>3.1</td><td>39</td><td>29</td><td>8.3</td><td>30</td><td>43</td>',
     ],
@@ -2661,6 +2661,91 @@ if (array_keys($tags) === ['met-figure', 'met-math', 'met-tab', 'met-table', 'me
     echo '  FAIL  the page metadata records every custom element the page renders, and no native table parts: ' . json_encode($tags) . "\n";
 }
 
+echo "\ndelimited math (syntax/mathdelim.php)\n";
+$fallback = static fn(string $tex): string => '<span slot="met-fallback" data-met-fallback-text>' . $tex . '</span>';
+$delimited = renderWiki('<met text>
+Energy $E=mc^2$ costs $5 and $10; a \$3 fee. Display $$\int f$$, \(a\) and \[b\] and \begin{align}a&=b\end{align} end.
+
+<code>$y$ stays code</code>
+</met>
+
+Top-level $x^2$ is left to any other math plugin.');
+foreach ([
+    'inline $…$ inside component content becomes <met-math>' => '<met-math tex="E=mc^2">' . $fallback('E=mc^2') . '</met-math>',
+    'prices stay text' => 'costs $5 and $10; a \$3 fee.',
+    '$$…$$ is display math' => '<met-math tex="\int f" display="">' . $fallback('\int f') . '</met-math>',
+    '\(…\) is inline math' => '<met-math tex="a">' . $fallback('a') . '</met-math>',
+    '\[…\] is display math' => '<met-math tex="b" display="">',
+    'a display environment keeps its own TeX' => '<met-math tex="\begin{align}a&amp;=b\end{align}" display="">',
+    'code keeps its dollars' => '$y$ stays code',
+    'outside component content the match is written back escaped, as a site math plugin expects' => 'Top-level $x^2$ is left',
+] as $label => $expected) {
+    if (str_contains($delimited, $expected)) {
+        echo "  PASS  $label\n";
+    } else {
+        $failures++;
+        echo "  FAIL  $label\n        expected to contain: $expected\n        got: $delimited\n";
+    }
+}
+if (substr_count($delimited, '<met-math') === 5) {
+    echo "  PASS  nothing else becomes math\n";
+} else {
+    $failures++;
+    echo "  FAIL  nothing else becomes math: " . substr_count($delimited, '<met-math') . " <met-math> elements\n";
+}
+$tags = $metadataOf('Top-level $x$ only.');
+$tagsInside = $metadataOf('<met text>Inside $x$.</met>');
+if (!isset($tags['met-math']) && isset($tagsInside['met-math'])) {
+    echo "  PASS  the page metadata records met-math only for delimited math that renders as one\n";
+} else {
+    $failures++;
+    echo '  FAIL  the page metadata records met-math only for delimited math that renders as one: ' . json_encode([$tags, $tagsInside]) . "\n";
+}
+$mathdelim = plugin_load('syntax', 'metcomponents_mathdelim');
+$confProperty = new ReflectionProperty($mathdelim, 'conf');
+$confProperty->setAccessible(true);
+$savedConf = $confProperty->getValue($mathdelim);
+$confProperty->setValue($mathdelim, ['math_delimiters' => 'everywhere'] + (array) $savedConf);
+try {
+    $everywhere = renderWiki('Top-level $x^2$ too.');
+} finally {
+    $confProperty->setValue($mathdelim, $savedConf);
+}
+if (str_contains($everywhere, '<met-math tex="x^2">')) {
+    echo "  PASS  math_delimiters=everywhere renders top-level delimited math as <met-math> too\n";
+} else {
+    $failures++;
+    echo "  FAIL  math_delimiters=everywhere renders top-level delimited math as <met-math> too\n        got: $everywhere\n";
+}
+
+// math_delimiters=off also reaches the browser scanner, through a head meta.
+$action = plugin_load('action', 'metcomponents');
+$actionConf = new ReflectionProperty($action, 'conf');
+$actionConf->setAccessible(true);
+$savedActionConf = $actionConf->getValue($action);
+$metaFor = static function (string $scope) use ($action, $actionConf, $savedActionConf): bool {
+    $actionConf->setValue($action, ['math_delimiters' => $scope] + (array) $savedActionConf);
+    try {
+        $data = ['script' => [], 'style' => [], 'meta' => []];
+        $event = new \dokuwiki\Extension\Event('TPL_METAHEADER_OUTPUT', $data);
+        $action->injectAssets($event);
+        foreach ($event->data['meta'] ?? [] as $meta) {
+            if (($meta['name'] ?? '') === 'met-math-delimiters' && ($meta['content'] ?? '') === 'off') {
+                return true;
+            }
+        }
+        return false;
+    } finally {
+        $actionConf->setValue($action, $savedActionConf);
+    }
+};
+if ($metaFor('off') && !$metaFor('components') && !$metaFor('everywhere')) {
+    echo "  PASS  math_delimiters=off writes the met-math-delimiters meta the browser scanner honors (and only then)\n";
+} else {
+    $failures++;
+    echo "  FAIL  math_delimiters=off writes the met-math-delimiters meta the browser scanner honors (and only then)\n";
+}
+
 echo "\nstructured data (JSON-LD) and first-image priority\n";
 $recordedOf = static function (string $wikitext): array {
     $renderer = new Doku_Renderer_metadata();
@@ -2781,6 +2866,125 @@ $expectations = [
             && ($image['license'] ?? null) === 'https://creativecommons.org/licenses/by/4.0/'
             && ($image['isBasedOn'] ?? null) === 'https://example.org/orig'
             && ($data['inLanguage'] ?? null) === 'en';
+    })(),
+    'a pre-rendered expression becomes real MathML in the fallback slot; a miss or a tagged equation keeps the TeX source' => (static function (): bool {
+        $property = new ReflectionProperty('metcomponents_component_manifest', 'mathCache');
+        $property->setAccessible(true);
+        $saved = $property->getValue();
+        $property->setValue(null, [
+            sha1('I|x^2') => '<math xmlns="http://www.w3.org/1998/Math/MathML"><mi>x</mi></math>',
+            sha1('D|y') => '<math xmlns="http://www.w3.org/1998/Math/MathML"><mi>y</mi></math>',
+        ]);
+        try {
+            $hit = metcomponents_component_manifest::inlineFallback('math', ['tex' => 'x^2']);
+            $miss = metcomponents_component_manifest::inlineFallback('math', ['tex' => 'z']);
+            // The number of a tagged equation is only known once it renders.
+            $tagged = metcomponents_component_manifest::inlineFallback('math', ['tex' => 'y', 'display' => 'true', 'tag' => '3']);
+            return str_contains($hit, 'data-met-prerendered') && str_contains($hit, '<math xmlns')
+                && $miss === '<span slot="met-fallback" data-met-fallback-text>z</span>'
+                && $tagged === '<span slot="met-fallback" data-met-fallback-text>y</span>';
+        } finally {
+            $property->setValue(null, $saved);
+        }
+    })(),
+    'cached MathML is only accepted from the allowlist' => (static function (): bool {
+        $ns = 'xmlns="http://www.w3.org/1998/Math/MathML"';
+        return metcomponents_component_manifest::isSafeMathml("<math $ns display=\"block\"><mi mathvariant=\"bold\">x</mi><mo>&lt;</mo></math>")
+            && !metcomponents_component_manifest::isSafeMathml("<math $ns><mi href=\"javascript:x\">x</mi></math>")
+            && !metcomponents_component_manifest::isSafeMathml("<math $ns><mi style=\"position:fixed\">x</mi></math>")
+            && !metcomponents_component_manifest::isSafeMathml("<math $ns><script>x</script></math>")
+            && !metcomponents_component_manifest::isSafeMathml("<math $ns><mi>x</mi></math><img src=x/>")
+            && !metcomponents_component_manifest::isSafeMathml('<script>alert(1)</script>');
+    })(),
+    'a card grid is listed as an ItemList of what its cards state, and schema="none" opts out' => (static function (): bool {
+        $meta = static function (string $wiki): array {
+            $renderer = new Doku_Renderer_metadata();
+            $renderer->meta = [];
+            $renderer->persistent = [];
+            foreach (p_get_instructions($wiki) as $instruction) {
+                call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
+            }
+            return $renderer->meta['plugin_metcomponents'] ?? [];
+        };
+        $build = static fn(array $recorded, array $context = []) => metcomponents_component_manifest::structuredData($recorded, 'https://w/p', 't', 'd', static fn($s) => 'https://w' . $s, 'en', null, $context);
+        $wiki = "<met card-grid>\n<met card title=\"A\" subtitle=\"Sub\" href=\"/p/a\" image=\"/m/a.png\">\n</met>\n<met card title=\"Hidden\" schema=\"none\" href=\"/p/h\">\n</met>\n<met card title=\"Bad\" href=\"javascript:x\">\n</met>\n</met>";
+        $list = $build($meta($wiki))['mainEntity'] ?? [];
+        $items = $list['itemListElement'] ?? [];
+        return ($list['@type'] ?? null) === 'ItemList'
+            && count($items) === 2
+            && ($items[0]['name'] ?? null) === 'A'
+            && ($items[0]['description'] ?? null) === 'Sub'
+            && ($items[0]['url'] ?? null) === 'https://w/p/a'
+            && ($items[0]['image'] ?? null) === 'https://w/m/a.png'
+            && ($items[1]['name'] ?? null) === 'Bad' && !isset($items[1]['url'])
+            && !isset($items[0]['@type_guess'])
+            && $build($meta(str_replace('<met card-grid>', '<met card-grid schema="none">', $wiki))) === null
+            && $build($meta($wiki), ['cards' => false]) === null;
+    })(),
+    'a sorted grid lists its cards in the order the page shows them' => (static function (): bool {
+        $meta = static function (string $wiki): array {
+            $renderer = new Doku_Renderer_metadata();
+            $renderer->meta = [];
+            $renderer->persistent = [];
+            foreach (p_get_instructions($wiki) as $instruction) {
+                call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
+            }
+            return $renderer->meta['plugin_metcomponents'] ?? [];
+        };
+        $data = metcomponents_component_manifest::structuredData($meta("<met card-grid sort=\"desc\" sort-by=\"date\" sort-type=\"date\">\n<met card title=\"Old\" data-date=\"2020-01-01\">\n</met>\n<met card title=\"None\">\n</met>\n<met card title=\"New\" data-date=\"2024-05-01\">\n</met>\n</met>"), 'https://w/p', 't', 'd', static fn($s) => 'https://w' . $s);
+        $names = array_column($data['mainEntity']['itemListElement'] ?? [], 'name');
+        return $names === ['New', 'Old', 'None'];
+    })(),
+    'nested grids: each card is in exactly one list, a card inside a card in none' => (static function (): bool {
+        $renderer = new Doku_Renderer_metadata();
+        $renderer->meta = [];
+        $renderer->persistent = [];
+        $wiki = "<met card-grid>\n<met card title=\"Outer\">\n<met card-section>\n<met card-grid>\n<met card title=\"Inner\">\n</met>\n</met>\n</met>\n</met>\n<met card title=\"Outer 2\">\n</met>\n</met>";
+        foreach (p_get_instructions($wiki) as $instruction) {
+            call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
+        }
+        $recorded = $renderer->meta['plugin_metcomponents'] ?? [];
+        $data = metcomponents_component_manifest::structuredData($recorded, 'https://w/p', 't', 'd', static fn($s) => 'https://w' . $s);
+        $graph = $data['@graph'] ?? [];
+        $lists = [
+            array_column($graph[0]['mainEntity']['itemListElement'] ?? [], 'name'),
+            array_column($graph[1]['itemListElement'] ?? [], 'name'),
+        ];
+        sort($lists);
+        // The inner grid is nested in a card section: its list is not the
+        // page's main content.
+        return $lists === [['Inner'], ['Outer', 'Outer 2']]
+            && ($data['@graph'][0]['@type'] ?? null) === 'CollectionPage'
+            && ($data['@graph'][1]['@type'] ?? null) === 'ItemList';
+    })(),
+    'an article with headings and a small grid stays a WebPage; its list is a node of the graph, not a part' => (static function (): bool {
+        $recorded = [
+            'cards' => [['grid' => 1, 'title' => 'A', 'href' => '/x']],
+            'card_lists' => [['cards' => [0], 'main' => true]],
+        ];
+        $data = metcomponents_component_manifest::structuredData($recorded, 'https://w/p', 't', 'd', static fn($s) => 'https://w' . $s, 'en', null, ['headings' => 4]);
+        $page = $data['@graph'][0] ?? [];
+        return ($data['@context'] ?? null) === 'https://schema.org'
+            && ($page['@type'] ?? null) === 'WebPage'
+            && !isset($page['hasPart']) && !isset($page['mainEntity']) && !isset($page['@context'])
+            && ($data['@graph'][1]['@type'] ?? null) === 'ItemList';
+    })(),
+    'card links: protocol-relative, ?id= and doku.php?id= links resolve; relative ones through the page resolver' => (static function (): bool {
+        $cards = [];
+        foreach (['//other.example/a', '?id=ns:page#Sec', '/doku.php?id=ns:other', 'ns:third', '/abs/path'] as $i => $href) {
+            $cards[] = ['grid' => 1, 'title' => 'C' . $i, 'href' => $href];
+        }
+        $recorded = ['cards' => $cards, 'card_lists' => [['cards' => [0, 1, 2, 3, 4], 'main' => true]]];
+        $data = metcomponents_component_manifest::structuredData($recorded, 'https://w/p', 't', 'd', static fn($s) => 'https://w' . $s, 'en', null, [
+            'resolvePage' => static fn(string $link): string => 'https://w/doku.php?id=' . $link,
+        ]);
+        return array_column($data['mainEntity']['itemListElement'] ?? [], 'url') === [
+            'https://other.example/a',
+            'https://w/doku.php?id=ns:page#Sec',
+            'https://w/doku.php?id=ns:other',
+            'https://w/doku.php?id=ns:third',
+            'https://w/abs/path',
+        ];
     })(),
     'a captioned grid is an ImageGallery whose legacy images are ImageObjects' => (static function (): bool {
         $renderer = new Doku_Renderer_metadata();

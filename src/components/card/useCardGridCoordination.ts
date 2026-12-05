@@ -4,6 +4,7 @@ import {
   type CardGridOrderChangeDetail,
   computeStaggerDelay,
 } from "../../shared/cardGridEvents";
+import { directCards, ownerGrid } from "./cardStructure";
 
 export type CardGridCoordination = {
   /** Total subgrid row-track span this card should use - broadcast by the parent grid, or the card's own section count + header (+ media) when standalone. */
@@ -61,10 +62,7 @@ export function useCardGridCoordination(
   // that grid's rowSpan/hasMedia broadcast (which would misapply the
   // outer grid's own media-track reservation, for one, to a card the
   // outer grid doesn't know exists).
-  const gridEl =
-    host?.parentElement?.tagName.toLowerCase() === "met-card-grid"
-      ? host.parentElement
-      : null;
+  const gridEl = host ? ownerGrid(host) : null;
 
   useLayoutEffect(() => {
     // Keeps the previous state when nothing changed: every card hears
@@ -78,10 +76,7 @@ export function useCardGridCoordination(
     const grid = gridEl;
 
     function computeIndex(): number {
-      const cards = Array.from(grid.children).filter(
-        (el) => el.tagName.toLowerCase() === "met-card",
-      );
-      return cards.indexOf(host as Element);
+      return directCards(grid).indexOf(host as HTMLElement);
     }
 
     function onOrderChange(e: Event) {

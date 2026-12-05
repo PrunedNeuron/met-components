@@ -1,8 +1,10 @@
 import { Meta } from "@storybook/addon-docs/blocks";
 import * as Stories from "./card/Card.stories";
+import { CARD_PRESETS } from "./card/cardStructure";
 import {
   ApiReference,
   Behavior,
+  Callout,
   ComponentHeader,
   Composition,
   Customization,
@@ -10,6 +12,8 @@ import {
   Playground,
   QuickStart,
   Related,
+  ScrollTable,
+  SpecTable,
   VariantGallery,
 } from "./docs/page/DocBlocks";
 
@@ -22,8 +26,24 @@ import {
 ## Overview
 
 One card of a [Card grid](?path=/docs/components-layout-content-card-grid--docs):
-optional image, title, subtitle and link, then stacked
+optional image, badge, title, subtitle and link, then stacked
 [Card sections](?path=/docs/components-layout-content-card-section--docs).
+
+A card is described along independent **axes**: `variant` (the structural
+preset you already know), `appearance`, `density`, `layout`,
+`media-position` and `text-align`. A **preset** names a useful
+combination of them. Any attribute written on the card wins over its
+preset and over the grid's `card-defaults`.
+
+<Callout>
+  New in this release: <code>appearance</code>, <code>density</code>,{" "}
+  <code>text-align</code>, <code>layout</code>, <code>media-position</code>,{" "}
+  <code>media-width</code>, <code>preset</code>, <code>badge</code>,{" "}
+  <code>clickable</code>, <code>span</code> and <code>schema</code>. Every
+  default reproduces the previous look, so existing pages do not change.
+  See <a href="?path=/docs/guides-cards-and-math-what-changed--docs">
+  Cards and math: what changed</a> for the full list.
+</Callout>
 
 ## Playground
 
@@ -33,7 +53,158 @@ optional image, title, subtitle and link, then stacked
 
 <QuickStart name="card" />
 
+## Anatomy
+
+From top to bottom in the default vertical layout. Every region is
+optional except the header, and a missing region takes no space.
+
+<SpecTable
+  head={["Region", "Comes from", "CSS part", "Notes"]}
+  rows={[
+    ["Badge", "`badge`", "`badge`", "Pinned to the top-start corner; takes no layout space."],
+    ["Media", "`image`, `alt`/`decorative`, `image-*`", "`media`, `image`", "Lazy by default, with a skeleton; an error is reported in place."],
+    ["Header", "`title`, `subtitle`, `href`", "`header`, `header-link`, `title`, `subtitle`", "The title is a real heading (`heading-level`, default 3)."],
+    ["Sections", "`<met card-section>` children", "`sections`, `section`", "One row track per section, aligned across a grid row."],
+  ]}
+/>
+
+## Visual reference
+
+Each gallery below shows the quick-start card with only that one attribute
+changed.
+
+### Appearance - the surface
+
+<VariantGallery name="card" prop="appearance" />
+
+### Density - the spacing
+
+<VariantGallery name="card" prop="density" />
+
+### Layout - the orientation
+
+<VariantGallery name="card" prop="layout" minWidth={320} />
+
+### Media position
+
+<VariantGallery name="card" prop="mediaPosition" minWidth={320} />
+
+### Text alignment
+
+<VariantGallery name="card" prop="textAlign" />
+
+### Presets
+
+<VariantGallery name="card" prop="preset" minWidth={260} />
+
+### Variants
+
+`inset`, `flush` and `plain` are presets of structural defaults; every
+appearance attribute (`radius`, `shadow`, `background`, `border-width`, ...)
+overrides its variant value.
+
+<VariantGallery name="card" prop="variant" of="quick-start" />
+
+## Specification
+
+### Axes
+
+<SpecTable
+  head={["Attribute", "Values", "Default", "What it changes"]}
+  rows={[
+    ["`variant`", "`plain`, `inset`, `flush`", "`plain`", "Structural defaults: padding, image inset and fit."],
+    ["`appearance`", "`filled`, `outlined`, `elevated`, `flat`, `minimal`", "`filled`", "Surface: background, border and shadow. `filled` is the variant's own surface."],
+    ["`density`", "`compact`, `normal`, `comfortable`", "`normal`", "Padding and gaps, about 25% tighter or looser."],
+    ["`text-align`", "`start`, `center`, `end`", "inherited", "Alignment of the header and sections."],
+    ["`layout`", "`vertical`, `horizontal`, `auto`", "`vertical`", "Orientation. `auto` is horizontal once the card itself is at least 32rem wide."],
+    ["`media-position`", "`top`, `bottom`, `start`, `end`, `overlay`, `background`", "`top`", "Where the image sits; `overlay` adds a scrim, `background` does not."],
+    ["`media-width`", "CSS length or percentage", "`38%`", "Media column width when the image is beside the text."],
+    ["`clickable`", "boolean", "off", "With `href`, the whole card is the link."],
+    ["`badge`", "plain text", "none", "Corner label."],
+    ["`span`", "1-4", "1", "Grid columns the card occupies (clamped to the grid)."],
+    ["`schema`", "`auto`, `none`", "`auto`", "Whether the card is listed in the page's structured data."],
+  ]}
+/>
+
+`appearance`, `density`, `text-align`, `layout`, `media-position`,
+`media-width`, `clickable` and `preset` can also be set for a whole grid in
+`card-defaults`, or site-wide in `build.config.yaml`.
+
+### Presets
+
+A preset sets only the axes listed; everything else keeps its default.
+
+<ScrollTable>
+  <table className="mcb-spec-table">
+    <thead>
+      <tr>
+        <th><code>preset</code></th>
+        <th>Sets</th>
+      </tr>
+    </thead>
+    <tbody>
+      {Object.entries(CARD_PRESETS).map(([name, values]) => (
+        <tr key={name}>
+          <td><code>{name}</code></td>
+          <td>
+            {Object.entries(values)
+              .map(([k, v]) => `${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}="${String(v)}"`)
+              .join(", ")}
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</ScrollTable>
+
+### Which value wins
+
+From strongest to weakest:
+
+1. an attribute written on the card;
+2. the card's `preset`;
+3. the grid's `card-defaults`;
+4. the site's defaults in `build.config.yaml`;
+5. the built-in default.
+
+<Example of="card/precedence" />
+
+### Layout modes
+
+A grid lines up its cards in one of two ways, chosen per card:
+
+- **Shared rows** - a plain vertical card with its image on top (the
+  default). Media, header and each section are rows of the grid itself
+  (CSS `subgrid`), so the same section lines up across a row even when the
+  titles wrap differently.
+- **Own layout** - any other `layout` or `media-position`. The card arranges
+  its own content and stretches to the full row height. Its neighbors keep
+  their aligned rows.
+
+The grid works out which mode each card needs before the first paint, from
+its attributes and preset, so nothing jumps when the card upgrades.
+
 ## Examples
+
+### The whole card as a link
+
+<Example of="card/clickable" />
+
+### Badges
+
+<Example of="card/badge" />
+
+### Text over the image
+
+<Example of="card/overlay" />
+
+### Media beside the text
+
+<Example of="card/horizontal" />
+
+### Math in card text
+
+<Example of="card/math-in-card" />
 
 ### Without an image
 
@@ -42,14 +213,6 @@ optional image, title, subtitle and link, then stacked
 ### Image that fails to load
 
 <Example of="card/image-error" />
-
-### Variants
-
-`inset`, `flush` and `plain` are presets of defaults - every appearance
-attribute (`radius`, `shadow`, `background`, `border-width`, ...) overrides
-its preset value.
-
-<VariantGallery name="card" prop="variant" of="quick-start" />
 
 ## Composition
 
@@ -63,27 +226,51 @@ its preset value.
 
 <Behavior name="card" />
 
-With `href`, only the media and heading become one link
-(`::part(header-link)`), never the whole card. Images load lazily by
-default with a skeleton and fade-in; on a DokuWiki page the first visible
-card image of the page is the exception - it loads eagerly with high
-priority - and `loading="eager"` makes any card eager.
+**Links.** With `href`, the media and heading are one link
+(`::part(header-link)`). With `clickable`, that same link is stretched over
+the whole card: still one real `<a>`, so there is one tab stop, one focus
+ring around the card and no nested links. Links, buttons and form
+controls inside sections are lifted above it and keep their own targets.
+A card is only marked clickable when its link actually renders (it has a
+safe `href` and a title, subtitle or described image).
 
-**Responsive images.** On a DokuWiki page a card's local raster image is
-delivered as AVIF/WebP copies at a few widths, with its real size (no
-layout shift) and a `sizes` that assumes three cards abreast on wide
-screens, two on medium ones and one on phones; lazy images then correct
-that to the width the grid really gave them (`sizes="auto"`). The upgraded
-card reuses the same copies. `image-fidelity="high"` or `"lossless"` and
-`image-optimize="off"` adjust it per card; see
+**Images.** Images load lazily by default with a skeleton and fade-in; on a
+DokuWiki page the first visible card image of the page loads eagerly with
+high priority, and `loading="eager"` makes any card eager. A card's local
+raster image is delivered as AVIF/WebP copies at a few widths, with its
+real size and a `sizes` that matches the grid; see
 [Images and performance](?path=/docs/guides-images-and-performance--docs).
+
+**Overlay and background without an image.** With no image, or before it
+loads, the text keeps its normal colors and layout, so it is never white
+on white.
+
+**Rendering cost.** On pages with many components, those near the
+viewport render first; beyond the first 24, the rest follow in batches of
+12 between frames, so the page stays responsive while it upgrades.
+
+**No JavaScript.** Without JavaScript, the server-rendered fallback shows
+the title, subtitle, image and sections in the same order.
 
 ## Accessibility
 
 - Provide `alt`, or `decorative` for ornamental images.
 - `heading-level` sets the card title's heading level (default 3) so cards
   fit the page outline.
-- Hover and entrance animations are removed under reduced motion.
+- A clickable card is announced as one link named by its title; the
+  section text is not repeated in the link name.
+- The badge is plain text and is read after the title, so the heading
+  stays the first thing announced.
+- Hover and entrance animations are removed under reduced motion; forced
+  colors keep a visible border and focus ring.
+
+## Structured data
+
+On a DokuWiki page, each card in a grid becomes a `ListItem` of the
+grid's schema.org `ItemList`, built only from what the card states: `title`
+as `name`, `subtitle` as `description`, `href` as `url`, and `image`.
+`schema="none"` leaves a card out. See
+[Card grid](?path=/docs/components-layout-content-card-grid--docs).
 
 ## Customization
 

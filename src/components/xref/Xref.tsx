@@ -1,4 +1,9 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
+import {
+  findEquation,
+  getEquationsVersion,
+  subscribeEquations,
+} from "../../shared/equationIndex";
 import { getFigureDescriptor } from "../../shared/figureDescriptor";
 import { toPlainText } from "../../shared/plainText";
 import { ScholarLink } from "../../shared/ScholarLink";
@@ -80,8 +85,18 @@ export function Xref({
     getScholarFigureVersion,
     getScholarFigureVersion,
   );
+  // Numbered equations: an `eq-...` label that is not a host id (a further
+  // row of an `align`) resolves through the equation index.
+  useSyncExternalStore(
+    subscribeEquations,
+    getEquationsVersion,
+    getEquationsVersion,
+  );
   const targetId = rawTarget?.trim();
-  const target = targetId ? document.getElementById(targetId) : null;
+  const equation = targetId ? findEquation(targetId) : undefined;
+  const target = targetId
+    ? (document.getElementById(targetId) ?? equation?.host ?? null)
+    : null;
   const figure =
     target instanceof HTMLElement &&
     (target.localName === "met-figure" || target.localName === "wiki-figure")
@@ -100,7 +115,16 @@ export function Xref({
       : plainCaption;
   const source = descriptor?.src || figure?.getAttribute("src") || undefined;
   const image = source && isSafeUrl(source, true) ? source : undefined;
-  const derivedLabel = title || headingText(target) || targetId;
+  const equationNumber =
+    equation?.number ??
+    (target?.localName === "met-math" || target?.localName === "wiki-math"
+      ? (target.getAttribute("data-equation-number") ?? undefined)
+      : undefined);
+  const derivedLabel =
+    title ||
+    (equationNumber ? `Equation (${equationNumber})` : undefined) ||
+    headingText(target) ||
+    targetId;
   const label =
     text ||
     (format === "short" && derivedLabel

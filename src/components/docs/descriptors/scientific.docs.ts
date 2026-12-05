@@ -175,6 +175,60 @@ export const mathDocs: ComponentDocDescriptor = {
       title: "Math inside running text",
       markup: `Assuming hydrostatic balance <met math tex="\\left(\\frac{\\partial p}{\\partial z} = -\\rho g\\right)">, integrating from the surface to level <met math tex="z"> gives the hypsometric relationship between thickness and mean layer temperature.`,
     },
+    {
+      id: "numbered",
+      title: "Numbered equations and references",
+      markup: `<met math tex="\\begin{equation}\\label{hydro}\\frac{\\partial p}{\\partial z} = -\\rho g\\end{equation}" display>
+Integrating <met math tex="\\eqref{hydro}"> from the surface upward gives the hypsometric equation.`,
+    },
+    {
+      id: "chemistry",
+      title: "Chemical equations (mhchem)",
+      markup: `<met math tex="\\ce{O3 + h\\nu -> O2 + O(^1D)}" display>
+Dissolved <met math tex="\\ce{CO2}"> forms carbonic acid, <met math tex="\\ce{CO2 + H2O <=> H2CO3}">.`,
+    },
+    {
+      id: "delimiters",
+      title: "Dollar math inside component text",
+      markup: `<met text>
+The Coriolis parameter is $f = 2\\Omega \\sin\\varphi$, and $$\\nabla \\cdot \\mathbf{v} = 0$$ holds for incompressible flow. Prices such as $5 and $10 stay text.
+</met>`,
+    },
+    {
+      id: "numbering-control",
+      title: "Choosing what is numbered",
+      description:
+        "With the default `ams` numbering, `equation` and `align` are numbered and their starred forms are not. `numbered` overrides that per element, and `\\eqref` can point at any labelled row.",
+      markup: `<met math tex="\\begin{align} u &= -\\frac{1}{f\\rho}\\frac{\\partial p}{\\partial y} \\label{ug} \\\\ v &= \\frac{1}{f\\rho}\\frac{\\partial p}{\\partial x} \\label{vg} \\end{align}" display>
+<met math tex="\\begin{equation*} f = 2\\Omega\\sin\\varphi \\end{equation*}" display>
+<met math tex="\\zeta_g = \\nabla^2 p / (f\\rho)" display numbered="true">
+<met math tex="\\begin{equation} F = \\sigma T^4 \\end{equation}" display numbered="false">
+The meridional component <met math tex="\\eqref{vg}"> follows from the zonal one <met math tex="\\eqref{ug}">.`,
+    },
+    {
+      id: "tag-and-align",
+      title: "Custom tags and alignment",
+      description:
+        "`tag` writes a fixed label (shorthand for `\\tag{}`); `align` moves a display equation to the start or end.",
+      markup: `<met math tex="p = \\rho R_d T_v" display tag="A1" align="start">
+<met math tex="\\frac{d e_s}{dT} = \\frac{L_v e_s}{R_v T^2}" display tag="CC">
+<met math tex="F = \\sigma T^4" display align="end">`,
+    },
+    {
+      id: "units-symbols",
+      title: "Units and symbols (gensymb, cancel, color)",
+      description:
+        "Loaded only on pages that use them, like every optional package.",
+      markup: `<met math tex="T = 12\\,\\celsius,\\quad \\alpha = 30\\degree,\\quad \\frac{\\cancel{\\rho} g}{\\cancel{\\rho}} = g,\\quad {\\color{#b40000} \\boldsymbol{\\nabla}} \\cdot \\mathbf{v}" display>`,
+    },
+    {
+      id: "duplicate-label",
+      title: "A label used twice",
+      description:
+        'The second equation reports the clash (`met-math-error` with `kind: "duplicate-label"`) and still renders.',
+      markup: `<met math tex="\\begin{equation}\\label{dup} a = b \\end{equation}" display>
+<met math tex="\\begin{equation}\\label{dup} c = d \\end{equation}" display>`,
+    },
   ],
 };
 

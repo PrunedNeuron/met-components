@@ -96,6 +96,39 @@ math:
   # not a one-way migration flag. Useful if MathJax's slightly different
   # error-rendering or a font choice ever needs reverting quickly.
   font: mathjax-newcm
+  # Site-wide TeX macros, available in every <met math> and caption:
+  #   macros:
+  #     R: "\\mathbb{R}"          # \R
+  #     abs: ["\\left|#1\\right|", 1]   # \abs{x} (definition, argument count)
+  # Names are plain letters; definitions are bounded strings that may not use
+  # \require, \href, \url, \class, \style, \cssId or \unicode (checked at
+  # build time). Empty by default.
+  macros: {}
+  # Optional TeX packages. Each one is downloaded only by a page whose math
+  # actually uses one of its commands; `false` removes it entirely.
+  #   mhchem      \ce{H2O ->[heat] ...}, \pu{...}  (chemistry)
+  #   physics     \dv, \pdv, \bra, \ket, \qty, \abs, ... - OFF by default:
+  #               it redefines standard macros (\div becomes divergence,
+  #               \Re/\Im upright operators, \sin(x) auto-sized brackets)
+  #   cancel      \cancel, \bcancel, \xcancel, \cancelto
+  #   color       \color, \textcolor, \colorbox, \fcolorbox, \definecolor
+  #   gensymb     \degree, \celsius, \micro, \ohm, \perthousand
+  #   boldsymbol  \boldsymbol
+  # MathJax only (math.font must not be null for physics).
+  packages:
+    mhchem: true
+    physics: false
+    cancel: true
+    color: true
+    gensymb: true
+    boldsymbol: true
+  # Equation numbering, page-wide in document order like LaTeX:
+  #   ams   (default) equation, align, gather, multline... are numbered;
+  #         starred forms and aligned are not; \label / \eqref / \ref work
+  #   all   every display equation is numbered
+  #   none  only explicit \tag{} or the tag attribute
+  # MathJax only.
+  numbering: ams
 
 lightbox:
   caption:

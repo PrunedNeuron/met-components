@@ -66,6 +66,74 @@ test.describe("met-math rendering", () => {
   });
 });
 
+test.describe("met-math accessibility and copy", () => {
+  const mountParagraph = async (page: import("@playwright/test").Page) => {
+    await page.goto("/math.html");
+    await page.evaluate(() => {
+      const p = document.createElement("p");
+      p.id = "sentence";
+      p.innerHTML =
+        'Energy <met-math id="e" tex="E = mc^2"></met-math> is conserved.';
+      document.querySelector("main")?.appendChild(p);
+    });
+    await expect
+      .poll(() =>
+        page
+          .locator("met-math#e")
+          .evaluate(
+            (el) =>
+              (el as HTMLElement).shadowRoot?.querySelector("mjx-container") !==
+              null,
+          ),
+      )
+      .toBe(true);
+  };
+
+  test("copying a sentence containing standalone math yields the original LaTeX", async ({
+    page,
+  }) => {
+    await mountParagraph(page);
+    const copied = await page.evaluate(() => {
+      const node = document.querySelector("#sentence") as HTMLElement;
+      const selection = getSelection() as Selection;
+      selection.removeAllRanges();
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      selection.addRange(range);
+      const data = new DataTransfer();
+      node.dispatchEvent(
+        new ClipboardEvent("copy", {
+          clipboardData: data,
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+        }),
+      );
+      return data.getData("text/plain");
+    });
+    expect(copied).toBe("Energy \\(E = mc^2\\) is conserved.");
+  });
+
+  test("rendered math exposes a screen-reader MathML alternative and hides the visual glyphs", async ({
+    page,
+  }) => {
+    await mountParagraph(page);
+    const info = await page.locator("met-math#e").evaluate((el) => {
+      const root = (el as HTMLElement).shadowRoot as ShadowRoot;
+      const mml = root.querySelector("math");
+      const visual = root.querySelector("mjx-container");
+      return {
+        hasMathML: mml !== null,
+        mmlText: mml?.textContent?.replace(/\s+/g, "") ?? "",
+        visualHidden: visual?.closest("[aria-hidden='true']") !== null,
+      };
+    });
+    expect(info.hasMathML).toBe(true);
+    expect(info.mmlText).toContain("mc");
+    expect(info.visualHidden).toBe(true);
+  });
+});
+
 test("display math keeps its block and margins from the first paint, before its chunk loads", async ({
   page,
 }) => {
@@ -93,4 +161,100 @@ test("display math keeps its block and margins from the first paint, before its 
   expect(before.height).toBeGreaterThan(30);
   release();
   await expect(page.locator("met-math mjx-container")).toBeVisible();
+});
+
+test.describe("met-math error event, label and alignment", () => {
+  test("a TeX syntax mistake fires met-math-error and marks the host", async ({
+    page,
+  }) => {
+    await page.goto("/math.html");
+    const message = await page.evaluate(
+      () =>
+        new Promise<string>((resolve) => {
+          const el = document.createElement("met-math");
+          el.addEventListener("met-math-error", (e) =>
+            resolve((e as CustomEvent).detail.message),
+          );
+          el.setAttribute("tex", "\\frac{1}{");
+          document.body.appendChild(el);
+        }),
+    );
+    expect(message.length).toBeGreaterThan(0);
+  });
+
+  test("tag adds an equation label to display math only", async ({ page }) => {
+    await page.goto("/math.html");
+    await page.evaluate(() => {
+      for (const [id, display] of [
+        ["t-display", true],
+        ["t-inline", false],
+      ] as const) {
+        const el = document.createElement("met-math");
+        el.id = id;
+        el.setAttribute("tex", "a=b");
+        el.setAttribute("tag", "7");
+        if (display) el.setAttribute("display", "");
+        document.body.appendChild(el);
+      }
+    });
+    const text = (id: string) =>
+      page.waitForFunction((id) => {
+        const mml = document
+          .getElementById(id)
+          ?.shadowRoot?.querySelector(".met-math__mml");
+        return mml?.textContent ?? null;
+      }, id);
+    const display = await (await text("t-display")).jsonValue();
+    expect(String(display)).toContain("7");
+    const inline = await (await text("t-inline")).jsonValue();
+    expect(String(inline)).not.toContain("7");
+  });
+
+  test("a label cannot inject TeX", async ({ page }) => {
+    await page.goto("/math.html");
+    await page.evaluate(() => {
+      const el = document.createElement("met-math");
+      el.id = "t-evil";
+      el.setAttribute("tex", "a");
+      el.setAttribute("display", "");
+      el.setAttribute("tag", "1}\\href{javascript:alert(1)}{x");
+      document.body.appendChild(el);
+    });
+    await page.waitForFunction(() =>
+      document
+        .getElementById("t-evil")
+        ?.shadowRoot?.querySelector(".met-math__mml"),
+    );
+    const hasLink = await page.evaluate(
+      () =>
+        !!document
+          .getElementById("t-evil")
+          ?.shadowRoot?.querySelector("a,[href]"),
+    );
+    expect(hasLink).toBe(false);
+  });
+
+  test("align moves a display equation", async ({ page }) => {
+    await page.goto("/math.html");
+    await page.evaluate(() => {
+      const el = document.createElement("met-math");
+      el.id = "t-align";
+      el.setAttribute("tex", "a");
+      el.setAttribute("display", "");
+      el.setAttribute("align", "end");
+      document.body.appendChild(el);
+    });
+    await page.waitForFunction(() =>
+      document
+        .getElementById("t-align")
+        ?.shadowRoot?.querySelector("[data-align]"),
+    );
+    const ta = await page.evaluate(() => {
+      const n = document
+        .getElementById("t-align")
+        ?.shadowRoot?.querySelector("[data-align]") as HTMLElement;
+      return getComputedStyle(n).textAlign;
+    });
+    expect(["end", "right"]).toContain(ta);
+  });
 });

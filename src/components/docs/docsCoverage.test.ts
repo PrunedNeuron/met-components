@@ -197,6 +197,15 @@ describe("pages", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("has no markdown tables - MDX here has no GFM tables, so they render as text; use <SpecTable>", () => {
+    const offenders: string[] = [];
+    for (const [file, text] of mdx) {
+      const prose = text.replace(/```[\s\S]*?```/g, "");
+      if (/^\|.*\|\s*\n\|[\s:|-]+\|\s*$/m.test(prose)) offenders.push(file);
+    }
+    expect(offenders).toEqual([]);
+  });
+
   it("every <Example of> and builder name resolves", () => {
     for (const [file, text] of mdx) {
       for (const [, id] of text.matchAll(/<Example\s+of="([^"]+)"/g)) {

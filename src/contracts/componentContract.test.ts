@@ -251,6 +251,9 @@ describe("contractToPropSchema - frozen against pre-contract schemas", () => {
     expect(contractToPropSchema(mathContract)).toEqual({
       tex: "string",
       display: "boolean",
+      tag: "string",
+      align: "string",
+      numbered: "boolean",
     });
   });
 

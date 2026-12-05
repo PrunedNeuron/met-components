@@ -224,6 +224,7 @@ export const figureGridDefaults: FigureGridDefaults = {
 
 export const mathDefaults: MathDefaults = {
   display: false,
+  align: undefined,
 };
 
 // Matches carousel.contract.ts's own literal `default`s exactly (verified
@@ -343,6 +344,14 @@ export const cardDefaults: CardDefaults = {
   imagePosition: undefined,
   // card-base.css :host --met-card-image-radius.
   imageRadius: 0,
+  layout: undefined,
+  mediaPosition: undefined,
+  mediaWidth: undefined,
+  appearance: undefined,
+  density: undefined,
+  textAlign: undefined,
+  clickable: undefined,
+  preset: undefined,
   loading: "lazy",
   fetchPriority: undefined,
   loadAnimation: undefined,
@@ -355,6 +364,8 @@ export const cardDefaults: CardDefaults = {
 };
 
 export const cardGridDefaults: CardGridDefaults = {
+  layout: undefined,
+  maxCardWidth: undefined,
   minCardWidth: 240,
   mediaTrack: "auto",
   fillWidth: true,

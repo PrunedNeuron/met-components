@@ -1,0 +1,61 @@
+~~META:
+title = External Research Stays &
+description abstract = International research visits and scientific exchanges involving RealPEP researchers, including participating scientists, host institutions and visit periods.
+~~
+~~NOTOC~~
+
+<WRAP tablewidth 80% center>
+
+===== External Research Stays =====
+
+<met
+    card-grid
+    min-card-width="390"
+    fill-width="false"
+    card-defaults='{"variant":"flush", "titleSize":"1.25rem", "imageHeight":300, "imageFit":"cover", "loadAnimation":"fade-up", "hoverEffect":"lift zoom", "hoverIntensity":0.5}'
+>
+<met
+    card
+    image="https://www2.meteo.uni-bonn.de/realpep/lib/exe/fetch.php?media=excursions:external_research_stay_asia_2019.jpg"
+    alt="RealPEP in Asia 2019"
+    title="RealPEP in Asia 2019"
+    subtitle=""
+    href="https://www2.meteo.uni-bonn.de/realpep/doku.php?id=excursions:realpep_in_asia_2019"
+    data-start-date="2019-09-16"
+>
+<met card-section variant="metadata" label="Place">
+Nara, Japan
+</met>
+<met card-section variant="metadata" label="Time Period">
+September 16, 2019 – September 20, 2019
+</met>
+<met card-section>
+<met text justify wrap="pretty">
+In September 2019 members of the RealPEP research group together with radar colleagues from University Bonn combined participation of the AMS radar conference in Nara, Japan, with workshops in Shanghai and Nanjing to meet and exchange with radar and remote sensing scientists.
+</met>
+</met>
+</met>
+
+<met
+    card
+    image="https://www2.meteo.uni-bonn.de/realpep/lib/exe/fetch.php?media=excursions:external_research_stay_yujuchen.jpg"
+    alt="Researcher: Yu-Ju Chen"
+    title="Yu-Ju Chen"
+    subtitle=""
+    href="https://www2.meteo.uni-bonn.de/realpep/doku.php?id=excursions:research_stay_oklahoma"
+    data-start-date="2022-10-30"
+>
+<met card-section variant="metadata" label="Place">
+University of Oklahoma, USA
+</met>
+<met card-section variant="metadata" label="Time Period">
+October 30, 2022 – December 3, 2022
+</met>
+<met card-section>
+<met text justify wrap="pretty">
+Yu-Ju Chen visited and worked in the national weather center in Oklahoma for five weeks from 30th October to 3rd December 2022 with the support of Prof. Alexander Ryzhkov, host at the University of Oklahoma and DFG Mercator Fellow in RealPEP.
+</met>
+</met>
+</met>
+</met>
+</WRAP>

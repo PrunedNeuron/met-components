@@ -17,7 +17,7 @@
     "url": "https://github.com/PrunedNeuron/met-components/issues"
   },
   "type": "module",
-  "packageManager": "pnpm@12.3.4",
+  "packageManager": "pnpm@12.26.0",
   "engines": {
     "node": ">=24.15.0 <27",
     "pnpm": ">=12.3.4 <13"
@@ -28,7 +28,7 @@
     "dev": "vite",
     "prebuild": "node scripts/generate-design-tokens.mjs",
     "build": "node scripts/run-checks.mjs typecheck build:bundle",
-    "build:bundle": "vite build && node scripts/generate-component-manifest.mjs && node scripts/generate-editor-metadata.mjs && node scripts/prune-unused-math-engine.mjs && node scripts/build-plugin-css.mjs && node scripts/generate-asset-map.mjs",
+    "build:bundle": "vite build && node scripts/generate-component-manifest.mjs && node scripts/generate-editor-metadata.mjs && node scripts/prune-unused-math-engine.mjs && node scripts/prerender-math.mjs --config && node scripts/build-plugin-css.mjs && node scripts/generate-asset-map.mjs",
     "build:watch": "vite build --watch",
     "tokens:generate": "node scripts/generate-design-tokens.mjs",
     "manifest:generate": "node scripts/generate-component-manifest.mjs",
@@ -70,6 +70,7 @@
   "dependencies": {
     "@floating-ui/dom": "^1.8.0",
     "@mathjax/mathjax-fira-font": "^4.1.3",
+    "@mathjax/mathjax-mhchem-font-extension": "4.1.3",
     "@mathjax/mathjax-newcm-font": "^4.1.3",
     "@mathjax/mathjax-stix2-font": "^4.1.3",
     "@mathjax/src": "^4.1.3",

@@ -1,0 +1,47 @@
+~~META:
+title = Invited Scientists &
+description abstract = Visiting scientists hosted within SPP 2115 (PROM), including their institutional affiliations, host institutions, visit periods and funding information.
+~~
+~~NOTOC~~
+
+<met text align="center">
+====== Invited Scientists ======
+</met>
+
+<met card-grid
+    min-card-width="320"
+    fill-width="false"
+    card-defaults='{
+        "variant":"flush",
+        "radius":14,
+        "imageHeight":260,
+        "imageFit":"fill",
+        "loadAnimation":"fade-up",
+        "hoverEffect":"lift zoom"
+    }'
+>
+    
+<met card
+    image="/spp2115/media/invited_scientists/chandra_1.jpg"
+    alt="Prof. Chandrasekaran Venkatachalam"
+    title="Prof. Chandrasekaran Venkatachalam"
+    subtitle="Colorado State University, USA"
+    href="/spp2115/doku.php?id=invited_scientists:chandra">
+<met card-section
+    variant="metadata"
+    label="Place">
+University of Leipzig, Leipzig Institute of Meteorology (LIM)
+</met>
+<met card-section
+    variant="metadata" 
+    label="Time Period">
+10.07.2023 – 14.07.2023
+</met>
+<met card-section 
+    variant="metadata"
+    label="Funded by">
+PROM Network Funds
+</met>
+</met>
+
+</met>

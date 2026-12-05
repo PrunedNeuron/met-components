@@ -1,6 +1,9 @@
 import { type CSSProperties, useLayoutEffect, useMemo } from "react";
+import { cardContract } from "../../contracts/card.contract";
+import { isInjectedProp } from "../../shared/injectedProps";
 import { ResponsiveImage } from "../../shared/ResponsiveImage";
 import { readFallbackImage, resolveSizes } from "../../shared/responsiveImage";
+import { adoptIntoShadowRoot, getSheet } from "../../shared/stylesheets";
 import { isSafeUrl } from "../../shared/urlSafety";
 import { useDiagnostic } from "../../shared/useDiagnostic";
 import {
@@ -8,9 +11,17 @@ import {
   useEntranceAnimation,
 } from "../../shared/useEntranceAnimation";
 import { useImageLoadStatus } from "../../shared/useImageLoadStatus";
+import {
+  type CardAxisValues,
+  CARD_LAYOUTS as LAYOUTS,
+  CARD_MEDIA_POSITIONS as MEDIA_POSITIONS,
+  CARD_PRESETS as PRESETS,
+  stretches,
+} from "./cardStructure";
 import { buildCardStyleVars } from "./cardStyleVars";
 import { useCardGridCoordination } from "./useCardGridCoordination";
 import { useCardSections } from "./useCardSections";
+import { useStretchMarker } from "./useStretchMarker";
 
 export type CardProps = {
   image?: string;
@@ -47,6 +58,25 @@ export type CardProps = {
   hoverEffect?: string;
   hoverIntensity?: number;
   hoverDuration?: number;
+  appearance?: "filled" | "outlined" | "elevated" | "flat" | "minimal";
+  density?: "compact" | "normal" | "comfortable";
+  textAlign?: "start" | "center" | "end";
+  clickable?: boolean;
+  layout?: "vertical" | "horizontal" | "auto";
+  mediaPosition?: "top" | "bottom" | "start" | "end" | "overlay" | "background";
+  mediaWidth?: string;
+  preset?:
+    | "editorial"
+    | "profile"
+    | "publication"
+    | "project"
+    | "media"
+    | "feature"
+    | "stat";
+  badge?: string;
+  /** `none` leaves the card out of its grid's JSON-LD list (DokuWiki plugin). */
+  schema?: "auto" | "none";
+  span?: number;
 };
 
 /**
@@ -70,6 +100,74 @@ const VARIANT_BUILTIN_DEFAULTS: Record<
   inset: { imageFit: "cover", loadAnimation: "none", hoverEffect: "none" },
   plain: { imageFit: "cover", loadAnimation: "none", hoverEffect: "none" },
 };
+
+const APPEARANCES: readonly string[] = [
+  "filled",
+  "outlined",
+  "elevated",
+  "flat",
+  "minimal",
+];
+/**
+ * A clickable card's stretched link covers the whole card. Interactive
+ * content in its sections (light DOM, out of reach of the card's shadow
+ * styles) is lifted above the cover so it stays usable, while plain text
+ * follows the card link. Zero specificity: any author `position` wins.
+ * `pointer-events: auto` takes clicks back where a layout lets them
+ * through its text (overlay media). Adopted into the card's own root (the
+ * document, or the shadow root that holds the card) only once a card is
+ * actually clickable.
+ */
+const CLICKABLE_CSS = `:where(${cardContract.tag}[data-clickable]) :where(a[href], button, input, select, textarea, summary, label, iframe, video[controls], audio[controls], [tabindex]:not([tabindex="-1"]), [contenteditable]:not([contenteditable="false"])) { position: relative; z-index: 1; pointer-events: auto; }`;
+
+const DENSITIES: readonly string[] = ["compact", "normal", "comfortable"];
+const TEXT_ALIGNS: readonly string[] = ["start", "center", "end"];
+
+function setOptionalAttr(
+  host: HTMLElement,
+  name: string,
+  value: string | undefined,
+) {
+  if (value === undefined) host.removeAttribute(name);
+  else host.setAttribute(name, value);
+}
+
+type AxisValues = CardAxisValues;
+
+// A CSS length/percentage only - anything else (a stray `;`, `url()`, a
+// custom-property reference) is dropped rather than written to a style.
+const SAFE_LENGTH = /^\d*\.?\d+(px|rem|em|%|ch|vw|cqw)?$/;
+
+type Orientation = {
+  /** Always set in stretch mode; the base (and, for `auto`, narrow) arrangement. */
+  narrow: string | undefined;
+  /** Only for `layout=auto`: the arrangement once the card is wide enough. */
+  wide: string | undefined;
+};
+
+/**
+ * Collapses `layout` x `media-position` into the one arrangement name Card.css
+ * keys on: `col-top|col-bottom` (media above/below the text), `row-start|
+ * row-end` (media beside it), `overlay|background` (media behind it). Only
+ * `layout=auto` has a second, wider arrangement. `start`/`end` mean "beside"
+ * for fixed layouts and "beside when wide, above/below when narrow" for auto;
+ * `overlay`/`background` ignore `layout`.
+ */
+function resolveOrientation(layout: string, position: string): Orientation {
+  if (position === "overlay" || position === "background") {
+    return { narrow: position, wide: undefined };
+  }
+  const after = position === "bottom" || position === "end";
+  const beside = after ? "row-end" : "row-start";
+  const stacked = after ? "col-bottom" : "col-top";
+  if (layout === "auto") return { narrow: stacked, wide: beside };
+  if (layout === "horizontal") return { narrow: beside, wide: undefined };
+  // vertical: top/bottom stack; start/end are explicitly beside.
+  return {
+    narrow: position === "start" || position === "end" ? beside : stacked,
+    wide: undefined,
+  };
+}
 
 const HEADING_TAGS = {
   "1": "h1",
@@ -129,6 +227,15 @@ export function Card({
   hoverEffect,
   hoverIntensity,
   hoverDuration,
+  appearance: appearanceProp,
+  density: densityProp,
+  textAlign: textAlignProp,
+  clickable: clickableProp,
+  layout: layoutProp,
+  mediaPosition: mediaPositionProp,
+  mediaWidth: mediaWidthProp,
+  preset,
+  badge,
   container,
   runtimeDefaults,
 }: CardProps & {
@@ -139,6 +246,31 @@ export function Card({
     hoverEffect?: string;
   };
 }) {
+  const host =
+    container?.host instanceof HTMLElement ? container.host : undefined;
+  const presetValues: AxisValues =
+    (preset && Object.hasOwn(PRESETS, preset) && PRESETS[preset]) || {};
+  // Authored value > preset > site / card-defaults value > built-in: a
+  // value the site configuration or the grid's card-defaults injected
+  // (shared/injectedProps.ts) yields to the preset the author chose.
+  const axis = <K extends keyof AxisValues>(
+    key: K,
+    value: AxisValues[K],
+  ): AxisValues[K] =>
+    value !== undefined &&
+    presetValues[key] !== undefined &&
+    host !== undefined &&
+    isInjectedProp(host, key, value)
+      ? presetValues[key]
+      : (value ?? presetValues[key]);
+  const appearance = axis("appearance", appearanceProp) ?? "filled";
+  const density = axis("density", densityProp) ?? "normal";
+  const textAlign = axis("textAlign", textAlignProp);
+  const clickable = axis("clickable", clickableProp) ?? false;
+  const layout = axis("layout", layoutProp) ?? "vertical";
+  const mediaPosition = axis("mediaPosition", mediaPositionProp) ?? "top";
+  const mediaWidth = axis("mediaWidth", mediaWidthProp);
+
   // A malformed/unrecognized enum-shaped attribute value (parseAttributeValue
   // never validates against the contract's own `values` list - see
   // propCoercion.ts) must not crash render; fall back to "plain" rather
@@ -161,8 +293,6 @@ export function Card({
     : "none";
   const resolvedHoverEffect =
     hoverEffect ?? runtimeDefaults?.hoverEffect ?? variantDefaults.hoverEffect;
-  const host =
-    container?.host instanceof HTMLElement ? container.host : undefined;
   // The server's candidates for THIS image (see responsiveImage.ts); a card
   // had no srcset at all before the plugin wrote them.
   const serverImage = useMemo(
@@ -177,6 +307,18 @@ export function Card({
   // call). Layout effects run in hook-call order within one component,
   // so this ordering is what makes the very first synchronous round trip
   // land on an already-listening card instead of racing past it.
+  // Anything other than the default vertical/top card lays out its own
+  // content (see Card.css "Stretch mode"): it cannot share subgrid row
+  // tracks because its media/header/sections are not a plain vertical
+  // stack.
+  const resolvedLayout = LAYOUTS.includes(layout) ? layout : "vertical";
+  const resolvedMediaPosition = MEDIA_POSITIONS.includes(mediaPosition)
+    ? mediaPosition
+    : "top";
+  const stretch = stretches(resolvedLayout, resolvedMediaPosition);
+  const orient = resolveOrientation(resolvedLayout, resolvedMediaPosition);
+  useStretchMarker(host, stretch ? resolvedLayout : undefined);
+
   const {
     rowSpan: broadcastRowSpan,
     hasMedia: broadcastHasMedia,
@@ -218,6 +360,16 @@ export function Card({
   );
 
   const ownHasMedia = Boolean(image);
+  // The header link renders only when it has an accessible name: a title,
+  // a subtitle or this card's own image with real alt text. A grid-reserved
+  // empty media track or a decorative image is not a name, and a focusable
+  // `<a>` without one is a WCAG defect. `clickable` keys on the same flag,
+  // so a card is never marked clickable without a link to stretch.
+  const headerLinkRenders =
+    Boolean(safeHref) &&
+    (Boolean(title) ||
+      Boolean(subtitle) ||
+      (ownHasMedia && !decorative && Boolean(alt)));
   // This card's own media (an authored `image`) always renders,
   // regardless of what the grid broadcasts - a grid-wide "no track"
   // signal must never be able to mask a card's own real content (a real
@@ -226,7 +378,10 @@ export function Card({
   // stay safe). The broadcast value only ever *adds* an empty placeholder
   // track for a media-less card sharing a row with one that does have
   // media - it can never subtract this card's own.
-  const hasMedia = ownHasMedia || Boolean(broadcastHasMedia);
+  // A stretch card has no shared media track to reserve.
+  const hasMedia = stretch
+    ? ownHasMedia
+    : ownHasMedia || Boolean(broadcastHasMedia);
   const rowSpan = broadcastRowSpan ?? (hasMedia ? 2 : 1) + sections.length;
   // The nested-subgrid header-link wrapper only ever contributes a media
   // track when one is actually reserved - spanning 2 unconditionally
@@ -248,6 +403,21 @@ export function Card({
   // bypassing the property setter that would otherwise reflect it to the
   // host's `variant` attribute - so the ATTRIBUTE `:host([variant=...])`
   // selects on can silently disagree with the value actually in effect.
+  // The grid's row-span broadcasts change only these two, so they have
+  // their own effect: the appearance effect below never re-runs for them.
+  useLayoutEffect(() => {
+    if (!host) return;
+    host.style.setProperty("--met-card-row-span", String(rowSpan));
+    host.style.setProperty(
+      "--met-card-header-link-span",
+      String(headerLinkSpan),
+    );
+    return () => {
+      host.style.removeProperty("--met-card-row-span");
+      host.style.removeProperty("--met-card-header-link-span");
+    };
+  }, [host, rowSpan, headerLinkSpan]);
+
   useLayoutEffect(() => {
     if (!host) return;
     const vars = {
@@ -270,8 +440,6 @@ export function Card({
         hoverIntensity,
         hoverDuration,
       }),
-      "--met-card-row-span": String(rowSpan),
-      "--met-card-header-link-span": String(headerLinkSpan),
     };
     for (const [name, value] of Object.entries(vars)) {
       if (value === undefined) continue;
@@ -279,7 +447,59 @@ export function Card({
     }
     host.setAttribute("data-resolved-hover-effect", resolvedHoverEffect);
     host.setAttribute("data-resolved-variant", variant);
+    setOptionalAttr(
+      host,
+      "data-resolved-preset",
+      preset && Object.hasOwn(PRESETS, preset) ? preset : undefined,
+    );
+    setOptionalAttr(host, "data-has-badge", badge ? "" : undefined);
+    // Written only from a valid `media-width`; an author's own inline
+    // `--met-card-media-width` is left alone.
+    const ownMediaWidth =
+      mediaWidth && SAFE_LENGTH.test(mediaWidth.trim())
+        ? mediaWidth.trim()
+        : undefined;
+    if (ownMediaWidth) {
+      host.style.setProperty("--met-card-media-width", ownMediaWidth);
+    }
+    // Unknown enum values (never validated at the element boundary) and the
+    // defaults write no attribute at all, so the unmodified card has no CSS
+    // surface beyond today's.
+    setOptionalAttr(
+      host,
+      "data-resolved-appearance",
+      APPEARANCES.includes(appearance) && appearance !== "filled"
+        ? appearance
+        : undefined,
+    );
+    setOptionalAttr(
+      host,
+      "data-resolved-density",
+      DENSITIES.includes(density) && density !== "normal" ? density : undefined,
+    );
+    setOptionalAttr(
+      host,
+      "data-resolved-text-align",
+      TEXT_ALIGNS.includes(textAlign as string) ? textAlign : undefined,
+    );
+    const isClickable = clickable && headerLinkRenders;
+    if (isClickable) {
+      adoptIntoShadowRoot(host, getSheet("card-clickable", CLICKABLE_CSS));
+    }
+    setOptionalAttr(host, "data-clickable", isClickable ? "" : undefined);
     return () => {
+      host.removeAttribute("data-resolved-preset");
+      host.removeAttribute("data-has-badge");
+      if (
+        ownMediaWidth &&
+        host.style.getPropertyValue("--met-card-media-width") === ownMediaWidth
+      ) {
+        host.style.removeProperty("--met-card-media-width");
+      }
+      host.removeAttribute("data-resolved-appearance");
+      host.removeAttribute("data-resolved-density");
+      host.removeAttribute("data-resolved-text-align");
+      host.removeAttribute("data-clickable");
       for (const name of Object.keys(vars)) {
         host.style.removeProperty(name);
       }
@@ -305,10 +525,16 @@ export function Card({
     imageRadius,
     hoverIntensity,
     hoverDuration,
-    rowSpan,
-    headerLinkSpan,
     resolvedHoverEffect,
     variant,
+    appearance,
+    density,
+    textAlign,
+    clickable,
+    headerLinkRenders,
+    mediaWidth,
+    preset,
+    badge,
   ]);
 
   // Malformed/unrecognized `heading-level` (see the variant fallback's
@@ -404,25 +630,15 @@ export function Card({
     </div>
   );
 
-  // A card with `href` but no ACCESSIBLE header/media content would
-  // otherwise wrap a focusable `<a>` with no accessible name at all - a
-  // real WCAG defect. `Boolean(mediaEl)` alone is the wrong test here:
-  // `mediaEl` renders whenever `hasMedia` is true, which also covers a
-  // grid-reserved EMPTY placeholder track (this card has no image of its
-  // own, but shares a row with one that does - see `hasMedia` above) -
-  // an empty div with no accessible content of its own. A real `<img>`
-  // with `decorative` (or simply no `alt` at all) is likewise
-  // intentionally excluded from the accessibility tree (`resolvedAlt ===
-  // ""`, below) - its DOM presence is not accessible content either.
-  // Only this card's own image, when it actually carries meaningful alt
-  // text, counts.
-  const hasAccessibleMedia = ownHasMedia && Boolean(resolvedAlt);
-  const hasHeaderLinkContent =
-    Boolean(title) || Boolean(subtitle) || hasAccessibleMedia;
-
   return (
-    <div className="met-card" style={{ display: "contents" }}>
-      {safeHref && hasHeaderLinkContent ? (
+    <div
+      className="met-card"
+      style={stretch ? undefined : { display: "contents" }}
+      data-orient={stretch ? orient.narrow : undefined}
+      data-orient-wide={stretch ? orient.wide : undefined}
+      data-has-media={stretch ? String(hasMedia) : undefined}
+    >
+      {headerLinkRenders ? (
         <a className="met-card__header-link" part="header-link" href={safeHref}>
           {mediaEl}
           {headerEl}
@@ -433,6 +649,11 @@ export function Card({
           {headerEl}
         </>
       )}
+      {badge ? (
+        <span className="met-card__badge" part="badge">
+          {badge}
+        </span>
+      ) : null}
       <div className="met-card__sections" part="sections">
         {sections.map((section) => (
           <div

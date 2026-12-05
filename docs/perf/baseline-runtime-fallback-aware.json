@@ -1,0 +1,90 @@
+{
+  "runs": 5,
+  "chromium": "158.0.8127.88",
+  "results": {
+    "cards-12": {
+      "lcp": 76,
+      "cls": 0,
+      "longTasks": 0,
+      "nodes": 85,
+      "shadowNodes": 240,
+      "docHeight": 1225,
+      "overflowX": 0,
+      "upgradedMs": 979,
+      "scriptMs": 58.089,
+      "layoutMs": 15.522,
+      "styleMs": 25.084,
+      "heapMB": 4.163
+    },
+    "cards-60": {
+      "lcp": 60,
+      "cls": 0.08,
+      "longTasks": 0,
+      "nodes": 277,
+      "shadowNodes": 1200,
+      "docHeight": 6059,
+      "overflowX": 0,
+      "upgradedMs": 965,
+      "scriptMs": 89.059,
+      "layoutMs": 12.902,
+      "styleMs": 17.485,
+      "heapMB": 6.792
+    },
+    "cards-200": {
+      "lcp": 56,
+      "cls": 0.08,
+      "longTasks": 234,
+      "nodes": 837,
+      "shadowNodes": 4000,
+      "docHeight": 20160,
+      "overflowX": 0,
+      "upgradedMs": 1156,
+      "scriptMs": 242.831,
+      "layoutMs": 28.65,
+      "styleMs": 37.916,
+      "heapMB": 12.541
+    },
+    "math-inline-25": {
+      "lcp": 40,
+      "cls": 0.086,
+      "longTasks": 81,
+      "nodes": 58,
+      "shadowNodes": 790,
+      "docHeight": 900,
+      "overflowX": 0,
+      "upgradedMs": 872,
+      "scriptMs": 30.117,
+      "layoutMs": 13.781,
+      "styleMs": 4.069,
+      "heapMB": 9.664
+    },
+    "math-display": {
+      "lcp": 196,
+      "cls": 0,
+      "longTasks": 0,
+      "nodes": 33,
+      "shadowNodes": 48,
+      "docHeight": 900,
+      "overflowX": 0,
+      "upgradedMs": 867,
+      "scriptMs": 21.456,
+      "layoutMs": 4.74,
+      "styleMs": 3.409,
+      "heapMB": 8.489
+    },
+    "no-math-page": {
+      "lcp": 36,
+      "cls": 0,
+      "longTasks": 0,
+      "nodes": 12,
+      "shadowNodes": 0,
+      "docHeight": 900,
+      "overflowX": 0,
+      "upgradedMs": 851,
+      "scriptMs": 1.191,
+      "layoutMs": 1.043,
+      "styleMs": 0.429,
+      "heapMB": 1.958
+    }
+  }
+}

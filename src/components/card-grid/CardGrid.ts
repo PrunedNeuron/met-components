@@ -1,4 +1,8 @@
 export type CardGridProps = {
+  /** `none` leaves the grid's cards out of the page's JSON-LD (DokuWiki plugin). */
+  schema?: "auto" | "none";
+  layout?: "auto" | "list" | "editorial";
+  maxCardWidth?: number;
   /** Preferred maximum column count - a ceiling, not a guarantee (see minCardWidth). */
   columns?: number;
   /** Column width floor, in px, below which the grid wraps to fewer columns instead of shrinking further. */

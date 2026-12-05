@@ -24,6 +24,7 @@ export const storySortOrder: (string | string[])[] = [
   [
     "Introduction",
     "Getting started",
+    "Cards and math: what changed",
     "Foundations",
     "Recipes",
     "Images and performance",

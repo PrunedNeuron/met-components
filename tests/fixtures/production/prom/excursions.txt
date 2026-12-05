@@ -1,0 +1,229 @@
+~~META:
+title = External Research Stays &
+description abstract = Research visits by SPP 2115 (PROM) scientists to collaborating institutions, including participating researchers, host institutions, visit dates and funding information.
+~~
+~~NOTOC~~
+
+
+<met text align="center">
+====== External Research Stays ======
+</met>
+
+<met
+    card-grid
+    columns="5"
+    min-card-width="220"
+    gap="28"
+    sort="asc"
+    sort-by="start-date"
+    sort-type="date"
+    card-defaults='{
+        "variant":"flush",
+        "radius":14,
+        "imageHeight":200,
+        "imageFit":"fill",
+        "loadAnimation":"fade-up",
+        "hoverEffect":"lift zoom"
+    }'
+>
+<met
+    card
+    image="/spp2115/media/excursions/kochi_visit_fig_2.png"
+    alt="Kochi University of Technology"
+    title="Junghwa Lee"
+    subtitle="(Leibniz Institute for Tropospheric Research (TROPOS))"
+    href="/spp2115/doku.php?id=excursions:kochi_university_research_stay"
+    data-start-date="2019-06-16"
+>
+<met card-section variant="metadata" label="Place">
+Kochi University of Technology, Japan
+</met>
+<met card-section variant="metadata" label="Time Period">
+16.06.2019 – 28.06.2019
+</met>
+<met card-section variant="metadata" label="Funded by">
+PROM Network Funds
+</met>
+</met>
+
+<met
+    card
+    image="/spp2115/media/excursions/nasa_giss_2.jpg"
+    alt="NASA Goddard Institute for Space Studies"
+    title="Prof. Dr. Johannes Quaas"
+    subtitle="(University of Leipzig)"
+    href="/spp2115/doku.php?id=excursions:nasa_giss_research_stay"
+    data-start-date="2019-10-01"
+>
+<met card-section variant="metadata" label="Place">
+NASA Goddard Institute for Space Studies, New York, USA
+</met>
+<met card-section variant="metadata" label="Time Period">
+Winter Term 2019/2020
+</met>
+<met card-section variant="metadata" label="Funded by">
+PROM Network Funds
+</met>
+</met>
+
+<met
+    card
+    image="/spp2115/media/excursions/research_stay__audrey__1a.png"
+    alt="EPFL, Switzerland"
+    title="Audrey Teisseire"
+    subtitle="(Leibniz Institute for Tropospheric Research (TROPOS))"
+    href="/spp2115/doku.php?id=excursions:epfl_research_stay_audrey"
+    data-start-date="2023-02-27"
+>
+<met card-section variant="metadata" label="Place">
+École Polytechnique Fédérale de Lausanne (EPFL), Switzerland
+</met>
+<met card-section variant="metadata" label="Time Period">
+27.02.2023 – 27.03.2023
+</met>
+<met card-section variant="metadata" label="Funded by">
+PROM Network Funds
+</met>
+</met>
+
+<met
+    card
+    image="/spp2115/media/excursions/research_stay_leonie_preview.png"
+    alt="EPFL, Switzerland"
+    title="Dr. Leonie von Terzi"
+    subtitle="(Ludwig-Maximilians-University of Munich (LMU))"
+    href="/spp2115/doku.php?id=excursions:epfl_research_stay"
+    data-start-date="2023-06-11"
+>
+<met card-section variant="metadata" label="Place">
+École Polytechnique Fédérale de Lausanne (EPFL), Switzerland
+</met>
+<met card-section variant="metadata" label="Time Period">
+11.06.2023 – 30.06.2023
+</met>
+<met card-section variant="metadata" label="Funded by">
+PROM Network Funds
+</met>
+</met>
+
+<met
+    card
+    image="/spp2115/media/excursions/research_stay_anton_preview.png"
+    alt="University of Oklahoma"
+    title="Anton Kötsche"
+    subtitle="(University of Leipzig)"
+    href="/spp2115/doku.php?id=excursions:oklahoma_university_research_stay"
+    data-start-date="2023-10-24"
+>
+<met card-section variant="metadata" label="Place">
+University of Oklahoma, USA
+</met>
+<met card-section variant="metadata" label="Time Period">
+24.10.2023 – 08.11.2023
+</met>
+<met card-section variant="metadata" label="Funded by">
+PROM Network Funds
+</met>
+</met>
+
+<met
+    card
+    image="/spp2115/media/excursions/research_stay_lmu_sdutta_1.png"
+    alt="Ludwig-Maximilians-University of Munich (LMU)"
+    title="Dr. Soumi Dutta"
+    subtitle="(University of Cologne)"
+    href="/spp2115/doku.php?id=excursions:lmu_soumi_dutta"
+    data-start-date="2023-11-13"
+>
+<met card-section variant="metadata" label="Place">
+Ludwig-Maximilians-University of Munich (LMU), Germany
+</met>
+<met card-section variant="metadata" label="Time Period">
+13.11.2023 – 17.11.2023
+</met>
+<met card-section variant="metadata" label="Funded by">
+PROM Network Funds
+</met>
+</met>
+
+<met
+    card
+    image="/spp2115/media/excursions/research_stay_dwd_soumi_preview.png"
+    alt="Deutscher Wetterdienst (DWD), Offenbach, Germany"
+    title="Dr. Soumi Dutta"
+    subtitle="(University of Cologne)"
+    href="/spp2115/doku.php?id=excursions:dwd_soumi_dutta"
+    data-start-date="2024-10-21"
+>
+<met card-section variant="metadata" label="Place">
+Deutscher Wetterdienst (DWD), Offenbach, Germany
+</met>
+<met card-section variant="metadata" label="Time Period">
+21.10.2024 – 25.10.2024
+</met>
+<met card-section variant="metadata" label="Funded by">
+PROM Network Funds
+</met>
+</met>
+
+<met
+    card
+    image="/spp2115/media/excursions/exc_mainz_vonterzi_kneifel_preview.png"
+    alt="Johannes Gutenberg University of Mainz"
+    title="Dr. Leonie von Terzi & Dr. Stefan Kneifel"
+    subtitle="(Ludwig-Maximilians-University of Munich (LMU))"
+    href="/spp2115/doku.php?id=excursions:mainz_vonterzi_kneifel"
+    data-start-date="2025-07-28"
+>
+<met card-section variant="metadata" label="Place">
+Johannes Gutenberg University of Mainz, Germany
+</met>
+<met card-section variant="metadata" label="Time Period">
+28.07.2025 – 01.08.2025
+</met>
+<met card-section variant="metadata" label="Funded by">
+PROM Network Funds
+</met>
+</met>
+
+<met
+    card
+    image="/spp2115/media/excursions/university_of_helsinki_research_stay_preview.png"
+    alt="University of Helsinki"
+    title="Paul Ockenfuß"
+    subtitle="(Ludwig-Maximilians-University of Munich (LMU))"
+    href="/spp2115/doku.php?id=excursions:university_of_helsinki_research_stay"
+    data-start-date="2025-09-21"
+>
+<met card-section variant="metadata" label="Place">
+University of Helsinki, Finland
+</met>
+<met card-section variant="metadata" label="Time Period">
+21.09.2025 – 19.10.2025
+</met>
+<met card-section variant="metadata" label="Funded by">
+PROM Network Funds
+</met>
+</met>
+
+<met
+    card
+    image="/spp2115/media/excursions/exc_lmu_martin_radenz_1.png"
+    alt="MIRA-35"
+    title="Dr. Martin Radenz"
+    subtitle="(Leibniz Institute for Tropospheric Research (TROPOS))"
+    href="/spp2115/doku.php?id=excursions:lmu_martin_radenz"
+    data-start-date="2026-07-13"
+>
+<met card-section variant="metadata" label="Place">
+Ludwig-Maximilians-University of Munich (LMU), Germany
+</met>
+<met card-section variant="metadata" label="Time Period">
+13.07.2026 – 24.07.2026
+</met>
+<met card-section variant="metadata" label="Funded by">
+PROM Network Funds
+</met>
+</met>
+
+</met>

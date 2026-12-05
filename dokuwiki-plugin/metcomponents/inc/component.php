@@ -1348,6 +1348,90 @@ final class metcomponents_component_manifest
         $meta['galleries'][] = $gallery;
     }
 
+    /**
+     * Metadata pass, a card grid's own open/close: the cards recorded
+     * between them (recordStructuredData() 'card') become one list, unless
+     * the grid opted out with `schema="none"`.
+     *
+     * @param array<string, mixed> $data the container's instruction data
+     */
+    public static function recordCardGridBoundary(Doku_Renderer $renderer, array $data): void
+    {
+        if (!$renderer instanceof Doku_Renderer_metadata) {
+            return;
+        }
+        $meta = &$renderer->meta['plugin_metcomponents'];
+        if (($data['state'] ?? null) === DOKU_LEXER_ENTER) {
+            $attrs = isset($data['attrs']) && is_string($data['attrs']) ? self::parseAttrs($data['attrs']) : [];
+            self::$cardGridOpen[] = [
+                'id' => ++self::$cardGridSerial,
+                'attrs' => $attrs,
+                'sort' => self::cardGridServerSort($attrs),
+                'cardDepth' => self::$cardDepth,
+                // Not inside any other component (trackComponentContent()
+                // has already counted this grid itself).
+                'main' => (self::$contentDepth[spl_object_id($renderer)] ?? 0) <= 1,
+            ];
+            return;
+        }
+        if (($data['state'] ?? null) !== DOKU_LEXER_EXIT || self::$cardGridOpen === []) {
+            return;
+        }
+        $open = array_pop(self::$cardGridOpen);
+        if (count($meta['card_lists'] ?? []) >= self::STRUCTURED_DATA_LIMIT
+            || strtolower(self::plainText($open['attrs']['schema'] ?? '')) === 'none') {
+            // An opted-out grid's cards are in no list.
+            return;
+        }
+        // This grid's own cards - not those of a grid nested inside one of
+        // its cards, which form their own list.
+        $indices = [];
+        foreach ($meta['cards'] ?? [] as $index => $card) {
+            if (($card['grid'] ?? null) === $open['id']) {
+                $indices[] = $index;
+            }
+        }
+        if ($indices === []) {
+            return;
+        }
+        if ($open['sort'] !== null) {
+            // Listed in the order the page shows them - sortCardGridChildren().
+            $order = self::sortedCardOrder(
+                array_map(static fn(int $i): ?string => $meta['cards'][$i]['sortKey'] ?? null, $indices),
+                $open['sort'],
+            );
+            if ($order !== null) {
+                $indices = array_map(static fn(int $position): int => $indices[$position], $order);
+            }
+        }
+        $meta['card_lists'][] = ['cards' => $indices, 'main' => $open['main']];
+    }
+
+    /**
+     * Metadata pass, a card's own open/close: a card inside a card (in one
+     * of its sections) is not one of the enclosing grid's items.
+     *
+     * @param array<string, mixed> $data the container's instruction data
+     */
+    public static function recordCardBoundary(Doku_Renderer $renderer, array $data): void
+    {
+        if (!$renderer instanceof Doku_Renderer_metadata || ($data['valid'] ?? true) === false) {
+            return;
+        }
+        if (($data['state'] ?? null) === DOKU_LEXER_ENTER) {
+            self::$cardDepth++;
+        } elseif (($data['state'] ?? null) === DOKU_LEXER_EXIT && self::$cardDepth > 0) {
+            self::$cardDepth--;
+        }
+    }
+
+    private static int $cardGridSerial = 0;
+
+    private static int $cardDepth = 0;
+
+    /** @var list<array{id: int, attrs: array<string, string>, sort: ?array, cardDepth: int, main: bool}> card grids the metadata pass is inside */
+    private static array $cardGridOpen = [];
+
     /** @var list<array{first: int, attrs: array<string, string>}> sliders the metadata pass is inside */
     private static array $sliderOpen = [];
 
@@ -1500,9 +1584,299 @@ final class metcomponents_component_manifest
         }
         if ($name === 'math') {
             $tex = self::trimHtmlSpace($attrs['tex'] ?? '');
-            return $tex === '' ? '' : '<span slot="met-fallback" data-met-fallback-text>' . $escape($tex) . '</span>';
+            if ($tex === '') {
+                return '';
+            }
+            // A pre-rendered expression (scripts/prerender-math.mjs) is real
+            // MathML: what crawlers and readers without JavaScript get
+            // instead of the TeX source. It comes from the plugin's own
+            // build output, never from page input.
+            $display = isset($attrs['display']) && self::boolAttr($attrs['display']);
+            // A tagged display equation shows its number only once the
+            // component renders, so it never uses the (number-less) cache.
+            $tagged = $display && self::trimHtmlSpace($attrs['tag'] ?? '') !== '';
+            $mathml = $tagged ? null : (self::mathCache()[sha1(($display ? 'D|' : 'I|') . $tex)] ?? null);
+            if (is_string($mathml)) {
+                return '<span slot="met-fallback" data-met-prerendered>' . $mathml . '</span>';
+            }
+            return '<span slot="met-fallback" data-met-fallback-text>' . $escape($tex) . '</span>';
         }
         return '';
+    }
+
+    /**
+     * Delimited math in component body content (`$…$`, `$$…$$`, `\(…\)`,
+     * `\[…\]`, display environments): [pattern, display, delimiter length
+     * at each end]. The same list, in the same order, as
+     * src/shared/mathDelimiters.mjs DELIMITER_PATTERNS (mathDelimiters.test.ts
+     * compares them); see that file for the rules.
+     */
+    public const MATH_DELIMITERS = [
+        ['\\$\\$(?!\\$)[\\s\\S]+?\\$\\$', true, 2],
+        ['(?<!\\\\)\\\\\\[[\\s\\S]+?\\\\\\]', true, 2],
+        ['(?<!\\\\)\\\\\\([\\s\\S]+?\\\\\\)', false, 2],
+        ['\\\\begin\\{equation\\}[\\s\\S]*?\\\\end\\{equation\\}', true, 0],
+        ['\\\\begin\\{equation\\*\\}[\\s\\S]*?\\\\end\\{equation\\*\\}', true, 0],
+        ['\\\\begin\\{align\\}[\\s\\S]*?\\\\end\\{align\\}', true, 0],
+        ['\\\\begin\\{align\\*\\}[\\s\\S]*?\\\\end\\{align\\*\\}', true, 0],
+        ['\\\\begin\\{gather\\}[\\s\\S]*?\\\\end\\{gather\\}', true, 0],
+        ['\\\\begin\\{gather\\*\\}[\\s\\S]*?\\\\end\\{gather\\*\\}', true, 0],
+        ['\\\\begin\\{multline\\}[\\s\\S]*?\\\\end\\{multline\\}', true, 0],
+        ['\\\\begin\\{multline\\*\\}[\\s\\S]*?\\\\end\\{multline\\*\\}', true, 0],
+        ['\\\\begin\\{flalign\\}[\\s\\S]*?\\\\end\\{flalign\\}', true, 0],
+        ['\\\\begin\\{flalign\\*\\}[\\s\\S]*?\\\\end\\{flalign\\*\\}', true, 0],
+        ['\\\\begin\\{alignat\\}[\\s\\S]*?\\\\end\\{alignat\\}', true, 0],
+        ['\\\\begin\\{alignat\\*\\}[\\s\\S]*?\\\\end\\{alignat\\*\\}', true, 0],
+        ['\\\\begin\\{eqnarray\\}[\\s\\S]*?\\\\end\\{eqnarray\\}', true, 0],
+        ['\\\\begin\\{eqnarray\\*\\}[\\s\\S]*?\\\\end\\{eqnarray\\*\\}', true, 0],
+        ['\\\\begin\\{displaymath\\}[\\s\\S]*?\\\\end\\{displaymath\\}', true, 0],
+        ['\\\\begin\\{displaymath\\*\\}[\\s\\S]*?\\\\end\\{displaymath\\*\\}', true, 0],
+        ['(?<![\\\\$])\\$(?![\\s$])(?:\\\\[^\\n]|[^$\\\\\\n])+?(?<!\\s)\\$(?![\\d$])', false, 1],
+    ];
+
+    /**
+     * Render-time depth of met-component content per renderer: above 0
+     * while rendering the body of a flow component, a components container
+     * or a table cell. syntax/mathdelim.php turns delimited math into
+     * <met-math> there (or everywhere, by configuration).
+     *
+     * @var array<int, int>
+     */
+    private static array $contentDepth = [];
+
+    /** Called by the container syntaxes on their ENTER and EXIT calls. */
+    public static function trackComponentContent(Doku_Renderer $renderer, $state): void
+    {
+        $key = spl_object_id($renderer);
+        if ($state === DOKU_LEXER_ENTER) {
+            self::$contentDepth[$key] = (self::$contentDepth[$key] ?? 0) + 1;
+        } elseif ($state === DOKU_LEXER_EXIT) {
+            $depth = (self::$contentDepth[$key] ?? 0) - 1;
+            if ($depth > 0) {
+                self::$contentDepth[$key] = $depth;
+            } else {
+                unset(self::$contentDepth[$key]);
+            }
+        }
+    }
+
+    public static function inComponentContent(Doku_Renderer $renderer): bool
+    {
+        return (self::$contentDepth[spl_object_id($renderer)] ?? 0) > 0;
+    }
+
+    /**
+     * The TeX and display mode of one delimited-math match (lexed with
+     * MATH_DELIMITERS), or null when it holds no TeX.
+     *
+     * @return array{tex: string, display: bool}|null
+     */
+    public static function delimitedMath(string $match): ?array
+    {
+        if (str_starts_with($match, '$$') || str_starts_with($match, '\\[')) {
+            [$tex, $display] = [substr($match, 2, -2), true];
+        } elseif (str_starts_with($match, '\\(')) {
+            [$tex, $display] = [substr($match, 2, -2), false];
+        } elseif (str_starts_with($match, '$')) {
+            [$tex, $display] = [substr($match, 1, -1), false];
+        } else {
+            // A display environment is its own TeX.
+            [$tex, $display] = [$match, true];
+        }
+        $tex = self::trimHtmlSpace($tex);
+        return $tex === '' ? null : ['tex' => $tex, 'display' => $display];
+    }
+
+    /**
+     * The <met-math> markup for one delimited expression: the same element
+     * and fallback (pre-rendered MathML or the TeX) `<met math>` produces.
+     */
+    public static function delimitedMathHtml(string $tex, bool $display): string
+    {
+        $attrs = ['tex' => $tex];
+        if ($display) {
+            $attrs['display'] = '';
+        }
+        $tag = self::outputTag('math');
+        return '<' . $tag . self::buildSafeAttrString('math', $attrs) . '>'
+            . self::inlineFallback('math', $attrs)
+            . '</' . $tag . '>';
+    }
+
+    /** @var array<string, string>|null */
+    private static ?array $mathCache = null;
+
+    /**
+     * MathML elements and attributes a cached expression may contain.
+     * Mirrors MATHML_ELEMENTS / MATHML_ATTRIBUTES / MATHML_VALUE in
+     * src/shared/mathjax/texSetup.mjs (checked by texSetup.test.ts).
+     */
+    private const MATHML_ELEMENTS = [
+        'math',
+        'annotation',
+        'annotation-xml',
+        'maction',
+        'maligngroup',
+        'malignmark',
+        'menclose',
+        'merror',
+        'mfrac',
+        'mglyph',
+        'mi',
+        'mlabeledtr',
+        'mmultiscripts',
+        'mn',
+        'mo',
+        'mover',
+        'mpadded',
+        'mphantom',
+        'mprescripts',
+        'mroot',
+        'mrow',
+        'ms',
+        'mspace',
+        'msqrt',
+        'mstyle',
+        'msub',
+        'msubsup',
+        'msup',
+        'mtable',
+        'mtd',
+        'mtext',
+        'mtr',
+        'munder',
+        'munderover',
+        'none',
+        'semantics',
+    ];
+    private const MATHML_ATTRIBUTES = [
+        'accent',
+        'accentunder',
+        'align',
+        'columnalign',
+        'columnlines',
+        'columnspacing',
+        'columnspan',
+        'depth',
+        'display',
+        'displaystyle',
+        'fence',
+        'form',
+        'frame',
+        'height',
+        'largeop',
+        'linethickness',
+        'lspace',
+        'mathbackground',
+        'mathcolor',
+        'mathsize',
+        'mathvariant',
+        'maxsize',
+        'minlabelspacing',
+        'minsize',
+        'movablelimits',
+        'notation',
+        'rowalign',
+        'rowlines',
+        'rowspacing',
+        'rowspan',
+        'rspace',
+        'scriptlevel',
+        'separator',
+        'side',
+        'stretchy',
+        'symmetric',
+        'voffset',
+        'width',
+        'xmlns',
+    ];
+    private const MATHML_VALUE = '/^[\w\s#.,%+\-()]*$/';
+    private const MATHML_NS = 'http://www.w3.org/1998/Math/MathML';
+
+    /**
+     * The pre-rendered MathML cache (`dist/math-cache.json`, written by
+     * scripts/prerender-math.mjs), keyed by sha1("D|"/"I|" + tex). Empty
+     * when the file is absent, unreadable, an older format, or was built
+     * for a different math configuration (macros, packages, numbering)
+     * than this plugin build (`dist/math-config.json`): serving it could
+     * show MathML the page renders differently. Every entry is re-checked
+     * against the MathML allowlist here as well, so a tampered or stale
+     * cache can never put arbitrary markup into a page; an entry that
+     * fails is dropped and that expression falls back to its TeX source.
+     *
+     * @return array<string, string>
+     */
+    private static function mathCache(): array
+    {
+        if (self::$mathCache !== null) {
+            return self::$mathCache;
+        }
+        self::$mathCache = [];
+        $dir = dirname(__DIR__) . '/dist/';
+        if (!is_file($dir . 'math-cache.json') || !is_file($dir . 'math-config.json')) {
+            return self::$mathCache;
+        }
+        $data = json_decode((string) file_get_contents($dir . 'math-cache.json'), true);
+        $config = json_decode((string) file_get_contents($dir . 'math-config.json'), true);
+        if (
+            !is_array($data) || !is_array($config)
+            || ($data['version'] ?? null) !== 2
+            || !is_string($config['fingerprint'] ?? null)
+            || ($data['fingerprint'] ?? null) !== $config['fingerprint']
+            || !is_array($data['entries'] ?? null)
+        ) {
+            return self::$mathCache;
+        }
+        foreach ($data['entries'] as $key => $mathml) {
+            if (is_string($key) && is_string($mathml) && self::isSafeMathml($mathml)) {
+                self::$mathCache[$key] = $mathml;
+            }
+        }
+        return self::$mathCache;
+    }
+
+    /** True when `$mathml` is one <math> element built only from the
+     * allowlisted MathML elements and attributes. */
+    public static function isSafeMathml(string $mathml): bool
+    {
+        if (!str_starts_with($mathml, '<math') || preg_match('/<[!?]/', $mathml) === 1 || !class_exists('DOMDocument')) {
+            return false;
+        }
+        $doc = new \DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        $loaded = $doc->loadXML($mathml, LIBXML_NONET);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+        $root = $loaded ? $doc->documentElement : null;
+        if ($root === null || $root->localName !== 'math') {
+            return false;
+        }
+        $stack = [$root];
+        while ($stack) {
+            $node = array_pop($stack);
+            if (!in_array($node->localName, self::MATHML_ELEMENTS, true)) {
+                return false;
+            }
+            if ($node->namespaceURI !== null && $node->namespaceURI !== self::MATHML_NS) {
+                return false;
+            }
+            foreach ($node->attributes as $attr) {
+                if (
+                    !in_array($attr->name, self::MATHML_ATTRIBUTES, true)
+                    || preg_match(self::MATHML_VALUE, $attr->value) !== 1
+                ) {
+                    return false;
+                }
+            }
+            foreach ($node->childNodes as $child) {
+                if ($child instanceof \DOMElement) {
+                    $stack[] = $child;
+                } elseif (!($child instanceof \DOMText)) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     /**
@@ -1770,17 +2144,40 @@ final class metcomponents_component_manifest
         }
 
         $attr = '/^<met-card\b[^>]*?\sdata-' . preg_quote($sort['by'], '/') . '="([^"]*)"/i';
+        $raws = [];
+        foreach ($cards as $card) {
+            $raws[] = preg_match($attr, $card, $m) === 1
+                ? html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8')
+                : null;
+        }
+        $order = self::sortedCardOrder($raws, $sort);
+        if ($order === null) {
+            return $html;
+        }
+        return implode('', array_map(static fn(int $index): string => $cards[$index], $order));
+    }
+
+    /**
+     * The positions of cards with these raw sort keys (null: no key) in
+     * sorted order - sortCards.ts: a missing or invalid key sorts after
+     * every valid one in either direction, equal keys keep authored order.
+     * Null when a key is one only JavaScript reads (numberKey() false).
+     *
+     * @param list<?string> $raws
+     * @return list<int>|null
+     */
+    private static function sortedCardOrder(array $raws, array $sort): ?array
+    {
         $keyed = [];
-        foreach ($cards as $index => $card) {
+        foreach ($raws as $index => $raw) {
             $key = null;
-            if (preg_match($attr, $card, $m) === 1) {
-                $raw = html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            if ($raw !== null) {
                 $key = $sort['type'] === 'date' ? self::isoDateKey($raw) : self::numberKey($raw);
                 if ($key === false) {
-                    return $html;
+                    return null;
                 }
             }
-            $keyed[] = ['key' => $key, 'index' => $index, 'html' => $card];
+            $keyed[] = ['key' => $key, 'index' => $index];
         }
         $sign = $sort['desc'] ? -1 : 1;
         usort($keyed, static function (array $a, array $b) use ($sign): int {
@@ -1791,7 +2188,7 @@ final class metcomponents_component_manifest
             }
             return $cmp !== 0 ? $cmp : $a['index'] <=> $b['index'];
         });
-        return implode('', array_column($keyed, 'html'));
+        return array_column($keyed, 'index');
     }
 
     /** sortCards.ts isValidIsoDateKey(): a real YYYY-MM-DD date, compared as a string; null if invalid. */
@@ -2353,6 +2750,38 @@ final class metcomponents_component_manifest
             $meta[$name]['props'] = $props;
             return;
         }
+        if ($name === 'card') {
+            // Only cards inside a card-grid are described (as the grid's
+            // ItemList); `schema="none"` on the card leaves it out.
+            $grid = self::$cardGridOpen === [] ? null : self::$cardGridOpen[count(self::$cardGridOpen) - 1];
+            if ($grid === null || $grid['cardDepth'] !== self::$cardDepth
+                || strtolower($plain('schema')) === 'none'
+                || count($meta['cards'] ?? []) >= self::STRUCTURED_DATA_LIMIT) {
+                return;
+            }
+            $card = ['grid' => $grid['id']];
+            $sortAttr = $grid['sort'] !== null ? 'data-' . strtolower($grid['sort']['by']) : null;
+            if ($sortAttr !== null && isset($attrs[$sortAttr])) {
+                $card['sortKey'] = $attrs[$sortAttr];
+            }
+            foreach (['title', 'subtitle', 'alt'] as $key) {
+                $value = $plain($key);
+                if ($value !== '') {
+                    $card[$key] = $value;
+                }
+            }
+            foreach (['href', 'image'] as $key) {
+                $value = self::trimHtmlSpace($attrs[$key] ?? '');
+                if ($value !== '' && self::isSafeUrl($value, false)) {
+                    $card[$key] = $value;
+                }
+            }
+            // A card with nothing to name it is not a list item.
+            if (isset($card['title']) || isset($card['href'])) {
+                $meta['cards'][] = $card;
+            }
+            return;
+        }
         if ($name === 'carousel-slide' || $name === 'slide') {
             if ($name === 'slide' && !isset($attrs['credit']) && isset($attrs['creator'])) {
                 $attrs['credit'] = $attrs['creator'];
@@ -2603,10 +3032,14 @@ final class metcomponents_component_manifest
      * @return array<string, mixed>|null
      */
     /**
-     * @param array{breadcrumb?: list<array{name: string, url: string}>, dateModified?: int, dateCreated?: int, resolvePage?: callable} $context
+     * @param array{breadcrumb?: list<array{name: string, url: string}>, dateModified?: int, dateCreated?: int, resolvePage?: callable, headings?: int} $context
      *   page context only the caller knows: the namespace breadcrumb trail,
-     *   the page's dates, and a resolver turning an internal link id
-     *   (`:researchers#jdoe`) into an absolute URL.
+     *   the page's dates, a resolver turning an internal link id
+     *   (`:researchers#jdoe`) into an absolute URL, and how many headings
+     *   the page has.
+     * @return array<string, mixed>|null the page node, or - when card lists
+     *   that are not the page's main content exist - `@context` and a
+     *   `@graph` whose first node is the page.
      */
     public static function structuredData(array $recorded, string $pageUrl, string $title, string $description, callable $absolute, string $language = '', ?array $site = null, array $context = []): ?array
     {
@@ -2761,6 +3194,7 @@ final class metcomponents_component_manifest
         }
 
         $project = self::structuredProject($recorded, $pageUrl, $title, $description, $absolute, $context, $images);
+        $itemLists = ($context['cards'] ?? true) === false ? [] : self::structuredCardLists($recorded, $pageUrl, $absolute, $context);
         $tabParts = [];
         $seenParts = [];
         foreach (is_array($recorded['tabs'] ?? null) ? $recorded['tabs'] : [] as $tab) {
@@ -2807,7 +3241,7 @@ final class metcomponents_component_manifest
             if ($language !== '') $shareImage['inLanguage'] = $language;
         }
         $publisher = is_array($site['publisher'] ?? null) ? $site['publisher'] : null;
-        if ($images === [] && $citations === [] && $parts === [] && $project === null && $tabParts === [] && $shareImage === null
+        if ($images === [] && $citations === [] && $parts === [] && $project === null && $tabParts === [] && $itemLists === [] && $shareImage === null
             && $publisher === null) {
             return null;
         }
@@ -2859,6 +3293,26 @@ final class metcomponents_component_manifest
             $page['citation'] = $citations;
         }
         $parts = array_merge($parts, $tabParts);
+        // A page whose content is a list of cards - a top-level grid, at
+        // most one heading - is a collection page with the list as its main
+        // entity, unless the author chose a type or the page is an entity
+        // page. Any other list is its own node of the page's graph: an
+        // ItemList is not a CreativeWork, so never one of its parts.
+        $standaloneLists = [];
+        $mainLists = [];
+        $collection = $project === null && !isset($seoProps['page-type'])
+            && (int) ($context['headings'] ?? 0) <= 1;
+        foreach ($itemLists as $list) {
+            if ($collection && $list['main']) {
+                $mainLists[] = $list['node'];
+            } else {
+                $standaloneLists[] = $list['node'];
+            }
+        }
+        if ($mainLists !== []) {
+            $page['@type'] = 'CollectionPage';
+            $page['mainEntity'] = count($mainLists) === 1 ? $mainLists[0] : $mainLists;
+        }
         if ($parts !== []) {
             $page['hasPart'] = $parts;
         }
@@ -2885,7 +3339,102 @@ final class metcomponents_component_manifest
             $page['mainEntity'] = $project;
             $page['about'] = ['@id' => $project['@id']];
         }
+        if ($standaloneLists !== []) {
+            // The page and its lists as one graph.
+            $context = $page['@context'];
+            unset($page['@context']);
+            return ['@context' => $context, '@graph' => [$page, ...$standaloneLists]];
+        }
         return $page;
+    }
+
+    /**
+     * Each card grid's cards as a schema.org `ItemList`. Only what the cards
+     * state is described - name, summary, link, image - so nothing is
+     * invented: no entity type, date or place is guessed from a card's text.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function structuredCardLists(array $recorded, string $pageUrl, callable $absolute, array $context): array
+    {
+        $resolve = $context['resolvePage'] ?? null;
+        $lists = [];
+        foreach (is_array($recorded['card_lists'] ?? null) ? $recorded['card_lists'] : [] as $n => $list) {
+            $items = [];
+            foreach (is_array($list['cards'] ?? null) ? $list['cards'] : [] as $index) {
+                $card = $recorded['cards'][$index] ?? null;
+                if (!is_array($card)) {
+                    continue;
+                }
+                $item = ['@type' => 'ListItem', 'position' => count($items) + 1];
+                if (isset($card['title'])) {
+                    $item['name'] = $card['title'];
+                }
+                if (isset($card['subtitle'])) {
+                    $item['description'] = $card['subtitle'];
+                }
+                $url = self::cardItemUrl($card['href'] ?? '', $absolute, $resolve);
+                if ($url !== null) {
+                    $item['url'] = $url;
+                }
+                if (isset($card['image'])) {
+                    $image = self::resolveStructuredImageUrl($card['image'], $absolute);
+                    if ($image !== null) {
+                        $item['image'] = $image;
+                    }
+                }
+                if (isset($item['name']) || isset($item['url'])) {
+                    $items[] = $item;
+                }
+            }
+            if ($items === []) {
+                continue;
+            }
+            // Positions follow the listed items, after any skipped card.
+            foreach ($items as $i => $item) {
+                $items[$i]['position'] = $i + 1;
+            }
+            $lists[] = [
+                'main' => (bool) ($list['main'] ?? true),
+                'node' => [
+                    '@type' => 'ItemList',
+                    '@id' => $pageUrl . '#/schema/cards' . ($n === 0 ? '' : '-' . ($n + 1)),
+                    'numberOfItems' => count($items),
+                    'itemListElement' => $items,
+                ],
+            ];
+        }
+        return $lists;
+    }
+
+    /**
+     * A card's `href` as an absolute URL for its list item, or null:
+     * absolute URLs as written, protocol-relative ones on https, site paths
+     * on the wiki's origin, and wiki links - `page`, `ns:page#section`,
+     * `?id=ns:page`, `/doku.php?id=ns:page` - through the page resolver.
+     */
+    private static function cardItemUrl(string $href, callable $absolute, $resolve): ?string
+    {
+        if ($href === '') {
+            return null;
+        }
+        $url = null;
+        if (preg_match('#^https?://#i', $href) === 1) {
+            $url = $href;
+        } elseif (str_starts_with($href, '//')) {
+            $url = 'https:' . $href;
+        } elseif (preg_match('#^(?:/[^?\#]*doku\.php)?\?([^\#]*)(\#.*)?$#', $href, $m) === 1) {
+            parse_str($m[1], $query);
+            $id = is_string($query['id'] ?? null) ? $query['id'] : '';
+            if ($id !== '' && is_callable($resolve)) {
+                $url = $resolve($id . ($m[2] ?? ''));
+            }
+        } elseif ($href[0] === '/') {
+            $url = $absolute($href);
+        } elseif (is_callable($resolve)) {
+            $url = $resolve($href);
+        }
+        return is_string($url) && $url !== '' ? $url : null;
     }
 
     /**
