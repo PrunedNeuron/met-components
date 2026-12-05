@@ -23,6 +23,27 @@ export const referenceContract = defineComponentContract<ReferenceProps>()({
       "id",
       "Stable native HTML id used as the citation navigation target.",
     ),
+    contentSource: {
+      attribute: "content-source",
+      kind: "enum",
+      values: ["auto", "manual", "generated"],
+      configurableDefault: false,
+      // Bibliography inheritance uses bibliographySettings, not the generic configurable-default mechanism.
+      inheritable: false,
+      security: "none",
+      description:
+        "Override the bibliography's displayed-content source: `auto`/`manual` prefer authored text; `generated` prefers metadata, with fallback when unavailable.",
+    },
+    authorStyle: {
+      attribute: "author-style",
+      kind: "enum",
+      values: ["meteo", "surname-first", "initials-first", "full-name"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Override the bibliography's author order for metadata-generated entries.",
+    },
     authorShort: metadata(
       "author-short",
       "Short author label used for generated inline citations.",

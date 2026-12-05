@@ -1,5 +1,11 @@
 # met-components
 
+## 2.9.0
+
+### Minor Changes
+
+- d57d8f8: Add inheritable content source and author style controls to bibliographies and references, including the Meteo author order for generated entries.
+
 ## 2.8.0
 
 ### Minor Changes

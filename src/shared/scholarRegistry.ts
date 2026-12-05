@@ -151,10 +151,14 @@ function ensureStarted(): void {
       "url",
       "type",
       "bibtex-key",
+      "content-source",
+      "author-style",
       "src",
       "caption",
       "data-met-bibliography-previews",
       "data-met-bibliography-citation-style",
+      "data-met-bibliography-content-source",
+      "data-met-bibliography-author-style",
     ],
   });
   document.addEventListener(FIGURE_STATE_CHANGE_EVENT, queueFigureNotify);

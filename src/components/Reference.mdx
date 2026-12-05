@@ -26,10 +26,25 @@ server, so it is in the page's HTML for search engines and readers without
 JavaScript (see the "Metadata only" preset): "Authors, Year: Title,
 *Journal*, Volume(Issue), Pages, DOI link".
 
+`content-source="auto"` (the default) shows the authored body when present.
+`manual` explicitly prefers it; `generated` prefers metadata even if a body
+exists. Either choice falls back to the available source. These values inherit
+from the bibliography unless set on the reference. Authored HTML, links and
+formatting stay intact when generated text is selected.
+
+Generated entries use `author-style="meteo"` by default: only the first
+personal author appears surname first. `surname-first` inverts every author,
+`initials-first` puts initials before surnames, and `full-name` uses available
+given names in natural order (existing initials remain initials). Write
+personal authors as semicolon-separated `Surname, Given[, suffix]` entries;
+an organizational author without that comma structure stays literal. Names,
+particles and author order are preserved. Titles display with the capitalization
+provided, so enter sentence case where appropriate. The generated entry ends
+with one punctuation mark, outside a DOI or URL link.
+
 `author-short` is optional: citations derive it from `authors` the usual way
 (one author "Grabowski", two "Grabowski and Morrison", three or more
-"Frech et al."). Write `authors` as `Surname, Initials` separated by
-semicolons.
+"Frech et al.").
 
 ## Playground
 

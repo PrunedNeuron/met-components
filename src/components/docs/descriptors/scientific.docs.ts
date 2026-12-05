@@ -29,6 +29,17 @@ const VONTERZI = `<met reference
     type="article">
 </met>`;
 
+const CHEN = `<met reference id="chen-2021" authors="Chen, J.-Y.; Trömel, S.; Ryzhkov, A.; Simmer, C." year="2021" publication-title="Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network" container-title="Journal of Hydrometeorology" volume="22" issue="10" pages="2617-2631" doi="10.1175/JHM-D-20-0299.1" type="article">
+Chen and colleagues, //Journal of Hydrometeorology//, [[https://doi.org/10.1175/JHM-D-20-0299.1|read the paper]].
+</met>`;
+
+const FORMATTING_CONTROLS = `<met bibliography label="References" content-source="generated" author-style="meteo">
+${CHEN}
+<met reference id="chen-manual" content-source="manual" authors="Chen, J.-Y." year="2021" publication-title="Manual override">
+An authored entry with //formatting// and a [[https://doi.org/10.1175/JHM-D-20-0299.1|working link]].
+</met>
+</met>`;
+
 const FRECH = `<met reference
     id="frech-2017"
     year="2017"
@@ -288,6 +299,11 @@ ${VONTERZI}
 ${KOTSCHE}
 </met>`,
     },
+    {
+      id: "formatting-controls",
+      title: "Generated entries and author styles",
+      markup: FORMATTING_CONTROLS,
+    },
   ],
   quickStart: {
     id: "quick-start",
@@ -356,6 +372,13 @@ ${KOTSCHE}
 ${VONTERZI}
 </met>`,
     },
+    {
+      id: "formatting-controls",
+      title: "Generated content with a manual override",
+      description:
+        '`content-source="generated"` formats the metadata even when an authored entry exists; the second reference keeps its authored markup with its own `content-source="manual"`.',
+      markup: FORMATTING_CONTROLS,
+    },
   ],
   childTemplates: {
     reference: (i) =>
@@ -388,6 +411,13 @@ ${KOTSCHE}
 
 <met bibliography label="References">
 ${VONTERZI}
+</met>`,
+    },
+    {
+      id: "generated-override",
+      title: "Generated override with an authored body",
+      markup: `<met bibliography label="References" author-style="initials-first">
+${CHEN.replace('id="chen-2021"', 'id="chen-generated" content-source="generated"')}
 </met>`,
     },
   ],

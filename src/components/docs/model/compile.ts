@@ -1,4 +1,12 @@
 import { PROJECT_PRESETS } from "../../../contracts/project.contract";
+import {
+  type AuthorStyle,
+  normalizeDoi,
+  referenceFallbackParts,
+  resolveAuthorStyle,
+  resolveContentSource,
+  resolveReferenceContent,
+} from "../../../shared/referenceMetadata";
 import { SLIDER_VARIANTS } from "../../slider/Slider";
 import { isTabIconName } from "../../tabs/tabIconNames";
 /**
@@ -489,6 +497,7 @@ class Compiler {
   diagnostics: Diagnostic[] = [];
   unsupported: RawSegment[] = [];
   scopes: Frame[] = [];
+  bibliographyPresentation: Record<string, string>[] = [];
   headers: string[] = [];
   lastSecId = 0;
   quotes = { depth: 0 };
@@ -997,11 +1006,23 @@ class Compiler {
             ),
           );
       }
-      // syntax/flow.php: a metadata-only reference gets its entry text
-      // written into the page (component.php referenceFallbackHtml()).
-      if (n.name === "reference" && !hasText(inner)) {
-        children.push(...referenceFallback(n.attrs));
-      }
+      const owner =
+        this.bibliographyPresentation[this.bibliographyPresentation.length - 1];
+      const source = resolveContentSource(
+        n.attrs["content-source"] ?? owner?.["content-source"],
+      );
+      const authorStyle = resolveAuthorStyle(
+        n.attrs["author-style"] ?? owner?.["author-style"],
+      );
+      const generated =
+        n.name === "reference" ? referenceFallback(n.attrs, authorStyle) : [];
+      const useGenerated =
+        n.name === "reference" &&
+        resolveReferenceContent(
+          source,
+          hasText(inner),
+          generated.length > 0,
+        ) === "generated";
       // syntax/flow.php: <met text> renders as its semantic element
       // (component.php textElement()/semanticText()).
       const element = n.name === "text" ? textElement(n.attrs) : null;
@@ -1013,9 +1034,17 @@ class Compiler {
           tag,
           [
             ...safeAttrs(n.name, expandPreset(n.name, n.attrs)),
+            ...(n.name === "reference" &&
+            source === "generated" &&
+            generated.length > 0
+              ? ([["data-met-reference-display", "generated"]] as [
+                  string,
+                  string,
+                ][])
+              : []),
             ...(section?.attrs ?? []),
           ],
-          [...children, ...content],
+          [...children, ...content, ...(useGenerated ? generated : [])],
         ),
       ];
     }
@@ -1056,6 +1085,8 @@ class Compiler {
     const suppresses = info.onInvalid === "suppress";
     const startedHere =
       this.pushScope(n.name, "components", valid, suppresses) && suppresses;
+    const inherit = n.name === "bibliography" && valid && !this.suppressed;
+    if (inherit) this.bibliographyPresentation.push(n.attrs);
     const seen = new Set<string>();
     const inner: HNode[] = [];
     let stray = false;
@@ -1068,6 +1099,7 @@ class Compiler {
       inner.push(...this.node(child));
     }
     const suppressedHere = this.suppressed;
+    if (inherit) this.bibliographyPresentation.pop();
     this.scopes.pop();
     if (!valid) {
       if (suppresses) {
@@ -1248,42 +1280,42 @@ function hasText(nodes: readonly HNode[]): boolean {
 /**
  * inc/component.php referenceFallbackHtml(): "Authors, Year: Title,
  * <i>Container</i>, Volume(Issue), Pages, https://doi.org/..." for a
- * reference with metadata but no authored text.
+ * reference with metadata. The shared formatter supplies the same parts as
+ * the live component; this port only provides the server HTML structure.
  */
-function referenceFallback(attrs: Record<string, string>): HNode[] {
+function referenceFallback(
+  attrs: Record<string, string>,
+  authorStyle: AuthorStyle,
+): HNode[] {
   const clean = (key: string) =>
     (attrs[key] ?? "").replace(/\s+/gu, " ").trim();
-  const authors = clean("authors")
-    .split(";")
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .join(", ");
-  const year = clean("year") !== "" ? clean("year") + clean("year-suffix") : "";
-  const lead = [authors !== "" ? authors : clean("author-short"), year]
-    .filter(Boolean)
-    .join(", ");
-  const head = [lead, clean("publication-title")].filter(Boolean).join(": ");
-  let volume = clean("volume");
-  if (volume !== "" && clean("issue") !== "") volume += `(${clean("issue")})`;
-  const details = [volume, clean("pages")].filter(Boolean).join(", ");
-  const doi = clean("doi").replace(
-    /^(?:doi:\s*|https?:\/\/(?:dx\.)?doi\.org\/)/i,
-    "",
+  const optional = (key: string) => clean(key) || undefined;
+  const url = optional("url");
+  const parts = referenceFallbackParts(
+    {
+      id: clean("id"),
+      authors: optional("authors"),
+      authorShort: optional("author-short"),
+      year: optional("year"),
+      yearSuffix: optional("year-suffix"),
+      title: optional("publication-title"),
+      containerTitle: optional("container-title"),
+      volume: optional("volume"),
+      issue: optional("issue"),
+      pages: optional("pages"),
+      doi: normalizeDoi(optional("doi")),
+      url: url && isSafeUrl(url, false) ? url : undefined,
+    },
+    authorStyle,
   );
-  const url = clean("url");
-  const href =
-    doi !== ""
-      ? `https://doi.org/${doi.split("/").map(rawUrlEncode).join("/")}`
-      : url !== "" && isSafeUrl(url, false)
-        ? url
-        : "";
-  const parts: HNode[][] = [];
-  if (head !== "") parts.push([txt(head)]);
-  const container = clean("container-title");
-  if (container !== "") parts.push([el("i", [], [txt(container)])]);
-  if (details !== "") parts.push([txt(details)]);
-  if (href !== "") {
-    parts.push([
+  const head = [parts.lead, parts.title].filter(Boolean).join(": ");
+  const href = parts.doiUrl ?? parts.url;
+  const nodes: HNode[][] = [];
+  if (head) nodes.push([txt(head)]);
+  if (parts.container) nodes.push([el("i", [], [txt(parts.container)])]);
+  if (parts.details) nodes.push([txt(parts.details)]);
+  if (href) {
+    nodes.push([
       el(
         "a",
         [
@@ -1294,12 +1326,12 @@ function referenceFallback(attrs: Record<string, string>): HNode[] {
       ),
     ]);
   }
-  if (parts.length === 0) return [];
+  if (nodes.length === 0) return [];
   // One text node per run of text, as an HTML parser builds it from the
   // server's string - separate adjacent nodes would print as separate JSX
   // children in the React tab and render a different DOM.
   const children: HNode[] = [];
-  for (const node of parts.flatMap((part, index) =>
+  for (const node of nodes.flatMap((part, index) =>
     index === 0 ? part : [txt(", "), ...part],
   )) {
     const last = children[children.length - 1];
@@ -1309,7 +1341,24 @@ function referenceFallback(attrs: Record<string, string>): HNode[] {
       children.push(node);
     }
   }
-  return [el("p", [], children)];
+  const finalPart =
+    href ?? parts.details ?? parts.container ?? parts.title ?? parts.lead;
+  if (finalPart && !/[.!?]$/u.test(finalPart)) {
+    const last = children[children.length - 1];
+    if (last?.type === "text")
+      children[children.length - 1] = txt(`${last.value}.`);
+    else children.push(txt("."));
+  }
+  return [
+    el(
+      "p",
+      [
+        ["data-met-reference-generated", null],
+        ["slot", "met-generated"],
+      ],
+      children,
+    ),
+  ];
 }
 
 /** PHP rawurlencode(): RFC 3986 - also escapes !'()* (encodeURIComponent keeps them). */

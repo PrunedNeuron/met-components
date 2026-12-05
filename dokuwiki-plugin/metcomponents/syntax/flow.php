@@ -119,7 +119,7 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
      * Open `<met reference>` bodies during rendering: where each started
      * in the output and its attributes (render()).
      *
-     * @var list<array{0: int, 1: array<string, string>}>
+     * @var list<array{0: int, 1: array<string, string>, 2: array{contentSource: string, authorStyle: string}, 3: string}>
      */
     private static array $referenceBodies = [];
 
@@ -611,6 +611,12 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
             }
             $tag = metcomponents_component_manifest::outputTag($data['name']);
             $safeAttrs = metcomponents_component_manifest::buildSafeAttrString($data['name'], $parsedAttrs);
+            $referencePresentation = $data['name'] === 'reference'
+                ? metcomponents_component_manifest::referencePresentation($renderer, $parsedAttrs)
+                : null;
+            $generatedFallback = $referencePresentation !== null && $referencePresentation['contentSource'] === 'generated'
+                ? metcomponents_component_manifest::referenceFallbackHtml($parsedAttrs, $referencePresentation['authorStyle'])
+                : '';
             // The tab its `<met-tabs>` opens first, shown alone before the
             // upgrade - see annotateTabsPreviews().
             $initial = !empty($data['initial']) ? ' data-met-initial' : '';
@@ -618,7 +624,8 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
             // server HTML so crawlers, the table of contents and
             // assistive technology get them without any script.
             $section = self::sectionSemantics($renderer, $data['name'], $parsedAttrs);
-            $renderer->doc .= '<' . $tag . $safeAttrs . $initial . $section['attrs'] . '>' . $section['html'];
+            $generatedDisplay = $generatedFallback !== '' ? ' data-met-reference-display="generated"' : '';
+            $renderer->doc .= '<' . $tag . $safeAttrs . $generatedDisplay . $initial . $section['attrs'] . '>' . $section['html'];
             if ($data['name'] === 'project-header') {
                 $eyebrow = trim($parsedAttrs['eyebrow'] ?? '');
                 if ($eyebrow !== '') {
@@ -630,7 +637,7 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
             if ($data['name'] === 'reference') {
                 // Where this reference's body starts, to tell at EXIT
                 // whether anything was authored - see referenceFallbackHtml().
-                self::$referenceBodies[] = [strlen($renderer->doc), $parsedAttrs];
+                self::$referenceBodies[] = [strlen($renderer->doc), $parsedAttrs, $referencePresentation, $generatedFallback];
             }
             if ($data['name'] === 'text') {
                 // Where the content starts, to rewrite it at EXIT into its
@@ -686,12 +693,15 @@ class syntax_plugin_metcomponents_flow extends SyntaxPlugin
         } elseif ($data['state'] === DOKU_LEXER_EXIT) {
             $tag = metcomponents_component_manifest::outputTag($data['name']);
             if ($data['name'] === 'reference' && self::$referenceBodies !== []) {
-                [$start, $attrs] = array_pop(self::$referenceBodies);
-                // Metadata only, no authored text: write the formatted
-                // entry into the page itself (crawlers, no-JS readers).
-                if ($start <= strlen($renderer->doc)
-                    && trim(strip_tags(substr($renderer->doc, $start))) === '') {
-                    $renderer->doc .= metcomponents_component_manifest::referenceFallbackHtml($attrs);
+                [$start, $attrs, $presentation, $fallback] = array_pop(self::$referenceBodies);
+                $hasBody = $start <= strlen($renderer->doc)
+                    && trim(strip_tags(substr($renderer->doc, $start))) !== '';
+                // Keep authored markup intact. A named fallback slot is
+                // visible before upgrade and unassigned after upgrade.
+                if (!$hasBody || $presentation['contentSource'] === 'generated') {
+                    $renderer->doc .= $fallback !== ''
+                        ? $fallback
+                        : metcomponents_component_manifest::referenceFallbackHtml($attrs, $presentation['authorStyle']);
                 }
             }
             if ($data['name'] === 'text' && self::$textBodies !== []) {

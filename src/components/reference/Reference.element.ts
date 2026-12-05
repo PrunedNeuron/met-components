@@ -4,4 +4,11 @@ import { getSheet } from "../../shared/stylesheets";
 import { Reference } from "./Reference";
 import styles from "./Reference.css?inline";
 
-defineMetElement(referenceContract, Reference, [getSheet("reference", styles)]);
+defineMetElement(
+  referenceContract,
+  Reference,
+  [getSheet("reference", styles)],
+  {
+    placeholderSlots: ["", "met-generated"],
+  },
+);

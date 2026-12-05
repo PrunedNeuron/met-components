@@ -1,15 +1,21 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import {
+  readReferenceSettings,
   referenceCitationStyle,
   referenceNumber,
+  resolveReferencePresentation,
 } from "../../shared/bibliographySettings";
 import {
   buildCitationParts,
   type CitationMode,
   type CitationPart,
   citationPartsText,
+  formatAuthors,
   formatCitation,
+  formatReferenceFallback,
+  hasGeneratedReference,
   type ReferenceMetadata,
+  resolveReferenceContent,
 } from "../../shared/referenceMetadata";
 import { ScholarLink } from "../../shared/ScholarLink";
 import type { ScholarPreviewModel } from "../../shared/ScholarPreview";
@@ -206,19 +212,38 @@ function CitationLink({
   // bibliography. Both it and the per-citation `preview` prop must allow
   // the popover.
   const previewEnabled = preview && isCitationPreviewEnabled(target);
-  const previewModel = useMemo<ScholarPreviewModel | undefined>(
-    () =>
-      metadata
-        ? {
-            kind: "citation" as const,
-            metadata,
-            // The whole item ("Grabowski, 2014"), not just the linked part
-            // of a grouped citation ("2014").
-            triggerLabel: formatCitation([metadata], "bare"),
-          }
-        : undefined,
-    [metadata],
-  );
+  const previewModel = useMemo<ScholarPreviewModel | undefined>(() => {
+    if (!metadata) return undefined;
+    const element = getReferenceElement(target);
+    const settings = element ? readReferenceSettings(element) : undefined;
+    const presentation =
+      settings && element
+        ? resolveReferencePresentation(settings, {
+            contentSource: element.getAttribute("content-source"),
+            authorStyle: element.getAttribute("author-style"),
+          })
+        : { contentSource: "auto" as const, authorStyle: "meteo" as const };
+    const selected = resolveReferenceContent(
+      presentation.contentSource,
+      Boolean(metadata.bodyText),
+      hasGeneratedReference(metadata),
+    );
+    const triggerLabel = formatCitation([metadata], "bare");
+    return {
+      kind: "citation" as const,
+      metadata,
+      triggerLabel,
+      displayText:
+        metadata.title ||
+        (selected === "manual"
+          ? metadata.bodyText
+          : formatReferenceFallback(metadata, presentation.authorStyle)) ||
+        triggerLabel,
+      authorLabel:
+        formatAuthors(metadata.authors, presentation.authorStyle) ||
+        triggerLabel.replace(/[()]/g, ""),
+    };
+  }, [metadata, target]);
   return (
     <ScholarLink
       href={`#${encodeURIComponent(target)}`}

@@ -50,6 +50,28 @@ export const bibliographyContract =
         description:
           "How citations of these references read, as in CSL. `author-year` (default) - (Frech et al., 2017); `numeric` - [1], with ranges compressed ([1\u20133, 5]) and entries marked [1]; `superscript` - superscript numbers. Every `<met cite>` of these references follows it.",
       },
+      contentSource: {
+        attribute: "content-source",
+        kind: "enum",
+        values: ["auto", "manual", "generated"],
+        default: "auto",
+        configurableDefault: true,
+        inheritable: false,
+        security: "none",
+        description:
+          "Default displayed content for child references. `auto` and `manual` prefer authored bodies; `generated` prefers metadata. Each reference may override it.",
+      },
+      authorStyle: {
+        attribute: "author-style",
+        kind: "enum",
+        values: ["meteo", "surname-first", "initials-first", "full-name"],
+        default: "meteo",
+        configurableDefault: true,
+        inheritable: false,
+        security: "none",
+        description:
+          "Default author order for metadata-generated entries. `meteo` inverts only the first author; child references may override it.",
+      },
       marker: {
         attribute: "marker",
         kind: "enum",

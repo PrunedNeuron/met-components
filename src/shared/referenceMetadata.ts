@@ -1,3 +1,5 @@
+import { isSafeUrl } from "./urlSafety";
+
 export type ReferenceMetadata = {
   id: string;
   authorShort?: string;
@@ -16,6 +18,60 @@ export type ReferenceMetadata = {
   /** Plain-text form of the authoritative authored light-DOM body. */
   bodyText?: string;
 };
+
+export const CONTENT_SOURCES = ["auto", "manual", "generated"] as const;
+export type ContentSource = (typeof CONTENT_SOURCES)[number];
+export const AUTHOR_STYLES = [
+  "meteo",
+  "surname-first",
+  "initials-first",
+  "full-name",
+] as const;
+export type AuthorStyle = (typeof AUTHOR_STYLES)[number];
+
+export const resolveContentSource = (value: unknown): ContentSource =>
+  CONTENT_SOURCES.includes(value as ContentSource)
+    ? (value as ContentSource)
+    : "auto";
+
+export const resolveAuthorStyle = (value: unknown): AuthorStyle =>
+  AUTHOR_STYLES.includes(value as AuthorStyle)
+    ? (value as AuthorStyle)
+    : "meteo";
+
+/** Server-generated fallback nodes are kept in the light DOM for no-JS readers. */
+export const GENERATED_REFERENCE_ATTRIBUTE = "data-met-reference-generated";
+
+/** Only authored content counts as a manual body or preview fallback. */
+export function referenceAuthoredBodyText(
+  element: Element,
+): string | undefined {
+  return collapseWhitespace(
+    Array.from(element.childNodes)
+      .filter(
+        (node) =>
+          node.nodeType !== Node.COMMENT_NODE &&
+          !(
+            node instanceof Element &&
+            node.hasAttribute(GENERATED_REFERENCE_ATTRIBUTE)
+          ),
+      )
+      .map((node) => node.textContent ?? "")
+      .join(""),
+  );
+}
+
+export type ResolvedReferenceContent = "manual" | "generated" | "empty";
+
+export function resolveReferenceContent(
+  source: ContentSource,
+  hasManual: boolean,
+  hasGenerated: boolean,
+): ResolvedReferenceContent {
+  if (source === "generated" && hasGenerated) return "generated";
+  if (hasManual) return "manual";
+  return hasGenerated ? "generated" : "empty";
+}
 
 const collapseWhitespace = (
   value: string | null | undefined,
@@ -49,7 +105,7 @@ export function readReferenceMetadata(element: HTMLElement): ReferenceMetadata {
     url: collapseWhitespace(element.getAttribute("url")),
     type: collapseWhitespace(element.getAttribute("type")),
     bibtexKey: collapseWhitespace(element.getAttribute("bibtex-key")),
-    bodyText: collapseWhitespace(element.textContent),
+    bodyText: referenceAuthoredBodyText(element),
   };
 }
 
@@ -70,6 +126,48 @@ export function splitAuthors(authors: string | undefined): string[] {
     .split(";")
     .map((part) => part.trim())
     .filter(Boolean);
+}
+
+function initial(token: string): string {
+  const normalized = token.normalize("NFC");
+  const first = Array.from(normalized)[0];
+  return first ? `${first.toUpperCase()}.` : "";
+}
+
+/** Keep existing initials; abbreviate each given-name word and hyphenated part. */
+function givenInitials(given: string): string {
+  return given
+    .split(/\s+/u)
+    .filter(Boolean)
+    .map((word) =>
+      word
+        .split("-")
+        .map((part) => (/^(?:\p{L}\.)+$/u.test(part) ? part : initial(part)))
+        .join("-"),
+    )
+    .join(" ");
+}
+
+/** Authors use `Family, Given[, suffix]`; an unparsed name stays literal. */
+export function formatAuthors(
+  authors: string | undefined,
+  style: AuthorStyle,
+): string | undefined {
+  const formatted = splitAuthors(authors).map((author, index) => {
+    const [family, given, ...suffixParts] = author
+      .split(",")
+      .map((part) => part.trim());
+    if (!family || !given) return author;
+    const suffix = suffixParts.filter(Boolean).join(", ");
+    const initials = givenInitials(given);
+    const inverted = `${family}, ${initials}${suffix ? `, ${suffix}` : ""}`;
+    const natural = `${style === "full-name" ? given : initials} ${family}${suffix ? `, ${suffix}` : ""}`;
+    if (style === "surname-first" || (style === "meteo" && index === 0)) {
+      return inverted;
+    }
+    return natural;
+  });
+  return formatted.length ? formatted.join(", ") : undefined;
 }
 
 /**
@@ -467,25 +565,42 @@ export type ReferenceFallbackParts = {
 
 export function referenceFallbackParts(
   metadata: ReferenceMetadata,
+  authorStyle: AuthorStyle = "meteo",
 ): ReferenceFallbackParts {
-  const authors = metadata.authors
-    ? splitAuthors(metadata.authors).join(", ")
-    : metadata.authorShort;
+  const authors =
+    formatAuthors(metadata.authors, authorStyle) ?? metadata.authorShort;
   const year = yearLabel(metadata);
   const lead = [authors, year].filter(Boolean).join(", ") || undefined;
   const volume =
     metadata.volume && metadata.issue
       ? `${metadata.volume}(${metadata.issue})`
       : metadata.volume;
-  const details = [volume, metadata.pages].filter(Boolean).join(", ");
+  const details = [volume, metadata.pages?.replace(/\.+$/u, "")]
+    .filter(Boolean)
+    .join(", ");
   return {
     lead,
-    title: metadata.title,
+    title: metadata.title?.replace(/\.+$/u, ""),
     container: metadata.containerTitle,
     details: details || undefined,
     doiUrl: metadata.doi ? doiUrl(metadata.doi) : undefined,
-    url: metadata.doi ? undefined : metadata.url,
+    url:
+      !metadata.doi && metadata.url && isSafeUrl(metadata.url, false)
+        ? metadata.url
+        : undefined,
   };
+}
+
+export function hasGeneratedReference(metadata: ReferenceMetadata): boolean {
+  const {
+    lead,
+    title,
+    container,
+    details,
+    doiUrl: doi,
+    url,
+  } = referenceFallbackParts(metadata);
+  return Boolean(lead || title || container || details || doi || url);
 }
 
 /** A resolvable https://doi.org URL. Each path segment is percent-encoded,
@@ -501,12 +616,21 @@ export function doiUrl(doi: string): string {
   return `https://doi.org/${doi.split("/").map(encode).join("/")}`;
 }
 
-export function formatReferenceFallback(metadata: ReferenceMetadata): string {
-  const parts = referenceFallbackParts(metadata);
+export function formatReferenceFallback(
+  metadata: ReferenceMetadata,
+  authorStyle: AuthorStyle = "meteo",
+): string {
+  const parts = referenceFallbackParts(metadata, authorStyle);
   const head = [parts.lead, parts.title].filter(Boolean).join(": ");
-  return [head, parts.container, parts.details, parts.doiUrl ?? parts.url]
+  const value = [
+    head,
+    parts.container,
+    parts.details,
+    parts.doiUrl ?? parts.url,
+  ]
     .filter(Boolean)
     .join(", ");
+  return value && !/[.!?]$/u.test(value) ? `${value}.` : value;
 }
 
 /** One substitution per TeX-special character BibTeX field values can

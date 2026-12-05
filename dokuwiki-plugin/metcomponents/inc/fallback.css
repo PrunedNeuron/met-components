@@ -90,6 +90,13 @@ met-reference:is([id], :not([id])) > p:last-child {
   margin-block-end: 0;
 }
 
+/* A generated entry may coexist with a preserved authored body. Hide the
+   authored body before upgrade; the generated entry stays in the page and
+   continues through its named slot afterward. */
+:root:root met-reference:not(:defined)[data-met-reference-display="generated"] > :not([data-met-reference-generated]) {
+  display: none;
+}
+
 /* Pre-upgrade metrics match the upgraded component's own (Bibliography.css
    / Reference.css), so nothing moves when the element upgrades - no
    layout shift (CLS). Same custom properties, same site-token fallbacks,

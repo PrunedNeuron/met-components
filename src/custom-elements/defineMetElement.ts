@@ -258,6 +258,8 @@ export function defineMetElement<Props extends object>(
   sheets: readonly CSSStyleSheet[],
   options?: {
     shadow?: "open" | "closed";
+    /** Light-DOM slots kept visible until the first React commit. */
+    placeholderSlots?: readonly string[];
     /**
      * Elements that upgrade in the same task commit their first render
      * together, synchronously, before the browser next paints - instead of
@@ -285,6 +287,7 @@ export function defineMetElement<Props extends object>(
         sheets,
         shadowMode,
         options?.commitFirstRenderTogether ?? false,
+        options?.placeholderSlots ?? ["", "met-fallback"],
       ),
     );
   }
@@ -296,6 +299,7 @@ function createMetElementConstructor<Props extends object>(
   sheets: readonly CSSStyleSheet[],
   shadowMode: "open" | "closed" | undefined,
   commitFirstRenderTogether: boolean,
+  placeholderSlots: readonly string[],
 ): CustomElementConstructor {
   // A contract may document the host's stable HTML `id` (Figure and the
   // scholarly-reference targets do), but `HTMLElement.id` is already the
@@ -744,9 +748,8 @@ function createMetElementConstructor<Props extends object>(
     #seedPlaceholder(): void {
       const container = this.#container;
       if (!(container instanceof ShadowRoot) || container.firstChild) return;
-      // The default slot, plus the one the plugin's server-rendered
-      // fallback image uses (see fallbackImage() in component.php).
-      for (const name of ["", "met-fallback"]) {
+      // Keep the component's server-rendered slots visible until React commits.
+      for (const name of placeholderSlots) {
         const slot = document.createElement("slot");
         if (name) slot.name = name;
         slot.setAttribute(PLACEHOLDER_ATTR, "");
