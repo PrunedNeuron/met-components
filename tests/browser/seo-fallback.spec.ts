@@ -237,19 +237,23 @@ for (const width of [1280, 393]) {
 test("when a component's code cannot load, its text and links stay reachable without moving anything", async ({
   page,
 }, testInfo) => {
-  test.slow();
   await page.setViewportSize({ width: 1280, height: 2400 });
   await open(page, WITHOUT_TEXT, { fail: true });
   const bareBoxes = await boxes(page);
   const bareShot = await page.screenshot({ fullPage: true });
   await page.unrouteAll({ behavior: "wait" });
 
+  // bootstrap.ts gives up after its retries (1s + 5s): a controlled clock
+  // runs through them instead of waiting them out.
+  await page.clock.install();
   await open(page, BODY, { fail: true });
   const card = page.locator("met-card").first();
-  // bootstrap.ts gives up after its retries (1s + 5s).
-  await expect(card).toHaveAttribute("data-met-unenhanced", "", {
-    timeout: 15_000,
-  });
+  await expect(async () => {
+    await page.clock.runFor(1_000);
+    await expect(card).toHaveAttribute("data-met-unenhanced", "", {
+      timeout: 100,
+    });
+  }).toPass({ intervals: [50], timeout: 10_000 });
   expect(await boxes(page)).toEqual(bareBoxes);
   await expectSameImage(
     testInfo,

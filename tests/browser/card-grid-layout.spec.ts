@@ -1303,14 +1303,27 @@ test.describe("entrance animation (fade-up reveal + stagger)", () => {
    * transition has actually finished, rather than a fixed guessed delay.
    */
   async function stableCardBoxShadow(page: Page): Promise<string> {
+    // Let the hover transition run out (finite animations only - shadow
+    // trees included), then confirm the value holds.
+    await page.evaluate(() =>
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+          .map((a) => a.finished.catch(() => undefined)),
+      ),
+    );
     let previous: string | null = null;
     await expect
-      .poll(async () => {
-        const current = await cardBoxShadow(page);
-        const stable = current === previous;
-        previous = current;
-        return stable;
-      })
+      .poll(
+        async () => {
+          const current = await cardBoxShadow(page);
+          const stable = current === previous;
+          previous = current;
+          return stable;
+        },
+        { intervals: [50] },
+      )
       .toBe(true);
     return cardBoxShadow(page);
   }
