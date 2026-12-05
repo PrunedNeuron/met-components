@@ -3,6 +3,10 @@ import type { Engine, EngineOptions } from "./engine";
 
 const SETTLE_MS = 120;
 const SETTLE_MAX_MS = 1200;
+/** A slide counts as shown once more than half of it is in the track. */
+const THRESHOLD = 0.55;
+/** Below the threshold by a margin for rounding at the crossing. */
+const VISIBLE_RATIO = 0.5;
 
 /**
  * The scrolling engine: the browser scrolls and snaps (`scroll-snap-type`,
@@ -57,7 +61,10 @@ export function createScrollEngine(opts: EngineOptions): Engine {
       for (const entry of entries) {
         const i = indexOf.get(entry.target);
         if (i === undefined) continue;
-        if (entry.isIntersecting) visible.add(i);
+        // By the ratio, not isIntersecting: per spec (Firefox, Safari) that
+        // stays true for any sliver, such as the slide peeking before the
+        // last one at the end of the strip, which would then win.
+        if (entry.intersectionRatio >= VISIBLE_RATIO) visible.add(i);
         else visible.delete(i);
       }
       if (target === null) {
@@ -70,7 +77,7 @@ export function createScrollEngine(opts: EngineOptions): Engine {
         settleTimer = window.setTimeout(endTarget, SETTLE_MS);
       }
     },
-    { root: track, threshold: 0.55 },
+    { root: track, threshold: THRESHOLD },
   );
   for (const s of slides) observer.observe(s);
 

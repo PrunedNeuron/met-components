@@ -88,6 +88,45 @@ describe("<met-slider>", () => {
     expect(s.hasAttribute("data-ready")).toBe(true);
   });
 
+  it("starts normally under a fragment with a malformed escape", () => {
+    history.replaceState(null, "", "#humidity-100%");
+    try {
+      const s = mount();
+      expect(s.hasAttribute("data-ready")).toBe(true);
+      expect(active(s)).toEqual([true, false, false]);
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+      s.next();
+      expect(s.index).toBe(1);
+    } finally {
+      history.replaceState(null, "", location.pathname);
+    }
+  });
+
+  it("rebuilds on the new slides when the same number replace them", async () => {
+    const s = mount();
+    const track = s.querySelector(".met-slider__track") as HTMLElement;
+    const fresh = [0, 1, 2].map((i) => {
+      const slide = document.createElement("met-slide");
+      slide.setAttribute("src", `n${i}.jpg`);
+      slide.setAttribute("title", `New ${i}`);
+      return slide;
+    });
+    track.replaceChildren(...fresh);
+    await vi.waitFor(() => {
+      expect(fresh.map((x) => x.hasAttribute("data-active"))).toEqual([
+        true,
+        false,
+        false,
+      ]);
+    });
+    s.next();
+    expect(fresh.map((x) => x.hasAttribute("data-active"))).toEqual([
+      false,
+      true,
+      false,
+    ]);
+  });
+
   it("leaves server-rendered figure markup exactly as it is", () => {
     const s = document.createElement("met-slider");
     s.setAttribute("label", "Server");

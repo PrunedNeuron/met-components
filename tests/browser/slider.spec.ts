@@ -489,6 +489,24 @@ test.describe("met-slider", () => {
       await context.close();
     });
 
+    test("fit and direction reach the layout, not only the controls", async ({
+      page,
+    }) => {
+      const { slider } = await variant(page, "gallery");
+      const img = slider.locator("[data-active] .met-slide__media img");
+      await expect(img).toHaveCSS("object-fit", "contain");
+      await slider.evaluate((el) => el.setAttribute("fit", "cover"));
+      await expect(img).toHaveCSS("object-fit", "cover");
+      await slider.evaluate((el) => el.setAttribute("direction", "rtl"));
+      await expect(slider).toHaveAttribute("data-dir", "rtl");
+      const track = slider.locator(".met-slider__track");
+      await expect(track).toHaveCSS("direction", "rtl");
+      await slider.locator(".met-slider__nav--next").click();
+      await expect(slider.locator(".met-slider__counter")).toHaveText("2 / 3");
+      // The second slide sits to the left of the first in a right-to-left strip.
+      expect(await track.evaluate((t) => t.scrollLeft)).toBeLessThan(0);
+    });
+
     test("an unknown variant renders as classic", async ({ page }) => {
       const { slider } = await variant(page, "coverflow");
       await expect(slider).toHaveAttribute("data-mode", "fade");

@@ -27,6 +27,19 @@ type Mode = "fade" | "scroll";
 const DEFAULT_FADE_MS = 700;
 /** Slides beyond these are not given a chance to download until they are near. */
 const WARM_AHEAD = 1;
+/**
+ * The page's fragment, decoded. A malformed escape (`#100%`, `#%E9`) is
+ * taken as written: an unrelated link must not stop the slider starting.
+ */
+export function pageFragment(): string {
+  const raw = location.hash.slice(1);
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
 /** Something inside a slide that already gives the strip a keyboard stop. */
 const FOCUSABLE_IN_SLIDE =
   'a[href], button, input, select, textarea, summary, iframe, [contenteditable=""], [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
@@ -76,6 +89,8 @@ export function smallestCandidate(
 export class SliderBehavior implements LightElementBehavior {
   readonly #host: SliderHost;
   #track: HTMLElement | null = null;
+  /** The slides the current engine was built on, in order. */
+  #builtSlides: readonly HTMLElement[] = [];
   #slides: HTMLElement[] = [];
   #cfg: SliderConfig | null = null;
   #signature = "";
@@ -263,10 +278,16 @@ export class SliderBehavior implements LightElementBehavior {
 
     const mode = this.#readMode();
     const signature = JSON.stringify([cfg, count, mode, tier, this.#thumbs()]);
-    const changed = signature !== this.#signature;
+    // The engines hold the slide elements themselves, so new or reordered
+    // slides need a rebuild even when their count is the same.
+    const sameSlides =
+      this.#builtSlides.length === count &&
+      this.#slides.every((slide, i) => slide === this.#builtSlides[i]);
+    const changed = signature !== this.#signature || !sameSlides;
     if (changed) {
       const first = !this.#built;
       this.#signature = signature;
+      this.#builtSlides = this.#slides;
       this.#rebuild(mode, first);
     }
     this.#governor.setWanted(cfg.autoplay && count > 1);
@@ -391,7 +412,7 @@ export class SliderBehavior implements LightElementBehavior {
   }
 
   #startIndex(cfg: SliderConfig, count: number): number {
-    const hash = decodeURIComponent(location.hash.slice(1));
+    const hash = pageFragment();
     if (hash) {
       const byId = this.#slides.findIndex((s) => s.id === hash);
       if (byId >= 0) return byId;
@@ -600,7 +621,7 @@ export class SliderBehavior implements LightElementBehavior {
   };
 
   readonly #onHash = (): void => {
-    const id = decodeURIComponent(location.hash.slice(1));
+    const id = pageFragment();
     const i = this.#slides.findIndex((s) => s.id === id);
     if (i >= 0) this.goTo(i, "api");
   };

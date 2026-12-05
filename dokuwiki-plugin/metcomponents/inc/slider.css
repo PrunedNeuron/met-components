@@ -1154,7 +1154,7 @@ met-slider[variant="hero"] {
     --_t-btn: 0.8125rem;
     --_cta-pad: 0.45em 1.1em;
   }
-  met-slider[variant="gallery"] .met-slider__track {
+  met-slider:is([variant="gallery"], [variant="thumbs"]) .met-slider__track {
     background: transparent;
     box-shadow: none;
     border-radius: 0;
@@ -1424,11 +1424,6 @@ met-slider[variant="hero"] {
     --_text-mb: 8px;
     --_t-btn: 0.8125rem;
     --_cta-pad: 0.45em 1.1em;
-  }
-  met-slider[variant="thumbs"] .met-slider__track {
-    background: transparent;
-    box-shadow: none;
-    border-radius: 0;
   }
   /* The strip's room, between the picture and its caption. */
   met-slider[variant="thumbs"] .met-slide__media {
@@ -1941,7 +1936,7 @@ met-slider[variant="hero"] {
     --_t-btn: 0.8125rem;
     --_cta-pad: 0.45em 1.1em;
   }
-  met-slider[data-mobile-variant="gallery"] .met-slider__track {
+  met-slider:is([data-mobile-variant="gallery"], [data-mobile-variant="thumbs"]) .met-slider__track {
     background: transparent;
     box-shadow: none;
     border-radius: 0;
@@ -2081,11 +2076,6 @@ met-slider[variant="hero"] {
     --_t-btn: 0.8125rem;
     --_cta-pad: 0.45em 1.1em;
   }
-  met-slider[data-mobile-variant="thumbs"] .met-slider__track {
-    background: transparent;
-    box-shadow: none;
-    border-radius: 0;
-  }
   met-slider[data-mobile-variant="thumbs"] .met-slide__media {
     margin-block-end: calc(var(--_thumb-h) + 2 * var(--_strip-gap));
     border-radius: var(--_radius);
@@ -2171,6 +2161,21 @@ met-slider[variant="hero"] {
    `var(--_shadow-preset, <its own look>)`, so without the attribute nothing
    changes. `radius`, `border-color` and `accent-color` arrive as the
    `--met-slider-*-attr` properties the server and the script write. */
+/* `direction` lays the slider out that way, so the strip, the swipe and
+   the script (which reads the computed direction) all agree. */
+met-slider[direction="ltr"] {
+  direction: ltr;
+}
+met-slider[direction="rtl"] {
+  direction: rtl;
+}
+/* `fit` overrides the variant's own (cover, or contain for gallery). */
+met-slider[fit="cover"] > * {
+  --_fit: cover;
+}
+met-slider[fit="contain"] > * {
+  --_fit: contain;
+}
 met-slider[shadow="none"] > * {
   --_shadow-preset: none;
   --_shadow-preset-hover: none;
