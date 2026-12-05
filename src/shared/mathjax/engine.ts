@@ -212,6 +212,35 @@ type MathItem = {
   convert(document: unknown, end?: number): void;
 };
 
+/** Display-equation placement other than MathJax's default centre. */
+export type DisplayIndent = "left" | "right";
+
+/**
+ * Sets the MathML `indentalign` MathJax places a display equation by, on
+ * the root and on a top-level table (a tagged equation or an `align`
+ * environment is one; it resolves its own alignment and puts the tag
+ * on the opposite side). CSS cannot do this: MathJax positions both
+ * kinds itself, inside a box as wide as the line.
+ */
+function setIndentAlign(root: MathItem["root"], align: DisplayIndent): void {
+  type Node = {
+    attributes: { set(name: string, value: string): void };
+    childNodes: Node[];
+    isKind(kind: string): boolean;
+    isInferred?: boolean;
+  };
+  const top = root as unknown as Node;
+  top.attributes.set("indentalign", align);
+  let children = top.childNodes;
+  // The math node's single child is an inferred row around its content.
+  if (children.length === 1 && children[0]?.isInferred) {
+    children = children[0].childNodes;
+  }
+  if (children.length === 1 && children[0]?.isKind("mtable")) {
+    children[0].attributes.set("indentalign", align);
+  }
+}
+
 /**
  * Converts once, to `end`, inside MathJax's ready queue and retry loop (a
  * dynamic font chunk can interrupt typesetting and re-run the whole
@@ -224,6 +253,7 @@ async function convertItem(
   display: boolean,
   end: number,
   numbering: NumberingContext | undefined,
+  indent?: DisplayIndent,
 ): Promise<{
   item: MathItem;
   tags: { labels: Record<string, EquationLabel>; count: number };
@@ -242,6 +272,11 @@ async function convertItem(
       // MathDocument.convert()'s defaults (16px em, 8px ex, 80ex width).
       item.setMetrics(16, 8, 640, 1);
       document.clearPromises();
+      if (indent && display && end > (STATE.COMPILED as number)) {
+        item.convert(document, STATE.COMPILED as number);
+        await document.actionPromises();
+        setIndentAlign(item.root, indent);
+      }
       item.convert(document, end);
       await document.actionPromises();
       document.clearPromises();
@@ -283,6 +318,7 @@ export async function renderTexToHtml(
   tex: string,
   display: boolean,
   numbering?: NumberingContext,
+  indent?: DisplayIndent,
 ): Promise<TexRender> {
   const engine = await ensureEngine();
   await preparePackages(engine, tex);
@@ -292,6 +328,7 @@ export async function renderTexToHtml(
     display,
     STATE.LAST as number,
     numbering,
+    indent,
   );
   const mathml = mmlVisitor.visitTree(item.root);
   return {

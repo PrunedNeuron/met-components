@@ -32,7 +32,12 @@ describe("Math", () => {
     });
 
     const { container } = render(<Math tex="x^2" />);
-    expect(mockRenderMathToHtml).toHaveBeenCalledWith("x^2", false, undefined);
+    expect(mockRenderMathToHtml).toHaveBeenCalledWith(
+      "x^2",
+      false,
+      undefined,
+      undefined,
+    );
 
     await waitFor(() => {
       expect(container.querySelector(".katex")).toBeInTheDocument();
@@ -48,16 +53,64 @@ describe("Math", () => {
 
     const { container: inline } = render(<Math tex="x" />);
     await waitFor(() =>
-      expect(mockRenderMathToHtml).toHaveBeenCalledWith("x", false, undefined),
+      expect(mockRenderMathToHtml).toHaveBeenCalledWith(
+        "x",
+        false,
+        undefined,
+        undefined,
+      ),
     );
     expect(inline.querySelector(".met-math--display")).not.toBeInTheDocument();
 
     mockRenderMathToHtml.mockClear();
     const { container: block } = render(<Math tex="x" display />);
     await waitFor(() =>
-      expect(mockRenderMathToHtml).toHaveBeenCalledWith("x", true, undefined),
+      expect(mockRenderMathToHtml).toHaveBeenCalledWith(
+        "x",
+        true,
+        undefined,
+        undefined,
+      ),
     );
     expect(block.querySelector(".met-math--display")).toBeInTheDocument();
+  });
+
+  it("passes align to the engine as a display placement", async () => {
+    mockRenderMathToHtml.mockResolvedValue({
+      html: "",
+      css: null,
+      mathml: null,
+    });
+    render(<Math tex="a" display align="start" />);
+    render(<Math tex="b" display align="end" />);
+    render(<Math tex="c" display align="center" />);
+    render(<Math tex="d" align="start" />);
+    await waitFor(() => expect(mockRenderMathToHtml).toHaveBeenCalledTimes(4));
+    expect(mockRenderMathToHtml).toHaveBeenCalledWith(
+      "a",
+      true,
+      undefined,
+      "left",
+    );
+    expect(mockRenderMathToHtml).toHaveBeenCalledWith(
+      "b",
+      true,
+      undefined,
+      "right",
+    );
+    expect(mockRenderMathToHtml).toHaveBeenCalledWith(
+      "c",
+      true,
+      undefined,
+      undefined,
+    );
+    // Inline math has no placement.
+    expect(mockRenderMathToHtml).toHaveBeenCalledWith(
+      "d",
+      false,
+      undefined,
+      undefined,
+    );
   });
 
   it("shows a readable error instead of crashing when the engine rejects", async () => {

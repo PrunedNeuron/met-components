@@ -82,6 +82,9 @@ type RenderState =
     }
   | { status: "error"; message: string };
 
+const direction = (host: HTMLElement | null): string =>
+  host ? getComputedStyle(host).direction : "ltr";
+
 // Named Math (not MathTex) to match the public <met-math> tag rather than
 // exposing the rendering engine as an implementation detail - see
 // mathConfig.ts for the KaTeX/MathJax build-time switch. Safe in practice:
@@ -140,13 +143,26 @@ export function Math({
   // inherently async, and KaTeX's synchronous renderToString is reached
   // only via dynamic import() so its module never ships in a
   // MathJax-configured build.
+  // `start`/`end` follow the host's writing direction.
+  const indent =
+    display && (align === "start" || align === "end")
+      ? (align === "start") === (direction(host) !== "rtl")
+        ? "left"
+        : "right"
+      : undefined;
+
   useEffect(() => {
     if (!numberingReady) return;
     let cancelled = false;
     setState((previous) =>
       previous.status === "pending" ? previous : { status: "pending" },
     );
-    renderMathToHtml(source, display, numberingActive ? numbering : undefined)
+    renderMathToHtml(
+      source,
+      display,
+      numberingActive ? numbering : undefined,
+      indent,
+    )
       .then(({ html, css, mathml, error }) => {
         if (cancelled) return;
         // css is only present for the MathJax path (adaptive stylesheet,
@@ -174,7 +190,15 @@ export function Math({
     return () => {
       cancelled = true;
     };
-  }, [source, display, numberingReady, numberingActive, numbering, container]);
+  }, [
+    source,
+    display,
+    numberingReady,
+    numberingActive,
+    numbering,
+    container,
+    indent,
+  ]);
 
   const ready = state.status === "ready";
   // An expression holding a link (`\eqref`, `\ref`) keeps its visual layer

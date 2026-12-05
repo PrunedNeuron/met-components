@@ -1,5 +1,5 @@
 import { MATH_FONT } from "./mathConfig";
-import type { NumberingContext } from "./mathjax/engine";
+import type { DisplayIndent, NumberingContext } from "./mathjax/engine";
 
 export type MathRenderResult = {
   html: string;
@@ -32,6 +32,8 @@ export async function renderMathToHtml(
   tex: string,
   display: boolean,
   numbering?: NumberingContext,
+  /** Display placement other than centred (MathJax; KaTeX uses CSS). */
+  indent?: DisplayIndent,
 ): Promise<MathRenderResult> {
   if (!MATH_FONT) {
     const katex = (await import("katex")).default;
@@ -45,5 +47,5 @@ export async function renderMathToHtml(
     return { html, css: null, mathml: null };
   }
   const { renderTexToHtml } = await import("./mathjax/engine");
-  return renderTexToHtml(tex, display, numbering);
+  return renderTexToHtml(tex, display, numbering, indent);
 }
