@@ -6,12 +6,10 @@ import {
   inheritablePropKeys,
 } from "../../contracts/componentContract";
 import {
-  coerceAssignedValue,
-  parseAttributeValue,
-  stringifyPropValue,
-} from "../../custom-elements/propCoercion";
+  defineMetLightElement,
+  type LightElementBehavior,
+} from "../../custom-elements/defineMetLightElement";
 import { resolveAutoInjectableDefaults } from "../../custom-elements/runtimeDefaultInjection";
-import { upgradeProperty } from "../../custom-elements/upgradeProperty";
 import {
   CARD_GRID_ORDER_CHANGE_EVENT,
   CARD_STRUCTURE_CHANGE_EVENT,
@@ -19,24 +17,17 @@ import {
   type CardStructureChangeDetail,
 } from "../../shared/cardGridEvents";
 import { subscribeRuntimeConfig } from "../../shared/runtimeConfigState";
-import type { CardGridProps } from "./CardGrid";
+import {
+  directCards,
+  directSections,
+  hasOwnMedia,
+} from "../card/cardStructure";
 import {
   type InheritableCardDefaults,
   parseCardDefaults,
 } from "./cardDefaults.schema";
 import { type SortableCard, sortCards } from "./sortCards";
 
-const propEntries = Object.entries(cardGridContract.props) as [
-  string,
-  PropContractEntry,
-][];
-const propToAttr = new Map(
-  propEntries.map(([k, e]) => [k, e.attribute as string]),
-);
-const attrToProp = new Map(
-  propEntries.map(([k, e]) => [e.attribute as string, k]),
-);
-const observedAttributes = [...attrToProp.keys()];
 const CARD_GRID_AUTO_INJECT_KEYS = autoInjectableDefaultKeys(cardGridContract);
 
 // Every Card attribute `cardDefaults` can inject (see
@@ -58,13 +49,8 @@ const CARD_INHERITABLE_ATTRS = inheritablePropKeys(cardContract)
   )
   .filter((attr): attr is string => typeof attr === "string");
 
-function isCardElement(node: Element): node is HTMLElement {
-  return node.tagName.toLowerCase() === cardContract.tag;
-}
-
-function isCardSectionElement(node: Element): boolean {
-  return node.tagName.toLowerCase() === "met-card-section";
-}
+/** The grid props whose change needs more than a layout-style refresh. */
+const SYNC_PROPS = ["sort", "sortBy", "sortType"] as const;
 
 /** Sets (or, for `null`, removes) an inline custom property only when it changes. */
 function setStyleProperty(
@@ -107,13 +93,12 @@ function longestIncreasingRun(seq: readonly number[]): Set<number> {
 }
 
 /**
- * `<met-card-grid>` - a bespoke light custom element (see
- * `card-grid.contract.ts`'s own comment for why: it must stay light-DOM
- * for subgrid to work, and needs `connectedCallback`/`MutationObserver`
- * logic - sorting, `cardDefaults` injection, structural aggregation -
- * neither `defineMetElement` nor `defineMetLightElement` provides).
- *
- * Owns three responsibilities entirely in plain DOM/JS, never React:
+ * `<met-card-grid>`'s behavior, attached by the shared
+ * `defineMetLightElement` adapter (no Shadow DOM: its direct `<met-card>`
+ * children must stay light-DOM grid items for subgrid to work - see
+ * `card-grid.contract.ts`). The adapter owns every prop's
+ * attribute<->property coercion, pre-upgrade replay and reflection, so
+ * this class holds only what is specific to a card grid:
  * 1. Physically sorting direct `<met-card>` children (see `sortCards.ts`
  *    and this file's own `#sync`/`#applySort`).
  * 2. Aggregating `maxSectionCount`/media-track presence across every
@@ -121,18 +106,19 @@ function longestIncreasingRun(seq: readonly number[]): Set<number> {
  * 3. Injecting `cardDefaults` onto children with FigureGrid-quality
  *    ownership tracking (`#injectedByCard`).
  */
-class MetCardGridElement extends HTMLElement {
-  static get observedAttributes(): string[] {
-    return observedAttributes;
-  }
-
-  #props: Record<string, unknown> = {};
+class CardGridBehavior implements LightElementBehavior {
+  readonly #host: HTMLElement;
+  // The host's own contract accessors - already typed/coerced by the
+  // adapter, `undefined` while an attribute is absent.
+  readonly #props: Record<string, unknown>;
   #connected = false;
-  // Mirrors defineMetElement.ts's own `#hasRenderedOnce` - only this
-  // instance's very first connect ever defers on a page-wide runtime-
-  // config fetch already under way (see connectedCallback's own
+  // Only this instance's very first connect ever defers on a page-wide
+  // runtime-config fetch already under way (see `connected`'s own
   // comment); a later reconnect never re-defers.
   #hasSyncedOnce = false;
+  // The values `attributeChanged` last saw, to tell WHICH prop changed
+  // (the adapter reports a change, not its name).
+  #seen: Record<string, unknown> = {};
   #childObserver: MutationObserver | null = null;
   // One observer each for every card's sort key and structure, so a batch
   // of changes across many cards costs one callback, not one per card.
@@ -174,52 +160,24 @@ class MetCardGridElement extends HTMLElement {
     order: HTMLElement[];
   } | null = null;
 
-  constructor() {
-    super();
-    for (const [attrName, propName] of attrToProp) {
-      if (this.hasAttribute(attrName)) {
-        const entry = cardGridContract.props[
-          propName as keyof CardGridProps
-        ] as unknown as PropContractEntry;
-        this.#props[propName] = parseAttributeValue(
-          entry.kind,
-          this.getAttribute(attrName),
-        );
+  constructor(host: HTMLElement) {
+    this.#host = host;
+    this.#props = host as unknown as Record<string, unknown>;
+    // Cards bind through this synchronous snapshot (see
+    // `useCardGridCoordination.ts`), so it lives on the host itself.
+    (
+      host as HTMLElement & {
+        getStructuralAggregate?: () => CardGridOrderChangeDetail;
       }
-    }
-
-    for (const [propName, entry] of propEntries) {
-      const attrName = propToAttr.get(propName);
-      const preUpgradeValue = upgradeProperty(this, propName);
-      Object.defineProperty(this, propName, {
-        enumerable: true,
-        configurable: true,
-        get: (): unknown => this.#props[propName],
-        set: (assigned: unknown): void => {
-          const value = coerceAssignedValue(entry.kind, assigned);
-          this.#props[propName] = value;
-          if (attrName && entry.kind !== "json") {
-            const stringified = stringifyPropValue(entry.kind, value);
-            if (this.getAttribute(attrName) !== stringified) {
-              if (stringified === null) this.removeAttribute(attrName);
-              else this.setAttribute(attrName, stringified);
-            }
-          }
-          if (this.#connected) this.#onPropsChanged(propName);
-        },
-      });
-      if (preUpgradeValue !== undefined) {
-        (this as unknown as Record<string, unknown>)[propName] =
-          preUpgradeValue;
-      }
-    }
+    ).getStructuralAggregate = () => this.getStructuralAggregate();
+    this.#rememberProps();
   }
 
-  connectedCallback(): void {
+  connected(): void {
     this.#connected = true;
     this.#childObserver = new MutationObserver(() => this.#sync());
-    this.#childObserver.observe(this, { childList: true });
-    this.addEventListener(
+    this.#childObserver.observe(this.#host, { childList: true });
+    this.#host.addEventListener(
       CARD_STRUCTURE_CHANGE_EVENT,
       this.#onCardStructureChange,
     );
@@ -260,7 +218,7 @@ class MetCardGridElement extends HTMLElement {
     this.#sync();
   }
 
-  disconnectedCallback(): void {
+  disconnected(): void {
     this.#connected = false;
     // Revert any values this (now-disconnecting) grid still owns on its
     // cards BEFORE anything else - once this method returns, this grid's
@@ -285,7 +243,7 @@ class MetCardGridElement extends HTMLElement {
     this.#structureObserver = null;
     this.#structureCards.clear();
     this.#lastBroadcast = null;
-    this.removeEventListener(
+    this.#host.removeEventListener(
       CARD_STRUCTURE_CHANGE_EVENT,
       this.#onCardStructureChange,
     );
@@ -293,39 +251,39 @@ class MetCardGridElement extends HTMLElement {
     this.#unsubscribeRuntimeConfig = null;
   }
 
-  attributeChangedCallback(
-    name: string,
-    _oldValue: string | null,
-    newValue: string | null,
-  ): void {
-    const propName = attrToProp.get(name);
-    if (!propName) return;
-    const entry = cardGridContract.props[
-      propName as keyof CardGridProps
-    ] as unknown as PropContractEntry;
-    this.#props[propName] = parseAttributeValue(entry.kind, newValue);
-    if (this.#connected) this.#onPropsChanged(propName);
+  /** Runs on every prop change; only acts while connected. */
+  attributeChanged(): void {
+    const changed = Object.keys(cardGridContract.props).filter(
+      (name) => !Object.is(this.#seen[name], this.#props[name]),
+    );
+    this.#rememberProps();
+    if (!this.#connected || changed.length === 0) return;
+    this.#onPropsChanged(changed);
   }
 
-  #onPropsChanged(propName: string): void {
+  #rememberProps(): void {
+    for (const name of Object.keys(cardGridContract.props)) {
+      this.#seen[name] = this.#props[name];
+    }
+  }
+
+  #onPropsChanged(changed: readonly string[]): void {
     if (
-      propName === "sort" ||
-      propName === "sortBy" ||
-      propName === "sortType"
+      changed.some((name) => (SYNC_PROPS as readonly string[]).includes(name))
     ) {
       this.#sync();
-    } else if (propName === "cardDefaults") {
-      this.#applyCardDefaults();
-    } else if (propName === "mediaTrack") {
+    }
+    if (changed.includes("cardDefaults")) this.#applyCardDefaults();
+    if (changed.includes("mediaTrack")) {
       // Changing media-track mode changes the grid-wide aggregate
       // (hasMedia/rowSpan) itself, not just the layout CSS vars -
       // #applyLayoutStyle() alone would leave every card's own broadcast
       // state stale until an unrelated child mutation happened to
       // trigger a recompute.
       this.#recomputeStructure();
-    } else {
-      this.#applyLayoutStyle();
     }
+    // Layout vars are cheap and idempotent; refresh them on any change.
+    this.#applyLayoutStyle();
   }
 
   #onCardStructureChange = (): void => {
@@ -345,7 +303,7 @@ class MetCardGridElement extends HTMLElement {
     const resolved = this.#resolvedProps();
     const setNumber = (name: string, value: unknown, unit: "" | "px") => {
       setStyleProperty(
-        this,
+        this.#host,
         name,
         typeof value === "number" && Number.isFinite(value)
           ? `${value}${unit}`
@@ -368,14 +326,14 @@ class MetCardGridElement extends HTMLElement {
     // default) - anything else (`true`, or unresolved/undefined) keeps
     // today's existing behavior unchanged.
     setStyleProperty(
-      this,
+      this.#host,
       "--met-card-grid-fill-mode-attr",
       resolved.fillWidth === false ? "auto-fill" : "auto-fit",
     );
   }
 
   #directCards(): HTMLElement[] {
-    return Array.from(this.children).filter(isCardElement);
+    return directCards(this.#host);
   }
 
   #sync(): void {
@@ -628,10 +586,10 @@ class MetCardGridElement extends HTMLElement {
     }
 
     const moveBefore = (
-      this as unknown as {
+      this.#host as unknown as {
         moveBefore?: (node: Node, ref: Node | null) => void;
       }
-    ).moveBefore?.bind(this);
+    ).moveBefore?.bind(this.#host);
 
     // `moveBefore()` is a real, state-preserving reparent (per spec) and
     // never disturbs native DOM focus - only the `insertBefore()` fallback
@@ -648,7 +606,7 @@ class MetCardGridElement extends HTMLElement {
       while (active?.shadowRoot?.activeElement) {
         active = active.shadowRoot.activeElement;
       }
-      if (active && this.contains(active)) focusedElement = active;
+      if (active && this.#host.contains(active)) focusedElement = active;
     }
 
     this.#childObserver?.disconnect();
@@ -660,12 +618,12 @@ class MetCardGridElement extends HTMLElement {
         const card = targetOrder[i] as HTMLElement;
         if (!stay.has(card)) {
           if (moveBefore) moveBefore(card, next);
-          else this.insertBefore(card, next);
+          else this.#host.insertBefore(card, next);
         }
         next = card;
       }
     } finally {
-      this.#childObserver?.observe(this, { childList: true });
+      this.#childObserver?.observe(this.#host, { childList: true });
     }
 
     if (focusedElement instanceof HTMLElement && focusedElement.isConnected) {
@@ -693,7 +651,7 @@ class MetCardGridElement extends HTMLElement {
       return;
     }
     this.#lastBroadcast = { rowSpan, hasMedia, order: [...order] };
-    this.dispatchEvent(
+    this.#host.dispatchEvent(
       new CustomEvent<CardGridOrderChangeDetail>(CARD_GRID_ORDER_CHANGE_EVENT, {
         detail: { rowSpan, hasMedia },
       }),
@@ -713,13 +671,9 @@ class MetCardGridElement extends HTMLElement {
     let maxSectionCount = 0;
     let hasMedia = mediaTrackMode === "always";
     for (const card of this.#directCards()) {
-      const sectionCount = Array.from(card.children).filter(
-        isCardSectionElement,
-      ).length;
+      const sectionCount = directSections(card).length;
       if (sectionCount > maxSectionCount) maxSectionCount = sectionCount;
-      if (mediaTrackMode === "auto" && card.hasAttribute("image")) {
-        hasMedia = true;
-      }
+      if (mediaTrackMode === "auto" && hasOwnMedia(card)) hasMedia = true;
     }
     return { maxSectionCount, hasMedia };
   }
@@ -759,9 +713,7 @@ class MetCardGridElement extends HTMLElement {
   }
 }
 
-if (!customElements.get(cardGridContract.tag)) {
-  customElements.define(cardGridContract.tag, MetCardGridElement);
-}
+defineMetLightElement(cardGridContract, (host) => new CardGridBehavior(host));
 
 // Re-exported for the docs/manifest layer (see figure's own
 // CardStructureChangeDetail usage elsewhere) - not required for the
