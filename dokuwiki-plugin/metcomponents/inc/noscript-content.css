@@ -211,7 +211,8 @@
   scroll-snap-type: x mandatory;
 }
 :root:root:root met-slider met-slide {
-  flex: 0 0 100%;
+  flex: 0 0 var(--_slide-w, 100%);
+  inline-size: var(--_slide-w, 100%);
   visibility: visible;
 }
 :root:root:root met-slider met-slide .met-slide__media {

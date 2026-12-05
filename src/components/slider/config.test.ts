@@ -18,7 +18,6 @@ describe("resolveVariant", () => {
       "gallery",
       "cards",
       "thumbs",
-      "coverflow",
       "editorial",
     ]) {
       expect(resolveVariant(v)).toBe(v);
@@ -36,7 +35,12 @@ describe("resolveConfig", () => {
     expect(resolveConfig(host({ variant: "thumbs" })).pagination).toBe(
       "thumbs",
     );
-    expect(resolveConfig(host({ variant: "coverflow" })).align).toBe("center");
+    expect(resolveConfig(host({ variant: "editorial" })).pagination).toBe(
+      "counter",
+    );
+    expect(
+      resolveConfig(host({ variant: "cards", align: "center" })).align,
+    ).toBe("center");
     expect(
       resolveConfig(host({ variant: "hero", pagination: "counter" }))
         .pagination,

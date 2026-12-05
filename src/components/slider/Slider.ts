@@ -4,7 +4,6 @@ export const SLIDER_VARIANTS = [
   "gallery",
   "cards",
   "thumbs",
-  "coverflow",
   "editorial",
 ] as const;
 export type SliderVariant = (typeof SLIDER_VARIANTS)[number];

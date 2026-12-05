@@ -2502,11 +2502,11 @@ try {
     $head = $injectAll();
     $inline = implode("\n", array_column($head['style'], '_data'));
     $styleLinks = array_filter($head['link'], static fn(array $link): bool => ($link['rel'] ?? '') !== 'modulepreload');
-    if (count($head['style']) === 9 && strpos($inline, ':where(:root)') < strpos($inline, 'met-tabs') && strpos($inline, 'met-tabs') < strpos($inline, 'met-hero') && strpos($inline, 'met-hero') < strpos($inline, 'met-card-section') && $styleLinks === []) {
-        echo "  PASS  without a built bundle, the nine source stylesheets (tokens first) are inlined in cascade order\n";
+    if (count($head['style']) === 10 && strpos($inline, ':where(:root)') < strpos($inline, 'met-tabs') && strpos($inline, 'met-tabs') < strpos($inline, 'met-hero') && strpos($inline, 'met-hero') < strpos($inline, 'met-card-section') && $styleLinks === []) {
+        echo "  PASS  without a built bundle, the ten source stylesheets (tokens first) are inlined in cascade order\n";
     } else {
         $failures++;
-        echo "  FAIL  without a built bundle, the nine source stylesheets (tokens first) are inlined in cascade order\n";
+        echo "  FAIL  without a built bundle, the ten source stylesheets (tokens first) are inlined in cascade order\n";
     }
     @mkdir(dirname($cssBundle), 0777, true);
     file_put_contents($cssBundle, 'met-tabs{display:block}');

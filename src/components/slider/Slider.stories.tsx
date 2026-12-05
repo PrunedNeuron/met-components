@@ -18,6 +18,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Classic: Story = exampleStory("slider", "classic");
 export const AutoplayHero: Story = exampleStory("slider", "autoplay");
+export const Gallery: Story = exampleStory("slider", "gallery");
 export const Cards: Story = exampleStory("slider", "cards");
 export const Thumbs: Story = exampleStory("slider", "thumbs");
 export const Editorial: Story = exampleStory("slider", "editorial");

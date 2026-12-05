@@ -856,11 +856,11 @@
   },
   {
     "id": "example:slider:autoplay",
-    "markup": "<met slider label=\"Radar loop\" autoplay autoplay-delay=\"4000\" pagination=\"progress\" variant=\"hero\">\n  <met slide src=\"samples/radar-1.svg\" alt=\"Frame 1\" title=\"Frame 1\" caption=\"12:00 UTC\"></met>\n  <met slide src=\"samples/radar-2.svg\" alt=\"Frame 2\" title=\"Frame 2\" caption=\"12:10 UTC\"></met>\n  <met slide src=\"samples/radar-3.svg\" alt=\"Frame 3\" title=\"Frame 3\" caption=\"12:20 UTC\"></met>\n</met>"
+    "markup": "<met slider label=\"Project highlights\" variant=\"hero\" autoplay autoplay-delay=\"6000\">\n  <met slide src=\"samples/satellite-view.svg\" alt=\"Infrared composite of a mid-latitude cyclone\" eyebrow=\"Field campaign\" title=\"Storms seen from above\" href=\"https://example.org/campaign\">Six weeks of radar and satellite observations over the North Sea.</met>\n  <met slide src=\"samples/radar-3.svg\" alt=\"Radar reflectivity mosaic\" eyebrow=\"Data\" title=\"Open radar archive\" href=\"https://example.org/data\">Ten years of quality-controlled composites, free to download.</met>\n  <met slide src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis chart\" eyebrow=\"Workshop\" title=\"Nowcasting workshop\">Two days on blending radar extrapolation with model forecasts.</met>\n</met>"
   },
   {
     "id": "example:slider:cards",
-    "markup": "<met slider label=\"Products\" variant=\"cards\">\n  <met slide src=\"samples/radar-1.svg\" alt=\"Radar 1\" title=\"Radar 1\">Short card text.</met>\n  <met slide src=\"samples/radar-2.svg\" alt=\"Radar 2\" title=\"Radar 2\">Short card text.</met>\n  <met slide src=\"samples/radar-3.svg\" alt=\"Radar 3\" title=\"Radar 3\">Short card text.</met>\n  <met slide src=\"samples/radar-4.svg\" alt=\"Radar 4\" title=\"Radar 4\">Short card text.</met>\n</met>"
+    "markup": "<met slider label=\"Projects\" variant=\"cards\">\n  <met slide src=\"samples/radar-1.svg\" alt=\"Radar reflectivity\" eyebrow=\"Project P1\" title=\"Polarimetric rainfall estimation\" href=\"https://example.org/p1\">Quantitative precipitation estimation with polarimetric radar networks.</met>\n  <met slide src=\"samples/satellite-view.svg\" alt=\"Satellite composite\" eyebrow=\"Project P2\" title=\"Satellite-radar fusion\" href=\"https://example.org/p2\">Merging geostationary imagery with ground radar for gap-free fields.</met>\n  <met slide src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis\" eyebrow=\"Project P3\" title=\"Convective nowcasting\" href=\"https://example.org/p3\">Seamless forecasts for the first six hours.</met>\n  <met slide src=\"samples/radar-4.svg\" alt=\"Radar loop frame\" eyebrow=\"Project P4\" title=\"Urban flash floods\" href=\"https://example.org/p4\">Street-scale flood warnings from radar rainfall.</met>\n</met>"
   },
   {
     "id": "example:slider:classic",
@@ -868,7 +868,11 @@
   },
   {
     "id": "example:slider:editorial",
-    "markup": "<met slider label=\"Stories\" variant=\"editorial\">\n  <met slide src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis\" eyebrow=\"Case study\" title=\"A deepening low\" href=\"https://example.org/case-study\">The image beside its text on wide containers; stacked on narrow ones.</met>\n  <met slide src=\"samples/satellite-view.svg\" alt=\"Satellite\" eyebrow=\"Imagery\" title=\"Cloud bands\">Second story.</met>\n</met>"
+    "markup": "<met slider label=\"Stories\" variant=\"editorial\">\n  <met slide src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis\" eyebrow=\"Case study\" title=\"Anatomy of a winter storm\" href=\"https://example.org/case-study\">How a shallow wave over the Atlantic deepened by 30 hPa in a day, and what the radar network saw as it came ashore.</met>\n  <met slide src=\"samples/satellite-view.svg\" alt=\"Satellite composite\" eyebrow=\"Imagery\" title=\"Reading the cloud bands\" href=\"https://example.org/imagery\">A short guide to the features forecasters look for in infrared composites.</met>\n</met>"
+  },
+  {
+    "id": "example:slider:gallery",
+    "markup": "<met slider label=\"Campaign photographs\" variant=\"gallery\">\n  <met slide src=\"samples/satellite-view.svg\" alt=\"Infrared composite\" title=\"Infrared composite\">Meteosat, 12:00 UTC.</met>\n  <met slide src=\"samples/radar-2.svg\" alt=\"Radar reflectivity\" title=\"Reflectivity\">The X-band radar on the roof of the institute.</met>\n  <met slide src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis\" title=\"Surface analysis\">The synoptic situation on the first day.</met>\n</met>"
   },
   {
     "id": "example:slider:quick-start",
@@ -880,7 +884,7 @@
   },
   {
     "id": "example:slider:thumbs",
-    "markup": "<met slider label=\"Gallery\" variant=\"thumbs\">\n  <met slide src=\"samples/radar-1.svg\" alt=\"Frame 1\" title=\"Frame 1\"></met>\n  <met slide src=\"samples/radar-3.svg\" alt=\"Frame 2\" title=\"Frame 2\"></met>\n  <met slide src=\"samples/radar-5.svg\" alt=\"Frame 3\" title=\"Frame 3\"></met>\n</met>"
+    "markup": "<met slider label=\"Radar loop\" variant=\"thumbs\">\n  <met slide src=\"samples/radar-1.svg\" alt=\"Reflectivity at 12:00 UTC\" title=\"12:00 UTC\">Cells form along the sea-breeze front.</met>\n  <met slide src=\"samples/radar-3.svg\" alt=\"Reflectivity at 12:20 UTC\" title=\"12:20 UTC\">The line organises.</met>\n  <met slide src=\"samples/radar-5.svg\" alt=\"Reflectivity at 12:40 UTC\" title=\"12:40 UTC\">A bow echo moves inland.</met>\n  <met slide src=\"samples/radar-6.svg\" alt=\"Reflectivity at 12:50 UTC\" title=\"12:50 UTC\">The system decays.</met>\n</met>"
   },
   {
     "id": "example:tab:badge-hint",

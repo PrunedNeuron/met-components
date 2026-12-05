@@ -25,8 +25,9 @@ HTML - an image, a title, a caption and an optional call-to-action link - so
 they paint with the first response, can be read by search engines and
 readers without JavaScript, and are moved by the browser's own scrolling on
 touch screens. `variant="classic"` looks like the [Carousel](?path=/docs/components-media-carousel--docs)
-it replaces; the other variants are `hero`, `gallery`, `cards`, `thumbs`,
-`coverflow` and `editorial`.
+it replaces; the other variants are `hero`, `gallery`, `cards`, `thumbs` and
+`editorial`, each made for a different kind of content (see
+[Variants](#variants)).
 
 ## Playground
 
@@ -39,7 +40,28 @@ controls to build the slideshow.
 
 <QuickStart name="slider" />
 
+## Variants
+
+Each variant is a complete design for one kind of content; pick by what the
+slides are, not by looks. Every one has its own narrow-container layout and
+can still be tuned with the attributes below.
+
+| Variant | Use it for | What it looks like |
+| --- | --- | --- |
+| `classic` (default) | Drop-in replacement for the carousel | The carousel's frame, glass caption and dots; a card under the image on narrow containers. |
+| `hero` | The opener at the top of a page | A tall picture across the column with large left-aligned type, an eyebrow, a white call-to-action and a progress bar. Loops. |
+| `gallery` | Photographs and figures that must not be cropped | The whole picture on a dark stage, a quiet caption under it and a "3 / 12" counter; the arrows appear on hover. |
+| `cards` | Many items at once: projects, news, people | White linked cards with a 3:2 picture, an eyebrow, a two-line title and a short text; one card and a peek on phones, two from 640 px, three from 960 px. |
+| `thumbs` | Series where the reader jumps to one picture (radar loops, galleries) | A stage with a filmstrip of thumbnails under it. |
+| `editorial` | Stories with real text | The picture beside a light typographic panel with a counter and arrows; stacked below 720 px. |
+
+For a centred, peeking strip, use `cards` with `align="center"`.
+
 ## Examples
+
+### Gallery
+
+<Example of="slider/gallery" />
 
 ### Several slides at once
 
@@ -72,10 +94,12 @@ three from 960 px - measured on the slider itself, not the window.
 
 <Behavior name="slider" />
 
-- **Two engines, one choice.** Wide `classic` sliders cross-fade stacked
-  slides, like the carousel. Everywhere else (every other variant, and any
-  slider narrower than 640 px) the slides sit in a native scroll-snap strip,
-  so a swipe is handled by the browser with no script on the gesture's path.
+- **Two engines, one choice.** Wide `classic`, `hero` and `thumbs` sliders
+  cross-fade stacked slides, like the carousel (`transition="slide"` opts
+  out, `transition="fade"` opts any variant in). Everywhere else (the other
+  variants, and any slider narrower than 640 px) the slides sit in a native
+  scroll-snap strip, so a swipe is handled by the browser with no script on
+  the gesture's path.
   The stylesheet picks the layout; the script follows it.
 - **Navigation.** Arrow keys (Home and End too), the buttons, the dots or
   thumbnails, a swipe and a `#slide-id` link all move the same active slide
@@ -92,6 +116,11 @@ three from 960 px - measured on the slider itself, not the window.
 - **Search engines.** Every slide's title, caption, link and image `alt` is in
   the page's HTML, and the images are described as one `ImageGallery`.
 - **Without JavaScript** the slides are a swipeable strip.
+- **Inside the DokuWiki template.** The slider is light DOM, so the
+  template's heading classes (`page-header`, spacing utilities) and its
+  `btn` classes on buttons are removed from the slider's own parts, and its
+  rules are out-specified, so it looks the same on any template. The site's
+  own focus outline on links is kept.
 - **Defaults.** Light-DOM elements read no site-wide runtime defaults: set an
   attribute on the slider, or a `--met-slider-*` CSS variable.
 

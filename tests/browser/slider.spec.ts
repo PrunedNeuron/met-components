@@ -195,4 +195,120 @@ test.describe("met-slider", () => {
       .analyze();
     expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });
+
+  test.describe("variant layouts", () => {
+    /** The fixture with `variant` written in its markup, as the plugin would. */
+    async function variant(page: Page, name: string, width = 1024) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.route("**/slider.html", async (route) => {
+        const response = await route.fetch();
+        const html = (await response.text()).replace(
+          '<met-slider id="s"',
+          `<met-slider id="s" variant="${name}"`,
+        );
+        await route.fulfill({ response, body: html });
+      });
+      const slider = await open(page);
+      const box = (selector: string) =>
+        slider
+          .locator(selector)
+          .first()
+          .boundingBox()
+          .then((b) => b ?? { x: 0, y: 0, width: 0, height: 0 });
+      return { slider, box };
+    }
+
+    test("hero: a cross-fade with the caption over the picture and a progress bar", async ({
+      page,
+    }) => {
+      const { slider, box } = await variant(page, "hero");
+      await expect(slider).toHaveAttribute("data-mode", "fade");
+      const media = await box("[data-active] .met-slide__media");
+      const caption = await box("[data-active] .met-slide__caption");
+      expect(caption.y).toBeGreaterThanOrEqual(media.y);
+      expect(caption.y + caption.height).toBeLessThanOrEqual(
+        media.y + media.height + 1,
+      );
+      await expect(
+        slider.locator(".met-slider__pagination--progress"),
+      ).toHaveCount(1);
+    });
+
+    test("gallery: the whole picture, the caption under it and a counter", async ({
+      page,
+    }) => {
+      const { slider, box } = await variant(page, "gallery");
+      await expect(slider).toHaveAttribute("data-mode", "scroll");
+      await expect(
+        slider.locator("[data-active] .met-slide__media img"),
+      ).toHaveCSS("object-fit", "contain");
+      const media = await box("[data-active] .met-slide__media");
+      const caption = await box("[data-active] .met-slide__caption");
+      expect(caption.y).toBeGreaterThanOrEqual(media.y + media.height - 1);
+      await expect(slider.locator(".met-slider__counter")).toHaveText("1 / 3");
+    });
+
+    test("cards: three side by side from 960px, two below, with dots per position", async ({
+      page,
+    }) => {
+      const { slider } = await variant(page, "cards");
+      const widths = () =>
+        slider
+          .locator("met-slide")
+          .evaluateAll((s) =>
+            s.map((x) => Math.round(x.getBoundingClientRect().width)),
+          );
+      const track = await slider
+        .locator(".met-slider__track")
+        .evaluate((t) => t.clientWidth);
+      const three = await widths();
+      expect(new Set(three).size).toBe(1);
+      expect(three[0]).toBeLessThan(track / 2.5);
+      // Everything fits: nowhere to go, so no arrows and no dots.
+      await expect(slider.locator(".met-slider__nav")).toHaveCount(0);
+
+      await page.setViewportSize({ width: 760, height: 900 });
+      await expect
+        .poll(async () => (await widths())[0])
+        .toBeGreaterThan(track / 3);
+      await expect(slider.locator(".met-slider__item")).toHaveCount(2);
+    });
+
+    test("thumbs: a thumbnail per slide under the picture, and one jumps to its slide", async ({
+      page,
+    }) => {
+      const { slider, box } = await variant(page, "thumbs");
+      const thumbs = slider.locator(".met-slider__item");
+      await expect(thumbs).toHaveCount(3);
+      const media = await box("[data-active] .met-slide__media");
+      const thumb = await box(".met-slider__item");
+      expect(thumb.y).toBeGreaterThanOrEqual(media.y + media.height - 1);
+      await thumbs.nth(2).click();
+      await expect.poll(() => index(page)).toBe(2);
+    });
+
+    test("editorial: the picture beside its text from 720px, stacked below", async ({
+      page,
+    }) => {
+      const { slider, box } = await variant(page, "editorial");
+      let media = await box("[data-active] .met-slide__media");
+      let caption = await box("[data-active] .met-slide__caption");
+      expect(caption.x).toBeGreaterThanOrEqual(media.x + media.width - 1);
+      await expect(slider.locator(".met-slider__counter")).toHaveText("1 / 3");
+
+      await page.setViewportSize({ width: 600, height: 900 });
+      await expect
+        .poll(async () => (await box("[data-active] .met-slide__caption")).y)
+        .toBeGreaterThan(media.y);
+      media = await box("[data-active] .met-slide__media");
+      caption = await box("[data-active] .met-slide__caption");
+      expect(caption.y).toBeGreaterThanOrEqual(media.y + media.height - 1);
+    });
+
+    test("an unknown variant renders as classic", async ({ page }) => {
+      const { slider } = await variant(page, "coverflow");
+      await expect(slider).toHaveAttribute("data-mode", "fade");
+      await expect(slider.locator(".met-slider__item")).toHaveCount(3);
+    });
+  });
 });

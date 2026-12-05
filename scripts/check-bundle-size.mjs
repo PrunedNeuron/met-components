@@ -238,8 +238,11 @@ if (coreCss > CORE_CSS_BUDGET_KB * KB) {
 // held well under the carousel they replace; the CSS also has to keep the
 // vendor-prefixed and fallback declarations the build does not add for us
 // (Lightning CSS runs without browser targets, see docs/ARCHITECTURE.md).
+// The sheet is light-DOM CSS that has to out-specify the DokuWiki template
+// part by part, and carries six complete variant designs: about 39 KB
+// minified, under 8 KB gzipped.
 const SLIDER_CHUNK_BUDGET_KB = 40;
-const SLIDER_CSS_BUDGET_KB = 30;
+const SLIDER_CSS_BUDGET_KB = 40;
 const sliderChunk = chunkFiles.find((f) => /^met-slider-/.test(f));
 if (!sliderChunk) {
   fail("no met-slider chunk was built.");

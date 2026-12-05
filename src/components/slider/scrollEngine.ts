@@ -19,6 +19,7 @@ export function createScrollEngine(opts: EngineOptions): Engine {
   });
 
   let current = -1;
+  const initial = Math.min(Math.max(0, opts.initial ?? 0), slides.length - 1);
   // While a requested scroll is under way, intermediate slides are not
   // reported: only the destination (or wherever it settles).
   let target: number | null = null;
@@ -75,6 +76,14 @@ export function createScrollEngine(opts: EngineOptions): Engine {
 
   const onScrollEnd = (): void => endTarget();
   track.addEventListener("scrollend", onScrollEnd);
+
+  // Start where asked before the observer's first report, which would
+  // otherwise announce whatever the scroller happened to show (slide 0
+  // after a switch from the fading layout) and lose the reader's place.
+  if (initial > 0) {
+    current = initial;
+    track.scrollTo({ left: positionOf(initial), behavior: "instant" });
+  }
 
   /** Scroll position that rests slide `index` where `align` puts it. */
   function positionOf(index: number): number {

@@ -36,8 +36,7 @@ const VARIANT_DEFAULTS: Record<
   gallery: { pagination: "counter", align: "start" },
   cards: { pagination: "dots", align: "start" },
   thumbs: { pagination: "thumbs", align: "start" },
-  coverflow: { pagination: "dots", align: "center" },
-  editorial: { pagination: "dots", align: "start" },
+  editorial: { pagination: "counter", align: "start" },
 };
 
 const PAGINATIONS: readonly SliderPagination[] = [
@@ -68,10 +67,11 @@ export function resolveConfig(host: SliderHost): SliderConfig {
     autoplay: host.autoplay === true,
     delay: Math.max(1000, host.autoplayDelay ?? 20_000),
     initial: Math.max(0, Math.floor(host.initialSlide ?? 0)),
-    // The carousel this replaces loops, so `classic` does unless told not to.
+    // The carousel this replaces loops, and so does a hero banner, unless
+    // told not to; collections stop at their ends.
     loop: host.hasAttribute?.("loop")
       ? host.loop === true
-      : variant === "classic",
+      : variant === "classic" || variant === "hero",
     arrows: host.arrows !== false,
     pagination,
     keyboard: host.keyboard !== false,

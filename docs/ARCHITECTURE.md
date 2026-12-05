@@ -1804,9 +1804,9 @@ automatically). The decisions that are not obvious from the code:
   `check-bundle-size.mjs`); captions with markup load `richTextCore` lazily
   (`shared/lazyRichCore.ts`).
 - **Two layouts, chosen by CSS.** The stylesheet (`inc/slider.css`) is a
-  native scroll-snap strip. Wide `classic` sliders (and `transition="fade"`)
-  turn it into stacked slides that cross-fade, reproducing the carousel's
-  desktop look. The track publishes the choice as the custom property
+  native scroll-snap strip. Wide `classic`, `hero` and `thumbs` sliders (and
+  `transition="fade"`) turn it into stacked slides that cross-fade, `classic`
+  reproducing the carousel's desktop look. The track publishes the choice as the custom property
   `--met-slider-mode`; the script reads it and picks `scrollEngine.ts`
   (IntersectionObserver reports the visible set, the browser does the
   scrolling) or `fadeEngine.ts` (opacity, `inert` on inactive slides, pointer
@@ -1815,6 +1815,29 @@ automatically). The decisions that are not obvious from the code:
   `backdrop-filter` loses its blur under an ancestor with animating opacity,
   so the glass caption is never inside one (its inner `.met-slide__body`
   animates instead).
+- **Container tiers style the children.** A container query never matches
+  the container itself, so every `@container met-slider` rule targets
+  `met-slider > *` or deeper, never the host. A custom property resolves
+  `var()` where it is declared, so a tier that changes `--_pv` also
+  redeclares `--_slide-w` there.
+- **Hardened against the DokuWiki template.** Light DOM means the
+  template's rules reach the slides (the carousel's shadow DOM was immune).
+  The behavior strips what the template stamps on the slider's own parts:
+  `page-header` and spacing utilities on slide titles
+  (`dropTemplateHeadingClasses`), and `btn btn-default`, which the template's
+  script adds to every button, on the controls (`dropTemplateButtonClasses`,
+  kept up by a `MutationObserver` on the controls subtree). The stylesheet
+  writes one rule per slide part, raised above the template with
+  `:nth-child(n)` and a parent class, and takes every value from private
+  custom properties on the host, so variants and tiers only set variables.
+  `!important` appears only against the template's own `!important` spacing
+  utilities (title margin and padding), which are stamped server-side and so
+  apply before the script runs. The site's `!important` focus outline on
+  links is deliberately left alone. `tests/browser/slider-bootstrap3.spec.ts`
+  measures the slides in the plain fixture and inside the template's CSS and
+  markup and expects the same boxes. Every slide part also has an explicit
+  `inline-size`: an auto-width box with `aspect-ratio` takes a maximum width
+  from `max-block-size` through the ratio, which some engines apply.
 - **Browser support by layering.** The base rules need no container
   queries; everything newer is in `@container`/`@supports` on top. The build
   runs Lightning CSS **without browser targets**, which adds no prefixes and

@@ -24,21 +24,13 @@ export const sliderContract = defineComponentContract<SliderProps>()({
     variant: {
       attribute: "variant",
       kind: "enum",
-      values: [
-        "classic",
-        "hero",
-        "gallery",
-        "cards",
-        "thumbs",
-        "coverflow",
-        "editorial",
-      ],
+      values: ["classic", "hero", "gallery", "cards", "thumbs", "editorial"],
       default: "classic",
       configurableDefault: false,
       inheritable: false,
       security: "none",
       description:
-        "Visual preset: `classic` (the carousel's look), `hero` (full-bleed banner), `gallery` (minimal, counter), `cards` (several slides at once), `thumbs` (main image plus thumbnail strip), `coverflow` (centred slide with neighbours peeking), `editorial` (image beside its text).",
+        "Visual preset: `classic` (the carousel's look), `hero` (a large opener: editorial type on the image, a progress bar), `gallery` (photographs first: the whole picture on a dark stage, a counter), `cards` (several items at once, each a linked card), `thumbs` (a stage and a filmstrip to jump to any picture), `editorial` (the picture beside a typographic panel). An unknown value renders as `classic`.",
     },
     label: {
       attribute: "label",
@@ -88,7 +80,7 @@ export const sliderContract = defineComponentContract<SliderProps>()({
       inheritable: false,
       security: "none",
       description:
-        "Wraps from the last slide to the first (and back) instead of stopping; slides are never cloned. `classic` loops like the carousel does, so write `loop=false` to stop at the ends; every other variant stops unless this is set.",
+        "Wraps from the last slide to the first (and back) instead of stopping; slides are never cloned. `classic` and `hero` loop (as the carousel does), so write `loop=false` to stop at the ends; every other variant stops unless this is set.",
     },
     transition: {
       attribute: "transition",
@@ -159,7 +151,7 @@ export const sliderContract = defineComponentContract<SliderProps>()({
       inheritable: false,
       security: "none",
       description:
-        "Slides visible at once. Narrow containers always show fewer, so a card never gets too small.",
+        "Slides visible at once on a container 960px or wider; from 640px at most two, below that one. `cards` defaults to two, then three.",
     },
     ratio: {
       attribute: "ratio",

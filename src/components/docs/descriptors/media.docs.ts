@@ -394,7 +394,7 @@ export const sliderDocs: ComponentDocDescriptor = {
   title: "Slider",
   category: "Media",
   summary:
-    "A native, dependency-free slideshow that replaces the carousel: server-rendered slides, native touch scrolling, seven variants (classic, hero, gallery, cards, thumbs, coverflow, editorial), keyboard and autoplay navigation.",
+    "A native, dependency-free slideshow that replaces the carousel: server-rendered slides, native touch scrolling, six variants (classic, hero, gallery, cards, thumbs, editorial), keyboard and autoplay navigation.",
   related: ["slide", "carousel", "figure-grid", "figure"],
   presets: [
     {
@@ -408,21 +408,21 @@ export const sliderDocs: ComponentDocDescriptor = {
     },
     {
       id: "autoplay",
-      title: "Autoplay with progress",
-      markup: `<met slider label="Radar loop" autoplay autoplay-delay="4000" pagination="progress" variant="hero">
-  <met slide src="${RADAR(1)}" alt="Frame 1" title="Frame 1" caption="12:00 UTC"></met>
-  <met slide src="${RADAR(2)}" alt="Frame 2" title="Frame 2" caption="12:10 UTC"></met>
-  <met slide src="${RADAR(3)}" alt="Frame 3" title="Frame 3" caption="12:20 UTC"></met>
+      title: "Hero: a page opener that plays by itself",
+      markup: `<met slider label="Project highlights" variant="hero" autoplay autoplay-delay="6000">
+  <met slide src="${SATELLITE}" alt="Infrared composite of a mid-latitude cyclone" eyebrow="Field campaign" title="Storms seen from above" href="https://example.org/campaign">Six weeks of radar and satellite observations over the North Sea.</met>
+  <met slide src="${RADAR(3)}" alt="Radar reflectivity mosaic" eyebrow="Data" title="Open radar archive" href="https://example.org/data">Ten years of quality-controlled composites, free to download.</met>
+  <met slide src="${SYNOPTIC}" alt="Surface analysis chart" eyebrow="Workshop" title="Nowcasting workshop">Two days on blending radar extrapolation with model forecasts.</met>
 </met>`,
     },
     {
       id: "cards",
       title: "Cards, several at a time",
-      markup: `<met slider label="Products" variant="cards">
-  <met slide src="${RADAR(1)}" alt="Radar 1" title="Radar 1">Short card text.</met>
-  <met slide src="${RADAR(2)}" alt="Radar 2" title="Radar 2">Short card text.</met>
-  <met slide src="${RADAR(3)}" alt="Radar 3" title="Radar 3">Short card text.</met>
-  <met slide src="${RADAR(4)}" alt="Radar 4" title="Radar 4">Short card text.</met>
+      markup: `<met slider label="Projects" variant="cards">
+  <met slide src="${RADAR(1)}" alt="Radar reflectivity" eyebrow="Project P1" title="Polarimetric rainfall estimation" href="https://example.org/p1">Quantitative precipitation estimation with polarimetric radar networks.</met>
+  <met slide src="${SATELLITE}" alt="Satellite composite" eyebrow="Project P2" title="Satellite-radar fusion" href="https://example.org/p2">Merging geostationary imagery with ground radar for gap-free fields.</met>
+  <met slide src="${SYNOPTIC}" alt="Surface analysis" eyebrow="Project P3" title="Convective nowcasting" href="https://example.org/p3">Seamless forecasts for the first six hours.</met>
+  <met slide src="${RADAR(4)}" alt="Radar loop frame" eyebrow="Project P4" title="Urban flash floods" href="https://example.org/p4">Street-scale flood warnings from radar rainfall.</met>
 </met>`,
     },
   ],
@@ -436,20 +436,30 @@ export const sliderDocs: ComponentDocDescriptor = {
   },
   examples: [
     {
+      id: "gallery",
+      title: "Gallery: photographs, never cropped",
+      markup: `<met slider label="Campaign photographs" variant="gallery">
+  <met slide src="${SATELLITE}" alt="Infrared composite" title="Infrared composite">Meteosat, 12:00 UTC.</met>
+  <met slide src="${RADAR(2)}" alt="Radar reflectivity" title="Reflectivity">The X-band radar on the roof of the institute.</met>
+  <met slide src="${SYNOPTIC}" alt="Surface analysis" title="Surface analysis">The synoptic situation on the first day.</met>
+</met>`,
+    },
+    {
       id: "thumbs",
       title: "Thumbnail strip",
-      markup: `<met slider label="Gallery" variant="thumbs">
-  <met slide src="${RADAR(1)}" alt="Frame 1" title="Frame 1"></met>
-  <met slide src="${RADAR(3)}" alt="Frame 2" title="Frame 2"></met>
-  <met slide src="${RADAR(5)}" alt="Frame 3" title="Frame 3"></met>
+      markup: `<met slider label="Radar loop" variant="thumbs">
+  <met slide src="${RADAR(1)}" alt="Reflectivity at 12:00 UTC" title="12:00 UTC">Cells form along the sea-breeze front.</met>
+  <met slide src="${RADAR(3)}" alt="Reflectivity at 12:20 UTC" title="12:20 UTC">The line organises.</met>
+  <met slide src="${RADAR(5)}" alt="Reflectivity at 12:40 UTC" title="12:40 UTC">A bow echo moves inland.</met>
+  <met slide src="${RADAR(6)}" alt="Reflectivity at 12:50 UTC" title="12:50 UTC">The system decays.</met>
 </met>`,
     },
     {
       id: "editorial",
       title: "Editorial split",
       markup: `<met slider label="Stories" variant="editorial">
-  <met slide src="${SYNOPTIC}" alt="Surface analysis" eyebrow="Case study" title="A deepening low" href="https://example.org/case-study">The image beside its text on wide containers; stacked on narrow ones.</met>
-  <met slide src="${SATELLITE}" alt="Satellite" eyebrow="Imagery" title="Cloud bands">Second story.</met>
+  <met slide src="${SYNOPTIC}" alt="Surface analysis" eyebrow="Case study" title="Anatomy of a winter storm" href="https://example.org/case-study">How a shallow wave over the Atlantic deepened by 30 hPa in a day, and what the radar network saw as it came ashore.</met>
+  <met slide src="${SATELLITE}" alt="Satellite composite" eyebrow="Imagery" title="Reading the cloud bands" href="https://example.org/imagery">A short guide to the features forecasters look for in infrared composites.</met>
 </met>`,
     },
     {

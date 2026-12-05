@@ -2,22 +2,36 @@ import type { SliderConfig } from "./config";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-/** Lucide's chevrons, pause and play (the same glyphs the carousel uses), as plain paths. */
+/**
+ * The carousel's own glyphs - lucide's ArrowLeft / ArrowRight / Pause / Play
+ * (lucide-react 1.x path data), drawn as outlines with round caps - so the
+ * classic slider is indistinguishable from the carousel it replaces.
+ */
 const ICONS = {
-  prev: ["m15 18-6-6 6-6"],
-  next: ["m9 18 6-6-6-6"],
-  pause: ["M14 4h4v16h-4z", "M6 4h4v16H6z"],
-  play: ["M6 3l14 9-14 9z"],
+  prev: ["m12 19-7-7 7-7", "M19 12H5"],
+  next: ["M5 12h14", "m12 5 7 7-7 7"],
+  pause: [
+    "M15 3h3a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z",
+    "M6 3h3a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z",
+  ],
+  play: [
+    "M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z",
+  ],
 } as const;
+
+/**
+ * Presentation classes a page template may stamp onto every button in the
+ * content (DokuWiki's bootstrap3 adds `btn btn-default` from script.js).
+ * They would repaint the glass controls as grey Bootstrap buttons.
+ */
+const TEMPLATE_BUTTON_CLASS = /^btn(?:-[a-z]+)?$/;
 
 function icon(name: keyof typeof ICONS): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute(
-    "fill",
-    name === "pause" || name === "play" ? "currentColor" : "none",
-  );
+  svg.setAttribute("fill", "none");
   svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "2");
   svg.setAttribute("stroke-linecap", "round");
   svg.setAttribute("stroke-linejoin", "round");
   svg.setAttribute("aria-hidden", "true");
@@ -43,6 +57,15 @@ function button(
   return b;
 }
 
+/** Removes template presentation classes from the controls' buttons. */
+export function dropTemplateButtonClasses(root: ParentNode): void {
+  for (const b of root.querySelectorAll<HTMLElement>("button[class]")) {
+    for (const name of [...b.classList]) {
+      if (TEMPLATE_BUTTON_CLASS.test(name)) b.classList.remove(name);
+    }
+  }
+}
+
 export type ControlsHandlers = {
   prev(): void;
   next(): void;
@@ -50,7 +73,13 @@ export type ControlsHandlers = {
   togglePlay(): void;
 };
 
-export type SlideInfo = { count: number; thumbs: readonly (string | null)[] };
+export type SlideInfo = {
+  /** Slides in the slider. */
+  count: number;
+  /** Positions that can be rested on: one dot per page, not per slide. */
+  pages: number;
+  thumbs: readonly (string | null)[];
+};
 
 /**
  * The slider's generated controls. They are absolutely positioned over the
@@ -61,6 +90,7 @@ export class Controls {
   readonly el: HTMLElement;
   readonly #cfg: SliderConfig;
   readonly #count: number;
+  readonly #pages: number;
   readonly #prev: HTMLButtonElement | null;
   readonly #next: HTMLButtonElement | null;
   readonly #play: HTMLButtonElement | null;
@@ -68,17 +98,20 @@ export class Controls {
   readonly #counter: HTMLElement | null = null;
   readonly #list: HTMLElement | null = null;
   readonly #live: HTMLElement;
+  readonly #classGuard: MutationObserver | null;
   #playLabelState: boolean | null = null;
 
   constructor(cfg: SliderConfig, info: SlideInfo, handlers: ControlsHandlers) {
     this.#cfg = cfg;
     this.#count = info.count;
+    this.#pages = Math.max(1, info.pages);
     const el = document.createElement("div");
     el.className = "met-slider__controls";
     this.el = el;
 
+    const movable = info.pages > 1;
     this.#prev =
-      cfg.arrows && info.count > 1
+      cfg.arrows && movable
         ? button(
             "met-slider__nav met-slider__nav--prev",
             cfg.labels.prev,
@@ -86,7 +119,7 @@ export class Controls {
           )
         : null;
     this.#next =
-      cfg.arrows && info.count > 1
+      cfg.arrows && movable
         ? button(
             "met-slider__nav met-slider__nav--next",
             cfg.labels.next,
@@ -100,7 +133,7 @@ export class Controls {
     if (this.#prev) el.append(this.#prev);
     if (this.#next) el.append(this.#next);
 
-    if (cfg.autoplay) {
+    if (cfg.autoplay && movable) {
       this.#play = button("met-slider__play", cfg.labels.pause, icon("pause"));
       this.#play.setAttribute("data-met-slider-play", "");
       this.#play.addEventListener("click", handlers.togglePlay);
@@ -109,7 +142,7 @@ export class Controls {
       this.#play = null;
     }
 
-    if (info.count > 1 && cfg.pagination !== "none") {
+    if (movable && cfg.pagination !== "none") {
       const list = document.createElement("div");
       list.className = `met-slider__pagination met-slider__pagination--${cfg.pagination}`;
       list.setAttribute("part", "pagination");
@@ -124,12 +157,16 @@ export class Controls {
         group.className = "met-slider__items";
         group.setAttribute("role", "group");
         group.setAttribute("aria-label", cfg.labels.region);
-        for (let i = 0; i < info.count; i++) {
+        // Thumbnails stand for slides; dots and progress segments for
+        // the positions the slider can rest on.
+        const thumbs = cfg.pagination === "thumbs";
+        const n = thumbs ? info.count : this.#pages;
+        for (let i = 0; i < n; i++) {
           const item = button(
             "met-slider__item",
             `${cfg.labels.slide} ${i + 1}`,
           );
-          if (cfg.pagination === "thumbs") {
+          if (thumbs) {
             const src = info.thumbs[i];
             if (src) {
               const img = document.createElement("img");
@@ -137,6 +174,7 @@ export class Controls {
               img.alt = "";
               img.loading = "lazy";
               img.decoding = "async";
+              img.draggable = false;
               item.append(img);
             }
           } else if (cfg.pagination === "progress") {
@@ -158,6 +196,17 @@ export class Controls {
     live.setAttribute("aria-atomic", "true");
     this.#live = live;
     el.append(live);
+
+    // A template script may class every button in the page after this ran.
+    this.#classGuard =
+      typeof MutationObserver === "function"
+        ? new MutationObserver(() => dropTemplateButtonClasses(el))
+        : null;
+    this.#classGuard?.observe(el, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["class"],
+    });
   }
 
   /** Mark `index` active and refresh anything that depends on it. */
@@ -167,12 +216,19 @@ export class Controls {
       const active = i === index;
       if (active) item.setAttribute("aria-current", "true");
       else item.removeAttribute("aria-current");
-      // `dynamic` window for long lists: distance from the active dot.
+      // Dynamic window for long lists: distance from the active dot.
       item.dataset.distance = String(Math.min(3, Math.abs(i - index)));
     });
     if (this.#list && this.#cfg.pagination === "dots") {
       this.#list.style.setProperty("--met-slider-active", String(index));
-      this.#list.style.setProperty("--met-slider-total", String(this.#count));
+      this.#list.style.setProperty(
+        "--met-slider-total",
+        String(this.#items.length),
+      );
+      this.#list.toggleAttribute("data-dynamic", this.#items.length > 5);
+    }
+    if (this.#list && this.#cfg.pagination === "thumbs") {
+      this.#revealThumb(index);
     }
     if (this.#counter) {
       this.#counter.textContent = `${index + 1} / ${this.#count}`;
@@ -184,6 +240,11 @@ export class Controls {
     if (announce) {
       this.#live.textContent = `${index + 1} / ${this.#count}`;
     }
+  }
+
+  /** How many positions the controls were built for. */
+  get pages(): number {
+    return this.#pages;
   }
 
   setPlaying(running: boolean, stopped: boolean): void {
@@ -204,6 +265,20 @@ export class Controls {
     this.#live.textContent = "";
   }
 
+  /** Keeps the active thumbnail inside the strip without scrolling the page. */
+  #revealThumb(index: number): void {
+    const strip = this.#list;
+    const item = this.#items[index];
+    if (!strip || !item || strip.scrollWidth <= strip.clientWidth) return;
+    const box = strip.getBoundingClientRect();
+    const rect = item.getBoundingClientRect();
+    const pad = 8;
+    let delta = 0;
+    if (rect.left < box.left + pad) delta = rect.left - box.left - pad;
+    else if (rect.right > box.right - pad) delta = rect.right - box.right + pad;
+    if (delta) strip.scrollBy({ left: delta, behavior: "smooth" });
+  }
+
   #setDisabled(button: HTMLButtonElement | null, disabled: boolean): void {
     if (!button) return;
     if (disabled) button.setAttribute("aria-disabled", "true");
@@ -211,6 +286,7 @@ export class Controls {
   }
 
   destroy(): void {
+    this.#classGuard?.disconnect();
     this.el.remove();
   }
 }

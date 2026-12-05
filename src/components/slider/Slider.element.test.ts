@@ -238,4 +238,30 @@ describe("<met-slider>", () => {
       expect(s.querySelectorAll(".met-slider__item")).toHaveLength(4);
     });
   });
+
+  it("strips the classes the DokuWiki template stamps on titles and buttons", async () => {
+    const host = document.createElement("div");
+    host.innerHTML = `<met-slider label="Demo"><div class="met-slider__track" style="--met-slider-mode: fade">${[
+      0, 1,
+    ]
+      .map(
+        (i) =>
+          `<met-slide><figure class="met-slide__figure"><div class="met-slide__media"><img src="s${i}.jpg" alt=""></div><figcaption class="met-slide__caption"><div class="met-slide__body"><h3 class="met-slide__title page-header pb-3 mb-4 mt-5 keep">T${i}</h3></div></figcaption></figure></met-slide>`,
+      )
+      .join("")}</div></met-slider>`;
+    const s = host.firstElementChild as SliderEl;
+    document.body.append(s);
+    for (const title of s.querySelectorAll(".met-slide__title")) {
+      expect(title.className).toBe("met-slide__title keep");
+    }
+    const button = s.querySelector<HTMLButtonElement>(".met-slider__nav--next");
+    expect(button).not.toBeNull();
+    // What the template's script does to every button in the page content.
+    button?.classList.add("btn", "btn-default");
+    await vi.waitFor(() => {
+      expect(button?.classList.contains("btn")).toBe(false);
+      expect(button?.classList.contains("btn-default")).toBe(false);
+    });
+    expect(button?.classList.contains("met-slider__nav")).toBe(true);
+  });
 });

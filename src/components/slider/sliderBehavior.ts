@@ -11,7 +11,7 @@ import {
   safeCssValue,
   toRatio,
 } from "./config";
-import { Controls } from "./controls";
+import { Controls, dropTemplateButtonClasses } from "./controls";
 import type { Engine } from "./engine";
 import { createFadeEngine } from "./fadeEngine";
 import { createScrollEngine } from "./scrollEngine";
@@ -26,8 +26,25 @@ const WARM_AHEAD = 1;
 /** Auto ratio is kept between 4:5 and 21:9 so a freak image cannot break the layout. */
 const AUTO_RATIO_MIN = 4 / 5;
 const AUTO_RATIO_MAX = 21 / 9;
+/**
+ * Classes a page template stamps onto every heading in the content
+ * (DokuWiki bootstrap3: `page-header pb-3 mb-4 mt-5`, some of them
+ * `!important`). On a slide title they would add a rule and big margins.
+ */
+const TEMPLATE_HEADING_CLASS = /^(?:page-header|[mp][trblxy]?-(?:\d|auto))$/;
 /** Text the rich pipeline might change: math delimiters or anything linkable. */
 const RICH_TEXT = /\$|\\\(|\\\[|\b[a-z][\w+.-]*:\/\/|\bwww\./i;
+
+/** Strips template heading classes from the slide titles. */
+export function dropTemplateHeadingClasses(root: ParentNode): void {
+  for (const h of root.querySelectorAll<HTMLElement>(
+    ".met-slide__title[class]",
+  )) {
+    for (const name of [...h.classList]) {
+      if (TEMPLATE_HEADING_CLASS.test(name)) h.classList.remove(name);
+    }
+  }
+}
 
 /** The smallest width-descriptor candidate of `srcset`, else `fallback`. */
 export function smallestCandidate(
@@ -222,6 +239,8 @@ export class SliderBehavior implements LightElementBehavior {
       slide
         .querySelector(".met-slide__caption")
         ?.setAttribute("part", "caption");
+      dropTemplateHeadingClasses(slide);
+      this.#watchImages(slide);
     });
     host.setAttribute("role", "region");
     host.setAttribute("aria-roledescription", "carousel");
@@ -266,6 +285,7 @@ export class SliderBehavior implements LightElementBehavior {
       track,
       slides: this.#slides,
       align: cfg.align,
+      initial: this.#index,
       reducedMotion: prefersReducedMotion,
       onIndex: (i: number, byUser: boolean) =>
         this.#commit(i, byUser ? "user" : this.#reason),
@@ -285,10 +305,23 @@ export class SliderBehavior implements LightElementBehavior {
       this.#engine = createScrollEngine(base);
     }
 
-    this.#controls = new Controls(
+    const controls = this.#buildControls();
+    this.#markActive();
+    controls?.update(this.#index, this.#engine.pages(), false);
+    this.#syncPlaying();
+    this.#built = true;
+  }
+
+  /** (Re)creates the overlay controls for the current page count. */
+  #buildControls(): Controls | null {
+    const cfg = this.#cfg;
+    if (!cfg || !this.#engine) return null;
+    this.#controls?.destroy();
+    const controls = new Controls(
       cfg,
       {
-        count,
+        count: this.#slides.length,
+        pages: this.#engine.pages(),
         thumbs: this.#thumbs(),
       },
       {
@@ -298,15 +331,34 @@ export class SliderBehavior implements LightElementBehavior {
         togglePlay: () => this.#governor.toggle(),
       },
     );
-    this.#host.append(this.#controls.el);
-    this.#markActive();
-    this.#controls.update(this.#index, this.#engine.pages(), false);
-    this.#syncPlaying();
-    // Put the scroller where the initial slide is, once layout exists.
-    if (mode === "scroll" && this.#index > 0) {
-      this.#raf(() => this.#engine?.goTo(this.#index, true));
+    this.#host.append(controls.el);
+    dropTemplateButtonClasses(controls.el);
+    this.#controls = controls;
+    return controls;
+  }
+
+  /**
+   * A slide's image fades in once it has loaded instead of popping in over
+   * the placeholder. The server-prioritised image is never hidden.
+   */
+  #watchImages(slide: HTMLElement): void {
+    for (const img of slide.querySelectorAll<HTMLImageElement>(
+      ".met-slide__media img:not([data-met-media])",
+    )) {
+      if (img.hasAttribute("data-loaded") || img.hasAttribute("data-loading"))
+        continue;
+      if (img.complete) {
+        img.setAttribute("data-loaded", "");
+        continue;
+      }
+      img.setAttribute("data-loading", "");
+      const done = () => {
+        img.removeAttribute("data-loading");
+        img.setAttribute("data-loaded", "");
+      };
+      img.addEventListener("load", done, { once: true });
+      img.addEventListener("error", done, { once: true });
     }
-    this.#built = true;
   }
 
   #startIndex(cfg: SliderConfig, count: number): number {
@@ -456,7 +508,15 @@ export class SliderBehavior implements LightElementBehavior {
       this.#sync();
       return;
     }
-    this.#controls?.update(this.#index, this.#engine?.pages() ?? 0, false);
+    const pages = this.#engine?.pages() ?? 0;
+    if (this.#controls && pages !== this.#controls.pages) {
+      // More or fewer cards fit now: one dot per position, and an index
+      // past the last position comes back to it.
+      this.#index = Math.min(this.#index, Math.max(0, pages - 1));
+      this.#buildControls();
+      this.#syncPlaying();
+    }
+    this.#controls?.update(this.#index, pages, false);
     this.#markActive();
     this.#fitActive();
     if (first && this.#mode === "scroll" && this.#index > 0) {

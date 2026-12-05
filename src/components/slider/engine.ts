@@ -19,5 +19,7 @@ export type EngineOptions = {
   /** A swipe/wheel asked for the neighbouring slide (fade engine only). */
   onStep(direction: 1 | -1): void;
   align: "start" | "center";
+  /** The slide to start on (the scroll engine scrolls to it at once). */
+  initial?: number;
   reducedMotion(): boolean;
 };
