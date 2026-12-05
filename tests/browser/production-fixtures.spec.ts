@@ -29,6 +29,8 @@ for (const name of Object.keys(
             body: fixturePage(fixtureToHtml(readFixture(name))),
           }),
         );
+        // Before load, so entrance animations never start.
+        await page.emulateMedia({ reducedMotion: "reduce" });
         await page.goto("/fixture.html");
         await page.waitForFunction(
           () =>
@@ -36,9 +38,27 @@ for (const name of Object.keys(
             customElements.get("met-card-grid") !== undefined &&
             customElements.get("met-card-section") !== undefined,
         );
-        // Let first renders, image decode and entrance animations settle.
-        await page.emulateMedia({ reducedMotion: "reduce" });
-        await page.waitForTimeout(600);
+        // Every card and section rendered (chunked first renders included),
+        // every image settled, then two frames for the last layout.
+        await page.waitForFunction(() =>
+          [...document.querySelectorAll("met-card, met-card-section")].every(
+            (el) => (el.shadowRoot?.childElementCount ?? 0) > 0,
+          ),
+        );
+        await page.evaluate(async () => {
+          const images = [...document.querySelectorAll("met-card")].flatMap(
+            (card) => [...(card.shadowRoot?.querySelectorAll("img") ?? [])],
+          );
+          // A lazy image off screen never loads; only wait for started ones.
+          await Promise.all(
+            images
+              .filter((img) => img.loading !== "lazy" || img.complete)
+              .map((img) => img.decode().catch(() => {})),
+          );
+          await new Promise((r) =>
+            requestAnimationFrame(() => requestAnimationFrame(r)),
+          );
+        });
 
         const geometry = await page.evaluate(() => {
           const round = (n: number) => Math.round(n * 10) / 10;

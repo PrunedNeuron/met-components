@@ -98,8 +98,8 @@ const firstRenderBatch: { run: () => void; host: Element }[] = [];
  * single long task that blocks input; below the threshold - every ordinary
  * page - behaviour is unchanged (one commit for all).
  */
-const EAGER_FIRST_RENDER_LIMIT = 24;
-const DEFERRED_CHUNK = 12;
+export const EAGER_FIRST_RENDER_LIMIT = 24;
+export const DEFERRED_CHUNK = 12;
 
 function flushRenders(runs: (() => void)[]): void {
   flushSync(() => {
@@ -107,33 +107,69 @@ function flushRenders(runs: (() => void)[]): void {
   });
 }
 
-function isNearViewport(host: Element): boolean {
+/**
+ * Near the viewport, laid out: within one screen above to two below. An
+ * element without boxes (inside a closed tab or other `display: none`
+ * ancestor) is not visible anywhere yet, so it waits with the far ones.
+ */
+export function isNearViewport(host: Element): boolean {
+  if (host.getClientRects().length === 0) return false;
   const { top, bottom } = host.getBoundingClientRect();
   const height = window.innerHeight;
   return bottom > -height && top < height * 2;
 }
 
+type Scheduler = { yield?: () => Promise<void> };
+
+/**
+ * Gives the browser a turn (input, paint) between chunks. `scheduler.yield()`
+ * resumes ahead of other queued tasks; elsewhere a MessageChannel message
+ * is used, which unlike `setTimeout` is not clamped to 1 s in background
+ * tabs, so a long page opened in a background tab still finishes promptly.
+ */
+export function yieldToMain(): Promise<void> {
+  const scheduler = (globalThis as { scheduler?: Scheduler }).scheduler;
+  if (typeof scheduler?.yield === "function") return scheduler.yield();
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => {
+      channel.port1.close();
+      resolve();
+    };
+    channel.port2.postMessage(null);
+  });
+}
+
+/**
+ * Splits a first-render batch: everything in one commit when it is small,
+ * otherwise near elements first (one layout read for the whole batch, before
+ * anything renders) and the rest in chunks, yielding between them. Each run
+ * re-checks its own element is still connected, so removal mid-way is safe.
+ */
+export async function flushFirstRenderBatch(
+  batch: readonly { run: () => void; host: Element }[],
+  flush: (runs: (() => void)[]) => void = flushRenders,
+): Promise<void> {
+  if (batch.length <= EAGER_FIRST_RENDER_LIMIT) {
+    flush(batch.map((entry) => entry.run));
+    return;
+  }
+  const near: (() => void)[] = [];
+  const far: (() => void)[] = [];
+  for (const entry of batch) {
+    (isNearViewport(entry.host) ? near : far).push(entry.run);
+  }
+  if (near.length > 0) flush(near);
+  while (far.length > 0) {
+    await yieldToMain();
+    flush(far.splice(0, DEFERRED_CHUNK));
+  }
+}
+
 function queueFirstRender(run: () => void, host: Element): void {
   if (firstRenderBatch.length === 0) {
     queueMicrotask(() => {
-      const batch = firstRenderBatch.splice(0);
-      if (batch.length <= EAGER_FIRST_RENDER_LIMIT) {
-        flushRenders(batch.map((entry) => entry.run));
-        return;
-      }
-      // One layout read for the whole batch, before anything is rendered.
-      const near: (() => void)[] = [];
-      const far: (() => void)[] = [];
-      for (const entry of batch) {
-        (isNearViewport(entry.host) ? near : far).push(entry.run);
-      }
-      flushRenders(near);
-      const next = () => {
-        const chunk = far.splice(0, DEFERRED_CHUNK);
-        if (chunk.length > 0) flushRenders(chunk);
-        if (far.length > 0) setTimeout(next, 0);
-      };
-      if (far.length > 0) setTimeout(next, 0);
+      void flushFirstRenderBatch(firstRenderBatch.splice(0));
     });
   }
   firstRenderBatch.push({ run, host });
