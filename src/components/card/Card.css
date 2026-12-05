@@ -237,6 +237,153 @@
   z-index: 1;
 }
 
+/* --- Stretch mode: media-position / horizontal / auto / overlay -------
+   A card that is not the plain vertical/top stack (Card.tsx sets
+   `data-stretch` on the host and `data-orient[-wide]` on `.met-card`)
+   lays out its OWN content: it still spans the grid's shared rows (so a
+   row stays aligned and equal height) but its media, header and sections
+   are placed by named areas inside `.met-card`, not by sharing subgrid
+   tracks with its neighbours. An absent area (no media) collapses to
+   zero, so no empty track is ever reserved. */
+:host([data-stretch]) {
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+:host([data-stretch="auto"]) {
+  /* The card is its own container: `layout=auto` follows the card's width,
+     not the viewport's. Only `auto` pays for containment. */
+  container-type: inline-size;
+}
+
+.met-card[data-orient] {
+  display: grid;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  grid-template-areas: "media" "header" "sections";
+}
+
+.met-card[data-orient] .met-card__media {
+  grid-area: media;
+}
+.met-card[data-orient] .met-card__header {
+  grid-area: header;
+}
+.met-card[data-orient] .met-card__sections {
+  grid-area: sections;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+/* The link wraps media + header: it spans the whole card as a subgrid on
+   both axes so they keep their named areas through it. */
+.met-card[data-orient] .met-card__header-link {
+  grid-area: 1 / 1 / -1 / -1;
+  grid-template-columns: subgrid;
+  grid-template-rows: subgrid;
+}
+
+.met-card[data-orient="col-bottom"] {
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas: "header" "sections" "media";
+}
+
+.met-card[data-orient="row-start"],
+.met-card[data-orient="row-end"] {
+  grid-template-columns: var(--met-card-media-width, 38%) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas: "media header" "media sections";
+}
+.met-card[data-orient="row-end"] {
+  grid-template-columns: minmax(0, 1fr) var(--met-card-media-width, 38%);
+  grid-template-areas: "header media" "sections media";
+}
+.met-card[data-orient="row-start"][data-has-media="false"],
+.met-card[data-orient="row-end"][data-has-media="false"] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "header" "sections";
+}
+/* Media beside the text fills the card's height instead of a fixed box. */
+.met-card[data-orient="row-start"] .met-card__media,
+.met-card[data-orient="row-end"] .met-card__media {
+  height: auto;
+  min-height: var(--met-card-image-height, 200px);
+}
+.met-card[data-orient="row-start"] .met-card__image,
+.met-card[data-orient="row-end"] .met-card__image {
+  position: absolute;
+  inset: 0;
+}
+
+@container (min-width: 32rem) {
+  .met-card[data-orient-wide="row-start"],
+  .met-card[data-orient-wide="row-end"] {
+    grid-template-columns: var(--met-card-media-width, 38%) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "media header" "media sections";
+  }
+  .met-card[data-orient-wide="row-end"] {
+    grid-template-columns: minmax(0, 1fr) var(--met-card-media-width, 38%);
+    grid-template-areas: "header media" "sections media";
+  }
+  .met-card[data-orient-wide][data-has-media="false"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "header" "sections";
+  }
+  .met-card[data-orient-wide] .met-card__media {
+    height: auto;
+    min-height: var(--met-card-image-height, 200px);
+  }
+  .met-card[data-orient-wide] .met-card__image {
+    position: absolute;
+    inset: 0;
+  }
+}
+
+/* Media behind the text. The image stays a real <img> (alt, SEO, lazy
+   loading); only its box is stretched over the whole card. */
+.met-card[data-orient="overlay"],
+.met-card[data-orient="background"] {
+  grid-template-rows: minmax(var(--met-card-image-height, 200px), 1fr) auto auto;
+  min-height: calc(var(--met-card-image-height, 200px) * 1.5);
+  /* Text over a photo: light text on the scrim. An explicit text-color
+     prop is written to the host and is overridden here by design - the
+     author asked for the photo behind the text, so the contrast is
+     this mode's responsibility, not the page's. */
+  --met-card-text: #fff;
+  --met-card-muted: rgba(255, 255, 255, 0.85);
+  color: #fff;
+}
+.met-card[data-orient="overlay"] .met-card__media,
+.met-card[data-orient="background"] .met-card__media {
+  grid-area: 1 / 1 / -1 / -1;
+  height: auto;
+  z-index: 0;
+}
+.met-card[data-orient="overlay"] .met-card__header,
+.met-card[data-orient="background"] .met-card__header {
+  grid-area: 2 / 1;
+  position: relative;
+  z-index: 1;
+}
+.met-card[data-orient="overlay"] .met-card__sections,
+.met-card[data-orient="background"] .met-card__sections {
+  grid-area: 3 / 1;
+  position: relative;
+  z-index: 1;
+}
+.met-card[data-orient="overlay"] .met-card__media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.78) 0%,
+    rgba(0, 0, 0, 0.45) 55%,
+    rgba(0, 0, 0, 0.05) 100%
+  );
+}
+
 /* --- Structural layout: media+header, one nested subgrid when linked -- */
 .met-card__header-link {
   display: grid;

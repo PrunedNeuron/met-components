@@ -11,6 +11,7 @@ import { useImageLoadStatus } from "../../shared/useImageLoadStatus";
 import { buildCardStyleVars } from "./cardStyleVars";
 import { useCardGridCoordination } from "./useCardGridCoordination";
 import { useCardSections } from "./useCardSections";
+import { useStretchMarker } from "./useStretchMarker";
 
 export type CardProps = {
   image?: string;
@@ -51,6 +52,9 @@ export type CardProps = {
   density?: "compact" | "normal" | "comfortable";
   textAlign?: "start" | "center" | "end";
   clickable?: boolean;
+  layout?: "vertical" | "horizontal" | "auto";
+  mediaPosition?: "top" | "bottom" | "start" | "end" | "overlay" | "background";
+  mediaWidth?: string;
 };
 
 /**
@@ -92,6 +96,50 @@ function setOptionalAttr(
 ) {
   if (value === undefined) host.removeAttribute(name);
   else host.setAttribute(name, value);
+}
+
+const LAYOUTS: readonly string[] = ["vertical", "horizontal", "auto"];
+const MEDIA_POSITIONS: readonly string[] = [
+  "top",
+  "bottom",
+  "start",
+  "end",
+  "overlay",
+  "background",
+];
+// A CSS length/percentage only - anything else (a stray `;`, `url()`, a
+// custom-property reference) is dropped rather than written to a style.
+const SAFE_LENGTH = /^\d*\.?\d+(px|rem|em|%|ch|vw|cqw)?$/;
+
+type Orientation = {
+  /** Always set in stretch mode; the base (and, for `auto`, narrow) arrangement. */
+  narrow: string | undefined;
+  /** Only for `layout=auto`: the arrangement once the card is wide enough. */
+  wide: string | undefined;
+};
+
+/**
+ * Collapses `layout` x `media-position` into the one arrangement name Card.css
+ * keys on: `col-top|col-bottom` (media above/below the text), `row-start|
+ * row-end` (media beside it), `overlay|background` (media behind it). Only
+ * `layout=auto` has a second, wider arrangement. `start`/`end` mean "beside"
+ * for fixed layouts and "beside when wide, above/below when narrow" for auto;
+ * `overlay`/`background` ignore `layout`.
+ */
+function resolveOrientation(layout: string, position: string): Orientation {
+  if (position === "overlay" || position === "background") {
+    return { narrow: position, wide: undefined };
+  }
+  const after = position === "bottom" || position === "end";
+  const beside = after ? "row-end" : "row-start";
+  const stacked = after ? "col-bottom" : "col-top";
+  if (layout === "auto") return { narrow: stacked, wide: beside };
+  if (layout === "horizontal") return { narrow: beside, wide: undefined };
+  // vertical: top/bottom stack; start/end are explicitly beside.
+  return {
+    narrow: position === "start" || position === "end" ? beside : stacked,
+    wide: undefined,
+  };
 }
 
 const HEADING_TAGS = {
@@ -156,6 +204,9 @@ export function Card({
   density = "normal",
   textAlign,
   clickable = false,
+  layout = "vertical",
+  mediaPosition = "top",
+  mediaWidth,
   container,
   runtimeDefaults,
 }: CardProps & {
@@ -204,6 +255,19 @@ export function Card({
   // call). Layout effects run in hook-call order within one component,
   // so this ordering is what makes the very first synchronous round trip
   // land on an already-listening card instead of racing past it.
+  // Anything other than the default vertical/top card lays out its own
+  // content (see Card.css "Stretch mode"): it cannot share subgrid row
+  // tracks because its media/header/sections are not a plain vertical
+  // stack.
+  const resolvedLayout = LAYOUTS.includes(layout) ? layout : "vertical";
+  const resolvedMediaPosition = MEDIA_POSITIONS.includes(mediaPosition)
+    ? mediaPosition
+    : "top";
+  const stretch =
+    resolvedLayout !== "vertical" || resolvedMediaPosition !== "top";
+  const orient = resolveOrientation(resolvedLayout, resolvedMediaPosition);
+  useStretchMarker(host, stretch ? resolvedLayout : undefined);
+
   const {
     rowSpan: broadcastRowSpan,
     hasMedia: broadcastHasMedia,
@@ -253,7 +317,10 @@ export function Card({
   // stay safe). The broadcast value only ever *adds* an empty placeholder
   // track for a media-less card sharing a row with one that does have
   // media - it can never subtract this card's own.
-  const hasMedia = ownHasMedia || Boolean(broadcastHasMedia);
+  // A stretch card has no shared media track to reserve.
+  const hasMedia = stretch
+    ? ownHasMedia
+    : ownHasMedia || Boolean(broadcastHasMedia);
   const rowSpan = broadcastRowSpan ?? (hasMedia ? 2 : 1) + sections.length;
   // The nested-subgrid header-link wrapper only ever contributes a media
   // track when one is actually reserved - spanning 2 unconditionally
@@ -306,6 +373,11 @@ export function Card({
     }
     host.setAttribute("data-resolved-hover-effect", resolvedHoverEffect);
     host.setAttribute("data-resolved-variant", variant);
+    if (mediaWidth && SAFE_LENGTH.test(mediaWidth.trim())) {
+      host.style.setProperty("--met-card-media-width", mediaWidth.trim());
+    } else {
+      host.style.removeProperty("--met-card-media-width");
+    }
     // Unknown enum values (never validated at the element boundary) and the
     // defaults write no attribute at all, so the unmodified card has no CSS
     // surface beyond today's.
@@ -332,6 +404,7 @@ export function Card({
       clickable && safeHref ? "" : undefined,
     );
     return () => {
+      host.style.removeProperty("--met-card-media-width");
       host.removeAttribute("data-resolved-appearance");
       host.removeAttribute("data-resolved-density");
       host.removeAttribute("data-resolved-text-align");
@@ -370,6 +443,7 @@ export function Card({
     textAlign,
     clickable,
     safeHref,
+    mediaWidth,
   ]);
 
   // Malformed/unrecognized `heading-level` (see the variant fallback's
@@ -482,7 +556,13 @@ export function Card({
     Boolean(title) || Boolean(subtitle) || hasAccessibleMedia;
 
   return (
-    <div className="met-card" style={{ display: "contents" }}>
+    <div
+      className="met-card"
+      style={stretch ? undefined : { display: "contents" }}
+      data-orient={stretch ? orient.narrow : undefined}
+      data-orient-wide={stretch ? orient.wide : undefined}
+      data-has-media={stretch ? String(hasMedia) : undefined}
+    >
       {safeHref && hasHeaderLinkContent ? (
         <a className="met-card__header-link" part="header-link" href={safeHref}>
           {mediaEl}

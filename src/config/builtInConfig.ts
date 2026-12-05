@@ -341,6 +341,9 @@ export const cardDefaults: CardDefaults = {
   imagePosition: undefined,
   // card-base.css :host --met-card-image-radius.
   imageRadius: 0,
+  layout: "vertical",
+  mediaPosition: "top",
+  mediaWidth: undefined,
   appearance: "filled",
   density: "normal",
   textAlign: undefined,

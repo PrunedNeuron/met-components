@@ -1375,6 +1375,18 @@ export interface MetCardAttributes {
    */
   "clickable"?: true | "true" | "false";
   /**
+   * Card orientation. `vertical` (default): media above the text, with header and section rows aligned across a `<met-card-grid>` row (subgrid). `horizontal`: media beside the text. `auto`: vertical when the card is narrower than 32rem, horizontal when wider (a container query on the card itself, so it follows the card's own width). Anything but plain `vertical` makes the card lay out its own content instead of sharing row tracks with its neighbours; it still spans the same rows and stretches to the row height.
+   */
+  "layout"?: "vertical" | "horizontal" | "auto";
+  /**
+   * Where the image sits. `top` (default). `bottom`. `start`/`end`: beside the text (horizontal; collapses to the top when `layout="auto"` and the card is narrow). `overlay`: the image fills the card and the text sits over a darkening scrim. `background`: as `overlay` without the scrim - use only with images that keep the text readable.
+   */
+  "media-position"?: "top" | "bottom" | "start" | "end" | "overlay" | "background";
+  /**
+   * Width of the media column when it sits beside the text (a CSS length or percentage, e.g. `40%` or `12rem`). Default `38%`.
+   */
+  "media-width"?: string;
+  /**
    * Any CSS color - the card's own surface background.
    */
   "background"?: string;

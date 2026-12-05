@@ -21,6 +21,7 @@ import {
   directCards,
   directSections,
   hasOwnMedia,
+  isStretchCard,
 } from "../card/cardStructure";
 import {
   type InheritableCardDefaults,
@@ -671,6 +672,8 @@ class CardGridBehavior implements LightElementBehavior {
     let maxSectionCount = 0;
     let hasMedia = mediaTrackMode === "always";
     for (const card of this.#directCards()) {
+      // A card laying out its own content owns its tracks.
+      if (isStretchCard(card)) continue;
       const sectionCount = directSections(card).length;
       if (sectionCount > maxSectionCount) maxSectionCount = sectionCount;
       if (mediaTrackMode === "auto" && hasOwnMedia(card)) hasMedia = true;

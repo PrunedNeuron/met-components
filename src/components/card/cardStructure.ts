@@ -55,3 +55,14 @@ export function hasOwnMedia(card: Element): boolean {
   const property = (card as { image?: unknown }).image;
   return typeof property === "string" && property !== "";
 }
+
+/**
+ * Marker the card writes on itself when it lays out its own content
+ * instead of sharing subgrid row tracks (see Card.tsx / Card.css). The
+ * grid reads it so such a card contributes nothing to the grid-wide
+ * section-count / media-track aggregate - its own tracks are internal.
+ */
+export const STRETCH_ATTRIBUTE = "data-stretch";
+
+export const isStretchCard = (card: Element): boolean =>
+  card.hasAttribute(STRETCH_ATTRIBUTE);
