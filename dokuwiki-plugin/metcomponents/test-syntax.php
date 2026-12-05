@@ -1101,6 +1101,13 @@ assertHtml(
     false,
 );
 assertHtml(
+    'a short-label goes beside its label for a narrow strip; a label with a colon but no short-label stays whole',
+    $tabsWiki('', [' id="a" label="P1: QPE" short-label=" P1 "', ' id="b" label="Note: draft"']),
+    ['<a href="#a" data-active><span data-met-tabs-full>P1: QPE</span><span data-met-tabs-short>P1</span></a><a href="#b">Note: draft</a>', '<h3 data-met-tab-fallback-heading><a href="#a">P1: QPE</a></h3>'],
+    ['data-met-tabs-short>Note', 'data-met-tabs-tail'],
+    false,
+);
+assertHtml(
     'a disabled or unknown active falls back to the first enabled tab; disabled tabs are marked',
     $tabsWiki(' active="a"', [' id="a" label="A" disabled', ' id="b" label="B"', ' id="c" label="C" disabled="false"']),
     ['<span data-disabled>A</span><a href="#b" data-active>B</a><a href="#c">C</a>', '<met-tab id="b" label="B" data-met-initial>'],
@@ -2502,11 +2509,11 @@ try {
     $head = $injectAll();
     $inline = implode("\n", array_column($head['style'], '_data'));
     $styleLinks = array_filter($head['link'], static fn(array $link): bool => ($link['rel'] ?? '') !== 'modulepreload');
-    if (count($head['style']) === 9 && strpos($inline, ':where(:root)') < strpos($inline, 'met-tabs') && strpos($inline, 'met-tabs') < strpos($inline, 'met-hero') && strpos($inline, 'met-hero') < strpos($inline, 'met-card-section') && $styleLinks === []) {
-        echo "  PASS  without a built bundle, the nine source stylesheets (tokens first) are inlined in cascade order\n";
+    if (count($head['style']) === 10 && strpos($inline, ':where(:root)') < strpos($inline, 'met-tabs') && strpos($inline, 'met-tabs') < strpos($inline, 'met-hero') && strpos($inline, 'met-hero') < strpos($inline, 'met-card-section') && $styleLinks === []) {
+        echo "  PASS  without a built bundle, the ten source stylesheets (tokens first) are inlined in cascade order\n";
     } else {
         $failures++;
-        echo "  FAIL  without a built bundle, the nine source stylesheets (tokens first) are inlined in cascade order\n";
+        echo "  FAIL  without a built bundle, the ten source stylesheets (tokens first) are inlined in cascade order\n";
     }
     @mkdir(dirname($cssBundle), 0777, true);
     file_put_contents($cssBundle, 'met-tabs{display:block}');
@@ -2797,6 +2804,70 @@ $expectations = [
         return str_contains($html, '<source type="image/webp" srcset="a.webp 640w" sizes="100vw">')
             && str_contains($html, '<img src="a.png" sizes="100vw" width="2" height="1" fetchpriority="high" loading="eager" decoding="async">')
             && str_contains($html, '<img src="b.png" loading="lazy">');
+    })(),
+    'a slider renders its slides as real figure markup inside a scroll track, and the initial slide alone is active and prioritized' => (static function (): bool {
+        $html = renderWiki("<met slider label=\"Highlights\" initial-slide=\"1\" heading-level=\"2\">\n"
+            . "<met slide src=\"a.png\" title=\"A\">First</met>\n<met slide src=\"b.png\" title=\"B\" href=\"https://example.com\">Second</met>\n</met>");
+        return str_contains($html, '<met-slider label="Highlights"')
+            && str_contains($html, '<div class="met-slider__track">')
+            && substr_count($html, '<figure class="met-slide__figure">') === 2
+            && substr_count($html, ' data-active') === 1
+            && preg_match('#<met-slide data-active[^>]*src="b\.png".*?<img data-met-media src="b\.png"#s', $html) === 1
+            && !str_contains($html, '<img data-met-media src="a.png"')
+            && str_contains($html, '<h2 class="met-slide__title">B</h2>')
+            && str_contains($html, 'fetchpriority="high" loading="eager"')
+            && substr_count($html, 'loading="lazy"') === 1
+            && str_contains($html, '<a class="met-slide__cta" href="https://example.com">More Information</a>');
+    })(),
+    'a slider names its phone preset in data-mobile-variant: mobile-variant, else variant, else classic' => (static function (): bool {
+        $slide = "\n<met slide src=\"a.png\" title=\"A\"></met>\n</met>";
+        return str_contains(renderWiki('<met slider variant="cards" mobile-variant="hero">' . $slide), ' data-mobile-variant="hero"')
+            && str_contains(renderWiki('<met slider variant="cards">' . $slide), ' data-mobile-variant="cards"')
+            && str_contains(renderWiki('<met slider variant="gallery" mobile-variant="bogus">' . $slide), ' data-mobile-variant="gallery"')
+            && str_contains(renderWiki('<met slider variant="&quot;x">' . $slide), ' data-mobile-variant="classic"')
+            && str_contains(renderWiki('<met slider>' . $slide), ' data-mobile-variant="classic"');
+    })(),
+    'a slider writes its radius and colors as custom properties for the first paint, and only safe values' => (static function (): bool {
+        $slide = "\n<met slide src=\"a.png\" title=\"A\"></met>\n</met>";
+        $styled = renderWiki('<met slider radius="12" shadow="soft" border="subtle" border-color="#047857" accent-color="rgb(194 65 12)">' . $slide);
+        $unsafe = renderWiki('<met slider radius="12px" border-color="red;background:url(x)" accent-color="var(--x)">' . $slide);
+        $plain = renderWiki('<met slider>' . $slide);
+        return str_contains($styled, ' style="--met-slider-radius-attr:12px;--met-slider-border-color-attr:#047857;--met-slider-accent-attr:rgb(194 65 12)"')
+            && str_contains($styled, 'shadow="soft"') && str_contains($styled, 'border="subtle"')
+            && preg_match('#<met-slider[^>]* style=#', $unsafe) === 0
+            && preg_match('#<met-slider[^>]* style=#', $plain) === 0;
+    })(),
+    'slide images ask for the width each variant gives them, on phones and wider, lazy ones included' => (static function (): bool {
+        $column = metcomponents_component_manifest::imageSizes('slide', []);
+        $slides = '<met-slide><img src="a.png" sizes="' . $column . '"></met-slide>'
+            . '<met-slide><picture><source srcset="b.webp 640w" sizes="auto, ' . $column . '"><img src="b.png" sizes="auto, ' . $column . '" loading="lazy"></picture></met-slide>';
+        $cards = metcomponents_component_manifest::finishSlider($slides, ['variant' => 'cards']);
+        $hero = metcomponents_component_manifest::finishSlider($slides, ['variant' => 'cards', 'mobile-variant' => 'hero']);
+        $wideCards = '(min-width: 75rem) 23rem, (min-width: 60rem) 33vw, 50vw';
+        return metcomponents_component_manifest::sliderImageSizes([]) === '(max-width: 40rem) 88vw, ' . $column
+            && substr_count($cards, 'sizes="(max-width: 40rem) 84vw, ' . $wideCards . '"') === 1
+            && substr_count($cards, 'sizes="auto, (max-width: 40rem) 84vw, ' . $wideCards . '"') === 2
+            && substr_count($hero, '(max-width: 40rem) 100vw, ' . $wideCards) === 3
+            && !str_contains($cards . $hero, 'sizes="' . $column . '"');
+    })(),
+    'a slide caption with markup stays escaped text with its source in data-met-rich, never live markup' => (static function (): bool {
+        $html = renderWiki("<met slider>\n<met slide src=\"a.png\" title=\"A\">Plain <b>bold</b></met>\n</met>");
+        return str_contains($html, 'data-met-rich="Plain &lt;b&gt;bold&lt;/b&gt;"')
+            && !str_contains($html, '<b>bold</b>');
+    })(),
+    'a slider is one ImageGallery of its slides in the page metadata' => (static function (): bool {
+        $renderer = new Doku_Renderer_metadata();
+        $renderer->meta = [];
+        $renderer->persistent = [];
+        $wikitext = "<met slider label=\"Highlights\">\n<met slide src=\"a.png\" title=\"A\"></met>\n<met slide src=\"b.png\" title=\"B\"></met>\n</met>";
+        foreach (p_get_instructions($wikitext) as $instruction) {
+            call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
+        }
+        $meta = $renderer->meta['plugin_metcomponents'] ?? [];
+        return count($meta['images'] ?? []) === 2
+            && ($meta['galleries'][0]['title'] ?? null) === 'Highlights'
+            && ($meta['galleries'][0]['images'] ?? null) === [0, 1]
+            && isset($meta['tags']['met-slider']);
     })(),
     'preset="page" expands to the production attributes; explicit ones win' => str_contains(
         renderWiki("<met project preset=\"page\" width=\"full\">\nx\n</met>"),

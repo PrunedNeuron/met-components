@@ -1,0 +1,209 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import * as Stories from "./slider/Slider.stories";
+import {
+  ApiReference,
+  Behavior,
+  ComponentHeader,
+  Composition,
+  Customization,
+  Example,
+  Playground,
+  QuickStart,
+  Related,
+} from "./docs/page/DocBlocks";
+
+<Meta of={Stories} />
+
+# Slider
+
+<ComponentHeader name="slider" />
+
+## Overview
+
+A native slideshow with no third-party dependency. Its slides are real page
+HTML - an image, a title, a caption and an optional call-to-action link - so
+they paint with the first response, can be read by search engines and
+readers without JavaScript, and are moved by the browser's own scrolling on
+touch screens. `variant="classic"` looks like the [Carousel](?path=/docs/components-media-carousel--docs)
+it replaces; the other variants are `hero`, `gallery`, `cards`, `thumbs` and
+`editorial`, each made for a different kind of content (see
+[Variants](#variants)).
+
+## Playground
+
+Use **Add slide**, the arrows in the structure list, and each slide's own
+controls to build the slideshow.
+
+<Playground name="slider" />
+
+## Quick start
+
+<QuickStart name="slider" />
+
+## Variants
+
+Each variant is a complete design for one kind of content; pick by what the
+slides are, not by looks. Every one has its own narrow-container layout and
+can still be tuned with the attributes below.
+
+| Variant | Use it for | What it looks like |
+| --- | --- | --- |
+| `classic` (default) | Drop-in replacement for the carousel | The carousel's frame, glass caption and dots; on phones, white cards with the next one peeking in. |
+| `hero` | The opener at the top of a page | A tall picture across the column with large left-aligned type, an eyebrow, a white call-to-action and a progress bar. Loops. |
+| `gallery` | Photographs and figures that must not be cropped | The whole picture on a dark stage, a quiet caption under it and a "3 / 12" counter; the arrows appear on hover. |
+| `cards` | Many items at once: projects, news, people | White linked cards with a 3:2 picture, an eyebrow, a two-line title and a short text; one card and a peek on phones, two from 640 px, three from 960 px. |
+| `thumbs` | Series where the reader jumps to one picture (radar loops, galleries) | A stage with a filmstrip of thumbnails under it. |
+| `editorial` | Stories with real text | The picture beside a light typographic panel with a counter and arrows; stacked below 720 px. |
+
+For a centred, peeking strip, use `cards` with `align="center"`.
+
+### On phones
+
+Below 640 px of its own width every variant switches to a layout designed
+for a phone, not a squeezed desktop:
+
+- **Swipe first.** The next slide peeks in (classic, cards, gallery,
+  editorial), so it is obvious there is more; one swipe moves one slide.
+- **Nothing on the picture.** Dots, counter and play/pause sit in a row
+  under the slides. Touch screens get no arrows; a mouse on a narrow window
+  gets small ones in that row. Only `hero` puts its words on the photograph,
+  with a story-style progress line along the top.
+- **One height.** Cards keep one height whatever their text: titles show
+  two lines and texts three, while the full text stays in the page for
+  readers and search engines.
+- **Lighter images.** Each slide asks for the width it really takes on a
+  phone (`sizes`), not the whole column.
+
+| Variant | On phones |
+| --- | --- |
+| `classic` | White cards, picture on top, title, text and a pill button; pill dots under the strip. |
+| `hero` | A tall 4:5 photograph (never taller than the visible screen) with the type at the bottom and a progress line at the top. |
+| `gallery` | The whole photograph, rounded, the next one peeking; a quiet caption and a counter under it. |
+| `cards` | One card and a generous peek; the whole card is the link. |
+| `thumbs` | The picture, then a filmstrip of square thumbnails that keeps the current one in view. |
+| `editorial` | Story cards: the picture over a tinted panel with a large title and a dark button. |
+
+### A different design on phones
+
+`mobile-variant` picks the phone design on its own. It takes the same six
+values; without it, phones get the `variant`'s own phone design. The switch
+follows the slider's width, not the window's, and the current slide stays
+current across it. The server writes the choice into the page
+(`data-mobile-variant`), so the first paint on a phone is already right.
+
+<Example of="slider/phone-preset" />
+
+## Examples
+
+### Gallery
+
+<Example of="slider/gallery" />
+
+### Several slides at once
+
+`variant="cards"` shows one card on a narrow container, two from 640 px and
+three from 960 px - measured on the slider itself, not the window.
+
+<Example of="slider/cards" />
+
+### A thumbnail strip
+
+<Example of="slider/thumbs" />
+
+### Image beside text
+
+<Example of="slider/editorial" />
+
+### Starting on a later slide
+
+<Example of="slider/start-slide" />
+
+## Composition
+
+<Composition name="slider" />
+
+## API
+
+<ApiReference name="slider" />
+
+## Behavior
+
+<Behavior name="slider" />
+
+- **Two engines, one choice.** Wide `classic`, `hero` and `thumbs` sliders
+  cross-fade stacked slides, like the carousel (`transition="slide"` opts
+  out, `transition="fade"` opts any variant in). Everywhere else (the other
+  variants, and any slider narrower than 640 px) the slides sit in a native
+  scroll-snap strip, so a swipe is handled by the browser with no script on
+  the gesture's path.
+  The stylesheet picks the layout; the script follows it.
+- **Navigation.** Arrow keys (Home and End too), the buttons, the dots or
+  thumbnails, a swipe and a `#slide-id` link all move the same active slide
+  and fire `met-slider-change` with the reason.
+- **Autoplay.** `autoplay` runs only while the slider is on screen, the tab
+  is visible, the pointer is not over it and no finger is on it, and never
+  when the reader prefers reduced motion. Keyboard focus entering the slider,
+  or pressing pause, stops it until the play button is pressed.
+- **Images.** The first slide's image (or the one `initial-slide` names)
+  loads eagerly; the others are lazy and, off screen, not even laid out until
+  they are one step away. On a DokuWiki page each local raster image comes as
+  AVIF/WebP copies sized for the content column. See
+  [Images and performance](?path=/docs/guides-images-and-performance--docs).
+- **Search engines.** Every slide's title, caption, link and image `alt` is in
+  the page's HTML, and the images are described as one `ImageGallery`.
+- **Without JavaScript** the slides are a swipeable strip.
+- **Inside the DokuWiki template.** The slider is light DOM, so the
+  template's heading classes (`page-header`, spacing utilities) and its
+  `btn` classes on buttons are removed from the slider's own parts, and its
+  rules are out-specified, so it looks the same on any template. The site's
+  own focus outline on links is kept.
+- **Defaults.** Light-DOM elements read no site-wide runtime defaults: set an
+  attribute on the slider, or a `--met-slider-*` CSS variable.
+
+## Accessibility
+
+- It follows the WAI-ARIA carousel pattern: a labelled region, slides named
+  "n of N", and slide changes announced only while nothing rotates by itself.
+- Set `label` to what the slider shows ("Case study highlights"), not a
+  generic "Slider".
+- Give every informative image meaningful `alt` text (it defaults to the
+  slide's title).
+- Controls are at least 44 px on touch screens; focus rings, forced colors
+  and reduced motion are respected.
+
+## Moving from the carousel
+
+| Carousel | Slider |
+| --- | --- |
+| `<met carousel label="...">` | `<met slider label="...">` (variant `classic`) |
+| `<met carousel-slide ...>` | `<met slide ...>` (same attributes) |
+| `autoplay="false"` (default off) | `autoplay` is off by default too |
+| `met-carousel-navigate` | `met-slider-change` (`detail.index`) |
+
+The carousel keeps working; nothing migrates automatically.
+
+## Customization
+
+Five attributes restyle a slider without CSS, on wide containers and phones
+alike. Each acts on the surface the variant actually shows: the frame
+(`classic`, `hero`, `editorial`), each card (`cards`, and the cards every
+card-style variant becomes on phones) or the picture (`gallery`, `thumbs`).
+Leave them out and each variant keeps its own look.
+
+| Attribute | Values | Effect |
+| --- | --- | --- |
+| `radius` | a number of px | Corner rounding. |
+| `shadow` | `none`, `soft`, `medium`, `strong` | Drop-shadow strength; hover lifts one step. |
+| `border` | `none`, `subtle`, `strong` | An outline drawn inside the surface, so nothing moves. `none` also removes the cards' default hairline. |
+| `border-color` | any CSS color | The outline's color; on its own it draws a `subtle` one. |
+| `accent-color` | any CSS color | The current dot, the eyebrow and the call to action, with a darker hover. |
+
+The server writes them into the page, so the first paint already has them.
+
+<Example of="slider/styled" />
+
+<Customization name="slider" />
+
+## Related
+
+<Related name="slider" />

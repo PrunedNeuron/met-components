@@ -1,5 +1,6 @@
 import type React from "react";
 import { forwardRef, useEffect, useRef } from "react";
+import { TabLabelText, tabAccessibleName } from "./TabLabelText";
 import type { TabDescriptor } from "./useTabsChildren";
 
 /**
@@ -95,8 +96,12 @@ export const TabsDock = forwardRef<
               aria-current={tab.id === activeId ? "true" : undefined}
               disabled={tab.disabled}
               onClick={() => onSelect(tab.id)}
+              aria-label={tabAccessibleName(tab.label.trim(), tab.shortLabel)}
             >
-              {tab.label.trim()}
+              <TabLabelText
+                label={tab.label.trim()}
+                shortLabel={tab.shortLabel}
+              />
             </button>
           ))}
         </div>

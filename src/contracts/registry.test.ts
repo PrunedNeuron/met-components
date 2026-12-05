@@ -28,7 +28,7 @@ import { xrefContract } from "./xref.contract";
 
 describe("componentContracts registry", () => {
   it("lists every known component contract exactly once", () => {
-    expect(componentContracts).toHaveLength(31);
+    expect(componentContracts).toHaveLength(33);
     const names = componentContracts.map((c) => c.name);
     expect(new Set(names).size).toBe(names.length);
   });

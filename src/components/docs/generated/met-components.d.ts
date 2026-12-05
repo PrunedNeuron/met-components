@@ -624,6 +624,10 @@ export interface MetTabAttributes {
    */
   "label"?: string;
   /**
+   * Optional shorter text for this tab's button on a narrow tab strip (under 640px wide, e.g. a phone), such as `short-label="P1"` for `label="P1: QPE"`, so a row of long labels still fits. Only the strip changes: the tab's accessible name, its panel's name and its fallback heading stay the full `label`. Empty by default (the full label everywhere); empty/whitespace-only values are ignored.
+   */
+  "short-label"?: string;
+  /**
    * Excludes this tab from selection - skipped by keyboard navigation, never chosen as a fallback active tab, and never activatable via the `active` property or `activate()`.
    */
   "disabled"?: true | "true" | "false";
@@ -1702,6 +1706,239 @@ export interface MetProjectSectionAttributes {
   "open"?: true | "true" | "false";
 }
 
+/**
+ * Attributes of `<met-slider>`.
+ */
+export interface MetSliderAttributes {
+  /**
+   * Visual preset: `classic` (the carousel's look), `hero` (a large opener: editorial type on the image, a progress bar), `gallery` (photographs first: the whole picture on a dark stage, a counter), `cards` (several items at once, each a linked card), `thumbs` (a stage and a filmstrip to jump to any picture), `editorial` (the picture beside a typographic panel). Each has its own design for phones. An unknown value renders as `classic`.
+   */
+  "variant"?: "classic" | "hero" | "gallery" | "cards" | "thumbs" | "editorial";
+  /**
+   * The preset used while the slider itself is narrower than 640px - on phones, and in narrow columns on any screen - e.g. `variant="classic" mobile-variant="cards"`. Defaults to `variant`. Variant-dependent defaults (pagination, looping) follow whichever preset is showing.
+   */
+  "mobile-variant"?: "classic" | "hero" | "gallery" | "cards" | "thumbs" | "editorial";
+  /**
+   * Accessible name for the slider region, e.g. "PROM highlights". Falls back to a generic label when omitted.
+   */
+  "label"?: string;
+  /**
+   * Advances slides automatically. Pauses on hover and touch, stops for good once focus enters or the reader pauses, and never runs under `prefers-reduced-motion: reduce`, off-screen or in a hidden tab.
+   */
+  "autoplay"?: true | "true" | "false";
+  /**
+   * Milliseconds each slide stays before autoplay advances. Only meaningful together with `autoplay`.
+   */
+  "autoplay-delay"?: number | `${number}`;
+  /**
+   * The zero-based index of the slide shown first.
+   */
+  "initial-slide"?: number | `${number}`;
+  /**
+   * Wraps from the last slide to the first (and back) instead of stopping; slides are never cloned. `classic` and `hero` loop (as the carousel does), so write `loop=false` to stop at the ends; every other variant stops unless this is set.
+   */
+  "loop"?: true | "true" | "false";
+  /**
+   * `fade` cross-fades stacked slides, `slide` scrolls them natively. `auto` fades the classic variant on wide, mouse-driven layouts and scrolls everywhere else.
+   */
+  "transition"?: "auto" | "slide" | "fade";
+  /**
+   * Fade length in milliseconds (default 700). Ignored under reduced motion.
+   */
+  "duration"?: number | `${number}`;
+  /**
+   * CSS timing function of the fade, e.g. `ease` or `cubic-bezier(0.16, 1, 0.3, 1)`.
+   */
+  "easing"?: string;
+  /**
+   * Reading direction override for slide order and swipe direction. `auto` follows the page.
+   */
+  "direction"?: "auto" | "ltr" | "rtl";
+  /**
+   * Where the active slide rests. `center` lets neighbouring slides peek on both sides.
+   */
+  "align"?: "start" | "center";
+  /**
+   * Space between slides, as a CSS length.
+   */
+  "gap"?: string;
+  /**
+   * Slides visible at once on a container 960px or wider; from 640px at most two, below that one. `cards` defaults to two, then three.
+   */
+  "per-view"?: number | `${number}`;
+  /**
+   * Image aspect ratio, e.g. `16/9`. `auto` follows the first image's own ratio (kept between 4:5 and 21:9).
+   */
+  "ratio"?: string;
+  /**
+   * `cover` fills the frame and crops; `contain` shows the whole image.
+   */
+  "fit"?: "cover" | "contain";
+  /**
+   * CSS `object-position` of the images, e.g. `50% 20%`.
+   */
+  "position"?: string;
+  /**
+   * Maximum image height as a CSS length. The frame never grows past it.
+   */
+  "height"?: string;
+  /**
+   * Corner rounding of the variant's surface, in px: the frame (classic, hero, editorial), each card (cards, and the cards on phones) or the picture (gallery, thumbs). Each variant has its own default.
+   */
+  "radius"?: number | `${number}`;
+  /**
+   * Drop-shadow strength of the same surface. Without it, each variant keeps its own shadow.
+   */
+  "shadow"?: "none" | "soft" | "medium" | "strong";
+  /**
+   * Outline of the same surface, drawn inside it so the layout does not move. `none` also removes the hairline the cards have by default.
+   */
+  "border"?: "none" | "subtle" | "strong";
+  /**
+   * Any CSS color for that outline. On its own it draws a `subtle` one.
+   */
+  "border-color"?: string;
+  /**
+   * Any CSS color for what the variant draws in its accent: the current dot, the eyebrow, and the call-to-action button or link.
+   */
+  "accent-color"?: string;
+  /**
+   * Where captions sit. `auto` overlays on wide layouts and stacks under the image on narrow ones. `none` hides them visually (they stay in the page text).
+   */
+  "caption"?: "auto" | "overlay" | "below" | "none";
+  /**
+   * Previous/next buttons. Write `arrows=false` to remove them.
+   */
+  "arrows"?: true | "true" | "false";
+  /**
+   * The position indicator. Each variant has its own default (`classic`: dots, `hero`: progress, `gallery`: counter, `thumbs`: thumbs).
+   */
+  "pagination"?: "dots" | "progress" | "counter" | "thumbs" | "none";
+  /**
+   * Horizontal wheel or trackpad gestures move the fade layout. Vertical scrolling is never captured, and the scrolling layouts always respond natively.
+   */
+  "wheel"?: true | "true" | "false";
+  /**
+   * Left/right arrows, Home and End move the slider while focus is inside it.
+   */
+  "keyboard"?: true | "true" | "false";
+  /**
+   * Heading level of the slide titles, so they fit the page's outline.
+   */
+  "heading-level"?: number | `${number}`;
+  /**
+   * Accessible name of the previous button.
+   */
+  "prev-label"?: string;
+  /**
+   * Accessible name of the next button.
+   */
+  "next-label"?: string;
+  /**
+   * Accessible name of the play button.
+   */
+  "play-label"?: string;
+  /**
+   * Accessible name of the pause button.
+   */
+  "pause-label"?: string;
+  /**
+   * Prefix of each pagination button's name (`Go to slide 3`).
+   */
+  "slide-label"?: string;
+  /**
+   * Fired whenever the active slide changes, by any means (autoplay, buttons, pagination, swipe, keyboard, the API).
+   * detail: { index: number, previous: number, reason: "user" | "autoplay" | "api" | "resize" }
+   */
+  "onmet-slider-change"?: (event: CustomEvent) => void;
+  /**
+   * Autoplay started or resumed.
+   */
+  "onmet-slider-play"?: (event: CustomEvent) => void;
+  /**
+   * Autoplay paused (by the reader, or for good on focus).
+   */
+  "onmet-slider-pause"?: (event: CustomEvent) => void;
+}
+
+/**
+ * Attributes of `<met-slide>`.
+ */
+export interface MetSlideAttributes {
+  /**
+   * Stable native HTML id: a deep-link target (`#id` opens the slide) and the structured-data identifier of its image.
+   */
+  "id"?: string;
+  /**
+   * Image URL - any format the browser supports.
+   */
+  "src"?: string;
+  /**
+   * Accessible alt text. Falls back to the title.
+   */
+  "alt"?: string;
+  /**
+   * Short heading shown with the image.
+   */
+  "title"?: string;
+  /**
+   * Compact alternative to body text. May contain HTML. Ignored when non-whitespace body content is also present.
+   */
+  "caption"?: string;
+  /**
+   * A small label above the title (used by the editorial and cards variants).
+   */
+  "eyebrow"?: string;
+  /**
+   * A short badge over the image, e.g. "New".
+   */
+  "badge"?: string;
+  /**
+   * A small image for the thumbnail strip. Defaults to the slide image.
+   */
+  "thumb"?: string;
+  /**
+   * Standard HTML `srcset`.
+   */
+  "srcset"?: string;
+  /**
+   * Standard HTML `sizes`. Only meaningful together with a width-descriptor `srcset`.
+   */
+  "sizes"?: string;
+  /**
+   * Server-side responsive delivery (DokuWiki): `auto` serves AVIF/WebP copies at several widths, with the original as the fallback; `off` serves only the image as uploaded.
+   */
+  "image-optimize"?: "auto" | "off";
+  /**
+   * How faithful the optimized copies are: `auto` picks by content (photo or graphic), `high` trades bytes for quality, `lossless` keeps every pixel (WebP) or near enough (AVIF) - for data plots and screenshots.
+   */
+  "image-fidelity"?: "auto" | "high" | "lossless";
+  /**
+   * Adds a call-to-action link to this URL. No link renders without it.
+   */
+  "href"?: string;
+  /**
+   * The call-to-action label. Only meaningful together with `href`.
+   */
+  "action-label"?: string;
+  /**
+   * Where `href` opens. `"_blank"` always keeps `rel="noopener noreferrer"`.
+   */
+  "target"?: "_blank" | "_self";
+  /**
+   * URL of the image's licence. Used only in structured data (ImageObject.license).
+   */
+  "license"?: string;
+  /**
+   * Who made the image: the credit line in structured data when `credit` is not set.
+   */
+  "creator"?: string;
+  /**
+   * Credit line for the image. Used only in structured data (ImageObject.creditText).
+   */
+  "credit"?: string;
+}
+
 declare module "react" {
   namespace JSX {
     interface IntrinsicElements {
@@ -1729,6 +1966,8 @@ declare module "react" {
       "met-card-section": MetElement<MetCardSectionAttributes>;
       "met-table": MetElement<MetTableAttributes>;
       "met-project-section": MetElement<MetProjectSectionAttributes>;
+      "met-slider": MetElement<MetSliderAttributes>;
+      "met-slide": MetElement<MetSlideAttributes>;
     }
   }
 }

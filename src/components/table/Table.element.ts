@@ -12,26 +12,23 @@ import {
   type AnimationStyle,
   runEntranceAnimation,
 } from "../../shared/entranceAnimation";
+import { loadRichCore } from "../../shared/lazyRichCore";
 import { mightContainMath } from "../../shared/mathDetect";
 import { toPlainText } from "../../shared/plainText";
 import { SHADOW_PRESETS } from "../../shared/shadowPresets";
 import type { TableProps } from "./Table";
 
-/**
- * The rich-text pipeline (DOMPurify, URL auto-linking, math) is loaded
- * only when a table needs it - a caption, a cell with math or a bare URL -
- * so a plain table never downloads it. One shared promise per page.
- */
-type RichCore = typeof import("../../shared/richTextCore");
+/** The rich-text pipeline is loaded only when a table needs it (see `shared/lazyRichCore.ts`). */
+type RichCore = import("../../shared/lazyRichCore").RichCore;
+
+export { loadRichCore };
+
 let richCore: RichCore | null = null;
-let richCoreLoading: Promise<RichCore> | null = null;
-export function loadRichCore(): Promise<RichCore> {
-  richCoreLoading ??= import("../../shared/richTextCore").then((core) => {
+const loadCore = (): Promise<RichCore> =>
+  loadRichCore().then((core) => {
     richCore = core;
     return core;
   });
-  return richCoreLoading;
-}
 
 /**
  * Text the rich pipeline might change, used only to decide whether to
@@ -703,7 +700,7 @@ class TableBehavior implements LightElementBehavior {
       // Shown at once as plain text (same words, so no layout shift when
       // the rich version replaces it), then upgraded once the pipeline
       // has loaded.
-      void loadRichCore().then(() => {
+      void loadCore().then(() => {
         if (this.#host.isConnected) this.update();
       });
     }
@@ -1139,7 +1136,7 @@ class TableBehavior implements LightElementBehavior {
     // loads is enhanced by the update that runs once it has.
     if (this.#enhancing) return;
     this.#enhancing = true;
-    void loadRichCore().then(() => {
+    void loadCore().then(() => {
       this.#enhancing = false;
       if (this.#host.isConnected) this.#syncTypeset();
     });

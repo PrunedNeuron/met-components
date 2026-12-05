@@ -56,6 +56,15 @@ export const tabContract = defineComponentContract<TabProps>()({
       description:
         "Required non-empty visible/plain-text navigation label, shown on this tab's own button and, before enhancement, as this panel's server-rendered fallback heading. A missing or whitespace-only label prevents the containing tab set from enhancing.",
     },
+    shortLabel: {
+      attribute: "short-label",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        'Optional shorter text for this tab\'s button on a narrow tab strip (under 640px wide, e.g. a phone), such as `short-label="P1"` for `label="P1: QPE"`, so a row of long labels still fits. Only the strip changes: the tab\'s accessible name, its panel\'s name and its fallback heading stay the full `label`. Empty by default (the full label everywhere); empty/whitespace-only values are ignored.',
+    },
     disabled: {
       attribute: "disabled",
       kind: "boolean",

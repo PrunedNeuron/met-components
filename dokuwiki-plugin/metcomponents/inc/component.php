@@ -762,7 +762,7 @@ final class metcomponents_component_manifest
     /**
      * @param array<string, string> $tabsAttrs
      * @param list<array{index: int, attrs: array<string, string>}> $tabs
-     * @return array{labels: list<array{label: string, active: bool, disabled: bool, badge: string}>, initial: int}|null
+     * @return array{labels: list<array{label: string, short: string, active: bool, disabled: bool, badge: string}>, initial: int}|null
      */
     private static function tabsPreview(array $tabsAttrs, array $tabs): ?array
     {
@@ -790,6 +790,7 @@ final class metcomponents_component_manifest
             $labels[] = [
                 'id' => $tab['attrs']['id'],
                 'label' => $tab['attrs']['label'],
+                'short' => self::trimHtmlSpace($tab['attrs']['short-label'] ?? ''),
                 'active' => $n === $initial,
                 'disabled' => !in_array($n, $enabled, true),
                 'badge' => trim($tab['attrs']['badge'] ?? ''),
@@ -862,6 +863,14 @@ final class metcomponents_component_manifest
         return $value !== '' && in_array($value, $known, true) ? $value : '';
     }
 
+    /** The escaped label, with its `short-label` (if any) beside it for a narrow strip (inc/tabs.css). */
+    private static function tabLabelHtml(string $label, string $shortLabel, callable $escape): string
+    {
+        return $shortLabel === ''
+            ? $escape($label)
+            : '<span data-met-tabs-full>' . $escape($label) . '</span><span data-met-tabs-short>' . $escape($shortLabel) . '</span>';
+    }
+
     public static function tabsPreviewHtml(array $labels, string $ariaLabel = ''): string
     {
         $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -874,7 +883,7 @@ final class metcomponents_component_manifest
             // An icon is reserved as an empty box of the enhanced icon's
             // size, so the strip keeps its width on upgrade.
             $label = (($tab['icon'] ?? '') !== '' ? '<span data-met-tabs-icon aria-hidden="true"></span>' : '')
-                . $escape((string) $tab['label'])
+                . self::tabLabelHtml((string) $tab['label'], (string) ($tab['short'] ?? ''), $escape)
                 . ($badge !== '' ? '<span data-met-tabs-badge> ' . $escape($badge) . '</span>' : '');
             $html .= $tab['disabled'] || !isset($tab['id'])
                 ? '<span' . ($tab['active'] ? ' data-active' : '') . ($tab['disabled'] ? ' data-disabled' : '') . '>' . $label . '</span>'
@@ -1077,6 +1086,7 @@ final class metcomponents_component_manifest
                 $fluid = self::imagesAvailable() ? metcomponents_image_policy::FLUID_CSS_WIDTH : 1200;
                 return 'min(' . (preg_match('/^[1-9][0-9]{0,4}$/', $width) === 1 ? $width : $fluid) . 'px, 100vw)';
             case 'carousel-slide':
+            case 'slide':
                 // A slide spans the content column.
                 return '(min-width: 75rem) 70rem, 100vw';
             case 'card':
@@ -1086,6 +1096,230 @@ final class metcomponents_component_manifest
                 return null;
         }
     }
+
+    /**
+     * The server-rendered body of a `<met-slide>`: the real
+     * `<figure><picture/><figcaption>` content the page shows, the slider's
+     * crawlable text and its pre-upgrade first paint at once. Unlike the
+     * carousel's hidden fallback there is nothing to hand off: the script
+     * only adds behaviour, and src/components/slider/slideMarkup.ts builds
+     * this same structure for slides authored in script.
+     *
+     * Rich text is reduced to plain text and escaped (a caption with markup
+     * keeps its source in `data-met-rich`, which the browser renders through
+     * the rich-text core); links pass isSafeUrl(). The title is an `<h3>`
+     * here; slider closing rewrites it to the slider's `heading-level`
+     * (finishSlider()).
+     *
+     * @param array<string, string> $attrs
+     */
+    public static function slideMarkup(array $attrs): string
+    {
+        $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $plain = static fn(string $key): string => self::trimHtmlSpace($attrs[$key] ?? '');
+        // The image's alt is its slide's title (the caption is right beside
+        // it), else the caption: not both read out twice.
+        if (!isset($attrs['alt'])) {
+            $attrs['alt'] = self::plainText($attrs['title'] ?? '') ?: self::plainText($attrs['caption'] ?? '');
+        }
+        // `sizes="auto"` cannot apply to a slide the script moves around.
+        $image = self::fallbackImage($attrs, 'src', true, self::imageSizes('slide', $attrs), false);
+        // Not a hidden fallback: the image is the slide.
+        $image = preg_replace(['/^<picture slot="met-fallback">/', '/^<img slot="met-fallback"/'], ['<picture>', '<img'], $image) ?? $image;
+        $badge = $plain('badge');
+        $html = '<figure class="met-slide__figure"><div class="met-slide__media">' . $image
+            . ($badge !== '' ? '<span class="met-slide__badge">' . $escape($badge) . '</span>' : '')
+            . '</div>';
+
+        $body = '';
+        $eyebrow = $plain('eyebrow');
+        if ($eyebrow !== '') {
+            $body .= '<div class="met-slide__eyebrow">' . $escape($eyebrow) . '</div>';
+        }
+        $title = self::plainText($attrs['title'] ?? '');
+        if ($title !== '') {
+            $body .= '<h3 class="met-slide__title">' . $escape($title) . '</h3>';
+        }
+        $rawCaption = $attrs['caption'] ?? '';
+        $caption = self::plainText($rawCaption);
+        if ($caption !== '') {
+            $rich = preg_match('/[<&]/', $rawCaption) === 1;
+            $body .= '<div class="met-slide__text"' . ($rich ? ' data-met-rich="' . $escape($rawCaption) . '"' : '') . '>'
+                . $escape($caption) . '</div>';
+        }
+        $href = $plain('href');
+        if ($href !== '' && self::isSafeUrl($href, false)) {
+            $label = $plain('action-label');
+            $blank = $plain('target') === '_blank';
+            $body .= '<a class="met-slide__cta" href="' . $escape($href) . '"'
+                . ($blank ? ' target="_blank" rel="noopener noreferrer"' : '') . '>'
+                . $escape($label !== '' ? $label : 'More Information') . '</a>';
+        }
+        if ($body !== '') {
+            $html .= '<figcaption class="met-slide__caption"><div class="met-slide__body">' . $body . '</div></figcaption>';
+        }
+        return $html . '</figure>';
+    }
+
+    /**
+     * The `sizes` of a slider's pictures: on a phone (up to 40rem) the
+     * width its phone preset gives a slide - most show the next one peeking
+     * in - and above that the width of its own preset: three or two cards
+     * abreast, the editorial picture beside its text, otherwise the column.
+     *
+     * @param array<string, string> $attrs the slider's attributes
+     */
+    public static function sliderImageSizes(array $attrs): string
+    {
+        $narrow = [
+            'hero' => '100vw',
+            'thumbs' => '100vw',
+            'cards' => '84vw',
+        ][self::sliderMobileVariant($attrs)] ?? '88vw';
+        $variant = self::trimHtmlSpace($attrs['variant'] ?? '');
+        $wide = [
+            'cards' => '(min-width: 75rem) 23rem, (min-width: 60rem) 33vw, 50vw',
+            'editorial' => '(min-width: 75rem) 39rem, (min-width: 48rem) 58vw, 100vw',
+        ][$variant] ?? '(min-width: 75rem) 70rem, 100vw';
+        return '(max-width: 40rem) ' . $narrow . ', ' . $wide;
+    }
+
+    /**
+     * What the server adds to a `<met-slider>` open tag: its phone preset
+     * (`data-mobile-variant`) and, for the first paint, the custom
+     * properties `radius`, `border-color` and `accent-color` set - each
+     * validated so the inline style cannot carry anything else. The script
+     * writes the same properties (sliderBehavior.ts #syncVars()).
+     *
+     * @param array<string, string> $attrs the slider's attributes
+     */
+    public static function sliderHostAttrs(array $attrs): string
+    {
+        $html = ' data-mobile-variant="' . self::sliderMobileVariant($attrs) . '"';
+        $style = [];
+        $radius = self::trimHtmlSpace($attrs['radius'] ?? '');
+        if (preg_match('/^\d{1,4}(?:\.\d{1,3})?$/', $radius) === 1) {
+            $style[] = '--met-slider-radius-attr:' . (0 + $radius) . 'px';
+        }
+        foreach (['border-color' => 'border-color', 'accent-color' => 'accent'] as $attr => $name) {
+            $color = trim($attrs[$attr] ?? '');
+            if (self::isSafeColor($color)) {
+                $style[] = '--met-slider-' . $name . '-attr:' . $color;
+            }
+        }
+        if ($style !== []) {
+            $html .= ' style="' . htmlspecialchars(implode(';', $style), ENT_QUOTES, 'UTF-8') . '"';
+        }
+        return $html;
+    }
+
+    public const SLIDER_VARIANTS = ['classic', 'hero', 'gallery', 'cards', 'thumbs', 'editorial'];
+
+    /**
+     * The slider's preset on narrow containers: a valid `mobile-variant`,
+     * else its `variant`, else `classic` - exactly what
+     * src/components/slider/config.ts resolveMobileVariant() computes.
+     *
+     * @param array<string, string> $attrs
+     */
+    public static function sliderMobileVariant(array $attrs): string
+    {
+        foreach (['mobile-variant', 'variant'] as $key) {
+            $value = self::trimHtmlSpace($attrs[$key] ?? '');
+            if (in_array($value, self::SLIDER_VARIANTS, true)) {
+                return $value;
+            }
+        }
+        return 'classic';
+    }
+
+    /**
+     * A slider's closing: wraps its slides in the scroll track, marks the
+     * initial slide (`data-active`, so the first paint shows it before the
+     * script runs) and gives only ITS image `data-met-media` - the one
+     * prioritizeFirstImage() may promote, whichever slide `initial-slide`
+     * names - and rewrites the titles to the slider's `heading-level`.
+     *
+     * @param array<string, string> $attrs the slider's attributes
+     */
+    public static function finishSlider(string $slides, array $attrs): string
+    {
+        // Each slide was rendered for the whole column; now that the
+        // presets are known, ask for the width the picture really takes.
+        // Lazy pictures carry `auto, ` before the list; it stays.
+        $sizes = self::sliderImageSizes($attrs);
+        if ($sizes !== self::imageSizes('slide', [])) {
+            $slides = preg_replace(
+                '/ sizes="(auto, )?' . preg_quote(self::imageSizes('slide', []), '/') . '"/',
+                ' sizes="$1' . $sizes . '"',
+                $slides,
+            ) ?? $slides;
+        }
+        $initial = self::trimHtmlSpace($attrs['initial-slide'] ?? '');
+        $initial = preg_match('/^[0-9]{1,3}$/', $initial) === 1 ? (int) $initial : 0;
+        $level = self::trimHtmlSpace($attrs['heading-level'] ?? '');
+        if (preg_match('/^[2-6]$/', $level) === 1 && $level !== '3') {
+            $slides = preg_replace(
+                '#<h3 class="met-slide__title">(.*?)</h3>#s',
+                '<h' . $level . ' class="met-slide__title">$1</h' . $level . '>',
+                $slides,
+            ) ?? $slides;
+        }
+        if (preg_match_all('/<met-slide\b/', $slides, $found, PREG_OFFSET_CAPTURE) > 0) {
+            $starts = array_column($found[0], 1);
+            $index = min($initial, count($starts) - 1);
+            $from = $starts[$index];
+            $to = $starts[$index + 1] ?? strlen($slides);
+            $slide = substr($slides, $from, $to - $from);
+            $slide = preg_replace('/^<met-slide\b/', '<met-slide data-active', $slide, 1) ?? $slide;
+            $slide = preg_replace(
+                ['/<picture>/', '/<img(?![^>]*\bdata-met-media\b)/'],
+                ['<picture data-met-media>', '<img data-met-media'],
+                $slide,
+                1,
+            ) ?? $slide;
+            // `<picture>` sets the marker once; the <img> inside it must not repeat it.
+            $slide = preg_replace('/(<picture data-met-media>.*?)<img data-met-media/s', '$1<img', $slide, 1) ?? $slide;
+            $slides = substr($slides, 0, $from) . $slide . substr($slides, $to);
+        }
+        return '<div class="met-slider__track">' . $slides . '</div>';
+    }
+
+    /**
+     * Metadata pass, a slider's own open/close: the images its slides record
+     * (recordStructuredData() 'slide') become one `ImageGallery`.
+     *
+     * @param array<string, mixed> $data the container's instruction data
+     */
+    public static function recordSliderBoundary(Doku_Renderer $renderer, array $data): void
+    {
+        if (!$renderer instanceof Doku_Renderer_metadata) {
+            return;
+        }
+        $meta = &$renderer->meta['plugin_metcomponents'];
+        if (($data['state'] ?? null) === DOKU_LEXER_ENTER) {
+            $attrs = isset($data['attrs']) && is_string($data['attrs']) ? self::parseAttrs($data['attrs']) : [];
+            self::$sliderOpen[] = ['first' => count($meta['images'] ?? []), 'attrs' => $attrs];
+            return;
+        }
+        if (($data['state'] ?? null) !== DOKU_LEXER_EXIT || self::$sliderOpen === []) {
+            return;
+        }
+        $open = array_pop(self::$sliderOpen);
+        $last = count($meta['images'] ?? []);
+        if ($last <= $open['first'] || count($meta['galleries'] ?? []) >= self::STRUCTURED_DATA_LIMIT) {
+            return;
+        }
+        $gallery = ['images' => range($open['first'], $last - 1)];
+        $label = self::plainText($open['attrs']['label'] ?? '');
+        if ($label !== '') {
+            $gallery['title'] = $label;
+        }
+        $meta['galleries'][] = $gallery;
+    }
+
+    /** @var list<array{first: int, attrs: array<string, string>}> sliders the metadata pass is inside */
+    private static array $sliderOpen = [];
 
     /**
      * The text and link a component shows in its Shadow DOM - a card's
@@ -1523,7 +1757,9 @@ final class metcomponents_component_manifest
      */
     public static function prioritizeFirstImage(string $html): string
     {
-        $pattern = '/<picture slot="met-fallback">.*?<\/picture>|<img slot="met-fallback"[^>]*>|<\/?met-tabs?\b[^>]*>/s';
+        // `data-met-media` marks the one image of a slider's initial slide:
+        // the other slides are never LCP candidates.
+        $pattern = '/<picture (?:slot="met-fallback"|data-met-media)>.*?<\/picture>|<img (?:slot="met-fallback"|data-met-media)[^>]*>|<\/?met-tabs?\b[^>]*>/s';
         if (preg_match_all($pattern, $html, $matches, PREG_OFFSET_CAPTURE) === false) {
             return $html;
         }
@@ -2033,7 +2269,10 @@ final class metcomponents_component_manifest
             $meta[$name]['props'] = $props;
             return;
         }
-        if ($name === 'carousel-slide') {
+        if ($name === 'carousel-slide' || $name === 'slide') {
+            if ($name === 'slide' && !isset($attrs['credit']) && isset($attrs['creator'])) {
+                $attrs['credit'] = $attrs['creator'];
+            }
             $image = self::structuredImage($attrs);
             if ($image !== null && count($meta['images'] ?? []) < self::STRUCTURED_DATA_LIMIT) {
                 $meta['images'][] = $image;

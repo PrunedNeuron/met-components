@@ -1,0 +1,60 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import * as Stories from "./slide/Slide.stories";
+import {
+  ApiReference,
+  ComponentHeader,
+  Composition,
+  Playground,
+  QuickStart,
+  Related,
+} from "./docs/page/DocBlocks";
+
+<Meta of={Stories} />
+
+# Slide
+
+<ComponentHeader name="slide" />
+
+## Overview
+
+One slide of a [Slider](?path=/docs/components-media-slider--docs). It has no
+meaning on its own, so its playground shows it inside a real slider - select
+the slide in the structure list to edit it.
+
+## Playground
+
+<Playground name="slide" />
+
+## Quick start
+
+<QuickStart name="slide" />
+
+## Composition
+
+<Composition name="slide" />
+
+## API
+
+<ApiReference name="slide" />
+
+## Behavior
+
+- **Server-rendered.** On a DokuWiki page the slide is written as a real
+  `<figure>` with its picture and caption, so there is nothing to wait for.
+  Body text becomes the caption; with markup, the browser renders it
+  through the rich-text pipeline once it is needed.
+- **Images.** A local raster image is delivered as AVIF/WebP copies sized for
+  the content column, with the uploaded file as the fallback. Only the
+  initial slide's image loads eagerly with high priority.
+- **Per-slide control.** `image-fidelity="high"` or `"lossless"` makes the
+  copies more faithful; `image-optimize="off"` serves the file as uploaded.
+  An authored `srcset` replaces the automatic copies.
+
+## Accessibility
+
+Give every informative image `alt` text; without it the title is used. The
+call-to-action button is a real link and is announced with its `action-label`.
+
+## Related
+
+<Related name="slide" />

@@ -43,6 +43,9 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
      * null when its cards are emitted as they come. */
     private static array $cardGridSorts = [];
 
+    /** @var list<array<string, string>> the attributes of each open `slider` (a stack: sliders do not nest, but a render may be re-entered) */
+    private static array $sliderAttrs = [];
+
     /** Per-parse status-bag key for the open-container name stack - see
      * this class's own header comment. */
     private const STACK_STATUS_KEY = 'metcomponents_container_stack';
@@ -289,6 +292,9 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
     {
         if ($format === 'metadata') {
             metcomponents_component_manifest::recordComponent($renderer, $data);
+            if (($data['name'] ?? '') === 'slider') {
+                metcomponents_component_manifest::recordSliderBoundary($renderer, $data);
+            }
             return true;
         }
         if ($format !== 'xhtml') {
@@ -354,6 +360,13 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
                 $name,
                 metcomponents_component_manifest::parseAttrs($data['attrs']),
             );
+            if ($name === 'slider') {
+                // The phone preset and the authored radius and colors,
+                // resolved once so the first paint already shows them.
+                $safeAttrs .= metcomponents_component_manifest::sliderHostAttrs(
+                    metcomponents_component_manifest::parseAttrs($data['attrs']),
+                );
+            }
             if ($composedHost) {
                 // The composed table is held back until its closing tag:
                 // a table without its required body is replaced by a
@@ -373,6 +386,12 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
                 return true;
             }
             $renderer->doc .= '<' . $tag . $safeAttrs . '>';
+            if ($name === 'slider') {
+                // Held back until the closing tag: the initial slide and its
+                // image are only known once every slide is rendered.
+                self::$sliderAttrs[] = metcomponents_component_manifest::parseAttrs($data['attrs']);
+                metcomponents_component_manifest::beginBuffer($renderer);
+            }
             if ($name === 'card-grid') {
                 // A sorted grid's cards are held back until its closing
                 // tag and emitted in their sorted order - see
@@ -416,6 +435,13 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
                     '"met ' . preg_replace('/[^a-z0-9-]/', '', strtolower($name)) . '" ignored: it needs at least one "met table-body".',
                 );
                 return true;
+            }
+            if ($name === 'slider') {
+                $sliderAttrs = array_pop(self::$sliderAttrs) ?? [];
+                metcomponents_component_manifest::endBufferWith(
+                    $renderer,
+                    static fn(string $slides): string => metcomponents_component_manifest::finishSlider($slides, $sliderAttrs),
+                );
             }
             if ($name === 'card-grid') {
                 $sort = array_pop(self::$cardGridSorts);

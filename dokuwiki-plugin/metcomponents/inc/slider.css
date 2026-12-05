@@ -1,0 +1,2408 @@
+/*
+ * <met-slider> / <met-slide> - page-level styles for the server-rendered
+ * light DOM (no shadow root, no React). The server writes:
+ *
+ *   met-slider [variant, caption, ...]
+ *     div.met-slider__track
+ *       met-slide [data-active on the initial slide]
+ *         figure.met-slide__figure
+ *           div.met-slide__media > picture|img (+ .met-slide__badge)
+ *           figcaption.met-slide__caption > div.met-slide__body
+ *                                           > .met-slide__eyebrow, h3.met-slide__title,
+ *                                             .met-slide__text, a.met-slide__cta
+ *
+ * and the browser adds `div.met-slider__controls` (overlaid, out of flow),
+ * `data-ready` and the active-slide state - nothing here depends on that to
+ * paint the right first frame.
+ *
+ * VARIANTS - each one a different job, not a different coat of paint:
+ *   classic    the carousel's look, pixel for pixel (the default; an
+ *              unknown variant value renders as classic too)
+ *   hero       a big opener: editorial type on the image, a progress bar
+ *   gallery    photographs first: a dark stage, the whole picture, a counter
+ *   cards      several items at once (news, projects), each one a card
+ *   thumbs     a stage and a filmstrip to jump to any picture
+ *   editorial  the picture beside a typographic panel, for slides with text
+ *
+ * TIERS (container queries on the slider's own width):
+ *   - wide (>= 640px): the variant named by `variant`; overlay captions and
+ *     the cross-fade for classic, hero and thumbs.
+ *   - narrow (< 640px): the phone preset named by `data-mobile-variant`,
+ *     which the server and the script resolve from `mobile-variant`, else
+ *     `variant`. A swipeable strip with the next slide peeking in, controls
+ *     in a row under the slides, no arrows on touch screens.
+ *   - base (no container queries, or no script): a plain scroll-snap strip.
+ *   `--met-slider-mode` and `--met-slider-tier` on the track tell the script
+ *   which layout CSS chose, so the two can never disagree. A container query
+ *   never matches the container itself, so tier rules style the slider's
+ *   children (`met-slider > *`), never `met-slider`.
+ *
+ * TEMPLATES: the markup lives in the page, so a site's own rules for h3, p,
+ * figcaption, a and button reach it (DokuWiki's bootstrap3 even stamps
+ * `page-header mt-5 mb-4 pb-3` onto every heading and `btn btn-default`
+ * onto every button; the script removes both). Each slide part is styled
+ * by ONE rule whose selector outranks such rules - `:nth-child(n)` and a
+ * parent class add weight without changing what matches - and whose values
+ * all come from custom properties. Tiers and variants only set those
+ * properties, which a template cannot reach. `!important` appears only
+ * against the template's own `!important` spacing utilities.
+ *
+ * Prefixed properties: the build has no browser targets and keeps only the
+ * last of a prefixed/standard pair, so the -webkit- ones live in their own
+ * @supports block at the end.
+ *
+ * Public custom properties are `--met-slider-*`; the `-attr` ones are
+ * written from attributes (by the server and the script) and win over them.
+ */
+
+@property --met-slider-nav-fill-a {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+/* ============================== HOST ============================== */
+met-slider {
+  --_font: var(
+    --met-slider-font,
+    "Inter",
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    "Helvetica Neue",
+    Arial,
+    sans-serif
+  );
+  --_radius: var(--met-slider-radius-attr, var(--met-slider-radius, 8px));
+  --_accent: var(--met-slider-accent-attr, var(--met-slider-accent, #2563eb));
+  --_accent-hover: var(--met-slider-accent-hover, #1d4ed8);
+  --_ink: var(--met-slider-ink, #1a1a1a);
+  --_muted: var(--met-slider-muted, #52575e);
+  --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 16 / 9));
+  --_min-h: var(--met-slider-min-height, 220px);
+  --_max-h: var(--met-slider-height-attr, var(--met-slider-max-height, 650px));
+  --_gap: var(--met-slider-gap-attr, var(--met-slider-gap, 0px));
+  /* One slide on a narrow container, whatever per-view asks for: the
+     container tiers below let more in as the room grows. */
+  --_pv: 1;
+  --_peek: 0px;
+  --_fit: var(--met-slider-fit, cover);
+  --_pos: var(--met-slider-position-attr, var(--met-slider-position, center));
+  --_dur: var(--met-slider-duration-attr, var(--met-slider-duration, 700ms));
+  --_ease: var(--met-slider-easing-attr, var(--met-slider-easing, ease));
+  --_slide-w: calc(
+    (100% - (var(--_pv) - 1) * var(--_gap)) / var(--_pv) - var(--_peek)
+  );
+  --_stage: #e8e8e8;
+  --_nav: var(--met-slider-nav-size, clamp(44px, 8cqw, 48px));
+  --_nav-inset: var(--met-slider-nav-offset, 16px);
+  --_cap-pad-h: var(--met-slider-cap-pad-h, clamp(14px, 2.5vw, 24px));
+  --_cap-radius: var(--met-slider-cap-radius, 12px);
+
+  /* Slide typography (the carousel's values). Tiers and variants change
+     these, never the part rules below. */
+  --_cap-color: var(--_ink);
+  --_cap-bg: #fff;
+  --_t-eyebrow: 0.75rem;
+  --_eyebrow-color: var(--_accent);
+  --_t-title: var(--met-slider-t-title, clamp(1rem, 2.5vw, 1.35rem));
+  --_title-weight: 600;
+  --_title-lh: 1.25;
+  --_title-ls: -0.01em;
+  --_title-mb: 4px;
+  --_t-text: var(--met-slider-t-body, clamp(0.75rem, 1.5vw, 0.9rem));
+  --_text-lh: 1.5;
+  --_text-mb: 10px;
+  --_text-opacity: 0.88;
+  --_text-color: currentColor;
+  --_t-btn: var(--met-slider-t-btn, clamp(0.75rem, 1.2vw, 0.85rem));
+  --_cta-bg: var(--_accent);
+  --_cta-bg-hover: var(--_accent-hover);
+  --_cta-color: #fff;
+  --_cta-pad: 0.55em 1.35em;
+  --_cta-radius: 999px;
+  --_cta-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+
+  /* flow-root: a tier's room under the track (its bottom margin) stays
+     inside the slider instead of collapsing through it. */
+  display: flow-root;
+  position: relative;
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: var(--met-slider-max-width-attr, var(--met-slider-max-width, 1200px));
+  margin-inline: auto;
+  container: met-slider / inline-size;
+  font-family: var(--_font);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+met-slider[hidden] {
+  display: none;
+}
+met-slider *,
+met-slider *::before,
+met-slider *::after {
+  box-sizing: border-box;
+}
+
+/* ============================== TRACK ============================== */
+/* Base: a native scroll-snap strip. Snap, momentum and interruption are the
+   browser's own; no script runs while a finger moves it. */
+.met-slider__track {
+  display: flex;
+  gap: var(--_gap);
+  overflow-x: auto;
+  overflow-y: hidden;
+  -ms-overflow-style: none;
+  scrollbar-width: thin;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  position: relative;
+  border-radius: var(--_radius);
+  background: var(--_stage);
+  box-shadow: var(--_shadow-preset, 0 10px 25px rgb(0 0 0 / 0.12));
+  transition: box-shadow 0.3s ease;
+  --met-slider-mode: scroll;
+  --met-slider-tier: narrow;
+}
+/* The strip's scrollbar is only the no-JS affordance. */
+met-slider[data-ready] .met-slider__track {
+  scrollbar-width: none;
+}
+met-slider[data-ready] .met-slider__track::-webkit-scrollbar {
+  display: none;
+}
+@media (hover: hover) {
+  .met-slider__track:hover {
+    box-shadow: var(--_shadow-preset-hover, 0 16px 40px rgb(0 0 0 / 0.18));
+  }
+}
+
+met-slide {
+  display: block;
+  position: relative;
+  flex: 0 0 var(--_slide-w);
+  inline-size: var(--_slide-w);
+  min-inline-size: 0;
+  scroll-snap-align: start;
+  /* Dropped slides never trap a fling: the strip may be crossed at speed. */
+  scroll-snap-stop: normal;
+}
+met-slider[align="center"] met-slide {
+  scroll-snap-align: center;
+}
+
+met-slider met-slide > .met-slide__figure:nth-child(n) {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  max-inline-size: none;
+  block-size: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* ============================== MEDIA ============================== */
+/* The width is explicit: an auto-width box with an aspect ratio may take a
+   maximum width from its maximum height through the ratio (650px x 16/9),
+   and would then stop short of the slide's edge - a grey strip beside the
+   picture. */
+.met-slide__media {
+  position: relative;
+  display: block;
+  flex: none;
+  inline-size: 100%;
+  max-inline-size: none;
+  overflow: hidden;
+  aspect-ratio: var(--_ratio);
+  min-block-size: var(--_min-h);
+  max-block-size: var(--_max-h);
+  background: var(--_stage);
+}
+.met-slide__media picture {
+  display: contents;
+}
+met-slider .met-slide__media img:nth-child(n) {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  vertical-align: top;
+  object-fit: var(--_fit);
+  object-position: var(--_pos);
+  transition: opacity 0.25s ease;
+  /* Touch and drag must move the strip, not ghost-drag the picture. */
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+/* A slide's picture fades in once loaded instead of popping in. */
+met-slider[data-ready] .met-slide__media img[data-loading]:nth-child(n) {
+  opacity: 0;
+}
+/* Slides the reader is not near do not download: skipped content is not
+   "near the viewport" to a lazy image. The script keeps `data-warm` on the
+   active slide's neighbours; before it runs only the first slide loads. */
+met-slider[data-ready] met-slide:not([data-active], [data-warm], [data-leaving]) .met-slide__media {
+  content-visibility: hidden;
+}
+
+/* The bottom scrim the carousel draws so the caption stays legible. It
+   belongs to the media, so it fades with the image and never doubles up. */
+.met-slide__media::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  block-size: var(--_scrim-h, 55%);
+  background: var(--_scrim, linear-gradient(to top, rgb(0 0 0 / 0.72), transparent));
+  pointer-events: none;
+}
+@container met-slider (min-width: 640px) {
+  met-slider:is([variant="gallery"], [variant="cards"], [variant="editorial"]) .met-slide__media::after {
+    content: none;
+  }
+}
+
+.met-slide__badge {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-start: 12px;
+  z-index: 2;
+  padding: 0.25em 0.7em;
+  border-radius: 999px;
+  background: var(--_accent);
+  color: #fff;
+  font-family: var(--_font);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+}
+
+/* ============================== CAPTION ============================== */
+/* Base = the tray: the caption leaves the image and sits below it as a
+   plain, high-contrast card. */
+.met-slide__caption {
+  flex: 1 1 auto;
+  padding: 16px var(--_cap-pad-h);
+  background: var(--_cap-bg);
+  text-align: start;
+  border: 1px solid rgb(0 0 0 / 0.08);
+  border-block-start: 0;
+  border-end-start-radius: var(--_cap-radius);
+  border-end-end-radius: var(--_cap-radius);
+  text-rendering: optimizeLegibility;
+}
+/* What a page's own `figcaption` rule sets (colour, size, margin). */
+met-slider .met-slide__figure > .met-slide__caption:nth-child(n) {
+  margin: 0;
+  color: var(--_cap-color);
+  font-family: var(--_font);
+  font-size: 1rem;
+  font-style: normal;
+  line-height: 1.5;
+}
+.met-slide__body {
+  display: block;
+}
+
+/* One rule per part, each outranking a template's heading, paragraph and
+   link rules (`.dokuwiki .page h3` and the like, up to (0,2,1)). */
+met-slider .met-slide__body > .met-slide__eyebrow:nth-child(n) {
+  display: block;
+  margin: 0 0 6px;
+  padding: 0;
+  color: var(--_eyebrow-color);
+  font-family: var(--_font);
+  font-size: var(--_t-eyebrow);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+met-slider .met-slide__body > .met-slide__title:nth-child(n) {
+  display: block;
+  /* The template's stamped `mt-5 mb-4 pb-3` utilities are !important. */
+  margin: 0 0 var(--_title-mb) !important;
+  padding: 0 !important;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--_title-color, currentColor);
+  font-family: var(--_font);
+  font-size: var(--_t-title);
+  font-style: normal;
+  font-weight: var(--_title-weight);
+  line-height: var(--_title-lh);
+  letter-spacing: var(--_title-ls);
+  text-transform: none;
+  text-shadow: var(--_title-shadow, none);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+/* A heading-anchor script's icon has no place inside a slide. */
+met-slider .met-slide__title .anchorjs-link {
+  display: none;
+}
+met-slider .met-slide__body > .met-slide__text:nth-child(n) {
+  display: block;
+  margin: 0 0 var(--_text-mb);
+  padding: 0;
+  color: var(--_text-color);
+  opacity: var(--_text-opacity);
+  font-family: var(--_font);
+  font-size: var(--_t-text);
+  font-style: normal;
+  font-weight: 400;
+  line-height: var(--_text-lh);
+  letter-spacing: normal;
+  text-shadow: var(--_text-shadow, none);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+met-slider .met-slide__body > .met-slide__text:nth-child(n):last-child {
+  margin-block-end: 0;
+}
+met-slider .met-slide__text:nth-child(n) :is(p, ul, ol, dl, blockquote) {
+  margin: 0 0 0.5em;
+  padding-block: 0;
+  font: inherit;
+  color: inherit;
+}
+met-slider .met-slide__text:nth-child(n) :is(p, ul, ol, dl, blockquote):last-child {
+  margin-block-end: 0;
+}
+met-slider .met-slide__text:nth-child(n) :is(ul, ol) {
+  padding-inline-start: 1.25em;
+}
+met-slider .met-slide__text:nth-child(n) a[href] {
+  color: var(--_text-link, inherit);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+/* The call to action: a flat pill. */
+met-slider .met-slide__body > a.met-slide__cta:nth-child(n) {
+  display: inline-block;
+  margin: 0;
+  padding: var(--_cta-pad);
+  border: 0;
+  border-radius: var(--_cta-radius);
+  background: var(--_cta-bg);
+  color: var(--_cta-color);
+  font-family: var(--_font);
+  font-size: var(--_t-btn);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  line-height: normal;
+  text-decoration: none;
+  text-shadow: none;
+  box-shadow: var(--_cta-shadow);
+  transition:
+    background 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s ease;
+}
+met-slider .met-slide__body > a.met-slide__cta:nth-child(n):focus-visible {
+  background: var(--_cta-bg-hover);
+  color: var(--_cta-color-hover, var(--_cta-color));
+  text-decoration: none;
+  box-shadow: var(--_cta-shadow-hover, 0 4px 10px rgb(0 0 0 / 0.18));
+  transform: translateY(var(--_cta-lift, -1px));
+}
+@media (hover: hover) {
+  met-slider .met-slide__body > a.met-slide__cta:nth-child(n):hover {
+    background: var(--_cta-bg-hover);
+    color: var(--_cta-color-hover, var(--_cta-color));
+    text-decoration: none;
+    box-shadow: var(--_cta-shadow-hover, 0 4px 10px rgb(0 0 0 / 0.18));
+    transform: translateY(var(--_cta-lift, -1px));
+  }
+}
+met-slider .met-slide__body > a.met-slide__cta:nth-child(n):active {
+  transform: translateY(0);
+  box-shadow: var(--_cta-shadow);
+}
+
+/* `caption="none"`: gone visually, still in the page text for readers and crawlers. */
+met-slider[caption="none"] .met-slide__figure > .met-slide__caption:nth-child(n) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ============================== CONTROLS ============================== */
+/* Overlaid on the image, out of flow: adding them moves nothing. The box is
+   the image's own (in the tray the caption sits below it). Every rule here
+   starts at `met-slider > .met-slider__controls`, which outranks a
+   template's button rules (Bootstrap's `.btn-default:hover` is (0,2,0)). */
+.met-slider__controls {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  /* min-block-size would otherwise widen the box through the aspect ratio. */
+  inline-size: 100%;
+  min-inline-size: 0;
+  aspect-ratio: var(--_ratio);
+  min-block-size: var(--_min-h);
+  max-block-size: var(--_max-h);
+  pointer-events: none;
+}
+.met-slider__controls > * {
+  pointer-events: auto;
+}
+.met-slider__live {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+met-slider > .met-slider__controls button {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  line-height: 1;
+  text-shadow: none;
+  text-transform: none;
+  white-space: normal;
+  background-image: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* Previous / next: glass circles. */
+met-slider > .met-slider__controls .met-slider__nav {
+  position: absolute;
+  inset-block-start: var(--_nav-top, 50%);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--_nav);
+  block-size: var(--_nav);
+  border-radius: 50%;
+  color: var(--_nav-color, #fff);
+  --met-slider-nav-fill-a: var(--met-slider-nav-fill-default, 0.45);
+  background: var(
+    --_nav-bg,
+    linear-gradient(
+      135deg,
+      rgb(var(--met-slider-nav-tint, 0 0 0) / var(--met-slider-nav-fill-a)) 0%,
+      rgb(var(--met-slider-nav-tint, 0 0 0) / max(0, calc(var(--met-slider-nav-fill-a) - 0.2))) 100%
+    )
+  );
+  --_nav-filter: var(
+    --_nav-glass,
+    blur(var(--met-slider-nav-blur, 12px)) saturate(var(--met-slider-nav-sat, 160%))
+  );
+  backdrop-filter: var(--_nav-filter);
+  border: 1px solid var(--_nav-border, rgb(255 255 255 / 0));
+  border-block-start-color: var(--_nav-rim, rgb(255 255 255 / 0.32));
+  box-shadow: var(
+    --_nav-shadow,
+    0 2px 14px rgb(0 0 0 / 0.5),
+    0 1px 3px rgb(0 0 0 / 0.28),
+    inset 0 1px 0 rgb(255 255 255 / 0.12)
+  );
+  outline: 0;
+  transform: translateY(var(--_nav-shift, -50%));
+  transition:
+    --met-slider-nav-fill-a 0.18s ease,
+    background-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease,
+    opacity 0.2s ease,
+    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+met-slider > .met-slider__controls .met-slider__nav--prev {
+  inset-inline-start: var(--_nav-inset);
+}
+met-slider > .met-slider__controls .met-slider__nav--next {
+  inset-inline-end: var(--_nav-inset);
+}
+/* Arrows point along the reading direction. */
+met-slider[data-dir="rtl"] > .met-slider__controls .met-slider__nav svg {
+  transform: scaleX(-1);
+}
+@media (hover: hover) {
+  met-slider > .met-slider__controls .met-slider__nav:hover {
+    --met-slider-nav-fill-a: var(--met-slider-nav-fill-hover, 0.62);
+    color: var(--_nav-color-hover, var(--_nav-color, #fff));
+    background-color: var(--_nav-bg-hover, transparent);
+    box-shadow: var(
+      --_nav-shadow-hover,
+      0 4px 22px rgb(0 0 0 / 0.62),
+      0 2px 6px rgb(0 0 0 / 0.32),
+      inset 0 1px 0 rgb(255 255 255 / 0.12)
+    );
+    transform: translateY(var(--_nav-shift, -50%)) scale(var(--_nav-grow, 1.1));
+  }
+}
+met-slider > .met-slider__controls .met-slider__nav:active {
+  --met-slider-nav-fill-a: var(--met-slider-nav-fill-active, 0.78);
+  transform: translateY(var(--_nav-shift, -50%)) scale(0.93);
+  transition-duration: 0.1s;
+  transition-timing-function: ease;
+}
+met-slider > .met-slider__controls .met-slider__nav:focus {
+  outline: 0;
+}
+met-slider > .met-slider__controls .met-slider__nav:focus-visible {
+  outline: 2px solid var(--_focus, rgb(255 255 255 / 0.75));
+  outline-offset: 3px;
+}
+met-slider > .met-slider__controls .met-slider__nav[aria-disabled="true"] {
+  opacity: var(--_nav-disabled, 0.4);
+  cursor: not-allowed;
+  pointer-events: none;
+}
+met-slider > .met-slider__controls .met-slider__nav svg {
+  inline-size: var(--met-slider-nav-icon, clamp(15px, 2vw, 20px));
+  block-size: var(--met-slider-nav-icon, clamp(15px, 2vw, 20px));
+  flex-shrink: 0;
+  stroke: currentColor;
+  stroke-width: 2;
+  shape-rendering: geometricPrecision;
+  filter: var(--_nav-icon-shadow, drop-shadow(0 1px 3px rgb(0 0 0 / 0.5)));
+  pointer-events: none;
+}
+
+/* Play / pause: not visible at rest, revealed on hover and keyboard focus,
+   always visible where there is no hover. */
+met-slider > .met-slider__controls .met-slider__play {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 12px;
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: 50%;
+  color: #fff;
+  background: rgb(0 0 0 / 0.5);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  box-shadow: none;
+  opacity: 0;
+  transform: scale(0.85);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease,
+    background 0.25s ease;
+}
+met-slider > .met-slider__controls .met-slider__play svg {
+  inline-size: 16px;
+  block-size: 16px;
+  stroke-width: 2;
+  pointer-events: none;
+}
+met-slider > .met-slider__controls .met-slider__play:focus {
+  outline: 0;
+}
+met-slider > .met-slider__controls .met-slider__play:focus-visible {
+  opacity: 1;
+  transform: scale(1);
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  met-slider > .met-slider__controls .met-slider__play:hover {
+    opacity: 1;
+    transform: scale(1);
+    background: rgb(0 0 0 / 0.65);
+  }
+}
+met-slider > .met-slider__controls .met-slider__play:active {
+  box-shadow: none;
+}
+@media (hover: none), (pointer: coarse) {
+  met-slider > .met-slider__controls .met-slider__play {
+    opacity: 1;
+    transform: scale(1);
+    inline-size: 44px;
+    block-size: 44px;
+  }
+}
+/* Autoplay that cannot run (reduced motion) has nothing to pause. */
+met-slider:not([data-autoplay]) > .met-slider__controls .met-slider__play {
+  display: none;
+}
+
+/* Pagination ------------------------------------------------------ */
+.met-slider__pagination {
+  position: absolute;
+  z-index: 10;
+}
+.met-slider__items {
+  display: flex;
+}
+met-slider > .met-slider__controls .met-slider__item {
+  position: relative;
+  display: block;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+}
+met-slider > .met-slider__controls .met-slider__item:focus {
+  outline: 0;
+}
+met-slider > .met-slider__controls .met-slider__item:focus-visible {
+  outline: 2px solid var(--_focus-item, var(--_accent));
+  outline-offset: 2px;
+}
+
+/* dots: the carousel's dynamic bullets - a window of five, the active dot
+   kept at its centre, its neighbours shrinking. */
+.met-slider__pagination--dots {
+  --_pitch: 24px;
+  inset-block-end: 8px;
+  inset-inline-start: 50%;
+  inline-size: calc(5 * var(--_pitch));
+  block-size: 8px;
+  overflow: hidden;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+met-slider[data-dir="rtl"] .met-slider__pagination--dots {
+  transform: translateX(50%);
+}
+.met-slider__pagination--dots .met-slider__items {
+  inline-size: calc(var(--met-slider-total, 1) * var(--_pitch));
+  block-size: 100%;
+  transform: translateX(calc((2 - var(--met-slider-active, 0)) * var(--_pitch)));
+  transition: transform 0.2s ease;
+}
+met-slider[data-dir="rtl"] .met-slider__pagination--dots .met-slider__items {
+  transform: translateX(calc((var(--met-slider-active, 0) - 2) * var(--_pitch)));
+}
+met-slider > .met-slider__controls .met-slider__pagination--dots .met-slider__item {
+  flex: 0 0 var(--_pitch);
+  block-size: 100%;
+  pointer-events: auto;
+}
+/* Outside the window: not seen, so not clickable either. */
+met-slider > .met-slider__controls .met-slider__pagination--dots .met-slider__item[data-distance="3"] {
+  pointer-events: none;
+}
+.met-slider__pagination--dots .met-slider__item::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  inline-size: 8px;
+  margin-inline: auto;
+  border-radius: 50%;
+  background: var(--met-slider-dot-color, #ccc);
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease;
+}
+.met-slider__pagination--dots .met-slider__item[aria-current="true"]::before {
+  background: var(--met-slider-accent-attr, var(--met-slider-dot-active, #007bff));
+}
+.met-slider__pagination--dots .met-slider__item[data-distance="1"]::before {
+  transform: scale(0.66);
+}
+.met-slider__pagination--dots .met-slider__item:is([data-distance="2"], [data-distance="3"])::before {
+  transform: scale(0.33);
+}
+@media (hover: hover) {
+  .met-slider__pagination--dots .met-slider__item:hover::before {
+    transform: scale(1.25);
+  }
+}
+
+/* progress: one segment per slide; the active one fills over the autoplay delay. */
+.met-slider__pagination--progress {
+  inset-block-end: 14px;
+  inset-inline: 16px;
+}
+.met-slider__pagination--progress .met-slider__items {
+  gap: 6px;
+}
+met-slider > .met-slider__controls .met-slider__pagination--progress .met-slider__item {
+  flex: 1 1 0;
+  block-size: 24px;
+  max-inline-size: var(--_seg-max, 96px);
+}
+.met-slider__pagination--progress .met-slider__item::before,
+.met-slider__pagination--progress .met-slider__item span {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(50% - 1.5px);
+  block-size: 3px;
+  border-radius: 2px;
+}
+.met-slider__pagination--progress .met-slider__item::before {
+  background: rgb(255 255 255 / 0.38);
+  transition: background 0.2s ease;
+}
+@media (hover: hover) {
+  .met-slider__pagination--progress .met-slider__item:hover::before {
+    background: rgb(255 255 255 / 0.6);
+  }
+}
+.met-slider__pagination--progress .met-slider__item span {
+  background: #fff;
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+met-slider[data-dir="rtl"] .met-slider__pagination--progress .met-slider__item span {
+  transform-origin: right center;
+}
+.met-slider__pagination--progress .met-slider__item[aria-current="true"] span {
+  transform: scaleX(1);
+}
+met-slider[data-autoplay] .met-slider__pagination--progress .met-slider__item[aria-current="true"] span {
+  animation: met-slider-fill var(--met-slider-delay, 20000ms) linear both;
+  animation-play-state: paused;
+}
+met-slider[data-autoplay][data-playing] .met-slider__pagination--progress .met-slider__item[aria-current="true"] span {
+  animation-play-state: running;
+}
+@keyframes met-slider-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* counter: "3 / 14". */
+.met-slider__pagination--counter {
+  inset-block-end: 12px;
+  inset-inline-end: 12px;
+  padding: 0.25em 0.75em;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.55);
+  --_counter-filter: blur(6px);
+  backdrop-filter: var(--_counter-filter);
+  color: #fff;
+  font-family: var(--_font);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
+/* thumbs: the filmstrip under the stage. Its room is reserved below the
+   track, so nothing moves when the script adds it. */
+.met-slider__pagination--thumbs {
+  inset-block-start: calc(100% + var(--_strip-gap, 12px));
+  inset-inline: -4px;
+  padding: 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.met-slider__pagination--thumbs::-webkit-scrollbar {
+  display: none;
+}
+.met-slider__pagination--thumbs .met-slider__items {
+  gap: var(--_thumb-gap, 8px);
+  inline-size: max-content;
+  margin-inline: auto;
+}
+met-slider > .met-slider__controls .met-slider__pagination--thumbs .met-slider__item {
+  flex: none;
+  inline-size: var(--_thumb-w, 64px);
+  block-size: var(--_thumb-h, 44px);
+  border-radius: var(--_thumb-radius, 6px);
+  overflow: hidden;
+  background: #d9dce1;
+  opacity: 0.55;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  transition:
+    opacity 0.2s ease,
+    outline-color 0.2s ease;
+}
+@media (hover: hover) {
+  met-slider > .met-slider__controls .met-slider__pagination--thumbs .met-slider__item:hover {
+    opacity: 0.9;
+  }
+}
+met-slider > .met-slider__controls .met-slider__pagination--thumbs .met-slider__item[aria-current="true"] {
+  opacity: 1;
+  outline-color: var(--_accent);
+}
+met-slider > .met-slider__controls .met-slider__pagination--thumbs .met-slider__item:focus-visible {
+  opacity: 1;
+  outline-color: var(--_accent);
+  outline-style: dashed;
+}
+.met-slider__pagination--thumbs .met-slider__item img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  margin: 0;
+  border: 0;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+/* ============================== WIDE ============================== */
+@container met-slider (min-width: 640px) {
+  /* Which tier is showing, for the script: each tier has its own preset. */
+  met-slider > .met-slider__track {
+    --met-slider-tier: wide;
+  }
+  /* The overlay caption: the centred glass pill (classic, caption="overlay"). */
+  met-slider:is(
+      [caption="overlay"],
+      :not([variant="hero"], [variant="gallery"], [variant="cards"], [variant="thumbs"], [variant="editorial"]):not([caption="below"], [caption="none"])
+    )
+    met-slide {
+    --_cap-color: #fff;
+    --_eyebrow-color: currentColor;
+    --_title-mb: 6px;
+    --_text-mb: 12px;
+  }
+  met-slider:is(
+      [caption="overlay"],
+      :not([variant="hero"], [variant="gallery"], [variant="cards"], [variant="thumbs"], [variant="editorial"]):not([caption="below"], [caption="none"])
+    )
+    .met-slide__caption {
+    position: absolute;
+    inset-block-end: var(--met-slider-cap-bottom, clamp(10px, 3vw, 30px));
+    inset-inline-start: 50%;
+    z-index: 2;
+    min-inline-size: 0;
+    inline-size: fit-content;
+    max-inline-size: min(
+      var(--met-slider-cap-max-width, 85%),
+      calc(100% - var(--met-slider-cap-margin, 24px) * 2)
+    );
+    flex: none;
+    padding: var(--met-slider-cap-pad-v, clamp(10px, 2vh, 18px)) var(--_cap-pad-h);
+    border-radius: var(--_cap-radius);
+    background: linear-gradient(
+      140deg,
+      rgb(var(--met-slider-glass-tint, 255 255 255) / var(--met-slider-glass-a1, 0.12)) 0%,
+      rgb(var(--met-slider-glass-tint, 255 255 255) / var(--met-slider-glass-a2, 0.05)) 100%
+    );
+    --_cap-filter: blur(var(--met-slider-glass-blur, 2px))
+      saturate(var(--met-slider-glass-sat, 160%));
+    backdrop-filter: var(--_cap-filter);
+    border: 1px solid rgb(255 255 255 / var(--met-slider-glass-border-alpha, 0));
+    border-block-start-color: rgb(255 255 255 / var(--met-slider-glass-rim-alpha, 0));
+    box-shadow:
+      0 var(--met-slider-glass-shadow-y, 8px)
+        var(--met-slider-glass-shadow-blur, 32px)
+        rgb(0 0 0 / var(--met-slider-glass-shadow-alpha, 0.38)),
+      inset 0 1px 0 rgb(255 255 255 / var(--met-slider-glass-glow-alpha, 0.18)),
+      inset 0 -1px 0 rgb(0 0 0 / var(--met-slider-glass-depth-alpha, 0.12));
+    text-align: center;
+    transform: translateX(-50%);
+  }
+  met-slider:is(
+      [caption="overlay"],
+      :not([variant="hero"], [variant="gallery"], [variant="cards"], [variant="thumbs"], [variant="editorial"]):not([caption="below"], [caption="none"])
+    )[data-dir="rtl"]
+    .met-slide__caption {
+    transform: translateX(50%);
+  }
+  /* An overlay caption sits on the image, so the controls cover the whole frame. */
+  met-slider:is(
+      [caption="overlay"],
+      :not([variant="hero"], [variant="gallery"], [variant="cards"], [variant="thumbs"], [variant="editorial"]):not([caption="below"], [caption="none"])
+    )
+    > .met-slider__controls {
+    block-size: 100%;
+    aspect-ratio: auto;
+    min-block-size: 0;
+    max-block-size: none;
+  }
+
+  /* ---------------- FADE: stacked, cross-fading slides ----------------
+     classic, hero and thumbs (unless transition="slide"), and any slider
+     with transition="fade". */
+  met-slider:is([transition="fade"], :not([transition="slide"], [variant="gallery"], [variant="cards"], [variant="editorial"])) .met-slider__track {
+    display: grid;
+    overflow: hidden;
+    scroll-snap-type: none;
+    touch-action: pan-y;
+    --met-slider-mode: fade;
+  }
+  met-slider:is([transition="fade"], :not([transition="slide"], [variant="gallery"], [variant="cards"], [variant="editorial"])) met-slide {
+    grid-area: 1 / 1;
+    flex: none;
+    inline-size: 100%;
+    visibility: hidden;
+  }
+  met-slider:is([transition="fade"], :not([transition="slide"], [variant="gallery"], [variant="cards"], [variant="editorial"])) met-slide:is([data-active], [data-leaving]) {
+    visibility: visible;
+  }
+  /* Only the image fades. The slide - and the glass caption in it - never
+     has an animating opacity, or its backdrop blur would weaken for the
+     length of every transition. */
+  met-slider:is([transition="fade"], :not([transition="slide"], [variant="gallery"], [variant="cards"], [variant="editorial"])) .met-slide__media {
+    opacity: 0;
+    transition: opacity var(--_dur) var(--_ease);
+  }
+  met-slider:is([transition="fade"], :not([transition="slide"], [variant="gallery"], [variant="cards"], [variant="editorial"])) met-slide[data-active] .met-slide__media {
+    opacity: 1;
+  }
+  /* The old caption goes at once; the new one plays its entrance. */
+  met-slider:is([transition="fade"], :not([transition="slide"], [variant="gallery"], [variant="cards"], [variant="editorial"])) met-slide:not([data-active]) .met-slide__caption {
+    visibility: hidden;
+  }
+  met-slider:is([transition="fade"], :not([transition="slide"], [variant="gallery"], [variant="cards"], [variant="editorial"]))[data-animate] met-slide[data-active] .met-slide__body {
+    animation: met-slider-caption-enter var(--met-slider-cap-dur, 0.55s) cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  /* Stacked slides all sit in the viewport: only the ones in play may load. */
+  met-slider:is([transition="fade"], :not([transition="slide"], [variant="gallery"], [variant="cards"], [variant="editorial"])) met-slide:not([data-active], [data-warm], [data-leaving]) .met-slide__media {
+    content-visibility: hidden;
+  }
+}
+
+@keyframes met-slider-caption-enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--met-slider-cap-enter-y, 16px));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ============================== VARIANTS ============================== */
+/* Every preset as it looks on a container 640px and wider. Below that each
+   slider shows its phone preset instead (NARROW, further down). */
+met-slider[variant="hero"] {
+  max-inline-size: var(--met-slider-max-width-attr, var(--met-slider-max-width, none));
+}
+@keyframes met-slider-settle {
+  from {
+    transform: scale(1.06);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@container met-slider (min-width: 640px) {
+
+  /* ---------------------------------------------------------------- hero
+     A big opener: the picture fills the frame, the words sit on it in large
+     editorial type, a segmented progress bar runs along the bottom and the
+     arrows wait in the corner. Tall on phones, cinematic on desktops. */
+  met-slider[variant="hero"] > * {
+    --_radius: var(--met-slider-radius-attr, var(--met-slider-radius, 14px));
+    --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 4 / 5));
+    --_min-h: var(--met-slider-min-height, 360px);
+    --_max-h: var(--met-slider-height-attr, var(--met-slider-max-height, 82vh));
+    --_stage: #1b1d21;
+    --_hero-pad: 20px;
+    --_hero-pad-b: 14px;
+    --_scrim-h: 100%;
+    --_scrim:
+      linear-gradient(to top, rgb(0 0 0 / 0.82) 0%, rgb(0 0 0 / 0.45) 38%, rgb(0 0 0 / 0) 68%),
+      linear-gradient(to right, rgb(0 0 0 / 0.35), rgb(0 0 0 / 0) 70%);
+    --_cap-color: #fff;
+    --_eyebrow-color: rgb(255 255 255 / 0.9);
+    --_t-title: clamp(1.6rem, 7cqw, 3.4rem);
+    --_title-weight: 700;
+    --_title-lh: 1.06;
+    --_title-ls: -0.025em;
+    --_title-mb: 10px;
+    --_title-shadow: 0 2px 24px rgb(0 0 0 / 0.35);
+    --_t-text: clamp(0.95rem, 2.2cqw, 1.2rem);
+    --_text-mb: 18px;
+    --_text-opacity: 0.92;
+    --_t-btn: 0.9rem;
+    --_cta-bg: #fff;
+    --_cta-bg-hover: #eef2f8;
+    --_cta-color: #111318;
+    --_cta-pad: 0.75em 1.5em;
+    --_cta-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
+    --_cta-shadow-hover: 0 10px 26px rgb(0 0 0 / 0.32);
+  }
+  met-slider[variant="hero"] .met-slider__track {
+    box-shadow: var(--_shadow-preset, 0 18px 50px -12px rgb(0 0 0 / 0.35));
+  }
+  met-slider[variant="hero"]:not([caption="below"], [caption="none"]) .met-slide__caption {
+    position: absolute;
+    inset-inline: var(--_hero-pad);
+    inset-block-end: calc(var(--_hero-pad-b) + 36px);
+    z-index: 2;
+    max-inline-size: 40rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  /* The eyebrow gets a short accent rule in front of it. */
+  met-slider[variant="hero"] .met-slide__eyebrow::before {
+    content: "";
+    display: inline-block;
+    inline-size: 22px;
+    block-size: 2px;
+    margin-inline-end: 10px;
+    vertical-align: middle;
+    border-radius: 1px;
+    background: var(--_accent);
+  }
+  /* A newly shown picture settles in slowly: a quiet sense of motion. */
+  met-slider[variant="hero"][data-animate] met-slide[data-active] .met-slide__media img {
+    animation: met-slider-settle 6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  met-slider[variant="hero"] > .met-slider__controls {
+    block-size: 100%;
+    aspect-ratio: auto;
+    min-block-size: 0;
+    max-block-size: none;
+  }
+  met-slider[variant="hero"] .met-slider__pagination--progress {
+    inset-inline: var(--_hero-pad);
+    inset-block-end: var(--_hero-pad-b);
+    --_seg-max: none;
+  }
+  met-slider[variant="hero"] .met-slider__pagination--dots {
+    inset-block-end: calc(var(--_hero-pad-b) + 8px);
+    --met-slider-dot-color: rgb(255 255 255 / 0.5);
+    --met-slider-dot-active: #fff;
+  }
+  /* Narrow: a swipe; arrows would only cover the words. */
+  met-slider[variant="hero"] > .met-slider__controls .met-slider__nav {
+    display: none;
+  }
+  @container met-slider (min-width: 640px) {
+    met-slider[variant="hero"] > * {
+      --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 21 / 9));
+      --_min-h: var(--met-slider-min-height, 400px);
+      --_hero-pad: clamp(28px, 5.5cqw, 72px);
+      --_hero-pad-b: clamp(24px, 3.2cqw, 40px);
+      --_nav: 44px;
+      --_scrim:
+        linear-gradient(to top, rgb(0 0 0 / 0.75) 0%, rgb(0 0 0 / 0.3) 40%, rgb(0 0 0 / 0) 65%),
+        linear-gradient(to right, rgb(0 0 0 / 0.55) 0%, rgb(0 0 0 / 0.15) 50%, rgb(0 0 0 / 0) 75%);
+      --_t-title: clamp(2rem, 4.6cqw, 3.6rem);
+    }
+    met-slider[variant="hero"]:not([caption="below"], [caption="none"]) .met-slide__caption {
+      inset-inline-end: auto;
+      inset-block-end: calc(var(--_hero-pad-b) + 52px);
+      max-inline-size: min(40rem, 58%);
+    }
+    /* The arrows share the bottom row with the progress bar. */
+    met-slider[variant="hero"] > .met-slider__controls .met-slider__nav {
+      display: flex;
+      --_nav-top: auto;
+      --_nav-shift: 0px;
+      inset-block-end: calc(var(--_hero-pad-b) - 10px);
+    }
+    met-slider[variant="hero"] > .met-slider__controls .met-slider__nav--prev {
+      inset-inline-start: auto;
+      inset-inline-end: calc(var(--_hero-pad) + var(--_nav) + 10px);
+    }
+    met-slider[variant="hero"] > .met-slider__controls .met-slider__nav--next {
+      inset-inline-end: var(--_hero-pad);
+    }
+    met-slider[variant="hero"]:not([arrows="false"]) .met-slider__pagination--progress {
+      inset-inline-end: calc(var(--_hero-pad) + 2 * var(--_nav) + 34px);
+    }
+  }
+
+  /* -------------------------------------------------------------- gallery
+     Photographs first: a dark stage that shows the whole picture (never
+     cropped), a quiet caption under it and a counter. The arrows appear when
+     the reader reaches for them; touch swipes. */
+  met-slider[variant="gallery"] > * {
+    --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 3 / 2));
+    --_radius: var(--met-slider-radius-attr, var(--met-slider-radius, 12px));
+    --_fit: var(--met-slider-fit, contain);
+    --_stage: var(--met-slider-stage, #111317);
+    --_min-h: var(--met-slider-min-height, 200px);
+    --_cap-color: currentColor;
+    --_cap-bg: transparent;
+    --_t-title: 0.975rem;
+    --_title-mb: 2px;
+    --_t-text: 0.875rem;
+    --_text-color: var(--_muted);
+    --_text-opacity: 1;
+    --_text-mb: 8px;
+    --_t-btn: 0.8125rem;
+    --_cta-pad: 0.45em 1.1em;
+  }
+  met-slider:is([variant="gallery"], [variant="thumbs"]) .met-slider__track {
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  met-slider[variant="gallery"] .met-slide__media {
+    border-radius: var(--_radius);
+    box-shadow: var(--_shadow-preset, none);
+  }
+  met-slider[variant="gallery"] .met-slide__caption {
+    padding: 14px 4px 2px;
+    border: 0;
+    border-radius: 0;
+  }
+  met-slider[variant="gallery"] .met-slide__body > :is(.met-slide__title, .met-slide__text):nth-child(n) {
+    text-wrap: pretty;
+  }
+  met-slider[variant="gallery"] > .met-slider__controls {
+    --_nav: 42px;
+    --_nav-inset: 12px;
+  }
+  met-slider[variant="gallery"] > .met-slider__controls .met-slider__nav {
+    --met-slider-nav-fill-default: 0.4;
+  }
+  met-slider[variant="gallery"] .met-slider__pagination--counter {
+    inset-block: 12px auto;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    met-slider[variant="gallery"] > .met-slider__controls .met-slider__nav {
+      opacity: 0;
+    }
+    met-slider[variant="gallery"]:is(:hover, :focus-within) > .met-slider__controls .met-slider__nav:not([aria-disabled="true"]) {
+      opacity: 1;
+    }
+  }
+
+  /* ---------------------------------------------------------------- cards
+     Several items at once (news, projects, people), each a card with its
+     picture, a two-line title and a short text; the whole card is the link.
+     One card and a peek of the next on phones, two or three on wider
+     containers. */
+  met-slider[variant="cards"] > * {
+    --_gap: var(--met-slider-gap-attr, var(--met-slider-gap, 16px));
+    --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 3 / 2));
+    --_min-h: var(--met-slider-min-height, 0px);
+    --_radius: 0px;
+    --_card-radius: var(--met-slider-radius-attr, var(--met-slider-card-radius, 14px));
+    --_stage: #eef0f3;
+    --_cap-pad-h: 18px;
+    --_t-eyebrow: 0.6875rem;
+    --_t-title: 1.0625rem;
+    --_title-lh: 1.3;
+    --_title-mb: 6px;
+    --_t-text: 0.875rem;
+    --_text-lh: 1.55;
+    --_text-color: var(--_muted);
+    --_text-opacity: 1;
+    --_text-mb: 14px;
+    --_t-btn: 0.875rem;
+    --_cta-bg: transparent;
+    --_cta-bg-hover: transparent;
+    --_cta-color: var(--_accent);
+    --_cta-color-hover: var(--_accent-hover);
+    --_cta-pad: 0;
+    --_cta-radius: 0;
+    --_cta-shadow: none;
+    --_cta-shadow-hover: none;
+  }
+  met-slider[variant="cards"] .met-slider__track {
+    box-shadow: none;
+    background: transparent;
+    border-radius: 0;
+    /* Cards cast shadows: room for them inside the scroller's clip. */
+    padding: 6px 6px 16px;
+    /* The dots' row under the cards. */
+    margin: -6px -6px 14px;
+    scroll-padding-inline: 6px;
+  }
+  met-slider[variant="cards"] met-slide {
+    border-radius: var(--_card-radius);
+    overflow: hidden;
+    background: #fff;
+    box-shadow: var(
+      --_shadow-preset,
+      0 1px 2px rgb(0 0 0 / 0.05),
+      0 8px 22px -10px rgb(0 0 0 / 0.22)
+    );
+    transition:
+      box-shadow 0.25s ease,
+      transform 0.25s ease;
+  }
+  @media (hover: hover) {
+    met-slider[variant="cards"] met-slide:hover {
+      transform: translateY(-3px);
+      box-shadow: var(
+        --_shadow-preset-hover,
+        0 2px 4px rgb(0 0 0 / 0.06),
+        0 16px 32px -12px rgb(0 0 0 / 0.3)
+      );
+    }
+  }
+  met-slider[variant="cards"] .met-slide__caption {
+    display: flex;
+    flex-direction: column;
+    padding: 16px var(--_cap-pad-h) 18px;
+    border: 0;
+    border-radius: 0;
+  }
+  met-slider[variant="cards"] .met-slide__body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    align-items: flex-start;
+  }
+  met-slider[variant="cards"] .met-slide__body > :is(.met-slide__title, .met-slide__text):nth-child(n) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    text-wrap: pretty;
+  }
+  met-slider[variant="cards"] .met-slide__body > .met-slide__text:nth-child(n) {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+  /* The link is a text link with an arrow at the foot of the card... */
+  met-slider[variant="cards"] .met-slide__body > a.met-slide__cta:nth-child(n) {
+    /* Static, whatever the site's link rules say: the card is its box. */
+    position: static;
+    margin-block-start: auto;
+  }
+  met-slider[variant="cards"] .met-slide__cta::after {
+    content: "\2192";
+    display: inline-block;
+    margin-inline-start: 0.35em;
+    transition: transform 0.2s ease;
+  }
+  met-slider[data-dir="rtl"][variant="cards"] .met-slide__cta::after {
+    content: "\2190";
+  }
+  @media (hover: hover) {
+    met-slider[variant="cards"] met-slide:hover .met-slide__cta::after {
+      transform: translateX(3px);
+    }
+  }
+  /* ...and the whole card is its target, with the focus ring around it. */
+  met-slider[variant="cards"] .met-slide__cta::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: var(--_card-radius);
+  }
+  /* Any transform, even a zero one, would make the link the containing block
+     of that overlay and shrink it to the link text. */
+  met-slider[variant="cards"] .met-slide__body > a.met-slide__cta:nth-child(n):is(:hover, :focus-visible, :active) {
+    transform: none;
+  }
+  met-slider[variant="cards"] .met-slide__body > a.met-slide__cta:nth-child(n):focus-visible {
+    outline: 0;
+  }
+  met-slider[variant="cards"] .met-slide__cta:focus-visible::before {
+    box-shadow: inset 0 0 0 2px var(--_accent);
+  }
+  /* Arrows: white buttons over the edge cards, gone where there is nothing
+     more to see. */
+  met-slider[variant="cards"] > .met-slider__controls {
+    inset: 0;
+    block-size: auto;
+    aspect-ratio: auto;
+    min-block-size: 0;
+    max-block-size: none;
+    --_nav: 40px;
+    --_nav-inset: 10px;
+    --_nav-top: calc(50% - 15px);
+    --_nav-color: var(--_ink);
+    --_nav-bg: #fff;
+    --_nav-glass: none;
+    --_nav-border: rgb(0 0 0 / 0.08);
+    --_nav-rim: rgb(0 0 0 / 0.08);
+    --_nav-shadow: 0 4px 14px rgb(0 0 0 / 0.16), 0 1px 3px rgb(0 0 0 / 0.1);
+    --_nav-shadow-hover: 0 6px 20px rgb(0 0 0 / 0.22), 0 2px 4px rgb(0 0 0 / 0.12);
+    --_nav-icon-shadow: none;
+    --_nav-disabled: 0;
+    --_nav-grow: 1.06;
+    --_focus: var(--_accent);
+    --met-slider-nav-icon: 18px;
+  }
+  /* Dots: one per position, a pill for the current one. */
+  met-slider[variant="cards"] .met-slider__pagination--dots {
+    inset-block-end: 4px;
+    inline-size: auto;
+    overflow: visible;
+  }
+  met-slider[variant="cards"] .met-slider__pagination--dots .met-slider__items {
+    inline-size: auto;
+    gap: 8px;
+    transform: none;
+  }
+  met-slider[variant="cards"] > .met-slider__controls .met-slider__pagination--dots .met-slider__item {
+    flex: none;
+    inline-size: 8px;
+    pointer-events: auto;
+    transition: inline-size 0.25s ease;
+  }
+  met-slider[variant="cards"] > .met-slider__controls .met-slider__pagination--dots .met-slider__item[aria-current="true"] {
+    inline-size: 22px;
+  }
+  met-slider[variant="cards"] .met-slider__pagination--dots .met-slider__item::before {
+    inline-size: 100%;
+    border-radius: 999px;
+    transform: none;
+    background: #cfd4da;
+  }
+  met-slider[variant="cards"] .met-slider__pagination--dots .met-slider__item[aria-current="true"]::before {
+    background: var(--_accent);
+  }
+  met-slider[variant="cards"] .met-slider__pagination--dots .met-slider__item::after {
+    content: "";
+    position: absolute;
+    inset: -8px -4px;
+  }
+  /* The slide width is worked out where the per-view count changes: a
+     custom property resolves on the element that declares it. `per-view`
+     is honoured up to two slides from 640px and in full from 960px; cards
+     default to two, then three. */
+  @container met-slider (min-width: 640px) {
+    met-slider > * {
+      --_pv: min(var(--met-slider-per-view-attr, 1), 2);
+      --_slide-w: calc((100% - (var(--_pv) - 1) * var(--_gap)) / var(--_pv) - var(--_peek));
+    }
+    met-slider[variant="cards"] > * {
+      --_pv: min(var(--met-slider-per-view-attr, 2), 2);
+      --_peek: 0px;
+    }
+  }
+  @container met-slider (min-width: 960px) {
+    met-slider > * {
+      --_pv: var(--met-slider-per-view-attr, 1);
+    }
+    met-slider[variant="cards"] > * {
+      --_pv: var(--met-slider-per-view-attr, 3);
+    }
+  }
+
+  /* --------------------------------------------------------------- thumbs
+     A stage and a filmstrip: for collections where the reader wants to jump
+     to a particular picture. The strip sits right under the picture; the
+     caption is a quiet line on the picture when there is room, and below
+     the strip when there is not. */
+  met-slider[variant="thumbs"] > * {
+    --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 16 / 9));
+    --_radius: var(--met-slider-radius-attr, var(--met-slider-radius, 12px));
+    --_stage: #1b1d21;
+    --_thumb-w: var(--met-slider-thumb-width, 64px);
+    --_thumb-h: var(--met-slider-thumb-height, 44px);
+    --_thumb-gap: 8px;
+    --_thumb-radius: 6px;
+    --_strip-gap: 10px;
+    --_cap-color: currentColor;
+    --_cap-bg: transparent;
+    --_t-title: 0.975rem;
+    --_title-mb: 2px;
+    --_t-text: 0.875rem;
+    --_text-color: var(--_muted);
+    --_text-opacity: 1;
+    --_text-mb: 8px;
+    --_t-btn: 0.8125rem;
+    --_cta-pad: 0.45em 1.1em;
+  }
+  /* The strip's room, between the picture and its caption. */
+  met-slider[variant="thumbs"] .met-slide__media {
+    margin-block-end: calc(var(--_thumb-h) + 2 * var(--_strip-gap));
+    border-radius: var(--_radius);
+    box-shadow: var(--_shadow-preset, 0 10px 25px rgb(0 0 0 / 0.12));
+  }
+  met-slider[variant="thumbs"] .met-slide__media::after {
+    content: none;
+  }
+  met-slider[variant="thumbs"] .met-slide__caption {
+    padding: 0 2px 2px;
+    border: 0;
+    border-radius: 0;
+  }
+  met-slider[variant="thumbs"] .met-slider__pagination--thumbs {
+    inset-block-start: calc(100% + var(--_strip-gap) - 4px);
+  }
+  met-slider[variant="thumbs"] > .met-slider__controls {
+    --_nav: 40px;
+    --_nav-inset: 12px;
+  }
+  @container met-slider (min-width: 640px) {
+    met-slider[variant="thumbs"] > * {
+      --_thumb-w: var(--met-slider-thumb-width, 96px);
+      --_thumb-h: var(--met-slider-thumb-height, 64px);
+      --_thumb-gap: 10px;
+      --_strip-gap: 14px;
+    }
+    met-slider[variant="thumbs"]:not([caption="below"], [caption="none"]) met-slide {
+      --_cap-color: #fff;
+      --_eyebrow-color: rgb(255 255 255 / 0.85);
+      --_t-title: clamp(1rem, 2cqw, 1.2rem);
+      --_t-text: clamp(0.8rem, 1.5cqw, 0.9rem);
+      --_text-color: currentColor;
+      --_text-opacity: 0.9;
+      --_title-shadow: 0 1px 8px rgb(0 0 0 / 0.4);
+      --_text-shadow: 0 1px 8px rgb(0 0 0 / 0.4);
+    }
+    met-slider[variant="thumbs"]:not([caption="below"], [caption="none"]) .met-slide__media::after {
+      content: "";
+      --_scrim-h: 50%;
+    }
+    met-slider[variant="thumbs"]:not([caption="below"], [caption="none"]) .met-slide__caption {
+      position: absolute;
+      inset-inline: 0;
+      inset-block-end: calc(var(--_thumb-h) + 2 * var(--_strip-gap));
+      z-index: 2;
+      max-inline-size: min(46rem, 75%);
+      padding: 0 clamp(18px, 3cqw, 28px) clamp(16px, 2.5cqw, 24px);
+    }
+  }
+
+  /* ------------------------------------------------------------ editorial
+     For slides that carry real text: the picture beside a typographic panel,
+     with the counter and the arrows at its foot. On narrow containers the
+     panel moves under the picture and keeps the same order. */
+  met-slider[variant="editorial"] > * {
+    --_radius: var(--met-slider-radius-attr, var(--met-slider-radius, 16px));
+    --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 16 / 10));
+    --_min-h: var(--met-slider-min-height, 180px);
+    --_panel: var(--met-slider-panel, #f5f6f8);
+    --_panel-pad: 22px;
+    --_cap-color: var(--_ink);
+    --_cap-bg: var(--_panel);
+    --_t-title: clamp(1.35rem, 5.5cqw, 2.35rem);
+    --_title-weight: 700;
+    --_title-lh: 1.12;
+    --_title-ls: -0.022em;
+    --_title-mb: 12px;
+    --_t-text: clamp(0.95rem, 1.5cqw, 1.075rem);
+    --_text-lh: 1.65;
+    --_text-color: #3d434a;
+    --_text-opacity: 1;
+    --_text-mb: 20px;
+    --_t-btn: 0.875rem;
+    --_cta-bg: var(--_ink);
+    --_cta-bg-hover: #000;
+    --_cta-pad: 0.7em 1.4em;
+    --_cta-shadow: none;
+  }
+  met-slider[variant="editorial"] .met-slider__track {
+    background: var(--_panel);
+    box-shadow: var(--_shadow-preset, 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -16px rgb(0 0 0 / 0.25));
+  }
+  met-slider[variant="editorial"] .met-slide__caption {
+    padding: var(--_panel-pad) var(--_panel-pad) calc(var(--_panel-pad) + 44px + 16px);
+    border: 0;
+    border-radius: 0;
+  }
+  met-slider[variant="editorial"] .met-slide__body > :is(.met-slide__title, .met-slide__text):nth-child(n) {
+    text-wrap: pretty;
+  }
+  met-slider[variant="editorial"][data-animate] met-slide[data-active] .met-slide__body {
+    --met-slider-cap-enter-y: 10px;
+    animation: met-slider-caption-enter 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  /* The controls live in the panel's foot: counter left, arrows right. */
+  met-slider[variant="editorial"] > .met-slider__controls {
+    inset: 0;
+    block-size: auto;
+    aspect-ratio: auto;
+    min-block-size: 0;
+    max-block-size: none;
+    --_nav: 44px;
+    --_nav-top: auto;
+    --_nav-shift: 0px;
+    --_nav-grow: 1;
+    --_nav-color: var(--_ink);
+    --_nav-color-hover: #fff;
+    --_nav-bg: #fff;
+    --_nav-bg-hover: var(--_ink);
+    --_nav-glass: none;
+    --_nav-border: rgb(0 0 0 / 0.12);
+    --_nav-rim: rgb(0 0 0 / 0.12);
+    --_nav-shadow: none;
+    --_nav-shadow-hover: none;
+    --_nav-icon-shadow: none;
+    --_focus: var(--_accent);
+    --met-slider-nav-icon: 18px;
+  }
+  met-slider[variant="editorial"] > .met-slider__controls .met-slider__nav {
+    inset-block-end: var(--_panel-pad);
+  }
+  @media (hover: hover) {
+    met-slider[variant="editorial"] > .met-slider__controls .met-slider__nav:hover {
+      background: var(--_ink);
+    }
+  }
+  met-slider[variant="editorial"] > .met-slider__controls .met-slider__nav--prev {
+    inset-inline-start: auto;
+    inset-inline-end: calc(var(--_panel-pad) + var(--_nav) + 8px);
+  }
+  met-slider[variant="editorial"] > .met-slider__controls .met-slider__nav--next {
+    inset-inline-end: var(--_panel-pad);
+  }
+  met-slider[variant="editorial"] .met-slider__pagination--counter {
+    inset-block: auto calc(var(--_panel-pad) + 11px);
+    inset-inline: var(--_panel-pad) auto;
+    padding: 0;
+    background: none;
+    --_counter-filter: none;
+    backdrop-filter: none;
+    color: var(--_muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+  }
+  met-slider[variant="editorial"] .met-slider__pagination--dots {
+    inset-block-end: calc(var(--_panel-pad) + 18px);
+    inset-inline-start: var(--_panel-pad);
+    transform: none;
+    --met-slider-dot-color: #c4c9d0;
+    --met-slider-dot-active: var(--_ink);
+  }
+  @container met-slider (min-width: 720px) {
+    met-slider[variant="editorial"] > * {
+      --_panel-pad: clamp(28px, 4.5cqw, 60px);
+    }
+    met-slider[variant="editorial"] met-slide > .met-slide__figure:nth-child(n) {
+      display: grid;
+      grid-template-columns: 55% 45%;
+      align-items: stretch;
+    }
+    met-slider[variant="editorial"] .met-slide__media {
+      aspect-ratio: auto;
+      block-size: 100%;
+      min-block-size: clamp(320px, 42cqw, 540px);
+      max-block-size: none;
+    }
+    met-slider[variant="editorial"] .met-slide__caption {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    met-slider[variant="editorial"] :is(.met-slider__pagination--counter, .met-slider__pagination--dots) {
+      inset-inline-start: calc(55% + var(--_panel-pad));
+    }
+  }
+}
+
+/* ============================== NARROW: PHONES ============================== */
+/* Below 640px of its own width a slider shows its phone preset:
+   `data-mobile-variant`, which the server and the script resolve from
+   `mobile-variant`, else `variant`. Ground rules first, then each preset.
+
+   - Swipe is the gesture. The slide one swipe away peeks in, so it is
+     obvious there is more; one swipe moves one slide.
+   - Nothing sits on a picture except where the preset is about type on a
+     photograph (hero). Pagination and, for a mouse, the arrows sit in a row
+     under the slides; touch screens get no arrows at all.
+   - Cards keep one height whatever their text, so the strip never jumps:
+     titles show two lines and texts three, while the whole text stays in
+     the page for readers and search engines. */
+@container met-slider (max-width: 639.98px) {
+  met-slider > * {
+    --_slide-w: calc(100% - var(--_peek));
+    --_nav: 36px;
+    --_row: 44px;
+    /* Between the slides (and their shadows) and the controls row. */
+    --_row-gap: 16px;
+  }
+  met-slider .met-slider__track {
+    margin-block-end: var(--_row-space, 0px);
+    touch-action: pan-x pan-y;
+  }
+  met-slider:not([data-mobile-variant="cards"]) met-slide {
+    scroll-snap-stop: always;
+  }
+  met-slider .met-slide__body > .met-slide__title:nth-child(n) {
+    overflow-wrap: anywhere;
+  }
+
+  /* -------- the peek, and the row under the slides */
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="gallery"], [data-mobile-variant="editorial"]) > * {
+    --_gap: 12px;
+    --_peek: clamp(28px, 11cqi, 56px);
+  }
+  met-slider[data-mobile-variant="cards"] > * {
+    --_gap: 12px;
+    --_peek: clamp(44px, 18cqi, 104px);
+  }
+  met-slider[data-mobile-variant]:not(:has(met-slide ~ met-slide)) > * {
+    --_peek: 0px;
+  }
+  met-slider:not([data-mobile-variant="hero"], [data-mobile-variant="thumbs"]):not([pagination="none"]):has(met-slide ~ met-slide) > * {
+    --_row-space: calc(var(--_row-gap) + var(--_row));
+  }
+  met-slider:not([data-mobile-variant="hero"], [data-mobile-variant="thumbs"]):not([pagination="none"]) > .met-slider__controls {
+    inset: 0;
+    block-size: auto;
+    aspect-ratio: auto;
+    min-block-size: 0;
+    max-block-size: none;
+    --_nav-top: auto;
+    --_nav-shift: 0px;
+    --_nav-grow: 1;
+    --_nav-color: var(--_ink);
+    --_nav-color-hover: #fff;
+    --_nav-bg: #fff;
+    --_nav-bg-hover: var(--_ink);
+    --_nav-glass: none;
+    --_nav-border: rgb(0 0 0 / 0.12);
+    --_nav-rim: rgb(0 0 0 / 0.12);
+    --_nav-shadow: none;
+    --_nav-shadow-hover: none;
+    --_nav-icon-shadow: none;
+    --_nav-disabled: 0.35;
+    --_focus: var(--_accent);
+    --met-slider-nav-icon: 16px;
+  }
+  met-slider:not([data-mobile-variant="hero"], [data-mobile-variant="thumbs"]):not([pagination="none"]) > .met-slider__controls .met-slider__nav {
+    inset-block-end: calc((var(--_row) - var(--_nav)) / 2);
+  }
+  @media (hover: hover) {
+    met-slider:not([data-mobile-variant="hero"], [data-mobile-variant="thumbs"]):not([pagination="none"]) > .met-slider__controls .met-slider__nav:hover {
+      background: var(--_ink);
+    }
+  }
+  met-slider:not([data-mobile-variant="hero"], [data-mobile-variant="thumbs"]):not([pagination="none"]) > .met-slider__controls .met-slider__nav--prev {
+    inset-inline-start: auto;
+    inset-inline-end: calc(var(--_nav) + 8px);
+  }
+  met-slider:not([data-mobile-variant="hero"], [data-mobile-variant="thumbs"]):not([pagination="none"]) > .met-slider__controls .met-slider__nav--next {
+    inset-inline-end: 0;
+  }
+  met-slider:not([data-mobile-variant="hero"], [data-mobile-variant="thumbs"]) > .met-slider__controls .met-slider__play {
+    inset-block: auto calc((var(--_row) - 36px) / 2);
+    inset-inline: 0 auto;
+    inline-size: 36px;
+    block-size: 36px;
+    color: var(--_ink);
+    background: #fff;
+    border-color: rgb(0 0 0 / 0.12);
+    box-shadow: none;
+    backdrop-filter: none;
+    opacity: 1;
+    transform: none;
+  }
+  met-slider:not([data-mobile-variant="hero"], [data-mobile-variant="thumbs"]) .met-slider__pagination--dots {
+    inset-block-end: calc((var(--_row) - 24px) / 2);
+  }
+  met-slider:not([data-mobile-variant="hero"], [data-mobile-variant="thumbs"]) .met-slider__pagination--counter {
+    inset-block: auto calc((var(--_row) - 1.6em) / 2);
+    inset-inline: 0 auto;
+    padding: 0;
+    background: none;
+    --_counter-filter: none;
+    backdrop-filter: none;
+    color: var(--_muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  met-slider[data-autoplay] .met-slider__pagination--counter {
+    inset-inline-start: 48px;
+  }
+  /* Touch screens swipe: no arrows to aim at. */
+  @media (hover: none) {
+    met-slider > .met-slider__controls .met-slider__nav {
+      display: none;
+    }
+  }
+
+  /* -------- pill dots: a short pill for the current slide; past five the
+     carousel's sliding window takes over */
+  met-slider .met-slider__pagination--dots {
+    --_pitch: 22px;
+    block-size: 24px;
+  }
+  met-slider .met-slider__pagination--dots:not([data-dynamic]) {
+    inline-size: auto;
+    overflow: visible;
+  }
+  met-slider .met-slider__pagination--dots:not([data-dynamic]) .met-slider__items {
+    inline-size: auto;
+    transform: none;
+  }
+  met-slider .met-slider__pagination--dots .met-slider__item::before {
+    inset: calc(50% - 3px) 0 auto;
+    inline-size: 6px;
+    block-size: 6px;
+    border-radius: 999px;
+    background: var(--met-slider-dot-color, #c5cad1);
+    transition:
+      inline-size 0.25s ease,
+      transform 0.2s ease,
+      background 0.2s ease;
+  }
+  /* Full-size dots; only a long run tapers at the window's edges. */
+  met-slider .met-slider__pagination--dots:not([data-dynamic]) .met-slider__item::before,
+  met-slider .met-slider__pagination--dots .met-slider__item[data-distance="1"]::before {
+    transform: none;
+  }
+  met-slider .met-slider__pagination--dots[data-dynamic] .met-slider__item[data-distance="2"]::before {
+    transform: scale(0.66);
+  }
+  met-slider .met-slider__pagination--dots[data-dynamic] .met-slider__item[data-distance="3"]::before {
+    transform: scale(0);
+  }
+  met-slider .met-slider__pagination--dots .met-slider__item[aria-current="true"]::before {
+    inline-size: 18px;
+    background: var(--met-slider-dot-active, var(--_accent));
+  }
+
+  /* -------- card surfaces: classic, cards, editorial */
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="editorial"]) > * {
+    --_radius: 0px;
+    --_min-h: var(--met-slider-min-height, 0px);
+    --_cap-pad-h: 18px;
+    --_cap-color: var(--_ink);
+    --_text-color: var(--_muted);
+    --_text-opacity: 1;
+  }
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="editorial"]) .met-slider__track {
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+    /* Room for the cards' shadows inside the strip's clip. */
+    padding: 4px 4px 18px;
+    margin: -4px -4px calc(var(--_row-space, 0px) - 18px);
+    scroll-padding-inline: 4px;
+  }
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="editorial"]) met-slide {
+    border-radius: var(--met-slider-radius-attr, var(--met-slider-card-radius, 16px));
+    overflow: hidden;
+    background: #fff;
+    box-shadow: var(
+      --_shadow-preset,
+      0 1px 2px rgb(0 0 0 / 0.05),
+      0 8px 20px -10px rgb(0 0 0 / 0.24)
+    );
+  }
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="editorial"]) .met-slide__media::after {
+    content: none;
+  }
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="editorial"]) .met-slide__caption {
+    display: flex;
+    flex-direction: column;
+    padding: 14px var(--_cap-pad-h) 18px;
+    border: 0;
+    border-radius: 0;
+  }
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="editorial"]) .met-slide__body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="editorial"], [data-mobile-variant="gallery"]) .met-slide__body > :is(.met-slide__title, .met-slide__text):nth-child(n) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    text-wrap: pretty;
+  }
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="editorial"]) .met-slide__body > .met-slide__text:nth-child(n) {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="editorial"]) .met-slide__body > a.met-slide__cta:nth-child(n) {
+    margin-block-start: auto;
+  }
+
+  /* -------- classic: one card at a time, the next peeking in */
+  met-slider[data-mobile-variant="classic"] > * {
+    --_t-title: clamp(1.0625rem, 4.6cqi, 1.25rem);
+    --_title-lh: 1.3;
+    --_title-ls: -0.012em;
+    --_title-mb: 6px;
+    --_t-text: 0.9375rem;
+    --_text-lh: 1.55;
+    --_text-mb: 16px;
+    --_t-btn: 0.875rem;
+    --_cta-pad: 0.72em 1.3em;
+    --_cta-shadow: none;
+  }
+
+  /* -------- cards: a row of linked cards, the whole card the target */
+  met-slider[data-mobile-variant="cards"] > * {
+    --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 3 / 2));
+    --_card-radius: var(--met-slider-radius-attr, var(--met-slider-card-radius, 14px));
+    --_t-eyebrow: 0.6875rem;
+    --_t-title: 1.0625rem;
+    --_title-lh: 1.3;
+    --_title-mb: 6px;
+    --_t-text: 0.875rem;
+    --_text-lh: 1.55;
+    --_text-mb: 14px;
+    --_t-btn: 0.875rem;
+    --_cta-bg: transparent;
+    --_cta-bg-hover: transparent;
+    --_cta-color: var(--_accent);
+    --_cta-color-hover: var(--_accent-hover);
+    --_cta-pad: 0;
+    --_cta-radius: 0;
+    --_cta-shadow: none;
+    --_cta-shadow-hover: none;
+  }
+  met-slider[data-mobile-variant="cards"] met-slide {
+    border-radius: var(--_card-radius);
+  }
+  met-slider[data-mobile-variant="cards"] .met-slide__body > a.met-slide__cta:nth-child(n) {
+    position: static;
+  }
+  met-slider[data-mobile-variant="cards"] .met-slide__body > a.met-slide__cta:nth-child(n):is(:hover, :focus-visible, :active) {
+    transform: none;
+  }
+  met-slider[data-mobile-variant="cards"] .met-slide__body > a.met-slide__cta:nth-child(n):focus-visible {
+    outline: 0;
+  }
+  met-slider[data-mobile-variant="cards"] .met-slide__cta::after {
+    content: "\2192";
+    display: inline-block;
+    margin-inline-start: 0.35em;
+  }
+  met-slider[data-dir="rtl"][data-mobile-variant="cards"] .met-slide__cta::after {
+    content: "\2190";
+  }
+  met-slider[data-mobile-variant="cards"] .met-slide__cta::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: var(--_card-radius);
+  }
+  met-slider[data-mobile-variant="cards"] .met-slide__cta:focus-visible::before {
+    box-shadow: inset 0 0 0 2px var(--_accent);
+  }
+
+  /* -------- editorial: story cards with a typographic panel */
+  met-slider[data-mobile-variant="editorial"] > * {
+    --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 16 / 10));
+    --_cap-bg: var(--met-slider-panel, #f5f6f8);
+    --_t-title: clamp(1.3rem, 6cqi, 1.65rem);
+    --_title-weight: 700;
+    --_title-lh: 1.15;
+    --_title-ls: -0.02em;
+    --_title-mb: 10px;
+    --_t-text: 0.9375rem;
+    --_text-lh: 1.6;
+    --_text-color: #3d434a;
+    --_text-mb: 18px;
+    --_t-btn: 0.875rem;
+    --_cta-bg: var(--_ink);
+    --_cta-bg-hover: #000;
+    --_cta-pad: 0.72em 1.35em;
+    --_cta-shadow: none;
+  }
+  met-slider[data-mobile-variant="editorial"] .met-slide__caption {
+    padding: 18px var(--_cap-pad-h) 20px;
+  }
+
+  /* -------- gallery: the whole photograph, a quiet line under it */
+  met-slider[data-mobile-variant="gallery"] > * {
+    --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 16 / 10));
+    --_radius: var(--met-slider-radius-attr, var(--met-slider-radius, 12px));
+    --_fit: var(--met-slider-fit, contain);
+    --_stage: var(--met-slider-stage, #0f1115);
+    --_min-h: var(--met-slider-min-height, 0px);
+    --_cap-color: currentColor;
+    --_cap-bg: transparent;
+    --_t-title: 0.9375rem;
+    --_title-mb: 2px;
+    --_t-text: 0.8125rem;
+    --_text-color: var(--_muted);
+    --_text-opacity: 1;
+    --_text-mb: 8px;
+    --_t-btn: 0.8125rem;
+    --_cta-pad: 0.45em 1.1em;
+  }
+  met-slider:is([data-mobile-variant="gallery"], [data-mobile-variant="thumbs"]) .met-slider__track {
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  met-slider[data-mobile-variant="gallery"] .met-slide__media {
+    border-radius: var(--_radius);
+    box-shadow: var(--_shadow-preset, none);
+  }
+  met-slider:is([data-mobile-variant="gallery"], [data-mobile-variant="thumbs"]) .met-slide__media::after {
+    content: none;
+  }
+  met-slider[data-mobile-variant="gallery"] .met-slide__caption {
+    padding: 10px 2px 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  /* -------- hero: a tall photograph with the words on it */
+  met-slider[data-mobile-variant="hero"] > * {
+    --_radius: var(--met-slider-radius-attr, var(--met-slider-radius, 14px));
+    --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 4 / 5));
+    --_min-h: var(--met-slider-min-height, 360px);
+    --_max-h: var(--met-slider-height-attr, var(--met-slider-max-height, min(600px, 78vh)));
+    --_stage: #1b1d21;
+    --_hero-pad: 18px;
+    --_scrim-h: 100%;
+    --_scrim:
+      linear-gradient(to top, rgb(0 0 0 / 0.85) 0%, rgb(0 0 0 / 0.5) 40%, rgb(0 0 0 / 0) 72%),
+      linear-gradient(to bottom, rgb(0 0 0 / 0.4), rgb(0 0 0 / 0) 20%);
+    --_cap-color: #fff;
+    --_eyebrow-color: rgb(255 255 255 / 0.9);
+    --_t-title: clamp(1.625rem, 8.2cqi, 2.375rem);
+    --_title-weight: 700;
+    --_title-lh: 1.08;
+    --_title-ls: -0.025em;
+    --_title-mb: 10px;
+    --_title-shadow: 0 2px 20px rgb(0 0 0 / 0.35);
+    --_t-text: clamp(0.9375rem, 3.9cqi, 1.0625rem);
+    --_text-mb: 16px;
+    --_text-opacity: 0.92;
+    --_t-btn: 0.9375rem;
+    --_cta-bg: #fff;
+    --_cta-bg-hover: #eef2f8;
+    --_cta-color: #111318;
+    --_cta-pad: 0.8em 1.5em;
+    --_cta-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
+  }
+  @supports (height: 1svh) {
+    met-slider[data-mobile-variant="hero"] > * {
+      /* The small viewport: the address bar showing never crops it. */
+      --_max-h: var(--met-slider-height-attr, var(--met-slider-max-height, min(600px, 78svh)));
+    }
+  }
+  met-slider[data-mobile-variant="hero"] .met-slider__track {
+    box-shadow: var(--_shadow-preset, 0 14px 36px -12px rgb(0 0 0 / 0.35));
+  }
+  met-slider[data-mobile-variant="hero"]:not([caption="below"], [caption="none"]) .met-slide__caption {
+    position: absolute;
+    inset: auto var(--_hero-pad) var(--_hero-pad);
+    z-index: 2;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  met-slider[data-mobile-variant="hero"] .met-slide__body > .met-slide__text:nth-child(n) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+  }
+  met-slider[data-mobile-variant="hero"] .met-slide__eyebrow::before {
+    content: "";
+    display: inline-block;
+    inline-size: 18px;
+    block-size: 2px;
+    margin-inline-end: 8px;
+    vertical-align: middle;
+    border-radius: 1px;
+    background: var(--_accent);
+  }
+  /* Story-style progress along the top, each segment a button; no arrows
+     on the photograph, whatever the pointer. */
+  met-slider[data-mobile-variant="hero"] > .met-slider__controls .met-slider__nav {
+    display: none;
+  }
+  met-slider[data-mobile-variant="hero"] > .met-slider__controls {
+    block-size: 100%;
+    aspect-ratio: auto;
+    min-block-size: 0;
+    max-block-size: none;
+  }
+  met-slider[data-mobile-variant="hero"] .met-slider__pagination--progress {
+    inset-block: var(--_hero-pad) auto;
+    inset-inline: var(--_hero-pad);
+    --_seg-max: none;
+  }
+  met-slider[data-mobile-variant="hero"] .met-slider__pagination--progress .met-slider__items {
+    gap: 4px;
+  }
+  /* Play/pause closes the progress line, small and clear of the picture. */
+  met-slider[data-mobile-variant="hero"][data-autoplay] .met-slider__pagination--progress {
+    inset-inline-end: calc(var(--_hero-pad) + 36px);
+  }
+  met-slider[data-mobile-variant="hero"] > .met-slider__controls .met-slider__play {
+    inset-block: calc(var(--_hero-pad) - 12px) auto;
+    inset-inline: auto calc(var(--_hero-pad) - 6px);
+    inline-size: 28px;
+    block-size: 28px;
+    background: none;
+    border-color: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    transform: none;
+  }
+
+  /* -------- thumbs: the picture, then a filmstrip of square thumbnails */
+  met-slider[data-mobile-variant="thumbs"] > * {
+    --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 4 / 3));
+    --_radius: var(--met-slider-radius-attr, var(--met-slider-radius, 12px));
+    --_stage: #1b1d21;
+    --_min-h: var(--met-slider-min-height, 0px);
+    --_thumb-w: var(--met-slider-thumb-width, 56px);
+    --_thumb-h: var(--met-slider-thumb-height, 56px);
+    --_thumb-gap: 6px;
+    --_thumb-radius: 8px;
+    --_strip-gap: 10px;
+    --_cap-color: currentColor;
+    --_cap-bg: transparent;
+    --_t-title: 0.9375rem;
+    --_title-mb: 2px;
+    --_t-text: 0.8125rem;
+    --_text-color: var(--_muted);
+    --_text-opacity: 1;
+    --_text-mb: 8px;
+    --_t-btn: 0.8125rem;
+    --_cta-pad: 0.45em 1.1em;
+  }
+  met-slider[data-mobile-variant="thumbs"] .met-slide__media {
+    margin-block-end: calc(var(--_thumb-h) + 2 * var(--_strip-gap));
+    border-radius: var(--_radius);
+    box-shadow: var(--_shadow-preset, none);
+  }
+  met-slider[data-mobile-variant="thumbs"] .met-slide__caption {
+    padding: 0 2px 2px;
+    border: 0;
+    border-radius: 0;
+  }
+  met-slider[data-mobile-variant="thumbs"] .met-slider__pagination--thumbs {
+    inset-block-start: calc(100% + var(--_strip-gap) - 4px);
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 4px;
+  }
+  met-slider[data-mobile-variant="thumbs"] .met-slider__pagination--thumbs .met-slider__items {
+    margin-inline: 0;
+  }
+  /* Play/pause closes the filmstrip, off the picture. */
+  met-slider[data-mobile-variant="thumbs"][data-autoplay] .met-slider__pagination--thumbs {
+    inset-inline-end: 46px;
+  }
+  met-slider[data-mobile-variant="thumbs"] > .met-slider__controls .met-slider__play {
+    inset-block: calc(100% + var(--_strip-gap) - 4px + (var(--_thumb-h) - 36px) / 2) auto;
+    inset-inline: auto 0;
+    inline-size: 36px;
+    block-size: 36px;
+    color: var(--_ink);
+    background: #fff;
+    border-color: rgb(0 0 0 / 0.12);
+    box-shadow: none;
+    backdrop-filter: none;
+    opacity: 1;
+    transform: none;
+  }
+  met-slider[data-mobile-variant="thumbs"] > .met-slider__controls .met-slider__pagination--thumbs .met-slider__item {
+    scroll-snap-align: start;
+  }
+
+  /* For a mouse, the photograph presets show their arrows when reached for. */
+  @media (hover: hover) and (pointer: fine) {
+    met-slider[data-mobile-variant="thumbs"] > .met-slider__controls .met-slider__nav {
+      opacity: 0;
+    }
+    met-slider[data-mobile-variant="thumbs"]:is(:hover, :focus-within) > .met-slider__controls .met-slider__nav:not([aria-disabled="true"]) {
+      opacity: 1;
+    }
+  }
+
+  /* -------- motion: the peeking slide sits back a little until it comes in.
+     Scroll-driven, on the compositor; nothing where it is not supported.
+     Left to right only: Chromium mirrors an inline view timeline in a
+     right-to-left scroller, which would dim the slide in view. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      met-slider:dir(ltr):is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="gallery"], [data-mobile-variant="editorial"]) met-slide {
+        animation: met-slider-peek linear both;
+        animation-timeline: view(inline);
+      }
+    }
+  }
+}
+@keyframes met-slider-peek {
+  entry 0% {
+    opacity: 0.55;
+    transform: scale(0.94);
+  }
+  entry 100%,
+  exit 0% {
+    opacity: 1;
+    transform: none;
+  }
+  exit 100% {
+    opacity: 0.55;
+    transform: scale(0.94);
+  }
+}
+
+/* ============================== AUTHOR PRESETS ============================== */
+/* `shadow` and `border` restyle whichever surface the variant shows - the
+   frame (classic, hero, editorial), each card (cards, and the phone cards)
+   or the picture (gallery, thumbs) - in both tiers. Each surface reads
+   `var(--_shadow-preset, <its own look>)`, so without the attribute nothing
+   changes. `radius`, `border-color` and `accent-color` arrive as the
+   `--met-slider-*-attr` properties the server and the script write. */
+/* `direction` lays the slider out that way, so the strip, the swipe and
+   the script (which reads the computed direction) all agree. */
+met-slider[direction="ltr"] {
+  direction: ltr;
+}
+met-slider[direction="rtl"] {
+  direction: rtl;
+}
+/* `fit` overrides the variant's own (cover, or contain for gallery). */
+met-slider[fit="cover"] > * {
+  --_fit: cover;
+}
+met-slider[fit="contain"] > * {
+  --_fit: contain;
+}
+met-slider[shadow="none"] > * {
+  --_shadow-preset: none;
+  --_shadow-preset-hover: none;
+}
+met-slider[shadow="soft"] > * {
+  --_shadow-preset: 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px -4px rgb(0 0 0 / 0.12);
+  --_shadow-preset-hover: 0 1px 3px rgb(0 0 0 / 0.06), 0 10px 24px -8px rgb(0 0 0 / 0.18);
+}
+met-slider[shadow="medium"] > * {
+  --_shadow-preset: 0 1px 3px rgb(0 0 0 / 0.06), 0 10px 24px -8px rgb(0 0 0 / 0.18);
+  --_shadow-preset-hover: 0 2px 6px rgb(0 0 0 / 0.08), 0 18px 40px -12px rgb(0 0 0 / 0.28);
+}
+met-slider[shadow="strong"] > * {
+  --_shadow-preset: 0 2px 6px rgb(0 0 0 / 0.08), 0 18px 40px -12px rgb(0 0 0 / 0.28);
+  --_shadow-preset-hover: 0 3px 8px rgb(0 0 0 / 0.1), 0 24px 52px -14px rgb(0 0 0 / 0.36);
+}
+/* Borders are drawn by an overlay on the surface, above its picture and
+   caption: an outline would be painted under them (the pictures are
+   positioned, and a scroll container paints its content over its own
+   outline). The slides fill the frame, so on frame variants a slide's
+   border is the frame's; cards keep a hairline unless told otherwise. */
+@container met-slider (min-width: 640px) {
+  met-slider:not([variant="gallery"], [variant="cards"], [variant="thumbs"]):is([border], [border-color]) met-slide,
+  met-slider[variant="cards"] met-slide {
+    isolation: isolate;
+    --_edge: var(--_border-preset, 0 none);
+  }
+  met-slider:not([variant="gallery"], [variant="cards"], [variant="thumbs"]):is([border], [border-color]) met-slide {
+    border-radius: inherit;
+  }
+  met-slider[variant="cards"] met-slide {
+    --_edge: var(--_border-preset, 1px solid rgb(0 0 0 / 0.07));
+  }
+  met-slider:not([variant="gallery"], [variant="cards"], [variant="thumbs"]):is([border], [border-color]) met-slide::after,
+  met-slider[variant="cards"] met-slide::after,
+  met-slider:is([variant="gallery"], [variant="thumbs"]):is([border], [border-color]) .met-slide__media::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    block-size: auto;
+    border: var(--_edge, var(--_border-preset, 0 none));
+    border-radius: inherit;
+    background: none;
+    pointer-events: none;
+  }
+}
+@container met-slider (max-width: 639.98px) {
+  met-slider[data-mobile-variant="hero"]:is([border], [border-color]) met-slide,
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="editorial"]) met-slide {
+    isolation: isolate;
+    --_edge: var(--_border-preset, 0 none);
+  }
+  met-slider[data-mobile-variant="hero"]:is([border], [border-color]) met-slide {
+    border-radius: inherit;
+  }
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="editorial"]) met-slide {
+    --_edge: var(--_border-preset, 1px solid rgb(0 0 0 / 0.08));
+  }
+  met-slider[data-mobile-variant="hero"]:is([border], [border-color]) met-slide::after,
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="editorial"]) met-slide::after,
+  met-slider:is([data-mobile-variant="gallery"], [data-mobile-variant="thumbs"]):is([border], [border-color]) .met-slide__media::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    block-size: auto;
+    border: var(--_edge, var(--_border-preset, 0 none));
+    border-radius: inherit;
+    background: none;
+    pointer-events: none;
+  }
+}
+/* A custom accent darkens for hover instead of keeping the default's blue. */
+@supports (color: color-mix(in srgb, red, blue)) {
+  met-slider[accent-color] {
+    --_accent-hover: color-mix(in srgb, var(--_accent) 84%, #000);
+  }
+}
+met-slider[border="none"] > * {
+  --_border-preset: 0 none;
+}
+met-slider:is([border="subtle"], [border-color]:not([border])) > * {
+  --_border-preset: 1px solid var(--met-slider-border-color-attr, rgb(0 0 0 / 0.1));
+}
+met-slider[border="strong"] > * {
+  --_border-preset: 2px solid var(--met-slider-border-color-attr, rgb(0 0 0 / 0.32));
+}
+
+/* ============================== WEBKIT PREFIXES ============================== */
+/* Safari <= 17 only knows the prefixed backdrop-filter. The build keeps no
+   prefix that sits beside its standard twin, so the prefixed declarations
+   live here, inside an @supports that only prefix-only engines enter. The
+   values come from the same custom properties as the standard ones. */
+@supports (-webkit-backdrop-filter: none) {
+  .met-slide__caption {
+    -webkit-backdrop-filter: var(--_cap-filter);
+  }
+  met-slider > .met-slider__controls .met-slider__nav {
+    -webkit-backdrop-filter: var(--_nav-filter);
+  }
+  .met-slider__pagination--counter {
+    -webkit-backdrop-filter: var(--_counter-filter);
+  }
+}
+
+/* ============================== PREFERENCES ============================== */
+@media (pointer: coarse) {
+  /* A 44px target round the call to action - except on a card, where the
+     whole card is the target. */
+  met-slider .met-slide__cta {
+    position: relative;
+  }
+  met-slider .met-slide__cta::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 50%;
+    block-size: max(100%, 44px);
+    translate: 0 -50%;
+  }
+  @container met-slider (min-width: 640px) {
+    met-slider[variant="cards"] .met-slide__cta::after {
+      position: static;
+      block-size: auto;
+      translate: none;
+    }
+  }
+  @container met-slider (max-width: 639.98px) {
+    met-slider[data-mobile-variant="cards"] .met-slide__cta::after {
+      position: static;
+      block-size: auto;
+      translate: none;
+    }
+  }
+  met-slider > .met-slider__controls {
+    --_nav: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  met-slider .met-slide__cta,
+  met-slider .met-slider__nav,
+  met-slider .met-slider__play,
+  met-slider .met-slide__media,
+  met-slider .met-slide__media img,
+  met-slider met-slide,
+  met-slider .met-slider__item,
+  met-slider .met-slider__item::before,
+  met-slider .met-slider__items {
+    transition: none !important;
+  }
+  met-slider .met-slide__body,
+  met-slider .met-slide__media img,
+  met-slider .met-slider__pagination--progress .met-slider__item span {
+    animation: none !important;
+  }
+  met-slider met-slide:hover {
+    transform: none;
+  }
+  .met-slider__track {
+    scroll-behavior: auto;
+  }
+}
+@media (forced-colors: active) {
+  .met-slider__pagination--dots .met-slider__item::before,
+  .met-slider__pagination--progress .met-slider__item::before {
+    forced-color-adjust: none;
+    background: ButtonText;
+    opacity: 0.6;
+  }
+  .met-slider__pagination--dots .met-slider__item[aria-current="true"]::before,
+  .met-slider__pagination--progress .met-slider__item span {
+    forced-color-adjust: none;
+    background: Highlight;
+    opacity: 1;
+  }
+  met-slider > .met-slider__controls :is(.met-slider__nav, .met-slider__play) {
+    forced-color-adjust: none;
+    background: ButtonFace;
+    color: ButtonText;
+    border-color: ButtonText;
+  }
+  met-slider > .met-slider__controls .met-slider__pagination--thumbs .met-slider__item[aria-current="true"] {
+    outline-color: Highlight;
+  }
+}
+@media print {
+  .met-slider__controls {
+    display: none;
+  }
+  met-slider {
+    padding: 0;
+  }
+  .met-slider__track {
+    display: block;
+    overflow: visible;
+    margin: 0;
+    box-shadow: none;
+  }
+  met-slide {
+    inline-size: auto;
+    break-inside: avoid;
+    margin-block-end: 1em;
+    visibility: visible !important;
+  }
+  .met-slide__media,
+  met-slider .met-slide__media img:nth-child(n) {
+    opacity: 1 !important;
+    content-visibility: visible !important;
+  }
+}
+
+/* The script never started (or failed): show every slide in the strip. */
+met-slider[data-met-unenhanced] .met-slider__track {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+met-slider[data-met-unenhanced] met-slide {
+  flex: 0 0 var(--_slide-w);
+  inline-size: var(--_slide-w);
+  visibility: visible;
+}
+met-slider[data-met-unenhanced] .met-slide__media {
+  opacity: 1;
+  content-visibility: visible;
+}
+met-slider[data-met-unenhanced] .met-slide__caption {
+  visibility: visible;
+}

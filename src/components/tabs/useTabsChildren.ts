@@ -57,6 +57,8 @@ export type TabDescriptor = {
   /** Native `Element.id` - read directly, not through `tabContract`'s attribute machinery (see `defineMetLightElement.ts`'s own comment on why `id` is skipped there entirely). Empty string if absent - a structural validation problem `Tabs.tsx`'s own enhancement effect surfaces, not this hook's concern. */
   id: string;
   label: string;
+  /** Optional text for the button on a narrow strip (`short-label` attribute), trimmed - empty string when absent. */
+  shortLabel: string;
   disabled: boolean;
   /** Optional short badge text (`badge` attribute), trimmed - empty string when absent. */
   badge: string;
@@ -101,6 +103,9 @@ function readDescriptor(element: HTMLElement): TabDescriptor {
   const badgeRaw = element.getAttribute(
     tabContract.props.badge.attribute as string,
   );
+  const shortLabelRaw = element.getAttribute(
+    tabContract.props.shortLabel.attribute as string,
+  );
   const hintRaw = element.getAttribute(
     tabContract.props.hint.attribute as string,
   );
@@ -112,6 +117,7 @@ function readDescriptor(element: HTMLElement): TabDescriptor {
     element,
     id: element.id,
     label: typeof labelRaw === "string" ? labelRaw : "",
+    shortLabel: shortLabelRaw?.trim() ?? "",
     disabled: disabledRaw === true,
     badge: badgeRaw?.trim() ?? "",
     hint: hintRaw?.trim() ?? "",
@@ -209,6 +215,7 @@ export function useTabsChildren(container: unknown): TabDescriptor[] {
             tab.element === next[i]?.element &&
             tab.id === next[i]?.id &&
             tab.label === next[i]?.label &&
+            tab.shortLabel === next[i]?.shortLabel &&
             tab.disabled === next[i]?.disabled &&
             tab.badge === next[i]?.badge &&
             tab.hint === next[i]?.hint &&
@@ -230,6 +237,7 @@ export function useTabsChildren(container: unknown): TabDescriptor[] {
           attributeFilter: [
             "id",
             "label",
+            "short-label",
             "disabled",
             "badge",
             "hint",

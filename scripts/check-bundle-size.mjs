@@ -185,7 +185,7 @@ for (const file of chunkFiles) {
 // React, and the rich-text pipeline and the config validator load only on
 // demand. A static import that drags any of them back into these chunks'
 // graphs (dist/asset-map.json) is a regression, whatever its size.
-const LEAN_TAGS = ["met-table", "met-text"];
+const LEAN_TAGS = ["met-table", "met-text", "met-slider", "met-slide"];
 const HEAVY_STATIC =
   /^chunks\/(?:jsx-runtime|RichCaption|RichText|richTextCore|runtimeConfigStore|defineMetElement)-/;
 /** @type {{ tags?: Record<string, string[]> }} */
@@ -231,6 +231,52 @@ if (coreCss > CORE_CSS_BUDGET_KB * KB) {
   console.log(
     `core page CSS: ${(coreCss / KB).toFixed(1)} KB (budget ${CORE_CSS_BUDGET_KB} KB).`,
   );
+}
+
+// <met-slider> ships its whole behavior (both engines, controls, autoplay) in
+// one lean chunk, and its stylesheet only to pages that use it. Both are
+// held well under the carousel they replace; the CSS also has to keep the
+// vendor-prefixed and fallback declarations the build does not add for us
+// (Lightning CSS runs without browser targets, see docs/ARCHITECTURE.md).
+// The sheet is light-DOM CSS that has to out-specify the DokuWiki template
+// part by part, and carries six complete variant designs twice - one set
+// for wide containers, one purpose-made for phones (`mobile-variant`):
+// about 53 KB minified, about 9 KB gzipped.
+const SLIDER_CHUNK_BUDGET_KB = 40;
+const SLIDER_CSS_BUDGET_KB = 56;
+const sliderChunk = chunkFiles.find((f) => /^met-slider-/.test(f));
+if (!sliderChunk) {
+  fail("no met-slider chunk was built.");
+} else {
+  const size = statSync(join(chunksDir, sliderChunk)).size;
+  if (size > SLIDER_CHUNK_BUDGET_KB * KB) {
+    fail(
+      `${sliderChunk} is ${kb(size)} KB, over the ${SLIDER_CHUNK_BUDGET_KB} KB slider budget.`,
+    );
+  }
+}
+const sliderSheet = cssMap.sheets.find((s) => s.tags?.includes("met-slider"));
+if (!sliderSheet) {
+  fail("no met-slider stylesheet in css-map.json.");
+} else {
+  const css = readFileSync(join(DIST_DIR, sliderSheet.href), "utf8");
+  if (css.length > SLIDER_CSS_BUDGET_KB * KB) {
+    fail(
+      `slider CSS is ${(css.length / KB).toFixed(1)} KB, over its ${SLIDER_CSS_BUDGET_KB} KB budget.`,
+    );
+  }
+  for (const needle of [
+    "-webkit-backdrop-filter",
+    "::-webkit-scrollbar",
+    "scrollbar-width",
+    "-webkit-user-drag",
+  ]) {
+    if (!css.includes(needle)) {
+      fail(
+        `slider CSS lost its "${needle}" declaration (no browser targets: prefixes are written by hand).`,
+      );
+    }
+  }
 }
 
 if (!sawEngineLeak) {

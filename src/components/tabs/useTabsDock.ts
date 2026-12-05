@@ -36,7 +36,8 @@ import { readLengthProperty } from "../../shared/scrollOffset";
  * `--met-tabs-bleed-right` (the host's distance to each viewport edge, so
  * the dock spans the full viewport while its tabs line up with the text
  * column) and `data-edge-to-edge` when the host nearly spans the viewport
- * (the strip then scrolls to the screen's edges, Tabs.css).
+ * and no card around it is narrower (the strip then scrolls to the
+ * screen's edges, Tabs.css).
  * While the dock is offered, the host carries `data-dockable` and
  * publishes `--met-tabs-strip-height`, the dock's height, so deep links and
  * in-page jumps (shared/scrollOffset.ts, `scroll-margin`) land below it.
@@ -48,6 +49,42 @@ import { readLengthProperty } from "../../shared/scrollOffset";
  * rAF-throttled scroll listener that does all reads for every subscriber
  * first and all (change-only) writes after.
  */
+
+/**
+ * Whether something between the host and the screen's edges draws or clips
+ * an edge of its own - a card's border, shadow or background, or a box that
+ * hides its overflow - and is narrower than the screen. A strip running
+ * edge to edge would cross that edge, out of the card, so it stays in its
+ * column there. Boxes that span the whole screen (the page's own wrappers)
+ * do not count: running to their edges is running to the screen's.
+ */
+export function insideFrame(host: Element, viewport: number): boolean {
+  let el: Element | null = host;
+  while (el) {
+    const root: Node = el.getRootNode();
+    el = el.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
+    if (!el || el === document.body || el === document.documentElement) {
+      return false;
+    }
+    const rect = el.getBoundingClientRect();
+    if (rect.left <= 0.5 && rect.right >= viewport - 0.5) continue;
+    const style = getComputedStyle(el);
+    const edge = (side: "Left" | "Right") =>
+      style[`border${side}Style`] !== "none" &&
+      Number.parseFloat(style[`border${side}Width`]) > 0;
+    if (
+      edge("Left") ||
+      edge("Right") ||
+      style.boxShadow !== "none" ||
+      style.overflowX !== "visible" ||
+      style.backgroundImage !== "none" ||
+      !/^(?:transparent|rgba\(.*,\s*0\))$/.test(style.backgroundColor)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
 
 export type TabsStickyMode = "auto" | "always" | "none";
 
@@ -230,7 +267,9 @@ export function useTabsDock({
       toggle(
         hostEl,
         "data-edge-to-edge",
-        rect.width > 0 && Math.max(left, right) <= EDGE_TO_EDGE_PX,
+        rect.width > 0 &&
+          Math.max(left, right) <= EDGE_TO_EDGE_PX &&
+          !insideFrame(hostEl, viewport),
       );
       if (dockable && dockEl) {
         setPx(hostEl, "--met-tabs-strip-height", dockEl.offsetHeight);

@@ -1,0 +1,98 @@
+import { toPlainText } from "../../shared/plainText";
+
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className: string,
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  node.className = className;
+  return node;
+}
+
+const attr = (slide: Element, name: string): string =>
+  slide.getAttribute(name)?.trim() ?? "";
+
+/**
+ * The markup the DokuWiki plugin writes for a slide, built in the browser
+ * for slides authored directly (JS, Storybook, hand-written HTML). A slide
+ * that already carries its `figure` is left exactly as it is: on a wiki
+ * page the server's markup is the slide.
+ *
+ * Text goes in with `textContent`; the rich pipeline replaces a caption
+ * that has HTML in it once it has loaded (see `richCaptions`).
+ */
+export function ensureSlideMarkup(slide: HTMLElement, level: number): void {
+  if (slide.querySelector(":scope > .met-slide__figure")) return;
+  const body = [...slide.childNodes].filter(
+    (n) => n.nodeType !== Node.TEXT_NODE || (n.textContent ?? "").trim(),
+  );
+  slide.replaceChildren();
+
+  const figure = el("figure", "met-slide__figure");
+  const media = el("div", "met-slide__media");
+  const src = attr(slide, "src");
+  if (src) {
+    const img = document.createElement("img");
+    img.src = src;
+    const srcset = attr(slide, "srcset");
+    if (srcset) img.srcset = srcset;
+    const sizes = attr(slide, "sizes");
+    if (sizes) img.sizes = sizes;
+    img.alt = attr(slide, "alt") || toPlainText(attr(slide, "title"));
+    img.loading = "lazy";
+    img.decoding = "async";
+    media.append(img);
+  }
+  const badge = attr(slide, "badge");
+  if (badge) {
+    const b = el("span", "met-slide__badge");
+    b.textContent = badge;
+    media.append(b);
+  }
+  figure.append(media);
+
+  const caption = el("figcaption", "met-slide__caption");
+  // The glass caption itself never animates (a backdrop-filter inside an
+  // animating-opacity ancestor loses its blur); this inner body does.
+  const bodyEl = el("div", "met-slide__body");
+  const eyebrow = attr(slide, "eyebrow");
+  if (eyebrow) {
+    const e = el("div", "met-slide__eyebrow");
+    e.textContent = eyebrow;
+    bodyEl.append(e);
+  }
+  const title = attr(slide, "title");
+  if (title) {
+    const h = el(`h${level}` as "h3", "met-slide__title");
+    h.textContent = toPlainText(title);
+    bodyEl.append(h);
+  }
+  const text = el("div", "met-slide__text");
+  if (body.length) {
+    text.append(...body);
+  } else {
+    const raw = attr(slide, "caption");
+    if (raw) {
+      text.textContent = toPlainText(raw);
+      if (/[<&]/.test(raw)) text.setAttribute("data-met-rich", raw);
+    }
+  }
+  if (text.childNodes.length) bodyEl.append(text);
+
+  const href = attr(slide, "href");
+  if (href) {
+    const a = el("a", "met-slide__cta");
+    a.href = href;
+    a.textContent = attr(slide, "action-label") || "More Information";
+    if (attr(slide, "target") === "_blank") {
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+    }
+    bodyEl.append(a);
+  }
+  if (bodyEl.childNodes.length) {
+    caption.append(bodyEl);
+    figure.append(caption);
+  }
+  slide.append(figure);
+}

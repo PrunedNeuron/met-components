@@ -56,6 +56,7 @@ const SHEET_TAGS = {
   "table.css": ["met-table"],
   "card-grid.css": ["met-card-grid"],
   "card-section.css": ["met-card-section"],
+  "slider.css": ["met-slider", "met-slide"],
 };
 
 /** @type {string[]} */

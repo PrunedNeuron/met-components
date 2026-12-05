@@ -1783,6 +1783,110 @@ ACLs, conditional requests and cache headers are core's. Full design, policy,
 cache lifecycle, security model, production requirements and measurements:
 [IMAGE_OPTIMIZATION.md](./IMAGE_OPTIMIZATION.md).
 
+## 16. The native slider: light DOM, enhance in place, two scroll models
+
+`<met slider>` / `<met slide>` replace the Swiper-based carousel without
+touching it (the carousel stays registered and unchanged; nothing migrates
+automatically). The decisions that are not obvious from the code:
+
+- **Light DOM, server HTML first.** The plugin writes the real
+  `<figure><picture/><figcaption>` for each slide
+  (`component.php` `slideMarkup()`, mirrored by `compile.ts`
+  `slideMarkup()`), wraps the slides in `.met-slider__track` and marks the
+  initial slide at the slider's closing (`finishSlider()`: `data-active`, and
+  `data-met-media` on that slide's image only, which
+  `prioritizeFirstImage()` may promote). The element
+  (`src/components/slider/`) only adds behavior - roles, controls, scroll
+  and autoplay - so there is no React, no shadow root, no fallback hand-off and
+  no cloned slide. Slides authored in script get the same markup from
+  `slideMarkup.ts`. The static graph must stay free of React, the
+  rich-text pipeline and the config validator (`LEAN_TAGS` in
+  `check-bundle-size.mjs`); captions with markup load `richTextCore` lazily
+  (`shared/lazyRichCore.ts`).
+- **Two layouts, chosen by CSS.** The stylesheet (`inc/slider.css`) is a
+  native scroll-snap strip. Wide `classic`, `hero` and `thumbs` sliders (and
+  `transition="fade"`) turn it into stacked slides that cross-fade, `classic`
+  reproducing the carousel's desktop look. The track publishes the choice as the custom property
+  `--met-slider-mode`; the script reads it and picks `scrollEngine.ts`
+  (IntersectionObserver reports the visible set, the browser does the
+  scrolling) or `fadeEngine.ts` (opacity, `inert` on inactive slides, pointer
+  swipe). CSS and script therefore cannot disagree, and the first paint is
+  already the final layout. Only the *media* of a fade slide animates: a
+  `backdrop-filter` loses its blur under an ancestor with animating opacity,
+  so the glass caption is never inside one (its inner `.met-slide__body`
+  animates instead).
+- **Two tiers, each naming its variant.** At 640 px and wider the variant
+  rules key on `variant`; below, on `data-mobile-variant`, which the server
+  (`sliderMobileVariant()`, stamped in `syntax/container.php`) and the
+  behavior (`resolveMobileVariant()`) both resolve from `mobile-variant`,
+  else `variant`, else `classic`. The track publishes the tier as
+  `--met-slider-tier` beside `--met-slider-mode`; `resolveConfig(host,
+  tier)` takes that tier's variant for its defaults (pagination, loop,
+  align), and a tier change rebuilds the controls and engine on the current
+  slide. Without container queries (engines before 2023) and without the
+  script, the base rules give a plain scroll-snap strip. `finishSlider()`
+  writes each picture's `sizes` from both presets (`sliderImageSizes()`),
+  keeping the `auto` keyword of lazy pictures.
+- **Phone design rules.** Nothing covers a picture except hero's type; the
+  controls sit in a row under the strip (`--_row-space` on the track); touch
+  screens (`hover: none`) get no arrows; cards keep one height with line
+  clamps; neighboring slides dim on a scroll-driven `view()` timeline, left to right
+  only (Chromium mirrors an inline view timeline in right-to-left scroll containers).
+- **Styling attributes.** `shadow` and `border` are CSS-only presets keyed
+  on the attribute (`--_shadow-preset`, `--_border-preset`); each variant's
+  surface reads `var(--_shadow-preset, <its own value>)`, so without them
+  nothing changes. `radius`, `border-color` and `accent-color` become
+  `--met-slider-*-attr` properties, written by the server
+  (`sliderHostAttrs()`, validated with `isSafeColor()`) and by the behavior
+  (`#syncVars()`). Borders are an overlay (`met-slide::after`, or
+  `.met-slide__media::after` on gallery and thumbs), never an `outline`:
+  the positioned pictures, and a scroll container's own content, paint
+  over an outline.
+- **Container tiers style the children.** A container query never matches
+  the container itself, so every `@container met-slider` rule targets
+  `met-slider > *` or deeper, never the host. A custom property resolves
+  `var()` where it is declared, so a tier that changes `--_pv` also
+  redeclares `--_slide-w` there.
+- **Hardened against the DokuWiki template.** Light DOM means the
+  template's rules reach the slides (the carousel's shadow DOM was immune).
+  The behavior strips what the template stamps on the slider's own parts:
+  `page-header` and spacing utilities on slide titles
+  (`dropTemplateHeadingClasses`), and `btn btn-default`, which the template's
+  script adds to every button, on the controls (`dropTemplateButtonClasses`,
+  kept up by a `MutationObserver` on the controls subtree). The stylesheet
+  writes one rule per slide part, raised above the template with
+  `:nth-child(n)` and a parent class, and takes every value from private
+  custom properties on the host, so variants and tiers only set variables.
+  `!important` appears only against the template's own `!important` spacing
+  utilities (title margin and padding), which are stamped server-side and so
+  apply before the script runs. The site's `!important` focus outline on
+  links is deliberately left alone. `tests/browser/slider-bootstrap3.spec.ts`
+  measures the slides in the plain fixture and inside the template's CSS and
+  markup and expects the same boxes. Every slide part also has an explicit
+  `inline-size`: an auto-width box with `aspect-ratio` takes a maximum width
+  from `max-block-size` through the ratio, which some engines apply.
+- **Browser support by layering.** The base rules need no container
+  queries; everything newer is in `@container`/`@supports` on top. The build
+  runs Lightning CSS **without browser targets**, which adds no prefixes and
+  also *removes* a prefixed declaration that sits beside its standard twin, so
+  `-webkit-backdrop-filter` is written in its own `@supports` block, and the
+  hidden scrollbar uses both `scrollbar-width` and `::-webkit-scrollbar`.
+  `check-bundle-size.mjs` fails the build if those declarations vanish from the
+  built CSS. `scrollend` is not relied on (a timeout settles the position).
+  Only Chromium is exercised by tests; the other engines are covered by this
+  policy, not by a test matrix.
+- **Autoplay governor** (`autoplay.ts`): runs only while wanted, on screen,
+  tab visible, not hovered, not touched and not under reduced motion; hover and
+  touch pause with the remaining time kept; keyboard focus entering the slider,
+  or the pause button, stops it until the play button is pressed.
+- **SEO.** The slides' text, links and `alt` are in the page HTML; the
+  metadata pass records each slide's image and one `ImageGallery` per slider
+  (`recordSliderBoundary()`). An `ItemList` is deliberately not emitted: it is
+  only valid for slides that link to distinct pages, which the plugin cannot
+  know.
+- **No runtime-config defaults.** Light elements receive no site-wide runtime
+  defaults; slider defaults are attributes or `--met-slider-*` custom properties.
+
 ## Keeping this file current
 
 **Update this file when an architectural decision changes** — a

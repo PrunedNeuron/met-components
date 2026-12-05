@@ -230,6 +230,11 @@ class syntax_plugin_metcomponents_rich extends SyntaxPlugin
         $fallback = $data['name'] === 'carousel-slide'
             ? metcomponents_component_manifest::fallbackImageAndText('carousel-slide', $attrs)
             : '';
+        // A slider's slide is its own server-rendered content (figure,
+        // picture, caption), not a hidden fallback.
+        if ($data['name'] === 'slide') {
+            $fallback = metcomponents_component_manifest::slideMarkup($attrs);
+        }
         $renderer->doc .= '<' . $tag . $safeAttrs . '>' . $fallback . '</' . $tag . '>';
         return true;
     }
