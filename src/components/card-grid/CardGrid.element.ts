@@ -28,6 +28,7 @@ import {
   type InheritableCardDefaults,
   parseCardDefaults,
 } from "./cardDefaults.schema";
+import { CardSpanClamp } from "./cardSpans";
 import { type SortableCard, sortCards } from "./sortCards";
 
 const CARD_GRID_AUTO_INJECT_KEYS = autoInjectableDefaultKeys(cardGridContract);
@@ -40,6 +41,7 @@ const CARD_GRID_AUTO_INJECT_KEYS = autoInjectableDefaultKeys(cardGridContract);
 // removed override left the card on its own runtime/built-in default,
 // silently ignoring an still-active `cardDefaults` value for that key
 // until some UNRELATED grid mutation happened to call `#sync()` again.
+const SPAN_ATTR = cardContract.props.span.attribute;
 const CARD_INHERITABLE_ATTRS = inheritablePropKeys(cardContract)
   .map(
     (key) =>
@@ -131,6 +133,7 @@ class CardGridBehavior implements LightElementBehavior {
   #sortKeyCards = new Set<HTMLElement>();
   #structureObserver: MutationObserver | null = null;
   #structureCards = new Set<HTMLElement>();
+  #spans: CardSpanClamp;
   #unsubscribeRuntimeConfig: (() => void) | null = null;
 
   // Sorting/authored-order bookkeeping.
@@ -165,6 +168,7 @@ class CardGridBehavior implements LightElementBehavior {
   constructor(host: HTMLElement) {
     this.#host = host;
     this.#props = host as unknown as Record<string, unknown>;
+    this.#spans = new CardSpanClamp(host);
     // Cards bind through this synchronous snapshot (see
     // `useCardGridCoordination.ts`), so it lives on the host itself.
     (
@@ -244,6 +248,7 @@ class CardGridBehavior implements LightElementBehavior {
     this.#structureObserver?.disconnect();
     this.#structureObserver = null;
     this.#structureCards.clear();
+    this.#spans.disconnect();
     this.#lastBroadcast = null;
     this.#host.removeEventListener(
       CARD_STRUCTURE_CHANGE_EVENT,
@@ -327,6 +332,7 @@ class CardGridBehavior implements LightElementBehavior {
     } else {
       this.#host.removeAttribute("data-resolved-layout");
     }
+    if (this.#connected) this.#updateSpans();
     setNumber("--met-card-grid-min-width-attr", resolved.minCardWidth, "px");
     const columnGap = resolved.columnGap ?? resolved.gap;
     const rowGap = resolved.rowGap ?? resolved.gap;
@@ -388,6 +394,12 @@ class CardGridBehavior implements LightElementBehavior {
     // aggregate and the new order.
     this.#updateAggregate();
     this.#applySortOrRestore(cards);
+    // After any reorder: the editorial span follows the first card.
+    this.#updateSpans();
+  }
+
+  #updateSpans(): void {
+    this.#spans.update(this.#directCards(), this.#resolvedProps().layout);
   }
 
   /**
@@ -432,22 +444,26 @@ class CardGridBehavior implements LightElementBehavior {
     this.#structureObserver ??= new MutationObserver((records) => {
       let structural = false;
       let defaultsAffected = false;
+      let spans = false;
       for (const record of records) {
         if (record.type === "childList" || record.attributeName === "image") {
           structural = true;
+        } else if (record.attributeName === SPAN_ATTR) {
+          spans = true;
         } else {
           defaultsAffected = true;
         }
       }
       if (structural) this.#recomputeStructure();
       if (defaultsAffected) this.#applyCardDefaults();
+      if (spans) this.#updateSpans();
     });
     for (const card of cards) {
       if (this.#structureCards.has(card)) continue;
       this.#structureObserver.observe(card, {
         childList: true,
         attributes: true,
-        attributeFilter: ["image", ...CARD_INHERITABLE_ATTRS],
+        attributeFilter: ["image", SPAN_ATTR, ...CARD_INHERITABLE_ATTRS],
       });
       this.#structureCards.add(card);
     }

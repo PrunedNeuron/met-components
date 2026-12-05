@@ -143,6 +143,71 @@ test.describe("met-card axes", () => {
     expect(r.pad).toBe("card");
   });
 
+  test("clickable: a real click on section text or the badge follows the card link; inner links keep theirs", async ({
+    page,
+  }) => {
+    const body =
+      '<met-card-section><p id="text">Plain words here</p><p><a id="inner" href="#inner-target">inner</a></p></met-card-section>';
+    await mount(
+      page,
+      { title: "T", href: "#card-target", clickable: "", badge: "New" },
+      body,
+    );
+    await page.waitForFunction(() =>
+      document.querySelector("#c")?.hasAttribute("data-clickable"),
+    );
+    // By coordinates: the cover is meant to take this click, which
+    // page.click() would treat as the target being obscured.
+    const text = await page.locator("#text").boundingBox();
+    if (!text) throw new Error("no #text box");
+    await page.mouse.click(text.x + 4, text.y + text.height / 2);
+    await expect(page).toHaveURL(/#card-target$/);
+
+    await page.click("#inner");
+    await expect(page).toHaveURL(/#inner-target$/);
+
+    const badge = await page.evaluate(() => {
+      const card = document.querySelector("#c") as HTMLElement;
+      const b = card.shadowRoot?.querySelector(
+        ".met-card__badge",
+      ) as HTMLElement;
+      const r = b.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    });
+    await page.evaluate(() => {
+      location.hash = "reset";
+    });
+    await expect(page).toHaveURL(/#reset$/);
+    await page.mouse.click(badge.x, badge.y);
+    await expect(page).toHaveURL(/#card-target$/);
+  });
+
+  test("clickable: keyboard focus rings the whole card", async ({ page }) => {
+    await mount(page, { title: "T", href: "#x", clickable: "" });
+    await page.keyboard.press("Tab");
+    const ring = await page.evaluate(() => {
+      const card = document.querySelector("#c") as HTMLElement;
+      const link = card.shadowRoot?.querySelector("a") as HTMLElement;
+      const after = getComputedStyle(link, "::after");
+      return {
+        focused: card.shadowRoot?.activeElement === link,
+        style: after.outlineStyle,
+        linkStyle: getComputedStyle(link).outlineStyle,
+      };
+    });
+    expect(ring).toEqual({ focused: true, style: "solid", linkStyle: "none" });
+  });
+
+  test("clickable needs a link that renders: href without a title or alt is inert", async ({
+    page,
+  }) => {
+    await mount(page, { href: "/x", clickable: "" });
+    const has = await page.evaluate(() =>
+      document.querySelector("#c")?.hasAttribute("data-clickable"),
+    );
+    expect(has).toBe(false);
+  });
+
   test("clickable without a safe href is inert", async ({ page }) => {
     await mount(page, {
       title: "T",

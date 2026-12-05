@@ -219,8 +219,12 @@
 
 /* --- Clickable card: one real link stretched over the card ------------
    Only the title/media link exists; its ::after covers the host (which
-   becomes the containing block). Section content is lifted above the
-   cover so links and selectable text inside sections stay independent. */
+   becomes the containing block), so a click anywhere on the card, section
+   text included, follows it. Interactive content inside sections is
+   lifted above the cover by a document-level rule (clickableSheet in
+   Card.tsx: slotted descendants cannot be reached from here). The badge
+   lets clicks through. The focus ring is drawn on the cover, so it
+   outlines the whole card rather than the title. */
 :host([data-clickable]) {
   position: relative;
 }
@@ -230,11 +234,19 @@
   position: absolute;
   inset: 0;
   z-index: 0;
+  border-radius: inherit;
 }
 
-:host([data-clickable]) .met-card__section {
-  position: relative;
-  z-index: 1;
+:host([data-clickable]) .met-card__badge {
+  pointer-events: none;
+}
+
+:host([data-clickable]) a.met-card__header-link:focus-visible {
+  outline: none;
+}
+:host([data-clickable]) a.met-card__header-link:focus-visible::after {
+  outline: 2px solid var(--met-card-accent);
+  outline-offset: -2px;
 }
 
 /* --- Stretch mode: media-position / horizontal / auto / overlay -------

@@ -110,32 +110,22 @@ met-card-grid[data-resolved-layout="list"] {
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* A span only applies once the grid is wide enough to hold that many
-   columns; the grid is a size container only when something uses one. */
-met-card-grid:is(
-    [layout="editorial"],
-    [data-resolved-layout="editorial"],
-    :has(> met-card[span])
-  ) {
-  container-type: inline-size;
+/* Column spans. The grid writes --met-card-span on each spanning card,
+   already clamped to the columns it really has (cardSpans.ts), so a span
+   never grows an implicit column; `layout="list"` writes none. Before the
+   grid upgrades every card takes one column. Registered so the value is
+   never inherited by the cards of a grid nested inside a spanning card. */
+@property --met-card-span {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 1;
 }
-@container (min-width: 36rem) {
-  met-card-grid:is([layout="editorial"], [data-resolved-layout="editorial"])
-    > met-card:first-child:not([span]),
-  met-card-grid > met-card[span="2"],
-  met-card-grid > met-card[span="3"],
-  met-card-grid > met-card[span="4"] {
-    grid-column: span 2;
-  }
+met-card-grid > met-card[span],
+met-card-grid:is([layout="editorial"], [data-resolved-layout="editorial"])
+  > met-card:first-of-type {
+  grid-column: span var(--met-card-span);
 }
-@container (min-width: 54rem) {
-  met-card-grid > met-card[span="3"],
-  met-card-grid > met-card[span="4"] {
-    grid-column: span 3;
-  }
-}
-@container (min-width: 72rem) {
-  met-card-grid > met-card[span="4"] {
-    grid-column: span 4;
-  }
+/* Set for one synchronous read while the grid counts its columns. */
+met-card-grid[data-measuring] > met-card {
+  grid-column: auto !important;
 }

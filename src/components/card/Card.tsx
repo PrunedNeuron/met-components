@@ -1,7 +1,9 @@
 import { type CSSProperties, useLayoutEffect, useMemo } from "react";
+import { cardContract } from "../../contracts/card.contract";
 import { isInjectedProp } from "../../shared/injectedProps";
 import { ResponsiveImage } from "../../shared/ResponsiveImage";
 import { readFallbackImage, resolveSizes } from "../../shared/responsiveImage";
+import { adoptIntoShadowRoot, getSheet } from "../../shared/stylesheets";
 import { isSafeUrl } from "../../shared/urlSafety";
 import { useDiagnostic } from "../../shared/useDiagnostic";
 import {
@@ -99,6 +101,16 @@ const APPEARANCES: readonly string[] = [
   "flat",
   "minimal",
 ];
+/**
+ * A clickable card's stretched link covers the whole card. Interactive
+ * content in its sections (light DOM, out of reach of the card's shadow
+ * styles) is lifted above the cover so it stays usable, while plain text
+ * follows the card link. Zero specificity: any author `position` wins.
+ * Adopted into the card's own root (the document, or the shadow root
+ * that holds the card) only once a card is actually clickable.
+ */
+const CLICKABLE_CSS = `:where(${cardContract.tag}[data-clickable]) :where(a[href], button, input, select, textarea, summary, label, iframe, video[controls], audio[controls], [tabindex]:not([tabindex="-1"]), [contenteditable]:not([contenteditable="false"])) { position: relative; z-index: 1; }`;
+
 const DENSITIES: readonly string[] = ["compact", "normal", "comfortable"];
 const TEXT_ALIGNS: readonly string[] = ["start", "center", "end"];
 
@@ -379,6 +391,16 @@ export function Card({
   );
 
   const ownHasMedia = Boolean(image);
+  // The header link renders only when it has an accessible name: a title,
+  // a subtitle or this card's own image with real alt text. A grid-reserved
+  // empty media track or a decorative image is not a name, and a focusable
+  // `<a>` without one is a WCAG defect. `clickable` keys on the same flag,
+  // so a card is never marked clickable without a link to stretch.
+  const headerLinkRenders =
+    Boolean(safeHref) &&
+    (Boolean(title) ||
+      Boolean(subtitle) ||
+      (ownHasMedia && !decorative && Boolean(alt)));
   // This card's own media (an authored `image`) always renders,
   // regardless of what the grid broadcasts - a grid-wide "no track"
   // signal must never be able to mask a card's own real content (a real
@@ -491,11 +513,11 @@ export function Card({
       "data-resolved-text-align",
       TEXT_ALIGNS.includes(textAlign as string) ? textAlign : undefined,
     );
-    setOptionalAttr(
-      host,
-      "data-clickable",
-      clickable && safeHref ? "" : undefined,
-    );
+    const isClickable = clickable && headerLinkRenders;
+    if (isClickable) {
+      adoptIntoShadowRoot(host, getSheet("card-clickable", CLICKABLE_CSS));
+    }
+    setOptionalAttr(host, "data-clickable", isClickable ? "" : undefined);
     return () => {
       host.removeAttribute("data-resolved-preset");
       host.removeAttribute("data-has-badge");
@@ -540,7 +562,7 @@ export function Card({
     density,
     textAlign,
     clickable,
-    safeHref,
+    headerLinkRenders,
     mediaWidth,
     preset,
     badge,
@@ -639,22 +661,6 @@ export function Card({
     </div>
   );
 
-  // A card with `href` but no ACCESSIBLE header/media content would
-  // otherwise wrap a focusable `<a>` with no accessible name at all - a
-  // real WCAG defect. `Boolean(mediaEl)` alone is the wrong test here:
-  // `mediaEl` renders whenever `hasMedia` is true, which also covers a
-  // grid-reserved EMPTY placeholder track (this card has no image of its
-  // own, but shares a row with one that does - see `hasMedia` above) -
-  // an empty div with no accessible content of its own. A real `<img>`
-  // with `decorative` (or simply no `alt` at all) is likewise
-  // intentionally excluded from the accessibility tree (`resolvedAlt ===
-  // ""`, below) - its DOM presence is not accessible content either.
-  // Only this card's own image, when it actually carries meaningful alt
-  // text, counts.
-  const hasAccessibleMedia = ownHasMedia && Boolean(resolvedAlt);
-  const hasHeaderLinkContent =
-    Boolean(title) || Boolean(subtitle) || hasAccessibleMedia;
-
   return (
     <div
       className="met-card"
@@ -663,7 +669,7 @@ export function Card({
       data-orient-wide={stretch ? orient.wide : undefined}
       data-has-media={stretch ? String(hasMedia) : undefined}
     >
-      {safeHref && hasHeaderLinkContent ? (
+      {headerLinkRenders ? (
         <a className="met-card__header-link" part="header-link" href={safeHref}>
           {mediaEl}
           {headerEl}

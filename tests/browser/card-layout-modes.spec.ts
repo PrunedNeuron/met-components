@@ -339,6 +339,93 @@ test.describe("met-card-grid layouts", () => {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 
+  const overflowOf = (page: Page) =>
+    page.evaluate(() => {
+      const g = document.querySelector("met-card-grid") as HTMLElement;
+      return {
+        overflow: g.scrollWidth - g.clientWidth,
+        tracks: getComputedStyle(g).gridTemplateColumns.split(" ").length,
+      };
+    });
+
+  test("a span is clamped to the columns the grid has, never an implicit one", async ({
+    page,
+  }) => {
+    await mount(
+      page,
+      { columns: "2", "min-card-width": "200" },
+      [
+        { id: "a", attrs: { title: "a", span: "3" } },
+        { id: "b", attrs: { title: "b" } },
+      ],
+      1000,
+    );
+    const a = await hostRect(page, "a");
+    const b = await hostRect(page, "b");
+    expect(await overflowOf(page)).toEqual({ overflow: 0, tracks: 2 });
+    // a spans both columns, so b starts the next row
+    expect(a.w).toBeGreaterThan(900);
+    expect(b.t).toBeGreaterThan(a.b);
+  });
+
+  test("editorial with a wide min-card-width keeps one column when only one fits", async ({
+    page,
+  }) => {
+    await mount(
+      page,
+      { layout: "editorial", "min-card-width": "320" },
+      three,
+      576,
+    );
+    expect(await overflowOf(page)).toEqual({ overflow: 0, tracks: 1 });
+  });
+
+  test("shrinking the grid re-clamps a span without leaving an implicit column", async ({
+    page,
+  }) => {
+    await mount(
+      page,
+      { "min-card-width": "200" },
+      [
+        { id: "a", attrs: { title: "a", span: "3" } },
+        { id: "b", attrs: { title: "b" } },
+        { id: "c", attrs: { title: "c" } },
+      ],
+      1000,
+    );
+    let a = await hostRect(page, "a");
+    let b = await hostRect(page, "b");
+    expect(a.w).toBeGreaterThan(b.w * 2.5);
+    await page.evaluate(() => {
+      (document.querySelector("met-card-grid") as HTMLElement).style.width =
+        "450px";
+    });
+    await expect.poll(async () => (await overflowOf(page)).tracks).toBe(2);
+    expect((await overflowOf(page)).overflow).toBeLessThanOrEqual(0);
+    a = await hostRect(page, "a");
+    b = await hostRect(page, "b");
+    expect(Math.abs(a.w - 450)).toBeLessThan(2);
+  });
+
+  test("layout=list ignores span", async ({ page }) => {
+    await mount(
+      page,
+      { layout: "list" },
+      [
+        { id: "a", attrs: { title: "a", span: "2" } },
+        { id: "b", attrs: { title: "b" } },
+      ],
+      900,
+    );
+    const [a, b] = [await hostRect(page, "a"), await hostRect(page, "b")];
+    expect(a.w).toBe(b.w);
+    expect(await overflowOf(page)).toEqual({ overflow: 0, tracks: 1 });
+    const v = await page.evaluate(() =>
+      document.getElementById("a")?.style.getPropertyValue("--met-card-span"),
+    );
+    expect(v).toBe("");
+  });
+
   test("max-card-width caps column width and centres the columns", async ({
     page,
   }) => {
