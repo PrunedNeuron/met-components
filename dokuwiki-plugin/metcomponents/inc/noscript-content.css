@@ -200,3 +200,24 @@
 :root:root met-bibliography:not(:defined):is([marker="none"], [marker="dash"]) > met-reference:not(:defined) {
   list-style-type: none;
 }
+
+/* ---- Slider: every slide in the scroll-snap strip, not the first alone.
+   The cross-fade layout stacks slides and shows the active one, which
+   nothing can change without the script. `:root` thrice outranks the
+   stylesheet's layered container-query rules. ---- */
+:root:root:root met-slider .met-slider__track {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+:root:root:root met-slider met-slide {
+  flex: 0 0 100%;
+  visibility: visible;
+}
+:root:root:root met-slider met-slide .met-slide__media {
+  opacity: 1;
+  content-visibility: visible;
+}
+:root:root:root met-slider met-slide .met-slide__caption {
+  visibility: visible;
+}

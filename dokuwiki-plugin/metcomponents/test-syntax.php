@@ -2798,6 +2798,39 @@ $expectations = [
             && str_contains($html, '<img src="a.png" sizes="100vw" width="2" height="1" fetchpriority="high" loading="eager" decoding="async">')
             && str_contains($html, '<img src="b.png" loading="lazy">');
     })(),
+    'a slider renders its slides as real figure markup inside a scroll track, and the initial slide alone is active and prioritized' => (static function (): bool {
+        $html = renderWiki("<met slider label=\"Highlights\" initial-slide=\"1\" heading-level=\"2\">\n"
+            . "<met slide src=\"a.png\" title=\"A\">First</met>\n<met slide src=\"b.png\" title=\"B\" href=\"https://example.com\">Second</met>\n</met>");
+        return str_contains($html, '<met-slider label="Highlights"')
+            && str_contains($html, '<div class="met-slider__track">')
+            && substr_count($html, '<figure class="met-slide__figure">') === 2
+            && substr_count($html, ' data-active') === 1
+            && preg_match('#<met-slide data-active[^>]*src="b\.png".*?<img data-met-media src="b\.png"#s', $html) === 1
+            && !str_contains($html, '<img data-met-media src="a.png"')
+            && str_contains($html, '<h2 class="met-slide__title">B</h2>')
+            && str_contains($html, 'fetchpriority="high" loading="eager"')
+            && substr_count($html, 'loading="lazy"') === 1
+            && str_contains($html, '<a class="met-slide__cta" href="https://example.com">More Information</a>');
+    })(),
+    'a slide caption with markup stays escaped text with its source in data-met-rich, never live markup' => (static function (): bool {
+        $html = renderWiki("<met slider>\n<met slide src=\"a.png\" title=\"A\">Plain <b>bold</b></met>\n</met>");
+        return str_contains($html, 'data-met-rich="Plain &lt;b&gt;bold&lt;/b&gt;"')
+            && !str_contains($html, '<b>bold</b>');
+    })(),
+    'a slider is one ImageGallery of its slides in the page metadata' => (static function (): bool {
+        $renderer = new Doku_Renderer_metadata();
+        $renderer->meta = [];
+        $renderer->persistent = [];
+        $wikitext = "<met slider label=\"Highlights\">\n<met slide src=\"a.png\" title=\"A\"></met>\n<met slide src=\"b.png\" title=\"B\"></met>\n</met>";
+        foreach (p_get_instructions($wikitext) as $instruction) {
+            call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
+        }
+        $meta = $renderer->meta['plugin_metcomponents'] ?? [];
+        return count($meta['images'] ?? []) === 2
+            && ($meta['galleries'][0]['title'] ?? null) === 'Highlights'
+            && ($meta['galleries'][0]['images'] ?? null) === [0, 1]
+            && isset($meta['tags']['met-slider']);
+    })(),
     'preset="page" expands to the production attributes; explicit ones win' => str_contains(
         renderWiki("<met project preset=\"page\" width=\"full\">\nx\n</met>"),
         '<met-project preset="page" width="full" layout="box" padding="md" border="none" background="surface">',

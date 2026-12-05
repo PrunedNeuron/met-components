@@ -1077,6 +1077,7 @@ final class metcomponents_component_manifest
                 $fluid = self::imagesAvailable() ? metcomponents_image_policy::FLUID_CSS_WIDTH : 1200;
                 return 'min(' . (preg_match('/^[1-9][0-9]{0,4}$/', $width) === 1 ? $width : $fluid) . 'px, 100vw)';
             case 'carousel-slide':
+            case 'slide':
                 // A slide spans the content column.
                 return '(min-width: 75rem) 70rem, 100vw';
             case 'card':
@@ -1086,6 +1087,147 @@ final class metcomponents_component_manifest
                 return null;
         }
     }
+
+    /**
+     * The server-rendered body of a `<met-slide>`: the real
+     * `<figure><picture/><figcaption>` content the page shows, the slider's
+     * crawlable text and its pre-upgrade first paint at once. Unlike the
+     * carousel's hidden fallback there is nothing to hand off: the script
+     * only adds behaviour, and src/components/slider/slideMarkup.ts builds
+     * this same structure for slides authored in script.
+     *
+     * Rich text is reduced to plain text and escaped (a caption with markup
+     * keeps its source in `data-met-rich`, which the browser renders through
+     * the rich-text core); links pass isSafeUrl(). The title is an `<h3>`
+     * here; slider closing rewrites it to the slider's `heading-level`
+     * (finishSlider()).
+     *
+     * @param array<string, string> $attrs
+     */
+    public static function slideMarkup(array $attrs): string
+    {
+        $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $plain = static fn(string $key): string => self::trimHtmlSpace($attrs[$key] ?? '');
+        // The image's alt is its slide's title (the caption is right beside
+        // it), else the caption: not both read out twice.
+        if (!isset($attrs['alt'])) {
+            $attrs['alt'] = self::plainText($attrs['title'] ?? '') ?: self::plainText($attrs['caption'] ?? '');
+        }
+        // `sizes="auto"` cannot apply to a slide the script moves around.
+        $image = self::fallbackImage($attrs, 'src', true, self::imageSizes('slide', $attrs), false);
+        // Not a hidden fallback: the image is the slide.
+        $image = preg_replace(['/^<picture slot="met-fallback">/', '/^<img slot="met-fallback"/'], ['<picture>', '<img'], $image) ?? $image;
+        $badge = $plain('badge');
+        $html = '<figure class="met-slide__figure"><div class="met-slide__media">' . $image
+            . ($badge !== '' ? '<span class="met-slide__badge">' . $escape($badge) . '</span>' : '')
+            . '</div>';
+
+        $body = '';
+        $eyebrow = $plain('eyebrow');
+        if ($eyebrow !== '') {
+            $body .= '<div class="met-slide__eyebrow">' . $escape($eyebrow) . '</div>';
+        }
+        $title = self::plainText($attrs['title'] ?? '');
+        if ($title !== '') {
+            $body .= '<h3 class="met-slide__title">' . $escape($title) . '</h3>';
+        }
+        $rawCaption = $attrs['caption'] ?? '';
+        $caption = self::plainText($rawCaption);
+        if ($caption !== '') {
+            $rich = preg_match('/[<&]/', $rawCaption) === 1;
+            $body .= '<div class="met-slide__text"' . ($rich ? ' data-met-rich="' . $escape($rawCaption) . '"' : '') . '>'
+                . $escape($caption) . '</div>';
+        }
+        $href = $plain('href');
+        if ($href !== '' && self::isSafeUrl($href, false)) {
+            $label = $plain('action-label');
+            $blank = $plain('target') === '_blank';
+            $body .= '<a class="met-slide__cta" href="' . $escape($href) . '"'
+                . ($blank ? ' target="_blank" rel="noopener noreferrer"' : '') . '>'
+                . $escape($label !== '' ? $label : 'More Information') . '</a>';
+        }
+        if ($body !== '') {
+            $html .= '<figcaption class="met-slide__caption"><div class="met-slide__body">' . $body . '</div></figcaption>';
+        }
+        return $html . '</figure>';
+    }
+
+    /**
+     * A slider's closing: wraps its slides in the scroll track, marks the
+     * initial slide (`data-active`, so the first paint shows it before the
+     * script runs) and gives only ITS image `data-met-media` - the one
+     * prioritizeFirstImage() may promote, whichever slide `initial-slide`
+     * names - and rewrites the titles to the slider's `heading-level`.
+     *
+     * @param array<string, string> $attrs the slider's attributes
+     */
+    public static function finishSlider(string $slides, array $attrs): string
+    {
+        $initial = self::trimHtmlSpace($attrs['initial-slide'] ?? '');
+        $initial = preg_match('/^[0-9]{1,3}$/', $initial) === 1 ? (int) $initial : 0;
+        $level = self::trimHtmlSpace($attrs['heading-level'] ?? '');
+        if (preg_match('/^[2-6]$/', $level) === 1 && $level !== '3') {
+            $slides = preg_replace(
+                '#<h3 class="met-slide__title">(.*?)</h3>#s',
+                '<h' . $level . ' class="met-slide__title">$1</h' . $level . '>',
+                $slides,
+            ) ?? $slides;
+        }
+        if (preg_match_all('/<met-slide\b/', $slides, $found, PREG_OFFSET_CAPTURE) > 0) {
+            $starts = array_column($found[0], 1);
+            $index = min($initial, count($starts) - 1);
+            $from = $starts[$index];
+            $to = $starts[$index + 1] ?? strlen($slides);
+            $slide = substr($slides, $from, $to - $from);
+            $slide = preg_replace('/^<met-slide\b/', '<met-slide data-active', $slide, 1) ?? $slide;
+            $slide = preg_replace(
+                ['/<picture>/', '/<img(?![^>]*\bdata-met-media\b)/'],
+                ['<picture data-met-media>', '<img data-met-media'],
+                $slide,
+                1,
+            ) ?? $slide;
+            // `<picture>` sets the marker once; the <img> inside it must not repeat it.
+            $slide = preg_replace('/(<picture data-met-media>.*?)<img data-met-media/s', '$1<img', $slide, 1) ?? $slide;
+            $slides = substr($slides, 0, $from) . $slide . substr($slides, $to);
+        }
+        return '<div class="met-slider__track">' . $slides . '</div>';
+    }
+
+    /**
+     * Metadata pass, a slider's own open/close: the images its slides record
+     * (recordStructuredData() 'slide') become one `ImageGallery`.
+     *
+     * @param array<string, mixed> $data the container's instruction data
+     */
+    public static function recordSliderBoundary(Doku_Renderer $renderer, array $data): void
+    {
+        if (!$renderer instanceof Doku_Renderer_metadata) {
+            return;
+        }
+        $meta = &$renderer->meta['plugin_metcomponents'];
+        if (($data['state'] ?? null) === DOKU_LEXER_ENTER) {
+            $attrs = isset($data['attrs']) && is_string($data['attrs']) ? self::parseAttrs($data['attrs']) : [];
+            self::$sliderOpen[] = ['first' => count($meta['images'] ?? []), 'attrs' => $attrs];
+            return;
+        }
+        if (($data['state'] ?? null) !== DOKU_LEXER_EXIT || self::$sliderOpen === []) {
+            return;
+        }
+        $open = array_pop(self::$sliderOpen);
+        $last = count($meta['images'] ?? []);
+        if ($last <= $open['first'] || count($meta['galleries'] ?? []) >= self::STRUCTURED_DATA_LIMIT) {
+            return;
+        }
+        $gallery = ['images' => range($open['first'], $last - 1)];
+        $label = self::plainText($open['attrs']['label'] ?? '');
+        if ($label !== '') {
+            $gallery['title'] = $label;
+        }
+        $meta['galleries'][] = $gallery;
+    }
+
+    /** @var list<array{first: int, attrs: array<string, string>}> sliders the metadata pass is inside */
+    private static array $sliderOpen = [];
 
     /**
      * The text and link a component shows in its Shadow DOM - a card's
@@ -1523,7 +1665,9 @@ final class metcomponents_component_manifest
      */
     public static function prioritizeFirstImage(string $html): string
     {
-        $pattern = '/<picture slot="met-fallback">.*?<\/picture>|<img slot="met-fallback"[^>]*>|<\/?met-tabs?\b[^>]*>/s';
+        // `data-met-media` marks the one image of a slider's initial slide:
+        // the other slides are never LCP candidates.
+        $pattern = '/<picture (?:slot="met-fallback"|data-met-media)>.*?<\/picture>|<img (?:slot="met-fallback"|data-met-media)[^>]*>|<\/?met-tabs?\b[^>]*>/s';
         if (preg_match_all($pattern, $html, $matches, PREG_OFFSET_CAPTURE) === false) {
             return $html;
         }
@@ -2033,7 +2177,10 @@ final class metcomponents_component_manifest
             $meta[$name]['props'] = $props;
             return;
         }
-        if ($name === 'carousel-slide') {
+        if ($name === 'carousel-slide' || $name === 'slide') {
+            if ($name === 'slide' && !isset($attrs['credit']) && isset($attrs['creator'])) {
+                $attrs['credit'] = $attrs['creator'];
+            }
             $image = self::structuredImage($attrs);
             if ($image !== null && count($meta['images'] ?? []) < self::STRUCTURED_DATA_LIMIT) {
                 $meta['images'][] = $image;
