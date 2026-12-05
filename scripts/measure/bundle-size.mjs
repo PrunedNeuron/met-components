@@ -26,11 +26,22 @@ for (const path of walk(root)) {
     /-[A-Za-z0-9_-]{8}(?=\.(js|css)$)/,
     "",
   );
-  files[name] = {
+  const entry = {
     raw: buf.length,
     gzip: gzipSync(buf).length,
     brotli: brotliCompressSync(buf).length,
   };
+  // Distinct chunks can share a hash-stripped name (e.g. several chtml-*.js):
+  // accumulate rather than overwrite, and count them.
+  const prev = files[name];
+  files[name] = prev
+    ? {
+        raw: prev.raw + entry.raw,
+        gzip: prev.gzip + entry.gzip,
+        brotli: prev.brotli + entry.brotli,
+        count: prev.count + 1,
+      }
+    : { ...entry, count: 1 };
 }
 const fonts = walk(root).filter((p) => p.includes("mathjax-fonts"));
 const sum = (list, key) => list.reduce((n, f) => n + f[key], 0);
