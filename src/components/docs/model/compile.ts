@@ -1352,6 +1352,10 @@ function leafFallback(name: string, attrs: Record<string, string>): HNode[] {
     );
   }
   if (name === "math") {
+    // PHP also has a pre-rendered MathML branch (dist/math-cache.json from
+    // scripts/prerender-math.mjs). Docs pages are compiled without that
+    // build-time cache, as the goldens they are checked against are
+    // (tests/fixtures/docs/expected), so only the TeX-text branch applies.
     const tex = trimHtmlSpace(attrs.tex ?? "");
     return tex === ""
       ? []

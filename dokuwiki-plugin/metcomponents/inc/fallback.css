@@ -401,8 +401,9 @@ met-card:not(:defined) > picture[slot="met-fallback"] > img {
    (Math.css .met-math--display). Reserving that box before the upgrade -
    with about the height of a one-line formula holding a fraction; real
    formulas range from a plain line to a matrix - keeps most of the text
-   after it in place. */
-met-math[display]:not([display="false"], [display="0"], [display="no"]):not(:defined) {
+   after it in place. Truthy exactly as propCoercion.ts and component.php
+   boolAttr() read it: empty, or starting with t, y or a digit 1-9. */
+met-math:is([display=""], [display^="t" i], [display^="y" i], [display^="1"], [display^="2"], [display^="3"], [display^="4"], [display^="5"], [display^="6"], [display^="7"], [display^="8"], [display^="9"]):not(:defined) {
   display: block;
   margin: 1.25rem 0;
   min-block-size: 2.5em;
