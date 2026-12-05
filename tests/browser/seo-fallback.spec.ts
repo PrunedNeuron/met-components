@@ -445,6 +445,17 @@ test.describe("bibliography content-source fallback", () => {
     await expect(generated).toContainText(
       "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021",
     );
+    const linkColor = await generated
+      .locator("a.met-reference__link")
+      .evaluate((link) => getComputedStyle(link).color);
+    const textColor = await generated.evaluate(
+      (content) => getComputedStyle(content).color,
+    );
+    expect(linkColor).not.toBe(textColor);
+    await expect(generated.locator("a.met-reference__link")).toHaveCSS(
+      "text-decoration-line",
+      "underline",
+    );
     await expect(
       page.locator("#chen-2021 > p:not([data-met-reference-generated]) a"),
     ).toHaveAttribute("href", "https://doi.org/10.1175/JHM-D-20-0299.1");

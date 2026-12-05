@@ -124,7 +124,7 @@
 }
 
 .met-reference__link {
-  color: inherit;
+  color: var(--met-reference-accent, LinkText);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.18em;
 }
