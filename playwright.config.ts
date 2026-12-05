@@ -15,10 +15,17 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
+  // A broken bundle fails every test, each after its full timeout: stop
+  // early rather than spend the job's minutes confirming it.
+  maxFailures: process.env.CI ? 10 : 0,
+  // CI keeps a blob report (uploaded only on failure; turn it into the
+  // HTML report with `playwright merge-reports`).
+  reporter: process.env.CI ? [["github"], ["blob"]] : "list",
   use: {
     baseURL: `http://localhost:${PORT}`,
-    trace: "retain-on-failure",
+    // Recording a trace for every test costs time on the ~1,200 that pass;
+    // CI retries a failure once, and that retry records one.
+    trace: "on-first-retry",
     // Only override Playwright's matching browser for local development.
     launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
       ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE }
