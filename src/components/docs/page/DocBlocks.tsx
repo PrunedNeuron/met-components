@@ -1,7 +1,11 @@
 import "../builder/builder.css";
 import { type ReactNode, useMemo, useRef, useState } from "react";
 import type { PropContractEntry } from "../../../contracts/componentContract";
-import { ComponentBuilder, Example } from "../builder/ComponentBuilder";
+import {
+  ComponentBuilder,
+  Example,
+  InlineCode,
+} from "../builder/ComponentBuilder";
 import { Preview } from "../builder/Preview";
 import { parseOrThrow } from "../builder/useBuilderState";
 import { useKeyboardScrollable } from "../builder/useKeyboardScrollable";
@@ -631,7 +635,7 @@ function GalleryCard({
     return compile(next).nodes;
   }, [name, base, attribute, value]);
   return (
-    <figure className="mcb-gallery-card">
+    <figure className="mcb-gallery-card sb-unstyled">
       <Preview nodes={nodes} controls={false} minHeight={0} />
       <figcaption>
         <code>
@@ -719,5 +723,46 @@ export function ScrollTable({ children }: { children: ReactNode }) {
     <div ref={ref} className="mcb-table-scroll">
       {children}
     </div>
+  );
+}
+
+/**
+ * A specification table: header cells and rows of short text, where
+ * `backtick` spans render as code. For docs pages, whose MDX has no
+ * GitHub-flavoured markdown tables.
+ */
+export function SpecTable({
+  head,
+  rows,
+}: {
+  head: string[];
+  rows: string[][];
+}) {
+  return (
+    <ScrollTable>
+      <table className="mcb-spec-table">
+        <thead>
+          <tr>
+            {head.map((h) => (
+              <th key={h} scope="col">
+                <InlineCode text={h} />
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.join("|")}>
+              {row.map((cell, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: fixed column order.
+                <td key={i}>
+                  <InlineCode text={cell} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </ScrollTable>
   );
 }

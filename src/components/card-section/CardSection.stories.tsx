@@ -20,3 +20,8 @@ export const RightAlignedLabels: Story = exampleStory(
   "card-section",
   "label-right",
 );
+/** `tags`, `stats`, `quote` and `actions`. */
+export const ContentVariants: Story = exampleStory(
+  "card-section",
+  "content-variants",
+);

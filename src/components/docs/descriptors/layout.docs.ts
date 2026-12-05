@@ -1304,6 +1304,133 @@ Fourth card wraps to a new row.
 </met>
 </met>`,
     },
+    {
+      id: "layout-editorial",
+      title: "Editorial: a lead card twice as wide",
+      description:
+        '`layout="editorial"` gives the first card two columns once the grid has room for them; on a narrow grid it falls back to one column. Cards keep their DOM order.',
+      markup: `<met card-grid layout="editorial" min-card-width="200" gap="20">
+<met card image="${SYNOPTIC}" alt="Synoptic chart" title="Storm of the season" subtitle="Lead story" appearance="elevated" href="https://example.org/storm" clickable>
+<met card-section>
+A deepening low brought gale-force gusts to the whole coast.
+</met>
+</met>
+<met card image="${RADAR(1)}" alt="Radar image" title="Radar">
+<met card-section>
+Second card.
+</met>
+</met>
+<met card image="${RADAR(2)}" alt="Radar image" title="Soundings">
+<met card-section>
+Third card.
+</met>
+</met>
+<met card image="${RADAR(3)}" alt="Radar image" title="Lidar">
+<met card-section>
+Fourth card.
+</met>
+</met>
+</met>`,
+    },
+    {
+      id: "layout-list",
+      title: "List: one card per row, media beside the text",
+      description:
+        '`layout="list"` makes a single full-width column. Pair it with cards whose `layout` is `horizontal` or `auto`, so the image sits beside the text on wide screens and above it on phones.',
+      markup: `<met card-grid layout="list" card-defaults='{"layout":"auto","mediaWidth":"30%"}'>
+<met card image="${RADAR(4)}" alt="Radar image" title="Polarimetric radar" subtitle="2024 – 2025" href="https://example.org/radar">
+<met card-section>
+Two winters of observations at the mountain site.
+</met>
+<met card-section variant="metadata" label="Instrument">
+W-band cloud radar
+</met>
+</met>
+<met card image="${RADAR(5)}" alt="Radar image" title="Ground station" subtitle="2025">
+<met card-section>
+Disdrometer, pluviometer and a weather station.
+</met>
+<met card-section variant="metadata" label="Instrument">
+Laser disdrometer
+</met>
+</met>
+</met>`,
+    },
+    {
+      id: "span",
+      title: "Wider cards with span",
+      description:
+        '`span` on a card asks for more columns (1-4). The grid clamps it to the columns it really has, so `span="3"` on a two-column grid takes two columns instead of overflowing. Make the preview narrower to watch it adapt.',
+      markup: `<met card-grid min-card-width="180" gap="16">
+<met card title="Three columns" span="3" appearance="outlined">
+<met card-section>
+span="3" - clamped to the columns available.
+</met>
+</met>
+<met card title="One">
+<met card-section>
+Default width.
+</met>
+</met>
+<met card title="Two" span="2" appearance="outlined">
+<met card-section>
+span="2"
+</met>
+</met>
+<met card title="One more">
+<met card-section>
+Default width.
+</met>
+</met>
+</met>`,
+    },
+    {
+      id: "max-card-width",
+      title: "Few cards on a wide page",
+      description:
+        "`max-card-width` stops columns from growing past a width and centers them, so two cards do not stretch across a wide page.",
+      markup: `<met card-grid min-card-width="220" max-card-width="320">
+<met card image="${RADAR(1)}" alt="Radar image" title="Radar">
+<met card-section>
+At most 320 px wide.
+</met>
+</met>
+<met card image="${RADAR(2)}" alt="Radar image" title="Lidar">
+<met card-section>
+Centred with its neighbour.
+</met>
+</met>
+</met>`,
+    },
+    {
+      id: "mixed-modes",
+      title: "Aligned rows next to a horizontal card",
+      description:
+        "Vertical cards share row tracks (subgrid), so their sections line up. A card with any other layout lays out its own content and stretches to the row height; it does not disturb its neighbors' alignment.",
+      markup: `<met card-grid min-card-width="220">
+<met card image="${RADAR(3)}" alt="Radar image" title="Short title">
+<met card-section variant="metadata" label="Period">
+2024
+</met>
+<met card-section>
+A short text.
+</met>
+</met>
+<met card image="${RADAR(6)}" alt="Radar image" title="A much longer title that wraps onto two lines">
+<met card-section variant="metadata" label="Period">
+2025
+</met>
+<met card-section>
+The Period rows still line up.
+</met>
+</met>
+<met card image="${SATELLITE}" alt="Satellite view" title="Horizontal" layout="horizontal" media-width="40%">
+<met card-section>
+Lays out its own content.
+</met>
+</met>
+</met>`,
+    },
   ],
   childTemplates: {
     card: (i) =>
@@ -1384,6 +1511,127 @@ Second card.
 </met>
 </met>`,
     },
+    {
+      id: "clickable",
+      title: "The whole card is the link",
+      description:
+        "`clickable` (with `href`) stretches the title link over the card: one real link, one focus ring, one tab stop. Links inside sections stay separate targets. Without `clickable`, only the image and heading are the link.",
+      markup: `<met card-grid min-card-width="240">
+<met card image="${RADAR(3)}" alt="Radar at the field site" title="Clickable" subtitle="Click anywhere" href="https://example.org/campaign" clickable>
+<met card-section>
+The whole card opens the campaign page; [[https://example.org/data|the data set]] keeps its own target.
+</met>
+</met>
+<met card image="${RADAR(4)}" alt="Radar at the field site" title="Default" subtitle="Image and title only" href="https://example.org/campaign">
+<met card-section>
+Only the image and the heading are the link here.
+</met>
+</met>
+</met>`,
+    },
+    {
+      id: "badge",
+      title: "Badges",
+      description:
+        "`badge` pins a short plain-text label (a status, category or year) to the top-start corner. It takes no layout space, so badged and unbadged cards still line up.",
+      markup: `<met card-grid min-card-width="220">
+<met card image="${RADAR(1)}" alt="Radar image" title="Ongoing campaign" badge="Active">
+<met card-section>
+Over the image.
+</met>
+</met>
+<met card title="Text-only card" badge="2025" appearance="outlined">
+<met card-section>
+On a card without an image.
+</met>
+</met>
+<met card image="${RADAR(2)}" alt="Radar image" title="No badge">
+<met card-section>
+Rows still align.
+</met>
+</met>
+</met>`,
+    },
+    {
+      id: "overlay",
+      title: "Text over the image",
+      description:
+        '`media-position="overlay"` fills the card with the image and darkens it under the text; `background` does the same without the scrim, for images that keep text readable. Without an image, both fall back to the normal layout.',
+      markup: `<met card-grid min-card-width="240">
+<met card image="${SYNOPTIC}" alt="Synoptic chart" title="Overlay" subtitle="With a scrim" media-position="overlay" href="https://example.org/storm" clickable>
+<met card-section>
+Text over a darkened image.
+</met>
+</met>
+<met card image="${SATELLITE}" alt="Satellite view" title="Background" subtitle="No scrim" media-position="background">
+<met card-section>
+Use with dark, calm images.
+</met>
+</met>
+<met card title="Overlay without image" media-position="overlay">
+<met card-section>
+Falls back to the normal layout.
+</met>
+</met>
+</met>`,
+    },
+    {
+      id: "horizontal",
+      title: "Media beside the text",
+      description:
+        '`layout="horizontal"` puts the image at the start; `media-position="end"` moves it to the end and `media-width` sets its share. `layout="auto"` switches between stacked and side by side from the card\'s own width.',
+      markup: `<met card-grid layout="list">
+<met card image="${RADAR(5)}" alt="Radar image" title="Start" subtitle="layout=horizontal" layout="horizontal" media-width="35%">
+<met card-section>
+Image first, text fills the rest.
+</met>
+</met>
+<met card image="${RADAR(6)}" alt="Radar image" title="End" subtitle="media-position=end, layout=auto" layout="auto" media-position="end">
+<met card-section>
+Stacked when the card is narrower than 32rem, side by side when wider.
+</met>
+</met>
+</met>`,
+    },
+    {
+      id: "precedence",
+      title: "Which value wins",
+      description:
+        "Grid defaults apply to every card; a preset overrides them; an attribute on the card overrides both.",
+      markup: `<met card-grid min-card-width="200" card-defaults='{"appearance":"outlined","density":"compact"}'>
+<met card title="Grid default" subtitle="outlined, compact">
+<met card-section>
+From card-defaults.
+</met>
+</met>
+<met card title="Preset" subtitle="preset=project: elevated" preset="project" href="https://example.org/project">
+<met card-section>
+The preset beats card-defaults.
+</met>
+</met>
+<met card title="Explicit" subtitle="preset=project appearance=flat" preset="project" appearance="flat" href="https://example.org/project">
+<met card-section>
+The attribute beats the preset.
+</met>
+</met>
+</met>`,
+    },
+    {
+      id: "math-in-card",
+      title: "Math in card text",
+      description:
+        "Delimited LaTeX in a section is typeset like `<met math>`; prices stay text.",
+      markup: `<met card-grid min-card-width="240">
+<met card title="Potential temperature" appearance="outlined">
+<met card-section>
+$$\\theta = T\\left(\\frac{p_0}{p}\\right)^{R_d/c_p}$$
+</met>
+<met card-section variant="metadata" label="Units">
+$\\mathrm{K}$, costs $5 to print
+</met>
+</met>
+</met>`,
+    },
   ],
   childTemplates: {
     "card-section": (i) =>
@@ -1442,6 +1690,32 @@ W-band radar
 </met>
 <met card-section variant="metadata" label="Range" label-align="right">
 15 km
+</met>
+</met>
+</met>`,
+    },
+    {
+      id: "content-variants",
+      title: "Tags, figures, a quote and actions",
+      description:
+        "`tags` turns a list into pills, `stats` shows each item's bold number over its label, `quote` is a pull quote in a real blockquote, and `actions` lays links out as a row.",
+      markup: `<met card-grid min-card-width="260">
+<met card title="Cloud radar group">
+<met card-section variant="tags">
+  * radar
+  * polarimetry
+  * snowfall
+</met>
+<met card-section variant="stats">
+  * **42** papers
+  * **7** grants
+  * **3** sites
+</met>
+<met card-section variant="quote">
+Measurements first, models second.
+</met>
+<met card-section variant="actions">
+[[https://example.org/data|Data]] [[https://example.org/papers|Papers]]
 </met>
 </met>
 </met>`,

@@ -67,7 +67,7 @@ const preview: Preview = {
       codePanel: true,
       toc: {
         headingSelector: "h2, h3",
-        ignoreSelector: ".mcb h3, .mcb h4, .mcb-api h4",
+        ignoreSelector: ".mcb h3, .mcb h4, .mcb-api h4, .mcb-gallery h3",
       },
     },
     backgrounds: {
@@ -103,6 +103,7 @@ const preview: Preview = {
           [
             "Introduction",
             "Getting started",
+            "Cards and math: what changed",
             "Foundations",
             "Recipes",
             "Images and performance",

@@ -27,3 +27,14 @@ export const NumberedEquations: Story = exampleStory("math", "numbered");
 export const Chemistry: Story = exampleStory("math", "chemistry");
 /** `$...$` and `$$...$$` inside component text; prices stay text. */
 export const DollarDelimiters: Story = exampleStory("math", "delimiters");
+/** `ams` numbering, starred forms, `numbered` overrides and row references. */
+export const NumberingControl: Story = exampleStory(
+  "math",
+  "numbering-control",
+);
+/** `tag` and `align` attributes. */
+export const TagAndAlign: Story = exampleStory("math", "tag-and-align");
+/** gensymb, cancel, color and boldsymbol, each loaded on demand. */
+export const UnitsAndSymbols: Story = exampleStory("math", "units-symbols");
+/** A repeated `\label` reports `met-math-error` and still renders. */
+export const DuplicateLabel: Story = exampleStory("math", "duplicate-label");

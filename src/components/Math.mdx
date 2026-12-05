@@ -10,6 +10,8 @@ import {
   Playground,
   QuickStart,
   Related,
+  SpecTable,
+  VariantGallery,
 } from "./docs/page/DocBlocks";
 
 <Meta of={Stories} />
@@ -28,6 +30,18 @@ are MathJax-only. LaTeX is also accepted with delimiters (`$...$`,
 component's text, captions and table cells - see "Math in component text"
 below.
 
+<Callout>
+  New in this release: page-wide equation numbering with{" "}
+  <code>\label</code>/<code>\eqref</code> and the <code>numbered</code>{" "}
+  attribute; the <code>tag</code> and <code>align</code> attributes;
+  chemistry (mhchem), units (gensymb) and opt-in physics, each loaded only
+  where used; <code>$...$</code> math inside every component's text; a
+  MathML alternative for screen readers; and build-time pre-rendering for
+  crawlers. See{" "}
+  <a href="?path=/docs/guides-cards-and-math-what-changed--docs">Cards and
+  math: what changed</a>.
+</Callout>
+
 ## Playground
 
 <Playground name="math" />
@@ -35,6 +49,66 @@ below.
 ## Quick start
 
 <QuickStart name="math" />
+
+## Visual reference
+
+### Alignment of display equations
+
+<VariantGallery name="math" prop="align" of="display" minWidth={260} />
+
+## Specification
+
+### Attributes
+
+<SpecTable
+  head={["Attribute", "Values", "Default", "Effect"]}
+  rows={[
+    ["`tex`", "LaTeX", "required", "The expression."],
+    ["`display`", "boolean", "off", "A block equation instead of inline math."],
+    ["`align`", "`start`, `center`, `end`", "`center`", "Horizontal position of a display equation."],
+    ["`tag`", "text", "none", "A fixed equation label, like `\\tag{}`; ignored when the TeX has its own `\\tag`."],
+    ["`numbered`", "boolean", "site setting", "`true` numbers this display equation, `false` never does."],
+  ]}
+/>
+
+### Numbering modes
+
+Set once for the site in `build.config.yaml` (`math.numbering`).
+
+<SpecTable
+  head={["Mode", "Numbered", "Not numbered"]}
+  rows={[
+    ["`ams` (default)", "`equation`, `align`, `gather`, `multline`, `flalign`, `alignat`", "starred forms, `aligned`, plain display math"],
+    ["`all`", "every display equation", "inline math"],
+    ["`none`", "only `\\tag{}` or `tag`", "everything else"],
+  ]}
+/>
+
+### What loads, and when
+
+Nothing math-related loads on a page without math. Each row loads only
+when a page needs it.
+
+<SpecTable
+  head={["Piece", "Loads when"]}
+  rows={[
+    ["Engine and fonts", "The page has `<met math>`, math in a caption, or delimited math in component text."],
+    ["Delimiter scanner", "A component's text contains `$...$`, `\\(...\\)`, `\\[...\\]` or a display environment that was not already converted on the server."],
+    ["mhchem", "An expression uses `\\ce` or `\\pu`, directly or through a site macro."],
+    ["gensymb, cancel, color, boldsymbol", "An expression uses one of their commands."],
+    ["physics", "It is enabled for the site and an expression uses one of its commands."],
+    ["Numbering", "A display equation is numbered, labeled or referenced."],
+  ]}
+/>
+
+### Events
+
+<SpecTable
+  head={["Event", "When", "`detail`"]}
+  rows={[
+    ["`met-math-error`", "The engine fails, the TeX has a syntax mistake or an undefined command, or a label repeats one used earlier on the page.", "`{ message, kind? }`; `kind` is `\"duplicate-label\"` for a repeated label."],
+  ]}
+/>
 
 ## Examples
 
@@ -57,10 +131,23 @@ below.
 ### Numbered equations and references
 
 <Example of="math/numbered" />
+<Example of="math/numbering-control" />
+
+### Custom tags and alignment
+
+<Example of="math/tag-and-align" />
+
+### A label used twice
+
+<Example of="math/duplicate-label" />
 
 ### Chemistry
 
 <Example of="math/chemistry" />
+
+### Units and symbols
+
+<Example of="math/units-symbols" />
 
 ### Math in component text
 
@@ -88,10 +175,18 @@ below.
 
 ## Accessibility
 
-Rendered math carries a MathML alternative for screen readers (the visual
-glyphs are hidden from assistive technology), and copying rendered math
-copies the LaTeX source back. A TeX mistake is drawn inline as an error
-node and fires `met-math-error`.
+- Rendered math carries a MathML alternative for screen readers, and the
+  visual glyphs are hidden from assistive technology.
+- An equation that contains a link (an `\eqref`) keeps its visual layer
+  readable instead, so the link stays reachable by keyboard and screen
+  reader.
+- Copying rendered math copies the LaTeX source back.
+- A TeX mistake is drawn inline as an error node and fires
+  `met-math-error`; the rest of the page is unaffected.
+- Following an `\eqref` link scrolls the equation into view below any
+  sticky header, opens a closed tab or section around it, highlights it
+  briefly, and adds one history entry, so Back returns to where the reader
+  was.
 
 ## Macros, labels and crawlers
 
@@ -125,12 +220,15 @@ number depends on the page, so they upgrade from their TeX source.
 Every package loads only on a page whose math uses it - a page with plain
 math downloads none of them.
 
-| Package | Macros | Default |
-| --- | --- | --- |
-| mhchem | `\ce`, `\pu` | available |
-| gensymb | `\degree`, `\celsius`, `\micro`, `\ohm`, `\perthousand` | available |
-| cancel, color, boldsymbol | `\cancel`, `\color`, `\boldsymbol` | available |
-| physics | `\dv`, `\pdv`, `\abs`, `\norm`, `\bra`, `\ket`, `\qty`, ... | off |
+<SpecTable
+  head={["Package", "Macros", "Default"]}
+  rows={[
+    ["mhchem", "`\\ce`, `\\pu`", "available"],
+    ["gensymb", "`\\degree`, `\\celsius`, `\\micro`, `\\ohm`, `\\perthousand`", "available"],
+    ["cancel, color, boldsymbol", "`\\cancel`, `\\color`, `\\boldsymbol`", "available"],
+    ["physics", "`\\dv`, `\\pdv`, `\\abs`, `\\norm`, `\\bra`, `\\ket`, `\\qty`, ...", "off"],
+  ]}
+/>
 
 Turn a package on or off under `math.packages` in `build.config.yaml`.
 physics is off by default because it redefines standard macros on every

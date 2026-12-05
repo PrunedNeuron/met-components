@@ -1,0 +1,171 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import { Callout, Example, LivePreview, SpecTable } from "./docs/page/DocBlocks";
+
+<Meta
+  title="Guides/Cards and math: what changed"
+  summary="Everything the card and math overhaul added or fixed, with a live demonstration of each change and links to the full specification. No existing page needs to change."
+/>
+
+# Cards and math: what changed
+
+This release reworks the card family (`card`, `card-grid`,
+`card-section`) and `math`. Everything is additive.
+
+<Callout>
+  <strong>No migration.</strong> Every new attribute is optional and its
+  default reproduces the previous rendering, every existing attribute,
+  alias and DokuWiki syntax works as before, and the production pages used
+  as regression fixtures render with the same geometry. The one change
+  that is on by default is structured data for card grids, which adds
+  JSON-LD and does not change the page; <code>schema="none"</code> or the{" "}
+  <code>seo_cards</code> plugin setting turns it off.
+</Callout>
+
+Every demonstration below is live: the real components, rendered from the
+DokuWiki markup shown under them. The component pages hold the complete
+specification and more examples.
+
+## Cards
+
+### New card attributes
+
+<SpecTable
+  head={["Attribute", "Values", "What it does"]}
+  rows={[
+    ["`appearance`", "`filled` (default), `outlined`, `elevated`, `flat`, `minimal`", "The surface, independent of `variant`."],
+    ["`density`", "`compact`, `normal` (default), `comfortable`", "The spacing scale."],
+    ["`text-align`", "`start`, `center`, `end`", "Alignment of the header and sections."],
+    ["`layout`", "`vertical` (default), `horizontal`, `auto`", "Orientation; `auto` follows the card's own width."],
+    ["`media-position`", "`top` (default), `bottom`, `start`, `end`, `overlay`, `background`", "Where the image sits."],
+    ["`media-width`", "CSS length or %", "Image share when it sits beside the text."],
+    ["`preset`", "`editorial`, `profile`, `publication`, `project`, `media`, `feature`, `stat`", "A named combination of the attributes above."],
+    ["`clickable`", "boolean", "The whole card is the link."],
+    ["`badge`", "text", "A corner label that takes no space."],
+    ["`span`", "1-4", "Grid columns the card occupies, clamped to the grid."],
+    ["`schema`", "`auto`, `none`", "Leave the card out of the page's JSON-LD."],
+  ]}
+/>
+
+All but `badge`, `span` and `schema` can be set for every card of a grid
+in `card-defaults`. An attribute on the card wins over its preset, and
+the preset wins over `card-defaults`.
+
+### Appearance, density and presets
+
+<Example of="card/precedence" />
+
+### The whole card as a link
+
+One real link stretched over the card, with one focus ring; section links
+stay separate.
+
+<Example of="card/clickable" />
+
+### Layout and media position
+
+<Example of="card/horizontal" />
+<Example of="card/overlay" />
+
+### Badges
+
+<Example of="card/badge" />
+
+Full reference with a gallery per attribute:
+[Card](?path=/docs/components-layout-content-card--docs).
+
+## Card grid
+
+<SpecTable
+  head={["Change", "Details"]}
+  rows={[
+    ["`layout=\"list\"`", "One full-width column, for horizontal cards."],
+    ["`layout=\"editorial\"`", "The first card spans two columns once there is room."],
+    ["`max-card-width`", "Columns stop growing and center instead."],
+    ["`span` clamping", "A wide card never adds an overflowing column on a narrow grid."],
+    ["Structured data", "Each grid is a schema.org `ItemList` in the page's JSON-LD."],
+    ["No trailing gap", "The blank row gap under the last row is gone; card geometry is otherwise unchanged."],
+  ]}
+/>
+
+<Example of="card-grid/layout-editorial" />
+<Example of="card-grid/span" />
+
+Mixing vertical cards, whose rows line up, with a card that has its own
+layout:
+
+<LivePreview of="card-grid/mixed-modes" />
+
+Full reference: [Card grid](?path=/docs/components-layout-content-card-grid--docs).
+
+## Card section
+
+Four new content variants: `tags`, `stats`, `quote` and `actions`.
+
+<Example of="card-section/content-variants" />
+
+Full reference: [Card section](?path=/docs/components-layout-content-card-section--docs).
+
+## Math
+
+<SpecTable
+  head={["Change", "Details"]}
+  rows={[
+    ["Equation numbering", "Page-wide, in document order; `\\label`, `\\eqref` and `\\ref` work across elements, forward references included."],
+    ["`numbered`", "Force one display equation in or out of the numbering."],
+    ["`tag`, `align`", "A fixed label; start/center/end placement."],
+    ["Chemistry, units and more", "mhchem (`\\ce`, `\\pu`), gensymb, cancel, color, boldsymbol; physics as an opt-in. Each loads only where used."],
+    ["Math in component text", "`$...$`, `$$...$$`, `\\(...\\)`, `\\[...\\]` and display environments in any component's text. Prices stay text."],
+    ["Accessibility", "A MathML alternative for screen readers; copying math copies its LaTeX."],
+    ["Errors", "TeX mistakes, undefined commands and repeated labels fire `met-math-error`."],
+    ["Pre-rendering", "A deploy step writes real MathML into the server HTML for crawlers and no-JavaScript readers."],
+    ["Site macros", "`math.macros` in `build.config.yaml`."],
+  ]}
+/>
+
+### Numbering and references
+
+<Example of="math/numbering-control" />
+
+### Chemistry and units
+
+<Example of="math/chemistry" />
+<Example of="math/units-symbols" />
+
+### Math in component text
+
+<Example of="math/delimiters" />
+<LivePreview of="card/math-in-card" />
+
+Full reference: [Math](?path=/docs/components-scientific-math--docs).
+
+## Behind the scenes
+
+- **Faster pages with many components.** Beyond the first 24 components,
+  the rest render in small batches between frames, nearest the viewport
+  first, so the page stays responsive while it upgrades.
+- **Only what a page uses.** The math engine, each math package, the
+  numbering code and the delimiter scanner are separate downloads that a
+  page fetches only when its content needs them. Unused MathJax fonts are
+  no longer shipped (about 40 KB gzip).
+- **No layout shift on upgrade.** A card reserves its header's space before
+  it upgrades, and a grid knows each card's layout mode before the first
+  paint.
+- **No JavaScript.** The server-rendered fallback keeps the same order and
+  spacing, and pre-rendered math is shown as MathML.
+- **Safe pre-rendered math.** Cached MathML is rebuilt from an
+  element/attribute allowlist and re-checked by the plugin before it is
+  written into a page.
+
+## New settings
+
+<SpecTable
+  head={["Where", "Setting", "Default", "Effect"]}
+  rows={[
+    ["`build.config.yaml`", "`math.numbering`", "`ams`", "`ams`, `all` or `none`."],
+    ["`build.config.yaml`", "`math.packages`", "physics off, others on", "Which optional packages a page may load."],
+    ["`build.config.yaml`", "`math.macros`", "none", "Site-wide TeX macros."],
+    ["DokuWiki plugin", "`seo_cards`", "on", "Card-grid JSON-LD."],
+    ["DokuWiki plugin", "`math_delimiters`", "`components`", "Where delimited math is converted: `components`, `everywhere` or `off`."],
+    ["Deploy", "`node scripts/prerender-math.mjs <pages dir>`", "not run", "Writes `dist/math-cache.json` for pre-rendered MathML."],
+  ]}
+/>

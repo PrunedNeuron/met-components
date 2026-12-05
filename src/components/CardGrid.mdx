@@ -2,6 +2,7 @@ import { Meta } from "@storybook/addon-docs/blocks";
 import * as Stories from "./card-grid/CardGrid.stories";
 import {
   ApiReference,
+  Callout,
   ComponentHeader,
   Composition,
   Customization,
@@ -9,6 +10,8 @@ import {
   Playground,
   QuickStart,
   Related,
+  SpecTable,
+  VariantGallery,
 } from "./docs/page/DocBlocks";
 
 <Meta of={Stories} />
@@ -24,6 +27,16 @@ whose sections line up across each row. Use it for people, projects, field
 campaigns or events; for image panels use a
 [Figure grid](?path=/docs/components-media-figure-grid--docs).
 
+<Callout>
+  New in this release: <code>layout</code> (<code>list</code>,{" "}
+  <code>editorial</code>), <code>max-card-width</code>, per-card{" "}
+  <code>span</code> clamped to the real column count, and a schema.org{" "}
+  <code>ItemList</code> for every grid (<code>schema="none"</code> opts
+  out). The default layout is unchanged. See{" "}
+  <a href="?path=/docs/guides-cards-and-math-what-changed--docs">Cards and
+  math: what changed</a>.
+</Callout>
+
 ## Playground
 
 Add cards, then select a card to add sections or change its look; grid-wide
@@ -35,7 +48,64 @@ defaults go in `card-defaults`.
 
 <QuickStart name="card-grid" />
 
+## Visual reference
+
+### Layouts
+
+The quick-start grid with only `layout` changed.
+
+<VariantGallery name="card-grid" prop="layout" minWidth={900} />
+
+## Specification
+
+<SpecTable
+  head={["Attribute", "Values", "Default", "What it does"]}
+  rows={[
+    ["`layout`", "`auto`, `list`, `editorial`", "`auto`", "`auto`: as many equal columns as fit. `list`: one full-width column. `editorial`: like `auto`, with the first card two columns wide."],
+    ["`columns`", "number", "none", "Most columns ever shown."],
+    ["`min-card-width`", "px", "240", "Narrowest a column gets before the grid wraps."],
+    ["`max-card-width`", "px", "none", "Widest a column gets; the columns are then centered."],
+    ["`gap`, `column-gap`, `row-gap`", "px", "theme", "Space between cards."],
+    ["`fill-width`", "boolean", "on", "On: a short last row stretches to fill the width. Off: empty column slots are kept."],
+    ["`card-defaults`", "JSON", "none", "Defaults for every card's inheritable attributes, such as `appearance`, `density`, `layout`, `preset`."],
+    ["`sort`, `sort-by`, `sort-type`", "", "off", "Reorder the cards by a `data-*` key."],
+    ["`schema`", "`auto`, `none`", "`auto`", "Whether the grid is listed in the page's JSON-LD."],
+  ]}
+/>
+
+**Spans.** A card's `span` (or the editorial lead card) asks for more
+columns. The grid measures how many columns it really has at its current
+width and gives each card at most that many, so a wide card never forces an
+extra, overflowing column. It does this with one `ResizeObserver`, attached
+only while some card spans, and the clamped value is in place before the
+first paint. `layout="list"` ignores spans.
+
+**Equal heights.** Cards in a row are always as tall as the tallest one.
+Vertical cards also share their inner rows; cards with their own layout
+stretch instead (see "Layout modes" on the
+[Card](?path=/docs/components-layout-content-card--docs) page).
+
 ## Examples
+
+### Editorial layout
+
+<Example of="card-grid/layout-editorial" />
+
+### List layout
+
+<Example of="card-grid/layout-list" />
+
+### Wider cards
+
+<Example of="card-grid/span" />
+
+### Few cards on a wide page
+
+<Example of="card-grid/max-card-width" />
+
+### Mixed layout modes
+
+<Example of="card-grid/mixed-modes" />
 
 ### At most three columns
 
@@ -74,9 +144,43 @@ promoted as the page's first, high-priority image.
 
 ## Accessibility
 
-Because sorting moves real elements, reading order always matches the
-visual order. Each card's link covers only its media and heading, so
-sections can hold their own links.
+Because sorting moves real elements, and spans and layouts never reorder
+anything, reading order always matches the visual order. Each card's link
+covers only its media and heading (or the whole card with `clickable`),
+and links inside sections stay separate targets.
+
+## Structured data
+
+On a DokuWiki page the plugin lists each grid as a schema.org `ItemList`,
+in the order the page shows (after server-side sorting). Each card becomes
+a `ListItem` with its position and only what it states: `title` as `name`,
+`subtitle` as `description`, `href` as `url` (resolved to an absolute
+address), and `image`. Nothing is inferred.
+
+- Only a grid's own cards are listed: a card nested inside another card,
+  or in a grid inside a card, belongs to its nearest grid only.
+- When the grid is the page's main content (no project, no other page type
+  set with `<met seo>`, no other headings), the page becomes a
+  `CollectionPage` whose `mainEntity` is the list.
+- Otherwise the page keeps its type and the list is a separate node of the
+  page's graph.
+- `schema="none"` on the grid leaves it out; `schema="none"` on a card
+  leaves out that card.
+
+```json
+{
+  "@type": "ItemList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Radar campaign",
+      "url": "https://wiki.example.org/projects/radar",
+      "image": "https://wiki.example.org/_media/radar.jpg"
+    }
+  ]
+}
+```
 
 ## Customization
 

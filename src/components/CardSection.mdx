@@ -9,6 +9,7 @@ import {
   Playground,
   QuickStart,
   Related,
+  SpecTable,
 } from "./docs/page/DocBlocks";
 
 <Meta of={Stories} />
@@ -20,9 +21,10 @@ import {
 ## Overview
 
 A section inside a [Card](?path=/docs/components-layout-content-card--docs):
-free DokuWiki content (`default`), a label/value row (`metadata`), or a
-quietly emphasized line (`emphasis`). Sections at the same position align
-across a card grid's row.
+free DokuWiki content (`default`), a label/value row (`metadata`), a
+quietly emphasized line (`emphasis`), or one of the content variants new in
+this release: `tags`, `stats`, `quote` and `actions`. Sections at the same
+position align across a card grid's row.
 
 ## Playground
 
@@ -32,7 +34,28 @@ across a card grid's row.
 
 <QuickStart name="card-section" />
 
+## Specification
+
+<SpecTable
+  head={["`variant`", "Write in the section", "Renders as"]}
+  rows={[
+    ["`default`", "Any DokuWiki content", "As authored."],
+    ["`metadata`", "A value, with `label`", "A label column and a value column (`label-width`, `label-align`)."],
+    ["`emphasis`", "A short line", "Muted, slightly emphasized text."],
+    ["`tags`", "A bulleted list", "Wrapping pills."],
+    ["`stats`", "A list of `**number** label` items", "Each number large, over its label."],
+    ["`quote`", "A paragraph", "A pull quote in a real `<blockquote>`."],
+    ["`actions`", "Links", "A wrapping row of links."],
+  ]}
+/>
+
+The density of the card (`density`) scales the space between sections.
+
 ## Examples
+
+### Content variants
+
+<Example of="card-section/content-variants" />
 
 ### Right-aligned labels
 

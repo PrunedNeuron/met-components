@@ -704,6 +704,28 @@ fieldset.mcb-seg {
   overflow-x: auto;
 }
 
+.mcb-spec-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.75rem 0 1.25rem;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+.mcb-spec-table th,
+.mcb-spec-table td {
+  padding: 0.45rem 0.65rem;
+  border-bottom: 1px solid var(--mcb-border, #d9dde3);
+  text-align: start;
+  vertical-align: top;
+}
+.mcb-spec-table th {
+  background: var(--mcb-panel, #f7f8fa);
+  font-weight: 600;
+}
+.mcb-spec-table code {
+  white-space: nowrap;
+}
+
 /* Preset-or-exact-value props: preset chips above a free text field. */
 .mcb-presets {
   display: grid;

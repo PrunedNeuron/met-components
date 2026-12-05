@@ -159,6 +159,22 @@
     "markup": "<met card-grid columns=\"3\" min-card-width=\"200\" gap=\"16\">\n<met card title=\"Alpha\">\n<met card-section>\nFirst card.\n</met>\n</met>\n<met card title=\"Beta\">\n<met card-section>\nSecond card.\n</met>\n</met>\n<met card title=\"Gamma\">\n<met card-section>\nThird card.\n</met>\n</met>\n<met card title=\"Delta\">\n<met card-section>\nFourth card wraps to a new row.\n</met>\n</met>\n</met>"
   },
   {
+    "id": "example:card-grid:layout-editorial",
+    "markup": "<met card-grid layout=\"editorial\" min-card-width=\"200\" gap=\"20\">\n<met card image=\"samples/synoptic-chart.svg\" alt=\"Synoptic chart\" title=\"Storm of the season\" subtitle=\"Lead story\" appearance=\"elevated\" href=\"https://example.org/storm\" clickable>\n<met card-section>\nA deepening low brought gale-force gusts to the whole coast.\n</met>\n</met>\n<met card image=\"samples/radar-1.svg\" alt=\"Radar image\" title=\"Radar\">\n<met card-section>\nSecond card.\n</met>\n</met>\n<met card image=\"samples/radar-2.svg\" alt=\"Radar image\" title=\"Soundings\">\n<met card-section>\nThird card.\n</met>\n</met>\n<met card image=\"samples/radar-3.svg\" alt=\"Radar image\" title=\"Lidar\">\n<met card-section>\nFourth card.\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "example:card-grid:layout-list",
+    "markup": "<met card-grid layout=\"list\" card-defaults='{\"layout\":\"auto\",\"mediaWidth\":\"30%\"}'>\n<met card image=\"samples/radar-4.svg\" alt=\"Radar image\" title=\"Polarimetric radar\" subtitle=\"2024 – 2025\" href=\"https://example.org/radar\">\n<met card-section>\nTwo winters of observations at the mountain site.\n</met>\n<met card-section variant=\"metadata\" label=\"Instrument\">\nW-band cloud radar\n</met>\n</met>\n<met card image=\"samples/radar-5.svg\" alt=\"Radar image\" title=\"Ground station\" subtitle=\"2025\">\n<met card-section>\nDisdrometer, pluviometer and a weather station.\n</met>\n<met card-section variant=\"metadata\" label=\"Instrument\">\nLaser disdrometer\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "example:card-grid:max-card-width",
+    "markup": "<met card-grid min-card-width=\"220\" max-card-width=\"320\">\n<met card image=\"samples/radar-1.svg\" alt=\"Radar image\" title=\"Radar\">\n<met card-section>\nAt most 320 px wide.\n</met>\n</met>\n<met card image=\"samples/radar-2.svg\" alt=\"Radar image\" title=\"Lidar\">\n<met card-section>\nCentred with its neighbour.\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "example:card-grid:mixed-modes",
+    "markup": "<met card-grid min-card-width=\"220\">\n<met card image=\"samples/radar-3.svg\" alt=\"Radar image\" title=\"Short title\">\n<met card-section variant=\"metadata\" label=\"Period\">\n2024\n</met>\n<met card-section>\nA short text.\n</met>\n</met>\n<met card image=\"samples/radar-6.svg\" alt=\"Radar image\" title=\"A much longer title that wraps onto two lines\">\n<met card-section variant=\"metadata\" label=\"Period\">\n2025\n</met>\n<met card-section>\nThe Period rows still line up.\n</met>\n</met>\n<met card image=\"samples/satellite-view.svg\" alt=\"Satellite view\" title=\"Horizontal\" layout=\"horizontal\" media-width=\"40%\">\n<met card-section>\nLays out its own content.\n</met>\n</met>\n</met>"
+  },
+  {
     "id": "example:card-grid:quick-start",
     "markup": "<met card-grid min-card-width=\"240\">\n<met card image=\"samples/radar-1.svg\" alt=\"Radar site\" title=\"Radar campaign\" href=\"https://example.org/radar\">\n<met card-section variant=\"metadata\" label=\"Period\">\n2024 – 2025\n</met>\n</met>\n<met card image=\"samples/radar-4.svg\" alt=\"Field site\" title=\"Field campaign\">\n<met card-section variant=\"metadata\" label=\"Period\">\n2025\n</met>\n</met>\n</met>"
   },
@@ -169,6 +185,14 @@
   {
     "id": "example:card-grid:research-stays",
     "markup": "<met card-grid min-card-width=\"220\" gap=\"24\" sort=\"asc\" sort-by=\"start-date\" sort-type=\"date\" card-defaults='{\"variant\":\"flush\",\"imageFit\":\"fill\",\"radius\":14,\"hoverEffect\":\"lift zoom\"}'>\n<met card\n    image=\"samples/radar-1.svg\"\n    alt=\"Paul Ockenfuß's host institution\"\n    title=\"Paul Ockenfuß\"\n    subtitle=\"(Ludwig-Maximilians-University of Munich (LMU))\"\n    href=\"https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=excursions:university_of_helsinki_research_stay\"\n    data-start-date=\"2025-09-21\">\n<met card-section variant=\"metadata\" label=\"Place\">\nUniversity of Helsinki, Finland\n</met>\n<met card-section variant=\"metadata\" label=\"Time Period\">\n21.09.2025 – 19.10.2025\n</met>\n<met card-section variant=\"metadata\" label=\"Funded by\">\nPROM Network Funds\n</met>\n</met>\n<met card\n    image=\"samples/radar-2.svg\"\n    alt=\"Dr. Martin Radenz's host institution\"\n    title=\"Dr. Martin Radenz\"\n    subtitle=\"(Leibniz Institute for Tropospheric Research (TROPOS))\"\n    href=\"https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=excursions:lmu_martin_radenz\"\n    data-start-date=\"2026-07-13\">\n<met card-section variant=\"metadata\" label=\"Place\">\nLudwig-Maximilians-University of Munich (LMU), Germany\n</met>\n<met card-section variant=\"metadata\" label=\"Time Period\">\n13.07.2026 – 24.07.2026\n</met>\n<met card-section variant=\"metadata\" label=\"Funded by\">\nPROM Network Funds\n</met>\n</met>\n<met card\n    image=\"samples/radar-3.svg\"\n    alt=\"Junghwa Lee's host institution\"\n    title=\"Junghwa Lee\"\n    subtitle=\"(Leibniz Institute for Tropospheric Research (TROPOS))\"\n    href=\"https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=excursions:kochi_university_research_stay\"\n    data-start-date=\"2019-06-16\">\n<met card-section variant=\"metadata\" label=\"Place\">\nKochi University of Technology, Japan\n</met>\n<met card-section variant=\"metadata\" label=\"Time Period\">\n16.06.2019 – 28.06.2019\n</met>\n<met card-section variant=\"metadata\" label=\"Funded by\">\nPROM Network Funds\n</met>\n</met>\n<met card\n    image=\"samples/radar-4.svg\"\n    alt=\"Dr. Soumi Dutta's host institution\"\n    title=\"Dr. Soumi Dutta\"\n    subtitle=\"(University of Cologne)\"\n    href=\"https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=excursions:dwd_soumi_dutta\"\n    data-start-date=\"2024-10-21\">\n<met card-section variant=\"metadata\" label=\"Place\">\nDeutscher Wetterdienst (DWD), Offenbach, Germany\n</met>\n<met card-section variant=\"metadata\" label=\"Time Period\">\n21.10.2024 – 25.10.2024\n</met>\n<met card-section variant=\"metadata\" label=\"Funded by\">\nPROM Network Funds\n</met>\n</met>\n<met card\n    image=\"samples/radar-5.svg\"\n    alt=\"Anton Kötsche's host institution\"\n    title=\"Anton Kötsche\"\n    subtitle=\"(University of Leipzig)\"\n    href=\"https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=excursions:oklahoma_university_research_stay\"\n    data-start-date=\"2023-10-24\">\n<met card-section variant=\"metadata\" label=\"Place\">\nUniversity of Oklahoma, USA\n</met>\n<met card-section variant=\"metadata\" label=\"Time Period\">\n24.10.2023 – 08.11.2023\n</met>\n<met card-section variant=\"metadata\" label=\"Funded by\">\nPROM Network Funds\n</met>\n</met>\n<met card\n    image=\"samples/radar-6.svg\"\n    alt=\"Audrey Teisseire's host institution\"\n    title=\"Audrey Teisseire\"\n    subtitle=\"(Leibniz Institute for Tropospheric Research (TROPOS))\"\n    href=\"https://www2.meteo.uni-bonn.de/spp2115/doku.php?id=excursions:epfl_research_stay_audrey\"\n    data-start-date=\"2023-02-27\">\n<met card-section variant=\"metadata\" label=\"Place\">\nÉcole Polytechnique Fédérale de Lausanne (EPFL), Switzerland\n</met>\n<met card-section variant=\"metadata\" label=\"Time Period\">\n27.02.2023 – 27.03.2023\n</met>\n<met card-section variant=\"metadata\" label=\"Funded by\">\nPROM Network Funds\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "example:card-grid:span",
+    "markup": "<met card-grid min-card-width=\"180\" gap=\"16\">\n<met card title=\"Three columns\" span=\"3\" appearance=\"outlined\">\n<met card-section>\nspan=\"3\" - clamped to the columns available.\n</met>\n</met>\n<met card title=\"One\">\n<met card-section>\nDefault width.\n</met>\n</met>\n<met card title=\"Two\" span=\"2\" appearance=\"outlined\">\n<met card-section>\nspan=\"2\"\n</met>\n</met>\n<met card title=\"One more\">\n<met card-section>\nDefault width.\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "example:card-section:content-variants",
+    "markup": "<met card-grid min-card-width=\"260\">\n<met card title=\"Cloud radar group\">\n<met card-section variant=\"tags\">\n  * radar\n  * polarimetry\n  * snowfall\n</met>\n<met card-section variant=\"stats\">\n  * **42** papers\n  * **7** grants\n  * **3** sites\n</met>\n<met card-section variant=\"quote\">\nMeasurements first, models second.\n</met>\n<met card-section variant=\"actions\">\n[[https://example.org/data|Data]] [[https://example.org/papers|Papers]]\n</met>\n</met>\n</met>"
   },
   {
     "id": "example:card-section:label-right",
@@ -183,8 +207,20 @@
     "markup": "<met card-grid>\n<met card title=\"Section variants\">\n<met card-section>\nDefault sections take //any// DokuWiki content:\n  * lists\n  * links like [[https://example.org|this one]]\n</met>\n<met card-section variant=\"metadata\" label=\"Place\" label-width=\"7rem\">\nLeipzig, Germany\n</met>\n<met card-section variant=\"emphasis\">\nAn emphasised line.\n</met>\n</met>\n</met>"
   },
   {
+    "id": "example:card:badge",
+    "markup": "<met card-grid min-card-width=\"220\">\n<met card image=\"samples/radar-1.svg\" alt=\"Radar image\" title=\"Ongoing campaign\" badge=\"Active\">\n<met card-section>\nOver the image.\n</met>\n</met>\n<met card title=\"Text-only card\" badge=\"2025\" appearance=\"outlined\">\n<met card-section>\nOn a card without an image.\n</met>\n</met>\n<met card image=\"samples/radar-2.svg\" alt=\"Radar image\" title=\"No badge\">\n<met card-section>\nRows still align.\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "example:card:clickable",
+    "markup": "<met card-grid min-card-width=\"240\">\n<met card image=\"samples/radar-3.svg\" alt=\"Radar at the field site\" title=\"Clickable\" subtitle=\"Click anywhere\" href=\"https://example.org/campaign\" clickable>\n<met card-section>\nThe whole card opens the campaign page; [[https://example.org/data|the data set]] keeps its own target.\n</met>\n</met>\n<met card image=\"samples/radar-4.svg\" alt=\"Radar at the field site\" title=\"Default\" subtitle=\"Image and title only\" href=\"https://example.org/campaign\">\n<met card-section>\nOnly the image and the heading are the link here.\n</met>\n</met>\n</met>"
+  },
+  {
     "id": "example:card:flush-no-image",
     "markup": "<met card-grid min-card-width=\"240\">\n<met card title=\"Text-only card\" subtitle=\"No image\" variant=\"plain\">\n<met card-section>\nCards work without media; the sections still align across the row.\n</met>\n</met>\n<met card title=\"Neighbour\" variant=\"plain\">\n<met card-section>\nSecond card.\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "example:card:horizontal",
+    "markup": "<met card-grid layout=\"list\">\n<met card image=\"samples/radar-5.svg\" alt=\"Radar image\" title=\"Start\" subtitle=\"layout=horizontal\" layout=\"horizontal\" media-width=\"35%\">\n<met card-section>\nImage first, text fills the rest.\n</met>\n</met>\n<met card image=\"samples/radar-6.svg\" alt=\"Radar image\" title=\"End\" subtitle=\"media-position=end, layout=auto\" layout=\"auto\" media-position=\"end\">\n<met card-section>\nStacked when the card is narrower than 32rem, side by side when wider.\n</met>\n</met>\n</met>"
   },
   {
     "id": "example:card:image-error",
@@ -193,6 +229,18 @@
   {
     "id": "example:card:in-grid",
     "markup": "<met card-grid min-card-width=\"260\">\n<met card image=\"samples/synoptic-chart.svg\" alt=\"Synoptic chart\" title=\"Winter case study\" subtitle=\"North Sea, January\" href=\"https://example.org/case\" variant=\"inset\" hover-effect=\"lift zoom\">\n<met card-section variant=\"metadata\" label=\"Period\">\n12–14 January\n</met>\n<met card-section>\nA deepening low with **gale-force gusts** along the coast.\n</met>\n</met>\n<met card image=\"samples/satellite-view.svg\" alt=\"Satellite view\" title=\"Context card\" variant=\"inset\">\n<met card-section>\nA second card for comparison.\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "example:card:math-in-card",
+    "markup": "<met card-grid min-card-width=\"240\">\n<met card title=\"Potential temperature\" appearance=\"outlined\">\n<met card-section>\n$$\\theta = T\\left(\\frac{p_0}{p}\\right)^{R_d/c_p}$$\n</met>\n<met card-section variant=\"metadata\" label=\"Units\">\n$\\mathrm{K}$, costs $5 to print\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "example:card:overlay",
+    "markup": "<met card-grid min-card-width=\"240\">\n<met card image=\"samples/synoptic-chart.svg\" alt=\"Synoptic chart\" title=\"Overlay\" subtitle=\"With a scrim\" media-position=\"overlay\" href=\"https://example.org/storm\" clickable>\n<met card-section>\nText over a darkened image.\n</met>\n</met>\n<met card image=\"samples/satellite-view.svg\" alt=\"Satellite view\" title=\"Background\" subtitle=\"No scrim\" media-position=\"background\">\n<met card-section>\nUse with dark, calm images.\n</met>\n</met>\n<met card title=\"Overlay without image\" media-position=\"overlay\">\n<met card-section>\nFalls back to the normal layout.\n</met>\n</met>\n</met>"
+  },
+  {
+    "id": "example:card:precedence",
+    "markup": "<met card-grid min-card-width=\"200\" card-defaults='{\"appearance\":\"outlined\",\"density\":\"compact\"}'>\n<met card title=\"Grid default\" subtitle=\"outlined, compact\">\n<met card-section>\nFrom card-defaults.\n</met>\n</met>\n<met card title=\"Preset\" subtitle=\"preset=project: elevated\" preset=\"project\" href=\"https://example.org/project\">\n<met card-section>\nThe preset beats card-defaults.\n</met>\n</met>\n<met card title=\"Explicit\" subtitle=\"preset=project appearance=flat\" preset=\"project\" appearance=\"flat\" href=\"https://example.org/project\">\n<met card-section>\nThe attribute beats the preset.\n</met>\n</met>\n</met>"
   },
   {
     "id": "example:card:quick-start",
@@ -423,6 +471,10 @@
     "markup": "<met math tex=\"\\theta = T\\left(\\frac{p_0}{p}\\right)^{R_d/c_p}\" display>"
   },
   {
+    "id": "example:math:duplicate-label",
+    "markup": "<met math tex=\"\\begin{equation}\\label{dup} a = b \\end{equation}\" display>\n<met math tex=\"\\begin{equation}\\label{dup} c = d \\end{equation}\" display>"
+  },
+  {
     "id": "example:math:gas-law",
     "markup": "<met math tex=\"p = \\rho R_d T_v\" display>"
   },
@@ -459,6 +511,10 @@
     "markup": "<met math tex=\"\\begin{equation}\\label{hydro}\\frac{\\partial p}{\\partial z} = -\\rho g\\end{equation}\" display>\nIntegrating <met math tex=\"\\eqref{hydro}\"> from the surface upward gives the hypsometric equation."
   },
   {
+    "id": "example:math:numbering-control",
+    "markup": "<met math tex=\"\\begin{align} u &= -\\frac{1}{f\\rho}\\frac{\\partial p}{\\partial y} \\label{ug} \\\\ v &= \\frac{1}{f\\rho}\\frac{\\partial p}{\\partial x} \\label{vg} \\end{align}\" display>\n<met math tex=\"\\begin{equation*} f = 2\\Omega\\sin\\varphi \\end{equation*}\" display>\n<met math tex=\"\\zeta_g = \\nabla^2 p / (f\\rho)\" display numbered=\"true\">\n<met math tex=\"\\begin{equation} F = \\sigma T^4 \\end{equation}\" display numbered=\"false\">\nThe meridional component <met math tex=\"\\eqref{vg}\"> follows from the zonal one <met math tex=\"\\eqref{ug}\">."
+  },
+  {
     "id": "example:math:quick-start",
     "markup": "Potential temperature <met math tex=\"\\theta\"> is conserved in dry adiabatic motion."
   },
@@ -467,8 +523,16 @@
     "markup": "<met math tex=\"F = \\sigma T^4\" display>"
   },
   {
+    "id": "example:math:tag-and-align",
+    "markup": "<met math tex=\"p = \\rho R_d T_v\" display tag=\"A1\" align=\"start\">\n<met math tex=\"\\frac{d e_s}{dT} = \\frac{L_v e_s}{R_v T^2}\" display tag=\"CC\">\n<met math tex=\"F = \\sigma T^4\" display align=\"end\">"
+  },
+  {
     "id": "example:math:units",
     "markup": "Rain rate <met math tex=\"R = 12.4\\ \\mathrm{mm\\,h^{-1}}\"> at <met math tex=\"T = 12^\\circ\\mathrm{C}\">."
+  },
+  {
+    "id": "example:math:units-symbols",
+    "markup": "<met math tex=\"T = 12\\,\\celsius,\\quad \\alpha = 30\\degree,\\quad \\frac{\\cancel{\\rho} g}{\\cancel{\\rho}} = g,\\quad {\\color{#b40000} \\boldsymbol{\\nabla}} \\cdot \\mathbf{v}\" display>"
   },
   {
     "id": "example:project-body:justified",
