@@ -31,6 +31,4 @@ export type SlideProps = {
   creator?: string;
   /** Credit line (structured data only). */
   credit?: string;
-  /** Copyright notice (structured data only). */
-  copyright?: string;
 };

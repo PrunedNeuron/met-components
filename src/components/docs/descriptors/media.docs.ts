@@ -388,3 +388,113 @@ export const carouselSlideDocs: ComponentDocDescriptor = {
   },
   examples: [],
 };
+
+export const sliderDocs: ComponentDocDescriptor = {
+  name: "slider",
+  title: "Slider",
+  category: "Media",
+  summary:
+    "A native, dependency-free slideshow that replaces the carousel: server-rendered slides, native touch scrolling, seven variants (classic, hero, gallery, cards, thumbs, coverflow, editorial), keyboard and autoplay navigation.",
+  related: ["slide", "carousel", "figure-grid", "figure"],
+  presets: [
+    {
+      id: "classic",
+      title: "Classic (the carousel's look)",
+      markup: `<met slider label="Case study highlights">
+  <met slide src="${SYNOPTIC}" alt="Surface analysis" title="00Z surface analysis" href="https://example.org/case-study">A deepening low with a tightening pressure gradient - <strong>gale-force gusts</strong> expected along the coast.</met>
+  <met slide src="${SATELLITE}" alt="Infrared composite" title="Infrared composite">Convective banding wrapping into the circulation centre.</met>
+  <met slide src="${RADAR(5)}" alt="Base reflectivity" title="Base reflectivity">A bow echo tracking east-northeast at 45 kt.</met>
+</met>`,
+    },
+    {
+      id: "autoplay",
+      title: "Autoplay with progress",
+      markup: `<met slider label="Radar loop" autoplay autoplay-delay="4000" pagination="progress" variant="hero">
+  <met slide src="${RADAR(1)}" alt="Frame 1" title="Frame 1" caption="12:00 UTC"></met>
+  <met slide src="${RADAR(2)}" alt="Frame 2" title="Frame 2" caption="12:10 UTC"></met>
+  <met slide src="${RADAR(3)}" alt="Frame 3" title="Frame 3" caption="12:20 UTC"></met>
+</met>`,
+    },
+    {
+      id: "cards",
+      title: "Cards, several at a time",
+      markup: `<met slider label="Products" variant="cards">
+  <met slide src="${RADAR(1)}" alt="Radar 1" title="Radar 1">Short card text.</met>
+  <met slide src="${RADAR(2)}" alt="Radar 2" title="Radar 2">Short card text.</met>
+  <met slide src="${RADAR(3)}" alt="Radar 3" title="Radar 3">Short card text.</met>
+  <met slide src="${RADAR(4)}" alt="Radar 4" title="Radar 4">Short card text.</met>
+</met>`,
+    },
+  ],
+  quickStart: {
+    id: "quick-start",
+    title: "Two slides",
+    markup: `<met slider label="Highlights">
+  <met slide src="${SYNOPTIC}" alt="Surface analysis" title="Analysis">A deepening low over the North Sea.</met>
+  <met slide src="${SATELLITE}" alt="Satellite image" title="Satellite">Cloud bands wrapping into the centre.</met>
+</met>`,
+  },
+  examples: [
+    {
+      id: "thumbs",
+      title: "Thumbnail strip",
+      markup: `<met slider label="Gallery" variant="thumbs">
+  <met slide src="${RADAR(1)}" alt="Frame 1" title="Frame 1"></met>
+  <met slide src="${RADAR(3)}" alt="Frame 2" title="Frame 2"></met>
+  <met slide src="${RADAR(5)}" alt="Frame 3" title="Frame 3"></met>
+</met>`,
+    },
+    {
+      id: "editorial",
+      title: "Editorial split",
+      markup: `<met slider label="Stories" variant="editorial">
+  <met slide src="${SYNOPTIC}" alt="Surface analysis" eyebrow="Case study" title="A deepening low" href="https://example.org/case-study">The image beside its text on wide containers; stacked on narrow ones.</met>
+  <met slide src="${SATELLITE}" alt="Satellite" eyebrow="Imagery" title="Cloud bands">Second story.</met>
+</met>`,
+    },
+    {
+      id: "start-slide",
+      title: "Starting on a later slide",
+      markup: `<met slider label="Timeline" initial-slide="1">
+  <met slide src="${RADAR(1)}" alt="Before" title="Before"></met>
+  <met slide src="${RADAR(3)}" alt="Peak" title="Peak">Shown first.</met>
+  <met slide src="${RADAR(6)}" alt="After" title="After"></met>
+</met>`,
+    },
+  ],
+  childTemplates: {
+    slide: (i) =>
+      `<met slide src="${RADAR(((i % 6) + 1) as 1)}" alt="Slide ${i + 1}" title="Slide ${i + 1}">Caption for slide ${i + 1}.</met>`,
+  },
+};
+
+export const slideDocs: ComponentDocDescriptor = {
+  name: "slide",
+  title: "Slide",
+  category: "Media",
+  contextOf: "slider",
+  summary:
+    "One slide of a slider: an image, an optional eyebrow, badge and title, a rich caption written as body content, and an optional call-to-action link. Only meaningful inside <met slider>.",
+  related: ["slider"],
+  controls: {
+    caption: { type: "textarea", rows: 2 },
+  },
+  presets: [
+    {
+      id: "in-slider",
+      title: "Slide inside a slider",
+      markup: `<met slider label="Slide demo">
+  <met slide src="${SYNOPTIC}" alt="Surface analysis" title="00Z surface analysis" href="https://example.org/case-study" action-label="Open the case study">A deepening low with a <strong>tightening</strong> pressure gradient.</met>
+  <met slide src="${SATELLITE}" alt="Satellite" title="Second slide">Context slide.</met>
+</met>`,
+    },
+  ],
+  quickStart: {
+    id: "quick-start",
+    title: "A slide",
+    markup: `<met slider label="Example">
+  <met slide src="${SATELLITE}" alt="Satellite image" title="Infrared composite">Cloud bands wrapping into the centre.</met>
+</met>`,
+  },
+  examples: [],
+};

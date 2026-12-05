@@ -28,6 +28,8 @@ import {
   carouselSlideDocs,
   figureDocs,
   figureGridDocs,
+  slideDocs,
+  sliderDocs,
 } from "./media.docs";
 import {
   bibliographyDocs,
@@ -67,6 +69,8 @@ export const DESCRIPTORS: Record<string, ComponentDocDescriptor> =
       mathDocs,
       carouselDocs,
       carouselSlideDocs,
+      sliderDocs,
+      slideDocs,
       tabsDocs,
       tabDocs,
       textDocs,

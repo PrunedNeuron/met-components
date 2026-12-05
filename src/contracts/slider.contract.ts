@@ -308,16 +308,6 @@ export const sliderContract = defineComponentContract<SliderProps>()({
       security: "plain-text",
       description: "Prefix of each pagination button's name (`Go to slide 3`).",
     },
-    itemlist: {
-      attribute: "itemlist",
-      kind: "boolean",
-      default: false,
-      configurableDefault: false,
-      inheritable: false,
-      security: "none",
-      description:
-        "Also describe the slides as a structured-data ItemList. Only for sliders whose slides each link to a distinct page of this site.",
-    },
   },
   events: [
     {

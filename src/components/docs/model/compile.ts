@@ -1322,6 +1322,7 @@ function leafFallback(name: string, attrs: Record<string, string>): HNode[] {
   }
   if (name === "figure" || name === "carousel-slide")
     return fallbackImageAndText(name, attrs);
+  if (name === "slide") return slideMarkup(attrs);
   if (name === "figure-grid" && attrs.images !== undefined) {
     let entries: unknown;
     try {
@@ -1342,6 +1343,127 @@ function leafFallback(name: string, attrs: Record<string, string>): HNode[] {
     });
   }
   return [];
+}
+
+/**
+ * inc/component.php slideMarkup(): a slider slide's server-rendered body -
+ * the real figure, image and caption the page shows (not a hidden
+ * fallback). Same elements, same attributes, same order.
+ */
+function slideMarkup(attrs: Record<string, string>): HNode[] {
+  const plain = (key: string) => trimHtmlSpace(attrs[key] ?? "");
+  const withAlt =
+    attrs.alt !== undefined
+      ? attrs
+      : {
+          ...attrs,
+          alt: plainText(attrs.title ?? "") || plainText(attrs.caption ?? ""),
+        };
+  // Not a hidden fallback: the image is the slide.
+  const image = fallbackImage(withAlt).map((img) => ({
+    ...img,
+    attrs: img.attrs.filter(([k]) => k !== "slot"),
+  }));
+  const badge = plain("badge");
+  const media = el(
+    "div",
+    [["class", "met-slide__media"]],
+    [
+      ...image,
+      ...(badge !== ""
+        ? [el("span", [["class", "met-slide__badge"]], [txt(badge)])]
+        : []),
+    ],
+  );
+  const body: HNode[] = [];
+  const eyebrow = plain("eyebrow");
+  if (eyebrow !== "")
+    body.push(el("div", [["class", "met-slide__eyebrow"]], [txt(eyebrow)]));
+  const title = plainText(attrs.title ?? "");
+  if (title !== "")
+    body.push(el("h3", [["class", "met-slide__title"]], [txt(title)]));
+  const rawCaption = attrs.caption ?? "";
+  const caption = plainText(rawCaption);
+  if (caption !== "") {
+    const attributes: [string, string | null][] = [
+      ["class", "met-slide__text"],
+    ];
+    if (/[<&]/.test(rawCaption)) attributes.push(["data-met-rich", rawCaption]);
+    body.push(el("div", attributes, [txt(caption)]));
+  }
+  const href = plain("href");
+  if (href !== "" && isSafeUrl(href, false)) {
+    const label = plain("action-label");
+    const cta: [string, string | null][] = [
+      ["class", "met-slide__cta"],
+      ["href", href],
+    ];
+    if (plain("target") === "_blank") {
+      cta.push(["target", "_blank"], ["rel", "noopener noreferrer"]);
+    }
+    body.push(el("a", cta, [txt(label !== "" ? label : "More Information")]));
+  }
+  const figure = [media];
+  if (body.length > 0) {
+    figure.push(
+      el(
+        "figcaption",
+        [["class", "met-slide__caption"]],
+        [el("div", [["class", "met-slide__body"]], body)],
+      ),
+    );
+  }
+  return [el("figure", [["class", "met-slide__figure"]], figure)];
+}
+
+/**
+ * inc/component.php finishSlider(): a `met-slider`'s slides go into the
+ * scroll track; the initial slide is marked active and alone gets
+ * `data-met-media` on its image (the one prioritizeFirstImage() may
+ * promote); titles take the slider's `heading-level`.
+ */
+function finishSliders(nodes: HNode[]): void {
+  for (const node of nodes) {
+    if (node.type !== "element") continue;
+    finishSliders(node.children);
+    if (node.tag !== "met-slider") continue;
+    const attr = (name: string) =>
+      node.attrs.find(([k]) => k === name)?.[1] ?? "";
+    const initialRaw = trimHtmlSpace(attr("initial-slide") ?? "");
+    const initial = /^[0-9]{1,3}$/.test(initialRaw) ? Number(initialRaw) : 0;
+    const level = trimHtmlSpace(attr("heading-level") ?? "");
+    const slides = node.children;
+    const isSlide = (n: HNode): n is HElement =>
+      n.type === "element" && n.tag === "met-slide";
+    const slideNodes = slides.filter(isSlide);
+    const retitle = (list: HNode[]) => {
+      for (const n of list) {
+        if (n.type !== "element") continue;
+        if (
+          n.tag === "h3" &&
+          n.attrs.some(([k, v]) => k === "class" && v === "met-slide__title")
+        )
+          n.tag = `h${level}`;
+        retitle(n.children);
+      }
+    };
+    if (/^[2-6]$/.test(level) && level !== "3") retitle(slides);
+    const target = slideNodes[Math.min(initial, slideNodes.length - 1)];
+    if (target) {
+      target.attrs.unshift(["data-active", null]);
+      const firstImage = (list: HNode[]): HElement | null => {
+        for (const n of list) {
+          if (n.type !== "element") continue;
+          if (n.tag === "img") return n;
+          const found = firstImage(n.children);
+          if (found) return found;
+        }
+        return null;
+      };
+      firstImage(target.children)?.attrs.unshift(["data-met-media", null]);
+    }
+    node.children = [el("div", [["class", "met-slider__track"]], slides)];
+  }
 }
 
 const HTML_SPACE_EDGES = /^[\t\n\f\r ]+|[\t\n\f\r ]+$/g;
@@ -1769,7 +1891,10 @@ function prioritizeFirstImage(nodes: HNode[]): void {
       if (shown && node.tag === "met-tab" && node !== shown) continue;
       if (
         node.tag === "img" &&
-        node.attrs.some(([k, v]) => k === "slot" && v === "met-fallback")
+        node.attrs.some(
+          ([k, v]) =>
+            (k === "slot" && v === "met-fallback") || k === "data-met-media",
+        )
       )
         return node;
       const found = first(
@@ -1800,6 +1925,7 @@ export function compile(doc: DocDocument | DocNode): CompileResult {
   const nodes =
     "blocks" in doc ? compiler.blocks(doc.blocks) : compiler.node(doc);
   presortCardGrids(nodes);
+  finishSliders(nodes);
   prioritizeFirstImage(nodes);
   return {
     nodes,

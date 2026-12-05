@@ -847,6 +847,42 @@
     "markup": "<met seo name=\"Research programme name\" logo=\"programme-logo.png\" image=\"field-campaign.jpg\" social-image=\"social-card.jpg\" social-image-alt=\"Radar observatory above a snow-covered field site\" same-as=\"https://example.org/programme\">"
   },
   {
+    "id": "example:slide:in-slider",
+    "markup": "<met slider label=\"Slide demo\">\n  <met slide src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis\" title=\"00Z surface analysis\" href=\"https://example.org/case-study\" action-label=\"Open the case study\">A deepening low with a <strong>tightening</strong> pressure gradient.</met>\n  <met slide src=\"samples/satellite-view.svg\" alt=\"Satellite\" title=\"Second slide\">Context slide.</met>\n</met>"
+  },
+  {
+    "id": "example:slide:quick-start",
+    "markup": "<met slider label=\"Example\">\n  <met slide src=\"samples/satellite-view.svg\" alt=\"Satellite image\" title=\"Infrared composite\">Cloud bands wrapping into the centre.</met>\n</met>"
+  },
+  {
+    "id": "example:slider:autoplay",
+    "markup": "<met slider label=\"Radar loop\" autoplay autoplay-delay=\"4000\" pagination=\"progress\" variant=\"hero\">\n  <met slide src=\"samples/radar-1.svg\" alt=\"Frame 1\" title=\"Frame 1\" caption=\"12:00 UTC\"></met>\n  <met slide src=\"samples/radar-2.svg\" alt=\"Frame 2\" title=\"Frame 2\" caption=\"12:10 UTC\"></met>\n  <met slide src=\"samples/radar-3.svg\" alt=\"Frame 3\" title=\"Frame 3\" caption=\"12:20 UTC\"></met>\n</met>"
+  },
+  {
+    "id": "example:slider:cards",
+    "markup": "<met slider label=\"Products\" variant=\"cards\">\n  <met slide src=\"samples/radar-1.svg\" alt=\"Radar 1\" title=\"Radar 1\">Short card text.</met>\n  <met slide src=\"samples/radar-2.svg\" alt=\"Radar 2\" title=\"Radar 2\">Short card text.</met>\n  <met slide src=\"samples/radar-3.svg\" alt=\"Radar 3\" title=\"Radar 3\">Short card text.</met>\n  <met slide src=\"samples/radar-4.svg\" alt=\"Radar 4\" title=\"Radar 4\">Short card text.</met>\n</met>"
+  },
+  {
+    "id": "example:slider:classic",
+    "markup": "<met slider label=\"Case study highlights\">\n  <met slide src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis\" title=\"00Z surface analysis\" href=\"https://example.org/case-study\">A deepening low with a tightening pressure gradient - <strong>gale-force gusts</strong> expected along the coast.</met>\n  <met slide src=\"samples/satellite-view.svg\" alt=\"Infrared composite\" title=\"Infrared composite\">Convective banding wrapping into the circulation centre.</met>\n  <met slide src=\"samples/radar-5.svg\" alt=\"Base reflectivity\" title=\"Base reflectivity\">A bow echo tracking east-northeast at 45 kt.</met>\n</met>"
+  },
+  {
+    "id": "example:slider:editorial",
+    "markup": "<met slider label=\"Stories\" variant=\"editorial\">\n  <met slide src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis\" eyebrow=\"Case study\" title=\"A deepening low\" href=\"https://example.org/case-study\">The image beside its text on wide containers; stacked on narrow ones.</met>\n  <met slide src=\"samples/satellite-view.svg\" alt=\"Satellite\" eyebrow=\"Imagery\" title=\"Cloud bands\">Second story.</met>\n</met>"
+  },
+  {
+    "id": "example:slider:quick-start",
+    "markup": "<met slider label=\"Highlights\">\n  <met slide src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis\" title=\"Analysis\">A deepening low over the North Sea.</met>\n  <met slide src=\"samples/satellite-view.svg\" alt=\"Satellite image\" title=\"Satellite\">Cloud bands wrapping into the centre.</met>\n</met>"
+  },
+  {
+    "id": "example:slider:start-slide",
+    "markup": "<met slider label=\"Timeline\" initial-slide=\"1\">\n  <met slide src=\"samples/radar-1.svg\" alt=\"Before\" title=\"Before\"></met>\n  <met slide src=\"samples/radar-3.svg\" alt=\"Peak\" title=\"Peak\">Shown first.</met>\n  <met slide src=\"samples/radar-6.svg\" alt=\"After\" title=\"After\"></met>\n</met>"
+  },
+  {
+    "id": "example:slider:thumbs",
+    "markup": "<met slider label=\"Gallery\" variant=\"thumbs\">\n  <met slide src=\"samples/radar-1.svg\" alt=\"Frame 1\" title=\"Frame 1\"></met>\n  <met slide src=\"samples/radar-3.svg\" alt=\"Frame 2\" title=\"Frame 2\"></met>\n  <met slide src=\"samples/radar-5.svg\" alt=\"Frame 3\" title=\"Frame 3\"></met>\n</met>"
+  },
+  {
     "id": "example:tab:badge-hint",
     "markup": "<met tabs label=\"Review queue\">\n<met tab id=\"open\" label=\"Open\" badge=\"7\" hint=\"Waiting for a first review\">\nSeven submissions waiting for review.\n</met>\n<met tab id=\"done\" label=\"Done\">\nCompleted reviews.\n</met>\n</met>"
   },

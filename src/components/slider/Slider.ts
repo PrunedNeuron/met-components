@@ -73,6 +73,4 @@ export type SliderProps = {
   pauseLabel?: string;
   /** Prefix of each slide dot's name (`Go to slide 3`). */
   slideLabel?: string;
-  /** Also describe the slides as a structured-data ItemList (slides must link to distinct pages). */
-  itemlist?: boolean;
 };

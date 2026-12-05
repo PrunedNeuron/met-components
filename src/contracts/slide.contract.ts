@@ -153,7 +153,7 @@ export const slideContract = defineComponentContract<SlideProps>()({
       inheritable: false,
       security: "plain-text",
       description:
-        "Who made the image. Used only in structured data (ImageObject.creator).",
+        "Who made the image: the credit line in structured data when `credit` is not set.",
     },
     credit: {
       attribute: "credit",
@@ -163,15 +163,6 @@ export const slideContract = defineComponentContract<SlideProps>()({
       security: "plain-text",
       description:
         "Credit line for the image. Used only in structured data (ImageObject.creditText).",
-    },
-    copyright: {
-      attribute: "copyright",
-      kind: "string",
-      configurableDefault: false,
-      inheritable: false,
-      security: "plain-text",
-      description:
-        "Copyright notice for the image. Used only in structured data (ImageObject.copyrightNotice).",
     },
   },
 });

@@ -1819,10 +1819,6 @@ export interface MetSliderAttributes {
    */
   "slide-label"?: string;
   /**
-   * Also describe the slides as a structured-data ItemList. Only for sliders whose slides each link to a distinct page of this site.
-   */
-  "itemlist"?: true | "true" | "false";
-  /**
    * Fired whenever the active slide changes, by any means (autoplay, buttons, pagination, swipe, keyboard, the API).
    * detail: { index: number, previous: number, reason: "user" | "autoplay" | "api" | "resize" }
    */
@@ -1906,17 +1902,13 @@ export interface MetSlideAttributes {
    */
   "license"?: string;
   /**
-   * Who made the image. Used only in structured data (ImageObject.creator).
+   * Who made the image: the credit line in structured data when `credit` is not set.
    */
   "creator"?: string;
   /**
    * Credit line for the image. Used only in structured data (ImageObject.creditText).
    */
   "credit"?: string;
-  /**
-   * Copyright notice for the image. Used only in structured data (ImageObject.copyrightNotice).
-   */
-  "copyright"?: string;
 }
 
 declare module "react" {
