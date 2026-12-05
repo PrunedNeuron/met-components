@@ -1387,6 +1387,14 @@ export interface MetCardAttributes {
    */
   "media-width"?: string;
   /**
+   * A named bundle of the axis props below (appearance, density, layout, media-position, media-width, text-align, clickable). Any prop written explicitly always wins over the preset's value. `editorial`: minimal, comfortable. `profile`: centred, outlined, round portrait. `publication`: compact, outlined, small media beside the text. `project`: elevated, whole card clickable. `media`: image behind the text. `feature`: elevated, comfortable, horizontal when wide. `stat`: centred, outlined, comfortable.
+   */
+  "preset"?: "editorial" | "profile" | "publication" | "project" | "media" | "feature" | "stat";
+  /**
+   * Short label pinned to the card's top-start corner (over the media when there is one) - a category, status or year. Plain text; it takes no layout space and never shifts the row tracks.
+   */
+  "badge"?: string;
+  /**
    * Any CSS color - the card's own surface background.
    */
   "background"?: string;

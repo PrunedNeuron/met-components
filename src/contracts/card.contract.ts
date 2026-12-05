@@ -125,7 +125,6 @@ export const cardContract = defineComponentContract<CardProps>()({
       attribute: "appearance",
       kind: "enum",
       values: ["filled", "outlined", "elevated", "flat", "minimal"],
-      default: "filled",
       configurableDefault: true,
       inheritable: true,
       security: "none",
@@ -136,7 +135,6 @@ export const cardContract = defineComponentContract<CardProps>()({
       attribute: "density",
       kind: "enum",
       values: ["compact", "normal", "comfortable"],
-      default: "normal",
       configurableDefault: true,
       inheritable: true,
       security: "none",
@@ -156,7 +154,6 @@ export const cardContract = defineComponentContract<CardProps>()({
     clickable: {
       attribute: "clickable",
       kind: "boolean",
-      default: false,
       configurableDefault: true,
       inheritable: true,
       security: "none",
@@ -167,7 +164,6 @@ export const cardContract = defineComponentContract<CardProps>()({
       attribute: "layout",
       kind: "enum",
       values: ["vertical", "horizontal", "auto"],
-      default: "vertical",
       configurableDefault: true,
       inheritable: true,
       security: "none",
@@ -178,7 +174,6 @@ export const cardContract = defineComponentContract<CardProps>()({
       attribute: "media-position",
       kind: "enum",
       values: ["top", "bottom", "start", "end", "overlay", "background"],
-      default: "top",
       configurableDefault: true,
       inheritable: true,
       security: "none",
@@ -193,6 +188,33 @@ export const cardContract = defineComponentContract<CardProps>()({
       security: "plain-text",
       description:
         "Width of the media column when it sits beside the text (a CSS length or percentage, e.g. `40%` or `12rem`). Default `38%`.",
+    },
+    preset: {
+      attribute: "preset",
+      kind: "enum",
+      values: [
+        "editorial",
+        "profile",
+        "publication",
+        "project",
+        "media",
+        "feature",
+        "stat",
+      ],
+      configurableDefault: true,
+      inheritable: true,
+      security: "none",
+      description:
+        "A named bundle of the axis props below (appearance, density, layout, media-position, media-width, text-align, clickable). Any prop written explicitly always wins over the preset's value. `editorial`: minimal, comfortable. `profile`: centred, outlined, round portrait. `publication`: compact, outlined, small media beside the text. `project`: elevated, whole card clickable. `media`: image behind the text. `feature`: elevated, comfortable, horizontal when wide. `stat`: centred, outlined, comfortable.",
+    },
+    badge: {
+      attribute: "badge",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        "Short label pinned to the card's top-start corner (over the media when there is one) - a category, status or year. Plain text; it takes no layout space and never shifts the row tracks.",
     },
     background: {
       attribute: "background",

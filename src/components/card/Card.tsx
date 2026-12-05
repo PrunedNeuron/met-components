@@ -55,6 +55,15 @@ export type CardProps = {
   layout?: "vertical" | "horizontal" | "auto";
   mediaPosition?: "top" | "bottom" | "start" | "end" | "overlay" | "background";
   mediaWidth?: string;
+  preset?:
+    | "editorial"
+    | "profile"
+    | "publication"
+    | "project"
+    | "media"
+    | "feature"
+    | "stat";
+  badge?: string;
 };
 
 /**
@@ -97,6 +106,38 @@ function setOptionalAttr(
   if (value === undefined) host.removeAttribute(name);
   else host.setAttribute(name, value);
 }
+
+type AxisValues = Pick<
+  CardProps,
+  | "appearance"
+  | "density"
+  | "textAlign"
+  | "clickable"
+  | "layout"
+  | "mediaPosition"
+  | "mediaWidth"
+>;
+
+/** Documented bundles (card.contract.ts `preset`); an explicit prop always wins. */
+const PRESETS: Record<string, AxisValues> = {
+  editorial: { appearance: "minimal", density: "comfortable" },
+  profile: { appearance: "outlined", textAlign: "center" },
+  publication: {
+    appearance: "outlined",
+    density: "compact",
+    mediaPosition: "start",
+    mediaWidth: "22%",
+  },
+  project: { appearance: "elevated", clickable: true },
+  media: { appearance: "flat", mediaPosition: "overlay" },
+  feature: {
+    appearance: "elevated",
+    density: "comfortable",
+    layout: "auto",
+    mediaWidth: "45%",
+  },
+  stat: { appearance: "outlined", density: "comfortable", textAlign: "center" },
+};
 
 const LAYOUTS: readonly string[] = ["vertical", "horizontal", "auto"];
 const MEDIA_POSITIONS: readonly string[] = [
@@ -200,13 +241,15 @@ export function Card({
   hoverEffect,
   hoverIntensity,
   hoverDuration,
-  appearance = "filled",
-  density = "normal",
-  textAlign,
-  clickable = false,
-  layout = "vertical",
-  mediaPosition = "top",
-  mediaWidth,
+  appearance: appearanceProp,
+  density: densityProp,
+  textAlign: textAlignProp,
+  clickable: clickableProp,
+  layout: layoutProp,
+  mediaPosition: mediaPositionProp,
+  mediaWidth: mediaWidthProp,
+  preset,
+  badge,
   container,
   runtimeDefaults,
 }: CardProps & {
@@ -217,6 +260,16 @@ export function Card({
     hoverEffect?: string;
   };
 }) {
+  const presetValues = (preset && PRESETS[preset]) || {};
+  const appearance = appearanceProp ?? presetValues.appearance ?? "filled";
+  const density = densityProp ?? presetValues.density ?? "normal";
+  const textAlign = textAlignProp ?? presetValues.textAlign;
+  const clickable = clickableProp ?? presetValues.clickable ?? false;
+  const layout = layoutProp ?? presetValues.layout ?? "vertical";
+  const mediaPosition =
+    mediaPositionProp ?? presetValues.mediaPosition ?? "top";
+  const mediaWidth = mediaWidthProp ?? presetValues.mediaWidth;
+
   // A malformed/unrecognized enum-shaped attribute value (parseAttributeValue
   // never validates against the contract's own `values` list - see
   // propCoercion.ts) must not crash render; fall back to "plain" rather
@@ -373,6 +426,12 @@ export function Card({
     }
     host.setAttribute("data-resolved-hover-effect", resolvedHoverEffect);
     host.setAttribute("data-resolved-variant", variant);
+    setOptionalAttr(
+      host,
+      "data-resolved-preset",
+      preset && PRESETS[preset] ? preset : undefined,
+    );
+    setOptionalAttr(host, "data-has-badge", badge ? "" : undefined);
     if (mediaWidth && SAFE_LENGTH.test(mediaWidth.trim())) {
       host.style.setProperty("--met-card-media-width", mediaWidth.trim());
     } else {
@@ -404,6 +463,8 @@ export function Card({
       clickable && safeHref ? "" : undefined,
     );
     return () => {
+      host.removeAttribute("data-resolved-preset");
+      host.removeAttribute("data-has-badge");
       host.style.removeProperty("--met-card-media-width");
       host.removeAttribute("data-resolved-appearance");
       host.removeAttribute("data-resolved-density");
@@ -444,6 +505,8 @@ export function Card({
     clickable,
     safeHref,
     mediaWidth,
+    preset,
+    badge,
   ]);
 
   // Malformed/unrecognized `heading-level` (see the variant fallback's
@@ -574,6 +637,11 @@ export function Card({
           {headerEl}
         </>
       )}
+      {badge ? (
+        <span className="met-card__badge" part="badge">
+          {badge}
+        </span>
+      ) : null}
       <div className="met-card__sections" part="sections">
         {sections.map((section) => (
           <div

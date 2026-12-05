@@ -384,6 +384,35 @@
   );
 }
 
+/* --- Badge: a corner label that takes no layout space ----------------- */
+:host([data-has-badge]) {
+  position: relative;
+}
+.met-card__badge {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 0.5rem;
+  z-index: 2;
+  max-inline-size: calc(100% - 1rem);
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  background: var(--met-card-badge-bg, var(--met-color-surface, #fff));
+  color: var(--met-card-badge-text, var(--met-color-text, #1a1a1a));
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+/* --- Preset-specific refinements (the axis bundle lives in Card.tsx) --- */
+:host([data-resolved-preset="profile"]) .met-card__media {
+  height: auto;
+  aspect-ratio: 1;
+  inline-size: min(60%, 10rem);
+  margin: 1rem auto 0;
+  border-radius: 50%;
+}
+
 /* --- Structural layout: media+header, one nested subgrid when linked -- */
 .met-card__header-link {
   display: grid;

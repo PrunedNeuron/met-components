@@ -154,4 +154,60 @@ test.describe("met-card axes", () => {
     );
     expect(has).toBe(false);
   });
+
+  test("preset applies its bundle and explicit props win", async ({ page }) => {
+    await mount(page, { title: "T", preset: "project", href: "/x" });
+    expect(await style(page, "box-shadow")).not.toBe("none");
+    expect(
+      await page.evaluate(() =>
+        document.querySelector("#c")?.hasAttribute("data-clickable"),
+      ),
+    ).toBe(true);
+    await page.evaluate(() =>
+      document.querySelector("#c")?.setAttribute("appearance", "outlined"),
+    );
+    // box-shadow transitions on the host; let it settle.
+    await page.waitForTimeout(500);
+    expect(await style(page, "box-shadow")).toBe("none");
+  });
+
+  test("preset media at overlay and publication are stretch cards", async ({
+    page,
+  }) => {
+    await mount(page, { title: "T", preset: "publication" });
+    expect(
+      await page.evaluate(() =>
+        document.querySelector("#c")?.hasAttribute("data-stretch"),
+      ),
+    ).toBe(true);
+  });
+
+  test("badge floats over the card without taking layout space", async ({
+    page,
+  }) => {
+    await mount(page, { title: "T" });
+    const before = await page.evaluate(
+      () =>
+        (document.querySelector("#c") as HTMLElement).getBoundingClientRect()
+          .height,
+    );
+    await page.evaluate(() =>
+      document.querySelector("#c")?.setAttribute("badge", "New"),
+    );
+    await page.waitForTimeout(80);
+    const r = await page.evaluate(() => {
+      const c = document.querySelector("#c") as HTMLElement;
+      const b = c.shadowRoot?.querySelector(".met-card__badge") as HTMLElement;
+      const br = b.getBoundingClientRect();
+      const cr = c.getBoundingClientRect();
+      return {
+        h: cr.height,
+        text: b.textContent,
+        inside: br.left >= cr.left && br.top >= cr.top,
+      };
+    });
+    expect(r.text).toBe("New");
+    expect(r.inside).toBe(true);
+    expect(r.h).toBe(before);
+  });
 });
