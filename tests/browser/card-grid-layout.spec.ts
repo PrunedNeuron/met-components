@@ -1244,22 +1244,25 @@ test.describe("entrance animation (fade-up reveal + stagger)", () => {
       .poll(async () => card.evaluate((c) => c.getAnimations().length))
       .toBe(0);
 
+    // The card's vertical offset in px: the last value of its computed
+    // matrix (translateY(-4px) is matrix(1, 0, 0, 1, 0, -4)), 0 for "none".
+    // Compared as a number, never as the transform string: the moment a
+    // transition starts from "none", the computed value already reads
+    // "matrix(1, 0, 0, 1, 0, 0)" - different text, still no lift.
+    const offsetY = () =>
+      card.evaluate((c) => {
+        const t = getComputedStyle(c).transform;
+        return t === "none" ? 0 : new DOMMatrixReadOnly(t).m42;
+      });
     const baseline = await card.evaluate((c) => getComputedStyle(c).transform);
     expect(["none", "matrix(1, 0, 0, 1, 0, 0)"]).toContain(baseline);
+    expect(await offsetY()).toBeCloseTo(0, 3);
 
     await card.hover();
-    await expect
-      .poll(async () => card.evaluate((c) => getComputedStyle(c).transform))
-      .not.toBe(baseline);
-    const lifted = await card.evaluate((c) => getComputedStyle(c).transform);
-    // translateY(-4px) as a 2D matrix: matrix(1, 0, 0, 1, 0, <negative>).
-    const liftedY = Number(lifted.match(/matrix\([^)]*,\s*([-\d.]+)\)/)?.[1]);
-    expect(liftedY).toBeLessThan(0);
+    await expect.poll(offsetY).toBeLessThan(0);
 
     await page.mouse.move(0, 0);
-    await expect
-      .poll(async () => card.evaluate((c) => getComputedStyle(c).transform))
-      .toBe(baseline);
+    await expect.poll(offsetY).toBeCloseTo(0, 3);
   });
 
   test("hover-effect=zoom genuinely scales the card's own image on hover, and reverts once the mouse leaves", async ({
