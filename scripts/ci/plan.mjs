@@ -27,7 +27,7 @@ import { pathToFileURL } from "node:url";
 export const CACHE_VERSION = "1";
 
 /** Playwright shards; each runs both projects (`--shard=i/N`). */
-export const BROWSER_SHARDS = 2;
+export const BROWSER_SHARDS = 1;
 
 /** Never inputs of any test or build: prose, editor and repo-hosting files. */
 const PROSE = [

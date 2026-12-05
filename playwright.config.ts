@@ -8,13 +8,17 @@ const STORYBOOK_PORT = 4323;
  * Storybook. Both fixture servers are needed: Storybook tests also load
  * plain plugin fixtures for parity checks.
  *
- * Locally, builds run by default. CI downloads all generated artifacts
- * from its same-commit build job and explicitly skips both build stages.
+ * Locally, builds run by default. CI builds them in the job's own step
+ * first and skips both build stages here.
  */
 export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
+  // Playwright's default (half the CPUs) is one worker on a 2-vCPU runner,
+  // but most of a test's time is spent waiting on the page (renders,
+  // settling, timers), so more workers than CPUs finish sooner.
+  workers: process.env.CI ? 3 : undefined,
   // A broken bundle fails every test, each after its full timeout: stop
   // early rather than spend the job's minutes confirming it.
   maxFailures: process.env.CI ? 10 : 0,
