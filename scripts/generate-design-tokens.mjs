@@ -111,6 +111,7 @@ const CSS_TOKEN_MAP = [
 const JSON_CONFIG_MAP = [
   ["math.font", "mathFont", false], // false = optional, not required
   ["math.size", "mathSize", true],
+  ["math.macros", "mathMacros", false],
   [
     "lightbox.caption.max-share-of-available",
     "lightboxCaptionMaxShareOfAvailable",
@@ -271,6 +272,56 @@ ${cssLines.join("\n")}
         "\n",
     );
     process.exit(1);
+  }
+
+  // math.macros: author-defined control sequences (`name: definition`),
+  // handed to MathJax's TeX input. Validated here so a bad entry fails the
+  // build rather than reaching a reader: names are plain letters, values
+  // are bounded strings (optionally `[definition, argumentCount]`), and
+  // nothing may reach for the extensions that can load code, URLs, HTML
+  // or CSS (\require, \href, \url, \class, \style, \cssId, \unicode).
+  if (jsonConfig.mathMacros !== undefined) {
+    const macros = jsonConfig.mathMacros;
+    const macroErrors = [];
+    const FORBIDDEN =
+      /\\(require|href|url|class|style|cssId|unicode|input|include)\b/;
+    if (typeof macros !== "object" || Array.isArray(macros)) {
+      macroErrors.push("  - math.macros must be a map of name: definition");
+    } else {
+      const entries = Object.entries(macros);
+      if (entries.length > 100) {
+        macroErrors.push(`  - ${entries.length} macros (at most 100)`);
+      }
+      for (const [name, def] of entries) {
+        const text = Array.isArray(def) ? def[0] : def;
+        const args = Array.isArray(def) ? def[1] : 0;
+        if (!/^[A-Za-z]+$/.test(name)) {
+          macroErrors.push(
+            `  - ${JSON.stringify(name)}: names are plain letters`,
+          );
+        } else if (
+          typeof text !== "string" ||
+          text.length === 0 ||
+          text.length > 500
+        ) {
+          macroErrors.push(
+            `  - ${name}: definition must be a string of 1-500 characters`,
+          );
+        } else if (FORBIDDEN.test(text)) {
+          macroErrors.push(
+            `  - ${name}: definition uses a forbidden control sequence`,
+          );
+        } else if (!Number.isInteger(args) || args < 0 || args > 9) {
+          macroErrors.push(`  - ${name}: argument count must be 0-9`);
+        }
+      }
+    }
+    if (macroErrors.length > 0) {
+      console.error(
+        `\ngenerate-design-tokens: invalid build.config.yaml math.macros:\n${macroErrors.join("\n")}\n`,
+      );
+      process.exit(1);
+    }
   }
 
   const numericErrors = [];

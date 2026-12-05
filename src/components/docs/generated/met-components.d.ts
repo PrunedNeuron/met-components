@@ -433,7 +433,15 @@ export interface MetMathAttributes {
    */
   "display"?: true | "true" | "false";
   /**
-   * Fired when the LaTeX engine fails to render `tex`.
+   * Equation label shown at the end of a display equation, e.g. "1" or "2a" (shorthand for `\tag{...}`). Ignored for inline math.
+   */
+  "tag"?: string;
+  /**
+   * Horizontal alignment of a display equation. Default `center`. Inline math is unaffected.
+   */
+  "align"?: "start" | "center" | "end";
+  /**
+   * Fired when `tex` cannot be rendered: an engine failure, or (MathJax) a TeX syntax mistake, which is also drawn inline as an error node.
    * detail: { message: string }
    */
   "onmet-math-error"?: (event: CustomEvent) => void;

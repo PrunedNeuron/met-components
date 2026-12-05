@@ -224,6 +224,7 @@ export const figureGridDefaults: FigureGridDefaults = {
 
 export const mathDefaults: MathDefaults = {
   display: false,
+  align: undefined,
 };
 
 // Matches carousel.contract.ts's own literal `default`s exactly (verified

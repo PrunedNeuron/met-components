@@ -96,6 +96,14 @@ math:
   # not a one-way migration flag. Useful if MathJax's slightly different
   # error-rendering or a font choice ever needs reverting quickly.
   font: mathjax-newcm
+  # Site-wide TeX macros, available in every <met math> and caption:
+  #   macros:
+  #     R: "\\mathbb{R}"          # \R
+  #     abs: ["\\left|#1\\right|", 1]   # \abs{x} (definition, argument count)
+  # Names are plain letters; definitions are bounded strings that may not use
+  # \require, \href, \url, \class, \style, \cssId or \unicode (checked at
+  # build time). Empty by default.
+  macros: {}
 
 lightbox:
   caption:

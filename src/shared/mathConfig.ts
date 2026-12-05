@@ -12,3 +12,15 @@ export const MATH_FONT: MathFont | null =
   (generatedConfig as { mathFont?: MathFont }).mathFont ?? null;
 
 export const USING_MATHJAX = MATH_FONT !== null;
+
+/**
+ * Site-wide TeX macros from build.config.yaml's math.macros (validated at
+ * build time by generate-design-tokens.mjs): `name: definition` or
+ * `name: [definition, argumentCount]`. Empty unless the site defines some.
+ */
+export const MATH_MACROS: Record<string, string | [string, number]> =
+  (
+    generatedConfig as {
+      mathMacros?: Record<string, string | [string, number]>;
+    }
+  ).mathMacros ?? {};

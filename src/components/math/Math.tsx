@@ -12,11 +12,20 @@ export type MathProps = {
    * @default false
    */
   display?: boolean;
+  /** Equation label shown at the end of a display equation, e.g. `"1"` or `"2a"` - shorthand for `\\tag{...}`. */
+  tag?: string;
+  /** Horizontal alignment of a display equation. @default "center" */
+  align?: "start" | "center" | "end";
 };
 
 type RenderState =
   | { status: "pending" }
-  | { status: "ready"; html: string; mathml: string | null }
+  | {
+      status: "ready";
+      html: string;
+      mathml: string | null;
+      error: string | null;
+    }
   | { status: "error"; message: string };
 
 // Named Math (not MathTex) to match the public <met-math> tag rather than
@@ -34,6 +43,8 @@ type RenderState =
 export function Math({
   tex,
   display = false,
+  tag,
+  align,
   container,
 }: MathProps & {
   // The custom-element adapter's injected ShadowRoot - see Figure.tsx's
@@ -51,8 +62,13 @@ export function Math({
   useEffect(() => {
     let cancelled = false;
     setState({ status: "pending" });
-    renderMathToHtml(tex, display)
-      .then(({ html, css, mathml }) => {
+    // `\tag` is only meaningful in display math; braces and backslashes are
+    // stripped so a label can never close the group or inject a command.
+    const label =
+      display && tag ? tag.replace(/[{}\\$%&#^_~]/g, "").trim() : "";
+    const rendered = label ? `${tex}\\tag{${label}}` : tex;
+    renderMathToHtml(rendered, display)
+      .then(({ html, css, mathml, error }) => {
         if (cancelled) return;
         // css is only present for the MathJax path (adaptive stylesheet,
         // can't be adopted once statically like KaTeX's fixed CSS) - see
@@ -60,7 +76,11 @@ export function Math({
         if (css !== null && ref.current) {
           adoptIntoShadowRoot(ref.current, updateSheet("mathjax", css));
         }
-        setState({ status: "ready", html, mathml });
+        setState({ status: "ready", html, mathml, error: error ?? null });
+        // MathJax draws a syntax mistake as an inline error node rather than
+        // throwing; report it the same way the thrown (KaTeX) errors are.
+        if (error)
+          dispatchHostEvent(container, "met-math-error", { message: error });
       })
       .catch((err) => {
         if (cancelled) return;
@@ -75,7 +95,7 @@ export function Math({
     return () => {
       cancelled = true;
     };
-  }, [tex, display, container]);
+  }, [tex, display, tag, container]);
 
   const ready = state.status === "ready";
   const source = display ? `\\[${tex}\\]` : `\\(${tex}\\)`;
@@ -105,6 +125,8 @@ export function Math({
       // Lets a copied expression paste back as its real LaTeX source
       // rather than rendered glyphs - see shared/copyableMath.ts.
       data-tex={ready ? source : undefined}
+      data-align={display && align ? align : undefined}
+      data-error={ready && state.error ? "" : undefined}
     >
       {/* The visual glyphs carry no semantics - hidden from assistive
           technology in favour of the MathML alternative below. KaTeX

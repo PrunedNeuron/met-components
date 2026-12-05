@@ -21,7 +21,7 @@ import { STATE } from "@mathjax/src/mjs/core/MathItem.js";
 import { SerializedMmlVisitor } from "@mathjax/src/mjs/core/MmlTree/SerializedMmlVisitor.js";
 import { mathjax } from "@mathjax/src/mjs/mathjax.js";
 import { CHTML } from "@mathjax/src/mjs/output/chtml.js";
-import { MATH_FONT } from "../mathConfig";
+import { MATH_FONT, MATH_MACROS } from "../mathConfig";
 import { loadMathFont } from "./fonts";
 
 type Engine = {
@@ -58,6 +58,13 @@ function ensureEngine(): Promise<Engine> {
 
     const tex = new TeX<HTMLElement, Text, Document>({
       packages: ["base", "ams", "newcommand", "noundefined"],
+      // Site-wide macros (build.config.yaml math.macros). No `\\require`,
+      // `html` or `unicode` package is loaded, so nothing an expression
+      // writes can pull in code, URLs or styles.
+      macros: MATH_MACROS,
+      // Bounds author-defined recursion / runaway input.
+      maxMacros: 1000,
+      maxBuffer: 5 * 1024,
       // MathJax's own default inlineMath is `\(...\)` only, not `$...$` -
       // added here to keep existing captions (authored against KaTeX's
       // auto-render, and this project's mightContainMath() heuristic)
@@ -129,16 +136,23 @@ function currentCss(engine: Engine): string {
 export async function renderTexToHtml(
   tex: string,
   display: boolean,
-): Promise<{ html: string; css: string; mathml: string }> {
+): Promise<{
+  html: string;
+  css: string;
+  mathml: string;
+  error: string | null;
+}> {
   const engine = await ensureEngine();
   const node = await engine.document.convertPromise(tex, { display });
   const root = engine.document.convert(tex, { display, end: STATE.CONVERT });
+  const mathml = mmlVisitor.visitTree(
+    root as Parameters<typeof mmlVisitor.visitTree>[0],
+  );
   return {
     html: engine.adaptor.outerHTML(node as HTMLElement),
     css: currentCss(engine),
-    mathml: mmlVisitor.visitTree(
-      root as Parameters<typeof mmlVisitor.visitTree>[0],
-    ),
+    mathml,
+    error: mathmlError(mathml),
   };
 }
 
@@ -178,4 +192,17 @@ export async function renderMathInScope(
     await engine.document.renderPromise();
   });
   return obsolete ? null : currentCss(engine);
+}
+
+/**
+ * MathJax renders a TeX mistake as an `<merror>` node instead of throwing;
+ * pulls its message out so callers can report it like the KaTeX path's
+ * thrown errors. Null when the expression is valid.
+ */
+export function mathmlError(mathml: string): string | null {
+  if (!mathml.includes("<merror")) return null;
+  const message = /data-mjx-error="([^"]*)"/.exec(mathml)?.[1];
+  return message
+    ? message.replace(/&quot;/g, '"').replace(/&amp;/g, "&")
+    : "Invalid LaTeX";
 }

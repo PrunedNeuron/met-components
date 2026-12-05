@@ -38,11 +38,31 @@ export const mathContract = defineComponentContract<MathProps>()({
       description:
         "Renders as a centered, larger display-mode equation instead of inline math.",
     },
+    tag: {
+      attribute: "tag",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        'Equation label shown at the end of a display equation, e.g. "1" or "2a" (shorthand for `\\tag{...}`). Ignored for inline math.',
+    },
+    align: {
+      attribute: "align",
+      kind: "enum",
+      values: ["start", "center", "end"],
+      configurableDefault: true,
+      inheritable: false,
+      security: "none",
+      description:
+        "Horizontal alignment of a display equation. Default `center`. Inline math is unaffected.",
+    },
   },
   events: [
     {
       name: "met-math-error",
-      description: "Fired when the LaTeX engine fails to render `tex`.",
+      description:
+        "Fired when `tex` cannot be rendered: an engine failure, or (MathJax) a TeX syntax mistake, which is also drawn inline as an error node.",
       detail: "{ message: string }",
     },
   ],

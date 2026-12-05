@@ -33,6 +33,13 @@
   overflow-x: auto;
 }
 
+.met-math--display[data-align="start"] {
+  text-align: start;
+}
+.met-math--display[data-align="end"] {
+  text-align: end;
+}
+
 .met-math__error {
   display: inline-block;
   padding: 0.15em 0.4em;

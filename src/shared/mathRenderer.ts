@@ -13,6 +13,9 @@ export type MathRenderResult = {
    * path only. KaTeX's own output already embeds a hidden `.katex-mathml`
    * alternative, so it reports null. */
   mathml: string | null;
+  /** A TeX mistake MathJax rendered as an inline error node (it does not
+   * throw); null when the expression is valid. KaTeX throws instead. */
+  error?: string | null;
 };
 
 /**
