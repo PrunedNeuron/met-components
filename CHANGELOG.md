@@ -1,5 +1,15 @@
 # met-components
 
+## 2.8.0
+
+### Minor Changes
+
+- b235109: Add `<met slider>` / `<met slide>`: a native, dependency-free slideshow to replace the Swiper-based carousel. Slides are server-rendered light-DOM HTML (figure, picture and caption in the page's first response), moved by native scroll-snap on touch screens, with six variants (classic, hero, gallery, cards, thumbs, editorial), container-query responsive tiers with a purpose-made phone design for every variant (peek cards, controls under the slides, no arrows on touch screens) an optional `mobile-variant` to choose a different design on phones, and `radius`, `shadow`, `border`, `border-color` and `accent-color` to restyle any variant without CSS, keyboard and autoplay governance, `met-slider-change` events and an `ImageGallery` in the page's structured data. `variant="classic"` reproduces the carousel's desktop look, also inside the Bootstrap3 DokuWiki template. The carousel is unchanged.
+
+### Patch Changes
+
+- bd9d865: `<met tabs>` on a phone no longer runs its tab strip past the edges of a card (or any bordered, shaded, tinted or clipping box narrower than the screen) it sits in: the strip stays in the card and scrolls there. In the page's own column it still runs to the screen's edges. New optional `short-label` on `<met tab>`: the text its button shows on a narrow strip (under 640px), e.g. `label="P1: QPE" short-label="P1"`, with the full label kept as the tab's accessible name. Without it nothing changes.
+
 ## 2.7.0
 
 ### Minor Changes
