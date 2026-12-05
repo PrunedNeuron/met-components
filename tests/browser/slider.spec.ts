@@ -257,6 +257,38 @@ test.describe("met-slider", () => {
       await expect(slider.locator(".met-slider__counter")).toHaveText("1 / 3");
     });
 
+    test("gallery of bare pictures: the strip itself takes keyboard focus", async ({
+      page,
+    }) => {
+      await page.route("**/slider.html", async (route) => {
+        const response = await route.fetch();
+        const html = (await response.text())
+          .replace('<met-slider id="s"', '<met-slider id="s" variant="gallery"')
+          .replace(/<a class="met-slide__cta"[^>]*>[^<]*<\/a>/g, "");
+        await route.fulfill({ response, body: html });
+      });
+      await page.setViewportSize({ width: 1024, height: 900 });
+      const slider = await open(page);
+      const track = slider.locator(".met-slider__track");
+      await expect(track).toHaveAttribute("tabindex", "0");
+      await track.focus();
+      await page.keyboard.press("ArrowRight");
+      await expect(slider.locator(".met-slider__counter")).toHaveText("2 / 3");
+      const results = await new AxeBuilder({ page })
+        .include("met-slider")
+        .analyze();
+      expect(results.violations.map((v) => v.id)).toEqual([]);
+    });
+
+    test("a strip with a link in it adds no extra tab stop", async ({
+      page,
+    }) => {
+      const { slider } = await variant(page, "gallery");
+      await expect(slider.locator(".met-slider__track")).not.toHaveAttribute(
+        "tabindex",
+      );
+    });
+
     test("cards: three side by side from 960px, two below, with dots per position", async ({
       page,
     }) => {

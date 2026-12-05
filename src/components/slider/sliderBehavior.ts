@@ -27,6 +27,9 @@ type Mode = "fade" | "scroll";
 const DEFAULT_FADE_MS = 700;
 /** Slides beyond these are not given a chance to download until they are near. */
 const WARM_AHEAD = 1;
+/** Something inside a slide that already gives the strip a keyboard stop. */
+const FOCUSABLE_IN_SLIDE =
+  'a[href], button, input, select, textarea, summary, iframe, [contenteditable=""], [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
 /** Auto ratio is kept between 4:5 and 21:9 so a freak image cannot break the layout. */
 const AUTO_RATIO_MIN = 4 / 5;
 const AUTO_RATIO_MAX = 21 / 9;
@@ -315,11 +318,27 @@ export class SliderBehavior implements LightElementBehavior {
       this.#engine = createScrollEngine(base);
     }
 
+    this.#syncTrackFocus(mode);
     const controls = this.#buildControls();
     this.#markActive();
     controls?.update(this.#index, this.#engine.pages(), false);
     this.#syncPlaying();
     this.#built = true;
+  }
+
+  /**
+   * A strip that scrolls must be reachable from the keyboard (WCAG 2.1.1):
+   * when no slide holds anything focusable (a gallery of bare pictures),
+   * the track itself takes focus, and the host's arrow keys then work.
+   */
+  #syncTrackFocus(mode: Mode): void {
+    const track = this.#track;
+    if (!track) return;
+    const needs = mode === "scroll" && !track.querySelector(FOCUSABLE_IN_SLIDE);
+    if (needs) track.tabIndex = 0;
+    else if (track.getAttribute("tabindex") === "0") {
+      track.removeAttribute("tabindex");
+    }
   }
 
   /** (Re)creates the overlay controls for the current page count. */
