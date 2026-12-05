@@ -24,7 +24,7 @@ pnpm install --frozen-lockfile  # pnpm-lock.yaml is authoritative — never npm 
 `pnpm install` automatically:
 
 - enforces the right Node/pnpm version (`package.json`'s `engines` +
-  `.npmrc`'s `engine-strict=true` — a wrong version fails loudly at install
+  `pnpm-workspace.yaml`'s `engineStrict: true` — a wrong version fails loudly at install
   time, not confusingly later);
 - installs a pre-commit hook (`simple-git-hooks`, via the `prepare` script)
   that runs `biome check --write --staged` on every commit — auto-fixing
