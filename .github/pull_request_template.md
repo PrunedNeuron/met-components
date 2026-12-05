@@ -21,7 +21,7 @@ do not need one unless they are important enough to appear in release notes.
 Run:
     pnpm run changeset
 
-CI reports this status for PRs to next, but does not fail solely because a
+CI notes a missing Changeset in its plan summary for PRs to next, but does not fail because a
 Changeset is absent.
 -->
 
@@ -34,7 +34,7 @@ Changeset is absent.
 
 - [ ] `pnpm run check` (lint, unit tests, typecheck, build, bundle-size budgets)
 - [ ] `pnpm run test:browser` (only needed if this touches layout, Shadow DOM, the lightbox, or pointer/touch behavior)
-- [ ] Real-PHP verification via `test-syntax.php` (only needed if `dokuwiki-plugin/metcomponents/syntax/` changed - CI's `php` job also runs this automatically)
+- [ ] Real-PHP verification via `test-syntax.php` (only needed if `dokuwiki-plugin/metcomponents/syntax/` changed - CI's PHP suite also runs this automatically)
 - [ ] Something CI can't check (a design choice, a real-browser observation, backward compatibility with already-published wiki content) - explain below
 
 ## Backward compatibility

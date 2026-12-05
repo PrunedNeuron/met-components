@@ -138,12 +138,12 @@ root - see `ARCHITECTURE.md` §16.
 `webServer`), then serves the built plugin bundle alongside
 `tests/browser/fixtures/`'s static HTML via `scripts/serve-browser-test-fixtures.mjs`.
 Only needed when a change touches layout, Shadow DOM, the lightbox, or
-pointer/touch behavior — CI's `browser` job runs it on every push/PR
-regardless.
+pointer/touch behavior — CI's `browser` job runs it whenever its inputs
+change (see "How CI runs" below).
 
 `test-syntax.php` needs a real DokuWiki checkout to run against locally —
-CI does this automatically (`.github/workflows/ci.yml`'s `php` job); to run
-it yourself:
+CI does this automatically (the PHP suite in `.github/workflows/ci.yml`'s
+`verify` job); to run it yourself:
 
 ```bash
 git clone --depth 1 --branch <tag> https://github.com/dokuwiki/dokuwiki.git /tmp/dokuwiki
@@ -155,6 +155,38 @@ cp dokuwiki-plugin/metcomponents/dist/component-manifest.json \
   /tmp/dokuwiki/lib/plugins/metcomponents/dist/
 php dokuwiki-plugin/metcomponents/test-syntax.php /tmp/dokuwiki
 ```
+
+### How CI runs
+
+`.github/workflows/ci.yml` has three working jobs:
+
+- **plan** (`scripts/ci/plan.mjs`, on a small runner): checks the release
+  invariants and decides which suites must run. A suite whose inputs (the
+  exact Git blobs it reads) already passed in an earlier run of this
+  repository is skipped, naming that run: merging a tested pull request
+  into `next`, re-running, or changing only prose costs almost nothing.
+- **verify**: workflow lint, generated files, Biome, Markdown and spelling,
+  docs examples, types, the bundle and its size budgets, Vitest, and the
+  PHP/DokuWiki suites in the production PHP image - each step only if its
+  suite is scheduled, fastest first. A failure cancels the whole run, so
+  the browser job stops spending minutes too.
+- **browser**: builds the bundle, Storybook and the React harness, then
+  runs both Playwright projects.
+
+The **CI gate** job (the required check) passes only if every scheduled
+suite passed; its summary lists each suite with its outcome and reason,
+and it records the pass markers later runs reuse.
+
+- **Draft pull requests** run only the fast suites; marking one ready for
+  review runs the rest.
+- **Force a full run** (no reuse): Actions → CI → Run workflow, with
+  `force` checked. Release candidates always run in full.
+- **Weekly**, a scheduled run re-runs everything with coverage (the Vitest
+  thresholds in `vitest.config.ts` must hold) if `next` has moved since the
+  last one. `pnpm run test:coverage` measures it locally.
+
+The details, and why a release candidate never reuses a result, are in
+[`RELEASING.md`](RELEASING.md) §7.
 
 **Verification standard for this project**: don't declare something fixed
 because it typechecks or reads correctly — actually run it. For CSS/JS: a
@@ -211,7 +243,7 @@ specifically of the thing that changed.
 
 ```bash
 pnpm run storybook          # live preview while editing
-pnpm run storybook:build    # static build -> storybook-static/ (hosted at https://met-components.pages.dev/, mirrored to GitHub Pages on push to main)
+pnpm run storybook:build    # static build -> storybook-static/ (hosted at https://met-components.pages.dev/)
 pnpm exec playwright test --project=storybook   # the built site's browser tests
 ```
 

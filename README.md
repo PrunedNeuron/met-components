@@ -16,7 +16,7 @@ pnpm run storybook:build   # static build -> storybook-static/
 
 To change what shows up there, edit the TSDoc comment (`/** ... */`) above the relevant prop in `Figure.tsx`/`FigureGrid.tsx`/`Math.tsx`/`shared/frameProps.ts`, or add a new example to that component's `*.stories.tsx` file. The Storybook "Introduction" page also carries the conceptual reference material that doesn't belong in a prop table (rich captions, the math engine config, responsive design, design tokens, `::part()`).
 
-The hosted reference lives at [met-components.pages.dev](https://met-components.pages.dev/) (Cloudflare Pages, rebuilt automatically on every branch push). `.github/workflows/storybook.yml` also builds and publishes the same reference to GitHub Pages on every push to `main`, as a secondary mirror and a CI-verified build check (one-time setup: enable Pages → Source: GitHub Actions, in the repository settings).
+The hosted reference lives at [met-components.pages.dev](https://met-components.pages.dev/) (Cloudflare Pages, rebuilt automatically on every branch push). CI builds the same Storybook for its browser tests.
 
 ## Project documentation
 
