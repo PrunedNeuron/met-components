@@ -184,6 +184,24 @@ The carousel keeps working; nothing migrates automatically.
 
 ## Customization
 
+Five attributes restyle a slider without CSS, on wide containers and phones
+alike. Each acts on the surface the variant actually shows: the frame
+(`classic`, `hero`, `editorial`), each card (`cards`, and the cards every
+card-style variant becomes on phones) or the picture (`gallery`, `thumbs`).
+Leave them out and each variant keeps its own look.
+
+| Attribute | Values | Effect |
+| --- | --- | --- |
+| `radius` | a number of px | Corner rounding. |
+| `shadow` | `none`, `soft`, `medium`, `strong` | Drop-shadow strength; hover lifts one step. |
+| `border` | `none`, `subtle`, `strong` | An outline drawn inside the surface, so nothing moves. `none` also removes the cards' default hairline. |
+| `border-color` | any CSS color | The outline's color; on its own it draws a `subtle` one. |
+| `accent-color` | any CSS color | The current dot, the eyebrow and the call to action, with a darker hover. |
+
+The server writes them into the page, so the first paint already has them.
+
+<Example of="slider/styled" />
+
 <Customization name="slider" />
 
 ## Related

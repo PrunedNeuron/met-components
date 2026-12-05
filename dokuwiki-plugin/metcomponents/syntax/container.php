@@ -361,11 +361,11 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
                 metcomponents_component_manifest::parseAttrs($data['attrs']),
             );
             if ($name === 'slider') {
-                // The preset the phone layout shows, resolved once so the
-                // stylesheet styles it before any script runs.
-                $safeAttrs .= ' data-mobile-variant="' . metcomponents_component_manifest::sliderMobileVariant(
+                // The phone preset and the authored radius and colors,
+                // resolved once so the first paint already shows them.
+                $safeAttrs .= metcomponents_component_manifest::sliderHostAttrs(
                     metcomponents_component_manifest::parseAttrs($data['attrs']),
-                ) . '"';
+                );
             }
             if ($composedHost) {
                 // The composed table is held back until its closing tag:

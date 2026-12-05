@@ -133,3 +133,23 @@ export function safeCssValue(value: string | undefined): string | null {
   if (!v || /[;{}<>\\]|url\(|expression\(|\/\*/i.test(v)) return null;
   return v.length <= 120 ? v : null;
 }
+
+/** A CSS color exactly as the server accepts one (inc/component.php isSafeColor()), trimmed; null otherwise. */
+export function safeColor(value: string | undefined): string | null {
+  const v = value?.trim() ?? "";
+  if (v === "" || v.length > 80) return null;
+  const ok =
+    /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v) ||
+    /^[a-z]{3,30}$/i.test(v) ||
+    /^(?:rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch|color)\([0-9a-z\s.,%/+-]*\)$/i.test(
+      v,
+    );
+  return ok ? v : null;
+}
+
+/** `radius` as the server writes it: a non-negative number of px; null otherwise. */
+export function radiusPx(value: number | undefined): string | null {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0
+    ? `${value}px`
+    : null;
+}

@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  radiusPx,
   resolveConfig,
   resolveMobileVariant,
   resolveVariant,
   type SliderHost,
+  safeColor,
   safeCssValue,
   toRatio,
 } from "./config";
@@ -125,5 +127,36 @@ describe("phones: mobile-variant", () => {
         "narrow",
       ).pagination,
     ).toBe("dots");
+  });
+});
+
+describe("styling props", () => {
+  it("accept the colors the server accepts, and nothing that could leave the property", () => {
+    for (const ok of [
+      "#c2410c",
+      "teal",
+      "rgb(0 0 0 / 0.1)",
+      "oklch(70% 0.1 200)",
+    ]) {
+      expect(safeColor(ok)).toBe(ok);
+    }
+    for (const bad of [
+      "red; background: url(x)",
+      "var(--x)",
+      "url(x)",
+      "#12",
+      "",
+      undefined,
+    ]) {
+      expect(safeColor(bad)).toBeNull();
+    }
+  });
+
+  it("radius is a non-negative number of px", () => {
+    expect(radiusPx(0)).toBe("0px");
+    expect(radiusPx(12.5)).toBe("12.5px");
+    expect(radiusPx(-1)).toBeNull();
+    expect(radiusPx(Number.NaN)).toBeNull();
+    expect(radiusPx(undefined)).toBeNull();
   });
 });

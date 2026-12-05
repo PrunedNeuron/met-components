@@ -202,6 +202,54 @@ export const sliderContract = defineComponentContract<SliderProps>()({
       description:
         "Maximum image height as a CSS length. The frame never grows past it.",
     },
+    radius: {
+      attribute: "radius",
+      kind: "number",
+      min: 0,
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Corner rounding of the variant's surface, in px: the frame (classic, hero, editorial), each card (cards, and the cards on phones) or the picture (gallery, thumbs). Each variant has its own default.",
+    },
+    shadow: {
+      attribute: "shadow",
+      kind: "enum",
+      values: ["none", "soft", "medium", "strong"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Drop-shadow strength of the same surface. Without it, each variant keeps its own shadow.",
+    },
+    border: {
+      attribute: "border",
+      kind: "enum",
+      values: ["none", "subtle", "strong"],
+      configurableDefault: false,
+      inheritable: false,
+      security: "none",
+      description:
+        "Outline of the same surface, drawn inside it so the layout does not move. `none` also removes the hairline the cards have by default.",
+    },
+    borderColor: {
+      attribute: "border-color",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        "Any CSS color for that outline. On its own it draws a `subtle` one.",
+    },
+    accentColor: {
+      attribute: "accent-color",
+      kind: "string",
+      configurableDefault: false,
+      inheritable: false,
+      security: "plain-text",
+      description:
+        "Any CSS color for what the variant draws in its accent: the current dot, the eyebrow, and the call-to-action button or link.",
+    },
     caption: {
       attribute: "caption",
       kind: "enum",

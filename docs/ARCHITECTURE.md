@@ -1832,6 +1832,16 @@ automatically). The decisions that are not obvious from the code:
   screens (`hover: none`) get no arrows; cards keep one height with line
   clamps; neighboring slides dim on a scroll-driven `view()` timeline, left to right
   only (Chromium mirrors an inline view timeline in right-to-left scroll containers).
+- **Styling attributes.** `shadow` and `border` are CSS-only presets keyed
+  on the attribute (`--_shadow-preset`, `--_border-preset`); each variant's
+  surface reads `var(--_shadow-preset, <its own value>)`, so without them
+  nothing changes. `radius`, `border-color` and `accent-color` become
+  `--met-slider-*-attr` properties, written by the server
+  (`sliderHostAttrs()`, validated with `isSafeColor()`) and by the behavior
+  (`#syncVars()`). Borders are an overlay (`met-slide::after`, or
+  `.met-slide__media::after` on gallery and thumbs), never an `outline`:
+  the positioned pictures, and a scroll container's own content, paint
+  over an outline.
 - **Container tiers style the children.** A container query never matches
   the container itself, so every `@container met-slider` rule targets
   `met-slider > *` or deeper, never the host. A custom property resolves

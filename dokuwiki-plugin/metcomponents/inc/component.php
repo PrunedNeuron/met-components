@@ -1175,6 +1175,35 @@ final class metcomponents_component_manifest
         return '(max-width: 40rem) ' . $narrow . ', ' . $wide;
     }
 
+    /**
+     * What the server adds to a `<met-slider>` open tag: its phone preset
+     * (`data-mobile-variant`) and, for the first paint, the custom
+     * properties `radius`, `border-color` and `accent-color` set - each
+     * validated so the inline style cannot carry anything else. The script
+     * writes the same properties (sliderBehavior.ts #syncVars()).
+     *
+     * @param array<string, string> $attrs the slider's attributes
+     */
+    public static function sliderHostAttrs(array $attrs): string
+    {
+        $html = ' data-mobile-variant="' . self::sliderMobileVariant($attrs) . '"';
+        $style = [];
+        $radius = self::trimHtmlSpace($attrs['radius'] ?? '');
+        if (preg_match('/^\d{1,4}(?:\.\d{1,3})?$/', $radius) === 1) {
+            $style[] = '--met-slider-radius-attr:' . (0 + $radius) . 'px';
+        }
+        foreach (['border-color' => 'border-color', 'accent-color' => 'accent'] as $attr => $name) {
+            $color = trim($attrs[$attr] ?? '');
+            if (self::isSafeColor($color)) {
+                $style[] = '--met-slider-' . $name . '-attr:' . $color;
+            }
+        }
+        if ($style !== []) {
+            $html .= ' style="' . htmlspecialchars(implode(';', $style), ENT_QUOTES, 'UTF-8') . '"';
+        }
+        return $html;
+    }
+
     public const SLIDER_VARIANTS = ['classic', 'hero', 'gallery', 'cards', 'thumbs', 'editorial'];
 
     /**

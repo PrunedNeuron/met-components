@@ -52,6 +52,16 @@ export type SliderProps = {
   position?: string;
   /** Maximum image height (a CSS length). */
   height?: string;
+  /** Corner rounding of the variant's surface, in px. */
+  radius?: number;
+  /** Drop-shadow strength of the variant's surface. */
+  shadow?: "none" | "soft" | "medium" | "strong";
+  /** Outline of the variant's surface, drawn inside it. */
+  border?: "none" | "subtle" | "strong";
+  /** Any CSS color for that outline. */
+  borderColor?: string;
+  /** Any CSS color for the variant's accent: current dot, eyebrow, call to action. */
+  accentColor?: string;
   /** Where captions sit. `auto` overlays on wide layouts and stacks on narrow ones. */
   caption?: "auto" | "overlay" | "below" | "none";
   /** Previous/next buttons. */

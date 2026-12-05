@@ -2820,6 +2820,16 @@ $expectations = [
             && str_contains(renderWiki('<met slider variant="&quot;x">' . $slide), ' data-mobile-variant="classic"')
             && str_contains(renderWiki('<met slider>' . $slide), ' data-mobile-variant="classic"');
     })(),
+    'a slider writes its radius and colors as custom properties for the first paint, and only safe values' => (static function (): bool {
+        $slide = "\n<met slide src=\"a.png\" title=\"A\"></met>\n</met>";
+        $styled = renderWiki('<met slider radius="12" shadow="soft" border="subtle" border-color="#047857" accent-color="rgb(194 65 12)">' . $slide);
+        $unsafe = renderWiki('<met slider radius="12px" border-color="red;background:url(x)" accent-color="var(--x)">' . $slide);
+        $plain = renderWiki('<met slider>' . $slide);
+        return str_contains($styled, ' style="--met-slider-radius-attr:12px;--met-slider-border-color-attr:#047857;--met-slider-accent-attr:rgb(194 65 12)"')
+            && str_contains($styled, 'shadow="soft"') && str_contains($styled, 'border="subtle"')
+            && preg_match('#<met-slider[^>]* style=#', $unsafe) === 0
+            && preg_match('#<met-slider[^>]* style=#', $plain) === 0;
+    })(),
     'slide images ask for the width each variant gives them, on phones and wider, lazy ones included' => (static function (): bool {
         $column = metcomponents_component_manifest::imageSizes('slide', []);
         $slides = '<met-slide><img src="a.png" sizes="' . $column . '"></met-slide>'

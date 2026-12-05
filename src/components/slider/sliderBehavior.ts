@@ -5,11 +5,13 @@ import { prefersReducedMotion } from "../../shared/prefersReducedMotion";
 import { AutoplayGovernor } from "./autoplay";
 import { fitCaption } from "./captionFit";
 import {
+  radiusPx,
   resolveConfig,
   resolveMobileVariant,
   type SliderConfig,
   type SliderHost,
   type SliderTier,
+  safeColor,
   safeCssValue,
   toRatio,
 } from "./config";
@@ -447,6 +449,9 @@ export class SliderBehavior implements LightElementBehavior {
         : null,
     );
     set("ratio", toRatio(h.ratio) ?? this.#autoRatio());
+    set("radius", radiusPx(h.radius));
+    set("border-color", safeColor(h.borderColor));
+    set("accent", safeColor(h.accentColor));
     h.style.setProperty("--met-slider-delay", `${this.#cfg?.delay ?? 20000}ms`);
   }
 

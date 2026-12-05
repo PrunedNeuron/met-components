@@ -429,6 +429,34 @@ test.describe("met-slider", () => {
       await context.close();
     });
 
+    test("radius, shadow and border restyle the variant's surface on both tiers", async ({
+      browser,
+    }) => {
+      const attrs =
+        'variant="cards" radius="0" shadow="none" border="strong" border-color="rgb(4, 120, 87)" accent-color="rgb(194, 65, 12)"';
+      const { context, page, slider } = await phone(browser, attrs);
+      const card = slider.locator("met-slide").first();
+      const look = () =>
+        card.evaluate((c) => {
+          const s = getComputedStyle(c);
+          const edge = getComputedStyle(c, "::after");
+          return [
+            s.borderTopLeftRadius,
+            s.boxShadow,
+            edge.borderTopStyle,
+            edge.borderTopColor,
+          ];
+        });
+      expect(await look()).toEqual(["0px", "none", "solid", "rgb(4, 120, 87)"]);
+      await expect(
+        slider.locator(".met-slider__item[aria-current='true']"),
+      ).toHaveCSS("--met-slider-accent-attr", "rgb(194, 65, 12)");
+      await page.setViewportSize({ width: 1100, height: 844 });
+      await expect(slider).toHaveAttribute("data-mode", "scroll");
+      expect(await look()).toEqual(["0px", "none", "solid", "rgb(4, 120, 87)"]);
+      await context.close();
+    });
+
     test("an unknown variant renders as classic", async ({ page }) => {
       const { slider } = await variant(page, "coverflow");
       await expect(slider).toHaveAttribute("data-mode", "fade");

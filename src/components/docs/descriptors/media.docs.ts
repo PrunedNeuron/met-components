@@ -472,6 +472,15 @@ export const sliderDocs: ComponentDocDescriptor = {
 </met>`,
     },
     {
+      id: "styled",
+      title: "Square, flat and outlined, in a brand color",
+      markup: `<met slider label="Projects" variant="cards" radius="4" shadow="none" border="subtle" accent-color="#047857">
+  <met slide src="${SYNOPTIC}" alt="Surface analysis" eyebrow="Project A" title="Winter storms" href="https://example.org/a">How shallow waves deepen over the Atlantic.</met>
+  <met slide src="${SATELLITE}" alt="Satellite composite" eyebrow="Project B" title="Cloud bands" href="https://example.org/b">Reading infrared composites.</met>
+  <met slide src="${RADAR(3)}" alt="Radar reflectivity" eyebrow="Project C" title="Squall lines" href="https://example.org/c">What the radar network sees.</met>
+</met>`,
+    },
+    {
       id: "start-slide",
       title: "Starting on a later slide",
       markup: `<met slider label="Timeline" initial-slide="1">

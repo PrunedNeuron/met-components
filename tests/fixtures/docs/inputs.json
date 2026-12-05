@@ -887,6 +887,10 @@
     "markup": "<met slider label=\"Timeline\" initial-slide=\"1\">\n  <met slide src=\"samples/radar-1.svg\" alt=\"Before\" title=\"Before\"></met>\n  <met slide src=\"samples/radar-3.svg\" alt=\"Peak\" title=\"Peak\">Shown first.</met>\n  <met slide src=\"samples/radar-6.svg\" alt=\"After\" title=\"After\"></met>\n</met>"
   },
   {
+    "id": "example:slider:styled",
+    "markup": "<met slider label=\"Projects\" variant=\"cards\" radius=\"4\" shadow=\"none\" border=\"subtle\" accent-color=\"#047857\">\n  <met slide src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis\" eyebrow=\"Project A\" title=\"Winter storms\" href=\"https://example.org/a\">How shallow waves deepen over the Atlantic.</met>\n  <met slide src=\"samples/satellite-view.svg\" alt=\"Satellite composite\" eyebrow=\"Project B\" title=\"Cloud bands\" href=\"https://example.org/b\">Reading infrared composites.</met>\n  <met slide src=\"samples/radar-3.svg\" alt=\"Radar reflectivity\" eyebrow=\"Project C\" title=\"Squall lines\" href=\"https://example.org/c\">What the radar network sees.</met>\n</met>"
+  },
+  {
     "id": "example:slider:thumbs",
     "markup": "<met slider label=\"Radar loop\" variant=\"thumbs\">\n  <met slide src=\"samples/radar-1.svg\" alt=\"Reflectivity at 12:00 UTC\" title=\"12:00 UTC\">Cells form along the sea-breeze front.</met>\n  <met slide src=\"samples/radar-3.svg\" alt=\"Reflectivity at 12:20 UTC\" title=\"12:20 UTC\">The line organises.</met>\n  <met slide src=\"samples/radar-5.svg\" alt=\"Reflectivity at 12:40 UTC\" title=\"12:40 UTC\">A bow echo moves inland.</met>\n  <met slide src=\"samples/radar-6.svg\" alt=\"Reflectivity at 12:50 UTC\" title=\"12:50 UTC\">The system decays.</met>\n</met>"
   },

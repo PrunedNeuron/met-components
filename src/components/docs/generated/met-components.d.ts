@@ -1779,6 +1779,26 @@ export interface MetSliderAttributes {
    */
   "height"?: string;
   /**
+   * Corner rounding of the variant's surface, in px: the frame (classic, hero, editorial), each card (cards, and the cards on phones) or the picture (gallery, thumbs). Each variant has its own default.
+   */
+  "radius"?: number | `${number}`;
+  /**
+   * Drop-shadow strength of the same surface. Without it, each variant keeps its own shadow.
+   */
+  "shadow"?: "none" | "soft" | "medium" | "strong";
+  /**
+   * Outline of the same surface, drawn inside it so the layout does not move. `none` also removes the hairline the cards have by default.
+   */
+  "border"?: "none" | "subtle" | "strong";
+  /**
+   * Any CSS color for that outline. On its own it draws a `subtle` one.
+   */
+  "border-color"?: string;
+  /**
+   * Any CSS color for what the variant draws in its accent: the current dot, the eyebrow, and the call-to-action button or link.
+   */
+  "accent-color"?: string;
+  /**
    * Where captions sit. `auto` overlays on wide layouts and stacks under the image on narrow ones. `none` hides them visually (they stay in the page text).
    */
   "caption"?: "auto" | "overlay" | "below" | "none";

@@ -74,8 +74,8 @@ met-slider {
     Arial,
     sans-serif
   );
-  --_radius: var(--met-slider-radius, 8px);
-  --_accent: var(--met-slider-accent, #2563eb);
+  --_radius: var(--met-slider-radius-attr, var(--met-slider-radius, 8px));
+  --_accent: var(--met-slider-accent-attr, var(--met-slider-accent, #2563eb));
   --_accent-hover: var(--met-slider-accent-hover, #1d4ed8);
   --_ink: var(--met-slider-ink, #1a1a1a);
   --_muted: var(--met-slider-muted, #52575e);
@@ -161,7 +161,7 @@ met-slider *::after {
   position: relative;
   border-radius: var(--_radius);
   background: var(--_stage);
-  box-shadow: 0 10px 25px rgb(0 0 0 / 0.12);
+  box-shadow: var(--_shadow-preset, 0 10px 25px rgb(0 0 0 / 0.12));
   transition: box-shadow 0.3s ease;
   --met-slider-mode: scroll;
   --met-slider-tier: narrow;
@@ -175,7 +175,7 @@ met-slider[data-ready] .met-slider__track::-webkit-scrollbar {
 }
 @media (hover: hover) {
   .met-slider__track:hover {
-    box-shadow: 0 16px 40px rgb(0 0 0 / 0.18);
+    box-shadow: var(--_shadow-preset-hover, 0 16px 40px rgb(0 0 0 / 0.18));
   }
 }
 
@@ -723,7 +723,7 @@ met-slider > .met-slider__controls .met-slider__pagination--dots .met-slider__it
     background 0.2s ease;
 }
 .met-slider__pagination--dots .met-slider__item[aria-current="true"]::before {
-  background: var(--met-slider-dot-active, #007bff);
+  background: var(--met-slider-accent-attr, var(--met-slider-dot-active, #007bff));
 }
 .met-slider__pagination--dots .met-slider__item[data-distance="1"]::before {
   transform: scale(0.66);
@@ -1018,7 +1018,7 @@ met-slider[variant="hero"] {
      editorial type, a segmented progress bar runs along the bottom and the
      arrows wait in the corner. Tall on phones, cinematic on desktops. */
   met-slider[variant="hero"] > * {
-    --_radius: var(--met-slider-radius, 14px);
+    --_radius: var(--met-slider-radius-attr, var(--met-slider-radius, 14px));
     --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 4 / 5));
     --_min-h: var(--met-slider-min-height, 360px);
     --_max-h: var(--met-slider-height-attr, var(--met-slider-max-height, 82vh));
@@ -1049,7 +1049,7 @@ met-slider[variant="hero"] {
     --_cta-shadow-hover: 0 10px 26px rgb(0 0 0 / 0.32);
   }
   met-slider[variant="hero"] .met-slider__track {
-    box-shadow: 0 18px 50px -12px rgb(0 0 0 / 0.35);
+    box-shadow: var(--_shadow-preset, 0 18px 50px -12px rgb(0 0 0 / 0.35));
   }
   met-slider[variant="hero"]:not([caption="below"], [caption="none"]) .met-slide__caption {
     position: absolute;
@@ -1139,7 +1139,7 @@ met-slider[variant="hero"] {
      the reader reaches for them; touch swipes. */
   met-slider[variant="gallery"] > * {
     --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 3 / 2));
-    --_radius: var(--met-slider-radius, 12px);
+    --_radius: var(--met-slider-radius-attr, var(--met-slider-radius, 12px));
     --_fit: var(--met-slider-fit, contain);
     --_stage: var(--met-slider-stage, #111317);
     --_min-h: var(--met-slider-min-height, 200px);
@@ -1161,6 +1161,7 @@ met-slider[variant="hero"] {
   }
   met-slider[variant="gallery"] .met-slide__media {
     border-radius: var(--_radius);
+    box-shadow: var(--_shadow-preset, none);
   }
   met-slider[variant="gallery"] .met-slide__caption {
     padding: 14px 4px 2px;
@@ -1199,7 +1200,7 @@ met-slider[variant="hero"] {
     --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 3 / 2));
     --_min-h: var(--met-slider-min-height, 0px);
     --_radius: 0px;
-    --_card-radius: var(--met-slider-card-radius, 14px);
+    --_card-radius: var(--met-slider-radius-attr, var(--met-slider-card-radius, 14px));
     --_stage: #eef0f3;
     --_cap-pad-h: 18px;
     --_t-eyebrow: 0.6875rem;
@@ -1235,10 +1236,11 @@ met-slider[variant="hero"] {
     border-radius: var(--_card-radius);
     overflow: hidden;
     background: #fff;
-    box-shadow:
-      0 0 0 1px rgb(0 0 0 / 0.06),
+    box-shadow: var(
+      --_shadow-preset,
       0 1px 2px rgb(0 0 0 / 0.05),
-      0 8px 22px -10px rgb(0 0 0 / 0.22);
+      0 8px 22px -10px rgb(0 0 0 / 0.22)
+    );
     transition:
       box-shadow 0.25s ease,
       transform 0.25s ease;
@@ -1246,10 +1248,11 @@ met-slider[variant="hero"] {
   @media (hover: hover) {
     met-slider[variant="cards"] met-slide:hover {
       transform: translateY(-3px);
-      box-shadow:
-        0 0 0 1px rgb(0 0 0 / 0.06),
+      box-shadow: var(
+        --_shadow-preset-hover,
         0 2px 4px rgb(0 0 0 / 0.06),
-        0 16px 32px -12px rgb(0 0 0 / 0.3);
+        0 16px 32px -12px rgb(0 0 0 / 0.3)
+      );
     }
   }
   met-slider[variant="cards"] .met-slide__caption {
@@ -1404,7 +1407,7 @@ met-slider[variant="hero"] {
      the strip when there is not. */
   met-slider[variant="thumbs"] > * {
     --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 16 / 9));
-    --_radius: var(--met-slider-radius, 12px);
+    --_radius: var(--met-slider-radius-attr, var(--met-slider-radius, 12px));
     --_stage: #1b1d21;
     --_thumb-w: var(--met-slider-thumb-width, 64px);
     --_thumb-h: var(--met-slider-thumb-height, 44px);
@@ -1431,7 +1434,7 @@ met-slider[variant="hero"] {
   met-slider[variant="thumbs"] .met-slide__media {
     margin-block-end: calc(var(--_thumb-h) + 2 * var(--_strip-gap));
     border-radius: var(--_radius);
-    box-shadow: 0 10px 25px rgb(0 0 0 / 0.12);
+    box-shadow: var(--_shadow-preset, 0 10px 25px rgb(0 0 0 / 0.12));
   }
   met-slider[variant="thumbs"] .met-slide__media::after {
     content: none;
@@ -1484,7 +1487,7 @@ met-slider[variant="hero"] {
      with the counter and the arrows at its foot. On narrow containers the
      panel moves under the picture and keeps the same order. */
   met-slider[variant="editorial"] > * {
-    --_radius: var(--met-slider-radius, 16px);
+    --_radius: var(--met-slider-radius-attr, var(--met-slider-radius, 16px));
     --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 16 / 10));
     --_min-h: var(--met-slider-min-height, 180px);
     --_panel: var(--met-slider-panel, #f5f6f8);
@@ -1509,7 +1512,7 @@ met-slider[variant="hero"] {
   }
   met-slider[variant="editorial"] .met-slider__track {
     background: var(--_panel);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -16px rgb(0 0 0 / 0.25);
+    box-shadow: var(--_shadow-preset, 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -16px rgb(0 0 0 / 0.25));
   }
   met-slider[variant="editorial"] .met-slide__caption {
     padding: var(--_panel-pad) var(--_panel-pad) calc(var(--_panel-pad) + 44px + 16px);
@@ -1625,6 +1628,8 @@ met-slider[variant="hero"] {
     --_slide-w: calc(100% - var(--_peek));
     --_nav: 36px;
     --_row: 44px;
+    /* Between the slides (and their shadows) and the controls row. */
+    --_row-gap: 16px;
   }
   met-slider .met-slider__track {
     margin-block-end: var(--_row-space, 0px);
@@ -1649,10 +1654,10 @@ met-slider[variant="hero"] {
   met-slider[data-mobile-variant]:not(:has(met-slide ~ met-slide)) > * {
     --_peek: 0px;
   }
-  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="gallery"], [data-mobile-variant="editorial"]):not([pagination="none"]):has(met-slide ~ met-slide) > * {
-    --_row-space: var(--_row);
+  met-slider:not([data-mobile-variant="hero"], [data-mobile-variant="thumbs"]):not([pagination="none"]):has(met-slide ~ met-slide) > * {
+    --_row-space: calc(var(--_row-gap) + var(--_row));
   }
-  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="gallery"], [data-mobile-variant="editorial"]):not([pagination="none"]) > .met-slider__controls {
+  met-slider:not([data-mobile-variant="hero"], [data-mobile-variant="thumbs"]):not([pagination="none"]) > .met-slider__controls {
     inset: 0;
     block-size: auto;
     aspect-ratio: auto;
@@ -1675,36 +1680,38 @@ met-slider[variant="hero"] {
     --_focus: var(--_accent);
     --met-slider-nav-icon: 16px;
   }
-  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="gallery"], [data-mobile-variant="editorial"]):not([pagination="none"]) > .met-slider__controls .met-slider__nav {
+  met-slider:not([data-mobile-variant="hero"], [data-mobile-variant="thumbs"]):not([pagination="none"]) > .met-slider__controls .met-slider__nav {
     inset-block-end: calc((var(--_row) - var(--_nav)) / 2);
   }
   @media (hover: hover) {
-    met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="gallery"], [data-mobile-variant="editorial"]):not([pagination="none"]) > .met-slider__controls .met-slider__nav:hover {
+    met-slider:not([data-mobile-variant="hero"], [data-mobile-variant="thumbs"]):not([pagination="none"]) > .met-slider__controls .met-slider__nav:hover {
       background: var(--_ink);
     }
   }
-  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="gallery"], [data-mobile-variant="editorial"]):not([pagination="none"]) > .met-slider__controls .met-slider__nav--prev {
+  met-slider:not([data-mobile-variant="hero"], [data-mobile-variant="thumbs"]):not([pagination="none"]) > .met-slider__controls .met-slider__nav--prev {
     inset-inline-start: auto;
     inset-inline-end: calc(var(--_nav) + 8px);
   }
-  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="gallery"], [data-mobile-variant="editorial"]):not([pagination="none"]) > .met-slider__controls .met-slider__nav--next {
+  met-slider:not([data-mobile-variant="hero"], [data-mobile-variant="thumbs"]):not([pagination="none"]) > .met-slider__controls .met-slider__nav--next {
     inset-inline-end: 0;
   }
-  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="gallery"], [data-mobile-variant="editorial"]) > .met-slider__controls .met-slider__play {
+  met-slider:not([data-mobile-variant="hero"], [data-mobile-variant="thumbs"]) > .met-slider__controls .met-slider__play {
     inset-block: auto calc((var(--_row) - 36px) / 2);
     inset-inline: 0 auto;
     inline-size: 36px;
     block-size: 36px;
     color: var(--_ink);
-    background: rgb(0 0 0 / 0.06);
-    border-color: transparent;
+    background: #fff;
+    border-color: rgb(0 0 0 / 0.12);
+    box-shadow: none;
+    backdrop-filter: none;
     opacity: 1;
     transform: none;
   }
-  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="gallery"], [data-mobile-variant="editorial"]) .met-slider__pagination--dots {
+  met-slider:not([data-mobile-variant="hero"], [data-mobile-variant="thumbs"]) .met-slider__pagination--dots {
     inset-block-end: calc((var(--_row) - 24px) / 2);
   }
-  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="gallery"], [data-mobile-variant="editorial"]) .met-slider__pagination--counter {
+  met-slider:not([data-mobile-variant="hero"], [data-mobile-variant="thumbs"]) .met-slider__pagination--counter {
     inset-block: auto calc((var(--_row) - 1.6em) / 2);
     inset-inline: 0 auto;
     padding: 0;
@@ -1786,13 +1793,14 @@ met-slider[variant="hero"] {
     scroll-padding-inline: 4px;
   }
   met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="editorial"]) met-slide {
-    border-radius: var(--met-slider-card-radius, 16px);
+    border-radius: var(--met-slider-radius-attr, var(--met-slider-card-radius, 16px));
     overflow: hidden;
     background: #fff;
-    box-shadow:
-      0 0 0 1px rgb(0 0 0 / 0.07),
+    box-shadow: var(
+      --_shadow-preset,
       0 1px 2px rgb(0 0 0 / 0.05),
-      0 8px 20px -10px rgb(0 0 0 / 0.24);
+      0 8px 20px -10px rgb(0 0 0 / 0.24)
+    );
   }
   met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="editorial"]) .met-slide__media::after {
     content: none;
@@ -1843,7 +1851,7 @@ met-slider[variant="hero"] {
   /* -------- cards: a row of linked cards, the whole card the target */
   met-slider[data-mobile-variant="cards"] > * {
     --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 3 / 2));
-    --_card-radius: var(--met-slider-card-radius, 14px);
+    --_card-radius: var(--met-slider-radius-attr, var(--met-slider-card-radius, 14px));
     --_t-eyebrow: 0.6875rem;
     --_t-title: 1.0625rem;
     --_title-lh: 1.3;
@@ -1918,7 +1926,7 @@ met-slider[variant="hero"] {
   /* -------- gallery: the whole photograph, a quiet line under it */
   met-slider[data-mobile-variant="gallery"] > * {
     --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 16 / 10));
-    --_radius: var(--met-slider-radius, 12px);
+    --_radius: var(--met-slider-radius-attr, var(--met-slider-radius, 12px));
     --_fit: var(--met-slider-fit, contain);
     --_stage: var(--met-slider-stage, #0f1115);
     --_min-h: var(--met-slider-min-height, 0px);
@@ -1940,6 +1948,7 @@ met-slider[variant="hero"] {
   }
   met-slider[data-mobile-variant="gallery"] .met-slide__media {
     border-radius: var(--_radius);
+    box-shadow: var(--_shadow-preset, none);
   }
   met-slider:is([data-mobile-variant="gallery"], [data-mobile-variant="thumbs"]) .met-slide__media::after {
     content: none;
@@ -1952,7 +1961,7 @@ met-slider[variant="hero"] {
 
   /* -------- hero: a tall photograph with the words on it */
   met-slider[data-mobile-variant="hero"] > * {
-    --_radius: var(--met-slider-radius, 14px);
+    --_radius: var(--met-slider-radius-attr, var(--met-slider-radius, 14px));
     --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 4 / 5));
     --_min-h: var(--met-slider-min-height, 360px);
     --_max-h: var(--met-slider-height-attr, var(--met-slider-max-height, min(600px, 78vh)));
@@ -1987,7 +1996,7 @@ met-slider[variant="hero"] {
     }
   }
   met-slider[data-mobile-variant="hero"] .met-slider__track {
-    box-shadow: 0 14px 36px -12px rgb(0 0 0 / 0.35);
+    box-shadow: var(--_shadow-preset, 0 14px 36px -12px rgb(0 0 0 / 0.35));
   }
   met-slider[data-mobile-variant="hero"]:not([caption="below"], [caption="none"]) .met-slide__caption {
     position: absolute;
@@ -2053,7 +2062,7 @@ met-slider[variant="hero"] {
   /* -------- thumbs: the picture, then a filmstrip of square thumbnails */
   met-slider[data-mobile-variant="thumbs"] > * {
     --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 4 / 3));
-    --_radius: var(--met-slider-radius, 12px);
+    --_radius: var(--met-slider-radius-attr, var(--met-slider-radius, 12px));
     --_stage: #1b1d21;
     --_min-h: var(--met-slider-min-height, 0px);
     --_thumb-w: var(--met-slider-thumb-width, 56px);
@@ -2080,6 +2089,7 @@ met-slider[variant="hero"] {
   met-slider[data-mobile-variant="thumbs"] .met-slide__media {
     margin-block-end: calc(var(--_thumb-h) + 2 * var(--_strip-gap));
     border-radius: var(--_radius);
+    box-shadow: var(--_shadow-preset, none);
   }
   met-slider[data-mobile-variant="thumbs"] .met-slide__caption {
     padding: 0 2px 2px;
@@ -2093,6 +2103,23 @@ met-slider[variant="hero"] {
   }
   met-slider[data-mobile-variant="thumbs"] .met-slider__pagination--thumbs .met-slider__items {
     margin-inline: 0;
+  }
+  /* Play/pause closes the filmstrip, off the picture. */
+  met-slider[data-mobile-variant="thumbs"][data-autoplay] .met-slider__pagination--thumbs {
+    inset-inline-end: 46px;
+  }
+  met-slider[data-mobile-variant="thumbs"] > .met-slider__controls .met-slider__play {
+    inset-block: calc(100% + var(--_strip-gap) - 4px + (var(--_thumb-h) - 36px) / 2) auto;
+    inset-inline: auto 0;
+    inline-size: 36px;
+    block-size: 36px;
+    color: var(--_ink);
+    background: #fff;
+    border-color: rgb(0 0 0 / 0.12);
+    box-shadow: none;
+    backdrop-filter: none;
+    opacity: 1;
+    transform: none;
   }
   met-slider[data-mobile-variant="thumbs"] > .met-slider__controls .met-slider__pagination--thumbs .met-slider__item {
     scroll-snap-align: start;
@@ -2135,6 +2162,102 @@ met-slider[variant="hero"] {
     opacity: 0.55;
     transform: scale(0.94);
   }
+}
+
+/* ============================== AUTHOR PRESETS ============================== */
+/* `shadow` and `border` restyle whichever surface the variant shows - the
+   frame (classic, hero, editorial), each card (cards, and the phone cards)
+   or the picture (gallery, thumbs) - in both tiers. Each surface reads
+   `var(--_shadow-preset, <its own look>)`, so without the attribute nothing
+   changes. `radius`, `border-color` and `accent-color` arrive as the
+   `--met-slider-*-attr` properties the server and the script write. */
+met-slider[shadow="none"] > * {
+  --_shadow-preset: none;
+  --_shadow-preset-hover: none;
+}
+met-slider[shadow="soft"] > * {
+  --_shadow-preset: 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px -4px rgb(0 0 0 / 0.12);
+  --_shadow-preset-hover: 0 1px 3px rgb(0 0 0 / 0.06), 0 10px 24px -8px rgb(0 0 0 / 0.18);
+}
+met-slider[shadow="medium"] > * {
+  --_shadow-preset: 0 1px 3px rgb(0 0 0 / 0.06), 0 10px 24px -8px rgb(0 0 0 / 0.18);
+  --_shadow-preset-hover: 0 2px 6px rgb(0 0 0 / 0.08), 0 18px 40px -12px rgb(0 0 0 / 0.28);
+}
+met-slider[shadow="strong"] > * {
+  --_shadow-preset: 0 2px 6px rgb(0 0 0 / 0.08), 0 18px 40px -12px rgb(0 0 0 / 0.28);
+  --_shadow-preset-hover: 0 3px 8px rgb(0 0 0 / 0.1), 0 24px 52px -14px rgb(0 0 0 / 0.36);
+}
+/* Borders are drawn by an overlay on the surface, above its picture and
+   caption: an outline would be painted under them (the pictures are
+   positioned, and a scroll container paints its content over its own
+   outline). The slides fill the frame, so on frame variants a slide's
+   border is the frame's; cards keep a hairline unless told otherwise. */
+@container met-slider (min-width: 640px) {
+  met-slider:not([variant="gallery"], [variant="cards"], [variant="thumbs"]):is([border], [border-color]) met-slide,
+  met-slider[variant="cards"] met-slide {
+    isolation: isolate;
+    --_edge: var(--_border-preset, 0 none);
+  }
+  met-slider:not([variant="gallery"], [variant="cards"], [variant="thumbs"]):is([border], [border-color]) met-slide {
+    border-radius: inherit;
+  }
+  met-slider[variant="cards"] met-slide {
+    --_edge: var(--_border-preset, 1px solid rgb(0 0 0 / 0.07));
+  }
+  met-slider:not([variant="gallery"], [variant="cards"], [variant="thumbs"]):is([border], [border-color]) met-slide::after,
+  met-slider[variant="cards"] met-slide::after,
+  met-slider:is([variant="gallery"], [variant="thumbs"]):is([border], [border-color]) .met-slide__media::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    block-size: auto;
+    border: var(--_edge, var(--_border-preset, 0 none));
+    border-radius: inherit;
+    background: none;
+    pointer-events: none;
+  }
+}
+@container met-slider (max-width: 639.98px) {
+  met-slider[data-mobile-variant="hero"]:is([border], [border-color]) met-slide,
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="editorial"]) met-slide {
+    isolation: isolate;
+    --_edge: var(--_border-preset, 0 none);
+  }
+  met-slider[data-mobile-variant="hero"]:is([border], [border-color]) met-slide {
+    border-radius: inherit;
+  }
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="editorial"]) met-slide {
+    --_edge: var(--_border-preset, 1px solid rgb(0 0 0 / 0.08));
+  }
+  met-slider[data-mobile-variant="hero"]:is([border], [border-color]) met-slide::after,
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="editorial"]) met-slide::after,
+  met-slider:is([data-mobile-variant="gallery"], [data-mobile-variant="thumbs"]):is([border], [border-color]) .met-slide__media::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    block-size: auto;
+    border: var(--_edge, var(--_border-preset, 0 none));
+    border-radius: inherit;
+    background: none;
+    pointer-events: none;
+  }
+}
+/* A custom accent darkens for hover instead of keeping the default's blue. */
+@supports (color: color-mix(in srgb, red, blue)) {
+  met-slider[accent-color] {
+    --_accent-hover: color-mix(in srgb, var(--_accent) 84%, #000);
+  }
+}
+met-slider[border="none"] > * {
+  --_border-preset: 0 none;
+}
+met-slider:is([border="subtle"], [border-color]:not([border])) > * {
+  --_border-preset: 1px solid var(--met-slider-border-color-attr, rgb(0 0 0 / 0.1));
+}
+met-slider[border="strong"] > * {
+  --_border-preset: 2px solid var(--met-slider-border-color-attr, rgb(0 0 0 / 0.32));
 }
 
 /* ============================== WEBKIT PREFIXES ============================== */

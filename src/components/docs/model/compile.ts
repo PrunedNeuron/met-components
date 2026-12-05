@@ -1470,6 +1470,20 @@ function finishSliders(nodes: HNode[]): void {
       .map((name) => trimHtmlSpace(attr(name)))
       .find((v) => (SLIDER_VARIANTS as readonly string[]).includes(v));
     node.attrs.push(["data-mobile-variant", preset ?? "classic"]);
+    // component.php sliderHostAttrs(): radius and colors for the first paint.
+    const style: string[] = [];
+    const radius = trimHtmlSpace(attr("radius"));
+    if (/^\d{1,4}(?:\.\d{1,3})?$/.test(radius)) {
+      style.push(`--met-slider-radius-attr:${Number(radius)}px`);
+    }
+    for (const [name, prop] of [
+      ["border-color", "border-color"],
+      ["accent-color", "accent"],
+    ] as const) {
+      const color = attr(name).trim();
+      if (isSafeColor(color)) style.push(`--met-slider-${prop}-attr:${color}`);
+    }
+    if (style.length > 0) node.attrs.push(["style", style.join(";")]);
   }
 }
 

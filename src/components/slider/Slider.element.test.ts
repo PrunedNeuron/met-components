@@ -250,6 +250,19 @@ describe("<met-slider>", () => {
     expect(s.index).toBe(2); // cards do not loop
   });
 
+  it("writes radius and colors as private custom properties, and drops unsafe values", () => {
+    const s = mount('radius="6" border-color="#047857" accent-color="red;x:y"');
+    expect(s.style.getPropertyValue("--met-slider-radius-attr")).toBe("6px");
+    expect(s.style.getPropertyValue("--met-slider-border-color-attr")).toBe(
+      "#047857",
+    );
+    expect(s.style.getPropertyValue("--met-slider-accent-attr")).toBe("");
+    s.setAttribute("accent-color", "teal");
+    s.removeAttribute("radius");
+    expect(s.style.getPropertyValue("--met-slider-accent-attr")).toBe("teal");
+    expect(s.style.getPropertyValue("--met-slider-radius-attr")).toBe("");
+  });
+
   it("picks up a slide added later", async () => {
     const s = mount();
     s.querySelector(".met-slider__track")?.insertAdjacentHTML(
