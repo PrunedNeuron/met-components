@@ -1533,6 +1533,105 @@ final class metcomponents_component_manifest
         return '';
     }
 
+    /**
+     * Delimited math in component body content (`$…$`, `$$…$$`, `\(…\)`,
+     * `\[…\]`, display environments): [pattern, display, delimiter length
+     * at each end]. The same list, in the same order, as
+     * src/shared/mathDelimiters.mjs DELIMITER_PATTERNS (mathDelimiters.test.ts
+     * compares them); see that file for the rules.
+     */
+    public const MATH_DELIMITERS = [
+        ['\\$\\$(?!\\$)[\\s\\S]+?\\$\\$', true, 2],
+        ['(?<!\\\\)\\\\\\[[\\s\\S]+?\\\\\\]', true, 2],
+        ['(?<!\\\\)\\\\\\([\\s\\S]+?\\\\\\)', false, 2],
+        ['\\\\begin\\{equation\\}[\\s\\S]*?\\\\end\\{equation\\}', true, 0],
+        ['\\\\begin\\{equation\\*\\}[\\s\\S]*?\\\\end\\{equation\\*\\}', true, 0],
+        ['\\\\begin\\{align\\}[\\s\\S]*?\\\\end\\{align\\}', true, 0],
+        ['\\\\begin\\{align\\*\\}[\\s\\S]*?\\\\end\\{align\\*\\}', true, 0],
+        ['\\\\begin\\{gather\\}[\\s\\S]*?\\\\end\\{gather\\}', true, 0],
+        ['\\\\begin\\{gather\\*\\}[\\s\\S]*?\\\\end\\{gather\\*\\}', true, 0],
+        ['\\\\begin\\{multline\\}[\\s\\S]*?\\\\end\\{multline\\}', true, 0],
+        ['\\\\begin\\{multline\\*\\}[\\s\\S]*?\\\\end\\{multline\\*\\}', true, 0],
+        ['\\\\begin\\{flalign\\}[\\s\\S]*?\\\\end\\{flalign\\}', true, 0],
+        ['\\\\begin\\{flalign\\*\\}[\\s\\S]*?\\\\end\\{flalign\\*\\}', true, 0],
+        ['\\\\begin\\{alignat\\}[\\s\\S]*?\\\\end\\{alignat\\}', true, 0],
+        ['\\\\begin\\{alignat\\*\\}[\\s\\S]*?\\\\end\\{alignat\\*\\}', true, 0],
+        ['\\\\begin\\{eqnarray\\}[\\s\\S]*?\\\\end\\{eqnarray\\}', true, 0],
+        ['\\\\begin\\{eqnarray\\*\\}[\\s\\S]*?\\\\end\\{eqnarray\\*\\}', true, 0],
+        ['\\\\begin\\{displaymath\\}[\\s\\S]*?\\\\end\\{displaymath\\}', true, 0],
+        ['\\\\begin\\{displaymath\\*\\}[\\s\\S]*?\\\\end\\{displaymath\\*\\}', true, 0],
+        ['(?<![\\\\$])\\$(?![\\s$])(?:\\\\[^\\n]|[^$\\\\\\n])+?(?<!\\s)\\$(?![\\d$])', false, 1],
+    ];
+
+    /**
+     * Render-time depth of met-component content per renderer: above 0
+     * while rendering the body of a flow component, a components container
+     * or a table cell. syntax/mathdelim.php turns delimited math into
+     * <met-math> there (or everywhere, by configuration).
+     *
+     * @var array<int, int>
+     */
+    private static array $contentDepth = [];
+
+    /** Called by the container syntaxes on their ENTER and EXIT calls. */
+    public static function trackComponentContent(Doku_Renderer $renderer, $state): void
+    {
+        $key = spl_object_id($renderer);
+        if ($state === DOKU_LEXER_ENTER) {
+            self::$contentDepth[$key] = (self::$contentDepth[$key] ?? 0) + 1;
+        } elseif ($state === DOKU_LEXER_EXIT) {
+            $depth = (self::$contentDepth[$key] ?? 0) - 1;
+            if ($depth > 0) {
+                self::$contentDepth[$key] = $depth;
+            } else {
+                unset(self::$contentDepth[$key]);
+            }
+        }
+    }
+
+    public static function inComponentContent(Doku_Renderer $renderer): bool
+    {
+        return (self::$contentDepth[spl_object_id($renderer)] ?? 0) > 0;
+    }
+
+    /**
+     * The TeX and display mode of one delimited-math match (lexed with
+     * MATH_DELIMITERS), or null when it holds no TeX.
+     *
+     * @return array{tex: string, display: bool}|null
+     */
+    public static function delimitedMath(string $match): ?array
+    {
+        if (str_starts_with($match, '$$') || str_starts_with($match, '\\[')) {
+            [$tex, $display] = [substr($match, 2, -2), true];
+        } elseif (str_starts_with($match, '\\(')) {
+            [$tex, $display] = [substr($match, 2, -2), false];
+        } elseif (str_starts_with($match, '$')) {
+            [$tex, $display] = [substr($match, 1, -1), false];
+        } else {
+            // A display environment is its own TeX.
+            [$tex, $display] = [$match, true];
+        }
+        $tex = self::trimHtmlSpace($tex);
+        return $tex === '' ? null : ['tex' => $tex, 'display' => $display];
+    }
+
+    /**
+     * The <met-math> markup for one delimited expression: the same element
+     * and fallback (pre-rendered MathML or the TeX) `<met math>` produces.
+     */
+    public static function delimitedMathHtml(string $tex, bool $display): string
+    {
+        $attrs = ['tex' => $tex];
+        if ($display) {
+            $attrs['display'] = '';
+        }
+        $tag = self::outputTag('math');
+        return '<' . $tag . self::buildSafeAttrString('math', $attrs) . '>'
+            . self::inlineFallback('math', $attrs)
+            . '</' . $tag . '>';
+    }
+
     /** @var array<string, string>|null */
     private static ?array $mathCache = null;
 

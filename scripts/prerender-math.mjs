@@ -24,6 +24,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { findDelimitedMath } from "../src/shared/mathDelimiters.mjs";
 
 import {
   packagesUsedBy,
@@ -90,6 +91,20 @@ export function extractMath(source) {
       display,
       tag: display && trimHtmlSpace(parsed.tag ?? "") !== "",
     });
+  }
+  // Delimited math ($...$, \[...\] ...) in a page that uses components:
+  // syntax/mathdelim.php renders it as <met-math> inside component content
+  // (or everywhere, by configuration), with this cache as its fallback.
+  // Code and unformatted text are left out, as DokuWiki leaves them; tags
+  // are blanked so attribute values are not read as text.
+  if (/<(?:met|wc)\s/i.test(source)) {
+    const text = source
+      .replace(/<(code|file|nowiki|html)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
+      .replace(/%%[\s\S]*?%%|''[\s\S]*?''/g, " ")
+      .replace(/<[^>]*>/g, " ");
+    for (const { tex, display } of findDelimitedMath(text)) {
+      found.push({ tex, display, tag: false });
+    }
   }
   return found;
 }

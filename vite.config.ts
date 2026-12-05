@@ -308,7 +308,7 @@ export default defineConfig(({ mode }) => ({
               name: "engine",
               test: (id: string) =>
                 id.includes("/@mathjax/src/mjs/") &&
-                !/\/input\/tex\/(mhchem|physics|cancel|color|boldsymbol)\//.test(
+                !/\/input\/tex\/(mhchem|physics|cancel|color|gensymb|boldsymbol)\//.test(
                   id,
                 ),
             },

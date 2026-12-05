@@ -290,6 +290,9 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
 
     public function render($format, Doku_Renderer $renderer, $data): bool
     {
+        // Delimited math inside this content renders as <met-math> - see
+        // syntax/mathdelim.php.
+        metcomponents_component_manifest::trackComponentContent($renderer, $data['state'] ?? null);
         if ($format === 'metadata') {
             metcomponents_component_manifest::recordComponent($renderer, $data);
             if (($data['name'] ?? '') === 'slider') {

@@ -112,6 +112,7 @@ math:
   #               \Re/\Im upright operators, \sin(x) auto-sized brackets)
   #   cancel      \cancel, \bcancel, \xcancel, \cancelto
   #   color       \color, \textcolor, \colorbox, \fcolorbox, \definecolor
+  #   gensymb     \degree, \celsius, \micro, \ohm, \perthousand
   #   boldsymbol  \boldsymbol
   # MathJax only (math.font must not be null for physics).
   packages:
@@ -119,6 +120,7 @@ math:
     physics: false
     cancel: true
     color: true
+    gensymb: true
     boldsymbol: true
   # Equation numbering, page-wide in document order like LaTeX:
   #   ams   (default) equation, align, gather, multline... are numbered;

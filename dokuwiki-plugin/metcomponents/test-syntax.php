@@ -1300,7 +1300,7 @@ $cellsWikitext = "<met table>\n^ Name ^ Value ^\n| [[https://example.com|link]] 
 foreach ([
     '<a href="https://example.com"',
     '<strong>bold</strong>',
-    '$Q_\\mathrm{peak}$',
+    '<met-math tex="Q_\mathrm{peak}"><span slot="met-fallback" data-met-fallback-text>Q_\mathrm{peak}</span></met-math>',
     '<met-math tex="x^2"',
     '<em>it</em>',
 ] as $expected) {
@@ -2107,7 +2107,7 @@ assertHtml(
     [
         '<strong>bold</strong><em>italic</em><sub>2</sub><sup>3</sup><a href="https://example.com"',
         '>link</a></td>',
-        '$Q_{\mathrm{peak}}\;(\mathrm{m}^{3}\,\mathrm{s}^{-1})$ and<met-math tex="x^2"><span slot="met-fallback" data-met-fallback-text>x^2</span></met-math></td>',
+        '<met-math tex="Q_{\mathrm{peak}}\;(\mathrm{m}^{3}\,\mathrm{s}^{-1})"><span slot="met-fallback" data-met-fallback-text>Q_{\mathrm{peak}}\;(\mathrm{m}^{3}\,\mathrm{s}^{-1})</span></met-math>and<met-math tex="x^2"><span slot="met-fallback" data-met-fallback-text>x^2</span></met-math></td>',
         'a &lt; b &amp; c',
     ],
 );
@@ -2133,7 +2133,7 @@ assertHtml(
 assertHtml(
     'cell text stays literal: no typography substitution of (c), quotes, apostrophes in LaTeX or smileys',
     renderWiki("<met table><met table-body><met table-row><met table-cell>(c)</met><met table-cell>\$f'(x)\$ and 3x4 and \"q\" 8-)</met></met></met></met>"),
-    ['<td>(c)</td>', '<td>$f&#039;(x)$ and 3x4 and &quot;q&quot; 8-)</td>'],
+    ['<td>(c)</td>', '<td><met-math tex="f&#039;(x)"><span slot="met-fallback" data-met-fallback-text>f&#039;(x)</span></met-math>and 3x4 and &quot;q&quot; 8-)</td>'],
     ['©', '×', '“', '’'],
 );
 
@@ -2368,7 +2368,7 @@ assertHtml(
     [
         '<met-table variant="modern" title="Table 1" caption="Simulated peak discharge..." width="800" align="center">',
         '<th scope="col" rowspan="2">Scenario</th>',
-        '<th scope="colgroup" colspan="6">$Q_{\mathrm{peak}}\;(\mathrm{m}^{3}\,\mathrm{s}^{-1})$</th>',
+        '<th scope="colgroup" colspan="6"><met-math tex="Q_{\mathrm{peak}}\;(\mathrm{m}^{3}\,\mathrm{s}^{-1})"><span slot="met-fallback" data-met-fallback-text>Q_{\mathrm{peak}}\;(\mathrm{m}^{3}\,\mathrm{s}^{-1})</span></met-math></th>',
         '<th scope="colgroup" colspan="6">Relative error (%)</th>',
         '<th scope="row">Sentinel-1 DA</th><td>969</td><td>122</td><td>425</td><td>125</td><td>420</td><td>300</td><td>3.1</td><td>39</td><td>29</td><td>8.3</td><td>30</td><td>43</td>',
     ],
@@ -2659,6 +2659,63 @@ if (array_keys($tags) === ['met-figure', 'met-math', 'met-tab', 'met-table', 'me
 } else {
     $failures++;
     echo '  FAIL  the page metadata records every custom element the page renders, and no native table parts: ' . json_encode($tags) . "\n";
+}
+
+echo "\ndelimited math (syntax/mathdelim.php)\n";
+$fallback = static fn(string $tex): string => '<span slot="met-fallback" data-met-fallback-text>' . $tex . '</span>';
+$delimited = renderWiki('<met text>
+Energy $E=mc^2$ costs $5 and $10; a \$3 fee. Display $$\int f$$, \(a\) and \[b\] and \begin{align}a&=b\end{align} end.
+
+<code>$y$ stays code</code>
+</met>
+
+Top-level $x^2$ is left to any other math plugin.');
+foreach ([
+    'inline $…$ inside component content becomes <met-math>' => '<met-math tex="E=mc^2">' . $fallback('E=mc^2') . '</met-math>',
+    'prices stay text' => 'costs $5 and $10; a \$3 fee.',
+    '$$…$$ is display math' => '<met-math tex="\int f" display="">' . $fallback('\int f') . '</met-math>',
+    '\(…\) is inline math' => '<met-math tex="a">' . $fallback('a') . '</met-math>',
+    '\[…\] is display math' => '<met-math tex="b" display="">',
+    'a display environment keeps its own TeX' => '<met-math tex="\begin{align}a&amp;=b\end{align}" display="">',
+    'code keeps its dollars' => '$y$ stays code',
+    'outside component content the match is written back escaped, as a site math plugin expects' => 'Top-level $x^2$ is left',
+] as $label => $expected) {
+    if (str_contains($delimited, $expected)) {
+        echo "  PASS  $label\n";
+    } else {
+        $failures++;
+        echo "  FAIL  $label\n        expected to contain: $expected\n        got: $delimited\n";
+    }
+}
+if (substr_count($delimited, '<met-math') === 5) {
+    echo "  PASS  nothing else becomes math\n";
+} else {
+    $failures++;
+    echo "  FAIL  nothing else becomes math: " . substr_count($delimited, '<met-math') . " <met-math> elements\n";
+}
+$tags = $metadataOf('Top-level $x$ only.');
+$tagsInside = $metadataOf('<met text>Inside $x$.</met>');
+if (!isset($tags['met-math']) && isset($tagsInside['met-math'])) {
+    echo "  PASS  the page metadata records met-math only for delimited math that renders as one\n";
+} else {
+    $failures++;
+    echo '  FAIL  the page metadata records met-math only for delimited math that renders as one: ' . json_encode([$tags, $tagsInside]) . "\n";
+}
+$mathdelim = plugin_load('syntax', 'metcomponents_mathdelim');
+$confProperty = new ReflectionProperty($mathdelim, 'conf');
+$confProperty->setAccessible(true);
+$savedConf = $confProperty->getValue($mathdelim);
+$confProperty->setValue($mathdelim, ['math_delimiters' => 'everywhere'] + (array) $savedConf);
+try {
+    $everywhere = renderWiki('Top-level $x^2$ too.');
+} finally {
+    $confProperty->setValue($mathdelim, $savedConf);
+}
+if (str_contains($everywhere, '<met-math tex="x^2">')) {
+    echo "  PASS  math_delimiters=everywhere renders top-level delimited math as <met-math> too\n";
+} else {
+    $failures++;
+    echo "  FAIL  math_delimiters=everywhere renders top-level delimited math as <met-math> too\n        got: $everywhere\n";
 }
 
 echo "\nstructured data (JSON-LD) and first-image priority\n";

@@ -137,7 +137,7 @@ test.describe("optional TeX packages load only when used", () => {
       )
       .not.toBe("");
     const optional =
-      /engine-(mhchem|physics|cancel|color|boldsymbol)|numbering-|mathjax-mhchem/;
+      /engine-(mhchem|physics|cancel|color|gensymb|boldsymbol)|numbering-|mathjax-mhchem/;
     expect(requested.filter((url) => optional.test(url))).toEqual([]);
 
     await page.evaluate(() => {

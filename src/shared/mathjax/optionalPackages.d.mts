@@ -10,6 +10,7 @@ export type OptionalPackageName =
   | "physics"
   | "cancel"
   | "color"
+  | "gensymb"
   | "boldsymbol";
 export const OPTIONAL_PACKAGES: Readonly<
   Record<OptionalPackageName, OptionalPackage>

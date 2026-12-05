@@ -53,6 +53,23 @@ describe("prerender-math", () => {
     ]);
   });
 
+  it("reads delimited math in pages that use components, not code or attributes", () => {
+    const found = extractMath(
+      [
+        '<met text caption="$cap$">',
+        "Energy $E=mc^2$, prices $5 and $10, \\[ \\int f \\]",
+        "<code>$code$</code> %%$raw$%%",
+        "</met>",
+      ].join("\n"),
+    );
+    expect(found).toEqual([
+      { tex: "E=mc^2", display: false, tag: false },
+      { tex: "\\int f", display: true, tag: false },
+    ]);
+    // A page with no component renders no delimited math.
+    expect(extractMath("plain $x$ page")).toEqual([]);
+  });
+
   it("renders valid TeX to MathML and skips mistakes", async () => {
     const { cache, failed } = await prerender([
       page(

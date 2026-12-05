@@ -12,6 +12,12 @@ $conf['seo_all_pages'] = 1;
 // JSON-LD. A grid or card can opt out with schema="none".
 $conf['seo_cards'] = 1;
 
+// Delimited math ($…$, $$…$$, \(…\), \[…\], equation environments) in wiki
+// text: 'components' renders it as <met-math> inside met-component content
+// and leaves it to any other math plugin elsewhere; 'everywhere' renders it
+// as <met-math> on every page; 'off' leaves it alone.
+$conf['math_delimiters'] = 'components';
+
 // Responsive images (inc/image/): AVIF/WebP derivatives of local media,
 // made on demand and cached under <cachedir>/metcomponents-img.
 $conf['image_optimize'] = 1;

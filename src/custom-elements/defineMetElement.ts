@@ -9,6 +9,7 @@ import {
   type PropContractEntry,
   shouldReflectToAttribute,
 } from "../contracts/componentContract";
+import { scanDelimitedMathOnConnect } from "../shared/delimiterMath";
 import tokenStyles from "../shared/generated-tokens.css?inline";
 import {
   getRuntimeConfigOverride,
@@ -482,6 +483,7 @@ function createMetElementConstructor<Props extends object>(
         return;
       }
       this.#connected = true;
+      scanDelimitedMathOnConnect(this, contract);
       // Re-renders on every future runtime-config load, not just this
       // one subscription callback firing once - a page's config may load
       // after this element already connected and rendered against the

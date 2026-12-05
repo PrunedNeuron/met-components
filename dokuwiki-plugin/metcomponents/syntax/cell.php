@@ -89,6 +89,10 @@ class syntax_plugin_metcomponents_cell extends SyntaxPlugin
                 $modes[] = $mode;
             }
         }
+        // Delimited math (`$f'(x)$`) becomes <met-math> server-side - see
+        // syntax/mathdelim.php. Its own 'protected' category is not
+        // admitted (no code blocks in a cell), only this one mode.
+        $modes[] = 'plugin_metcomponents_mathdelim';
 
         self::$acceptedModesCache = array_values(array_unique($modes));
         return self::$acceptedModesCache;
@@ -184,6 +188,9 @@ class syntax_plugin_metcomponents_cell extends SyntaxPlugin
 
     public function render($format, Doku_Renderer $renderer, $data): bool
     {
+        // Delimited math inside this content renders as <met-math> - see
+        // syntax/mathdelim.php.
+        metcomponents_component_manifest::trackComponentContent($renderer, $data['state'] ?? null);
         if ($format !== 'xhtml') {
             return false;
         }

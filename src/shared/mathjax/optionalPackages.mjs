@@ -95,6 +95,12 @@ export const OPTIONAL_PACKAGES = Object.freeze({
     load: () =>
       import("@mathjax/src/mjs/input/tex/color/ColorConfiguration.js"),
   },
+  gensymb: {
+    // Units the way KaTeX writes them (\degree is built into KaTeX).
+    macros: ["degree", "celsius", "micro", "ohm", "perthousand"],
+    load: () =>
+      import("@mathjax/src/mjs/input/tex/gensymb/GensymbConfiguration.js"),
+  },
   boldsymbol: {
     macros: ["boldsymbol"],
     load: () =>
@@ -110,6 +116,7 @@ export const DEFAULT_PACKAGES = Object.freeze({
   physics: false,
   cancel: true,
   color: true,
+  gensymb: true,
   boldsymbol: true,
 });
 

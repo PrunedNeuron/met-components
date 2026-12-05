@@ -16,6 +16,7 @@ import { isTabIconName } from "../../tabs/tabIconNames";
  * show "DokuWiki-only" instead of approximated HTML.
  */
 
+import { findDelimitedMath } from "../../../shared/mathDelimiters.mjs";
 import { isSafeSrcset, isSafeUrl } from "../../../shared/urlSafety";
 import { compareSortKeys, extractSortKey } from "../../card-grid/sortCards";
 import { boolAttr } from "./attrs";
@@ -363,6 +364,33 @@ const DQ_OPEN_RE = new RegExp(
 );
 
 type TextContext = { typography: boolean; quotes: { depth: number } };
+
+/**
+ * syntax/mathdelim.php inside component content: delimited math becomes a
+ * <met-math> element (component.php delimitedMathHtml()); the text around
+ * it is typeset as usual.
+ */
+function textWithMath(
+  context: string,
+  start: number,
+  end: number,
+  ctx: TextContext,
+): HNode[] {
+  const matches = findDelimitedMath(context.slice(start, end));
+  if (matches.length === 0) return typesetText(context, start, end, ctx);
+  const out: HNode[] = [];
+  let pos = start;
+  for (const match of matches) {
+    out.push(...typesetText(context, pos, start + match.start, ctx));
+    const tex = trimHtmlSpace(match.tex);
+    const attrs: [string, string][] = [["tex", tex]];
+    if (match.display) attrs.push(["display", ""]);
+    out.push(el("met-math", attrs, leafFallback("math", { tex })));
+    pos = start + match.end;
+  }
+  out.push(...typesetText(context, pos, end, ctx));
+  return out;
+}
 
 /** cdata + the typography modes DokuWiki applies to plain text. */
 function typesetText(
@@ -801,7 +829,9 @@ class Compiler {
   ): HNode[] {
     switch (inline.type) {
       case "text":
-        return typesetText(source, start, end, ctx);
+        return this.contentDepth > 0
+          ? textWithMath(source, start, end, ctx)
+          : typesetText(source, start, end, ctx);
       case "raw":
         this.markUnsupported(inline);
         return [];
@@ -849,7 +879,22 @@ class Compiler {
 
   // --- components ---
 
+  /**
+   * Component content being compiled (component.php contentDepth): where
+   * delimited math becomes <met-math> (syntax/mathdelim.php).
+   */
+  private contentDepth = 0;
+
   node(n: DocNode): HNode[] {
+    this.contentDepth += 1;
+    try {
+      return this.componentNode(n);
+    } finally {
+      this.contentDepth -= 1;
+    }
+  }
+
+  private componentNode(n: DocNode): HNode[] {
     const info = componentInfo(n.name);
     if (!info) {
       this.markUnsupported({

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="UTF-8" /><title>Delimited math fixture</title></head>
+<body>
+<main>
+<h1>Delimited math fixture</h1>
+<met-text id="text"><p>Inline $E = mc^2$ and display $$\int_0^1 x\,dx$$ but prices $5 and $10 stay text.</p>
+<p><code>$code$</code> <span data-no-math>$opted-out$</span></p></met-text>
+<met-card id="card" title="Card">
+  <met-card-section>Section with <strong>$\alpha$</strong> in bold.</met-card-section>
+</met-card>
+<met-tabs id="tabs">
+  <met-tab id="tab-a" label="A"><p>Tab math \(a + b\).</p></met-tab>
+</met-tabs>
+</main>
+<script type="module" src="./met-components.js"></script>
+</body>
+</html>
