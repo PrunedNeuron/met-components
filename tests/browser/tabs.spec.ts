@@ -531,3 +531,44 @@ test.describe("met-tabs (responsive/overflow)", () => {
       .toBe(true);
   });
 });
+
+test.describe("met-tabs on a phone", () => {
+  /** tabs.html at phone width, its first tab set optionally inside a card. */
+  async function phone(page: import("@playwright/test").Page, card: boolean) {
+    await page.setViewportSize({ width: 360, height: 800 });
+    if (card) {
+      await page.route("**/tabs.html", async (route) => {
+        const response = await route.fetch();
+        const html = (await response.text())
+          .replace(
+            '<met-tabs id="tabs"',
+            '<div style="padding:16px;border:1px solid #ddd;border-radius:16px"><met-tabs id="tabs"',
+          )
+          .replace("</met-tabs>", "</met-tabs></div>");
+        await route.fulfill({ response, body: html });
+      });
+    }
+    await page.goto("/tabs.html");
+    const tabs = page.locator("met-tabs#tabs");
+    await tabs.locator('[role="tablist"]').waitFor();
+    return tabs;
+  }
+
+  test("in the page's column the strip runs to the screen's edges", async ({
+    page,
+  }) => {
+    const tabs = await phone(page, false);
+    await expect(tabs).toHaveAttribute("data-edge-to-edge", "");
+  });
+
+  test("inside a card the strip stays within the card", async ({ page }) => {
+    const tabs = await phone(page, true);
+    await expect(tabs).not.toHaveAttribute("data-edge-to-edge");
+    const host = await tabs.boundingBox();
+    const strip = await tabs.locator(".met-tabs__scroller").boundingBox();
+    expect(strip?.x).toBeGreaterThanOrEqual((host?.x ?? 0) - 0.5);
+    expect((strip?.x ?? 0) + (strip?.width ?? 0)).toBeLessThanOrEqual(
+      (host?.x ?? 0) + (host?.width ?? 0) + 0.5,
+    );
+  });
+});
