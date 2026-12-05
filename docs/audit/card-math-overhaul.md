@@ -30,9 +30,15 @@ query on the card itself (breakpoint 32rem), not the viewport.
 
 Per card only what the author wrote is emitted: name (`title`), description
 (`subtitle`), `url` (`href`, only when safe) and `image`. No entity type, date or
-place is inferred from card text; a `<met seo>`/project page keeps its own
-entity and the list goes to `hasPart`. A page whose main content is card grids
-becomes a `CollectionPage` unless the author set a page type.
+place is inferred from card text. Each grid lists only its own cards (a grid
+nested in a card section has its own list; a card inside a card is not an
+item), in the order the page shows them when the server sorts the grid. A page
+whose content is a top-level grid (at most one heading, no project and no
+author-chosen page type) becomes a `CollectionPage` with the list as its
+`mainEntity`; any other list is its own node of the page's `@graph` (an
+`ItemList` is not a `CreativeWork`, so never a `hasPart`). Card links resolve
+like wiki links: `//host` becomes `https:`, `?id=` and `doku.php?id=` links go
+through the page resolver.
 
 ## Compatibility
 

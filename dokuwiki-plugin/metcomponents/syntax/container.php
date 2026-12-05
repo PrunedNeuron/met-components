@@ -301,6 +301,9 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
             if (($data['name'] ?? '') === 'card-grid') {
                 metcomponents_component_manifest::recordCardGridBoundary($renderer, $data);
             }
+            if (($data['name'] ?? '') === 'card') {
+                metcomponents_component_manifest::recordCardBoundary($renderer, $data);
+            }
             return true;
         }
         if ($format !== 'xhtml') {

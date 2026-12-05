@@ -1333,32 +1333,73 @@ final class metcomponents_component_manifest
         $meta = &$renderer->meta['plugin_metcomponents'];
         if (($data['state'] ?? null) === DOKU_LEXER_ENTER) {
             $attrs = isset($data['attrs']) && is_string($data['attrs']) ? self::parseAttrs($data['attrs']) : [];
-            self::$cardGridOpen[] = ['first' => count($meta['cards'] ?? []), 'attrs' => $attrs];
+            self::$cardGridOpen[] = [
+                'id' => ++self::$cardGridSerial,
+                'attrs' => $attrs,
+                'sort' => self::cardGridServerSort($attrs),
+                'cardDepth' => self::$cardDepth,
+                // Not inside any other component (trackComponentContent()
+                // has already counted this grid itself).
+                'main' => (self::$contentDepth[spl_object_id($renderer)] ?? 0) <= 1,
+            ];
             return;
         }
         if (($data['state'] ?? null) !== DOKU_LEXER_EXIT || self::$cardGridOpen === []) {
             return;
         }
         $open = array_pop(self::$cardGridOpen);
-        $last = count($meta['cards'] ?? []);
-        if ($last <= $open['first'] || count($meta['card_lists'] ?? []) >= self::STRUCTURED_DATA_LIMIT) {
+        if (count($meta['card_lists'] ?? []) >= self::STRUCTURED_DATA_LIMIT
+            || strtolower(self::plainText($open['attrs']['schema'] ?? '')) === 'none') {
+            // An opted-out grid's cards are in no list.
             return;
         }
-        if (strtolower(self::plainText($open['attrs']['schema'] ?? '')) === 'none') {
-            // The opted-out grid's cards stay out of every list.
-            array_splice($meta['cards'], $open['first']);
+        // This grid's own cards - not those of a grid nested inside one of
+        // its cards, which form their own list.
+        $indices = [];
+        foreach ($meta['cards'] ?? [] as $index => $card) {
+            if (($card['grid'] ?? null) === $open['id']) {
+                $indices[] = $index;
+            }
+        }
+        if ($indices === []) {
             return;
         }
-        $list = ['cards' => range($open['first'], $last - 1)];
-        // Sorted grids list their cards in the order the browser shows.
-        $sortBy = self::plainText($open['attrs']['sort-by'] ?? '');
-        if ($sortBy !== '') {
-            $list['sorted'] = true;
+        if ($open['sort'] !== null) {
+            // Listed in the order the page shows them - sortCardGridChildren().
+            $order = self::sortedCardOrder(
+                array_map(static fn(int $i): ?string => $meta['cards'][$i]['sortKey'] ?? null, $indices),
+                $open['sort'],
+            );
+            if ($order !== null) {
+                $indices = array_map(static fn(int $position): int => $indices[$position], $order);
+            }
         }
-        $meta['card_lists'][] = $list;
+        $meta['card_lists'][] = ['cards' => $indices, 'main' => $open['main']];
     }
 
-    /** @var list<array{first: int, attrs: array<string, string>}> card grids the metadata pass is inside */
+    /**
+     * Metadata pass, a card's own open/close: a card inside a card (in one
+     * of its sections) is not one of the enclosing grid's items.
+     *
+     * @param array<string, mixed> $data the container's instruction data
+     */
+    public static function recordCardBoundary(Doku_Renderer $renderer, array $data): void
+    {
+        if (!$renderer instanceof Doku_Renderer_metadata || ($data['valid'] ?? true) === false) {
+            return;
+        }
+        if (($data['state'] ?? null) === DOKU_LEXER_ENTER) {
+            self::$cardDepth++;
+        } elseif (($data['state'] ?? null) === DOKU_LEXER_EXIT && self::$cardDepth > 0) {
+            self::$cardDepth--;
+        }
+    }
+
+    private static int $cardGridSerial = 0;
+
+    private static int $cardDepth = 0;
+
+    /** @var list<array{id: int, attrs: array<string, string>, sort: ?array, cardDepth: int, main: bool}> card grids the metadata pass is inside */
     private static array $cardGridOpen = [];
 
     /** @var list<array{first: int, attrs: array<string, string>}> sliders the metadata pass is inside */
@@ -2019,17 +2060,40 @@ final class metcomponents_component_manifest
         }
 
         $attr = '/^<met-card\b[^>]*?\sdata-' . preg_quote($sort['by'], '/') . '="([^"]*)"/i';
+        $raws = [];
+        foreach ($cards as $card) {
+            $raws[] = preg_match($attr, $card, $m) === 1
+                ? html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8')
+                : null;
+        }
+        $order = self::sortedCardOrder($raws, $sort);
+        if ($order === null) {
+            return $html;
+        }
+        return implode('', array_map(static fn(int $index): string => $cards[$index], $order));
+    }
+
+    /**
+     * The positions of cards with these raw sort keys (null: no key) in
+     * sorted order - sortCards.ts: a missing or invalid key sorts after
+     * every valid one in either direction, equal keys keep authored order.
+     * Null when a key is one only JavaScript reads (numberKey() false).
+     *
+     * @param list<?string> $raws
+     * @return list<int>|null
+     */
+    private static function sortedCardOrder(array $raws, array $sort): ?array
+    {
         $keyed = [];
-        foreach ($cards as $index => $card) {
+        foreach ($raws as $index => $raw) {
             $key = null;
-            if (preg_match($attr, $card, $m) === 1) {
-                $raw = html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            if ($raw !== null) {
                 $key = $sort['type'] === 'date' ? self::isoDateKey($raw) : self::numberKey($raw);
                 if ($key === false) {
-                    return $html;
+                    return null;
                 }
             }
-            $keyed[] = ['key' => $key, 'index' => $index, 'html' => $card];
+            $keyed[] = ['key' => $key, 'index' => $index];
         }
         $sign = $sort['desc'] ? -1 : 1;
         usort($keyed, static function (array $a, array $b) use ($sign): int {
@@ -2040,7 +2104,7 @@ final class metcomponents_component_manifest
             }
             return $cmp !== 0 ? $cmp : $a['index'] <=> $b['index'];
         });
-        return implode('', array_column($keyed, 'html'));
+        return array_column($keyed, 'index');
     }
 
     /** sortCards.ts isValidIsoDateKey(): a real YYYY-MM-DD date, compared as a string; null if invalid. */
@@ -2605,11 +2669,17 @@ final class metcomponents_component_manifest
         if ($name === 'card') {
             // Only cards inside a card-grid are described (as the grid's
             // ItemList); `schema="none"` on the card leaves it out.
-            if (self::$cardGridOpen === [] || strtolower($plain('schema')) === 'none'
+            $grid = self::$cardGridOpen === [] ? null : self::$cardGridOpen[count(self::$cardGridOpen) - 1];
+            if ($grid === null || $grid['cardDepth'] !== self::$cardDepth
+                || strtolower($plain('schema')) === 'none'
                 || count($meta['cards'] ?? []) >= self::STRUCTURED_DATA_LIMIT) {
                 return;
             }
-            $card = [];
+            $card = ['grid' => $grid['id']];
+            $sortAttr = $grid['sort'] !== null ? 'data-' . strtolower($grid['sort']['by']) : null;
+            if ($sortAttr !== null && isset($attrs[$sortAttr])) {
+                $card['sortKey'] = $attrs[$sortAttr];
+            }
             foreach (['title', 'subtitle', 'alt'] as $key) {
                 $value = $plain($key);
                 if ($value !== '') {
@@ -2878,10 +2948,14 @@ final class metcomponents_component_manifest
      * @return array<string, mixed>|null
      */
     /**
-     * @param array{breadcrumb?: list<array{name: string, url: string}>, dateModified?: int, dateCreated?: int, resolvePage?: callable} $context
+     * @param array{breadcrumb?: list<array{name: string, url: string}>, dateModified?: int, dateCreated?: int, resolvePage?: callable, headings?: int} $context
      *   page context only the caller knows: the namespace breadcrumb trail,
-     *   the page's dates, and a resolver turning an internal link id
-     *   (`:researchers#jdoe`) into an absolute URL.
+     *   the page's dates, a resolver turning an internal link id
+     *   (`:researchers#jdoe`) into an absolute URL, and how many headings
+     *   the page has.
+     * @return array<string, mixed>|null the page node, or - when card lists
+     *   that are not the page's main content exist - `@context` and a
+     *   `@graph` whose first node is the page.
      */
     public static function structuredData(array $recorded, string $pageUrl, string $title, string $description, callable $absolute, string $language = '', ?array $site = null, array $context = []): ?array
     {
@@ -3135,15 +3209,25 @@ final class metcomponents_component_manifest
             $page['citation'] = $citations;
         }
         $parts = array_merge($parts, $tabParts);
-        if ($itemLists !== []) {
-            // A page whose content is a list of cards is a collection page,
-            // unless the author chose a type or the page is an entity page.
-            if ($project === null && !isset($seoProps['page-type'])) {
-                $page['@type'] = 'CollectionPage';
-                $page['mainEntity'] = count($itemLists) === 1 ? $itemLists[0] : $itemLists;
+        // A page whose content is a list of cards - a top-level grid, at
+        // most one heading - is a collection page with the list as its main
+        // entity, unless the author chose a type or the page is an entity
+        // page. Any other list is its own node of the page's graph: an
+        // ItemList is not a CreativeWork, so never one of its parts.
+        $standaloneLists = [];
+        $mainLists = [];
+        $collection = $project === null && !isset($seoProps['page-type'])
+            && (int) ($context['headings'] ?? 0) <= 1;
+        foreach ($itemLists as $list) {
+            if ($collection && $list['main']) {
+                $mainLists[] = $list['node'];
             } else {
-                $parts = array_merge($parts, $itemLists);
+                $standaloneLists[] = $list['node'];
             }
+        }
+        if ($mainLists !== []) {
+            $page['@type'] = 'CollectionPage';
+            $page['mainEntity'] = count($mainLists) === 1 ? $mainLists[0] : $mainLists;
         }
         if ($parts !== []) {
             $page['hasPart'] = $parts;
@@ -3170,6 +3254,12 @@ final class metcomponents_component_manifest
             }
             $page['mainEntity'] = $project;
             $page['about'] = ['@id' => $project['@id']];
+        }
+        if ($standaloneLists !== []) {
+            // The page and its lists as one graph.
+            $context = $page['@context'];
+            unset($page['@context']);
+            return ['@context' => $context, '@graph' => [$page, ...$standaloneLists]];
         }
         return $page;
     }
@@ -3199,19 +3289,9 @@ final class metcomponents_component_manifest
                 if (isset($card['subtitle'])) {
                     $item['description'] = $card['subtitle'];
                 }
-                $href = $card['href'] ?? '';
-                if ($href !== '') {
-                    $url = null;
-                    if (preg_match('#^https?://#i', $href) === 1) {
-                        $url = $href;
-                    } elseif ($href[0] === '/') {
-                        $url = $absolute($href);
-                    } elseif (is_callable($resolve)) {
-                        $url = $resolve($href);
-                    }
-                    if (is_string($url) && $url !== '') {
-                        $item['url'] = $url;
-                    }
+                $url = self::cardItemUrl($card['href'] ?? '', $absolute, $resolve);
+                if ($url !== null) {
+                    $item['url'] = $url;
                 }
                 if (isset($card['image'])) {
                     $image = self::resolveStructuredImageUrl($card['image'], $absolute);
@@ -3231,13 +3311,46 @@ final class metcomponents_component_manifest
                 $items[$i]['position'] = $i + 1;
             }
             $lists[] = [
-                '@type' => 'ItemList',
-                '@id' => $pageUrl . '#/schema/cards' . ($n === 0 ? '' : '-' . ($n + 1)),
-                'numberOfItems' => count($items),
-                'itemListElement' => $items,
+                'main' => (bool) ($list['main'] ?? true),
+                'node' => [
+                    '@type' => 'ItemList',
+                    '@id' => $pageUrl . '#/schema/cards' . ($n === 0 ? '' : '-' . ($n + 1)),
+                    'numberOfItems' => count($items),
+                    'itemListElement' => $items,
+                ],
             ];
         }
         return $lists;
+    }
+
+    /**
+     * A card's `href` as an absolute URL for its list item, or null:
+     * absolute URLs as written, protocol-relative ones on https, site paths
+     * on the wiki's origin, and wiki links - `page`, `ns:page#section`,
+     * `?id=ns:page`, `/doku.php?id=ns:page` - through the page resolver.
+     */
+    private static function cardItemUrl(string $href, callable $absolute, $resolve): ?string
+    {
+        if ($href === '') {
+            return null;
+        }
+        $url = null;
+        if (preg_match('#^https?://#i', $href) === 1) {
+            $url = $href;
+        } elseif (str_starts_with($href, '//')) {
+            $url = 'https:' . $href;
+        } elseif (preg_match('#^(?:/[^?\#]*doku\.php)?\?([^\#]*)(\#.*)?$#', $href, $m) === 1) {
+            parse_str($m[1], $query);
+            $id = is_string($query['id'] ?? null) ? $query['id'] : '';
+            if ($id !== '' && is_callable($resolve)) {
+                $url = $resolve($id . ($m[2] ?? ''));
+            }
+        } elseif ($href[0] === '/') {
+            $url = $absolute($href);
+        } elseif (is_callable($resolve)) {
+            $url = $resolve($href);
+        }
+        return is_string($url) && $url !== '' ? $url : null;
     }
 
     /**

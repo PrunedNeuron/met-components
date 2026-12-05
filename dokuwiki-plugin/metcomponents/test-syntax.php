@@ -2844,6 +2844,71 @@ $expectations = [
             && $build($meta(str_replace('<met card-grid>', '<met card-grid schema="none">', $wiki))) === null
             && $build($meta($wiki), ['cards' => false]) === null;
     })(),
+    'a sorted grid lists its cards in the order the page shows them' => (static function (): bool {
+        $meta = static function (string $wiki): array {
+            $renderer = new Doku_Renderer_metadata();
+            $renderer->meta = [];
+            $renderer->persistent = [];
+            foreach (p_get_instructions($wiki) as $instruction) {
+                call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
+            }
+            return $renderer->meta['plugin_metcomponents'] ?? [];
+        };
+        $data = metcomponents_component_manifest::structuredData($meta("<met card-grid sort=\"desc\" sort-by=\"date\" sort-type=\"date\">\n<met card title=\"Old\" data-date=\"2020-01-01\">\n</met>\n<met card title=\"None\">\n</met>\n<met card title=\"New\" data-date=\"2024-05-01\">\n</met>\n</met>"), 'https://w/p', 't', 'd', static fn($s) => 'https://w' . $s);
+        $names = array_column($data['mainEntity']['itemListElement'] ?? [], 'name');
+        return $names === ['New', 'Old', 'None'];
+    })(),
+    'nested grids: each card is in exactly one list, a card inside a card in none' => (static function (): bool {
+        $renderer = new Doku_Renderer_metadata();
+        $renderer->meta = [];
+        $renderer->persistent = [];
+        $wiki = "<met card-grid>\n<met card title=\"Outer\">\n<met card-section>\n<met card-grid>\n<met card title=\"Inner\">\n</met>\n</met>\n</met>\n</met>\n<met card title=\"Outer 2\">\n</met>\n</met>";
+        foreach (p_get_instructions($wiki) as $instruction) {
+            call_user_func_array([$renderer, $instruction[0]], $instruction[1] ?: []);
+        }
+        $recorded = $renderer->meta['plugin_metcomponents'] ?? [];
+        $data = metcomponents_component_manifest::structuredData($recorded, 'https://w/p', 't', 'd', static fn($s) => 'https://w' . $s);
+        $graph = $data['@graph'] ?? [];
+        $lists = [
+            array_column($graph[0]['mainEntity']['itemListElement'] ?? [], 'name'),
+            array_column($graph[1]['itemListElement'] ?? [], 'name'),
+        ];
+        sort($lists);
+        // The inner grid is nested in a card section: its list is not the
+        // page's main content.
+        return $lists === [['Inner'], ['Outer', 'Outer 2']]
+            && ($data['@graph'][0]['@type'] ?? null) === 'CollectionPage'
+            && ($data['@graph'][1]['@type'] ?? null) === 'ItemList';
+    })(),
+    'an article with headings and a small grid stays a WebPage; its list is a node of the graph, not a part' => (static function (): bool {
+        $recorded = [
+            'cards' => [['grid' => 1, 'title' => 'A', 'href' => '/x']],
+            'card_lists' => [['cards' => [0], 'main' => true]],
+        ];
+        $data = metcomponents_component_manifest::structuredData($recorded, 'https://w/p', 't', 'd', static fn($s) => 'https://w' . $s, 'en', null, ['headings' => 4]);
+        $page = $data['@graph'][0] ?? [];
+        return ($data['@context'] ?? null) === 'https://schema.org'
+            && ($page['@type'] ?? null) === 'WebPage'
+            && !isset($page['hasPart']) && !isset($page['mainEntity']) && !isset($page['@context'])
+            && ($data['@graph'][1]['@type'] ?? null) === 'ItemList';
+    })(),
+    'card links: protocol-relative, ?id= and doku.php?id= links resolve; relative ones through the page resolver' => (static function (): bool {
+        $cards = [];
+        foreach (['//other.example/a', '?id=ns:page#Sec', '/doku.php?id=ns:other', 'ns:third', '/abs/path'] as $i => $href) {
+            $cards[] = ['grid' => 1, 'title' => 'C' . $i, 'href' => $href];
+        }
+        $recorded = ['cards' => $cards, 'card_lists' => [['cards' => [0, 1, 2, 3, 4], 'main' => true]]];
+        $data = metcomponents_component_manifest::structuredData($recorded, 'https://w/p', 't', 'd', static fn($s) => 'https://w' . $s, 'en', null, [
+            'resolvePage' => static fn(string $link): string => 'https://w/doku.php?id=' . $link,
+        ]);
+        return array_column($data['mainEntity']['itemListElement'] ?? [], 'url') === [
+            'https://other.example/a',
+            'https://w/doku.php?id=ns:page#Sec',
+            'https://w/doku.php?id=ns:other',
+            'https://w/doku.php?id=ns:third',
+            'https://w/abs/path',
+        ];
+    })(),
     'a captioned grid is an ImageGallery whose legacy images are ImageObjects' => (static function (): bool {
         $renderer = new Doku_Renderer_metadata();
         $renderer->meta = [];
