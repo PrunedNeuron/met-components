@@ -177,6 +177,13 @@ export function Math({
   }, [source, display, numberingReady, numberingActive, numbering, container]);
 
   const ready = state.status === "ready";
+  // An expression holding a link (`\eqref`, `\ref`) keeps its visual layer
+  // as the accessible one: the link must stay focusable, which a hidden
+  // layer cannot be, and a MathML `href` is not a real link in browsers.
+  // The MathML alternative would then read the same expression twice, so
+  // it is left out.
+  const hasLink = ready && /<a\s[^>]*\bhref=/i.test(state.html);
+  const assistiveMathml = ready && !hasLink ? state.mathml : null;
   // Copy-as-LaTeX gives back what the author wrote (not the generated
   // \tag / environment wrapping).
   const copySource = display ? `\\[${tex}\\]` : `\\(${tex}\\)`;
@@ -214,15 +221,15 @@ export function Math({
           mode has no separate alternative (its output embeds one). */}
       <span
         className="met-math__visual"
-        aria-hidden={ready && state.mathml ? "true" : undefined}
+        aria-hidden={assistiveMathml ? "true" : undefined}
         // biome-ignore lint/security/noDangerouslySetInnerHtml: the engine's own generated markup, not user HTML - neither katex.renderToString nor MathJax's CHTML output ever emit <script> or event-handler attributes.
         dangerouslySetInnerHTML={{ __html: ready ? state.html : "" }}
       />
-      {ready && state.mathml ? (
+      {assistiveMathml ? (
         <span
           className="met-math__mml"
           // biome-ignore lint/security/noDangerouslySetInnerHtml: serialized from MathJax's own MathML tree (text is entity-escaped by SerializedMmlVisitor); no HTML/script nodes are possible in that tree.
-          dangerouslySetInnerHTML={{ __html: state.mathml }}
+          dangerouslySetInnerHTML={{ __html: assistiveMathml }}
         />
       ) : null}
     </span>

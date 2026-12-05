@@ -1,14 +1,15 @@
 import { expect, type Page, test } from "@playwright/test";
 
+/** The text assistive technology gets: the MathML alternative, or the
+ * visual layer itself for an expression holding a link (`\eqref`). */
 const shadowText = (page: Page, id: string) =>
-  page
-    .locator(`met-math#${id}`)
-    .evaluate(
-      (el) =>
-        (el as HTMLElement).shadowRoot
-          ?.querySelector(".met-math__mml")
-          ?.textContent?.replace(/\s+/g, "") ?? "",
-    );
+  page.locator(`met-math#${id}`).evaluate((el) => {
+    const root = (el as HTMLElement).shadowRoot;
+    const layer =
+      root?.querySelector(".met-math__mml") ??
+      root?.querySelector(".met-math__visual:not([aria-hidden])");
+    return layer?.textContent?.replace(/\s+/g, "") ?? "";
+  });
 
 /** The equation numbers the MathML alternative shows, in order. */
 const tags = (page: Page, id: string) =>
@@ -26,6 +27,34 @@ test.describe("equation numbering", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/math-numbering.html");
     await expect.poll(() => shadowText(page, "ref-forward")).toBe("(5)");
+  });
+
+  test("a reference is a real, focusable link exposed once to assistive technology", async ({
+    page,
+  }) => {
+    const ref = page.locator("met-math#ref-forward");
+    await expect(ref).toMatchAriaSnapshot(
+      `- link "( 5 )":\n  - /url: "#eq-energy"`,
+    );
+    const layers = await ref.evaluate((el) => {
+      const root = (el as HTMLElement).shadowRoot;
+      return {
+        hidden: root
+          ?.querySelector(".met-math__visual")
+          ?.getAttribute("aria-hidden"),
+        mml: root?.querySelectorAll(".met-math__mml").length,
+      };
+    });
+    expect(layers).toEqual({ hidden: null, mml: 0 });
+    // An expression without a link keeps the MathML alternative.
+    const plain = await page
+      .locator("met-math#first")
+      .evaluate((el) =>
+        (el as HTMLElement).shadowRoot
+          ?.querySelector(".met-math__visual")
+          ?.getAttribute("aria-hidden"),
+      );
+    expect(plain).toBe("true");
   });
 
   test("numbers equations page-wide in document order", async ({ page }) => {
