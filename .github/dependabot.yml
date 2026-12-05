@@ -1,24 +1,29 @@
 version: 2
 
-# Both ecosystems check daily at 19:00 Europe/Berlin, with a 7-day
-# cooldown before adopting new releases.
-# 
-# Minor and patch updates are grouped. Major updates stay isolated.
+# Weekly, grouped and cooled-down, so updates arrive as few pull requests
+# (each one is a full CI run, and another on next once merged):
 #
-# The PHP images (docker/compose.yaml and CI's `php` job container) are
-# deliberately not managed here: they pin the exact PHP release
-# production runs and are bumped together by hand.
+# - npm: every minor and patch update - production and development - in
+#   one weekly pull request; each major update stays on its own.
+# - GitHub Actions: monthly, all in one pull request (they are SHA-pinned;
+#   Dependabot updates the SHA and its version comment together).
+#
+# Security updates are not affected by these schedules or the cooldown.
+#
+# The PHP images (docker/compose.yaml and CI's PHP_IMAGE_TAG) are
+# deliberately not managed here: they pin the exact PHP release production
+# runs and are bumped together by hand.
 updates:
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "weekly"
+      day: "monday"
       time: "19:00"
       timezone: "Europe/Berlin"
     cooldown:
       default-days: 7
-    open-pull-requests-limit: 10
-    rebase-strategy: "auto"
+    open-pull-requests-limit: 5
     labels:
       - "dependencies"
       - "npm"
@@ -27,31 +32,23 @@ updates:
       prefix-development: "chore(deps-dev)"
       include: "scope"
     groups:
-      production-minor-and-patch:
-        dependency-type: "production"
-        update-types:
-          - "minor"
-          - "patch"
-      development-minor-and-patch:
-        dependency-type: "development"
+      minor-and-patch:
         update-types:
           - "minor"
           - "patch"
 
   - package-ecosystem: "github-actions"
-    # Covers workflows and local composite actions. Actions pinned to
-    # commit SHAs have their SHA and version comment updated together.
+    # Covers workflows and local composite actions.
     directories:
       - "/"
       - "/.github/actions/*"
     schedule:
-      interval: "daily"
+      interval: "monthly"
       time: "19:00"
       timezone: "Europe/Berlin"
     cooldown:
       default-days: 7
-    open-pull-requests-limit: 5
-    rebase-strategy: "auto"
+    open-pull-requests-limit: 3
     labels:
       - "dependencies"
       - "github-actions"
@@ -59,9 +56,6 @@ updates:
       prefix: "ci(deps)"
       include: "scope"
     groups:
-      actions-minor-and-patch:
+      actions:
         patterns:
           - "*"
-        update-types:
-          - "minor"
-          - "patch"

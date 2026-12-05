@@ -1,14 +1,32 @@
-# The workflow name "CI", filename, and "CI gate" job name are load-bearing.
-# Build and browser environment preparation run in parallel; the six browser
-# shards consume the same-commit build and the prepared environment caches.
+# The workflow name "CI", this filename and the "CI gate" job name are
+# load-bearing: scripts/release.mjs waits for them, and rulesets require
+# the gate. How the run is planned, cached and gated: docs/DEVELOPER_GUIDE.md
+# ("Continuous integration").
+#
+#   plan (1-vCPU slim) ─┬─ verify  (lint, typecheck, build, unit, PHP) ─┐
+#                       └─ browser (Playwright shards, both projects) ──┴─ CI gate ── release (tags)
+#
+# The plan skips every suite whose exact inputs already passed in an earlier
+# run (pass markers, see scripts/ci/plan.mjs), so a merge to next, the
+# release refs and docs-only changes cost about one cheap minute.
 name: CI
 
 on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main, next, 'release/v*']
     tags: ['v*']
-  pull_request:
+  schedule:
+    # Weekly full run on next (skipped when next has not moved): runner-image
+    # and upstream drift, plus the coverage report.
+    - cron: '23 2 * * 1'
   workflow_dispatch:
+    inputs:
+      force:
+        description: Run every suite, ignoring pass markers.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -21,20 +39,42 @@ defaults:
   run:
     shell: bash
 
+env:
+  # Production's exact PHP and DokuWiki (docs/COMPATIBILITY.md).
+  PHP_IMAGE_TAG: 8.4.28-cli
+  DOKUWIKI_REF: release-2026-07-14c
+  DOKUWIKI_SHA: e674707568da10ecfdba47a1c21acccefd168ff9
+  DOCS_FIXTURES_RELEASE: mort
+
 jobs:
-  lint:
-    name: Lint & static checks
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+  plan:
+    name: Plan
+    runs-on: ubuntu-slim
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      suites: ${{ steps.plan.outputs.suites }}
+      verify: ${{ steps.plan.outputs.verify }}
+      run_lint: ${{ steps.plan.outputs.run_lint }}
+      run_workflows: ${{ steps.plan.outputs.run_workflows }}
+      run_build: ${{ steps.plan.outputs.run_build }}
+      run_unit: ${{ steps.plan.outputs.run_unit }}
+      run_php: ${{ steps.plan.outputs.run_php }}
+      run_browser: ${{ steps.plan.outputs.run_browser }}
+      shards: ${{ steps.plan.outputs.shards }}
+      package: ${{ steps.plan.outputs.package }}
+      release_run_id: ${{ steps.plan.outputs.release_run_id }}
+      coverage: ${{ steps.plan.outputs.coverage }}
+      trusted: ${{ steps.plan.outputs.trusted }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # Release invariants compare main, next and the release tags.
           fetch-depth: 0
           persist-credentials: false
-
-      - name: Set up Node.js and pnpm
-        uses: ./.github/actions/setup-node-pnpm
 
       - name: Verify release invariants
         env:
@@ -44,391 +84,331 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: scripts/ci/verify-release-invariants.sh
 
-      - name: Check generated plugin metadata
-        run: pnpm run check:plugin-info
+      - name: Plan the suites
+        id: plan
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REPOSITORY_ID: ${{ github.repository_id }}
+          FORCE: ${{ inputs.force }}
+        run: node scripts/ci/plan.mjs
 
-      - name: Check generated source artifacts
-        run: pnpm run check:generated
-
-      - name: Run Biome
-        run: pnpm run lint
-
-      - name: Lint Markdown
-        run: pnpm run lint:md
-
-      - name: Check spelling
-        run: pnpm run spellcheck
-
-      - name: Check documentation examples
-        run: pnpm run check:docs-examples
-
-      - name: Check the browser matrix covers every Playwright project
-        run: |
-          # shellcheck disable=SC2016
-          node --input-type=module -e '
-            const { default: config } = await import("./playwright.config.ts");
-            const names = config.projects.map((p) => p.name).sort().join(" ");
-            if (names !== "chromium storybook") {
-              console.error(`Playwright projects are "${names}"; update the browser matrix.`);
-              process.exit(1);
-            }
-          '
-
-  unit:
-    name: Unit tests
+  verify:
+    name: Verify
+    needs: plan
+    if: needs.plan.outputs.verify == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Set up Node.js and pnpm
-        uses: ./.github/actions/setup-node-pnpm
+      - name: Lint workflows (actionlint, zizmor)
+        if: needs.plan.outputs.run_workflows == 'true'
+        run: |
+          pipx run --spec 'actionlint-py==1.7.12.25' actionlint -color
+          pipx run 'zizmor==1.33.1' --offline --min-severity=low --format=github .github
 
-      - name: Run unit tests with coverage
-        run: pnpm run test:coverage
+      - name: Set up Node.js and pnpm
+        if: needs.plan.outputs.run_lint == 'true' || needs.plan.outputs.run_build == 'true' || needs.plan.outputs.run_unit == 'true' || needs.plan.outputs.run_php == 'true'
+        uses: ./.github/actions/setup-node-pnpm
+        with:
+          save-cache: ${{ github.event_name == 'push' && github.ref_name == 'next' }}
+
+      # Fastest checks first: a failure here stops the job (and the run,
+      # see the abort job) before the slower suites spend minutes.
+      - name: Check generated files
+        if: needs.plan.outputs.run_lint == 'true'
+        run: pnpm run check:plugin-info && pnpm run check:generated
+
+      - name: Biome
+        if: needs.plan.outputs.run_lint == 'true'
+        run: pnpm exec biome ci --reporter=github
+
+      - name: Markdown and spelling
+        if: needs.plan.outputs.run_lint == 'true'
+        run: pnpm run lint:md && pnpm run spellcheck
+
+      - name: Documentation examples
+        if: needs.plan.outputs.run_lint == 'true'
+        run: pnpm run check:docs-examples
+
+      - name: Type-check
+        if: needs.plan.outputs.run_build == 'true'
+        run: pnpm run typecheck
+
+      - name: Build the plugin bundle
+        if: needs.plan.outputs.run_build == 'true'
+        run: pnpm run build:bundle && pnpm run check:bundle-size
+
+      - name: Unit tests
+        if: needs.plan.outputs.run_unit == 'true'
+        run: pnpm exec vitest run ${{ needs.plan.outputs.coverage == 'true' && '--coverage' || '' }}
 
       - name: Upload coverage report
-        if: ${{ !cancelled() }}
+        if: needs.plan.outputs.run_unit == 'true' && needs.plan.outputs.coverage == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-report
           path: coverage/
           retention-days: 14
-          overwrite: true
 
-  build:
-    name: Build
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Node.js and pnpm
-        uses: ./.github/actions/setup-node-pnpm
-
-      - name: Build production plugin
-        run: pnpm run build
-
-      - name: Check bundle-size budgets
-        run: pnpm run check:bundle-size
-
-      - name: Build Storybook
-        run: pnpm run storybook:build
-
-      - name: Generate browser fixtures and build React harness
+      - name: PHP image
+        id: php
+        if: needs.plan.outputs.run_php == 'true'
         run: |
-          pnpm run docs:snippets
-          pnpm run build:react-harness
-
-      - name: Type-check browser tests once
-        run: pnpm exec tsc -p tsconfig.playwright.json --noEmit
-
-      # Always build from the current checkout; never restore generated app
-      # output from a cross-run cache. Snippets are also read by test discovery.
-      - name: Verify browser artifacts exist
-        run: |
-          test -s dokuwiki-plugin/metcomponents/dist/met-components.js
-          test -s storybook-static/index.json
-          test -s tests/browser/fixtures/react-harness/index.html
-          find src/components/docs/generated/snippets -name '*.tsx' -print -quit | grep -q .
-
-      # Snippet filenames contain colon-separated example IDs, which
-      # GitHub's artifact service rejects as individual file paths. Archive
-      # the entire build to preserve filenames and permissions verbatim.
-      - name: Package browser build
-        run: |
-          tar -cf - \
-            dokuwiki-plugin/metcomponents/dist/ \
-            storybook-static/ \
-            tests/browser/fixtures/react-harness/ \
-            src/components/docs/generated/snippets/ \
-            | gzip -1 > "$RUNNER_TEMP/browser-build.tar.gz"
-
-      - name: Upload build for the browser tests
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: browser-build
-          path: ${{ runner.temp }}/browser-build.tar.gz
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 14
-          overwrite: true
-
-      - name: Package release artifact
-        if: github.ref_type == 'tag'
-        run: |
-          archive="metcomponents-${GITHUB_REF_NAME}.zip"
-          (cd dokuwiki-plugin && zip -q -r "../${archive}" metcomponents)
-          sha256sum "$archive" > "${archive}.sha256"
-
-      - name: Upload release package
-        if: github.ref_type == 'tag'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: release-package-${{ github.ref_name }}
-          path: |
-            metcomponents-${{ github.ref_name }}.zip
-            metcomponents-${{ github.ref_name }}.zip.sha256
-          if-no-files-found: error
-          overwrite: true
-
-  # Only this job seeds the browser and OS archive caches. On a cold cache,
-  # it publishes same-run fallback artifacts before the matrix begins.
-  browser-environment:
-    name: Prepare browser environment
-    runs-on: ubuntu-26.04
-    timeout-minutes: 20
-    outputs:
-      browser-artifact: ${{ steps.environment.outputs.browser-artifact }}
-      apt-artifact: ${{ steps.environment.outputs.apt-artifact }}
-      apt-key: ${{ steps.environment.outputs.apt-key }}
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Node.js and pnpm
-        uses: ./.github/actions/setup-node-pnpm
-
-      - name: Prepare reusable browser environment
-        id: environment
-        uses: ./.github/actions/browser-environment
-        with:
-          producer: 'true'
-
-  browser:
-    name: Browser (${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.shards }})
-    needs: [build, browser-environment]
-    runs-on: ubuntu-26.04
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        project: [chromium, storybook]
-        shard: [1, 2, 3]
-        shards: [3]
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Node.js and pnpm
-        uses: ./.github/actions/setup-node-pnpm
-        with:
-          save-cache: 'false'
-
-      - name: Restore and verify browser environment
-        uses: ./.github/actions/browser-environment
-        with:
-          browser-artifact: ${{ needs.browser-environment.outputs.browser-artifact }}
-          apt-artifact: ${{ needs.browser-environment.outputs.apt-artifact }}
-          producer-apt-key: ${{ needs.browser-environment.outputs.apt-key }}
-
-      - name: Download build
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: browser-build
-          path: ${{ runner.temp }}/browser-build
-
-      - name: Extract same-run browser build
-        run: tar -xzf "$RUNNER_TEMP/browser-build/browser-build.tar.gz"
-
-      - name: Verify downloaded build
-        run: |
-          test -s dokuwiki-plugin/metcomponents/dist/met-components.js
-          test -s storybook-static/index.json
-          test -s tests/browser/fixtures/react-harness/index.html
-          find src/components/docs/generated/snippets -name '*.tsx' -print -quit | grep -q .
-
-      # The build job type-checked the entire suite once. Both web servers
-      # serve fresh artifacts from the same commit, including the React harness.
-      - name: Run browser tests
-        env:
-          BROWSER_TEST_SKIP_BUILD: '1'
-          BROWSER_TEST_SKIP_HARNESS_BUILD: '1'
-        run: >-
-          pnpm exec playwright test
-          --project=${{ matrix.project }}
-          --shard=${{ matrix.shard }}/${{ matrix.shards }}
-          --workers=2
-
-      - name: Upload Playwright report
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: playwright-report-${{ matrix.project }}-${{ matrix.shard }}-of-${{ matrix.shards }}
-          path: playwright-report/
-          retention-days: 14
-          overwrite: true
-
-  # Match production PHP and DokuWiki exactly.
-  php:
-    name: PHP 8.4.28 + DokuWiki Mort
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    container: php:8.4.28-cli
-    env:
-      DOKUWIKI_REF: release-2026-07-14c
-      DOKUWIKI_SHA: e674707568da10ecfdba47a1c21acccefd168ff9
-      DOKUWIKI_DIR: /tmp/dokuwiki
-      DOCS_FIXTURES_RELEASE: mort
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Check PHP version matches docker/compose.yaml
-        run: |
-          php -r 'echo PHP_VERSION, PHP_EOL;'
-          test "$(php -r 'echo PHP_VERSION;')" = "$PHP_VERSION"
-          if ! grep -Eq "^[[:space:]]*image: php:${PHP_VERSION//./\\.}-apache\$" docker/compose.yaml; then
-            echo "::error file=docker/compose.yaml,title=PHP version drift::docker/compose.yaml must use php:${PHP_VERSION}-apache, matching this job's container image."
+          # The job's PHP must be production's, as docker/compose.yaml pins it.
+          version=${PHP_IMAGE_TAG%-cli}
+          if ! grep -Eq "^[[:space:]]*image: php:${version//./\\.}-apache\$" docker/compose.yaml; then
+            echo "::error file=docker/compose.yaml,title=PHP version drift::docker/compose.yaml must use php:${version}-apache, matching PHP_IMAGE_TAG."
             exit 1
           fi
+          # Google's Docker Hub mirror avoids anonymous pull limits.
+          image="mirror.gcr.io/library/php:${PHP_IMAGE_TAG}"
+          docker pull -q "$image" || { image="php:${PHP_IMAGE_TAG}"; docker pull -q "$image"; }
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "digest=$(docker image inspect --format '{{.Id}}' "$image" | cut -d: -f2)" >> "$GITHUB_OUTPUT"
+          test -s dokuwiki-plugin/metcomponents/dist/component-manifest.json || pnpm run manifest:generate
 
-      - name: Check DokuWiki plugin PHP syntax
-        run: |
-          find dokuwiki-plugin/metcomponents -type f -name '*.php' -print0 \
-            | xargs -0 -r -n1 -P "$(nproc)" php -l -d display_errors=stderr -d log_errors=0 > /dev/null
-
-      - name: Set up Node.js and pnpm
-        uses: ./.github/actions/setup-node-pnpm
-
-      - name: Generate component manifest
-        run: pnpm run manifest:generate
-
-      # Cache only the upstream immutable archive, never the modified wiki.
+      # Only the immutable upstream archive and the GD overlay are cached,
+      # never a modified wiki.
       - name: Restore DokuWiki source archive
         id: dokuwiki-cache
+        if: needs.plan.outputs.run_php == 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        continue-on-error: true
         with:
-          path: /tmp/met-ci-dokuwiki.tar.gz
+          path: ${{ runner.temp }}/dokuwiki.tar.gz
           key: dokuwiki-source-v1-${{ env.DOKUWIKI_SHA }}
 
-      - name: Fetch and verify DokuWiki source archive
+      - name: Fetch DokuWiki ${{ env.DOKUWIKI_REF }}
+        if: needs.plan.outputs.run_php == 'true' && steps.dokuwiki-cache.outputs.cache-hit != 'true'
         run: |
-          archive=/tmp/met-ci-dokuwiki.tar.gz
-          if ! test -s "$archive" || ! tar -tzf "$archive" > /dev/null; then
-            curl -fsSL --retry 5 --retry-delay 2 --connect-timeout 30 \
-              "https://github.com/dokuwiki/dokuwiki/archive/${DOKUWIKI_SHA}.tar.gz" \
-              -o "$archive.tmp"
-            tar -tzf "$archive.tmp" > /dev/null
-            mv "$archive.tmp" "$archive"
-          fi
+          archive="$RUNNER_TEMP/dokuwiki.tar.gz"
+          curl -fsSL --retry 5 --retry-delay 2 --connect-timeout 30 \
+            "https://github.com/dokuwiki/dokuwiki/archive/${DOKUWIKI_SHA}.tar.gz" -o "$archive"
+          tar -tzf "$archive" > /dev/null
 
       - name: Save DokuWiki source archive
-        if: steps.dokuwiki-cache.outputs.cache-hit != 'true'
+        if: needs.plan.outputs.run_php == 'true' && steps.dokuwiki-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         continue-on-error: true
         with:
-          path: /tmp/met-ci-dokuwiki.tar.gz
+          path: ${{ runner.temp }}/dokuwiki.tar.gz
           key: dokuwiki-source-v1-${{ env.DOKUWIKI_SHA }}
 
-      - name: Install the plugin into DokuWiki ${{ env.DOKUWIKI_REF }}
-        run: |
-          mkdir -p "$DOKUWIKI_DIR"
-          tar -xzf /tmp/met-ci-dokuwiki.tar.gz --strip-components=1 -C "$DOKUWIKI_DIR"
-          plugin="$DOKUWIKI_DIR/lib/plugins/metcomponents"
-          cp -a dokuwiki-plugin/metcomponents "$plugin"
-          test ! -e "$plugin/syntax.php"
-          for component in leaf inline container rich flow cell; do
-            test -f "$plugin/syntax/$component.php"
-          done
-          cmp -s dokuwiki-plugin/metcomponents/dist/component-manifest.json \
-            "$plugin/dist/component-manifest.json"
+      - name: Restore GD overlay
+        id: gd-cache
+        if: needs.plan.outputs.run_php == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/php-gd
+          key: php-gd-v1-${{ steps.php.outputs.digest }}-${{ hashFiles('scripts/ci/php-gd.sh') }}
 
-      - name: Run full DokuWiki parsing and rendering regression suite
+      - name: PHP ${{ env.PHP_IMAGE_TAG }} + DokuWiki regression suites
+        if: needs.plan.outputs.run_php == 'true'
         env:
-          MET_GOLDEN_DIR: ${{ github.workspace }}/tests/browser/fixtures
-        run: php "$DOKUWIKI_DIR/lib/plugins/metcomponents/test-syntax.php" "$DOKUWIKI_DIR"
-
-      # The image pipeline's real encode/serve checks need GD with WebP
-      # (production has GD and Imagick); without it those checks report SKIP.
-      - name: Install GD (JPEG, PNG, WebP) for the image regression suite
+          IMAGE: ${{ steps.php.outputs.image }}
         run: |
-          apt-get update -qq
-          apt-get install -y -qq --no-install-recommends libjpeg-dev libpng-dev libwebp-dev
-          docker-php-ext-configure gd --with-jpeg --with-webp > /dev/null
-          docker-php-ext-install -j"$(nproc)" gd > /dev/null
+          mkdir -p "$RUNNER_TEMP/dokuwiki" "$RUNNER_TEMP/php-gd"
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" -w "$GITHUB_WORKSPACE" \
+            -v "$RUNNER_TEMP:$RUNNER_TEMP" \
+            -e DOKUWIKI_ARCHIVE="$RUNNER_TEMP/dokuwiki.tar.gz" \
+            -e DOKUWIKI_DIR="$RUNNER_TEMP/dokuwiki" \
+            -e GD_CACHE="$RUNNER_TEMP/php-gd" \
+            -e DOCS_FIXTURES_RELEASE \
+            "$IMAGE" bash scripts/ci/php-suite.sh
+          sudo chown -R "$(id -u):$(id -g)" "$RUNNER_TEMP/dokuwiki" "$RUNNER_TEMP/php-gd"
 
-      - name: Run the responsive image regression suite
-        run: php "$DOKUWIKI_DIR/lib/plugins/metcomponents/test-images.php" "$DOKUWIKI_DIR"
+      - name: Save GD overlay
+        if: needs.plan.outputs.run_php == 'true' && steps.gd-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/php-gd
+          key: php-gd-v1-${{ steps.php.outputs.digest }}-${{ hashFiles('scripts/ci/php-gd.sh') }}
 
-      - name: Verify docs fixtures against the real renderer
+      - name: DokuWiki typography tables
+        if: needs.plan.outputs.run_php == 'true'
+        run: node scripts/extract-dokuwiki-text-rules.mjs "$RUNNER_TEMP/dokuwiki" --check
+
+      - name: Package the plugin
+        if: needs.plan.outputs.package == 'true'
         run: |
-          php "$DOKUWIKI_DIR/lib/plugins/metcomponents/test-docs-fixtures.php" \
-            "$DOKUWIKI_DIR" "$GITHUB_WORKSPACE/tests/fixtures/docs" "$DOCS_FIXTURES_RELEASE"
+          version=$(node -p "require('./package.json').version")
+          archive="metcomponents-v${version}.zip"
+          (cd dokuwiki-plugin && zip -q -r "../${archive}" metcomponents)
+          sha256sum "$archive" > "${archive}.sha256"
 
-      - name: Verify the docs' DokuWiki typography tables
-        run: node scripts/extract-dokuwiki-text-rules.mjs "$DOKUWIKI_DIR" --check
+      # Kept by the release candidate; the tag run for the same commit then
+      # publishes exactly this tested file.
+      - name: Upload the plugin package
+        if: needs.plan.outputs.package == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-package-${{ github.sha }}
+          path: metcomponents-v*.zip*
+          if-no-files-found: error
+          retention-days: 7
 
-  changesets:
-    name: Changesets status
-    if: github.event_name == 'pull_request' && github.base_ref == 'next'
+  # A failed verify job dooms the run; stop the browser shards instead of
+  # letting them spend minutes on a result the gate will reject anyway.
+  abort:
+    name: Stop the run after a failure
+    needs: verify
+    if: failure() && needs.verify.result == 'failure'
+    runs-on: ubuntu-slim
+    timeout-minutes: 2
+    permissions:
+      actions: write
+    steps:
+      - name: Cancel this workflow run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: gh run cancel "$RUN_ID"
+
+  browser:
+    name: Browser ${{ matrix.shard }}
+    needs: plan
+    if: needs.plan.outputs.run_browser == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
 
-      - name: Generate Changesets status
-        id: status
-        continue-on-error: true
-        uses: changesets/action/pr-status@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+      - name: Set up Node.js and pnpm
+        uses: ./.github/actions/setup-node-pnpm
 
-      - name: Write Changesets status to the job summary
-        if: always()
-        env:
-          CHANGESETS_STATUS: ${{ steps.status.outputs.comment-body }}
-          STATUS_OUTCOME: ${{ steps.status.outcome }}
+      - name: Prepare headless Chromium
+        uses: ./.github/actions/browser-environment
+        with:
+          save: ${{ matrix.shard == 1 }}
+
+      # Every shard builds what it serves (~15s, both builds in parallel):
+      # cheaper than a separate build job, an artifact round trip and the
+      # wait between them.
+      - name: Build the bundle, Storybook and the React harness
         run: |
-          if [[ -n "$CHANGESETS_STATUS" ]]; then
-            printf '%s\n' "$CHANGESETS_STATUS"
-          else
-            printf '%s\n' \
-              '' \
-              '## Changesets status' \
-              "Status generation outcome: ${STATUS_OUTCOME}." \
-              'This advisory check does not block the pull request.'
-          fi >> "$GITHUB_STEP_SUMMARY"
+          pnpm run build:bundle > "$RUNNER_TEMP/bundle.log" 2>&1 & bundle=$!
+          pnpm run storybook:build > "$RUNNER_TEMP/storybook.log" 2>&1 & storybook=$!
+          status=0
+          wait "$bundle" || { status=1; cat "$RUNNER_TEMP/bundle.log"; }
+          wait "$storybook" || { status=1; cat "$RUNNER_TEMP/storybook.log"; }
+          if (( status )); then exit 1; fi
+          pnpm run docs:snippets
+          pnpm run build:react-harness
+
+      - name: Playwright (shard ${{ matrix.shard }} of ${{ strategy.job-total }})
+        env:
+          BROWSER_TEST_SKIP_BUILD: '1'
+          BROWSER_TEST_SKIP_HARNESS_BUILD: '1'
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: pnpm exec playwright test --shard="$SHARD"
+
+      - name: Upload the failure report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-blob-${{ matrix.shard }}
+          path: blob-report/
+          retention-days: 14
 
   gate:
     name: CI gate
     if: always()
-    needs: [lint, unit, build, browser-environment, browser, php]
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
+    needs: [plan, verify, browser]
+    runs-on: ubuntu-slim
+    timeout-minutes: 3
     steps:
-      - name: Require every validation job to succeed
+      - name: Check out the gate script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci
+
+      - name: Require every planned suite to pass
+        id: gate
         env:
+          SUITES: ${{ needs.plan.outputs.suites }}
           NEEDS: ${{ toJSON(needs) }}
+        run: node scripts/ci/gate.mjs
+
+      # Pass markers: tiny, repository-wide artifacts named after each
+      # suite's input fingerprint (scripts/ci/plan.mjs). Never from forks.
+      - name: Write pass markers
+        if: needs.plan.outputs.trusted == 'true'
         run: |
-          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
-          jq -r 'to_entries[] | select(.value.result != "success")
-            | "::error title=CI gate::The \(.key) job result is \(.value.result)."' <<< "$NEEDS"
-          jq -e 'all(.[]; .result == "success")' <<< "$NEEDS" > /dev/null
+          mkdir -p "$RUNNER_TEMP/markers"
+          printf '{"run":%s,"sha":"%s","ref":"%s"}\n' \
+            "$GITHUB_RUN_ID" "$GITHUB_SHA" "$GITHUB_REF" > "$RUNNER_TEMP/markers/pass.json"
+
+      - name: Record lint pass
+        if: needs.plan.outputs.trusted == 'true' && steps.gate.outputs.mark_lint
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-pass-lint-${{ steps.gate.outputs.mark_lint }}
+          path: ${{ runner.temp }}/markers/pass.json
+          retention-days: 30
+
+      - name: Record workflows pass
+        if: needs.plan.outputs.trusted == 'true' && steps.gate.outputs.mark_workflows
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-pass-workflows-${{ steps.gate.outputs.mark_workflows }}
+          path: ${{ runner.temp }}/markers/pass.json
+          retention-days: 30
+
+      - name: Record build pass
+        if: needs.plan.outputs.trusted == 'true' && steps.gate.outputs.mark_build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-pass-build-${{ steps.gate.outputs.mark_build }}
+          path: ${{ runner.temp }}/markers/pass.json
+          retention-days: 30
+
+      - name: Record unit pass
+        if: needs.plan.outputs.trusted == 'true' && steps.gate.outputs.mark_unit
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-pass-unit-${{ steps.gate.outputs.mark_unit }}
+          path: ${{ runner.temp }}/markers/pass.json
+          retention-days: 30
+
+      - name: Record php pass
+        if: needs.plan.outputs.trusted == 'true' && steps.gate.outputs.mark_php
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-pass-php-${{ steps.gate.outputs.mark_php }}
+          path: ${{ runner.temp }}/markers/pass.json
+          retention-days: 30
+
+      - name: Record browser pass
+        if: needs.plan.outputs.trusted == 'true' && steps.gate.outputs.mark_browser
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-pass-browser-${{ steps.gate.outputs.mark_browser }}
+          path: ${{ runner.temp }}/markers/pass.json
+          retention-days: 30
 
   release:
     name: Publish GitHub Release
     if: github.event_name == 'push' && github.ref_type == 'tag'
-    needs: gate
-    runs-on: ubuntu-latest
+    needs: [plan, gate]
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:
       contents: write
+      actions: read
     steps:
       - name: Check out CHANGELOG.md
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -437,11 +417,13 @@ jobs:
           sparse-checkout: CHANGELOG.md
           sparse-checkout-cone-mode: false
 
-      - name: Download release package
+      - name: Download the tested plugin package
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: release-package-${{ github.ref_name }}
+          name: release-package-${{ github.sha }}
           path: release-package
+          run-id: ${{ needs.plan.outputs.release_run_id || github.run_id }}
+          github-token: ${{ github.token }}
 
       - name: Build release notes from CHANGELOG.md
         run: |
@@ -474,6 +456,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           archive="release-package/metcomponents-${TAG}.zip"
+          (cd release-package && sha256sum -c "metcomponents-${TAG}.zip.sha256")
           if is_draft="$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null)"; then
             if [[ "$is_draft" == false ]]; then
               echo "Release $TAG is already published."
