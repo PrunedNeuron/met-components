@@ -92,8 +92,8 @@ export const figureDocs: ComponentDocDescriptor = {
       id: "body-caption",
       title: "Caption written as body content",
       description:
-        "Write the caption between the tags to use inline formatting, links, inline math and citations without escaping them inside an attribute.",
-      markup: `<met figure src="${SOUNDING}" alt="Skew-T sounding" title="Figure 5">Sounding at 12 UTC: <strong>steep low-level lapse rates</strong> and a dry layer above <met math tex="700\\,\\mathrm{hPa}">, see <a href="https://www.wmo.int">WMO</a>.</met>`,
+        "Write the caption between the tags to use inline formatting, links, math (`$...$` or `<met math>`) and citations without escaping them inside an attribute.",
+      markup: `<met figure src="${SOUNDING}" alt="Skew-T sounding" title="Figure 5">Sounding at 12 UTC: <strong>steep low-level lapse rates</strong> ($\\Gamma \\approx 9\\,\\mathrm{K\\,km^{-1}}$) and a dry layer above <met math tex="700\\,\\mathrm{hPa}">, see <a href="https://www.wmo.int">WMO</a>.</met>`,
     },
     {
       id: "attribution",

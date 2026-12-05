@@ -203,6 +203,16 @@ export const FIXTURE_CASES: FixtureCase[] = [
       '<met figure src="a.png">Text <a href="javascript:x">bad</a> <script>x</script> <em onclick="x">em</em></met>',
   },
   { id: "figure-body-caption-empty", markup: '<met figure src="a.png"></met>' },
+  {
+    id: "figure-grid-body-captions",
+    markup:
+      '<met figure-grid columns="2">\n<met figure src="a.png">Flux $\\Phi$ and <code>$x$</code></met>\n<met figure src="b.png" caption="Attribute">\n</met>',
+  },
+  {
+    id: "card-section-figure-last",
+    markup:
+      '<met card-grid>\n<met card title="C">\n<met card-section>\nText $a^2$\n<met figure src="a.png">\n</met>\n</met>\n</met>',
+  },
 
   // --- containers ---
   {
@@ -266,7 +276,6 @@ export const FIXTURE_CASES: FixtureCase[] = [
     id: "tab-figure-steals-close",
     markup:
       '<met tabs>\n<met tab id="x" label="X">\n<met figure src="b.png">\n</met>\n<met tab id="y" label="Y">\nPara\n</met>\n</met>',
-    expect: "parse-error",
   },
   {
     id: "tab-figure-blank-line",

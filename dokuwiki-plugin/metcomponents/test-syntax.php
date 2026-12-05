@@ -624,6 +624,18 @@ assertRenders(
 );
 
 assertRenders(
+    'delimited math in a figure body-caption becomes <met-math>, as it does in other component content',
+    '<met figure src="a.png">' . "\n" . 'Flux $\Phi$, display $$E=mc^2$$ and \(x\) in <strong>$a^2$</strong>.' . "\n</met>",
+    '<span slot="caption">Flux <met-math tex="\\Phi"><span slot="met-fallback" data-met-fallback-text>\\Phi</span></met-math>, display <met-math tex="E=mc^2" display=""><span slot="met-fallback" data-met-fallback-text>E=mc^2</span></met-math> and <met-math tex="x"><span slot="met-fallback" data-met-fallback-text>x</span></met-math> in <strong><met-math tex="a^2"><span slot="met-fallback" data-met-fallback-text>a^2</span></met-math></strong>.</span>',
+);
+
+assertRenders(
+    'prices, escaped dollars and <code> in a figure body-caption stay text',
+    '<met figure src="a.png">' . "\n" . 'Costs $5 and $10, \$x\$ and <code>$y$</code>.' . "\n</met>",
+    '<span slot="caption">Costs $5 and $10, \\$x\\$ and <code>$y$</code>.</span>',
+);
+
+assertRenders(
     'a figure body-caption allows a small fixed allowlist of inline formatting - bold, italic, links, line breaks',
     "<met figure src=\"a.png\">\nA <strong>bold</strong> word, a <a href=\"https://example.com\">link</a>,<br>and a line break.\n</met>",
     '<span slot="caption">A <strong>bold</strong> word, a <a href="https://example.com" rel="noopener noreferrer">link</a>,<br>and a line break.</span>',

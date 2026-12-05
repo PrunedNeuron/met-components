@@ -284,9 +284,23 @@ export function compileInlineCaptionBody(body: string): HNode[] {
     else target.push(txt(value));
   };
   let openUnsafeLinks = 0;
+  // Delimited math in the text becomes <met-math>, except inside <code>
+  // (component.php textWithDelimitedMath()).
+  const appendTextWithMath = (text: string) => {
+    if (stack.some((e) => e.tag === "code")) return appendText(text);
+    let pos = 0;
+    for (const match of findDelimitedMath(text)) {
+      if (match.start > pos) appendText(text.slice(pos, match.start));
+      const attrs: [string, string][] = [["tex", match.tex]];
+      if (match.display) attrs.push(["display", ""]);
+      append(el("met-math", attrs, leafFallback("math", { tex: match.tex })));
+      pos = match.end;
+    }
+    if (pos < text.length) appendText(text.slice(pos));
+  };
   for (const piece of pieces) {
     if (piece[0] !== "<") {
-      appendText(piece);
+      appendTextWithMath(piece);
       continue;
     }
     if (shorthand.test(piece)) {
@@ -916,9 +930,10 @@ class Compiler {
     const tag = `met-${n.name.toLowerCase().replace(/[^a-z0-9-]/g, "")}`;
     const body = n.body;
 
-    // syntax/figurecaption.php - no validity check of its own.
+    // syntax/figurecaption.php - legal only where its container allows it,
+    // like the self-closing form.
     if (body?.type === "caption") {
-      if (this.suppressed) return [];
+      if (this.suppressed || !this.isChildAllowed(n.name)) return [];
       const children: HNode[] = [];
       const text = body.text.trim();
       if (n.name === "figure")

@@ -4,6 +4,7 @@ import { isInjectedProp } from "../../shared/injectedProps";
 import { ResponsiveImage } from "../../shared/ResponsiveImage";
 import { readFallbackImage, resolveSizes } from "../../shared/responsiveImage";
 import { adoptIntoShadowRoot, getSheet } from "../../shared/stylesheets";
+import { TextWithMath } from "../../shared/TextWithMath";
 import { isSafeUrl } from "../../shared/urlSafety";
 import { useDiagnostic } from "../../shared/useDiagnostic";
 import {
@@ -619,12 +620,12 @@ export function Card({
     <div className="met-card__header" part="header">
       {title ? (
         <HeadingTag className="met-card__title" part="title">
-          {title}
+          <TextWithMath text={title} />
         </HeadingTag>
       ) : null}
       {subtitle ? (
         <p className="met-card__subtitle" part="subtitle">
-          {subtitle}
+          <TextWithMath text={subtitle} />
         </p>
       ) : null}
     </div>

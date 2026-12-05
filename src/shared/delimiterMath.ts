@@ -26,7 +26,7 @@ export const NO_MATH_SELECTOR =
   "code, pre, kbd, samp, script, style, textarea, noscript, template, math, svg, [contenteditable], [data-no-math], [slot='met-fallback']";
 
 /** The plugin's `math_delimiters=off` (action.php). */
-const disabledOnPage = (): boolean =>
+export const disabledOnPage = (): boolean =>
   document
     .querySelector('meta[name="met-math-delimiters"]')
     ?.getAttribute("content") === "off";
@@ -45,12 +45,17 @@ export function scanDelimitedMathOnConnect(
   host: HTMLElement,
   contract: Pick<ComponentContract<object>, "tag" | "aliases" | "dokuwiki">,
 ): void {
-  if (contract.dokuwiki?.content !== "flow" || contract.tag === "met-table") {
-    return;
-  }
+  // A leaf with a body caption (`<met figure ...>caption</met>`, a
+  // `[slot="caption"]` child) has prose light DOM too.
+  const prose =
+    contract.dokuwiki?.content === "flow" ||
+    host.querySelector(':scope > [slot="caption"]') !== null;
+  if (!prose || contract.tag === "met-table") return;
   if (disabledOnPage()) return;
-  for (const tag of [contract.tag, ...(contract.aliases ?? [])]) {
-    flowTags.add(tag);
+  if (contract.dokuwiki?.content === "flow") {
+    for (const tag of [contract.tag, ...(contract.aliases ?? [])]) {
+      flowTags.add(tag);
+    }
   }
   queued.add(host);
   if (flushScheduled) return;
@@ -63,10 +68,15 @@ function flush(): void {
   const roots: HTMLElement[] = [];
   for (const host of queued) {
     if (!host.isConnected || host.closest(NO_MATH_SELECTOR)) continue;
-    // A host inside another queued host is scanned with it.
-    let ancestor = host.parentElement;
-    while (ancestor && !queued.has(ancestor)) ancestor = ancestor.parentElement;
-    if (ancestor) continue;
+    // A prose host inside another queued host is scanned with it; the
+    // scan does not enter other components, so a figure is scanned itself.
+    if (flowTags.has(host.localName)) {
+      let ancestor = host.parentElement;
+      while (ancestor && !queued.has(ancestor)) {
+        ancestor = ancestor.parentElement;
+      }
+      if (ancestor) continue;
+    }
     if (hasDelimitedMath(host.textContent ?? "")) roots.push(host);
   }
   queued.clear();
