@@ -20,6 +20,8 @@ import { projectSectionContract } from "./project-section.contract";
 import { referenceContract } from "./reference.contract";
 import { sectionContract } from "./section.contract";
 import { seoContract } from "./seo.contract";
+import { slideContract } from "./slide.contract";
+import { sliderContract } from "./slider.contract";
 import { tabContract } from "./tab.contract";
 import { tableContract } from "./table.contract";
 import { tableBodyContract } from "./table-body.contract";
@@ -107,4 +109,6 @@ export const componentContracts: readonly ComponentContract<
   projectSectionContract as unknown as ComponentContract<
     Record<string, unknown>
   >,
+  sliderContract as unknown as ComponentContract<Record<string, unknown>>,
+  slideContract as unknown as ComponentContract<Record<string, unknown>>,
 ];

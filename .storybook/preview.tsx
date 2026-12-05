@@ -4,6 +4,7 @@ import cardSectionCss from "../dokuwiki-plugin/metcomponents/inc/card-section.cs
 import fallbackCss from "../dokuwiki-plugin/metcomponents/inc/fallback.css?raw";
 import layoutCss from "../dokuwiki-plugin/metcomponents/inc/layout.css?raw";
 import projectCss from "../dokuwiki-plugin/metcomponents/inc/project.css?raw";
+import sliderCss from "../dokuwiki-plugin/metcomponents/inc/slider.css?raw";
 import tableCss from "../dokuwiki-plugin/metcomponents/inc/table.css?raw";
 import tabsCss from "../dokuwiki-plugin/metcomponents/inc/tabs.css?raw";
 import textCss from "../dokuwiki-plugin/metcomponents/inc/text.css?raw";
@@ -27,6 +28,7 @@ const PLUGIN_STYLESHEETS: [string, string][] = [
   ["table.css", tableCss],
   ["card-grid.css", cardGridCss],
   ["card-section.css", cardSectionCss],
+  ["slider.css", sliderCss],
 ];
 
 if (typeof document !== "undefined") {

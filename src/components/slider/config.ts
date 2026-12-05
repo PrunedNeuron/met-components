@@ -1,0 +1,106 @@
+import type { SliderPagination, SliderProps, SliderVariant } from "./Slider";
+import { SLIDER_VARIANTS } from "./Slider";
+
+export type SliderHost = HTMLElement & Partial<SliderProps>;
+
+export type SliderConfig = {
+  variant: SliderVariant;
+  autoplay: boolean;
+  delay: number;
+  initial: number;
+  loop: boolean;
+  arrows: boolean;
+  pagination: SliderPagination;
+  keyboard: boolean;
+  wheel: boolean;
+  transition: "auto" | "slide" | "fade";
+  align: "start" | "center";
+  headingLevel: number;
+  labels: {
+    region: string;
+    prev: string;
+    next: string;
+    play: string;
+    pause: string;
+    slide: string;
+  };
+};
+
+/** Defaults that depend on the variant. An explicit attribute always wins. */
+const VARIANT_DEFAULTS: Record<
+  SliderVariant,
+  { pagination: SliderPagination; align: "start" | "center" }
+> = {
+  classic: { pagination: "dots", align: "start" },
+  hero: { pagination: "progress", align: "start" },
+  gallery: { pagination: "counter", align: "start" },
+  cards: { pagination: "dots", align: "start" },
+  thumbs: { pagination: "thumbs", align: "start" },
+  coverflow: { pagination: "dots", align: "center" },
+  editorial: { pagination: "dots", align: "start" },
+};
+
+const PAGINATIONS: readonly SliderPagination[] = [
+  "dots",
+  "progress",
+  "counter",
+  "thumbs",
+  "none",
+];
+
+export function resolveVariant(value: string | undefined): SliderVariant {
+  return (SLIDER_VARIANTS as readonly string[]).includes(value ?? "")
+    ? (value as SliderVariant)
+    : "classic";
+}
+
+const clamp = (n: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, n));
+
+export function resolveConfig(host: SliderHost): SliderConfig {
+  const variant = resolveVariant(host.variant);
+  const defaults = VARIANT_DEFAULTS[variant];
+  const pagination = PAGINATIONS.includes(host.pagination as SliderPagination)
+    ? (host.pagination as SliderPagination)
+    : defaults.pagination;
+  return {
+    variant,
+    autoplay: host.autoplay === true,
+    delay: Math.max(1000, host.autoplayDelay ?? 20_000),
+    initial: Math.max(0, Math.floor(host.initialSlide ?? 0)),
+    loop: host.loop === true,
+    arrows: host.arrows !== false,
+    pagination,
+    keyboard: host.keyboard !== false,
+    wheel: host.wheel === true,
+    transition: host.transition ?? "auto",
+    align: host.align ?? defaults.align,
+    headingLevel: clamp(Math.round(host.headingLevel ?? 3), 2, 6),
+    labels: {
+      region: host.label?.trim() || "Image slider",
+      prev: host.prevLabel || "Previous slide",
+      next: host.nextLabel || "Next slide",
+      play: host.playLabel || "Start automatic slide show",
+      pause: host.pauseLabel || "Pause automatic slide show",
+      slide: host.slideLabel || "Go to slide",
+    },
+  };
+}
+
+/** `16/9`, `16 / 9`, `1.5` -> a CSS `<ratio>`; anything else (or `auto`) -> null. */
+export function toRatio(value: string | undefined): string | null {
+  const v = value?.trim();
+  if (!v || v === "auto") return null;
+  const m = /^(\d+(?:\.\d+)?)\s*(?:[/:]\s*(\d+(?:\.\d+)?))?$/.exec(v);
+  if (!m?.[1]) return null;
+  const w = Number(m[1]);
+  const h = m[2] ? Number(m[2]) : 1;
+  return w > 0 && h > 0 ? `${w} / ${h}` : null;
+}
+
+/** A free-form CSS value is only ever written as a custom property, never parsed, but it may not break out of it. */
+export function safeCssValue(value: string | undefined): string | null {
+  const v = value?.trim();
+  if (!v || /[;{}<>\\]|url\(|expression\(|\/\*/i.test(v)) return null;
+  return v.length <= 120 ? v : null;
+}
