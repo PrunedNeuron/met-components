@@ -4,6 +4,8 @@ import {
   resolveActions,
   resolveDividers,
   resolveMarker,
+  resolveReferencePresentation,
+  STANDALONE_REFERENCE_SETTINGS,
 } from "./bibliographySettings";
 
 describe("bibliography settings", () => {
@@ -62,5 +64,29 @@ describe("bibliography settings", () => {
     expect(BIBLIOGRAPHY_DATASET_ATTRIBUTES).toContain(
       "data-met-bibliography-citation-style",
     );
+    expect(BIBLIOGRAPHY_DATASET_ATTRIBUTES).toContain(
+      "data-met-bibliography-content-source",
+    );
+    expect(BIBLIOGRAPHY_DATASET_ATTRIBUTES).toContain(
+      "data-met-bibliography-author-style",
+    );
+  });
+
+  it("resolves reference presentation overrides over inherited defaults", () => {
+    const settings = {
+      ...STANDALONE_REFERENCE_SETTINGS,
+      contentSource: "generated" as const,
+      authorStyle: "initials-first" as const,
+    };
+    expect(resolveReferencePresentation(settings, {})).toEqual({
+      contentSource: "generated",
+      authorStyle: "initials-first",
+    });
+    expect(
+      resolveReferencePresentation(settings, {
+        contentSource: "manual",
+        authorStyle: "full-name",
+      }),
+    ).toEqual({ contentSource: "manual", authorStyle: "full-name" });
   });
 });

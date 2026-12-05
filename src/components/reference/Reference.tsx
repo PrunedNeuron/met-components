@@ -8,16 +8,22 @@ import {
   BIBLIOGRAPHY_DATASET_ATTRIBUTES,
   type ReferenceSettings,
   readReferenceSettings,
+  resolveReferencePresentation,
   STANDALONE_REFERENCE_SETTINGS,
   sameReferenceSettings,
 } from "../../shared/bibliographySettings";
 import {
+  type AuthorStyle,
+  type ContentSource,
   doiUrl,
   formatCitation,
+  hasGeneratedReference,
   type ReferenceMetadata,
   readReferenceMetadata,
+  referenceAuthoredBodyText,
   referenceFallbackParts,
   referenceToBibtex,
+  resolveReferenceContent,
 } from "../../shared/referenceMetadata";
 import {
   installScholarHashEnhancement,
@@ -32,6 +38,10 @@ import {
 export type ReferenceProps = {
   /** Stable native HTML id. Required for normal citation targeting. */
   id: string;
+  /** Override the bibliography's displayed-content source. */
+  contentSource?: ContentSource;
+  /** Override the bibliography's generated author formatting. */
+  authorStyle?: AuthorStyle;
   /** Short author label for citations; derived from `authors` (A / A and B / A et al.) when omitted. */
   authorShort?: string;
   year?: string;
@@ -52,7 +62,7 @@ const warnedDuplicateIds = new Set<string>();
 
 function useReferenceHostState(host: HTMLElement | undefined) {
   const [state, setState] = useState(() => ({
-    hasBody: Boolean(host?.textContent?.trim()),
+    hasBody: Boolean(host && referenceAuthoredBodyText(host)),
     settings: host
       ? readReferenceSettings(host)
       : STANDALONE_REFERENCE_SETTINGS,
@@ -69,7 +79,7 @@ function useReferenceHostState(host: HTMLElement | undefined) {
     // unrelated mutation (every sibling reference observes the same
     // bibliography) does not re-render this reference.
     const sync = () => {
-      const hasBody = Boolean(host.textContent?.trim());
+      const hasBody = Boolean(referenceAuthoredBodyText(host));
       const settings = readReferenceSettings(host);
       setState((prev) =>
         prev.hasBody === hasBody &&
@@ -168,8 +178,14 @@ const BacklinkIcon = () => (
 
 /** A metadata-only entry, in the order the wiki's hand-written entries use:
  * "Authors, Year: Title, *Container*, Volume(Issue), Pages, DOI". */
-function GeneratedEntry({ metadata }: { metadata: ReferenceMetadata }) {
-  const parts = referenceFallbackParts(metadata);
+function GeneratedEntry({
+  metadata,
+  authorStyle,
+}: {
+  metadata: ReferenceMetadata;
+  authorStyle: AuthorStyle;
+}) {
+  const parts = referenceFallbackParts(metadata, authorStyle);
   const pieces: React.ReactNode[] = [];
   const push = (node: React.ReactNode, separator: string) => {
     if (pieces.length > 0) pieces.push(separator);
@@ -190,6 +206,9 @@ function GeneratedEntry({ metadata }: { metadata: ReferenceMetadata }) {
       ", ",
     );
   }
+  const finalPart =
+    href ?? parts.details ?? parts.container ?? parts.title ?? parts.lead;
+  if (finalPart && !/[.!?]$/u.test(finalPart)) pieces.push(".");
   return <>{pieces}</>;
 }
 
@@ -210,6 +229,8 @@ async function copyText(value: string): Promise<void> {
 }
 
 export function Reference({
+  contentSource,
+  authorStyle,
   container,
 }: ReferenceProps & { container?: ShadowRoot }) {
   useSyncExternalStore(
@@ -222,6 +243,13 @@ export function Reference({
   const { hasBody, settings } = useReferenceHostState(host);
   const [status, setStatus] = useState("");
   const metadata = host ? readReferenceMetadata(host) : { id: "" };
+  const { contentSource: source, authorStyle: style } =
+    resolveReferencePresentation(settings, { contentSource, authorStyle });
+  const displayedContent = resolveReferenceContent(
+    source,
+    hasBody,
+    hasGeneratedReference(metadata),
+  );
   const citations = metadata.id ? getCitationElements(metadata.id) : [];
   const firstCitation = citations[0];
   // "Frech et al., 2017" - gives every repeated action button an
@@ -302,7 +330,10 @@ export function Reference({
       ) : null}
       <div className="met-reference__main">
         <div className="met-reference__content" part="content">
-          {hasBody ? <slot /> : <GeneratedEntry metadata={metadata} />}
+          {displayedContent === "manual" ? <slot /> : null}
+          {displayedContent === "generated" ? (
+            <GeneratedEntry metadata={metadata} authorStyle={style} />
+          ) : null}
         </div>
         {settings.actions !== "none" ? (
           <div className="met-reference__actions" part="actions">

@@ -14,6 +14,13 @@
  * every slotted reference - no JavaScript or observer involved.
  */
 
+import {
+  type AuthorStyle,
+  type ContentSource,
+  resolveAuthorStyle,
+  resolveContentSource,
+} from "./referenceMetadata";
+
 export const BIBLIOGRAPHY_VARIANTS = [
   "plain",
   "soft",
@@ -59,6 +66,8 @@ export const BIBLIOGRAPHY_DATASET = {
   density: "metBibliographyDensity",
   previews: "metBibliographyPreviews",
   citationStyle: "metBibliographyCitationStyle",
+  contentSource: "metBibliographyContentSource",
+  authorStyle: "metBibliographyAuthorStyle",
 } as const;
 
 const toAttribute = (key: string) =>
@@ -124,6 +133,8 @@ export type ReferenceSettings = {
   backlinks: boolean;
   density: BibliographyDensity;
   citationStyle: CitationStyleSetting;
+  contentSource: ContentSource;
+  authorStyle: AuthorStyle;
   /** Whether this reference is a direct child of a `<met-bibliography>` - only then is it a real list item. */
   inBibliography: boolean;
   number?: number;
@@ -136,8 +147,25 @@ export const STANDALONE_REFERENCE_SETTINGS: ReferenceSettings = {
   backlinks: true,
   density: "compact",
   citationStyle: "author-year",
+  contentSource: "auto",
+  authorStyle: "meteo",
   inBibliography: false,
 };
+
+/** A reference's explicit presentation values take precedence over its owner. */
+export function resolveReferencePresentation(
+  settings: ReferenceSettings,
+  explicit: { contentSource?: string | null; authorStyle?: string | null },
+): { contentSource: ContentSource; authorStyle: AuthorStyle } {
+  return {
+    contentSource: resolveContentSource(
+      explicit.contentSource ?? settings.contentSource,
+    ),
+    authorStyle: resolveAuthorStyle(
+      explicit.authorStyle ?? settings.authorStyle,
+    ),
+  };
+}
 
 /** The direct `<met-reference>` children of a bibliography, in order. */
 export function bibliographyReferences(bibliography: Element): Element[] {
@@ -203,6 +231,10 @@ export function readReferenceSettings(host: HTMLElement): ReferenceSettings {
         ? "comfortable"
         : "compact",
     citationStyle,
+    contentSource: resolveContentSource(
+      data[BIBLIOGRAPHY_DATASET.contentSource],
+    ),
+    authorStyle: resolveAuthorStyle(data[BIBLIOGRAPHY_DATASET.authorStyle]),
     inBibliography: true,
     number: referenceNumber(host) ?? 1,
   };

@@ -4,11 +4,16 @@ import {
   citationPartsText,
   deriveAuthorShort,
   doiUrl,
+  formatAuthors,
   formatCitation,
   formatReferenceFallback,
+  GENERATED_REFERENCE_ATTRIBUTE,
+  hasGeneratedReference,
   normalizeDoi,
   readReferenceMetadata,
+  referenceAuthoredBodyText,
   referenceToBibtex,
+  resolveReferenceContent,
 } from "./referenceMetadata";
 
 const metadata = {
@@ -129,6 +134,77 @@ describe("ReferenceMetadata", () => {
     expect(fallback).toContain("Snow microphysical processes");
     expect(fallback).toContain("26(4)");
     expect(fallback).toContain(`https://doi.org/${metadata.doi}`);
+  });
+});
+
+describe("reference presentation", () => {
+  const chen = "Chen, J.-Y.; Trömel, S.; Ryzhkov, A.; Simmer, C.";
+
+  it("formats the requested author orders without changing metadata order", () => {
+    expect(formatAuthors(chen, "meteo")).toBe(
+      "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer",
+    );
+    expect(formatAuthors(chen, "surname-first")).toBe(
+      "Chen, J.-Y., Trömel, S., Ryzhkov, A., Simmer, C.",
+    );
+    expect(formatAuthors(chen, "initials-first")).toBe(
+      "J.-Y. Chen, S. Trömel, A. Ryzhkov, C. Simmer",
+    );
+    expect(formatAuthors(chen, "full-name")).toBe(
+      "J.-Y. Chen, S. Trömel, A. Ryzhkov, C. Simmer",
+    );
+  });
+
+  it("handles full names, hyphens, particles, suffixes, Unicode, and organizations", () => {
+    const names =
+      "van der Waals, María-José Anne; O’Neill-Smith, Élodie, Jr.; World Meteorological Organization";
+    expect(formatAuthors(names, "meteo")).toBe(
+      "van der Waals, M.-J. A., É. O’Neill-Smith, Jr., World Meteorological Organization",
+    );
+    expect(formatAuthors(names, "full-name")).toBe(
+      "María-José Anne van der Waals, Élodie O’Neill-Smith, Jr., World Meteorological Organization",
+    );
+    expect(formatAuthors("Grabowski, W. W.", "meteo")).toBe("Grabowski, W. W.");
+    expect(formatAuthors(undefined, "meteo")).toBeUndefined();
+  });
+
+  it("renders the requested complete entry and one terminal period", () => {
+    expect(
+      formatReferenceFallback({
+        id: "chen2021",
+        authors: chen,
+        year: "2021",
+        title:
+          "Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network",
+        containerTitle: "Journal of Hydrometeorology",
+        volume: "22",
+        issue: "10",
+        pages: "2617-2631",
+        doi: "10.1175/JHM-D-20-0299.1",
+      }),
+    ).toBe(
+      "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021: Assessing the benefits of specific attenuation for quantitative precipitation estimation with a C-band radar network, Journal of Hydrometeorology, 22(10), 2617-2631, https://doi.org/10.1175/JHM-D-20-0299.1.",
+    );
+    expect(
+      formatReferenceFallback({ id: "x", title: "Acronyms and C-band." }),
+    ).toBe("Acronyms and C-band.");
+  });
+
+  it("resolves unavailable sources and ignores server-generated nodes as authored text", () => {
+    expect(resolveReferenceContent("auto", true, true)).toBe("manual");
+    expect(resolveReferenceContent("manual", false, true)).toBe("generated");
+    expect(resolveReferenceContent("generated", true, true)).toBe("generated");
+    expect(resolveReferenceContent("generated", true, false)).toBe("manual");
+    expect(resolveReferenceContent("auto", false, false)).toBe("empty");
+    expect(hasGeneratedReference({ id: "x", title: "A title" })).toBe(true);
+    expect(hasGeneratedReference({ id: "x" })).toBe(false);
+
+    const element = document.createElement("met-reference");
+    element.innerHTML = `<p>Authored <em>text</em>.</p><p ${GENERATED_REFERENCE_ATTRIBUTE}>Generated text.</p>`;
+    expect(referenceAuthoredBodyText(element)).toBe("Authored text.");
+    expect(readReferenceMetadata(element).bodyText).toBe("Authored text.");
+    element.querySelector("p")?.remove();
+    expect(referenceAuthoredBodyText(element)).toBeUndefined();
   });
 });
 

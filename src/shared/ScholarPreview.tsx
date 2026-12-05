@@ -26,7 +26,13 @@ function clearOpenRaf(ref: { current: OpenRaf | undefined }): void {
 }
 
 export type ScholarPreviewModel =
-  | { kind: "citation"; metadata: ReferenceMetadata; triggerLabel: string }
+  | {
+      kind: "citation";
+      metadata: ReferenceMetadata;
+      triggerLabel: string;
+      displayText: string;
+      authorLabel: string;
+    }
   | {
       kind: "figure";
       label: string;
@@ -215,17 +221,12 @@ export function ScholarPreview({
           </div>
           <div className="met-scholar-preview__title">
             {model.kind === "citation"
-              ? model.metadata.title ||
-                model.metadata.bodyText ||
-                model.triggerLabel
+              ? model.displayText
               : model.title || model.caption || model.label}
           </div>
           {model.kind === "citation" ? (
             <div className="met-scholar-preview__meta">
-              <span>
-                {model.metadata.authors ||
-                  model.triggerLabel.replace(/[()]/g, "")}
-              </span>
+              <span>{model.authorLabel}</span>
               {publicationLine(model.metadata) ? (
                 <span>{publicationLine(model.metadata)}</span>
               ) : null}

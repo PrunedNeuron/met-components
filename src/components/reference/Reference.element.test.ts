@@ -150,8 +150,72 @@ describe("<met-bibliography>/<met-reference>", () => {
       expect(
         reference.shadowRoot?.querySelector(".met-reference__content"),
       ).toHaveTextContent(
+        "Kötsche, A., M. Maahn, 2026: Snow microphysical processes",
+      ),
+    );
+  });
+
+  it("inherits source and style, permits overrides, and preserves authored markup", async () => {
+    const { bibliography, reference } = await act(async () => mount());
+    await act(async () => {
+      bibliography.setAttribute("content-source", "generated");
+      bibliography.setAttribute("author-style", "initials-first");
+    });
+    const content = () =>
+      reference.shadowRoot?.querySelector(".met-reference__content");
+    await waitFor(() =>
+      expect(content()).toHaveTextContent(
+        "A. Kötsche, M. Maahn, 2026: Snow microphysical processes",
+      ),
+    );
+    expect(content()?.querySelector("slot")).toBeNull();
+    expect(reference.querySelector("em")?.textContent).toBe("reference");
+
+    await act(async () => {
+      reference.setAttribute("author-style", "surname-first");
+    });
+    await waitFor(() =>
+      expect(content()).toHaveTextContent(
         "Kötsche, A., Maahn, M., 2026: Snow microphysical processes",
       ),
+    );
+    await act(async () => {
+      reference.setAttribute("content-source", "manual");
+    });
+    await waitFor(() =>
+      expect(content()?.querySelector("slot")).not.toBeNull(),
+    );
+    await act(async () => {
+      reference.removeAttribute("content-source");
+      bibliography.setAttribute("content-source", "auto");
+    });
+    await waitFor(() =>
+      expect(content()?.querySelector("slot")).not.toBeNull(),
+    );
+  });
+
+  it("falls back from unavailable metadata or manual body", async () => {
+    const reference = document.createElement("met-reference");
+    await act(async () => {
+      reference.setAttribute("content-source", "generated");
+      reference.innerHTML =
+        "<p>Only <a href='https://example.org'>manual</a> text.</p>";
+      document.body.append(reference);
+    });
+    await waitFor(() =>
+      expect(
+        reference.shadowRoot?.querySelector(".met-reference__content slot"),
+      ).not.toBeNull(),
+    );
+    await act(async () => {
+      reference.setAttribute("content-source", "manual");
+      reference.setAttribute("publication-title", "Metadata title");
+      reference.replaceChildren();
+    });
+    await waitFor(() =>
+      expect(
+        reference.shadowRoot?.querySelector(".met-reference__content"),
+      ).toHaveTextContent("Metadata title."),
     );
   });
 

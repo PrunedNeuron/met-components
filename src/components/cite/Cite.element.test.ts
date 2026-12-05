@@ -181,6 +181,37 @@ describe("<met-cite> bibliography-level previews", () => {
     return { bibliography: bib, reference: ref };
   }
 
+  it("keeps preview text and authors aligned with the selected presentation", async () => {
+    const { bibliography, reference: ref } = await act(async () =>
+      bibliographyWithReference(),
+    );
+    await act(async () => {
+      ref.setAttribute("authors", "Chen, Jian-Yu; Trömel, Silke");
+      ref.textContent = "Authored entry text.";
+    });
+    const element = await act(async () =>
+      citation({ ref: "ref-bib-previews" }),
+    );
+    const preview = () =>
+      element.shadowRoot?.querySelector(".met-scholar-preview");
+    await waitFor(() => expect(preview()).not.toBeNull());
+    expect(
+      preview()?.querySelector(".met-scholar-preview__title"),
+    ).toHaveTextContent("Authored entry text.");
+    await act(async () => {
+      bibliography.setAttribute("content-source", "generated");
+      bibliography.setAttribute("author-style", "initials-first");
+    });
+    await waitFor(() =>
+      expect(
+        preview()?.querySelector(".met-scholar-preview__title"),
+      ).toHaveTextContent("J.-Y. Chen, S. Trömel, 2020."),
+    );
+    expect(
+      preview()?.querySelector(".met-scholar-preview__meta span"),
+    ).toHaveTextContent("J.-Y. Chen, S. Trömel");
+  });
+
   it("previews default to enabled when the owning bibliography doesn't set the previews attribute at all", async () => {
     await act(async () => bibliographyWithReference());
     const element = await act(async () =>
