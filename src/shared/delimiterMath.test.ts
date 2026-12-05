@@ -19,7 +19,14 @@ const maths = (element: Element) =>
 
 afterEach(() => {
   document.body.replaceChildren();
+  document.head.querySelector('meta[name="met-math-delimiters"]')?.remove();
 });
+
+const FLOW = {
+  tag: "met-text",
+  dokuwiki: { content: "flow", paragraph: "stack" },
+} as const;
+const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 describe("renderDelimitedMath", () => {
   it("wraps each delimited expression in a <met-math>, keeping the text around it", () => {
@@ -75,5 +82,37 @@ describe("scanDelimitedMathOnConnect", () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(maths(prose)).toEqual([["z", false]]);
     expect(maths(table)).toEqual([]);
+  });
+
+  it("honors data-no-math on the component itself and on regions around it", async () => {
+    const own = root("<p>$a$</p>");
+    own.setAttribute("data-no-math", "");
+    const wrapper = document.createElement("div");
+    wrapper.setAttribute("data-no-math", "");
+    const inner = document.createElement("met-text");
+    inner.innerHTML = "<p>$b$</p>";
+    wrapper.append(inner);
+    document.body.append(wrapper);
+    const plain = root("<p>$c$</p>");
+    for (const host of [own, inner, plain])
+      scanDelimitedMathOnConnect(host, FLOW);
+    await settle();
+    expect(maths(own)).toEqual([]);
+    expect(maths(inner)).toEqual([]);
+    expect(maths(plain)).toEqual([["c", false]]);
+    // The scanner checks the same boundary when called directly.
+    renderDelimitedMath(own, flowTags);
+    expect(maths(own)).toEqual([]);
+  });
+
+  it("does nothing on a page whose plugin setting turns delimiter math off", async () => {
+    const meta = document.createElement("meta");
+    meta.name = "met-math-delimiters";
+    meta.content = "off";
+    document.head.append(meta);
+    const host = root("<p>$d$</p>");
+    scanDelimitedMathOnConnect(host, FLOW);
+    await settle();
+    expect(maths(host)).toEqual([]);
   });
 });

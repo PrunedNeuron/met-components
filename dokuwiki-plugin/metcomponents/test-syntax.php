@@ -2718,6 +2718,34 @@ if (str_contains($everywhere, '<met-math tex="x^2">')) {
     echo "  FAIL  math_delimiters=everywhere renders top-level delimited math as <met-math> too\n        got: $everywhere\n";
 }
 
+// math_delimiters=off also reaches the browser scanner, through a head meta.
+$action = plugin_load('action', 'metcomponents');
+$actionConf = new ReflectionProperty($action, 'conf');
+$actionConf->setAccessible(true);
+$savedActionConf = $actionConf->getValue($action);
+$metaFor = static function (string $scope) use ($action, $actionConf, $savedActionConf): bool {
+    $actionConf->setValue($action, ['math_delimiters' => $scope] + (array) $savedActionConf);
+    try {
+        $data = ['script' => [], 'style' => [], 'meta' => []];
+        $event = new \dokuwiki\Extension\Event('TPL_METAHEADER_OUTPUT', $data);
+        $action->injectAssets($event);
+        foreach ($event->data['meta'] ?? [] as $meta) {
+            if (($meta['name'] ?? '') === 'met-math-delimiters' && ($meta['content'] ?? '') === 'off') {
+                return true;
+            }
+        }
+        return false;
+    } finally {
+        $actionConf->setValue($action, $savedActionConf);
+    }
+};
+if ($metaFor('off') && !$metaFor('components') && !$metaFor('everywhere')) {
+    echo "  PASS  math_delimiters=off writes the met-math-delimiters meta the browser scanner honors (and only then)\n";
+} else {
+    $failures++;
+    echo "  FAIL  math_delimiters=off writes the met-math-delimiters meta the browser scanner honors (and only then)\n";
+}
+
 echo "\nstructured data (JSON-LD) and first-image priority\n";
 $recordedOf = static function (string $wikitext): array {
     $renderer = new Doku_Renderer_metadata();

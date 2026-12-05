@@ -3,6 +3,7 @@
  * expression in a light-DOM text node as a <met-math> element, and keeps
  * doing so for text added to that content later.
  */
+import { NO_MATH_SELECTOR } from "./delimiterMath";
 import { findDelimitedMath } from "./mathDelimiters.mjs";
 
 /**
@@ -10,8 +11,7 @@ import { findDelimitedMath } from "./mathDelimiters.mjs";
  * rendered math (ours, MathJax's, KaTeX's), fallback copies of what a
  * component renders, and anything the author opts out with data-no-math.
  */
-const SKIP =
-  "code, pre, kbd, samp, script, style, textarea, noscript, template, math, svg, [contenteditable], [data-no-math], [slot='met-fallback'], met-math, wiki-math, mjx-container, .katex, .MathJax";
+const SKIP = `${NO_MATH_SELECTOR}, met-math, wiki-math, mjx-container, .katex, .MathJax`;
 
 const observed = new WeakSet<HTMLElement>();
 let flowTagsRef: ReadonlySet<string> = new Set();
@@ -26,6 +26,8 @@ export function renderDelimitedMath(
   flowTags: ReadonlySet<string>,
 ): void {
   flowTagsRef = flowTags;
+  // The component itself or a region around it may be opted out too.
+  if (root.closest(NO_MATH_SELECTOR)) return;
   wrapWithin(root, root);
   observe(root);
 }

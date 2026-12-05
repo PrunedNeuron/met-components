@@ -452,6 +452,12 @@ class action_plugin_metcomponents extends ActionPlugin
         $this->injectStylesheets($event);
         $this->injectMetaDescription($event);
         $this->injectStructuredData($event);
+        // `math_delimiters=off` turns delimiter math off in the browser too
+        // (src/shared/delimiterMath.ts reads this), not only in the syntax
+        // mode, so script-inserted or formatted text is left alone as well.
+        if ((string) $this->getConf('math_delimiters') === 'off') {
+            $event->data['meta'][] = ['name' => 'met-math-delimiters', 'content' => 'off'];
+        }
 
         $bundle = DOKU_BASE . 'lib/plugins/metcomponents/dist/met-components.js';
 

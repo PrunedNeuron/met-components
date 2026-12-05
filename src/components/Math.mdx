@@ -151,7 +151,8 @@ pre-rendered and crawlable); the browser converts content that did not come
 through it, and only loads that code when a page has delimited math. The
 plugin setting `math_delimiters` picks where this applies: `components`
 (default, inside met-components only, so wiki text and another math plugin
-are unaffected), `everywhere`, or `off`. On a site that also runs a KaTeX
+are unaffected), `everywhere`, or `off` (in the browser too). `data-no-math`
+on a component or any element around it opts that content out. On a site that also runs a KaTeX
 DokuWiki plugin, this plugin's mode takes precedence inside components and
 leaves the rest of the page to the other plugin.
 

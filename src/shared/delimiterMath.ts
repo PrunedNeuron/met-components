@@ -17,6 +17,20 @@
 import type { ComponentContract } from "../contracts/componentContract";
 import { hasDelimitedMath } from "./mathDelimiters.mjs";
 
+/**
+ * Regions whose text is never math. The scanner skips them inside a
+ * component; here they also cover the component itself and everything
+ * around it, so an opted-out component never loads the scanner.
+ */
+export const NO_MATH_SELECTOR =
+  "code, pre, kbd, samp, script, style, textarea, noscript, template, math, svg, [contenteditable], [data-no-math], [slot='met-fallback']";
+
+/** The plugin's `math_delimiters=off` (action.php). */
+const disabledOnPage = (): boolean =>
+  document
+    .querySelector('meta[name="met-math-delimiters"]')
+    ?.getAttribute("content") === "off";
+
 /** Tags of the components whose light DOM is prose (dokuwiki content "flow"). */
 const flowTags = new Set<string>();
 const queued = new Set<HTMLElement>();
@@ -34,6 +48,7 @@ export function scanDelimitedMathOnConnect(
   if (contract.dokuwiki?.content !== "flow" || contract.tag === "met-table") {
     return;
   }
+  if (disabledOnPage()) return;
   for (const tag of [contract.tag, ...(contract.aliases ?? [])]) {
     flowTags.add(tag);
   }
@@ -47,7 +62,7 @@ function flush(): void {
   flushScheduled = false;
   const roots: HTMLElement[] = [];
   for (const host of queued) {
-    if (!host.isConnected) continue;
+    if (!host.isConnected || host.closest(NO_MATH_SELECTOR)) continue;
     // A host inside another queued host is scanned with it.
     let ancestor = host.parentElement;
     while (ancestor && !queued.has(ancestor)) ancestor = ancestor.parentElement;
