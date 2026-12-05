@@ -48,11 +48,8 @@ met-card-grid {
     )
   );
   column-gap: var(--met-card-grid-column-gap-resolved);
-  row-gap: 0;
+  row-gap: var(--met-card-grid-row-gap-resolved);
   align-items: stretch;
-}
-met-card-grid > met-card {
-  margin-block-end: var(--met-card-grid-row-gap-resolved);
 }
 met-card-section:not(:defined)[variant="metadata"][label]::before {
   content: attr(label);

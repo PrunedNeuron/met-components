@@ -28,6 +28,9 @@
 
   display: grid;
   grid-template-rows: subgrid;
+  /* Explicit subgrid gap: overrides the parent grid's row-gap for this
+     card's own tracks, so the grid's gap only separates visual rows. */
+  row-gap: 0;
   grid-row: span var(--met-card-row-span, 2);
   overflow: hidden; /* clips media corners to the host's own radius */
   color: var(--met-card-text);

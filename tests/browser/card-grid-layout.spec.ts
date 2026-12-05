@@ -205,6 +205,41 @@ test.describe("real met-card-grid subgrid alignment", () => {
     expect(hasMinHeight).toBe(false);
   });
 
+  test("no blank row-gap is left below the last row, while rows stay separated by the gap", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 900, height: 900 });
+    await mountGrid(
+      page,
+      { "min-card-width": "260", gap: "28" },
+      [0, 1, 2, 3, 4].map((i) => ({
+        attrs: { title: `T${i}` },
+        sections: [{ html: `s${i}` }],
+      })),
+    );
+    await page.waitForTimeout(300);
+    const { trailing, rowSeparation } = await page.evaluate(() => {
+      const grid = document.querySelector("met-card-grid") as HTMLElement;
+      const cards = Array.from(document.querySelectorAll("met-card")).map((c) =>
+        c.getBoundingClientRect(),
+      );
+      const firstRowBottom = Math.max(
+        ...cards.filter((c) => c.top === cards[0]?.top).map((c) => c.bottom),
+      );
+      const secondRowTop = Math.min(
+        ...cards.filter((c) => c.top > (cards[0]?.top ?? 0)).map((c) => c.top),
+      );
+      return {
+        trailing:
+          grid.getBoundingClientRect().bottom -
+          Math.max(...cards.map((c) => c.bottom)),
+        rowSeparation: secondRowTop - firstRowBottom,
+      };
+    });
+    expect(trailing).toBe(0);
+    expect(rowSeparation).toBe(28);
+  });
+
   test("all cards in a five-card row share the exact same outer bottom edge, even when the DOM-last card's own title is substantially taller", async ({
     page,
   }) => {
@@ -727,14 +762,9 @@ test.describe("sorting order agreement (visual, keyboard, accessibility)", () =>
     );
     expect(titles).toEqual(["High", "Mid", "Low"]);
 
-    // Keyboard order: Tab through the header-links, in DOM order. Clicks
-    // a fixed top-left corner, not body's own bounding-box center (the
-    // default `.click()` target) - the grid's own uniform row-gap margin
-    // (see card-grid.css's own comment on why a small, harmless trailing
-    // gap below the last row is an accepted trade-off) can make body's
-    // measured box tall enough that its literal center lands on a card,
-    // which would otherwise navigate away via that card's own link
-    // before any Tab press happens.
+    // Keyboard order: Tab through the header-links, in DOM order. Clicks a
+    // fixed top-left corner rather than body's bounding-box center so the
+    // click can never land on a card and navigate away before any Tab press.
     await page.locator("body").click({ position: { x: 2, y: 2 } });
     const focusOrder: string[] = [];
     for (let i = 0; i < 6; i++) {
