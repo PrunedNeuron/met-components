@@ -125,8 +125,7 @@
 
 .met-reference__link {
   color: var(--met-reference-accent, LinkText);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.18em;
+  text-decoration: none;
 }
 
 /* Quiet text actions under the entry, not boxed buttons: muted, small,

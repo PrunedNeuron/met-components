@@ -454,7 +454,7 @@ test.describe("bibliography content-source fallback", () => {
     expect(linkColor).not.toBe(textColor);
     await expect(generated.locator("a.met-reference__link")).toHaveCSS(
       "text-decoration-line",
-      "underline",
+      "none",
     );
     await expect(
       page.locator("#chen-2021 > p:not([data-met-reference-generated]) a"),
