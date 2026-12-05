@@ -624,6 +624,10 @@ export interface MetTabAttributes {
    */
   "label"?: string;
   /**
+   * Optional shorter text for this tab's button on a narrow tab strip (under 640px wide, e.g. a phone), such as `short-label="P1"` for `label="P1: QPE"`, so a row of long labels still fits. Only the strip changes: the tab's accessible name, its panel's name and its fallback heading stay the full `label`. Empty by default (the full label everywhere); empty/whitespace-only values are ignored.
+   */
+  "short-label"?: string;
+  /**
    * Excludes this tab from selection - skipped by keyboard navigation, never chosen as a fallback active tab, and never activatable via the `active` property or `activate()`.
    */
   "disabled"?: true | "true" | "false";

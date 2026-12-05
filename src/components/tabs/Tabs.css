@@ -1498,6 +1498,22 @@
   }
 }
 
+/* `short-label`: a narrow strip shows a tab's short text instead of its
+   label (TabLabelText.tsx), so a row of long labels still fits. The
+   button keeps the full label as its accessible name. inc/tabs.css does
+   the same for the server's first-paint strip. */
+.met-tabs__tab-label-short {
+  display: none;
+}
+@container met-tabs (max-width: 640px) {
+  .met-tabs__tab-label-full {
+    display: none;
+  }
+  .met-tabs__tab-label-short {
+    display: inline;
+  }
+}
+
 /* ---- responsive collapse: below a usable side-column width,
    orientation="vertical" temporarily behaves exactly like the default
    horizontal layout (top tab strip, panel stacked below) instead of a

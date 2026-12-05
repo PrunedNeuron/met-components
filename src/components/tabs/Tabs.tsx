@@ -11,6 +11,7 @@ import { fragmentFor, nextLayout } from "../../shared/fragment";
 import { ChevronLeft, ChevronRight } from "../../shared/icons";
 import { prefersReducedMotion } from "../../shared/prefersReducedMotion";
 import { scrollIntoViewBelowChrome } from "../../shared/scrollOffset";
+import { TabLabelText, tabAccessibleName } from "./TabLabelText";
 import {
   resolveNextActive,
   type StateTransitionResult,
@@ -1455,10 +1456,20 @@ export function Tabs({
                 tabIndex={isFocusTarget ? 0 : -1}
                 title={tab.hint || undefined}
                 aria-description={tab.hint || undefined}
+                aria-label={tabAccessibleName(
+                  tab.label.trim(),
+                  tab.shortLabel,
+                  tab.badge,
+                )}
                 onClick={() => requestActivate(tab.id, "pointer", false)}
               >
                 {tab.icon && <TabIcon name={tab.icon} />}
-                <span className="met-tabs__tab-label">{tab.label.trim()}</span>
+                <span className="met-tabs__tab-label">
+                  <TabLabelText
+                    label={tab.label.trim()}
+                    shortLabel={tab.shortLabel}
+                  />
+                </span>
                 {tab.badge && (
                   // Part of the button's accessible name ("Results 3") - the
                   // label's inline-block boundary already separates the two.

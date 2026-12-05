@@ -117,6 +117,19 @@ met-tabs[data-enhanced] > [data-met-tabs-preview] {
   margin-inline-end: 0.45em;
   vertical-align: -0.2em;
 }
+/* A tab's `short-label` replaces its label on a narrow strip, as on the
+   enhanced strip (Tabs.css `.met-tabs__tab-label-short`). */
+[data-met-tabs-preview] [data-met-tabs-short] {
+  display: none;
+}
+@container (max-width: 640px) {
+  [data-met-tabs-preview] [data-met-tabs-full] {
+    display: none;
+  }
+  [data-met-tabs-preview] [data-met-tabs-short] {
+    display: inline;
+  }
+}
 /* A tab's `badge` - the same chip the enhanced button draws (Tabs.css
    `.met-tabs__tab-badge`), so the strip keeps its width on upgrade. */
 [data-met-tabs-preview] [data-met-tabs-badge] {

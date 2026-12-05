@@ -762,7 +762,7 @@ final class metcomponents_component_manifest
     /**
      * @param array<string, string> $tabsAttrs
      * @param list<array{index: int, attrs: array<string, string>}> $tabs
-     * @return array{labels: list<array{label: string, active: bool, disabled: bool, badge: string}>, initial: int}|null
+     * @return array{labels: list<array{label: string, short: string, active: bool, disabled: bool, badge: string}>, initial: int}|null
      */
     private static function tabsPreview(array $tabsAttrs, array $tabs): ?array
     {
@@ -790,6 +790,7 @@ final class metcomponents_component_manifest
             $labels[] = [
                 'id' => $tab['attrs']['id'],
                 'label' => $tab['attrs']['label'],
+                'short' => self::trimHtmlSpace($tab['attrs']['short-label'] ?? ''),
                 'active' => $n === $initial,
                 'disabled' => !in_array($n, $enabled, true),
                 'badge' => trim($tab['attrs']['badge'] ?? ''),
@@ -862,6 +863,14 @@ final class metcomponents_component_manifest
         return $value !== '' && in_array($value, $known, true) ? $value : '';
     }
 
+    /** The escaped label, with its `short-label` (if any) beside it for a narrow strip (inc/tabs.css). */
+    private static function tabLabelHtml(string $label, string $shortLabel, callable $escape): string
+    {
+        return $shortLabel === ''
+            ? $escape($label)
+            : '<span data-met-tabs-full>' . $escape($label) . '</span><span data-met-tabs-short>' . $escape($shortLabel) . '</span>';
+    }
+
     public static function tabsPreviewHtml(array $labels, string $ariaLabel = ''): string
     {
         $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -874,7 +883,7 @@ final class metcomponents_component_manifest
             // An icon is reserved as an empty box of the enhanced icon's
             // size, so the strip keeps its width on upgrade.
             $label = (($tab['icon'] ?? '') !== '' ? '<span data-met-tabs-icon aria-hidden="true"></span>' : '')
-                . $escape((string) $tab['label'])
+                . self::tabLabelHtml((string) $tab['label'], (string) ($tab['short'] ?? ''), $escape)
                 . ($badge !== '' ? '<span data-met-tabs-badge> ' . $escape($badge) . '</span>' : '');
             $html .= $tab['disabled'] || !isset($tab['id'])
                 ? '<span' . ($tab['active'] ? ' data-active' : '') . ($tab['disabled'] ? ' data-disabled' : '') . '>' . $label . '</span>'

@@ -1101,6 +1101,13 @@ assertHtml(
     false,
 );
 assertHtml(
+    'a short-label goes beside its label for a narrow strip; a label with a colon but no short-label stays whole',
+    $tabsWiki('', [' id="a" label="P1: QPE" short-label=" P1 "', ' id="b" label="Note: draft"']),
+    ['<a href="#a" data-active><span data-met-tabs-full>P1: QPE</span><span data-met-tabs-short>P1</span></a><a href="#b">Note: draft</a>', '<h3 data-met-tab-fallback-heading><a href="#a">P1: QPE</a></h3>'],
+    ['data-met-tabs-short>Note', 'data-met-tabs-tail'],
+    false,
+);
+assertHtml(
     'a disabled or unknown active falls back to the first enabled tab; disabled tabs are marked',
     $tabsWiki(' active="a"', [' id="a" label="A" disabled', ' id="b" label="B"', ' id="c" label="C" disabled="false"']),
     ['<span data-disabled>A</span><a href="#b" data-active>B</a><a href="#c">C</a>', '<met-tab id="b" label="B" data-met-initial>'],

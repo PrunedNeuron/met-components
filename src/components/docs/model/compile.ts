@@ -1797,11 +1797,21 @@ function previewLabel(tab: HElement, label: string): HNode[] {
           ),
         ]
       : []),
-    txt(label),
+    ...previewLabelText(label, value("short-label")),
     ...(badge === ""
       ? []
       : [el("span", [["data-met-tabs-badge", null]], [txt(` ${badge}`)])]),
   ];
+}
+
+/** component.php tabLabelHtml(): the label, with its `short-label` beside it for a narrow strip. */
+function previewLabelText(label: string, shortLabel: string): HNode[] {
+  return shortLabel
+    ? [
+        el("span", [["data-met-tabs-full", null]], [txt(label)]),
+        el("span", [["data-met-tabs-short", null]], [txt(shortLabel)]),
+      ]
+    : [txt(label)];
 }
 
 function formatDelims(format: string): [string, string] {

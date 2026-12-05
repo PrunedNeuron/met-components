@@ -50,6 +50,11 @@ A long strip scrolls (the default). `overflow="menu"` adds a "More"
 button listing every tab while the strip overflows; `overflow="wrap"`
 wraps onto more rows instead.
 
+On a narrow strip (under 640px wide, such as a phone), a tab can show a
+shorter text: `<met tab id="qpe" label="P1: QPE" short-label="P1">`. It is
+optional and off by default; tabs without it keep their full label and the
+strip scrolls. Screen readers always hear the full label.
+
 <Example of="tabs/overflow-menu" />
 
 <Example of="tabs/overflow-wrap" />
