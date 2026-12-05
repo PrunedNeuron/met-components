@@ -123,11 +123,6 @@
   overflow-wrap: anywhere;
 }
 
-.met-reference__link {
-  color: var(--met-reference-accent, LinkText);
-  text-decoration: none;
-}
-
 /* Quiet text actions under the entry, not boxed buttons: muted, small,
    the accent and a faint wash only on hover or focus. Sized in em (a
    10px-root template used to shrink rem-sized labels to ~8px), never

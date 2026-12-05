@@ -1,3 +1,5 @@
+import { isSafeUrl } from "./urlSafety";
+
 export type ReferenceMetadata = {
   id: string;
   authorShort?: string;
@@ -581,7 +583,10 @@ export function referenceFallbackParts(
     container: metadata.containerTitle,
     details: details || undefined,
     doiUrl: metadata.doi ? doiUrl(metadata.doi) : undefined,
-    url: metadata.doi ? undefined : metadata.url,
+    url:
+      !metadata.doi && metadata.url && isSafeUrl(metadata.url, false)
+        ? metadata.url
+        : undefined,
   };
 }
 
@@ -596,7 +601,7 @@ export function hasGeneratedReference(metadata: ReferenceMetadata): boolean {
       metadata.issue ||
       metadata.pages ||
       metadata.doi ||
-      metadata.url,
+      (metadata.url && isSafeUrl(metadata.url, false)),
   );
 }
 

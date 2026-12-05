@@ -396,6 +396,10 @@ test.describe("inline citations and cross-references", () => {
 
 test.describe("bibliography content-source fallback", () => {
   const bibliography = GOLDEN["example:bibliography:formatting-controls"];
+  const styledPage = pageHtml(bibliography).replace(
+    "</head>",
+    "<style>main a.urlextern { color: #04e; text-decoration: none; }</style></head>",
+  );
 
   test("server HTML selects generated text without JavaScript and keeps authored links", async ({
     browser,
@@ -406,7 +410,7 @@ test.describe("bibliography content-source fallback", () => {
       await page.route("**/bibliography-controls.html", (route: Route) =>
         route.fulfill({
           contentType: "text/html",
-          body: pageHtml(bibliography),
+          body: styledPage,
         }),
       );
       await page.goto("/bibliography-controls.html");
@@ -420,6 +424,10 @@ test.describe("bibliography content-source fallback", () => {
       await expect(generated.locator("a")).toHaveAttribute(
         "href",
         "https://doi.org/10.1175/JHM-D-20-0299.1",
+      );
+      await expect(generated.locator("a")).toHaveCSS(
+        "text-decoration-line",
+        "none",
       );
       await expect(
         page.locator("#chen-2021 > p:not([data-met-reference-generated])"),
@@ -438,24 +446,26 @@ test.describe("bibliography content-source fallback", () => {
     page,
   }) => {
     await page.route("**/bibliography-controls.html", (route: Route) =>
-      route.fulfill({ contentType: "text/html", body: pageHtml(bibliography) }),
+      route.fulfill({ contentType: "text/html", body: styledPage }),
     );
     await page.goto("/bibliography-controls.html");
-    const generated = page.locator("#chen-2021 .met-reference__content");
+    const generated = page.locator(
+      "#chen-2021 > [data-met-reference-generated]",
+    );
+    await expect(generated).toBeVisible();
     await expect(generated).toContainText(
       "Chen, J.-Y., S. Trömel, A. Ryzhkov, C. Simmer, 2021",
     );
-    const linkColor = await generated
-      .locator("a.met-reference__link")
-      .evaluate((link) => getComputedStyle(link).color);
-    const textColor = await generated.evaluate(
-      (content) => getComputedStyle(content).color,
-    );
-    expect(linkColor).not.toBe(textColor);
-    await expect(generated.locator("a.met-reference__link")).toHaveCSS(
+    await expect(generated.locator("a")).toHaveCSS("color", "rgb(0, 68, 238)");
+    await expect(generated.locator("a")).toHaveCSS(
       "text-decoration-line",
       "none",
     );
+    await expect(
+      page.locator(
+        "#chen-2021 .met-reference__content slot[name=met-generated]",
+      ),
+    ).toHaveCount(1);
     await expect(
       page.locator("#chen-2021 > p:not([data-met-reference-generated]) a"),
     ).toHaveAttribute("href", "https://doi.org/10.1175/JHM-D-20-0299.1");
@@ -468,5 +478,27 @@ test.describe("bibliography content-source fallback", () => {
     await expect(
       page.locator("#chen-manual .met-reference__content slot"),
     ).toHaveCount(1);
+  });
+
+  test("a native generated entry uses the page's ordinary link rule", async ({
+    page,
+  }) => {
+    await page.route("**/bibliography-controls.html", (route: Route) =>
+      route.fulfill({ contentType: "text/html", body: styledPage }),
+    );
+    await page.goto("/bibliography-controls.html");
+    await page.locator("met-bibliography").evaluate((bibliography) => {
+      const reference = document.createElement("met-reference");
+      reference.id = "native-generated";
+      reference.setAttribute("publication-title", "Native entry");
+      reference.setAttribute("doi", "10.1175/JHM-D-20-0299.1");
+      bibliography.append(reference);
+    });
+    const link = page.locator(
+      "#native-generated > [data-met-reference-generated] a",
+    );
+    await expect(link).toBeVisible();
+    await expect(link).toHaveCSS("color", "rgb(0, 68, 238)");
+    await expect(link).toHaveCSS("text-decoration-line", "none");
   });
 });

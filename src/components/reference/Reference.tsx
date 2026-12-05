@@ -176,40 +176,55 @@ const BacklinkIcon = () => (
   </Icon>
 );
 
-/** A metadata-only entry, in the order the wiki's hand-written entries use:
- * "Authors, Year: Title, *Container*, Volume(Issue), Pages, DOI". */
-function GeneratedEntry({
-  metadata,
-  authorStyle,
-}: {
-  metadata: ReferenceMetadata;
-  authorStyle: AuthorStyle;
-}) {
+/** Keep generated content in light DOM so the page's ordinary link styles apply. */
+const generatedEntryKeys = new WeakMap<Element, string>();
+
+function syncGeneratedEntry(
+  host: HTMLElement,
+  metadata: ReferenceMetadata,
+  authorStyle: AuthorStyle,
+): void {
   const parts = referenceFallbackParts(metadata, authorStyle);
-  const pieces: React.ReactNode[] = [];
-  const push = (node: React.ReactNode, separator: string) => {
-    if (pieces.length > 0) pieces.push(separator);
-    pieces.push(node);
+  let entry = Array.from(host.children).find((child) =>
+    child.hasAttribute("data-met-reference-generated"),
+  );
+  if (!entry) {
+    entry = document.createElement("p");
+    entry.setAttribute("data-met-reference-generated", "");
+    entry.setAttribute("slot", "met-generated");
+    host.append(entry);
+  }
+  const key = JSON.stringify(parts);
+  if (generatedEntryKeys.get(entry) === key) return;
+
+  const content = document.createDocumentFragment();
+  let hasPart = false;
+  const push = (node: Node | string, separator: string) => {
+    if (hasPart) content.append(separator);
+    content.append(node);
+    hasPart = true;
   };
   if (parts.lead) push(parts.lead, "");
   if (parts.title) push(parts.title, parts.lead ? ": " : "");
   if (parts.container) {
-    push(<i key="container">{parts.container}</i>, ", ");
+    const container = document.createElement("i");
+    container.textContent = parts.container;
+    push(container, ", ");
   }
   if (parts.details) push(parts.details, ", ");
   const href = parts.doiUrl ?? parts.url;
   if (href) {
-    push(
-      <a key="link" className="met-reference__link" href={href}>
-        {href}
-      </a>,
-      ", ",
-    );
+    const link = document.createElement("a");
+    link.className = "urlextern";
+    link.href = href;
+    link.textContent = href;
+    push(link, ", ");
   }
   const finalPart =
     href ?? parts.details ?? parts.container ?? parts.title ?? parts.lead;
-  if (finalPart && !/[.!?]$/u.test(finalPart)) pieces.push(".");
-  return <>{pieces}</>;
+  if (finalPart && !/[.!?]$/u.test(finalPart)) content.append(".");
+  entry.replaceChildren(content);
+  generatedEntryKeys.set(entry, key);
 }
 
 async function copyText(value: string): Promise<void> {
@@ -250,6 +265,11 @@ export function Reference({
     hasBody,
     hasGeneratedReference(metadata),
   );
+  useLayoutEffect(() => {
+    if (host && displayedContent === "generated") {
+      syncGeneratedEntry(host, metadata, style);
+    }
+  });
   const citations = metadata.id ? getCitationElements(metadata.id) : [];
   const firstCitation = citations[0];
   // "Frech et al., 2017" - gives every repeated action button an
@@ -332,7 +352,7 @@ export function Reference({
         <div className="met-reference__content" part="content">
           {displayedContent === "manual" ? <slot /> : null}
           {displayedContent === "generated" ? (
-            <GeneratedEntry metadata={metadata} authorStyle={style} />
+            <slot name="met-generated" />
           ) : null}
         </div>
         {settings.actions !== "none" ? (

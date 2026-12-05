@@ -198,6 +198,12 @@ describe("reference presentation", () => {
     expect(resolveReferenceContent("auto", false, false)).toBe("empty");
     expect(hasGeneratedReference({ id: "x", title: "A title" })).toBe(true);
     expect(hasGeneratedReference({ id: "x" })).toBe(false);
+    expect(hasGeneratedReference({ id: "x", url: "javascript:alert(1)" })).toBe(
+      false,
+    );
+    expect(
+      formatReferenceFallback({ id: "x", url: "javascript:alert(1)" }),
+    ).toBe("");
 
     const element = document.createElement("met-reference");
     element.innerHTML = `<p>Authored <em>text</em>.</p><p ${GENERATED_REFERENCE_ATTRIBUTE}>Generated text.</p>`;

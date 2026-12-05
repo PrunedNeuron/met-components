@@ -157,11 +157,33 @@ describe("<met-bibliography>/<met-reference>", () => {
     });
     await waitFor(() =>
       expect(
-        reference.shadowRoot?.querySelector(".met-reference__content"),
+        reference.querySelector("[data-met-reference-generated]"),
       ).toHaveTextContent(
         "Kötsche, A., M. Maahn, 2026: Snow microphysical processes",
       ),
     );
+    expect(
+      reference.shadowRoot?.querySelector(
+        '.met-reference__content slot[name="met-generated"]',
+      ),
+    ).not.toBeNull();
+  });
+
+  it("does not turn unsafe metadata URLs into light-DOM links", async () => {
+    const reference = document.createElement("met-reference");
+    await act(async () => {
+      reference.setAttribute("publication-title", "Metadata title");
+      reference.setAttribute("url", "javascript:alert(1)");
+      document.body.append(reference);
+    });
+    await waitFor(() =>
+      expect(
+        reference.querySelector("[data-met-reference-generated]"),
+      ).toHaveTextContent("Metadata title."),
+    );
+    expect(
+      reference.querySelector("[data-met-reference-generated] a"),
+    ).toBeNull();
   });
 
   it("inherits source and style, permits overrides, and preserves authored markup", async () => {
@@ -172,19 +194,23 @@ describe("<met-bibliography>/<met-reference>", () => {
     });
     const content = () =>
       reference.shadowRoot?.querySelector(".met-reference__content");
+    const generated = () =>
+      reference.querySelector("[data-met-reference-generated]");
     await waitFor(() =>
-      expect(content()).toHaveTextContent(
+      expect(generated()).toHaveTextContent(
         "A. Kötsche, M. Maahn, 2026: Snow microphysical processes",
       ),
     );
-    expect(content()?.querySelector("slot")).toBeNull();
+    expect(
+      content()?.querySelector('slot[name="met-generated"]'),
+    ).not.toBeNull();
     expect(reference.querySelector("em")?.textContent).toBe("reference");
 
     await act(async () => {
       reference.setAttribute("author-style", "surname-first");
     });
     await waitFor(() =>
-      expect(content()).toHaveTextContent(
+      expect(generated()).toHaveTextContent(
         "Kötsche, A., Maahn, M., 2026: Snow microphysical processes",
       ),
     );
@@ -223,7 +249,7 @@ describe("<met-bibliography>/<met-reference>", () => {
     });
     await waitFor(() =>
       expect(
-        reference.shadowRoot?.querySelector(".met-reference__content"),
+        reference.querySelector("[data-met-reference-generated]"),
       ).toHaveTextContent("Metadata title."),
     );
   });
