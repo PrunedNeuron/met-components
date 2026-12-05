@@ -360,6 +360,13 @@ class syntax_plugin_metcomponents_container extends SyntaxPlugin
                 $name,
                 metcomponents_component_manifest::parseAttrs($data['attrs']),
             );
+            if ($name === 'slider') {
+                // The preset the phone layout shows, resolved once so the
+                // stylesheet styles it before any script runs.
+                $safeAttrs .= ' data-mobile-variant="' . metcomponents_component_manifest::sliderMobileVariant(
+                    metcomponents_component_manifest::parseAttrs($data['attrs']),
+                ) . '"';
+            }
             if ($composedHost) {
                 // The composed table is held back until its closing tag:
                 // a table without its required body is replaced by a

@@ -25,13 +25,17 @@
  *   editorial  the picture beside a typographic panel, for slides with text
  *
  * TIERS (container queries on the slider's own width):
- *   - base / "tray" (< 640px): a scroll-snap strip, captions below the
- *     image, 44px targets. Also the no-JS and old-engine rendering.
- *   - wide (>= 640px): overlay captions, and the cross-fade for classic,
- *     hero and thumbs. `--met-slider-mode` on the track tells the script
- *     which layout CSS chose, so the two can never disagree.
- *   A container query never matches the container itself, so tier rules
- *   style the slider's children (`met-slider > *`), never `met-slider`.
+ *   - wide (>= 640px): the variant named by `variant`; overlay captions and
+ *     the cross-fade for classic, hero and thumbs.
+ *   - narrow (< 640px): the phone preset named by `data-mobile-variant`,
+ *     which the server and the script resolve from `mobile-variant`, else
+ *     `variant`. A swipeable strip with the next slide peeking in, controls
+ *     in a row under the slides, no arrows on touch screens.
+ *   - base (no container queries, or no script): a plain scroll-snap strip.
+ *   `--met-slider-mode` and `--met-slider-tier` on the track tell the script
+ *   which layout CSS chose, so the two can never disagree. A container query
+ *   never matches the container itself, so tier rules style the slider's
+ *   children (`met-slider > *`), never `met-slider`.
  *
  * TEMPLATES: the markup lives in the page, so a site's own rules for h3, p,
  * figcaption, a and button reach it (DokuWiki's bootstrap3 even stamps
@@ -120,7 +124,9 @@ met-slider {
   --_cta-radius: 999px;
   --_cta-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
 
-  display: block;
+  /* flow-root: a tier's room under the track (its bottom margin) stays
+     inside the slider instead of collapsing through it. */
+  display: flow-root;
   position: relative;
   box-sizing: border-box;
   inline-size: 100%;
@@ -158,6 +164,7 @@ met-slider *::after {
   box-shadow: 0 10px 25px rgb(0 0 0 / 0.12);
   transition: box-shadow 0.3s ease;
   --met-slider-mode: scroll;
+  --met-slider-tier: narrow;
 }
 /* The strip's scrollbar is only the no-JS affordance. */
 met-slider[data-ready] .met-slider__track {
@@ -262,8 +269,10 @@ met-slider[data-ready] met-slide:not([data-active], [data-warm], [data-leaving])
   background: var(--_scrim, linear-gradient(to top, rgb(0 0 0 / 0.72), transparent));
   pointer-events: none;
 }
-met-slider:is([variant="gallery"], [variant="cards"], [variant="editorial"]) .met-slide__media::after {
-  content: none;
+@container met-slider (min-width: 640px) {
+  met-slider:is([variant="gallery"], [variant="cards"], [variant="editorial"]) .met-slide__media::after {
+    content: none;
+  }
 }
 
 .met-slide__badge {
@@ -864,6 +873,10 @@ met-slider > .met-slider__controls .met-slider__pagination--thumbs .met-slider__
 
 /* ============================== WIDE ============================== */
 @container met-slider (min-width: 640px) {
+  /* Which tier is showing, for the script: each tier has its own preset. */
+  met-slider > .met-slider__track {
+    --met-slider-tier: wide;
+  }
   /* The overlay caption: the centred glass pill (classic, caption="overlay"). */
   met-slider:is(
       [caption="overlay"],
@@ -985,71 +998,10 @@ met-slider > .met-slider__controls .met-slider__pagination--thumbs .met-slider__
 }
 
 /* ============================== VARIANTS ============================== */
-
-/* ---------------------------------------------------------------- hero
-   A big opener: the picture fills the frame, the words sit on it in large
-   editorial type, a segmented progress bar runs along the bottom and the
-   arrows wait in the corner. Tall on phones, cinematic on desktops. */
+/* Every preset as it looks on a container 640px and wider. Below that each
+   slider shows its phone preset instead (NARROW, further down). */
 met-slider[variant="hero"] {
-  --_radius: var(--met-slider-radius, 14px);
-  --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 4 / 5));
-  --_min-h: var(--met-slider-min-height, 360px);
-  --_max-h: var(--met-slider-height-attr, var(--met-slider-max-height, 82vh));
-  --_stage: #1b1d21;
-  --_hero-pad: 20px;
-  --_hero-pad-b: 14px;
-  --_scrim-h: 100%;
-  --_scrim:
-    linear-gradient(to top, rgb(0 0 0 / 0.82) 0%, rgb(0 0 0 / 0.45) 38%, rgb(0 0 0 / 0) 68%),
-    linear-gradient(to right, rgb(0 0 0 / 0.35), rgb(0 0 0 / 0) 70%);
-  --_cap-color: #fff;
-  --_eyebrow-color: rgb(255 255 255 / 0.9);
-  --_t-title: clamp(1.6rem, 7cqw, 3.4rem);
-  --_title-weight: 700;
-  --_title-lh: 1.06;
-  --_title-ls: -0.025em;
-  --_title-mb: 10px;
-  --_title-shadow: 0 2px 24px rgb(0 0 0 / 0.35);
-  --_t-text: clamp(0.95rem, 2.2cqw, 1.2rem);
-  --_text-mb: 18px;
-  --_text-opacity: 0.92;
-  --_t-btn: 0.9rem;
-  --_cta-bg: #fff;
-  --_cta-bg-hover: #eef2f8;
-  --_cta-color: #111318;
-  --_cta-pad: 0.75em 1.5em;
-  --_cta-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
-  --_cta-shadow-hover: 0 10px 26px rgb(0 0 0 / 0.32);
   max-inline-size: var(--met-slider-max-width-attr, var(--met-slider-max-width, none));
-}
-met-slider[variant="hero"] .met-slider__track {
-  box-shadow: 0 18px 50px -12px rgb(0 0 0 / 0.35);
-}
-met-slider[variant="hero"]:not([caption="below"], [caption="none"]) .met-slide__caption {
-  position: absolute;
-  inset-inline: var(--_hero-pad);
-  inset-block-end: calc(var(--_hero-pad-b) + 36px);
-  z-index: 2;
-  max-inline-size: 40rem;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-}
-/* The eyebrow gets a short accent rule in front of it. */
-met-slider[variant="hero"] .met-slide__eyebrow::before {
-  content: "";
-  display: inline-block;
-  inline-size: 22px;
-  block-size: 2px;
-  margin-inline-end: 10px;
-  vertical-align: middle;
-  border-radius: 1px;
-  background: var(--_accent);
-}
-/* A newly shown picture settles in slowly: a quiet sense of motion. */
-met-slider[variant="hero"][data-animate] met-slide[data-active] .met-slide__media img {
-  animation: met-slider-settle 6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 @keyframes met-slider-settle {
   from {
@@ -1059,541 +1011,1129 @@ met-slider[variant="hero"][data-animate] met-slide[data-active] .met-slide__medi
     transform: scale(1);
   }
 }
-met-slider[variant="hero"] > .met-slider__controls {
-  block-size: 100%;
-  aspect-ratio: auto;
-  min-block-size: 0;
-  max-block-size: none;
-}
-met-slider[variant="hero"] .met-slider__pagination--progress {
-  inset-inline: var(--_hero-pad);
-  inset-block-end: var(--_hero-pad-b);
-  --_seg-max: none;
-}
-met-slider[variant="hero"] .met-slider__pagination--dots {
-  inset-block-end: calc(var(--_hero-pad-b) + 8px);
-  --met-slider-dot-color: rgb(255 255 255 / 0.5);
-  --met-slider-dot-active: #fff;
-}
-/* Narrow: a swipe; arrows would only cover the words. */
-met-slider[variant="hero"] > .met-slider__controls .met-slider__nav {
-  display: none;
-}
 @container met-slider (min-width: 640px) {
+
+  /* ---------------------------------------------------------------- hero
+     A big opener: the picture fills the frame, the words sit on it in large
+     editorial type, a segmented progress bar runs along the bottom and the
+     arrows wait in the corner. Tall on phones, cinematic on desktops. */
   met-slider[variant="hero"] > * {
-    --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 21 / 9));
-    --_min-h: var(--met-slider-min-height, 400px);
-    --_hero-pad: clamp(28px, 5.5cqw, 72px);
-    --_hero-pad-b: clamp(24px, 3.2cqw, 40px);
-    --_nav: 44px;
+    --_radius: var(--met-slider-radius, 14px);
+    --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 4 / 5));
+    --_min-h: var(--met-slider-min-height, 360px);
+    --_max-h: var(--met-slider-height-attr, var(--met-slider-max-height, 82vh));
+    --_stage: #1b1d21;
+    --_hero-pad: 20px;
+    --_hero-pad-b: 14px;
+    --_scrim-h: 100%;
     --_scrim:
-      linear-gradient(to top, rgb(0 0 0 / 0.75) 0%, rgb(0 0 0 / 0.3) 40%, rgb(0 0 0 / 0) 65%),
-      linear-gradient(to right, rgb(0 0 0 / 0.55) 0%, rgb(0 0 0 / 0.15) 50%, rgb(0 0 0 / 0) 75%);
-    --_t-title: clamp(2rem, 4.6cqw, 3.6rem);
+      linear-gradient(to top, rgb(0 0 0 / 0.82) 0%, rgb(0 0 0 / 0.45) 38%, rgb(0 0 0 / 0) 68%),
+      linear-gradient(to right, rgb(0 0 0 / 0.35), rgb(0 0 0 / 0) 70%);
+    --_cap-color: #fff;
+    --_eyebrow-color: rgb(255 255 255 / 0.9);
+    --_t-title: clamp(1.6rem, 7cqw, 3.4rem);
+    --_title-weight: 700;
+    --_title-lh: 1.06;
+    --_title-ls: -0.025em;
+    --_title-mb: 10px;
+    --_title-shadow: 0 2px 24px rgb(0 0 0 / 0.35);
+    --_t-text: clamp(0.95rem, 2.2cqw, 1.2rem);
+    --_text-mb: 18px;
+    --_text-opacity: 0.92;
+    --_t-btn: 0.9rem;
+    --_cta-bg: #fff;
+    --_cta-bg-hover: #eef2f8;
+    --_cta-color: #111318;
+    --_cta-pad: 0.75em 1.5em;
+    --_cta-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
+    --_cta-shadow-hover: 0 10px 26px rgb(0 0 0 / 0.32);
+  }
+  met-slider[variant="hero"] .met-slider__track {
+    box-shadow: 0 18px 50px -12px rgb(0 0 0 / 0.35);
   }
   met-slider[variant="hero"]:not([caption="below"], [caption="none"]) .met-slide__caption {
-    inset-inline-end: auto;
-    inset-block-end: calc(var(--_hero-pad-b) + 52px);
-    max-inline-size: min(40rem, 58%);
-  }
-  /* The arrows share the bottom row with the progress bar. */
-  met-slider[variant="hero"] > .met-slider__controls .met-slider__nav {
-    display: flex;
-    --_nav-top: auto;
-    --_nav-shift: 0px;
-    inset-block-end: calc(var(--_hero-pad-b) - 10px);
-  }
-  met-slider[variant="hero"] > .met-slider__controls .met-slider__nav--prev {
-    inset-inline-start: auto;
-    inset-inline-end: calc(var(--_hero-pad) + var(--_nav) + 10px);
-  }
-  met-slider[variant="hero"] > .met-slider__controls .met-slider__nav--next {
-    inset-inline-end: var(--_hero-pad);
-  }
-  met-slider[variant="hero"]:not([arrows="false"]) .met-slider__pagination--progress {
-    inset-inline-end: calc(var(--_hero-pad) + 2 * var(--_nav) + 34px);
-  }
-}
-
-/* -------------------------------------------------------------- gallery
-   Photographs first: a dark stage that shows the whole picture (never
-   cropped), a quiet caption under it and a counter. The arrows appear when
-   the reader reaches for them; touch swipes. */
-met-slider[variant="gallery"] {
-  --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 3 / 2));
-  --_radius: var(--met-slider-radius, 12px);
-  --_fit: var(--met-slider-fit, contain);
-  --_stage: var(--met-slider-stage, #111317);
-  --_min-h: var(--met-slider-min-height, 200px);
-  --_cap-color: currentColor;
-  --_cap-bg: transparent;
-  --_t-title: 0.975rem;
-  --_title-mb: 2px;
-  --_t-text: 0.875rem;
-  --_text-color: var(--_muted);
-  --_text-opacity: 1;
-  --_text-mb: 8px;
-  --_t-btn: 0.8125rem;
-  --_cta-pad: 0.45em 1.1em;
-}
-met-slider[variant="gallery"] .met-slider__track {
-  background: transparent;
-  box-shadow: none;
-  border-radius: 0;
-}
-met-slider[variant="gallery"] .met-slide__media {
-  border-radius: var(--_radius);
-}
-met-slider[variant="gallery"] .met-slide__caption {
-  padding: 14px 4px 2px;
-  border: 0;
-  border-radius: 0;
-}
-met-slider[variant="gallery"] .met-slide__body > :is(.met-slide__title, .met-slide__text):nth-child(n) {
-  text-wrap: pretty;
-}
-met-slider[variant="gallery"] > .met-slider__controls {
-  --_nav: 42px;
-  --_nav-inset: 12px;
-}
-met-slider[variant="gallery"] > .met-slider__controls .met-slider__nav {
-  --met-slider-nav-fill-default: 0.4;
-}
-met-slider[variant="gallery"] .met-slider__pagination--counter {
-  inset-block: 12px auto;
-}
-@media (hover: hover) and (pointer: fine) {
-  met-slider[variant="gallery"] > .met-slider__controls .met-slider__nav {
-    opacity: 0;
-  }
-  met-slider[variant="gallery"]:is(:hover, :focus-within) > .met-slider__controls .met-slider__nav:not([aria-disabled="true"]) {
-    opacity: 1;
-  }
-}
-
-/* ---------------------------------------------------------------- cards
-   Several items at once (news, projects, people), each a card with its
-   picture, a two-line title and a short text; the whole card is the link.
-   One card and a peek of the next on phones, two or three on wider
-   containers. */
-met-slider[variant="cards"] {
-  --_gap: var(--met-slider-gap-attr, var(--met-slider-gap, 16px));
-  --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 3 / 2));
-  --_min-h: var(--met-slider-min-height, 0px);
-  --_peek: 14cqw;
-  --_radius: 0px;
-  --_card-radius: var(--met-slider-card-radius, 14px);
-  --_stage: #eef0f3;
-  --_cap-pad-h: 18px;
-  --_t-eyebrow: 0.6875rem;
-  --_t-title: 1.0625rem;
-  --_title-lh: 1.3;
-  --_title-mb: 6px;
-  --_t-text: 0.875rem;
-  --_text-lh: 1.55;
-  --_text-color: var(--_muted);
-  --_text-opacity: 1;
-  --_text-mb: 14px;
-  --_t-btn: 0.875rem;
-  --_cta-bg: transparent;
-  --_cta-bg-hover: transparent;
-  --_cta-color: var(--_accent);
-  --_cta-color-hover: var(--_accent-hover);
-  --_cta-pad: 0;
-  --_cta-radius: 0;
-  --_cta-shadow: none;
-  --_cta-shadow-hover: none;
-  padding-block-end: 30px;
-}
-met-slider[variant="cards"] .met-slider__track {
-  box-shadow: none;
-  background: transparent;
-  border-radius: 0;
-  /* Cards cast shadows: room for them inside the scroller's clip. */
-  padding: 6px 6px 16px;
-  margin: -6px -6px -16px;
-  scroll-padding-inline: 6px;
-}
-met-slider[variant="cards"] met-slide {
-  border-radius: var(--_card-radius);
-  overflow: hidden;
-  background: #fff;
-  box-shadow:
-    0 0 0 1px rgb(0 0 0 / 0.06),
-    0 1px 2px rgb(0 0 0 / 0.05),
-    0 8px 22px -10px rgb(0 0 0 / 0.22);
-  transition:
-    box-shadow 0.25s ease,
-    transform 0.25s ease;
-}
-@media (hover: hover) {
-  met-slider[variant="cards"] met-slide:hover {
-    transform: translateY(-3px);
-    box-shadow:
-      0 0 0 1px rgb(0 0 0 / 0.06),
-      0 2px 4px rgb(0 0 0 / 0.06),
-      0 16px 32px -12px rgb(0 0 0 / 0.3);
-  }
-}
-met-slider[variant="cards"] .met-slide__caption {
-  display: flex;
-  flex-direction: column;
-  padding: 16px var(--_cap-pad-h) 18px;
-  border: 0;
-  border-radius: 0;
-}
-met-slider[variant="cards"] .met-slide__body {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  align-items: flex-start;
-}
-met-slider[variant="cards"] .met-slide__body > :is(.met-slide__title, .met-slide__text):nth-child(n) {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-  text-wrap: pretty;
-}
-met-slider[variant="cards"] .met-slide__body > .met-slide__text:nth-child(n) {
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-}
-/* The link is a text link with an arrow at the foot of the card... */
-met-slider[variant="cards"] .met-slide__body > a.met-slide__cta:nth-child(n) {
-  /* Static, whatever the site's link rules say: the card is its box. */
-  position: static;
-  margin-block-start: auto;
-}
-met-slider[variant="cards"] .met-slide__cta::after {
-  content: "\2192";
-  display: inline-block;
-  margin-inline-start: 0.35em;
-  transition: transform 0.2s ease;
-}
-met-slider[data-dir="rtl"][variant="cards"] .met-slide__cta::after {
-  content: "\2190";
-}
-@media (hover: hover) {
-  met-slider[variant="cards"] met-slide:hover .met-slide__cta::after {
-    transform: translateX(3px);
-  }
-}
-/* ...and the whole card is its target, with the focus ring around it. */
-met-slider[variant="cards"] .met-slide__cta::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  border-radius: var(--_card-radius);
-}
-/* Any transform, even a zero one, would make the link the containing block
-   of that overlay and shrink it to the link text. */
-met-slider[variant="cards"] .met-slide__body > a.met-slide__cta:nth-child(n):is(:hover, :focus-visible, :active) {
-  transform: none;
-}
-met-slider[variant="cards"] .met-slide__body > a.met-slide__cta:nth-child(n):focus-visible {
-  outline: 0;
-}
-met-slider[variant="cards"] .met-slide__cta:focus-visible::before {
-  box-shadow: inset 0 0 0 2px var(--_accent);
-}
-/* Arrows: white buttons over the edge cards, gone where there is nothing
-   more to see. */
-met-slider[variant="cards"] > .met-slider__controls {
-  inset: 0;
-  block-size: auto;
-  aspect-ratio: auto;
-  min-block-size: 0;
-  max-block-size: none;
-  --_nav: 40px;
-  --_nav-inset: 10px;
-  --_nav-top: calc(50% - 15px);
-  --_nav-color: var(--_ink);
-  --_nav-bg: #fff;
-  --_nav-glass: none;
-  --_nav-border: rgb(0 0 0 / 0.08);
-  --_nav-rim: rgb(0 0 0 / 0.08);
-  --_nav-shadow: 0 4px 14px rgb(0 0 0 / 0.16), 0 1px 3px rgb(0 0 0 / 0.1);
-  --_nav-shadow-hover: 0 6px 20px rgb(0 0 0 / 0.22), 0 2px 4px rgb(0 0 0 / 0.12);
-  --_nav-icon-shadow: none;
-  --_nav-disabled: 0;
-  --_nav-grow: 1.06;
-  --_focus: var(--_accent);
-  --met-slider-nav-icon: 18px;
-}
-/* Dots: one per position, a pill for the current one. */
-met-slider[variant="cards"] .met-slider__pagination--dots {
-  inset-block-end: 4px;
-  inline-size: auto;
-  overflow: visible;
-}
-met-slider[variant="cards"] .met-slider__pagination--dots .met-slider__items {
-  inline-size: auto;
-  gap: 8px;
-  transform: none;
-}
-met-slider[variant="cards"] > .met-slider__controls .met-slider__pagination--dots .met-slider__item {
-  flex: none;
-  inline-size: 8px;
-  pointer-events: auto;
-  transition: inline-size 0.25s ease;
-}
-met-slider[variant="cards"] > .met-slider__controls .met-slider__pagination--dots .met-slider__item[aria-current="true"] {
-  inline-size: 22px;
-}
-met-slider[variant="cards"] .met-slider__pagination--dots .met-slider__item::before {
-  inline-size: 100%;
-  border-radius: 999px;
-  transform: none;
-  background: #cfd4da;
-}
-met-slider[variant="cards"] .met-slider__pagination--dots .met-slider__item[aria-current="true"]::before {
-  background: var(--_accent);
-}
-met-slider[variant="cards"] .met-slider__pagination--dots .met-slider__item::after {
-  content: "";
-  position: absolute;
-  inset: -8px -4px;
-}
-/* The slide width is worked out where the per-view count changes: a
-   custom property resolves on the element that declares it. `per-view`
-   is honoured up to two slides from 640px and in full from 960px; cards
-   default to two, then three. */
-@container met-slider (min-width: 640px) {
-  met-slider > * {
-    --_pv: min(var(--met-slider-per-view-attr, 1), 2);
-    --_slide-w: calc((100% - (var(--_pv) - 1) * var(--_gap)) / var(--_pv) - var(--_peek));
-  }
-  met-slider[variant="cards"] > * {
-    --_pv: min(var(--met-slider-per-view-attr, 2), 2);
-    --_peek: 0px;
-  }
-}
-@container met-slider (min-width: 960px) {
-  met-slider > * {
-    --_pv: var(--met-slider-per-view-attr, 1);
-  }
-  met-slider[variant="cards"] > * {
-    --_pv: var(--met-slider-per-view-attr, 3);
-  }
-}
-
-/* --------------------------------------------------------------- thumbs
-   A stage and a filmstrip: for collections where the reader wants to jump
-   to a particular picture. The strip sits right under the picture; the
-   caption is a quiet line on the picture when there is room, and below
-   the strip when there is not. */
-met-slider[variant="thumbs"] {
-  --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 16 / 9));
-  --_radius: var(--met-slider-radius, 12px);
-  --_stage: #1b1d21;
-  --_thumb-w: var(--met-slider-thumb-width, 64px);
-  --_thumb-h: var(--met-slider-thumb-height, 44px);
-  --_thumb-gap: 8px;
-  --_thumb-radius: 6px;
-  --_strip-gap: 10px;
-  --_cap-color: currentColor;
-  --_cap-bg: transparent;
-  --_t-title: 0.975rem;
-  --_title-mb: 2px;
-  --_t-text: 0.875rem;
-  --_text-color: var(--_muted);
-  --_text-opacity: 1;
-  --_text-mb: 8px;
-  --_t-btn: 0.8125rem;
-  --_cta-pad: 0.45em 1.1em;
-}
-met-slider[variant="thumbs"] .met-slider__track {
-  background: transparent;
-  box-shadow: none;
-  border-radius: 0;
-}
-/* The strip's room, between the picture and its caption. */
-met-slider[variant="thumbs"] .met-slide__media {
-  margin-block-end: calc(var(--_thumb-h) + 2 * var(--_strip-gap));
-  border-radius: var(--_radius);
-  box-shadow: 0 10px 25px rgb(0 0 0 / 0.12);
-}
-met-slider[variant="thumbs"] .met-slide__media::after {
-  content: none;
-}
-met-slider[variant="thumbs"] .met-slide__caption {
-  padding: 0 2px 2px;
-  border: 0;
-  border-radius: 0;
-}
-met-slider[variant="thumbs"] .met-slider__pagination--thumbs {
-  inset-block-start: calc(100% + var(--_strip-gap) - 4px);
-}
-met-slider[variant="thumbs"] > .met-slider__controls {
-  --_nav: 40px;
-  --_nav-inset: 12px;
-}
-@container met-slider (min-width: 640px) {
-  met-slider[variant="thumbs"] > * {
-    --_thumb-w: var(--met-slider-thumb-width, 96px);
-    --_thumb-h: var(--met-slider-thumb-height, 64px);
-    --_thumb-gap: 10px;
-    --_strip-gap: 14px;
-  }
-  met-slider[variant="thumbs"]:not([caption="below"], [caption="none"]) met-slide {
-    --_cap-color: #fff;
-    --_eyebrow-color: rgb(255 255 255 / 0.85);
-    --_t-title: clamp(1rem, 2cqw, 1.2rem);
-    --_t-text: clamp(0.8rem, 1.5cqw, 0.9rem);
-    --_text-color: currentColor;
-    --_text-opacity: 0.9;
-    --_title-shadow: 0 1px 8px rgb(0 0 0 / 0.4);
-    --_text-shadow: 0 1px 8px rgb(0 0 0 / 0.4);
-  }
-  met-slider[variant="thumbs"]:not([caption="below"], [caption="none"]) .met-slide__media::after {
-    content: "";
-    --_scrim-h: 50%;
-  }
-  met-slider[variant="thumbs"]:not([caption="below"], [caption="none"]) .met-slide__caption {
     position: absolute;
-    inset-inline: 0;
-    inset-block-end: calc(var(--_thumb-h) + 2 * var(--_strip-gap));
+    inset-inline: var(--_hero-pad);
+    inset-block-end: calc(var(--_hero-pad-b) + 36px);
     z-index: 2;
-    max-inline-size: min(46rem, 75%);
-    padding: 0 clamp(18px, 3cqw, 28px) clamp(16px, 2.5cqw, 24px);
+    max-inline-size: 40rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
   }
-}
-
-/* ------------------------------------------------------------ editorial
-   For slides that carry real text: the picture beside a typographic panel,
-   with the counter and the arrows at its foot. On narrow containers the
-   panel moves under the picture and keeps the same order. */
-met-slider[variant="editorial"] {
-  --_radius: var(--met-slider-radius, 16px);
-  --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 16 / 10));
-  --_min-h: var(--met-slider-min-height, 180px);
-  --_panel: var(--met-slider-panel, #f5f6f8);
-  --_panel-pad: 22px;
-  --_cap-color: var(--_ink);
-  --_cap-bg: var(--_panel);
-  --_t-title: clamp(1.35rem, 5.5cqw, 2.35rem);
-  --_title-weight: 700;
-  --_title-lh: 1.12;
-  --_title-ls: -0.022em;
-  --_title-mb: 12px;
-  --_t-text: clamp(0.95rem, 1.5cqw, 1.075rem);
-  --_text-lh: 1.65;
-  --_text-color: #3d434a;
-  --_text-opacity: 1;
-  --_text-mb: 20px;
-  --_t-btn: 0.875rem;
-  --_cta-bg: var(--_ink);
-  --_cta-bg-hover: #000;
-  --_cta-pad: 0.7em 1.4em;
-  --_cta-shadow: none;
-}
-met-slider[variant="editorial"] .met-slider__track {
-  background: var(--_panel);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -16px rgb(0 0 0 / 0.25);
-}
-met-slider[variant="editorial"] .met-slide__caption {
-  padding: var(--_panel-pad) var(--_panel-pad) calc(var(--_panel-pad) + 44px + 16px);
-  border: 0;
-  border-radius: 0;
-}
-met-slider[variant="editorial"] .met-slide__body > :is(.met-slide__title, .met-slide__text):nth-child(n) {
-  text-wrap: pretty;
-}
-met-slider[variant="editorial"][data-animate] met-slide[data-active] .met-slide__body {
-  --met-slider-cap-enter-y: 10px;
-  animation: met-slider-caption-enter 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-/* The controls live in the panel's foot: counter left, arrows right. */
-met-slider[variant="editorial"] > .met-slider__controls {
-  inset: 0;
-  block-size: auto;
-  aspect-ratio: auto;
-  min-block-size: 0;
-  max-block-size: none;
-  --_nav: 44px;
-  --_nav-top: auto;
-  --_nav-shift: 0px;
-  --_nav-grow: 1;
-  --_nav-color: var(--_ink);
-  --_nav-color-hover: #fff;
-  --_nav-bg: #fff;
-  --_nav-bg-hover: var(--_ink);
-  --_nav-glass: none;
-  --_nav-border: rgb(0 0 0 / 0.12);
-  --_nav-rim: rgb(0 0 0 / 0.12);
-  --_nav-shadow: none;
-  --_nav-shadow-hover: none;
-  --_nav-icon-shadow: none;
-  --_focus: var(--_accent);
-  --met-slider-nav-icon: 18px;
-}
-met-slider[variant="editorial"] > .met-slider__controls .met-slider__nav {
-  inset-block-end: var(--_panel-pad);
-}
-@media (hover: hover) {
-  met-slider[variant="editorial"] > .met-slider__controls .met-slider__nav:hover {
-    background: var(--_ink);
+  /* The eyebrow gets a short accent rule in front of it. */
+  met-slider[variant="hero"] .met-slide__eyebrow::before {
+    content: "";
+    display: inline-block;
+    inline-size: 22px;
+    block-size: 2px;
+    margin-inline-end: 10px;
+    vertical-align: middle;
+    border-radius: 1px;
+    background: var(--_accent);
   }
-}
-met-slider[variant="editorial"] > .met-slider__controls .met-slider__nav--prev {
-  inset-inline-start: auto;
-  inset-inline-end: calc(var(--_panel-pad) + var(--_nav) + 8px);
-}
-met-slider[variant="editorial"] > .met-slider__controls .met-slider__nav--next {
-  inset-inline-end: var(--_panel-pad);
-}
-met-slider[variant="editorial"] .met-slider__pagination--counter {
-  inset-block: auto calc(var(--_panel-pad) + 11px);
-  inset-inline: var(--_panel-pad) auto;
-  padding: 0;
-  background: none;
-  --_counter-filter: none;
-  backdrop-filter: none;
-  color: var(--_muted);
-  font-size: 0.875rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-}
-met-slider[variant="editorial"] .met-slider__pagination--dots {
-  inset-block-end: calc(var(--_panel-pad) + 18px);
-  inset-inline-start: var(--_panel-pad);
-  transform: none;
-  --met-slider-dot-color: #c4c9d0;
-  --met-slider-dot-active: var(--_ink);
-}
-@container met-slider (min-width: 720px) {
-  met-slider[variant="editorial"] > * {
-    --_panel-pad: clamp(28px, 4.5cqw, 60px);
+  /* A newly shown picture settles in slowly: a quiet sense of motion. */
+  met-slider[variant="hero"][data-animate] met-slide[data-active] .met-slide__media img {
+    animation: met-slider-settle 6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   }
-  met-slider[variant="editorial"] met-slide > .met-slide__figure:nth-child(n) {
-    display: grid;
-    grid-template-columns: 55% 45%;
-    align-items: stretch;
-  }
-  met-slider[variant="editorial"] .met-slide__media {
-    aspect-ratio: auto;
+  met-slider[variant="hero"] > .met-slider__controls {
     block-size: 100%;
-    min-block-size: clamp(320px, 42cqw, 540px);
+    aspect-ratio: auto;
+    min-block-size: 0;
     max-block-size: none;
   }
-  met-slider[variant="editorial"] .met-slide__caption {
+  met-slider[variant="hero"] .met-slider__pagination--progress {
+    inset-inline: var(--_hero-pad);
+    inset-block-end: var(--_hero-pad-b);
+    --_seg-max: none;
+  }
+  met-slider[variant="hero"] .met-slider__pagination--dots {
+    inset-block-end: calc(var(--_hero-pad-b) + 8px);
+    --met-slider-dot-color: rgb(255 255 255 / 0.5);
+    --met-slider-dot-active: #fff;
+  }
+  /* Narrow: a swipe; arrows would only cover the words. */
+  met-slider[variant="hero"] > .met-slider__controls .met-slider__nav {
+    display: none;
+  }
+  @container met-slider (min-width: 640px) {
+    met-slider[variant="hero"] > * {
+      --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 21 / 9));
+      --_min-h: var(--met-slider-min-height, 400px);
+      --_hero-pad: clamp(28px, 5.5cqw, 72px);
+      --_hero-pad-b: clamp(24px, 3.2cqw, 40px);
+      --_nav: 44px;
+      --_scrim:
+        linear-gradient(to top, rgb(0 0 0 / 0.75) 0%, rgb(0 0 0 / 0.3) 40%, rgb(0 0 0 / 0) 65%),
+        linear-gradient(to right, rgb(0 0 0 / 0.55) 0%, rgb(0 0 0 / 0.15) 50%, rgb(0 0 0 / 0) 75%);
+      --_t-title: clamp(2rem, 4.6cqw, 3.6rem);
+    }
+    met-slider[variant="hero"]:not([caption="below"], [caption="none"]) .met-slide__caption {
+      inset-inline-end: auto;
+      inset-block-end: calc(var(--_hero-pad-b) + 52px);
+      max-inline-size: min(40rem, 58%);
+    }
+    /* The arrows share the bottom row with the progress bar. */
+    met-slider[variant="hero"] > .met-slider__controls .met-slider__nav {
+      display: flex;
+      --_nav-top: auto;
+      --_nav-shift: 0px;
+      inset-block-end: calc(var(--_hero-pad-b) - 10px);
+    }
+    met-slider[variant="hero"] > .met-slider__controls .met-slider__nav--prev {
+      inset-inline-start: auto;
+      inset-inline-end: calc(var(--_hero-pad) + var(--_nav) + 10px);
+    }
+    met-slider[variant="hero"] > .met-slider__controls .met-slider__nav--next {
+      inset-inline-end: var(--_hero-pad);
+    }
+    met-slider[variant="hero"]:not([arrows="false"]) .met-slider__pagination--progress {
+      inset-inline-end: calc(var(--_hero-pad) + 2 * var(--_nav) + 34px);
+    }
+  }
+
+  /* -------------------------------------------------------------- gallery
+     Photographs first: a dark stage that shows the whole picture (never
+     cropped), a quiet caption under it and a counter. The arrows appear when
+     the reader reaches for them; touch swipes. */
+  met-slider[variant="gallery"] > * {
+    --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 3 / 2));
+    --_radius: var(--met-slider-radius, 12px);
+    --_fit: var(--met-slider-fit, contain);
+    --_stage: var(--met-slider-stage, #111317);
+    --_min-h: var(--met-slider-min-height, 200px);
+    --_cap-color: currentColor;
+    --_cap-bg: transparent;
+    --_t-title: 0.975rem;
+    --_title-mb: 2px;
+    --_t-text: 0.875rem;
+    --_text-color: var(--_muted);
+    --_text-opacity: 1;
+    --_text-mb: 8px;
+    --_t-btn: 0.8125rem;
+    --_cta-pad: 0.45em 1.1em;
+  }
+  met-slider[variant="gallery"] .met-slider__track {
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  met-slider[variant="gallery"] .met-slide__media {
+    border-radius: var(--_radius);
+  }
+  met-slider[variant="gallery"] .met-slide__caption {
+    padding: 14px 4px 2px;
+    border: 0;
+    border-radius: 0;
+  }
+  met-slider[variant="gallery"] .met-slide__body > :is(.met-slide__title, .met-slide__text):nth-child(n) {
+    text-wrap: pretty;
+  }
+  met-slider[variant="gallery"] > .met-slider__controls {
+    --_nav: 42px;
+    --_nav-inset: 12px;
+  }
+  met-slider[variant="gallery"] > .met-slider__controls .met-slider__nav {
+    --met-slider-nav-fill-default: 0.4;
+  }
+  met-slider[variant="gallery"] .met-slider__pagination--counter {
+    inset-block: 12px auto;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    met-slider[variant="gallery"] > .met-slider__controls .met-slider__nav {
+      opacity: 0;
+    }
+    met-slider[variant="gallery"]:is(:hover, :focus-within) > .met-slider__controls .met-slider__nav:not([aria-disabled="true"]) {
+      opacity: 1;
+    }
+  }
+
+  /* ---------------------------------------------------------------- cards
+     Several items at once (news, projects, people), each a card with its
+     picture, a two-line title and a short text; the whole card is the link.
+     One card and a peek of the next on phones, two or three on wider
+     containers. */
+  met-slider[variant="cards"] > * {
+    --_gap: var(--met-slider-gap-attr, var(--met-slider-gap, 16px));
+    --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 3 / 2));
+    --_min-h: var(--met-slider-min-height, 0px);
+    --_radius: 0px;
+    --_card-radius: var(--met-slider-card-radius, 14px);
+    --_stage: #eef0f3;
+    --_cap-pad-h: 18px;
+    --_t-eyebrow: 0.6875rem;
+    --_t-title: 1.0625rem;
+    --_title-lh: 1.3;
+    --_title-mb: 6px;
+    --_t-text: 0.875rem;
+    --_text-lh: 1.55;
+    --_text-color: var(--_muted);
+    --_text-opacity: 1;
+    --_text-mb: 14px;
+    --_t-btn: 0.875rem;
+    --_cta-bg: transparent;
+    --_cta-bg-hover: transparent;
+    --_cta-color: var(--_accent);
+    --_cta-color-hover: var(--_accent-hover);
+    --_cta-pad: 0;
+    --_cta-radius: 0;
+    --_cta-shadow: none;
+    --_cta-shadow-hover: none;
+  }
+  met-slider[variant="cards"] .met-slider__track {
+    box-shadow: none;
+    background: transparent;
+    border-radius: 0;
+    /* Cards cast shadows: room for them inside the scroller's clip. */
+    padding: 6px 6px 16px;
+    /* The dots' row under the cards. */
+    margin: -6px -6px 14px;
+    scroll-padding-inline: 6px;
+  }
+  met-slider[variant="cards"] met-slide {
+    border-radius: var(--_card-radius);
+    overflow: hidden;
+    background: #fff;
+    box-shadow:
+      0 0 0 1px rgb(0 0 0 / 0.06),
+      0 1px 2px rgb(0 0 0 / 0.05),
+      0 8px 22px -10px rgb(0 0 0 / 0.22);
+    transition:
+      box-shadow 0.25s ease,
+      transform 0.25s ease;
+  }
+  @media (hover: hover) {
+    met-slider[variant="cards"] met-slide:hover {
+      transform: translateY(-3px);
+      box-shadow:
+        0 0 0 1px rgb(0 0 0 / 0.06),
+        0 2px 4px rgb(0 0 0 / 0.06),
+        0 16px 32px -12px rgb(0 0 0 / 0.3);
+    }
+  }
+  met-slider[variant="cards"] .met-slide__caption {
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    padding: 16px var(--_cap-pad-h) 18px;
+    border: 0;
+    border-radius: 0;
   }
-  met-slider[variant="editorial"] :is(.met-slider__pagination--counter, .met-slider__pagination--dots) {
-    inset-inline-start: calc(55% + var(--_panel-pad));
+  met-slider[variant="cards"] .met-slide__body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    align-items: flex-start;
+  }
+  met-slider[variant="cards"] .met-slide__body > :is(.met-slide__title, .met-slide__text):nth-child(n) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    text-wrap: pretty;
+  }
+  met-slider[variant="cards"] .met-slide__body > .met-slide__text:nth-child(n) {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+  /* The link is a text link with an arrow at the foot of the card... */
+  met-slider[variant="cards"] .met-slide__body > a.met-slide__cta:nth-child(n) {
+    /* Static, whatever the site's link rules say: the card is its box. */
+    position: static;
+    margin-block-start: auto;
+  }
+  met-slider[variant="cards"] .met-slide__cta::after {
+    content: "\2192";
+    display: inline-block;
+    margin-inline-start: 0.35em;
+    transition: transform 0.2s ease;
+  }
+  met-slider[data-dir="rtl"][variant="cards"] .met-slide__cta::after {
+    content: "\2190";
+  }
+  @media (hover: hover) {
+    met-slider[variant="cards"] met-slide:hover .met-slide__cta::after {
+      transform: translateX(3px);
+    }
+  }
+  /* ...and the whole card is its target, with the focus ring around it. */
+  met-slider[variant="cards"] .met-slide__cta::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: var(--_card-radius);
+  }
+  /* Any transform, even a zero one, would make the link the containing block
+     of that overlay and shrink it to the link text. */
+  met-slider[variant="cards"] .met-slide__body > a.met-slide__cta:nth-child(n):is(:hover, :focus-visible, :active) {
+    transform: none;
+  }
+  met-slider[variant="cards"] .met-slide__body > a.met-slide__cta:nth-child(n):focus-visible {
+    outline: 0;
+  }
+  met-slider[variant="cards"] .met-slide__cta:focus-visible::before {
+    box-shadow: inset 0 0 0 2px var(--_accent);
+  }
+  /* Arrows: white buttons over the edge cards, gone where there is nothing
+     more to see. */
+  met-slider[variant="cards"] > .met-slider__controls {
+    inset: 0;
+    block-size: auto;
+    aspect-ratio: auto;
+    min-block-size: 0;
+    max-block-size: none;
+    --_nav: 40px;
+    --_nav-inset: 10px;
+    --_nav-top: calc(50% - 15px);
+    --_nav-color: var(--_ink);
+    --_nav-bg: #fff;
+    --_nav-glass: none;
+    --_nav-border: rgb(0 0 0 / 0.08);
+    --_nav-rim: rgb(0 0 0 / 0.08);
+    --_nav-shadow: 0 4px 14px rgb(0 0 0 / 0.16), 0 1px 3px rgb(0 0 0 / 0.1);
+    --_nav-shadow-hover: 0 6px 20px rgb(0 0 0 / 0.22), 0 2px 4px rgb(0 0 0 / 0.12);
+    --_nav-icon-shadow: none;
+    --_nav-disabled: 0;
+    --_nav-grow: 1.06;
+    --_focus: var(--_accent);
+    --met-slider-nav-icon: 18px;
+  }
+  /* Dots: one per position, a pill for the current one. */
+  met-slider[variant="cards"] .met-slider__pagination--dots {
+    inset-block-end: 4px;
+    inline-size: auto;
+    overflow: visible;
+  }
+  met-slider[variant="cards"] .met-slider__pagination--dots .met-slider__items {
+    inline-size: auto;
+    gap: 8px;
+    transform: none;
+  }
+  met-slider[variant="cards"] > .met-slider__controls .met-slider__pagination--dots .met-slider__item {
+    flex: none;
+    inline-size: 8px;
+    pointer-events: auto;
+    transition: inline-size 0.25s ease;
+  }
+  met-slider[variant="cards"] > .met-slider__controls .met-slider__pagination--dots .met-slider__item[aria-current="true"] {
+    inline-size: 22px;
+  }
+  met-slider[variant="cards"] .met-slider__pagination--dots .met-slider__item::before {
+    inline-size: 100%;
+    border-radius: 999px;
+    transform: none;
+    background: #cfd4da;
+  }
+  met-slider[variant="cards"] .met-slider__pagination--dots .met-slider__item[aria-current="true"]::before {
+    background: var(--_accent);
+  }
+  met-slider[variant="cards"] .met-slider__pagination--dots .met-slider__item::after {
+    content: "";
+    position: absolute;
+    inset: -8px -4px;
+  }
+  /* The slide width is worked out where the per-view count changes: a
+     custom property resolves on the element that declares it. `per-view`
+     is honoured up to two slides from 640px and in full from 960px; cards
+     default to two, then three. */
+  @container met-slider (min-width: 640px) {
+    met-slider > * {
+      --_pv: min(var(--met-slider-per-view-attr, 1), 2);
+      --_slide-w: calc((100% - (var(--_pv) - 1) * var(--_gap)) / var(--_pv) - var(--_peek));
+    }
+    met-slider[variant="cards"] > * {
+      --_pv: min(var(--met-slider-per-view-attr, 2), 2);
+      --_peek: 0px;
+    }
+  }
+  @container met-slider (min-width: 960px) {
+    met-slider > * {
+      --_pv: var(--met-slider-per-view-attr, 1);
+    }
+    met-slider[variant="cards"] > * {
+      --_pv: var(--met-slider-per-view-attr, 3);
+    }
+  }
+
+  /* --------------------------------------------------------------- thumbs
+     A stage and a filmstrip: for collections where the reader wants to jump
+     to a particular picture. The strip sits right under the picture; the
+     caption is a quiet line on the picture when there is room, and below
+     the strip when there is not. */
+  met-slider[variant="thumbs"] > * {
+    --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 16 / 9));
+    --_radius: var(--met-slider-radius, 12px);
+    --_stage: #1b1d21;
+    --_thumb-w: var(--met-slider-thumb-width, 64px);
+    --_thumb-h: var(--met-slider-thumb-height, 44px);
+    --_thumb-gap: 8px;
+    --_thumb-radius: 6px;
+    --_strip-gap: 10px;
+    --_cap-color: currentColor;
+    --_cap-bg: transparent;
+    --_t-title: 0.975rem;
+    --_title-mb: 2px;
+    --_t-text: 0.875rem;
+    --_text-color: var(--_muted);
+    --_text-opacity: 1;
+    --_text-mb: 8px;
+    --_t-btn: 0.8125rem;
+    --_cta-pad: 0.45em 1.1em;
+  }
+  met-slider[variant="thumbs"] .met-slider__track {
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  /* The strip's room, between the picture and its caption. */
+  met-slider[variant="thumbs"] .met-slide__media {
+    margin-block-end: calc(var(--_thumb-h) + 2 * var(--_strip-gap));
+    border-radius: var(--_radius);
+    box-shadow: 0 10px 25px rgb(0 0 0 / 0.12);
+  }
+  met-slider[variant="thumbs"] .met-slide__media::after {
+    content: none;
+  }
+  met-slider[variant="thumbs"] .met-slide__caption {
+    padding: 0 2px 2px;
+    border: 0;
+    border-radius: 0;
+  }
+  met-slider[variant="thumbs"] .met-slider__pagination--thumbs {
+    inset-block-start: calc(100% + var(--_strip-gap) - 4px);
+  }
+  met-slider[variant="thumbs"] > .met-slider__controls {
+    --_nav: 40px;
+    --_nav-inset: 12px;
+  }
+  @container met-slider (min-width: 640px) {
+    met-slider[variant="thumbs"] > * {
+      --_thumb-w: var(--met-slider-thumb-width, 96px);
+      --_thumb-h: var(--met-slider-thumb-height, 64px);
+      --_thumb-gap: 10px;
+      --_strip-gap: 14px;
+    }
+    met-slider[variant="thumbs"]:not([caption="below"], [caption="none"]) met-slide {
+      --_cap-color: #fff;
+      --_eyebrow-color: rgb(255 255 255 / 0.85);
+      --_t-title: clamp(1rem, 2cqw, 1.2rem);
+      --_t-text: clamp(0.8rem, 1.5cqw, 0.9rem);
+      --_text-color: currentColor;
+      --_text-opacity: 0.9;
+      --_title-shadow: 0 1px 8px rgb(0 0 0 / 0.4);
+      --_text-shadow: 0 1px 8px rgb(0 0 0 / 0.4);
+    }
+    met-slider[variant="thumbs"]:not([caption="below"], [caption="none"]) .met-slide__media::after {
+      content: "";
+      --_scrim-h: 50%;
+    }
+    met-slider[variant="thumbs"]:not([caption="below"], [caption="none"]) .met-slide__caption {
+      position: absolute;
+      inset-inline: 0;
+      inset-block-end: calc(var(--_thumb-h) + 2 * var(--_strip-gap));
+      z-index: 2;
+      max-inline-size: min(46rem, 75%);
+      padding: 0 clamp(18px, 3cqw, 28px) clamp(16px, 2.5cqw, 24px);
+    }
+  }
+
+  /* ------------------------------------------------------------ editorial
+     For slides that carry real text: the picture beside a typographic panel,
+     with the counter and the arrows at its foot. On narrow containers the
+     panel moves under the picture and keeps the same order. */
+  met-slider[variant="editorial"] > * {
+    --_radius: var(--met-slider-radius, 16px);
+    --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 16 / 10));
+    --_min-h: var(--met-slider-min-height, 180px);
+    --_panel: var(--met-slider-panel, #f5f6f8);
+    --_panel-pad: 22px;
+    --_cap-color: var(--_ink);
+    --_cap-bg: var(--_panel);
+    --_t-title: clamp(1.35rem, 5.5cqw, 2.35rem);
+    --_title-weight: 700;
+    --_title-lh: 1.12;
+    --_title-ls: -0.022em;
+    --_title-mb: 12px;
+    --_t-text: clamp(0.95rem, 1.5cqw, 1.075rem);
+    --_text-lh: 1.65;
+    --_text-color: #3d434a;
+    --_text-opacity: 1;
+    --_text-mb: 20px;
+    --_t-btn: 0.875rem;
+    --_cta-bg: var(--_ink);
+    --_cta-bg-hover: #000;
+    --_cta-pad: 0.7em 1.4em;
+    --_cta-shadow: none;
+  }
+  met-slider[variant="editorial"] .met-slider__track {
+    background: var(--_panel);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -16px rgb(0 0 0 / 0.25);
+  }
+  met-slider[variant="editorial"] .met-slide__caption {
+    padding: var(--_panel-pad) var(--_panel-pad) calc(var(--_panel-pad) + 44px + 16px);
+    border: 0;
+    border-radius: 0;
+  }
+  met-slider[variant="editorial"] .met-slide__body > :is(.met-slide__title, .met-slide__text):nth-child(n) {
+    text-wrap: pretty;
+  }
+  met-slider[variant="editorial"][data-animate] met-slide[data-active] .met-slide__body {
+    --met-slider-cap-enter-y: 10px;
+    animation: met-slider-caption-enter 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  /* The controls live in the panel's foot: counter left, arrows right. */
+  met-slider[variant="editorial"] > .met-slider__controls {
+    inset: 0;
+    block-size: auto;
+    aspect-ratio: auto;
+    min-block-size: 0;
+    max-block-size: none;
+    --_nav: 44px;
+    --_nav-top: auto;
+    --_nav-shift: 0px;
+    --_nav-grow: 1;
+    --_nav-color: var(--_ink);
+    --_nav-color-hover: #fff;
+    --_nav-bg: #fff;
+    --_nav-bg-hover: var(--_ink);
+    --_nav-glass: none;
+    --_nav-border: rgb(0 0 0 / 0.12);
+    --_nav-rim: rgb(0 0 0 / 0.12);
+    --_nav-shadow: none;
+    --_nav-shadow-hover: none;
+    --_nav-icon-shadow: none;
+    --_focus: var(--_accent);
+    --met-slider-nav-icon: 18px;
+  }
+  met-slider[variant="editorial"] > .met-slider__controls .met-slider__nav {
+    inset-block-end: var(--_panel-pad);
+  }
+  @media (hover: hover) {
+    met-slider[variant="editorial"] > .met-slider__controls .met-slider__nav:hover {
+      background: var(--_ink);
+    }
+  }
+  met-slider[variant="editorial"] > .met-slider__controls .met-slider__nav--prev {
+    inset-inline-start: auto;
+    inset-inline-end: calc(var(--_panel-pad) + var(--_nav) + 8px);
+  }
+  met-slider[variant="editorial"] > .met-slider__controls .met-slider__nav--next {
+    inset-inline-end: var(--_panel-pad);
+  }
+  met-slider[variant="editorial"] .met-slider__pagination--counter {
+    inset-block: auto calc(var(--_panel-pad) + 11px);
+    inset-inline: var(--_panel-pad) auto;
+    padding: 0;
+    background: none;
+    --_counter-filter: none;
+    backdrop-filter: none;
+    color: var(--_muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+  }
+  met-slider[variant="editorial"] .met-slider__pagination--dots {
+    inset-block-end: calc(var(--_panel-pad) + 18px);
+    inset-inline-start: var(--_panel-pad);
+    transform: none;
+    --met-slider-dot-color: #c4c9d0;
+    --met-slider-dot-active: var(--_ink);
+  }
+  @container met-slider (min-width: 720px) {
+    met-slider[variant="editorial"] > * {
+      --_panel-pad: clamp(28px, 4.5cqw, 60px);
+    }
+    met-slider[variant="editorial"] met-slide > .met-slide__figure:nth-child(n) {
+      display: grid;
+      grid-template-columns: 55% 45%;
+      align-items: stretch;
+    }
+    met-slider[variant="editorial"] .met-slide__media {
+      aspect-ratio: auto;
+      block-size: 100%;
+      min-block-size: clamp(320px, 42cqw, 540px);
+      max-block-size: none;
+    }
+    met-slider[variant="editorial"] .met-slide__caption {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    met-slider[variant="editorial"] :is(.met-slider__pagination--counter, .met-slider__pagination--dots) {
+      inset-inline-start: calc(55% + var(--_panel-pad));
+    }
   }
 }
 
-/* ============================== NARROW ============================== */
-/* The classic tray: the picture's corners on top, the card's below. */
+/* ============================== NARROW: PHONES ============================== */
+/* Below 640px of its own width a slider shows its phone preset:
+   `data-mobile-variant`, which the server and the script resolve from
+   `mobile-variant`, else `variant`. Ground rules first, then each preset.
+
+   - Swipe is the gesture. The slide one swipe away peeks in, so it is
+     obvious there is more; one swipe moves one slide.
+   - Nothing sits on a picture except where the preset is about type on a
+     photograph (hero). Pagination and, for a mouse, the arrows sit in a row
+     under the slides; touch screens get no arrows at all.
+   - Cards keep one height whatever their text, so the strip never jumps:
+     titles show two lines and texts three, while the whole text stays in
+     the page for readers and search engines. */
 @container met-slider (max-width: 639.98px) {
-  met-slider:not([variant="hero"], [variant="gallery"], [variant="cards"], [variant="thumbs"], [variant="editorial"]) .met-slider__track {
-    border-radius: var(--_radius) var(--_radius) var(--_cap-radius) var(--_cap-radius);
+  met-slider > * {
+    --_slide-w: calc(100% - var(--_peek));
+    --_nav: 36px;
+    --_row: 44px;
+  }
+  met-slider .met-slider__track {
+    margin-block-end: var(--_row-space, 0px);
+    touch-action: pan-x pan-y;
+  }
+  met-slider:not([data-mobile-variant="cards"]) met-slide {
+    scroll-snap-stop: always;
+  }
+  met-slider .met-slide__body > .met-slide__title:nth-child(n) {
+    overflow-wrap: anywhere;
+  }
+
+  /* -------- the peek, and the row under the slides */
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="gallery"], [data-mobile-variant="editorial"]) > * {
+    --_gap: 12px;
+    --_peek: clamp(28px, 11cqi, 56px);
+  }
+  met-slider[data-mobile-variant="cards"] > * {
+    --_gap: 12px;
+    --_peek: clamp(44px, 18cqi, 104px);
+  }
+  met-slider[data-mobile-variant]:not(:has(met-slide ~ met-slide)) > * {
+    --_peek: 0px;
+  }
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="gallery"], [data-mobile-variant="editorial"]):not([pagination="none"]):has(met-slide ~ met-slide) > * {
+    --_row-space: var(--_row);
+  }
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="gallery"], [data-mobile-variant="editorial"]):not([pagination="none"]) > .met-slider__controls {
+    inset: 0;
+    block-size: auto;
+    aspect-ratio: auto;
+    min-block-size: 0;
+    max-block-size: none;
+    --_nav-top: auto;
+    --_nav-shift: 0px;
+    --_nav-grow: 1;
+    --_nav-color: var(--_ink);
+    --_nav-color-hover: #fff;
+    --_nav-bg: #fff;
+    --_nav-bg-hover: var(--_ink);
+    --_nav-glass: none;
+    --_nav-border: rgb(0 0 0 / 0.12);
+    --_nav-rim: rgb(0 0 0 / 0.12);
+    --_nav-shadow: none;
+    --_nav-shadow-hover: none;
+    --_nav-icon-shadow: none;
+    --_nav-disabled: 0.35;
+    --_focus: var(--_accent);
+    --met-slider-nav-icon: 16px;
+  }
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="gallery"], [data-mobile-variant="editorial"]):not([pagination="none"]) > .met-slider__controls .met-slider__nav {
+    inset-block-end: calc((var(--_row) - var(--_nav)) / 2);
+  }
+  @media (hover: hover) {
+    met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="gallery"], [data-mobile-variant="editorial"]):not([pagination="none"]) > .met-slider__controls .met-slider__nav:hover {
+      background: var(--_ink);
+    }
+  }
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="gallery"], [data-mobile-variant="editorial"]):not([pagination="none"]) > .met-slider__controls .met-slider__nav--prev {
+    inset-inline-start: auto;
+    inset-inline-end: calc(var(--_nav) + 8px);
+  }
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="gallery"], [data-mobile-variant="editorial"]):not([pagination="none"]) > .met-slider__controls .met-slider__nav--next {
+    inset-inline-end: 0;
+  }
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="gallery"], [data-mobile-variant="editorial"]) > .met-slider__controls .met-slider__play {
+    inset-block: auto calc((var(--_row) - 36px) / 2);
+    inset-inline: 0 auto;
+    inline-size: 36px;
+    block-size: 36px;
+    color: var(--_ink);
+    background: rgb(0 0 0 / 0.06);
+    border-color: transparent;
+    opacity: 1;
+    transform: none;
+  }
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="gallery"], [data-mobile-variant="editorial"]) .met-slider__pagination--dots {
+    inset-block-end: calc((var(--_row) - 24px) / 2);
+  }
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="gallery"], [data-mobile-variant="editorial"]) .met-slider__pagination--counter {
+    inset-block: auto calc((var(--_row) - 1.6em) / 2);
+    inset-inline: 0 auto;
+    padding: 0;
+    background: none;
+    --_counter-filter: none;
+    backdrop-filter: none;
+    color: var(--_muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  met-slider[data-autoplay] .met-slider__pagination--counter {
+    inset-inline-start: 48px;
+  }
+  /* Touch screens swipe: no arrows to aim at. */
+  @media (hover: none) {
+    met-slider > .met-slider__controls .met-slider__nav {
+      display: none;
+    }
+  }
+
+  /* -------- pill dots: a short pill for the current slide; past five the
+     carousel's sliding window takes over */
+  met-slider .met-slider__pagination--dots {
+    --_pitch: 22px;
+    block-size: 24px;
+  }
+  met-slider .met-slider__pagination--dots:not([data-dynamic]) {
+    inline-size: auto;
+    overflow: visible;
+  }
+  met-slider .met-slider__pagination--dots:not([data-dynamic]) .met-slider__items {
+    inline-size: auto;
+    transform: none;
+  }
+  met-slider .met-slider__pagination--dots .met-slider__item::before {
+    inset: calc(50% - 3px) 0 auto;
+    inline-size: 6px;
+    block-size: 6px;
+    border-radius: 999px;
+    background: var(--met-slider-dot-color, #c5cad1);
+    transition:
+      inline-size 0.25s ease,
+      transform 0.2s ease,
+      background 0.2s ease;
+  }
+  /* Full-size dots; only a long run tapers at the window's edges. */
+  met-slider .met-slider__pagination--dots:not([data-dynamic]) .met-slider__item::before,
+  met-slider .met-slider__pagination--dots .met-slider__item[data-distance="1"]::before {
+    transform: none;
+  }
+  met-slider .met-slider__pagination--dots[data-dynamic] .met-slider__item[data-distance="2"]::before {
+    transform: scale(0.66);
+  }
+  met-slider .met-slider__pagination--dots[data-dynamic] .met-slider__item[data-distance="3"]::before {
+    transform: scale(0);
+  }
+  met-slider .met-slider__pagination--dots .met-slider__item[aria-current="true"]::before {
+    inline-size: 18px;
+    background: var(--met-slider-dot-active, var(--_accent));
+  }
+
+  /* -------- card surfaces: classic, cards, editorial */
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="editorial"]) > * {
+    --_radius: 0px;
+    --_min-h: var(--met-slider-min-height, 0px);
+    --_cap-pad-h: 18px;
+    --_cap-color: var(--_ink);
+    --_text-color: var(--_muted);
+    --_text-opacity: 1;
+  }
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="editorial"]) .met-slider__track {
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+    /* Room for the cards' shadows inside the strip's clip. */
+    padding: 4px 4px 18px;
+    margin: -4px -4px calc(var(--_row-space, 0px) - 18px);
+    scroll-padding-inline: 4px;
+  }
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="editorial"]) met-slide {
+    border-radius: var(--met-slider-card-radius, 16px);
+    overflow: hidden;
+    background: #fff;
+    box-shadow:
+      0 0 0 1px rgb(0 0 0 / 0.07),
+      0 1px 2px rgb(0 0 0 / 0.05),
+      0 8px 20px -10px rgb(0 0 0 / 0.24);
+  }
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="editorial"]) .met-slide__media::after {
+    content: none;
+  }
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="editorial"]) .met-slide__caption {
+    display: flex;
+    flex-direction: column;
+    padding: 14px var(--_cap-pad-h) 18px;
+    border: 0;
+    border-radius: 0;
+  }
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="editorial"]) .met-slide__body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="editorial"], [data-mobile-variant="gallery"]) .met-slide__body > :is(.met-slide__title, .met-slide__text):nth-child(n) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    text-wrap: pretty;
+  }
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="editorial"]) .met-slide__body > .met-slide__text:nth-child(n) {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+  met-slider:is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="editorial"]) .met-slide__body > a.met-slide__cta:nth-child(n) {
+    margin-block-start: auto;
+  }
+
+  /* -------- classic: one card at a time, the next peeking in */
+  met-slider[data-mobile-variant="classic"] > * {
+    --_t-title: clamp(1.0625rem, 4.6cqi, 1.25rem);
+    --_title-lh: 1.3;
+    --_title-ls: -0.012em;
+    --_title-mb: 6px;
+    --_t-text: 0.9375rem;
+    --_text-lh: 1.55;
+    --_text-mb: 16px;
+    --_t-btn: 0.875rem;
+    --_cta-pad: 0.72em 1.3em;
+    --_cta-shadow: none;
+  }
+
+  /* -------- cards: a row of linked cards, the whole card the target */
+  met-slider[data-mobile-variant="cards"] > * {
+    --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 3 / 2));
+    --_card-radius: var(--met-slider-card-radius, 14px);
+    --_t-eyebrow: 0.6875rem;
+    --_t-title: 1.0625rem;
+    --_title-lh: 1.3;
+    --_title-mb: 6px;
+    --_t-text: 0.875rem;
+    --_text-lh: 1.55;
+    --_text-mb: 14px;
+    --_t-btn: 0.875rem;
+    --_cta-bg: transparent;
+    --_cta-bg-hover: transparent;
+    --_cta-color: var(--_accent);
+    --_cta-color-hover: var(--_accent-hover);
+    --_cta-pad: 0;
+    --_cta-radius: 0;
+    --_cta-shadow: none;
+    --_cta-shadow-hover: none;
+  }
+  met-slider[data-mobile-variant="cards"] met-slide {
+    border-radius: var(--_card-radius);
+  }
+  met-slider[data-mobile-variant="cards"] .met-slide__body > a.met-slide__cta:nth-child(n) {
+    position: static;
+  }
+  met-slider[data-mobile-variant="cards"] .met-slide__body > a.met-slide__cta:nth-child(n):is(:hover, :focus-visible, :active) {
+    transform: none;
+  }
+  met-slider[data-mobile-variant="cards"] .met-slide__body > a.met-slide__cta:nth-child(n):focus-visible {
+    outline: 0;
+  }
+  met-slider[data-mobile-variant="cards"] .met-slide__cta::after {
+    content: "\2192";
+    display: inline-block;
+    margin-inline-start: 0.35em;
+  }
+  met-slider[data-dir="rtl"][data-mobile-variant="cards"] .met-slide__cta::after {
+    content: "\2190";
+  }
+  met-slider[data-mobile-variant="cards"] .met-slide__cta::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: var(--_card-radius);
+  }
+  met-slider[data-mobile-variant="cards"] .met-slide__cta:focus-visible::before {
+    box-shadow: inset 0 0 0 2px var(--_accent);
+  }
+
+  /* -------- editorial: story cards with a typographic panel */
+  met-slider[data-mobile-variant="editorial"] > * {
+    --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 16 / 10));
+    --_cap-bg: var(--met-slider-panel, #f5f6f8);
+    --_t-title: clamp(1.3rem, 6cqi, 1.65rem);
+    --_title-weight: 700;
+    --_title-lh: 1.15;
+    --_title-ls: -0.02em;
+    --_title-mb: 10px;
+    --_t-text: 0.9375rem;
+    --_text-lh: 1.6;
+    --_text-color: #3d434a;
+    --_text-mb: 18px;
+    --_t-btn: 0.875rem;
+    --_cta-bg: var(--_ink);
+    --_cta-bg-hover: #000;
+    --_cta-pad: 0.72em 1.35em;
+    --_cta-shadow: none;
+  }
+  met-slider[data-mobile-variant="editorial"] .met-slide__caption {
+    padding: 18px var(--_cap-pad-h) 20px;
+  }
+
+  /* -------- gallery: the whole photograph, a quiet line under it */
+  met-slider[data-mobile-variant="gallery"] > * {
+    --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 16 / 10));
+    --_radius: var(--met-slider-radius, 12px);
+    --_fit: var(--met-slider-fit, contain);
+    --_stage: var(--met-slider-stage, #0f1115);
+    --_min-h: var(--met-slider-min-height, 0px);
+    --_cap-color: currentColor;
+    --_cap-bg: transparent;
+    --_t-title: 0.9375rem;
+    --_title-mb: 2px;
+    --_t-text: 0.8125rem;
+    --_text-color: var(--_muted);
+    --_text-opacity: 1;
+    --_text-mb: 8px;
+    --_t-btn: 0.8125rem;
+    --_cta-pad: 0.45em 1.1em;
+  }
+  met-slider[data-mobile-variant="gallery"] .met-slider__track {
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  met-slider[data-mobile-variant="gallery"] .met-slide__media {
+    border-radius: var(--_radius);
+  }
+  met-slider:is([data-mobile-variant="gallery"], [data-mobile-variant="thumbs"]) .met-slide__media::after {
+    content: none;
+  }
+  met-slider[data-mobile-variant="gallery"] .met-slide__caption {
+    padding: 10px 2px 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  /* -------- hero: a tall photograph with the words on it */
+  met-slider[data-mobile-variant="hero"] > * {
+    --_radius: var(--met-slider-radius, 14px);
+    --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 4 / 5));
+    --_min-h: var(--met-slider-min-height, 360px);
+    --_max-h: var(--met-slider-height-attr, var(--met-slider-max-height, min(600px, 78vh)));
+    --_stage: #1b1d21;
+    --_hero-pad: 18px;
+    --_scrim-h: 100%;
+    --_scrim:
+      linear-gradient(to top, rgb(0 0 0 / 0.85) 0%, rgb(0 0 0 / 0.5) 40%, rgb(0 0 0 / 0) 72%),
+      linear-gradient(to bottom, rgb(0 0 0 / 0.4), rgb(0 0 0 / 0) 20%);
+    --_cap-color: #fff;
+    --_eyebrow-color: rgb(255 255 255 / 0.9);
+    --_t-title: clamp(1.625rem, 8.2cqi, 2.375rem);
+    --_title-weight: 700;
+    --_title-lh: 1.08;
+    --_title-ls: -0.025em;
+    --_title-mb: 10px;
+    --_title-shadow: 0 2px 20px rgb(0 0 0 / 0.35);
+    --_t-text: clamp(0.9375rem, 3.9cqi, 1.0625rem);
+    --_text-mb: 16px;
+    --_text-opacity: 0.92;
+    --_t-btn: 0.9375rem;
+    --_cta-bg: #fff;
+    --_cta-bg-hover: #eef2f8;
+    --_cta-color: #111318;
+    --_cta-pad: 0.8em 1.5em;
+    --_cta-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
+  }
+  @supports (height: 1svh) {
+    met-slider[data-mobile-variant="hero"] > * {
+      /* The small viewport: the address bar showing never crops it. */
+      --_max-h: var(--met-slider-height-attr, var(--met-slider-max-height, min(600px, 78svh)));
+    }
+  }
+  met-slider[data-mobile-variant="hero"] .met-slider__track {
+    box-shadow: 0 14px 36px -12px rgb(0 0 0 / 0.35);
+  }
+  met-slider[data-mobile-variant="hero"]:not([caption="below"], [caption="none"]) .met-slide__caption {
+    position: absolute;
+    inset: auto var(--_hero-pad) var(--_hero-pad);
+    z-index: 2;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  met-slider[data-mobile-variant="hero"] .met-slide__body > .met-slide__text:nth-child(n) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+  }
+  met-slider[data-mobile-variant="hero"] .met-slide__eyebrow::before {
+    content: "";
+    display: inline-block;
+    inline-size: 18px;
+    block-size: 2px;
+    margin-inline-end: 8px;
+    vertical-align: middle;
+    border-radius: 1px;
+    background: var(--_accent);
+  }
+  /* Story-style progress along the top, each segment a button; no arrows
+     on the photograph, whatever the pointer. */
+  met-slider[data-mobile-variant="hero"] > .met-slider__controls .met-slider__nav {
+    display: none;
+  }
+  met-slider[data-mobile-variant="hero"] > .met-slider__controls {
+    block-size: 100%;
+    aspect-ratio: auto;
+    min-block-size: 0;
+    max-block-size: none;
+  }
+  met-slider[data-mobile-variant="hero"] .met-slider__pagination--progress {
+    inset-block: var(--_hero-pad) auto;
+    inset-inline: var(--_hero-pad);
+    --_seg-max: none;
+  }
+  met-slider[data-mobile-variant="hero"] .met-slider__pagination--progress .met-slider__items {
+    gap: 4px;
+  }
+  /* Play/pause closes the progress line, small and clear of the picture. */
+  met-slider[data-mobile-variant="hero"][data-autoplay] .met-slider__pagination--progress {
+    inset-inline-end: calc(var(--_hero-pad) + 36px);
+  }
+  met-slider[data-mobile-variant="hero"] > .met-slider__controls .met-slider__play {
+    inset-block: calc(var(--_hero-pad) - 12px) auto;
+    inset-inline: auto calc(var(--_hero-pad) - 6px);
+    inline-size: 28px;
+    block-size: 28px;
+    background: none;
+    border-color: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    transform: none;
+  }
+
+  /* -------- thumbs: the picture, then a filmstrip of square thumbnails */
+  met-slider[data-mobile-variant="thumbs"] > * {
+    --_ratio: var(--met-slider-ratio-attr, var(--met-slider-ratio, 4 / 3));
+    --_radius: var(--met-slider-radius, 12px);
+    --_stage: #1b1d21;
+    --_min-h: var(--met-slider-min-height, 0px);
+    --_thumb-w: var(--met-slider-thumb-width, 56px);
+    --_thumb-h: var(--met-slider-thumb-height, 56px);
+    --_thumb-gap: 6px;
+    --_thumb-radius: 8px;
+    --_strip-gap: 10px;
+    --_cap-color: currentColor;
+    --_cap-bg: transparent;
+    --_t-title: 0.9375rem;
+    --_title-mb: 2px;
+    --_t-text: 0.8125rem;
+    --_text-color: var(--_muted);
+    --_text-opacity: 1;
+    --_text-mb: 8px;
+    --_t-btn: 0.8125rem;
+    --_cta-pad: 0.45em 1.1em;
+  }
+  met-slider[data-mobile-variant="thumbs"] .met-slider__track {
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  met-slider[data-mobile-variant="thumbs"] .met-slide__media {
+    margin-block-end: calc(var(--_thumb-h) + 2 * var(--_strip-gap));
+    border-radius: var(--_radius);
+  }
+  met-slider[data-mobile-variant="thumbs"] .met-slide__caption {
+    padding: 0 2px 2px;
+    border: 0;
+    border-radius: 0;
+  }
+  met-slider[data-mobile-variant="thumbs"] .met-slider__pagination--thumbs {
+    inset-block-start: calc(100% + var(--_strip-gap) - 4px);
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 4px;
+  }
+  met-slider[data-mobile-variant="thumbs"] .met-slider__pagination--thumbs .met-slider__items {
+    margin-inline: 0;
+  }
+  met-slider[data-mobile-variant="thumbs"] > .met-slider__controls .met-slider__pagination--thumbs .met-slider__item {
+    scroll-snap-align: start;
+  }
+
+  /* For a mouse, the photograph presets show their arrows when reached for. */
+  @media (hover: hover) and (pointer: fine) {
+    met-slider[data-mobile-variant="thumbs"] > .met-slider__controls .met-slider__nav {
+      opacity: 0;
+    }
+    met-slider[data-mobile-variant="thumbs"]:is(:hover, :focus-within) > .met-slider__controls .met-slider__nav:not([aria-disabled="true"]) {
+      opacity: 1;
+    }
+  }
+
+  /* -------- motion: the peeking slide sits back a little until it comes in.
+     Scroll-driven, on the compositor; nothing where it is not supported.
+     Left to right only: Chromium mirrors an inline view timeline in a
+     right-to-left scroller, which would dim the slide in view. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      met-slider:dir(ltr):is([data-mobile-variant="classic"], [data-mobile-variant="cards"], [data-mobile-variant="gallery"], [data-mobile-variant="editorial"]) met-slide {
+        animation: met-slider-peek linear both;
+        animation-timeline: view(inline);
+      }
+    }
+  }
+}
+@keyframes met-slider-peek {
+  entry 0% {
+    opacity: 0.55;
+    transform: scale(0.94);
+  }
+  entry 100%,
+  exit 0% {
+    opacity: 1;
+    transform: none;
+  }
+  exit 100% {
+    opacity: 0.55;
+    transform: scale(0.94);
   }
 }
 
@@ -1616,16 +2156,32 @@ met-slider[variant="editorial"] .met-slider__pagination--dots {
 
 /* ============================== PREFERENCES ============================== */
 @media (pointer: coarse) {
-  met-slider:not([variant="cards"]) .met-slide__cta {
+  /* A 44px target round the call to action - except on a card, where the
+     whole card is the target. */
+  met-slider .met-slide__cta {
     position: relative;
   }
-  met-slider:not([variant="cards"]) .met-slide__cta::after {
+  met-slider .met-slide__cta::after {
     content: "";
     position: absolute;
     inset-inline: 0;
     inset-block-start: 50%;
     block-size: max(100%, 44px);
     translate: 0 -50%;
+  }
+  @container met-slider (min-width: 640px) {
+    met-slider[variant="cards"] .met-slide__cta::after {
+      position: static;
+      block-size: auto;
+      translate: none;
+    }
+  }
+  @container met-slider (max-width: 639.98px) {
+    met-slider[data-mobile-variant="cards"] .met-slide__cta::after {
+      position: static;
+      block-size: auto;
+      translate: none;
+    }
   }
   met-slider > .met-slider__controls {
     --_nav: 44px;
@@ -1648,7 +2204,7 @@ met-slider[variant="editorial"] .met-slider__pagination--dots {
   met-slider .met-slider__pagination--progress .met-slider__item span {
     animation: none !important;
   }
-  met-slider[variant="cards"] met-slide:hover {
+  met-slider met-slide:hover {
     transform: none;
   }
   .met-slider__track {

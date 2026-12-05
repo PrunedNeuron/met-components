@@ -2812,6 +2812,27 @@ $expectations = [
             && substr_count($html, 'loading="lazy"') === 1
             && str_contains($html, '<a class="met-slide__cta" href="https://example.com">More Information</a>');
     })(),
+    'a slider names its phone preset in data-mobile-variant: mobile-variant, else variant, else classic' => (static function (): bool {
+        $slide = "\n<met slide src=\"a.png\" title=\"A\"></met>\n</met>";
+        return str_contains(renderWiki('<met slider variant="cards" mobile-variant="hero">' . $slide), ' data-mobile-variant="hero"')
+            && str_contains(renderWiki('<met slider variant="cards">' . $slide), ' data-mobile-variant="cards"')
+            && str_contains(renderWiki('<met slider variant="gallery" mobile-variant="bogus">' . $slide), ' data-mobile-variant="gallery"')
+            && str_contains(renderWiki('<met slider variant="&quot;x">' . $slide), ' data-mobile-variant="classic"')
+            && str_contains(renderWiki('<met slider>' . $slide), ' data-mobile-variant="classic"');
+    })(),
+    'slide images ask for the width each variant gives them, on phones and wider, lazy ones included' => (static function (): bool {
+        $column = metcomponents_component_manifest::imageSizes('slide', []);
+        $slides = '<met-slide><img src="a.png" sizes="' . $column . '"></met-slide>'
+            . '<met-slide><picture><source srcset="b.webp 640w" sizes="auto, ' . $column . '"><img src="b.png" sizes="auto, ' . $column . '" loading="lazy"></picture></met-slide>';
+        $cards = metcomponents_component_manifest::finishSlider($slides, ['variant' => 'cards']);
+        $hero = metcomponents_component_manifest::finishSlider($slides, ['variant' => 'cards', 'mobile-variant' => 'hero']);
+        $wideCards = '(min-width: 75rem) 23rem, (min-width: 60rem) 33vw, 50vw';
+        return metcomponents_component_manifest::sliderImageSizes([]) === '(max-width: 40rem) 88vw, ' . $column
+            && substr_count($cards, 'sizes="(max-width: 40rem) 84vw, ' . $wideCards . '"') === 1
+            && substr_count($cards, 'sizes="auto, (max-width: 40rem) 84vw, ' . $wideCards . '"') === 2
+            && substr_count($hero, '(max-width: 40rem) 100vw, ' . $wideCards) === 3
+            && !str_contains($cards . $hero, 'sizes="' . $column . '"');
+    })(),
     'a slide caption with markup stays escaped text with its source in data-met-rich, never live markup' => (static function (): bool {
         $html = renderWiki("<met slider>\n<met slide src=\"a.png\" title=\"A\">Plain <b>bold</b></met>\n</met>");
         return str_contains($html, 'data-met-rich="Plain &lt;b&gt;bold&lt;/b&gt;"')

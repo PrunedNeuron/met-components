@@ -1707,9 +1707,13 @@ export interface MetProjectSectionAttributes {
  */
 export interface MetSliderAttributes {
   /**
-   * Visual preset: `classic` (the carousel's look), `hero` (a large opener: editorial type on the image, a progress bar), `gallery` (photographs first: the whole picture on a dark stage, a counter), `cards` (several items at once, each a linked card), `thumbs` (a stage and a filmstrip to jump to any picture), `editorial` (the picture beside a typographic panel). An unknown value renders as `classic`.
+   * Visual preset: `classic` (the carousel's look), `hero` (a large opener: editorial type on the image, a progress bar), `gallery` (photographs first: the whole picture on a dark stage, a counter), `cards` (several items at once, each a linked card), `thumbs` (a stage and a filmstrip to jump to any picture), `editorial` (the picture beside a typographic panel). Each has its own design for phones. An unknown value renders as `classic`.
    */
   "variant"?: "classic" | "hero" | "gallery" | "cards" | "thumbs" | "editorial";
+  /**
+   * The preset used while the slider itself is narrower than 640px - on phones, and in narrow columns on any screen - e.g. `variant="classic" mobile-variant="cards"`. Defaults to `variant`. Variant-dependent defaults (pagination, looping) follow whichever preset is showing.
+   */
+  "mobile-variant"?: "classic" | "hero" | "gallery" | "cards" | "thumbs" | "editorial";
   /**
    * Accessible name for the slider region, e.g. "PROM highlights". Falls back to a generic label when omitted.
    */

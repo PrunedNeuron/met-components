@@ -1,4 +1,5 @@
 import { PROJECT_PRESETS } from "../../../contracts/project.contract";
+import { SLIDER_VARIANTS } from "../../slider/Slider";
 import { isTabIconName } from "../../tabs/tabIconNames";
 /**
  * Compiles the docs model to the HTML DokuWiki serves - the browser-side
@@ -1420,7 +1421,8 @@ function slideMarkup(attrs: Record<string, string>): HNode[] {
  * inc/component.php finishSlider(): a `met-slider`'s slides go into the
  * scroll track; the initial slide is marked active and alone gets
  * `data-met-media` on its image (the one prioritizeFirstImage() may
- * promote); titles take the slider's `heading-level`.
+ * promote); titles take the slider's `heading-level`; the slider names its
+ * phone preset in `data-mobile-variant`.
  */
 function finishSliders(nodes: HNode[]): void {
   for (const node of nodes) {
@@ -1463,6 +1465,11 @@ function finishSliders(nodes: HNode[]): void {
       firstImage(target.children)?.attrs.unshift(["data-met-media", null]);
     }
     node.children = [el("div", [["class", "met-slider__track"]], slides)];
+    // container.php: the phone preset, resolved like sliderMobileVariant().
+    const preset = ["mobile-variant", "variant"]
+      .map((name) => trimHtmlSpace(attr(name)))
+      .find((v) => (SLIDER_VARIANTS as readonly string[]).includes(v));
+    node.attrs.push(["data-mobile-variant", preset ?? "classic"]);
   }
 }
 

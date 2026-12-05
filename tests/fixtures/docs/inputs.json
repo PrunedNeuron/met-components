@@ -875,6 +875,10 @@
     "markup": "<met slider label=\"Campaign photographs\" variant=\"gallery\">\n  <met slide src=\"samples/satellite-view.svg\" alt=\"Infrared composite\" title=\"Infrared composite\">Meteosat, 12:00 UTC.</met>\n  <met slide src=\"samples/radar-2.svg\" alt=\"Radar reflectivity\" title=\"Reflectivity\">The X-band radar on the roof of the institute.</met>\n  <met slide src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis\" title=\"Surface analysis\">The synoptic situation on the first day.</met>\n</met>"
   },
   {
+    "id": "example:slider:phone-preset",
+    "markup": "<met slider label=\"Stories\" variant=\"editorial\" mobile-variant=\"cards\">\n  <met slide src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis\" eyebrow=\"Case study\" title=\"Anatomy of a winter storm\" href=\"https://example.org/case-study\">How a shallow wave over the Atlantic deepened by 30 hPa in a day.</met>\n  <met slide src=\"samples/satellite-view.svg\" alt=\"Satellite composite\" eyebrow=\"Imagery\" title=\"Reading the cloud bands\" href=\"https://example.org/imagery\">The features forecasters look for in infrared composites.</met>\n  <met slide src=\"samples/radar-3.svg\" alt=\"Radar reflectivity\" eyebrow=\"Radar\" title=\"A squall line comes ashore\" href=\"https://example.org/radar\">What the network saw, minute by minute.</met>\n</met>"
+  },
+  {
     "id": "example:slider:quick-start",
     "markup": "<met slider label=\"Highlights\">\n  <met slide src=\"samples/synoptic-chart.svg\" alt=\"Surface analysis\" title=\"Analysis\">A deepening low over the North Sea.</met>\n  <met slide src=\"samples/satellite-view.svg\" alt=\"Satellite image\" title=\"Satellite\">Cloud bands wrapping into the centre.</met>\n</met>"
   },

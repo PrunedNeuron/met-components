@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Page, test } from "@playwright/test";
 
 // One compact real-browser spec for <met-slider>: only what jsdom cannot
 // prove (layout mode chosen by CSS, native scrolling, layout stability, the
@@ -84,7 +84,16 @@ test.describe("met-slider", () => {
     expect(style.touch).not.toBe("none");
     expect(style.overflow).toBe("auto");
 
-    await slider.getByRole("button", { name: "Next slide" }).click();
+    // Touch screens swipe: no arrows to aim at, the dots under the slides.
+    await expect(slider.locator(".met-slider__nav").first()).toBeHidden();
+    const media = await page
+      .locator("met-slide[data-active] .met-slide__media")
+      .boundingBox();
+    const dots = await page.locator(".met-slider__pagination").boundingBox();
+    expect(dots?.y ?? 0).toBeGreaterThanOrEqual(
+      (media?.y ?? 0) + (media?.height ?? 0),
+    );
+    await slider.locator(".met-slider__item").nth(1).click();
     await expect.poll(() => index(page)).toBe(1);
     await expect
       .poll(() => track.evaluate((t) => Math.round(t.scrollLeft)))
@@ -303,6 +312,121 @@ test.describe("met-slider", () => {
       media = await box("[data-active] .met-slide__media");
       caption = await box("[data-active] .met-slide__caption");
       expect(caption.y).toBeGreaterThanOrEqual(media.y + media.height - 1);
+    });
+
+    /** The variant on a phone: 390px, touch, `mobile-variant` as written. */
+    async function phone(browser: Browser, attrs: string, hasTouch = true) {
+      const context = await browser.newContext({
+        viewport: { width: 390, height: 844 },
+        hasTouch,
+        isMobile: hasTouch,
+      });
+      const page = await context.newPage();
+      await page.route("**/slider.html", async (route) => {
+        const response = await route.fetch();
+        const html = (await response.text()).replace(
+          '<met-slider id="s"',
+          `<met-slider id="s" ${attrs}`,
+        );
+        await route.fulfill({ response, body: html });
+      });
+      const slider = await open(page);
+      const rects = (selector: string) =>
+        slider
+          .locator(selector)
+          .evaluateAll((els) =>
+            els.map((e) => e.getBoundingClientRect().toJSON() as DOMRect),
+          );
+      return { context, page, slider, rects };
+    }
+
+    for (const name of [
+      "classic",
+      "hero",
+      "gallery",
+      "cards",
+      "thumbs",
+      "editorial",
+    ]) {
+      test(`${name} on a phone: no arrows, nothing over the picture but hero's, the next slide peeking`, async ({
+        browser,
+      }) => {
+        const { context, slider, rects } = await phone(
+          browser,
+          `variant="${name}"`,
+        );
+        await expect(slider).toHaveAttribute("data-mobile-variant", name);
+        await expect(slider).toHaveAttribute("data-mode", "scroll");
+        await expect(slider.locator(".met-slider__nav").first()).toBeHidden();
+        const [media] = await rects("met-slide[data-active] .met-slide__media");
+        const [pagination] = await rects(".met-slider__pagination");
+        const [caption] = await rects(
+          "met-slide[data-active] .met-slide__caption",
+        );
+        if (!media || !pagination || !caption) throw new Error("no layout");
+        if (name === "hero") {
+          // Type on the photograph is hero's job; the progress line too.
+          expect(caption.bottom).toBeLessThanOrEqual(media.bottom + 1);
+          expect(pagination.top).toBeLessThan(caption.top);
+        } else {
+          expect(pagination.top).toBeGreaterThanOrEqual(media.bottom - 1);
+          expect(caption.top).toBeGreaterThanOrEqual(media.bottom - 1);
+        }
+        const slides = await rects("met-slide");
+        const heights = await slider
+          .locator("met-slide")
+          .evaluateAll((els) =>
+            els.map((e) => (e as HTMLElement).offsetHeight),
+          );
+        const track = (await rects(".met-slider__track"))[0];
+        if (!track) throw new Error("no track");
+        if (["classic", "gallery", "cards", "editorial"].includes(name)) {
+          // The next slide shows, so there is visibly more to swipe to.
+          expect(slides[1]?.left ?? 0).toBeLessThan(track.right - 12);
+          expect(slides[0]?.width ?? 0).toBeGreaterThan(track.width * 0.6);
+        } else {
+          expect(slides[0]?.width ?? 0).toBeGreaterThan(track.width - 2);
+        }
+        if (["classic", "cards", "editorial"].includes(name)) {
+          // One height for every card, so the strip never jumps.
+          expect(new Set(heights).size).toBe(1);
+        }
+        await context.close();
+      });
+    }
+
+    test("a phone preset of its own: classic wide, cards narrow, and the slide kept across the switch", async ({
+      browser,
+    }) => {
+      const { context, page, slider } = await phone(
+        browser,
+        'variant="classic" mobile-variant="cards"',
+        false,
+      );
+      await expect(slider).toHaveAttribute("data-mobile-variant", "cards");
+      // A mouse on a narrow window gets small arrows in the row under the cards.
+      const next = slider.getByRole("button", { name: "Next slide" });
+      await expect(next).toBeVisible();
+      const media = await slider
+        .locator("met-slide[data-active] .met-slide__media")
+        .boundingBox();
+      const arrow = await next.boundingBox();
+      expect(arrow?.y ?? 0).toBeGreaterThan(
+        (media?.y ?? 0) + (media?.height ?? 0),
+      );
+      await next.click();
+      await expect.poll(() => index(page)).toBe(1);
+
+      await page.setViewportSize({ width: 1100, height: 844 });
+      await expect(slider).toHaveAttribute("data-mode", "fade");
+      expect(await index(page)).toBe(1);
+      await slider.getByRole("button", { name: "Previous slide" }).click();
+      await slider.getByRole("button", { name: "Previous slide" }).click();
+      await expect.poll(() => index(page)).toBe(2); // classic loops
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect(slider).toHaveAttribute("data-mode", "scroll");
+      expect(await index(page)).toBe(2);
+      await context.close();
     });
 
     test("an unknown variant renders as classic", async ({ page }) => {

@@ -206,6 +206,8 @@
    nothing can change without the script. `:root` thrice outranks the
    stylesheet's layered container-query rules. ---- */
 :root:root:root met-slider .met-slider__track {
+  /* No script, no controls: no row reserved for them under the slides. */
+  --_row-space: 0px;
   display: flex;
   overflow-x: auto;
   scroll-snap-type: x mandatory;

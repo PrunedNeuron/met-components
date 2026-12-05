@@ -1815,6 +1815,23 @@ automatically). The decisions that are not obvious from the code:
   `backdrop-filter` loses its blur under an ancestor with animating opacity,
   so the glass caption is never inside one (its inner `.met-slide__body`
   animates instead).
+- **Two tiers, each naming its variant.** At 640 px and wider the variant
+  rules key on `variant`; below, on `data-mobile-variant`, which the server
+  (`sliderMobileVariant()`, stamped in `syntax/container.php`) and the
+  behavior (`resolveMobileVariant()`) both resolve from `mobile-variant`,
+  else `variant`, else `classic`. The track publishes the tier as
+  `--met-slider-tier` beside `--met-slider-mode`; `resolveConfig(host,
+  tier)` takes that tier's variant for its defaults (pagination, loop,
+  align), and a tier change rebuilds the controls and engine on the current
+  slide. Without container queries (engines before 2023) and without the
+  script, the base rules give a plain scroll-snap strip. `finishSlider()`
+  writes each picture's `sizes` from both presets (`sliderImageSizes()`),
+  keeping the `auto` keyword of lazy pictures.
+- **Phone design rules.** Nothing covers a picture except hero's type; the
+  controls sit in a row under the strip (`--_row-space` on the track); touch
+  screens (`hover: none`) get no arrows; cards keep one height with line
+  clamps; neighboring slides dim on a scroll-driven `view()` timeline, left to right
+  only (Chromium mirrors an inline view timeline in right-to-left scroll containers).
 - **Container tiers style the children.** A container query never matches
   the container itself, so every `@container met-slider` rule targets
   `met-slider > *` or deeper, never the host. A custom property resolves

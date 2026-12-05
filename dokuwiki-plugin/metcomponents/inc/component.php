@@ -1153,6 +1153,49 @@ final class metcomponents_component_manifest
     }
 
     /**
+     * The `sizes` of a slider's pictures: on a phone (up to 40rem) the
+     * width its phone preset gives a slide - most show the next one peeking
+     * in - and above that the width of its own preset: three or two cards
+     * abreast, the editorial picture beside its text, otherwise the column.
+     *
+     * @param array<string, string> $attrs the slider's attributes
+     */
+    public static function sliderImageSizes(array $attrs): string
+    {
+        $narrow = [
+            'hero' => '100vw',
+            'thumbs' => '100vw',
+            'cards' => '84vw',
+        ][self::sliderMobileVariant($attrs)] ?? '88vw';
+        $variant = self::trimHtmlSpace($attrs['variant'] ?? '');
+        $wide = [
+            'cards' => '(min-width: 75rem) 23rem, (min-width: 60rem) 33vw, 50vw',
+            'editorial' => '(min-width: 75rem) 39rem, (min-width: 48rem) 58vw, 100vw',
+        ][$variant] ?? '(min-width: 75rem) 70rem, 100vw';
+        return '(max-width: 40rem) ' . $narrow . ', ' . $wide;
+    }
+
+    public const SLIDER_VARIANTS = ['classic', 'hero', 'gallery', 'cards', 'thumbs', 'editorial'];
+
+    /**
+     * The slider's preset on narrow containers: a valid `mobile-variant`,
+     * else its `variant`, else `classic` - exactly what
+     * src/components/slider/config.ts resolveMobileVariant() computes.
+     *
+     * @param array<string, string> $attrs
+     */
+    public static function sliderMobileVariant(array $attrs): string
+    {
+        foreach (['mobile-variant', 'variant'] as $key) {
+            $value = self::trimHtmlSpace($attrs[$key] ?? '');
+            if (in_array($value, self::SLIDER_VARIANTS, true)) {
+                return $value;
+            }
+        }
+        return 'classic';
+    }
+
+    /**
      * A slider's closing: wraps its slides in the scroll track, marks the
      * initial slide (`data-active`, so the first paint shows it before the
      * script runs) and gives only ITS image `data-met-media` - the one
@@ -1163,6 +1206,17 @@ final class metcomponents_component_manifest
      */
     public static function finishSlider(string $slides, array $attrs): string
     {
+        // Each slide was rendered for the whole column; now that the
+        // presets are known, ask for the width the picture really takes.
+        // Lazy pictures carry `auto, ` before the list; it stays.
+        $sizes = self::sliderImageSizes($attrs);
+        if ($sizes !== self::imageSizes('slide', [])) {
+            $slides = preg_replace(
+                '/ sizes="(auto, )?' . preg_quote(self::imageSizes('slide', []), '/') . '"/',
+                ' sizes="$1' . $sizes . '"',
+                $slides,
+            ) ?? $slides;
+        }
         $initial = self::trimHtmlSpace($attrs['initial-slide'] ?? '');
         $initial = preg_match('/^[0-9]{1,3}$/', $initial) === 1 ? (int) $initial : 0;
         $level = self::trimHtmlSpace($attrs['heading-level'] ?? '');

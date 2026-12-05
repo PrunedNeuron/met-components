@@ -463,6 +463,15 @@ export const sliderDocs: ComponentDocDescriptor = {
 </met>`,
     },
     {
+      id: "phone-preset",
+      title: "A different design on phones",
+      markup: `<met slider label="Stories" variant="editorial" mobile-variant="cards">
+  <met slide src="${SYNOPTIC}" alt="Surface analysis" eyebrow="Case study" title="Anatomy of a winter storm" href="https://example.org/case-study">How a shallow wave over the Atlantic deepened by 30 hPa in a day.</met>
+  <met slide src="${SATELLITE}" alt="Satellite composite" eyebrow="Imagery" title="Reading the cloud bands" href="https://example.org/imagery">The features forecasters look for in infrared composites.</met>
+  <met slide src="${RADAR(3)}" alt="Radar reflectivity" eyebrow="Radar" title="A squall line comes ashore" href="https://example.org/radar">What the network saw, minute by minute.</met>
+</met>`,
+    },
+    {
       id: "start-slide",
       title: "Starting on a later slide",
       markup: `<met slider label="Timeline" initial-slide="1">

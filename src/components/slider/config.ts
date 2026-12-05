@@ -56,8 +56,28 @@ export function resolveVariant(value: string | undefined): SliderVariant {
 const clamp = (n: number, min: number, max: number) =>
   Math.min(max, Math.max(min, n));
 
-export function resolveConfig(host: SliderHost): SliderConfig {
-  const variant = resolveVariant(host.variant);
+/** The two layouts a slider switches between at 640px of its own width. */
+export type SliderTier = "narrow" | "wide";
+
+/**
+ * The preset shown on narrow containers: a valid `mobile-variant`, else the
+ * slider's own `variant` (the server resolves it the same way).
+ */
+export function resolveMobileVariant(host: SliderHost): SliderVariant {
+  const mobile = host.mobileVariant;
+  return (SLIDER_VARIANTS as readonly string[]).includes(mobile ?? "")
+    ? (mobile as SliderVariant)
+    : resolveVariant(host.variant);
+}
+
+export function resolveConfig(
+  host: SliderHost,
+  tier: SliderTier = "wide",
+): SliderConfig {
+  const variant =
+    tier === "narrow"
+      ? resolveMobileVariant(host)
+      : resolveVariant(host.variant);
   const defaults = VARIANT_DEFAULTS[variant];
   const pagination = PAGINATIONS.includes(host.pagination as SliderPagination)
     ? (host.pagination as SliderPagination)

@@ -48,7 +48,7 @@ can still be tuned with the attributes below.
 
 | Variant | Use it for | What it looks like |
 | --- | --- | --- |
-| `classic` (default) | Drop-in replacement for the carousel | The carousel's frame, glass caption and dots; a card under the image on narrow containers. |
+| `classic` (default) | Drop-in replacement for the carousel | The carousel's frame, glass caption and dots; on phones, white cards with the next one peeking in. |
 | `hero` | The opener at the top of a page | A tall picture across the column with large left-aligned type, an eyebrow, a white call-to-action and a progress bar. Loops. |
 | `gallery` | Photographs and figures that must not be cropped | The whole picture on a dark stage, a quiet caption under it and a "3 / 12" counter; the arrows appear on hover. |
 | `cards` | Many items at once: projects, news, people | White linked cards with a 3:2 picture, an eyebrow, a two-line title and a short text; one card and a peek on phones, two from 640 px, three from 960 px. |
@@ -56,6 +56,42 @@ can still be tuned with the attributes below.
 | `editorial` | Stories with real text | The picture beside a light typographic panel with a counter and arrows; stacked below 720 px. |
 
 For a centred, peeking strip, use `cards` with `align="center"`.
+
+### On phones
+
+Below 640 px of its own width every variant switches to a layout designed
+for a phone, not a squeezed desktop:
+
+- **Swipe first.** The next slide peeks in (classic, cards, gallery,
+  editorial), so it is obvious there is more; one swipe moves one slide.
+- **Nothing on the picture.** Dots, counter and play/pause sit in a row
+  under the slides. Touch screens get no arrows; a mouse on a narrow window
+  gets small ones in that row. Only `hero` puts its words on the photograph,
+  with a story-style progress line along the top.
+- **One height.** Cards keep one height whatever their text: titles show
+  two lines and texts three, while the full text stays in the page for
+  readers and search engines.
+- **Lighter images.** Each slide asks for the width it really takes on a
+  phone (`sizes`), not the whole column.
+
+| Variant | On phones |
+| --- | --- |
+| `classic` | White cards, picture on top, title, text and a pill button; pill dots under the strip. |
+| `hero` | A tall 4:5 photograph (never taller than the visible screen) with the type at the bottom and a progress line at the top. |
+| `gallery` | The whole photograph, rounded, the next one peeking; a quiet caption and a counter under it. |
+| `cards` | One card and a generous peek; the whole card is the link. |
+| `thumbs` | The picture, then a filmstrip of square thumbnails that keeps the current one in view. |
+| `editorial` | Story cards: the picture over a tinted panel with a large title and a dark button. |
+
+### A different design on phones
+
+`mobile-variant` picks the phone design on its own. It takes the same six
+values; without it, phones get the `variant`'s own phone design. The switch
+follows the slider's width, not the window's, and the current slide stays
+current across it. The server writes the choice into the page
+(`data-mobile-variant`), so the first paint on a phone is already right.
+
+<Example of="slider/phone-preset" />
 
 ## Examples
 

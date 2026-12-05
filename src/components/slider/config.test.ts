@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   resolveConfig,
+  resolveMobileVariant,
   resolveVariant,
   type SliderHost,
   safeCssValue,
@@ -90,5 +91,39 @@ describe("safeCssValue", () => {
       expect(safeCssValue(bad)).toBeNull();
     }
     expect(safeCssValue("  ")).toBeNull();
+  });
+});
+
+describe("phones: mobile-variant", () => {
+  it("is a valid mobile-variant, else the variant, else classic", () => {
+    expect(
+      resolveMobileVariant(host({ variant: "hero", mobileVariant: "cards" })),
+    ).toBe("cards");
+    expect(resolveMobileVariant(host({ variant: "gallery" }))).toBe("gallery");
+    expect(
+      resolveMobileVariant(host({ variant: "gallery", mobileVariant: "nope" })),
+    ).toBe("gallery");
+    expect(resolveMobileVariant(host({ variant: "nope" }))).toBe("classic");
+  });
+
+  it("the narrow tier takes its defaults from the phone preset; attributes still win", () => {
+    const h = host({ variant: "classic", mobileVariant: "cards" });
+    const wide = resolveConfig(h, "wide");
+    const narrow = resolveConfig(h, "narrow");
+    expect([wide.variant, wide.loop]).toEqual(["classic", true]);
+    expect([narrow.variant, narrow.loop, narrow.pagination]).toEqual([
+      "cards",
+      false,
+      "dots",
+    ]);
+    expect(resolveConfig(host({ variant: "hero" }), "narrow").pagination).toBe(
+      "progress",
+    );
+    expect(
+      resolveConfig(
+        host({ variant: "classic", mobileVariant: "hero", pagination: "dots" }),
+        "narrow",
+      ).pagination,
+    ).toBe("dots");
   });
 });

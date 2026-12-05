@@ -6,8 +6,10 @@ import { AutoplayGovernor } from "./autoplay";
 import { fitCaption } from "./captionFit";
 import {
   resolveConfig,
+  resolveMobileVariant,
   type SliderConfig,
   type SliderHost,
+  type SliderTier,
   safeCssValue,
   toRatio,
 } from "./config";
@@ -74,6 +76,7 @@ export class SliderBehavior implements LightElementBehavior {
   #signature = "";
   #engine: Engine | null = null;
   #mode: Mode | null = null;
+  #tier: SliderTier = "wide";
   #controls: Controls | null = null;
   #index = 0;
   #reason: Reason = "api";
@@ -221,7 +224,12 @@ export class SliderBehavior implements LightElementBehavior {
       host.prepend(track);
     }
     this.#track = track;
-    const cfg = resolveConfig(host);
+    // Which preset the phone layout shows: the server writes the same
+    // attribute, so the stylesheet never has to guess before this runs.
+    host.setAttribute("data-mobile-variant", resolveMobileVariant(host));
+    const tier = this.#readTier();
+    this.#tier = tier;
+    const cfg = resolveConfig(host, tier);
     this.#cfg = cfg;
     this.#slides = [...track.children].filter(
       (n): n is HTMLElement => n.localName === "met-slide",
@@ -249,7 +257,7 @@ export class SliderBehavior implements LightElementBehavior {
     this.#syncVars();
 
     const mode = this.#readMode();
-    const signature = JSON.stringify([cfg, count, mode, this.#thumbs()]);
+    const signature = JSON.stringify([cfg, count, mode, tier, this.#thumbs()]);
     const changed = signature !== this.#signature;
     if (changed) {
       const first = !this.#built;
@@ -368,6 +376,16 @@ export class SliderBehavior implements LightElementBehavior {
       if (byId >= 0) return byId;
     }
     return Math.min(cfg.initial, count - 1);
+  }
+
+  /** The tier the stylesheet chose for the slider's current width. */
+  #readTier(): SliderTier {
+    const track = this.#track;
+    if (!track) return "wide";
+    const value = getComputedStyle(track)
+      .getPropertyValue("--met-slider-tier")
+      .trim();
+    return value === "narrow" ? "narrow" : "wide";
   }
 
   #readMode(): Mode {
@@ -503,7 +521,9 @@ export class SliderBehavior implements LightElementBehavior {
     this.#width = width;
     if (!this.#built) return;
     const mode = this.#readMode();
-    if (mode !== this.#mode) {
+    if (mode !== this.#mode || this.#readTier() !== this.#tier) {
+      // Another layout, or another preset with its own defaults: rebuild,
+      // on the same slide.
       this.#signature = "";
       this.#sync();
       return;

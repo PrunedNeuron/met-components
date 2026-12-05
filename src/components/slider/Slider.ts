@@ -18,6 +18,8 @@ export type SliderPagination =
 export type SliderProps = {
   /** Visual preset. Every other prop overrides it. */
   variant?: SliderVariant;
+  /** The preset used while the slider is narrower than 640px (phones). Defaults to `variant`. */
+  mobileVariant?: SliderVariant;
   /** Accessible name of the region. */
   label?: string;
   /** Advances automatically. Never under reduced motion; stops for good once the reader interacts. */

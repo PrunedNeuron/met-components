@@ -227,6 +227,29 @@ describe("<met-slider>", () => {
     }
   });
 
+  it("names its phone preset in data-mobile-variant and follows attribute changes", () => {
+    const s = mount('variant="gallery"');
+    expect(s.dataset.mobileVariant).toBe("gallery");
+    s.setAttribute("mobile-variant", "cards");
+    expect(s.dataset.mobileVariant).toBe("cards");
+    s.setAttribute("mobile-variant", "bogus");
+    expect(s.dataset.mobileVariant).toBe("gallery");
+  });
+
+  it("switches to its phone preset when the stylesheet says narrow, keeping the slide", () => {
+    const s = mount('mobile-variant="cards"');
+    const track = s.querySelector(".met-slider__track") as HTMLElement;
+    s.goTo(2);
+    s.next();
+    expect(s.index).toBe(0); // classic loops on wide
+    s.goTo(2);
+    track.setAttribute("style", "--met-slider-tier: narrow");
+    s.setAttribute("label", "Demo, narrow"); // any change re-reads the tier
+    expect(s.index).toBe(2);
+    s.next();
+    expect(s.index).toBe(2); // cards do not loop
+  });
+
   it("picks up a slide added later", async () => {
     const s = mount();
     s.querySelector(".met-slider__track")?.insertAdjacentHTML(
