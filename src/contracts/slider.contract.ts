@@ -88,7 +88,7 @@ export const sliderContract = defineComponentContract<SliderProps>()({
       inheritable: false,
       security: "none",
       description:
-        "Wraps from the last slide to the first (and back) instead of stopping. Slides are never cloned.",
+        "Wraps from the last slide to the first (and back) instead of stopping; slides are never cloned. `classic` loops like the carousel does, so write `loop=false` to stop at the ends; every other variant stops unless this is set.",
     },
     transition: {
       attribute: "transition",

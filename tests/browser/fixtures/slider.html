@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Slider fixture</title>
+<!-- The stylesheets are the plugin's own (dokuwiki-plugin/metcomponents/
+     inc/, served at the root), linked the way action.php emits them: the
+     sheet in the head, the no-JavaScript one in a <noscript>. The markup
+     is what syntax/rich.php + syntax/container.php write. -->
+<link rel="stylesheet" href="./slider.css" />
+<noscript><link rel="stylesheet" href="./noscript-content.css" /></noscript>
+</head>
+<body style="margin: 0; padding: 0 16px; font: 16px/1.5 system-ui, sans-serif">
+<main>
+<h1>Slider fixture</h1>
+<met-slider id="s" label="Highlights" data-testid="slider">
+  <div class="met-slider__track">
+    <met-slide data-active src="images/prepep-conference.jpg" alt="Conference" title="First slide" caption="First caption">
+      <figure class="met-slide__figure"><div class="met-slide__media"><img data-met-media src="images/prepep-conference.jpg" alt="Conference" width="1600" height="900" fetchpriority="high" loading="eager" decoding="async"></div><figcaption class="met-slide__caption"><div class="met-slide__body"><h2 class="met-slide__title">First slide</h2><div class="met-slide__text">First caption</div><a class="met-slide__cta" href="#one">Read the full report</a></div></figcaption></figure>
+    </met-slide>
+    <met-slide src="images/split-luminance.png" alt="Split" title="Second slide" caption="Second caption">
+      <figure class="met-slide__figure"><div class="met-slide__media"><img src="images/split-luminance.png" alt="Split" width="1600" height="900" loading="lazy" decoding="async"></div><figcaption class="met-slide__caption"><div class="met-slide__body"><h2 class="met-slide__title">Second slide</h2><div class="met-slide__text">Second caption</div></div></figcaption></figure>
+    </met-slide>
+    <met-slide src="images/prepep-conference.jpg" alt="Conference again" title="Third slide" caption="Third caption">
+      <figure class="met-slide__figure"><div class="met-slide__media"><img src="images/prepep-conference.jpg" alt="Conference again" width="1600" height="900" loading="lazy" decoding="async"></div><figcaption class="met-slide__caption"><div class="met-slide__body"><h2 class="met-slide__title">Third slide</h2><div class="met-slide__text">Third caption</div></div></figcaption></figure>
+    </met-slide>
+  </div>
+</met-slider>
+<p>After the slider.</p>
+</main>
+<script type="module" src="./met-components.js"></script>
+</body>
+</html>

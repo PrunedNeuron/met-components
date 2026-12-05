@@ -1727,7 +1727,7 @@ export interface MetSliderAttributes {
    */
   "initial-slide"?: number | `${number}`;
   /**
-   * Wraps from the last slide to the first (and back) instead of stopping. Slides are never cloned.
+   * Wraps from the last slide to the first (and back) instead of stopping; slides are never cloned. `classic` loops like the carousel does, so write `loop=false` to stop at the ends; every other variant stops unless this is set.
    */
   "loop"?: true | "true" | "false";
   /**

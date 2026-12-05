@@ -68,13 +68,22 @@ export function resolveConfig(host: SliderHost): SliderConfig {
     autoplay: host.autoplay === true,
     delay: Math.max(1000, host.autoplayDelay ?? 20_000),
     initial: Math.max(0, Math.floor(host.initialSlide ?? 0)),
-    loop: host.loop === true,
+    // The carousel this replaces loops, so `classic` does unless told not to.
+    loop: host.hasAttribute?.("loop")
+      ? host.loop === true
+      : variant === "classic",
     arrows: host.arrows !== false,
     pagination,
     keyboard: host.keyboard !== false,
     wheel: host.wheel === true,
-    transition: host.transition ?? "auto",
-    align: host.align ?? defaults.align,
+    transition:
+      host.transition === "slide" || host.transition === "fade"
+        ? host.transition
+        : "auto",
+    align:
+      host.align === "start" || host.align === "center"
+        ? host.align
+        : defaults.align,
     headingLevel: clamp(Math.round(host.headingLevel ?? 3), 2, 6),
     labels: {
       region: host.label?.trim() || "Image slider",

@@ -206,7 +206,9 @@ met-slider[data-ready] met-slide:not([data-active], [data-warm], [data-leaving])
 .met-slide__caption {
   box-sizing: border-box;
   flex: 1 1 auto;
-  padding: 16px var(--_cap-pad-h);
+  padding: 16px var(--_cap-pad-h) 20px;
+  border-end-start-radius: var(--_radius);
+  border-end-end-radius: var(--_radius);
   background: #fff;
   color: #1a1a1a;
   text-align: start;
@@ -622,7 +624,8 @@ met-slider:not([data-autoplay]) .met-slider__play {
   --_pitch: 24px;
   inset-block-end: 10px;
   inset-inline-start: 50%;
-  inline-size: calc(min(5, var(--met-slider-total, 5)) * var(--_pitch));
+  /* The carousel's dynamic bullets: a window of five, the active dot kept at its centre. */
+  inline-size: calc(5 * var(--_pitch));
   block-size: 8px;
   transform: translateX(-50%);
   pointer-events: none;
@@ -632,13 +635,15 @@ met-slider[data-dir="rtl"] .met-slider__pagination--dots {
 }
 .met-slider__pagination--dots .met-slider__items {
   inline-size: calc(var(--met-slider-total, 1) * var(--_pitch));
-  /* Slot of the first visible dot: the active one, kept two from the edge. */
-  --_first: clamp(0, calc(var(--met-slider-active, 0) - 2), max(0, calc(var(--met-slider-total, 1) - 5)));
-  transform: translateX(calc(var(--_first) * var(--_pitch) * -1));
+  transform: translateX(
+    calc((2 - var(--met-slider-active, 0)) * var(--_pitch))
+  );
   transition: transform 0.25s ease;
 }
 met-slider[data-dir="rtl"] .met-slider__pagination--dots .met-slider__items {
-  transform: translateX(calc(var(--_first) * var(--_pitch)));
+  transform: translateX(
+    calc((var(--met-slider-active, 0) - 2) * var(--_pitch))
+  );
 }
 .met-slider__pagination--dots .met-slider__item {
   flex: 0 0 var(--_pitch);

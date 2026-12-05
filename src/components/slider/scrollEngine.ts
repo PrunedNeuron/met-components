@@ -24,6 +24,7 @@ export function createScrollEngine(opts: EngineOptions): Engine {
   let target: number | null = null;
   let settleTimer = 0;
   let maxTimer = 0;
+  let instantTimer = 0;
 
   function resting(): number {
     if (visible.size === 0) return Math.max(current, 0);
@@ -99,7 +100,8 @@ export function createScrollEngine(opts: EngineOptions): Engine {
         target = null;
         track.scrollTo({ left: positionOf(index), behavior: "instant" });
         // Report from the real position once layout has settled.
-        window.setTimeout(() => report(false), 0);
+        window.clearTimeout(instantTimer);
+        instantTimer = window.setTimeout(() => report(false), 0);
         return;
       }
       target = index;
@@ -128,6 +130,7 @@ export function createScrollEngine(opts: EngineOptions): Engine {
       track.removeEventListener("scrollend", onScrollEnd);
       window.clearTimeout(settleTimer);
       window.clearTimeout(maxTimer);
+      window.clearTimeout(instantTimer);
     },
   };
 }

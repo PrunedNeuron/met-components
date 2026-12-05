@@ -2,6 +2,7 @@ const TEXT_SELECTOR = "h1, h2, h3, h4, h5, h6, .met-slide__text";
 const CTA_SELECTOR = ".met-slide__cta";
 /** At most this many lines the balanced width aims for (see the carousel's own note). */
 const MAX_BALANCED_LINES = 2;
+const DEFAULT_BUFFER = 36;
 
 /**
  * A multi-line overlay caption shrinks to roughly its balanced width,
@@ -40,10 +41,11 @@ export function fitCaption(caption: HTMLElement | null | undefined): void {
 
   const cta = caption.querySelector<HTMLElement>(CTA_SELECTOR);
   const ctaWidth = cta ? cta.getBoundingClientRect().width : 0;
-  const buffer =
-    Number.parseFloat(
-      style.getPropertyValue("--met-slider-cap-shrink-buffer"),
-    ) || 0;
+  const authored = Number.parseFloat(
+    style.getPropertyValue("--met-slider-cap-shrink-buffer"),
+  );
+  // The carousel's own slack, so a balanced caption never wraps one line more.
+  const buffer = Number.isNaN(authored) ? DEFAULT_BUFFER : authored;
   const paddingH =
     Number.parseFloat(style.paddingLeft) +
     Number.parseFloat(style.paddingRight);

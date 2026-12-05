@@ -64,6 +64,7 @@ export class SliderBehavior implements LightElementBehavior {
   #built = false;
   #width = 0;
   #frame = 0;
+  readonly #frames = new Set<number>();
   #announce = false;
   readonly #governor: AutoplayGovernor;
   readonly #resize: ResizeObserver;
@@ -125,6 +126,8 @@ export class SliderBehavior implements LightElementBehavior {
     this.#children.disconnect();
     if (this.#frame) cancelAnimationFrame(this.#frame);
     this.#frame = 0;
+    for (const id of this.#frames) cancelAnimationFrame(id);
+    this.#frames.clear();
     this.#engine?.destroy();
     this.#engine = null;
     this.#mode = null;
@@ -228,12 +231,16 @@ export class SliderBehavior implements LightElementBehavior {
 
     const mode = this.#readMode();
     const signature = JSON.stringify([cfg, count, mode, this.#thumbs()]);
-    if (signature !== this.#signature) {
+    const changed = signature !== this.#signature;
+    if (changed) {
       const first = !this.#built;
       this.#signature = signature;
       this.#rebuild(mode, first);
     }
     this.#governor.setWanted(cfg.autoplay && count > 1);
+    // A new delay (or autoplay turned on) is due a full delay from now, not
+    // from whatever the previous settings had left.
+    if (changed) this.#governor.restart();
     this.#syncPlaying();
     this.#richCaptions();
     host.setAttribute("data-ready", "");
@@ -297,7 +304,7 @@ export class SliderBehavior implements LightElementBehavior {
     this.#syncPlaying();
     // Put the scroller where the initial slide is, once layout exists.
     if (mode === "scroll" && this.#index > 0) {
-      requestAnimationFrame(() => this.#engine?.goTo(this.#index, true));
+      this.#raf(() => this.#engine?.goTo(this.#index, true));
     }
     this.#built = true;
   }
@@ -494,10 +501,19 @@ export class SliderBehavior implements LightElementBehavior {
     if (i >= 0) this.goTo(i, "api");
   };
 
+  /** A one-shot frame callback that disconnecting cancels. */
+  #raf(fn: () => void): void {
+    const id = requestAnimationFrame(() => {
+      this.#frames.delete(id);
+      fn();
+    });
+    this.#frames.add(id);
+  }
+
   #fitActive(): void {
     if (this.#cfg?.variant !== "classic") return;
     const slide = this.#slides[this.#index];
-    requestAnimationFrame(() =>
+    this.#raf(() =>
       fitCaption(slide?.querySelector<HTMLElement>(".met-slide__caption")),
     );
   }
