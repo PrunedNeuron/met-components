@@ -7,8 +7,8 @@ const config: StorybookConfig = {
   ],
   addons: ["@storybook/addon-a11y", "@storybook/addon-docs"],
   framework: "@storybook/react-vite",
-  // Serves .storybook/public/ at the site root - the brand mark (theme.ts's
-  // brandImage) and favicon (manager-head.html) both reference files here.
+  // Serves .storybook/public/ at the site root: the brand mark (theme.ts's
+  // brandImage) and the sample media the examples show.
   staticDirs: ["./public"],
   // Docgen: every story renders the real custom elements through the
   // contract-driven docs pipeline (src/components/docs/), and props,
@@ -20,7 +20,6 @@ const config: StorybookConfig = {
   typescript: {
     reactDocgen: false,
   },
-  docs: {},
   // Component/docs manifest JSON (manifests/components.json,
   // manifests/docs.json in a built Storybook - see
   // https://storybook.js.org/docs/ai/manifests; experimental as of 10.6).

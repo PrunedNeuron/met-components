@@ -242,7 +242,7 @@ export default defineConfig(({ mode }) => ({
     // this just raises the generic warning threshold to stop repeating
     // something already verified.
     chunkSizeWarningLimit: 1600,
-    rollupOptions: {
+    rolldownOptions: {
       input: {
         // The only entry action.php references directly, by its fixed
         // filename (see entryFileNames below). Every other chunk is

@@ -12,6 +12,7 @@ import {
   settle,
   slice,
   storybookIndex,
+  switchDocs,
   switchStory,
   trackErrors,
 } from "./helpers";
@@ -213,33 +214,44 @@ async function overflow(page: Page): Promise<string[]> {
 }
 
 /**
- * Each docs page on a fresh page: axe at desktop width, then - the same
- * document narrowed to a phone and settled again - no horizontal scroll.
- * One load serves both checks (and the narrowing also exercises the
- * components' own resize handling).
+ * Docs pages, one page per batch, like the stories below: the first is
+ * loaded, every further one rendered through Storybook's channel. Each
+ * gets axe at desktop width, then - the same document narrowed to a phone
+ * and settled again - no horizontal scroll; one render serves both checks
+ * (and the narrowing also exercises the components' own resize handling).
+ * A page that fails is reported and the preview reloaded, so the rest of
+ * the batch still runs on a clean one.
  */
 for (const k of batches(DOCS_BATCHES)) {
   test(`docs pages render without errors, axe violations or phone overflow (${k + 1}/${DOCS_BATCHES})`, async ({
-    context,
+    page,
     request,
+    viewport,
   }) => {
     const entries = slice(await docsPages({ request }), k, DOCS_BATCHES);
     budget(entries.length, DOCS_BUDGET_MS);
+    const desktop = viewport ?? { width: 1280, height: 720 };
+    const errors = trackErrors(page);
+    let fresh = true;
     for (const entry of entries) {
       await test.step(entry.id, async () => {
-        const page = await context.newPage();
+        const from = errors.length;
+        const problems: string[] = [];
         try {
-          const errors = trackErrors(page);
-          await openDocs(page, entry.id);
+          await page.setViewportSize(desktop);
+          if (fresh) await openDocs(page, entry.id);
+          else await switchDocs(page, entry.id);
+          fresh = false;
           await settle(page, "body");
-          const problems = await axe(page);
+          problems.push(...(await axe(page)));
           await page.setViewportSize(PHONE);
           await settle(page, "body");
           problems.push(...(await overflow(page)));
-          expect.soft([...problems, ...errors], entry.id).toEqual([]);
-        } finally {
-          await page.close();
+        } catch (error) {
+          problems.push(String(error));
+          fresh = true;
         }
+        expect.soft([...problems, ...errors.slice(from)], entry.id).toEqual([]);
       });
     }
   });

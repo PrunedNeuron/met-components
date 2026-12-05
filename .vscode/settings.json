@@ -33,8 +33,6 @@
     "**/coverage/**": true
   },
 
-  "typescript.tsdk": "node_modules/typescript/lib",
-
   // VS Code's built-in HTML language feature reads this generated file
   // (scripts/generate-editor-metadata.mjs, from src/contracts/*.contract.ts -
   // see docs/ARCHITECTURE.md §13) directly for hover docs and

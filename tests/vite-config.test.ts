@@ -1,11 +1,12 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import viteConfig, { resolveFontAsset } from "../vite.config";
 
 describe("dev font middleware path resolution", () => {
   const pkg = mkdtempSync(join(tmpdir(), "font-pkg-"));
+  afterAll(() => rmSync(pkg, { recursive: true, force: true }));
   const chtml = join(pkg, "chtml");
   mkdirSync(join(chtml, "woff2"), { recursive: true });
   mkdirSync(join(chtml, "dynamic"), { recursive: true });

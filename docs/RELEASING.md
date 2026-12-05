@@ -256,13 +256,34 @@ release tags before any production ref moves:
 - the complete syntax/rendering regression suite against a pinned real
   DokuWiki Mort installation on PHP 8.4.28, matching production.
 
-A single aggregate `CI gate` status succeeds only when every job it needs —
-`lint`, `unit`, `build`, every `browser` shard (a matrix result is
-aggregate: one failed shard fails `needs.browser.result`), and `php` —
-succeeded; a skipped or cancelled job fails it too. That stable status context can then be required
-for `main` in the repository ruleset.
+A release candidate (`release/v*` push) always runs every suite in full,
+coverage included: no result is reused from an earlier run, whatever the
+pass markers below say.
 
-For tag runs, CI packages exactly:
+Everywhere else, the `plan` job decides per suite (lint, workflows, build,
+unit, php, browser) whether it must run. Each suite has a fingerprint, a
+hash of the exact Git blobs of every file it reads (`scripts/ci/plan.mjs`
+lists what each suite ignores; any new file counts as an input). When a
+suite passes, the gate records a small `ci-pass-<suite>-<fingerprint>`
+artifact; a later run with the same fingerprint - the merge of a tested
+pull request into `next`, a re-run, a docs-only change - skips that suite
+and names the run that already passed it. Only markers produced in this
+repository are trusted (never a fork's). A dispatch with `force` runs
+everything; the weekly scheduled run does too (with coverage) whenever
+`next` has moved since the last one. Draft pull requests run only the
+fast checks (lint, workflows, build, unit); marking one ready runs the rest.
+
+A single aggregate `CI gate` status succeeds only when every suite the plan
+scheduled succeeded in its job (`verify`, `browser`); a job that failed, was
+cancelled, or was skipped without the plan asking for it fails the gate. Its
+summary lists each suite with its outcome and reason. That stable status
+context can then be required for `main` in the repository ruleset.
+
+The candidate run also packages the plugin. For a tag, CI runs no suite
+again (the candidate's pass markers cover the same commit) and publishes that same
+package, taken from the candidate run, so the released archive is the one
+that was tested. If that run's package has expired, the tag run packages
+the commit itself. The package is exactly:
 
 ```text
 metcomponents-vX.Y.Z.zip

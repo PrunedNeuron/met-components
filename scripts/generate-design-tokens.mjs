@@ -34,6 +34,27 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
 const CONFIG_PATH = resolve(ROOT, "build.config.yaml");
 const CSS_OUTPUT = resolve(ROOT, "src/shared/generated-tokens.css");
+
+/**
+ * `--check` writes nothing: it fails, naming each file, when a committed
+ * output differs from what build.config.yaml generates (CI and
+ * `pnpm run check:generated`).
+ */
+const CHECK = process.argv.includes("--check");
+const stale = /** @type {string[]} */ ([]);
+
+/** @param {string} path @param {string} content */
+function emit(path, content) {
+  if (!CHECK) {
+    writeFileSync(path, content);
+    return;
+  }
+  let current = "";
+  try {
+    current = readFileSync(path, "utf8");
+  } catch {}
+  if (current !== content) stale.push(path.slice(ROOT.length + 1));
+}
 const JSON_OUTPUT = resolve(ROOT, "src/shared/generated-config.json");
 const LIGHT_CSS_OUTPUT = resolve(
   ROOT,
@@ -174,7 +195,7 @@ ${cssLines.join("\n")}
 }
 `;
 
-  writeFileSync(CSS_OUTPUT, cssOutput);
+  emit(CSS_OUTPUT, cssOutput);
 
   // The same tokens for the light-DOM components' page stylesheets
   // (inc/*.css), which no `:host` rule ever reaches. Declared once on the
@@ -191,10 +212,12 @@ ${cssLines.join("\n")}
 ${cssLines.join("\n")}
 }
 `;
-  writeFileSync(LIGHT_CSS_OUTPUT, lightOutput);
-  console.log(
-    `generate-design-tokens: wrote ${cssLines.length} CSS token(s) to src/shared/generated-tokens.css`,
-  );
+  emit(LIGHT_CSS_OUTPUT, lightOutput);
+  if (!CHECK) {
+    console.log(
+      `generate-design-tokens: wrote ${cssLines.length} CSS token(s) to src/shared/generated-tokens.css`,
+    );
+  }
 
   // Generate JSON config for non-CSS settings
   /** @type {Record<string, any>} */
@@ -279,10 +302,20 @@ ${cssLines.join("\n")}
   }
 
   const jsonOutput = JSON.stringify(jsonConfig, null, 2);
-  writeFileSync(JSON_OUTPUT, `${jsonOutput}\n`);
-  console.log(
-    `generate-design-tokens: wrote config to src/shared/generated-config.json`,
-  );
+  emit(JSON_OUTPUT, `${jsonOutput}\n`);
+  if (CHECK) {
+    for (const path of stale) {
+      console.error(
+        `stale: ${path} - run \`pnpm run tokens:generate\` and commit it`,
+      );
+    }
+    if (stale.length) process.exit(1);
+    console.log("generate-design-tokens: generated files are current");
+  } else {
+    console.log(
+      `generate-design-tokens: wrote config to src/shared/generated-config.json`,
+    );
+  }
 }
 
 main();

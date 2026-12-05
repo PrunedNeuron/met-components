@@ -164,24 +164,29 @@ test.describe("met-slider", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1100, height: 800 });
+    // Time flows normally; runFor() skips ahead through autoplay's delays
+    // instead of waiting them out.
+    await page.clock.install();
     const slider = await open(page, "autoplay autoplay-delay=1000");
+    await page.clock.runFor(1500);
     await expect.poll(() => index(page), { timeout: 4000 }).toBeGreaterThan(0);
     await slider.getByRole("button", { name: /Pause/ }).click();
     const at = await index(page);
     await page.mouse.move(0, 0);
-    await page.waitForTimeout(2300);
+    await page.clock.runFor(2300);
     expect(await index(page)).toBe(at);
 
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.reload();
     const calm = await open(page, "autoplay autoplay-delay=1000");
-    await page.waitForTimeout(2300);
+    await page.clock.runFor(2300);
     expect(await index(page)).toBe(0);
     await expect(calm.locator("[data-met-slider-play]")).toBeHidden();
   });
 
   test("a hidden tab pauses autoplay", async ({ page }) => {
     await page.setViewportSize({ width: 1100, height: 800 });
+    await page.clock.install();
     await open(page, "autoplay autoplay-delay=1000");
     await page.evaluate(() => {
       Object.defineProperty(document, "visibilityState", {
@@ -190,7 +195,7 @@ test.describe("met-slider", () => {
       });
       document.dispatchEvent(new Event("visibilitychange"));
     });
-    await page.waitForTimeout(2300);
+    await page.clock.runFor(2300);
     expect(await index(page)).toBe(0);
   });
 

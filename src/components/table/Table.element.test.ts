@@ -673,7 +673,10 @@ describe("mapGrid", () => {
     // so every later row starts after the earlier spans: work stays linear.
     expect(at).toHaveLength(400);
     expect(columns).toBeGreaterThan(1000);
-    expect(performance.now() - start).toBeLessThan(500);
+    // A generous bound: a busy CI runner must not fail it, while the
+    // quadratic walk it guards against (200 x 65534 x 1000 cells) would
+    // not finish at all.
+    expect(performance.now() - start).toBeLessThan(5_000);
   });
 });
 

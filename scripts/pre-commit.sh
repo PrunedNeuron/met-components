@@ -35,3 +35,11 @@ printf '%s\n' "$staged" | while IFS= read -r file; do
     git add -- "$file"
   fi
 done
+
+# Staged Markdown and MDX: markdownlint (Markdown only, as in `lint:md`)
+# and cspell, on just those files - the same checks CI runs on all of
+# them. -z keeps paths with spaces intact.
+git diff -z --name-only --cached --diff-filter=ACM -- '*.md' |
+  xargs -0 -r pnpm exec markdownlint-cli2
+git diff -z --name-only --cached --diff-filter=ACM -- '*.md' '*.mdx' |
+  xargs -0 -r pnpm exec cspell --no-progress --no-must-find-files

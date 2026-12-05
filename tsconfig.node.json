@@ -1,30 +1,18 @@
-// Type-checks vite.config.ts (Node-side build tooling: fs/path/url APIs,
-// no DOM) separately from tsconfig.json (browser-shipped src/, DOM APIs,
-// no Node). vitest.config.ts is deliberately NOT included here - vitest
-// pulls its own nested `vite` (currently 7.x) independent of this
-// project's own pinned `vite` (8.x), and their two `Plugin` types are
-// structurally incompatible, a pre-existing version-skew issue unrelated
-// to anything this file's own scope is meant to catch.
+// Node-side tooling: the Vite and Vitest configs, the Node-run unit tests
+// in tests/, and scripts/*.mjs (plain JavaScript type-checked through
+// JSDoc: allowJs + checkJs). No DOM lib.
 {
+  "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "target": "ES2022",
     "lib": ["ES2022"],
-    "module": "ESNext",
-    "moduleResolution": "Bundler",
-    "strict": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true,
     "types": ["node"],
-    "noEmit": true,
-    "noImplicitOverride": true,
-    "verbatimModuleSyntax": true,
     "allowJs": true,
     "checkJs": true
   },
-  // scripts/*.mjs are plain JavaScript type-checked through JSDoc
-  // (allowJs + checkJs above).
-  "include": ["vite.config.ts", "scripts/**/*.mjs"]
+  "include": [
+    "vite.config.ts",
+    "vitest.config.ts",
+    "tests/*.ts",
+    "scripts/**/*.mjs"
+  ]
 }

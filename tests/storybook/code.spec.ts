@@ -168,11 +168,16 @@ for (const k of batches(CODE_BATCHES)) {
         continue;
       }
       expect(html, entry.id).toMatch(/<met-/);
-      const inDocs = await snapshot(
-        page,
-        `[aria-label="${await b.getAttribute("aria-label")}"] [data-testid="mcb-preview"]`,
-        html,
+      const previewSelector = `[aria-label="${await b.getAttribute("aria-label")}"] [data-testid="mcb-preview"]`;
+      // The preview's components load on demand, like the plain page's.
+      await page.waitForFunction(
+        (selector) =>
+          [...(document.querySelector(selector)?.querySelectorAll("*") ?? [])]
+            .filter((el) => el.localName.startsWith("met-"))
+            .every((el) => el.matches(":defined")),
+        previewSelector,
       );
+      const inDocs = await snapshot(page, previewSelector, html);
 
       await plain.goto(FIXTURE_PAGE);
       await plain.evaluate((code) => {

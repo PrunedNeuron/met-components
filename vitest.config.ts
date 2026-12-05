@@ -23,7 +23,12 @@ export default defineConfig({
     ],
     coverage: {
       provider: "v8",
-      reporter: ["text", "html", "lcov"],
+      // A one-line summary in the log; lcov (with its HTML report) for
+      // inspection. CI measures coverage only on its weekly and forced
+      // runs (scripts/ci/plan.mjs).
+      reporter: ["text-summary", "lcov"],
+      // A floor just under today's coverage, so it cannot silently drop.
+      thresholds: { statements: 84, branches: 77, functions: 83, lines: 86 },
       exclude: [
         ...(configDefaults.coverage.exclude ?? []),
         "tests/browser/**",

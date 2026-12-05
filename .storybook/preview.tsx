@@ -1,4 +1,12 @@
 import type { Preview } from "@storybook/react-vite";
+// Self-hosted (no request to a third-party font service): Inter and
+// JetBrains Mono, the weights the theme and docs use.
+import "@fontsource/inter/400.css";
+import "@fontsource/inter/500.css";
+import "@fontsource/inter/600.css";
+import "@fontsource/inter/700.css";
+import "@fontsource/jetbrains-mono/400.css";
+import "@fontsource/jetbrains-mono/500.css";
 import cardGridCss from "../dokuwiki-plugin/metcomponents/inc/card-grid.css?raw";
 import cardSectionCss from "../dokuwiki-plugin/metcomponents/inc/card-section.css?raw";
 import fallbackCss from "../dokuwiki-plugin/metcomponents/inc/fallback.css?raw";

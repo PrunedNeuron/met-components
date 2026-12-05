@@ -208,8 +208,8 @@ last step of `pnpm run build`) then deletes whichever math engine's chunks
 stays in the repo either way, but the losing branch's `import()` is
 provably dead for a given build, so there's no reason it should ship
 (reduces the default MathJax build from ~5.1MB to ~3.4MB). `.github/workflows/ci.yml`
-performs validation/building and uploads the complete
-`dokuwiki-plugin/metcomponents/` directory on tag pushes; production
+validates and packages the complete `dokuwiki-plugin/metcomponents/`
+directory, and publishes that package as the GitHub Release for a tag; production
 deployment is intentionally a separate manual operation (see `RELEASING.md`).
 
 **Testing**: Vitest + Testing Library (jsdom) for component logic;
@@ -218,7 +218,7 @@ structurally can't see — real CSS layout, Shadow DOM, `<dialog>`,
 pointer/touch events, real chunk-loading behavior, `@axe-core/playwright`
 accessibility scans (`tests/browser/`, `pnpm run test:browser`, run in CI's
 own `browser` job). `dokuwiki-plugin/metcomponents/test-syntax.php` runs
-against a real, pinned-tag DokuWiki checkout in CI's `php` job — the
+against a real, pinned-tag DokuWiki checkout in CI's PHP suite — the
 maintained regression suite for `syntax.php` itself.
 
 **Documentation**: the component API reference (props/attributes/behavior,
@@ -560,8 +560,7 @@ reflecting stays the default and remains cheap and correct.
 The component reference - every page, example, builder and API table - is
 built by Storybook (`pnpm run storybook` / `pnpm run storybook:build`),
 hosted at [met-components.pages.dev](https://met-components.pages.dev/)
-(Cloudflare Pages, auto-built on every branch push) and mirrored to GitHub
-Pages on push to `main` via `.github/workflows/storybook.yml`. It is
+(Cloudflare Pages, auto-built on every branch push). It is
 **contract-driven**: everything factual comes from the component contracts
 (`src/contracts/`), not from TypeScript docgen, which is off
 (`.storybook/main.ts` explains why).
@@ -1158,7 +1157,7 @@ the escaped `caption` attribute, never as live page HTML; no stray
 paragraph wrap; and a "components" container correctly nesting multiple
 "rich" matches in sequence) - verified for real against a commit-pinned
 DokuWiki "Mort" (`release-2026-07-14c`) checkout, the release
-production runs, in CI's `php` job on PHP 8.4.28 (and, until production
+production runs, in CI's PHP suite on PHP 8.4.28 (and, until production
 moved to Mort, "Jack Jackrum" `release-2023-04-04a` on PHP 7.4), not by
 code inspection alone, per
 design.md §31's explicit "add a real nested-container PHP integration

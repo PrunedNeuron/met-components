@@ -1,0 +1,6 @@
+# zizmor configuration (https://docs.zizmor.sh/configuration/).
+rules:
+  # Local actions keep the long-standing `./.github/actions/...` form, which
+  # actionlint and every runner understand.
+  self-repository:
+    disable: true

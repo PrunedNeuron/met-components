@@ -1,9 +1,11 @@
 name: Set up Node.js and pnpm
-description: Install the pinned toolchain and frozen dependencies using reusable caches.
+description: Install the pinned toolchain and frozen dependencies from reusable caches.
 inputs:
   save-cache:
-    description: Save the pnpm store after the job (restore is always enabled).
-    default: 'true'
+    description: >-
+      Save the pnpm store after the job. Restore always works; saving is left
+      to pushes to the default branch, whose caches every branch can read.
+    default: 'false'
 runs:
   using: composite
   steps:
