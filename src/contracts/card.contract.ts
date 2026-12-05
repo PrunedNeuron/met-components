@@ -562,6 +562,32 @@ export const cardContract = defineComponentContract<CardProps>()({
       default: "0px",
     },
     {
+      name: "--met-card-section-spacing",
+      description:
+        "Space between consecutive sections (`density` scales it: 0.5rem compact, 1rem comfortable).",
+      default: "0.7rem",
+    },
+    {
+      name: "--met-card-media-width",
+      description:
+        "Width of the media beside the text (`media-position` start/end, `layout` horizontal or auto).",
+      default: "38%",
+    },
+    {
+      name: "--met-card-overlay-media-bg",
+      description:
+        "Media background behind overlay/background text while the image loads or if it fails.",
+      default: "#1f2328",
+    },
+    {
+      name: "--met-card-badge-bg",
+      description: "Badge background.",
+    },
+    {
+      name: "--met-card-badge-text",
+      description: "Badge text color.",
+    },
+    {
       name: "--met-card-hover-lift",
       description: "Distance the `lift` hover effect raises the card.",
       default: "4px",

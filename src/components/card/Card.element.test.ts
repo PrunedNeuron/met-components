@@ -237,3 +237,39 @@ describe("<met-card preset> precedence", () => {
     ).toBe("outlined");
   });
 });
+
+describe("<met-card> media-width", () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it("keeps an author's own inline --met-card-media-width", async () => {
+    const el = document.createElement("met-card");
+    el.style.setProperty("--met-card-media-width", "30%");
+    el.setAttribute("media-position", "start");
+    await act(async () => {
+      document.body.append(el);
+    });
+    await waitFor(() => {
+      expect(el.getAttribute("data-resolved-variant")).toBe("plain");
+    });
+    expect(el.style.getPropertyValue("--met-card-media-width")).toBe("30%");
+  });
+
+  it("writes and removes the width it was given", async () => {
+    const el = document.createElement("met-card");
+    el.setAttribute("media-width", "40%");
+    await act(async () => {
+      document.body.append(el);
+    });
+    await waitFor(() => {
+      expect(el.style.getPropertyValue("--met-card-media-width")).toBe("40%");
+    });
+    await act(async () => {
+      el.removeAttribute("media-width");
+    });
+    await waitFor(() => {
+      expect(el.style.getPropertyValue("--met-card-media-width")).toBe("");
+    });
+  });
+});

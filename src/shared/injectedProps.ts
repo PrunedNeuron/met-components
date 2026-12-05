@@ -34,5 +34,5 @@ export function isInjectedProp(
 ): boolean {
   if (fromRuntime.get(host)?.has(key)) return true;
   const parent = fromGrid.get(host);
-  return parent?.has(key) && Object.is(parent.get(key), value);
+  return parent?.has(key) === true && Object.is(parent.get(key), value);
 }

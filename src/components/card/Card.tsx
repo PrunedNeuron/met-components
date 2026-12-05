@@ -412,6 +412,21 @@ export function Card({
   // bypassing the property setter that would otherwise reflect it to the
   // host's `variant` attribute - so the ATTRIBUTE `:host([variant=...])`
   // selects on can silently disagree with the value actually in effect.
+  // The grid's row-span broadcasts change only these two, so they have
+  // their own effect: the appearance effect below never re-runs for them.
+  useLayoutEffect(() => {
+    if (!host) return;
+    host.style.setProperty("--met-card-row-span", String(rowSpan));
+    host.style.setProperty(
+      "--met-card-header-link-span",
+      String(headerLinkSpan),
+    );
+    return () => {
+      host.style.removeProperty("--met-card-row-span");
+      host.style.removeProperty("--met-card-header-link-span");
+    };
+  }, [host, rowSpan, headerLinkSpan]);
+
   useLayoutEffect(() => {
     if (!host) return;
     const vars = {
@@ -434,8 +449,6 @@ export function Card({
         hoverIntensity,
         hoverDuration,
       }),
-      "--met-card-row-span": String(rowSpan),
-      "--met-card-header-link-span": String(headerLinkSpan),
     };
     for (const [name, value] of Object.entries(vars)) {
       if (value === undefined) continue;
@@ -449,10 +462,14 @@ export function Card({
       preset && Object.hasOwn(PRESETS, preset) ? preset : undefined,
     );
     setOptionalAttr(host, "data-has-badge", badge ? "" : undefined);
-    if (mediaWidth && SAFE_LENGTH.test(mediaWidth.trim())) {
-      host.style.setProperty("--met-card-media-width", mediaWidth.trim());
-    } else {
-      host.style.removeProperty("--met-card-media-width");
+    // Written only from a valid `media-width`; an author's own inline
+    // `--met-card-media-width` is left alone.
+    const ownMediaWidth =
+      mediaWidth && SAFE_LENGTH.test(mediaWidth.trim())
+        ? mediaWidth.trim()
+        : undefined;
+    if (ownMediaWidth) {
+      host.style.setProperty("--met-card-media-width", ownMediaWidth);
     }
     // Unknown enum values (never validated at the element boundary) and the
     // defaults write no attribute at all, so the unmodified card has no CSS
@@ -482,7 +499,12 @@ export function Card({
     return () => {
       host.removeAttribute("data-resolved-preset");
       host.removeAttribute("data-has-badge");
-      host.style.removeProperty("--met-card-media-width");
+      if (
+        ownMediaWidth &&
+        host.style.getPropertyValue("--met-card-media-width") === ownMediaWidth
+      ) {
+        host.style.removeProperty("--met-card-media-width");
+      }
       host.removeAttribute("data-resolved-appearance");
       host.removeAttribute("data-resolved-density");
       host.removeAttribute("data-resolved-text-align");
@@ -512,8 +534,6 @@ export function Card({
     imageRadius,
     hoverIntensity,
     hoverDuration,
-    rowSpan,
-    headerLinkSpan,
     resolvedHoverEffect,
     variant,
     appearance,

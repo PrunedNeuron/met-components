@@ -198,6 +198,28 @@ test.describe("met-card layout / media-position", () => {
     expect(info.color).toBe("rgb(255, 255, 255)");
   });
 
+  for (const position of ["overlay", "background"]) {
+    test(`${position} without an image keeps normal text and the stacked layout`, async ({
+      page,
+    }) => {
+      await mount(page, { columns: "1" }, [
+        { id: "n", attrs: { title: "Title", "media-position": position } },
+      ]);
+      const info = await page.evaluate(() => {
+        const c = document.getElementById("n") as HTMLElement;
+        const title = c.shadowRoot?.querySelector(
+          ".met-card__title",
+        ) as HTMLElement;
+        return {
+          color: getComputedStyle(title).color,
+          hasMedia: c.getAttribute("data-has-media"),
+        };
+      });
+      expect(info.hasMedia).not.toBe("true");
+      expect(info.color).not.toBe("rgb(255, 255, 255)");
+    });
+  }
+
   test("the linked header keeps media and header in their areas", async ({
     page,
   }) => {

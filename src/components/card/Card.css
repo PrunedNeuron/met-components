@@ -341,9 +341,11 @@
 }
 
 /* Media behind the text. The image stays a real <img> (alt, SEO, lazy
-   loading); only its box is stretched over the whole card. */
-.met-card[data-orient="overlay"],
-.met-card[data-orient="background"] {
+   loading); only its box is stretched over the whole card. Only with an
+   image: without one the card keeps its ordinary stacked form and colors
+   (no white text on a light surface). */
+.met-card[data-orient="overlay"][data-has-media="true"],
+.met-card[data-orient="background"][data-has-media="true"] {
   grid-template-rows: minmax(var(--met-card-image-height, 200px), 1fr) auto auto;
   min-height: calc(var(--met-card-image-height, 200px) * 1.5);
   /* Text over a photo: light text on the scrim. An explicit text-color
@@ -354,25 +356,28 @@
   --met-card-muted: rgba(255, 255, 255, 0.85);
   color: #fff;
 }
-.met-card[data-orient="overlay"] .met-card__media,
-.met-card[data-orient="background"] .met-card__media {
+.met-card[data-orient="overlay"][data-has-media="true"] .met-card__media,
+.met-card[data-orient="background"][data-has-media="true"] .met-card__media {
   grid-area: 1 / 1 / -1 / -1;
   height: auto;
   z-index: 0;
+  /* Dark while the image loads or if it fails: the white text stays
+     readable either way. */
+  background: var(--met-card-overlay-media-bg, #1f2328);
 }
-.met-card[data-orient="overlay"] .met-card__header,
-.met-card[data-orient="background"] .met-card__header {
+.met-card[data-orient="overlay"][data-has-media="true"] .met-card__header,
+.met-card[data-orient="background"][data-has-media="true"] .met-card__header {
   grid-area: 2 / 1;
   position: relative;
   z-index: 1;
 }
-.met-card[data-orient="overlay"] .met-card__sections,
-.met-card[data-orient="background"] .met-card__sections {
+.met-card[data-orient="overlay"][data-has-media="true"] .met-card__sections,
+.met-card[data-orient="background"][data-has-media="true"] .met-card__sections {
   grid-area: 3 / 1;
   position: relative;
   z-index: 1;
 }
-.met-card[data-orient="overlay"] .met-card__media::after {
+.met-card[data-orient="overlay"][data-has-media="true"] .met-card__media::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -507,7 +512,8 @@
 }
 
 .met-card__section {
-  padding-block: 0.35rem;
+  /* Half the spacing on each side of every section (density scales it). */
+  padding-block: calc(var(--met-card-section-spacing, 0.7rem) / 2);
   padding-inline: var(--met-card-content-padding);
 }
 
