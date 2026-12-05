@@ -6,7 +6,9 @@ import {
   isCardElement,
   isCardGridElement,
   isCardSectionElement,
+  isStretchCard,
   ownerGrid,
+  wouldStretch,
 } from "./cardStructure";
 
 const html = (markup: string): HTMLElement => {
@@ -70,5 +72,39 @@ describe("cardStructure", () => {
     const attributed = document.createElement("met-card");
     attributed.setAttribute("image", "/b.jpg");
     expect(hasOwnMedia(attributed)).toBe(true);
+  });
+});
+
+describe("wouldStretch (before the card renders)", () => {
+  const card = (attrs: Record<string, string>) => {
+    const el = document.createElement("met-card");
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    return el;
+  };
+  it.each([
+    [{}, false],
+    [{ layout: "vertical" }, false],
+    [{ layout: "horizontal" }, true],
+    [{ layout: "auto" }, true],
+    [{ layout: "bogus" }, false],
+    [{ "media-position": "top" }, false],
+    [{ "media-position": "overlay" }, true],
+    [{ preset: "media" }, true],
+    [{ preset: "feature" }, true],
+    [{ preset: "publication" }, true],
+    [{ preset: "profile" }, false],
+    [{ preset: "toString" }, false],
+    [{ preset: "media", "media-position": "top" }, false],
+    [{ preset: "feature", layout: "vertical" }, false],
+  ])("%j -> %s", (attrs, expected) => {
+    const el = card(attrs);
+    expect(wouldStretch(el)).toBe(expected);
+    expect(isStretchCard(el)).toBe(expected);
+  });
+
+  it("the rendered marker still counts on its own", () => {
+    const el = card({});
+    el.setAttribute("data-stretch", "vertical");
+    expect(isStretchCard(el)).toBe(true);
   });
 });

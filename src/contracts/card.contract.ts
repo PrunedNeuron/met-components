@@ -198,7 +198,7 @@ export const cardContract = defineComponentContract<CardProps>()({
       inheritable: false,
       security: "none",
       description:
-        "Number of grid columns this card occupies inside a `<met-card-grid>` (1-4). Applied only while the grid is wide enough to hold that many columns, so a narrow grid never grows an implicit column. Never reorders the card.",
+        'Number of grid columns this card occupies inside a `<met-card-grid>` (1-4). Clamped to the columns the grid has at its current width, so a narrow grid never grows an implicit column; ignored in `layout="list"`. Never reorders the card.',
     },
     schema: {
       attribute: "schema",

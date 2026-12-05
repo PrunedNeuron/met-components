@@ -64,5 +64,84 @@ export function hasOwnMedia(card: Element): boolean {
  */
 export const STRETCH_ATTRIBUTE = "data-stretch";
 
+/** The axes a preset bundles (card.contract.ts `preset`). */
+export type CardAxisValues = {
+  appearance?: string;
+  density?: string;
+  textAlign?: string;
+  clickable?: boolean;
+  layout?: string;
+  mediaPosition?: string;
+  mediaWidth?: string;
+};
+
+/** Documented bundles (card.contract.ts `preset`); an explicit prop always wins. */
+export const CARD_PRESETS: Readonly<Record<string, CardAxisValues>> = {
+  editorial: { appearance: "minimal", density: "comfortable" },
+  profile: { appearance: "outlined", textAlign: "center" },
+  publication: {
+    appearance: "outlined",
+    density: "compact",
+    mediaPosition: "start",
+    mediaWidth: "22%",
+  },
+  project: { appearance: "elevated", clickable: true },
+  media: { appearance: "flat", mediaPosition: "overlay" },
+  feature: {
+    appearance: "elevated",
+    density: "comfortable",
+    layout: "auto",
+    mediaWidth: "45%",
+  },
+  stat: { appearance: "outlined", density: "comfortable", textAlign: "center" },
+};
+
+export const CARD_LAYOUTS: readonly string[] = [
+  "vertical",
+  "horizontal",
+  "auto",
+];
+export const CARD_MEDIA_POSITIONS: readonly string[] = [
+  "top",
+  "bottom",
+  "start",
+  "end",
+  "overlay",
+  "background",
+];
+
+/**
+ * Whether a card with these resolved axes lays out its own content: any
+ * arrangement but the plain vertical stack with media on top.
+ */
+export const stretches = (layout: string, mediaPosition: string): boolean =>
+  (CARD_LAYOUTS.includes(layout) && layout !== "vertical") ||
+  (CARD_MEDIA_POSITIONS.includes(mediaPosition) && mediaPosition !== "top");
+
+const LAYOUT_ATTRIBUTE = cardContract.props.layout.attribute;
+const MEDIA_POSITION_ATTRIBUTE = cardContract.props.mediaPosition.attribute;
+const PRESET_ATTRIBUTE = cardContract.props.preset.attribute;
+
+/**
+ * Whether a card's own attributes make it a stretch card, read before
+ * it renders: an authored axis wins, then its preset. Lets the grid
+ * leave such a card out of its aggregate from the first frame instead of
+ * reserving shared tracks it then gives back. Values injected later
+ * (runtime config, `card-defaults`) are seen through the card's marker.
+ */
+export function wouldStretch(card: Element): boolean {
+  const preset = card.getAttribute(PRESET_ATTRIBUTE) ?? "";
+  const bundle = Object.hasOwn(CARD_PRESETS, preset)
+    ? CARD_PRESETS[preset]
+    : undefined;
+  const layout =
+    card.getAttribute(LAYOUT_ATTRIBUTE) ?? bundle?.layout ?? "vertical";
+  const mediaPosition =
+    card.getAttribute(MEDIA_POSITION_ATTRIBUTE) ??
+    bundle?.mediaPosition ??
+    "top";
+  return stretches(layout, mediaPosition);
+}
+
 export const isStretchCard = (card: Element): boolean =>
-  card.hasAttribute(STRETCH_ATTRIBUTE);
+  card.hasAttribute(STRETCH_ATTRIBUTE) || wouldStretch(card);

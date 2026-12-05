@@ -323,18 +323,20 @@ met-card > picture[slot="met-fallback"] > img {
    after the image and before the sections: one line of title, plus a line of
    subtitle when there is one (Card.css .met-card__header). A title that wraps
    still moves things a little; a card without either holds nothing.
-   noscript-content.css cancels this where the real text is shown instead. */
-met-card:not(:defined):is([title]:not([title=""]), [subtitle]:not([subtitle=""])) {
+   noscript-content.css cancels this where the real text is shown instead.
+   Only the default stack (media on top, header below) holds the space:
+   any other layout or a preset places the header elsewhere. */
+met-card:not(:defined):not([layout]:not([layout="vertical"]), [media-position]:not([media-position="top"]), [preset]):is([title]:not([title=""]), [subtitle]:not([subtitle=""])) {
   display: flex;
   flex-direction: column;
 }
-met-card:not(:defined):is([title]:not([title=""]), [subtitle]:not([subtitle=""]))::after {
+met-card:not(:defined):not([layout]:not([layout="vertical"]), [media-position]:not([media-position="top"]), [preset]):is([title]:not([title=""]), [subtitle]:not([subtitle=""]))::after {
   content: "";
   order: -1;
   flex: none;
   block-size: 2.375rem;
 }
-met-card:not(:defined)[title]:not([title=""])[subtitle]:not([subtitle=""])::after {
+met-card:not(:defined):not([layout]:not([layout="vertical"]), [media-position]:not([media-position="top"]), [preset])[title]:not([title=""])[subtitle]:not([subtitle=""])::after {
   block-size: 3.625rem;
 }
 met-card:not(:defined) > img[slot="met-fallback"],

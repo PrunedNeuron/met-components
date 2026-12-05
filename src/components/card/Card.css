@@ -263,8 +263,12 @@
 }
 :host([data-stretch="auto"]) {
   /* The card is its own container: `layout=auto` follows the card's width,
-     not the viewport's. Only `auto` pays for containment. */
+     not the viewport's. Only `auto` pays for containment. Inline-size
+     containment ignores the content's width, so a card in a shrink-to-fit
+     context (a float, an inline-block, a flex item without a basis) would
+     collapse to zero; the floor keeps it readable. */
   container-type: inline-size;
+  min-inline-size: min(100%, 16rem);
 }
 
 .met-card[data-orient] {
@@ -300,8 +304,7 @@
   grid-template-areas: "header" "sections" "media";
 }
 
-.met-card[data-orient="row-start"],
-.met-card[data-orient="row-end"] {
+.met-card:is([data-orient="row-start"], [data-orient="row-end"]) {
   grid-template-columns: var(--met-card-media-width, 38%) minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   grid-template-areas: "media header" "media sections";
@@ -310,26 +313,22 @@
   grid-template-columns: minmax(0, 1fr) var(--met-card-media-width, 38%);
   grid-template-areas: "header media" "sections media";
 }
-.met-card[data-orient="row-start"][data-has-media="false"],
-.met-card[data-orient="row-end"][data-has-media="false"] {
+.met-card:is([data-orient="row-start"], [data-orient="row-end"])[data-has-media="false"] {
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: "header" "sections";
 }
 /* Media beside the text fills the card's height instead of a fixed box. */
-.met-card[data-orient="row-start"] .met-card__media,
-.met-card[data-orient="row-end"] .met-card__media {
+.met-card:is([data-orient="row-start"], [data-orient="row-end"]) .met-card__media {
   height: auto;
   min-height: var(--met-card-image-height, 200px);
 }
-.met-card[data-orient="row-start"] .met-card__image,
-.met-card[data-orient="row-end"] .met-card__image {
+.met-card:is([data-orient="row-start"], [data-orient="row-end"]) .met-card__image {
   position: absolute;
   inset: 0;
 }
 
 @container (min-width: 32rem) {
-  .met-card[data-orient-wide="row-start"],
-  .met-card[data-orient-wide="row-end"] {
+  .met-card:is([data-orient-wide="row-start"], [data-orient-wide="row-end"]) {
     grid-template-columns: var(--met-card-media-width, 38%) minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     grid-template-areas: "media header" "media sections";
@@ -356,8 +355,7 @@
    loading); only its box is stretched over the whole card. Only with an
    image: without one the card keeps its ordinary stacked form and colors
    (no white text on a light surface). */
-.met-card[data-orient="overlay"][data-has-media="true"],
-.met-card[data-orient="background"][data-has-media="true"] {
+.met-card:is([data-orient="overlay"], [data-orient="background"])[data-has-media="true"] {
   grid-template-rows: minmax(var(--met-card-image-height, 200px), 1fr) auto auto;
   min-height: calc(var(--met-card-image-height, 200px) * 1.5);
   /* Text over a photo: light text on the scrim. An explicit text-color
@@ -368,8 +366,7 @@
   --met-card-muted: rgba(255, 255, 255, 0.85);
   color: #fff;
 }
-.met-card[data-orient="overlay"][data-has-media="true"] .met-card__media,
-.met-card[data-orient="background"][data-has-media="true"] .met-card__media {
+.met-card:is([data-orient="overlay"], [data-orient="background"])[data-has-media="true"] .met-card__media {
   grid-area: 1 / 1 / -1 / -1;
   height: auto;
   z-index: 0;
@@ -377,14 +374,12 @@
      readable either way. */
   background: var(--met-card-overlay-media-bg, #1f2328);
 }
-.met-card[data-orient="overlay"][data-has-media="true"] .met-card__header,
-.met-card[data-orient="background"][data-has-media="true"] .met-card__header {
+.met-card:is([data-orient="overlay"], [data-orient="background"])[data-has-media="true"] .met-card__header {
   grid-area: 2 / 1;
   position: relative;
   z-index: 1;
 }
-.met-card[data-orient="overlay"][data-has-media="true"] .met-card__sections,
-.met-card[data-orient="background"][data-has-media="true"] .met-card__sections {
+.met-card:is([data-orient="overlay"], [data-orient="background"])[data-has-media="true"] .met-card__sections {
   grid-area: 3 / 1;
   position: relative;
   z-index: 1;
@@ -422,7 +417,11 @@
 }
 
 /* --- Preset-specific refinements (the axis bundle lives in Card.tsx) --- */
-:host([data-resolved-preset="profile"]) .met-card__media {
+/* The round portrait belongs to the top-media stack; beside or behind the
+   text the media keeps its normal box. */
+:host([data-resolved-preset="profile"])
+  .met-card:is(:not([data-orient]), [data-orient="col-top"]:not([data-orient-wide]))
+  .met-card__media {
   height: auto;
   aspect-ratio: 1;
   inline-size: min(60%, 10rem);

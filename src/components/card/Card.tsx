@@ -11,6 +11,13 @@ import {
   useEntranceAnimation,
 } from "../../shared/useEntranceAnimation";
 import { useImageLoadStatus } from "../../shared/useImageLoadStatus";
+import {
+  type CardAxisValues,
+  CARD_LAYOUTS as LAYOUTS,
+  CARD_MEDIA_POSITIONS as MEDIA_POSITIONS,
+  CARD_PRESETS as PRESETS,
+  stretches,
+} from "./cardStructure";
 import { buildCardStyleVars } from "./cardStyleVars";
 import { useCardGridCoordination } from "./useCardGridCoordination";
 import { useCardSections } from "./useCardSections";
@@ -123,47 +130,8 @@ function setOptionalAttr(
   else host.setAttribute(name, value);
 }
 
-type AxisValues = Pick<
-  CardProps,
-  | "appearance"
-  | "density"
-  | "textAlign"
-  | "clickable"
-  | "layout"
-  | "mediaPosition"
-  | "mediaWidth"
->;
+type AxisValues = CardAxisValues;
 
-/** Documented bundles (card.contract.ts `preset`); an explicit prop always wins. */
-const PRESETS: Record<string, AxisValues> = {
-  editorial: { appearance: "minimal", density: "comfortable" },
-  profile: { appearance: "outlined", textAlign: "center" },
-  publication: {
-    appearance: "outlined",
-    density: "compact",
-    mediaPosition: "start",
-    mediaWidth: "22%",
-  },
-  project: { appearance: "elevated", clickable: true },
-  media: { appearance: "flat", mediaPosition: "overlay" },
-  feature: {
-    appearance: "elevated",
-    density: "comfortable",
-    layout: "auto",
-    mediaWidth: "45%",
-  },
-  stat: { appearance: "outlined", density: "comfortable", textAlign: "center" },
-};
-
-const LAYOUTS: readonly string[] = ["vertical", "horizontal", "auto"];
-const MEDIA_POSITIONS: readonly string[] = [
-  "top",
-  "bottom",
-  "start",
-  "end",
-  "overlay",
-  "background",
-];
 // A CSS length/percentage only - anything else (a stray `;`, `url()`, a
 // custom-property reference) is dropped rather than written to a style.
 const SAFE_LENGTH = /^\d*\.?\d+(px|rem|em|%|ch|vw|cqw)?$/;
@@ -345,8 +313,7 @@ export function Card({
   const resolvedMediaPosition = MEDIA_POSITIONS.includes(mediaPosition)
     ? mediaPosition
     : "top";
-  const stretch =
-    resolvedLayout !== "vertical" || resolvedMediaPosition !== "top";
+  const stretch = stretches(resolvedLayout, resolvedMediaPosition);
   const orient = resolveOrientation(resolvedLayout, resolvedMediaPosition);
   useStretchMarker(host, stretch ? resolvedLayout : undefined);
 

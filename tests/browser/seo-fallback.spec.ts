@@ -293,6 +293,10 @@ test.describe("without JavaScript", () => {
         card.getByRole("link", { name: "Project <A> & B" }),
       ).toBeVisible();
       await expect(card.getByText("2021 - 2024")).toBeVisible();
+      // The pre-upgrade header stand-in takes no space next to the real text.
+      expect(
+        await card.evaluate((el) => getComputedStyle(el, "::after").content),
+      ).toBe("none");
 
       // Every slide is laid out in a scroll-snapping strip, one slide wide.
       const strip = page.locator("met-carousel");
