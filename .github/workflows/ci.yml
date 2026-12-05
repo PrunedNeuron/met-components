@@ -259,8 +259,9 @@ jobs:
   # letting them spend minutes on a result the gate will reject anyway.
   abort:
     name: Stop the run after a failure
-    needs: verify
-    if: failure() && needs.verify.result == 'failure'
+    needs: [plan, verify]
+    # A fork's pull request gets a read-only token, which cannot cancel.
+    if: failure() && needs.verify.result == 'failure' && needs.plan.outputs.trusted == 'true'
     runs-on: ubuntu-slim
     timeout-minutes: 2
     permissions:

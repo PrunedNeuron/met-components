@@ -170,8 +170,12 @@ php dokuwiki-plugin/metcomponents/test-syntax.php /tmp/dokuwiki
   PHP/DokuWiki suites in the production PHP image - each step only if its
   suite is scheduled, fastest first. A failure cancels the whole run, so
   the browser job stops spending minutes too.
-- **browser**: builds the bundle, Storybook and the React harness, then
-  runs both Playwright projects.
+- **browser** (two parallel shards, `BROWSER_SHARDS` in
+  `scripts/ci/plan.mjs`): each builds the bundle, Storybook and the React
+  harness, then runs its share of both Playwright projects.
+
+The repository is public, so GitHub-hosted runners cost nothing; skipping
+suites that already passed is about getting a result sooner.
 
 The **CI gate** job (the required check) passes only if every scheduled
 suite passed; its summary lists each suite with its outcome and reason,
