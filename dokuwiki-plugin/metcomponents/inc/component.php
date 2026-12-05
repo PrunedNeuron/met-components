@@ -1513,9 +1513,48 @@ final class metcomponents_component_manifest
         }
         if ($name === 'math') {
             $tex = self::trimHtmlSpace($attrs['tex'] ?? '');
-            return $tex === '' ? '' : '<span slot="met-fallback" data-met-fallback-text>' . $escape($tex) . '</span>';
+            if ($tex === '') {
+                return '';
+            }
+            // A pre-rendered expression (scripts/prerender-math.mjs) is real
+            // MathML: what crawlers and readers without JavaScript get
+            // instead of the TeX source. It comes from the plugin's own
+            // build output, never from page input.
+            $display = isset($attrs['display']) && self::boolAttr($attrs['display']);
+            $mathml = self::mathCache()[sha1(($display ? 'D|' : 'I|') . $tex)] ?? null;
+            if (is_string($mathml) && str_starts_with($mathml, '<math ')) {
+                return '<span slot="met-fallback" data-met-prerendered>' . $mathml . '</span>';
+            }
+            return '<span slot="met-fallback" data-met-fallback-text>' . $escape($tex) . '</span>';
         }
         return '';
+    }
+
+    /** @var array<string, string>|null */
+    private static ?array $mathCache = null;
+
+    /**
+     * The pre-rendered MathML cache (`dist/math-cache.json`, written by
+     * scripts/prerender-math.mjs), keyed by sha1("D|"/"I|" + tex). Empty
+     * when the file is absent or unreadable - every expression then falls
+     * back to its TeX source.
+     *
+     * @return array<string, string>
+     */
+    private static function mathCache(): array
+    {
+        if (self::$mathCache !== null) {
+            return self::$mathCache;
+        }
+        self::$mathCache = [];
+        $file = dirname(__DIR__) . '/dist/math-cache.json';
+        if (is_file($file)) {
+            $data = json_decode((string) file_get_contents($file), true);
+            if (is_array($data)) {
+                self::$mathCache = array_filter($data, 'is_string');
+            }
+        }
+        return self::$mathCache;
     }
 
     /**

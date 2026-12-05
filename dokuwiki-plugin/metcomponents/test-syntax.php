@@ -2733,6 +2733,26 @@ $expectations = [
             && ($image['isBasedOn'] ?? null) === 'https://example.org/orig'
             && ($data['inLanguage'] ?? null) === 'en';
     })(),
+    'a pre-rendered expression becomes real MathML in the fallback slot; a miss keeps the TeX source' => (static function (): bool {
+        $property = new ReflectionProperty('metcomponents_component_manifest', 'mathCache');
+        $property->setAccessible(true);
+        $saved = $property->getValue();
+        $property->setValue(null, [
+            sha1('I|x^2') => '<math xmlns="http://www.w3.org/1998/Math/MathML"><mi>x</mi></math>',
+            sha1('D|y') => '<script>alert(1)</script>',
+        ]);
+        try {
+            $hit = metcomponents_component_manifest::inlineFallback('math', ['tex' => 'x^2']);
+            $miss = metcomponents_component_manifest::inlineFallback('math', ['tex' => 'z']);
+            // An entry that is not MathML is never emitted.
+            $bad = metcomponents_component_manifest::inlineFallback('math', ['tex' => 'y', 'display' => 'true']);
+            return str_contains($hit, 'data-met-prerendered') && str_contains($hit, '<math xmlns')
+                && $miss === '<span slot="met-fallback" data-met-fallback-text>z</span>'
+                && !str_contains($bad, '<script>');
+        } finally {
+            $property->setValue(null, $saved);
+        }
+    })(),
     'a card grid is listed as an ItemList of what its cards state, and schema="none" opts out' => (static function (): bool {
         $meta = static function (string $wiki): array {
             $renderer = new Doku_Renderer_metadata();

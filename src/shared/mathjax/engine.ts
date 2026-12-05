@@ -11,10 +11,12 @@ import { TeX } from "@mathjax/src/mjs/input/tex.js";
 // Side-effect imports registering the TeX macro packages `new
 // TeX({packages: [...]})` below looks up by name: base (core TeX), ams
 // (\mathbb, align-like environments), newcommand (author-defined macros),
+// configmacros (the `macros` option, site-wide macros from build.config.yaml),
 // noundefined (renders an unknown control sequence as visible red text
 // instead of failing the whole expression).
 import "@mathjax/src/mjs/input/tex/ams/AmsConfiguration.js";
 import "@mathjax/src/mjs/input/tex/base/BaseConfiguration.js";
+import "@mathjax/src/mjs/input/tex/configmacros/ConfigMacrosConfiguration.js";
 import "@mathjax/src/mjs/input/tex/newcommand/NewcommandConfiguration.js";
 import "@mathjax/src/mjs/input/tex/noundefined/NoUndefinedConfiguration.js";
 import { STATE } from "@mathjax/src/mjs/core/MathItem.js";
@@ -57,7 +59,7 @@ function ensureEngine(): Promise<Engine> {
     RegisterHTMLHandler(adaptor);
 
     const tex = new TeX<HTMLElement, Text, Document>({
-      packages: ["base", "ams", "newcommand", "noundefined"],
+      packages: ["base", "ams", "newcommand", "configmacros", "noundefined"],
       // Site-wide macros (build.config.yaml math.macros). No `\\require`,
       // `html` or `unicode` package is loaded, so nothing an expression
       // writes can pull in code, URLs or styles.
