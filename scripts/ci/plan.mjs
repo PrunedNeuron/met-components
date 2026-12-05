@@ -95,7 +95,12 @@ export const SUITES = {
   workflows: {
     job: "verify",
     draft: true,
-    include: [".github/workflows/**", ".github/actions/**"],
+    include: [
+      ".github/workflows/**",
+      ".github/actions/**",
+      // zizmor's rules and exceptions change its verdict.
+      ".github/zizmor.yml",
+    ],
     exclude: [],
   },
   // Type-check everything, production build, bundle-size budgets.

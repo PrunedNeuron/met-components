@@ -95,6 +95,7 @@ describe("suite inputs", () => {
     }
     expect(suitesReading(".github/workflows/ci.yml")).toContain("workflows");
     expect(suitesReading("src/index.ts")).not.toContain("workflows");
+    expect(suitesReading(".github/zizmor.yml")).toContain("workflows");
   });
 
   it("a new top-level file is an input by default", () => {

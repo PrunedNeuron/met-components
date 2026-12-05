@@ -150,6 +150,7 @@ jobs:
         if: needs.plan.outputs.run_unit == 'true' && needs.plan.outputs.coverage == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          overwrite: true
           name: coverage-report
           path: coverage/
           retention-days: 14
@@ -242,11 +243,13 @@ jobs:
           sha256sum "$archive" > "${archive}.sha256"
 
       # Kept by the release candidate; the tag run for the same commit then
-      # publishes exactly this tested file.
+      # publishes exactly this tested file. Every upload in this workflow
+      # overwrites: re-running a run's jobs uploads the same names again.
       - name: Upload the plugin package
         if: needs.plan.outputs.package == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          overwrite: true
           name: release-package-${{ github.sha }}
           path: metcomponents-v*.zip*
           if-no-files-found: error
@@ -319,6 +322,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          overwrite: true
           name: playwright-blob-${{ matrix.shard }}
           path: blob-report/
           retention-days: 14
@@ -356,6 +360,7 @@ jobs:
         if: needs.plan.outputs.trusted == 'true' && steps.gate.outputs.mark_lint
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          overwrite: true
           name: ci-pass-lint-${{ steps.gate.outputs.mark_lint }}
           path: ${{ runner.temp }}/markers/pass.json
           retention-days: 30
@@ -364,6 +369,7 @@ jobs:
         if: needs.plan.outputs.trusted == 'true' && steps.gate.outputs.mark_workflows
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          overwrite: true
           name: ci-pass-workflows-${{ steps.gate.outputs.mark_workflows }}
           path: ${{ runner.temp }}/markers/pass.json
           retention-days: 30
@@ -372,6 +378,7 @@ jobs:
         if: needs.plan.outputs.trusted == 'true' && steps.gate.outputs.mark_build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          overwrite: true
           name: ci-pass-build-${{ steps.gate.outputs.mark_build }}
           path: ${{ runner.temp }}/markers/pass.json
           retention-days: 30
@@ -380,6 +387,7 @@ jobs:
         if: needs.plan.outputs.trusted == 'true' && steps.gate.outputs.mark_unit
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          overwrite: true
           name: ci-pass-unit-${{ steps.gate.outputs.mark_unit }}
           path: ${{ runner.temp }}/markers/pass.json
           retention-days: 30
@@ -388,6 +396,7 @@ jobs:
         if: needs.plan.outputs.trusted == 'true' && steps.gate.outputs.mark_php
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          overwrite: true
           name: ci-pass-php-${{ steps.gate.outputs.mark_php }}
           path: ${{ runner.temp }}/markers/pass.json
           retention-days: 30
@@ -396,6 +405,7 @@ jobs:
         if: needs.plan.outputs.trusted == 'true' && steps.gate.outputs.mark_browser
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          overwrite: true
           name: ci-pass-browser-${{ steps.gate.outputs.mark_browser }}
           path: ${{ runner.temp }}/markers/pass.json
           retention-days: 30
