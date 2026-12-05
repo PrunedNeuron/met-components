@@ -153,6 +153,20 @@ describe("reference presentation", () => {
     expect(formatAuthors(chen, "full-name")).toBe(
       "J.-Y. Chen, S. Trömel, A. Ryzhkov, C. Simmer",
     );
+
+    const compact = "Grabowski, W.W.; Morrison, H.";
+    expect(formatAuthors(compact, "meteo")).toBe(
+      "Grabowski, W.W., H. Morrison",
+    );
+    expect(formatAuthors(compact, "surname-first")).toBe(
+      "Grabowski, W.W., Morrison, H.",
+    );
+    expect(formatAuthors(compact, "initials-first")).toBe(
+      "W.W. Grabowski, H. Morrison",
+    );
+    expect(formatAuthors(compact, "full-name")).toBe(
+      "W.W. Grabowski, H. Morrison",
+    );
   });
 
   it("handles full names, hyphens, particles, suffixes, Unicode, and organizations", () => {
@@ -198,6 +212,11 @@ describe("reference presentation", () => {
     expect(resolveReferenceContent("auto", false, false)).toBe("empty");
     expect(hasGeneratedReference({ id: "x", title: "A title" })).toBe(true);
     expect(hasGeneratedReference({ id: "x" })).toBe(false);
+    expect(hasGeneratedReference({ id: "x", issue: "10" })).toBe(false);
+    expect(formatReferenceFallback({ id: "x", issue: "10" })).toBe("");
+    expect(hasGeneratedReference({ id: "x", volume: "22", issue: "10" })).toBe(
+      true,
+    );
     expect(hasGeneratedReference({ id: "x", url: "javascript:alert(1)" })).toBe(
       false,
     );
@@ -211,6 +230,9 @@ describe("reference presentation", () => {
     expect(readReferenceMetadata(element).bodyText).toBe("Authored text.");
     element.querySelector("p")?.remove();
     expect(referenceAuthoredBodyText(element)).toBeUndefined();
+    element.replaceChildren(document.createComment("editor note"));
+    expect(referenceAuthoredBodyText(element)).toBeUndefined();
+    expect(readReferenceMetadata(element).bodyText).toBeUndefined();
   });
 });
 

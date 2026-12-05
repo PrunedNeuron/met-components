@@ -50,6 +50,7 @@ export function referenceAuthoredBodyText(
     Array.from(element.childNodes)
       .filter(
         (node) =>
+          node.nodeType !== Node.COMMENT_NODE &&
           !(
             node instanceof Element &&
             node.hasAttribute(GENERATED_REFERENCE_ATTRIBUTE)
@@ -141,7 +142,7 @@ function givenInitials(given: string): string {
     .map((word) =>
       word
         .split("-")
-        .map((part) => (/^\p{L}\.$/u.test(part) ? part : initial(part)))
+        .map((part) => (/^(?:\p{L}\.)+$/u.test(part) ? part : initial(part)))
         .join("-"),
     )
     .join(" ");
@@ -591,18 +592,15 @@ export function referenceFallbackParts(
 }
 
 export function hasGeneratedReference(metadata: ReferenceMetadata): boolean {
-  return Boolean(
-    metadata.authors ||
-      metadata.authorShort ||
-      metadata.year ||
-      metadata.title ||
-      metadata.containerTitle ||
-      metadata.volume ||
-      metadata.issue ||
-      metadata.pages ||
-      metadata.doi ||
-      (metadata.url && isSafeUrl(metadata.url, false)),
-  );
+  const {
+    lead,
+    title,
+    container,
+    details,
+    doiUrl: doi,
+    url,
+  } = referenceFallbackParts(metadata);
+  return Boolean(lead || title || container || details || doi || url);
 }
 
 /** A resolvable https://doi.org URL. Each path segment is percent-encoded,

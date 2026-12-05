@@ -501,4 +501,32 @@ test.describe("bibliography content-source fallback", () => {
     await expect(link).toHaveCSS("color", "rgb(0, 68, 238)");
     await expect(link).toHaveCSS("text-decoration-line", "none");
   });
+
+  test("comments and issue-only metadata keep an available entry visible after upgrade", async ({
+    page,
+  }) => {
+    const body = styledPage.replace(
+      "</met-bibliography>",
+      '<met-reference id="comment-only" publication-title="Generated title"><!-- editor note --><p data-met-reference-generated slot="met-generated">Server fallback.</p></met-reference><met-reference id="issue-only" issue="10"><p>Authored entry.</p></met-reference></met-bibliography>',
+    );
+    await page.route("**/bibliography-controls.html", (route: Route) =>
+      route.fulfill({ contentType: "text/html", body }),
+    );
+    await page.goto("/bibliography-controls.html");
+    const generated = page.locator(
+      "#comment-only > [data-met-reference-generated]",
+    );
+    await expect(generated).toBeVisible();
+    await expect(generated).toHaveText("Generated title.");
+    await expect(
+      page.locator(
+        "#comment-only .met-reference__content slot[name=met-generated]",
+      ),
+    ).toHaveCount(1);
+    await expect(page.locator("#issue-only > p")).toBeVisible();
+    await expect(page.locator("#issue-only > p")).toHaveText("Authored entry.");
+    await expect(
+      page.locator("#issue-only > [data-met-reference-generated]"),
+    ).toHaveCount(0);
+  });
 });

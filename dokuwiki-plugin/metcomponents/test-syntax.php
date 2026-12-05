@@ -2730,6 +2730,27 @@ $expectations = [
         }
         return true;
     })(),
+    'compact initials survive every generated author style' => (static function (): bool {
+        $attrs = ['authors' => 'Grabowski, W.W.; Morrison, H.'];
+        $expected = [
+            'meteo' => 'Grabowski, W.W., H. Morrison.',
+            'surname-first' => 'Grabowski, W.W., Morrison, H.',
+            'initials-first' => 'W.W. Grabowski, H. Morrison.',
+            'full-name' => 'W.W. Grabowski, H. Morrison.',
+        ];
+        foreach ($expected as $style => $text) {
+            if (!str_contains(metcomponents_component_manifest::referenceFallbackHtml($attrs, $style), $text)) {
+                return false;
+            }
+        }
+        return true;
+    })(),
+    'issue-only metadata cannot replace authored reference content' => (static function (): bool {
+        $html = renderWiki("<met bibliography content-source=\"generated\">\n<met reference id=\"issue-only\" issue=\"10\">\nAuthored.\n</met>\n</met>");
+        return str_contains($html, 'Authored.')
+            && !str_contains($html, 'data-met-reference-display="generated"')
+            && !str_contains($html, 'data-met-reference-generated');
+    })(),
     'an authored reference body is never replaced' => !str_contains(
         renderWiki("<met bibliography>\n<met reference id=\"k\" year=\"2026\" doi=\"10.1/x\">\nAuthored.\n</met>\n</met>"),
         'class="urlextern" href="https://doi.org/10.1/x"',

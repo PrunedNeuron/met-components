@@ -1523,7 +1523,7 @@ final class metcomponents_component_manifest
     private static function formatReferenceAuthors(string $authors, string $style): string
     {
         $initial = static function (string $part): string {
-            if (preg_match('/^\p{L}\.$/u', $part) === 1) {
+            if (preg_match('/^(?:\p{L}\.)+$/u', $part) === 1) {
                 return $part;
             }
             if (preg_match('/\A\X/u', $part, $match) !== 1) {

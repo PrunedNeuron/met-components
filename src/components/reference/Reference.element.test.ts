@@ -169,6 +169,45 @@ describe("<met-bibliography>/<met-reference>", () => {
     ).not.toBeNull();
   });
 
+  it("keeps a metadata fallback visible when the only authored node is a comment", async () => {
+    const reference = document.createElement("met-reference");
+    await act(async () => {
+      reference.setAttribute("publication-title", "Metadata title");
+      reference.innerHTML =
+        '<!-- editor note --><p data-met-reference-generated slot="met-generated">Server fallback.</p>';
+      document.body.append(reference);
+    });
+    await waitFor(() =>
+      expect(
+        reference.querySelector("[data-met-reference-generated]"),
+      ).toHaveTextContent("Metadata title."),
+    );
+    expect(
+      reference.shadowRoot?.querySelector(
+        '.met-reference__content slot[name="met-generated"]',
+      ),
+    ).not.toBeNull();
+  });
+
+  it("keeps the authored body when issue-only metadata cannot form an entry", async () => {
+    const reference = document.createElement("met-reference");
+    await act(async () => {
+      reference.setAttribute("content-source", "generated");
+      reference.setAttribute("issue", "10");
+      reference.innerHTML = "<p>Authored <em>entry</em>.</p>";
+      document.body.append(reference);
+    });
+    await waitFor(() =>
+      expect(
+        reference.shadowRoot?.querySelector(".met-reference__content slot"),
+      ).not.toBeNull(),
+    );
+    expect(
+      reference.querySelector("[data-met-reference-generated]"),
+    ).toBeNull();
+    expect(reference.querySelector("p")?.textContent).toBe("Authored entry.");
+  });
+
   it("does not turn unsafe metadata URLs into light-DOM links", async () => {
     const reference = document.createElement("met-reference");
     await act(async () => {
