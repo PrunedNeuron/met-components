@@ -129,3 +129,42 @@ test("a carousel loads only its active slide's sources", async ({ page }) => {
       .first(),
   ).toBeAttached();
 });
+
+test("a figure whose server candidates fail falls back to its plain src instead of the error state", async ({
+  page,
+}) => {
+  // Every candidate (AVIF/WebP sources and resized copies) answers with
+  // bytes the browser cannot decode - what iOS WebKit does with a 4:4:4
+  // AVIF - while the plain src (what the lightbox opens) is fine.
+  const requested: string[] = [];
+  await page.route("**/img/**", (route: Route) => {
+    const path = new URL(route.request().url()).pathname;
+    requested.push(path);
+    return path.endsWith("/b-orig.jpg")
+      ? route.fulfill({ contentType: "image/jpeg", body: JPEG })
+      : route.fulfill({ contentType: "image/avif", body: "not an image" });
+  });
+  await page.route("**/broken.html", (route: Route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<link rel="stylesheet" href="/met-components.css">
+<script type="module" src="/met-components.js"></script></head>
+<body><main><met-figure src="/img/b-orig.jpg" alt="Broken candidates" lightbox intrinsic-width="1280" intrinsic-height="720"><picture slot="met-fallback">
+  <source type="image/avif" srcset="/img/b-avif-320.jpg 320w, /img/b-avif-640.jpg 640w" sizes="100vw">
+  <source type="image/webp" srcset="/img/b-webp-320.jpg 320w, /img/b-webp-640.jpg 640w" sizes="100vw">
+  <img src="/img/b-orig.jpg" srcset="/img/b-orig-320.jpg 320w, /img/b-orig-640.jpg 640w" sizes="100vw" alt="Broken candidates" width="1280" height="720" loading="lazy" decoding="async">
+</picture></met-figure></main></body></html>`,
+    }),
+  );
+  await page.goto("/broken.html");
+
+  const shadowImg = page.locator("met-figure img.met-figure__img");
+  await expect
+    .poll(() => shadowImg.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  await expect(page.locator("met-figure .met-figure__error")).toHaveCount(0);
+  await expect(page.locator("met-figure picture.met-picture")).toHaveCount(0);
+  expect(await shadowImg.getAttribute("srcset")).toBeNull();
+  expect(requested).toContain("/img/b-orig.jpg");
+});
