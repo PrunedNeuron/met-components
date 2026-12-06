@@ -331,7 +331,12 @@ export function Card({
     status: imgStatus,
     setStatus: setImgStatus,
     imgRef,
-  } = useImageLoadStatus(image);
+    plainSrc,
+    fail: failImg,
+  } = useImageLoadStatus(
+    image,
+    !!serverImage?.srcset || !!serverImage?.sources.length,
+  );
 
   // useEntranceAnimation's ref is normally attached via JSX `ref={...}` on
   // a rendered element - but the only element this component's own JSX
@@ -584,14 +589,17 @@ export function Card({
     >
       {ownHasMedia ? (
         <>
-          <ResponsiveImage sources={serverImage?.sources} sizes={imageSizes}>
+          <ResponsiveImage
+            sources={plainSrc ? undefined : serverImage?.sources}
+            sizes={imageSizes}
+          >
             <img
               ref={imgRef}
               className="met-card__image"
               part="image"
               src={image}
-              srcSet={serverImage?.srcset}
-              sizes={imageSizes}
+              srcSet={plainSrc ? undefined : serverImage?.srcset}
+              sizes={plainSrc ? undefined : imageSizes}
               width={serverImage?.width}
               height={serverImage?.height}
               alt={resolvedAlt}
@@ -603,7 +611,7 @@ export function Card({
                 objectPosition: imagePosition,
               }}
               onLoad={() => setImgStatus("loaded")}
-              onError={() => setImgStatus("error")}
+              onError={failImg}
             />
           </ResponsiveImage>
           {imgStatus === "error" ? (

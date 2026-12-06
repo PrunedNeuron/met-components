@@ -68,4 +68,36 @@ describe("useImageLoadStatus", () => {
     rerender(<Harness src="b.png" onStatus={(s) => (result = s)} />);
     expect(result?.status).toBe("loading");
   });
+
+  it("retries with the plain src once when a responsive candidate fails, and only then reports an error", () => {
+    let result: ReturnType<typeof useImageLoadStatus> | undefined;
+    function CandidateHarness({ src }: { src: string }) {
+      result = useImageLoadStatus(src, true);
+      return (
+        <img
+          ref={result.imgRef}
+          src={src}
+          srcSet={result.plainSrc ? undefined : `${src}?w=320 320w`}
+          alt=""
+        />
+      );
+    }
+    const { rerender } = render(<CandidateHarness src="a.png" />);
+    act(() => result?.fail());
+    expect(result?.plainSrc).toBe(true);
+    expect(result?.status).toBe("loading");
+    act(() => result?.fail());
+    expect(result?.status).toBe("error");
+
+    rerender(<CandidateHarness src="b.png" />);
+    expect(result?.plainSrc).toBe(false);
+    expect(result?.status).toBe("loading");
+  });
+
+  it("fails straight to 'error' when there are no candidates to drop", () => {
+    let result: ReturnType<typeof useImageLoadStatus> | undefined;
+    render(<Harness src="a.png" onStatus={(s) => (result = s)} />);
+    act(() => result?.fail());
+    expect(result?.status).toBe("error");
+  });
 });

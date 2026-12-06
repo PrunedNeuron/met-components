@@ -249,7 +249,7 @@ expect('every width a ladder can emit is one the server accepts', $offLadder ===
 echo "\npolicy: encoding by content\n";
 $photoAvif = metcomponents_image_policy::encoding('avif', 'photo', 'auto');
 $graphicAvif = metcomponents_image_policy::encoding('avif', 'graphic', 'auto');
-expect('photos use lossy AVIF with 4:2:0, graphics keep 4:4:4 chroma', $photoAvif['quality'] === 60 && !$photoAvif['chroma444'] && $graphicAvif['chroma444'] && !$graphicAvif['lossless']);
+expect('AVIF is always 4:2:0 (iOS Safari cannot decode 4:4:4): photos and graphics alike', $photoAvif['quality'] === 60 && !$photoAvif['chroma444'] && !$graphicAvif['chroma444'] && !$graphicAvif['lossless']);
 expect('graphics are LOSSLESS WebP (lossy WebP smears thin coloured lines), photos lossy', metcomponents_image_policy::encoding('webp', 'graphic', 'auto')['lossless'] && !metcomponents_image_policy::encoding('webp', 'photo', 'auto')['lossless']);
 expect('fidelity="lossless" is lossless everywhere; "high" raises quality', metcomponents_image_policy::encoding('avif', 'photo', 'lossless')['lossless']
     && metcomponents_image_policy::encoding('webp', 'photo', 'lossless')['lossless']

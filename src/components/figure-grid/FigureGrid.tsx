@@ -384,7 +384,9 @@ function GridItem({
     status: imgStatus,
     setStatus: setImgStatus,
     imgRef,
-  } = useImageLoadStatus(img.src);
+    plainSrc,
+    fail: failImg,
+  } = useImageLoadStatus(img.src, !!img.srcset);
 
   const sizeStyle: CSSProperties = {};
   if (justifiedBox) {
@@ -458,8 +460,8 @@ function GridItem({
           ref={imgRef}
           className={`met-figure-grid-item__img${imgStatus === "loading" ? " met-figure-grid-item__img--loading" : ""}`}
           src={img.src}
-          srcSet={img.srcset}
-          sizes={img.sizes}
+          srcSet={plainSrc ? undefined : img.srcset}
+          sizes={plainSrc ? undefined : img.sizes}
           alt={resolvedAlt}
           fetchPriority={img.fetchPriority}
           // Native width/height attributes (not just CSS) let the browser
@@ -497,7 +499,7 @@ function GridItem({
               );
             }
           }}
-          onError={() => setImgStatus("error")}
+          onError={failImg}
         />
         {isLightbox && (
           <span className="met-figure-grid-item__zoom-hint">
