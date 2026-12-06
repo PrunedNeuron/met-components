@@ -523,7 +523,9 @@ export function Figure({
     status: imgStatus,
     setStatus: setImgStatus,
     imgRef,
-  } = useImageLoadStatus(src);
+    plainSrc,
+    fail: failImg,
+  } = useImageLoadStatus(src, !!srcset || !!serverImage?.sources.length);
 
   // fit="original" respects a raster image's true pixel resolution, but
   // a viewBox-only SVG (no width/height on its root) has no intrinsic
@@ -801,7 +803,7 @@ export function Figure({
         imgStatus={imgStatus}
         imgHasNoIntrinsicSize={imgHasNoIntrinsicSize}
         onImgLoad={handleImgLoad}
-        onImgError={() => setImgStatus("error")}
+        onImgError={failImg}
         src={src}
         alt={resolvedAlt}
         intrinsicWidth={imgWidth}
@@ -811,14 +813,15 @@ export function Figure({
         // that size from `sizes` instead, so it is pinned to the original.
         pixelWidth={
           fit === "original" &&
+          !plainSrc &&
           !authoredSrcset &&
           (serverImage?.srcset || serverImage?.sources.length)
             ? serverImage?.width
             : undefined
         }
-        srcset={srcset}
-        sizes={sizesAttr}
-        sources={serverImage?.sources}
+        srcset={plainSrc ? undefined : srcset}
+        sizes={plainSrc ? undefined : sizesAttr}
+        sources={plainSrc ? undefined : serverImage?.sources}
         fetchPriority={fetchPriority}
         isCaptionTop={isCaptionTop}
         captionHtml={captionHtml}

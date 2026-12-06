@@ -209,7 +209,11 @@ final class metcomponents_image_policy
             'format' => $format,
             'quality' => $quality,
             'lossless' => $lossless,
-            'chroma444' => $graphic || $lossless || $fidelity === 'high',
+            // Always 4:2:0 (AV1 main profile): iOS/iPadOS Safari cannot
+            // decode 4:4:4 (high profile) AVIF, and the browser does not
+            // fall back to the next <source> - the image just breaks.
+            // Graphics still get a higher quality above.
+            'chroma444' => false,
             'speed' => 6,
             'effort' => 0,
         ];
