@@ -21,15 +21,10 @@ import {
   resolveContentSource,
 } from "./referenceMetadata";
 
-export const BIBLIOGRAPHY_VARIANTS = [
-  "plain",
-  "soft",
-  "legacy",
-  "cards",
-] as const;
+const BIBLIOGRAPHY_VARIANTS = ["plain", "soft", "legacy", "cards"] as const;
 export type BibliographyVariant = (typeof BIBLIOGRAPHY_VARIANTS)[number];
 
-export const BIBLIOGRAPHY_MARKERS = [
+const BIBLIOGRAPHY_MARKERS = [
   "auto",
   "none",
   "disc",
@@ -42,19 +37,15 @@ export const BIBLIOGRAPHY_MARKERS = [
 export type BibliographyMarker = (typeof BIBLIOGRAPHY_MARKERS)[number];
 export type ResolvedMarker = Exclude<BibliographyMarker, "auto">;
 
-export const BIBLIOGRAPHY_ACTIONS = ["auto", "always", "none"] as const;
+const BIBLIOGRAPHY_ACTIONS = ["auto", "always", "none"] as const;
 export type BibliographyActions = (typeof BIBLIOGRAPHY_ACTIONS)[number];
 /** What a reference actually does with its actions row. */
 export type ResolvedActions = "show" | "none";
 
-export const CITATION_STYLES = [
-  "author-year",
-  "numeric",
-  "superscript",
-] as const;
+const CITATION_STYLES = ["author-year", "numeric", "superscript"] as const;
 export type CitationStyleSetting = (typeof CITATION_STYLES)[number];
 
-export type BibliographyDensity = "compact" | "comfortable";
+type BibliographyDensity = "compact" | "comfortable";
 
 /** The attribute-backed settings, as `dataset` keys on the bibliography host. */
 export const BIBLIOGRAPHY_DATASET = {
@@ -168,7 +159,7 @@ export function resolveReferencePresentation(
 }
 
 /** The direct `<met-reference>` children of a bibliography, in order. */
-export function bibliographyReferences(bibliography: Element): Element[] {
+function bibliographyReferences(bibliography: Element): Element[] {
   return Array.from(bibliography.children).filter(
     (child) => child.localName === "met-reference",
   );

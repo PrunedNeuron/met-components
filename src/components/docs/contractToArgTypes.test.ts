@@ -23,11 +23,11 @@ describe("contractToArgTypes", () => {
   });
 
   it("formats a literal default as its exact JSON value, and omits defaultValue when there is none", () => {
-    const carousel = componentContracts.find((c) => c.name === "carousel");
-    if (!carousel) throw new Error("carousel contract missing from registry");
-    const argTypes = contractToArgTypes(carousel);
+    const slider = componentContracts.find((c) => c.name === "slider");
+    if (!slider) throw new Error("slider contract missing from registry");
+    const argTypes = contractToArgTypes(slider);
     expect(argTypes.autoplay?.table.defaultValue).toEqual({
-      summary: "true",
+      summary: "false",
     });
     expect(argTypes.label?.table.defaultValue).toBeUndefined();
   });

@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type JSX, useMemo } from "react";
-import type { PropContractEntry } from "../../../contracts/componentContract";
 import {
   parseAttributeValue,
   stringifyPropValue,
@@ -26,10 +25,6 @@ import { parseOrThrow } from "./useBuilderState";
 
 type Args = Record<string, unknown>;
 
-function entryOf(name: string, prop: string): PropContractEntry | undefined {
-  return requireInfo(name).byProp.get(prop)?.entry;
-}
-
 /** Typed story args from a node's raw attributes. */
 function argsFromAttrs(name: string, attrs: Record<string, string>): Args {
   const info = requireInfo(name);
@@ -45,11 +40,7 @@ function argsFromAttrs(name: string, attrs: Record<string, string>): Args {
 }
 
 /** The example document with the focus node's attributes replaced by `args`. */
-export function applyArgs(
-  name: string,
-  example: DocExample,
-  args: Args,
-): DocDocument {
+function applyArgs(name: string, example: DocExample, args: Args): DocDocument {
   let doc = parseOrThrow(example.markup);
   const path = firstPathOf(doc, name);
   if (!path) return doc;
@@ -93,7 +84,7 @@ function renderStory(
   return outputs;
 }
 
-export function StoryCanvas({
+function StoryCanvas({
   name,
   example,
   args,
@@ -124,7 +115,7 @@ function exampleOf(name: string, id?: string): DocExample {
 }
 
 /** Storybook title of a component: `Components/<category>/<title>`. */
-export function componentTitle(name: string): string {
+function componentTitle(name: string): string {
   const d = descriptor(name);
   return `Components/${d.category}/${d.title}`;
 }
@@ -187,8 +178,6 @@ export function exampleStory(
     parameters: { metExample: example, ...overrides.parameters },
   };
 }
-
-export { entryOf };
 
 /** Renders a story inside a fixed-width container - how responsive behavior is shown without the viewport addon. */
 export function atWidth(px: number) {

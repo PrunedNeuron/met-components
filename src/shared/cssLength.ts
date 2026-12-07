@@ -8,10 +8,10 @@
  */
 
 /** A bare, non-negative decimal number - interpreted as pixels. */
-export const NUMBER = /^\d+(?:\.\d+)?$/;
+const NUMBER = /^\d+(?:\.\d+)?$/;
 
 /** A non-negative number with one of the commonly authored absolute/relative units. */
-export const LENGTH = /^\d+(?:\.\d+)?(?:px|%|rem|em|ch|ex|vw|vh|cm|mm|in|pt)$/;
+const LENGTH = /^\d+(?:\.\d+)?(?:px|%|rem|em|ch|ex|vw|vh|cm|mm|in|pt)$/;
 
 /** `LENGTH` plus the viewport/container units a page-level width may sensibly use. */
 const WIDE_LENGTH =

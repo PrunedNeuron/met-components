@@ -19,9 +19,9 @@ export type ReferenceMetadata = {
   bodyText?: string;
 };
 
-export const CONTENT_SOURCES = ["auto", "manual", "generated"] as const;
+const CONTENT_SOURCES = ["auto", "manual", "generated"] as const;
 export type ContentSource = (typeof CONTENT_SOURCES)[number];
-export const AUTHOR_STYLES = [
+const AUTHOR_STYLES = [
   "meteo",
   "surname-first",
   "initials-first",
@@ -121,7 +121,7 @@ function familyName(author: string): string {
 }
 
 /** Splits the semicolon-separated `authors` attribute into its entries. */
-export function splitAuthors(authors: string | undefined): string[] {
+function splitAuthors(authors: string | undefined): string[] {
   return (authors ?? "")
     .split(";")
     .map((part) => part.trim())
@@ -188,9 +188,7 @@ export function deriveAuthorShort(
 }
 
 /** The author label a citation shows for a reference. */
-export function citationAuthor(
-  metadata: ReferenceMetadata,
-): string | undefined {
+function citationAuthor(metadata: ReferenceMetadata): string | undefined {
   return metadata.authorShort || deriveAuthorShort(metadata.authors);
 }
 
@@ -212,7 +210,7 @@ export type CitationMode =
   | "year";
 
 /** The document-level citation style a bibliography chooses (as in CSL). */
-export type CitationStyle = "author-year" | "numeric" | "superscript";
+type CitationStyle = "author-year" | "numeric" | "superscript";
 
 /** One piece of a rendered citation: plain punctuation, or a linked item. */
 export type CitationPart = (

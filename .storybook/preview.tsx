@@ -112,14 +112,7 @@ const preview: Preview = {
           "Components",
           [
             "Media",
-            [
-              "Figure",
-              "Figure grid",
-              "Carousel",
-              "Carousel slide",
-              "Slider",
-              "Slide",
-            ],
+            ["Figure", "Figure grid", "Slider", "Slide"],
             "Layout & content",
             [
               "Tabs",

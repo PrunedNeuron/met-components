@@ -6,7 +6,7 @@ import pkg from "../../package.json";
 
 <Meta
   title="Guides/Introduction"
-  summary="Landing page for met-components: React + TypeScript components compiled to native browser Custom Elements for authoring rich figures, image grids, LaTeX math, and image carousels directly in DokuWiki pages. Links to every other page, plus events, styling/::part(), and troubleshooting reference."
+  summary="Landing page for met-components: React + TypeScript components compiled to native browser Custom Elements for authoring rich figures, image grids, LaTeX math, and native sliders directly in DokuWiki pages. Links to every other page, plus events, styling/::part(), and troubleshooting reference."
 />
 
 <Unstyled>
@@ -104,7 +104,7 @@ and checked against the real DokuWiki renderer in CI.
       { icon: SquareTerminal, name: "Playground", tag: "tools-playground--docs", desc: "Pick any component, edit it with controls or paste DokuWiki source, copy the code." },
       { icon: Aperture, name: "Figure", tag: "components-media-figure--docs", desc: "A single image with a caption, lightbox and extensive styling." },
       { icon: Grid3x3, name: "Figure grid", tag: "components-media-figure-grid--docs", desc: "Panels sharing one caption and one gallery lightbox." },
-      { icon: GalleryHorizontal, name: "Carousel", tag: "components-media-carousel--docs", desc: "A slideshow of highlights with captions and call-to-action links." },
+      { icon: GalleryHorizontal, name: "Slider", tag: "components-media-slider--docs", desc: "A slideshow of highlights with captions and call-to-action links." },
       { icon: CloudSun, name: "Tabs & Project", tag: "components-layout-content-tabs--docs", desc: "Page structure: tab panels, project shells, text and card grids." },
       { icon: Grid3x3, name: "Table", tag: "components-layout-content-table--docs", desc: "Responsive scientific tables with grouped headers and LaTeX." },
       { icon: Sigma, name: "Math & citations", tag: "components-scientific-math--docs", desc: "LaTeX, citations, bibliographies and figure cross-references." },
@@ -390,7 +390,7 @@ met-figure::part(image) { filter: grayscale(1); }      /* Figure: media, image, 
 met-figure-grid::part(items) { gap: 1rem; }              /* FigureGrid: items, caption, plus the
                                                               same shared lightbox parts as Figure */
 met-figure::part(lightbox)::backdrop { background: rgba(0,0,0,0.8); }
-met-carousel::part(viewport) { border-radius: 0; }      /* Carousel: viewport */
+met-slider::part(viewport) { border-radius: 0; }      /* Slider: viewport */
 ```
 
 See each component's own **Reference / API** section (linked from its page,
@@ -401,7 +401,7 @@ every part. **CSS custom properties are not yet enumerated per-component
 in any contract** (only the global design tokens above are currently
 declared anywhere) — every component genuinely consumes more of its own
 `--met-<component>-*` properties than the generated reference currently
-shows (e.g. Carousel's own `--met-carousel-*` set in `Carousel.css`); this
+shows (e.g. Slider-specific custom properties); this
 is a known gap in the contracts themselves, not something this page or
 the generated reference is hiding.
 

@@ -4,8 +4,7 @@ import type { Page, Route, TestInfo } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 /**
- * The text and links the DokuWiki plugin writes into cards, carousel
- * slides and figures as plain page HTML (component.php fallbackText(),
+ * The text and links the DokuWiki plugin writes into cards and figures as plain page HTML (component.php fallbackText(),
  * `[data-met-fallback-text]`), on the exact markup the plugin emits (the
  * docs golden, kept in sync with real Mort output by
  * test-docs-fixtures.php) and the real built CSS bundle:
@@ -27,12 +26,8 @@ const css = (file: string) =>
 const NOSCRIPT = `<style>${css("noscript.css")}\n${css("noscript-content.css")}</style>`;
 const IMAGE = "/images/prepep-conference.jpg";
 
-/** The plugin's output for the three fallback-text docs cases, with a real image. */
-const BODY = [
-  "fallback-text-card",
-  "fallback-text-carousel",
-  "fallback-text-figure",
-]
+/** The plugin's output for the card and figure fallback-text cases, with a real image. */
+const BODY = ["fallback-text-card", "fallback-text-figure"]
   .map((key) => {
     const html = GOLDEN[key];
     if (!html) throw new Error(`missing docs golden "${key}"`);
@@ -60,9 +55,9 @@ function pageHtml(body: string): string {
 </head><body><main>${body}</main></body></html>`;
 }
 
-const CHUNKS = /chunks\/met-(card|card-section|carousel|figure)-[^/]*\.js$/;
+const CHUNKS = /chunks\/met-(card|card-section|figure)-[^/]*\.js$/;
 
-/** Serves `body` and holds (or fails) the card/carousel/figure chunks. */
+/** Serves `body` and holds (or fails) the card/figure chunks. */
 async function open(page: Page, body: string, { fail = false } = {}) {
   let release!: () => void;
   const gate = new Promise<void>((resolve) => {
@@ -88,7 +83,7 @@ async function open(page: Page, body: string, { fail = false } = {}) {
 /** Every component has rendered, and its image reveal/slide fade has run. */
 async function upgraded(page: Page) {
   await page.waitForFunction(() =>
-    ["met-card", "met-carousel", "met-figure"].every((tag) => {
+    ["met-card", "met-figure"].every((tag) => {
       const el = document.querySelector(tag);
       return (
         customElements.get(tag) &&
@@ -143,9 +138,7 @@ async function expectSameImage(
 const boxes = (page: Page) =>
   page.evaluate(() =>
     [
-      ...document.querySelectorAll(
-        "met-card, met-card-section, met-carousel, met-carousel-slide, met-figure",
-      ),
+      ...document.querySelectorAll("met-card, met-card-section, met-figure"),
     ].map((el) => el.getBoundingClientRect().toJSON()),
   );
 
@@ -167,13 +160,6 @@ test("the plugin's HTML itself carries real headings, text and links - no JavaSc
     "https://example.org/p?a=1&b=2",
   );
   await expect(cardText.locator("h2")).toHaveText("Project <A> & B");
-  const slides = page.locator("met-carousel-slide > [data-met-fallback-text]");
-  await expect(slides.locator("h3")).toHaveText(["One", "Two", "Three"]);
-  await expect(slides.locator("a")).toHaveCount(2);
-  await expect(slides.first().locator("a")).toHaveAttribute(
-    "rel",
-    "noopener noreferrer",
-  );
   await expect(
     page.locator('met-figure > [data-met-fallback-text] a[href="/radar"]'),
   ).toHaveText("Figure 1");
@@ -230,7 +216,6 @@ for (const width of [1280, 393]) {
     await expect(
       page.getByRole("link", { name: "Project <A> & B" }),
     ).toHaveCount(1);
-    await expect(page.getByRole("link", { name: "Read" })).toHaveCount(1);
   });
 }
 
@@ -278,7 +263,7 @@ test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
   for (const width of [1280, 393]) {
-    test(`cards, every carousel slide and figure captions show their text and links (${width}px)`, async ({
+    test(`cards and figure captions show their text and links (${width}px)`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 2400 });
@@ -298,34 +283,8 @@ test.describe("without JavaScript", () => {
         await card.evaluate((el) => getComputedStyle(el, "::after").content),
       ).toBe("none");
 
-      // Every slide is laid out in a scroll-snapping strip, one slide wide.
-      const strip = page.locator("met-carousel");
-      const slides = page.locator("met-carousel-slide");
-      await expect(slides).toHaveCount(3);
-      const geometry = await strip.evaluate((el) => ({
-        client: el.clientWidth,
-        scroll: el.scrollWidth,
-        snap: getComputedStyle(el).scrollSnapType,
-        slides: [...el.children].map((s) => s.getBoundingClientRect().width),
-      }));
-      expect(geometry.scroll).toBeGreaterThan(geometry.client * 2);
-      expect(geometry.snap).toContain("x");
-      for (const w of geometry.slides)
-        expect(Math.abs(w - geometry.client)).toBeLessThanOrEqual(1);
-      const cta = page.getByRole("link", { name: "Read" });
-      await expect(cta).toBeVisible();
-      await expect(cta).toHaveAttribute("href", "/one");
-      await slides.nth(2).scrollIntoViewIfNeeded();
-      await expect(
-        slides.nth(2).getByRole("heading", { name: "Three" }),
-      ).toBeVisible();
-
       await expect(page.getByRole("link", { name: "Figure 1" })).toBeVisible();
       await expect(page.getByText(": Radar loop")).toBeVisible();
-
-      // Every link can be reached with the keyboard.
-      await cta.focus();
-      await expect(cta).toBeFocused();
     });
   }
 });
@@ -345,7 +304,6 @@ test("the no-JavaScript look has no axe violations", async ({ page }) => {
     }),
   );
   await page.goto("/fallback-text.html");
-  await expect(page.getByRole("link", { name: "Read" })).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });

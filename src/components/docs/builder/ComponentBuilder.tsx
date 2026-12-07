@@ -4,7 +4,7 @@ import { DESCRIPTORS, descriptor, exampleById } from "../descriptors";
 import type { DocExample } from "../descriptors/types";
 import { componentInfo } from "../model/contractIndex";
 import type { DocNode } from "../model/docNode";
-import { listNodes, type NodePath, nodeAt, pathKey } from "../model/edit";
+import { listNodes, type NodePath, pathKey } from "../model/edit";
 import { parseDokuWiki } from "../model/parse";
 import { renderSource } from "../model/pipeline";
 import { CodePanel } from "./CodePanel";
@@ -50,6 +50,12 @@ export function ComponentBuilder({
     focus,
   );
   const selected = state.selected;
+  const hasStructure = useMemo(
+    () =>
+      listNodes(state.doc).filter((n) => !componentInfo(n.node.name)?.partOf)
+        .length > 1,
+    [state.doc],
+  );
   const tablePath = tablePathFor(state.doc, selected);
 
   const unsupported = outputs.compiled.unsupported.length > 0;
@@ -84,9 +90,7 @@ export function ComponentBuilder({
       </div>
       <div className="mcb-body">
         <div className="mcb-side">
-          {listNodes(state.doc).filter(
-            (n) => !componentInfo(n.node.name)?.partOf,
-          ).length > 1 && (
+          {hasStructure && (
             <div className="mcb-section">
               <p className="mcb-section-title">Structure</p>
               <StructureEditor
@@ -298,8 +302,6 @@ function firstComponentOf(markup: string): string | undefined {
   const parsed = parseDokuWiki(markup);
   return parsed.ok ? listNodes(parsed.doc)[0]?.node.name : undefined;
 }
-
-export { nodeAt };
 
 /** Text with `backtick` spans shown as code, as authored. */
 export function InlineCode({ text }: { text: string }) {

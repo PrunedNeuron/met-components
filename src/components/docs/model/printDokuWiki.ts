@@ -16,7 +16,7 @@
  */
 
 import { formatWikiAttr } from "./attrs";
-import { componentInfo, syntaxModeOf } from "./contractIndex";
+import { componentInfo } from "./contractIndex";
 import type {
   Block,
   DocDocument,
@@ -26,7 +26,7 @@ import type {
   WikiTableRow,
 } from "./docNode";
 
-export type PrintIssue = { message: string };
+type PrintIssue = { message: string };
 
 const FORMAT_DELIMS: Record<string, [string, string]> = {
   strong: ["**", "**"],
@@ -203,10 +203,4 @@ export function printDokuWiki(doc: DocDocument | DocNode): PrintResult {
   const code =
     "blocks" in doc ? printer.blocks(doc.blocks) : printer.node(doc, "");
   return { code, issues: printer.issues };
-}
-
-/** Whether a node is written as an inline (phrasing) component. */
-export function isInlineComponent(name: string): boolean {
-  const info = componentInfo(name);
-  return info !== undefined && syntaxModeOf(info) === "inline";
 }

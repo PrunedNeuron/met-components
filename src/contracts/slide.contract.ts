@@ -5,10 +5,10 @@ import { IMAGE_DELIVERY_PROP_CONTRACT } from "./propGroups";
 /**
  * `<met-slide>`: the only child `<met-slider>` accepts. Carries content
  * only (image, text, link); how it is laid out and animated is the
- * slider's decision. A rich element like `carousel-slide`: the caption is
- * written as body text, never as a nested met-component.
+ * slider's decision. The caption is written as body text, never as a
+ * nested met-component.
  *
- * Unlike the carousel's slide, the server's markup IS the slide - a
+ * The server's markup IS the slide - a
  * `<figure>` with the real image and `<figcaption>` - so crawlers, no-JS
  * readers and the first paint all get the final content, and the browser
  * only enhances it in place.

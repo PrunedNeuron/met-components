@@ -20,7 +20,7 @@
  */
 
 /** Display environments recognised outside `$$…$$`, starred forms too. */
-export const DISPLAY_ENVIRONMENTS = Object.freeze([
+const DISPLAY_ENVIRONMENTS = Object.freeze([
   "equation",
   "align",
   "gather",

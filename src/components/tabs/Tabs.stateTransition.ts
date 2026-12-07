@@ -5,7 +5,7 @@ export type TabsActivationSource =
   | "api"
   | "reveal";
 
-export type TabCandidate = {
+type TabCandidate = {
   id: string;
   disabled: boolean;
 };

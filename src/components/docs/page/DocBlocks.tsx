@@ -36,7 +36,7 @@ import { describeDefault } from "../model/validate";
  */
 
 /** Storybook docs URL of a component page (titles are `Components/<category>/<title>`). */
-export function docsHref(name: string): string {
+function docsHref(name: string): string {
   const d = DESCRIPTORS[name];
   if (!d) return "#";
   const owner = d.contextOf && !d.presets.length ? descriptor(d.contextOf) : d;

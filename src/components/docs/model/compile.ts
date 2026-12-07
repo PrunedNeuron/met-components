@@ -112,7 +112,7 @@ function phpJsonEncode(value: unknown): string {
 }
 
 /** `buildSafeAttrString()` - returns decoded attribute pairs (escaping is the printer's job). */
-export function safeAttrs(
+function safeAttrs(
   component: string,
   attrs: Record<string, string>,
 ): [string, string][] {
@@ -131,7 +131,7 @@ export function safeAttrs(
 }
 
 /** `diagnostic()` - an HTML comment body that can never terminate the comment. */
-export function diagnosticComment(text: string): HNode {
+function diagnosticComment(text: string): HNode {
   return {
     type: "comment",
     value: `met-components: ${text.replaceAll("--", "- -").replaceAll(">", ")").replaceAll("<", "(")}`,
@@ -159,7 +159,7 @@ function normalizeLength(value: string): string | null {
 }
 
 /** `buildCellMarkup()`. */
-export function buildCellMarkup(parsed: Record<string, string>): {
+function buildCellMarkup(parsed: Record<string, string>): {
   tag: "th" | "td";
   attrs: [string, string][];
   diagnostics: string[];
@@ -264,7 +264,7 @@ const CAPTION_BODY_ALLOWED_TAGS = new Set([
 ]);
 
 /** `compileInlineCaptionBody()` - Figure's `<span slot="caption">` content. */
-export function compileInlineCaptionBody(body: string): HNode[] {
+function compileInlineCaptionBody(body: string): HNode[] {
   const token = `(?:[^'">]|"[^"]*"|'[^']*')`;
   const shorthand = new RegExp(
     `^<(?:met|wc)\\s+(?=(?:${INLINE_COMPONENT_NAMES.join("|")})(?:\\s|>))${token}*>$`,
@@ -1434,8 +1434,7 @@ function leafFallback(name: string, attrs: Record<string, string>): HNode[] {
           ),
         ];
   }
-  if (name === "figure" || name === "carousel-slide")
-    return fallbackImageAndText(name, attrs);
+  if (name === "figure") return fallbackImageAndText(name, attrs);
   if (name === "slide") return slideMarkup(attrs);
   if (name === "figure-grid" && attrs.images !== undefined) {
     let entries: unknown;
@@ -1669,7 +1668,7 @@ function fallbackImageAndText(
 }
 
 /**
- * inc/component.php fallbackText(): a card's, carousel slide's or figure's
+ * inc/component.php fallbackText(): a card's or figure's
  * text and link as plain light-DOM HTML in `slot="met-fallback"`. Same
  * elements, same attributes, same order.
  */
@@ -1720,24 +1719,6 @@ function fallbackText(
       html.push(el("p", [], [title !== "" ? txt(subtitle) : link(subtitle)]));
     if (html.length === 0 && href !== "" && alt !== "")
       html.push(el("p", [], [link(alt)]));
-    return block("div", html);
-  }
-
-  if (name === "carousel-slide") {
-    const title = rich("title");
-    const caption = rich("caption");
-    const html: HNode[] = [];
-    if (title !== "") html.push(el("h3", [], [txt(title)]));
-    if (caption !== "") html.push(el("p", [], [txt(caption)]));
-    if (href !== "") {
-      const label = plain("action-label");
-      const linkAttrs: [string, string][] = [["href", href]];
-      if (plain("target") === "_blank")
-        linkAttrs.push(["target", "_blank"], ["rel", "noopener noreferrer"]);
-      html.push(
-        el("a", linkAttrs, [txt(label !== "" ? label : "More Information")]),
-      );
-    }
     return block("div", html);
   }
 

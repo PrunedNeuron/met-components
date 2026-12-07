@@ -30,7 +30,6 @@ describe("runtimeConfigSchema - valid input", () => {
         figure: { radius: 12, shadow: "medium", lightbox: true },
         "figure-grid": { columns: 3 },
         math: { display: true },
-        carousel: { autoplay: false, autoplayDelay: 9000 },
         cite: { preview: false, smooth: false, highlight: false },
         bibliography: { variant: "soft", numbered: false },
         xref: { preview: false, smooth: false, highlight: false },
@@ -123,13 +122,6 @@ describe("runtimeConfigSchema - invalid input", () => {
   it("rejects a component prop placed under the wrong component", () => {
     const result = safeParse(runtimeConfigSchema, {
       components: { figure: { columns: 3 } },
-    });
-    expect(result.success).toBe(false);
-  });
-
-  it("rejects an unknown key under components.carousel (e.g. carousel-slide content props are not configurable)", () => {
-    const result = safeParse(runtimeConfigSchema, {
-      components: { carousel: { label: "not configurable" } },
     });
     expect(result.success).toBe(false);
   });

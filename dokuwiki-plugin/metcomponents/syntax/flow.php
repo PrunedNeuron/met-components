@@ -53,7 +53,7 @@ require_once __DIR__ . '/../inc/component.php';
  *
  *      IMPORTANT: this is NOT the same "stack" that syntax/rich.php's own
  *      header comment describes as an EARLIER, FAILED prototype (which
- *      produced a stray `<p>BODY</p>` around a CarouselSlide-style
+ *      produced a stray `<p>BODY</p>` around a rich slide caption
  *      caption's entire captured body "despite getPType() === 'stack'" -
  *      see test-syntax.php's own dedicated regression test and rich.php's
  *      header comment for the full trace). That failure was never actually

@@ -18,7 +18,7 @@ The design tokens every component draws from — one small set of CSS custom
 properties, generated from a single YAML file
 ([`build.config.yaml`](https://github.com/PrunedNeuron/met-components/blob/main/build.config.yaml))
 so there is exactly one place to change the look of every `<met-figure>`,
-`<met-figure-grid>`, `<met-math>`, and `<met-carousel>`/`<met-carousel-slide>`
+`<met-figure-grid>`, `<met-math>`, and `<met-slider>`/`<met-slide>`
 on the site at once. The values shown
 below are **live** — read directly from the same generated stylesheet the
 real components use (`shared/generated-tokens.css`), not retyped by hand, so
@@ -45,7 +45,7 @@ see <a href="./?path=/docs/guides-introduction--docs#styling-from-outside-design
 for `::part()` and the full custom-property list:
 
 ```css
-met-figure, met-figure-grid, met-math, met-carousel {
+met-figure, met-figure-grid, met-math, met-slider {
   --met-color-accent: #a0153e; /* e.g. a department/campaign accent color */
 }
 ```

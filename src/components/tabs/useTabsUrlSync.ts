@@ -65,7 +65,7 @@ export function useTabsUrlSync({
   requestActivate,
   requestReset,
 }: UseTabsUrlSyncOptions): void {
-  // Latest-ref pattern (matches Carousel.tsx's own `slidesRef`) - keeps
+  // Latest-ref pattern (matches Slider.tsx's own `slidesRef`) - keeps
   // this effect's dependency array to the things that actually determine
   // whether it needs to re-attach its `hashchange` listener, rather than
   // re-running on every render merely because `requestActivate`/

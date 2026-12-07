@@ -41,8 +41,8 @@ export type CardGridOrderChangeDetail = {
 };
 
 /** Mirrors FigureGrid's own stagger-cap constants (see FigureGrid.tsx). */
-export const MAX_STAGGERED_ITEMS = 8;
-export const STAGGER_STEP_SECONDS = 0.06;
+const MAX_STAGGERED_ITEMS = 8;
+const STAGGER_STEP_SECONDS = 0.06;
 
 export function computeStaggerDelay(index: number): number {
   return Math.min(index, MAX_STAGGERED_ITEMS) * STAGGER_STEP_SECONDS;

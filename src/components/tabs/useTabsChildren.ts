@@ -5,7 +5,7 @@ import { isTabIconName, type TabIconName } from "./tabIconNames";
 
 // A brand-new component with no legacy alias (see tabs.contract.ts's own
 // header comment) - no `...aliases` spread needed, matching
-// useCarouselSlides.ts's own identical reasoning.
+// slide child registration's own identical reasoning.
 const TAB_TAG_NAMES = new Set<string>([tabContract.tag]);
 
 function isTabElement(node: Element): node is HTMLElement {
@@ -13,7 +13,7 @@ function isTabElement(node: Element): node is HTMLElement {
 }
 
 /** `<met-tab ignored>` - left out of the tab set entirely (tab.contract.ts). */
-export function isIgnoredTab(element: Element): boolean {
+function isIgnoredTab(element: Element): boolean {
   return (
     parseAttributeValue(
       tabContract.props.ignored.kind,
@@ -127,14 +127,14 @@ function readDescriptor(element: HTMLElement): TabDescriptor {
 
 /**
  * Tracks a `<met-tabs>` instance's direct `<met-tab>` light-DOM children -
- * the Tabs analog of `useCarouselSlides.ts`, reading each child's
+ * the Tabs analog of `slide child registration`, reading each child's
  * `id`/`label`/`disabled` straight off its raw HTML attributes (never
  * through its typed accessor properties) for the identical upgrade-order
  * reason: `<met-tabs>` and `<met-tab>` upgrade independently (two separate
  * `entries/*.ts` chunks), so a not-yet-upgraded `<met-tab>` still has no
  * coerced properties at the exact moment this hook first syncs.
  *
- * DELIBERATE DEVIATION from `useCarouselSlides.ts`'s own observation
+ * DELIBERATE DEVIATION from `slide child registration`'s own observation
  * scope: that hook observes `attributes: true` + `subtree: true` +
  * `characterData: true` (any change anywhere inside a slide, since a
  * slide's own body content IS part of its descriptor - see that hook's
@@ -180,7 +180,7 @@ export function useTabsChildren(container: unknown): TabDescriptor[] {
   // mutation effect last left it - hidden/inert/tabpanel-roled).
   const trackedElementsRef = useRef<Set<HTMLElement>>(new Set());
 
-  // useLayoutEffect, not useEffect - matching useCarouselSlides.ts's own
+  // useLayoutEffect, not useEffect - matching slide child registration's own
   // reasoning: the initial sync must land before first paint so a page
   // that's pure slotted composition doesn't flash an un-enhanced/empty
   // state for one frame.

@@ -25,7 +25,7 @@ import { dispatchHostEvent } from "./hostEvents";
  */
 export const FIGURE_REQUEST_OPEN_EVENT = "met-figure-request-open";
 export const FIGURE_STATE_CHANGE_EVENT = "met-figure-state-change";
-export const FIGURE_METRICS_EVENT = "met-figure-metrics";
+const FIGURE_METRICS_EVENT = "met-figure-metrics";
 
 export type FigureMetrics = {
   naturalWidth: number;

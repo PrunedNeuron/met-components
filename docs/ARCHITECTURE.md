@@ -114,20 +114,9 @@ is the real, lazy, page-aware production entry — this split matters because
 it's what lets a page pay only for the components it actually uses.
 
 **Components** (`src/components/`): `figure/`, `figure-grid/`, `math/`,
-`carousel/`, `carousel-slide/` — each is a folder with `X.tsx` (the React
-component), `X.element.ts` (registers the custom element via
-`defineMetElement`, builds its adopted stylesheet list), `X.css`
-(component styles, imported as an inline string), and `X.test.tsx`
-(Vitest + Testing Library). Carousel's actual heavy dependency (Swiper
-Core, `shared/swiperEngine.ts`) is a plain static import of Carousel's
-own already-lazy chunk, not a second, sequential dynamic `import()` —
-`entries/met-carousel.ts` is the one lazy boundary a page pays for, only
-when `<met-carousel>` is actually present (same "pay only for what a
-page actually uses" principle MathJax/KaTeX's own engine modules follow
-for math specifically); see `shared/swiperEngine.ts`'s own header
-comment for why a second lazy hop inside that chunk would only cost the
-first slide's image an extra network round trip with no isolation
-benefit.
+`slider/`, `slide/`, `tabs/`, and the other registered component folders.
+Each component folder contains its implementation and element registration;
+component contracts and the registry drive generated plugin metadata.
 
 **Entry points** (`src/entries/`): one tiny file per custom element **tag
 name** (named after the tag, not the component folder — they don't always
@@ -233,22 +222,10 @@ reference to keep in sync.
 - `<met-figure>` — a single image with caption, optional lightbox (zoom/pan), many styling props.
 - `<met-figure-grid>` — a grid/row of images sharing a gallery lightbox (prev/next navigation, counter).
 - `<met-math>` — standalone LaTeX rendering, via MathJax v4 by default (KaTeX as a build-time fallback — see §4).
-- `<met-carousel>` — a fade-transition image carousel with captions, an
-  optional call-to-action link per slide, autoplay, keyboard/touch
-  navigation, and clickable pagination — a drop-in replacement for the
-  plain-HTML/Swiper-CDN carousel wiki pages used to embed by hand. Built
-  on Swiper 14 Core (`swiper` npm package, `shared/swiperEngine.ts`),
-  confined to `<met-carousel>`'s own already-lazy chunk so a page without
-  it never pays for Swiper — see §2's per-component lazy-loading
-  discussion. Its only child is `<met-carousel-slide>` (a headless, data-
-  only leaf — see `components/carousel-slide/CarouselSlide.tsx`'s own
-  header comment); `Carousel.tsx` builds the actual rendered slide DOM by
-  hand from each child's authored HTML attributes
-  (`shared/useCarouselSlides.ts` - attribute-based, not the child's typed
-  accessor properties, so this stays correct regardless of which of the
-  two independently-lazy-loaded custom elements upgrades first) rather
-  than through React JSX, since Swiper Core needs to directly own
-  `.swiper-wrapper`'s children.
+- `<met-slider>` / `<met-slide>` — a dependency-free slideshow that enhances
+  server-rendered light-DOM slide content in place. Its production page cost
+  is isolated behind the Slider entry point; no external slider engine is
+  bundled.
 - `<met-card-grid>` / `<met-card>` / `<met-card-section>` — a generic,
   domain-agnostic card collection system (no `research-stay`/`project-card`
   component exists; the same three components express both a research-
@@ -652,7 +629,7 @@ or a stated limitation for every prop, every example rendering to all
 three formats, resolvable example ids and internal links, and no
 hand-written `<met>` fences. The `storybook` Playwright project tests the
 built site: the builders change real elements (Figure lightbox, FigureGrid
-gallery, Carousel, Tabs, CardGrid, Table), copy and source editing work,
+gallery, Slider, Tabs, CardGrid, Table), copy and source editing work,
 each page's HTML tab renders the same elements on a plain page with the
 production bundle, and every page and story passes axe and fits a 390px
 screen.
@@ -704,7 +681,6 @@ distinct from the tag/syntax aliases above, which are permanent by policy.
 - **Naming**: the `met-` namespace is adopted project-wide, with the old
   `wiki-`/`dw-` names kept as permanent aliases for already-published
   content — see §8.
-- **Carousel**: `<met-carousel>`/`<met-carousel-slide>`, built on Swiper 14 Core — see §3.
 - **Trust model**: wiki editors are fully trusted individuals — informs
   `syntax.php`'s security design (a generic safety net, not a strict
   allowlist) and `RichText.tsx`'s permissive sanitization.
@@ -808,28 +784,13 @@ see §5's invariants):
   document order - not a static/instance property on the syntax class
   itself, which could leak state across unrelated parses in one
   long-lived PHP worker.
-- **`syntax/rich.php`** (`syntax_plugin_metcomponents_rich`) - the
-  **rich-body-caption** parser, matching every `rich`+`block` manifest
-  component (CarouselSlide - the first real component to need genuine
-  body content, not just attribute-sourced rich text) as ONE atomic
-  `addSpecialPattern()` token, open tag through its own `</met>`, e.g.
-  `<met carousel-slide src="...">A caption with <strong>real
-  HTML</strong>.</met>`. `getType() = 'substition'`, `getPType() =
-  'block'` - matching `syntax/leaf.php`'s own choice for the same
-  underlying single-shot mechanism, NOT `container`/`stack` (this was
-  originally assumed to need a genuine ENTER/UNMATCHED/EXIT container -
-  see below for why that doesn't work). No entry/exit stack tracking is
-  needed here at all, unlike `container.php`: the non-greedy
-  `.*?</met>` in its own pattern means a match only ever consumes up
-  through the FIRST `</met>` after its own entry, automatically leaving
-  everything after that point - including an outer container's own
-  subsequent `</met>` - untouched, which is exactly the "first `</met>`
-  closes the slide, the next closes the carousel" behavior required,
-  with no need to track what it's nested inside. The one real limitation
-  this accepts: a rich-content component's body can never itself contain
-  a nested met-component (the first literal `</met>` anywhere inside
-  ends the match) - CarouselSlide never needs that (its contract
-  declares no `allowedChildren`; a caption is rich text/HTML only).
+- **`syntax/rich.php`** (`syntax_plugin_metcomponents_rich`) — treats every
+  rich block component as one atomic match. `<met-slide>` bodies are escaped
+  into the caption value and rendered through `slideMarkup()`, so authored
+  markup remains inert until the browser's rich-text sanitizer handles it.
+  The parser's non-greedy `.*?</met>` boundary deliberately excludes nested
+  met-components inside a rich body; the separate flow grammar handles real
+  nested document content.
 
   Named "rich", not the originally-planned "flow" - "flow" historically
   means genuine DokuWiki flow content (ordinary prose freely interleaved
@@ -850,7 +811,7 @@ see §5's invariants):
   resource-loading element inside a captured body would otherwise be
   real, parseable markup the BROWSER'S OWN HTML PARSER could act on the
   moment the page's raw HTML response reaches it - well before
-  `<met-carousel-slide>` ever upgrades, and well before
+  `<met-slide>` ever upgrades, and well before
   `sanitizeRichText()`/DOMPurify (`shared/RichText.tsx`) ever gets a
   chance to look at it. Compiling into an attribute instead means the
   browser only ever decodes an HTML attribute value into a plain JS
@@ -859,7 +820,7 @@ see §5's invariants):
   compact-attribute and body-content authoring forms alike, with zero
   duplicated sanitization logic in PHP. Body content wins over an
   authored `caption="..."` attribute when both are present (same
-  priority rule `useCarouselSlides.ts`'s `readDescriptor` applies
+  priority rule `useSlides.ts`'s `readDescriptor` applies
   client-side for direct custom-element/JS authoring that skips this
   PHP compiler entirely) - resolved server-side here, so only one form
   ever reaches the page. See `test-syntax.php`'s own dedicated
@@ -1080,8 +1041,7 @@ see §5's invariants):
   removes `data-met-preview` as soon as it has decided, moving focus from a
   strip link to the selected tab. The docs compiler emits the same markup.
   **Server-rendered fallback images.** `fallbackImage()` (`inc/component.php`)
-  renders a figure's image - and a legacy `images` grid's, the carousel
-  slides' and a card's - as a plain `<img slot="met-fallback">` inside the
+  renders a figure's image - and a legacy `images` grid's and a card's - as a plain `<img slot="met-fallback">` inside the
   component, with the same `src`/`srcset`/`sizes`, alt text from `alt`, the
   caption or the title, and `loading="lazy"` unless the author asked for
   `fetch-priority="high"`. No component renders that slot, so once upgraded
@@ -1092,8 +1052,8 @@ see §5's invariants):
   `intrinsic-width`/`intrinsic-height` for figures showing this wiki's own
   media. `fallback.css` gives the fallbacks roughly the enhanced layout.
   **Server-rendered text and links.** `fallbackText()` (`inc/component.php`,
-  mirrored by the docs compiler) writes what a card, carousel slide or figure
-  says and links to - heading/subtitle/link, title/caption/call-to-action,
+  mirrored by the docs compiler) writes what a card or figure
+  says and links to - heading/subtitle/link or title/caption,
   "**Title**: caption" with the title linked - as plain, escaped light-DOM
   HTML in `<div|p slot="met-fallback" data-met-fallback-text>`. Rich text
   is reduced to plain text and URLs pass `isSafeUrl()`, so no authored
@@ -1102,15 +1062,13 @@ see §5's invariants):
   first paint (no layout shift, no invisible focusable link), the upgraded
   component leaves it unassigned, and `inc/noscript-content.css` - only ever
   inside action.php's `<noscript>` style - shows it in the components' own
-  styling, with a carousel as a scroll-snapping strip of every slide. When a
+  styling, while Slider slides remain visible as ordinary page content. When a
   chunk finally fails to load, `bootstrap.ts` marks the elements
   `data-met-unenhanced` and the block becomes screen-reader text that is
   shown while it holds focus. The fallback `<img>` keeps its caption/title
   alt: if the loader never executes at all (blocked, failed before
   `bootstrap.ts` runs), nothing marks the element and the text stays hidden,
-  so the alt is then the image's only description. Known limits: after the upgrade, only the
-  active carousel slide's caption is in the rendered (flattened) DOM; the
-  other slides' text and links are in the HTML only. Rich caption formatting
+  so the alt is then the image's only description. Known limits: Rich caption formatting
   and math become plain text in the fallback. A lightbox made the default by
   site runtime config (unknown at render time) still gets a fallback link.
   Legacy `images`-attribute figure grids get no fallback text. A metadata
@@ -1784,9 +1742,7 @@ cache lifecycle, security model, production requirements and measurements:
 
 ## 16. The native slider: light DOM, enhance in place, two scroll models
 
-`<met slider>` / `<met slide>` replace the Swiper-based carousel without
-touching it (the carousel stays registered and unchanged; nothing migrates
-automatically). The decisions that are not obvious from the code:
+`<met-slider>` / `<met-slide>` provide the repository's native slideshow and enhance their server-rendered markup in place. The decisions that are not obvious from the code:
 
 - **Light DOM, server HTML first.** The plugin writes the real
   `<figure><picture/><figcaption>` for each slide
@@ -1805,7 +1761,7 @@ automatically). The decisions that are not obvious from the code:
 - **Two layouts, chosen by CSS.** The stylesheet (`inc/slider.css`) is a
   native scroll-snap strip. Wide `classic`, `hero` and `thumbs` sliders (and
   `transition="fade"`) turn it into stacked slides that cross-fade, `classic`
-  reproducing the carousel's desktop look. The track publishes the choice as the custom property
+  using the classic framed-image treatment. The track publishes the choice as the custom property
   `--met-slider-mode`; the script reads it and picks `scrollEngine.ts`
   (IntersectionObserver reports the visible set, the browser does the
   scrolling) or `fadeEngine.ts` (opacity, `inert` on inactive slides, pointer
@@ -1847,7 +1803,7 @@ automatically). The decisions that are not obvious from the code:
   `var()` where it is declared, so a tier that changes `--_pv` also
   redeclares `--_slide-w` there.
 - **Hardened against the DokuWiki template.** Light DOM means the
-  template's rules reach the slides (the carousel's shadow DOM was immune).
+  template's rules reach the slides (unlike shadow-DOM components).
   The behavior strips what the template stamps on the slider's own parts:
   `page-header` and spacing utilities on slide titles
   (`dropTemplateHeadingClasses`), and `btn btn-default`, which the template's

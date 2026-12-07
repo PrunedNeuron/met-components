@@ -38,42 +38,42 @@ describe("mountHNodes (live preview)", () => {
     const first = mountHNodes(
       host,
       nodesOf(
-        '<met carousel label="A">\n<met carousel-slide src="a.png" title="One"></met>\n</met>',
+        '<met slider label="A">\n<met slide src="a.png" title="One"></met>\n</met>',
       ),
       null,
     );
-    const carousel = host.querySelector("met-carousel");
-    const slide = host.querySelector("met-carousel-slide");
+    const slider = host.querySelector("met-slider");
+    const slide = host.querySelector("met-slide");
     mountHNodes(
       host,
       nodesOf(
-        '<met carousel label="B">\n<met carousel-slide src="a.png" title="Two"></met>\n</met>',
+        '<met slider label="B">\n<met slide src="a.png" title="Two"></met>\n</met>',
       ),
       first,
     );
-    expect(host.querySelector("met-carousel")).toBe(carousel);
-    expect(host.querySelector("met-carousel-slide")).toBe(slide);
-    expect(carousel?.getAttribute("label")).toBe("B");
+    expect(host.querySelector("met-slider")).toBe(slider);
+    expect(host.querySelector("met-slide")).toBe(slide);
+    expect(slider?.getAttribute("label")).toBe("B");
     expect(slide?.getAttribute("title")).toBe("Two");
   });
 
-  it("replaces a custom element whose own children change shape", () => {
+  it("keeps the custom element when its own children change shape", () => {
     const host = document.createElement("div");
     const first = mountHNodes(
       host,
-      nodesOf('<met carousel>\n<met carousel-slide src="a.png"></met>\n</met>'),
+      nodesOf('<met slider>\n<met slide src="a.png"></met>\n</met>'),
       null,
     );
-    const carousel = host.querySelector("met-carousel");
+    const slider = host.querySelector("met-slider");
     mountHNodes(
       host,
       nodesOf(
-        '<met carousel>\n<met carousel-slide src="a.png"></met>\n<met carousel-slide src="b.png"></met>\n</met>',
+        '<met slider>\n<met slide src="a.png"></met>\n<met slide src="b.png"></met>\n</met>',
       ),
       first,
     );
-    expect(host.querySelector("met-carousel")).not.toBe(carousel);
-    expect(host.querySelectorAll("met-carousel-slide")).toHaveLength(2);
+    expect(host.querySelector("met-slider")).toBe(slider);
+    expect(host.querySelectorAll("met-slide")).toHaveLength(2);
   });
 
   it("inserts the <tbody> the HTML parser would, so the DOM matches a real page", () => {

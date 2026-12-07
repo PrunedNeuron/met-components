@@ -40,7 +40,7 @@ const INITIAL_PANEL_ATTR = "data-met-initial";
 export type TabsProps = {
   /** Accessible name for the tab list. Falls back to a generic label when omitted - real project pages should author an explicit one. */
   label?: string;
-  /** Stable id of the active tab. The first enabled tab is used when absent or invalid. Not a global runtime-configurable default - it is inherently per-instance authoring, like Carousel's own `initialSlide`. */
+  /** Stable id of the active tab. The first enabled tab is used when absent or invalid. Not a global runtime-configurable default - it is inherently per-instance authoring, like slider's own `initialSlide`. */
   active?: string;
   /** Whether keyboard focus movement between tabs immediately selects the focused tab, or requires `Enter`/`Space`. */
   activation?: "auto" | "manual";
@@ -99,7 +99,7 @@ export type TabsProps = {
  * stray `;`) never reaches the stylesheet - the same approach as
  * Table.element.ts's own `toColor()`.
  */
-export function toAccentColor(value: string | undefined): string | undefined {
+function toAccentColor(value: string | undefined): string | undefined {
   const v = value?.trim();
   if (!v || v.length > 80) return undefined;
   if (typeof CSS !== "undefined" && typeof CSS.supports === "function") {
@@ -214,7 +214,7 @@ function validateTabs(tabs: readonly TabDescriptor[]): ValidationResult {
 }
 
 /** Marks an `aria-label` this component added (vs an authored one). */
-export const PANEL_LABEL_ATTR = "data-met-tab-aria-label";
+const PANEL_LABEL_ATTR = "data-met-tab-aria-label";
 
 function applyEnhancedTabState(tabEl: HTMLElement, isActive: boolean): void {
   tabEl.setAttribute("role", "tabpanel");
@@ -554,7 +554,7 @@ export function Tabs({
   const hasResolvedOnceRef = useRef(false);
   const hasScrolledOnceRef = useRef(false);
   const buttonRefs = useRef(new Map<string, HTMLButtonElement>());
-  // Latest-ref pattern (matches Carousel.tsx's own `slidesRef` and
+  // Latest-ref pattern (matches Slider.tsx's own `slidesRef` and
   // useTabsUrlSync.ts's own `requestActivateRef`) - lets `requestActivate`/
   // `requestReset` read the CURRENT `state.activeId` synchronously, without
   // needing a `setState` functional updater (whose own callback body is not

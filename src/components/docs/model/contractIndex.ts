@@ -16,7 +16,7 @@ import { componentContracts } from "../../../contracts/registry";
  * covers every registered component).
  */
 
-export type AnyContract = ComponentContract<Record<string, unknown>>;
+type AnyContract = ComponentContract<Record<string, unknown>>;
 
 export type PropInfo = {
   /** camelCase prop name (React/JS property). */

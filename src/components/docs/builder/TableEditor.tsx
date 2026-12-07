@@ -7,7 +7,6 @@ import {
   pathKey,
   removeChild,
   setAttr,
-  updateAt,
 } from "../model/edit";
 import { printDokuWiki } from "../model/printDokuWiki";
 
@@ -390,5 +389,3 @@ export function tablePathFor(
   }
   return null;
 }
-
-export { updateAt };

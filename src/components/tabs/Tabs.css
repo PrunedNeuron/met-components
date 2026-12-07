@@ -5,12 +5,12 @@
  * style (quiet, precise, modern academic), not a generic Bootstrap/
  * Material tab bar. Component-scoped custom properties default to
  * referencing the shared design tokens (`generated-tokens.css`), per this
- * project's two-tier token convention (see Carousel.css's own header
+ * project's two-tier token convention (see Slider.css's own header
  * comment) - a site can override any one of them without touching this
  * file.
  *
  * `container: met-tabs / inline-size` on `:host` itself (not a dedicated
- * inner wrapper, unlike Carousel/Figure's own `.met-carousel__frame`/
+ * inner wrapper, unlike Slider/Figure's own `.met-slider__frame`/
  * `.met-figure-container`) - `:host` IS already this component's own
  * outer-most box (`.met-tabs__scroller` fills it at 100% width with no
  * independent sizing concerns of its own), so a separate wrapper would

@@ -25,9 +25,8 @@ A native slideshow with no third-party dependency. Its slides are real page
 HTML - an image, a title, a caption and an optional call-to-action link - so
 they paint with the first response, can be read by search engines and
 readers without JavaScript, and are moved by the browser's own scrolling on
-touch screens. `variant="classic"` looks like the [Carousel](?path=/docs/components-media-carousel--docs)
-it replaces; the other variants are `hero`, `gallery`, `cards`, `thumbs` and
-`editorial`, each made for a different kind of content (see
+touch screens. Its other variants are `hero`, `gallery`, `cards`, `thumbs`
+and `editorial`, each made for a different kind of content (see
 [Variants](#variants)).
 
 ## Playground
@@ -50,7 +49,7 @@ can still be tuned with the attributes below.
 <SpecTable
   head={["Variant", "Use it for", "What it looks like"]}
   rows={[
-    ["`classic` (default)", "Drop-in replacement for the carousel", "The carousel's frame, glass caption and dots; on phones, white cards with the next one peeking in."],
+    ["`classic` (default)", "Highlights and stories", "A framed image with a glass caption and dots; on phones, white cards with the next one peeking in."],
     ["`hero`", "The opener at the top of a page", "A tall picture across the column with large left-aligned type, an eyebrow, a white call-to-action and a progress bar. Loops."],
     ["`gallery`", "Photographs and figures that must not be cropped", "The whole picture on a dark stage, a quiet caption under it and a \"3 / 12\" counter; the arrows appear on hover."],
     ["`cards`", "Many items at once: projects, news, people", "White linked cards with a 3:2 picture, an eyebrow, a two-line title and a short text; one card and a peek on phones, two from 640 px, three from 960 px."],
@@ -138,7 +137,7 @@ three from 960 px - measured on the slider itself, not the window.
 <Behavior name="slider" />
 
 - **Two engines, one choice.** Wide `classic`, `hero` and `thumbs` sliders
-  cross-fade stacked slides, like the carousel (`transition="slide"` opts
+  cross-fade stacked slides (`transition="slide"` opts
   out, `transition="fade"` opts any variant in). Everywhere else (the other
   variants, and any slider narrower than 640 px) the slides sit in a native
   scroll-snap strip, so a swipe is handled by the browser with no script on
@@ -177,20 +176,6 @@ three from 960 px - measured on the slider itself, not the window.
   slide's title).
 - Controls are at least 44 px on touch screens; focus rings, forced colors
   and reduced motion are respected.
-
-## Moving from the carousel
-
-<SpecTable
-  head={["Carousel", "Slider"]}
-  rows={[
-    ["`<met carousel label=\"...\">`", "`<met slider label=\"...\">` (variant `classic`)"],
-    ["`<met carousel-slide ...>`", "`<met slide ...>` (same attributes)"],
-    ["`autoplay=\"false\"` (default off)", "`autoplay` is off by default too"],
-    ["`met-carousel-navigate`", "`met-slider-change` (`detail.index`)"],
-  ]}
-/>
-
-The carousel keeps working; nothing migrates automatically.
 
 ## Customization
 

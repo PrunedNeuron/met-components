@@ -3,7 +3,6 @@ import { bibliographyContract } from "../contracts/bibliography.contract";
 import { cardContract } from "../contracts/card.contract";
 import { cardGridContract } from "../contracts/card-grid.contract";
 import { cardSectionContract } from "../contracts/card-section.contract";
-import { carouselContract } from "../contracts/carousel.contract";
 import { citeContract } from "../contracts/cite.contract";
 import {
   type ComponentContract,
@@ -22,7 +21,6 @@ import {
   cardDefaults,
   cardGridDefaults,
   cardSectionDefaults,
-  carouselDefaults,
   citeDefaults,
   figureDefaults,
   figureGridDefaults,
@@ -39,7 +37,6 @@ const COMPONENTS: NamedContract[] = [
   { name: "figure", defaults: figureDefaults },
   { name: "figure-grid", defaults: figureGridDefaults },
   { name: "math", defaults: mathDefaults },
-  { name: "carousel", defaults: carouselDefaults },
   { name: "tabs", defaults: tabsDefaults },
   { name: "cite", defaults: citeDefaults },
   { name: "bibliography", defaults: bibliographyDefaults },
@@ -60,9 +57,6 @@ const CONTRACTS_BY_NAME: Record<
     Record<string, unknown>
   >,
   math: mathContract as unknown as ComponentContract<Record<string, unknown>>,
-  carousel: carouselContract as unknown as ComponentContract<
-    Record<string, unknown>
-  >,
   tabs: tabsContract as unknown as ComponentContract<Record<string, unknown>>,
   cite: citeContract as unknown as ComponentContract<Record<string, unknown>>,
   bibliography: bibliographyContract as unknown as ComponentContract<
@@ -250,7 +244,6 @@ describe("builtInConfig - full object composition", () => {
       figureGridDefaults,
     );
     expect(builtInConfig.runtime.components.math).toBe(mathDefaults);
-    expect(builtInConfig.runtime.components.carousel).toBe(carouselDefaults);
     expect(builtInConfig.runtime.components.tabs).toBe(tabsDefaults);
     expect(builtInConfig.runtime.components.cite).toBe(citeDefaults);
     expect(builtInConfig.runtime.components.bibliography).toBe(

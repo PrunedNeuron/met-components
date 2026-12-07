@@ -13,7 +13,7 @@
 // font package's own module), so multiple DISTINCT chunks all end up
 // literally named "chtml-<hash>.js" - a filename-prefix check alone would
 // silently miss some of them.
-export const KATEX_MARKER = "KaTeX_Main-Regular";
+const KATEX_MARKER = "KaTeX_Main-Regular";
 
 // `mjx-container` is deliberately referenced by our own rendering code when
 // locating MathJax's rendered DOM output. It can therefore legitimately appear
@@ -23,7 +23,7 @@ export const KATEX_MARKER = "KaTeX_Main-Regular";
 // Actual MathJax payload chunks contain many other `mjx-*` selectors/identifiers,
 // so treat `mjx-*` as an engine-payload signature only when it is not the one
 // public element name our application code intentionally references.
-export const MATHJAX_PAYLOAD_MARKER = /mjx-(?!container\b)/;
+const MATHJAX_PAYLOAD_MARKER = /mjx-(?!container\b)/;
 
 // Filename fallbacks: the bare KaTeX JS library chunk (katex.min-*.js)
 // carries neither content marker (no CSS/font data, just

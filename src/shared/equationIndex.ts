@@ -26,14 +26,6 @@ export function findEquation(id: string): EquationEntry | undefined {
   return entries.get(id);
 }
 
-/** The number shown for `host`'s first equation, if it has one. */
-export function equationNumberOf(host: Element): string | undefined {
-  for (const entry of entries.values()) {
-    if (entry.host === host) return entry.number;
-  }
-  return undefined;
-}
-
 export function subscribeEquations(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);

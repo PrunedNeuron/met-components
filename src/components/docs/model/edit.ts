@@ -15,7 +15,7 @@ import type {
   RawSegment,
 } from "./docNode";
 
-export type PathStep =
+type PathStep =
   /** Index into the document's or a flow body's blocks. */
   | { kind: "block"; index: number }
   /** Index into a components body's children. */
@@ -152,7 +152,7 @@ function updateNode(node: DocNode, path: NodePath, fn: NodeUpdater): DocNode {
   return node;
 }
 
-export function updateAt(
+function updateAt(
   doc: DocDocument,
   path: NodePath,
   fn: NodeUpdater,

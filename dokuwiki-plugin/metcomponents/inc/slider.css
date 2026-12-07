@@ -16,7 +16,7 @@
  * paint the right first frame.
  *
  * VARIANTS - each one a different job, not a different coat of paint:
- *   classic    the carousel's look, pixel for pixel (the default; an
+ *   classic    the classic framed-image treatment (the default; an
  *              unknown variant value renders as classic too)
  *   hero       a big opener: editorial type on the image, a progress bar
  *   gallery    photographs first: a dark stage, the whole picture, a counter
@@ -100,7 +100,7 @@ met-slider {
   --_cap-pad-h: var(--met-slider-cap-pad-h, clamp(14px, 2.5vw, 24px));
   --_cap-radius: var(--met-slider-cap-radius, 12px);
 
-  /* Slide typography (the carousel's values). Tiers and variants change
+  /* Slide typography (the classic slide typography values). Tiers and variants change
      these, never the part rules below. */
   --_cap-color: var(--_ink);
   --_cap-bg: #fff;
@@ -258,7 +258,7 @@ met-slider[data-ready] met-slide:not([data-active], [data-warm], [data-leaving])
   content-visibility: hidden;
 }
 
-/* The bottom scrim the carousel draws so the caption stays legible. It
+/* The bottom scrim keeps the caption legible so the caption stays legible. It
    belongs to the media, so it fades with the image and never doubles up. */
 .met-slide__media::after {
   content: "";
@@ -677,7 +677,7 @@ met-slider > .met-slider__controls .met-slider__item:focus-visible {
   outline-offset: 2px;
 }
 
-/* dots: the carousel's dynamic bullets - a window of five, the active dot
+/* dots: the slider's dynamic bullets - a window of five, the active dot
    kept at its centre, its neighbours shrinking. */
 .met-slider__pagination--dots {
   --_pitch: 24px;
@@ -1729,7 +1729,7 @@ met-slider[variant="hero"] {
   }
 
   /* -------- pill dots: a short pill for the current slide; past five the
-     carousel's sliding window takes over */
+     slider's sliding window takes over */
   met-slider .met-slider__pagination--dots {
     --_pitch: 22px;
     block-size: 24px;

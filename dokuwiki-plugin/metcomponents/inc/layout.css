@@ -48,7 +48,7 @@
 }
 
 /* Phones: the page gutter is margin enough - line up with the page's
-   other full-width content (carousel, tabs) instead of insetting again. */
+   other full-width content (slider, tabs) instead of insetting again. */
 @media (max-width: 36em) {
   .met-hero,
   .met-section {

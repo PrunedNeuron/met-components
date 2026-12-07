@@ -1,4 +1,5 @@
 import { renderHook } from "@testing-library/react";
+import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DOCK_NARROW_QUERY,
@@ -106,11 +107,13 @@ describe("useTabsDock", () => {
       cb(0);
       return 1;
     });
-    observed[0]?.cb(
-      [{ isIntersecting: true } as IntersectionObserverEntry],
-      {} as IntersectionObserver,
-    );
-    window.dispatchEvent(new Event("scroll"));
+    act(() => {
+      observed[0]?.cb(
+        [{ isIntersecting: true } as IntersectionObserverEntry],
+        {} as IntersectionObserver,
+      );
+      window.dispatchEvent(new Event("scroll"));
+    });
   }
 
   afterEach(() => {

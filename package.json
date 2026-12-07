@@ -28,7 +28,7 @@
     "dev": "vite",
     "prebuild": "node scripts/generate-design-tokens.mjs",
     "build": "node scripts/run-checks.mjs typecheck build:bundle",
-    "build:bundle": "vite build && node scripts/generate-component-manifest.mjs && node scripts/generate-editor-metadata.mjs && node scripts/prune-unused-math-engine.mjs && node scripts/prerender-math.mjs --config && node scripts/build-plugin-css.mjs && node scripts/generate-asset-map.mjs",
+    "build:bundle": "vite build && node scripts/build-post-build.mjs",
     "build:watch": "vite build --watch",
     "tokens:generate": "node scripts/generate-design-tokens.mjs",
     "manifest:generate": "node scripts/generate-component-manifest.mjs",
@@ -53,7 +53,7 @@
     "check:plugin-info": "node scripts/generate-plugin-info.mjs --check",
     "check:generated": "node scripts/generate-design-tokens.mjs --check && node scripts/generate-editor-metadata.mjs --check && node scripts/generate-docs-samples.mjs --check",
     "check:bundle-size": "node scripts/check-bundle-size.mjs",
-    "check": "node scripts/run-checks.mjs check:plugin-info lint lint:md spellcheck test check:docs-examples typecheck check:generated+build:bundle+check:bundle-size",
+    "check": "node scripts/run-checks.mjs check:plugin-info lint lint:md spellcheck check:deps test check:docs-examples typecheck check:generated+build:bundle+check:bundle-size",
     "changeset": "changeset",
     "changeset:empty": "changeset --empty",
     "changeset:status": "changeset status",
@@ -65,7 +65,10 @@
     "site": "pnpm build && pnpm docker:up",
     "site:down": "pnpm docker:down",
     "docker:up": "docker compose -f docker/compose.yaml up -d",
-    "docker:down": "docker compose -f docker/compose.yaml down"
+    "docker:down": "docker compose -f docker/compose.yaml down",
+    "check:deps": "knip --reporter compact",
+    "measure:bundle": "node scripts/measure/bundle-size.mjs",
+    "measure:perf": "node scripts/measure/perf.mjs"
   },
   "dependencies": {
     "@floating-ui/dom": "^1.8.0",
@@ -81,7 +84,6 @@
     "motion": "^14.14.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "swiper": "14.5.0",
     "valibot": "^1.5.0"
   },
   "devDependencies": {
@@ -105,6 +107,7 @@
     "cspell": "^10.6.0",
     "js-yaml": "^5.5.0",
     "jsdom": "^31.0.1",
+    "knip": "6.53.0",
     "lightningcss": "^1.33.0",
     "markdownlint-cli2": "^0.24.2",
     "simple-git-hooks": "^2.14.0",

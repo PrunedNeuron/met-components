@@ -16,7 +16,7 @@ const MATH_DELIMITER_RE =
  * depends on what a specific engine's own rendered output happens to
  * preserve.
  */
-export function extractMathSources(html: string): string[] {
+function extractMathSources(html: string): string[] {
   return html.match(MATH_DELIMITER_RE) ?? [];
 }
 

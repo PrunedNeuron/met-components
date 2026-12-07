@@ -25,7 +25,7 @@ export type CellSpec = {
   textColor?: string;
 };
 
-export type RowSpec = (CellSpec | string)[];
+type RowSpec = (CellSpec | string)[];
 
 export type TableSpec = {
   /** Attributes of the `<met table ...>` tag. */
@@ -61,7 +61,7 @@ const P4_DATA: [string, string[], string[]][] = [
   ],
 ];
 
-export const P4_CAPTION =
+const P4_CAPTION =
   "Peak discharge $Q_\\mathrm{peak}$ and its relative error for the six evaluated events (a)–(f).<br>Relative error is $|Q_\\mathrm{sim}-Q_\\mathrm{obs}|/Q_\\mathrm{obs}\\times 100$, where the observed peak comes from the gauge record.<br>DA: data assimilation; OL: open loop.";
 
 /**

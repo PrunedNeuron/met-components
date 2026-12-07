@@ -20,6 +20,13 @@ function mockConfig(overrides: Record<string, unknown>) {
   return loadRuntimeConfig("/config.json");
 }
 
+function runQueuedWorkInAct() {
+  const queue = globalThis.queueMicrotask.bind(globalThis);
+  vi.stubGlobal("queueMicrotask", (callback: VoidFunction) => {
+    queue(() => act(callback));
+  });
+}
+
 /**
  * `variant` drives a whole family of `:host([data-resolved-variant="..."])`
  * CSS preset rules (Card.css) - the actual attribute reflection only
@@ -178,13 +185,18 @@ describe("<met-card preset> precedence", () => {
   });
 
   async function resolvedAppearance(setup: () => HTMLElement) {
-    const el = await act(async () => setup());
-    let value: string | null = null;
-    await waitFor(() => {
-      value = el.getAttribute("data-resolved-appearance");
-      expect(value).not.toBeNull();
+    let el!: HTMLElement;
+    runQueuedWorkInAct();
+    await act(async () => {
+      el = setup();
+      await Promise.resolve();
     });
-    return value;
+    const appearance = el.getAttribute("data-resolved-appearance");
+    await act(async () => {
+      (el.closest("met-card-grid") ?? el).remove();
+      await Promise.resolve();
+    });
+    return appearance;
   }
 
   it("a preset beats a site-configured default for the axes it sets", async () => {
@@ -241,30 +253,31 @@ describe("<met-card preset> precedence", () => {
 describe("<met-card> media-width", () => {
   afterEach(() => {
     document.body.replaceChildren();
+    vi.unstubAllGlobals();
   });
 
   it("keeps an author's own inline --met-card-media-width", async () => {
     const el = document.createElement("met-card");
     el.style.setProperty("--met-card-media-width", "30%");
     el.setAttribute("media-position", "start");
+    runQueuedWorkInAct();
     await act(async () => {
       document.body.append(el);
+      await Promise.resolve();
     });
-    await waitFor(() => {
-      expect(el.getAttribute("data-resolved-variant")).toBe("plain");
-    });
+    expect(el.getAttribute("data-resolved-variant")).toBe("plain");
     expect(el.style.getPropertyValue("--met-card-media-width")).toBe("30%");
   });
 
   it("writes and removes the width it was given", async () => {
     const el = document.createElement("met-card");
     el.setAttribute("media-width", "40%");
+    runQueuedWorkInAct();
     await act(async () => {
       document.body.append(el);
+      await Promise.resolve();
     });
-    await waitFor(() => {
-      expect(el.style.getPropertyValue("--met-card-media-width")).toBe("40%");
-    });
+    expect(el.style.getPropertyValue("--met-card-media-width")).toBe("40%");
     await act(async () => {
       el.removeAttribute("media-width");
     });

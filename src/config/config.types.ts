@@ -2,7 +2,6 @@ import type { BibliographyProps } from "../components/bibliography/Bibliography"
 import type { CardProps } from "../components/card/Card";
 import type { CardGridProps } from "../components/card-grid/CardGrid";
 import type { CardSectionProps } from "../components/card-section/CardSection";
-import type { CarouselProps } from "../components/carousel/Carousel";
 import type { CiteProps } from "../components/cite/Cite";
 import type { FigureProps } from "../components/figure/Figure";
 import type { FigureGridProps } from "../components/figure-grid/FigureGrid";
@@ -13,7 +12,6 @@ import type { bibliographyContract } from "../contracts/bibliography.contract";
 import type { cardContract } from "../contracts/card.contract";
 import type { cardGridContract } from "../contracts/card-grid.contract";
 import type { cardSectionContract } from "../contracts/card-section.contract";
-import type { carouselContract } from "../contracts/carousel.contract";
 import type { citeContract } from "../contracts/cite.contract";
 import type { PropContractEntry } from "../contracts/componentContract";
 import type { figureContract } from "../contracts/figure.contract";
@@ -45,7 +43,7 @@ import type { xrefContract } from "../contracts/xref.contract";
  * exercising a real `{ hideLightboxCaption: false }` override before this
  * fix.
  */
-export type ConfigurableDefaultsOf<
+type ConfigurableDefaultsOf<
   Props,
   ContractProps extends {
     [K in keyof Props]-?: PropContractEntry<Exclude<Props[K], undefined>>;
@@ -68,18 +66,8 @@ export type MathDefaults = ConfigurableDefaultsOf<
   MathProps,
   typeof mathContract.props
 >;
-// `carousel-slide` is deliberately excluded - it carries only content
-// data (image/alt/title/caption/href), never `configurableDefault: true`
-// props, so `ConfigurableDefaultsOf` over its contract would just be `{}`
-// (see carousel-slide.contract.ts's own header comment: a slide is
-// authored data, not something a site-wide config file has any reason to
-// set collection-wide defaults for).
-export type CarouselDefaults = ConfigurableDefaultsOf<
-  CarouselProps,
-  typeof carouselContract.props
->;
 // `tab` is deliberately excluded, for the identical reason as
-// `carousel-slide` above - its only props (`id`/`label`/`disabled`) carry
+// Its only props (`id`/`label`/`disabled`) carry
 // per-instance authoring identity, never `configurableDefault: true`
 // (see tab.contract.ts's own header comment).
 export type TabsDefaults = ConfigurableDefaultsOf<
@@ -125,7 +113,6 @@ export type ComponentDefaultsConfig = {
   figure: FigureDefaults;
   "figure-grid": FigureGridDefaults;
   math: MathDefaults;
-  carousel: CarouselDefaults;
   tabs: TabsDefaults;
   cite: CiteDefaults;
   bibliography: BibliographyDefaults;
@@ -155,7 +142,7 @@ export type BuildConfig = {
 };
 
 /** Tier-1 global design tokens - see `shared/figure-base.css`'s `:host` block and `build.config.yaml`'s `colors`/`radius`/`duration`/`easing` keys, which these mirror 1:1 in shape. */
-export type RuntimeThemeColors = {
+type RuntimeThemeColors = {
   accent: string;
   text: string;
   textMuted: string;
@@ -163,13 +150,13 @@ export type RuntimeThemeColors = {
   surfaceElevated: string;
 };
 
-export type RuntimeThemeRadius = {
+type RuntimeThemeRadius = {
   sm: string;
   md: string;
   lg: string;
 };
 
-export type RuntimeThemeMotion = {
+type RuntimeThemeMotion = {
   duration: {
     instant: string;
     fast: string;
@@ -218,7 +205,7 @@ export type ConfigShape = {
  * recursion), so a single conditional branch on `T extends object` is
  * enough - no need for a general-purpose deep-partial utility library.
  */
-export type DeepPartial<T> = T extends object
+type DeepPartial<T> = T extends object
   ? { [K in keyof T]?: DeepPartial<T[K]> }
   : T;
 

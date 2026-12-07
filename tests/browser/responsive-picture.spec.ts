@@ -7,7 +7,7 @@ import { expect, test } from "@playwright/test";
  * upgrade, on the exact markup shape the DokuWiki plugin writes
  * (inc/image/markup.php): the browser picks one modern-format file, the
  * upgraded component renders the same sources and downloads nothing more,
- * and inactive carousel slides stay unloaded.
+ * and inactive Slider slides stay unloaded.
  */
 const JPEG = readFileSync(
   "tests/browser/fixtures/images/prepep-conference.jpg",
@@ -94,40 +94,6 @@ test("a lazy figure with no authored size keeps the server's box and sizes=auto"
   expect(new Set(images).size).toBe(images.length);
   expect(images.every((path) => !path.endsWith("-orig.jpg"))).toBe(true);
   expect(images.length).toBeLessThanOrEqual(1);
-});
-
-test("a carousel loads only its active slide's sources", async ({ page }) => {
-  const images = await serve(
-    page,
-    `<met-carousel label="Slides">
-      <met-carousel-slide src="/img/a-orig.jpg" alt="First" title="First">${picture("a", "First")}</met-carousel-slide>
-      <met-carousel-slide src="/img/b-orig.jpg" alt="Second" title="Second">${picture("b", "Second")}</met-carousel-slide>
-      <met-carousel-slide src="/img/c-orig.jpg" alt="Third" title="Third">${picture("c", "Third")}</met-carousel-slide>
-      <met-carousel-slide src="/img/d-orig.jpg" alt="Fourth" title="Fourth">${picture("d", "Fourth")}</met-carousel-slide>
-      <met-carousel-slide src="/img/e-orig.jpg" alt="Fifth" title="Fifth">${picture("e", "Fifth")}</met-carousel-slide>
-    </met-carousel>`,
-  );
-  await expect(
-    page.locator("met-carousel .met-carousel__image").first(),
-  ).toBeVisible();
-  await expect
-    .poll(() =>
-      page
-        .locator("met-carousel .met-carousel__image")
-        .first()
-        .evaluate((img: HTMLImageElement) => img.complete),
-    )
-    .toBe(true);
-  expect(images.some((path) => path.includes("/a-"))).toBe(true);
-  // Slides three and four are neither the active slide nor its neighbours
-  // (the carousel loops): none of their files were requested.
-  expect(images.filter((path) => /\/[cd]-/.test(path))).toEqual([]);
-  // The slide's own sources are in place for when it is shown.
-  await expect(
-    page
-      .locator("met-carousel .met-carousel__slide picture.met-picture")
-      .first(),
-  ).toBeAttached();
 });
 
 test("a figure whose server candidates fail falls back to its plain src instead of the error state", async ({

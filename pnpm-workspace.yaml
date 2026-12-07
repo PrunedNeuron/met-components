@@ -20,3 +20,6 @@ allowBuilds:
 # not to take it. pnpm reads `overrides` from this file.
 overrides:
   nanoid: '>=3.3.18'
+
+minimumReleaseAgeExclude:
+  - knip@6.53.0

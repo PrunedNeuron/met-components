@@ -5,7 +5,6 @@ import type {
   CardDefaults,
   CardGridDefaults,
   CardSectionDefaults,
-  CarouselDefaults,
   CiteDefaults,
   ComponentDefaultsConfig,
   ConfigShape,
@@ -62,17 +61,17 @@ import type {
  * follows it too, closing the one remaining case of this same
  * duplication.
  */
-export const builtInTheme: RuntimeTheme = generatedConfig.theme;
+const builtInTheme: RuntimeTheme = generatedConfig.theme;
 
 /** `shared/generated-config.json` is already the single JS-consumable source for these - read directly rather than re-transcribed. */
-export const builtInLightboxCaptionConfig: RuntimeLightboxCaptionConfig = {
+const builtInLightboxCaptionConfig: RuntimeLightboxCaptionConfig = {
   maxShareOfAvailable: generatedConfig.lightboxCaptionMaxShareOfAvailable,
   toggleAllowanceLines: generatedConfig.lightboxCaptionToggleAllowanceLines,
   minViableLines: generatedConfig.lightboxCaptionMinViableLines,
   safetyMarginPx: generatedConfig.lightboxCaptionSafetyMarginPx,
 };
 
-export const builtInBuildConfig: BuildConfig = {
+const builtInBuildConfig: BuildConfig = {
   math: {
     // shared/generated-config.json's `mathFont` (from build.config.yaml's
     // `math.font`) - `as MathFont | null` because the JSON file's type is
@@ -227,21 +226,9 @@ export const mathDefaults: MathDefaults = {
   align: undefined,
 };
 
-// Matches carousel.contract.ts's own literal `default`s exactly (verified
-// by builtInConfig.test.ts, the same check every other component's
-// defaults already get) - both are real, deliberately-chosen values
-// (`autoplayDelay: 20000` specifically matches the legacy carousel's own
-// `delay: 20000`, the design this component replaces - see
-// Carousel.tsx's own header comment), not placeholders.
-export const carouselDefaults: CarouselDefaults = {
-  autoplay: true,
-  autoplayDelay: 20_000,
-};
-
 // Byte-identical to Tabs.tsx's own destructuring defaults (verified by
 // builtInConfig.test.ts) - `active`/`label` are excluded (see
-// config.types.ts's own comment on `TabsDefaults`), matching Carousel's
-// `initialSlide` exclusion above.
+// config.types.ts's own comment on `TabsDefaults`).
 export const tabsDefaults: TabsDefaults = {
   activation: "auto",
   variant: "soft",
@@ -394,7 +381,6 @@ export const builtInComponentDefaults: ComponentDefaultsConfig = {
   figure: figureDefaults,
   "figure-grid": figureGridDefaults,
   math: mathDefaults,
-  carousel: carouselDefaults,
   tabs: tabsDefaults,
   cite: citeDefaults,
   bibliography: bibliographyDefaults,

@@ -24,8 +24,6 @@ import {
   textDocs,
 } from "./layout.docs";
 import {
-  carouselDocs,
-  carouselSlideDocs,
   figureDocs,
   figureGridDocs,
   slideDocs,
@@ -67,8 +65,6 @@ export const DESCRIPTORS: Record<string, ComponentDocDescriptor> =
       figureDocs,
       figureGridDocs,
       mathDocs,
-      carouselDocs,
-      carouselSlideDocs,
       sliderDocs,
       slideDocs,
       tabsDocs,
@@ -99,8 +95,6 @@ export const DESCRIPTORS: Record<string, ComponentDocDescriptor> =
       tableCellDocs,
     ].map((d) => [d.name, d]),
   );
-
-export { GUIDE_EXAMPLES };
 
 export function descriptor(name: string): ComponentDocDescriptor {
   const d = DESCRIPTORS[name];
@@ -134,7 +128,7 @@ export function resolvedProps(name: string): ResolvedProp[] {
 }
 
 /** Every example of a component - presets, quick start and curated examples - keyed `name/id`. */
-export function examplesOf(name: string): Map<string, DocExample> {
+function examplesOf(name: string): Map<string, DocExample> {
   const d = descriptor(name);
   const out = new Map<string, DocExample>();
   for (const ex of [...d.presets, d.quickStart, ...d.examples]) {

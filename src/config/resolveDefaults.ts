@@ -2,7 +2,6 @@ import { bibliographyContract } from "../contracts/bibliography.contract";
 import { cardContract } from "../contracts/card.contract";
 import { cardGridContract } from "../contracts/card-grid.contract";
 import { cardSectionContract } from "../contracts/card-section.contract";
-import { carouselContract } from "../contracts/carousel.contract";
 import { citeContract } from "../contracts/cite.contract";
 import {
   type ComponentContract,
@@ -35,9 +34,6 @@ const CONTRACTS_BY_COMPONENT: {
     Record<string, unknown>
   >,
   math: mathContract as unknown as ComponentContract<Record<string, unknown>>,
-  carousel: carouselContract as unknown as ComponentContract<
-    Record<string, unknown>
-  >,
   tabs: tabsContract as unknown as ComponentContract<Record<string, unknown>>,
   cite: citeContract as unknown as ComponentContract<Record<string, unknown>>,
   bibliography: bibliographyContract as unknown as ComponentContract<
@@ -135,7 +131,7 @@ export function resolveComponentDefaults<
 }
 
 /** Where a resolved prop value ultimately came from - design.md §20's `ResolvedValue<T>` provenance states, in increasing precedence order: a code-owned built-in, a `config.yaml` runtime override, a FigureGrid `figureDefaults` value inherited by a child Figure, an explicit value passed to/parsed for this exact component instance, or a deprecated-prop fallback (e.g. `clickAction` standing in only when `lightbox` itself is absent - see DEPRECATIONS.md). */
-export type ResolvedValueSource =
+type ResolvedValueSource =
   | "builtin"
   | "runtime"
   | "parent"

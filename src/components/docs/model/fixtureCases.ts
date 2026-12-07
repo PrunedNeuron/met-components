@@ -235,26 +235,11 @@ export const FIXTURE_CASES: FixtureCase[] = [
       '<met figure-grid>\n  stray words\n  <met figure src="a.png">\n</met>',
   },
   {
-    id: "container-invalid-child-unwrap",
-    markup:
-      '<met carousel>\n  <met figure src="a.png">\n  <met carousel-slide src="b.png"></met>\n</met>',
-  },
-  {
     id: "container-unclosed",
     markup: '<met figure-grid>\n  <met figure src="a.png">',
     expect: "parse-error",
   },
-  {
-    id: "carousel-rich",
-    markup:
-      '<met carousel label="Highlights" autoplay="false">\n  <met carousel-slide src="a.png" title="One">Caption with <strong>bold</strong> & "quotes".</met>\n  <met carousel-slide src="b.png" title="Two" caption="attr caption"></met>\n  <met carousel-slide src="c.png" caption="ignored">Body wins</met>\n</met>',
-  },
   // A rich child without its own close claims the container's `</met>` (rich.php's `.*?</met>`).
-  {
-    id: "carousel-slide-unclosed",
-    markup: '<met carousel>\n  <met carousel-slide src="a.png">\n</met>',
-    expect: "parse-error",
-  },
   {
     id: "card-grid-nested",
     markup:
@@ -407,11 +392,6 @@ export const FIXTURE_CASES: FixtureCase[] = [
     id: "fallback-text-card",
     markup:
       '<met card-grid>\n<met card title="Project <A> & B" subtitle="2021 - 2024" href="https://example.org/p?a=1&b=2" heading-level="2" image="i.png" alt="Radar">\n<met card-section variant="metadata" label="Host <institute>">\nBonn\n</met>\n</met>\n<met card subtitle="Sub" href="/p">\n</met>\n<met card image="i.png" alt="Alt" href="/q">\n</met>\n<met card image="i.png" decorative href="/r">\n</met>\n<met card title="X" href="javascript:alert(1)" heading-level="9">\n</met>\n</met>',
-  },
-  {
-    id: "fallback-text-carousel",
-    markup:
-      '<met carousel>\n<met carousel-slide src="a.png" title="<em>One</em>" href="/one" action-label="Read" target="_blank">\nA <strong>rich</strong> caption\n</met>\n<met carousel-slide src="b.png" alt="B" title="Two" caption="C" href="/two"></met>\n<met carousel-slide src="c.png" title="Three" href="javascript:alert(1)"></met>\n</met>',
   },
   {
     id: "fallback-text-figure",

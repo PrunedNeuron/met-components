@@ -2,7 +2,7 @@ import type { SliderProps } from "../components/slider/Slider";
 import { defineComponentContract } from "./componentContract";
 
 /**
- * `<met-slider>`: a native, dependency-free slider/carousel that enhances
+ * `<met-slider>`: a native, dependency-free slider that enhances
  * its server-rendered light DOM in place. One engine, several variants
  * (presets of the same props), a stack of `<met-slide>` children.
  *
@@ -30,7 +30,7 @@ export const sliderContract = defineComponentContract<SliderProps>()({
       inheritable: false,
       security: "none",
       description:
-        "Visual preset: `classic` (the carousel's look), `hero` (a large opener: editorial type on the image, a progress bar), `gallery` (photographs first: the whole picture on a dark stage, a counter), `cards` (several items at once, each a linked card), `thumbs` (a stage and a filmstrip to jump to any picture), `editorial` (the picture beside a typographic panel). Each has its own design for phones. An unknown value renders as `classic`.",
+        "Visual preset: `classic` (framed images with captions and dots), `hero` (a large opener: editorial type on the image, a progress bar), `gallery` (photographs first: the whole picture on a dark stage, a counter), `cards` (several items at once, each a linked card), `thumbs` (a stage and a filmstrip to jump to any picture), `editorial` (the picture beside a typographic panel). Each has its own design for phones. An unknown value renders as `classic`.",
     },
     mobileVariant: {
       attribute: "mobile-variant",
@@ -90,7 +90,7 @@ export const sliderContract = defineComponentContract<SliderProps>()({
       inheritable: false,
       security: "none",
       description:
-        "Wraps from the last slide to the first (and back) instead of stopping; slides are never cloned. `classic` and `hero` loop (as the carousel does), so write `loop=false` to stop at the ends; every other variant stops unless this is set.",
+        "Wraps from the last slide to the first (and back) instead of stopping; slides are never cloned. `classic` and `hero` loop by default, so write `loop=false` to stop at the ends; every other variant stops unless this is set.",
     },
     transition: {
       attribute: "transition",

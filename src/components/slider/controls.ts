@@ -3,9 +3,9 @@ import type { SliderConfig } from "./config";
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 /**
- * The carousel's own glyphs - lucide's ArrowLeft / ArrowRight / Pause / Play
+ * The slider's glyphs - lucide's ArrowLeft / ArrowRight / Pause / Play
  * (lucide-react 1.x path data), drawn as outlines with round caps - so the
- * classic slider is indistinguishable from the carousel it replaces.
+ * classic slider is consistent across all slider variants.
  */
 const ICONS = {
   prev: ["m12 19-7-7 7-7", "M19 12H5"],

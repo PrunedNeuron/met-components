@@ -113,13 +113,11 @@ if the new component shares Figure/FigureGrid's styling surface — see
 
 The one exception: a child component whose entire point is content it
 doesn't own React-rendering — its own real, authored light-DOM children
-(`<met-tab>`, `<met-carousel-slide>`, `<met-slide>`) — should NOT use `defineMetElement`,
+(`<met-tab>`, `<met-slide>`) — should NOT use `defineMetElement`,
 since its constructor unconditionally attaches a shadow root, and a shadow
 root with no `<slot>` stops those children from being part of the rendered
 tree at all the instant it upgrades. Use `custom-elements/defineMetLightElement.ts`
 instead (see `Tab.element.ts`) for typed attribute↔property sync with no
-shadow root and no render step; `CarouselSlide` predates this helper and
-gets away with `defineMetElement` only because it renders nothing at all.
 `<met-slider>` goes one step further: a whole behavior on `defineMetLightElement`
 (`createBehavior`), with its markup and styles in the page, not in a shadow
 root - see `ARCHITECTURE.md` §16.
@@ -132,6 +130,7 @@ root - see `ARCHITECTURE.md` §16.
 | --- | --- | --- |
 | Unit (Vitest + Testing Library, jsdom) | `pnpm test` | Component logic, hooks, prop resolution — fast, no real browser |
 | Real-browser (`@playwright/test`) | `pnpm run test:browser` | Real CSS layout, Shadow DOM, `<dialog>`, pointer/touch/wheel events, real chunk-loading, `@axe-core/playwright` accessibility scans — against the actual built `dist/met-components.js`, not source re-imported into a test file |
+| Dependency hygiene (Knip) | `pnpm run check:deps` | Unused files, exports, types, dependencies and binaries across app, build, docs and test entry points |
 | PHP (`test-syntax.php`) | see below | `syntax/leaf.php`'s wiki-markup → attribute parsing/escaping, run against a real DokuWiki class |
 
 `pnpm run test:browser` builds fresh first (`playwright.config.ts`'s

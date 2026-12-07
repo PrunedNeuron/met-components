@@ -175,32 +175,3 @@ export type FrameProps = {
    */
   maxZoom?: number;
 };
-
-/** The matching attribute-coercion schema for FrameProps above. */
-export const FRAME_PROP_SCHEMA = {
-  captionAlign: "string",
-  captionStyle: "string",
-  captionTextWrap: "string",
-  captionJustify: "string",
-  captionMinWidth: "number",
-  captionPosition: "string",
-  captionDivider: "string",
-  modifiers: "string",
-  variant: "string",
-  radius: "number",
-  shadow: "string",
-  accentColor: "string",
-  background: "string",
-  borderWidth: "number",
-  borderColor: "string",
-  borderOpacity: "number",
-  hoverEffect: "string",
-  hoverIntensity: "number",
-  hoverDuration: "number",
-  loadAnimation: "string",
-  lightbox: "boolean",
-  zoomable: "boolean",
-  clickAction: "string",
-  zoomPan: "boolean",
-  maxZoom: "number",
-} as const;

@@ -663,9 +663,6 @@ expect('an authored srcset is respected: no sources, no auto candidates', !str_c
 expect('external images and SVG are written exactly as before', !str_contains($render('<met figure src="https://example.org/a.jpg" alt="A">'), '<picture')
     && !str_contains($render('<met figure src="' . ml('imgtest:icon.svg', '', true, '&', false) . '" alt="A">'), '<picture'));
 expect('an animated GIF keeps its original (animation preserved)', !str_contains($render('<met figure src="' . ml('imgtest:anim.gif', '', true, '&', false) . '" alt="A">'), '<picture'));
-$carousel = $render("<met carousel>\n<met carousel-slide src=\"$photoUrl\" title=\"S1\">\n</met>\n<met carousel-slide src=\"$photoUrl\" title=\"S2\">\n</met>\n</met>");
-expect('carousel slides get sources sized to the content column', substr_count($carousel, '<picture slot="met-fallback">') === 2 && str_contains($carousel, '(min-width: 75rem) 70rem, 100vw'), substr($carousel, 0, 1500));
-expect('carousel slides never get sizes="auto" (the carousel loads slides in script, where it cannot apply)', !str_contains($carousel, 'sizes="auto'));
 $eagerCard = $render("<met card image=\"$photoUrl\" title=\"C\" href=\"/x\" loading=\"eager\">");
 expect('a card marked loading="eager" is eager in its fallback too (one file chosen, not two)', str_contains($eagerCard, 'loading="eager"') && !str_contains($eagerCard, 'sizes="auto'));
 ob_start();

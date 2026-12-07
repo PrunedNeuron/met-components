@@ -58,7 +58,7 @@ import { readLengthProperty } from "../../shared/scrollOffset";
  * column there. Boxes that span the whole screen (the page's own wrappers)
  * do not count: running to their edges is running to the screen's.
  */
-export function insideFrame(host: Element, viewport: number): boolean {
+function insideFrame(host: Element, viewport: number): boolean {
   let el: Element | null = host;
   while (el) {
     const root: Node = el.getRootNode();
