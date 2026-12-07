@@ -1,5 +1,8 @@
 import "@testing-library/jest-dom/vitest";
 
+// Tell React that Vitest runs a supported act() environment.
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+
 // The mocks below all patch genuine jsdom completeness gaps (APIs real
 // browsers support that jsdom doesn't implement at all), not signals to
 // add environment-detection branches to production code. None assert on
