@@ -1,5 +1,11 @@
 # met-components
 
+## 3.0.0
+
+### Major Changes
+
+- 09d9010: Remove the deprecated Carousel and Carousel Slide custom elements. Migrate content to Slider and Slide.
+
 ## 2.10.2
 
 ### Patch Changes
